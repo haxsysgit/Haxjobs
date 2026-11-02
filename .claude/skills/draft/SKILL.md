@@ -23,7 +23,11 @@ missing, run /fit.
      Never invent company facts.
    - `answers.md`: one section per screening question, with the question text
      as its heading. Keep within any stated limit. The owner can paste
-     questions in.
+     questions in. First look the question up in `Sam_Answer_Bank.json`
+     (match by meaning against `question_variants`): reuse its
+     `answer_sentences` and claim ids, tailoring only the first and last
+     sentence to the employer. Questions marked `owner_only` go under
+     `## Questions for owner`.
    - `outreach.md` (T2): at most 90 words to an engineer or hiring manager,
      naming one specific project. Ask for a short conversation, not a job. No
      attachments.
@@ -37,6 +41,10 @@ missing, run /fit.
 5. **Lint:** `node campaign/bin/lint.mjs campaign/applications/<app_id>/*.md`.
    Fix and re-run until it exits 0. Warnings about `usage` notes need a look,
    not a pass.
+6. **Grow the bank.** For each new question, add an entry to
+   `Sam_Answer_Bank.json` (variants, sentences with claim ids, autonomy
+   `agent_drafts`) once the owner has seen the draft. Bump the bank's
+   `revision` and add a `change_log` line.
 
 Show the owner the draft text without the comments, and list their open
 questions. Next step: `/pack <app_id>`.

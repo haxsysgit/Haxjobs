@@ -41,10 +41,15 @@ Input: $ARGUMENTS (an `app_id`). Needs `posting.md`, `fit.md` and the drafts in
 5. **Write `<app_id>/SEND.md`**, the owner's checklist: where to apply (URL),
    the treatment, which file to upload, what to paste into which field, the
    deadline (`first_seen_at` + 72 hours), and the line to say afterwards:
-   `sent <app_id> via <treatment>`.
+   `sent <app_id> via <treatment>`. Fill the form-field answers (right to work,
+   start date, education, commute, declarations, salary) from
+   `Sam_Answer_Bank.json`, and mark each field with its autonomy level so
+   the owner sees which ones are theirs (`owner_confirms`, `owner_only`).
 6. **Log `application/staged`** (targeting §7) with `company`, `role`, `url`,
    `track`, `cv_variant`, and `claim_states_used` (the distinct statuses of every
    cited claim), using the jq pattern in `CLAUDE.md`.
+7. **After "sent <app_id>"**, add the app_id to `seen_in` on every bank entry
+   the form used, and add any question the bank did not have.
 
 Reply with the path to `SEND.md` and the deadline, then stop. Never open the
 application form, fill it, or submit it. That is the owner's step.

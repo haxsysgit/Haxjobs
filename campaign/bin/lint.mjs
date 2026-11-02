@@ -64,8 +64,8 @@ export function lint(text) {
 }
 
 function selfTest() {
-  const bad = lint('I am passionate about optimization — 40% faster. My visa, £50k, +44 7700 900123. <!-- claims: zz99 old_metrics -->')
-  for (const want of ['banned word', 'American spelling', 'em dash', 'visa', 'salary', 'phone', 'unknown claim id: zz99', 'claim old_metrics is unresolved', 'number not in any usable claim: 40']) {
+  const bad = lint('I am passionate about optimization — 37% faster. My visa, £50k, +44 7700 900123. <!-- claims: zz99 old_metrics -->')
+  for (const want of ['banned word', 'American spelling', 'em dash', 'visa', 'salary', 'phone', 'unknown claim id: zz99', 'claim old_metrics is unresolved', 'number not in any usable claim: 37']) {
     assert.ok(bad.errors.some((e) => e.includes(want)), `missing error: ${want}`)
   }
   const good = lint('I built the whole system the company used, from 2024. <!-- claims: v04 -->')
