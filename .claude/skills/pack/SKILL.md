@@ -11,6 +11,13 @@ owner named). Needs `posting.md`, `fit.md` and the drafts in
 `campaign/applications/<app_id>/`; if drafts are missing, run draft. The rules in
 `AGENTS.md` apply, including the stop rule.
 
+**Tools.** The mechanical steps use the `hj` campaign tools, never hand-written jq,
+pandoc or Chrome commands. If your harness lists them as MCP tools (`mcp__hj__ledger_add`,
+`mcp__hj__pack`, `mcp__hj__answer`, `mcp__hj__lint`, `mcp__hj__model_usable`,
+`mcp__hj__ledger_status`), call those; otherwise run `node hj/bin/hj.mjs <command>` from the
+campaign folder. When a tool refuses, it names the problem: fix that and call it again
+(the stop rule still applies).
+
 1. **Base CV.** Use `campaign/cv/<track_id>.md`. If it does not exist, build it from the
    model first, then tell the owner it is new and needs their review before its first use.
    Layout:
@@ -22,41 +29,34 @@ owner named). Needs `posting.md`, `fit.md` and the drafts in
      `campaign/surfaces/linkedin/packs/2026-10-22-xelix.md`.
    - Projects as DECISIONS §1 allows them (Haxaml / FRAME, HaxJobs; never Pharmax).
    - Skills ordered by evidence; education.
-   - A `<!-- claims: ... -->` tag on every bullet. Lint it.
+   - A `<!-- claims: ... -->` tag on every bullet. Lint it: `lint` with `files:
+     ["campaign/cv/<track_id>.md"]` (command: `node hj/bin/hj.mjs lint campaign/cv/<track_id>.md`).
 2. **Tailor.** Copy the base CV to `<app_id>/cv.md` and reorder bullets and skills toward
    the posting. Only reorder or trim within sections; keep the section order of the base;
    never add a claim that is not in the base.
-3. **Lint the pack:** `node campaign/bin/lint.mjs campaign/applications/<app_id>/*.md`; the
-   outgoing files (cv, answers, cover, outreach) must be `ok`.
-4. **Make send copies** in `<app_id>/send/`, with the claim tags stripped:
+3. **Pack** with `pack` and the `app_id` (command: `node hj/bin/hj.mjs pack <app_id>`). In one
+   step it lints the outgoing text (cv, answers, cover, outreach, above "Questions for
+   owner"), then writes `<app_id>/send/`: the copies without claim tags, the Word files,
+   `cv.html` and the one-page CV PDF. If lint fails it writes nothing and shows the
+   problems: fix the drafts and pack again. Its result gives the PDF's page count; aim for
+   one page (trim or reorder `cv.md`). If it reports that Chrome could not print, stop:
+   hand the owner `send/cv.html` and the .docx and report the blocker. Do not look for
+   other PDF tools or install anything.
 
-   ```bash
-   cd campaign/applications/$APP && mkdir -p send
-   for f in cv cover answers outreach; do [ -f $f.md ] && awk '/^## Questions for owner/{exit} 1' $f.md | sed -E 's/ ?<!--[^>]*-->//g' | cat -s > send/$f.md; done
-   FROM=markdown+hard_line_breaks+lists_without_preceding_blankline   # CV lines have no blank lines between them
-   pandoc -f $FROM send/cv.md -o "send/Sam_Okafor_CV.docx"
-   [ -f send/cover.md ] && pandoc -f $FROM send/cover.md -o "send/Sam_Okafor_Cover_Letter.docx"
-   pandoc -f $FROM send/cv.md -s -H ../../cv/cv-style.html --metadata pagetitle="Sam Okafor CV" -o send/cv.html
-   "$CHROME" --headless --no-pdf-header-footer --print-to-pdf="send/Sam_Okafor_CV.pdf" send/cv.html
-   ```
-
-   `$CHROME` is `google-chrome` on Linux and
-   `C:\Program Files\Google\Chrome\Application\chrome.exe` on Windows. Aim for one page
-   and read the PDF before handing it over. If Chrome cannot print (some sandboxes block
-   it), stop: hand the owner `send/cv.html` and the .docx, and report the blocker. Do not
-   look for other PDF tools or install anything.
-
-5. **Write `<app_id>/SEND.md`**, the owner's checklist: where to apply (URL), the
+4. **Write `<app_id>/SEND.md`**, the owner's checklist: where to apply (URL), the
    treatment, which file to upload, what to paste into which field, the deadline
    (`first_seen_at` + 72 hours), and the line to say afterwards: `sent <app_id> via
    <treatment>`. Fill the form-field answers (right to work, start date, education,
-   commute, declarations, salary) from `Sam_Answer_Bank.json`, and mark each field with
-   its autonomy level so the owner sees which ones are theirs (`owner_confirms`,
-   `owner_only`). The autonomy level comes from the bank, not from your own caution.
-6. **Log `application/staged`** (targeting §7) with `company`, `role`, `url`, `track`,
-   `cv_variant`, and `claim_states_used` (the distinct statuses of every cited claim),
-   using the ledger pattern in `AGENTS.md` with `by: "agent"` and your `model`.
-7. **After "sent <app_id>"**, add the app_id to `seen_in` on every bank entry the form
+   commute, declarations, salary) with `answer`, passing the form's options for any choice
+   (its `pick` names the option), and mark each field with its autonomy level so the owner
+   sees which ones are theirs (`owner_confirms`, `owner_only`). The autonomy level comes
+   from the bank, not from your own caution.
+5. **Log `application/staged`** with `ledger_add`: `event: "application/staged"`, `by:
+   "agent"`, your `model`, and `fields`: `company`, `role`, `url`, `track`, `cv_variant`, and
+   `claim_states_used` (the distinct statuses of every cited claim, as a list). Command:
+   `node hj/bin/hj.mjs ledger add application/staged --app <app_id> --by agent --model <model>
+   --fields-file <file>` with those fields as JSON in the file.
+6. **After "sent <app_id>"**, add the app_id to `seen_in` on every bank entry the form
    used, and add any question the bank did not have.
 
 Reply with the path to `SEND.md` and the deadline, then stop. Filling the form is a

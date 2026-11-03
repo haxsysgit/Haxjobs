@@ -1,0 +1,136 @@
+// hj pack: turn a role's drafts into the files the owner sends (Plan 005 slice 3).
+// Same steps as the pack skill's old bash block, done in code so an agent never has to
+// improvise them: lint what goes out, strip claim tags, docx, html, one-page PDF.
+import { readFileSync, writeFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
+import { join, delimiter } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+export const SOURCES = ['cv', 'cover', 'answers', 'outreach'] // the files that go out
+const QUESTIONS = /^## Questions for owner/
+const FROM = 'markdown+hard_line_breaks+lists_without_preceding_blankline' // CV lines have no blank lines between them
+const NAMES = { cv: 'Sam_Okafor_CV', cover: 'Sam_Okafor_Cover_Letter' }
+
+const linesOf = (src) => {
+  const lines = src.replace(/\r\n/g, '\n').split('\n')
+  if (lines.at(-1) === '') lines.pop()
+  return lines
+}
+const cut = (lines) => {
+  const i = lines.findIndex((l) => QUESTIONS.test(l))
+  return i < 0 ? lines : lines.slice(0, i)
+}
+
+/** The part of a draft that goes out, claim tags kept (for lint). */
+export const outgoing = (src) => cut(linesOf(src)).map((l) => l + '\n').join('')
+
+/** The send copy: stops at "## Questions for owner", removes claim tags, squeezes blank lines. */
+export function strip(src) {
+  const out = []
+  for (const raw of cut(linesOf(src))) {
+    const l = raw.replace(/ ?<!--[^>]*-->/g, '')
+    if (l === '' && out.at(-1) === '') continue
+    out.push(l)
+  }
+  return out.map((l) => l + '\n').join('')
+}
+
+/** Pages in a PDF: page objects, not the page tree node. */
+export const pdfPages = (buf) => (buf.toString('latin1').match(/\/Type\s*\/Page(?![A-Za-z])/g) ?? []).length
+
+function onPath(names) {
+  for (const dir of (process.env.PATH ?? '').split(delimiter)) {
+    for (const n of names) if (dir && existsSync(join(dir, n))) return join(dir, n)
+  }
+  return null
+}
+
+export function findPandoc() {
+  return process.env.HJ_PANDOC || onPath(process.platform === 'win32' ? ['pandoc.exe'] : ['pandoc'])
+}
+
+export function findChrome() {
+  const env = process.env.HJ_CHROME || process.env.CHROME
+  if (env) return env
+  const win = [process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)'], process.env.LOCALAPPDATA]
+    .filter(Boolean).map((d) => join(d, 'Google', 'Chrome', 'Application', 'chrome.exe'))
+  const mac = ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']
+  const candidates = process.platform === 'win32' ? win : process.platform === 'darwin' ? mac : []
+  return candidates.find((p) => existsSync(p)) ?? onPath(['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'])
+}
+
+/** Lints exactly the outgoing text (claim tags kept), under the original file names. */
+export function lintOutgoing(root, dir, sources) {
+  const tmp = mkdtempSync(join(tmpdir(), 'hj-lint-'))
+  try {
+    const files = sources.map((f) => {
+      const p = join(tmp, `${f}.md`)
+      writeFileSync(p, outgoing(readFileSync(join(dir, `${f}.md`), 'utf8')))
+      return p
+    })
+    const r = spawnSync(process.execPath, [join(root, 'campaign', 'bin', 'lint.mjs'), ...files], { cwd: root, encoding: 'utf8' })
+    const report = `${r.stdout ?? ''}${r.stderr ?? ''}`.split(tmp).join('').replace(/^[\\/]/gm, '').trim()
+    return { ok: r.status === 0, report }
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+}
+
+/**
+ * Builds the send files for one role. Options: root (campaign folder), out (default
+ * <role>/send), pdf (default true), lint (a function, for tests), pandoc, chrome.
+ * Returns { ok, error?, files, pdf, warnings, lint }. Never submits anything.
+ */
+export async function pack(app, opts = {}) {
+  const root = opts.root
+  const dir = join(root, 'campaign', 'applications', app)
+  const res = { ok: false, app, files: [], warnings: [] }
+  if (!/^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(app))) return { ...res, error: `app_id must look like YYYY-MM-DD-company-role, got ${app}` }
+  if (!existsSync(dir)) return { ...res, error: `no folder campaign/applications/${app}` }
+  const sources = SOURCES.filter((f) => existsSync(join(dir, `${f}.md`)))
+  if (!sources.includes('cv')) return { ...res, error: `no cv.md in campaign/applications/${app}` }
+
+  const lint = (opts.lint ?? ((s) => lintOutgoing(root, dir, s)))(sources)
+  res.lint = lint.report
+  if (!lint.ok) return { ...res, error: `lint failed on the outgoing text; nothing written.\n${lint.report}` }
+
+  const out = opts.out ?? join(dir, 'send')
+  mkdirSync(out, { recursive: true })
+  for (const f of sources) {
+    writeFileSync(join(out, `${f}.md`), strip(readFileSync(join(dir, `${f}.md`), 'utf8')))
+    res.files.push(`${f}.md`)
+  }
+
+  const pandoc = opts.pandoc ?? findPandoc()
+  if (!pandoc) return { ...res, error: 'pandoc not found (set HJ_PANDOC); send .md copies written, no docx, html or PDF' }
+  const run = (args) => execFileSync(pandoc, args, { cwd: out, stdio: ['ignore', 'pipe', 'pipe'], timeout: 60000 })
+  for (const f of ['cv', 'cover']) {
+    if (!sources.includes(f)) continue
+    run(['-f', FROM, `${f}.md`, '-o', `${NAMES[f]}.docx`])
+    res.files.push(`${NAMES[f]}.docx`)
+  }
+  run(['-f', FROM, 'cv.md', '-s', '-H', join(root, 'campaign', 'cv', 'cv-style.html'), '--metadata', 'pagetitle=Sam Okafor CV', '-o', 'cv.html'])
+  res.files.push('cv.html')
+
+  if (opts.pdf === false) return { ...res, ok: true, pdf: null }
+  const chrome = opts.chrome ?? findChrome()
+  if (!chrome) return { ...res, error: 'Chrome not found (set HJ_CHROME); hand over cv.html and the docx instead' }
+  const pdfPath = join(out, `${NAMES.cv}.pdf`)
+  const profile = mkdtempSync(join(tmpdir(), 'hj-chrome-')) // throwaway profile: never the owner's
+  try {
+    rmSync(pdfPath, { force: true })
+    execFileSync(chrome, ['--headless', '--disable-gpu', '--no-first-run', '--no-pdf-header-footer', `--user-data-dir=${profile}`,
+      `--print-to-pdf=${pdfPath}`, pathToFileURL(join(out, 'cv.html')).href], { stdio: ['ignore', 'pipe', 'pipe'], timeout: 90000 })
+  } catch (err) {
+    return { ...res, error: `Chrome could not print the PDF: ${String(err.stderr || err.message).trim().split('\n').slice(-2).join(' ')}. Hand over cv.html and the docx instead` }
+  } finally {
+    try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) } catch { /* Chrome may hold it briefly */ }
+  }
+  if (!existsSync(pdfPath)) return { ...res, error: 'Chrome ran but wrote no PDF; hand over cv.html and the docx instead' }
+  const pages = pdfPages(readFileSync(pdfPath))
+  res.files.push(`${NAMES.cv}.pdf`)
+  res.pdf = { file: `${NAMES.cv}.pdf`, pages }
+  if (pages !== 1) res.warnings.push(`the CV PDF has ${pages} pages; aim for one (trim or reorder cv.md)`)
+  return { ...res, ok: true }
+}

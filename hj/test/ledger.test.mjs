@@ -1,0 +1,131 @@
+// Plan 005 slice 2: hj ledger. Written before the code.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtempSync, writeFileSync, readFileSync, appendFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { execFileSync } from 'node:child_process'
+import { validate, append, readLedger, inFlight, status, check } from '../lib/ledger.mjs'
+
+const HJ = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'hj.mjs')
+const NEW = '2026-11-04T09:00:00Z'
+
+const scored = (over = {}) => ({
+  ts: NEW, event: 'role/scored', app_id: '2026-11-04-acme-ai-engineer', campaign_id: 'c1',
+  model_revision: 18, by: 'agent', model: 'deepseek-flash',
+  company: 'Acme', role: 'AI Engineer', url: 'https://jobs.example.com/acme/1',
+  first_seen_at: '2026-11-04', verdict: 'APPLY', score: 80, ...over,
+})
+
+function tempRoot(lines = []) {
+  const root = mkdtempSync(join(tmpdir(), 'hj-ledger-'))
+  writeFileSync(join(root, 'Sam_Applicant_Model.json'), JSON.stringify({ revision: 18 }))
+  const ledger = join(root, 'campaign', 'ledger.jsonl')
+  execFileSync(process.execPath, ['-e', `require('fs').mkdirSync(${JSON.stringify(dirname(ledger))}, {recursive: true})`])
+  writeFileSync(ledger, lines.map((l) => JSON.stringify(l) + '\n').join(''))
+  return { root, ledger }
+}
+
+test('validate: a complete new event passes; each missing or wrong field is named', () => {
+  assert.deepEqual(validate(scored()), [])
+  assert.match(validate(scored({ company: undefined })).join(' '), /company/)
+  assert.match(validate(scored({ verdict: 'YES' })).join(' '), /verdict/)
+  assert.match(validate(scored({ score: '80' })).join(' '), /score/)
+  assert.match(validate(scored({ event: 'role/liked' })).join(' '), /unknown event/)
+  assert.match(validate(scored({ app_id: 'acme' })).join(' '), /app_id/)
+  assert.match(validate(scored({ by: 'claude' })).join(' '), /by/)
+  assert.match(validate(scored({ model: undefined })).join(' '), /model/)
+  assert.match(validate(scored({ by: 'owner', model: 'deepseek-flash' })).join(' '), /model/)
+  assert.match(validate(scored({ campaign_id: 'c2' })).join(' '), /campaign_id/)
+  assert.deepEqual(validate({ ts: NEW, event: 'response/received', app_id: '2026-11-04-acme-ai-engineer', campaign_id: 'c1', model_revision: 18, by: 'owner', model: 'owner', kind: 'screen', received_at: '2026-11-05' }), [])
+  assert.match(validate({ ts: NEW, event: 'response/received', app_id: '2026-11-04-acme-ai-engineer', campaign_id: 'c1', model_revision: 18, by: 'owner', model: 'owner', kind: 'maybe', received_at: '2026-11-05' }).join(' '), /kind/)
+})
+
+test('validate: lines written before 2026-11-03 are kept as written (legacy)', () => {
+  const old = { ts: '2026-11-01T17:42:36Z', event: 'role/scored', app_id: '2026-11-01-rwa-ai-product-engineer', campaign_id: 'c1', model_revision: 11, by: 'claude', note: 'x', verdict: 'APPLY' }
+  assert.deepEqual(validate(old), [])
+  assert.notDeepEqual(validate({ ...old, ts: NEW }), [])
+  assert.match(validate({ ...old, event: 'nonsense' }).join(' '), /unknown event/) // structure still checked
+})
+
+test('append: one UTF-8 line ending in LF, nothing written for a bad event, no duplicates', () => {
+  const { ledger } = tempRoot([scored({ app_id: '2026-11-04-other-role' })])
+  const before = readFileSync(ledger)
+  assert.throws(() => append(ledger, scored({ verdict: 'YES' })), /verdict/)
+  assert.deepEqual(readFileSync(ledger), before) // untouched
+  const line = append(ledger, scored())
+  const after = readFileSync(ledger)
+  assert.equal(after.length, before.length + Buffer.byteLength(line) + 1)
+  assert.equal(after.subarray(0, before.length).toString(), before.toString()) // old bytes unchanged
+  assert.ok(after.toString().endsWith('}\n'))
+  assert.notEqual(after[0], 0xef) // no BOM
+  assert.throws(() => append(ledger, { ...scored(), ts: '2026-11-04T09:00:05Z' }), /duplicate/)
+  assert.equal(readLedger(ledger).events.length, 2)
+})
+
+test('append: a file without a final newline gets one before the new line', () => {
+  const { ledger } = tempRoot()
+  writeFileSync(ledger, JSON.stringify(scored({ app_id: '2026-11-04-other-role' })))
+  append(ledger, scored())
+  const lines = readFileSync(ledger, 'utf8').split('\n')
+  assert.equal(lines.length, 3)
+  assert.equal(lines[2], '')
+  for (const l of lines.slice(0, 2)) JSON.parse(l)
+})
+
+test('readLedger and check: CRLF lines read fine; a broken line is reported with its number', () => {
+  const { ledger } = tempRoot([scored()])
+  appendFileSync(ledger, JSON.stringify(scored({ app_id: '2026-11-04-b-role' })) + '\r\n')
+  appendFileSync(ledger, '{not json\n')
+  const r = check(ledger)
+  assert.equal(r.lines, 3)
+  assert.equal(r.errors.length, 1)
+  assert.equal(r.errors[0].line, 3)
+})
+
+test('inFlight matches the AGENTS.md jq query: latest event per role, last one wins on a tie', () => {
+  const a = '2026-11-04-acme-ai-engineer', b = '2026-11-02-beta-dev'
+  const events = [
+    scored({ app_id: b, ts: '2026-11-02T10:00:00Z' }),
+    scored({ ts: '2026-11-04T09:00:00Z' }),
+    { ...scored({ ts: '2026-11-04T09:00:00Z' }), event: 'application/staged' },
+    { ...scored({ app_id: b, ts: '2026-11-02T12:00:00Z' }), event: 'application/submitted' },
+  ]
+  assert.deepEqual(inFlight(events), [
+    { app_id: b, event: 'application/submitted', ts: '2026-11-02T12:00:00Z' },
+    { app_id: a, event: 'application/staged', ts: '2026-11-04T09:00:00Z' },
+  ])
+})
+
+test('status: APPLY or MAYBE roles not yet submitted are due 72 hours after first seen', () => {
+  const events = [
+    scored({ app_id: '2026-11-01-late-role', first_seen_at: '2026-11-01', ts: '2026-11-01T10:00:00Z' }),
+    scored({ app_id: '2026-11-04-fresh-role', first_seen_at: '2026-11-04' }),
+    scored({ app_id: '2026-11-01-skip-role', first_seen_at: '2026-11-01', verdict: 'SKIP', ts: '2026-11-01T10:00:00Z' }),
+    scored({ app_id: '2026-11-01-sent-role', first_seen_at: '2026-11-01', ts: '2026-11-01T10:00:00Z' }),
+    { ...scored({ app_id: '2026-11-01-sent-role', ts: '2026-11-01T12:00:00Z' }), event: 'application/submitted' },
+  ]
+  const s = status(events, new Date('2026-11-05T12:00:00Z'))
+  assert.deepEqual(s.overdue.map((r) => r.app_id), ['2026-11-01-late-role'])
+  assert.deepEqual(s.open.map((r) => r.app_id), ['2026-11-04-fresh-role'])
+  assert.equal(s.open[0].due, '2026-11-07T00:00:00Z')
+})
+
+test('CLI: hj ledger add fills ts, campaign_id and model_revision, and refuses bad input', () => {
+  const { root, ledger } = tempRoot()
+  const run = (args) => execFileSync(process.execPath, [HJ, ...args], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  const out = run(['ledger', 'add', 'role/scored', '--app', '2026-11-04-acme-ai-engineer', '--by', 'agent', '--model', 'deepseek-flash',
+    '--field', 'company=Acme', '--field', 'role=AI Engineer', '--field', 'url=https://jobs.example.com/acme/1',
+    '--field', 'first_seen_at=2026-11-04', '--field', 'verdict=APPLY', '--field', 'score=80'])
+  assert.match(out, /added role\/scored/)
+  const [e] = readLedger(ledger).events
+  assert.equal(e.model_revision, 18)
+  assert.equal(e.campaign_id, 'c1')
+  assert.equal(e.score, 80)
+  assert.match(e.ts, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/)
+  assert.throws(() => run(['ledger', 'add', 'role/scored', '--app', '2026-11-04-x-role', '--by', 'agent', '--model', 'deepseek-flash']), /company/)
+  assert.equal(readLedger(ledger).events.length, 1)
+  const st = JSON.parse(run(['ledger', 'status', '--json']))
+  assert.equal(st.in_flight.length, 1)
+})

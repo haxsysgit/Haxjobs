@@ -15,15 +15,22 @@ The claim rules and standing decisions in `AGENTS.md` apply to every sentence, a
 the stop rule. Read `campaign/applications/<app_id>/posting.md` and `fit.md` first; if
 either is missing, run fit.
 
+**Tools.** The mechanical steps use the `hj` campaign tools, never hand-written jq,
+pandoc or Chrome commands. If your harness lists them as MCP tools (`mcp__hj__ledger_add`,
+`mcp__hj__pack`, `mcp__hj__answer`, `mcp__hj__lint`, `mcp__hj__model_usable`,
+`mcp__hj__ledger_status`), call those; otherwise run `node hj/bin/hj.mjs <command>` from the
+campaign folder. When a tool refuses, it names the problem: fix that and call it again
+(the stop rule still applies).
+
 1. **Pick evidence.** Choose a small subset (`positioning.selection_policy`), in targeting
    §5's lead order, matched to the posting's top requirements from `fit.md`. Broader model
-   depth does not mean a longer answer.
+   depth does not mean a longer answer. `model_usable` lists the claims you may use.
 2. **Write** into `campaign/applications/<app_id>/`:
    - `answers.md`: one section per screening question, with the question text as its
      heading. Keep within any stated limit. The owner can paste questions in. First look
-     the question up in `Sam_Answer_Bank.json` (match by meaning against
-     `question_variants`): reuse its `answer_sentences` and claim ids, tailoring only the
-     first and last sentence to the employer. Questions marked `owner_only` go under
+     the question up with `answer` and check the match makes sense: reuse the entry's
+     `answer_sentences` and claim ids from `Sam_Answer_Bank.json`, tailoring only the
+     first and last sentence to the employer. If `answer` finds no match, draft from the model. Questions marked `owner_only` go under
      `## Questions for owner`.
    - `cover.md` (only when needed, see above): about 150 to 200 words in three short
      paragraphs, in the voice set by AGENTS.md standing decision 3. Open with one concrete
@@ -38,10 +45,10 @@ either is missing, run fit.
    `## Questions for owner` at the end of the file. A reframing that would help but is not
    in the model goes there too, as a proposed `derived` claim (text, basis ids, rationale).
    Use it only once the owner approves it and it is added to the model.
-5. **Lint:** `node campaign/bin/lint.mjs campaign/applications/<app_id>/*.md`. Fix and
-   re-run until the outgoing files (answers, cover, outreach, cv) are `ok`. Errors on
-   internal files (fit.md, posting.md, SEND.md) are expected. Warnings about `usage` notes
-   need a look, not a pass.
+5. **Lint** with `lint` and the `app_id` (command: `node hj/bin/hj.mjs lint <app_id>`). It
+   checks only the outgoing text (answers, cover, outreach, cv, above "Questions for
+   owner"). Fix and re-run until it passes. Warnings about `usage` notes need a look, not a
+   pass.
 6. **Grow the bank.** For each new question, add an entry to `Sam_Answer_Bank.json`
    (variants, sentences with claim ids, autonomy `agent_drafts`) once the owner has seen the
    draft. Bump the bank's `revision` and add a `change_log` line.

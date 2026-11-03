@@ -36,7 +36,7 @@ let replayClock = null // replay has no timestamps; show the step number instead
 const say = (text, style = (s) => s) => {
   const stamp = replayClock ? `step ${String(replayClock).padStart(3)}` : clock()
   console.log(`${dim(stamp)}  ${style(text)}`)
-  if (save) appendFileSync(save, `${stamp}  ${text}\n`)
+  if (save) appendFileSync(save, `${stamp}  ${text.replace(/\x1b\[[0-9;]*m/g, '')}\n`) // no colour codes in the file
 }
 
 const short = (s, n = 110) => {
@@ -65,6 +65,19 @@ const calls = new Map()
 const stats = { tools: 0, blocked: 0, failed: 0 }
 
 function describe(tool, a = {}) {
+  if (tool.startsWith('mcp__hj__')) {
+    const t = tool.slice(9)
+    switch (t) {
+      case 'ledger_add': return `hj: logged ${a.event} for ${a.app_id} (by ${a.by}, ${a.model})`
+      case 'ledger_status': return 'hj: read the ledger status'
+      case 'ledger_check': return 'hj: checked every ledger line'
+      case 'pack': return `hj: packing ${a.app_id} (lint, send copies, Word, HTML, PDF)`
+      case 'answer': return `hj: looked up the answer bank for "${short(a.question, 60)}"${a.options?.length ? ` with ${a.options.length} options` : ''}`
+      case 'lint': return `hj: linted ${a.app_id ?? (a.files ?? []).map((f) => basename(String(f))).join(', ')}`
+      case 'model_usable': return 'hj: read the usable claims from the applicant model'
+      default: return `hj: ${t}`
+    }
+  }
   const b = tool.replace(/^mcp__browser__/, '')
   if (tool !== b) {
     switch (b) {
@@ -115,6 +128,14 @@ function on(e) {
       break
     case 'tool_result': {
       learn(e.result)
+      const toolName = calls.get(e.callId) ?? ''
+      if (toolName.startsWith('mcp__hj__')) {
+        const text = String(e.result ?? '')
+        if (/refused:/.test(text) || e.status !== 'completed') { stats.failed++; say(`hj refused: ${short(text.replace(/^.*?refused: /s, ''), 140)}`, red); break }
+        if (toolName === 'mcp__hj__pack') { const m = text.match(/"pages":\s*(\d+)/); say(green(`hj: pack done${m ? `, CV PDF ${m[1]} page${m[1] === '1' ? '' : 's'}` : ''}`)) }
+        if (toolName === 'mcp__hj__answer') { const id = text.match(/"best":\s*\{\s*"id":\s*"(\w+)"/); const pick = text.match(/"pick":\s*"([^"]+)"/); say(`  bank entry ${id ? id[1] : 'none'}${pick ? `, pick "${short(pick[1], 60)}"` : ''}`, dim) }
+        break
+      }
       if (e.status === 'completed') {
         // A shell command that fails still "completes"; its result ends with [exit code: N].
         const text = String(e.result ?? '')
@@ -147,9 +168,11 @@ function on(e) {
       break
     case 'text':
     case 'final':
-      if (e.type === 'final' && reported) break
-      reported = true
-      say(bold("DeepSeek's report:"))
+      // "text" is something the agent says along the way; "final" is its closing report,
+      // usually the same words as its last "text", so it is printed only when it differs.
+      if (e.type === 'final' && String(e.text ?? '').trim() === lastText) break
+      if (e.type === 'text') lastText = String(e.text ?? '').trim()
+      say(bold(e.type === 'final' ? "DeepSeek's final report:" : 'DeepSeek says:'))
       for (const line of String(e.text ?? '').split('\n')) {
         console.log('        ' + line)
         if (save) appendFileSync(save, '        ' + line + '\n')
@@ -157,7 +180,7 @@ function on(e) {
       break
   }
 }
-let reported = false
+let lastText = null
 
 const handle = (line) => {
   if (!line.startsWith('{')) return

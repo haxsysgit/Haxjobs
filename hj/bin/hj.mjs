@@ -1,0 +1,162 @@
+#!/usr/bin/env node
+// hj: the campaign's mechanical steps, the same for every agent (Plan 005).
+//   hj ledger add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...]
+//                 [--fields '<json>'] [--fields-file <path>]
+//   hj ledger status [--json]     roles in flight, and APPLY/MAYBE roles not yet sent with their deadline
+//   hj ledger check  [--json]     checks every ledger line; changes nothing
+//   hj pack <app_id> [--out <dir>] [--no-pdf] [--json]
+//                 lints the outgoing text, then writes send/ copies, docx, html and a one-page PDF
+//   hj answer "<question>" [--option "<choice>" ...] [--json]
+//                 the matching answer-bank entry, what to do with it, and the option to pick
+//   hj lint <app_id> | <files...>   a role's outgoing text, or the named files
+//   hj model usable [--json]       the claims outgoing text may use
+// Exit codes: 0 ok, 1 refused or problems found, 2 usage.
+import { readFileSync } from 'node:fs'
+import { findRoot, paths, modelRevision } from '../lib/root.mjs'
+import { append, readLedger, inFlight, status, check } from '../lib/ledger.mjs'
+import { pack } from '../lib/pack.mjs'
+import { loadBank, answer } from '../lib/answer.mjs'
+import { lint } from '../lib/lint.mjs'
+import { usable, asText } from '../lib/model.mjs'
+
+const USAGE = `usage:
+  hj ledger add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>]
+  hj ledger status [--json]
+  hj ledger check [--json]
+  hj pack <app_id> [--out <dir>] [--no-pdf] [--json]
+  hj answer "<question>" [--option "<choice>" ...] [--json]
+  hj lint <app_id> | <files...>
+  hj model usable [--json]`
+
+const NUMERIC = new Set(['score', 'model_revision'])
+
+function parse(argv) {
+  const pos = [], opt = { field: [], option: [] }
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i]
+    if (!a.startsWith('--')) { pos.push(a); continue }
+    const key = a.slice(2)
+    if (key === 'json' || key === 'no-pdf') { opt[key] = true; continue }
+    const val = argv[++i]
+    if (val === undefined) usage(`missing value for ${a}`)
+    if (key === 'field' || key === 'option') opt[key].push(val)
+    else opt[key] = val
+  }
+  return { pos, opt }
+}
+
+function usage(msg) {
+  if (msg) console.error(`hj: ${msg}`)
+  console.error(USAGE)
+  process.exit(2)
+}
+
+function fieldsFrom(opt) {
+  const out = {}
+  if (opt['fields-file']) Object.assign(out, JSON.parse(readFileSync(opt['fields-file'], 'utf8').replace(/^﻿/, '')))
+  if (opt.fields) Object.assign(out, JSON.parse(opt.fields))
+  for (const f of opt.field) {
+    const eq = f.indexOf('=')
+    if (eq < 1) usage(`--field needs key=value, got "${f}"`)
+    const k = f.slice(0, eq), v = f.slice(eq + 1)
+    out[k] = NUMERIC.has(k) && /^-?\d+$/.test(v) ? Number(v) : v
+  }
+  return out
+}
+
+function ledger(sub, { pos, opt }) {
+  const root = findRoot()
+  const file = paths(root).ledger
+  if (sub === 'add') {
+    const event = pos[0]
+    if (!event || !opt.app || !opt.by || !opt.model) usage('ledger add needs <event>, --app, --by and --model')
+    const e = {
+      ts: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+      event, app_id: opt.app, campaign_id: 'c1', model_revision: modelRevision(root),
+      by: opt.by, model: opt.model, ...fieldsFrom(opt),
+    }
+    try {
+      append(file, e)
+    } catch (err) {
+      console.error(err.message)
+      process.exit(1)
+    }
+    console.log(`added ${event} for ${opt.app} (line ${readLedger(file).events.length})`)
+    return
+  }
+  if (sub === 'status') {
+    const { events, bad } = readLedger(file)
+    const s = { in_flight: inFlight(events), ...status(events), unreadable_lines: bad }
+    if (opt.json) { console.log(JSON.stringify(s, null, 2)); return }
+    const row = (r) => `  ${r.app_id}  ${r.verdict} ${r.score ?? ''}  due ${r.due.slice(0, 16).replace('T', ' ')} UTC  (latest: ${r.latest})`
+    console.log(`${s.in_flight.length} roles in the ledger.`)
+    console.log(s.overdue.length ? `Past the 72-hour deadline, not sent (${s.overdue.length}):\n${s.overdue.map(row).join('\n')}` : 'Nothing past the 72-hour deadline.')
+    console.log(s.open.length ? `Still open, not sent (${s.open.length}):\n${s.open.map(row).join('\n')}` : 'No open APPLY or MAYBE roles waiting.')
+    if (bad.length) console.log(`Unreadable lines: ${bad.map((b) => b.line).join(', ')}`)
+    return
+  }
+  if (sub === 'check') {
+    const r = check(file)
+    if (opt.json) console.log(JSON.stringify(r, null, 2))
+    else {
+      console.log(`${r.lines} lines checked: ${r.lines - r.errors.length} fine (${r.legacy} written before ${'2026-11-03'} under the older rules), ${r.errors.length} with problems.`)
+      for (const e of r.errors) console.log(`  line ${e.line}${e.app_id ? ` (${e.event}, ${e.app_id})` : ''}: ${e.error}`)
+    }
+    process.exit(r.errors.length ? 1 : 0)
+  }
+  usage(`unknown ledger command "${sub ?? ''}"`)
+}
+
+async function packCmd({ pos, opt }) {
+  const app = pos[0]
+  if (!app) usage('pack needs <app_id>')
+  const r = await pack(app, { root: findRoot(), out: opt.out, pdf: !opt['no-pdf'] })
+  if (opt.json) console.log(JSON.stringify(r, null, 2))
+  else if (r.ok) {
+    console.log(`packed ${app}: ${r.files.join(', ')}${r.pdf ? ` (PDF ${r.pdf.pages} page${r.pdf.pages === 1 ? '' : 's'})` : ''}`)
+    for (const w of r.warnings) console.log(`warning: ${w}`)
+  } else console.error(`hj pack ${app}: ${r.error}`)
+  process.exit(r.ok ? 0 : 1)
+}
+
+function answerCmd({ pos, opt }) {
+  const q = pos.join(' ')
+  if (!q) usage('answer needs the question text')
+  const r = answer(loadBank(findRoot()), q, opt.option)
+  if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+  const b = r.best
+  if (!b) {
+    console.log(`No bank entry matches "${q}" well enough (best: ${r.matches[0] ? `${r.matches[0].id} at ${r.matches[0].score}` : 'none'}).`)
+    console.log('Draft it from the model, and add a new entry once the owner has seen it.')
+    return
+  }
+  console.log(`${b.id} (${b.category}, match ${b.score}): ${b.todo}.`)
+  if (b.pick) console.log(`Pick this option: "${b.pick}"`)
+  if (b.answer !== null) console.log(`Recorded answer: ${typeof b.answer === 'string' ? b.answer : JSON.stringify(b.answer)}`)
+  if (b.notes) console.log(`Notes: ${b.notes}`)
+  if (b.claim_ids.length) console.log(`Claims: ${b.claim_ids.join(' ')}`)
+  const others = r.matches.slice(1).filter((m) => m.score >= 0.5)
+  if (others.length) console.log(`Also close: ${others.map((m) => `${m.id} (${m.score})`).join(', ')}`)
+}
+
+function lintCmd({ pos }) {
+  if (!pos.length) usage('lint needs an app_id or file paths')
+  const r = lint(findRoot(), pos)
+  console.log(r.report)
+  process.exit(r.ok ? 0 : 1)
+}
+
+function modelCmd(sub, { opt }) {
+  if (sub !== 'usable') usage(`unknown model command "${sub ?? ''}"`)
+  const u = usable(findRoot())
+  console.log(opt.json ? JSON.stringify(u, null, 1) : asText(u))
+}
+
+const [cmd, sub, ...rest] = process.argv.slice(2)
+const all = [sub, ...rest].filter((x) => x !== undefined)
+if (cmd === 'ledger') ledger(sub, parse(rest))
+else if (cmd === 'pack') packCmd(parse(all))
+else if (cmd === 'answer') answerCmd(parse(all))
+else if (cmd === 'lint') lintCmd(parse(all))
+else if (cmd === 'model') modelCmd(sub, parse(rest))
+else usage(cmd ? `unknown command "${cmd}"` : '')

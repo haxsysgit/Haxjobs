@@ -1,0 +1,84 @@
+// Plan 005 slice 4: hj answer, hj lint, hj model usable. Written before the code.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { execFileSync } from 'node:child_process'
+import { loadBank, answer, pickOption } from '../lib/answer.mjs'
+import { usable } from '../lib/model.mjs'
+import { lint } from '../lib/lint.mjs'
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
+const bank = loadBank(ROOT)
+
+test('answer: every recorded question variant finds its own entry (ties allowed)', () => {
+  const misses = []
+  for (const e of bank.entries) {
+    for (const v of e.question_variants ?? []) {
+      const r = answer(bank, v)
+      const best = r.matches[0]?.score ?? 0
+      if (!r.matches.some((m) => m.id === e.id && m.score === best)) misses.push(`${e.id}: "${v}" -> ${r.matches[0]?.id}`)
+    }
+  }
+  assert.deepEqual(misses, [])
+})
+
+test('answer: real-world wordings reach the right entry', () => {
+  const cases = [
+    ['Will you now, or in the future, require sponsorship for employment visa status?', 'b03'],
+    ['Are you legally authorised to work in the UK?', 'b01'],
+    ['What are your salary expectations?', 'f01'],
+    ['When could you start?', 'd01'],
+    ['Link to LinkedIn', 'a06'],
+    ['How did you hear about this job?', 'h09'],
+    ['Do you have any unspent criminal convictions?', 'e01'],
+  ]
+  for (const [q, id] of cases) assert.equal(answer(bank, q).best?.id, id, q)
+})
+
+test('answer: an unrelated question has no match, so the agent drafts and asks', () => {
+  const r = answer(bank, 'What is your favourite colour of submarine?')
+  assert.equal(r.best, null)
+})
+
+test('answer: tells the agent what to do for each autonomy level', () => {
+  assert.match(answer(bank, 'Ethnicity').best.todo, /leave .*blank/i)
+  assert.match(answer(bank, 'Expected salary').best.todo, /fill/i)
+  assert.match(answer(bank, 'Years of Python experience').best.todo, /owner re-checks/i)
+})
+
+test('answer with options: the five-way right-to-work choice picks "temporary, will require sponsorship"', () => {
+  const options = [
+    'I am a British or Irish citizen',
+    'I have settled or pre-settled status or indefinite leave to remain',
+    'I hold another type of visa that gives me the temporary right to work in the UK and I will not require company visa sponsorship in the future',
+    'I hold another type of visa that gives me the temporary right to work in the UK and I will require company visa sponsorship in the future',
+    'I do not have the right to work in the UK',
+  ]
+  const r = answer(bank, 'Please confirm your right to work status', options)
+  assert.equal(r.best.id, 'b03')
+  assert.equal(r.best.pick, options[3])
+  assert.equal(pickOption(bank.entries.find((e) => e.id === 'b03'), ['Yes', 'No']), null) // plain yes/no: use the answer
+})
+
+test('model usable: same claims as model/build.mjs --usable', () => {
+  const ref = JSON.parse(execFileSync(process.execPath, [join(ROOT, 'model', 'build.mjs'), '--usable'], { cwd: ROOT, encoding: 'utf8' }))
+  const mine = usable(ROOT)
+  assert.equal(mine.revision, ref.revision)
+  assert.deepEqual(mine.claims, ref.claims)
+})
+
+test('lint: a role lints its outgoing text; named files pass through; problems are reported', () => {
+  const ok = lint(ROOT, ['2026-11-02-lendable-ai-engineer'])
+  assert.equal(ok.ok, true, ok.report)
+  assert.match(ok.report, /cv\.md: ok/)
+  const dir = mkdtempSync(join(tmpdir(), 'hj-lint-'))
+  const bad = join(dir, 'bad.md')
+  writeFileSync(bad, 'I am passionate about this — truly.\n')
+  const r = lint(ROOT, [bad])
+  assert.equal(r.ok, false)
+  assert.match(r.report, /em dash/)
+  assert.match(r.report, /passionate/)
+})
