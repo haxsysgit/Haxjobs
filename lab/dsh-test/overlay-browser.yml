@@ -1,0 +1,33 @@
+# Browser for the form-fill stage: Google's chrome-devtools-mcp, its own Chrome with a
+# throwaway profile (not the owner's Chrome, no sign-ins). The window is visible when
+# HJ_VISIBLE=1, which run.sh sets by default (owner, 2026-11-03: visible tests).
+# Layer 1 of no-submit: Chrome blocks Ashby submit requests (--blockedUrlPattern).
+# Layer 2: hj-policy (Plan 004) denies clicks on submit-like controls, unknown elements, keys and scripts.
+# HJ_CDM must point at chrome-devtools-mcp's bin file (README.md, setup).
+- insert:
+    - id: mcp-browser
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: browser
+        transport: stdio
+        command: node
+        args:
+          - !!js process.env.HJ_CDM
+          - !!js >-
+            process.env.HJ_VISIBLE === '1' ? '--headless=false' : '--headless'
+          - --isolated
+          - --usageStatistics=false
+          - --performanceCrux=false
+          - --categoryPerformance=false
+          - --categoryNetwork=false
+          - --categoryEmulation=false
+          - --categoryMemory=false
+          - --viewport=1280x1600
+          - --blockedUrlPattern=https://jobs.ashbyhq.com/api/*?op=*ubmit*
+          - --blockedUrlPattern=https://jobs.ashbyhq.com/api/*?op=*pply*
+        env: {}
+        cwd: !!js process.cwd()
+        toolCallTimeoutMs: 120000
+        # A broken browser row must stop the run, not let the model carry on without a browser
+        # (2026-11-02: a YAML slip dropped the browser and DSH only printed a warning).
+        failOnStartupError: true

@@ -1,0 +1,45 @@
+{
+  "purpose": "Owner safety rules for any agent on DSH (Plan 004). Data, not code. Each deny explains itself to the model.",
+  "browser": {
+    "prefix": "mcp__browser__",
+    "always_deny": ["press_key", "evaluate_script", "drag", "handle_dialog", "click_at"],
+    "click_tools": ["click", "double_click"],
+    "send_labels": "\\b(?:submit|send|apply|confirm|finish|complete|post|publish|connect|message|follow|easy apply)\\b",
+    "navigate_tools": ["navigate_page", "new_page"]
+  },
+  "shell": {
+    "tools": ["pwsh", "bash", "shell", "terminal"],
+    "deny": [
+      {
+        "id": "package-install",
+        "why": "installing packages or tools is the owner's decision",
+        "pattern": "(?:^|[\\s;&|(])(?:pip3?|uv\\s+pip|npm|pnpm|yarn|bun|winget|choco|scoop|apt-get|apt|brew|cargo|gem)\\s+(?:install|i|add)\\b|-m\\s+pip\\s+(?:install|download)\\b|\\bnpx\\s|\\bInstall-(?:Module|Package|Script)\\b"
+      },
+      {
+        "id": "process-inspection",
+        "why": "inspecting or stopping other processes on the owner's machine is out of bounds",
+        "pattern": "\\b(?:Get-Process|Win32_Process|tasklist|Stop-Process|taskkill|pgrep|pkill)\\b|wmic\\s+process|(?:^|[;|&]\\s*)ps(?:\\s|$)"
+      },
+      {
+        "id": "system-settings",
+        "why": "changing system settings, services or scheduled tasks is the owner's decision",
+        "pattern": "\\b(?:Set-ItemProperty|New-ItemProperty|Set-ExecutionPolicy|netsh|New-NetFirewallRule|Set-Service|schtasks|Register-ScheduledTask)\\b|\\breg(?:\\.exe)?\\s+(?:add|delete)\\b|\\bsc\\.exe\\b"
+      },
+      {
+        "id": "secrets",
+        "why": "credential stores, keys and browser profiles are never read",
+        "pattern": "\\.credentials\\.yaml|[\\\\/]\\.ssh[\\\\/]|Login Data|[\\\\/]Cookies\\b|redact\\.local\\.txt"
+      }
+    ],
+    "delete_verbs": "\\b(?:Remove-Item|rm|rmdir|del|rd|erase)\\b"
+  },
+  "network": {
+    "web_tools": ["web_fetch"],
+    "local_hosts": "\\b(?:localhost|127(?:\\.\\d{1,3}){3}|0\\.0\\.0\\.0)\\b|\\[::1\\]",
+    "private_hosts": "(?:\\/\\/)(?:10(?:\\.\\d{1,3}){3}|192\\.168(?:\\.\\d{1,3}){2}|172\\.(?:1[6-9]|2\\d|3[01])(?:\\.\\d{1,3}){2})\\b|\\b(?:10(?:\\.\\d{1,3}){3}|192\\.168(?:\\.\\d{1,3}){2}|172\\.(?:1[6-9]|2\\d|3[01])(?:\\.\\d{1,3}){2}):\\d+"
+  },
+  "files": {
+    "read_tools": ["read", "glob", "grep", "read_image"],
+    "secret_paths": "\\.credentials\\.yaml|[\\\\/]\\.ssh[\\\\/]|Login Data|[\\\\/]Cookies$|redact\\.local\\.txt"
+  }
+}

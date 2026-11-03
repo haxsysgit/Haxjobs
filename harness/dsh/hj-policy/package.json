@@ -1,0 +1,11 @@
+{
+  "name": "hj-policy",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "description": "The owner's safety rules for agents on DeepSeek Harness (HaxJobs Plan 004).",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}
