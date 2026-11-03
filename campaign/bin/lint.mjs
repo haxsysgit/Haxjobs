@@ -1,19 +1,21 @@
 #!/usr/bin/env node
 // Lint campaign text before it is staged: `node campaign/bin/lint.mjs <files>`.
 // Exits 1 on any error. `--test` runs the self-check.
-// Reuses the HaxJobs text gates so the rules live in one place.
-// ponytail: imports from the paused haxjobs package; if it moves, copy text.ts + policy.ts here.
+// Text gates in ./lib/text.ts; contact values and banned entities in campaign/surfaces/policy.json.
+// Self-contained since 2026-11-03 (Plan 003): no import from the haxjobs repo.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   countEmDash, findAmericanisms, findBannedWords, hasEmoji, isYearToken, numbersIn,
-} from '../../haxjobs/packages/profile/src/core/text.ts'
-import { NEVER_REINTRODUCE, RETIRED_EMAILS } from '../../haxjobs/packages/profile/src/core/policy.ts'
+} from './lib/text.ts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const model = JSON.parse(readFileSync(join(root, 'Sam_Applicant_Model.json'), 'utf8'))
+const policy = JSON.parse(readFileSync(join(root, 'campaign/surfaces/policy.json'), 'utf8'))
+const RETIRED_EMAILS = policy.retired_emails
+const NEVER_REINTRODUCE = policy.never_reintroduce
 const claims = new Map(model.claims.map((c) => [c.id, c]))
 const OK_STATUS = new Set(['user_reported', 'document_reported', 'derived'])
 
