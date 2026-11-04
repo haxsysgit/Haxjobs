@@ -103,15 +103,17 @@ function endsWithNewline(path) {
 /**
  * Validates the event and appends it as one UTF-8 line ending in LF. Throws (and writes
  * nothing) if the event is invalid or repeats the role's latest event field for field.
- * Returns the line written (without its newline).
+ * Returns the line written (without its newline). With { dryRun: true } it runs every check
+ * and returns the line it would write, but writes nothing (Plan 005.5).
  */
-export function append(path, e) {
+export function append(path, e, { dryRun = false } = {}) {
   const errs = validate(e)
   if (errs.length) throw new Error(`ledger: event refused, nothing written: ${errs.join('; ')}`)
   const { events } = readLedger(path)
   const last = events.filter((x) => x.app_id === e.app_id).at(-1)
   if (last && same(last, e)) throw new Error(`ledger: duplicate of the latest ${e.event} for ${e.app_id}; nothing written`)
   const line = JSON.stringify(e)
+  if (dryRun) return line
   appendFileSync(path, (endsWithNewline(path) ? '' : '\n') + line + '\n', 'utf8')
   return line
 }

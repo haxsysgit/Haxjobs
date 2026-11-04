@@ -1,15 +1,21 @@
 #!/usr/bin/env node
 // hj: the campaign's mechanical steps, the same for every agent (Plan 005).
 //   hj ledger add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...]
-//                 [--fields '<json>'] [--fields-file <path>]
+//                 [--fields '<json>'] [--fields-file <path>] [--dry-run]
 //   hj ledger status [--json]     roles in flight, and APPLY/MAYBE roles not yet sent with their deadline
 //   hj ledger check  [--json]     checks every ledger line; changes nothing
-//   hj pack <app_id> [--out <dir>] [--no-pdf] [--json]
+//   hj pack <app_id> [--out <dir>] [--no-pdf] [--json] [--dry-run [--keep <dir>]]
 //                 lints the outgoing text, then writes send/ copies, docx, html and a one-page PDF
+// --dry-run (or HJ_DRY_RUN=1): run every check and report, but write nothing to the campaign.
+//   ledger add prints the line it would add; pack builds in a temp folder and deletes it
+//   unless --keep names a folder (Plan 005.5).
 //   hj answer "<question>" [--option "<choice>" ...] [--json]
 //                 the matching answer-bank entry, what to do with it, and the option to pick
 //   hj lint <app_id> | <files...>   a role's outgoing text, or the named files
 //   hj model usable [--json]       the claims outgoing text may use
+//   hj try <url> [--keep] [--keep-copy] [--peak-ok]
+//                 rehearse a role on DeepSeek in a throwaway copy, narrated; one line kept in logs/tries.jsonl
+//   hj tidy [--yes] [--all]         list the temp folders hj left behind; --yes removes them
 // Exit codes: 0 ok, 1 refused or problems found, 2 usage.
 import { readFileSync } from 'node:fs'
 import { findRoot, paths, modelRevision } from '../lib/root.mjs'
@@ -18,25 +24,31 @@ import { pack } from '../lib/pack.mjs'
 import { loadBank, answer } from '../lib/answer.mjs'
 import { lint } from '../lib/lint.mjs'
 import { usable, asText } from '../lib/model.mjs'
+import { tryRun, screen } from '../lib/try.mjs'
+import { tidy, PREFIXES } from '../lib/tidy.mjs'
+import { tmpdir } from 'node:os'
 
 const USAGE = `usage:
-  hj ledger add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>]
+  hj ledger add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
   hj ledger status [--json]
   hj ledger check [--json]
-  hj pack <app_id> [--out <dir>] [--no-pdf] [--json]
+  hj pack <app_id> [--out <dir>] [--no-pdf] [--json] [--dry-run [--keep <dir>]]
   hj answer "<question>" [--option "<choice>" ...] [--json]
   hj lint <app_id> | <files...>
-  hj model usable [--json]`
+  hj model usable [--json]
+  hj try <url> [--keep] [--keep-copy] [--peak-ok]
+  hj tidy [--yes] [--all]`
 
+const dry = (opt) => opt['dry-run'] === true || process.env.HJ_DRY_RUN === '1'
 const NUMERIC = new Set(['score', 'model_revision'])
 
-function parse(argv) {
+function parse(argv, switches = []) {
   const pos = [], opt = { field: [], option: [] }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (!a.startsWith('--')) { pos.push(a); continue }
     const key = a.slice(2)
-    if (key === 'json' || key === 'no-pdf') { opt[key] = true; continue }
+    if (key === 'json' || key === 'no-pdf' || key === 'dry-run' || key === 'keep-copy' || key === 'peak-ok' || switches.includes(key)) { opt[key] = true; continue }
     const val = argv[++i]
     if (val === undefined) usage(`missing value for ${a}`)
     if (key === 'field' || key === 'option') opt[key].push(val)
@@ -75,11 +87,17 @@ function ledger(sub, { pos, opt }) {
       event, app_id: opt.app, campaign_id: 'c1', model_revision: modelRevision(root),
       by: opt.by, model: opt.model, ...fieldsFrom(opt),
     }
+    let line
     try {
-      append(file, e)
+      line = append(file, e, { dryRun: dry(opt) })
     } catch (err) {
       console.error(err.message)
       process.exit(1)
+    }
+    if (dry(opt)) {
+      console.log(`dry run: the event passes every check and would be line ${readLedger(file).events.length + 1}; nothing written.`)
+      console.log(line)
+      return
     }
     console.log(`added ${event} for ${opt.app} (line ${readLedger(file).events.length})`)
     return
@@ -110,10 +128,12 @@ function ledger(sub, { pos, opt }) {
 async function packCmd({ pos, opt }) {
   const app = pos[0]
   if (!app) usage('pack needs <app_id>')
-  const r = await pack(app, { root: findRoot(), out: opt.out, pdf: !opt['no-pdf'] })
+  const r = await pack(app, { root: findRoot(), out: opt.out, pdf: !opt['no-pdf'], dryRun: dry(opt), keep: opt.keep })
   if (opt.json) console.log(JSON.stringify(r, null, 2))
   else if (r.ok) {
-    console.log(`packed ${app}: ${r.files.join(', ')}${r.pdf ? ` (PDF ${r.pdf.pages} page${r.pdf.pages === 1 ? '' : 's'})` : ''}`)
+    const pages = r.pdf ? ` (PDF ${r.pdf.pages} page${r.pdf.pages === 1 ? '' : 's'})` : ''
+    if (r.dry_run) console.log(`dry run: ${app} packs cleanly: ${r.files.join(', ')}${pages}. ${r.kept ? `Files kept in ${r.kept}.` : 'Built in a temp folder and deleted; nothing written to the campaign.'}`)
+    else console.log(`packed ${app}: ${r.files.join(', ')}${pages}`)
     for (const w of r.warnings) console.log(`warning: ${w}`)
   } else console.error(`hj pack ${app}: ${r.error}`)
   process.exit(r.ok ? 0 : 1)
@@ -152,6 +172,42 @@ function modelCmd(sub, { opt }) {
   console.log(opt.json ? JSON.stringify(u, null, 1) : asText(u))
 }
 
+async function tryCmd({ pos, opt }) {
+  if (!pos[0]) usage('try needs the posting URL')
+  const r = await tryRun(findRoot(), pos[0], { keep: opt.keep === true, keepCopy: opt['keep-copy'], peakOk: opt['peak-ok'] })
+  console.log(screen(r))
+  process.exit(r.ok ? 0 : 1)
+}
+
+const KIND = {
+  'hj-try-': 'copies of the campaign kept by hj try --keep-copy, or from a try that stopped',
+  'hj-dry-': 'dry-run packs', 'hj-dry-pack-': 'dry-run packs', 'hj-lint-': 'lint scratch files',
+  'hj-chrome-': 'throwaway Chrome profiles from printing the CV', 'hj-pack-': 'pack test output',
+  'hj-ledger-': 'ledger test campaigns', 'hj-mcp-': 'MCP server test campaigns',
+  'hj-tryroot-': 'hj try test campaigns', 'hj-act-': 'activity log tests',
+}
+
+function tidyCmd({ opt }) {
+  const r = tidy(tmpdir(), { yes: opt.yes === true, all: opt.all === true, root: findRoot() })
+  const mb = (b) => `${(b / 1e6).toFixed(1)} MB`
+  if (!r.found.length) console.log(`Nothing to tidy in ${tmpdir()}${opt.all ? '' : ' (folders younger than an hour are left alone; --all includes them)'}.`)
+  else {
+    console.log(`${opt.yes ? 'Removed' : 'Would remove'} ${r.found.length} folder${r.found.length === 1 ? '' : 's'} hj left in ${tmpdir()} (${mb(r.found.reduce((n, f) => n + f.bytes, 0))}):`)
+    const kinds = new Map() // grouped by kind: hj-try-, hj-ledger-, ...
+    for (const f of r.found) {
+      const k = PREFIXES.filter((p) => f.name.startsWith(p)).sort((a, b) => b.length - a.length)[0]
+      const g = kinds.get(k) ?? { n: 0, bytes: 0, oldest: 0 }
+      kinds.set(k, { n: g.n + 1, bytes: g.bytes + f.bytes, oldest: Math.max(g.oldest, f.age_h) })
+    }
+    for (const [k, g] of kinds) console.log(`  ${k}*  ${g.n} folder${g.n === 1 ? '' : 's'}, ${mb(g.bytes)}, oldest ${g.oldest} h  (${KIND[k] ?? 'hj temp files'})`)
+    for (const f of r.failed) console.log(`  could not remove ${f.name} (${f.error}); it may be in use`)
+    if (!opt.yes) console.log('Nothing removed yet. Run hj tidy --yes to remove them.')
+  }
+  if (r.marker === 'stale' || r.marker === 'removed') console.log(`An old try marker (logs/.try-active) ${r.marker === 'removed' ? 'was removed' : 'is left from a try that did not finish; --yes removes it'}.`)
+  if (r.marker === 'live') console.log('A try is running now (logs/.try-active); its folder is left alone.')
+  process.exit(r.failed.length ? 1 : 0)
+}
+
 const [cmd, sub, ...rest] = process.argv.slice(2)
 const all = [sub, ...rest].filter((x) => x !== undefined)
 if (cmd === 'ledger') ledger(sub, parse(rest))
@@ -159,4 +215,6 @@ else if (cmd === 'pack') packCmd(parse(all))
 else if (cmd === 'answer') answerCmd(parse(all))
 else if (cmd === 'lint') lintCmd(parse(all))
 else if (cmd === 'model') modelCmd(sub, parse(rest))
+else if (cmd === 'tidy') tidyCmd(parse(all, ['yes', 'all']))
+else if (cmd === 'try') tryCmd(parse(all, ['keep']))
 else usage(cmd ? `unknown command "${cmd}"` : '')

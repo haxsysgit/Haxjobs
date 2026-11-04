@@ -16,6 +16,8 @@ import { usable } from '../lib/model.mjs'
 
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 const APP_ID = '^\\d{4}-\\d{2}-\\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$'
+const ENV_DRY = process.env.HJ_DRY_RUN === '1' // set for rehearsals: no tool writes to the campaign
+const dryRun = { type: 'boolean', description: 'Rehearse: run every check and report what would happen, but write nothing to the campaign (always on when the server runs with HJ_DRY_RUN=1)' }
 const appId = { type: 'string', pattern: APP_ID, description: 'Role id, YYYY-MM-DD-company-role, as in campaign/applications/' }
 
 const TOOLS = [
@@ -28,6 +30,7 @@ const TOOLS = [
       by: { type: 'string', enum: ['agent', 'owner'], description: '"owner" when logging something the owner did or reported' },
       model: { type: 'string', description: 'Your model id (for example deepseek-flash), or "owner" when by is owner' },
       fields: { type: 'object', description: 'The event\'s own fields, e.g. for role/scored: company, role, url, first_seen_at, verdict (APPLY/MAYBE/SKIP), score (0-100)' },
+      dry_run: dryRun,
     } },
   },
   {
@@ -47,6 +50,7 @@ const TOOLS = [
       app_id: appId,
       out: { type: 'string', description: 'Optional output folder inside the campaign or the temp folder; default the role\'s send/ folder' },
       pdf: { type: 'boolean', description: 'Make the PDF (default true)' },
+      dry_run: { ...dryRun, description: 'Rehearse: build in a temp folder, report the files and PDF pages, then delete it (or leave them in out, if given). The role folder is not touched. Always on when the server runs with HJ_DRY_RUN=1' },
     } },
   },
   {
@@ -89,7 +93,11 @@ async function run(name, a = {}) {
       checkApp(a.app_id)
       const e = { ts: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), event: a.event, app_id: a.app_id, campaign_id: 'c1',
         model_revision: modelRevision(root), by: a.by, model: a.model, ...(a.fields ?? {}) }
-      try { return { added: JSON.parse(append(paths(root).ledger, e)) } } catch (err) { fail(err.message) }
+      const dry = ENV_DRY || a.dry_run === true
+      try {
+        const line = JSON.parse(append(paths(root).ledger, e, { dryRun: dry }))
+        return dry ? { dry_run: true, would_add: line, note: 'passes every check; nothing written' } : { added: line }
+      } catch (err) { fail(err.message) }
       break
     }
     case 'ledger_status': {
@@ -100,7 +108,7 @@ async function run(name, a = {}) {
     case 'pack': {
       checkApp(a.app_id)
       if (a.out !== undefined && !inside(a.out, root)) fail('out must be a folder inside the campaign folder or the temp folder')
-      const r = await pack(a.app_id, { root, out: a.out === undefined ? undefined : resolve(root, a.out), pdf: a.pdf !== false })
+      const r = await pack(a.app_id, { root, out: a.out === undefined ? undefined : resolve(root, a.out), pdf: a.pdf !== false, dryRun: ENV_DRY || a.dry_run === true })
       if (!r.ok) fail(`${r.error}${r.files?.length ? `\nFiles written so far: ${r.files.join(', ')}` : ''}`)
       return r
     }

@@ -81,8 +81,25 @@ export function lintOutgoing(root, dir, sources) {
  * Builds the send files for one role. Options: root (campaign folder), out (default
  * <role>/send), pdf (default true), lint (a function, for tests), pandoc, chrome.
  * Returns { ok, error?, files, pdf, warnings, lint }. Never submits anything.
+ *
+ * Dry run (Plan 005.5): dryRun true (or HJ_DRY_RUN=1) builds everything in a temporary
+ * folder instead, reports the files and PDF pages, then deletes the folder, unless keep (or
+ * out) names a folder to leave them in. The role's own folder is never touched.
  */
 export async function pack(app, opts = {}) {
+  const dryRun = opts.dryRun ?? process.env.HJ_DRY_RUN === '1'
+  if (!dryRun) return build(app, opts)
+  const keep = opts.keep ?? opts.out ?? null
+  const tmp = keep ? null : mkdtempSync(join(tmpdir(), 'hj-dry-pack-'))
+  try {
+    const r = await build(app, { ...opts, out: keep ?? tmp })
+    return { ...r, dry_run: true, kept: keep }
+  } finally {
+    if (tmp) rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+  }
+}
+
+async function build(app, opts) {
   const root = opts.root
   const dir = join(root, 'campaign', 'applications', app)
   const res = { ok: false, app, files: [], warnings: [] }
