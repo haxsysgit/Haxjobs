@@ -50,3 +50,20 @@ test('the hook still writes the line, with the tag', () => {
   assert.equal(line.try, undefined)
   assert.equal(line.tool, 'Bash')
 })
+
+// Owner, 2026-11-04: "fix the log hook". Connector calls (Indeed search_jobs and others) were
+// logged as field names only, so the search terms were lost.
+test('summariseInput keeps short plain fields any tool sends, still hides form values', async () => {
+  const { summariseInput } = await import('../../.claude/hooks/activity_log.mjs')
+  const s = summariseInput({ search: 'AI Engineer', location: 'London', country_code: 'GB', job_type: null })
+  assert.deepEqual(s, { search: 'AI Engineer', location: 'London', country_code: 'GB' })
+  assert.deepEqual(summariseInput({ job_id: 'JOBSEARCH_100045' }), { job_id: 'JOBSEARCH_100045' })
+  const f = summariseInput({ ref: 'ref_1', value: 'secret answer' })
+  assert.equal(f.value, undefined)
+  assert.equal(f.value_len, 13)
+  assert.equal(summariseInput({ note: 'call me on 07700 900123' }).note, 'call me on <phone>')
+  const nested = summariseInput({ fields: { company: 'Acme' }, dry_run: true, score: 80 })
+  assert.equal(nested.dry_run, true)
+  assert.equal(nested.score, 80)
+  assert.equal(nested.fields, '{"company":"Acme"}')
+})

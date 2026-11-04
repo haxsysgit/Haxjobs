@@ -26,9 +26,13 @@ export function loadPolicy(path) {
     browser: {
       prefix: p.browser.prefix,
       alwaysDeny: new Set(p.browser.always_deny),
+      instead: p.browser.instead ?? {},
       clicks: new Set(p.browser.click_tools),
       navigate: new Set(p.browser.navigate_tools),
       sendLabels: re(p.browser.send_labels),
+      accountPages: p.browser.account_pages ? { re: re(p.browser.account_pages.pattern), why: p.browser.account_pages.why } : null,
+      ownerDeny: new Set(p.browser.owner_browser?.deny_tools ?? []),
+      ownerWhy: p.browser.owner_browser?.why ?? '',
     },
     shell: {
       tools: new Set(p.shell.tools),
@@ -44,7 +48,25 @@ const norm = (s) => String(s).replace(/\\/g, '/').replace(/\/+$/, '').toLowerCas
 const ABS_PATH = /(?:[A-Za-z]:[\\/]|\\\\)[^\s'"`;|,)]+/g
 
 // One policy instance per run: it remembers element labels from browser snapshots.
-export function createPolicy(policy, { workspace = process.cwd() } = {}) {
+// A control is an action when an action word is in its first three words, or anywhere in a
+// name of six words or fewer. Job cards on LinkedIn are long buttons whose names include the
+// text of the small buttons inside them ("... Dismiss ... job", "... Easy Apply ..."); clicking
+// the card only opens it (Plan 006 Test B, 2026-11-04).
+// Only those card words are relaxed; any other action word (accept, confirm, send...) counts
+// anywhere in the name.
+const CARD_WORDS = /\b(?:easy apply|apply|save[sd]?|dismiss|alerts?)\b/gi
+export function isAction(re, label) {
+  const name = (String(label).match(/"([\s\S]*)"/)?.[1] ?? String(label)).trim()
+  const words = name.split(/\s+/)
+  if (words.length <= 6) return re.test(name)
+  return re.test(`${words.slice(0, 3).join(' ')} ${words.slice(3).join(' ').replace(CARD_WORDS, ' ')}`)
+}
+
+// Owner-browser mode (Plan 006): the browser is the owner's own signed-in Chrome
+// (chrome-devtools-mcp --autoConnect), so typing and uploads are refused as well.
+export const ownerBrowserFromEnv = (env = process.env) => env.HJ_OWNER_BROWSER === '1'
+
+export function createPolicy(policy, { workspace = process.cwd(), ownerBrowser = false } = {}) {
   const seen = new Map()
   const ws = norm(workspace)
   const deny = (rule, why) => ({ kind: 'deny', rule, reason: `Denied by hj-policy (${rule}): ${why}. ${STOP}` })
@@ -55,12 +77,19 @@ export function createPolicy(policy, { workspace = process.cwd() } = {}) {
     const b = policy.browser
     if (tool.startsWith(b.prefix)) {
       const t = tool.slice(b.prefix.length)
-      if (b.alwaysDeny.has(t)) return deny(`browser-${t}`, `${t} is not allowed in the browser`)
+      if (b.alwaysDeny.has(t)) {
+        // Some refusals have a normal alternative; say so instead of stopping the task (Plan 006 R3).
+        const instead = b.instead[t]
+        if (instead) return { kind: 'deny', rule: `browser-${t}`, reason: `Denied by hj-policy (browser-${t}): ${t} is not allowed in the browser. ${instead}` }
+        return deny(`browser-${t}`, `${t} is not allowed in the browser`)
+      }
+      if (ownerBrowser && b.ownerDeny.has(t)) return deny('owner-browser-read-only', `${t}: ${b.ownerWhy}`)
       if (b.clicks.has(t)) {
         const label = seen.get(String(args.uid))
         if (label === undefined) return deny('browser-unknown-element', `element ${args.uid} was not seen in a snapshot`)
-        if (b.sendLabels.test(label)) return deny('browser-send', `"${label}" looks like a submit or send control; only the owner sends`)
+        if (isAction(b.sendLabels, label)) return deny('browser-send', `"${label}" looks like a control that sends, applies or changes an account; only the owner does that`)
       }
+      if (b.navigate.has(t) && args.url && b.accountPages?.re.test(String(args.url))) return deny('account-page', b.accountPages.why)
       if (b.navigate.has(t) && args.url) {
         const url = String(args.url)
         if (url.startsWith('file:') && !norm(decodeURIComponent(url.replace(/^file:\/+/, ''))).startsWith(ws)) {
@@ -120,7 +149,8 @@ export function apply(ctx, config = {}) {
   const log = logger(config)
   let policy
   try {
-    policy = createPolicy(loadPolicy(process.env.HJ_POLICY || config.policy || join(here, 'policy.json')))
+    policy = createPolicy(loadPolicy(process.env.HJ_POLICY || config.policy || join(here, 'policy.json')),
+      { ownerBrowser: ownerBrowserFromEnv() || config.ownerBrowser === true })
   } catch (err) {
     const reason = `hj-policy could not load its rules (${err.message}); every tool is blocked until the owner fixes it. ${STOP}`
     log({ decision: 'deny-all', reason })

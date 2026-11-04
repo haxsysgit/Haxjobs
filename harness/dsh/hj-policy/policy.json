@@ -2,13 +2,45 @@
   "purpose": "Owner safety rules for any agent on DSH (Plan 004). Data, not code. Each deny explains itself to the model.",
   "browser": {
     "prefix": "mcp__browser__",
-    "always_deny": ["press_key", "evaluate_script", "drag", "handle_dialog", "click_at"],
-    "click_tools": ["click", "double_click"],
-    "send_labels": "\\b(?:submit|send|apply|confirm|finish|complete|post|publish|connect|message|follow|easy apply)\\b",
-    "navigate_tools": ["navigate_page", "new_page"]
+    "always_deny": [
+      "press_key",
+      "evaluate_script",
+      "drag",
+      "handle_dialog",
+      "click_at"
+    ],
+    "instead": {
+      "evaluate_script": "Read the page with take_snapshot instead (it lists every element and link). This is not a block on the task: carry on with the snapshot."
+    },
+    "click_tools": [
+      "click",
+      "double_click"
+    ],
+    "send_labels": "\\b(?:submit|send|apply|confirm|finish|complete|post|publish|connect|messag\\w*|follow\\w*|unfollow|easy apply|save[sd]?|like|comment|repost|share|invite|endorse|sign ?out|log ?out|withdraw|accept|ignore|dismiss|alerts?)\\b",
+    "navigate_tools": [
+      "navigate_page",
+      "new_page"
+    ],
+    "account_pages": {
+      "why": "pages that change a signed-in account (settings, profile edit, messaging, invitations, posting, sign-in, sign-out, applying) are out of bounds; job discovery on account sites is read-only (owner, 2026-11-02; Plan 006)",
+      "pattern": "linkedin\\.com/(?:messaging|mynetwork|settings|psettings|mypreferences|post/new|m/logout|logout|login|uas/|checkpoint|premium|in/[^/?#]+/(?:edit|details/[^?#]*/edit))|secure\\.indeed\\.com/(?:settings|auth|account)|profile\\.indeed\\.com|indeed\\.com/account/|smartapply\\.indeed\\.com|messages\\.indeed\\.com|employers\\.indeed\\.com|/(?:logout|signout|sign-out|log-out)\\b"
+    },
+    "owner_browser": {
+      "why": "in the owner's own signed-in Chrome the agent only reads: search by opening the search URL, never by typing, and never upload",
+      "deny_tools": [
+        "fill",
+        "fill_form",
+        "upload_file"
+      ]
+    }
   },
   "shell": {
-    "tools": ["pwsh", "bash", "shell", "terminal"],
+    "tools": [
+      "pwsh",
+      "bash",
+      "shell",
+      "terminal"
+    ],
     "deny": [
       {
         "id": "package-install",
@@ -34,12 +66,19 @@
     "delete_verbs": "\\b(?:Remove-Item|rm|rmdir|del|rd|erase)\\b"
   },
   "network": {
-    "web_tools": ["web_fetch"],
+    "web_tools": [
+      "web_fetch"
+    ],
     "local_hosts": "\\b(?:localhost|127(?:\\.\\d{1,3}){3}|0\\.0\\.0\\.0)\\b|\\[::1\\]",
     "private_hosts": "(?:\\/\\/)(?:10(?:\\.\\d{1,3}){3}|192\\.168(?:\\.\\d{1,3}){2}|172\\.(?:1[6-9]|2\\d|3[01])(?:\\.\\d{1,3}){2})\\b|\\b(?:10(?:\\.\\d{1,3}){3}|192\\.168(?:\\.\\d{1,3}){2}|172\\.(?:1[6-9]|2\\d|3[01])(?:\\.\\d{1,3}){2}):\\d+"
   },
   "files": {
-    "read_tools": ["read", "glob", "grep", "read_image"],
+    "read_tools": [
+      "read",
+      "glob",
+      "grep",
+      "read_image"
+    ],
     "secret_paths": "\\.credentials\\.yaml|[\\\\/]\\.ssh[\\\\/]|Login Data|[\\\\/]Cookies$|redact\\.local\\.txt"
   }
 }
