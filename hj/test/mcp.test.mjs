@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createInterface } from 'node:readline'
+import { writePerson } from './helpers.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const SERVER = join(ROOT, 'hj', 'bin', 'hj-mcp.mjs')
@@ -39,7 +40,7 @@ const init = async (s) => {
 const call = (s, name, args = {}) => s.send('tools/call', { name, arguments: args })
 const body = (r) => JSON.parse(r.result.content[0].text)
 
-test('initialize and tools/list: the seven hj tools with schemas', async () => {
+test('initialize and tools/list: the nine hj tools with schemas', async () => {
   const s = start()
   try {
     const r = await init(s)
@@ -48,7 +49,7 @@ test('initialize and tools/list: the seven hj tools with schemas', async () => {
     assert.ok(r.result.capabilities.tools)
     const t = await s.send('tools/list', {})
     const names = t.result.tools.map((x) => x.name).sort()
-    assert.deepEqual(names, ['answer', 'ledger_add', 'ledger_check', 'ledger_status', 'lint', 'model_usable', 'pack'])
+    assert.deepEqual(names, ['answer', 'brief', 'handoff', 'ledger_add', 'ledger_check', 'ledger_status', 'lint', 'model_usable', 'pack'])
     for (const x of t.result.tools) { assert.equal(x.inputSchema.type, 'object'); assert.ok(x.description.length > 20) }
     assert.deepEqual((await s.send('ping', {})).result, {})
     assert.deepEqual(s.stray, []) // nothing but JSON-RPC on stdout
@@ -69,9 +70,7 @@ test('tools/call answer and model_usable work on the real campaign files', async
 
 test('ledger tools on a scratch campaign: add, refuse, status, check', async () => {
   const root = mkdtempSync(join(tmpdir(), 'hj-mcp-'))
-  writeFileSync(join(root, 'Sam_Applicant_Model.json'), JSON.stringify({ revision: 18 }))
-  mkdirSync(join(root, 'campaign'))
-  writeFileSync(join(root, 'campaign', 'ledger.jsonl'), '')
+  writePerson(root)
   const s = start({ HJ_ROOT: root })
   try {
     await init(s)
@@ -85,6 +84,44 @@ test('ledger tools on a scratch campaign: add, refuse, status, check', async () 
     assert.equal(body(await call(s, 'ledger_status')).open.length, 1)
     assert.equal(body(await call(s, 'ledger_check')).errors.length, 0)
   } finally { s.stop() }
+})
+
+test('brief and handoff: the state survives a tool round trip, and a dry run writes nothing', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'hj-mcp-'))
+  writePerson(root)
+  const s = start({ HJ_ROOT: root })
+  try {
+    await init(s)
+    const b = body(await call(s, 'brief'))
+    assert.equal(b.person.full_name, 'Test Person')
+    assert.equal(b.handoff, null)
+    const h = await call(s, 'handoff', { doing: 'Drafting', next: 'Packing', questions: ['Which CV?'], files: ['a.md'] })
+    assert.equal(h.result.isError, false, h.result.content[0].text)
+    assert.equal(body(h).record.doing, 'Drafting')
+    const dry = await call(s, 'handoff', { doing: 'x', next: 'y', dry_run: true })
+    assert.equal(body(dry).dry_run, true)
+    const b2 = body(await call(s, 'brief'))
+    assert.equal(b2.handoff.doing, 'Drafting')
+    assert.deepEqual(b2.handoff.open_questions, ['Which CV?'])
+    const bad = await call(s, 'handoff', { doing: 'x' })
+    assert.equal(bad.result.isError, true)
+    assert.match(bad.result.content[0].text, /next is required/)
+  } finally { s.stop() }
+})
+
+test('initialize names the person from the manifest, not from the code', async () => {  const root = mkdtempSync(join(tmpdir(), 'hj-mcp-'))
+  writePerson(root, { fullName: 'Ada Example', campaignId: 't1' })
+  const s = start({ HJ_ROOT: root })
+  try {
+    const r = await init(s)
+    assert.match(r.result.instructions, /Campaign tools for Ada Example's job search/)
+    assert.doesNotMatch(r.result.instructions, /Sam/)
+  } finally { s.stop() }
+  const real = start()
+  try {
+    const r = await init(real)
+    assert.match(r.result.instructions, /Campaign tools for /)
+  } finally { real.stop() }
 })
 
 test('bad input: unknown tool, bad app_id, out of bounds, unknown method, broken JSON', async () => {

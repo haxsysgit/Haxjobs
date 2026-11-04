@@ -13,8 +13,13 @@
 //                 the matching answer-bank entry, what to do with it, and the option to pick
 //   hj lint <app_id> | <files...>   a role's outgoing text, or the named files
 //   hj model usable [--json]       the claims outgoing text may use
-//   hj try <url> [--keep] [--keep-copy] [--peak-ok]
-//                 rehearse a role on DeepSeek in a throwaway copy, narrated; one line kept in logs/tries.jsonl
+//   hj brief [--json]              one short briefing: person, model revision, roles in flight,
+//                                  today's inbox, questions waiting, recent outcomes, last handoff
+//   hj handoff --doing <text> --next <text> [--question <text> ...] [--file <path> ...] [--dry-run]
+//                                  write state/handoff.json for the next session
+//   hj try <url> [--hax] [--keep] [--keep-copy] [--peak-ok]
+//                 rehearse a role on DeepSeek in a throwaway copy, narrated; --hax runs it through
+//                 the hax bundle's rows and starts from the brief; one line kept in logs/tries.jsonl
 //   hj tidy [--yes] [--all]         list the temp folders hj left behind; --yes removes them
 // Exit codes: 0 ok, 1 refused or problems found, 2 usage.
 import { readFileSync } from 'node:fs'
@@ -26,6 +31,7 @@ import { lint } from '../lib/lint.mjs'
 import { usable, asText } from '../lib/model.mjs'
 import { tryRun, screen } from '../lib/try.mjs'
 import { tidy, PREFIXES } from '../lib/tidy.mjs'
+import { brief, asBriefText, handoff } from '../lib/state.mjs'
 import { tmpdir } from 'node:os'
 
 const USAGE = `usage:
@@ -36,13 +42,15 @@ const USAGE = `usage:
   hj answer "<question>" [--option "<choice>" ...] [--json]
   hj lint <app_id> | <files...>
   hj model usable [--json]
-  hj try <url> [--keep] [--keep-copy] [--peak-ok]
+  hj brief [--json]
+  hj handoff --doing <text> --next <text> [--question <text> ...] [--file <path> ...] [--dry-run] [--json]
+  hj try <url> [--hax] [--keep] [--keep-copy] [--peak-ok]
   hj tidy [--yes] [--all]`
 
 const dry = (opt) => opt['dry-run'] === true || process.env.HJ_DRY_RUN === '1'
 const NUMERIC = new Set(['score', 'model_revision'])
 
-function parse(argv, switches = []) {
+function parse(argv, switches = [], multi = []) {
   const pos = [], opt = { field: [], option: [] }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
@@ -51,9 +59,10 @@ function parse(argv, switches = []) {
     if (key === 'json' || key === 'no-pdf' || key === 'dry-run' || key === 'keep-copy' || key === 'peak-ok' || switches.includes(key)) { opt[key] = true; continue }
     const val = argv[++i]
     if (val === undefined) usage(`missing value for ${a}`)
-    if (key === 'field' || key === 'option') opt[key].push(val)
+    if (key === 'field' || key === 'option' || multi.includes(key)) { (opt[key] ??= []).push(val); continue }
     else opt[key] = val
   }
+  for (const key of multi) if (!Array.isArray(opt[key])) opt[key] = []
   return { pos, opt }
 }
 
@@ -78,18 +87,20 @@ function fieldsFrom(opt) {
 
 function ledger(sub, { pos, opt }) {
   const root = findRoot()
-  const file = paths(root).ledger
+  const person = paths(root)
+  const file = person.ledger
+  const campaignId = person.campaign.id
   if (sub === 'add') {
     const event = pos[0]
     if (!event || !opt.app || !opt.by || !opt.model) usage('ledger add needs <event>, --app, --by and --model')
     const e = {
       ts: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
-      event, app_id: opt.app, campaign_id: 'c1', model_revision: modelRevision(root),
+      event, app_id: opt.app, campaign_id: campaignId, model_revision: modelRevision(root),
       by: opt.by, model: opt.model, ...fieldsFrom(opt),
     }
     let line
     try {
-      line = append(file, e, { dryRun: dry(opt) })
+      line = append(file, e, { dryRun: dry(opt), campaignId })
     } catch (err) {
       console.error(err.message)
       process.exit(1)
@@ -114,7 +125,7 @@ function ledger(sub, { pos, opt }) {
     return
   }
   if (sub === 'check') {
-    const r = check(file)
+    const r = check(file, campaignId)
     if (opt.json) console.log(JSON.stringify(r, null, 2))
     else {
       console.log(`${r.lines} lines checked: ${r.lines - r.errors.length} fine (${r.legacy} written before ${'2026-11-03'} under the older rules), ${r.errors.length} with problems.`)
@@ -172,9 +183,27 @@ function modelCmd(sub, { opt }) {
   console.log(opt.json ? JSON.stringify(u, null, 1) : asText(u))
 }
 
+function briefCmd({ opt }) {
+  const r = brief(findRoot())
+  console.log(opt.json ? JSON.stringify(r, null, 2) : asBriefText(r))
+}
+
+function handoffCmd({ opt }) {
+  let r
+  try {
+    r = handoff(findRoot(), { doing: opt.doing, next: opt.next, questions: opt.question ?? [], files: opt.file ?? [], dryRun: dry(opt) })
+  } catch (err) {
+    console.error(err.message)
+    process.exit(1)
+  }
+  if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+  if (r.dry_run) console.log(`dry run: the handoff passes every check and would be written to ${r.file}; nothing written.`)
+  else console.log(`handoff written to ${r.file}`)
+}
+
 async function tryCmd({ pos, opt }) {
   if (!pos[0]) usage('try needs the posting URL')
-  const r = await tryRun(findRoot(), pos[0], { keep: opt.keep === true, keepCopy: opt['keep-copy'], peakOk: opt['peak-ok'] })
+  const r = await tryRun(findRoot(), pos[0], { hax: opt.hax === true, keep: opt.keep === true, keepCopy: opt['keep-copy'], peakOk: opt['peak-ok'] })
   console.log(screen(r))
   process.exit(r.ok ? 0 : 1)
 }
@@ -215,6 +244,8 @@ else if (cmd === 'pack') packCmd(parse(all))
 else if (cmd === 'answer') answerCmd(parse(all))
 else if (cmd === 'lint') lintCmd(parse(all))
 else if (cmd === 'model') modelCmd(sub, parse(rest))
+else if (cmd === 'brief') briefCmd(parse(all))
+else if (cmd === 'handoff') handoffCmd(parse(all, [], ['question', 'file']))
 else if (cmd === 'tidy') tidyCmd(parse(all, ['yes', 'all']))
-else if (cmd === 'try') tryCmd(parse(all, ['keep']))
+else if (cmd === 'try') tryCmd(parse(all, ['keep', 'hax']))
 else usage(cmd ? `unknown command "${cmd}"` : '')

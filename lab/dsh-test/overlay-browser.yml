@@ -25,6 +25,11 @@
           - --viewport=1280x1600
           - --blockedUrlPattern=https://jobs.ashbyhq.com/api/*?op=*ubmit*
           - --blockedUrlPattern=https://jobs.ashbyhq.com/api/*?op=*pply*
+          # Local files only inside the run copy's applications folder (review R34): the tool's
+          # own default root is the OS temp folder, so a CV upload was refused by the tool after
+          # the policy allowed it. run.sh changes into the workspace copy first, so process.cwd()
+          # is that copy, exactly as for cwd below.
+          - !!js "'--filesystemRoot=' + process.cwd() + '/campaign/applications'"
         env: {}
         cwd: !!js process.cwd()
         toolCallTimeoutMs: 120000

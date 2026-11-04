@@ -7,9 +7,9 @@ argument-hint: <app_id>
 # pack
 
 Input: $ARGUMENTS (if your harness does not fill this in, the input is the `app_id` the
-owner named). Needs `posting.md`, `fit.md` and the drafts in
-`campaign/applications/<app_id>/`; if drafts are missing, run draft. The rules in
-`AGENTS.md` apply, including the stop rule.
+owner named). Needs `posting.md`, `fit.md` and the drafts in the role folder
+(`paths.applications/<app_id>` in `hax.person.json`); if drafts are missing, run draft. The
+rules in `AGENTS.md` apply, including the stop rule.
 
 **Tools.** The mechanical steps use the `hj` campaign tools, never hand-written jq,
 pandoc or Chrome commands. If your harness lists them as MCP tools (`mcp__hj__ledger_add`,
@@ -18,9 +18,20 @@ pandoc or Chrome commands. If your harness lists them as MCP tools (`mcp__hj__le
 campaign folder. When a tool refuses, it names the problem: fix that and call it again
 (the stop rule still applies).
 
-1. **Base CV.** Use `campaign/cv/<track_id>.md`. If it does not exist, build it from the
-   model first, then tell the owner it is new and needs their review before its first use.
-   Layout:
+**Paths.** This skill names folders by their manifest key, not by one person's file name. All
+of them are in `hax.person.json` at the campaign root: the role folder is
+`paths.applications/<app_id>`, the CV folder is `paths.cv_dir`, the CV style sheet is
+`paths.cv_style`, the ledger is `paths.ledger`, and the person's standing decisions are
+`paths.person_rules`. `hj pack` reads the same manifest, so its send file names and PDF title
+follow the person rather than a name typed here.
+
+0. **Start with the briefing.** Call `brief` (MCP) or run `node hj/bin/hj.mjs brief` first: it
+   gives who Hax works for, the model revision, roles in flight and their deadlines, today's
+   inbox, questions waiting for the owner and the last handoff. Read only the role files you
+   still need after that.
+1. **Base CV.** Use `<track_id>.md` in the CV folder (`paths.cv_dir`). If it does not exist,
+   build it from the model first, then tell the owner it is new and needs their review
+   before its first use. Layout:
    - Name, then "London, England", the canonical email, and the LinkedIn URL (DECISIONS §2
      and §4). No phone number, no address, no visa wording.
    - Headline from targeting §3, never "Junior" or "Graduate".
@@ -29,11 +40,12 @@ campaign folder. When a tool refuses, it names the problem: fix that and call it
      `campaign/surfaces/linkedin/packs/2026-10-22-xelix.md`.
    - Projects as DECISIONS §1 allows them (Haxaml / FRAME, HaxJobs; never Pharmax).
    - Skills ordered by evidence; education.
-   - A `<!-- claims: ... -->` tag on every bullet. Lint it: `lint` with `files:
-     ["campaign/cv/<track_id>.md"]` (command: `node hj/bin/hj.mjs lint campaign/cv/<track_id>.md`).
-2. **Tailor.** Copy the base CV to `<app_id>/cv.md` and reorder bullets and skills toward
-   the posting. Only reorder or trim within sections; keep the section order of the base;
-   never add a claim that is not in the base.
+   - A `<!-- claims: ... -->` tag on every bullet. Lint it with `lint` and `files` naming the
+     file (command, from the campaign folder: `node hj/bin/hj.mjs lint
+     <paths.cv_dir>/<track_id>.md`).
+2. **Tailor.** Copy the base CV to `cv.md` in the role folder (`paths.applications/<app_id>`)
+   and reorder bullets and skills toward the posting. Only reorder or trim within sections;
+   keep the section order of the base; never add a claim that is not in the base.
 3. **Pack** with `pack` and the `app_id` (command: `node hj/bin/hj.mjs pack <app_id>`). In one
    step it lints the outgoing text (cv, answers, cover, outreach, above "Questions for
    owner"), then writes `<app_id>/send/`: the copies without claim tags, the Word files,

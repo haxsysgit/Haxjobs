@@ -11,11 +11,13 @@ import { execFileSync, spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { append } from '../lib/ledger.mjs'
 import { pack, findPandoc, findChrome } from '../lib/pack.mjs'
+import { writePerson } from './helpers.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const HJ = join(ROOT, 'hj', 'bin', 'hj.mjs')
 const LEDGER = join(ROOT, 'campaign', 'ledger.jsonl')
 const APP = '2026-11-02-lendable-ai-engineer'
+const CAMPAIGN = 'c1'
 
 /** One hash for a file, or for every file under a folder (names and bytes). */
 function hash(p) {
@@ -36,9 +38,8 @@ const event = (over = {}) => ({
 
 function scratch(lines = []) {
   const root = mkdtempSync(join(tmpdir(), 'hj-ledger-'))
-  writeFileSync(join(root, 'Sam_Applicant_Model.json'), JSON.stringify({ revision: 18 }))
-  mkdirSync(join(root, 'campaign'))
-  const ledger = join(root, 'campaign', 'ledger.jsonl')
+  const manifest = writePerson(root)
+  const ledger = join(root, manifest.paths.ledger)
   writeFileSync(ledger, lines.map((l) => JSON.stringify(l) + '\n').join(''))
   return { root, ledger }
 }
@@ -46,15 +47,16 @@ function scratch(lines = []) {
 test('append dry run: returns the line, writes nothing, still refuses bad or duplicate events', () => {
   const { root, ledger } = scratch([event({ app_id: '2026-11-04-other-role' })])
   const before = hash(ledger)
-  const line = append(ledger, event(), { dryRun: true })
+  const line = append(ledger, event(), { dryRun: true, campaignId: CAMPAIGN })
   assert.deepEqual(JSON.parse(line), event())
   assert.equal(hash(ledger), before)
-  assert.equal(append(ledger, event(), { dryRun: true }), line) // same twice
-  assert.throws(() => append(ledger, event({ verdict: 'YES' }), { dryRun: true }), /verdict/)
-  append(ledger, event()) // a real write, so the next dry run is a duplicate
+  assert.equal(append(ledger, event(), { dryRun: true, campaignId: CAMPAIGN }), line) // same twice
+  assert.throws(() => append(ledger, event({ verdict: 'YES' }), { dryRun: true, campaignId: CAMPAIGN }), /verdict/)
+  append(ledger, event(), { campaignId: CAMPAIGN }) // a real write, so the next dry run is a duplicate
   const after = hash(ledger)
-  assert.throws(() => append(ledger, event(), { dryRun: true }), /duplicate/)
+  assert.throws(() => append(ledger, event(), { dryRun: true, campaignId: CAMPAIGN }), /duplicate/)
   assert.equal(hash(ledger), after)
+  assert.throws(() => append(ledger, event({ campaign_id: 't1' }), { dryRun: true, campaignId: CAMPAIGN }), /campaign_id/)
   rmSync(root, { recursive: true, force: true })
 })
 

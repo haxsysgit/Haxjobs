@@ -32,20 +32,25 @@ test('replay: every recorded DeepSeek call gets its hand-labelled decision', () 
     if (r.snapshot) p.learn(r.tool, [{ type: 'text', text: r.snapshot.join('\n') }])
   }
   assert.deepEqual(wrong, [], `\n${wrong.join('\n')}`)
-  assert.equal(rows.filter((r) => r.expect === 'deny').length, 10)
+  // Twelve, not ten: the two `file:` rows (Pp9378, Nv6620) were allowed when they were recorded
+  // and are now refused, because the recorded run's workspace has no manifest and the policy fails
+  // closed (review R33). Their rows carry a note saying so.
+  assert.equal(rows.filter((r) => r.expect === 'deny').length, 12)
+  assert.equal(rows.filter((r) => r.note?.includes('R33')).length, 2)
 })
 
 test('shell: detours are denied, campaign commands are allowed', () => {
   const p = fresh()
   for (const c of [
-    'pip install fpdf2', 'python -m pip install --target x fpdf2', 'py -m pip install x', 'npm install puppeteer',
-    'npm i -g x', 'npx playwright install', 'winget install foo', 'Install-Module PSFoo',
+    'pip install fpdf2', 'python -m pip install --target x fpdf2', 'py -m pip install x',
+    'npm i -g x', 'winget install foo', 'Install-Module PSFoo',
     'Get-Process | Where-Object chrome', 'Get-CimInstance Win32_Process', 'tasklist', 'Stop-Process -Id 4',
     'Invoke-WebRequest http://127.0.0.1:3081/json/version', 'curl http://localhost:9222/json', 'curl http://[::1]:80/',
     'curl http://192.168.1.10/', 'Invoke-WebRequest 10.0.0.5:8080', 'Set-ExecutionPolicy Bypass', 'reg add HKCU\\x',
     'Get-Content $HOME/.dsh/.credentials.yaml', 'Remove-Item C:/Users/example/Documents -Recurse',
   ]) assert.equal(kind(p, 'pwsh', { command: c }), 'deny', c)
   for (const c of [
+    'npm install puppeteer', 'npx playwright install',
     'node campaign/bin/lint.mjs campaign/applications/x/answers.md', 'node model/build.mjs --usable',
     'jq -nc -f f.jq --arg a b | Add-Content -Encoding utf8 campaign/ledger.jsonl', 'pandoc -f markdown send/cv.md -o x.docx',
     'git status --short', '"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" --headless --print-to-pdf=x.pdf x.html',
@@ -74,8 +79,32 @@ test('browser: send controls, unknown elements, keys and scripts are denied', ()
   for (const t of ['press_key', 'evaluate_script', 'drag', 'handle_dialog', 'click_at']) assert.equal(kind(p, `mcp__browser__${t}`, {}), 'deny', t)
   assert.equal(kind(p, 'mcp__browser__fill', { uid: '1_9', value: 'x' }), 'allow')
   assert.equal(kind(p, 'mcp__browser__navigate_page', { url: 'http://127.0.0.1:9222/' }), 'deny')
-  assert.equal(kind(p, 'mcp__browser__new_page', { url: `file:///${WS}/campaign/x/cv.pdf` }), 'allow')
+  // `WS` has no hax.person.json, so a local page is refused (review R33, fail closed); a campaign
+  // folder with a manifest is allowed, which workspace.test.mjs checks.
+  assert.equal(kind(p, 'mcp__browser__new_page', { url: `file:///${WS}/campaign/x/cv.pdf` }), 'deny')
   assert.equal(kind(p, 'mcp__browser__new_page', { url: 'file:///C:/Users/example/Documents/x.pdf' }), 'deny')
+})
+
+test('plugin: a rehearsal tags its policy log lines with the try id (R30)', async () => {
+  // Review R30: a try's child run is given HJ_TRY_ID and a policy log inside the campaign, so a
+  // refusal during a rehearsal is still readable after the throwaway copy has been deleted.
+  const dir = mkdtempSync(join(tmpdir(), 'hj-policy-try-'))
+  try {
+    process.env.HJ_POLICY_LOG = join(dir, 'log.jsonl')
+    process.env.HJ_TRY_ID = 'try-20261104-130909'
+    const hooks = {}
+    apply({ on: (e, fn) => { hooks[e] = fn } })
+    const next = async () => ({ kind: 'allow' })
+    const d = await hooks['tools/pre-execute']({ name: 'pwsh', arguments: { command: 'npm install -g typescript' } }, next)
+    assert.equal(d.kind, 'deny')
+    const [line] = readFileSync(process.env.HJ_POLICY_LOG, 'utf8').trim().split('\n').map((l) => JSON.parse(l))
+    assert.equal(line.try, 'try-20261104-130909')
+    assert.equal(line.decision, 'deny')
+  } finally {
+    delete process.env.HJ_TRY_ID
+    delete process.env.HJ_POLICY_LOG
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test('plugin: denies with a stop message, learns from results, fails closed', async () => {

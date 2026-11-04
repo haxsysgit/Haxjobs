@@ -13,17 +13,19 @@ import { pack } from '../lib/pack.mjs'
 import { loadBank, answer } from '../lib/answer.mjs'
 import { lint } from '../lib/lint.mjs'
 import { usable } from '../lib/model.mjs'
+import { brief, handoff } from '../lib/state.mjs'
 
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 const APP_ID = '^\\d{4}-\\d{2}-\\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$'
 const ENV_DRY = process.env.HJ_DRY_RUN === '1' // set for rehearsals: no tool writes to the campaign
 const dryRun = { type: 'boolean', description: 'Rehearse: run every check and report what would happen, but write nothing to the campaign (always on when the server runs with HJ_DRY_RUN=1)' }
-const appId = { type: 'string', pattern: APP_ID, description: 'Role id, YYYY-MM-DD-company-role, as in campaign/applications/' }
+// Descriptions name the manifest's folders, not one person's paths (Plan 007 slice 3).
+const appId = { type: 'string', pattern: APP_ID, description: 'Role id, YYYY-MM-DD-company-role, as in the applications folder named by hax.person.json' }
 
 const TOOLS = [
   {
     name: 'ledger_add',
-    description: 'Append one event to campaign/ledger.jsonl after checking it (targeting §7 events plus role/scored). Fills ts, campaign_id and model_revision. Refuses, and writes nothing, if a field is missing or wrong, or if it repeats the role\'s latest event. Never edits old lines.',
+    description: 'Append one event to the ledger after checking it (targeting §7 events plus role/scored). Fills ts, campaign_id (from hax.person.json) and model_revision. Refuses, and writes nothing, if a field is missing or wrong, or if it repeats the role\'s latest event. Never edits old lines.',
     inputSchema: { type: 'object', required: ['event', 'app_id', 'by', 'model'], properties: {
       event: { type: 'string', enum: ['role/scored', 'application/staged', 'application/submitted', 'outreach/sent', 'response/received', 'interview/scheduled', 'outcome/recorded', 'strategy/observed'] },
       app_id: appId,
@@ -44,11 +46,27 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: {} },
   },
   {
+    name: 'brief',
+    description: 'One short briefing for a new session: who Hax works for, model revision, roles in flight with deadlines, overdue items, today\'s watch-tower inbox, questions waiting for the person, recent outcomes and the last handoff. Read-only; call it first instead of reading many files.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'handoff',
+    description: 'Write state/handoff.json for the next session: what you were doing, the next step, open questions and files touched. The next brief shows it. Never submits or sends; dry_run writes nothing.',
+    inputSchema: { type: 'object', required: ['doing', 'next'], properties: {
+      doing: { type: 'string', description: 'What you were working on when the session ended' },
+      next: { type: 'string', description: 'The next concrete step for the next session' },
+      questions: { type: 'array', items: { type: 'string' }, description: 'Questions waiting for the person' },
+      files: { type: 'array', items: { type: 'string' }, description: 'Files touched, so the next session knows where to look' },
+      dry_run: dryRun,
+    } },
+  },
+  {
     name: 'pack',
     description: 'Build the send files for one role: lint the outgoing text (cv, cover, answers, outreach above "Questions for owner"), then write send/ copies without claim tags, Word files, cv.html and a one-page CV PDF printed by Chrome. Stops before writing if lint fails. Use this instead of pandoc or Chrome commands.',
     inputSchema: { type: 'object', required: ['app_id'], properties: {
       app_id: appId,
-      out: { type: 'string', description: 'Optional output folder inside the campaign or the temp folder; default the role\'s send/ folder' },
+      out: { type: 'string', description: 'Optional output folder inside the campaign folder or the temp folder; default the role\'s send/ folder' },
       pdf: { type: 'boolean', description: 'Make the PDF (default true)' },
       dry_run: { ...dryRun, description: 'Rehearse: build in a temp folder, report the files and PDF pages, then delete it (or leave them in out, if given). The role folder is not touched. Always on when the server runs with HJ_DRY_RUN=1' },
     } },
@@ -88,23 +106,31 @@ function inside(p, root) {
 
 async function run(name, a = {}) {
   const root = findRoot()
+  const person = paths(root)
   switch (name) {
     case 'ledger_add': {
       checkApp(a.app_id)
-      const e = { ts: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), event: a.event, app_id: a.app_id, campaign_id: 'c1',
+      const e = { ts: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), event: a.event, app_id: a.app_id, campaign_id: person.campaign.id,
         model_revision: modelRevision(root), by: a.by, model: a.model, ...(a.fields ?? {}) }
       const dry = ENV_DRY || a.dry_run === true
       try {
-        const line = JSON.parse(append(paths(root).ledger, e, { dryRun: dry }))
+        const line = JSON.parse(append(person.ledger, e, { dryRun: dry, campaignId: person.campaign.id }))
         return dry ? { dry_run: true, would_add: line, note: 'passes every check; nothing written' } : { added: line }
       } catch (err) { fail(err.message) }
       break
     }
     case 'ledger_status': {
-      const { events, bad } = readLedger(paths(root).ledger)
+      const { events, bad } = readLedger(person.ledger)
       return { in_flight: inFlight(events), ...status(events), unreadable_lines: bad }
     }
-    case 'ledger_check': return check(paths(root).ledger)
+    case 'ledger_check': return check(person.ledger, person.campaign.id)
+    case 'brief': return brief(root)
+    case 'handoff': {
+      try {
+        return handoff(root, { doing: a.doing, next: a.next, questions: a.questions ?? [], files: a.files ?? [], dryRun: ENV_DRY || a.dry_run === true })
+      } catch (err) { fail(err.message) }
+      break
+    }
     case 'pack': {
       checkApp(a.app_id)
       if (a.out !== undefined && !inside(a.out, root)) fail('out must be a folder inside the campaign folder or the temp folder')
@@ -144,11 +170,14 @@ async function handle(m) {
   switch (m.method) {
     case 'initialize': {
       const asked = m.params?.protocolVersion
+      // The name comes from the manifest, so a second person needs no code change (Plan 007).
+      let who = 'the owner'
+      try { who = paths(findRoot()).person.full_name } catch { /* outside a campaign: keep it general */ }
       return reply(m.id, {
         protocolVersion: VERSIONS.includes(asked) ? asked : VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: 'haxjobs-mcp', version: '0.1.0' },
-        instructions: 'Campaign tools for Sam Okafor\'s job search (AGENTS.md). Use them instead of hand-written jq, pandoc or Chrome commands. Nothing here submits or sends anything.',
+        instructions: `Campaign tools for ${who}'s job search (AGENTS.md). Use them instead of hand-written jq, pandoc or Chrome commands. Nothing here submits or sends anything.`,
       })
     }
     case 'ping': return isRequest && reply(m.id, {})

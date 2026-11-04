@@ -1,10 +1,11 @@
 // hj model usable: the claims outgoing text may use, read from the generated model file.
+// The file is named by hax.person.json (paths.applicant_model, Plan 007 slice 3).
 // Same filter as `node model/build.mjs --usable` (a test keeps the two equal).
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { paths } from './root.mjs'
 
 export function usable(root) {
-  const m = JSON.parse(readFileSync(join(root, 'Sam_Applicant_Model.json'), 'utf8'))
+  const m = JSON.parse(readFileSync(paths(root).model, 'utf8'))
   const claims = m.claims
     .filter((c) => ['user_reported', 'document_reported', 'derived'].includes(c.status) && !String(c.usage).startsWith('history_only'))
     .map(({ id, entity_id, field, value, usage }) => ({ id, entity_id, field, value, usage }))

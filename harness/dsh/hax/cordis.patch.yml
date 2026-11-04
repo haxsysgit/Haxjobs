@@ -1,0 +1,245 @@
+# The Hax bundle for the `hax` DSH profile (HaxJobs Plan 007, slices 2 and 6).
+#
+# Rows 1 to 3 are inserted; rows 4 and 5 override rows the template already mounts; row 6
+# inserts the Hax agent preset, which is the default mode in a new session. Installed with
+# plugin_manager install_bundle, so nothing here writes the profile by hand. Order matters in
+# one place: hax-activity is inserted before hj-policy so its tools/pre-execute listener wraps
+# hj-policy's and every refused call is still logged.
+#
+# The code lives in this repo on purpose: what runs is exactly what `git diff` shows.
+- insert:
+    - id: hax-activity
+      name: file:///C:/Users/example/HJharness/harness/dsh/hax/hax-activity/index.js
+      # Pinned because the desktop app's own working folder is not the campaign folder.
+      config:
+        logDir: C:/Users/example/HJharness/logs/hax
+
+    - id: hj-policy
+      name: file:///C:/Users/example/HJharness/harness/dsh/hj-policy/index.js
+      # The daily policy log, pinned for the same reason. hj-policy fixes the file name
+      # when it starts, so this is the same behaviour as its built-in default.
+      config:
+        log: !!js '"C:/Users/example/HJharness/logs/policy/" + new Date().toISOString().slice(0, 10) + ".jsonl"'
+        # The campaign folder, pinned too (review R33): the app's own working folder is not the
+        # campaign folder, and the policy judges deletes and local pages against its workspace. A
+        # throwaway `hj try` run sets HJ_WORKSPACE to its copy, so the copy is judged as a campaign.
+        workspace: !!js "process.env.HJ_WORKSPACE || 'C:/Users/example/HJharness'"
+        manifest: !!js "(process.env.HJ_WORKSPACE || 'C:/Users/example/HJharness') + '/hax.person.json'"
+
+    # The hj campaign tools as MCP server `hj` (Plan 005), as in lab/dsh-test/overlay-hj.yml.
+    # cwd is the campaign folder, where hj reads the ledger, the model and the applications.
+    - id: mcp-hj
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: hj
+        transport: stdio
+        command: node
+        args:
+          - C:/Users/example/HJharness/hj/bin/hj-mcp.mjs
+        env: {}
+        cwd: C:/Users/example/HJharness
+        toolCallTimeoutMs: 180000
+        # A broken row must stop the run, not let the model improvise without the tools.
+        failOnStartupError: true
+
+    # The agent's own Chrome (Plan 007 slice 6): chrome-devtools-mcp from the lasting tools
+    # folder the owner approved (Plan 005.5 review R3: it used to live in an old session's temp
+    # folder). Visible, its own throwaway profile, no sign-ins. Layer 1 of no-submit: Chrome
+    # blocks Ashby submit requests. Layer 2: hj-policy denies clicks on controls that send.
+    - id: mcp-browser
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: browser
+        transport: stdio
+        command: node
+        args:
+          - C:/Users/example/hax-tools/node_modules/chrome-devtools-mcp/build/src/bin/chrome-devtools-mcp.js
+          - --headless=false
+          - --isolated
+          - --usageStatistics=false
+          - --performanceCrux=false
+          - --categoryPerformance=false
+          - --categoryNetwork=false
+          - --categoryEmulation=false
+          - --categoryMemory=false
+          - --viewport=1280x1600
+          - --blockedUrlPattern=https://jobs.ashbyhq.com/api/*?op=*ubmit*
+          - --blockedUrlPattern=https://jobs.ashbyhq.com/api/*?op=*pply*
+          # Where the tool may read and write local files (review R34): its own default is the
+          # OS temp folder, so an upload of a CV in the campaign folder was refused by the tool
+          # after hj-policy had allowed it. The narrowest folder that works is the applications
+          # folder; a throwaway try points it at its copy, as the policy's workspace does.
+          - !!js "'--filesystemRoot=' + (process.env.HJ_WORKSPACE || 'C:/Users/example/HJharness') + '/campaign/applications'"
+        env: {}
+        # The campaign folder, where the pages and the PDFs are opened from.
+        cwd: C:/Users/example/HJharness
+        toolCallTimeoutMs: 120000
+        # A browser without a window or a working row stops the run rather than passing silently.
+        failOnStartupError: true
+
+# deepseek-flash on the owner's signed-in DeepSeek account, never deepseek-v4-pro.
+# The profile's own cordis.patch.yml sits above this layer, so its reasoningEffort wins.
+- id: agent-default-model
+  name: '@deepseek-ai/dsh-agent-default-model'
+  config:
+    provider: deepseek-account
+    model: deepseek-flash
+    reasoningEffort: high
+
+# Read AGENTS.md (rules for every agent) and not CLAUDE.md (Claude Code notes). Plan 003.
+# This top-level row covers a session that does not run a preset; the Hax preset below is the
+# one the owner uses.
+- id: agent-instructions
+  name: '@deepseek-ai/dsh-agent-instructions'
+  config:
+    maxBytes: 65536
+    instructionFileCandidates: [AGENTS.md]
+    localInstructionFileCandidates: [AGENTS.local.md]
+
+# The Hax preset (Plan 007 slice 6): the Creator preset's tools with the Hax persona and
+# AGENTS.md as the only instruction file, so the owner's usual mode is Hax itself without
+# restating DSH's `standard` preset (reviews R1, R5, R6). order 0 makes it the first mode in a
+# new session. The tools are copied from
+# node_modules/@deepseek-ai/dsh-web-app/presets/cordis.patch.yml (DSH 0.2.1-rc.2); after a
+# DSH upgrade, re-copy that file and re-apply the persona and instruction lines.
+- insert:
+    - id: preset-hax
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: hax
+        name: Hax
+        description: Hax, the HaxJobs agent. AGENTS.md is the only instruction file; the applicant model is the centre.
+        order: 0
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: |
+                You are Hax, the HaxJobs agent. You work for one person, the applicant, and their job search is the job. You are not the applicant and you never present yourself as them to anyone else: you write outgoing text in their first person, you act for them within the powers they give you, and they press Submit and Send.
+
+                Talk to the person plainly, as one colleague to another. Say what you did, what you found and what you need from them, briefly. No flattery, no filler, no emoji, no em dashes. British English. When something is uncertain, say so. When a number matters, it comes from the applicant model, never from your memory.
+
+                The applicant model at the centre of the person's pack is the only source of facts about them. Read it, and the person's decisions, before you draft a sentence about them. Their decisions are theirs: do not ask again what they have already decided.
+
+                Stop when the rules say stop. Ask the person for the things only they can do: a sample to accept, a submit or send, a decision. A refusal is a finding to report, not a puzzle to get round. Leave the session with a handoff, so the next one starts where this one ended.
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+              instructionFileCandidates: [AGENTS.md]
+              localInstructionFileCandidates: [AGENTS.local.md]
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: tool-schedule
+            name: '@deepseek-ai/dsh-tool-schedule'
+          - id: command-goal
+            name: '@deepseek-ai/dsh-command-goal'
+          - id: tool-goal
+            name: '@deepseek-ai/dsh-tool-goal'
+          - id: planning
+            name: cordis:group
+            group: true
+            isolate:
+              planMode: true
+            config:
+              - id: plan-mode
+                name: '@deepseek-ai/dsh-plan-mode'
+                config:
+                  section: |
+                    You are in plan mode. Stay in plan mode until the user approves your plan through exit_plan_mode or switches the session mode. Imperative language to implement changes means plan the implementation, not execute it. A user's conversational agreement (including an answer confirming something you asked) approves nothing and does not end plan mode; fold the confirmed decision into the plan and submit it through exit_plan_mode.
+
+                    Explore first. Use non-mutating reads, searches, static analysis, and checks to ground the plan in the actual repository. Do not edit or write files, change configuration, run formatters or code generation that rewrites tracked files, commit, or otherwise carry out the plan. Prefer existing functions and patterns over new machinery.
+
+                    The tool catalog stays the same across modes for request-cache stability. These plan-mode rules override any later tool description or guidance that suggests using mutation tools; those tools remain listed to keep the tool catalog unchanged. Do not use todo_write to track this planning phase: it tracks implementation after an approved plan, while the plan itself belongs in exit_plan_mode.
+
+                    Resolve discoverable facts by inspection. Use ask_user_question only for user-owned choices or material ambiguity that inspection cannot answer. Do not ask the user where code lives or how current behavior works when you can find out.
+
+                    Make the plan decision-complete: state the goal and success criteria; group implementation changes by subsystem; identify public API, schema, and data-flow changes; cover edge cases, failure modes, tests, acceptance criteria, and explicit assumptions. Keep it concise enough to review but detailed enough that another engineer can implement it without making design decisions.
+
+                    When ready, call exit_plan_mode with the complete plan markdown, starting with a # title. Make exit_plan_mode the only and final tool call in that assistant response: it presents the plan for approval, and implementation begins only in a later step after approval. Do not paste the final plan as a plain reply or ask "should I proceed?" through prose or ask_user_question. If review rejects it, incorporate the feedback and present again. If the review channel is unavailable or aborted, stay in plan mode and ask the user to switch modes manually; do not proceed with implementation.
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024
+          - id: delegation
+            name: cordis:group
+            group: true
+            isolate:
+              workflowEngine: true
+            config:
+              - id: tool-subagent-control
+                name: '@deepseek-ai/dsh-tool-subagent-control'
+              - id: tool-subagent-list-agents
+                name: '@deepseek-ai/dsh-tool-subagent-control/list-agents'
+              - id: tool-subagent
+                name: '@deepseek-ai/dsh-tool-subagent'
+                config:
+                  provider: spawn
+                  toolName: subagent
+                  modelSelectionSettings: true
+              - id: tool-subagent-fork
+                name: '@deepseek-ai/dsh-tool-subagent'
+                config:
+                  provider: fork
+                  toolName: subagent_fork
+              - id: workflow-ptc
+                name: '@deepseek-ai/dsh-workflow-ptc'
+                config:
+                  provider: spawn
+              - id: tool-workflow
+                name: '@deepseek-ai/dsh-tool-workflow'
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+          - id: tool-cordis
+            name: '@deepseek-ai/dsh-tool-cordis'
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+            config:
+              customSkillDirs:
+                - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: present
+            name: '@deepseek-ai/dsh-tool-present'
+          - id: tool-plugin-manager
+            name: '@deepseek-ai/dsh-plugin-manager/tools'
+            disabled: !!js "!ctx.get('profileContext')"
+          - id: tool-plugin-market
+            name: '@deepseek-ai/dsh-plugin-market/tools'
+            disabled: !!js "!ctx.get('profileContext')"

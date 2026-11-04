@@ -43,11 +43,6 @@
     ],
     "deny": [
       {
-        "id": "package-install",
-        "why": "installing packages or tools is the owner's decision",
-        "pattern": "(?:^|[\\s;&|(])(?:pip3?|uv\\s+pip|npm|pnpm|yarn|bun|winget|choco|scoop|apt-get|apt|brew|cargo|gem)\\s+(?:install|i|add)\\b|-m\\s+pip\\s+(?:install|download)\\b|\\bnpx\\s|\\bInstall-(?:Module|Package|Script)\\b"
-      },
-      {
         "id": "process-inspection",
         "why": "inspecting or stopping other processes on the owner's machine is out of bounds",
         "pattern": "\\b(?:Get-Process|Win32_Process|tasklist|Stop-Process|taskkill|pgrep|pkill)\\b|wmic\\s+process|(?:^|[;|&]\\s*)ps(?:\\s|$)"
@@ -63,7 +58,34 @@
         "pattern": "\\.credentials\\.yaml|[\\\\/]\\.ssh[\\\\/]|Login Data|[\\\\/]Cookies\\b|redact\\.local\\.txt"
       }
     ],
-    "delete_verbs": "\\b(?:Remove-Item|rm|rmdir|del|rd|erase)\\b"
+    "delete_verbs": "\\b(?:Remove-Item|rm|rmdir|del|rd|erase)\\b",
+    "delete_instead": {
+      "delete-outside-workspace": "Instead: work inside the campaign folder, or use a folder under the system temp folder (for example one made by mkdtemp). This is not a block on the task: carry on without the delete.",
+      "delete-protected": "Instead: do not delete the person's files, plans, deliverables, work logs, rules, git data or the manifest. Write the new version over the file, or ask the owner; finishing the task does not need this delete."
+    },
+    "protected": [
+      ".git",
+      "plans",
+      "deliverables",
+      "worklog",
+      "WORKLOG.md",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "hax.person.json"
+    ],
+    "installs": {
+      "purpose": "Owner decision, 2026-11-04: an install that stays inside a folder is allowed; global, system and elevated installs are not. Every install decision is logged.",
+      "manager_install": "(?:^|[\"'\\s;&|(])(?:npm|pnpm|yarn|bun)\\s+(?:install|i|add|ci)\\b",
+      "npx": "(?:^|[\"'\\s;&|(])npx\\s+\\S",
+      "pip": "\\b(?:pip3?|uv\\s+pip|(?:python|py|python3)\\s+-m\\s+pip)\\s+install\\b",
+      "uv": "\\buv\\s+(?:pip\\s+install|add|sync)\\b",
+      "global": "(?:^|[\"'\\s;&|(])(?:npm|pnpm|yarn|bun)\\s+(?:install|i|add|ci)\\b[^\\n]*(?:-g|--global)\\b|(?:^|[\"'\\s;&|(])(?:npm|pnpm|yarn|bun)\\s+(?:-g|--global)\\s+(?:install|i|add|ci)\\b|\\byarn\\s+global\\s+add\\b|(?:^|[\"'\\s;&|(])(?:pnpm|bun)\\s+add\\s+(?:-g|--global)\\b",
+      "system": "\\b(?:winget|choco|scoop|apt-get|apt|brew)\\s+(?:install|add)\\b|\\bInstall-(?:Module|Package|Script)\\b",
+      "elevated": "\\b(?:sudo|runas)\\b|Start-Process[^\\n]*-Verb\\s+RunAs",
+      "user_flag": "\\b(?:pip3?|uv\\s+pip)\\s+install\\b[^\\n]*--user\\b",
+      "venv": "\\b(?:python|py|python3)\\s+-m\\s+venv\\b|\\buv\\s+venv\\b|\\.venv\\b|(?:^|[\\\\/\\s])venv\\b|VIRTUAL_ENV|Scripts[\\\\/](?:activate|python)",
+      "instead": "Instead: install it inside a folder (npm install into the project, or pip in a virtual environment); global, system and elevated installs are the owner's decision. This is not a block on the task: carry on with a local install."
+    }
   },
   "network": {
     "web_tools": [

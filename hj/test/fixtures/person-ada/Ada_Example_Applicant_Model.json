@@ -1,0 +1,29 @@
+{
+  "revision": 3,
+  "claims": [
+    {
+      "id": "a01",
+      "entity_id": "person",
+      "field": "headline",
+      "value": "Test engineer",
+      "status": "user_reported",
+      "usage": "usable"
+    },
+    {
+      "id": "a02",
+      "entity_id": "project",
+      "field": "name",
+      "value": "Example project",
+      "status": "document_reported",
+      "usage": "usable"
+    },
+    {
+      "id": "a03",
+      "entity_id": "person",
+      "field": "old_claim",
+      "value": "An old claim the tools must not use",
+      "status": "unresolved",
+      "usage": "history_only"
+    }
+  ]
+}

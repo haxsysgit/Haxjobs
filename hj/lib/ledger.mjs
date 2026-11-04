@@ -1,6 +1,8 @@
-// The campaign ledger (campaign/ledger.jsonl): validate, append, read, report.
+// The campaign ledger: validate, append, read, report.
 // Append-only: this module never rewrites or reorders a line (AGENTS.md, Ledger).
 // Event vocabulary: campaign/targeting.md §7, plus role/scored (the fit skill).
+// The campaign id is not a constant: it comes from hax.person.json (campaign.id, Plan 007
+// slice 3), so the same code serves a second person with a different campaign.
 import { readFileSync, appendFileSync, existsSync, statSync, openSync, readSync, closeSync } from 'node:fs'
 
 // Lines before this date were written by hand or by jq under older rules (by "claude", no
@@ -29,14 +31,15 @@ export const EVENTS = {
 const TS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/
 const APP_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/
 
-/** Returns a list of problems; empty means the event may go in the ledger. */
-export function validate(e) {
+/** Returns a list of problems; empty means the event may go in the ledger. `campaignId` comes from the manifest. */
+export function validate(e, campaignId) {
   const errs = []
   if (!e || typeof e !== 'object' || Array.isArray(e)) return ['not a JSON object']
+  if (typeof campaignId !== 'string' || campaignId.trim() === '') errs.push('the campaign id is missing (it comes from hax.person.json)')
   if (!TS.test(e.ts ?? '')) errs.push('ts must be a UTC time like 2026-11-04T09:00:00Z')
   if (!EVENTS[e.event]) errs.push(`unknown event "${e.event}" (allowed: ${Object.keys(EVENTS).join(', ')})`)
   if (!APP_ID.test(e.app_id ?? '')) errs.push('app_id must look like YYYY-MM-DD-company-role (lower case, hyphens)')
-  if (e.campaign_id !== 'c1') errs.push('campaign_id must be "c1"')
+  if (e.campaign_id !== campaignId) errs.push(`campaign_id must be "${campaignId}"`)
   if (!Number.isInteger(e.model_revision)) errs.push('model_revision must be a whole number')
   const legacy = TS.test(e.ts ?? '') && e.ts < LEGACY_BEFORE
   if (legacy) {
@@ -68,7 +71,7 @@ export function readLedger(path) {
 }
 
 /** Checks the whole ledger without changing it. */
-export function check(path) {
+export function check(path, campaignId) {
   const raw = existsSync(path) ? readFileSync(path, 'utf8') : ''
   const errors = [], legacy = { lines: 0 }
   let lines = 0
@@ -78,7 +81,7 @@ export function check(path) {
     lines++
     let e
     try { e = JSON.parse(l.replace(/^﻿/, '')) } catch (err) { errors.push({ line: i + 1, error: `not valid JSON: ${err.message}` }); return }
-    const errs = validate(e)
+    const errs = validate(e, campaignId)
     if (errs.length) errors.push({ line: i + 1, app_id: e.app_id, event: e.event, error: errs.join('; ') })
     else if (e.ts < LEGACY_BEFORE) legacy.lines++
   })
@@ -103,11 +106,12 @@ function endsWithNewline(path) {
 /**
  * Validates the event and appends it as one UTF-8 line ending in LF. Throws (and writes
  * nothing) if the event is invalid or repeats the role's latest event field for field.
+ * `campaignId`, from the manifest, is the only campaign id this ledger accepts.
  * Returns the line written (without its newline). With { dryRun: true } it runs every check
  * and returns the line it would write, but writes nothing (Plan 005.5).
  */
-export function append(path, e, { dryRun = false } = {}) {
-  const errs = validate(e)
+export function append(path, e, { dryRun = false, campaignId } = {}) {
+  const errs = validate(e, campaignId)
   if (errs.length) throw new Error(`ledger: event refused, nothing written: ${errs.join('; ')}`)
   const { events } = readLedger(path)
   const last = events.filter((x) => x.app_id === e.app_id).at(-1)

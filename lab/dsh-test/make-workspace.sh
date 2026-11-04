@@ -4,19 +4,22 @@
 # The hidden role's folder and ledger lines are left out, so the model cannot copy
 # Claude's answers, and its app_id is removed from the answer bank's seen_in and change_log
 # (Plan 004 review R5). Skills go to .agents/skills (where DSH looks); the hj tools are
-# copied so the command form works too. Nothing in the real campaign folder is touched.
+# copied so the command form works too. hax.person.json comes along: the hj tools read the
+# person and every path from it, so a copy without it cannot run (Plan 007 slice 3).
+# Nothing in the real campaign folder is touched.
 set -euo pipefail
 WS=$1; HIDE=$2
 SRC=$(cd "$(dirname "$0")/../.." && pwd)
 [ -e "$WS" ] && { echo "refusing: $WS exists" >&2; exit 1; }
 mkdir -p "$WS"/campaign/applications "$WS"/campaign/surfaces "$WS"/campaign/bin "$WS"/.agents
 cd "$SRC"
-cp AGENTS.md CLAUDE.md Sam_Applicant_Model.json "$WS"/
+cp AGENTS.md CLAUDE.md hax.person.json Sam_Applicant_Model.json "$WS"/
 jq --arg h "$HIDE" 'walk(if type == "array" then map(select((type == "object" and .app_id == $h) or (type == "string" and contains($h)) | not)) else . end) | .change_log |= map(select(tostring | contains($h) | not))' \
   Sam_Answer_Bank.json > "$WS"/Sam_Answer_Bank.json
 cp -r hj "$WS"/
 cp -r model "$WS"/
-cp campaign/targeting.md campaign/companies.md "$WS"/campaign/
+cp campaign/targeting.md campaign/companies.md campaign/person-rules.md campaign/owner-actions.md "$WS"/campaign/
+cp -r campaign/watch "$WS"/campaign/
 cp campaign/surfaces/DECISIONS.md campaign/surfaces/policy.json "$WS"/campaign/surfaces/
 cp -r campaign/surfaces/linkedin "$WS"/campaign/surfaces/ 2>/dev/null || true
 cp -r campaign/bin/. "$WS"/campaign/bin/

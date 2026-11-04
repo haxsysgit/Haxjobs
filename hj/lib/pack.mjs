@@ -1,16 +1,22 @@
 // hj pack: turn a role's drafts into the files the owner sends (Plan 005 slice 3).
 // Same steps as the pack skill's old bash block, done in code so an agent never has to
 // improvise them: lint what goes out, strip claim tags, docx, html, one-page PDF.
+// Every name and path comes from hax.person.json (Plan 007 slice 3): the send file names from
+// person.file_stem, the PDF title from person.full_name, the style sheet from paths.cv_style
+// and the role folder from paths.applications. The linter stays at campaign/bin/lint.mjs.
 import { readFileSync, writeFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join, delimiter } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { display, paths } from './root.mjs'
 
 export const SOURCES = ['cv', 'cover', 'answers', 'outreach'] // the files that go out
 const QUESTIONS = /^## Questions for owner/
 const FROM = 'markdown+hard_line_breaks+lists_without_preceding_blankline' // CV lines have no blank lines between them
-const NAMES = { cv: 'Sam_Okafor_CV', cover: 'Sam_Okafor_Cover_Letter' }
+
+/** The send file names for a person, from the manifest's person.file_stem. */
+export const sendNames = (stem) => ({ cv: `${stem}_CV`, cover: `${stem}_Cover_Letter` })
 
 const linesOf = (src) => {
   const lines = src.replace(/\r\n/g, '\n').split('\n')
@@ -88,30 +94,41 @@ export function lintOutgoing(root, dir, sources) {
  */
 export async function pack(app, opts = {}) {
   const dryRun = opts.dryRun ?? process.env.HJ_DRY_RUN === '1'
-  if (!dryRun) return build(app, opts)
+  if (!dryRun) return safe(app, build(app, opts))
   const keep = opts.keep ?? opts.out ?? null
   const tmp = keep ? null : mkdtempSync(join(tmpdir(), 'hj-dry-pack-'))
   try {
-    const r = await build(app, { ...opts, out: keep ?? tmp })
+    const r = await safe(app, build(app, { ...opts, out: keep ?? tmp }))
     return { ...r, dry_run: true, kept: keep }
   } finally {
     if (tmp) rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
   }
 }
 
+/** A manifest that cannot be read is reported, not thrown: every caller gets a result shape. */
+async function safe(app, work) {
+  try {
+    return await work
+  } catch (err) {
+    return { ok: false, app, files: [], warnings: [], error: err.message }
+  }
+}
+
 async function build(app, opts) {
   const root = opts.root
-  const dir = join(root, 'campaign', 'applications', app)
+  const person = paths(root)
+  const dir = join(person.applications, app)
   const res = { ok: false, app, files: [], warnings: [] }
   if (!/^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(app))) return { ...res, error: `app_id must look like YYYY-MM-DD-company-role, got ${app}` }
-  if (!existsSync(dir)) return { ...res, error: `no folder campaign/applications/${app}` }
+  if (!existsSync(dir)) return { ...res, error: `no folder ${display(root, dir)}` }
   const sources = SOURCES.filter((f) => existsSync(join(dir, `${f}.md`)))
-  if (!sources.includes('cv')) return { ...res, error: `no cv.md in campaign/applications/${app}` }
+  if (!sources.includes('cv')) return { ...res, error: `no cv.md in ${display(root, dir)}` }
 
   const lint = (opts.lint ?? ((s) => lintOutgoing(root, dir, s)))(sources)
   res.lint = lint.report
   if (!lint.ok) return { ...res, error: `lint failed on the outgoing text; nothing written.\n${lint.report}` }
 
+  const names = sendNames(person.person.file_stem)
   const out = opts.out ?? join(dir, 'send')
   mkdirSync(out, { recursive: true })
   for (const f of sources) {
@@ -124,16 +141,16 @@ async function build(app, opts) {
   const run = (args) => execFileSync(pandoc, args, { cwd: out, stdio: ['ignore', 'pipe', 'pipe'], timeout: 60000 })
   for (const f of ['cv', 'cover']) {
     if (!sources.includes(f)) continue
-    run(['-f', FROM, `${f}.md`, '-o', `${NAMES[f]}.docx`])
-    res.files.push(`${NAMES[f]}.docx`)
+    run(['-f', FROM, `${f}.md`, '-o', `${names[f]}.docx`])
+    res.files.push(`${names[f]}.docx`)
   }
-  run(['-f', FROM, 'cv.md', '-s', '-H', join(root, 'campaign', 'cv', 'cv-style.html'), '--metadata', 'pagetitle=Sam Okafor CV', '-o', 'cv.html'])
+  run(['-f', FROM, 'cv.md', '-s', '-H', person.cvStyle, '--metadata', `pagetitle=${person.person.full_name} CV`, '-o', 'cv.html'])
   res.files.push('cv.html')
 
   if (opts.pdf === false) return { ...res, ok: true, pdf: null }
   const chrome = opts.chrome ?? findChrome()
   if (!chrome) return { ...res, error: 'Chrome not found (set HJ_CHROME); hand over cv.html and the docx instead' }
-  const pdfPath = join(out, `${NAMES.cv}.pdf`)
+  const pdfPath = join(out, `${names.cv}.pdf`)
   const profile = mkdtempSync(join(tmpdir(), 'hj-chrome-')) // throwaway profile: never the owner's
   try {
     rmSync(pdfPath, { force: true })
@@ -146,8 +163,8 @@ async function build(app, opts) {
   }
   if (!existsSync(pdfPath)) return { ...res, error: 'Chrome ran but wrote no PDF; hand over cv.html and the docx instead' }
   const pages = pdfPages(readFileSync(pdfPath))
-  res.files.push(`${NAMES.cv}.pdf`)
-  res.pdf = { file: `${NAMES.cv}.pdf`, pages }
+  res.files.push(`${names.cv}.pdf`)
+  res.pdf = { file: `${names.cv}.pdf`, pages }
   if (pages !== 1) res.warnings.push(`the CV PDF has ${pages} pages; aim for one (trim or reorder cv.md)`)
   return { ...res, ok: true }
 }

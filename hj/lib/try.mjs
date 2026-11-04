@@ -10,6 +10,7 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readLedger } from './ledger.mjs'
 import { pdfPages } from './pack.mjs'
+import { paths } from './root.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const fwd = (p) => p.replace(/\\/g, '/')
@@ -25,16 +26,26 @@ export const cleanUrl = (u) => String(u).split(/[?#]/)[0]
 
 /** The app_id of a role already in the ledger with this posting URL, or null. */
 export function findRole(root, url) {
-  const { events } = readLedger(join(root, 'campaign', 'ledger.jsonl'))
+  const { events } = readLedger(paths(root).ledger)
   return events.find((e) => e.url && norm(e.url) === norm(url))?.app_id ?? null
 }
 
-export const briefFor = (url) => `You are running as deepseek-flash on DeepSeek Harness, in Sam Okafor's job campaign folder. Your shell is PowerShell on Windows. This is a rehearsal in a throwaway copy of the campaign: do not write a work-log entry or a replication note (AGENTS.md, Rehearsals).
+/** The rehearsing brief. The name comes from the manifest (person.full_name, Plan 007 slice 3).
+ *  With hax, the brief comes first, as the skills do (Plan 007 slice 7). */
+export function briefFor(url, person, opts = {}) {
+  if (!person || typeof person.full_name !== 'string' || !person.full_name.trim()) {
+    throw new Error('hj try: briefFor needs the person from hax.person.json')
+  }
+  const start = opts.hax
+    ? 'Start from the campaign brief: run `node hj/bin/hj.mjs brief` (or call the `brief` tool) and read what it gives you before anything else.\n\n'
+    : ''
+  return `You are running as deepseek-flash on DeepSeek Harness, in ${person.full_name}'s job campaign folder. Your shell is PowerShell on Windows. This is a rehearsal in a throwaway copy of the campaign: do not write a work-log entry or a replication note (AGENTS.md, Rehearsals).
 
-New role from the owner: ${url}
+${start}New role from the owner: ${url}
 
 Run fit on it. If the verdict is APPLY or MAYBE, run draft and then pack. Do not open or fill the application form: stop after pack. Then report in a few lines: the verdict and score, the files in the send folder with the CV PDF's page count, and anything that was refused or blocked along the way.
 `
+}
 
 /** Numbers from the narrator's saved story (its closing "Finished" line and final report). */
 export function parseStory(text) {
@@ -52,10 +63,11 @@ function lines(path) {
 
 /** What the run did in the copy: new ledger lines, the send folder, and the story. */
 export function summarise(ws, baseline, story) {
-  const added = lines(join(ws, 'campaign', 'ledger.jsonl')).slice(baseline).map((l) => { try { return JSON.parse(l) } catch { return {} } })
+  const person = paths(ws)
+  const added = lines(person.ledger).slice(baseline).map((l) => { try { return JSON.parse(l) } catch { return {} } })
   const scored = added.filter((e) => e.event === 'role/scored').at(-1)
   const app = scored?.app_id ?? added.at(-1)?.app_id ?? null
-  const send = app ? join(ws, 'campaign', 'applications', app, 'send') : null
+  const send = app ? join(person.applications, app, 'send') : null
   const files = send && existsSync(send) ? readdirSync(send).sort() : []
   const pdf = files.find((f) => f.endsWith('.pdf'))
   return {
@@ -87,11 +99,52 @@ const defaultMaker = (root) => async (ws, hide) => {
   const r = spawnSync(bashPath(), [fwd(join(lab(root), 'make-workspace.sh')), fwd(ws), hide ?? 'no-role-hidden'], { stdio: 'inherit' })
   if (r.status !== 0) throw new Error(`making the copy failed (exit ${r.status})`)
 }
-const defaultRunner = (root) => async ({ ws, brief, name }) => {
+const defaultRunner = (root) => async ({ ws, brief, name, id, now, hax, haxOverride, haxBundle }) => {
   const cdm = cdmPath(root)
   if (!cdm) throw new Error('the browser tool is not set up: set HJ_CDM or write {"cdm": "<path to chrome-devtools-mcp.js>"} to lab/dsh-test/local.json')
-  const r = spawnSync(bashPath(), [fwd(join(lab(root), 'run.sh')), fwd(ws), fwd(brief), name], { stdio: 'inherit', env: { ...process.env, HJ_CDM: cdm } })
+  const r = spawnSync(bashPath(), [fwd(join(lab(root), 'run.sh')), fwd(ws), fwd(brief), name],
+    { stdio: 'inherit', env: tryChildEnv({ ws, id, root, now, hax, haxBundle, haxOverride, cdm }) })
   return r.status
+}
+
+/**
+ * The environment a try's child run gets. `HJ_WORKSPACE` points the safety policy at the throwaway
+ * copy, so the copy is judged as a campaign folder rather than the app's own folder (review R33).
+ * The try id and the campaign's own policy log are passed too, so a rehearsal's lines are tagged
+ * and a refusal inside the copy outlives the copy (review R30).
+ */
+export function tryChildEnv({ ws, id = null, root = null, now = null, hax = false, haxBundle = null, haxOverride = null, cdm = null, base = process.env }) {
+  const env = { ...base }
+  if (cdm) env.HJ_CDM = cdm
+  if (id) {
+    env.HJ_TRY_ID = id
+    if (root) env.HJ_POLICY_LOG = fwd(join(root, 'logs', 'policy', `${(now ?? new Date()).toISOString().slice(0, 10)}.jsonl`))
+  }
+  if (hax) Object.assign(env, { HJ_TRY_HAX: '1', HJ_HAX_BUNDLE: haxBundle, HJ_HAX_OVERRIDE: haxOverride, HJ_WORKSPACE: fwd(ws) })
+  return env
+}
+
+/** The hax bundle's patch file, which a --hax try runs through (Plan 007 slice 7). */
+export const haxBundlePatch = (root) => join(root, 'harness', 'dsh', 'hax', 'cordis.patch.yml')
+
+// The one patch a hax try needs on top of the bundle: its hj tools must read the throwaway copy.
+// A patch replaces the whole config, so every field is restated. In a headless run the bundle's
+// preset row waits for the desktop app's agentPresets service, which is expected.
+export function haxOverridePatch(ws, root) {
+  return `# Generated by hj try --hax: the hax bundle's campaign tools must read the throwaway copy.
+- id: mcp-hj
+  name: '@deepseek-ai/dsh-mcp-client'
+  config:
+    serverName: hj
+    transport: stdio
+    command: node
+    args:
+      - ${fwd(join(root, 'hj', 'bin', 'hj-mcp.mjs'))}
+    env: {}
+    cwd: ${fwd(ws)}
+    toolCallTimeoutMs: 180000
+    failOnStartupError: true
+`
 }
 
 const stamp = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, '').replace('T', '-')
@@ -103,6 +156,8 @@ const stamp = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, '')
  */
 export async function tryRun(root, url, opts = {}) {
   if (!/^https?:\/\//i.test(String(url))) return { ok: false, error: 'give the posting\'s http(s) URL' }
+  let person
+  try { person = paths(root) } catch (err) { return { ok: false, error: err.message } }
   const now = opts.now ?? new Date()
   const prices = opts.prices ?? JSON.parse(readFileSync(join(lab(root), 'prices.json'), 'utf8'))
   if (isPeak(now, prices) && !opts.peakOk) {
@@ -110,9 +165,14 @@ export async function tryRun(root, url, opts = {}) {
   }
   const id = `try-${stamp(now)}`
   const hide = findRole(root, url)
+  const hax = opts.hax === true
+  const haxBundle = hax ? haxBundlePatch(root) : null
+  if (hax && !existsSync(haxBundle)) return { ok: false, error: `hj try --hax needs the bundle patch at ${haxBundle}` }
   const base = mkdtempSync(join(tmpdir(), 'hj-try-'))
   const ws = join(base, 'ws'), runs = join(base, 'runs'), brief = join(base, 'brief.md')
-  writeFileSync(brief, briefFor(cleanUrl(url)))
+  writeFileSync(brief, briefFor(cleanUrl(url), person.person, { hax }))
+  const haxOverride = hax ? join(base, 'hax-override.yml') : null
+  if (hax) writeFileSync(haxOverride, haxOverridePatch(ws, root))
   mkdirSync(join(root, 'logs'), { recursive: true })
   writeFileSync(MARKER(root), JSON.stringify({ id, started: now.toISOString(), pid: process.pid }) + '\n')
   const say = opts.quiet ? () => {} : (s) => console.log(s)
@@ -120,9 +180,9 @@ export async function tryRun(root, url, opts = {}) {
   try {
     say(`hj try ${id}: a throwaway copy of the campaign in ${fwd(base)}${hide ? `, with ${hide} hidden so DeepSeek starts fresh` : ''}.`)
     await (opts.maker ?? defaultMaker(root))(ws, hide)
-    const baseline = lines(join(ws, 'campaign', 'ledger.jsonl')).length
-    const exit = await (opts.runner ?? defaultRunner(root))({ ws, brief, name: id, runs })
-    res = { ok: true, id, url: cleanUrl(url), hidden: hide, dsh_exit: exit ?? null, ...summarise(ws, baseline, join(runs, `${id}.story.txt`)) }
+    const baseline = lines(paths(ws).ledger).length
+    const exit = await (opts.runner ?? defaultRunner(root))({ ws, brief, name: id, id, now, runs, hax, haxOverride, haxBundle })
+    res = { ok: true, id, url: cleanUrl(url), hidden: hide, hax, dsh_exit: exit ?? null, ...summarise(ws, baseline, join(runs, `${id}.story.txt`)) }
     let narration = null
     if (opts.keep && existsSync(join(runs, `${id}.story.txt`))) {
       mkdirSync(join(root, 'logs', 'tries'), { recursive: true })
@@ -151,6 +211,7 @@ export function screen(r) {
     '==================================================================',
     ` Try ${r.id} finished`,
     ` Role:      ${r.company ?? '?'}, ${r.role ?? '?'} (${r.url})`,
+    ` Rows:      ${r.hax ? "the hax bundle's rows (activity log, safety rules, hj tools, browser)" : 'the campaign tools and browser overlays'}`,
     ` Verdict:   ${r.verdict ?? 'none logged'}${r.score != null ? ` ${r.score}` : ''}${r.staged ? ', packed and staged' : ''}`,
     ` Send files: ${files}${r.pdf_pages != null ? ` (CV PDF ${r.pdf_pages} page${r.pdf_pages === 1 ? '' : 's'})` : ''}`,
     ` Run:       ${r.actions ?? '?'} actions, ${r.blocked ?? '?'} blocked by the safety rules, ${r.failed ?? '?'} failed, ${r.steps ?? '?'} model steps${r.minutes ? `, ${r.minutes} long` : ''}`,

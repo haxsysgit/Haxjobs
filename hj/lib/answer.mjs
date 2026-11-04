@@ -1,10 +1,11 @@
-// hj answer: match a form question to the answer bank (Sam_Answer_Bank.json) and say
-// what to do with it. Matching is by words, not meaning: the agent still judges, but starts
-// from the recorded answer, its autonomy level and any pick rule for multiple-choice options.
+// hj answer: match a form question to the answer bank and say what to do with it. The bank is
+// named by hax.person.json (paths.answer_bank, Plan 007 slice 3). Matching is by words, not
+// meaning: the agent still judges, but starts from the recorded answer, its autonomy level
+// and any pick rule for multiple-choice options.
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { paths } from './root.mjs'
 
-export const loadBank = (root) => JSON.parse(readFileSync(join(root, 'Sam_Answer_Bank.json'), 'utf8'))
+export const loadBank = (root) => JSON.parse(readFileSync(paths(root).bank, 'utf8'))
 
 const TODO = {
   agent_fills: 'fill it in without asking',
