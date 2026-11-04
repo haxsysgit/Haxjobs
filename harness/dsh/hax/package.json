@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "The hax profile: deepseek-flash, AGENTS.md as the only instruction file, hj-policy, the hj MCP server and hax-activity (HaxJobs Plan 007, slice 2).",
+  "description": "The hax profile: deepseek-flash, AGENTS.md as the only instruction file, hj-policy, the hj MCP server, hax-activity and the profile label in the header (HaxJobs Plan 007, slice 2).",
   "exports": {
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
@@ -16,6 +16,7 @@
     "locale/*.json",
     "icon.svg",
     "hax-activity",
+    "hax-label",
     "profile"
   ],
   "scripts": {

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Hax bundle",
-    "description": "The hax profile: deepseek-flash, AGENTS.md as the only instruction file, the safety policy, the hj tools and one masked line per tool call."
+    "description": "The HaxJobs profile: deepseek-flash, AGENTS.md as the only instruction file, the safety policy, the hj tools, one masked line per tool call, and the profile label in the window header."
   }
 }

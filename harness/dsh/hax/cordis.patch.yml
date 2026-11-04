@@ -77,6 +77,17 @@
         # A browser without a window or a working row stops the run rather than passing silently.
         failOnStartupError: true
 
+    # The profile label the window shows in its header (added 2026-11-04): the owner asked to see
+    # which profile they are in without opening Settings. A dual-face plugin: this Host half
+    # publishes `label` to the page, and the Client half draws it in the resident header seat
+    # `conversation.header.leading`. The text is this config value and nothing else; no part of
+    # the plugin works the profile name out at runtime. Loaded by absolute path, like the two
+    # plugins above, so a new session reads the checkout.
+    - id: hax-label
+      name: file:///C:/Users/example/HJharness/harness/dsh/hax/hax-label/index.js
+      config:
+        label: HaxJobs
+
 # deepseek-flash on the owner's signed-in DeepSeek account, never deepseek-v4-pro.
 # The profile's own cordis.patch.yml sits above this layer, so its reasoningEffort wins.
 - id: agent-default-model
