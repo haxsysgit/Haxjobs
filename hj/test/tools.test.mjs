@@ -44,7 +44,9 @@ test('answer: an unrelated question has no match, so the agent drafts and asks',
 })
 
 test('answer: tells the agent what to do for each autonomy level', () => {
-  assert.match(answer(bank, 'Ethnicity').best.todo, /leave .*blank/i)
+  // Ethnicity became agent_fills on the owner's instruction (bank e07, 2026-11-06); adjustments stay owner_only.
+  assert.match(answer(bank, 'Do you require any reasonable adjustments?').best.todo, /leave .*blank/i)
+  assert.match(answer(bank, 'Ethnicity').best.todo, /fill/i)
   assert.match(answer(bank, 'Expected salary').best.todo, /fill/i)
   assert.match(answer(bank, 'Years of Python experience').best.todo, /owner re-checks/i)
 })
