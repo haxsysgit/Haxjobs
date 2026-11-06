@@ -109,10 +109,12 @@
 
 # The Hax preset (Plan 007 slice 6): the Creator preset's tools with the Hax persona and
 # AGENTS.md as the only instruction file, so the owner's usual mode is Hax itself without
-# restating DSH's `standard` preset (reviews R1, R5, R6). order 0 makes it the first mode in a
-# new session. The tools are copied from
-# node_modules/@deepseek-ai/dsh-web-app/presets/cordis.patch.yml (DSH 0.2.1-rc.2); after a
-# DSH upgrade, re-copy that file and re-apply the persona and instruction lines.
+# restating DSH's preset (reviews R1, R5, R6). order 0 makes it the first mode in a new
+# session. The tools are copied from
+# node_modules/@deepseek-ai/dsh-web-app/presets/cordis.patch.yml (DSH 0.2.2-rc.1); after a
+# DSH upgrade, re-copy that file and re-apply the persona and instruction lines. DSH 0.2.2
+# dropped the `dsh-tool-subagent-control/list-agents` subpath, so its row is gone: the child
+# discovery tools now live in the package root.
 - insert:
     - id: preset-hax
       name: '@deepseek-ai/dsh-agent-preset'
@@ -207,8 +209,6 @@
             config:
               - id: tool-subagent-control
                 name: '@deepseek-ai/dsh-tool-subagent-control'
-              - id: tool-subagent-list-agents
-                name: '@deepseek-ai/dsh-tool-subagent-control/list-agents'
               - id: tool-subagent
                 name: '@deepseek-ai/dsh-tool-subagent'
                 config:

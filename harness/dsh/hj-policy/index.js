@@ -458,10 +458,22 @@ export function createPolicy(policy, { workspace = process.cwd(), ownerBrowser =
     }
     if (policy.shell.tools.has(tool)) {
       const cmd = String(args.command ?? '')
-      for (const r of policy.shell.deny) if (r.re.test(cmd)) return deny(r.id, r.why)
+      // A mention is not an action. Quoted text (a work log entry, a grep pattern, a print) may name
+      // a credential file or a local address without reading or reaching it, so these rules judge the
+      // command with its quoted spans blanked; the raw text still counts when the command can act on
+      // what it quotes (a request verb for an address, a read verb for a secret).
+      const bare = unquoted(cmd)
+      for (const r of policy.shell.deny) {
+        if (!r.re.test(cmd)) continue
+        if (r.re.test(bare)) return deny(r.id, r.why)
+        if (r.id === 'local-network' && REQUEST_VERBS.test(bare)) return deny(r.id, r.why)
+        if (r.id === 'secrets' && READ_VERBS.test(bare)) return deny(r.id, r.why)
+      }
       const install = installDecision(cmd)
       if (install?.kind === 'deny') return install
-      if (netRule(cmd)) return deny('local-network', 'local and private network addresses are out of bounds')
+      if (netRule(bare) || (netRule(cmd) && REQUEST_VERBS.test(bare))) {
+        return deny('local-network', 'local and private network addresses are out of bounds')
+      }
       if (policy.shell.deleteVerbs.test(cmd)) {
         const vars = assignments(cmd, process.env)
         // A `(Join-Path ...)` target is one path, resolved before the tokens are read (R27).
@@ -541,6 +553,16 @@ function logger(config) {
       appendFileSync(file, JSON.stringify({ ts: new Date().toISOString(), ...(tryId ? { try: tryId } : {}), ...entry }) + '\n')
     } catch { /* logging must never block work */ }
   }
+}
+
+// Commands that would act on a local address or a secret they quote, as opposed to merely printing
+// or searching it.
+const REQUEST_VERBS = /\b(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod|Start-BitsTransfer|nc|ncat|telnet|ssh|scp|sftp|ftp|Test-NetConnection|Resolve-DnsName|nslookup|ping)\b/i
+const READ_VERBS = /\b(?:Get-Content|gc|cat|type|Select-String|sls|rg|grep|head|tail|more|less)\b/i
+
+/** The command with every quoted span blanked, so a quotation is not mistaken for an action. */
+export function unquoted(command) {
+  return String(command).replace(/"[^"]*"|'[^']*'/g, (span) => ' '.repeat(span.length))
 }
 
 export function apply(ctx, config = {}) {

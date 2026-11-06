@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Profile watch",
+    "description": "Re-applies profile and bundle changes as you save, and says when a reload, restart or new session is needed."
+  }
+}
