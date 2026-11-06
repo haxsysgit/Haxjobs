@@ -1,0 +1,34 @@
+# DSH test overlay for the headless profile (lab/dsh-test/README.md).
+# Boot: dsh --profile headless --patch lab/dsh-test/overlay.yml [--patch lab/dsh-test/overlay-browser.yml] "<task>"
+# Model: the owner's signed-in DeepSeek account (as in the desktop profile).
+# Always deepseek-flash. Never deepseek-v4-pro (owner, 2026-11-02).
+- id: agent-default-model
+  name: '@deepseek-ai/dsh-agent-default-model'
+  config:
+    provider: deepseek-account
+    model: deepseek-flash
+    reasoningEffort: high
+# The headless template disables the account and credential store; turn them back on
+# so the existing desktop sign-in (~/.dsh/.credentials.yaml) is used. Nothing signs in here.
+- id: authorization
+  name: '@deepseek-ai/dsh-authorization'
+  disabled: false
+- id: credentials
+  name: '@deepseek-ai/dsh-credentials-local'
+  disabled: false
+- id: deepseek-account
+  name: '@deepseek-ai/dsh-deepseek-account-platform'
+  disabled: false
+  config:
+    desktopPlatform: null
+# Read AGENTS.md (rules for every agent) and not CLAUDE.md (Claude Code notes). Plan 003.
+- id: agent-instructions
+  name: '@deepseek-ai/dsh-agent-instructions'
+  config:
+    maxBytes: 65536
+    instructionFileCandidates: [AGENTS.md]
+    localInstructionFileCandidates: [AGENTS.local.md]
+# The owner's safety rules (Plan 004): browser, shell, network, secrets. Replaces guard.js.
+- insert:
+    - id: hj-policy
+      name: file:///C:/Users/example/HJharness/harness/dsh/hj-policy/index.js

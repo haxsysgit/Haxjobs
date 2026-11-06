@@ -1,0 +1,108 @@
+---
+name: site-ashby-apply
+description: Fill an Ashby job application (jobs.ashbyhq.com/<board>/<job id>/application) in the owner's Chrome up to the Submit button. Use when a role's apply URL is on jobs.ashbyhq.com and the owner has asked for the form to be filled. No account is needed.
+metadata:
+  site: jobs.ashbyhq.com
+  platform: ashby
+  kind: ats
+  process: apply
+  bot_sensitivity: low
+  version: 1
+  proven:
+    - date: 2026-11-01
+      app_id: 2026-10-26-elevenlabs-internal-ai-transformation
+      outcome: filled by Claude, submitted by the owner
+    - date: 2026-11-05
+      run: Checkout.com Commercial AI Solutions Specialist filled and submitted by Claude on the owner's instruction
+    - date: 2026-11-02
+      app_id: 2026-11-02-lendable-ai-engineer
+      outcome: submitted by the owner
+    - date: 2026-11-02
+      app_id: 2026-11-02-elevenlabs-fullstack-studio
+      outcome: Submit pressed with the owner's permission; refused by a per-candidate cap
+    - date: 2026-11-04
+      app_id: 2026-11-04-lendable-junior-analyst
+      outcome: filled to the CV upload; the owner finishes
+---
+
+# Ashby: apply
+
+Ashby is a careers system (kind `ats`) with one form per role and no candidate account. The posting and
+the full form can be read before the browser: fit reads the questions through Ashby's public GraphQL
+(`ApiJobPosting`, as `campaign/bin/watch.mjs` does for knock-outs).
+
+## When to use
+
+- The apply URL is `https://jobs.ashbyhq.com/<board>/<job id>`; the form is the `/application` tab.
+- The role has a pack and the owner asked for the form.
+
+## Before the browser
+
+1. Read the form's questions (fit did; else the GraphQL query) and look each up with `hj answer`,
+   passing the options for a choice. Knock-outs (long-term right to work, clearance, enrolment) mean
+   stop: fit should already have scored SKIP.
+2. Check the employer's application cap: ElevenLabs refused a fourth application in a short period
+   ("we are limiting applications to give everyone a chance"). Spend scarce applications on the best role.
+
+## Procedure
+
+Claude in Chrome, new tab, `.../application`.
+
+1. **Name, Email:** text fields; `form_input` works on them. Email is the canonical one (p02).
+2. **Location:** a combobox. Click it, type "United Kingdom" (or London if the list is cities), then
+   click the matching option. Typing alone does not set it.
+3. **Resume:** `file_upload` on the resume file input with `send/Sam_Okafor_CV.pdf` works in
+   Claude in Chrome. Confirm the file name shows as attached. (DeepSeek's browser tool could not reach
+   files outside its root; there the owner uploads.)
+4. **Never press "Autofill from resume":** it overwrites typed fields with parsed guesses.
+5. **LinkedIn, GitHub, website:** text fields (p04).
+6. **Written questions:** paste from the role's `send/answers.md` (tags stripped), one per field.
+7. **Choices** (yes/no buttons, radios, selects): click the option the bank names. Right-to-work
+   multi-choice: bank b03's choice rule (Lendable's five-way question took "temporary right to work ...
+   sponsorship in the future").
+8. **Questions only the owner can answer** ("How did you hear about us?" when unknown, "Have you used
+   our product?", a personal financial relationship): leave them and list them.
+9. **Consent boxes:** the owner's.
+10. Read every value back with one read-only script before handing over.
+
+## Field map
+
+| Ashby field | Answer | Bank | Whose |
+|---|---|---|---|
+| Name, Email | Sam Okafor, canonical email | p01, p02 | agent_fills |
+| Location | United Kingdom (or London) | p03 | agent_fills |
+| Resume | the pack's PDF | | agent_fills (file_upload) |
+| LinkedIn, GitHub | profile URLs | p04 | agent_fills |
+| Right to work (multi-choice) | per choice rule | b03 | agent_fills |
+| Salary | Open to discussion | f01 | agent_fills |
+| Notice period | Immediately | d01 | agent_fills |
+| Office days | Yes | d03 | agent_fills |
+| How did you hear | the honest channel, or the careers page | h09 | agent_fills if known |
+| Phone (required) | 07700 900000 | a03 (p05) | agent_fills |
+| Right to work text box | I have full right to work in the UK until October 2028. | b01, b03 | agent_fills |
+| Reasonable adjustments | blank | e04 | owner_only |
+| Required privacy box | tick | e05 | agent_fills (owner, 2026-11-05) |
+| Optional consent, marketing, survey | blank | | owner_only |
+
+## Pitfalls
+
+- The combobox (location) needs a click on the option.
+- The Submit button is "Submit Application"; a refused submit shows a red banner and keeps the form.
+- Ashby sends an acknowledgement email within minutes of a real submission (Lendable, 2026-11-02).
+- Yes/No questions are a pair of buttons over a hidden checkbox: click the "Yes" button (`find` names them
+  "Yes"/"No" per question); `form_input` on the hidden checkbox does not count.
+- Most inputs are not in `read_page`'s interactive list until scrolled; list them with one script
+  (`div[class*=_fieldEntry]` holds each label and input) and take refs from `find`.
+- A diversity survey and third-party consent ("allow Blue EMI to contact you for up to 2 years") sit above
+  Submit: both optional, both left blank.
+- Success shows "Your application was successfully submitted. We'll contact you if there are next steps." on the
+  same URL (Checkout.com, 2026-11-05).
+
+## Safety
+
+- Normal pace; one tab. Submit only on the owner's yes for that role.
+
+## Verification
+
+- A read-only script lists every input's value; compare with `SEND.md`.
+- After submit: the acknowledgement email confirms it (record what the page shows the first time Claude presses Submit successfully).

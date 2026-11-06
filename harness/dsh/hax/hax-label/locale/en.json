@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Profile label",
+    "description": "Shows the profile name in the Harness header, from this row's label."
+  }
+}

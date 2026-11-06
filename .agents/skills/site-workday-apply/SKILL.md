@@ -1,0 +1,138 @@
+---
+name: site-workday-apply
+description: Fill a Workday job application (any employer on *.myworkdayjobs.com) in the owner's signed-in Chrome, page by page, up to the Review page. Use when a role's apply URL is on myworkdayjobs.com and the owner has asked for the form to be filled. Never creates the account or signs in.
+metadata:
+  site: "*.myworkdayjobs.com"
+  platform: workday
+  kind: ats
+  process: apply
+  bot_sensitivity: low
+  version: 1
+  proven:
+    - date: 2026-11-06
+      run: RELX / LexisNexis Risk Solutions Tech Accelerate graduate programme (RiskSolutions site, R119818) submitted by Claude; five steps
+    - date: 2026-11-05
+      app_id: 2026-11-04-williams-lea-ai-workflow-engineer
+      outcome: submitted (Claude pressed Submit on the owner's instruction); status In Process
+---
+
+# Workday: apply
+
+Workday is a careers system many large employers use (kind `ats`). One account per employer tenant:
+the owner signs in or creates it, never the agent. The posting itself reads without sign-in from the
+public JSON (see References), so fit and draft do not need the browser.
+
+## When to use
+
+- The apply URL is `https://<tenant>.wd<N>.myworkdayjobs.com/<site>/job/<location>/<slug>`.
+- The role has a pack (`SEND.md`, `send/Sam_Okafor_CV.pdf`) and the owner asked for the form.
+
+## Before the browser
+
+1. `brief`, then read the role's `SEND.md` and `answers.md`.
+2. Ask the owner to sign in to that employer's Workday in their Chrome first. Sign-in and account
+   creation are theirs (AGENTS.md, Sending).
+
+## Procedure
+
+Claude in Chrome: `tabs_context_mcp`, then a new tab. Work by `find` refs and `data-automation-id`;
+screen positions only to confirm.
+
+1. **Job page.** Navigate to the job URL. Signed in shows the owner's email top right. Click **Apply**.
+2. **Start Your Application** dialog: **Autofill with Resume**, **Apply Manually**, **Use My Last
+   Application**. Pick **Apply Manually**: autofill parses the CV into wrong guesses that then need
+   undoing. URL becomes `.../apply/applyManually`.
+3. **Read the steps** from the progress bar (`progressBar`, `progressBarActiveStep`). Williams Lea had
+   six: My Information, My Experience, Application Questions 1 of 2, Application Questions 2 of 2,
+   Voluntary Disclosures, Review. Other tenants differ; read them, do not assume.
+4. **My Information.**
+   - How Did You Hear About Us: a button that opens a listbox. The list is the employer's own and may
+     have no "careers site" or "LinkedIn" option (Williams Lea had none). It is the honest channel
+     where the owner found the role (bank h09); if unknown, leave it for the owner.
+   - Previously employed here: radios `candidateIsPreviousWorker` (Yes, No). No, unless the model
+     says otherwise (owner confirms).
+   - Country is preset to United Kingdom. Legal name: `legalName--firstName`, `legalName--lastName`.
+   - Prefix (a10, p30: Mr), address line 1 and 2, city, postcode (a04, p31), phone code United Kingdom
+     (+44) and number 07700 900000 (a03, p05): **agent_fills** since 2026-11-05/06 (person rules 5). Never in
+     public text. Email is fixed by the account. Given name "Sam", family "Okafor" (the owner's choice on
+     RELX; p34 notes the middle name).
+   - How Did You Hear: a two-level list (RELX: Career Fair, Direct Sourcing, Job Board > named boards
+     with "Job Board - *OTHER*", Our Web Site, Social Network, University Recruiting...). The owner chose
+     "Corporate Recruiter/HR" on RELX; ask once per employer if the channel is unclear.
+   - **Save and Continue** (`pageFooterNextButton`) validates the page: it will not move on with a
+     required field empty.
+5. **My Experience.** Resume/CV upload (5 MB), Websites, Social Network URLs; some tenants (RELX) add
+   Work Experience, Education, Languages and Skills, all optional. Education: Middlesex University London,
+   "Bachelor's Degree or Equivalent Degree", To 2026, From blank (not in the model), grade blank; Field of
+   Study: the owner picked "Computer Science" (no Information Technology option on RELX).
+   - CV: the owner uploads `send/Sam_Okafor_CV.pdf` unless they ask the agent to.
+   - Websites: **Add**, then the new `URL` box: `https://github.com/haxsysgit` (p04).
+   - LinkedIn: `https://www.linkedin.com/in/sam-okafor` (p04). Facebook: leave empty.
+   - No work-history or education sections at Williams Lea (some tenants have them).
+6. **Application Questions** (one or more pages). Look each up with `hj answer`, passing the options.
+   Watch for a years-of-experience minimum: if it asks for 3 or more, stop and tell the owner
+   (bank g01; fit.md).
+7. **Voluntary Disclosures.** Gender (e06, p32) and ethnic origin (e07, p33, RELX option "Mixed - White &
+   Black African (United Kingdom)") are **agent_fills** since 2026-11-06 (owner). Other monitoring questions
+   (e03) and binding terms (e02) stay the owner's. RELX made Gender required.
+8. **Review.** Read the whole page with `get_page_text` and check every answer against `SEND.md`.
+   Submit on the owner's instruction for that role (person rules 6).
+
+## Field map
+
+| Workday field | Answer | Bank | Whose |
+|---|---|---|---|
+| How Did You Hear About Us | where the owner found it | h09 | agent_fills if known |
+| Previously employed here | No | h15 | owner_confirms |
+| Legal name | Sam Okafor | p01 | agent_fills |
+| Prefix | Mr | a10 (p30) | agent_fills |
+| Address line 1, line 2, postcode | 144 Cumberland Road, Plaistow, E13 8LR | a04 (p31) | agent_fills |
+| Phone code, number | United Kingdom (+44), 07700 900000 | a03 (p05) | agent_fills |
+| Gender, ethnic origin | Male; Mixed - White & Black African | e06, e07 | agent_fills |
+| Restrictions on right to work | Yes (time-limited to Oct 2028) | b07 | agent_fills |
+| Commitments to other employers | No | h16 | agent_fills |
+| City | London | p03 | agent_fills |
+| Resume/CV | the pack's PDF | | owner (upload) |
+| Websites / LinkedIn | GitHub / LinkedIn URLs | p04 | agent_fills |
+| Basis of right to work (choice of three) | the "not requiring sponsorship" option | b06 | agent_fills |
+| Other equality monitoring | | e03 | owner_only |
+| Terms and conditions | | e02 | owner_only |
+
+## Pitfalls
+
+- **Dropdowns are buttons**, not `<select>`. Click the button, then read options with
+  `document.querySelectorAll('[role="option"]')`; the open listbox also lists the phone country
+  code options. `form_input` does not set them; click the option.
+- **Text inputs are React-controlled.** Click, then type; setting `.value` from a script is lost on save.
+- **Radios** show their state only in `checked`; read back with a script after clicking.
+- **Basis of right to work** (Williams Lea, 2026-11-05) offered: "permanent basis", "I have or will
+  obtain a work visa not requiring sponsorship by <employer>", "I will require sponsorship by
+  <employer>". Pick the second (bank b06, owner decision 2026-11-05): it is the current basis, as in
+  b02. The third reads as needing sponsorship today and can filter the application out.
+- **Back** from Review keeps every answer; each page needs Save and Continue again.
+- **A dropdown list can move under the click.** On RELX the Degree click landed on "Associate's Degree"
+  instead of "Bachelor's". After every dropdown pick, read the button text back (or zoom) before moving on.
+- **Answers open new questions.** RELX: "Yes" to "eligible to work" inserted a second sponsorship question
+  above the others, shifting every field below. Re-read the page after each answer.
+- **Phone code** is a searchable list: open it, type "United Kingdom", Enter; the pill reads
+  "United Kingdom (+44)". Type the number without the leading 0.
+- RELX answers: eligible Yes; sponsorship now or future Yes (asked twice); restrictions Yes; commitments No.
+
+## Safety
+
+- Normal pace is fine (public careers system, signed in, bot sensitivity low). One tab.
+- Never press Submit without the owner's yes for that role. Never tick consent or equality answers.
+
+## Verification
+
+- Before Review: a script read of the page's inputs and the progress bar step.
+- At Review: `get_page_text`, compared line by line with `SEND.md`.
+- After Submit: the page moves to Candidate Home (`.../jobTasks/completed/application`) with an
+  "Application Submitted" dialog, and My Applications lists the role as In Process with the
+  requisition id. Its date is in US time (Williams Lea showed November 4 for a UK 5 November submit).
+  Record the submission, then add a `proven` entry here.
+
+## References
+
+- Posting without sign-in: `https://<tenant>.wd<N>.myworkdayjobs.com/wday/cxs/<tenant>/<site>/job/<location>/<slug>`
+  returns JSON (`jobPostingInfo.jobDescription`, `location`, `postedOn`, `startDate`, `jobReqId`).

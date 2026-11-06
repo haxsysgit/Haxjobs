@@ -1,0 +1,233 @@
+// State between sessions (Plan 007 slice 5): `hj brief` is one short call that returns what a
+// session needs first, and `hj handoff` writes state/handoff.json at the end, which the next
+// brief shows. Both read the person and every path from hax.person.json; no name is in code.
+//
+// The brief is deliberately short: every list is capped and says how many it left out, and a
+// test keeps it under a fixed size on a large campaign. It never submits, sends or writes.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { display, modelRevision, paths } from './root.mjs'
+import { readLedger, status } from './ledger.mjs'
+import { usable } from './model.mjs'
+
+export const HANDOFF_SCHEMA = 'hax.handoff/1'
+export const CAP = { roles: 5, inbox: 3, questions: 5, outcomes: 3 }
+
+export const handoffPath = (root) => join(root, 'state', 'handoff.json')
+
+/** The last handoff, or null. A broken file throws so the brief can say it is unreadable. */
+export function readHandoff(root) {
+  const file = handoffPath(root)
+  if (!existsSync(file)) return null
+  const raw = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error(`${display(root, file)} is not a JSON object`)
+  return raw
+}
+
+const isText = (v) => typeof v === 'string' && v.trim() !== ''
+const cleanList = (list) => (Array.isArray(list) ? list.filter(isText).map((s) => s.trim()) : [])
+
+/**
+ * Writes state/handoff.json. `doing` and `next` are required; questions and files are
+ * optional lists. Returns { file, record }; with dryRun it returns the record and writes
+ * nothing (rehearsals, Plan 005.5).
+ */
+export function handoff(root, { doing, next, questions = [], files = [], now = new Date(), dryRun = false } = {}) {
+  if (!isText(doing)) throw new Error('handoff: doing is required: what were you working on?')
+  if (!isText(next)) throw new Error('handoff: next is required: what is the next step?')
+  const person = paths(root)
+  const record = {
+    schema: HANDOFF_SCHEMA,
+    ts: now.toISOString().replace(/\.\d{3}Z$/, 'Z'),
+    person: person.person.id,
+    campaign: person.campaign.id,
+    model_revision: modelRevision(root),
+    doing: doing.trim(),
+    next: next.trim(),
+    open_questions: cleanList(questions),
+    files_touched: cleanList(files),
+    by: 'agent',
+  }
+  const file = handoffPath(root)
+  if (!dryRun) {
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, JSON.stringify(record, null, 2) + '\n')
+  }
+  return { file: display(root, file), record, dry_run: dryRun ? true : undefined }
+}
+
+/** The inbox lines for today: the watch tower writes "- [ ] company: role | place | age | url". */
+export function inboxFor(root, now = new Date()) {
+  const person = paths(root)
+  const file = join(person.watchInbox, `${now.toISOString().slice(0, 10)}.md`)
+  if (!existsSync(file)) return { path: display(root, file), exists: false, count: 0, roles: [], roles_total: 0 }
+  const roles = []
+  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const hit = line.match(/^- \[ \] (.+?)(?: \||$)/)
+    if (hit) roles.push(hit[1].trim())
+  }
+  return { path: display(root, file), exists: true, count: roles.length, roles: roles.slice(0, CAP.inbox), roles_total: roles.length }
+}
+
+/** Bullet lines under "## Questions for owner" in the in-flight role folders. */
+function questionsFromFiles(applications, appIds) {
+  const out = []
+  for (const app of appIds) {
+    for (const name of ['answers.md', 'cover.md', 'outreach.md', 'fit.md']) {
+      const file = join(applications, app, name)
+      if (!existsSync(file)) continue
+      const lines = readFileSync(file, 'utf8').split(/\r?\n/)
+      const start = lines.findIndex((l) => /^## Questions for owner/.test(l))
+      if (start < 0) continue
+      for (const line of lines.slice(start + 1)) {
+        if (/^#{1,6} /.test(line)) break
+        const hit = line.match(/^\s*[-*]\s+(.+)$/)
+        if (hit) out.push({ app_id: app, text: hit[1].trim() })
+      }
+    }
+  }
+  return out
+}
+
+/** Open owner actions: "- [ ] <deadline> | <app_id> | <what> | <link> | source: ...". */
+export function ownerActionsFor(root) {
+  const file = paths(root).ownerActions
+  if (!existsSync(file)) return { path: display(root, file), exists: false, items: [], total: 0 }
+  const items = []
+  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const hit = line.match(/^- \[ \] (.+)$/)
+    if (!hit) continue
+    const [deadline = '', app_id = '', what = '', link = '', source = ''] = hit[1].split(' | ').map((s) => s.trim())
+    items.push({ deadline, app_id, what, link, source })
+  }
+  // Soonest first; the deadline format (YYYY-MM-DD HH:mm) sorts as text.
+  items.sort((a, b) => a.deadline.localeCompare(b.deadline))
+  return { path: display(root, file), exists: true, items: items.slice(0, 3), total: items.length }
+}
+
+const RECENT = new Set(['response/received', 'interview/scheduled', 'outcome/recorded'])
+
+/** One short briefing object. `now` is injectable so the tests are deterministic. */
+export function brief(root, { now = new Date() } = {}) {
+  const person = paths(root)
+  const model = usable(root)
+  const { events } = readLedger(person.ledger)
+  const s = status(events, now)
+  const inFlight = [...s.overdue, ...s.open]
+  let last = null, handoffError = null
+  try { last = readHandoff(root) } catch (err) { handoffError = err.message }
+
+  const seenQuestions = new Set()
+  const questions = []
+  const addQuestion = (q) => {
+    const key = `${q.app_id}\u0000${q.text}`
+    if (seenQuestions.has(key)) return
+    seenQuestions.add(key)
+    if (questions.length < CAP.questions) questions.push(q)
+  }
+  for (const text of last?.open_questions ?? []) addQuestion({ app_id: 'handoff', text })
+  for (const q of questionsFromFiles(person.applications, inFlight.map((r) => r.app_id))) addQuestion(q)
+
+  const since = now.getTime() - 14 * 864e5
+  const recent = events
+    .filter((e) => RECENT.has(e.event) && Date.parse(e.ts) >= since)
+    .sort((a, b) => (a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0))
+  // One line per role, its latest event: a rejection logged as a response and then an
+  // outcome is not two outcomes (review R22).
+  const latestOutcome = new Map()
+  for (const e of recent) latestOutcome.set(e.app_id, { ts: e.ts, event: e.event, app_id: e.app_id, detail: e.kind ?? e.outcome ?? e.stage ?? '' })
+  const outcomes = [...latestOutcome.values()].slice(-CAP.outcomes).reverse()
+
+  const latest = new Map()
+  for (const e of events) if (!latest.has(e.app_id) || e.ts >= latest.get(e.app_id).ts) latest.set(e.app_id, e)
+  const active = [...latest.values()].filter((e) => e.event !== 'application/submitted' && e.event !== 'outcome/recorded').length
+
+  return {
+    at: now.toISOString().replace(/\.\d{3}Z$/, 'Z'),
+    person: { ...person.person },
+    campaign: { ...person.campaign },
+    model_revision: model.revision,
+    usable_claims: model.claims.length,
+    in_flight: active,
+    others_in_flight: Math.max(0, active - s.overdue.length - s.open.length),
+    overdue: s.overdue,
+    open: s.open,
+    inbox: inboxFor(root, now),
+    questions,
+    questions_total: seenQuestions.size,
+    outcomes,
+    outcomes_total: latestOutcome.size,
+    owner_actions: ownerActionsFor(root),
+    handoff: last,
+    handoff_error: handoffError,
+  }
+}
+
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
+const capLine = (shown, total, what) => (total > shown ? `    (+${total - shown} more ${what})` : null)
+
+/** The briefing as short plain text. */
+export function asBriefText(r) {
+  const groups = []
+  if (r.overdue.length) groups.push(`${r.overdue.length} past the 72-hour deadline`)
+  if (r.open.length) groups.push(`${r.open.length} still open`)
+  if (r.others_in_flight) groups.push(`${r.others_in_flight} in other states (SKIP, submitted and waiting, or a reply already logged)`)
+  const lines = [
+    `Hax briefing, ${r.at}`,
+    `Person: ${r.person.full_name} (${r.person.id}), campaign ${r.campaign.id}. Model revision ${r.model_revision}, ${plural(r.usable_claims, 'usable claim', 'usable claims')}.`,
+    `Roles in flight: ${r.in_flight}${groups.length ? `, ${groups.join(', ')}` : ''}.`,
+  ]
+  if (r.overdue.length) {
+    lines.push('  Past the deadline:')
+    for (const row of r.overdue.slice(0, CAP.roles)) lines.push(`    ${row.app_id}  ${row.verdict} ${row.score}  due ${row.due}`)
+    const more = capLine(Math.min(r.overdue.length, CAP.roles), r.overdue.length, 'roles')
+    if (more) lines.push(more)
+  }
+  if (r.open.length) {
+    lines.push('  Still open:')
+    for (const row of r.open.slice(0, CAP.roles)) lines.push(`    ${row.app_id}  ${row.verdict} ${row.score}  due ${row.due}`)
+    const more = capLine(Math.min(r.open.length, CAP.roles), r.open.length, 'roles')
+    if (more) lines.push(more)
+  }
+  if (!r.overdue.length && !r.open.length) lines.push('  None waiting.')
+  lines.push(r.inbox.exists
+    ? `Inbox today: ${r.inbox.path}, ${plural(r.inbox.count, 'new role', 'new roles')}.`
+    : `Inbox today: none at ${r.inbox.path}.`)
+  for (const role of r.inbox.roles) lines.push(`  - ${role}`)
+  const inboxMore = capLine(r.inbox.roles.length, r.inbox.roles_total, 'in the inbox')
+  if (inboxMore) lines.push(inboxMore)
+  if (r.questions.length) {
+    lines.push(`Questions waiting for the person: ${r.questions_total}${r.questions_total > r.questions.length ? ` (first ${r.questions.length})` : ''}.`)
+    for (const q of r.questions) lines.push(`  - ${q.app_id === 'handoff' ? 'handoff' : q.app_id}: ${q.text}`)
+  } else {
+    lines.push('Questions waiting for the person: none.')
+  }
+  if (r.owner_actions.total) {
+    lines.push(`Owner actions open: ${r.owner_actions.total}.`)
+    for (const a of r.owner_actions.items) {
+      lines.push(`  - ${a.deadline}${a.app_id ? `  ${a.app_id}` : ''}: ${a.what}${a.link ? ` (${a.link})` : ''}`)
+    }
+    const more = capLine(r.owner_actions.items.length, r.owner_actions.total, 'owner actions')
+    if (more) lines.push(more)
+  } else {
+    lines.push('Owner actions open: none.')
+  }
+  if (r.outcomes.length) {
+    lines.push(`Recent outcomes (last 14 days): ${r.outcomes_total}.`)
+    for (const o of r.outcomes) lines.push(`  - ${o.ts.slice(0, 10)} ${o.event} ${o.app_id}${o.detail ? `: ${o.detail}` : ''}`)
+    const more = capLine(r.outcomes.length, r.outcomes_total, 'outcomes')
+    if (more) lines.push(more)
+  } else {
+    lines.push('Recent outcomes (last 14 days): none.')
+  }
+  if (r.handoff_error) lines.push(`Last handoff: unreadable (${r.handoff_error}).`)
+  else if (!r.handoff) lines.push('Last handoff: none yet; the next session starts fresh.')
+  else {
+    lines.push(`Last handoff: ${r.handoff.ts}${r.handoff.model ? ` by ${r.handoff.model}` : ''}`)
+    lines.push(`  Doing: ${r.handoff.doing}`)
+    lines.push(`  Next: ${r.handoff.next}`)
+    if (r.handoff.open_questions?.length) lines.push(`  Open questions: ${r.handoff.open_questions.join(' | ')}`)
+    if (r.handoff.files_touched?.length) lines.push(`  Files touched: ${r.handoff.files_touched.join(', ')}`)
+  }
+  return lines.join('\n')
+}

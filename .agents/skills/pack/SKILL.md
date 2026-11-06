@@ -1,0 +1,75 @@
+---
+name: pack
+description: Assemble a send-ready application pack for one role (tailored CV as .docx and .pdf, answers, any cover note, and a checklist for the owner to submit by hand), lint it, and log it as staged. Use when drafts for a role are done, or when the owner says "pack it" or "get X ready to send". Never submits anything.
+argument-hint: <app_id>
+---
+
+# pack
+
+Input: $ARGUMENTS (if your harness does not fill this in, the input is the `app_id` the
+owner named). Needs `posting.md`, `fit.md` and the drafts in the role folder
+(`paths.applications/<app_id>` in `hax.person.json`); if drafts are missing, run draft. The
+rules in `AGENTS.md` apply, including the stop rule.
+
+**Tools.** The mechanical steps use the `hj` campaign tools, never hand-written jq,
+pandoc or Chrome commands. If your harness lists them as MCP tools (`mcp__hj__ledger_add`,
+`mcp__hj__pack`, `mcp__hj__answer`, `mcp__hj__lint`, `mcp__hj__model_usable`,
+`mcp__hj__ledger_status`), call those; otherwise run `node hj/bin/hj.mjs <command>` from the
+campaign folder. When a tool refuses, it names the problem: fix that and call it again
+(the stop rule still applies).
+
+**Paths.** This skill names folders by their manifest key, not by one person's file name. All
+of them are in `hax.person.json` at the campaign root: the role folder is
+`paths.applications/<app_id>`, the CV folder is `paths.cv_dir`, the CV style sheet is
+`paths.cv_style`, the ledger is `paths.ledger`, and the person's standing decisions are
+`paths.person_rules`. `hj pack` reads the same manifest, so its send file names and PDF title
+follow the person rather than a name typed here.
+
+0. **Start with the briefing.** Call `brief` (MCP) or run `node hj/bin/hj.mjs brief` first: it
+   gives who Hax works for, the model revision, roles in flight and their deadlines, today's
+   inbox, questions waiting for the owner and the last handoff. Read only the role files you
+   still need after that.
+1. **Base CV.** Use `<track_id>.md` in the CV folder (`paths.cv_dir`). If it does not exist,
+   build it from the model first, then tell the owner it is new and needs their review
+   before its first use. Layout:
+   - Name, then "London, England", the canonical email, and the LinkedIn URL (DECISIONS §2
+     and §4). No phone number, no address, no visa wording.
+   - Headline from targeting §3, never "Junior" or "Graduate".
+   - Two or three summary lines from `positioning.core`.
+   - Experience: Vigilis, then Aptech, worded as in
+     `campaign/surfaces/linkedin/packs/2026-10-22-xelix.md`.
+   - Projects as DECISIONS §1 allows them (Haxaml / FRAME, HaxJobs; never Pharmax).
+   - Skills ordered by evidence; education.
+   - A `<!-- claims: ... -->` tag on every bullet. Lint it with `lint` and `files` naming the
+     file (command, from the campaign folder: `node hj/bin/hj.mjs lint
+     <paths.cv_dir>/<track_id>.md`).
+2. **Tailor.** Copy the base CV to `cv.md` in the role folder (`paths.applications/<app_id>`)
+   and reorder bullets and skills toward the posting. Only reorder or trim within sections;
+   keep the section order of the base; never add a claim that is not in the base.
+3. **Pack** with `pack` and the `app_id` (command: `node hj/bin/hj.mjs pack <app_id>`). In one
+   step it lints the outgoing text (cv, answers, cover, outreach, above "Questions for
+   owner"), then writes `<app_id>/send/`: the copies without claim tags, the Word files,
+   `cv.html` and the one-page CV PDF. If lint fails it writes nothing and shows the
+   problems: fix the drafts and pack again. Its result gives the PDF's page count; aim for
+   one page (trim or reorder `cv.md`). If it reports that Chrome could not print, stop:
+   hand the owner `send/cv.html` and the .docx and report the blocker. Do not look for
+   other PDF tools or install anything.
+
+4. **Write `<app_id>/SEND.md`**, the owner's checklist: where to apply (URL), the
+   treatment, which file to upload, what to paste into which field, the deadline
+   (`first_seen_at` + 72 hours), and the line to say afterwards: `sent <app_id> via
+   <treatment>`. Fill the form-field answers (right to work, start date, education,
+   commute, declarations, salary) with `answer`, passing the form's options for any choice
+   (its `pick` names the option), and mark each field with its autonomy level so the owner
+   sees which ones are theirs (`owner_confirms`, `owner_only`). The autonomy level comes
+   from the bank, not from your own caution.
+5. **Log `application/staged`** with `ledger_add`: `event: "application/staged"`, `by:
+   "agent"`, your `model`, and `fields`: `company`, `role`, `url`, `track`, `cv_variant`, and
+   `claim_states_used` (the distinct statuses of every cited claim, as a list). Command:
+   `node hj/bin/hj.mjs ledger add application/staged --app <app_id> --by agent --model <model>
+   --fields-file <file>` with those fields as JSON in the file.
+6. **After "sent <app_id>"**, add the app_id to `seen_in` on every bank entry the form
+   used, and add any question the bank did not have.
+
+Reply with the path to `SEND.md` and the deadline, then stop. Filling the form is a
+separate step, done only when the owner asks; submitting is always the owner's.

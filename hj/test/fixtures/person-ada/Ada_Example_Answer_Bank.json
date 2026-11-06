@@ -1,0 +1,28 @@
+{
+  "revision": 2,
+  "entries": [
+    {
+      "id": "q01",
+      "category": "logistics",
+      "autonomy": "agent_fills",
+      "question_variants": [
+        "When could you start?",
+        "What is your notice period?"
+      ],
+      "answer": "Four weeks from an offer.",
+      "claim_ids": ["a01"],
+      "notes": "Made up for the Ada Example fixture."
+    },
+    {
+      "id": "q02",
+      "category": "admin",
+      "autonomy": "owner_only",
+      "question_variants": [
+        "What are your salary expectations?"
+      ],
+      "answer": null,
+      "claim_ids": [],
+      "notes": "The owner answers this one."
+    }
+  ]
+}
