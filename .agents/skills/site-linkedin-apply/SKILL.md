@@ -1,0 +1,46 @@
+---
+name: site-linkedin-apply
+description: Fill a LinkedIn Easy Apply form in the owner's signed-in Chrome up to the review step, with the owner doing the CV upload and pressing Submit. Use when a role's apply button on LinkedIn is Easy Apply and the owner has asked for the form.
+metadata:
+  site: www.linkedin.com/jobs
+  platform: linkedin
+  kind: job_board
+  process: apply
+  bot_sensitivity: high
+  version: 1
+  proven:
+    - date: 2026-11-02
+      app_id: 2026-11-02-ec1-agentic-ai-platform-engineer
+      outcome: submitted by the owner (recruiter, T4)
+---
+
+# LinkedIn: Easy Apply
+
+## Before the browser
+
+- Easy Apply is a submission on the owner's account: the owner's yes is needed for the exact role
+  (AGENTS.md). Opening the form needs it too.
+- Read the screeners before investing: recruiters add years-of-experience questions that work as
+  knock-outs (Sure Exec, 2026-11-02: three "3+ years" screeners, scored SKIP).
+
+## Procedure
+
+1. Open the posting in one tab at a human pace (`site-linkedin-browse`); click **Easy Apply** only with the
+   owner's yes.
+2. **Contact:** the email offered is the LinkedIn account's (pentacker@gmail.com, retired for outgoing
+   text) and the phone is prefilled. The owner checks both; the form may not allow the canonical email.
+3. **Resume:** LinkedIn preselects an old stored CV. The upload input appears only after "Upload resume",
+   which opens the system file dialog: the owner uploads the tailored PDF.
+4. **Screeners:** years questions take whole numbers and come prefilled with LinkedIn's guesses (it
+   showed 5 for Python): replace them from bank g01. Other screeners: `hj answer` with the options.
+5. **Review:** read the page text; compare with `SEND.md`. The owner presses Submit.
+
+## Pitfalls
+
+- Short recruiter forms have no cover-note field; keep the cover letter for a follow-up message.
+- Not yet seen here: a "follow company" box at review. If one is ticked, leave it for the owner.
+
+## Safety
+
+- Human pace; one tab; no messages, connections or follows.
+- Any security check: hand it to the owner.
