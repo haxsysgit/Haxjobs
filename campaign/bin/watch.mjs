@@ -2,12 +2,14 @@
 // Watch tower: poll company job boards, report roles not seen before.
 //   node campaign/bin/watch.mjs            check every source, report new matching roles
 //   node campaign/bin/watch.mjs --seed     first run: mark everything seen, report only roles under 72h old
-//   node campaign/bin/watch.mjs --probe a b c   find which ATS each company slug uses, add hits to sources
+//   node campaign/bin/watch.mjs --probe a b c   try each slug on Ashby, Greenhouse, Lever; add hits to sources
 // Reads campaign/watch/sources.json, keeps campaign/watch/seen.json, appends to campaign/watch/inbox/<date>.md.
-// Public board APIs only (Ashby, Greenhouse, Lever). No sign-in, no personal data sent.
+// Public feeds only (campaign/bin/lib/feeds.mjs: Ashby, Greenhouse, Lever, Workable, Pinpoint, Recruitee,
+// SmartRecruiters, BambooHR, Teamtailor, Workday). No sign-in, no personal data sent. 12 boards at a time.
 import { readFileSync, writeFileSync, mkdirSync, existsSync, appendFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { ATS, mapLimit, matcher } from './lib/feeds.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const dir = join(root, 'campaign/watch')
@@ -21,25 +23,6 @@ const getJson = async (url, opts = {}) => {
     const r = await fetch(url, { ...opts, signal: AbortSignal.timeout(20000) })
     return r.ok ? await r.json() : null
   } catch { return null }
-}
-
-// Each fetcher returns [{id, title, location, url, published (ms or null)}]
-const ATS = {
-  ashby: async (slug) => (await getJson(`https://api.ashbyhq.com/posting-api/job-board/${slug}`))?.jobs?.map((j) => ({
-    id: `ashby:${j.id}`, jobId: j.id, title: j.title, url: j.jobUrl, published: Date.parse(j.publishedAt) || null,
-    location: [j.location, ...(j.secondaryLocations || []).map((s) => s.location)].join(' / '),
-  })),
-  greenhouse: async (slug) => (await getJson(`https://boards-api.greenhouse.io/v1/boards/${slug}/jobs`))?.jobs?.map((j) => ({
-    id: `gh:${j.id}`, title: j.title, url: j.absolute_url, location: j.location?.name || '',
-    published: Date.parse(j.first_published || j.updated_at) || null,
-  })),
-  lever: async (slug) => {
-    const list = (await getJson(`https://api.lever.co/v0/postings/${slug}?mode=json`)) || (await getJson(`https://api.eu.lever.co/v0/postings/${slug}?mode=json`))
-    return Array.isArray(list) ? list.map((j) => ({
-      id: `lever:${j.id}`, title: j.text, url: j.hostedUrl, location: [j.categories?.location, ...(j.categories?.allLocations || [])].filter(Boolean).join(' / '),
-      published: j.createdAt || null,
-    })) : null
-  },
 }
 
 // Knock-out questions on Ashby forms (targeting §1, /fit right-to-work gate).
@@ -60,8 +43,8 @@ const sources = load(sourcesFile, { filters: {}, companies: [] })
 if (args[0] === '--probe') {
   const have = new Set(sources.companies.map((c) => c.slug))
   for (const slug of args.slice(1).filter((s) => !have.has(s))) {
-    for (const [ats, fn] of Object.entries(ATS)) {
-      const jobs = await fn(slug)
+    for (const ats of ['ashby', 'greenhouse', 'lever']) {
+      const jobs = await ATS[ats](slug)
       if (jobs && jobs.length) { sources.companies.push({ name: slug, ats, slug }); console.log(`+ ${slug} (${ats}, ${jobs.length} jobs)`); break }
     }
   }
@@ -70,24 +53,24 @@ if (args[0] === '--probe') {
 }
 
 const f = sources.filters
-const inc = new RegExp(f.title_include, 'i'), exc = new RegExp(f.title_exclude, 'i'), loc = new RegExp(f.location_include, 'i')
+const match = matcher(f)
 const seen = load(seenFile, {})
 const seed = args.includes('--seed')
 const fresh = []
 let checked = 0, failed = []
 
-await Promise.all(sources.companies.map(async (c) => {
-  const jobs = await ATS[c.ats](c.slug)
+await mapLimit(sources.companies, 12, async (c) => {
+  const jobs = ATS[c.ats] ? await ATS[c.ats](c.slug) : null
   if (!jobs) { failed.push(c.slug); return }
   checked++
   for (const j of jobs) {
-    if (!inc.test(j.title) || exc.test(j.title) || !loc.test(j.location)) continue
+    if (!match.title(j.title) || !match.location(j.location)) continue
     const firstSeen = !seen[j.id]
     if (firstSeen) seen[j.id] = new Date(now).toISOString()
     const ageH = j.published ? (now - j.published) / 36e5 : null
     if (firstSeen && (!seed || (ageH !== null && ageH <= (f.seed_max_age_hours || 72)))) fresh.push({ ...j, company: c.name, ats: c.ats, slug: c.slug, ageH })
   }
-}))
+})
 
 for (const j of fresh) if (j.ats === 'ashby') j.knockouts = await ashbyForm(j.slug, j.jobId)
 fresh.sort((a, b) => (a.ageH ?? 1e9) - (b.ageH ?? 1e9))
