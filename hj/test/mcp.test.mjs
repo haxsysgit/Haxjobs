@@ -74,8 +74,11 @@ test('ledger tools on a scratch campaign: add, refuse, status, check', async () 
   const s = start({ HJ_ROOT: root })
   try {
     await init(s)
-    const good = await call(s, 'ledger_add', { event: 'role/scored', app_id: '2026-11-04-acme-ai-engineer', by: 'agent', model: 'deepseek-flash',
-      fields: { company: 'Acme', role: 'AI Engineer', url: 'https://jobs.example.com/1', first_seen_at: '2026-11-04', verdict: 'APPLY', score: 80 } })
+    // The role must be inside its 72-hour window to count as open, so the date is today's, not a fixed one
+    // (fixed 2026-11-04 made this test fail on 2026-11-07, when the role became overdue).
+    const today = new Date().toISOString().slice(0, 10)
+    const good = await call(s, 'ledger_add', { event: 'role/scored', app_id: `${today}-acme-ai-engineer`, by: 'agent', model: 'deepseek-flash',
+      fields: { company: 'Acme', role: 'AI Engineer', url: 'https://jobs.example.com/1', first_seen_at: today, verdict: 'APPLY', score: 80 } })
     assert.equal(good.result.isError, false, good.result.content[0].text)
     const bad = await call(s, 'ledger_add', { event: 'role/scored', app_id: '2026-11-04-x-role', by: 'agent', model: 'deepseek-flash', fields: {} })
     assert.equal(bad.result.isError, true)

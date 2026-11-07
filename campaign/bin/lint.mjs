@@ -32,6 +32,27 @@ const allowedNumbers = new Set(
   model.claims.filter((c) => !claimError(c.id)).flatMap((c) => numbersIn(JSON.stringify([c.value, c.valid_period]))),
 )
 
+/** The marker that starts the owner's own notes at the end of a role file. */
+const QUESTIONS = /^##\s+Questions for owner\s*$/i
+
+/**
+ * The outgoing text of a role file: nothing from "Questions for owner" onwards is sendable, and
+ * scores, pay bands and questions there are notes to the owner. `hj lint` and `hj pack` cut at the
+ * same marker, so this linter must cut too or the two disagree (2026-11-06).
+ * @param text - a role file's contents.
+ * @returns the text before the owner's section.
+ */
+export function outgoingText(text) {
+  const lines = String(text).split('\n')
+  const at = lines.findIndex((line) => QUESTIONS.test(line))
+  return at < 0 ? String(text) : lines.slice(0, at).join('\n')
+}
+
+/** Whether a path sits in a role's application folder. */
+export function isRoleFile(path) {
+  return /[\\/]campaign[\\/]applications[\\/]/.test(String(path))
+}
+
 export function lint(text) {
   const errors = []
   const warnings = []
@@ -70,6 +91,12 @@ function selfTest() {
   for (const want of ['banned word', 'American spelling', 'em dash', 'visa', 'salary', 'phone', 'unknown claim id: zz99', 'claim old_metrics is unresolved', 'number not in any usable claim: 37']) {
     assert.ok(bad.errors.some((e) => e.includes(want)), `missing error: ${want}`)
   }
+  // A role file's owner section is not outgoing text, and both linters must agree on that.
+  const role = 'I built the whole system the company used, from 2024. <!-- claims: v04 -->\n\n## Questions for owner\n\n- Pay band £50k, score 72\n'
+  assert.deepEqual(lint(outgoingText(role)).errors, [])
+  assert.ok(lint(role).errors.some((e) => e.includes('salary')), 'without the cut the owner note trips the salary rule')
+  assert.equal(isRoleFile('C:/x/campaign/applications/2026-11-05-acme-role/answers.md'), true)
+  assert.equal(isRoleFile('C:/x/campaign/surfaces/linkedin/packs/a.md'), false)
   const good = lint('I built the whole system the company used, from 2024. <!-- claims: v04 -->')
   assert.deepEqual(good.errors, [])
   assert.ok(lint('Skills. <!-- claims: p14 -->').warnings.length === 1)
@@ -86,7 +113,8 @@ if (process.argv[2] === '--test') {
   }
   let failed = false
   for (const f of files) {
-    const { errors, warnings } = lint(readFileSync(f, 'utf8'))
+    const source = readFileSync(f, 'utf8')
+    const { errors, warnings } = lint(isRoleFile(f) ? outgoingText(source) : source)
     for (const w of warnings) console.log(`${f}: warn: ${w}`)
     for (const e of errors) console.log(`${f}: ERROR: ${e}`)
     if (errors.length) failed = true

@@ -6,13 +6,20 @@ metadata:
   kind: ats
   process: apply
   bot_sensitivity: low
-  version: 1
+  version: 2
   proven:
+    - date: 2026-11-07
+      run: BCN Group AI Adoption Consultant (bcngroup.recruitee.com) filled to the Send button by Hax in the harness browser; not submitted (rehearsal)
     - date: 2026-11-05
       run: Bromcom SQL Developer (careers.bromcom.com) filled and submitted by Claude
 ---
 
 # Recruitee: apply
+
+## Speed
+
+`bot_sensitivity: low`. Batch the text fields in one `fill_form` call. Radios still need a real click on the
+option label, and the salary box is the owner's, so those are the only slow steps.
 
 ## Before the browser
 
@@ -32,6 +39,21 @@ Claude in Chrome, one tab, the `/c/new` URL.
 4. **Phone**: type `07700 900000`. Typing `07700 900000` set the picker to "International" and stored
    `+07700 900000`; the +44 form switches the picker to United Kingdom.
 5. Read back `[name="candidate.*"]` values and the file names, then "Send" on the owner's instruction.
+
+## What the 2026-11-07 rehearsal added
+
+- The posting page has two tabs, "Job details" and "Apply"; clicking Apply moves to `/o/<slug>/c/new`. The
+  BCN host showed no cookie dialog (the Bromcom-branded host did), so look for one rather than assuming.
+- Type like a person: click the field, then type. Name, email and phone all took click-then-type on this
+  form; no paste-style value setting is needed.
+- The phone textbox is **pre-filled `+44`**. Click it and type the national number; the field then reads
+  `07700 900000`. Do not type the leading zero.
+- Radios: clicking the radio input itself fails ("element did not become interactive"). Click the option's
+  **label text** ("Yes"/"No") instead; the radio then shows checked.
+- Salary is a required numeric spinbox with GBP. The BCN posting says "Competitive, dependent on
+  experience", so there is no band to read; bank f01 leaves a required numeric field to the owner.
+- "Write it here instead" opens a cover-letter textarea in place of the upload.
+- Nothing is stored until "Send": abandoning the tab leaves no draft with the employer.
 
 ## Pitfalls
 

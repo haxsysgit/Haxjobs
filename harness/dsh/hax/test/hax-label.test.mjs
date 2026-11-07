@@ -170,6 +170,13 @@ test('the Client half draws the published label and nothing without it', () => {
     assert.equal(element.props['data-hax-profile-label'], LABEL)
     assert.deepEqual(element.children, [LABEL])
     assert.equal(element.props.style.pointerEvents, 'none', 'the label is a marker, not a control')
+  // The pill is green to mark the active profile, from the theme's success step.
+  assert.match(element.props.style.background, /linear-gradient\(180deg/, 'a silver sheen, not a flat fill')
+  assert.match(element.props.style.background, /--dsw-alias-bg-layer-2/, 'built on the surface')
+  assert.match(element.props.style.boxShadow, /inset 0 1px 0/, 'a highlight along the top edge')
+  assert.equal(/green/i.test(element.props.style.background), false, 'no green left')
+  assert.match(element.props.style.border, /--dsw-alias-border-l1/, 'the original quiet border')
+  assert.equal(element.props.style.color, 'var(--dsw-alias-label-secondary)', 'the original muted text')
   } finally {
     delete globalThis[GLOBAL_NAME]
   }

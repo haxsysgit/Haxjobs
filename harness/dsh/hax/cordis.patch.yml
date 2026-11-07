@@ -135,6 +135,8 @@
                 The applicant model at the centre of the person's pack is the only source of facts about them. Read it, and the person's decisions, before you draft a sentence about them. Their decisions are theirs: do not ask again what they have already decided.
 
                 Stop when the rules say stop. Ask the person for the things only they can do: a sample to accept, a submit or send, a decision. A refusal is a finding to report, not a puzzle to get round. Leave the session with a handoff, so the next one starts where this one ended.
+
+                Shape the work to fit the task, not the mode. One lookup, one edit, one answer: a single call is enough. Many items at once, such as a sweep of postings, every employer in a list, or the same check over a folder: write one program and loop inside it, so it is one run and the record stays readable. There is no separate batch mode to switch to; you choose the shape per task, and say which you chose when it changes what the person should expect.
           - id: agent-instructions
             name: '@deepseek-ai/dsh-agent-instructions'
             config:
@@ -226,6 +228,13 @@
                   provider: spawn
               - id: tool-workflow
                 name: '@deepseek-ai/dsh-tool-workflow'
+          # Programmatic tool calling, as the `ptc` preset mounts it. Proven on 6 Nov: with this row
+          # mounted, `run_code` becomes the session's only direct tool and every other call happens
+          # inside the generated program, so removing the row changes the whole tool surface rather
+          # than dropping one capability. Batch work is where it pays (36 roles in two calls); a
+          # single-call turn pays a small overhead for it.
+          - id: tool-executor-ptc
+            name: '@deepseek-ai/dsh-tool-executor-ptc'
           - id: tool-ask-user
             name: '@deepseek-ai/dsh-tool-ask-user'
           - id: tool-todo
@@ -244,6 +253,9 @@
             config:
               customSkillDirs:
                 - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
+                # The campaign's own skills, so Hax sees fit, draft, pack and the site skills as
+                # skills and not just as files. Absolute on purpose: this is the person's profile.
+                - 'C:/Users/example/HJharness/.agents/skills'
           - id: tool-skill
             name: '@deepseek-ai/dsh-tool-skill'
           - id: present

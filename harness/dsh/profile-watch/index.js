@@ -19,6 +19,7 @@
 // own installed bundles, and nothing here names a particular profile or preset. Automatic
 // actions are the owner's choice, stored in `<profile>/.profile-watch/settings.json`;
 // restarting the app is always a button in the notice, never automatic.
+import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, watch, writeFileSync } from 'node:fs'
 import { dirname, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -53,6 +54,27 @@ export const MAX_WATCHED_FILES = 200
  */
 export function isWatchedFile(file) {
   return WATCHED_EXTENSION.test(file) && !NOISE.test(file)
+}
+
+/**
+ * A guard that answers "did this file's bytes change?" rather than "was there an event?".
+ *
+ * Watchers report touches that change nothing: an editor's atomic replace, a tool rewriting a file
+ * with identical content, another program opening it. Publishing a reload notice for those is noise,
+ * and the first call for a file only records a baseline.
+ * @param digestOf - reads a file and returns a stable digest, or null when it cannot be read.
+ * @returns a function that is true only when the content differs from the last time it was asked.
+ */
+export function createContentGuard(digestOf) {
+  const seen = new Map()
+  return (file) => {
+    const next = digestOf(file)
+    if (next === null || next === undefined) return false
+    const previous = seen.get(file)
+    seen.set(file, next)
+    if (previous === undefined) return false
+    return previous !== next
+  }
 }
 
 /**
@@ -301,6 +323,21 @@ async function start(ctx, config) {
   let presets = await presetSignature(ctx.get('agentPresets'))
   /** Last modification time seen per watched file, so only real saves are acted on. */
   const mtimes = new Map()
+  /** Last content digest per watched file: a touch that changes nothing is not a change. */
+  const contentChanged = createContentGuard((target) => {
+    try {
+      return createHash('sha256').update(readFileSync(target)).digest('hex')
+    } catch {
+      return null
+    }
+  })
+  /** Files whose unchanged touches were already reported, so the log says it once. */
+  const ignoredTouches = new Set()
+  const noteIgnoredTouch = (target) => {
+    if (ignoredTouches.has(target)) return
+    ignoredTouches.add(target)
+    ctx.logger?.info?.('profile-watch: ignored a touch of %s (its content did not change)', target)
+  }
   let sequence = 0
   const history = []
   /** What the browser half last reported: `loaded`, `registered`, `shown`, `hidden` or an error. */
@@ -371,6 +408,10 @@ async function start(ctx, config) {
    */
   const reconcileChange = async (file) => {
     if (!savedSinceLastLook(file)) return
+    if (!contentChanged(file)) {
+      noteIgnoredTouch(file)
+      return
+    }
     let outcome
     try {
       outcome = await hmr.reconcileProfile()
@@ -431,6 +472,7 @@ async function start(ctx, config) {
       } catch {
         mtimes.set(file, 0)
       }
+      contentChanged(file)
       const dispose = await hmr.watchConfig(file, () => reconcileChange(file))
       ctx.effect(() => dispose, `profile-watch: watch ${file}`)
       registered += 1
@@ -447,9 +489,14 @@ async function start(ctx, config) {
   let detected = 0
   for (const file of detectionOnly) {
     const dir = dirname(file)
+    contentChanged(file)
     try {
       const watcher = watch(dir, (_event, name) => {
         if (typeof name !== 'string' || join(dir, name) !== file) return
+        if (!contentChanged(file)) {
+          noteIgnoredTouch(file)
+          return
+        }
         noticeProfileChange(file).catch((error) => {
           publish('error', file, String(error?.message ?? error).split('\n')[0])
         })

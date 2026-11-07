@@ -19,9 +19,21 @@ test('one Hax preset, first in a new session, with the Creator tool set', () => 
   assert.match(PATCH, /- id: preset-hax\n\s+name: '@deepseek-ai\/dsh-agent-preset'/)
   assert.match(PATCH, /config:\n\s+id: hax\n\s+name: Hax\n/)
   assert.match(PATCH, /order: 0/)
-  for (const plugin of ['persona', 'agent-instructions', 'tool-pwsh', 'tool-fs', 'tool-web', 'tool-cordis', 'skill-filesystem', 'delegation', 'tool-skill']) {
+  // The PTC executor is the one row Creator lacks; it must come from the shipped package by name.
+  assert.match(PATCH, /- id: tool-executor-ptc\n\s+name: '@deepseek-ai\/dsh-tool-executor-ptc'/)
+  for (const plugin of ['persona', 'agent-instructions', 'tool-pwsh', 'tool-fs', 'tool-web', 'tool-cordis', 'skill-filesystem', 'delegation', 'tool-skill', 'tool-executor-ptc']) {
     assert.match(PATCH, new RegExp(`- id: ${plugin}\\n`), plugin)
   }
+})
+
+test('the campaign skills folder is on the skill loader, so Hax sees fit, draft and pack', () => {
+  const from = PATCH.indexOf('id: skill-filesystem')
+  const to = PATCH.indexOf('id: tool-skill')
+  assert.ok(from >= 0 && to > from, 'the skill loader row is present')
+  const block = PATCH.slice(from, to)
+  assert.match(block, /customSkillDirs:/)
+  assert.match(block, /C:\/Users\/haxsy\/HJharness\/\.agents\/skills/, 'the campaign folder is listed')
+  assert.equal((PATCH.match(/\.agents\/skills/g) ?? []).length, 1, 'one entry, no duplicates')
 })
 
 test('AGENTS.md is the only instruction file in the Hax preset, and no CLAUDE.md is read', () => {

@@ -31,7 +31,7 @@ The rows, in order:
 | `hax-label` | `harness/dsh/hax/hax-label/index.js` | The profile label in the header. Host half publishes `config.label` to the page; the browser half (`hax-label/client.js`) draws it in `conversation.header.leading`. Added 2026-11-04. |
 | `agent-default-model` | `@deepseek-ai/dsh-agent-default-model` | `deepseek-account` / `deepseek-flash`. The profile's own patch layer sits above this row, so its `reasoningEffort` wins. |
 | `agent-instructions` | `@deepseek-ai/dsh-agent-instructions` | `instructionFileCandidates: [AGENTS.md]`, so `CLAUDE.md` is not read. |
-| `preset-hax` | `@deepseek-ai/dsh-agent-preset` | The `Hax` preset (id `hax`, order 0): the Creator preset's tool set with the Hax persona and `AGENTS.md` as its only instruction file. It replaces the restated `standard` preset of slice 2, so it follows the mode the owner uses (reviews R1, R5, R6). |
+| `preset-hax` | `@deepseek-ai/dsh-agent-preset` | The `Hax` preset (id `hax`, order 0): the Creator preset's tool set with the Hax persona and `AGENTS.md` as its only instruction file. It replaces the restated `standard` preset of slice 2, so it follows the mode the owner uses (reviews R1, R5, R6). It also mounts `tool-executor-ptc`, the one row Creator lacks: with it, `run_code` is the session's only direct tool and every other call happens inside the generated program (proven 6 Nov: 36 roles in two calls, 105 nested calls and no direct ones). Removing that row changes the whole tool surface, not one capability. |
 
 Absolute paths are used for the two plugins, the MCP server and the two log folders, because
 the desktop app's own working folder is not the campaign folder. This bundle is written for

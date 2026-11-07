@@ -27,6 +27,11 @@ public JSON (see References), so fit and draft do not need the browser.
 - The apply URL is `https://<tenant>.wd<N>.myworkdayjobs.com/<site>/job/<location>/<slug>`.
 - The role has a pack (`SEND.md`, `send/Sam_Okafor_CV.pdf`) and the owner asked for the form.
 
+## Speed
+
+`bot_sensitivity: low`. Work page by page: batch that page's text fields in one `fill_form` call, verify, then
+move on. The account sign-in stays the owner's.
+
 ## Before the browser
 
 1. `brief`, then read the role's `SEND.md` and `answers.md`.

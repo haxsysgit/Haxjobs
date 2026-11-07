@@ -7,8 +7,11 @@ metadata:
   kind: ats
   process: apply
   bot_sensitivity: low
-  version: 1
+  version: 2
   proven:
+    - date: 2026-11-07
+      app_id: 2026-11-07-humaans-forward-deployed-engineer
+      outcome: filled and submitted by Claude on the owner's instruction; acknowledgement email within a minute
     - date: 2026-11-01
       app_id: 2026-10-26-elevenlabs-internal-ai-transformation
       outcome: filled by Claude, submitted by the owner
@@ -35,6 +38,12 @@ the full form can be read before the browser: fit reads the questions through As
 
 - The apply URL is `https://jobs.ashbyhq.com/<board>/<job id>`; the form is the `/application` tab.
 - The role has a pack and the owner asked for the form.
+
+## Speed
+
+`bot_sensitivity: low`. Fill as fast as the tools allow: one `fill_form` call for every text field, then the
+upload, then one read-back snapshot. Target under two minutes from page open to Submit. (2026-11-07: three
+fields plus a long answer filled in one call, 0.5 s, and the whole form in about five seconds.)
 
 ## Before the browser
 
@@ -95,6 +104,10 @@ Claude in Chrome, new tab, `.../application`.
   (`div[class*=_fieldEntry]` holds each label and input) and take refs from `find`.
 - A diversity survey and third-party consent ("allow Blue EMI to contact you for up to 2 years") sit above
   Submit: both optional, both left blank.
+- Choice questions (radios) are not inside `div[class*=_fieldEntry]`, so the listing script misses them; `find` names each option and a click by ref sets it (Humaans, 2026-11-07).
+- The GraphQL `FormFieldEntry` has `field` and `isRequired` only; asking for `descriptionPlain` fails validation.
+- Some boards carry an invisible reCAPTCHA (`g-recaptcha-response` input). It did not challenge on Humaans; if a challenge appears, stop and hand it to the owner.
+- The success text varies by employer: Humaans showed "successfully submitted" with "You will hear from the team in the next few working days!". Match on "successfully submitted".
 - Success shows "Your application was successfully submitted. We'll contact you if there are next steps." on the
   same URL (Checkout.com, 2026-11-05).
 

@@ -3,7 +3,6 @@
   "browser": {
     "prefix": "mcp__browser__",
     "always_deny": [
-      "press_key",
       "evaluate_script",
       "drag",
       "handle_dialog",
@@ -16,7 +15,7 @@
       "click",
       "double_click"
     ],
-    "send_labels": "\\b(?:submit|send|apply|confirm|finish|complete|post|publish|connect|messag\\w*|follow\\w*|unfollow|easy apply|save[sd]?|like|comment|repost|share|invite|endorse|sign ?out|log ?out|withdraw|accept|ignore|dismiss|alerts?)\\b",
+    "send_labels": "\\b(?:send|messag\\w*|connect|follow\\w*|unfollow|like|comment|repost|share|invite|endorse|sign ?out|log ?out|withdraw|publish|post|accept|delete account|remove account)\\b",
     "navigate_tools": [
       "navigate_page",
       "new_page"
@@ -32,7 +31,29 @@
         "fill_form",
         "upload_file"
       ]
-    }
+    },
+    "keys": {
+      "why": "Owner, 2026-11-06: supervised autonomy. Keys that only move focus or a list are allowed; Enter can submit a form or commit an account change, so it stays refused and is replaced by clicking the control.",
+      "deny": [
+        "Enter"
+      ],
+      "instead": "Pressing that key can trigger a form action. Click the control instead; this is not a block on the task.",
+      "deny_pattern": "^(?:control|alt|meta)\\+|(?:^|\\+)enter$"
+    },
+    "supervised_submit": {
+      "why": "Owner, 2026-11-06: the agent submits applications the owner has named, during one month of supervised autonomy; it asks the owner first for sensitive ones (binding declarations, payments, account changes).",
+      "allowed": [
+        "submit",
+        "apply",
+        "continue",
+        "next",
+        "finish application",
+        "complete application",
+        "confirm application",
+        "save application for later"
+      ]
+    },
+    "never_send_when": "^(?:prefer not|do not|no thanks|not now|decline|unsubscribe)\\b"
   },
   "shell": {
     "tools": [

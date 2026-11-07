@@ -34,6 +34,10 @@ export function loadPolicy(path) {
       clicks: new Set(p.browser.click_tools),
       navigate: new Set(p.browser.navigate_tools),
       sendLabels: re(p.browser.send_labels),
+      neverSend: p.browser.never_send_when ? re(p.browser.never_send_when) : null,
+      deniedKeys: new Set((p.browser.keys?.deny ?? []).map((k) => k.toLowerCase())),
+      deniedKeyPattern: p.browser.keys?.deny_pattern ? re(p.browser.keys.deny_pattern) : null,
+      keyInstead: p.browser.keys?.instead ?? '',
       accountPages: p.browser.account_pages ? { re: re(p.browser.account_pages.pattern), why: p.browser.account_pages.why } : null,
       ownerDeny: new Set(p.browser.owner_browser?.deny_tools ?? []),
       ownerWhy: p.browser.owner_browser?.why ?? '',
@@ -438,10 +442,20 @@ export function createPolicy(policy, { workspace = process.cwd(), ownerBrowser =
         return deny(`browser-${t}`, `${t} is not allowed in the browser`)
       }
       if (ownerBrowser && b.ownerDeny.has(t)) return deny('owner-browser-read-only', `${t}: ${b.ownerWhy}`)
+      // Keys that only move focus or a list are allowed; Enter can submit a form (owner, 2026-11-06).
+      if (t === 'press_key') {
+        const key = String(args.key ?? '').trim()
+        const denied = b.deniedKeys.has(key.toLowerCase()) || (b.deniedKeyPattern ? b.deniedKeyPattern.test(key) : false)
+        if (denied) return { kind: 'deny', rule: 'browser-key', reason: `Denied by hj-policy (browser-key): ${key || 'that key'}. ${b.keyInstead}` }
+        return allow(true)
+      }
       if (b.clicks.has(t)) {
         const label = seen.get(String(args.uid))
         if (label === undefined) return deny('browser-unknown-element', `element ${args.uid} was not seen in a snapshot`)
-        if (isAction(b.sendLabels, label)) return deny('browser-send', `"${label}" looks like a control that sends, applies or changes an account; only the owner does that`)
+        const name = (String(label).match(/"([\s\S]*)"/)?.[1] ?? String(label)).trim()
+        // A monitoring choice such as "Prefer not to share" is not a share control (owner, 2026-11-06).
+        const exempt = b.neverSend ? b.neverSend.test(name) : false
+        if (!exempt && isAction(b.sendLabels, label)) return deny('browser-send', `"${name}" sends a message, follows, posts or changes an account; the agent does not do that without the owner's yes for that action`)
       }
       if (b.navigate.has(t) && args.url && b.accountPages?.re.test(String(args.url))) return deny('account-page', b.accountPages.why)
       if (b.navigate.has(t) && args.url) {

@@ -15,6 +15,11 @@ metadata:
 
 # Lever: apply
 
+## Speed
+
+`bot_sensitivity: medium`. Upload the CV first, then batch every text field in one `fill_form` call, then
+verify and correct what the parser overwrote. Upload and submit are done deliberately, one at a time.
+
 ## Before the browser
 
 1. Read the form with a plain GET of `https://jobs.lever.co/<board>/<id>/apply` (the EU host

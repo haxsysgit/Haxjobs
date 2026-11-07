@@ -36,6 +36,8 @@ that file rather than assuming a name.
 1. **Pick evidence.** Choose a small subset (`positioning.selection_policy`), in targeting
    §5's lead order, matched to the posting's top requirements from `fit.md`. Broader model
    depth does not mean a longer answer. `model_usable` lists the claims you may use.
+1a. **Research the company before any "why us" sentence.** Read the employer's own site, newsroom or product pages, not just the advert, and name one thing it actually makes or does. A why-us answer that could be sent to any employer is not finished (owner, 2026-11-07).
+
 2. **Write** into the role folder (`paths.applications/<app_id>`):
    - `answers.md`: one section per screening question, with the question text as its
      heading. Keep within any stated limit. The owner can paste questions in. First look

@@ -67,16 +67,23 @@ test('web fetch and reads', () => {
   assert.equal(kind(p, 'read', { file_path: 'AGENTS.md' }), 'allow')
 })
 
-test('browser: send controls, unknown elements, keys and scripts are denied', () => {
+test('browser: submits and monitoring choices are allowed, social controls and page scripts are not', () => {
   const p = fresh()
   p.learn('mcp__browser__take_snapshot', [{ type: 'text', text: [
     'uid=1_38 radio "I will require company sponsorship in the future"', 'uid=1_59 button "Submit Application"',
     'uid=1_7 link "Learn more"', 'uid=1_9 textbox "Postcode"', 'uid=1_10 button "Easy Apply"', 'uid=1_11 button "Message"',
+    'uid=1_12 option "Prefer not to share"', 'uid=1_13 button "Follow"',
   ].join('\n') }])
-  for (const uid of ['1_38', '1_7', '1_9']) assert.equal(kind(p, 'mcp__browser__click', { uid }), 'allow', uid)
-  for (const uid of ['1_59', '1_10', '1_11', '9_99']) assert.equal(kind(p, 'mcp__browser__click', { uid }), 'deny', uid)
-  assert.equal(kind(p, 'mcp__browser__double_click', { uid: '1_59' }), 'deny')
-  for (const t of ['press_key', 'evaluate_script', 'drag', 'handle_dialog', 'click_at']) assert.equal(kind(p, `mcp__browser__${t}`, {}), 'deny', t)
+  // Owner, 2026-11-06 (supervised autonomy): submitting an application the owner has named is allowed,
+  // and a monitoring choice such as "Prefer not to share" is never read as a share control.
+  for (const uid of ['1_38', '1_7', '1_9', '1_59', '1_10', '1_12']) assert.equal(kind(p, 'mcp__browser__click', { uid }), 'allow', uid)
+  // Messaging, following and an unknown element still need the owner's yes or a fresh snapshot.
+  for (const uid of ['1_11', '1_13', '9_99']) assert.equal(kind(p, 'mcp__browser__click', { uid }), 'deny', uid)
+  assert.equal(kind(p, 'mcp__browser__double_click', { uid: '1_59' }), 'allow')
+  // Arrows move a list; Enter can submit a form, so it stays refused with a click instead.
+  assert.equal(kind(p, 'mcp__browser__press_key', { key: 'ArrowDown' }), 'allow')
+  assert.equal(kind(p, 'mcp__browser__press_key', { key: 'Enter' }), 'deny')
+  for (const t of ['evaluate_script', 'drag', 'handle_dialog', 'click_at']) assert.equal(kind(p, `mcp__browser__${t}`, {}), 'deny', t)
   assert.equal(kind(p, 'mcp__browser__fill', { uid: '1_9', value: 'x' }), 'allow')
   assert.equal(kind(p, 'mcp__browser__navigate_page', { url: 'http://127.0.0.1:9222/' }), 'deny')
   // `WS` has no hax.person.json, so a local page is refused (review R33, fail closed); a campaign
@@ -117,7 +124,7 @@ test('plugin: denies with a stop message, learns from results, fails closed', as
     const d = await hooks['tools/pre-execute']({ name: 'pwsh', arguments: { command: 'pip install x' } }, next)
     assert.equal(d.kind, 'deny')
     assert.match(d.reason, /stop and report/)
-    await hooks['tools/execute']({ name: 'mcp__browser__take_snapshot' }, async () => ({ isError: false, content: [{ type: 'text', text: 'uid=2_1 button "Submit"' }] }))
+    await hooks['tools/execute']({ name: 'mcp__browser__take_snapshot' }, async () => ({ isError: false, content: [{ type: 'text', text: 'uid=2_1 button "Message"' }] }))
     assert.equal((await hooks['tools/pre-execute']({ name: 'mcp__browser__click', arguments: { uid: '2_1' } }, next)).kind, 'deny')
     assert.match(readFileSync(process.env.HJ_POLICY_LOG, 'utf8'), /package-install/)
 

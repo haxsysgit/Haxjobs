@@ -72,7 +72,7 @@ function state(kind, extra = {}) {
     kind,
     file: 'C:/Users/example/.dsh/profiles/desktop/cordis.patch.yml',
     detail: '',
-    at: '2026-11-05T02:20:00.000Z',
+    at: new Date().toISOString(),
     autoReload: false,
     delaySeconds: 5,
     ...extra,
@@ -142,10 +142,14 @@ test('each kind has honest, short words', () => {
   assert.equal(module.describe(state('session'), T).pill, 'pill.session')
   assert.equal(module.describe(state('error'), T).pill, 'pill.error')
   assert.equal(module.describe(null, T).pill, 'pill.idle')
-  assert.match(module.describe(state('restart', { detail: 'module-comparison' }), T).meta, /^[^\/]+\/cordis\.patch\.yml \u00b7 \d{2}:\d{2}$/, 'the file and the time, not the jargon')
+  assert.match(module.describe(state('restart', { detail: 'module-comparison' }), T).meta, /^[^\/]+\/cordis\.patch\.yml \u00b7 just now$/, 'the file and the time, not the jargon')
   assert.match(module.describe(state('error', { detail: 'yaml: line 4' }), T).meta, /yaml: line 4$/, 'an error keeps what went wrong')
-  assert.equal(module.clock('2026-11-05T14:35:00.000Z').length, 5, 'a clock reads HH:MM')
-  assert.equal(module.clock(undefined), '')
+  const base = Date.parse('2026-11-05T14:35:00.000Z')
+  assert.equal(module.since('2026-11-05T14:35:00.000Z', base + 20000), 'just now')
+  assert.equal(module.since('2026-11-05T14:35:00.000Z', base + 300000), '5 min ago')
+  assert.equal(module.since('2026-11-05T14:35:00.000Z', base + 10800000), '3 h ago')
+  assert.equal(module.since('2026-11-05T14:35:00.000Z', base + 172800000), '2 d ago')
+  assert.equal(module.since(undefined), '')
 })
 
 test('nothing opens while nothing is pending, and a reload offers reload and restart', () => {
@@ -157,14 +161,16 @@ test('nothing opens while nothing is pending, and a reload offers reload and res
   assert.equal(menu.props['data-profile-watch-menu'], 'reload')
   assert.match(textOf(menu), /panel\.reload\.title/)
   assert.match(textOf(menu), /cordis\.patch\.yml/, 'the short file name')
-  assert.deepEqual(buttons(menu), ['action.reload', 'action.restart', 'action.dismiss'])/* dismiss clears the notice */
+  assert.deepEqual(buttons(menu), ['action.reload', 'action.dismiss'])
 })
 
-test('a restart offers restart, never reload, and keeps the jargon out of the card', () => {
+test('a restart cannot be done from the page, so it says where to do it', () => {
   const { module } = loadModule()
   const menu = module.panelView(state('restart', { detail: 'module-comparison' }), menuBase)
-  assert.equal(textOf(menu).includes('module-comparison'), false)
-  assert.deepEqual(buttons(menu), ['action.restart', 'action.dismiss'])
+  assert.equal(textOf(menu).includes('module-comparison'), false, 'no jargon')
+  assert.match(textOf(menu), /panel\.restart\.hint/, 'the tray instruction')
+  assert.equal(module.describe(state('restart'), T).kind, 'restart')
+  assert.deepEqual(buttons(menu), ['action.dismiss'], 'no dead button')
 })
 
 test('a new session and an error only let you leave', () => {
