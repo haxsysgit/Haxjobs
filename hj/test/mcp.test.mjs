@@ -3,7 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { mkdtempSync, writeFileSync, mkdirSync, readFileSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -40,7 +40,7 @@ const init = async (s) => {
 const call = (s, name, args = {}) => s.send('tools/call', { name, arguments: args })
 const body = (r) => JSON.parse(r.result.content[0].text)
 
-test('initialize and tools/list: the nine hj tools with schemas', async () => {
+test('initialize and tools/list: the eleven hj tools with schemas', async () => {
   const s = start()
   try {
     const r = await init(s)
@@ -49,7 +49,7 @@ test('initialize and tools/list: the nine hj tools with schemas', async () => {
     assert.ok(r.result.capabilities.tools)
     const t = await s.send('tools/list', {})
     const names = t.result.tools.map((x) => x.name).sort()
-    assert.deepEqual(names, ['answer', 'brief', 'handoff', 'ledger_add', 'ledger_check', 'ledger_status', 'lint', 'model_usable', 'pack'])
+    assert.deepEqual(names, ['answer', 'brief', 'fill_record', 'handoff', 'ledger_add', 'ledger_check', 'ledger_status', 'lint', 'model_usable', 'pack', 'refill_plan'])
     for (const x of t.result.tools) { assert.equal(x.inputSchema.type, 'object'); assert.ok(x.description.length > 20) }
     assert.deepEqual((await s.send('ping', {})).result, {})
     assert.deepEqual(s.stray, []) // nothing but JSON-RPC on stdout
@@ -109,6 +109,49 @@ test('brief and handoff: the state survives a tool round trip, and a dry run wri
     const bad = await call(s, 'handoff', { doing: 'x' })
     assert.equal(bad.result.isError, true)
     assert.match(bad.result.content[0].text, /next is required/)
+  } finally { s.stop() }
+})
+
+test('fill_record: records a fill, refuses a sent role and a missing URL, and a dry run writes nothing', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'hj-mcp-'))
+  writePerson(root)
+  const APP = '2026-11-06-makers-software-engineer'
+  const SENT = '2026-11-02-elevenlabs-fullstack-backend'
+  const URL = 'https://jobs.ashbyhq.com/makers/1234/application'
+  const apps = join(root, 'campaign', 'applications')
+  mkdirSync(join(apps, APP), { recursive: true })
+  mkdirSync(join(apps, SENT), { recursive: true })
+  const scored = (app) => ({ ts: '2026-11-06T09:00:00Z', event: 'role/scored', app_id: app, campaign_id: 'c1', model_revision: 18, by: 'agent', model: 'deepseek-flash', company: 'Makers', role: 'Software Engineer', url: 'https://jobs.ashbyhq.com/makers/1234', first_seen_at: '2026-11-06', verdict: 'APPLY', score: 70 })
+  const sent = { ts: '2026-11-07T10:00:00Z', event: 'application/submitted', app_id: SENT, campaign_id: 'c1', model_revision: 18, by: 'owner', model: 'owner', submitted_at: '2026-11-07', treatment: 'T1', source: 'ashby', first_seen_at: '2026-11-02' }
+  writeFileSync(join(root, 'campaign', 'ledger.jsonl'), JSON.stringify(scored(APP)) + '\n' + JSON.stringify(scored(SENT)) + '\n' + JSON.stringify(sent) + '\n')
+  const s = start({ HJ_ROOT: root })
+  try {
+    await init(s)
+    const dry = await call(s, 'fill_record', { app_id: APP, url: URL, fields: [{ label: 'Full name', value: 'A' }], dry_run: true })
+    assert.equal(dry.result.isError, false, dry.result.content[0].text)
+    assert.equal(body(dry).dry_run, true)
+    assert.equal(existsSync(join(apps, APP, 'fill.json')), false)
+    const ok = await call(s, 'fill_record', { app_id: APP, url: URL, page_title: 'Software Engineer', fields: [{ label: 'Full name', value: 'A' }, { label: 'Email', value: 'a@b.co' }] })
+    assert.equal(ok.result.isError, false, ok.result.content[0].text)
+    const raw = JSON.parse(readFileSync(join(apps, APP, 'fill.json'), 'utf8'))
+    assert.equal(raw.page_title, 'Software Engineer')
+    assert.deepEqual(raw.fields.map((f) => f.label), ['Full name', 'Email'])
+    assert.deepEqual(raw.ledger_event, { event: 'role/scored', ts: '2026-11-06T09:00:00Z' })
+    const noUrl = await call(s, 'fill_record', { app_id: APP })
+    assert.equal(noUrl.result.isError, true)
+    assert.match(noUrl.result.content[0].text, /url is required/)
+    const already = await call(s, 'fill_record', { app_id: SENT, url: URL })
+    assert.equal(already.result.isError, true)
+    assert.match(already.result.content[0].text, /already submitted/)
+    assert.equal(existsSync(join(apps, SENT, 'fill.json')), false)
+    // The plan the agent fills from, read-only, straight after recording.
+    const plan = await call(s, 'refill_plan', { app_id: APP })
+    assert.equal(plan.result.isError, false, plan.result.content[0].text)
+    assert.equal(body(plan).url, URL)
+    assert.deepEqual(body(plan).fields.map((f) => f.label), ['Full name', 'Email'])
+    const noPlan = await call(s, 'refill_plan', { app_id: '2026-11-06-nobody-engineer' })
+    assert.equal(noPlan.result.isError, true)
+    assert.match(noPlan.result.content[0].text, /no fill record/)
   } finally { s.stop() }
 })
 

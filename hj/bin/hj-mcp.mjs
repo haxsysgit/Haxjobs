@@ -14,6 +14,8 @@ import { loadBank, answer } from '../lib/answer.mjs'
 import { lint } from '../lib/lint.mjs'
 import { usable } from '../lib/model.mjs'
 import { brief, handoff } from '../lib/state.mjs'
+import { recordFill } from '../lib/fill.mjs'
+import { planRefill } from '../lib/refill.mjs'
 
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 const APP_ID = '^\\d{4}-\\d{2}-\\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$'
@@ -70,6 +72,25 @@ const TOOLS = [
       pdf: { type: 'boolean', description: 'Make the PDF (default true)' },
       dry_run: { ...dryRun, description: 'Rehearse: build in a temp folder, report the files and PDF pages, then delete it (or leave them in out, if given). The role folder is not touched. Always on when the server runs with HJ_DRY_RUN=1' },
     } },
+  },
+  {
+    name: 'fill_record',
+    description: 'Record one filled application form for a role: writes <applications>/<app_id>/fill.json with the apply URL, page title, site, skill and version, the fields as label plus value, the date, and the ledger event in force, so a form lost to a restart comes back in one step. Refuses, and writes nothing, without an app_id or a URL, or for a role whose latest ledger event is application/submitted. No browser; nothing is submitted or sent.',
+    inputSchema: { type: 'object', required: ['app_id', 'url'], properties: {
+      app_id: appId,
+      url: { type: 'string', description: 'The apply page the form was filled on (http or https)' },
+      page_title: { type: 'string', description: 'The page title as it read, so a refill can check the page is the same role' },
+      site: { type: 'string', description: 'The site or careers system, for example ashby' },
+      skill: { type: 'string', description: 'The site skill that governed the fill, for example site-ashby-apply' },
+      skill_version: { type: 'string', description: 'That skill\'s version, so a changed procedure is visible' },
+      fields: { type: 'array', description: 'The fields as filled, in the order they went in', items: { type: 'object', required: ['label'], properties: { label: { type: 'string' }, value: { type: 'string' } } } },
+      dry_run: { ...dryRun, description: 'Rehearse: run every check and return the record it would write, but write nothing to the campaign (always on when the server runs with HJ_DRY_RUN=1)' },
+    } },
+  },
+  {
+    name: 'refill_plan',
+    description: 'Read a role\'s fill record and return the refill plan: the apply URL, the page title to check, and the fields as label plus value in the order they were filled, with blank fields named. Refuses a role with no record, a broken record, a record of another role, or a role already submitted. Read-only: it never types, writes or submits. Fill the page from this plan, stop on the review page.',
+    inputSchema: { type: 'object', required: ['app_id'], properties: { app_id: appId } },
   },
   {
     name: 'answer',
@@ -137,6 +158,19 @@ async function run(name, a = {}) {
       const r = await pack(a.app_id, { root, out: a.out === undefined ? undefined : resolve(root, a.out), pdf: a.pdf !== false, dryRun: ENV_DRY || a.dry_run === true })
       if (!r.ok) fail(`${r.error}${r.files?.length ? `\nFiles written so far: ${r.files.join(', ')}` : ''}`)
       return r
+    }
+    case 'fill_record': {
+      checkApp(a.app_id)
+      try {
+        return recordFill(root, { appId: a.app_id, url: a.url, pageTitle: a.page_title, site: a.site, skill: a.skill,
+          skillVersion: a.skill_version, fields: a.fields ?? [], dryRun: ENV_DRY || a.dry_run === true })
+      } catch (err) { fail(err.message) }
+      break
+    }
+    case 'refill_plan': {
+      checkApp(a.app_id)
+      try { return planRefill(root, a.app_id) } catch (err) { fail(err.message) }
+      break
     }
     case 'answer':
       if (typeof a.question !== 'string' || !a.question.trim()) fail('question is required')

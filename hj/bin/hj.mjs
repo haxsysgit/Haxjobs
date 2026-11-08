@@ -13,6 +13,13 @@
 //                 the matching answer-bank entry, what to do with it, and the option to pick
 //   hj lint <app_id> | <files...>   a role's outgoing text, or the named files
 //   hj model usable [--json]       the claims outgoing text may use
+//   hj fill record <app_id> --url <apply url> [--title <page title>] [--site <site>]
+//                 [--skill <skill>] [--skill-version <v>] [--field <label=value> ...] [--json] [--dry-run]
+//                 the record of one filled form, written to the role's fill.json (Plan 008)
+//   hj refill <app_id> [--at <current url>] [--title <current title>] [--json]
+//                 read the role's fill.json, check the role and the page, and print the field
+//                 list to type back, in order, stopping on the review page. Never types, writes
+//                 or submits (Plan 008)
 //   hj brief [--json]              one short briefing: person, model revision, roles in flight,
 //                                  today's inbox, questions waiting, recent outcomes, last handoff
 //   hj handoff --doing <text> --next <text> [--question <text> ...] [--file <path> ...] [--dry-run]
@@ -32,6 +39,8 @@ import { usable, asText } from '../lib/model.mjs'
 import { tryRun, screen } from '../lib/try.mjs'
 import { tidy, PREFIXES } from '../lib/tidy.mjs'
 import { brief, asBriefText, handoff } from '../lib/state.mjs'
+import { recordFill } from '../lib/fill.mjs'
+import { planRefill, verifyPage } from '../lib/refill.mjs'
 import { tmpdir } from 'node:os'
 
 const USAGE = `usage:
@@ -42,6 +51,8 @@ const USAGE = `usage:
   hj answer "<question>" [--option "<choice>" ...] [--json]
   hj lint <app_id> | <files...>
   hj model usable [--json]
+  hj fill record <app_id> --url <apply url> [--title <page title>] [--site <site>] [--skill <skill>] [--skill-version <v>] [--field <label=value> ...] [--json] [--dry-run]
+  hj refill <app_id> [--at <current url>] [--title <current title>] [--json]
   hj brief [--json]
   hj handoff --doing <text> --next <text> [--question <text> ...] [--file <path> ...] [--dry-run] [--json]
   hj try <url> [--hax] [--keep] [--keep-copy] [--peak-ok]
@@ -183,6 +194,59 @@ function modelCmd(sub, { opt }) {
   console.log(opt.json ? JSON.stringify(u, null, 1) : asText(u))
 }
 
+function fillCmd(sub, { pos, opt }) {
+  if (sub !== 'record') usage(`unknown fill command "${sub ?? ''}"`)
+  let r
+  try {
+    r = recordFill(findRoot(), {
+      appId: pos[0], url: opt.url, pageTitle: opt.title, site: opt.site,
+      skill: opt.skill, skillVersion: opt['skill-version'], fields: opt.field ?? [], dryRun: dry(opt),
+    })
+  } catch (err) {
+    console.error(err.message)
+    process.exit(1)
+  }
+  if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+  const n = r.record.fields.length
+  const fields = `${n} field${n === 1 ? '' : 's'}`
+  if (r.dry_run) console.log(`dry run: ${r.record.app_id} records ${fields} and would write ${r.file}; nothing written.`)
+  else console.log(`fill recorded for ${r.record.app_id}: ${r.file} (${fields})`)
+}
+
+function refillCmd({ pos, opt }) {
+  let p
+  try {
+    p = planRefill(findRoot(), pos[0])
+  } catch (err) {
+    console.error(err.message)
+    process.exit(1)
+  }
+  if (opt.at) {
+    const v = verifyPage(p, { url: opt.at, title: opt.title })
+    if (opt.json) { console.log(JSON.stringify({ plan: p, page: v }, null, 2)); process.exit(v.ok ? 0 : 1) }
+    if (v.ok) {
+      console.log(`page check: every check matches (${v.checks.map((c) => c.name).join(', ')}). Safe to fill from this plan.`)
+      return
+    }
+    for (const c of v.checks.filter((x) => !x.ok)) {
+      console.log(`page check failed on the ${c.name}: the record is "${c.recorded}" and the page is "${c.seen}".`)
+    }
+    console.log('Nothing was filled. Stop and say which page you are on.')
+    process.exit(1)
+  }
+  if (opt.json) { console.log(JSON.stringify(p, null, 2)); return }
+  console.log(`refill plan for ${p.app_id} (read only: nothing is typed, written or sent)`)
+  console.log(`  page: ${p.url}`)
+  if (p.page_title) console.log(`  title to expect: ${p.page_title}`)
+  const bits = [p.site && `site ${p.site}`, p.skill && `skill ${p.skill}${p.skill_version ? ` ${p.skill_version}` : ''}`].filter(Boolean)
+  if (bits.length) console.log(`  ${bits.join(', ')}`)
+  if (p.filled_at) console.log(`  recorded ${p.filled_at}${p.ledger_event ? `; ledger event in force ${p.ledger_event.event} ${p.ledger_event.ts}` : ''}`)
+  console.log(`  ${p.count} field${p.count === 1 ? '' : 's'}, in this order:`)
+  p.fields.forEach((f, i) => console.log(`    ${i + 1}. ${f.label} = ${f.value === '' ? '(blank: nothing was recorded)' : f.value}`))
+  if (p.blanks.length) console.log(`  blank and named: ${p.blanks.join(', ')}`)
+  console.log('  Stop on the review page. hj refill never presses Submit, ticks a declaration or solves a check.')
+}
+
 function briefCmd({ opt }) {
   const r = brief(findRoot())
   console.log(opt.json ? JSON.stringify(r, null, 2) : asBriefText(r))
@@ -244,6 +308,8 @@ else if (cmd === 'pack') packCmd(parse(all))
 else if (cmd === 'answer') answerCmd(parse(all))
 else if (cmd === 'lint') lintCmd(parse(all))
 else if (cmd === 'model') modelCmd(sub, parse(rest))
+else if (cmd === 'fill') fillCmd(sub, parse(rest))
+else if (cmd === 'refill') refillCmd(parse(all))
 else if (cmd === 'brief') briefCmd(parse(all))
 else if (cmd === 'handoff') handoffCmd(parse(all, [], ['question', 'file']))
 else if (cmd === 'tidy') tidyCmd(parse(all, ['yes', 'all']))
