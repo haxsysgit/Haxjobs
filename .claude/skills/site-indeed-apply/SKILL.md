@@ -7,7 +7,7 @@ metadata:
   kind: job_board
   process: apply
   bot_sensitivity: high
-  version: 1
+  version: 2
   proven:
     - date: 2026-11-01
       app_id: 2026-11-01-rwa-ai-product-engineer
@@ -35,6 +35,14 @@ metadata:
    text: clear it (ctrl+a, Delete), then type the cover letter as plain paragraphs.
 6. Stop at **Review your application**. Leave the job-alert toggle off.
 7. Submit only on the owner's yes for that role.
+
+**Record the fill.** As soon as the review page appears, record what went in with
+`node hj/bin/hj.mjs fill record <app_id> --url "<apply url>" --title "<page title>" --site <site>
+--skill site-indeed-apply --skill-version <v> --field "<label>=<value>" ...` (or MCP `fill_record`), one
+`--field` per field filled. That record is what `hj refill` brings back after a restart, so a
+restart costs one step instead of retyping the form; a value missing from it stays blank and is
+named rather than guessed. Never record a field you did not fill.
+
 
 ## Stop signs
 

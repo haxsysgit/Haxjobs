@@ -6,7 +6,7 @@ metadata:
   kind: ats
   process: apply
   bot_sensitivity: low
-  version: 2
+  version: 3
   proven:
     - date: 2026-11-07
       run: BCN Group AI Adoption Consultant (bcngroup.recruitee.com) filled to the Send button by Hax in the harness browser; not submitted (rehearsal)
@@ -39,6 +39,14 @@ Claude in Chrome, one tab, the `/c/new` URL.
 4. **Phone**: type `07700 900000`. Typing `07700 900000` set the picker to "International" and stored
    `+07700 900000`; the +44 form switches the picker to United Kingdom.
 5. Read back `[name="candidate.*"]` values and the file names, then "Send" on the owner's instruction.
+
+**Record the fill.** As soon as the review page appears, record what went in with
+`node hj/bin/hj.mjs fill record <app_id> --url "<apply url>" --title "<page title>" --site <site>
+--skill site-recruitee-apply --skill-version <v> --field "<label>=<value>" ...` (or MCP `fill_record`), one
+`--field` per field filled. That record is what `hj refill` brings back after a restart, so a
+restart costs one step instead of retyping the form; a value missing from it stays blank and is
+named rather than guessed. Never record a field you did not fill.
+
 
 ## What the 2026-11-07 rehearsal added
 

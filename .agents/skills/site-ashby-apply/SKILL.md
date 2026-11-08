@@ -7,7 +7,7 @@ metadata:
   kind: ats
   process: apply
   bot_sensitivity: low
-  version: 2
+  version: 3
   proven:
     - date: 2026-11-07
       app_id: 2026-11-07-humaans-forward-deployed-engineer
@@ -73,6 +73,14 @@ Claude in Chrome, new tab, `.../application`.
    our product?", a personal financial relationship): leave them and list them.
 9. **Consent boxes:** the owner's.
 10. Read every value back with one read-only script before handing over.
+
+**Record the fill.** As soon as the review page appears, record what went in with
+`node hj/bin/hj.mjs fill record <app_id> --url "<apply url>" --title "<page title>" --site <site>
+--skill site-ashby-apply --skill-version <v> --field "<label>=<value>" ...` (or MCP `fill_record`), one
+`--field` per field filled. That record is what `hj refill` brings back after a restart, so a
+restart costs one step instead of retyping the form; a value missing from it stays blank and is
+named rather than guessed. Never record a field you did not fill.
+
 
 ## Field map
 

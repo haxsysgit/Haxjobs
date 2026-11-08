@@ -7,7 +7,7 @@ metadata:
   kind: ats
   process: apply
   bot_sensitivity: medium
-  version: 1
+  version: 2
   proven:
     - date: 2026-11-05
       run: Healx Software Engineer (Agentic Systems) filled and submitted by Claude; no CAPTCHA challenge appeared
@@ -47,6 +47,14 @@ Claude in Chrome, one tab.
 9. Read every value back with one script (`[name=...]` values, radio `checked`, `files[0].name`).
 10. Decline the cookie banner (Deny).
 11. Submit ("Submit application") only on the owner's instruction for that role.
+
+**Record the fill.** As soon as the review page appears, record what went in with
+`node hj/bin/hj.mjs fill record <app_id> --url "<apply url>" --title "<page title>" --site <site>
+--skill site-lever-apply --skill-version <v> --field "<label>=<value>" ...` (or MCP `fill_record`), one
+`--field` per field filled. That record is what `hj refill` brings back after a restart, so a
+restart costs one step instead of retyping the form; a value missing from it stays blank and is
+named rather than guessed. Never record a field you did not fill.
+
 
 ## Field map (Healx, 2026-11-05)
 

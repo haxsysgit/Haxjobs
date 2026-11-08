@@ -4,14 +4,15 @@
 //
 // The brief is deliberately short: every list is capped and says how many it left out, and a
 // test keeps it under a fixed size on a large campaign. It never submits, sends or writes.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { display, modelRevision, paths } from './root.mjs'
 import { readLedger, status } from './ledger.mjs'
 import { usable } from './model.mjs'
+import { readFill } from './fill.mjs'
 
 export const HANDOFF_SCHEMA = 'hax.handoff/1'
-export const CAP = { roles: 5, inbox: 3, questions: 5, outcomes: 3 }
+export const CAP = { roles: 5, inbox: 3, questions: 5, outcomes: 3, midFill: 3 }
 
 export const handoffPath = (root) => join(root, 'state', 'handoff.json')
 
@@ -67,6 +68,32 @@ export function inboxFor(root, now = new Date()) {
     if (hit) roles.push(hit[1].trim())
   }
   return { path: display(root, file), exists: true, count: roles.length, roles: roles.slice(0, CAP.inbox), roles_total: roles.length }
+}
+
+/**
+ * Roles whose fill record is newer than their latest ledger event (Plan 008 slice 4): a form was
+ * filled and nothing has moved on since, so the next session says so instead of starting blind.
+ * A sent or closed role is finished, not half-filled. An unreadable record is reported, never
+ * fatal: a brief that cannot be read is worse than one with a warning.
+ */
+function midFillFor(root, events) {
+  const dir = paths(root).applications
+  if (!existsSync(dir)) return { rows: [], errors: [], total: 0 }
+  const latest = new Map()
+  for (const e of events) if (!latest.has(e.app_id) || e.ts >= latest.get(e.app_id).ts) latest.set(e.app_id, e)
+  const rows = [], errors = []
+  for (const name of readdirSync(dir)) {
+    if (!existsSync(join(dir, name, 'fill.json'))) continue
+    let record
+    try { record = readFill(root, name) } catch (err) { errors.push(err.message); continue }
+    const last = latest.get(name)
+    if (last && ['application/submitted', 'outcome/recorded'].includes(last.event)) continue
+    const filled = record.filled_at ?? ''
+    if (last && !(filled > last.ts)) continue
+    rows.push({ app_id: name, filled_at: filled || null, ledger_event: last?.event ?? null, ledger_ts: last?.ts ?? null })
+  }
+  rows.sort((a, b) => ((a.filled_at ?? '') < (b.filled_at ?? '') ? 1 : -1))
+  return { rows, errors, total: rows.length }
 }
 
 /** Bullet lines under "## Questions for owner" in the in-flight role folders. */
@@ -138,6 +165,7 @@ export function brief(root, { now = new Date() } = {}) {
   for (const e of recent) latestOutcome.set(e.app_id, { ts: e.ts, event: e.event, app_id: e.app_id, detail: e.kind ?? e.outcome ?? e.stage ?? '' })
   const outcomes = [...latestOutcome.values()].slice(-CAP.outcomes).reverse()
 
+  const mid = midFillFor(root, events)
   const latest = new Map()
   for (const e of events) if (!latest.has(e.app_id) || e.ts >= latest.get(e.app_id).ts) latest.set(e.app_id, e)
   const active = [...latest.values()].filter((e) => e.event !== 'application/submitted' && e.event !== 'outcome/recorded').length
@@ -152,6 +180,9 @@ export function brief(root, { now = new Date() } = {}) {
     others_in_flight: Math.max(0, active - s.overdue.length - s.open.length),
     overdue: s.overdue,
     open: s.open,
+    mid_fill: mid.rows.slice(0, CAP.midFill),
+    mid_fill_total: mid.total,
+    fill_errors: mid.errors,
     inbox: inboxFor(root, now),
     questions,
     questions_total: seenQuestions.size,
@@ -190,6 +221,16 @@ export function asBriefText(r) {
     if (more) lines.push(more)
   }
   if (!r.overdue.length && !r.open.length) lines.push('  None waiting.')
+  if (r.mid_fill_total) {
+    lines.push(`Left mid-fill before a restart: ${r.mid_fill_total}.`)
+    for (const m of r.mid_fill) {
+      const when = m.filled_at ? `form recorded ${m.filled_at}` : 'form recorded at an unknown time'
+      lines.push(`  - ${m.app_id}: ${when}${m.ledger_event ? `, last ledger event ${m.ledger_event}` : ''}`)
+    }
+    const moreMid = capLine(r.mid_fill.length, r.mid_fill_total, 'mid-fill')
+    if (moreMid) lines.push(moreMid)
+  }
+  if (r.fill_errors.length) lines.push(`Fill records unreadable: ${r.fill_errors.length} (${r.fill_errors[0]}).`)
   lines.push(r.inbox.exists
     ? `Inbox today: ${r.inbox.path}, ${plural(r.inbox.count, 'new role', 'new roles')}.`
     : `Inbox today: none at ${r.inbox.path}.`)

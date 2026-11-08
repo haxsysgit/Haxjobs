@@ -6,7 +6,7 @@ metadata:
   kind: ats
   process: apply
   bot_sensitivity: low
-  version: 1
+  version: 2
   proven:
     - date: 2026-11-06
       app_id: 2026-11-05-makers-academy-ai-coach
@@ -62,6 +62,14 @@ then type. Do not paste values.
 12. **Privacy box:** "(Required) Allow us to process your personal information". Click the label text; a
     click on the checkbox itself did not toggle it once.
 13. **Submit Application** is the send control; "Save application for later" stores a draft explicitly.
+
+**Record the fill.** As soon as the review page appears, record what went in with
+`node hj/bin/hj.mjs fill record <app_id> --url "<apply url>" --title "<page title>" --site <site>
+--skill site-pinpoint-apply --skill-version <v> --field "<label>=<value>" ...` (or MCP `fill_record`), one
+`--field` per field filled. That record is what `hj refill` brings back after a restart, so a
+restart costs one step instead of retyping the form; a value missing from it stays blank and is
+named rather than guessed. Never record a field you did not fill.
+
 
 ## Pitfalls
 

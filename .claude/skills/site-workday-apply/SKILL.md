@@ -7,7 +7,7 @@ metadata:
   kind: ats
   process: apply
   bot_sensitivity: low
-  version: 1
+  version: 2
   proven:
     - date: 2026-11-06
       run: RELX / LexisNexis Risk Solutions Tech Accelerate graduate programme (RiskSolutions site, R119818) submitted by Claude; five steps
@@ -82,6 +82,14 @@ screen positions only to confirm.
    (e03) and binding terms (e02) stay the owner's. RELX made Gender required.
 8. **Review.** Read the whole page with `get_page_text` and check every answer against `SEND.md`.
    Submit on the owner's instruction for that role (person rules 6).
+
+**Record the fill.** As soon as the review page appears, record what went in with
+`node hj/bin/hj.mjs fill record <app_id> --url "<apply url>" --title "<page title>" --site <site>
+--skill site-workday-apply --skill-version <v> --field "<label>=<value>" ...` (or MCP `fill_record`), one
+`--field` per field filled. That record is what `hj refill` brings back after a restart, so a
+restart costs one step instead of retyping the form; a value missing from it stays blank and is
+named rather than guessed. Never record a field you did not fill.
+
 
 ## Field map
 
