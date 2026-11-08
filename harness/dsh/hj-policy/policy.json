@@ -3,13 +3,20 @@
   "browser": {
     "prefix": "mcp__browser__",
     "always_deny": [
-      "evaluate_script",
       "drag",
-      "handle_dialog",
       "click_at"
     ],
     "instead": {
-      "evaluate_script": "Read the page with take_snapshot instead (it lists every element and link). This is not a block on the task: carry on with the snapshot."
+      "click_at": "Click by element instead of by coordinates (take a snapshot, then click its uid); a coordinate click cannot be checked against the page. This is not a block on the task."
+    },
+    "dialogs": {
+      "why": "Owner, 2026-11-07: less restriction on autonomous work. Dismissing a dialog only cancels it (a 'leave site?' or 'discard changes?' prompt); accepting one can confirm a submit, a payment or an account change, so only dismiss is allowed.",
+      "instead": "Dismiss it, then click the control you need. This is not a block on the task."
+    },
+    "scripts": {
+      "why": "Owner, 2026-11-07: less restriction on autonomous work. A page script may read the page (what a form holds, what an error says); it may not change the page, navigate, store, send or evaluate code, which is where a mistake becomes a submission or a leak.",
+      "deny_pattern": "\\b(?:click|requestSubmit|dispatchEvent|appendChild|insertBefore|removeChild|replaceChild|replaceWith|insertAdjacentHTML|innerHTML|outerHTML|setAttribute|removeAttribute|classList|setProperty|removeProperty|scrollTo|scrollIntoView|postMessage|pushState|replaceState|createElement)\\b|\\.submit\\s*\\(|\\.value\\s*=|\\.checked\\s*=|focus\\s*\\(|blur\\s*\\(|fetch\\s*\\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|localStorage|sessionStorage|indexedDB|document\\.cookie|location\\s*=|\\.href\\s*=|window\\.open|navigator\\.|eval\\s*\\(|new Function|Function\\s*\\(|import\\s*\\(|\\.style\\b",
+      "instead": "Read the page with take_snapshot instead, or write a script that only reads. This is not a block on the task: carry on with the snapshot."
     },
     "click_tools": [
       "click",

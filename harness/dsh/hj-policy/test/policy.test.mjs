@@ -67,7 +67,7 @@ test('web fetch and reads', () => {
   assert.equal(kind(p, 'read', { file_path: 'AGENTS.md' }), 'allow')
 })
 
-test('browser: submits and monitoring choices are allowed, social controls and page scripts are not', () => {
+test('browser: submits and monitoring choices are allowed, social controls and unreadable scripts are not', () => {
   const p = fresh()
   p.learn('mcp__browser__take_snapshot', [{ type: 'text', text: [
     'uid=1_38 radio "I will require company sponsorship in the future"', 'uid=1_59 button "Submit Application"',
@@ -83,7 +83,11 @@ test('browser: submits and monitoring choices are allowed, social controls and p
   // Arrows move a list; Enter can submit a form, so it stays refused with a click instead.
   assert.equal(kind(p, 'mcp__browser__press_key', { key: 'ArrowDown' }), 'allow')
   assert.equal(kind(p, 'mcp__browser__press_key', { key: 'Enter' }), 'deny')
-  for (const t of ['evaluate_script', 'drag', 'handle_dialog', 'click_at']) assert.equal(kind(p, `mcp__browser__${t}`, {}), 'deny', t)
+  // Coordinate clicks and drags stay refused. From 2026-11-07 a script may read the page and a
+  // dialog may be dismissed; autonomy.test.mjs covers both, and the empty script here still fails
+  // closed because there is no text to judge.
+  for (const t of ['drag', 'click_at']) assert.equal(kind(p, `mcp__browser__${t}`, {}), 'deny', t)
+  assert.equal(kind(p, 'mcp__browser__evaluate_script', {}), 'deny')
   assert.equal(kind(p, 'mcp__browser__fill', { uid: '1_9', value: 'x' }), 'allow')
   assert.equal(kind(p, 'mcp__browser__navigate_page', { url: 'http://127.0.0.1:9222/' }), 'deny')
   // `WS` has no hax.person.json, so a local page is refused (review R33, fail closed); a campaign

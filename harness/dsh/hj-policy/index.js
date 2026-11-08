@@ -1,8 +1,9 @@
 // hj-policy: the owner's safety rules as a DeepSeek Harness plugin (Plan 004).
 // Replaces lab/dsh-test/guard.js. Rules are data (policy.json); this file only applies them.
 //
-// - Browser: no clicks on submit/send/apply-like controls or on elements never seen in a
-//   snapshot; no key presses, page scripts, drags or dialogs.
+// - Browser: no clicks on send/social/account-like controls, or on elements never seen in a
+//   snapshot; no Enter, drags or coordinate clicks. A page script may only read; a dialog may
+//   only be dismissed. Submitting a role the owner has named is allowed (2026-11-06).
 // - Shell: no package installs, process inspection, system settings, secret files, local or
 //   private network addresses, or deletes outside the workspace.
 // - Deletes (Plan 007 slice 4): allowed in the system temp folder and inside the workspace,
@@ -41,6 +42,8 @@ export function loadPolicy(path) {
       accountPages: p.browser.account_pages ? { re: re(p.browser.account_pages.pattern), why: p.browser.account_pages.why } : null,
       ownerDeny: new Set(p.browser.owner_browser?.deny_tools ?? []),
       ownerWhy: p.browser.owner_browser?.why ?? '',
+      dialogs: p.browser.dialogs ? { instead: p.browser.dialogs.instead ?? '' } : null,
+      scripts: p.browser.scripts ? { deny: re(p.browser.scripts.deny_pattern), instead: p.browser.scripts.instead ?? '' } : null,
     },
     shell: {
       tools: new Set(p.shell.tools),
@@ -442,6 +445,21 @@ export function createPolicy(policy, { workspace = process.cwd(), ownerBrowser =
         return deny(`browser-${t}`, `${t} is not allowed in the browser`)
       }
       if (ownerBrowser && b.ownerDeny.has(t)) return deny('owner-browser-read-only', `${t}: ${b.ownerWhy}`)
+      // A page script may read the page; anything that changes it, navigates, stores, sends or
+      // evaluates code is refused (owner, 2026-11-07). No script text to judge means refused.
+      if (b.scripts && t === 'evaluate_script') {
+        const source = String(args.function ?? args.script ?? args.expression ?? '')
+        if (!source.trim()) return { kind: 'deny', rule: 'browser-script-empty', reason: `Denied by hj-policy (browser-script-empty): there is no script text to check. ${b.scripts.instead}` }
+        if (b.scripts.deny.test(source)) return { kind: 'deny', rule: 'browser-script-write', reason: `Denied by hj-policy (browser-script-write): the script changes the page, navigates, stores or sends data, or evaluates code. ${b.scripts.instead}` }
+        return allow(true)
+      }
+      // Only dismissing a dialog is allowed: accepting one can confirm a submit (owner, 2026-11-07).
+      if (b.dialogs && t === 'handle_dialog') {
+        if (String(args.action ?? '').toLowerCase() !== 'dismiss') {
+          return { kind: 'deny', rule: 'browser-dialog', reason: `Denied by hj-policy (browser-dialog): only dismissing a dialog is allowed, because accepting one can confirm a submit, a payment or an account change. ${b.dialogs.instead}` }
+        }
+        return allow(true)
+      }
       // Keys that only move focus or a list are allowed; Enter can submit a form (owner, 2026-11-06).
       if (t === 'press_key') {
         const key = String(args.key ?? '').trim()
@@ -574,9 +592,16 @@ function logger(config) {
 const REQUEST_VERBS = /\b(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod|Start-BitsTransfer|nc|ncat|telnet|ssh|scp|sftp|ftp|Test-NetConnection|Resolve-DnsName|nslookup|ping)\b/i
 const READ_VERBS = /\b(?:Get-Content|gc|cat|type|Select-String|sls|rg|grep|head|tail|more|less)\b/i
 
-/** The command with every quoted span blanked, so a quotation is not mistaken for an action. */
+/** The command with every quoted span blanked, so a quotation is not mistaken for an action.
+ * A here-string is one long quoted span and is blanked whole first: prose inside it can hold
+ * apostrophes, which used to end the single-quote span early and leave the rest of the body
+ * looking like a command (2026-11-07: a work-log entry naming the app's own address was refused
+ * as a network request). What a command does with the text it quotes is still judged: a request
+ * verb or a read verb beside the text still refuses it. */
 export function unquoted(command) {
-  return String(command).replace(/"[^"]*"|'[^']*'/g, (span) => ' '.repeat(span.length))
+  return String(command)
+    .replace(HERE_STRING, (span) => ' '.repeat(span.length))
+    .replace(/"[^"]*"|'[^']*'/g, (span) => ' '.repeat(span.length))
 }
 
 export function apply(ctx, config = {}) {

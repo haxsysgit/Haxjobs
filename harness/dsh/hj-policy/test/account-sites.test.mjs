@@ -130,6 +130,8 @@ test('owner-browser mode is switched on by HJ_OWNER_BROWSER=1', async () => {
 // Review R3 (Plan 006): a refused page script is not a dead end; the model should read the page
 // with a snapshot instead, not stop the task. Other refusals keep the stop message.
 test('a refused page script points to take_snapshot instead of stopping', () => {
+  // From 2026-11-07 a read-only script is allowed; the hint survives for a script there is no
+  // text to judge, and a script that would change the page is refused with the same hint.
   const d = fresh().decide('mcp__browser__evaluate_script', {})
   assert.equal(d.kind, 'deny')
   assert.match(d.reason, /take_snapshot/)
