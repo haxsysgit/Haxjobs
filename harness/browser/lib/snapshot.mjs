@@ -21,7 +21,8 @@ export function render(snapNo, tree) {
       if (v === true) flags.push(k)
       else attrs.push(`${k}=${q(v)}`)
     }
-    const parts = [`uid=${uid}`, node.role, ...(node.name !== undefined && node.name !== '' ? [q(node.name)] : []), ...attrs, ...flags]
+    // Text is shown as its words alone, as chrome-devtools-mcp shows it (`uid=1_6 "London"`).
+    const parts = [`uid=${uid}`, ...(node.role === 'StaticText' ? [] : [node.role]),...(node.name !== undefined && node.name !== '' ? [q(node.name)] : []), ...attrs, ...flags]
     lines.push(`${'  '.repeat(depth)}${parts.join(' ')}`)
     for (const c of node.children ?? []) walk(c, depth + 1)
   }

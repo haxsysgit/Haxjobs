@@ -4,7 +4,8 @@
 // It records what went into a form and nothing else: no browser, no submit, no ledger line,
 // nothing in logs/. Personal values stay in the application folder, where SEND.md already
 // keeps them. A role the owner has sent is refused: a fill record is for a form still open.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs'
+import { withLock } from './lock.mjs'
 import { join } from 'node:path'
 import { display, paths } from './root.mjs'
 import { readLedger } from './ledger.mjs'
@@ -89,7 +90,14 @@ export function recordFill(root, { appId, url, pageTitle = null, site = null, sk
   }
 
   const file = fillPath(root, app)
-  if (!dryRun) writeFileSync(file, JSON.stringify(record, null, 2) + '\n')
+  // Written whole under a lock, so a second agent filling the same role cannot leave half a file.
+  if (!dryRun) {
+    withLock(file, () => {
+      const temp = `${file}.${process.pid}.tmp`
+      writeFileSync(temp, JSON.stringify(record, null, 2) + '\n')
+      renameSync(temp, file)
+    })
+  }
   return { file: display(root, file), record, dry_run: dryRun ? true : undefined }
 }
 

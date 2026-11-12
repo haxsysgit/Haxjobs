@@ -101,8 +101,11 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir() } 
     },
     async click(a) {
       const { ref, node } = element(a.pageId, a.uid)
-      await backend.click(a.pageId, ref, { dblClick: !!a.dblClick })
-      return withSnapshot(a.pageId, a, `${a.dblClick ? 'Double-clicked' : 'Clicked'} ${node.role} "${node.name}" (uid=${a.uid}).`)
+      const r = await backend.click(a.pageId, ref, { dblClick: !!a.dblClick })
+      const line = `${a.dblClick ? 'Double-clicked' : 'Clicked'} ${node.role} "${node.name}" (uid=${a.uid}).`
+      // The page is frozen behind a dialog, so no snapshot is taken until it is dismissed.
+      if (r?.dialog) return `${line} A dialog opened: "${r.dialog}". Dismiss it with handle_dialog, or ask the owner if it needs a yes.`
+      return withSnapshot(a.pageId, a, line)
     },
     async hover(a) {
       const { ref, node } = element(a.pageId, a.uid)

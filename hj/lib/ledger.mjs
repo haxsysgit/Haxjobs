@@ -4,6 +4,7 @@
 // The campaign id is not a constant: it comes from hax.person.json (campaign.id, Plan 007
 // slice 3), so the same code serves a second person with a different campaign.
 import { readFileSync, appendFileSync, existsSync, statSync, openSync, readSync, closeSync } from 'node:fs'
+import { withLock } from './lock.mjs'
 
 // Lines before this date were written by hand or by jq under older rules (by "claude", no
 // model, fewer fields). They stay as written; only their structure is checked.
@@ -113,13 +114,18 @@ function endsWithNewline(path) {
 export function append(path, e, { dryRun = false, campaignId } = {}) {
   const errs = validate(e, campaignId)
   if (errs.length) throw new Error(`ledger: event refused, nothing written: ${errs.join('; ')}`)
-  const { events } = readLedger(path)
-  const last = events.filter((x) => x.app_id === e.app_id).at(-1)
-  if (last && same(last, e)) throw new Error(`ledger: duplicate of the latest ${e.event} for ${e.app_id}; nothing written`)
-  const line = JSON.stringify(e)
-  if (dryRun) return line
-  appendFileSync(path, (endsWithNewline(path) ? '' : '\n') + line + '\n', 'utf8')
-  return line
+  const write = () => {
+    const { events } = readLedger(path)
+    const last = events.filter((x) => x.app_id === e.app_id).at(-1)
+    if (last && same(last, e)) throw new Error(`ledger: duplicate of the latest ${e.event} for ${e.app_id}; nothing written`)
+    const line = JSON.stringify(e)
+    if (dryRun) return line
+    appendFileSync(path, (endsWithNewline(path) ? '' : '\n') + line + '\n', 'utf8')
+    return line
+  }
+  // Two agents may add at once (Plan 009 slice 3): the read, the duplicate check and the write are
+  // one step under the ledger's lock. A rehearsal writes nothing, so it takes no lock.
+  return dryRun ? write() : withLock(path, write)
 }
 
 /** Latest event per role, as in the AGENTS.md jq query (ties: the later line wins). */
