@@ -68,5 +68,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.log(`${has('--dry-run') || has('--no-registry') ? 'Would run' : 'Running'}: reg ${p.reg.map((a) => (/\s/.test(a) ? `"${a}"` : a)).join(' ')}`)
     if (!has('--dry-run') && !has('--no-registry')) execFileSync('reg', p.reg, { stdio: 'ignore' })
     console.log('Then load harness/browser/extension in chrome://extensions (Developer mode, Load unpacked).')
+    // Run from an agent shell inside a packaged app (the Claude desktop app), the key lands in that
+    // app's private registry and Chrome reports "Specified native messaging host not found".
+    console.log('Run this from your own terminal: a key written from inside a packaged app is not seen by Chrome.')
   }
 }

@@ -23,7 +23,10 @@ agent (Hax or Claude Code)
 | `host/` | the helper, and `register.mjs` (writes `host/local/`, gitignored, and one per-user registry key) |
 | `test/` | `node --test test/*.test.mjs`; `core.chrome.test.mjs` runs a throwaway headless Chrome over a pipe, no port |
 
-Set up once (owner's yes needed for the registry key):
+Set up once (owner's yes needed for the registry key). Run it in your own terminal (the Claude
+desktop app's Terminal panel is fine), not from an agent's shell inside the desktop app: that app is
+a packaged Windows app, so a registry key written from inside it lands in the app's private copy of
+the registry, which Chrome never reads ("Specified native messaging host not found", 2026-11-12).
 
 ```bash
 node harness/browser/host/register.mjs --dry-run
