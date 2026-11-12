@@ -229,7 +229,10 @@ test('Cancel on Chrome\'s debugging bar is a Stop; detachAll lets go of every ta
   assert.deepEqual(stops, [])
   core.onDetach(page, 'canceled_by_user')
   assert.deepEqual(stops, ['owner'])
-  await core.snapshot(page) // reattaches for a new session
+  // Nothing reattaches until a new session starts (slice 4).
+  await assert.rejects(core.snapshot(page), /Stopped by the owner/)
+  core.startSession('next session')
+  await core.snapshot(page)
   assert.ok(core.attached.size >= 1)
   await core.detachAll()
   assert.equal(core.attached.size, 0)

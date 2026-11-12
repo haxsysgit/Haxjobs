@@ -10,6 +10,12 @@
 // }
 // Rules kept here as well as in the server: no tab outside the group, no password field typed into,
 // a dialog is never accepted.
+//
+// Slice 4: on every tab it drives, the core draws the overlay (overlay.js) in a private script world:
+// the blue glow, the pill naming the driver with Stop, and the cursor that glides to each element before
+// the action lands. Stop, or Cancel on Chrome's debugging bar, ends the session: every tab is let go of
+// and nothing reattaches until the helper says a new session has started.
+import { OVERLAY_SOURCE } from './overlay.js'
 
 export const GROUP_COLOR = 'blue' // Chrome's named colour nearest the HaxJobs Sky (#0EA5E9)
 export const DAY_GROUP = /^Hax: \d{2}\/\d{2}\/\d{4}$/
@@ -30,8 +36,14 @@ const KEYS = {
 }
 const MODS = { Alt: 1, Control: 2, Ctrl: 2, Meta: 4, Shift: 8 }
 
-export function createCore({ browser, now = () => new Date(), onPointer = async () => {}, onStopped = () => {} }) {
+export const STOPPED = 'Stopped by the owner. The browser stays detached until a new session starts.'
+const WORLD = 'haxjobs'
+const STOP_BINDING = '__hjStop'
+
+export function createCore({ browser, now = () => new Date(), onStopped = () => {} }) {
   const attached = new Set()
+  const worlds = new Map() // tabId -> execution context id of the overlay's private world
+  const session = { label: null, stopped: false }
   const dialogs = new Map() // tabId -> message
   const dialogWaiters = new Map() // tabId -> [resolve] for a click waiting to see whether a dialog opens
   const consoles = new Map() // tabId -> [{ msgid, type, text }]
@@ -45,10 +57,58 @@ export function createCore({ browser, now = () => new Date(), onPointer = async 
   async function ensure(tabId) {
     const tabs = await groupTabs()
     if (!tabs.some((t) => t.tabId === tabId)) say(`tab ${tabId} is not in the HaxJobs tab group`)
+    if (session.stopped) say(STOPPED)
     if (attached.has(tabId)) return
     await browser.attach(tabId)
     attached.add(tabId)
     for (const d of ['Page.enable', 'Runtime.enable', 'Accessibility.enable']) await browser.send(tabId, d, {})
+    // Stop's line back: a function that exists only in the overlay's world, never in the page's.
+    await browser.send(tabId, 'Runtime.addBinding', { name: STOP_BINDING, executionContextName: WORLD })
+    await showOverlay(tabId)
+  }
+
+  // Runs one call on the overlay in its private world, making the world first if the page is new.
+  async function overlay(tabId, call) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let ctx = worlds.get(tabId)
+      if (!ctx) {
+        const { frameTree } = await browser.send(tabId, 'Page.getFrameTree', {})
+        ctx = (await browser.send(tabId, 'Page.createIsolatedWorld', { frameId: frameTree.frame.id, worldName: WORLD })).executionContextId
+        await browser.send(tabId, 'Runtime.evaluate', { expression: OVERLAY_SOURCE, contextId: ctx })
+        worlds.set(tabId, ctx)
+      }
+      try {
+        const r = await browser.send(tabId, 'Runtime.evaluate', { expression: `globalThis.__hj.${call}`, contextId: ctx, returnByValue: true, awaitPromise: true })
+        if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
+        return r.result?.value
+      } catch (e) {
+        worlds.delete(tabId) // the page moved on; make the world again once
+        if (attempt) throw e
+      }
+    }
+  }
+  // The look never stops the work: a page that will not take the overlay is still driven.
+  const showOverlay = (tabId) => overlay(tabId, `show(${JSON.stringify(session.label ?? '')})`).catch(() => {})
+  async function hideOverlay(tabId) {
+    // A fade that has not finished in 400 ms is cut short, so Stop still lets go within a second.
+    try {
+      const faded = await Promise.race([overlay(tabId, 'hide()'), sleep(400).then(() => 'slow')])
+      if (faded === 'slow') await overlay(tabId, 'hide(false)')
+    } catch { /* the page is gone */ }
+    worlds.delete(tabId)
+  }
+  // A tab counts as let go only once the debugger has really detached from it.
+  async function letGo(tabId) {
+    if (!attached.has(tabId)) return
+    await hideOverlay(tabId)
+    try { await browser.detach(tabId) } catch { /* already gone */ }
+    attached.delete(tabId)
+  }
+  async function stop(by) {
+    if (session.stopped) return
+    session.stopped = true
+    onStopped(by)
+    await Promise.all([...attached].map(letGo))
   }
   const send = async (tabId, method, params = {}) => { await ensure(tabId); return browser.send(tabId, method, params) }
   const evaluate = async (tabId, expression) => {
@@ -76,7 +136,8 @@ export function createCore({ browser, now = () => new Date(), onPointer = async 
     let model
     try { ({ model } = await send(tabId, 'DOM.getBoxModel', { backendNodeId: ref })) } catch { say('the element has no box on the page (it may be hidden); take a new snapshot') }
     const { x, y } = centre(model.border)
-    await onPointer(tabId, x, y) // slice 4 draws the cursor moving here
+    // The cursor glides to the element's centre and arrives before anything is pressed (proof 7).
+    await overlay(tabId, `cursorTo(${x}, ${y})`).catch(() => {})
     await send(tabId, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
     return { x, y }
   }
@@ -85,6 +146,7 @@ export function createCore({ browser, now = () => new Date(), onPointer = async 
   const dialogOpened = (tabId) => new Promise((resolve) => { const l = dialogWaiters.get(tabId) ?? []; l.push(resolve); dialogWaiters.set(tabId, l) })
   async function clickAt(tabId, ref, clickCount = 1) {
     const { x, y } = await point(tabId, ref)
+    overlay(tabId, 'press()').catch(() => {})
     for (let c = 1; c <= clickCount; c++) {
       const opened = dialogOpened(tabId)
       const done = (async () => {
@@ -150,7 +212,19 @@ export function createCore({ browser, now = () => new Date(), onPointer = async 
   return {
     // Exposed so the background worker can route debugger events and the Stop path here.
     attached,
+    session,
+    overlayState: (tabId) => overlay(tabId, 'state()'),
+    // The helper says who is driving; a new session clears a Stop.
+    startSession(label) { session.label = label ?? null; session.stopped = false },
+    async endSession() { session.label = null; await Promise.all([...attached].map(letGo)) },
+    stop,
     onEvent(tabId, method, params) {
+      if (method === 'Runtime.bindingCalled' && params.name === STOP_BINDING) { stop('owner'); return }
+      if (method === 'Runtime.executionContextDestroyed' && worlds.get(tabId) === params.executionContextId) worlds.delete(tabId)
+      else if (method === 'Runtime.executionContextsCleared') worlds.delete(tabId)
+      // A new page in a driven tab gets the glow back as soon as it has loaded. The old page's world was
+      // dropped when its contexts were cleared; the same page keeps its world, so no second overlay.
+      else if (method === 'Page.loadEventFired' && attached.has(tabId) && !session.stopped) showOverlay(tabId)
       if (method === 'Page.javascriptDialogOpening') {
         dialogs.set(tabId, params.message)
         for (const w of dialogWaiters.get(tabId) ?? []) w(params.message || '(no message)')
@@ -169,11 +243,12 @@ export function createCore({ browser, now = () => new Date(), onPointer = async 
     },
     onDetach(tabId, reason) {
       attached.delete(tabId)
+      worlds.delete(tabId)
       // The owner pressed Cancel on Chrome's own "started debugging this browser" bar: that is a Stop.
-      if (reason === 'canceled_by_user') onStopped('owner')
+      if (reason === 'canceled_by_user') stop('owner')
     },
-    onTabClosed(tabId) { attached.delete(tabId); dialogs.delete(tabId); consoles.delete(tabId) },
-    async detachAll() { for (const t of [...attached]) { attached.delete(t); try { await browser.detach(t) } catch { /* gone */ } } },
+    onTabClosed(tabId) { attached.delete(tabId); worlds.delete(tabId); dialogs.delete(tabId); consoles.delete(tabId) },
+    async detachAll() { await Promise.all([...attached].map(letGo)) },
 
     async pages() {
       return (await groupTabs()).map((t) => ({ pageId: t.tabId, url: t.url, title: t.title, selected: !!t.active }))
@@ -192,6 +267,7 @@ export function createCore({ browser, now = () => new Date(), onPointer = async 
     async closePage(tabId) {
       await ensure(tabId)
       attached.delete(tabId)
+      worlds.delete(tabId)
       try { await browser.detach(tabId) } catch { /* closing anyway */ }
       await browser.closeTab(tabId)
     },

@@ -39,10 +39,11 @@ let driver = null // the label the helper names, for the Stop pill in slice 4
 
 const core = createCore({
   browser,
+  // Stop on the pill, or Cancel on Chrome's debugging bar: the core lets go of every tab, and the
+  // helper is told so it can end the driver's session.
   onStopped: (by) => {
-    log('stopped', { by })
+    log('stopped', { by, driver })
     if (port) port.postMessage({ event: 'stopped', by })
-    core.detachAll()
   },
 })
 
@@ -55,8 +56,8 @@ function connect() {
   try { port = chrome.runtime.connectNative(HOST) } catch (e) { log('connect_failed', { error: String(e?.message ?? e) }); port = null; return }
   log('connected')
   port.onMessage.addListener(async (m) => {
-    if (m.cmd === 'driver_joined') { driver = m.label ?? null; log('driver', { label: driver }); return }
-    if (m.cmd === 'driver_left') { log('driver_left', { label: driver }); driver = null; await core.detachAll(); return }
+    if (m.cmd === 'driver_joined') { driver = m.label ?? null; core.startSession(driver); log('driver', { label: driver }); return }
+    if (m.cmd === 'driver_left') { log('driver_left', { label: driver }); driver = null; await core.endSession(); return }
     if (m.id === undefined) return
     if (!COMMANDS.has(m.cmd)) { port?.postMessage({ id: m.id, error: `unknown command ${m.cmd}` }); return }
     const t0 = Date.now()

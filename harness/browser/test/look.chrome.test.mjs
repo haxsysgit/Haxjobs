@@ -1,0 +1,180 @@
+// Plan 009 slice 4: the visible signs, in a real headless Chrome. Proofs 6 and 7 of the plan: the
+// overlay takes no click but Stop's, a hostile page cannot cover or hide the pill, the cursor reaches
+// the element's centre before the click lands, and Stop lets go of every tab within a second and keeps
+// them let go until a new session starts. Written after overlay.js and before its wiring was tested.
+import { test, before, after } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { findChrome } from '../../../hj/lib/pack.mjs'
+import { createCore } from '../extension/core.js'
+import { launch } from './chrome-cdp.mjs'
+
+const CHROME = process.env.HJ_CHROME || findChrome()
+const work = mkdtempSync(join(tmpdir(), 'hax-browser-look-'))
+const url = (name) => pathToFileURL(join(work, name)).href
+// A plain page that records where and when a real mouse press lands.
+writeFileSync(join(work, 'plain.html'), `<!doctype html><title>Plain</title><body style="margin:0;background:#fff">
+<button id=b style="position:absolute;left:300px;top:200px;width:160px;height:40px">Press me</button>
+<p id=out>none</p>
+<script>
+window.hits = []
+document.getElementById('b').addEventListener('mousedown', (e) => window.hits.push({ x: e.clientX, y: e.clientY, t: performance.now() }))
+document.getElementById('b').addEventListener('click', () => { document.getElementById('out').textContent = 'pressed' })
+document.addEventListener('click', (e) => { window.lastClickTarget = e.target.tagName })
+</script></body>`)
+// A page that tries everything to cover or hide an overlay.
+writeFileSync(join(work, 'hostile.html'), `<!doctype html><title>Hostile</title>
+<style>
+  body { display: none !important; }
+  haxjobs-overlay { display: none !important; visibility: hidden !important; opacity: 0 !important; }
+  * { visibility: hidden !important; }
+  html { filter: blur(2px); transform: scale(.5); }
+</style>
+<body><div id=cover style="position:fixed;inset:0;z-index:2147483647;background:red"></div></body>`)
+writeFileSync(join(work, 'next.html'), '<!doctype html><title>Next</title><h1>Next page</h1>')
+
+let chrome, core, stops = []
+before(async () => {
+  if (!CHROME) return
+  chrome = await launch(CHROME)
+  core = createCore({ browser: chrome.browser, onStopped: (by) => stops.push(by) })
+  chrome.setOnEvent((tabId, method, params) => core.onEvent(tabId, method, params))
+  core.startSession('Hax, HaxJobs profile')
+})
+after(async () => {
+  if (chrome) await chrome.close()
+  rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+})
+const skip = (t) => { if (!CHROME) { t.skip('Chrome is not installed'); return true } return false }
+const page = (tabId, expr) => core.evaluate(tabId, { fn: `() => ${expr}` }).then((r) => r.value)
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+const press = async (tabId, x, y) => {
+  for (const type of ['mousePressed', 'mouseReleased']) await chrome.browser.send(tabId, 'Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 })
+}
+const buttonRef = async (tabId, name) => {
+  const find = (n) => (n.name === name ? n : n.children.map(find).find(Boolean))
+  return find((await core.snapshot(tabId)).root).ref
+}
+let plain
+
+test('the overlay appears on a driven tab: glow in Sky, the pill naming the driver, in the top layer', async (t) => {
+  if (skip(t)) return
+  plain = (await core.newPage({ url: url('plain.html') })).pageId
+  const s = await core.overlayState(plain)
+  assert.equal(s.mounted, true)
+  assert.equal(s.open, true, 'in the top layer')
+  assert.equal(s.glowOn, true)
+  assert.match(s.glow, /rgba?\(14, 165, 233/)
+  assert.equal(s.label, 'for Hax, HaxJobs profile')
+  assert.ok(s.pill.width > 150 && s.pill.y > 1400, 'the pill sits at the bottom')
+  assert.equal(await page(plain, 'typeof window.__hj'), 'undefined', 'the page cannot see the overlay\'s code')
+  assert.equal(await page(plain, 'typeof window.__hjStop'), 'undefined', 'the page cannot call Stop')
+})
+
+test('the glow shows in the pixels at the edge of the page, not in the middle', async (t) => {
+  if (skip(t)) return
+  await sleep(300) // past the 200 ms fade-in
+  assert.equal(await page(plain, 'document.querySelectorAll("haxjobs-overlay").length'), 1, 'one overlay, not two')
+  const { data } = await core.screenshot(plain, {})
+  const px = await page(plain, `new Promise((res) => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const at = (x, y) => [...g.getImageData(x, y, 1, 1).data].slice(0, 3); res({ line: at(0, 700), edge: at(8, 700), middle: at(640, 700) }) }; i.src = 'data:image/png;base64,${data}' })`)
+  // The solid line at the very edge is Sky; the soft glow inside it is tinted, and how strong it looks
+  // is the owner's call (slice 4 review). These only prove it is there.
+  assert.ok(px.line[2] - px.line[0] > 120, `edge line ${px.line} is Sky`)
+  assert.ok(px.edge[2] - px.edge[0] > 20, `glow ${px.edge} is tinted blue`)
+  assert.deepEqual(px.middle, [255, 255, 255], 'the middle of the page is untouched')
+})
+
+test('the overlay takes no click: a press on the page lands on the page', async (t) => {
+  if (skip(t)) return
+  assert.equal(await page(plain, 'document.elementFromPoint(380, 220).id'), 'b')
+  await press(plain, 380, 220)
+  assert.equal(await page(plain, 'document.getElementById("out").textContent'), 'pressed')
+  assert.match(await page(plain, 'document.elementFromPoint(5, 700).tagName'), /^(BODY|HTML)$/, 'the glow at the edge lets clicks through')
+})
+
+test('only the pill takes clicks, and the page never hears them', async (t) => {
+  if (skip(t)) return
+  const s = await core.overlayState(plain)
+  const cx = s.pill.x + 20, cy = s.pill.y + s.pill.height / 2
+  assert.equal(await page(plain, `document.elementFromPoint(${cx}, ${cy}).tagName`), 'HAXJOBS-OVERLAY')
+  await page(plain, 'window.lastClickTarget = null')
+  await press(plain, cx, cy)
+  assert.equal(await page(plain, 'window.lastClickTarget'), null, 'the click on the pill did not reach the page')
+  assert.deepEqual(stops, [], 'pressing the pill, not Stop, stops nothing')
+})
+
+test('the cursor reaches the element\'s centre before the click lands (proof 7)', async (t) => {
+  if (skip(t)) return
+  await page(plain, 'window.hits = []')
+  await core.click(plain, await buttonRef(plain, 'Press me'))
+  const s = await core.overlayState(plain)
+  const hit = (await page(plain, 'window.hits'))[0]
+  const arrived = s.arrivals.at(-1)
+  assert.ok(Math.abs(arrived.x - 380) < 1 && Math.abs(arrived.y - 220) < 1, `cursor at ${arrived.x}, ${arrived.y}`)
+  assert.ok(Math.abs(hit.x - 380) < 1 && Math.abs(hit.y - 220) < 1, `press at ${hit.x}, ${hit.y}`)
+  assert.ok(arrived.at <= hit.t, `the cursor arrived at ${arrived.at.toFixed(1)} ms, the press at ${hit.t.toFixed(1)} ms`)
+  assert.equal(s.cursor.shown, true)
+})
+
+test('a hostile page cannot cover or hide the pill (proof 7)', async (t) => {
+  if (skip(t)) return
+  const hostile = (await core.newPage({ url: url('hostile.html') })).pageId
+  const s = await core.overlayState(hostile)
+  assert.equal(s.open, true)
+  assert.ok(s.pill.width > 150, 'the pill keeps its size under the page\'s styles')
+  const cx = s.pill.x + 20, cy = s.pill.y + s.pill.height / 2
+  assert.equal(await page(hostile, `document.elementFromPoint(${cx}, ${cy}).tagName`), 'HAXJOBS-OVERLAY', 'above the page\'s own top z-index cover')
+  assert.equal(await page(hostile, 'getComputedStyle(document.querySelector("haxjobs-overlay")).display'), 'block')
+  assert.equal(await page(hostile, 'getComputedStyle(document.querySelector("haxjobs-overlay")).visibility'), 'visible')
+  await core.closePage(hostile)
+})
+
+test('a new page in a driven tab gets the glow back by itself', async (t) => {
+  if (skip(t)) return
+  await core.navigate(plain, { type: 'url', url: url('next.html') })
+  let back = false
+  for (let i = 0; i < 20 && !back; i++) { back = await page(plain, '!!document.querySelector("haxjobs-overlay")'); if (!back) await sleep(100) }
+  assert.ok(back, 'the overlay is back after the page loaded')
+  await core.navigate(plain, { type: 'back' })
+})
+
+test('Stop lets go of every tab within a second, and nothing reattaches until a new session (proof 6)', async (t) => {
+  if (skip(t)) return
+  const second = (await core.newPage({ url: url('next.html') })).pageId
+  assert.equal(core.attached.size, 2)
+  const s = await core.overlayState(plain)
+  const t0 = Date.now()
+  await press(plain, s.stop.x + s.stop.width / 2, s.stop.y + s.stop.height / 2)
+  while (core.attached.size && Date.now() - t0 < 3000) await sleep(20)
+  const took = Date.now() - t0
+  assert.equal(core.attached.size, 0)
+  assert.ok(took < 1000, `let go of both tabs in ${took} ms`)
+  assert.deepEqual(stops, ['owner'])
+  for (const tab of [plain, second]) {
+    assert.equal(chrome.tabs.get(tab).sessionId, null, 'detached')
+    // Read straight through CDP, since the core now refuses: the overlay is gone from the page.
+    const { sessionId } = await chrome.cdp('Target.attachToTarget', { targetId: chrome.tabs.get(tab).targetId, flatten: true })
+    const r = await chrome.cdp('Runtime.evaluate', { expression: '!!document.querySelector("haxjobs-overlay")', returnByValue: true }, sessionId)
+    assert.equal(r.result.value, false, 'no glow or pill left behind')
+    await chrome.cdp('Target.detachFromTarget', { sessionId })
+  }
+  await assert.rejects(core.snapshot(plain), /Stopped by the owner/)
+  await assert.rejects(core.newPage({ url: url('next.html') }), /Stopped by the owner/)
+  core.startSession('Claude Code')
+  const s2 = await core.overlayState(plain).catch(() => null)
+  assert.equal(s2, null, 'a new session does not reattach by itself')
+  await core.snapshot(plain)
+  assert.equal((await core.overlayState(plain)).label, 'for Claude Code', 'the pill names the new driver')
+})
+
+test('when the driver leaves, the glow fades and the tab is let go', async (t) => {
+  if (skip(t)) return
+  await core.endSession()
+  assert.equal(core.attached.size, 0)
+  const { sessionId } = await chrome.cdp('Target.attachToTarget', { targetId: chrome.tabs.get(plain).targetId, flatten: true })
+  const r = await chrome.cdp('Runtime.evaluate', { expression: '!!document.querySelector("haxjobs-overlay")', returnByValue: true }, sessionId)
+  assert.equal(r.result.value, false)
+})
