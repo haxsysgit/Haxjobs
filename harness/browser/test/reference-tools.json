@@ -1,0 +1,503 @@
+{
+ "source": "chrome-devtools-mcp 1.12.0, tools/list with the Hax bundle flags (harness/dsh/hax/cordis.patch.yml), captured 2026-11-12",
+ "tools": [
+  {
+   "name": "click",
+   "required": [
+    "pageId",
+    "uid"
+   ],
+   "properties": {
+    "pageId": {
+     "type": "number"
+    },
+    "uid": {
+     "type": "string"
+    },
+    "dblClick": {
+     "type": "boolean"
+    },
+    "includeSnapshot": {
+     "type": "boolean"
+    }
+   }
+  },
+  {
+   "name": "close_page",
+   "required": [
+    "pageId"
+   ],
+   "properties": {
+    "pageId": {
+     "type": "number"
+    }
+   }
+  },
+  {
+   "name": "drag",
+   "required": [
+    "pageId",
+    "from_uid",
+    "to_uid"
+   ],
+   "properties": {
+    "pageId": {
+     "type": "number"
+    },
+    "from_uid": {
+     "type": "string"
+    },
+    "to_uid": {
+     "type": "string"
+    },
+    "includeSnapshot": {
+     "type": "boolean"
+    }
+   }
+  },
+  {
+   "name": "evaluate_script",
+   "required": [
+    "pageId"
+   ],
+   "properties": {
+    "pageId": {
+     "type": "number"
+    },
+    "function": {
+     "type": "string"
+    },
+    "sourcePath": {
+     "type": "string"
+    },
+    "format": {
+     "type": "string",
+     "enum": [
+      "function",
+      "script"
+     ]
+    },
+    "args": {
+     "type": "array",
+     "items": "string"
+    },
+    "filePath": {
+     "type": "string"
+    },
+    "dialogAction": {
+     "type": "string"
+    },
+    "waitForStableDom": {
+     "type": "boolean"
+    }
+   }
+  },
+  {
+   "name": "fill",
+   "required": [
+    "pageId",
+    "uid",
+    "value"
+   ],
+   "properties": {
+    "pageId": {
+     "type": "number"
+    },
+    "uid": {
+     "type": "string"
+    },
+    "value": {
+     "type": "string"
+    },
+    "includeSnapshot": {
+     "type": "boolean"
+    }
+   }
+  },
+  {
+   "name": "fill_form",
+   "required": [
+    "pageId",
+    "elements"
+   ],
+   "properties": {
+    "pageId": {
+     "type": "number"
+    },
+    "elements": {
+     "type": "array",
+     "items": "object"
+    },
+    "includeSnapshot": {
+     "type": "boolean"
+    }
+   }
+  },
+  {
+   "name": "get_console_message",
+   "required": [
+    "pageId",
+    "msgid"
+   ],
+   "properties": {
+    "pageId": {
+     "type": "number"
+    },
+    "msgid": {
+     "type": "number"
+    }
+   }
+  },
+  {
+   "name": "get_css_styles",
+   "required": [
+    "pageId",
+    "uid"
+   ],
+   "properties": {
+    "pageId": {
+     "type": "number"
+    },
+    "uid": {
+     "type": "string"
+    },
+    "pageSize": {
+     "type": "integer"
+    },
+    "pageIdx": {
+     "type": "integer"
+    }
+   }
+  },
+  {
+   "name": "handle_dialog",
+   "required": [
+    "pageId",
+    "action"
+   ],
+   "properties": {
+    "pageId": {
+     "type": "number"
+    },
+    "action": {
+     "type": "string",
+     "enum": [
+      "accept",
+      "dismiss"
+     ]
+    },
+    "promptText": {
+     "type": "string"
+    }
+   }
+  },
+  {
+   "name": "hover",
+   "required": [
+    "pageId",
+    "uid"
+   ],
+   "properties": {
+    "pageId": {
+     "type": "number"
+    },
+    "uid": {
+     "type": "string"
+    },
+    "includeSnapshot": {
+     "type": "boolean"
+    }
+   }
+  },
+  {
+   "name": "lighthouse_audit",
+   "required": [
+    "pageId"
+   ],
+   "properties": {
+    "pageId": {
+     "type": "number"
+    },
+    "mode": {
+     "type": "string",
+     "enum": [
+      "navigation",
+      "snapshot"
+     ]
+    },
+    "device": {
+     "type": "string",
+     "enum": [
+      "desktop",
+      "mobile"
+     ]
+    },
+    "outputDirPath": {
+     "type": "string"
+    }
+   }
+  },
+  {
+   "name": "list_console_messages",
+   "required": [
+    "pageId"
+   ],
+   "properties": {
+    "pageId": {
+     "type": "number"
+    },
+    "pageSize": {
+     "type": "integer"
+    },
+    "pageIdx": {
+     "type": "integer"
+    },
+    "types": {
+     "type": "array",
+     "items": "string"
+    },
+    "includePreservedMessages": {
+     "type": "boolean"
+    },
+    "includeStackTraces": {
+     "type": "boolean"
+    },
+    "serviceWorkerId": {
+     "type": "string"
+    }
+   }
+  },
+  {
+   "name": "list_pages",
+   "required": [],
+   "properties": {}
+  },
+  {
+   "name": "navigate_page",
+   "required": [
+    "pageId"
+   ],
+   "properties": {
+    "pageId": {
+     "type": "number"
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "url",
+      "back",
+      "forward",
+      "reload"
+     ]
+    },
+    "url": {
+     "type": "string"
+    },
+    "ignoreCache": {
+     "type": "boolean"
+    },
+    "handleBeforeUnload": {
+     "type": "string",
+     "enum": [
+      "accept",
+      "dismiss"
+     ]
+    },
+    "initScript": {
+     "type": "string"
+    },
+    "timeout": {
+     "type": "integer"
+    }
+   }
+  },
+  {
+   "name": "new_page",
+   "required": [
+    "url"
+   ],
+   "properties": {
+    "url": {
+     "type": "string"
+    },
+    "background": {
+     "type": "boolean"
+    },
+    "isolatedContext": {
+     "type": "string"
+    },
+    "timeout": {
+     "type": "integer"
+    }
+   }
+  },
+  {
+   "name": "press_key",
+   "required": [
+    "pageId",
+    "key"
+   ],
+   "properties": {
+    "pageId": {
+     "type": "number"
+    },
+    "key": {
+     "type": "string"
+    },
+    "includeSnapshot": {
+     "type": "boolean"
+    }
+   }
+  },
+  {
+   "name": "screencast_start",
+   "required": [
+    "pageId"
+   ],
+   "properties": {
+    "pageId": {
+     "type": "number"
+    },
+    "filePath": {
+     "type": "string"
+    }
+   }
+  },
+  {
+   "name": "screencast_stop",
+   "required": [
+    "pageId"
+   ],
+   "properties": {
+    "pageId": {
+     "type": "number"
+    }
+   }
+  },
+  {
+   "name": "select_page",
+   "required": [
+    "pageId"
+   ],
+   "properties": {
+    "pageId": {
+     "type": "number"
+    },
+    "bringToFront": {
+     "type": "boolean"
+    }
+   }
+  },
+  {
+   "name": "take_screenshot",
+   "required": [
+    "pageId"
+   ],
+   "properties": {
+    "pageId": {
+     "type": "number"
+    },
+    "format": {
+     "type": "string",
+     "enum": [
+      "png",
+      "jpeg",
+      "webp"
+     ]
+    },
+    "quality": {
+     "type": "number"
+    },
+    "uid": {
+     "type": "string"
+    },
+    "fullPage": {
+     "type": "boolean"
+    },
+    "filePath": {
+     "type": "string"
+    }
+   }
+  },
+  {
+   "name": "take_snapshot",
+   "required": [
+    "pageId"
+   ],
+   "properties": {
+    "pageId": {
+     "type": "number"
+    },
+    "verbose": {
+     "type": "boolean"
+    },
+    "filePath": {
+     "type": "string"
+    }
+   }
+  },
+  {
+   "name": "type_text",
+   "required": [
+    "pageId",
+    "text"
+   ],
+   "properties": {
+    "pageId": {
+     "type": "number"
+    },
+    "text": {
+     "type": "string"
+    },
+    "submitKey": {
+     "type": "string"
+    }
+   }
+  },
+  {
+   "name": "upload_file",
+   "required": [
+    "pageId",
+    "uid",
+    "filePaths"
+   ],
+   "properties": {
+    "pageId": {
+     "type": "number"
+    },
+    "uid": {
+     "type": "string"
+    },
+    "filePaths": {
+     "type": "array",
+     "items": "string"
+    },
+    "includeSnapshot": {
+     "type": "boolean"
+    }
+   }
+  },
+  {
+   "name": "wait_for",
+   "required": [
+    "pageId",
+    "text"
+   ],
+   "properties": {
+    "pageId": {
+     "type": "number"
+    },
+    "text": {
+     "type": "array",
+     "items": "string"
+    },
+    "timeout": {
+     "type": "integer"
+    },
+    "visible": {
+     "type": "boolean"
+    }
+   }
+  }
+ ]
+}
