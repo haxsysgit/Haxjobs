@@ -48,6 +48,10 @@
     # blocks Ashby submit requests. Layer 2: hj-policy denies clicks on controls that send.
     - id: mcp-browser
       name: '@deepseek-ai/dsh-mcp-client'
+      # Plan 009 slice 5: steps aside when HJ_BROWSER=owner, for the row below. The loader evaluates
+      # a !!js `disabled` at every mount decision (deepseek-harness vendor/loader/src/config/entry.ts,
+      # read 2026-11-12), so the switch needs no edit here, only the variable and a new session.
+      disabled: !!js "process.env.HJ_BROWSER === 'owner'"
       config:
         serverName: browser
         transport: stdio
@@ -75,6 +79,32 @@
         cwd: C:/Users/example/HJharness
         toolCallTimeoutMs: 120000
         # A browser without a window or a working row stops the run rather than passing silently.
+        failOnStartupError: true
+
+    # Plan 009 slice 5: the owner's own Chrome through the HaxJobs extension, chosen with
+    # HJ_BROWSER=owner (off by default, so the harness browser above stays the default until the
+    # slice 7 drill passes). Same server name, so every tool is still mcp__browser__<tool> and every
+    # hj-policy rule applies unchanged. The server acts only in the day's "Hax: DD/MM/YYYY" tab
+    # group, one session at a time; the pill names this driver; uploads only from the applications
+    # folder, as the harness row (R34). Low and medium bot-sensitivity sites only for now (owner,
+    # 2026-11-12). Needs the extension loaded and its helper registered (harness/browser/README.md).
+    - id: mcp-browser-owner
+      name: '@deepseek-ai/dsh-mcp-client'
+      disabled: !!js "process.env.HJ_BROWSER !== 'owner'"
+      config:
+        serverName: browser
+        transport: stdio
+        command: node
+        args:
+          - C:/Users/example/HJharness/harness/browser/bin/hax-browser-mcp.mjs
+          - --driver=hax
+          - '--label=Hax, HaxJobs profile'
+          - !!js "'--filesystemRoot=' + (process.env.HJ_WORKSPACE || 'C:/Users/example/HJharness') + '/campaign/applications'"
+        env: {}
+        cwd: C:/Users/example/HJharness
+        toolCallTimeoutMs: 120000
+        # Without the extension the server still starts; a tool call then says in one line that the
+        # extension is not running, rather than the row failing the session.
         failOnStartupError: true
 
     # The profile label the window shows in its header (added 2026-11-04): the owner asked to see

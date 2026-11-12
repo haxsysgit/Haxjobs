@@ -36,5 +36,12 @@ node harness/browser/host/register.mjs --dry-run
 node harness/browser/host/register.mjs
 ```
 
-Then Developer mode on, Load unpacked, `harness/browser/extension`. Undo with
+Then Developer mode on, Load unpacked, `harness/browser/extension`.
+
+Which harness uses it:
+
+- **Hax** (the HaxJobs DSH profile): the bundle's `mcp-browser-owner` row, mounted only when the user
+  variable `HJ_BROWSER` is `owner` (then the harness browser row steps aside). Set it, then start a new
+  HaxJobs session; clear it to go back. Same server name `browser`, so every `hj-policy` rule applies.
+- **Claude Code**: the `hax-browser` server in `.mcp.json` (Claude Code asks once to approve it). Undo with
 `node harness/browser/host/register.mjs --unregister` and Remove in `chrome://extensions`.

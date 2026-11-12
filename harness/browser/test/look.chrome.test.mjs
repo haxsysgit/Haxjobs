@@ -76,12 +76,25 @@ test('the overlay appears on a driven tab: glow in Sky, the pill naming the driv
 
 test('the glow shows in the pixels at the edge of the page, not in the middle', async (t) => {
   if (skip(t)) return
-  await sleep(300) // past the 200 ms fade-in
   assert.equal(await page(plain, 'document.querySelectorAll("haxjobs-overlay").length'), 1, 'one overlay, not two')
-  const { data } = await core.screenshot(plain, {})
-  const px = await page(plain, `new Promise((res) => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const at = (x, y) => [...g.getImageData(x, y, 1, 1).data].slice(0, 3); res({ line: at(0, 700), edge: at(8, 700), middle: at(640, 700) }) }; i.src = 'data:image/png;base64,${data}' })`)
+  // The glow fades in over 200 ms. On a busy machine (the whole suite runs several Chromes at once)
+  // the fade can finish later, so the test reads the pixels again until the edge is Sky, for up to
+  // 2 seconds, and reports every reading if it never is.
+  const read = async () => {
+    const { data } = await core.screenshot(plain, {})
+    return page(plain, `new Promise((res) => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const at = (x, y) => [...g.getImageData(x, y, 1, 1).data].slice(0, 3); res({ line: at(0, 700), edge: at(8, 700), middle: at(640, 700) }) }; i.src = 'data:image/png;base64,${data}' })`)
+  }
+  const readings = []
+  let px
+  for (const t0 = Date.now(); Date.now() - t0 < 2000;) {
+    px = await read()
+    readings.push(px.line)
+    if (px.line[2] - px.line[0] > 120) break
+    await sleep(150)
+  }
   // The solid line at the very edge is Sky; the soft glow inside it is tinted, and how strong it looks
   // is the owner's call (slice 4 review). These only prove it is there.
+  assert.ok(px.line[2] - px.line[0] > 120, `edge line never Sky within 2 s; readings ${JSON.stringify(readings)}`)
   assert.ok(px.line[2] - px.line[0] > 120, `edge line ${px.line} is Sky`)
   assert.ok(px.edge[2] - px.edge[0] > 20, `glow ${px.edge} is tinted blue`)
   assert.deepEqual(px.middle, [255, 255, 255], 'the middle of the page is untouched')
