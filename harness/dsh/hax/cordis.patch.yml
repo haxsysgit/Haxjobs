@@ -100,6 +100,8 @@
           - --driver=hax
           - '--label=Hax, HaxJobs profile'
           - !!js "'--filesystemRoot=' + (process.env.HJ_WORKSPACE || 'C:/Users/example/HJharness') + '/campaign/applications'"
+          # Which browser (slice 6): HJ_BROWSER_APP=edge or brave, Chrome when unset.
+          - !!js "'--browser=' + (process.env.HJ_BROWSER_APP || 'chrome')"
         env: {}
         cwd: C:/Users/example/HJharness
         toolCallTimeoutMs: 120000

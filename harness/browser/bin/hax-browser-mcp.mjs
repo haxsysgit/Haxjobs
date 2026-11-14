@@ -6,10 +6,11 @@
 //
 // Flags: --driver=<id> and --label=<shown on the Stop pill and to a second session>, and
 // --filesystemRoot=<folder> (repeatable; the same flag chrome-devtools-mcp takes) for where uploads may
-// come from. HJ_BROWSER_PIPE overrides the helper's pipe.
+// come from. --browser=chrome|edge|brave (or HJ_BROWSER_APP) picks the browser, Chrome by default.
+// HJ_BROWSER_PIPE overrides the helper's pipe.
 import { createInterface } from 'node:readline'
 import { createBrowserServer } from '../lib/server.mjs'
-import { pipeBackend } from '../lib/pipe-backend.mjs'
+import { pipeBackend, browserOf, BROWSERS } from '../lib/pipe-backend.mjs'
 
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 const flags = process.argv.slice(2)
@@ -18,7 +19,8 @@ const driver = flag('driver')[0] ?? process.env.HJ_BROWSER_DRIVER ?? 'agent'
 const label = flag('label')[0] ?? process.env.HJ_BROWSER_LABEL ?? driver
 const roots = [...flag('filesystemRoot'), ...flag('workspace')]
 
-const backend = pipeBackend({ driver, label })
+const browser = browserOf(process.env, flag('browser')[0])
+const backend = pipeBackend({ browser, driver, label })
 const server = createBrowserServer({ backend, roots })
 
 const out = (m) => process.stdout.write(JSON.stringify(m) + '\n')
@@ -38,7 +40,7 @@ async function handle(m) {
         protocolVersion: VERSIONS.includes(asked) ? asked : VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: 'haxjobs-browser', version: '0.1.0' },
-        instructions: 'Browser tools for the owner\'s own Chrome, through the HaxJobs extension. They act only on tabs in the day\'s HaxJobs tab group, one session at a time; the owner can press Stop at any moment. Read pages with take_snapshot and act on elements by uid.',
+        instructions: `Browser tools for the owner's own browser, through the HaxJobs extension in ${BROWSERS[browser].name}. They act only on tabs in the day's HaxJobs tab group, one session at a time; the owner can press Stop at any moment. Read pages with take_snapshot and act on elements by uid.`,
       })
     }
     case 'ping': return isRequest && reply(m.id, {})

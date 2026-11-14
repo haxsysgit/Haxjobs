@@ -175,3 +175,12 @@ test('the owner-browser row allows uploads from campaign/applications only, as t
   assert.equal((row.match(/--filesystemRoot=/g) ?? []).length, 1)
   assert.match(row, /- !!js "'--filesystemRoot=' \+ \(process\.env\.HJ_WORKSPACE \|\| 'C:\/Users\/haxsy\/HJharness'\) \+ '\/campaign\/applications'"\n/)
 })
+
+test('the owner-browser row passes the browser to drive, Chrome unless HJ_BROWSER_APP says otherwise (slice 6)', () => {
+  const row = ownerRow()
+  const line = row.match(/- !!js "('--browser=' [^"]+)"\n/)
+  assert.ok(line, 'the row has a --browser argument')
+  const value = (env) => new Function('process', `return ${line[1]}`)({ env })
+  assert.equal(value({}), '--browser=chrome')
+  assert.equal(value({ HJ_BROWSER_APP: 'edge' }), '--browser=edge')
+})

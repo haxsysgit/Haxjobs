@@ -3,14 +3,16 @@
 // opens a plain white page in today's HaxJobs group, moves the cursor over things, brings the
 // Isembard form forward if it is still in the group and moves over its fields, then waits for the
 // owner to press Stop. It never types, clicks, uploads or submits: hovering only.
-//   node harness/browser/demo/look-check.mjs
-import { pipeBackend } from '../lib/pipe-backend.mjs'
+//   node harness/browser/demo/look-check.mjs [--browser=edge|brave]
+import { pipeBackend, browserOf, BROWSERS } from '../lib/pipe-backend.mjs'
 import { createBrowserServer } from '../lib/server.mjs'
 
 const WAIT_MIN = Number(process.env.LOOK_WAIT_MIN || 5)
 const say = (m) => console.log(`[${new Date().toLocaleTimeString('en-GB')}] ${m}`)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-const backend = pipeBackend({ driver: 'claude-code-look', label: 'Claude Code (look check)' })
+// --browser=edge or brave runs the same check in that browser (slice 6); Chrome by default.
+const browser = browserOf(process.env, process.argv.find((a) => a.startsWith('--browser='))?.slice(10))
+const backend = pipeBackend({ browser, driver: 'claude-code-look', label: 'Claude Code (look check)' })
 const server = createBrowserServer({ backend })
 const text = (r) => r.content.filter((c) => c.type === 'text').map((c) => c.text).join('\n')
 async function call(name, args = {}) {
@@ -31,12 +33,12 @@ async function hoverAll(pageId, labels) {
 }
 
 try {
-  say('Step 1. Connecting to the HaxJobs extension as "Claude Code (look check)".')
+  say(`Step 1. Connecting to the HaxJobs extension in ${BROWSERS[browser].name} as "Claude Code (look check)".`)
   const before = await call('list_pages')
   say('  Connected.')
 
   say('Step 2. Opening https://example.com in a new tab in today\'s "Hax: DD/MM/YYYY" group.')
-  say('  Look for: the blue edge glow, the pill at the bottom centre, and Chrome\'s own debugging bar.')
+  say(`  Look for: the blue edge glow, the pill at the bottom centre, and ${BROWSERS[browser].name}'s own debugging bar.`)
   const opened = await call('new_page', { url: 'https://example.com' })
   const ids = (s) => [...s.matchAll(/^(\d+): (\S+)/gm)].map((m) => ({ id: Number(m[1]), url: m[2] }))
   const plain = ids(opened).find((p) => p.url.includes('example.com') && !ids(before).some((b) => b.id === p.id))
@@ -61,7 +63,7 @@ try {
     const r = await server.call('list_pages')
     if (r.isError && /Stopped by the owner/.test(text(r))) stopped = true
   }
-  if (stopped) say(`  Stop received after ${Math.round((Date.now() - t0) / 1000)} s. The glow and pill should have faded, and Chrome's debugging bar gone.`)
+  if (stopped) say(`  Stop received after ${Math.round((Date.now() - t0) / 1000)} s. The glow and pill should have faded, and ${BROWSERS[browser].name}'s debugging bar gone.`)
   else say('  No Stop within the wait. Letting go of the tabs now, which fades the glow the same way.')
   say('Done. The tabs stay open in the group, as agreed.')
 } catch (e) {

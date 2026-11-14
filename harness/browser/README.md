@@ -38,6 +38,13 @@ node harness/browser/host/register.mjs
 
 Then Developer mode on, Load unpacked, `harness/browser/extension`.
 
+Edge and Brave (slice 6) run the same extension, with the same id. Register each with
+`--browser edge`, `--browser brave` or `--browser all`, and load the extension in `edge://extensions`
+or `brave://extensions`. Each browser's helper opens its own pipe (`haxjobs-browser`, `-edge`,
+`-brave`), so a forgotten Edge in the background never holds Chrome's lock. The tool server picks the
+browser with `--browser=edge` or the user variable `HJ_BROWSER_APP` (Chrome when unset); Hax's row
+passes `HJ_BROWSER_APP` through, so it changes with a new HaxJobs session.
+
 Which harness uses it:
 
 - **Hax** (the HaxJobs DSH profile): the bundle's `mcp-browser-owner` row, mounted only when the user

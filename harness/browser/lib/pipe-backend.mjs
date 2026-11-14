@@ -13,15 +13,33 @@ import { LinkError } from './server.mjs'
 
 export const METHODS = ['pages', 'newPage', 'selectPage', 'closePage', 'navigate', 'snapshot', 'click', 'hover', 'drag', 'fill', 'upload', 'typeText', 'pressKey', 'waitFor', 'screenshot', 'dialog', 'evaluate', 'consoleMessages', 'consoleMessage', 'cssStyles']
 
-export const defaultPipe = (env = process.env) => env.HJ_BROWSER_PIPE
-  || (process.platform === 'win32' ? '\\\\.\\pipe\\haxjobs-browser' : join(tmpdir(), 'haxjobs-browser.sock'))
+// The browsers the extension runs in (Plan 009 slice 6). Each starts its own helper, so each has its
+// own pipe; Chrome keeps the name it had. `reg` is the browser's own folder under HKCU\Software.
+export const BROWSERS = {
+  chrome: { name: 'Chrome', pipe: 'haxjobs-browser', reg: 'Google\\Chrome', page: 'chrome://extensions' },
+  edge: { name: 'Edge', pipe: 'haxjobs-browser-edge', reg: 'Microsoft\\Edge', page: 'edge://extensions' },
+  brave: { name: 'Brave', pipe: 'haxjobs-browser-brave', reg: 'BraveSoftware\\Brave-Browser', page: 'brave://extensions' },
+}
+/** Which browser: the flag, else HJ_BROWSER_APP, else Chrome. */
+export function browserOf(env = process.env, flag) {
+  const b = flag || env.HJ_BROWSER_APP || 'chrome'
+  if (!BROWSERS[b]) throw new Error(`unknown browser ${b}: chrome, edge or brave`)
+  return b
+}
+export function defaultPipe(env = process.env, browser) {
+  const b = browserOf(env, browser) // checked even when overridden, so a typo is caught
+  if (env.HJ_BROWSER_PIPE) return env.HJ_BROWSER_PIPE
+  const base = BROWSERS[b].pipe + (env.HJ_BROWSER_PIPE_SUFFIX || '')
+  return process.platform === 'win32' ? `\\\\.\\pipe\\${base}` : join(tmpdir(), `${base}.sock`)
+}
 
-const NOT_RUNNING = 'The HaxJobs browser extension is not running: open Chrome and check the extension is on in chrome://extensions.'
+const notRunning = (b) => `The HaxJobs browser extension is not running: open ${BROWSERS[b].name} and check the extension is on in ${BROWSERS[b].page}.`
 const STOPPED = 'Stopped by the owner. The browser stays detached until a new session starts; tell the owner where the work stopped.'
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 // One minute and a few seconds: the extension's alarm reconnects within a minute (slice 1: 21 s).
-export function pipeBackend({ path = defaultPipe(), driver = 'agent', label = driver, returnWaitMs = 65000, retryMs = 1000 } = {}) {
+export function pipeBackend({ browser = 'chrome', path = defaultPipe(process.env, browser), driver = 'agent', label = driver, returnWaitMs = 65000, retryMs = 1000 } = {}) {
+  const NOT_RUNNING = notRunning(browser)
   let sock = null
   let connecting = null
   let everConnected = false
@@ -85,7 +103,7 @@ export function pipeBackend({ path = defaultPipe(), driver = 'agent', label = dr
         try { return await connect() } catch (e) {
           if (!e.absent) throw e
           if (Date.now() + retryMs > deadline) {
-            throw new LinkError(`The browser extension went away and did not come back within ${Math.round(returnWaitMs / 1000)} seconds. Check Chrome is open and the HaxJobs extension is on.`)
+            throw new LinkError(`The browser extension went away and did not come back within ${Math.round(returnWaitMs / 1000)} seconds. Check ${BROWSERS[browser].name} is open and the HaxJobs extension is on.`)
           }
           await sleep(retryMs)
           if (stopped || closed) throw new LinkError(stopped ? STOPPED : 'The browser link is closed.')

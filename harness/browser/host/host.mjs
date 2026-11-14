@@ -10,12 +10,15 @@ import net from 'node:net'
 import { readFileSync, existsSync, realpathSync, mkdirSync, appendFileSync } from 'node:fs'
 import { resolve, isAbsolute, sep, join, dirname, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { defaultPipe, METHODS } from '../lib/pipe-backend.mjs'
+import { defaultPipe, browserOf, METHODS } from '../lib/pipe-backend.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const configFile = process.env.HJ_BROWSER_HOST_CONFIG || join(HERE, 'local', 'host.config.json')
 const config = existsSync(configFile) ? JSON.parse(readFileSync(configFile, 'utf8')) : {}
-const PIPE = defaultPipe()
+// Which browser started this helper: `--browser=` from its host .cmd file (registration), Chrome when
+// there is none. Chrome adds its own arguments (the caller's origin, a window handle); they are ignored.
+const BROWSER = browserOf({}, process.argv.find((a) => a.startsWith('--browser='))?.slice(10))
+const PIPE = defaultPipe({ HJ_BROWSER_PIPE: process.env.HJ_BROWSER_PIPE, HJ_BROWSER_PIPE_SUFFIX: process.env.HJ_BROWSER_PIPE_SUFFIX }, BROWSER)
 const uploadRoots = (config.uploadRoots ?? []).filter(existsSync).map((r) => realpathSync(r))
 const allowed = new Set(METHODS)
 
@@ -27,7 +30,7 @@ function log(kind, detail = {}) {
   try {
     mkdirSync(config.logDir, { recursive: true })
     const now = new Date()
-    appendFileSync(join(config.logDir, `host-${now.toISOString().slice(0, 10)}.jsonl`), JSON.stringify({ ts: now.toISOString(), kind, ...detail }) + '\n')
+    appendFileSync(join(config.logDir, `host-${now.toISOString().slice(0, 10)}.jsonl`), JSON.stringify({ ts: now.toISOString(), browser: BROWSER, kind, ...detail }) + '\n')
   } catch { /* logging never stops the browser */ }
 }
 
