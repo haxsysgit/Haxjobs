@@ -54,7 +54,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
   }
   const attached = new Set()
   const worlds = new Map() // tabId -> execution context id of the overlay's private world
-  const session = { label: null, stopped: false }
+  const session = { label: null, stopped: false, waiting: '' }
   const dialogs = new Map() // tabId -> message
   const dialogWaiters = new Map() // tabId -> [resolve] for a click waiting to see whether a dialog opens
   const consoles = new Map() // tabId -> [{ msgid, type, text }]
@@ -99,7 +99,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
     }
   }
   // The look never stops the work: a page that will not take the overlay is still driven.
-  const showOverlay = (tabId) => overlay(tabId, `show(${JSON.stringify(session.label ?? '')})`).catch(() => {})
+  const showOverlay = (tabId) => overlay(tabId, `show(${JSON.stringify(session.label ?? '')}, ${JSON.stringify(session.waiting)})`).catch(() => {})
   async function hideOverlay(tabId) {
     // A fade that has not finished in 400 ms is cut short, so Stop still lets go within a second.
     try {
@@ -151,18 +151,38 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
     // glide runs on a page timer, which Chrome slows when the window is behind another one (about five
     // seconds a step in the slice 7 drill), so it gets 300 ms at most and never holds up the work.
     await Promise.race([overlay(tabId, `cursorTo(${x}, ${y})`).catch(() => {}), sleep(300)])
-    await send(tabId, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+    // The move is sent but waited on for 150 ms at most (slice 8, 2026-11-14): Chrome holds a mouse move for
+    // the next frame, and a window behind another one paints none, so the wait was about five seconds. The
+    // press or key that follows is a discrete event, which Chrome delivers at once and the move with it.
+    const moved = send(tabId, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+    moved.catch(() => {})
+    await Promise.race([moved, sleep(150)])
     return { x, y }
   }
   // A click that opens a dialog does not return until the dialog closes, and the agent can only close
   // it with its next call, so the click is answered as soon as the dialog opens.
   const dialogOpened = (tabId) => new Promise((resolve) => { const l = dialogWaiters.get(tabId) ?? []; l.push(resolve); dialogWaiters.set(tabId, l) })
+  // Chrome delivers no debugger mouse input to a page it counts as hidden: a background tab, or a window
+  // covered by another (slice 8 drill, 2026-11-14: clicks returned and nothing was pressed). There the click
+  // is sent to the element as page events, in the order a mouse sends them, ending in a real click().
+  const hiddenPage = async (tabId) => (await evaluate(tabId, 'document.visibilityState').catch(() => 'visible')) === 'hidden'
+  const PAGE_CLICK = `function (x, y) {
+    const o = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, button: 0, view: window }
+    const p = { ...o, pointerId: 1, pointerType: 'mouse', isPrimary: true }
+    this.dispatchEvent(new PointerEvent('pointerover', p)); this.dispatchEvent(new MouseEvent('mouseover', o))
+    this.dispatchEvent(new PointerEvent('pointerdown', { ...p, buttons: 1 })); this.dispatchEvent(new MouseEvent('mousedown', { ...o, buttons: 1 }))
+    if (typeof this.focus === 'function') this.focus({ preventScroll: true })
+    this.dispatchEvent(new PointerEvent('pointerup', p)); this.dispatchEvent(new MouseEvent('mouseup', o))
+    if (typeof this.click === 'function') this.click(); else this.dispatchEvent(new MouseEvent('click', o))
+  }`
   async function clickAt(tabId, ref, clickCount = 1) {
     const { x, y } = await point(tabId, ref)
     overlay(tabId, 'press()').catch(() => {})
+    const hidden = await hiddenPage(tabId)
+    const obj = hidden ? await objectOf(tabId, ref) : null
     for (let c = 1; c <= clickCount; c++) {
       const opened = dialogOpened(tabId)
-      const done = (async () => {
+      const done = hidden ? callOn(tabId, obj, PAGE_CLICK, [x, y]) : (async () => {
         await send(tabId, 'Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: c })
         await send(tabId, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: c })
       })()
@@ -243,7 +263,15 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
     overlayState: (tabId) => overlay(tabId, 'state()'),
     // The helper says who is driving; a new session clears a Stop.
     startSession(label) { session.label = label ?? null; session.stopped = false },
-    async endSession() { session.label = null; await Promise.all([...attached].map(letGo)) },
+    async endSession() { session.label = null; session.waiting = ''; await Promise.all([...attached].map(letGo)) },
+    // Who is waiting for the browser (slice 8, two agents): the helper names them, the pill says so on a
+    // second line on every driven tab, and an empty list clears it.
+    async setWaiting(labels = []) {
+      const names = [...new Set(labels.map(String).filter(Boolean))]
+      session.waiting = !names.length ? '' : names.length === 1 ? `${names[0]} is waiting`
+        : `${names.slice(0, -1).join(', ')} and ${names.at(-1)} are waiting`
+      await Promise.all([...attached].map((t) => overlay(t, `wait(${JSON.stringify(session.waiting)})`).catch(() => {})))
+    },
     stop,
     onEvent(tabId, method, params) {
       if (method === 'Runtime.bindingCalled' && params.name === STOP_BINDING) { stop('owner'); return }

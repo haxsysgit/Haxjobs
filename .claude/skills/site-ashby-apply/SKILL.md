@@ -7,8 +7,11 @@ metadata:
   kind: ats
   process: apply
   bot_sensitivity: low
-  version: 4
+  version: 5
   proven:
+    - date: 2026-11-14
+      app_id: 2026-11-02-juro-ai-engineer
+      outcome: rehearsal by Claude Code through the HaxJobs extension in a background tab (hidden page); 12 fields read back right, radios and yes or no buttons included; the extension reloaded itself mid-fill and every value survived; not submitted
     - date: 2026-11-14
       app_id: 2026-11-14-faculty-ml-engineer
       outcome: Hax (DSH, HaxJobs profile) filled the form from the fill record and SEND.md, uploaded the CV through the extension, and pressed Submit on the owner's naming; page showed "Success".
@@ -115,6 +118,12 @@ unknown.
 | "Contact you about job opportunities for up to 1 year" | unticked | | owner_only (Faculty, owner 2026-11-14: leave it) |
 
 ## Pitfalls
+
+- Radios (pronouns, "How did you hear") and the yes or no pairs are clicked, not filled. Read them back with a script: a
+  checked radio shows in the snapshot as `checked`, a chosen yes or no button carries an `_active` class. Through the
+  extension in a tab Chrome counts as hidden (opened in the background, or the window covered), a click is sent to the
+  element as page events and lands; before 2026-11-14 such clicks returned and did nothing.
+- A required number for salary with no band posted is the owner's (person rules 1, bank f01): leave it blank and name it.
 
 - The combobox (location) needs a click on the option.
 - The Submit button is "Submit Application"; a refused submit shows a red banner and keeps the form.

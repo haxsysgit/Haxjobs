@@ -1,7 +1,7 @@
 // Plan 009 slice 5: the wiring. Written before the Claude Code declaration and with the bundle row.
 // 1. Hax and Claude Code, each started exactly as its own config starts it (the bundle's
 //    mcp-browser-owner row and .mcp.json), ask for the browser at the same moment: one gets it, the
-//    other is told who holds it, and gets it once the first leaves (proof 6a).
+//    other waits, is named on the pill, and gets it once the first is let go (proof 6a; slice 8).
 // 2. hj-policy decides the same for the same call on the new backend (proof 3): the server keeps the
 //    name `browser` and the snapshot line shape, so the policy learns the same labels from it as from
 //    chrome-devtools-mcp and refuses the same things.
@@ -55,14 +55,15 @@ test('the two configs name two different drivers on the same server', () => {
   assert.deepEqual(cc.args, ['--driver=claude-code', '--label=Claude Code'])
 })
 
-test('Hax and Claude Code ask at once: one drives, the other is told who holds the browser (proof 6a)', async () => {
+test('Hax and Claude Code ask at once: one drives, the other waits, is named on the pill and gets it (proof 6a, slice 8)', async () => {
   const haxArgs = bundleArgs(), ccArgs = claudeArgs() // read first: a missing config fails here, before any process starts
   const pipe = process.platform === 'win32' ? `\\\\.\\pipe\\hax-wiring-${process.pid}` : join(tmpdir(), `hax-wiring-${process.pid}.sock`)
   const work = mkdtempSync(join(tmpdir(), 'hax-wiring-'))
-  writeFileSync(join(work, 'host.config.json'), JSON.stringify({ uploadRoots: [], logDir: join(work, 'logs') }))
+  writeFileSync(join(work, 'host.config.json'), JSON.stringify({ uploadRoots: [], logDir: join(work, 'logs'), extensionDir: work, idleWhenWaitedMs: 500, tickMs: 50 }))
   // The helper, with the extension played by the fake browser on its stdio.
   const browser = fakeBrowser()
   const host = spawn(process.execPath, [HOST], { env: { ...process.env, HJ_BROWSER_PIPE: pipe, HJ_BROWSER_HOST_CONFIG: join(work, 'host.config.json') }, stdio: ['pipe', 'pipe', 'inherit'] })
+  const told = [] // what the extension heard with no id: who joined, left, waits
   const reply = (msg) => { const b = Buffer.from(JSON.stringify(msg)); const h = Buffer.alloc(4); h.writeUInt32LE(b.length); host.stdin.write(Buffer.concat([h, b])) }
   let buf = Buffer.alloc(0)
   host.stdout.on('data', async (c) => {
@@ -70,6 +71,7 @@ test('Hax and Claude Code ask at once: one drives, the other is told who holds t
     while (buf.length >= 4) {
       const len = buf.readUInt32LE(0); if (buf.length < 4 + len) break
       const m = JSON.parse(buf.subarray(4, 4 + len)); buf = buf.subarray(4 + len)
+      if (m.id === undefined) told.push(m)
       if (m.id !== undefined) reply({ id: m.id, result: (await browser[m.cmd](...m.args)) ?? null })
     }
   })
@@ -78,17 +80,18 @@ test('Hax and Claude Code ask at once: one drives, the other is told who holds t
   const cc = startServer({ bin: ccArgs.bin, args: ccArgs.args }, pipe)
   try {
     await Promise.all([hax.ready, cc.ready])
+    // Slice 8: the second no longer fails at once. It waits, the pill names it, and the first session, idle
+    // with someone waiting, is let go so the second gets the browser without the owner's help.
+    const t0 = Date.now()
     const [a, b] = await Promise.all([hax.call('list_pages'), cc.call('list_pages')])
-    const ok = [a, b].filter((r) => !r.isError), busy = [a, b].filter((r) => r.isError)
-    assert.equal(ok.length, 1, 'exactly one drives')
-    assert.equal(busy.length, 1, 'exactly one waits')
-    const holder = ok[0] === a ? 'Hax, HaxJobs profile' : 'Claude Code'
-    assert.match(busy[0].text, new RegExp(`The browser is in use by ${holder}`))
-    // The holder's session ends; the other gets the browser.
-    const [winner, waiter] = ok[0] === a ? [hax, cc] : [cc, hax]
-    winner.p.stdin.end()
-    await sleep(400)
-    assert.equal((await waiter.call('list_pages')).isError, false)
+    assert.equal(a.isError, false, a.text)
+    assert.equal(b.isError, false, b.text)
+    assert.ok(Date.now() - t0 < 10000, 'the waiter got in within seconds')
+    const waits = told.filter((m) => m.cmd === 'waiting')
+    assert.equal(waits[0]?.labels?.length, 1, 'one agent was named as waiting')
+    assert.match(waits[0].labels[0], /^(Claude Code|Hax, HaxJobs profile)$/)
+    assert.deepEqual(waits.at(-1).labels, [], 'the line went once it was in')
+    assert.ok(told.some((m) => m.cmd === 'driver_left'), 'the first session was let go')
   } finally {
     hax.p.kill(); cc.p.kill(); host.stdin.end()
     await sleep(200)

@@ -34,11 +34,15 @@ export function defaultPipe(env = process.env, browser) {
 }
 
 const notRunning = (b) => `The HaxJobs browser extension is not running: open ${BROWSERS[b].name} and check the extension is on in ${BROWSERS[b].page}.`
+const RELEASED = 'The browser was let go after a quiet spell just as this call was sent; nothing was done. Try the call again.'
 const STOPPED = 'Stopped by the owner. The browser stays detached until a new session starts; tell the owner where the work stopped.'
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 // One minute and a few seconds: the extension's alarm reconnects within a minute (slice 1: 21 s).
-export function pipeBackend({ browser = 'chrome', path = defaultPipe(process.env, browser), driver = 'agent', label = driver, returnWaitMs = 65000, retryMs = 1000 } = {}) {
+// busyWaitMs: how long a driver turned away because another agent holds the browser keeps trying (slice 8).
+// The helper lets an idle holder go after 15 s once someone waits; 90 s covers a holder that finishes a
+// minute of work first and stays under Hax's 120 s tool-call limit (drill, 2026-11-14: 60 s ran out 6 s early).
+export function pipeBackend({ browser = 'chrome', path = defaultPipe(process.env, browser), driver = 'agent', label = driver, returnWaitMs = 65000, retryMs = 1000, busyWaitMs = 90000 } = {}) {
   const NOT_RUNNING = notRunning(browser)
   let sock = null
   let connecting = null
@@ -61,7 +65,7 @@ export function pipeBackend({ browser = 'chrome', path = defaultPipe(process.env
       s.on('close', () => {
         if (!greeted) { reject(Object.assign(new LinkError(NOT_RUNNING), { absent: true })); return }
         if (sock === s) sock = null
-        failAll('The browser extension went away while this call was running. Check the page with take_snapshot once it is back before trying the step again.')
+        failAll(s.released ? RELEASED : 'The browser extension went away while this call was running. Check the page with take_snapshot once it is back before trying the step again.')
       })
       s.on('data', (d) => {
         buf += d
@@ -72,13 +76,16 @@ export function pipeBackend({ browser = 'chrome', path = defaultPipe(process.env
           buf = buf.slice(i + 1)
           if (!m) continue
           if (!greeted) {
-            if (m.error === 'busy') { s.destroy(); reject(new LinkError(`The browser is in use by ${m.holder ?? 'another session'}. Wait for it to finish, or ask the owner.`)); return }
+            if (m.error === 'busy') { s.destroy(); reject(Object.assign(new LinkError(`The browser is in use by ${m.holder ?? 'another session'}. Wait for it to finish, or ask the owner.`), { busy: true, holder: m.holder ?? 'another session' })); return }
             if (m.error) { s.destroy(); reject(new LinkError(`The browser helper refused the connection: ${m.error}`)); return }
             greeted = true; everConnected = true; sock = s
             resolve()
             continue
           }
           if (m.event === 'stopped') { stopped = true; failAll(STOPPED); s.destroy(); continue }
+          // Let go for being idle: quiet; the next call says hello again.
+          if (m.event === 'released') { s.released = true; continue }
+          if (m.id !== undefined && m.error === 'released') { const p = pending.get(m.id); if (p) { pending.delete(m.id); p.reject(new LinkError(RELEASED)) } continue }
           const p = pending.get(m.id)
           if (!p) continue
           pending.delete(m.id)
@@ -89,6 +96,25 @@ export function pipeBackend({ browser = 'chrome', path = defaultPipe(process.env
     })
   }
 
+  // Connect, and while another agent holds the browser, try again every retryMs for busyWaitMs.
+  async function join() {
+    const t0 = Date.now()
+    let waited = false
+    for (;;) {
+      try { return await connect() } catch (e) {
+        // Once turned away as busy, a helper that is briefly gone is the extension reloading: keep waiting.
+        if (e.absent && waited && Date.now() - t0 + retryMs <= busyWaitMs) { await sleep(retryMs); continue }
+        if (!e.busy) throw e
+        waited = true
+        if (Date.now() - t0 + retryMs > busyWaitMs) {
+          throw new LinkError(`The browser is in use by ${e.holder}. Waited ${Math.round((Date.now() - t0) / 1000)} s; try again later, or ask the owner.`)
+        }
+        await sleep(retryMs)
+        if (stopped || closed) throw new LinkError(stopped ? STOPPED : 'The browser link is closed.')
+      }
+    }
+  }
+
   async function ensure() {
     if (stopped) throw new LinkError(STOPPED)
     if (closed) throw new LinkError('The browser link is closed.')
@@ -96,11 +122,11 @@ export function pipeBackend({ browser = 'chrome', path = defaultPipe(process.env
     if (sock) return
     if (connecting) return connecting
     connecting = (async () => {
-      if (!everConnected) return connect()
+      if (!everConnected) return join()
       // It was here and went away: wait for the extension's reconnect, then carry on.
       const deadline = Date.now() + returnWaitMs
       for (;;) {
-        try { return await connect() } catch (e) {
+        try { return await join() } catch (e) {
           if (!e.absent) throw e
           if (Date.now() + retryMs > deadline) {
             throw new LinkError(`The browser extension went away and did not come back within ${Math.round(returnWaitMs / 1000)} seconds. Check ${BROWSERS[browser].name} is open and the HaxJobs extension is on.`)

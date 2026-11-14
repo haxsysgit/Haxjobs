@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "HaxJobs",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Lets the HaxJobs agent work in the tabs of the day's HaxJobs group, one session at a time, while you watch.",
   "minimum_chrome_version": "125",
   "permissions": ["debugger", "tabs", "tabGroups", "scripting", "storage", "nativeMessaging", "alarms"],

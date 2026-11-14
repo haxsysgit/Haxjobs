@@ -58,6 +58,10 @@ function connect() {
   port.onMessage.addListener(async (m) => {
     if (m.cmd === 'driver_joined') { driver = m.label ?? null; core.startSession(driver); log('driver', { label: driver }); return }
     if (m.cmd === 'driver_left') { log('driver_left', { label: driver }); driver = null; await core.endSession(); return }
+    // Slice 8: who is waiting for the browser, for the pill's second line.
+    if (m.cmd === 'waiting') { await core.setWaiting(m.labels ?? []); return }
+    // Slice 8: the helper saw the extension's files change while no agent drove; reload from disk.
+    if (m.cmd === 'reload') { log('reload'); await logQueue; await core.detachAll(); chrome.runtime.reload(); return }
     if (m.id === undefined) return
     if (!COMMANDS.has(m.cmd)) { port?.postMessage({ id: m.id, error: `unknown command ${m.cmd}` }); return }
     const t0 = Date.now()

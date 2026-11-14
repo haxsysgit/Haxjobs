@@ -171,6 +171,63 @@ test('a slowed overlay timer does not hold up a click', async (t) => {
   }
 })
 
+// Slice 8 (PolyAI runs, 2026-11-14): with Chrome behind another window, Input.dispatchMouseEvent took about
+// 5 s for a click and a fill. A mouse move is a continuous event Chrome holds for the next frame, and a window
+// nobody can see paints no frames; the press that follows is discrete and goes at once, taking the move with
+// it. So the move is sent but not waited on for more than a moment.
+test('a mouse move the hidden window holds back does not hold up a click or a fill', async (t) => {
+  if (skip(t)) return
+  const real = chrome.browser.send
+  chrome.browser.send = async (tabId, method, params) => {
+    if (method === 'Input.dispatchMouseEvent' && params?.type === 'mouseMoved') await sleep(3000)
+    return real.call(chrome.browser, tabId, method, params)
+  }
+  try {
+    await page(plain, '(document.getElementById("out").textContent = "waiting")')
+    const t0 = Date.now()
+    await core.click(plain, await buttonRef(plain, 'Press me'))
+    const ms = Date.now() - t0
+    assert.ok(ms < 1200, `the click took ${ms} ms`)
+    assert.equal(await page(plain, 'document.getElementById("out").textContent'), 'pressed', 'the click still landed')
+  } finally {
+    chrome.browser.send = real
+  }
+})
+
+// Slice 8 live drill (Juro, 2026-11-14): in a tab Chrome counts as hidden (opened in the background, or its
+// window covered by another), mouse input from the debugger never reaches the page: clicks returned and
+// nothing was pressed. On a hidden page the click goes to the element itself, as page events.
+test('on a hidden page a click still lands, dispatched on the element', async (t) => {
+  if (skip(t)) return
+  await page(plain, `(() => { document.getElementById("out").textContent = "waiting"; window.__trusted = [];
+    document.getElementById("b").addEventListener("mousedown", (e) => window.__trusted.push(e.isTrusted));
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" }); return 1 })()`)
+  try {
+    const t0 = Date.now()
+    await core.click(plain, await buttonRef(plain, 'Press me'))
+    assert.ok(Date.now() - t0 < 1200)
+    assert.equal(await page(plain, 'document.getElementById("out").textContent'), 'pressed')
+    assert.deepEqual(await page(plain, 'window.__trusted'), [false], 'one press, sent as a page event')
+  } finally {
+    await page(plain, '(delete document.visibilityState, 1)')
+  }
+  // Visible again: the real mouse is used.
+  await page(plain, '(window.__trusted = [], 1)')
+  await core.click(plain, await buttonRef(plain, 'Press me'))
+  assert.deepEqual(await page(plain, 'window.__trusted'), [true])
+})
+
+test('while another agent waits, the pill says so on a second line, and the line goes when it stops', async (t) => {
+  if (skip(t)) return
+  await core.overlayState(plain)
+  await core.setWaiting(['Claude Code'])
+  assert.equal((await core.overlayState(plain)).waiting, 'Claude Code is waiting')
+  await core.setWaiting(['Claude Code', 'Hax'])
+  assert.equal((await core.overlayState(plain)).waiting, 'Claude Code and Hax are waiting')
+  await core.setWaiting([])
+  assert.equal((await core.overlayState(plain)).waiting, '')
+})
+
 test('a hostile page cannot cover or hide the pill (proof 7)', async (t) => {
   if (skip(t)) return
   const hostile = (await core.newPage({ url: url('hostile.html') })).pageId

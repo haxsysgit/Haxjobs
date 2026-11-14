@@ -7,8 +7,11 @@ metadata:
   kind: ats
   process: apply
   bot_sensitivity: low
-  version: 2
+  version: 3
   proven:
+    - date: 2026-11-14
+      app_id: 2026-11-14-williams-lea-office-services-operator
+      outcome: rehearsal by Hax (DSH, HaxJobs profile, deepseek-flash) through the HaxJobs extension; Use My Last Application, 6 pages, 25 fields, CV kept, stopped at Voluntary Disclosures (required terms box is the owner's); 52 browser calls, 6.8 s of browser time, 0 failed; not submitted
     - date: 2026-11-06
       run: RELX / LexisNexis Risk Solutions Tech Accelerate graduate programme (RiskSolutions site, R119818) submitted by Claude; five steps
     - date: 2026-11-05
@@ -119,6 +122,16 @@ unknown.
 | Terms and conditions | | e02 | owner_only |
 
 ## Pitfalls
+
+- **The sign-in does not last.** A tenant signed in earlier in the day showed Create Account / Sign In after
+  Apply (Williams Lea, 2026-11-14). Stop there and ask the owner to sign in on that tab; the next run carries on.
+- **"Use My Last Application"** restores the last answers and the CV at that tenant; keep what still matches the
+  model and fix the rest. Each page's Save and Continue saves a draft to the owner's account: that is not a send.
+- **Monitoring questions can all be required** (Williams Lea: race, gender, disability, religion, orientation,
+  age). Race and gender follow person rules 5 and 9; the other four are the owner's (bank e03). In a rehearsal
+  Hax picked "Prefer not to say" for them to reach the next page; in a real application ask the owner first.
+- **The terms box on Voluntary Disclosures is required** and blocks Review. It is the owner's: stop there.
+- **The page title stays "Create Account - Logo"** on every step at some tenants; record the URL, not the title.
 
 - **Dropdowns are buttons**, not `<select>`. Click the button, then read options with
   `document.querySelectorAll('[role="option"]')`; the open listbox also lists the phone country

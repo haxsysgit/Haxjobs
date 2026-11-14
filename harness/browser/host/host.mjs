@@ -7,7 +7,7 @@
 //   - it logs every command, without the values typed, to the campaign's logs/browser/ folder.
 // Chrome's native messaging on stdio: a 4-byte little-endian length, then JSON. The pipe: lines of JSON.
 import net from 'node:net'
-import { readFileSync, existsSync, realpathSync, mkdirSync, appendFileSync } from 'node:fs'
+import { readFileSync, existsSync, realpathSync, mkdirSync, appendFileSync, watch } from 'node:fs'
 import { resolve, isAbsolute, sep, join, dirname, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defaultPipe, browserOf, METHODS } from '../lib/pipe-backend.mjs'
@@ -21,6 +21,14 @@ const BROWSER = browserOf({}, process.argv.find((a) => a.startsWith('--browser='
 const PIPE = defaultPipe({ HJ_BROWSER_PIPE: process.env.HJ_BROWSER_PIPE, HJ_BROWSER_PIPE_SUFFIX: process.env.HJ_BROWSER_PIPE_SUFFIX }, BROWSER)
 const uploadRoots = (config.uploadRoots ?? []).filter(existsSync).map((r) => realpathSync(r))
 const allowed = new Set(METHODS)
+// Slice 8, two agents (owner, 2026-11-14): a session that has made no call for IDLE_MS is let go, sooner
+// when another agent is waiting; an agent turned away is named on the pill for WAITING_MS after its last try.
+const IDLE_MS = config.idleMs ?? 120000
+const IDLE_WAITED_MS = config.idleWhenWaitedMs ?? 15000
+const WAITING_MS = config.waitingMs ?? 5000
+// Slice 8, reload without the owner: a change in the extension's folder reloads it once no agent drives.
+const EXT_DIR = config.extensionDir === undefined ? join(HERE, '..', 'extension') : config.extensionDir
+const RELOAD_DEBOUNCE_MS = config.reloadDebounceMs ?? 1500
 
 const norm = (p) => (process.platform === 'win32' ? resolve(p).toLowerCase() : resolve(p))
 const under = (p, root) => { const a = norm(p), b = norm(root); return a === b || a.startsWith(b.endsWith(sep) ? b : b + sep) }
@@ -58,6 +66,43 @@ process.stdin.on('end', () => { log('extension_gone'); process.exit(0) })
 let holder = null // { sock, label }
 let nextId = 1
 const inflight = new Map() // our id -> { sock, id, cmd, t0, tabId }
+let lastActivity = Date.now() // the holder's last command or answer
+const waiting = new Map() // label -> when it last asked
+let shownWaiting = ''
+let reloadDue = 0
+
+function publishWaiting() {
+  const labels = [...waiting.keys()]
+  const key = labels.join('\n')
+  if (key === shownWaiting) return
+  shownWaiting = key
+  log('waiting', { labels })
+  toExtension({ cmd: 'waiting', labels })
+}
+function release(reason) {
+  const { sock, label } = holder
+  log('released', { driver: label, reason, idle_ms: Date.now() - lastActivity })
+  holder = null
+  toExtension({ cmd: 'driver_left' })
+  try { sock.write(JSON.stringify({ event: 'released', reason }) + '\n'); sock.end() } catch { /* already gone */ }
+}
+function tick() {
+  const now = Date.now()
+  for (const [label, at] of waiting) if (now - at > WAITING_MS) waiting.delete(label)
+  publishWaiting()
+  if (holder && ![...inflight.values()].some((f) => f.sock === holder.sock)) {
+    if (now - lastActivity >= (waiting.size ? IDLE_WAITED_MS : IDLE_MS)) release('idle')
+  }
+  if (reloadDue && now >= reloadDue && !holder && !inflight.size) {
+    reloadDue = 0
+    log('reload', { why: 'the extension files changed' })
+    toExtension({ cmd: 'reload' })
+  }
+}
+setInterval(tick, config.tickMs ?? 250).unref()
+if (EXT_DIR && existsSync(EXT_DIR)) {
+  try { watch(EXT_DIR, () => { reloadDue = Date.now() + RELOAD_DEBOUNCE_MS }) } catch (e) { log('watch_failed', { error: String(e?.message ?? e) }) }
+}
 
 function fromExtension(msg) {
   if (msg.event === 'stopped') {
@@ -68,6 +113,7 @@ function fromExtension(msg) {
   const f = inflight.get(msg.id)
   if (!f) return
   inflight.delete(msg.id)
+  lastActivity = Date.now()
   log('done', { cmd: f.cmd, tabId: f.tabId, ms: Date.now() - f.t0, ok: msg.error === undefined, error: msg.error, ...(msg.slow ? { slow: msg.slow } : {}) })
   if (!f.sock.destroyed) f.sock.write(JSON.stringify(msg.error !== undefined ? { id: f.id, error: msg.error } : { id: f.id, result: msg.result }) + '\n')
 }
@@ -104,14 +150,22 @@ const server = net.createServer((sock) => {
       if (!m) continue
       if (!me) {
         const label = String(m.label ?? m.hello ?? 'a session')
-        if (holder) { log('busy', { asked: label, holder: holder.label }); sock.end(JSON.stringify({ error: 'busy', holder: holder.label }) + '\n'); return }
-        me = label; holder = { sock, label }
+        if (holder) {
+          if (!waiting.has(label)) log('busy', { asked: label, holder: holder.label })
+          waiting.set(label, Date.now()); publishWaiting()
+          sock.end(JSON.stringify({ error: 'busy', holder: holder.label }) + '\n'); return
+        }
+        me = label; holder = { sock, label }; lastActivity = Date.now()
+        if (waiting.delete(label)) publishWaiting()
         log('driver_joined', { driver: label })
         toExtension({ cmd: 'driver_joined', label })
         sock.write(JSON.stringify({ ok: true }) + '\n')
         continue
       }
       const reply = (body) => sock.write(JSON.stringify({ id: m.id, ...body }) + '\n')
+      // A command from a session already let go (it raced the release) is not run.
+      if (!holder || holder.sock !== sock) { reply({ error: 'released' }); continue }
+      lastActivity = Date.now()
       if (!allowed.has(m.cmd)) { reply({ error: `unknown command ${m.cmd}` }); continue }
       const args = Array.isArray(m.args) ? m.args : []
       if (m.cmd === 'upload') {

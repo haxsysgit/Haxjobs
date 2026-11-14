@@ -22,8 +22,9 @@ mkdirSync(join(apps, 'role'), { recursive: true })
 const cv = join(apps, 'role', 'cv.pdf'); writeFileSync(cv, 'pdf')
 const secret = join(work, 'secret.txt'); writeFileSync(secret, 'no')
 const logDir = join(work, 'logs', 'browser')
+const extDir = join(work, 'extension'); mkdirSync(extDir)
 const configFile = join(work, 'host.config.json')
-writeFileSync(configFile, JSON.stringify({ uploadRoots: [apps], logDir }))
+writeFileSync(configFile, JSON.stringify({ uploadRoots: [apps], logDir, extensionDir: extDir }))
 test.after(() => rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }))
 
 let n = 0
@@ -32,11 +33,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const text = (r) => r.content.map((c) => c.text ?? '').join('\n')
 
 // Starts the helper and plays the extension on its stdio, as Chrome would.
-async function startHost() {
+async function startHost(extra) {
   const pipe = pipeName()
+  let config = configFile
+  if (extra) { config = join(work, `host.config.${n}.json`); writeFileSync(config, JSON.stringify({ uploadRoots: [apps], logDir, extensionDir: extDir, ...extra })) }
   const browser = fakeBrowser()
   const seen = [] // what the "extension" received
-  const p = spawn(process.execPath, [HOST], { env: { ...process.env, HJ_BROWSER_PIPE: pipe, HJ_BROWSER_HOST_CONFIG: configFile }, stdio: ['pipe', 'pipe', 'inherit'] })
+  const p = spawn(process.execPath, [HOST], { env: { ...process.env, HJ_BROWSER_PIPE: pipe, HJ_BROWSER_HOST_CONFIG: config }, stdio: ['pipe', 'pipe', 'inherit'] })
   const send = (msg) => { const b = Buffer.from(JSON.stringify(msg)); const h = Buffer.alloc(4); h.writeUInt32LE(b.length); p.stdin.write(Buffer.concat([h, b])) }
   let buf = Buffer.alloc(0)
   p.stdout.on('data', async (c) => {
@@ -58,8 +61,8 @@ async function startHost() {
   await sleep(50)
   return { p, pipe, browser, seen, send, exit: () => new Promise((r) => { p.on('exit', r); p.stdin.end() }) }
 }
-const driver = (pipe, name, label) => {
-  const backend = pipeBackend({ path: pipe, driver: name, label, returnWaitMs: 300, retryMs: 50 })
+const driver = (pipe, name, label, busyWaitMs = 0) => {
+  const backend = pipeBackend({ path: pipe, driver: name, label, returnWaitMs: 300, retryMs: 50, busyWaitMs })
   return { backend, server: createBrowserServer({ backend, roots: [apps] }) }
 }
 
@@ -85,6 +88,62 @@ test('a second driver is told who holds the browser, and gets it when the holder
   hax.backend.close(); await sleep(150)
   assert.equal((await cc.server.call('list_pages', {})).isError, false)
   cc.backend.close(); await h.exit()
+})
+
+// Slice 8, two agents (owner, 2026-11-14): a session that used the browser once used to hold it for hours.
+test('an idle session is let go: the extension hears it left, and the next agent gets in at once', async () => {
+  const h = await startHost({ idleMs: 300, tickMs: 50 })
+  const hax = driver(h.pipe, 'hax', 'Hax')
+  assert.equal((await hax.server.call('list_pages', {})).isError, false)
+  await sleep(700)
+  assert.deepEqual(h.seen.at(-1), { cmd: 'driver_left' }, 'the glow goes when the session is idle')
+  const cc = driver(h.pipe, 'claude-code', 'Claude Code')
+  assert.equal((await cc.server.call('list_pages', {})).isError, false, 'the next agent gets in without the first ending')
+  assert.match(text(await hax.server.call('list_pages', {})), /The browser is in use by Claude Code/)
+  const log = readFileSync(join(logDir, readdirSync(logDir).sort().at(-1)), 'utf8')
+  assert.match(log, /"kind":"released".*"reason":"idle"/)
+  cc.backend.close(); hax.backend.close(); await h.exit()
+})
+
+test('a session is not let go while one of its calls is still running', async () => {
+  const h = await startHost({ idleMs: 200, tickMs: 50 })
+  h.browser.waitFor = () => new Promise(() => {})
+  const hax = driver(h.pipe, 'hax', 'Hax')
+  await hax.server.call('list_pages', {})
+  hax.server.call('wait_for', { pageId: 101, text: ['x'] })
+  await sleep(600)
+  assert.equal(h.seen.some((m) => m.cmd === 'driver_left'), false)
+  hax.backend.close(); await h.exit()
+})
+
+test('the pill names an agent waiting for the browser, and a waiting agent shortens the idle wait', async () => {
+  const h = await startHost({ idleMs: 60000, idleWhenWaitedMs: 400, waitingMs: 300, tickMs: 50 })
+  const hax = driver(h.pipe, 'hax', 'Hax')
+  await hax.server.call('list_pages', {})
+  const cc = driver(h.pipe, 'claude-code', 'Claude Code', 5000)
+  const t0 = Date.now()
+  const r = await cc.server.call('list_pages', {})
+  assert.equal(r.isError, false, text(r))
+  assert.ok(Date.now() - t0 < 3000, 'the idle holder went once someone was waiting')
+  const waits = h.seen.filter((m) => m.cmd === 'waiting')
+  assert.deepEqual(waits[0], { cmd: 'waiting', labels: ['Claude Code'] })
+  assert.deepEqual(waits.at(-1), { cmd: 'waiting', labels: [] }, 'the line goes once the waiter is in')
+  cc.backend.close(); hax.backend.close(); await h.exit()
+})
+
+// Slice 8, reload without the owner: a change to the extension's files goes live with no trip to
+// chrome://extensions, but never under a driver's feet.
+test('a change to the extension files reloads it, but only when no agent is driving', async () => {
+  const h = await startHost({ reloadDebounceMs: 100, tickMs: 50 })
+  const hax = driver(h.pipe, 'hax', 'Hax')
+  await hax.server.call('list_pages', {})
+  writeFileSync(join(extDir, 'core.js'), `// ${Date.now()}`)
+  await sleep(500)
+  assert.equal(h.seen.some((m) => m.cmd === 'reload'), false, 'not while Hax drives')
+  hax.backend.close()
+  await sleep(500)
+  assert.ok(h.seen.some((m) => m.cmd === 'reload'), 'once the browser is free')
+  await h.exit()
 })
 
 test('the helper refuses an upload outside the upload folder even when the server is bypassed', async () => {

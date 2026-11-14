@@ -66,8 +66,8 @@ export function overlayMain(SKY, NAVY) {
     root = host.attachShadow({ mode: 'closed' })
     root.innerHTML = `<style>${CSS}</style><div class="glow"><i></i></div><div class="cursor">${ARROW}</div>
       <div class="pill" role="status" aria-live="polite"><span class="dot"></span>
-      <span class="text"><span>HaxJobs is working</span><small></small></span><button type="button">Stop</button></div>`
-    els = { glow: root.querySelector('.glow'), cursor: root.querySelector('.cursor'), pill: root.querySelector('.pill'), label: root.querySelector('small'), stop: root.querySelector('button') }
+      <span class="text"><span>HaxJobs is working</span><small></small><small class="wait" hidden></small></span><button type="button">Stop</button></div>`
+    els = { glow: root.querySelector('.glow'), cursor: root.querySelector('.cursor'), pill: root.querySelector('.pill'), label: root.querySelector('small'), wait: root.querySelector('small.wait'), stop: root.querySelector('button') }
     // The page never sees a click, press or key on the pill.
     for (const type of ['click', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'keydown']) {
       els.pill.addEventListener(type, (e) => e.stopPropagation())
@@ -85,10 +85,11 @@ export function overlayMain(SKY, NAVY) {
   }
 
   globalThis.__hj = {
-    show(label) {
+    show(label, waiting = '') {
       clearTimeout(hideTimer)
       mount()
       els.label.textContent = label ? `for ${label}` : ''
+      globalThis.__hj.wait(waiting)
       els.glow.classList.add('on')
       els.pill.classList.add('on')
       els.pill.classList.remove('stopping')
@@ -133,6 +134,13 @@ export function overlayMain(SKY, NAVY) {
         resolve(a)
       }, glide))
     },
+    // The second line: another agent waiting for the browser. Empty hides it.
+    wait(text = '') {
+      if (!els) return false
+      els.wait.textContent = text
+      els.wait.hidden = !text
+      return true
+    },
     press() {
       if (!els) return false
       els.cursor.classList.add('press')
@@ -145,6 +153,7 @@ export function overlayMain(SKY, NAVY) {
         mounted: !!host && host.isConnected,
         open: !!host && host.matches(':popover-open'),
         label: els?.label.textContent ?? '',
+        waiting: els?.wait.textContent ?? '',
         glow: els ? `${getComputedStyle(els.glow).boxShadow} | ${getComputedStyle(els.glow.firstChild).boxShadow}` : '',
         glowOn: !!els && els.glow.classList.contains('on'),
         pill: els ? box(els.pill) : null,

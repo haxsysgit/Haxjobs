@@ -50,6 +50,8 @@ function fakeHelper(path, browser = fakeBrowser()) {
   return {
     browser, hellos, listen,
     push: (event) => { for (const s of sockets) s.write(JSON.stringify(event) + '\n') },
+    // The helper lets an idle holder go (slice 8): it says so, then closes that one connection.
+    release: () => { for (const s of sockets) if (s === holder) { s.write(JSON.stringify({ event: 'released', reason: 'idle' }) + '\n'); holder = null; s.end() } },
     drop: () => new Promise((res) => { for (const s of sockets) s.destroy(); server.close(() => res()) }),
     close: () => new Promise((res) => { for (const s of sockets) s.destroy(); server.close(() => res()) }),
   }
@@ -91,7 +93,7 @@ test('a second driver is told who holds the browser', async () => {
   const path = pipeName()
   const h = fakeHelper(path); await h.listen()
   const hax = pipeBackend({ path, driver: 'hax', label: 'Hax, HaxJobs profile' })
-  const cc = pipeBackend({ path, driver: 'claude-code', label: 'Claude Code' })
+  const cc = pipeBackend({ path, driver: 'claude-code', label: 'Claude Code', busyWaitMs: 0 })
   assert.equal((await createBrowserServer({ backend: hax }).call('list_pages', {})).isError, false)
   const r = await createBrowserServer({ backend: cc }).call('list_pages', {})
   assert.equal(r.isError, true)
@@ -100,6 +102,60 @@ test('a second driver is told who holds the browser', async () => {
   const again = await createBrowserServer({ backend: cc }).call('list_pages', {})
   assert.equal(again.isError, false, 'the next driver gets it once the holder leaves')
   cc.close(); await h.close()
+})
+
+// Slice 8, two agents: a driver told the browser is busy waits and tries again for a while before saying so.
+test('a second driver waits for the browser and gets it when the holder lets go', async () => {
+  const path = pipeName()
+  const h = fakeHelper(path); await h.listen()
+  const hax = pipeBackend({ path, driver: 'hax', label: 'Hax' })
+  const cc = pipeBackend({ path, driver: 'claude-code', label: 'Claude Code', busyWaitMs: 3000, retryMs: 50 })
+  assert.equal((await createBrowserServer({ backend: hax }).call('list_pages', {})).isError, false)
+  setTimeout(() => hax.close(), 300)
+  const t0 = Date.now()
+  const r = await createBrowserServer({ backend: cc }).call('list_pages', {})
+  assert.equal(r.isError, false, text(r))
+  assert.ok(Date.now() - t0 >= 250, 'it waited for the holder')
+  cc.close(); await h.close()
+})
+
+test('a driver waiting for the browser keeps waiting through an extension reload, then gets in', async () => {
+  const path = pipeName()
+  const browser = fakeBrowser()
+  let h = fakeHelper(path, browser); await h.listen()
+  const hax = pipeBackend({ path, driver: 'hax', label: 'Hax' })
+  const cc = pipeBackend({ path, driver: 'claude-code', label: 'Claude Code', busyWaitMs: 3000, retryMs: 50 })
+  await createBrowserServer({ backend: hax }).call('list_pages', {})
+  // The holder is let go and the extension reloads itself while Claude Code waits.
+  setTimeout(async () => { await h.drop(); setTimeout(async () => { h = fakeHelper(path, browser); await h.listen() }, 300) }, 200)
+  const r = await createBrowserServer({ backend: cc }).call('list_pages', {})
+  assert.equal(r.isError, false, text(r))
+  hax.close(); cc.close(); await h.close()
+})
+
+test('a driver that waits too long is told who holds the browser and how long it waited', async () => {
+  const path = pipeName()
+  const h = fakeHelper(path); await h.listen()
+  const hax = pipeBackend({ path, driver: 'hax', label: 'Hax' })
+  const cc = pipeBackend({ path, driver: 'claude-code', label: 'Claude Code', busyWaitMs: 300, retryMs: 50 })
+  await createBrowserServer({ backend: hax }).call('list_pages', {})
+  const r = await createBrowserServer({ backend: cc }).call('list_pages', {})
+  assert.equal(r.isError, true)
+  assert.match(text(r), /The browser is in use by Hax\. Waited \d+ s/)
+  hax.close(); cc.close(); await h.close()
+})
+
+test('a session let go for being idle joins again on its next call, without an error', async () => {
+  const path = pipeName()
+  const h = fakeHelper(path); await h.listen()
+  const hax = pipeBackend({ path, driver: 'hax', label: 'Hax' })
+  const server = createBrowserServer({ backend: hax })
+  assert.equal((await server.call('list_pages', {})).isError, false)
+  h.release(); await sleep(100)
+  const r = await server.call('list_pages', {})
+  assert.equal(r.isError, false, text(r))
+  assert.equal(h.hellos.length, 2, 'it said hello again')
+  hax.close(); await h.close()
 })
 
 test('when the extension goes away and comes back, the call waits for it and goes through', async () => {

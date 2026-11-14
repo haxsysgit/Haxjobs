@@ -52,3 +52,17 @@ Which harness uses it:
   HaxJobs session; clear it to go back. Same server name `browser`, so the tools keep their names.
 - **Claude Code**: the `hax-browser` server in `.mcp.json` (Claude Code asks once to approve it). Undo with
 `node harness/browser/host/register.mjs --unregister` and Remove in `chrome://extensions`.
+
+Sharing and keeping it current (slice 8, 2026-11-14):
+
+- **Two agents.** One session drives at a time. A session with no call for 2 minutes is let go (the glow
+  fades and the lock frees); when another agent is waiting, after 15 seconds. An agent turned away waits and
+  retries for up to 90 seconds, through an extension reload too, and the pill names it on a second line
+  ("Hax, HaxJobs profile is waiting"). Helper settings for tests: `idleMs`, `idleWhenWaitedMs`, `waitingMs`,
+  `tickMs` in the host config.
+- **Reload without the owner.** The helper watches `extension/` and, once no agent drives, tells the extension
+  to reload itself; the helper restarts with it. A change made while an agent drives waits for it to let go.
+- **Hidden pages.** Chrome gives no debugger mouse input to a tab it counts as hidden (a background tab, a
+  covered window). There a click goes to the element as page events, ending in a real `click()`.
+- **Drills.** `node compare/drive.mjs serve` holds a session as "Claude Code" from a fresh process (the same
+  server code), and `drive.mjs call <tool> '<json>'` makes one call; `quit` ends it.
