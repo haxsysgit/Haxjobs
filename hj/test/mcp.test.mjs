@@ -49,7 +49,7 @@ test('initialize and tools/list: the eleven hj tools with schemas', async () => 
     assert.ok(r.result.capabilities.tools)
     const t = await s.send('tools/list', {})
     const names = t.result.tools.map((x) => x.name).sort()
-    assert.deepEqual(names, ['answer', 'brief', 'fill_record', 'handoff', 'ledger_add', 'ledger_check', 'ledger_status', 'lint', 'model_usable', 'pack', 'refill_plan'])
+    assert.deepEqual(names, ['answer', 'bank_seen', 'brief', 'fill_record', 'handoff', 'ledger_add', 'ledger_check', 'ledger_status', 'lint', 'model_usable', 'pack', 'refill_plan'])
     for (const x of t.result.tools) { assert.equal(x.inputSchema.type, 'object'); assert.ok(x.description.length > 20) }
     assert.deepEqual((await s.send('ping', {})).result, {})
     assert.deepEqual(s.stray, []) // nothing but JSON-RPC on stdout
@@ -186,5 +186,31 @@ test('bad input: unknown tool, bad app_id, out of bounds, unknown method, broken
     assert.equal((await s.send('no/such/method', {})).error.code, -32601)
     const parse = await s.send(null, null, '{broken')
     assert.equal(parse.error.code, -32700)
+  } finally { s.stop() }
+})
+
+test('fill_record takes title as page_title; bank_seen records the fields with how they were answered', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'hj-mcp-'))
+  const m = writePerson(root)
+  const APP = '2026-11-14-faculty-ml-engineer'
+  const URL = 'https://jobs.ashbyhq.com/faculty/1d3f/application'
+  mkdirSync(join(root, 'campaign', 'applications', APP), { recursive: true })
+  writeFileSync(join(root, m.paths.answer_bank), JSON.stringify({ revision: 1, entries: [
+    { id: 'd01', question_variants: ['What is your current notice period?'], answer: 'Immediately', autonomy: 'agent_fills', seen_in: [] },
+  ] }))
+  const s = start({ HJ_ROOT: root })
+  try {
+    await init(s)
+    // Hax's first call in the 2026-11-14 drill used title and lost the page title.
+    const ok = await call(s, 'fill_record', { app_id: APP, url: URL, title: 'Machine Learning Engineer @ Faculty',
+      fields: [{ label: 'What is your current notice period?', value: 'Immediately', kind: 'text', bank: 'd01' }] })
+    assert.equal(ok.result.isError, false, ok.result.content[0].text)
+    const raw = JSON.parse(readFileSync(join(root, 'campaign', 'applications', APP, 'fill.json'), 'utf8'))
+    assert.equal(raw.page_title, 'Machine Learning Engineer @ Faculty')
+    const seen = await call(s, 'bank_seen', { app_id: APP })
+    assert.equal(seen.result.isError, false, seen.result.content[0].text)
+    assert.deepEqual(body(seen).recorded, [{ id: 'd01', question: 'What is your current notice period?' }])
+    const bank = JSON.parse(readFileSync(join(root, m.paths.answer_bank), 'utf8'))
+    assert.equal(bank.entries[0].occurrences[0].given_as, 'typed')
   } finally { s.stop() }
 })

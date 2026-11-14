@@ -32,11 +32,48 @@ function latestEvent(events, appId) {
   return last ? { event: last.event, ts: last.ts } : null
 }
 
-/** A field as the caller gives it: "label=value", or { label, value }. */
+// How a field was answered (owner, 2026-11-05: the bank must show whether an answer was typed or picked
+// from the form's options, and which options there were). Optional per field; a plain label=value field
+// keeps its old shape.
+export const KINDS = ['text', 'textarea', 'number', 'date', 'email', 'phone', 'url', 'choice', 'yes_no', 'checkbox', 'file']
+export const GIVEN_AS = ['typed', 'picked', 'ticked', 'uploaded', 'left_blank']
+const PROVENANCE = ['kind', 'options', 'given_as', 'bank', 'by']
+
+function provenance(f, label, value, i) {
+  if (!PROVENANCE.some((k) => f[k] !== undefined && f[k] !== null)) return {}
+  const where = `fill record: field ${i + 1} ("${label}")`
+  const out = {}
+  if (f.kind != null) {
+    if (!KINDS.includes(f.kind)) throw new Error(`${where}: kind must be one of ${KINDS.join(', ')}, got "${f.kind}"`)
+    out.kind = f.kind
+  }
+  if (f.options != null) {
+    if (!Array.isArray(f.options) || !f.options.length) throw new Error(`${where}: options must be the list the form offered`)
+    out.options = f.options.map((o) => clean(o))
+    if (out.kind !== 'checkbox' && value !== '' && !out.options.includes(value)) {
+      throw new Error(`${where}: "${value}" is not one of the options the form offered (${out.options.join(' / ')})`)
+    }
+  }
+  const derived = value === '' ? 'left_blank' : out.kind === 'file' ? 'uploaded' : out.kind === 'checkbox' ? 'ticked' : out.options ? 'picked' : 'typed'
+  out.given_as = f.given_as ?? derived
+  if (!GIVEN_AS.includes(out.given_as)) throw new Error(`${where}: given_as must be one of ${GIVEN_AS.join(', ')}`)
+  if (f.bank != null) out.bank = String(f.bank).trim()
+  out.by = f.by ?? 'agent'
+  if (!['agent', 'owner'].includes(out.by)) throw new Error(`${where}: by must be agent or owner (who decided the answer)`)
+  return out
+}
+
+/** Fields as given to fill record, checked and with given_as worked out (hj bank seen uses it too). */
+export const normaliseFields = (fields) => fields.map(asField)
+
+/** A field as the caller gives it: "label=value", or { label, value, kind?, options?, given_as?, bank?, by? }. */
 function asField(f, i) {
   let label, value
-  if (f && typeof f === 'object' && !Array.isArray(f)) { label = f.label; value = f.value ?? '' }
-  else if (typeof f === 'string') {
+  if (f && typeof f === 'object' && !Array.isArray(f)) {
+    label = clean(f.label ?? ''); value = clean(f.value ?? '')
+    if (!label) throw new Error(`fill record: field ${i + 1} needs a label; the form's own label is what a refill looks for`)
+    return { label, value, ...provenance(f, label, value, i) }
+  } else if (typeof f === 'string') {
     const eq = f.indexOf('=')
     if (eq < 0) throw new Error(`fill record: field ${i + 1} must be label=value, got "${f}"`)
     label = f.slice(0, eq); value = f.slice(eq + 1)

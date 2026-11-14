@@ -68,8 +68,11 @@ follow the person rather than a name typed here.
    `claim_states_used` (the distinct statuses of every cited claim, as a list). Command:
    `node hj/bin/hj.mjs ledger add application/staged --app <app_id> --by agent --model <model>
    --fields-file <file>` with those fields as JSON in the file.
-6. **After "sent <app_id>"**, add the app_id to `seen_in` on every bank entry the form
-   used, and add any question the bank did not have.
+6. **After "sent <app_id>"**, run `hj bank seen <app_id>` (MCP `bank_seen`). It writes each field of the
+   role's fill record into the bank as an occurrence: the question as the form worded it, the kind of field,
+   the options offered, the answer, typed or picked, and who decided (owner, 2026-11-05), and adds the app_id
+   to `seen_in`. Add an entry for every question it lists as unknown, then run it again. With no fill record,
+   pass the fields (`--fields-file`, the same shape as a fill record's fields).
 
 Reply with the path to `SEND.md` and the deadline, then stop. Filling the form is a
 separate step, done only when the owner asks; submitting is always the owner's.

@@ -14,8 +14,14 @@
 //   hj lint <app_id> | <files...>   a role's outgoing text, or the named files
 //   hj model usable [--json]       the claims outgoing text may use
 //   hj fill record <app_id> --url <apply url> [--title <page title>] [--site <site>]
-//                 [--skill <skill>] [--skill-version <v>] [--field <label=value> ...] [--json] [--dry-run]
-//                 the record of one filled form, written to the role's fill.json (Plan 008)
+//                 [--skill <skill>] [--skill-version <v>] [--field <label=value> ...] [--fields-file <json list>]
+//                 [--json] [--dry-run]
+//                 the record of one filled form, written to the role's fill.json (Plan 008). A fields
+//                 file can say per field: kind, options offered, given_as (typed, picked, ticked,
+//                 uploaded, left_blank), bank (entry id) and by (agent or owner)
+//   hj bank seen <app_id> [--fields-file <json list>] [--json] [--dry-run]
+//                 write each answered field into the answer bank as an occurrence: the question as
+//                 worded, kind, options, answer, typed or picked, who decided (owner, 2026-11-05)
 //   hj refill <app_id> [--at <current url>] [--title <current title>] [--json]
 //                 read the role's fill.json, check the role and the page, and print the field
 //                 list to type back, in order, stopping on the review page. Never types, writes
@@ -40,6 +46,7 @@ import { tryRun, screen } from '../lib/try.mjs'
 import { tidy, PREFIXES } from '../lib/tidy.mjs'
 import { brief, asBriefText, handoff } from '../lib/state.mjs'
 import { recordFill } from '../lib/fill.mjs'
+import { recordSeen } from '../lib/bank.mjs'
 import { planRefill, verifyPage } from '../lib/refill.mjs'
 import { tmpdir } from 'node:os'
 
@@ -51,7 +58,8 @@ const USAGE = `usage:
   hj answer "<question>" [--option "<choice>" ...] [--json]
   hj lint <app_id> | <files...>
   hj model usable [--json]
-  hj fill record <app_id> --url <apply url> [--title <page title>] [--site <site>] [--skill <skill>] [--skill-version <v>] [--field <label=value> ...] [--json] [--dry-run]
+  hj fill record <app_id> --url <apply url> [--title <page title>] [--site <site>] [--skill <skill>] [--skill-version <v>] [--field <label=value> ...] [--fields-file <json list>] [--json] [--dry-run]
+  hj bank seen <app_id> [--fields-file <json list> [--site <site>]] [--json] [--dry-run]
   hj refill <app_id> [--at <current url>] [--title <current title>] [--json]
   hj brief [--json]
   hj handoff --doing <text> --next <text> [--question <text> ...] [--file <path> ...] [--dry-run] [--json]
@@ -194,13 +202,42 @@ function modelCmd(sub, { opt }) {
   console.log(opt.json ? JSON.stringify(u, null, 1) : asText(u))
 }
 
+/** A JSON list of field objects from --fields-file, or none. */
+function fieldList(opt) {
+  if (!opt['fields-file']) return []
+  const list = JSON.parse(readFileSync(opt['fields-file'], 'utf8').replace(/^﻿/, ''))
+  if (!Array.isArray(list)) { console.error('--fields-file must hold a JSON list of fields'); process.exit(2) }
+  return list
+}
+
+function bankCmd(sub, { pos, opt }) {
+  if (sub !== 'seen') usage(`unknown bank command "${sub ?? ''}"`)
+  let r
+  try {
+    r = recordSeen(findRoot(), { appId: pos[0], fields: opt['fields-file'] ? fieldList(opt) : null, site: opt.site, dryRun: dry(opt) })
+  } catch (err) {
+    console.error(err.message)
+    process.exit(1)
+  }
+  if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+  const n = r.recorded.length
+  console.log(`${r.dry_run ? 'dry run: ' : ''}${n} answer${n === 1 ? '' : 's'} recorded${r.dry_run ? ' (nothing written)' : n ? ` in ${r.file}, revision ${r.revision}` : ''}`)
+  for (const x of r.recorded) console.log(`  ${x.id}  ${x.question}`)
+  if (r.already.length) console.log(`${r.already.length} already recorded for this role, left as they were.`)
+  for (const x of r.skipped) console.log(`  skipped: ${x.question} (${x.reason})`)
+  if (r.unmatched.length) {
+    console.log(`${r.unmatched.length} question${r.unmatched.length === 1 ? '' : 's'} the bank does not know yet; add an entry for each:`)
+    for (const u of r.unmatched) console.log(`  - ${u.question}${u.options ? ` [${u.options.join(' / ')}]` : ''} = ${u.given ?? ''}`)
+  }
+}
+
 function fillCmd(sub, { pos, opt }) {
   if (sub !== 'record') usage(`unknown fill command "${sub ?? ''}"`)
   let r
   try {
     r = recordFill(findRoot(), {
       appId: pos[0], url: opt.url, pageTitle: opt.title, site: opt.site,
-      skill: opt.skill, skillVersion: opt['skill-version'], fields: opt.field ?? [], dryRun: dry(opt),
+      skill: opt.skill, skillVersion: opt['skill-version'], fields: [...(opt.field ?? []), ...fieldList(opt)], dryRun: dry(opt),
     })
   } catch (err) {
     console.error(err.message)
@@ -309,6 +346,7 @@ else if (cmd === 'answer') answerCmd(parse(all))
 else if (cmd === 'lint') lintCmd(parse(all))
 else if (cmd === 'model') modelCmd(sub, parse(rest))
 else if (cmd === 'fill') fillCmd(sub, parse(rest))
+else if (cmd === 'bank') bankCmd(sub, parse(rest))
 else if (cmd === 'refill') refillCmd(parse(all))
 else if (cmd === 'brief') briefCmd(parse(all))
 else if (cmd === 'handoff') handoffCmd(parse(all, [], ['question', 'file']))

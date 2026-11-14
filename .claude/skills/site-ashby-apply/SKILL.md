@@ -7,8 +7,11 @@ metadata:
   kind: ats
   process: apply
   bot_sensitivity: low
-  version: 3
+  version: 4
   proven:
+    - date: 2026-11-14
+      app_id: 2026-11-14-faculty-ml-engineer
+      outcome: Hax (DSH, HaxJobs profile) filled the form from the fill record and SEND.md, uploaded the CV through the extension, and pressed Submit on the owner's naming; page showed "Success".
     - date: 2026-11-07
       app_id: 2026-11-07-humaans-forward-deployed-engineer
       outcome: filled and submitted by Claude on the owner's instruction; acknowledgement email within a minute
@@ -52,6 +55,7 @@ fields plus a long answer filled in one call, 0.5 s, and the whole form in about
    stop: fit should already have scored SKIP.
 2. Check the employer's application cap: ElevenLabs refused a fourth application in a short period
    ("we are limiting applications to give everyone a chance"). Spend scarce applications on the best role.
+   Faculty states its cap on the form itself: 3 applications across all open positions in any 90 days.
 
 ## Procedure
 
@@ -61,8 +65,9 @@ Claude in Chrome, new tab, `.../application`.
 2. **Location:** a combobox. Click it, type "United Kingdom" (or London if the list is cities), then
    click the matching option. Typing alone does not set it.
 3. **Resume:** `file_upload` on the resume file input with `send/Sam_Okafor_CV.pdf` works in
-   Claude in Chrome. Confirm the file name shows as attached. (DeepSeek's browser tool could not reach
-   files outside its root; there the owner uploads.)
+   Claude in Chrome. Confirm the file name shows as attached. Hax through the HaxJobs extension uploads it
+   too (`upload_file` on the "CV*" input; 2026-11-14), which shows the file name and a Replace button.
+   Take the input under the "CV" label, not the "Choose File" button of "Autofill from resume" above it.
 4. **Never press "Autofill from resume":** it overwrites typed fields with parsed guesses.
 5. **LinkedIn, GitHub, website:** text fields (p04).
 6. **Written questions:** paste from the role's `send/answers.md` (tags stripped), one per field.
@@ -80,6 +85,13 @@ Claude in Chrome, new tab, `.../application`.
 `--field` per field filled. That record is what `hj refill` brings back after a restart, so a
 restart costs one step instead of retyping the form; a value missing from it stays blank and is
 named rather than guessed. Never record a field you did not fill.
+Say how each field was answered (owner, 2026-11-05: the bank must show whether an answer was typed or picked
+from the form's options): pass the fields as objects (MCP `fill_record` `fields`, or `--fields-file` with a JSON
+list) with `kind` (text, choice, yes_no, checkbox, number, file ...), every `options` the form offered for a
+choice, `bank` (the entry `answer` named) and `by` (agent, or owner when the owner gave the answer); `given_as`
+(typed, picked, ticked, uploaded, left_blank) is worked out when left out. After the fill, or after "sent",
+run `hj bank seen <app_id>` (MCP `bank_seen`) to write them into the bank and add any question it names as
+unknown.
 
 
 ## Field map
@@ -100,6 +112,7 @@ named rather than guessed. Never record a field you did not fill.
 | Reasonable adjustments | blank | e04 | owner_only |
 | Required privacy box | tick | e05 | agent_fills (owner, 2026-11-05) |
 | Optional consent, marketing, survey | blank | | owner_only |
+| "Contact you about job opportunities for up to 1 year" | unticked | | owner_only (Faculty, owner 2026-11-14: leave it) |
 
 ## Pitfalls
 
@@ -118,6 +131,9 @@ named rather than guessed. Never record a field you did not fill.
 - The success text varies by employer: Humaans showed "successfully submitted" with "You will hear from the team in the next few working days!". Match on "successfully submitted".
 - Success shows "Your application was successfully submitted. We'll contact you if there are next steps." on the
   same URL (Checkout.com, 2026-11-05).
+- Faculty (2026-11-14) keeps the same URL and replaces the whole form with a "Success" status: "Your
+  application was successfully submitted. We will always aim to contact you within 10 working days...".
+  The Submit button is gone from the snapshot, which is the simplest proof it went in.
 
 ## Safety
 

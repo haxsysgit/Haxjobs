@@ -41,6 +41,13 @@ metadata:
 `--field` per field filled. That record is what `hj refill` brings back after a restart, so a
 restart costs one step instead of retyping the form; a value missing from it stays blank and is
 named rather than guessed. Never record a field you did not fill.
+Say how each field was answered (owner, 2026-11-05: the bank must show whether an answer was typed or picked
+from the form's options): pass the fields as objects (MCP `fill_record` `fields`, or `--fields-file` with a JSON
+list) with `kind` (text, choice, yes_no, checkbox, number, file ...), every `options` the form offered for a
+choice, `bank` (the entry `answer` named) and `by` (agent, or owner when the owner gave the answer); `given_as`
+(typed, picked, ticked, uploaded, left_blank) is worked out when left out. After the fill, or after "sent",
+run `hj bank seen <app_id>` (MCP `bank_seen`) to write them into the bank and add any question it names as
+unknown.
 
 
 ## Pitfalls

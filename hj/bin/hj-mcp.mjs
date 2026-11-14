@@ -11,6 +11,7 @@ import { findRoot, paths, modelRevision } from '../lib/root.mjs'
 import { append, readLedger, inFlight, status, check } from '../lib/ledger.mjs'
 import { pack } from '../lib/pack.mjs'
 import { loadBank, answer } from '../lib/answer.mjs'
+import { recordSeen } from '../lib/bank.mjs'
 import { lint } from '../lib/lint.mjs'
 import { usable } from '../lib/model.mjs'
 import { brief, handoff } from '../lib/state.mjs'
@@ -23,6 +24,16 @@ const ENV_DRY = process.env.HJ_DRY_RUN === '1' // set for rehearsals: no tool wr
 const dryRun = { type: 'boolean', description: 'Rehearse: run every check and report what would happen, but write nothing to the campaign (always on when the server runs with HJ_DRY_RUN=1)' }
 // Descriptions name the manifest's folders, not one person's paths (Plan 007 slice 3).
 const appId = { type: 'string', pattern: APP_ID, description: 'Role id, YYYY-MM-DD-company-role, as in the applications folder named by hax.person.json' }
+// One filled field, with how it was answered (owner, 2026-11-05: typed or picked, from which options).
+const fieldItem = { type: 'object', required: ['label'], properties: {
+  label: { type: 'string', description: 'The question or label as the form worded it' },
+  value: { type: 'string', description: 'What went in: the text typed, the option picked, the file name' },
+  kind: { type: 'string', enum: ['text', 'textarea', 'number', 'date', 'email', 'phone', 'url', 'choice', 'yes_no', 'checkbox', 'file'] },
+  options: { type: 'array', items: { type: 'string' }, description: 'For a choice or yes/no: every option the form offered, as worded' },
+  given_as: { type: 'string', enum: ['typed', 'picked', 'ticked', 'uploaded', 'left_blank'], description: 'Worked out from kind, options and value when left out' },
+  bank: { type: 'string', description: 'The answer-bank entry the answer came from (hj answer gives it), if any' },
+  by: { type: 'string', enum: ['agent', 'owner'], description: 'Who decided the answer' },
+} }
 
 const TOOLS = [
   {
@@ -80,11 +91,22 @@ const TOOLS = [
       app_id: appId,
       url: { type: 'string', description: 'The apply page the form was filled on (http or https)' },
       page_title: { type: 'string', description: 'The page title as it read, so a refill can check the page is the same role' },
+      title: { type: 'string', description: 'Same as page_title' },
       site: { type: 'string', description: 'The site or careers system, for example ashby' },
       skill: { type: 'string', description: 'The site skill that governed the fill, for example site-ashby-apply' },
       skill_version: { type: 'string', description: 'That skill\'s version, so a changed procedure is visible' },
-      fields: { type: 'array', description: 'The fields as filled, in the order they went in', items: { type: 'object', required: ['label'], properties: { label: { type: 'string' }, value: { type: 'string' } } } },
+      fields: { type: 'array', description: 'The fields as filled, in the order they went in. Say how each was answered, so the answer bank records it: kind, the options the form offered, given_as, the bank entry and who decided.', items: fieldItem },
       dry_run: { ...dryRun, description: 'Rehearse: run every check and return the record it would write, but write nothing to the campaign (always on when the server runs with HJ_DRY_RUN=1)' },
+    } },
+  },
+  {
+    name: 'bank_seen',
+    description: 'After a form is filled or sent, write how each question was answered into the answer bank: one occurrence per field on its bank entry, with the question as the form worded it, the kind of field, the options it offered, the answer, typed or picked, and who decided. Reads the fill record of the role unless fields are given. Never invents an entry: questions the bank does not know come back as unmatched, to add. An owner_only answer is recorded as met, its value not stored. Running it twice adds nothing.',
+    inputSchema: { type: 'object', required: ['app_id'], properties: {
+      app_id: appId,
+      fields: { type: 'array', description: 'The fields, when there is no fill record (same shape as fill_record)', items: fieldItem },
+      site: { type: 'string', description: 'With fields: the site or careers system, for example ashby' },
+      dry_run: { ...dryRun, description: 'Rehearse: say what would be recorded, write nothing' },
     } },
   },
   {
@@ -162,9 +184,14 @@ async function run(name, a = {}) {
     case 'fill_record': {
       checkApp(a.app_id)
       try {
-        return recordFill(root, { appId: a.app_id, url: a.url, pageTitle: a.page_title, site: a.site, skill: a.skill,
+        return recordFill(root, { appId: a.app_id, url: a.url, pageTitle: a.page_title ?? a.title, site: a.site, skill: a.skill,
           skillVersion: a.skill_version, fields: a.fields ?? [], dryRun: ENV_DRY || a.dry_run === true })
       } catch (err) { fail(err.message) }
+      break
+    }
+    case 'bank_seen': {
+      checkApp(a.app_id)
+      try { return recordSeen(root, { appId: a.app_id, fields: Array.isArray(a.fields) ? a.fields : null, site: a.site, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) }
       break
     }
     case 'refill_plan': {
