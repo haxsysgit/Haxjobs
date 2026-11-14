@@ -3,8 +3,10 @@
 This is the `HaxJobs` DeepSeek Harness profile as a package in git (HaxJobs Plan 007, slices 2
 and 6; the profile was called `Hax` until the owner renamed it on 2026-11-04). The profile runs `deepseek-flash` on the owner's DeepSeek account, uses the `Hax` preset
 (the Creator preset's tools with the Hax persona), reads `AGENTS.md` as its only instruction
-file, refuses what `hj-policy` refuses, has the `hj` campaign tools as MCP server `hj`, and
-writes one masked line per tool call to `logs/hax/`.
+file, has the `hj` campaign tools as MCP server `hj`, and
+writes one masked line per tool call to `logs/hax/`. `hj-policy` is not mounted since 2026-11-14
+(owner: "remove it entirely ... for now it's in development, sandbox and policy is a blocker");
+its code stays in `harness/dsh/hj-policy/` for the public release.
 
 Because the bundle lives here, every change Creator makes to Hax is a diff Claude and the
 owner can read with `git diff harness/dsh/hax`.
@@ -13,9 +15,9 @@ owner can read with `git diff harness/dsh/hax`.
 
 | Part | What it does |
 | --- | --- |
-| `cordis.patch.yml` | The eight rows below: five inserted plugins, two overrides and the `Hax` preset. |
+| `cordis.patch.yml` | The rows below: inserted plugins, two overrides and the `Hax` preset. |
 | `persona.md` | Who Hax is, how it talks and when it stops. The human-readable sample; the preset carries the same prose. |
-| `hax-activity/` | A plugin: one JSON line per tool call, masked, including calls `hj-policy` refuses. |
+| `hax-activity/` | A plugin: one JSON line per tool call, masked, including any call that is refused. |
 | `hax-label/` | A plugin with a browser half: the small profile label in the window's header. Its text is the row's `config.label`. |
 | `snapshot.mjs` | Copies the running profile's `cordis.patch.yml` and `package.json` into `profile/`, and refuses if either holds a secret. |
 | `profile/` | Written by `snapshot.mjs`. It is the profile's own settings, so changes made in the app show up in git. |
@@ -24,10 +26,10 @@ The rows, in order:
 
 | Row | Plugin | Note |
 | --- | --- | --- |
-| `hax-activity` | `harness/dsh/hax/hax-activity/index.js` | Inserted first, so its `tools/pre-execute` listener wraps `hj-policy`'s and a refused call is still logged. Logs to `logs/hax/`. |
-| `hj-policy` | `harness/dsh/hj-policy/index.js` | The owner's safety rules (Plan 004). Its decision log is pinned to `logs/policy/YYYY-MM-DD.jsonl`. |
+| `hax-activity` | `harness/dsh/hax/hax-activity/index.js` | Inserted first, so its `tools/pre-execute` listener wraps any later one and a refused call is still logged. Logs to `logs/hax/`. |
 | `mcp-hj` | `@deepseek-ai/dsh-mcp-client` | The `hj` tools (Plan 005), run with `cwd` set to the campaign folder. |
 | `mcp-browser` | `@deepseek-ai/dsh-mcp-client` | The agent's own visible Chrome. |
+| `mcp-browser-owner` | `@deepseek-ai/dsh-mcp-client` | The owner's Chrome through the HaxJobs extension, when `HJ_BROWSER=owner` (Plan 009). |
 | `hax-label` | `harness/dsh/hax/hax-label/index.js` | The profile label in the header. Host half publishes `config.label` to the page; the browser half (`hax-label/client.js`) draws it in `conversation.header.leading`. Added 2026-11-04. |
 | `agent-default-model` | `@deepseek-ai/dsh-agent-default-model` | `deepseek-account` / `deepseek-flash`. The profile's own patch layer sits above this row, so its `reasoningEffort` wins. |
 | `agent-instructions` | `@deepseek-ai/dsh-agent-instructions` | `instructionFileCandidates: [AGENTS.md]`, so `CLAUDE.md` is not read. |
@@ -83,21 +85,27 @@ node harness/dsh/hax/snapshot.mjs    # copy the profile's settings in; exit 0 cl
 ```
 
 - `logs/hax/YYYY-MM-DD.jsonl`: one line per tool call, from `hax-activity`.
-  `ts`, `session`, `tool`, `input` (masked, at most 160 characters), `decision`
-  (`allow` or `deny`), `ok` or `error`, and `ms`.
-- `logs/policy/YYYY-MM-DD.jsonl`: `hj-policy`'s own decisions, for the tools it judges.
+  `ts`, `session`, `call` (the tool call id), `tool`, `input` (masked, at most 240 characters),
+  `decision` (`allow` or `deny`), `ok`, then `result` (the first 200 characters of what came back,
+  masked) or `error`, `ms` (the tool's time) and `gap_ms` (the time since the same session's
+  previous call ended: the model deciding what to do next; absent on a session's first call).
+  Added 2026-11-14 (owner: "add better descriptive and traceable logs").
+- The whole session, every message and full tool output: DSH keeps it in
+  `~/.dsh/sessions/<workspace>/<session>/session.v4.jsonl.zstd`, and the app shows it in the
+  Trajectory tab (turns, steps, timing, each call's input and output) and exports it with `/export`.
+  A line's `session` and `call` find the same call there.
+- `logs/policy/`: `hj-policy`'s decisions up to 2026-11-14. No new lines since it was unmounted.
 
 To read a day:
 
 ```bash
-Get-Content logs/hax/2026-11-04.jsonl | ConvertFrom-Json | Format-Table ts, tool, decision, ok, ms
-Get-Content logs/policy/2026-11-04.jsonl | ConvertFrom-Json | Format-Table ts, tool, decision, rule
+Get-Content logs/hax/2026-11-14.jsonl | ConvertFrom-Json | Format-Table ts, tool, ok, ms, gap_ms, result
 ```
 
 ## Tests
 
 ```bash
-node --test "harness/dsh/hax/hax-activity/test/*.test.mjs" "harness/dsh/hax/test/*.test.mjs" "harness/dsh/hj-policy/test/*.test.mjs"
+node --test "harness/dsh/hax/hax-activity/test/*.test.mjs" "harness/dsh/hax/test/*.test.mjs"
 ```
 
 Pass a folder rather than a file pattern only if your Node build expands folders; the build

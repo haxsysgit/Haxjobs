@@ -178,6 +178,38 @@ test('wait_for, press_key, screenshot, console and styles work on the real page'
   assert.match((await call('get_css_styles', { pageId: page, uid: uidOf(s, 'Name*') })).text, /"font-family"/)
 })
 
+// Plan 009 slice 8 (Spotify on Lever, 2026-11-14): Lever's location box fetches suggestions on key-up, and
+// type_text sent one insertText with no key events, so the list stayed empty until press_key was used. Typed
+// text now arrives as key presses, as a person's would; a newline is inserted, never pressed as Enter.
+test('type_text sends a key down and up for every character, and never presses Enter for a newline', async (t) => {
+  if (needsChrome(t)) return
+  await core.evaluate(page, { fn: `() => { const i = document.createElement('textarea'); i.id = 'keys'; i.dataset.downs = 0; i.dataset.ups = 0;
+    i.addEventListener('keydown', (e) => { i.dataset.downs = +i.dataset.downs + 1; if (e.key === 'Enter') i.dataset.enter = 'yes' });
+    i.addEventListener('keyup', () => { i.dataset.ups = +i.dataset.ups + 1 });
+    document.body.append(i); i.focus(); return true }` })
+  const r = await call('type_text', { pageId: page, text: 'Lond on\nEC1' })
+  assert.equal(r.isError, false, r.text)
+  assert.equal(await value(page, 'document.getElementById("keys").value'), 'Lond on\nEC1')
+  assert.equal(await value(page, 'document.getElementById("keys").dataset.ups'), '10', 'one key-up per character except the newline')
+  assert.equal(await value(page, 'document.getElementById("keys").dataset.downs'), '10')
+  assert.equal(await value(page, 'document.getElementById("keys").dataset.enter ?? "no"'), 'no')
+  await core.evaluate(page, { fn: '() => { document.getElementById("keys").remove(); return true }' })
+})
+
+// Plan 009 slice 8 (PolyAI rematch, 2026-11-14): two fills took 5.1 and 3.9 s with Chrome behind another
+// window, after the click fix. The helper log said only "fill 5071 ms". Each slow browser call is now kept, so
+// the log names the call that held a command up.
+test('a browser call over the threshold is kept with its method, and handed over once', async (t) => {
+  if (needsChrome(t)) return
+  core.takeSlow()
+  await core.evaluate(page, { fn: '() => { const end = Date.now() + 900; while (Date.now() < end) {} return 1 }' })
+  const slow = core.takeSlow()
+  assert.ok(slow.some((s) => /^Runtime\./.test(s.method) && s.ms >= 800), JSON.stringify(slow))
+  assert.deepEqual(core.takeSlow(), [], 'handed over once')
+  await core.evaluate(page, { fn: '() => 1' })
+  assert.deepEqual(core.takeSlow(), [], 'a quick call is not kept')
+})
+
 test('a tab outside the group is never listed or touched; another group is not ours either', async (t) => {
   if (needsChrome(t)) return
   const own = await chrome.ownTab(NEXT)

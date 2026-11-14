@@ -1,10 +1,15 @@
 # The Hax bundle for the `hax` DSH profile (HaxJobs Plan 007, slices 2 and 6).
 #
-# Rows 1 to 3 are inserted; rows 4 and 5 override rows the template already mounts; row 6
-# inserts the Hax agent preset, which is the default mode in a new session. Installed with
-# plugin_manager install_bundle, so nothing here writes the profile by hand. Order matters in
-# one place: hax-activity is inserted before hj-policy so its tools/pre-execute listener wraps
-# hj-policy's and every refused call is still logged.
+# The first rows are inserted; agent-default-model and agent-instructions override rows the
+# template already mounts; the last row inserts the Hax agent preset, which is the default mode in
+# a new session. Installed with plugin_manager install_bundle, so nothing here writes the profile by
+# hand. hax-activity is inserted first so its tools/pre-execute listener wraps any later one and a
+# refused call is still logged.
+#
+# hj-policy is not mounted (owner, 2026-11-14: "remove it entirely ... for now it's in development,
+# sandbox and policy is a blocker"; it comes back closer to public release). Its code stays in
+# harness/dsh/hj-policy/. The trace is hax-activity's line per call plus DSH's own session record
+# (~/.dsh/sessions/, the app's Trajectory tab), which the app mounts for every session.
 #
 # The code lives in this repo on purpose: what runs is exactly what `git diff` shows.
 - insert:
@@ -13,18 +18,6 @@
       # Pinned because the desktop app's own working folder is not the campaign folder.
       config:
         logDir: C:/Users/example/HJharness/logs/hax
-
-    - id: hj-policy
-      name: file:///C:/Users/example/HJharness/harness/dsh/hj-policy/index.js
-      # The daily policy log, pinned for the same reason. hj-policy fixes the file name
-      # when it starts, so this is the same behaviour as its built-in default.
-      config:
-        log: !!js '"C:/Users/example/HJharness/logs/policy/" + new Date().toISOString().slice(0, 10) + ".jsonl"'
-        # The campaign folder, pinned too (review R33): the app's own working folder is not the
-        # campaign folder, and the policy judges deletes and local pages against its workspace. A
-        # throwaway `hj try` run sets HJ_WORKSPACE to its copy, so the copy is judged as a campaign.
-        workspace: !!js "process.env.HJ_WORKSPACE || 'C:/Users/example/HJharness'"
-        manifest: !!js "(process.env.HJ_WORKSPACE || 'C:/Users/example/HJharness') + '/hax.person.json'"
 
     # The hj campaign tools as MCP server `hj` (Plan 005), as in lab/dsh-test/overlay-hj.yml.
     # cwd is the campaign folder, where hj reads the ledger, the model and the applications.
@@ -44,8 +37,9 @@
 
     # The agent's own Chrome (Plan 007 slice 6): chrome-devtools-mcp from the lasting tools
     # folder the owner approved (Plan 005.5 review R3: it used to live in an old session's temp
-    # folder). Visible, its own throwaway profile, no sign-ins. Layer 1 of no-submit: Chrome
-    # blocks Ashby submit requests. Layer 2: hj-policy denies clicks on controls that send.
+    # folder). Visible, its own throwaway profile, no sign-ins. Chrome blocks Ashby submit
+    # requests; since hj-policy left the bundle (2026-11-14) that and the brief are the only
+    # no-submit layers here.
     - id: mcp-browser
       name: '@deepseek-ai/dsh-mcp-client'
       # Plan 009 slice 5: steps aside when HJ_BROWSER=owner, for the row below. The loader evaluates
@@ -70,8 +64,7 @@
           - --blockedUrlPattern=https://jobs.ashbyhq.com/api/*?op=*ubmit*
           - --blockedUrlPattern=https://jobs.ashbyhq.com/api/*?op=*pply*
           # Where the tool may read and write local files (review R34): its own default is the
-          # OS temp folder, so an upload of a CV in the campaign folder was refused by the tool
-          # after hj-policy had allowed it. The narrowest folder that works is the applications
+          # OS temp folder, so an upload of a CV in the campaign folder was refused by the tool. The narrowest folder that works is the applications
           # folder; a throwaway try points it at its copy, as the policy's workspace does.
           - !!js "'--filesystemRoot=' + (process.env.HJ_WORKSPACE || 'C:/Users/example/HJharness') + '/campaign/applications'"
         env: {}
@@ -83,8 +76,7 @@
 
     # Plan 009 slice 5: the owner's own Chrome through the HaxJobs extension, chosen with
     # HJ_BROWSER=owner (off by default, so the harness browser above stays the default until the
-    # slice 7 drill passes). Same server name, so every tool is still mcp__browser__<tool> and every
-    # hj-policy rule applies unchanged. The server acts only in the day's "Hax: DD/MM/YYYY" tab
+    # slice 7 drill passes). Same server name, so every tool is still mcp__browser__<tool>. The server acts only in the day's "Hax: DD/MM/YYYY" tab
     # group, one session at a time; the pill names this driver; uploads only from the applications
     # folder, as the harness row (R34). Low and medium bot-sensitivity sites only for now (owner,
     # 2026-11-12). Needs the extension loaded and its helper registered (harness/browser/README.md).

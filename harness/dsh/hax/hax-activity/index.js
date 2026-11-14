@@ -1,22 +1,34 @@
-// hax-activity: one masked JSON line per tool call (HaxJobs Plan 007, slice 2).
+// hax-activity: one masked JSON line per tool call (HaxJobs Plan 007, slice 2; more detail 2026-11-14).
 //
-// The owner and Claude read `logs/hax/YYYY-MM-DD.jsonl` to see every tool call Hax makes,
-// including the calls `hj-policy` refuses. One line per call, append only:
+// The owner and Claude read `logs/hax/YYYY-MM-DD.jsonl` to see every tool call Hax makes.
+// One line per call, append only:
 //
-//   {"ts":"2026-11-04T10:32:26.000Z","session":"session-...","tool":"pwsh",
-//    "input":"echo npm install hax-canary","decision":"deny","ok":false,
-//    "error":"Denied by hj-policy (package-install): ...","ms":1}
+//   {"ts":"2026-11-14T21:23:04.924Z","session":"session-10f7...","call":"call_00_...",
+//    "tool":"mcp__browser__list_pages","input":"{}","decision":"allow","ok":true,
+//    "result":"1: https://job-boards.eu.greenhouse.io/polyai/jobs/5032627101 [selected]",
+//    "ms":41,"gap_ms":2310}
 //
-// How it sees a denial: `tools/pre-execute` is a waterfall. This plugin registers its
-// listener before `hj-policy` (see the row order in the bundle's cordis.patch.yml), so its
-// listener is the outer one: `await next()` returns whatever `hj-policy` decided, and the
-// line is written from `tools/result`, which the runtime emits for denied calls too.
-// If an earlier listener denies before this one runs, the line is still written from
-// `tools/result`, and the decision is read from the refusal text.
+// What each field is for (owner, 2026-11-14: "add better descriptive and traceable logs"):
+//   session, call  where the full record is. DSH keeps every session whole in
+//                  ~/.dsh/sessions/<workspace>/<session>/session.v4.jsonl.zstd and shows it in the
+//                  app's Trajectory tab; the call id finds this exact call there.
+//   input, result  what was asked and the first words of what came back (error, if it failed).
+//   ms             how long the tool took.
+//   gap_ms         how long since the same session's previous call ended: the model deciding
+//                  what to do next. A session's first call has none.
+//   decision       allow or deny. hj-policy was taken out of the bundle on 2026-11-14 (owner: "for
+//                  now it's in development, sandbox and policy is a blocker"), so a deny now comes
+//                  only from DSH itself or a plugin added later. The waterfall wrapping below still
+//                  records one if it happens.
+//
+// How it sees a denial: `tools/pre-execute` is a waterfall. This plugin's listener wraps the ones
+// registered after it, so `await next()` returns what they decided, and the line is written from
+// `tools/result`, which the runtime emits for denied calls too. If an earlier listener denies
+// before this one runs, the decision is read from the refusal text.
 //
 // Masking: email addresses, phone-like numbers, and anything that looks like a key or token
 // (sk-..., ghp_..., xox..., AKIA..., a JWT, a labelled secret, or 32 or more letters and
-// digits in a row). The input is capped at 160 characters.
+// digits in a row), in the input, the result and the error alike.
 //
 // Logging never blocks or breaks a call: every write is inside try/catch, and the plugin
 // never returns a decision of its own.
@@ -24,9 +36,11 @@ import { appendFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 export const name = 'hax-activity'
-export const MAX_INPUT = 160
+export const MAX_INPUT = 240
 export const MAX_ERROR = 300
+export const MAX_RESULT = 200
 const MAX_PENDING = 500
+const MAX_SESSIONS = 200
 
 const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/g
 const SK_KEY = /\bsk-[A-Za-z0-9_-]{8,}/g
@@ -119,6 +133,8 @@ const callKey = (exec) => String((exec && exec.callId) ?? '')
 export function apply(ctx, config = {}) {
   const recorder = createRecorder(config)
   const pending = new Map()
+  // When each session's last call ended, for gap_ms.
+  const lastEnd = new Map()
   // A rehearsal's child run is given HJ_TRY_ID, so every line it writes says which try it
   // belongs to (review R30; AGENTS.md, Rehearsals). An ordinary session has no tag.
   const tryId = String(process.env.HJ_TRY_ID ?? '').trim()
@@ -159,20 +175,32 @@ export function apply(ctx, config = {}) {
       const denied = seen ? seen.denied : DENIED.test(text)
       const okay = !(result && result.isError === true)
 
-      const line = { ts: new Date().toISOString() }
-      const session = seen && seen.session
+      const ended = Date.now()
+      const line = { ts: new Date(ended).toISOString() }
+      const session = (seen && seen.session) || (exec && exec.agent && exec.agent.id && String(exec.agent.id)) || ''
       if (session) line.session = session
       if (tryId) line.try = tryId
+      if (key) line.call = key
       line.tool = (seen && seen.tool) || String((exec && exec.name) ?? 'unknown')
       line.input = seen ? seen.input : shortInput(exec && exec.arguments)
       line.decision = denied ? 'deny' : 'allow'
+      const clean = (raw, limit) => cut(mask(raw).replace(/\s+/g, ' ').trim(), limit)
       if (okay) {
         line.ok = true
+        const said = clean(text, MAX_RESULT)
+        if (said) line.result = said
       } else {
         line.ok = false
-        line.error = cut(text || (seen && seen.reason) || 'the call failed', MAX_ERROR)
+        line.error = clean(text || (seen && seen.reason) || 'the call failed', MAX_ERROR)
       }
-      line.ms = seen ? Math.max(0, Date.now() - seen.started) : 0
+      line.ms = seen ? Math.max(0, ended - seen.started) : 0
+      if (session) {
+        const before = lastEnd.get(session)
+        if (before !== undefined && seen) line.gap_ms = Math.max(0, seen.started - before)
+        lastEnd.delete(session)
+        if (lastEnd.size >= MAX_SESSIONS) lastEnd.delete(lastEnd.keys().next().value)
+        lastEnd.set(session, ended)
+      }
       recorder.append(line)
     } catch { /* never break a call */ }
   })

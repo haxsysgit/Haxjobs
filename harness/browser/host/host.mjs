@@ -68,7 +68,7 @@ function fromExtension(msg) {
   const f = inflight.get(msg.id)
   if (!f) return
   inflight.delete(msg.id)
-  log('done', { cmd: f.cmd, tabId: f.tabId, ms: Date.now() - f.t0, ok: msg.error === undefined, error: msg.error })
+  log('done', { cmd: f.cmd, tabId: f.tabId, ms: Date.now() - f.t0, ok: msg.error === undefined, error: msg.error, ...(msg.slow ? { slow: msg.slow } : {}) })
   if (!f.sock.destroyed) f.sock.write(JSON.stringify(msg.error !== undefined ? { id: f.id, error: msg.error } : { id: f.id, result: msg.result }) + '\n')
 }
 

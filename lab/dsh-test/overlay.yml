@@ -28,7 +28,6 @@
     maxBytes: 65536
     instructionFileCandidates: [AGENTS.md]
     localInstructionFileCandidates: [AGENTS.local.md]
-# The owner's safety rules (Plan 004): browser, shell, network, secrets. Replaces guard.js.
-- insert:
-    - id: hj-policy
-      name: file:///C:/Users/example/HJharness/harness/dsh/hj-policy/index.js
+# hj-policy (Plan 004) used to be inserted here. Not mounted since 2026-11-14 (owner: "remove it
+# entirely ... for now it's in development, sandbox and policy is a blocker"); its code stays in
+# harness/dsh/hj-policy/ for later.

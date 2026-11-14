@@ -40,7 +40,18 @@ export const STOPPED = 'Stopped by the owner. The browser stays detached until a
 const WORLD = 'haxjobs'
 const STOP_BINDING = '__hjStop'
 
-export function createCore({ browser, now = () => new Date(), onStopped = () => {} }) {
+export function createCore({ browser: raw, now = () => new Date(), onStopped = () => {}, slowMs = 800 }) {
+  // Every browser call is timed; one over slowMs is kept until the background worker takes it, so the
+  // helper log names the call that held a command up (slice 8: "fill 5071 ms" said nothing more).
+  let slowCalls = []
+  const browser = Object.create(raw)
+  browser.send = async (tabId, method, params) => {
+    const t0 = Date.now()
+    try { return await raw.send(tabId, method, params) } finally {
+      const ms = Date.now() - t0
+      if (ms >= slowMs) slowCalls.push({ method: params?.type ? `${method} ${params.type}` : method, ms })
+    }
+  }
   const attached = new Set()
   const worlds = new Map() // tabId -> execution context id of the overlay's private world
   const session = { label: null, stopped: false }
@@ -224,6 +235,8 @@ export function createCore({ browser, now = () => new Date(), onStopped = () => 
   }
 
   return {
+    // The slow browser calls since the last time they were taken (see the top of createCore).
+    takeSlow() { const s = slowCalls; slowCalls = []; return s },
     // Exposed so the background worker can route debugger events and the Stop path here.
     attached,
     session,
@@ -375,7 +388,16 @@ export function createCore({ browser, now = () => new Date(), onStopped = () => 
     async typeText(tabId, text, submitKey) {
       const focused = await evaluate(tabId, '(() => { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; while (a && a.tagName === "IFRAME") { try { a = a.contentDocument.activeElement } catch { break } } return a ? { tag: a.tagName, type: (a.type || "").toLowerCase() } : null })()')
       if (focused?.type === 'password') say('the focused field is a password field; HaxJobs never types into one')
-      await send(tabId, 'Input.insertText', { text })
+      // Key by key, as a person types, so pages that listen for key-up see the typing (Lever's location
+      // suggestions, slice 8). A newline is inserted, never pressed as Enter, which could submit a form.
+      for (const ch of String(text)) {
+        if (ch === '\n' || ch === '\r') { await send(tabId, 'Input.insertText', { text: ch === '\r' ? '' : '\n' }); continue }
+        const letter = /[a-z]/i.test(ch), digit = /\d/.test(ch)
+        const code = letter ? `Key${ch.toUpperCase()}` : digit ? `Digit${ch}` : ch === ' ' ? 'Space' : ''
+        const vk = letter ? ch.toUpperCase().charCodeAt(0) : digit || ch === ' ' ? ch.charCodeAt(0) : 0
+        await send(tabId, 'Input.dispatchKeyEvent', { type: 'keyDown', key: ch, code, windowsVirtualKeyCode: vk, text: ch, unmodifiedText: ch })
+        await send(tabId, 'Input.dispatchKeyEvent', { type: 'keyUp', key: ch, code, windowsVirtualKeyCode: vk })
+      }
       if (submitKey) await key(tabId, submitKey)
     },
     async pressKey(tabId, combo) { await key(tabId, combo) },

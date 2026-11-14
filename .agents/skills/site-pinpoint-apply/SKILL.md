@@ -84,7 +84,7 @@ unknown.
   you are ready to submit, not hours earlier.
 - Option rows carry no role prefix in the snapshot; a label like "Prefer not to share" is a monitoring
   choice, not a share control (hj-policy was fixed for this on 2026-11-07).
-- Enter is refused by hj-policy in the harness browser: select with the mouse, never with a key press.
+- Never press Enter in this form: it can submit it. Select options with the mouse.
 - A required field left empty blocks Submit; the form marks it invalid rather than naming the field in a
   banner, so read the whole snapshot before blaming the send.
 - Success shows a confirmation on the same page; there is no account to check afterwards.

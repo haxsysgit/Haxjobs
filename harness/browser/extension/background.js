@@ -63,10 +63,12 @@ function connect() {
     const t0 = Date.now()
     try {
       const result = await core[m.cmd](...(m.args ?? []))
-      port?.postMessage({ id: m.id, result: result ?? null })
+      const slow = core.takeSlow()
+      port?.postMessage({ id: m.id, result: result ?? null, ...(slow.length ? { slow } : {}) })
       log('cmd', { cmd: m.cmd, ms: Date.now() - t0, ok: true })
     } catch (e) {
-      port?.postMessage({ id: m.id, error: String(e?.message ?? e) })
+      const slow = core.takeSlow()
+      port?.postMessage({ id: m.id, error: String(e?.message ?? e), ...(slow.length ? { slow } : {}) })
       log('cmd', { cmd: m.cmd, ms: Date.now() - t0, ok: false, error: String(e?.message ?? e) })
     }
   })

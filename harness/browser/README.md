@@ -49,6 +49,6 @@ Which harness uses it:
 
 - **Hax** (the HaxJobs DSH profile): the bundle's `mcp-browser-owner` row, mounted only when the user
   variable `HJ_BROWSER` is `owner` (then the harness browser row steps aside). Set it, then start a new
-  HaxJobs session; clear it to go back. Same server name `browser`, so every `hj-policy` rule applies.
+  HaxJobs session; clear it to go back. Same server name `browser`, so the tools keep their names.
 - **Claude Code**: the `hax-browser` server in `.mcp.json` (Claude Code asks once to approve it). Undo with
 `node harness/browser/host/register.mjs --unregister` and Remove in `chrome://extensions`.

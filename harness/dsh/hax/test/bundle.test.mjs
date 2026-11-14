@@ -59,11 +59,12 @@ test('the bundle stays free of em dashes and of the old instruction-file overrid
   assert.doesNotMatch(PATCH, /preset-standard/)
 })
 
-test('the safety and campaign rows are kept, with hax-activity before hj-policy', () => {
-  const order = ['hax-activity', 'hj-policy', 'mcp-hj', 'mcp-browser', 'agent-default-model', 'agent-instructions', 'preset-hax']
+test('the activity and campaign rows are kept, hax-activity first', () => {
+  const order = ['hax-activity', 'mcp-hj', 'mcp-browser', 'agent-default-model', 'agent-instructions', 'preset-hax']
   let last = -1
   for (const id of order) {
-    const at = PATCH.indexOf(`- id: ${id}\n`)
+    const at = PATCH.indexOf(`- id: ${id}
+`)
     assert.ok(at > last, `${id} is present and after the previous row`)
     last = at
   }
@@ -71,14 +72,14 @@ test('the safety and campaign rows are kept, with hax-activity before hj-policy'
   assert.match(PATCH, /cwd: C:\/Users\/haxsy\/HJharness/)
 })
 
-test('the hj-policy row pins the campaign folder and its manifest, as mcp-hj does', () => {
-  // Review R33: the desktop app's working folder is not the campaign folder, so the policy is
-  // handed the campaign folder explicitly; HJ_WORKSPACE lets a throwaway try point at its copy.
-  const row = PATCH.slice(PATCH.indexOf('- id: hj-policy'), PATCH.indexOf('- id: mcp-hj'))
-  assert.match(row, /workspace: !!js "process\.env\.HJ_WORKSPACE \|\| 'C:\/Users\/haxsy\/HJharness'"/)
-  assert.match(row, /manifest: !!js "\(process\.env\.HJ_WORKSPACE \|\| 'C:\/Users\/haxsy\/HJharness'\) \+ '\/hax\.person\.json'"/)
-  const mcp = PATCH.slice(PATCH.indexOf('- id: mcp-hj'), PATCH.indexOf('- id: mcp-browser'))
-  assert.match(mcp, /cwd: C:\/Users\/haxsy\/HJharness/)
+test('hj-policy is not mounted, in the bundle or the headless overlay (owner, 2026-11-14)', () => {
+  // Owner, 2026-11-14: "remove it entirely ... we'll implement them later when it's getting
+  // closer to public release, for now it's in development, sandbox and policy is a blocker".
+  // The code stays in harness/dsh/hj-policy/ for that later work; nothing loads it.
+  assert.doesNotMatch(PATCH, /- id: hj-policy/)
+  assert.doesNotMatch(PATCH, /hj-policy\/index\.js/)
+  const overlay = readFileSync(join(HERE, '..', '..', '..', '..', 'lab', 'dsh-test', 'overlay.yml'), 'utf8')
+  assert.doesNotMatch(overlay, /hj-policy\/index\.js/)
 })
 
 // Review R34: chrome-devtools-mcp reads and writes local files only inside its configured

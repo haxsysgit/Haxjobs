@@ -42,7 +42,7 @@ function withTempDir(fn) {
   }
 }
 
-test('allow: one line with ts, session, tool, input, decision, ok and ms', withTempDir(async (dir) => {
+test('allow: one line with ts, session, call, tool, input, decision, ok and ms', withTempDir(async (dir) => {
   const file = join(dir, 'activity.jsonl')
   const hooks = harness({ log: file })
   const exec = call({})
@@ -53,7 +53,8 @@ test('allow: one line with ts, session, tool, input, decision, ok and ms', withT
 
   const rows = lines(file)
   assert.equal(rows.length, 1)
-  assert.deepEqual(Object.keys(rows[0]), ['ts', 'session', 'tool', 'input', 'decision', 'ok', 'ms'])
+  assert.deepEqual(Object.keys(rows[0]), ['ts', 'session', 'call', 'tool', 'input', 'decision', 'ok', 'ms'])
+  assert.equal(rows[0].call, 'call-1')
   assert.match(rows[0].ts, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
   assert.equal(rows[0].session, 'session-abc')
   assert.equal(rows[0].tool, 'pwsh')
@@ -209,6 +210,54 @@ test('session: absent when the host gives none, and subagents keep their own id'
   const rows = lines(file)
   assert.equal('session' in rows[0], false)
   assert.equal(rows[1].session, 'session-child')
+}))
+
+test('trace: a successful call says what came back, masked and short (owner, 2026-11-14)', withTempDir(async (dir) => {
+  // Owner, 2026-11-14: "add better descriptive and traceable logs". A line that only says ok:true
+  // does not say what the call found; the first words of the result do.
+  const file = join(dir, 'activity.jsonl')
+  const hooks = harness({ log: file })
+  const exec = call({ name: 'mcp__browser__list_pages' })
+  await hooks['tools/pre-execute'](exec, async () => ({ kind: 'allow' }))
+  const long = `1: https://job-boards.eu.greenhouse.io/polyai/jobs/5032627101 [selected] contact sam@example.com ${'x '.repeat(400)}`
+  hooksResult(hooks, exec, { isError: false, content: [{ type: 'text', text: long }] })
+  const row = lines(file)[0]
+  assert.match(row.result, /^1: https:\/\/job-boards\.eu\.greenhouse\.io\/polyai/)
+  assert.match(row.result, /<email>/)
+  assert.ok(row.result.length <= 200)
+  assert.equal('error' in row, false)
+}))
+
+test("trace: gap_ms is the time between a session's calls, the model's thinking time", withTempDir(async (dir) => {
+  // The 2026-11-14 timing question: how much of a run is the model deciding and how much is the
+  // tools working. ms is the tool; gap_ms is the wait before the call, from the end of the same
+  // session's previous call. A session's first call has no gap.
+  const file = join(dir, 'activity.jsonl')
+  const hooks = harness({ log: file })
+  const first = call({ callId: 'a' })
+  await hooks['tools/pre-execute'](first, async () => ({ kind: 'allow' }))
+  hooksResult(hooks, first, { isError: false, content: [] })
+  await new Promise((resolve) => setTimeout(resolve, 30))
+  const other = call({ callId: 'o', agent: { id: 'session-other' } })
+  await hooks['tools/pre-execute'](other, async () => ({ kind: 'allow' }))
+  hooksResult(hooks, other, { isError: false, content: [] })
+  const second = call({ callId: 'b' })
+  await hooks['tools/pre-execute'](second, async () => ({ kind: 'allow' }))
+  hooksResult(hooks, second, { isError: false, content: [] })
+  const rows = lines(file)
+  assert.equal('gap_ms' in rows[0], false)
+  assert.equal('gap_ms' in rows[1], false)
+  assert.ok(rows[2].gap_ms >= 25, `gap ${rows[2].gap_ms}`)
+}))
+
+test('input: a longer input is kept, up to 240 characters', withTempDir(async (dir) => {
+  const file = join(dir, 'activity.jsonl')
+  const hooks = harness({ log: file })
+  const exec = call({ arguments: { command: `node hj/bin/hj.mjs ${'a '.repeat(150)}` } })
+  await hooks['tools/pre-execute'](exec, async () => ({ kind: 'allow' }))
+  hooksResult(hooks, exec, { isError: false, content: [] })
+  const row = lines(file)[0]
+  assert.ok(row.input.length > 160 && row.input.length <= 240, `length ${row.input.length}`)
 }))
 
 function hooksResult(hooks, exec, result) {

@@ -2,7 +2,7 @@
 # throwaway profile (not the owner's Chrome, no sign-ins). The window is visible when
 # HJ_VISIBLE=1, which run.sh sets by default (owner, 2026-11-03: visible tests).
 # Layer 1 of no-submit: Chrome blocks Ashby submit requests (--blockedUrlPattern).
-# Layer 2: hj-policy (Plan 004) denies clicks on submit-like controls, unknown elements, keys and scripts.
+# hj-policy (Plan 004) was layer 2 until 2026-11-14, when the owner had it unmounted.
 # HJ_CDM must point at chrome-devtools-mcp's bin file (README.md, setup).
 - insert:
     - id: mcp-browser
