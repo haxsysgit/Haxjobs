@@ -7,8 +7,10 @@ metadata:
   kind: ats
   process: apply
   bot_sensitivity: medium
-  version: 2
+  version: 3
   proven:
+    - date: 2026-11-14
+      run: Spotify Fullstack Engineer Backstage filled and submitted by Claude Code through the HaxJobs extension on the owner's naming; /thanks page and the acknowledgement email at once; about two minutes
     - date: 2026-11-05
       run: Healx Software Engineer (Agentic Systems) filled and submitted by Claude; no CAPTCHA challenge appeared
 ---
@@ -30,7 +32,7 @@ verify and correct what the parser overwrote. Upload and submit are done deliber
 
 ## Procedure
 
-Claude in Chrome, one tab.
+Claude in Chrome, one tab, or the HaxJobs extension (`mcp__hax-browser__*`; `mcp__browser__*` in Hax with `HJ_BROWSER=owner`). With the extension: `upload_file` on the `button "Resume/CV ✱ ATTACH RESUME/CV"`, `fill_form` for the text boxes, the office `select` and the "No" box at once, and save snapshots to a file and search them (the demographic country list alone is about 250 options).
 
 1. **Upload the CV first** (`file_upload` on `name="resume"`). Lever parses it and overwrites name, email,
    phone, LinkedIn, GitHub and Current company. Fill the fields after the upload.
@@ -78,6 +80,11 @@ unknown.
 | Sponsorship now or in future | Yes | b03 |
 
 ## Pitfalls
+
+- **Current location with the extension (2026-11-14).** The parser already puts "London" in the box, so typing adds to it ("LondonLondon"): `fill` it with "London" instead. The suggestions are fetched on key-up and `type_text` sends no key events, so the list stays empty: `press_key` Backspace, then `press_key` n, `wait_for` "Greater London", and click the `StaticText "London, Greater London, England, GBR"`. A box left without a picked suggestion is emptied when it loses focus; read back `#location-input` and `#selected-location` before Submit.
+- **Current company** can be required (Spotify): the owner's answer is "None" (bank a09).
+- **Demographic survey** (Spotify): pick the country in "What is your location?" (United Kingdom), then the UK survey's gender and ethnicity radios "Prefer not to disclose" (person rules 9); "consent to contact me about future job opportunities" stays unticked (e09).
+- After Submit, check `list_pages` for `/thanks`: an `evaluate_script` straight after can fail while the page changes.
 
 - A checkbox read straight after a click can still say `false`; the submit went through, so the click had
   landed. Read again after a short wait before deciding.
