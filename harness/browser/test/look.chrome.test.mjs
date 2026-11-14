@@ -37,11 +37,16 @@ writeFileSync(join(work, 'hostile.html'), `<!doctype html><title>Hostile</title>
 writeFileSync(join(work, 'next.html'), '<!doctype html><title>Next</title><h1>Next page</h1>')
 
 let chrome, core, stops = []
+const worldOf = new Map()
 before(async () => {
   if (!CHROME) return
   chrome = await launch(CHROME)
   core = createCore({ browser: chrome.browser, onStopped: (by) => stops.push(by) })
-  chrome.setOnEvent((tabId, method, params) => core.onEvent(tabId, method, params))
+  chrome.setOnEvent((tabId, method, params) => {
+    // The overlay's private world, per tab, so a test can slow its timers the way a background window does.
+    if (method === 'Runtime.executionContextCreated' && params.context?.name === 'haxjobs') worldOf.set(tabId, params.context.id)
+    core.onEvent(tabId, method, params)
+  })
   core.startSession('Hax, HaxJobs profile')
 })
 after(async () => {
@@ -72,6 +77,20 @@ test('the overlay appears on a driven tab: glow in Sky, the pill naming the driv
   assert.ok(s.pill.width > 150 && s.pill.y > 1400, 'the pill sits at the bottom')
   assert.equal(await page(plain, 'typeof window.__hj'), 'undefined', 'the page cannot see the overlay\'s code')
   assert.equal(await page(plain, 'typeof window.__hjStop'), 'undefined', 'the page cannot call Stop')
+})
+
+// Slice 7 drill finding (2026-11-14): the pill and its Stop button showed in take_snapshot, so an agent
+// could see the owner's Stop and press it. The agent's view of the page leaves the overlay out.
+test('the agent\'s snapshot leaves out the pill and its Stop button', async (t) => {
+  if (skip(t)) return
+  assert.equal((await core.overlayState(plain)).mounted, true)
+  const names = []
+  const walk = (n) => { names.push(`${n.role} ${n.name}`); n.children.forEach(walk) }
+  walk((await core.snapshot(plain)).root)
+  assert.ok(names.some((n) => n.includes('Press me')), 'the page itself is still read')
+  for (const hidden of ['HaxJobs is working', 'for Hax', 'button Stop']) {
+    assert.ok(!names.some((n) => n.includes(hidden)), `"${hidden}" is not in the snapshot`)
+  }
 })
 
 test('the glow shows in the pixels at the edge of the page, not in the middle', async (t) => {
@@ -130,6 +149,26 @@ test('the cursor reaches the element\'s centre before the click lands (proof 7)'
   assert.ok(Math.abs(hit.x - 380) < 1 && Math.abs(hit.y - 220) < 1, `press at ${hit.x}, ${hit.y}`)
   assert.ok(arrived.at <= hit.t, `the cursor arrived at ${arrived.at.toFixed(1)} ms, the press at ${hit.t.toFixed(1)} ms`)
   assert.equal(s.cursor.shown, true)
+})
+
+// Slice 7 drill (2026-11-14): with Chrome behind the DSH window, every click and fill took about five
+// seconds, because the cursor's glide waits on a page timer that Chrome slows there. The look never
+// holds up the work: a slow glide is cut short and the action goes ahead.
+test('a slowed overlay timer does not hold up a click', async (t) => {
+  if (skip(t)) return
+  await core.overlayState(plain) // make sure the world exists
+  const ctx = worldOf.get(plain)
+  assert.ok(ctx, 'the overlay world was seen')
+  const slow = 'globalThis.__realST ??= setTimeout; globalThis.setTimeout = (f, ms) => __realST(f, ms > 0 ? 5000 : 0)'
+  await chrome.browser.send(plain, 'Runtime.evaluate', { expression: slow, contextId: ctx })
+  try {
+    const t0 = Date.now()
+    await core.click(plain, await buttonRef(plain, 'Press me'))
+    const ms = Date.now() - t0
+    assert.ok(ms < 1500, `the click took ${ms} ms`)
+  } finally {
+    await chrome.browser.send(plain, 'Runtime.evaluate', { expression: 'globalThis.setTimeout = __realST', contextId: ctx }).catch(() => {})
+  }
 })
 
 test('a hostile page cannot cover or hide the pill (proof 7)', async (t) => {

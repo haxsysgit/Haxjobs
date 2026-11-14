@@ -136,8 +136,10 @@ export function createCore({ browser, now = () => new Date(), onStopped = () => 
     let model
     try { ({ model } = await send(tabId, 'DOM.getBoxModel', { backendNodeId: ref })) } catch { say('the element has no box on the page (it may be hidden); take a new snapshot') }
     const { x, y } = centre(model.border)
-    // The cursor glides to the element's centre and arrives before anything is pressed (proof 7).
-    await overlay(tabId, `cursorTo(${x}, ${y})`).catch(() => {})
+    // The cursor glides to the element's centre and arrives before anything is pressed (proof 7). The
+    // glide runs on a page timer, which Chrome slows when the window is behind another one (about five
+    // seconds a step in the slice 7 drill), so it gets 300 ms at most and never holds up the work.
+    await Promise.race([overlay(tabId, `cursorTo(${x}, ${y})`).catch(() => {}), sleep(300)])
     await send(tabId, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
     return { x, y }
   }
@@ -183,12 +185,24 @@ export function createCore({ browser, now = () => new Date(), onStopped = () => 
     } catch { return { tag: '', type: '' } }
   }
 
+  // The overlay's host elements in the top document, so the agent's view leaves out the owner's pill
+  // and Stop (slice 7 drill, 2026-11-14). A page that names its own element so only hides it from the agent.
+  async function overlayHosts(tabId) {
+    try {
+      const { root } = await send(tabId, 'DOM.getDocument', { depth: 0 })
+      const { nodeIds } = await send(tabId, 'DOM.querySelectorAll', { nodeId: root.nodeId, selector: 'haxjobs-overlay' })
+      const ids = await Promise.all(nodeIds.map((nodeId) => send(tabId, 'DOM.describeNode', { nodeId }).then((r) => r.node.backendNodeId)))
+      return new Set(ids)
+    } catch { return new Set() }
+  }
+
   async function axTree(tabId, frameId) {
     const { nodes } = await send(tabId, 'Accessibility.getFullAXTree', frameId ? { frameId } : {})
+    const hidden = frameId ? new Set() : await overlayHosts(tabId)
     const byId = new Map(nodes.map((n) => [n.nodeId, n]))
     const root = nodes.find((n) => !n.parentId) ?? nodes[0]
     const convert = (ax, parentName) => {
-      if (!ax) return []
+      if (!ax || hidden.has(ax.backendDOMNodeId)) return []
       const role = ax.role?.value ?? ''
       const name = String(ax.name?.value ?? '')
       const kids = (ax.childIds ?? []).flatMap((id) => convert(byId.get(id), name || parentName))
