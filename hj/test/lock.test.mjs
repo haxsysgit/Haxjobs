@@ -1,4 +1,4 @@
-// Plan 009 slice 3, proof 6a: Hax and Claude Code can both run `hj ledger add` at the same moment.
+// Plan 009 slice 3, proof 6a: Hax and Claude Code can both run `hj timeline add` at the same moment.
 // The read, the duplicate check and the write happen under one file lock, so two writers racing both
 // land whole, valid lines and the duplicate rule still holds. Written before the code.
 import { test } from 'node:test'
@@ -43,19 +43,19 @@ test('a lock left by a writer that died is taken over once it is stale', () => {
   assert.equal(withLock(target, () => 'ok', { staleMs: 30_000 }), 'ok')
 })
 
-test('two writers racing on the ledger both land whole lines, and no duplicate slips in', async () => {
-  const ledger = join(dir, 'ledger.jsonl')
-  writeFileSync(ledger, '')
+test('two writers racing on the timeline both land whole lines, and no duplicate slips in', async () => {
+  const timeline = join(dir, 'timeline.jsonl')
+  writeFileSync(timeline, '')
   // Each writer appends the same 30 events for one role; the duplicate rule refuses a repeat of the
   // role's latest event, so under the lock a line is never followed by its own twin.
   const script = `
-    import { append } from ${JSON.stringify(pathToFileURL(join(LIB, 'ledger.mjs')).href)}
+    import { append } from ${JSON.stringify(pathToFileURL(join(LIB, 'timeline.mjs')).href)}
     let wrote = 0
     for (let k = 0; k < 30; k++) {
       const e = { ts: new Date().toISOString(), event: 'role/scored', app_id: '2026-11-12-acme-ai-engineer', campaign_id: 'c1',
         model_revision: 18, by: 'agent', model: process.argv[1], company: 'Acme', role: 'AI Engineer',
         url: 'https://jobs.example.com/acme/1', first_seen_at: '2026-11-12', verdict: 'APPLY', score: 50 + k }
-      try { append(${JSON.stringify(ledger)}, { ...e, model: 'deepseek-flash' }, { campaignId: 'c1' }); wrote++ } catch (err) { if (!/duplicate/.test(err.message)) throw err }
+      try { append(${JSON.stringify(timeline)}, { ...e, model: 'deepseek-flash' }, { campaignId: 'c1' }); wrote++ } catch (err) { if (!/duplicate/.test(err.message)) throw err }
     }
     console.log(wrote)
   `
@@ -66,12 +66,12 @@ test('two writers racing on the ledger both land whole lines, and no duplicate s
     p.on('exit', (code) => (code === 0 ? res(Number(out.trim())) : rej(new Error(err))))
   })
   const [a, b] = await Promise.all([run('hax'), run('claude-code')])
-  const lines = readFileSync(ledger, 'utf8').split('\n').filter(Boolean)
+  const lines = readFileSync(timeline, 'utf8').split('\n').filter(Boolean)
   assert.equal(lines.length, a + b, 'every write that was reported landed')
   const events = lines.map((l) => JSON.parse(l)) // every line is whole JSON
   for (let i = 1; i < events.length; i++) {
     assert.notEqual(events[i].score, events[i - 1].score, `line ${i + 1} repeats the line before it`)
   }
   assert.ok(lines.length >= 30, 'at least one full run of events landed')
-  assert.equal(existsSync(`${ledger}.lock`), false)
+  assert.equal(existsSync(`${timeline}.lock`), false)
 })

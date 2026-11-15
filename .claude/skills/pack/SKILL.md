@@ -12,16 +12,16 @@ owner named). Needs `posting.md`, `fit.md` and the drafts in the role folder
 rules in `AGENTS.md` apply, including the stop rule.
 
 **Tools.** The mechanical steps use the `hj` campaign tools, never hand-written jq,
-pandoc or Chrome commands. If your harness lists them as MCP tools (`mcp__hj__ledger_add`,
+pandoc or Chrome commands. If your harness lists them as MCP tools (`mcp__hj__timeline_add`,
 `mcp__hj__pack`, `mcp__hj__answer`, `mcp__hj__lint`, `mcp__hj__model_usable`,
-`mcp__hj__ledger_status`), call those; otherwise run `node hj/bin/hj.mjs <command>` from the
+`mcp__hj__timeline_status`), call those; otherwise run `node hj/bin/hj.mjs <command>` from the
 campaign folder. When a tool refuses, it names the problem: fix that and call it again
 (the stop rule still applies).
 
 **Paths.** This skill names folders by their manifest key, not by one person's file name. All
 of them are in `hax.person.json` at the campaign root: the role folder is
 `paths.applications/<app_id>`, the CV folder is `paths.cv_dir`, the CV style sheet is
-`paths.cv_style`, the ledger is `paths.ledger`, and the person's standing decisions are
+`paths.cv_style`, the timeline is `paths.timeline`, and the person's standing decisions are
 `paths.person_rules`. `hj pack` reads the same manifest, so its send file names and PDF title
 follow the person rather than a name typed here.
 
@@ -65,10 +65,10 @@ follow the person rather than a name typed here.
    (its `pick` names the option), and mark each field with its autonomy level so the owner
    sees which ones are theirs (`owner_confirms`, `owner_only`). The autonomy level comes
    from the bank, not from your own caution.
-5. **Log `application/staged`** with `ledger_add`: `event: "application/staged"`, `by:
+5. **Log `application/staged`** with `timeline_add`: `event: "application/staged"`, `by:
    "agent"`, your `model`, and `fields`: `company`, `role`, `url`, `track`, `cv_variant`, and
    `claim_states_used` (the distinct statuses of every cited path, as a list; `hj model get <path>` shows each one's status). Command:
-   `node hj/bin/hj.mjs ledger add application/staged --app <app_id> --by agent --model <model>
+   `node hj/bin/hj.mjs timeline add application/staged --app <app_id> --by agent --model <model>
    --fields-file <file>` with those fields as JSON in the file.
 6. **After "sent <app_id>"**, run `hj bank seen <app_id>` (MCP `bank_seen`). It writes each field of the
    role's fill record into the bank as an occurrence: the question as the form worded it, the kind of field,

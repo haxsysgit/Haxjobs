@@ -1,5 +1,5 @@
-// The campaign ledger: validate, append, read, report.
-// Append-only: this module never rewrites or reorders a line (AGENTS.md, Ledger).
+// The campaign timeline: validate, append, read, report.
+// Append-only: this module never rewrites or reorders a line (AGENTS.md, Timeline).
 // Event vocabulary: campaign/targeting.md §7, plus role/scored (the fit skill).
 // The campaign id is not a constant: it comes from hax.person.json (campaign.id, Plan 007
 // slice 3), so the same code serves a second person with a different campaign.
@@ -32,7 +32,7 @@ export const EVENTS = {
 const TS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/
 const APP_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/
 
-/** Returns a list of problems; empty means the event may go in the ledger. `campaignId` comes from the manifest. */
+/** Returns a list of problems; empty means the event may go in the timeline. `campaignId` comes from the manifest. */
 export function validate(e, campaignId) {
   const errs = []
   if (!e || typeof e !== 'object' || Array.isArray(e)) return ['not a JSON object']
@@ -60,7 +60,7 @@ export function validate(e, campaignId) {
 }
 
 /** Reads every line. CRLF endings are fine; a line that is not JSON is reported, not dropped. */
-export function readLedger(path) {
+export function readTimeline(path) {
   const raw = existsSync(path) ? readFileSync(path, 'utf8') : ''
   const events = [], bad = []
   raw.split('\n').forEach((line, i) => {
@@ -71,7 +71,7 @@ export function readLedger(path) {
   return { events, bad }
 }
 
-/** Checks the whole ledger without changing it. */
+/** Checks the whole timeline without changing it. */
 export function check(path, campaignId) {
   const raw = existsSync(path) ? readFileSync(path, 'utf8') : ''
   const errors = [], legacy = { lines: 0 }
@@ -107,24 +107,24 @@ function endsWithNewline(path) {
 /**
  * Validates the event and appends it as one UTF-8 line ending in LF. Throws (and writes
  * nothing) if the event is invalid or repeats the role's latest event field for field.
- * `campaignId`, from the manifest, is the only campaign id this ledger accepts.
+ * `campaignId`, from the manifest, is the only campaign id this timeline accepts.
  * Returns the line written (without its newline). With { dryRun: true } it runs every check
  * and returns the line it would write, but writes nothing (Plan 005.5).
  */
 export function append(path, e, { dryRun = false, campaignId } = {}) {
   const errs = validate(e, campaignId)
-  if (errs.length) throw new Error(`ledger: event refused, nothing written: ${errs.join('; ')}`)
+  if (errs.length) throw new Error(`timeline: event refused, nothing written: ${errs.join('; ')}`)
   const write = () => {
-    const { events } = readLedger(path)
+    const { events } = readTimeline(path)
     const last = events.filter((x) => x.app_id === e.app_id).at(-1)
-    if (last && same(last, e)) throw new Error(`ledger: duplicate of the latest ${e.event} for ${e.app_id}; nothing written`)
+    if (last && same(last, e)) throw new Error(`timeline: duplicate of the latest ${e.event} for ${e.app_id}; nothing written`)
     const line = JSON.stringify(e)
     if (dryRun) return line
     appendFileSync(path, (endsWithNewline(path) ? '' : '\n') + line + '\n', 'utf8')
     return line
   }
   // Two agents may add at once (Plan 009 slice 3): the read, the duplicate check and the write are
-  // one step under the ledger's lock. A rehearsal writes nothing, so it takes no lock.
+  // one step under the timeline's lock. A rehearsal writes nothing, so it takes no lock.
   return dryRun ? write() : withLock(path, write)
 }
 

@@ -22,7 +22,7 @@ export const SCHEMA = 'hax.person/1'
 /** Every path the tools ask for, in the order the manifest lists them. */
 export const PATH_KEYS = [
   'applicant_model', 'model_sources', 'answer_bank', 'targeting', 'decisions', 'person_rules',
-  'owner_actions', 'policy', 'cv_dir', 'cv_style', 'applications', 'ledger', 'watch_inbox',
+  'owner_actions', 'policy', 'cv_dir', 'cv_style', 'applications', 'timeline', 'watch_inbox',
 ]
 
 const isText = (v) => typeof v === 'string' && v.trim() !== ''
@@ -56,6 +56,9 @@ export function loadPerson(root = process.cwd()) {
   }
 
   if (!raw.paths || typeof raw.paths !== 'object' || Array.isArray(raw.paths)) bad('has no "paths" object')
+  // Plan 011 slice 1: the ledger became the timeline (owner, 2026-11-15). A pack written before then names
+  // paths.ledger; it is read as paths.timeline until the plan closes.
+  if (raw.paths.timeline === undefined && raw.paths.ledger !== undefined) raw.paths = { ...raw.paths, timeline: raw.paths.ledger }
   const paths = {}
   for (const key of PATH_KEYS) {
     const value = raw.paths[key]

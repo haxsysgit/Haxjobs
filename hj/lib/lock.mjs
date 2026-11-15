@@ -1,5 +1,5 @@
 // A file lock for the campaign's shared files (Plan 009 slice 3). Hax and Claude Code can both write
-// the ledger or a fill record at the same moment; the read, the checks and the write run under
+// the timeline or a fill record at the same moment; the read, the checks and the write run under
 // `<file>.lock`, created exclusively, so one writer goes at a time. Synchronous, because the writers
 // are. A lock older than `staleMs` was left by a writer that died, and is taken over.
 import { openSync, writeSync, closeSync, unlinkSync, statSync } from 'node:fs'

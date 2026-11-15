@@ -21,7 +21,7 @@ test('isPeak: weekday peak windows only', () => {
 function fakeRoot() {
   const root = mkdtempSync(join(tmpdir(), 'hj-tryroot-'))
   writePerson(root)
-  writeFileSync(join(root, 'campaign', 'ledger.jsonl'), JSON.stringify({ ts: '2026-11-02T10:00:00Z', event: 'role/scored', app_id: '2026-11-02-acme-ai-engineer', url: 'https://jobs.ashbyhq.com/acme/123?utm=x' }) + '\n')
+  writeFileSync(join(root, 'campaign', 'timeline.jsonl'), JSON.stringify({ ts: '2026-11-02T10:00:00Z', event: 'role/scored', app_id: '2026-11-02-acme-ai-engineer', url: 'https://jobs.ashbyhq.com/acme/123?utm=x' }) + '\n')
   return root
 }
 
@@ -57,12 +57,12 @@ test('parseStory: actions, blocks, failures, steps, cost, time and the final rep
 const fakeMaker = (calls) => async (ws, hide) => {
   calls.push(['make', hide])
   writePerson(ws) // the copy carries the manifest, as lab/dsh-test/make-workspace.sh does
-  writeFileSync(join(ws, 'campaign', 'ledger.jsonl'), '{"event":"old"}\n')
+  writeFileSync(join(ws, 'campaign', 'timeline.jsonl'), '{"event":"old"}\n')
 }
 const fakeRunner = (calls) => async ({ ws, name, runs }) => {
   calls.push(['run', name])
   const app = '2026-11-04-acme-ai-engineer'
-  appendFileSync(join(ws, 'campaign', 'ledger.jsonl'), JSON.stringify({ event: 'role/scored', app_id: app, company: 'Acme', role: 'AI Engineer', verdict: 'APPLY', score: 80 }) + '\n'
+  appendFileSync(join(ws, 'campaign', 'timeline.jsonl'), JSON.stringify({ event: 'role/scored', app_id: app, company: 'Acme', role: 'AI Engineer', verdict: 'APPLY', score: 80 }) + '\n'
     + JSON.stringify({ event: 'application/staged', app_id: app }) + '\n')
   const send = join(ws, 'campaign', 'applications', app, 'send')
   mkdirSync(send, { recursive: true })
@@ -75,7 +75,7 @@ const fakeRunner = (calls) => async ({ ws, name, runs }) => {
 
 test('tryRun: throwaway copy, one tries.jsonl line, copy deleted, nothing else in the campaign changes', async () => {
   const root = fakeRoot()
-  const before = readFileSync(join(root, 'campaign', 'ledger.jsonl'), 'utf8')
+  const before = readFileSync(join(root, 'campaign', 'timeline.jsonl'), 'utf8')
   const calls = []
   const r = await tryRun(root, 'https://jobs.ashbyhq.com/acme/123', { now: new Date('2026-11-04T12:00:00Z'), prices: PRICES, maker: fakeMaker(calls), runner: fakeRunner(calls), quiet: true })
   assert.equal(r.ok, true, r.error)
@@ -93,7 +93,7 @@ test('tryRun: throwaway copy, one tries.jsonl line, copy deleted, nothing else i
   const l = JSON.parse(lines[0])
   assert.equal(l.verdict, 'APPLY')
   assert.equal(l.narration, null)
-  assert.equal(readFileSync(join(root, 'campaign', 'ledger.jsonl'), 'utf8'), before)
+  assert.equal(readFileSync(join(root, 'campaign', 'timeline.jsonl'), 'utf8'), before)
   assert.deepEqual(readdirSync(join(root, 'logs')).sort(), ['tries.jsonl']) // no marker left behind
   rmSync(root, { recursive: true, force: true })
 })

@@ -1,6 +1,6 @@
 // Shared setup for the hj tests (Plan 007 slice 3). The tools read a person manifest at the
 // campaign root, so a throwaway campaign folder needs one. This helper makes the smallest
-// complete one: the manifest, the model it names, and an empty ledger.
+// complete one: the manifest, the model it names, and an empty timeline.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -22,13 +22,13 @@ export const testManifest = ({ campaignId = 'c1', stem = 'Test_Person', fullName
     cv_dir: 'campaign/cv',
     cv_style: 'campaign/cv/cv-style.html',
     applications: 'campaign/applications',
-    ledger: 'campaign/ledger.jsonl',
+    timeline: 'campaign/timeline.jsonl',
     watch_inbox: 'campaign/watch/inbox',
   },
 })
 
 /**
- * Writes a manifest, its model file and an empty ledger into `root`.
+ * Writes a manifest, its model file and an empty timeline into `root`.
  * Returns the manifest, so a test can ask for the paths it just made.
  */
 export function writePerson(root, { revision = 18, ...rest } = {}) {
@@ -37,6 +37,6 @@ export function writePerson(root, { revision = 18, ...rest } = {}) {
   writeFileSync(join(root, 'hax.person.json'), JSON.stringify(manifest, null, 2))
   writeFileSync(join(root, manifest.paths.applicant_model), JSON.stringify({ schema: 'hax.model/2', revision, themes: [], objects: {}, changes: [] }))
   mkdirSync(join(root, 'campaign'), { recursive: true })
-  writeFileSync(join(root, manifest.paths.ledger), '')
+  writeFileSync(join(root, manifest.paths.timeline), '')
   return manifest
 }

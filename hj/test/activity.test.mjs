@@ -23,10 +23,10 @@ function root(marker) {
 test('tryTag: dry runs and hj try commands are tagged; ordinary calls are not', () => {
   const r = root()
   assert.equal(tryTag({ command: 'node hj/bin/hj.mjs pack 2026-11-02-x-y --dry-run' }), 'dry-run')
-  assert.equal(tryTag({ command: 'HJ_DRY_RUN=1 node hj/bin/hj.mjs ledger add role/scored' }), 'dry-run')
+  assert.equal(tryTag({ command: 'HJ_DRY_RUN=1 node hj/bin/hj.mjs timeline add role/scored' }), 'dry-run')
   assert.equal(tryTag({ app_id: '2026-11-02-x-y', dry_run: true }), 'dry-run')
   assert.equal(tryTag({ command: 'node hj/bin/hj.mjs try https://jobs.example.com/1' }), 'try')
-  assert.equal(tryTag({ command: 'node hj/bin/hj.mjs ledger status' }), null)
+  assert.equal(tryTag({ command: 'node hj/bin/hj.mjs timeline status' }), null)
   assert.equal(tryTag({ file_path: 'C:/x/plans/005.5-dry-runs.md' }), null) // a file named dry-runs is not a dry run
   assert.equal(tryTag(undefined), null)
 })

@@ -35,7 +35,7 @@ function campaign({ withRecord = true } = {}) {
   writePerson(root, { revision: 22 })
   const apps = join(root, 'campaign', 'applications')
   for (const app of [APP, SENT, BARE]) mkdirSync(join(apps, app), { recursive: true })
-  appendFileSync(join(root, 'campaign', 'ledger.jsonl'), [scored(APP), scored(SENT, '2026-11-02'), sent(SENT), scored(BARE)].map(line).join(''))
+  appendFileSync(join(root, 'campaign', 'timeline.jsonl'), [scored(APP), scored(SENT, '2026-11-02'), sent(SENT), scored(BARE)].map(line).join(''))
   if (withRecord) {
     recordFill(root, {
       appId: APP, url: URL, pageTitle: 'Software Engineer at Makers', site: 'ashby',
@@ -58,7 +58,7 @@ test('refill plan: the recorded fields in order, the page to expect, and the bla
     assert.equal(p.skill, 'site-ashby-apply')
     assert.equal(p.skill_version, '1')
     assert.equal(p.filled_at, '2026-11-08T22:40:00Z')
-    assert.deepEqual(p.ledger_event, { event: 'role/scored', ts: '2026-11-06T09:00:00Z' })
+    assert.deepEqual(p.timeline_event, { event: 'role/scored', ts: '2026-11-06T09:00:00Z' })
     assert.deepEqual(p.fields.map((f) => f.label), ['Full name', 'Email', 'Salary'])
     assert.equal(p.fields[0].value, 'Sam Okafor')
     // A blank stays blank and is named; nothing is borrowed from anywhere.
@@ -94,7 +94,7 @@ test('refill plan: refuses a record with no URL, a record of another role, and a
     writeFileSync(fillPath(root, SENT), JSON.stringify({
       schema: FILL_SCHEMA, app_id: SENT, url: URL, page_title: null, site: null, skill: null,
       skill_version: null, filled_at: '2026-11-06T22:00:00Z',
-      ledger_event: { event: 'role/scored', ts: '2026-11-06T09:00:00Z' }, fields: [{ label: 'Full name', value: 'A' }],
+      timeline_event: { event: 'role/scored', ts: '2026-11-06T09:00:00Z' }, fields: [{ label: 'Full name', value: 'A' }],
     }, null, 2) + '\n')
     assert.equal(readFill(root, SENT).app_id, SENT)
     assert.throws(() => planRefill(root, SENT), /already submitted on 2026-11-07/)

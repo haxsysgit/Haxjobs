@@ -1,4 +1,4 @@
-// Plan 005.5 slice 2: --dry-run for ledger add and pack. Written before the code.
+// Plan 005.5 slice 2: --dry-run for timeline add and pack. Written before the code.
 // Each dry path must leave the real campaign byte-identical, and give the same result twice.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -9,13 +9,13 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync, spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
-import { append } from '../lib/ledger.mjs'
+import { append } from '../lib/timeline.mjs'
 import { pack, findPandoc, findChrome } from '../lib/pack.mjs'
 import { writePerson } from './helpers.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const HJ = join(ROOT, 'hj', 'bin', 'hj.mjs')
-const LEDGER = join(ROOT, 'campaign', 'ledger.jsonl')
+const LEDGER = join(ROOT, 'campaign', 'timeline.jsonl')
 const APP = '2026-11-02-lendable-ai-engineer'
 const CAMPAIGN = 'c1'
 
@@ -37,32 +37,32 @@ const event = (over = {}) => ({
 })
 
 function scratch(lines = []) {
-  const root = mkdtempSync(join(tmpdir(), 'hj-ledger-'))
+  const root = mkdtempSync(join(tmpdir(), 'hj-timeline-'))
   const manifest = writePerson(root)
-  const ledger = join(root, manifest.paths.ledger)
-  writeFileSync(ledger, lines.map((l) => JSON.stringify(l) + '\n').join(''))
-  return { root, ledger }
+  const timeline = join(root, manifest.paths.timeline)
+  writeFileSync(timeline, lines.map((l) => JSON.stringify(l) + '\n').join(''))
+  return { root, timeline }
 }
 
 test('append dry run: returns the line, writes nothing, still refuses bad or duplicate events', () => {
-  const { root, ledger } = scratch([event({ app_id: '2026-11-04-other-role' })])
-  const before = hash(ledger)
-  const line = append(ledger, event(), { dryRun: true, campaignId: CAMPAIGN })
+  const { root, timeline } = scratch([event({ app_id: '2026-11-04-other-role' })])
+  const before = hash(timeline)
+  const line = append(timeline, event(), { dryRun: true, campaignId: CAMPAIGN })
   assert.deepEqual(JSON.parse(line), event())
-  assert.equal(hash(ledger), before)
-  assert.equal(append(ledger, event(), { dryRun: true, campaignId: CAMPAIGN }), line) // same twice
-  assert.throws(() => append(ledger, event({ verdict: 'YES' }), { dryRun: true, campaignId: CAMPAIGN }), /verdict/)
-  append(ledger, event(), { campaignId: CAMPAIGN }) // a real write, so the next dry run is a duplicate
-  const after = hash(ledger)
-  assert.throws(() => append(ledger, event(), { dryRun: true, campaignId: CAMPAIGN }), /duplicate/)
-  assert.equal(hash(ledger), after)
-  assert.throws(() => append(ledger, event({ campaign_id: 't1' }), { dryRun: true, campaignId: CAMPAIGN }), /campaign_id/)
+  assert.equal(hash(timeline), before)
+  assert.equal(append(timeline, event(), { dryRun: true, campaignId: CAMPAIGN }), line) // same twice
+  assert.throws(() => append(timeline, event({ verdict: 'YES' }), { dryRun: true, campaignId: CAMPAIGN }), /verdict/)
+  append(timeline, event(), { campaignId: CAMPAIGN }) // a real write, so the next dry run is a duplicate
+  const after = hash(timeline)
+  assert.throws(() => append(timeline, event(), { dryRun: true, campaignId: CAMPAIGN }), /duplicate/)
+  assert.equal(hash(timeline), after)
+  assert.throws(() => append(timeline, event({ campaign_id: 't1' }), { dryRun: true, campaignId: CAMPAIGN }), /campaign_id/)
   rmSync(root, { recursive: true, force: true })
 })
 
-test('hj ledger add --dry-run on the real ledger: byte-identical, same output twice', () => {
+test('hj timeline add --dry-run on the real timeline: byte-identical, same output twice', () => {
   const before = hash(LEDGER)
-  const args = [HJ, 'ledger', 'add', 'role/scored', '--app', '2026-11-04-dryrun-test-role', '--by', 'agent', '--model', 'deepseek-flash',
+  const args = [HJ, 'timeline', 'add', 'role/scored', '--app', '2026-11-04-dryrun-test-role', '--by', 'agent', '--model', 'deepseek-flash',
     '--field', 'company=Dryrun', '--field', 'role=Test role', '--field', 'url=https://jobs.example.com/dryrun/1',
     '--field', 'first_seen_at=2026-11-04', '--field', 'verdict=APPLY', '--field', 'score=80', '--dry-run']
   const run = () => execFileSync(process.execPath, args, { cwd: ROOT, encoding: 'utf8' }).replace(/"ts":"[^"]+"/, '"ts":"<now>"')
@@ -118,32 +118,32 @@ function mcp(env) {
   return { send, stop: () => p.kill() }
 }
 
-test('MCP: HJ_DRY_RUN=1 makes ledger_add a dry run; dry_run:true does too', async () => {
-  const { root, ledger } = scratch()
+test('MCP: HJ_DRY_RUN=1 makes timeline_add a dry run; dry_run:true does too', async () => {
+  const { root, timeline } = scratch()
   const s = mcp({ HJ_ROOT: root, HJ_DRY_RUN: '1' })
   try {
     await s.send('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } })
     const e = event()
     const args = { event: e.event, app_id: e.app_id, by: e.by, model: e.model,
       fields: { company: e.company, role: e.role, url: e.url, first_seen_at: e.first_seen_at, verdict: e.verdict, score: e.score } }
-    const r = await s.send('tools/call', { name: 'ledger_add', arguments: args })
+    const r = await s.send('tools/call', { name: 'timeline_add', arguments: args })
     assert.equal(r.result.isError, false, r.result.content[0].text)
     const out = JSON.parse(r.result.content[0].text)
     assert.equal(out.dry_run, true)
     assert.equal(out.would_add.app_id, e.app_id)
-    assert.equal(readFileSync(ledger, 'utf8'), '')
+    assert.equal(readFileSync(timeline, 'utf8'), '')
     const list = await s.send('tools/list', {})
-    assert.ok(list.result.tools.find((t) => t.name === 'ledger_add').inputSchema.properties.dry_run)
+    assert.ok(list.result.tools.find((t) => t.name === 'timeline_add').inputSchema.properties.dry_run)
     assert.ok(list.result.tools.find((t) => t.name === 'pack').inputSchema.properties.dry_run)
   } finally { s.stop() }
   const s2 = mcp({ HJ_ROOT: root, HJ_DRY_RUN: '' })
   try {
     await s2.send('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } })
     const e = event()
-    const r = await s2.send('tools/call', { name: 'ledger_add', arguments: { event: e.event, app_id: e.app_id, by: e.by, model: e.model, dry_run: true,
+    const r = await s2.send('tools/call', { name: 'timeline_add', arguments: { event: e.event, app_id: e.app_id, by: e.by, model: e.model, dry_run: true,
       fields: { company: e.company, role: e.role, url: e.url, first_seen_at: e.first_seen_at, verdict: e.verdict, score: e.score } } })
     assert.equal(JSON.parse(r.result.content[0].text).dry_run, true)
-    assert.equal(readFileSync(ledger, 'utf8'), '')
+    assert.equal(readFileSync(timeline, 'utf8'), '')
   } finally { s2.stop() }
   rmSync(root, { recursive: true, force: true })
 })

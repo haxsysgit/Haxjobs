@@ -17,9 +17,9 @@ The claim rules in `AGENTS.md` and the person's standing decisions (`paths.perso
 either is missing, run fit.
 
 **Tools.** The mechanical steps use the `hj` campaign tools, never hand-written jq,
-pandoc or Chrome commands. If your harness lists them as MCP tools (`mcp__hj__ledger_add`,
+pandoc or Chrome commands. If your harness lists them as MCP tools (`mcp__hj__timeline_add`,
 `mcp__hj__pack`, `mcp__hj__answer`, `mcp__hj__lint`, `mcp__hj__model_usable`,
-`mcp__hj__ledger_status`), call those; otherwise run `node hj/bin/hj.mjs <command>` from the
+`mcp__hj__timeline_status`), call those; otherwise run `node hj/bin/hj.mjs <command>` from the
 campaign folder. When a tool refuses, it names the problem: fix that and call it again
 (the stop rule still applies).
 

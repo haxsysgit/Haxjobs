@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { resolve, relative, isAbsolute, join } from 'node:path'
 import { realpathSync } from 'node:fs'
 import { findRoot, paths, modelRevision } from '../lib/root.mjs'
-import { append, readLedger, inFlight, status, check } from '../lib/ledger.mjs'
+import { append, readTimeline, inFlight, status, check } from '../lib/timeline.mjs'
 import { pack } from '../lib/pack.mjs'
 import { loadBank, answer } from '../lib/answer.mjs'
 import { recordSeen } from '../lib/bank.mjs'
@@ -37,8 +37,8 @@ const fieldItem = { type: 'object', required: ['label'], properties: {
 
 const TOOLS = [
   {
-    name: 'ledger_add',
-    description: 'Append one event to the ledger after checking it (targeting §7 events plus role/scored). Fills ts, campaign_id (from hax.person.json) and model_revision. Refuses, and writes nothing, if a field is missing or wrong, or if it repeats the role\'s latest event. Never edits old lines.',
+    name: 'timeline_add',
+    description: 'Append one event to the timeline after checking it (targeting §7 events plus role/scored). Fills ts, campaign_id (from hax.person.json) and model_revision. Refuses, and writes nothing, if a field is missing or wrong, or if it repeats the role\'s latest event. Never edits old lines.',
     inputSchema: { type: 'object', required: ['event', 'app_id', 'by', 'model'], properties: {
       event: { type: 'string', enum: ['role/scored', 'application/staged', 'application/submitted', 'outreach/sent', 'response/received', 'interview/scheduled', 'outcome/recorded', 'strategy/observed'] },
       app_id: appId,
@@ -49,13 +49,13 @@ const TOOLS = [
     } },
   },
   {
-    name: 'ledger_status',
-    description: 'Roles in the ledger: the latest event for each, APPLY or MAYBE roles past the 72-hour deadline and not sent, and those still open. Read-only.',
+    name: 'timeline_status',
+    description: 'Roles in the timeline: the latest event for each, APPLY or MAYBE roles past the 72-hour deadline and not sent, and those still open. Read-only.',
     inputSchema: { type: 'object', properties: {} },
   },
   {
-    name: 'ledger_check',
-    description: 'Check every ledger line against the event rules. Read-only; reports problems by line number.',
+    name: 'timeline_check',
+    description: 'Check every timeline line against the event rules. Read-only; reports problems by line number.',
     inputSchema: { type: 'object', properties: {} },
   },
   {
@@ -86,7 +86,7 @@ const TOOLS = [
   },
   {
     name: 'fill_record',
-    description: 'Record one filled application form for a role: writes <applications>/<app_id>/fill.json with the apply URL, page title, site, skill and version, the fields as label plus value, the date, and the ledger event in force, so a form lost to a restart comes back in one step. Refuses, and writes nothing, without an app_id or a URL, or for a role whose latest ledger event is application/submitted. No browser; nothing is submitted or sent.',
+    description: 'Record one filled application form for a role: writes <applications>/<app_id>/fill.json with the apply URL, page title, site, skill and version, the fields as label plus value, the date, and the timeline event in force, so a form lost to a restart comes back in one step. Refuses, and writes nothing, without an app_id or a URL, or for a role whose latest timeline event is application/submitted. No browser; nothing is submitted or sent.',
     inputSchema: { type: 'object', required: ['app_id', 'url'], properties: {
       app_id: appId,
       url: { type: 'string', description: 'The apply page the form was filled on (http or https)' },
@@ -157,26 +157,34 @@ function inside(p, root) {
   })
 }
 
+// The old names (Plan 005 to Plan 011 slice 1), answered by the timeline tools until Plan 011 closes.
+const OLD_NAMES = { ledger_add: 'timeline_add', ledger_status: 'timeline_status', ledger_check: 'timeline_check' }
+for (const [old, now] of Object.entries(OLD_NAMES)) {
+  const t = TOOLS.find((x) => x.name === now)
+  TOOLS.push({ ...t, name: old, description: `Old name of ${now}, kept until Plan 011 closes. ${t.description}` })
+}
+
 async function run(name, a = {}) {
+  name = OLD_NAMES[name] ?? name
   const root = findRoot()
   const person = paths(root)
   switch (name) {
-    case 'ledger_add': {
+    case 'timeline_add': {
       checkApp(a.app_id)
       const e = { ts: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), event: a.event, app_id: a.app_id, campaign_id: person.campaign.id,
         model_revision: modelRevision(root), by: a.by, model: a.model, ...(a.fields ?? {}) }
       const dry = ENV_DRY || a.dry_run === true
       try {
-        const line = JSON.parse(append(person.ledger, e, { dryRun: dry, campaignId: person.campaign.id }))
+        const line = JSON.parse(append(person.timeline, e, { dryRun: dry, campaignId: person.campaign.id }))
         return dry ? { dry_run: true, would_add: line, note: 'passes every check; nothing written' } : { added: line }
       } catch (err) { fail(err.message) }
       break
     }
-    case 'ledger_status': {
-      const { events, bad } = readLedger(person.ledger)
+    case 'timeline_status': {
+      const { events, bad } = readTimeline(person.timeline)
       return { in_flight: inFlight(events), ...status(events), unreadable_lines: bad }
     }
-    case 'ledger_check': return check(person.ledger, person.campaign.id)
+    case 'timeline_check': return check(person.timeline, person.campaign.id)
     case 'brief': return brief(root)
     case 'handoff': {
       try {

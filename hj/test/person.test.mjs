@@ -25,7 +25,7 @@ const valid = () => ({
     cv_dir: 'campaign/cv',
     cv_style: 'campaign/cv/cv-style.html',
     applications: 'campaign/applications',
-    ledger: 'campaign/ledger.jsonl',
+    timeline: 'campaign/timeline.jsonl',
     watch_inbox: 'campaign/watch/inbox',
   },
 })
@@ -45,7 +45,7 @@ const throws = (root, pattern) => assert.throws(() => loadPerson(root), (err) =>
 test('loadPerson: the schema and the constant names the tools rely on', () => {
   assert.equal(SCHEMA, 'hax.person/1')
   assert.equal(MANIFEST, 'hax.person.json')
-  assert.deepEqual(PATH_KEYS, ['applicant_model', 'model_sources', 'answer_bank', 'targeting', 'decisions', 'person_rules', 'owner_actions', 'policy', 'cv_dir', 'cv_style', 'applications', 'ledger', 'watch_inbox'])
+  assert.deepEqual(PATH_KEYS, ['applicant_model', 'model_sources', 'answer_bank', 'targeting', 'decisions', 'person_rules', 'owner_actions', 'policy', 'cv_dir', 'cv_style', 'applications', 'timeline', 'watch_inbox'])
 })
 
 test('loadPerson: the person and campaign blocks are read as given', () => {
@@ -116,24 +116,24 @@ test('loadPerson: the name, the file stem and the campaign id are required and n
 })
 
 test('loadPerson: a path that leaves the folder is refused, and the key is named', () => {
-  for (const bad of ['../ledger.jsonl', '../../etc/passwd', 'campaign/../../outside.jsonl']) {
-    const root = campaign((m) => ({ ...m, paths: { ...m.paths, ledger: bad } }))
-    throws(root, /paths\.ledger .*leaves the folder/)
+  for (const bad of ['../timeline.jsonl', '../../etc/passwd', 'campaign/../../outside.jsonl']) {
+    const root = campaign((m) => ({ ...m, paths: { ...m.paths, timeline: bad } }))
+    throws(root, /paths\.timeline .*leaves the folder/)
     rmSync(root, { recursive: true, force: true })
   }
 })
 
 test('loadPerson: an absolute path is refused even when it points inside the folder', () => {
   const root = campaign()
-  const inner = join(root, 'campaign', 'ledger.jsonl')
-  writeFileSync(join(root, MANIFEST), JSON.stringify({ ...valid(), paths: { ...valid().paths, ledger: inner } }))
-  throws(root, /paths\.ledger .*(relative|leaves the folder)/)
+  const inner = join(root, 'campaign', 'timeline.jsonl')
+  writeFileSync(join(root, MANIFEST), JSON.stringify({ ...valid(), paths: { ...valid().paths, timeline: inner } }))
+  throws(root, /paths\.timeline .*(relative|leaves the folder)/)
   rmSync(root, { recursive: true, force: true })
 })
 
 test('loadPerson: a path that only looks odd but stays inside is allowed', () => {
-  const root = campaign((m) => ({ ...m, paths: { ...m.paths, ledger: 'campaign/../campaign/ledger.jsonl' } }))
-  assert.equal(loadPerson(root).paths.ledger, join(root, 'campaign', 'ledger.jsonl'))
+  const root = campaign((m) => ({ ...m, paths: { ...m.paths, timeline: 'campaign/../campaign/timeline.jsonl' } }))
+  assert.equal(loadPerson(root).paths.timeline, join(root, 'campaign', 'timeline.jsonl'))
   rmSync(root, { recursive: true, force: true })
 })
 

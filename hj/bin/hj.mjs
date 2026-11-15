@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // hj: the campaign's mechanical steps, the same for every agent (Plan 005).
-//   hj ledger add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...]
+//   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...]
 //                 [--fields '<json>'] [--fields-file <path>] [--dry-run]
-//   hj ledger status [--json]     roles in flight, and APPLY/MAYBE roles not yet sent with their deadline
-//   hj ledger check  [--json]     checks every ledger line; changes nothing
+//   hj timeline status [--json]     roles in flight, and APPLY/MAYBE roles not yet sent with their deadline
+//   hj timeline check  [--json]     checks every timeline line; changes nothing
 //   hj pack <app_id> [--out <dir>] [--no-pdf] [--json] [--dry-run [--keep <dir>]]
 //                 lints the outgoing text, then writes send/ copies, docx, html and a one-page PDF
 // --dry-run (or HJ_DRY_RUN=1): run every check and report, but write nothing to the campaign.
-//   ledger add prints the line it would add; pack builds in a temp folder and deletes it
+//   timeline add prints the line it would add; pack builds in a temp folder and deletes it
 //   unless --keep names a folder (Plan 005.5).
 //   hj answer "<question>" [--option "<choice>" ...] [--json]
 //                 the matching answer-bank entry, what to do with it, and the option to pick
@@ -40,7 +40,7 @@
 // Exit codes: 0 ok, 1 refused or problems found, 2 usage.
 import { readFileSync } from 'node:fs'
 import { findRoot, paths, modelRevision } from '../lib/root.mjs'
-import { append, readLedger, inFlight, status, check } from '../lib/ledger.mjs'
+import { append, readTimeline, inFlight, status, check } from '../lib/timeline.mjs'
 import { pack } from '../lib/pack.mjs'
 import { loadBank, answer } from '../lib/answer.mjs'
 import { lint } from '../lib/lint.mjs'
@@ -54,9 +54,9 @@ import { planRefill, verifyPage } from '../lib/refill.mjs'
 import { tmpdir } from 'node:os'
 
 const USAGE = `usage:
-  hj ledger add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
-  hj ledger status [--json]
-  hj ledger check [--json]
+  hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
+  hj timeline status [--json]
+  hj timeline check [--json]
   hj pack <app_id> [--out <dir>] [--no-pdf] [--json] [--dry-run [--keep <dir>]]
   hj answer "<question>" [--option "<choice>" ...] [--json]
   hj lint <app_id> | <files...>
@@ -110,14 +110,14 @@ function fieldsFrom(opt) {
   return out
 }
 
-function ledger(sub, { pos, opt }) {
+function timeline(sub, { pos, opt }) {
   const root = findRoot()
   const person = paths(root)
-  const file = person.ledger
+  const file = person.timeline
   const campaignId = person.campaign.id
   if (sub === 'add') {
     const event = pos[0]
-    if (!event || !opt.app || !opt.by || !opt.model) usage('ledger add needs <event>, --app, --by and --model')
+    if (!event || !opt.app || !opt.by || !opt.model) usage('timeline add needs <event>, --app, --by and --model')
     const e = {
       ts: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
       event, app_id: opt.app, campaign_id: campaignId, model_revision: modelRevision(root),
@@ -131,19 +131,19 @@ function ledger(sub, { pos, opt }) {
       process.exit(1)
     }
     if (dry(opt)) {
-      console.log(`dry run: the event passes every check and would be line ${readLedger(file).events.length + 1}; nothing written.`)
+      console.log(`dry run: the event passes every check and would be line ${readTimeline(file).events.length + 1}; nothing written.`)
       console.log(line)
       return
     }
-    console.log(`added ${event} for ${opt.app} (line ${readLedger(file).events.length})`)
+    console.log(`added ${event} for ${opt.app} (line ${readTimeline(file).events.length})`)
     return
   }
   if (sub === 'status') {
-    const { events, bad } = readLedger(file)
+    const { events, bad } = readTimeline(file)
     const s = { in_flight: inFlight(events), ...status(events), unreadable_lines: bad }
     if (opt.json) { console.log(JSON.stringify(s, null, 2)); return }
     const row = (r) => `  ${r.app_id}  ${r.verdict} ${r.score ?? ''}  due ${r.due.slice(0, 16).replace('T', ' ')} UTC  (latest: ${r.latest})`
-    console.log(`${s.in_flight.length} roles in the ledger.`)
+    console.log(`${s.in_flight.length} roles in the timeline.`)
     console.log(s.overdue.length ? `Past the 72-hour deadline, not sent (${s.overdue.length}):\n${s.overdue.map(row).join('\n')}` : 'Nothing past the 72-hour deadline.')
     console.log(s.open.length ? `Still open, not sent (${s.open.length}):\n${s.open.map(row).join('\n')}` : 'No open APPLY or MAYBE roles waiting.')
     if (bad.length) console.log(`Unreadable lines: ${bad.map((b) => b.line).join(', ')}`)
@@ -158,7 +158,7 @@ function ledger(sub, { pos, opt }) {
     }
     process.exit(r.errors.length ? 1 : 0)
   }
-  usage(`unknown ledger command "${sub ?? ''}"`)
+  usage(`unknown timeline command "${sub ?? ''}"`)
 }
 
 async function packCmd({ pos, opt }) {
@@ -305,7 +305,7 @@ function refillCmd({ pos, opt }) {
   if (p.page_title) console.log(`  title to expect: ${p.page_title}`)
   const bits = [p.site && `site ${p.site}`, p.skill && `skill ${p.skill}${p.skill_version ? ` ${p.skill_version}` : ''}`].filter(Boolean)
   if (bits.length) console.log(`  ${bits.join(', ')}`)
-  if (p.filled_at) console.log(`  recorded ${p.filled_at}${p.ledger_event ? `; ledger event in force ${p.ledger_event.event} ${p.ledger_event.ts}` : ''}`)
+  if (p.filled_at) console.log(`  recorded ${p.filled_at}${p.timeline_event ? `; timeline event in force ${p.timeline_event.event} ${p.timeline_event.ts}` : ''}`)
   console.log(`  ${p.count} field${p.count === 1 ? '' : 's'}, in this order:`)
   p.fields.forEach((f, i) => console.log(`    ${i + 1}. ${f.label} = ${f.value === '' ? '(blank: nothing was recorded)' : f.value}`))
   if (p.blanks.length) console.log(`  blank and named: ${p.blanks.join(', ')}`)
@@ -341,7 +341,7 @@ const KIND = {
   'hj-try-': 'copies of the campaign kept by hj try --keep-copy, or from a try that stopped',
   'hj-dry-': 'dry-run packs', 'hj-dry-pack-': 'dry-run packs', 'hj-lint-': 'lint scratch files',
   'hj-chrome-': 'throwaway Chrome profiles from printing the CV', 'hj-pack-': 'pack test output',
-  'hj-ledger-': 'ledger test campaigns', 'hj-mcp-': 'MCP server test campaigns',
+  'hj-timeline-': 'timeline test campaigns', 'hj-ledger-': 'ledger test campaigns (before Plan 011)', 'hj-mcp-': 'MCP server test campaigns',
   'hj-tryroot-': 'hj try test campaigns', 'hj-act-': 'activity log tests',
 }
 
@@ -351,7 +351,7 @@ function tidyCmd({ opt }) {
   if (!r.found.length) console.log(`Nothing to tidy in ${tmpdir()}${opt.all ? '' : ' (folders younger than an hour are left alone; --all includes them)'}.`)
   else {
     console.log(`${opt.yes ? 'Removed' : 'Would remove'} ${r.found.length} folder${r.found.length === 1 ? '' : 's'} hj left in ${tmpdir()} (${mb(r.found.reduce((n, f) => n + f.bytes, 0))}):`)
-    const kinds = new Map() // grouped by kind: hj-try-, hj-ledger-, ...
+    const kinds = new Map() // grouped by kind: hj-try-, hj-timeline-, ...
     for (const f of r.found) {
       const k = PREFIXES.filter((p) => f.name.startsWith(p)).sort((a, b) => b.length - a.length)[0]
       const g = kinds.get(k) ?? { n: 0, bytes: 0, oldest: 0 }
@@ -368,7 +368,7 @@ function tidyCmd({ opt }) {
 
 const [cmd, sub, ...rest] = process.argv.slice(2)
 const all = [sub, ...rest].filter((x) => x !== undefined)
-if (cmd === 'ledger') ledger(sub, parse(rest))
+if (cmd === 'timeline' || cmd === 'ledger') timeline(sub, parse(rest)) // ledger: the old name, kept until Plan 011 closes
 else if (cmd === 'pack') packCmd(parse(all))
 else if (cmd === 'answer') answerCmd(parse(all))
 else if (cmd === 'lint') lintCmd(parse(all))

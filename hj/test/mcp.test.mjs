@@ -40,7 +40,7 @@ const init = async (s) => {
 const call = (s, name, args = {}) => s.send('tools/call', { name, arguments: args })
 const body = (r) => JSON.parse(r.result.content[0].text)
 
-test('initialize and tools/list: the fourteen hj tools with schemas', async () => {
+test('initialize and tools/list: the fourteen hj tools with schemas, and the three old ledger names', async () => {
   const s = start()
   try {
     const r = await init(s)
@@ -49,7 +49,7 @@ test('initialize and tools/list: the fourteen hj tools with schemas', async () =
     assert.ok(r.result.capabilities.tools)
     const t = await s.send('tools/list', {})
     const names = t.result.tools.map((x) => x.name).sort()
-    assert.deepEqual(names, ['answer', 'bank_seen', 'brief', 'fill_record', 'handoff', 'ledger_add', 'ledger_check', 'ledger_status', 'lint', 'model_find', 'model_get', 'model_usable', 'pack', 'refill_plan'])
+    assert.deepEqual(names, ['answer', 'bank_seen', 'brief', 'fill_record', 'handoff', 'ledger_add', 'ledger_check', 'ledger_status', 'lint', 'model_find', 'model_get', 'model_usable', 'pack', 'refill_plan', 'timeline_add', 'timeline_check', 'timeline_status'])
     for (const x of t.result.tools) { assert.equal(x.inputSchema.type, 'object'); assert.ok(x.description.length > 20) }
     assert.deepEqual((await s.send('ping', {})).result, {})
     assert.deepEqual(s.stray, []) // nothing but JSON-RPC on stdout
@@ -75,7 +75,7 @@ test('tools/call answer and model_usable work on the real campaign files', async
   } finally { s.stop() }
 })
 
-test('ledger tools on a scratch campaign: add, refuse, status, check', async () => {
+test('timeline tools on a scratch campaign: add, refuse, status, check', async () => {
   const root = mkdtempSync(join(tmpdir(), 'hj-mcp-'))
   writePerson(root)
   const s = start({ HJ_ROOT: root })
@@ -84,15 +84,15 @@ test('ledger tools on a scratch campaign: add, refuse, status, check', async () 
     // The role must be inside its 72-hour window to count as open, so the date is today's, not a fixed one
     // (fixed 2026-11-04 made this test fail on 2026-11-07, when the role became overdue).
     const today = new Date().toISOString().slice(0, 10)
-    const good = await call(s, 'ledger_add', { event: 'role/scored', app_id: `${today}-acme-ai-engineer`, by: 'agent', model: 'deepseek-flash',
+    const good = await call(s, 'timeline_add', { event: 'role/scored', app_id: `${today}-acme-ai-engineer`, by: 'agent', model: 'deepseek-flash',
       fields: { company: 'Acme', role: 'AI Engineer', url: 'https://jobs.example.com/1', first_seen_at: today, verdict: 'APPLY', score: 80 } })
     assert.equal(good.result.isError, false, good.result.content[0].text)
-    const bad = await call(s, 'ledger_add', { event: 'role/scored', app_id: '2026-11-04-x-role', by: 'agent', model: 'deepseek-flash', fields: {} })
+    const bad = await call(s, 'timeline_add', { event: 'role/scored', app_id: '2026-11-04-x-role', by: 'agent', model: 'deepseek-flash', fields: {} })
     assert.equal(bad.result.isError, true)
     assert.match(bad.result.content[0].text, /company/)
-    assert.equal(readFileSync(join(root, 'campaign', 'ledger.jsonl'), 'utf8').trim().split('\n').length, 1)
-    assert.equal(body(await call(s, 'ledger_status')).open.length, 1)
-    assert.equal(body(await call(s, 'ledger_check')).errors.length, 0)
+    assert.equal(readFileSync(join(root, 'campaign', 'timeline.jsonl'), 'utf8').trim().split('\n').length, 1)
+    assert.equal(body(await call(s, 'timeline_status')).open.length, 1)
+    assert.equal(body(await call(s, 'timeline_check')).errors.length, 0)
   } finally { s.stop() }
 })
 
@@ -130,7 +130,7 @@ test('fill_record: records a fill, refuses a sent role and a missing URL, and a 
   mkdirSync(join(apps, SENT), { recursive: true })
   const scored = (app) => ({ ts: '2026-11-06T09:00:00Z', event: 'role/scored', app_id: app, campaign_id: 'c1', model_revision: 18, by: 'agent', model: 'deepseek-flash', company: 'Makers', role: 'Software Engineer', url: 'https://jobs.ashbyhq.com/makers/1234', first_seen_at: '2026-11-06', verdict: 'APPLY', score: 70 })
   const sent = { ts: '2026-11-07T10:00:00Z', event: 'application/submitted', app_id: SENT, campaign_id: 'c1', model_revision: 18, by: 'owner', model: 'owner', submitted_at: '2026-11-07', treatment: 'T1', source: 'ashby', first_seen_at: '2026-11-02' }
-  writeFileSync(join(root, 'campaign', 'ledger.jsonl'), JSON.stringify(scored(APP)) + '\n' + JSON.stringify(scored(SENT)) + '\n' + JSON.stringify(sent) + '\n')
+  writeFileSync(join(root, 'campaign', 'timeline.jsonl'), JSON.stringify(scored(APP)) + '\n' + JSON.stringify(scored(SENT)) + '\n' + JSON.stringify(sent) + '\n')
   const s = start({ HJ_ROOT: root })
   try {
     await init(s)
@@ -143,7 +143,7 @@ test('fill_record: records a fill, refuses a sent role and a missing URL, and a 
     const raw = JSON.parse(readFileSync(join(apps, APP, 'fill.json'), 'utf8'))
     assert.equal(raw.page_title, 'Software Engineer')
     assert.deepEqual(raw.fields.map((f) => f.label), ['Full name', 'Email'])
-    assert.deepEqual(raw.ledger_event, { event: 'role/scored', ts: '2026-11-06T09:00:00Z' })
+    assert.deepEqual(raw.timeline_event, { event: 'role/scored', ts: '2026-11-06T09:00:00Z' })
     const noUrl = await call(s, 'fill_record', { app_id: APP })
     assert.equal(noUrl.result.isError, true)
     assert.match(noUrl.result.content[0].text, /url is required/)

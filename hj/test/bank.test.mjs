@@ -37,7 +37,7 @@ function campaign() {
   const m = writePerson(root, { revision: 22 })
   mkdirSync(join(root, 'campaign', 'applications', APP), { recursive: true })
   writeFileSync(join(root, m.paths.answer_bank), JSON.stringify(BANK, null, 2) + '\n')
-  appendFileSync(join(root, m.paths.ledger), JSON.stringify({ ts: '2026-11-14T01:14:20Z', event: 'role/scored', app_id: APP, campaign_id: 'c1', model_revision: 22, by: 'agent', model: 'claude-opus-5-5', company: 'Faculty', role: 'MLE', url: URL, first_seen_at: '2026-11-14', verdict: 'MAYBE', score: 48 }) + '\n')
+  appendFileSync(join(root, m.paths.timeline), JSON.stringify({ ts: '2026-11-14T01:14:20Z', event: 'role/scored', app_id: APP, campaign_id: 'c1', model_revision: 22, by: 'agent', model: 'claude-opus-5-5', company: 'Faculty', role: 'MLE', url: URL, first_seen_at: '2026-11-14', verdict: 'MAYBE', score: 48 }) + '\n')
   return { root, bankFile: join(root, m.paths.answer_bank) }
 }
 const bankOf = (file) => JSON.parse(readFileSync(file, 'utf8'))

@@ -36,12 +36,12 @@ const sent = (app) => ({
   model_revision: 22, by: 'owner', model: 'owner', submitted_at: '2026-11-07', treatment: 'T1',
   source: 'ashby', first_seen_at: '2026-11-02',
 })
-const ledger = (root, ...events) => appendFileSync(join(root, 'campaign', 'ledger.jsonl'), events.map(line).join(''))
+const timeline = (root, ...events) => appendFileSync(join(root, 'campaign', 'timeline.jsonl'), events.map(line).join(''))
 
 test('fill record: writes one record into the role folder, in the order the fields were filled', () => {
   const root = campaign()
   try {
-    ledger(root, scored(APP))
+    timeline(root, scored(APP))
     const r = recordFill(root, {
       appId: APP, url: URL, pageTitle: 'Software Engineer at Makers', site: 'ashby',
       skill: 'site-ashby-apply', skillVersion: '1',
@@ -57,7 +57,7 @@ test('fill record: writes one record into the role folder, in the order the fiel
     assert.equal(raw.skill, 'site-ashby-apply')
     assert.equal(raw.skill_version, '1')
     assert.equal(raw.filled_at, '2026-11-08T22:40:00Z')
-    assert.deepEqual(raw.ledger_event, { event: 'role/scored', ts: '2026-11-06T09:00:00Z' })
+    assert.deepEqual(raw.timeline_event, { event: 'role/scored', ts: '2026-11-06T09:00:00Z' })
     assert.deepEqual(raw.fields, [
       { label: 'Full name', value: 'Sam Okafor' },
       { label: 'Email', value: 'owner@example.test' },
@@ -89,7 +89,7 @@ test('fill record: refuses without a URL, and without an http or https address',
 test('fill record: refuses a role that was already submitted, and writes nothing', () => {
   const root = campaign()
   try {
-    ledger(root, scored(SENT), sent(SENT))
+    timeline(root, scored(SENT), sent(SENT))
     assert.throws(() => recordFill(root, { appId: SENT, url: URL }), /already submitted/)
     assert.equal(existsSync(fillPath(root, SENT)), false)
   } finally { rmSync(root, { recursive: true, force: true }) }
@@ -98,7 +98,7 @@ test('fill record: refuses a role that was already submitted, and writes nothing
 test('fill record: refuses an app_id with no role folder, because the record lives with its role', () => {
   const root = campaign()
   try {
-    ledger(root, scored(MISSING))
+    timeline(root, scored(MISSING))
     assert.throws(() => recordFill(root, { appId: MISSING, url: URL }), /no folder/)
     assert.equal(readFill(root, MISSING), null)
   } finally { rmSync(root, { recursive: true, force: true }) }

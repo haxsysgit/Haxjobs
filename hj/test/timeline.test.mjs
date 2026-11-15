@@ -1,4 +1,4 @@
-// Plan 005 slice 2: hj ledger. Written before the code.
+// Plan 005 slice 2: hj timeline. Written before the code.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, writeFileSync, readFileSync, appendFileSync } from 'node:fs'
@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
-import { validate, append, readLedger, inFlight, status, check } from '../lib/ledger.mjs'
+import { validate, append, readTimeline, inFlight, status, check } from '../lib/timeline.mjs'
 import { writePerson } from './helpers.mjs'
 
 const HJ = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'hj.mjs')
@@ -26,11 +26,11 @@ const scored = (over = {}) => ({
 })
 
 function tempRoot(lines = []) {
-  const root = mkdtempSync(join(tmpdir(), 'hj-ledger-'))
+  const root = mkdtempSync(join(tmpdir(), 'hj-timeline-'))
   const manifest = writePerson(root)
-  const ledger = join(root, manifest.paths.ledger)
-  writeFileSync(ledger, lines.map((l) => JSON.stringify(l) + '\n').join(''))
-  return { root, ledger }
+  const timeline = join(root, manifest.paths.timeline)
+  writeFileSync(timeline, lines.map((l) => JSON.stringify(l) + '\n').join(''))
+  return { root, timeline }
 }
 
 test('validate: a complete new event passes; each missing or wrong field is named', () => {
@@ -63,35 +63,35 @@ test('validate: lines written before 2026-11-03 are kept as written (legacy)', (
 })
 
 test('append: one UTF-8 line ending in LF, nothing written for a bad event, no duplicates', () => {
-  const { ledger } = tempRoot([scored({ app_id: '2026-11-04-other-role' })])
-  const before = readFileSync(ledger)
-  assert.throws(() => put(ledger, scored({ verdict: 'YES' })), /verdict/)
-  assert.deepEqual(readFileSync(ledger), before) // untouched
-  const line = put(ledger, scored())
-  const after = readFileSync(ledger)
+  const { timeline } = tempRoot([scored({ app_id: '2026-11-04-other-role' })])
+  const before = readFileSync(timeline)
+  assert.throws(() => put(timeline, scored({ verdict: 'YES' })), /verdict/)
+  assert.deepEqual(readFileSync(timeline), before) // untouched
+  const line = put(timeline, scored())
+  const after = readFileSync(timeline)
   assert.equal(after.length, before.length + Buffer.byteLength(line) + 1)
   assert.equal(after.subarray(0, before.length).toString(), before.toString()) // old bytes unchanged
   assert.ok(after.toString().endsWith('}\n'))
   assert.notEqual(after[0], 0xef) // no BOM
-  assert.throws(() => put(ledger, { ...scored(), ts: '2026-11-04T09:00:05Z' }), /duplicate/)
-  assert.equal(readLedger(ledger).events.length, 2)
+  assert.throws(() => put(timeline, { ...scored(), ts: '2026-11-04T09:00:05Z' }), /duplicate/)
+  assert.equal(readTimeline(timeline).events.length, 2)
 })
 
 test('append: a file without a final newline gets one before the new line', () => {
-  const { ledger } = tempRoot()
-  writeFileSync(ledger, JSON.stringify(scored({ app_id: '2026-11-04-other-role' })))
-  append(ledger, scored(), { campaignId: CAMPAIGN })
-  const lines = readFileSync(ledger, 'utf8').split('\n')
+  const { timeline } = tempRoot()
+  writeFileSync(timeline, JSON.stringify(scored({ app_id: '2026-11-04-other-role' })))
+  append(timeline, scored(), { campaignId: CAMPAIGN })
+  const lines = readFileSync(timeline, 'utf8').split('\n')
   assert.equal(lines.length, 3)
   assert.equal(lines[2], '')
   for (const l of lines.slice(0, 2)) JSON.parse(l)
 })
 
-test('readLedger and check: CRLF lines read fine; a broken line is reported with its number', () => {
-  const { ledger } = tempRoot([scored()])
-  appendFileSync(ledger, JSON.stringify(scored({ app_id: '2026-11-04-b-role' })) + '\r\n')
-  appendFileSync(ledger, '{not json\n')
-  const r = inspect(ledger)
+test('readTimeline and check: CRLF lines read fine; a broken line is reported with its number', () => {
+  const { timeline } = tempRoot([scored()])
+  appendFileSync(timeline, JSON.stringify(scored({ app_id: '2026-11-04-b-role' })) + '\r\n')
+  appendFileSync(timeline, '{not json\n')
+  const r = inspect(timeline)
   assert.equal(r.lines, 3)
   assert.equal(r.errors.length, 1)
   assert.equal(r.errors[0].line, 3)
@@ -125,20 +125,20 @@ test('status: APPLY or MAYBE roles not yet submitted are due 72 hours after firs
   assert.equal(s.open[0].due, '2026-11-07T00:00:00Z')
 })
 
-test('CLI: hj ledger add fills ts, campaign_id and model_revision, and refuses bad input', () => {
-  const { root, ledger } = tempRoot()
+test('CLI: hj timeline add fills ts, campaign_id and model_revision, and refuses bad input', () => {
+  const { root, timeline } = tempRoot()
   const run = (args) => execFileSync(process.execPath, [HJ, ...args], { cwd: root, env: { ...process.env, HJ_ROOT: '' }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
-  const out = run(['ledger', 'add', 'role/scored', '--app', '2026-11-04-acme-ai-engineer', '--by', 'agent', '--model', 'deepseek-flash',
+  const out = run(['timeline', 'add', 'role/scored', '--app', '2026-11-04-acme-ai-engineer', '--by', 'agent', '--model', 'deepseek-flash',
     '--field', 'company=Acme', '--field', 'role=AI Engineer', '--field', 'url=https://jobs.example.com/acme/1',
     '--field', 'first_seen_at=2026-11-04', '--field', 'verdict=APPLY', '--field', 'score=80'])
   assert.match(out, /added role\/scored/)
-  const [e] = readLedger(ledger).events
+  const [e] = readTimeline(timeline).events
   assert.equal(e.model_revision, 18)
   assert.equal(e.campaign_id, 'c1')
   assert.equal(e.score, 80)
   assert.match(e.ts, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/)
-  assert.throws(() => run(['ledger', 'add', 'role/scored', '--app', '2026-11-04-x-role', '--by', 'agent', '--model', 'deepseek-flash']), /company/)
-  assert.equal(readLedger(ledger).events.length, 1)
-  const st = JSON.parse(run(['ledger', 'status', '--json']))
+  assert.throws(() => run(['timeline', 'add', 'role/scored', '--app', '2026-11-04-x-role', '--by', 'agent', '--model', 'deepseek-flash']), /company/)
+  assert.equal(readTimeline(timeline).events.length, 1)
+  const st = JSON.parse(run(['timeline', 'status', '--json']))
   assert.equal(st.in_flight.length, 1)
 })

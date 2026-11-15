@@ -20,7 +20,7 @@
         logDir: C:/Users/example/HJharness/logs/hax
 
     # The hj campaign tools as MCP server `hj` (Plan 005), as in lab/dsh-test/overlay-hj.yml.
-    # cwd is the campaign folder, where hj reads the ledger, the model and the applications.
+    # cwd is the campaign folder, where hj reads the timeline, the model and the applications.
     - id: mcp-hj
       name: '@deepseek-ai/dsh-mcp-client'
       config:

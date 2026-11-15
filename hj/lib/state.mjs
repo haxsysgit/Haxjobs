@@ -7,7 +7,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { display, modelRevision, paths } from './root.mjs'
-import { readLedger, status } from './ledger.mjs'
+import { readTimeline, status } from './timeline.mjs'
 import { usable } from './model.mjs'
 import { readFill } from './fill.mjs'
 
@@ -71,7 +71,7 @@ export function inboxFor(root, now = new Date()) {
 }
 
 /**
- * Roles whose fill record is newer than their latest ledger event (Plan 008 slice 4): a form was
+ * Roles whose fill record is newer than their latest timeline event (Plan 008 slice 4): a form was
  * filled and nothing has moved on since, so the next session says so instead of starting blind.
  * A sent or closed role is finished, not half-filled. An unreadable record is reported, never
  * fatal: a brief that cannot be read is worse than one with a warning.
@@ -90,7 +90,7 @@ function midFillFor(root, events) {
     if (last && ['application/submitted', 'outcome/recorded'].includes(last.event)) continue
     const filled = record.filled_at ?? ''
     if (last && !(filled > last.ts)) continue
-    rows.push({ app_id: name, filled_at: filled || null, ledger_event: last?.event ?? null, ledger_ts: last?.ts ?? null })
+    rows.push({ app_id: name, filled_at: filled || null, timeline_event: last?.event ?? null, timeline_ts: last?.ts ?? null })
   }
   rows.sort((a, b) => ((a.filled_at ?? '') < (b.filled_at ?? '') ? 1 : -1))
   return { rows, errors, total: rows.length }
@@ -138,7 +138,7 @@ const RECENT = new Set(['response/received', 'interview/scheduled', 'outcome/rec
 export function brief(root, { now = new Date() } = {}) {
   const person = paths(root)
   const model = usable(root)
-  const { events } = readLedger(person.ledger)
+  const { events } = readTimeline(person.timeline)
   const s = status(events, now)
   const inFlight = [...s.overdue, ...s.open]
   let last = null, handoffError = null
@@ -225,7 +225,7 @@ export function asBriefText(r) {
     lines.push(`Left mid-fill before a restart: ${r.mid_fill_total}.`)
     for (const m of r.mid_fill) {
       const when = m.filled_at ? `form recorded ${m.filled_at}` : 'form recorded at an unknown time'
-      lines.push(`  - ${m.app_id}: ${when}${m.ledger_event ? `, last ledger event ${m.ledger_event}` : ''}`)
+      lines.push(`  - ${m.app_id}: ${when}${m.timeline_event ? `, last timeline event ${m.timeline_event}` : ''}`)
     }
     const moreMid = capLine(r.mid_fill.length, r.mid_fill_total, 'mid-fill')
     if (moreMid) lines.push(moreMid)

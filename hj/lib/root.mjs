@@ -35,7 +35,7 @@ export function paths(root) {
     cvDir: manifest.paths.cv_dir,
     cvStyle: manifest.paths.cv_style,
     applications: manifest.paths.applications,
-    ledger: manifest.paths.ledger,
+    timeline: manifest.paths.timeline,
     watchInbox: manifest.paths.watch_inbox,
   }
 }

@@ -35,7 +35,7 @@ it with fit from the employer's posting, never from the list.
    `title_exclude` would drop.
 4. Rows marked closed (a lock, or no link) are gone. A fire emoji marks a well-known company; it says
    nothing about fit.
-5. Check each kept row's company against `campaign/watch/sources.json` and the ledger, so the same role
+5. Check each kept row's company against `campaign/watch/sources.json` and the timeline, so the same role
    is not reported twice. Report the rest with company, role, age and link; follow the link to score.
 
 ## Pitfalls
