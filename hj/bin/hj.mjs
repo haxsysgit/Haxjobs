@@ -52,12 +52,14 @@ import { recordFill } from '../lib/fill.mjs'
 import { recordSeen } from '../lib/bank.mjs'
 import { planRefill, verifyPage } from '../lib/refill.mjs'
 import { tmpdir } from 'node:os'
+import { report, asReportText } from '../lib/report.mjs'
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply } from '../lib/mail/index.mjs'
 
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
   hj timeline status [--json]
   hj timeline check [--json]
+  hj timeline report [--json]
   hj pack <app_id> [--out <dir>] [--no-pdf] [--json] [--dry-run [--keep <dir>]]
   hj answer "<question>" [--option "<choice>" ...] [--json]
   hj lint <app_id> | <files...>
@@ -154,6 +156,11 @@ function timeline(sub, { pos, opt }) {
     console.log(s.overdue.length ? `Past the 72-hour deadline, not sent (${s.overdue.length}):\n${s.overdue.map(row).join('\n')}` : 'Nothing past the 72-hour deadline.')
     console.log(s.open.length ? `Still open, not sent (${s.open.length}):\n${s.open.map(row).join('\n')}` : 'No open APPLY or MAYBE roles waiting.')
     if (bad.length) console.log(`Unreadable lines: ${bad.map((b) => b.line).join(', ')}`)
+    return
+  }
+  if (sub === 'report') {
+    const r = report(readTimeline(file).events)
+    console.log(opt.json ? JSON.stringify(r, null, 2) : asReportText(r))
     return
   }
   if (sub === 'check') {
