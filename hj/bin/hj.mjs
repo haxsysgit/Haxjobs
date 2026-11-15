@@ -52,7 +52,7 @@ import { recordFill } from '../lib/fill.mjs'
 import { recordSeen } from '../lib/bank.mjs'
 import { planRefill, verifyPage } from '../lib/refill.mjs'
 import { tmpdir } from 'node:os'
-import { mailAccounts, mailSync } from '../lib/mail/index.mjs'
+import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply } from '../lib/mail/index.mjs'
 
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
@@ -73,7 +73,11 @@ const USAGE = `usage:
   hj try <url> [--hax] [--keep] [--keep-copy] [--peak-ok]
   hj tidy [--yes] [--all]
   hj mail accounts [--json]
-  hj mail sync [--account <label>] [--since YYYY-MM-DD] [--dry-run] [--json]`
+  hj mail sync [--account <label>] [--since YYYY-MM-DD] [--dry-run] [--json]
+  hj mail review [--list] [--all] [--json]
+  hj mail decide <record id> --kind <kind> [--app <app_id>] [--by agent|owner] [--json]
+  hj mail propose --model <id> [--json]
+  hj mail apply <proposals file> [--only 1,2,5] [--json]`
 
 const dry = (opt) => opt['dry-run'] === true || process.env.HJ_DRY_RUN === '1'
 const NUMERIC = new Set(['score', 'model_revision'])
@@ -370,7 +374,7 @@ function tidyCmd({ opt }) {
 }
 
 // Plan 011 slice 3: read mail, read-only. Prints counts and labels, never a subject or an address.
-async function mailCmd(sub, { opt }) {
+async function mailCmd(sub, { pos, opt }) {
   const root = findRoot()
   if (sub === 'accounts') {
     const r = mailAccounts(root)
@@ -390,6 +394,38 @@ async function mailCmd(sub, { opt }) {
     }
     process.exit(r.results.some((x) => x.error) ? 1 : 0)
   }
+  if (sub === 'review') {
+    const r = mailReview(root, { all: opt.all === true })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    const fmt = (o) => Object.entries(o).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'
+    console.log(`${r.counts.records} records. Kinds: ${fmt(r.counts.kind)}. Matches: ${fmt(r.counts.match)}.`)
+    const rows = opt.list ? r.rows : r.questions
+    if (rows.length) console.log(opt.list ? 'Every record:' : `${r.questions.length} for a decision (hj mail decide):`)
+    for (const x of rows) console.log(`  ${x.id}  ${x.date.slice(0, 10)}  ${x.account}  ${x.from_domain}  ${x.kind}${x.suspicious ? ' (SUSPICIOUS)' : ''}  ${x.app_id ?? x.match}${x.candidates.length && !x.app_id ? ` [${x.candidates.join(' | ')}]` : ''}  "${x.subject}"`)
+    return
+  }
+  if (sub === 'decide') {
+    const r = mailDecide(root, pos[0], { kind: opt.kind, app_id: opt.app ?? null, by: opt.by ?? 'agent' })
+    console.log(opt.json ? JSON.stringify(r, null, 2) : `${r.id}: ${r.kind}, ${r.app_id ?? r.match}`)
+    return
+  }
+  if (sub === 'propose') {
+    const r = mailPropose(root, { model: opt.model, by: opt.by ?? 'agent' })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    if (!r.events.length) console.log('Nothing to propose: every matched reply is already in the timeline.')
+    r.events.forEach((e, i) => console.log(`  ${i + 1}. ${e.received_at}  ${e.app_id}  ${e.kind}${e.deadline ? ` (deadline ${e.deadline})` : ''}  ${e.from_domain}  "${e.subject}"`))
+    if (r.file) console.log(`
+${r.events.length} lines proposed in ${r.file}. Nothing is written until: hj mail apply <file> [--only 1,2,...]`)
+    for (const x of r.skipped) console.log(`  not proposed: ${x.id} ${x.error ?? 'below the confidence asked'}`)
+    return
+  }
+  if (sub === 'apply') {
+    const r = mailApply(root, pos[0], { only: opt.only ? String(opt.only).split(',').map(Number) : null })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(`${r.added.length} lines written to the timeline.`)
+    for (const x of r.refused) console.log(`  ${x.n}: ${x.error}`)
+    process.exit(r.refused.length ? 1 : 0)
+  }
   usage(`unknown mail command "${sub ?? ''}"`)
 }
 
@@ -407,5 +443,5 @@ else if (cmd === 'brief') briefCmd(parse(all))
 else if (cmd === 'handoff') handoffCmd(parse(all, [], ['question', 'file']))
 else if (cmd === 'tidy') tidyCmd(parse(all, ['yes', 'all']))
 else if (cmd === 'try') tryCmd(parse(all, ['keep', 'hax']))
-else if (cmd === 'mail') mailCmd(sub, parse(rest)).catch((err) => { console.error(err.message); process.exit(1) })
+else if (cmd === 'mail') mailCmd(sub, parse(rest, ['list', 'all'])).catch((err) => { console.error(err.message); process.exit(1) })
 else usage(cmd ? `unknown command "${cmd}"` : '')

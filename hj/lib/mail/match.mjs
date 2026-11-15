@@ -1,0 +1,89 @@
+// Plan 011 slice 5: stage 4 of the mail pipeline. Link a message to the one application it is about, or say it
+// cannot. One clear match is linked; two close ones, or none, go to the owner's questions. Never a guess.
+import { effective } from '../timeline.mjs'
+
+const STOP = new Set(['the', 'and', 'for', 'with', 'of', 'in', 'at', 'to', 'a', 'an', 'role', 'london', 'remote', 'hybrid', 'uk', 'engineer', 'engineering', 'senior', 'junior', 'graduate', 'program', 'programme', 'scheme', 'client'])
+const compact = (s) => (s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')
+const words = (s) => (s ?? '').toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !STOP.has(w))
+
+/** Names a company goes by: the name before any bracket, and a short name inside one ("LexisNexis Risk Solutions (RELX)"). */
+export function companyNames(company) {
+  const names = new Set()
+  const main = (company ?? '').split('(')[0].replace(/\b(?:ltd|limited|plc|group|inc|llc|the|uk)\b/gi, '').trim()
+  if (main) names.add(main.toLowerCase())
+  const inner = (company ?? '').match(/\(([^)]+)\)/)?.[1]
+  if (inner && !/client/i.test(inner)) names.add(inner.toLowerCase())
+  for (const n of [...names]) if (/\.com$/.test(n)) names.add(n.replace(/\.com$/, ''))
+  return [...names].filter((n) => compact(n).length >= 3)
+}
+
+/** What a posting URL says: the careers system, the board and the job id. */
+export function postingKeys(url) {
+  const out = { host: '', board: null, job: null }
+  let u
+  try { u = new URL(url) } catch { return out }
+  out.host = u.hostname.toLowerCase()
+  const parts = u.pathname.split('/').filter(Boolean)
+  if (/ashbyhq\.com$|lever\.co$/.test(out.host)) { out.board = parts[0]?.toLowerCase() ?? null; out.job = parts[1] ?? null }
+  else if (/greenhouse\.io$/.test(out.host)) { out.board = parts[0]?.toLowerCase() ?? null; out.job = parts[2] ?? null }
+  else if (/myworkdayjobs\.com$/.test(out.host)) { out.board = out.host.split('.')[0]; out.job = u.pathname.match(/_(R[\w-]+?)(?:-\d+)?$/)?.[1] ?? null }
+  else if (/pinpointhq\.com$/.test(out.host)) { out.board = out.host.split('.')[0]; out.job = parts.at(-1) ?? null }
+  else out.job = null
+  return out
+}
+
+/** The applications a message could be about: every role with a scored or later line, as the timeline stands. */
+export function applications(events) {
+  const apps = new Map()
+  for (const e of effective(events)) {
+    const a = apps.get(e.app_id) ?? { app_id: e.app_id, first_ts: e.ts, submitted: false }
+    if (e.event === 'role/scored' || e.event === 'application/staged') Object.assign(a, { company: e.company ?? a.company, role: e.role ?? a.role, url: e.url ?? a.url })
+    if (e.event === 'application/submitted') a.submitted = true
+    if (e.ts < a.first_ts) a.first_ts = e.ts
+    apps.set(e.app_id, a)
+  }
+  return [...apps.values()].filter((a) => a.company)
+}
+
+/** Scores one application against one message, with the reasons. */
+export function score(record, app) {
+  const reasons = []
+  let points = 0
+  const domain = record.from?.domain ?? ''
+  const head = `${record.from?.name ?? ''} ${record.subject ?? ''}`.toLowerCase()
+  const body = (record.text ?? '').toLowerCase()
+  const links = (record.links ?? []).map((l) => l.toLowerCase())
+  const keys = postingKeys(app.url)
+  if (keys.job && links.some((l) => l.includes(keys.job.toLowerCase()))) { points += 10; reasons.push('the job id is in a link') }
+  if (keys.board && links.some((l) => l.includes(`/${keys.board}/`) || l.includes(`${keys.board}.`))) { points += 3; reasons.push('the careers board is in a link') }
+  const names = companyNames(app.company)
+  if (names.some((n) => compact(n).length >= 4 && compact(domain).includes(compact(n)))) { points += 6; reasons.push('sent from the company\'s domain') }
+  if (names.some((n) => head.includes(n))) { points += 5; reasons.push('the company is named in the sender or subject') }
+  else if (names.some((n) => body.includes(n))) { points += 3; reasons.push('the company is named in the text') }
+  const roleWords = words(app.role)
+  if (roleWords.length) {
+    const inHead = roleWords.filter((w) => head.includes(w)).length / roleWords.length
+    const inAll = roleWords.filter((w) => head.includes(w) || body.includes(w)).length / roleWords.length
+    if ((app.role ?? '').length > 6 && `${head} ${body}`.includes((app.role ?? '').toLowerCase())) { points += 4; reasons.push('the role title is in the message') }
+    else if (inHead >= 0.6 || inAll >= 0.8) { points += 3; reasons.push('most of the role title\'s words are in the message') }
+    else if (inAll >= 0.4) { points += 1; reasons.push('some of the role title\'s words are in the message') }
+  }
+  return { app_id: app.app_id, points, reasons }
+}
+
+/**
+ * Links a recognised record to an application. Noise is skipped. Only roles first seen before the message (with a
+ * day's grace) are candidates. Returns { status: matched | ambiguous | none | skipped, app_id, points, candidates }.
+ */
+export function match(record, apps) {
+  const kind = record.recognised?.kind
+  if (kind === 'noise') return { status: 'skipped', app_id: null, points: 0, candidates: [] }
+  const before = new Date(Date.parse(record.date) + 864e5).toISOString()
+  const scored = apps.filter((a) => a.first_ts <= before).map((a) => score(record, a)).filter((s) => s.points > 0)
+    .sort((a, b) => b.points - a.points)
+  const [best, next] = scored
+  const candidates = scored.slice(0, 3)
+  if (!best || best.points < 5) return { status: 'none', app_id: null, points: best?.points ?? 0, candidates }
+  if (next && best.points - next.points < 3) return { status: 'ambiguous', app_id: null, points: best.points, candidates }
+  return { status: 'matched', app_id: best.app_id, points: best.points, reasons: best.reasons, candidates }
+}

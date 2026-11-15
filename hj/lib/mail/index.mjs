@@ -34,3 +34,118 @@ export async function mailSync(root, { account = null, since = null, dryRun = fa
   }
   return { results }
 }
+
+// ---- Slices 4 to 6: review (recognise and match), decide, propose, apply ----
+import { existsSync as _exists, mkdirSync as _mkdir, readFileSync as _read, writeFileSync as _write } from 'node:fs'
+import { join as _join } from 'node:path'
+import { recognise, RULES_VERSION, KINDS } from './recognise.mjs'
+import { applications, match } from './match.mjs'
+import { updateRecord } from './store.mjs'
+import { readTimeline, validate, append } from '../timeline.mjs'
+import { modelRevision } from '../root.mjs'
+
+/** Kinds that become a response/received line once matched. */
+export const REPLY_KINDS = ['acknowledged', 'task', 'intro_call', 'interview', 'rejection', 'offer']
+
+const brief = (r) => ({ id: r.id, account: r.account, date: r.date, from_domain: r.from?.domain, subject: (r.subject ?? '').slice(0, 120),
+  kind: r.recognised?.kind ?? null, decided_by: r.recognised?.decided_by ?? null, match: r.match?.status ?? null, app_id: r.match?.app_id ?? null,
+  candidates: (r.match?.candidates ?? []).map((c) => c.app_id), deadline: r.recognised?.deadline ?? null, suspicious: r.recognised?.suspicious ?? false })
+
+/**
+ * Stages 3 and 4 over every kept record: recognise what is new (or everything with `all`, after the rules change),
+ * and match again against the timeline as it stands. A decision the owner or agent made with `decide` is kept.
+ */
+export function mailReview(root, { all = false } = {}) {
+  const p = paths(root)
+  const apps = applications(readTimeline(p.timeline).events)
+  const records = listRecords(p.mail)
+  const counts = { records: records.length, kind: {}, match: {} }
+  const questions = []
+  const rows = []
+  for (let r of records) {
+    const decided = r.recognised?.decided_by && !String(r.recognised.decided_by).startsWith('rule:')
+    if (!decided && (all || !r.recognised || r.recognised.rules_version !== RULES_VERSION)) r = updateRecord(p.mail, r, { recognised: recognise(r) })
+    if (r.match?.status !== 'confirmed') r = updateRecord(p.mail, r, { match: match(r, apps) })
+    const k = r.recognised.kind, m = r.match.status
+    counts.kind[k] = (counts.kind[k] ?? 0) + 1
+    counts.match[m] = (counts.match[m] ?? 0) + 1
+    rows.push(brief(r))
+    const replyish = REPLY_KINDS.includes(k) || k === 'lead'
+    if (k === 'unknown' || r.recognised.suspicious || (replyish && !['matched', 'confirmed'].includes(m))) questions.push(brief(r))
+  }
+  return { counts, questions, rows }
+}
+
+/**
+ * The fixed shape through which the agent or the owner decides a message the rules could not: a kind from the list,
+ * and an application that exists (or none). Anything else is refused. This is the model step of the pipeline.
+ */
+export function mailDecide(root, id, { kind, app_id = null, by = 'agent' } = {}) {
+  const p = paths(root)
+  if (!KINDS.includes(kind) || kind === 'unknown') throw new Error(`mail: kind must be one of ${KINDS.filter((k) => k !== 'unknown').join(', ')}`)
+  if (!['agent', 'owner'].includes(by)) throw new Error('mail: by must be agent or owner')
+  const r = listRecords(p.mail).find((x) => x.id === id)
+  if (!r) throw new Error(`mail: no record ${id}`)
+  if (app_id && !applications(readTimeline(p.timeline).events).some((a) => a.app_id === app_id)) throw new Error(`mail: ${app_id} is not in the timeline`)
+  const recognised = { ...(r.recognised ?? {}), kind, decided_by: by, confidence: 1, rules_version: RULES_VERSION, reasons: [...(r.recognised?.reasons ?? []), `decided by the ${by}`] }
+  const m = app_id ? { status: 'confirmed', app_id, points: null, candidates: r.match?.candidates ?? [] } : { status: kind === 'noise' ? 'skipped' : 'none', app_id: null, points: 0, candidates: [] }
+  return brief(updateRecord(p.mail, r, { recognised, match: m }))
+}
+
+const matchConfidence = (m) => (m.status === 'confirmed' ? 1 : m.points >= 10 ? 0.95 : m.points >= 8 ? 0.9 : 0.8)
+
+/**
+ * Stage 5: the timeline lines the matched messages would make, each checked, none written. Messages already behind a
+ * line are left out (log once). With `minConfidence`, only lines at least that sure (the live run's automatic part).
+ */
+export function mailPropose(root, { model, by = 'agent', minConfidence = 0, write = true, now = new Date() } = {}) {
+  const p = paths(root)
+  if (by === 'agent' && !model) throw new Error('mail: propose needs the agent model id (--model)')
+  const { events } = readTimeline(p.timeline)
+  const logged = new Set(events.filter((e) => e.source === 'mail').map((e) => e.message_id))
+  const rev = modelRevision(root)
+  const out = [], skipped = []
+  for (const r of listRecords(p.mail)) {
+    const k = r.recognised?.kind, m = r.match
+    if (!REPLY_KINDS.includes(k) || !m || !['matched', 'confirmed'].includes(m.status)) continue
+    const message_id = r.message_id ?? `record:${r.id}`
+    if (logged.has(message_id)) continue
+    const confidence = Math.min(r.recognised.confidence ?? 0, matchConfidence(m))
+    if (confidence < minConfidence) { skipped.push({ ...brief(r), confidence }); continue }
+    const e = {
+      ts: now.toISOString().replace(/\.\d{3}Z$/, 'Z'), event: 'response/received', app_id: m.app_id, campaign_id: p.campaign.id, model_revision: rev,
+      by, model: by === 'owner' ? 'owner' : model, kind: k, received_at: r.date.slice(0, 10),
+      ...(r.recognised.deadline ? { deadline: r.recognised.deadline } : {}),
+      source: 'mail', message_id, account: r.account, from_domain: r.from?.domain ?? '', subject: (r.subject ?? '').slice(0, 120),
+      decided_by: r.recognised.decided_by, confidence,
+    }
+    const errs = validate(e, p.campaign.id)
+    if (errs.length) { skipped.push({ ...brief(r), error: errs.join('; ') }); continue }
+    logged.add(message_id)
+    out.push(e)
+  }
+  out.sort((a, b) => (a.received_at < b.received_at ? -1 : a.received_at > b.received_at ? 1 : 0))
+  let file = null
+  if (write && out.length) {
+    const dir = _join(p.mail, 'proposals')
+    _mkdir(dir, { recursive: true })
+    file = _join(dir, `${now.toISOString().replace(/[:.]/g, '-')}.json`)
+    _write(file, JSON.stringify({ made_at: now.toISOString(), events: out }, null, 2) + '\n')
+  }
+  return { file, events: out, skipped }
+}
+
+/** Stage 6: writes the approved lines of a proposals file through the timeline's own append (its checks and log-once). */
+export function mailApply(root, file, { only = null } = {}) {
+  const p = paths(root)
+  if (!_exists(file)) throw new Error(`mail: no proposals file ${file}`)
+  const { events } = JSON.parse(_read(file, 'utf8'))
+  const pick = only ? new Set(only) : null
+  const added = [], refused = []
+  events.forEach((e, i) => {
+    if (pick && !pick.has(i + 1)) return
+    try { append(p.timeline, { ...e, ts: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') }, { campaignId: p.campaign.id }); added.push(i + 1) }
+    catch (err) { refused.push({ n: i + 1, error: err.message }) }
+  })
+  return { added, refused }
+}
