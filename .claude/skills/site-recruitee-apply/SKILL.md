@@ -36,8 +36,8 @@ Claude in Chrome, one tab, the `/c/new` URL.
 2. Upload the CV (`candidate.cv`) and the cover letter (`candidate.coverLetterFile`) with `file_upload`;
    both show their file names.
 3. Name, email and phone are React-controlled: triple-click and type (form_input values may not stick).
-4. **Phone**: type `07700 900000`. Typing `07700 900000` set the picker to "International" and stored
-   `+07700 900000`; the +44 form switches the picker to United Kingdom.
+4. **Phone**: type person/contact.phone as country_code and number with no spaces. Typing the number with a leading 0 set the picker to "International" and stored
+   it as +0...; the country-code form switches the picker to United Kingdom.
 5. Read back `[name="candidate.*"]` values and the file names, then "Send" on the owner's instruction.
 
 **Record the fill.** As soon as the review page appears, record what went in with
@@ -62,11 +62,11 @@ unknown.
 - Type like a person: click the field, then type. Name, email and phone all took click-then-type on this
   form; no paste-style value setting is needed.
 - The phone textbox is **pre-filled `+44`**. Click it and type the national number; the field then reads
-  `07700 900000`. Do not type the leading zero.
+  the country code then the number. Do not type the leading zero.
 - Radios: clicking the radio input itself fails ("element did not become interactive"). Click the option's
   **label text** ("Yes"/"No") instead; the radio then shows checked.
 - Salary is a required numeric spinbox with GBP. The BCN posting says "Competitive, dependent on
-  experience", so there is no band to read; bank form.pay.01 leaves a required numeric field to the owner.
+  experience", so there is no band to read; bank question/salary-expectations leaves a required numeric field to the owner.
 - "Write it here instead" opens a cover-letter textarea in place of the upload.
 - Nothing is stored until "Send": abandoning the tab leaves no draft with the employer.
 

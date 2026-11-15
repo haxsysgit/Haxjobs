@@ -40,7 +40,7 @@ const init = async (s) => {
 const call = (s, name, args = {}) => s.send('tools/call', { name, arguments: args })
 const body = (r) => JSON.parse(r.result.content[0].text)
 
-test('initialize and tools/list: the eleven hj tools with schemas', async () => {
+test('initialize and tools/list: the fourteen hj tools with schemas', async () => {
   const s = start()
   try {
     const r = await init(s)
@@ -49,7 +49,7 @@ test('initialize and tools/list: the eleven hj tools with schemas', async () => 
     assert.ok(r.result.capabilities.tools)
     const t = await s.send('tools/list', {})
     const names = t.result.tools.map((x) => x.name).sort()
-    assert.deepEqual(names, ['answer', 'bank_seen', 'brief', 'fill_record', 'handoff', 'ledger_add', 'ledger_check', 'ledger_status', 'lint', 'model_usable', 'pack', 'refill_plan'])
+    assert.deepEqual(names, ['answer', 'bank_seen', 'brief', 'fill_record', 'handoff', 'ledger_add', 'ledger_check', 'ledger_status', 'lint', 'model_find', 'model_get', 'model_usable', 'pack', 'refill_plan'])
     for (const x of t.result.tools) { assert.equal(x.inputSchema.type, 'object'); assert.ok(x.description.length > 20) }
     assert.deepEqual((await s.send('ping', {})).result, {})
     assert.deepEqual(s.stray, []) // nothing but JSON-RPC on stdout
@@ -62,9 +62,16 @@ test('tools/call answer and model_usable work on the real campaign files', async
     await init(s)
     const a = await call(s, 'answer', { question: 'What are your salary expectations?' })
     assert.equal(a.result.isError, false)
-    assert.equal(body(a).best.id, 'form.pay.01')
+    assert.equal(body(a).best.id, 'question/salary-expectations')
+    assert.deepEqual(body(a).best.answer, { 'preference/pay.on_forms': 'Open to discussion' })
     const m = await call(s, 'model_usable')
-    assert.ok(body(m).claims.length > 50)
+    assert.ok(body(m).items.length > 50)
+    const g = await call(s, 'model_get', { path: 'person/right-to-work.public_wording' })
+    assert.equal(body(g).value, 'full right to work until October 2028')
+    const f = await call(s, 'model_find', { theme: 'evaluation' })
+    assert.ok(body(f).details.some((d) => d.path === 'achievement/weaver-evaluation#golden-set'))
+    const bad = await call(s, 'model_get', { path: 'person/nothing' })
+    assert.equal(bad.result.isError, true)
   } finally { s.stop() }
 })
 
@@ -196,20 +203,20 @@ test('fill_record takes title as page_title; bank_seen records the fields with h
   const URL = 'https://jobs.ashbyhq.com/faculty/1d3f/application'
   mkdirSync(join(root, 'campaign', 'applications', APP), { recursive: true })
   writeFileSync(join(root, m.paths.answer_bank), JSON.stringify({ revision: 1, entries: [
-    { id: 'd01', question_variants: ['What is your current notice period?'], answer: 'Immediately', autonomy: 'agent_fills', seen_in: [] },
+    { id: 'question/notice-period', wordings: ['What is your current notice period?'], answer_from: 'rule', rule: 'test', autonomy: 'agent_fills', seen_in: [] },
   ] }))
   const s = start({ HJ_ROOT: root })
   try {
     await init(s)
     // Hax's first call in the 2026-11-14 drill used title and lost the page title.
     const ok = await call(s, 'fill_record', { app_id: APP, url: URL, title: 'Machine Learning Engineer @ Faculty',
-      fields: [{ label: 'What is your current notice period?', value: 'Immediately', kind: 'text', bank: 'd01' }] })
+      fields: [{ label: 'What is your current notice period?', value: 'Immediately', kind: 'text', bank: 'question/notice-period' }] })
     assert.equal(ok.result.isError, false, ok.result.content[0].text)
     const raw = JSON.parse(readFileSync(join(root, 'campaign', 'applications', APP, 'fill.json'), 'utf8'))
     assert.equal(raw.page_title, 'Machine Learning Engineer @ Faculty')
     const seen = await call(s, 'bank_seen', { app_id: APP })
     assert.equal(seen.result.isError, false, seen.result.content[0].text)
-    assert.deepEqual(body(seen).recorded, [{ id: 'd01', question: 'What is your current notice period?' }])
+    assert.deepEqual(body(seen).recorded, [{ id: 'question/notice-period', question: 'What is your current notice period?' }])
     const bank = JSON.parse(readFileSync(join(root, m.paths.answer_bank), 'utf8'))
     assert.equal(bank.entries[0].occurrences[0].given_as, 'typed')
   } finally { s.stop() }

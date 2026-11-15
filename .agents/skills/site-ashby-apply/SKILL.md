@@ -64,7 +64,7 @@ fields plus a long answer filled in one call, 0.5 s, and the whole form in about
 
 Claude in Chrome, new tab, `.../application`.
 
-1. **Name, Email:** text fields; `form_input` works on them. Email is the canonical one (person.02).
+1. **Name, Email:** text fields; `form_input` works on them. Email is the canonical one (person/contact.email).
 2. **Location:** a combobox. Click it, type "United Kingdom" (or London if the list is cities), then
    click the matching option. Typing alone does not set it.
 3. **Resume:** `file_upload` on the resume file input with `send/Sam_Okafor_CV.pdf` works in
@@ -72,10 +72,10 @@ Claude in Chrome, new tab, `.../application`.
    too (`upload_file` on the "CV*" input; 2026-11-14), which shows the file name and a Replace button.
    Take the input under the "CV" label, not the "Choose File" button of "Autofill from resume" above it.
 4. **Never press "Autofill from resume":** it overwrites typed fields with parsed guesses.
-5. **LinkedIn, GitHub, website:** text fields (person.04).
+5. **LinkedIn, GitHub, website:** text fields (person/contact.links).
 6. **Written questions:** paste from the role's `send/answers.md` (tags stripped), one per field.
 7. **Choices** (yes/no buttons, radios, selects): click the option the bank names. Right-to-work
-   multi-choice: bank form.right_to_work.03's choice rule (Lendable's five-way question took "temporary right to work ...
+   multi-choice: bank question/sponsorship-now-or-future's choice rule (Lendable's five-way question took "temporary right to work ...
    sponsorship in the future").
 8. **Questions only the owner can answer** ("How did you hear about us?" when unknown, "Have you used
    our product?", a personal financial relationship): leave them and list them.
@@ -101,19 +101,19 @@ unknown.
 
 | Ashby field | Answer | Bank | Whose |
 |---|---|---|---|
-| Name, Email | Sam Okafor, canonical email | person.01, person.02 | agent_fills |
-| Location | United Kingdom (or London) | person.03 | agent_fills |
+| Name, Email | Sam Okafor, canonical email | person/identity.full_name, person/contact.email | agent_fills |
+| Location | United Kingdom (or London) | person/contact.city | agent_fills |
 | Resume | the pack's PDF | | agent_fills (file_upload) |
-| LinkedIn, GitHub | profile URLs | person.04 | agent_fills |
-| Right to work (multi-choice) | per choice rule | form.right_to_work.03 | agent_fills |
-| Salary | Open to discussion | form.pay.01 | agent_fills |
-| Notice period | Immediately | form.availability.01 | agent_fills |
-| Office days | Yes | form.availability.03 | agent_fills |
-| How did you hear | the honest channel, or the careers page | form.source.01 | agent_fills if known |
-| Phone (required) | 07700 900000 | form.identity.03 (person.05) | agent_fills |
-| Right to work text box | I have full right to work in the UK until October 2028. | form.right_to_work.01, form.right_to_work.03 | agent_fills |
-| Reasonable adjustments | blank | form.declarations.03 | owner_only |
-| Required privacy box | tick | form.declarations.04 | agent_fills (owner, 2026-11-05) |
+| LinkedIn, GitHub | profile URLs | person/contact.links | agent_fills |
+| Right to work (multi-choice) | per choice rule | question/sponsorship-now-or-future | agent_fills |
+| Salary | Open to discussion | question/salary-expectations | agent_fills |
+| Notice period | Immediately | question/start-date, question/notice-period | agent_fills |
+| Office days | Yes | question/office-attendance | agent_fills |
+| How did you hear | the honest channel, or the careers page | question/how-did-you-hear | agent_fills if known |
+| Phone (required) | country_code and number together | question/phone (person/contact.phone) | agent_fills |
+| Right to work text box | I have full right to work in the UK until October 2028. | question/right-to-work, question/sponsorship-now-or-future | agent_fills |
+| Reasonable adjustments | blank | question/reasonable-adjustments | owner_only |
+| Required privacy box | tick | question/privacy-processing | agent_fills (owner, 2026-11-05) |
 | Optional consent, marketing, survey | blank | | owner_only |
 | "Contact you about job opportunities for up to 1 year" | unticked | | owner_only (Faculty, owner 2026-11-14: leave it) |
 
@@ -123,7 +123,7 @@ unknown.
   checked radio shows in the snapshot as `checked`, a chosen yes or no button carries an `_active` class. Through the
   extension in a tab Chrome counts as hidden (opened in the background, or the window covered), a click is sent to the
   element as page events and lands; before 2026-11-14 such clicks returned and did nothing.
-- A required number for salary with no band posted is the owner's (person rules 1, bank form.pay.01): leave it blank and name it.
+- A required number for salary with no band posted is the owner's (person rules 1, bank question/salary-expectations): leave it blank and name it.
 
 - The combobox (location) needs a click on the option.
 - The Submit button is "Submit Application"; a refused submit shows a red banner and keeps the form.

@@ -12,7 +12,10 @@
 //   hj answer "<question>" [--option "<choice>" ...] [--json]
 //                 the matching answer-bank entry, what to do with it, and the option to pick
 //   hj lint <app_id> | <files...>   a role's outgoing text, or the named files
-//   hj model usable [--json]       the claims outgoing text may use
+//   hj model usable [--json]       the values outgoing text may use (paths, values, usage)
+//   hj model get <path>            one object, field or detail, with its source, status and usage
+//   hj model find [--theme t] [--skill s] [--json]   details by theme or skill, strongest evidence first
+//   hj model cited-by <path> [--json]                files that cite a path, roles already sent marked
 //   hj fill record <app_id> --url <apply url> [--title <page title>] [--site <site>]
 //                 [--skill <skill>] [--skill-version <v>] [--field <label=value> ...] [--fields-file <json list>]
 //                 [--json] [--dry-run]
@@ -41,7 +44,7 @@ import { append, readLedger, inFlight, status, check } from '../lib/ledger.mjs'
 import { pack } from '../lib/pack.mjs'
 import { loadBank, answer } from '../lib/answer.mjs'
 import { lint } from '../lib/lint.mjs'
-import { usable, asText } from '../lib/model.mjs'
+import { usable, asText, get, findDetails, cited, loadModel } from '../lib/model.mjs'
 import { tryRun, screen } from '../lib/try.mjs'
 import { tidy, PREFIXES } from '../lib/tidy.mjs'
 import { brief, asBriefText, handoff } from '../lib/state.mjs'
@@ -58,6 +61,9 @@ const USAGE = `usage:
   hj answer "<question>" [--option "<choice>" ...] [--json]
   hj lint <app_id> | <files...>
   hj model usable [--json]
+  hj model get <path>
+  hj model find [--theme <theme>] [--skill <skill>] [--json]
+  hj model cited-by <path> [--json]
   hj fill record <app_id> --url <apply url> [--title <page title>] [--site <site>] [--skill <skill>] [--skill-version <v>] [--field <label=value> ...] [--fields-file <json list>] [--json] [--dry-run]
   hj bank seen <app_id> [--fields-file <json list> [--site <site>]] [--json] [--dry-run]
   hj refill <app_id> [--at <current url>] [--title <current title>] [--json]
@@ -172,7 +178,8 @@ async function packCmd({ pos, opt }) {
 function answerCmd({ pos, opt }) {
   const q = pos.join(' ')
   if (!q) usage('answer needs the question text')
-  const r = answer(loadBank(findRoot()), q, opt.option)
+  const root = findRoot()
+  const r = answer(loadBank(root), q, opt.option, loadModel(root))
   if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
   const b = r.best
   if (!b) {
@@ -182,9 +189,11 @@ function answerCmd({ pos, opt }) {
   }
   console.log(`${b.id} (${b.category}, match ${b.score}): ${b.todo}.`)
   if (b.pick) console.log(`Pick this option: "${b.pick}"`)
-  if (b.answer !== null) console.log(`Recorded answer: ${typeof b.answer === 'string' ? b.answer : JSON.stringify(b.answer)}`)
+  if (b.answer !== null) for (const [p, v] of Object.entries(b.answer)) console.log(`From ${p}: ${typeof v === 'string' ? v : JSON.stringify(v)}`)
+  else if (b.answer_from === 'rule') console.log(`Rule: ${b.rule}`)
+  if (b.render) console.log(`How to give it: ${b.render}`)
+  if (b.sentences) for (const x of b.sentences) console.log(`  ${x.text}${x.cites?.length ? ` <!-- claims: ${x.cites.join(' ')} -->` : ''}`)
   if (b.notes) console.log(`Notes: ${b.notes}`)
-  if (b.claim_ids.length) console.log(`Claims: ${b.claim_ids.join(' ')}`)
   const others = r.matches.slice(1).filter((m) => m.score >= 0.5)
   if (others.length) console.log(`Also close: ${others.map((m) => `${m.id} (${m.score})`).join(', ')}`)
 }
@@ -196,10 +205,29 @@ function lintCmd({ pos }) {
   process.exit(r.ok ? 0 : 1)
 }
 
-function modelCmd(sub, { opt }) {
-  if (sub !== 'usable') usage(`unknown model command "${sub ?? ''}"`)
-  const u = usable(findRoot())
-  console.log(opt.json ? JSON.stringify(u, null, 1) : asText(u))
+function modelCmd(sub, { pos, opt }) {
+  const root = findRoot()
+  if (sub === 'usable') {
+    const u = usable(root)
+    console.log(opt.json ? JSON.stringify(u, null, 1) : asText(u))
+  } else if (sub === 'get') {
+    if (!pos[0]) usage('model get needs a path, for example person/contact.email or achievement/weaver-evaluation#golden-set')
+    const r = get(root, pos[0])
+    console.log(JSON.stringify(r, null, 1))
+    if (!r.ok) process.exit(1)
+  } else if (sub === 'find') {
+    if (!opt.theme && !opt.skill) usage('model find needs --theme and/or --skill')
+    const r = findDetails(root, { theme: opt.theme ?? null, skill: opt.skill ?? null })
+    if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
+    console.log(`${r.details.length} details${opt.theme ? ` with theme ${opt.theme}` : ''}${opt.skill ? ` using ${opt.skill}` : ''}:`)
+    for (const d of r.details) console.log(`${d.path}${d.measured ? ' [measured]' : ''}${d.in_production ? ' [in production]' : ''}${d.usage !== 'usable' ? ` [${d.usage}]` : ''}
+  ${d.text}`)
+  } else if (sub === 'cited-by') {
+    if (!pos[0]) usage('model cited-by needs a path')
+    const r = cited(root, pos[0])
+    if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
+    console.log(r.files.length ? r.files.map((x) => `${x.file}${x.sent ? ' (sent)' : ''}`).join('\n') : `no file cites ${pos[0]}`)
+  } else usage(`unknown model command "${sub ?? ''}"`)
 }
 
 /** A JSON list of field objects from --fields-file, or none. */

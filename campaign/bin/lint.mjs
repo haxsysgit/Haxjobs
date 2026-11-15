@@ -2,39 +2,36 @@
 // Lint campaign text before it is staged: `node campaign/bin/lint.mjs <files>`.
 // Exits 1 on any error. `--test` runs the self-check.
 // Text gates in ./lib/text.ts; contact values and banned entities in campaign/surfaces/policy.json.
-// Self-contained since 2026-11-03 (Plan 003): no import from the haxjobs repo.
+// Citations are checked against the applicant model (Plan 010): every `<!-- claims: path ... -->` names model
+// paths that exist and may go out, never a form-only value, and every technology a cited sentence names is a skill
+// of a path it cites (model/lib/cites.mjs). Self-contained since 2026-11-03 (Plan 003).
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  countEmDash, findAmericanisms, findBannedWords, hasEmoji, isYearToken, numbersIn,
+  countEmDash, findAmericanisms, findBannedWords, hasEmoji, isYearToken,
 } from './lib/text.ts'
-import { checkBank } from '../../model/check.mjs'
+import { allowedNumbers } from '../../model/lib/objects.mjs'
+import { checkCitations } from '../../model/lib/cites.mjs'
+import { checkBank } from '../../model/lib/bank.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
-const model = JSON.parse(readFileSync(join(root, 'Sam_Applicant_Model.json'), 'utf8'))
+const manifest = JSON.parse(readFileSync(join(root, 'hax.person.json'), 'utf8'))
+const model = JSON.parse(readFileSync(join(root, manifest.paths.applicant_model), 'utf8'))
+if (model.schema !== 'hax.model/2') throw new Error(`${manifest.paths.applicant_model} is not a built model (hax.model/2); run node model/build.mjs`)
 const policy = JSON.parse(readFileSync(join(root, 'campaign/surfaces/policy.json'), 'utf8'))
 const RETIRED_EMAILS = policy.retired_emails
 const NEVER_REINTRODUCE = policy.never_reintroduce
-const claims = new Map(model.claims.map((c) => [c.id, c]))
-// Old ids (before Plan 010 slice 4, 2026-11-15) are named with their new id, so a stale draft says what to write.
+const TECHNOLOGIES = JSON.parse(readFileSync(join(root, 'model/schema/technologies.json'), 'utf8')).names
+// Old claim ids (before Plan 010, 2026-11-15) are named with their paths, so a stale draft says what to write.
 const RENAMES = join(root, 'model/renames.json')
-const renamed = existsSync(RENAMES) ? JSON.parse(readFileSync(RENAMES, 'utf8')).claims : {}
-const OK_STATUS = new Set(['user_reported', 'document_reported', 'derived'])
+const renames = existsSync(RENAMES) ? JSON.parse(readFileSync(RENAMES, 'utf8')) : {}
+const renamed = { ...Object.fromEntries(Object.entries(renames.claims ?? {}).map(([o, n]) => [o, renames.claims_to_paths?.[n] ?? n])), ...(renames.claims_to_paths ?? {}) }
 
-function claimError(id) {
-  const c = claims.get(id)
-  if (!c) return Object.hasOwn(renamed, id) ? `old claim id: ${id} is now ${renamed[id]}` : `unknown claim id: ${id}`
-  if (!OK_STATUS.has(c.status)) return `claim ${id} is ${c.status}`
-  if (String(c.usage).startsWith('history_only')) return `claim ${id} is history_only`
-  return null
-}
-
-// Numbers may only repeat what a usable claim says.
-const allowedNumbers = new Set(
-  model.claims.filter((c) => !claimError(c.id)).flatMap((c) => numbersIn(JSON.stringify([c.value, c.valid_period]))),
-)
+// Numbers may only repeat what a usable value says.
+const NUMBERS = allowedNumbers(model)
+const FORM_NUMBERS = allowedNumbers(model, { formOnly: true })
 
 /** The marker that starts the owner's own notes at the end of a role file. */
 const QUESTIONS = /^##\s+Questions for owner\s*$/i
@@ -57,19 +54,14 @@ export function isRoleFile(path) {
   return /[\\/]campaign[\\/]applications[\\/]/.test(String(path))
 }
 
-export function lint(text) {
-  const errors = []
-  const warnings = []
-  for (const [, ids] of text.matchAll(/<!--\s*claims:([^>]*)-->/g)) {
-    for (const id of ids.trim().split(/\s+/).filter(Boolean)) {
-      const err = claimError(id)
-      if (err) errors.push(err)
-      else if (claims.get(id).usage !== 'usable') {
-        const c = claims.get(id)
-        warnings.push(`claim ${id} is ${c.usage}${c.usage_note ? `: "${c.usage_note}"` : ''}`)
-      }
-    }
-  }
+/** A role's form-answer file holds answers to form fields, where a form-only value is allowed. */
+export const isFormAnswers = (path) => /[\\/]answers\.md$/.test(String(path))
+
+export function lint(text, { formAnswers = false } = {}) {
+  const cited = checkCitations(text, model, { technologies: TECHNOLOGIES, renamed })
+  const errors = formAnswers ? cited.errors.filter((e) => !/ is form_only: /.test(e)) : [...cited.errors]
+  const warnings = [...cited.warnings]
+  if (formAnswers) for (const e of cited.errors) if (/ is form_only: /.test(e)) warnings.push(`${e.split(' is form_only')[0]} is form_only: fine in a form field, never in prose`)
   const body = text.replace(/<!--[\s\S]*?-->/g, ' ')
   const lower = body.toLowerCase()
   for (const w of findBannedWords(body)) errors.push(`banned word: ${w}`)
@@ -85,29 +77,34 @@ export function lint(text) {
   for (const m of body.matchAll(/\+?\d[\d ()-]{8,}\d/g)) {
     if (m[0].replace(/\D/g, '').length >= 10) errors.push(`looks like a phone number: ${m[0]}`)
   }
-  // Free-standing numbers only: skip list markers ("7. Docker"); claim ids sit in comments, removed above.
+  // Free-standing numbers only: skip list markers ("7. Docker"); citations sit in comments, removed above.
   const prose = body.replace(/^\s*\d+[.)]\s+/gm, '')
   for (const [n] of prose.matchAll(/(?<![\w.])\d+(?:[.,]\d+)?/g)) {
-    if (!isYearToken(n) && !allowedNumbers.has(n)) errors.push(`number not in any usable claim: ${n}`)
+    if (!isYearToken(n) && !(formAnswers ? FORM_NUMBERS : NUMBERS).has(n)) errors.push(`number not in any usable value: ${n}`)
   }
   return { errors: [...new Set(errors)], warnings: [...new Set(warnings)] }
 }
 
 function selfTest() {
-  const bad = lint('I am passionate about optimization — 37% faster. My visa, £50k, +44 7700 900123. <!-- claims: zz99 person.17 -->')
-  for (const want of ['banned word', 'American spelling', 'em dash', 'visa', 'salary', 'phone', 'unknown claim id: zz99', 'claim person.17 is unresolved', 'number not in any usable claim: 37']) {
+  const bad = lint('I am passionate about optimization — 37% faster. My visa, £50k, +44 7700 900123. <!-- claims: zz/99 person/contact.phone -->')
+  for (const want of ['banned word', 'American spelling', 'em dash', 'visa', 'salary', 'phone', 'unknown path: zz/99', 'person/contact.phone is form_only', 'number not in any usable value: 37']) {
     assert.ok(bad.errors.some((e) => e.includes(want)), `missing error: ${want}`)
   }
   // A role file's owner section is not outgoing text, and both linters must agree on that.
-  const role = 'I built the whole system the company used, from 2024. <!-- claims: vigilis.04 -->\n\n## Questions for owner\n\n- Pay band £50k, score 72\n'
+  const good = 'I built the whole system the pharmacy used, from 2024. <!-- claims: achievement/vigilis-operations-system#whole-system -->'
+  const role = `${good}\n\n## Questions for owner\n\n- Pay band £50k, score 72\n`
   assert.deepEqual(lint(outgoingText(role)).errors, [])
   assert.ok(lint(role).errors.some((e) => e.includes('salary')), 'without the cut the owner note trips the salary rule')
   assert.equal(isRoleFile('C:/x/campaign/applications/2026-11-05-acme-role/answers.md'), true)
   assert.equal(isRoleFile('C:/x/campaign/surfaces/linkedin/packs/a.md'), false)
-  const good = lint('I built the whole system the company used, from 2024. <!-- claims: vigilis.04 -->')
-  assert.deepEqual(good.errors, [])
-  assert.deepEqual(lint('I built it. <!-- claims: v04 -->').errors, ['old claim id: v04 is now vigilis.04'])
-  assert.ok(lint('Skills. <!-- claims: person.14 -->').warnings.length === 1)
+  assert.deepEqual(lint(good).errors, [])
+  assert.deepEqual(lint('I built it. <!-- claims: vigilis.04 -->').errors, ['old claim id: vigilis.04 is now achievement/vigilis-operations-system#whole-system'])
+  assert.deepEqual(lint('I built it. <!-- claims: v04 -->').errors, ['old claim id: v04 is now achievement/vigilis-operations-system#whole-system'])
+  assert.ok(lint('Expiry work. <!-- claims: achievement/vigilis-operations-system#expiry -->').warnings.length === 1)
+  assert.ok(lint('Built on Kubernetes. <!-- claims: achievement/vigilis-operations-system#whole-system -->').errors.some((e) => e.includes('Kubernetes')))
+  assert.ok(lint('Built on FastAPI. <!-- claims: achievement/vigilis-operations-system#core-stack -->').errors.length === 0)
+  assert.ok(lint('Pharmacy work. <!-- claims: project/pharmax -->').errors.some((e) => e.includes('history_only')))
+  assert.deepEqual(lint('Mobile. <!-- claims: person/contact.phone.type -->', { formAnswers: true }).errors, [])
   console.log('lint self-test ok')
 }
 
@@ -119,15 +116,15 @@ if (process.argv[2] === '--test') {
     console.error('usage: node campaign/bin/lint.mjs <file>... | --test')
     process.exit(2)
   }
-  // Plan 010 slice 5: a bank that states a fact without naming a claim, or whose ids break the scheme, stops
-  // every lint, because a draft built from it could carry a fact the model does not hold.
-  const BANK = join(root, 'Sam_Answer_Bank.json')
+  // A bank that holds a value of the person's, or cites a path that is not there, stops every lint, because a
+  // draft built from it could carry a fact the model does not hold.
+  const BANK = join(root, manifest.paths.answer_bank)
   const bankProblems = existsSync(BANK) ? checkBank(JSON.parse(readFileSync(BANK, 'utf8')), model) : []
-  for (const p of bankProblems) console.log(`Sam_Answer_Bank.json: ERROR: ${p}`)
+  for (const p of bankProblems) console.log(`${manifest.paths.answer_bank}: ERROR: ${p}`)
   let failed = bankProblems.length > 0
   for (const f of files) {
     const source = readFileSync(f, 'utf8')
-    const { errors, warnings } = lint(isRoleFile(f) ? outgoingText(source) : source)
+    const { errors, warnings } = lint(isRoleFile(f) ? outgoingText(source) : source, { formAnswers: isFormAnswers(f) })
     for (const w of warnings) console.log(`${f}: warn: ${w}`)
     for (const e of errors) console.log(`${f}: ERROR: ${e}`)
     if (errors.length) failed = true

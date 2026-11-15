@@ -2,8 +2,12 @@
 // named by hax.person.json (paths.answer_bank, Plan 007 slice 3). Matching is by words, not
 // meaning: the agent still judges, but starts from the recorded answer, its autonomy level
 // and any pick rule for multiple-choice options.
+//
+// Plan 010: the bank names where an answer lives (answer_from, a model path) and how to give it (render); given
+// the built model, answer() returns the value itself, or says to ask the owner when the model does not hold it.
 import { readFileSync } from 'node:fs'
 import { paths } from './root.mjs'
+import { answerOf } from '../../model/lib/bank.mjs'
 
 export const loadBank = (root) => JSON.parse(readFileSync(paths(root).bank, 'utf8'))
 
@@ -43,13 +47,13 @@ export function pickOption(entry, options = []) {
   return null
 }
 
-/** Ranks bank entries for a question (and its options, if any). */
-export function answer(bank, question, options = []) {
+/** Ranks bank entries for a question (and its options, if any). Given the built model, resolves the answer. */
+export function answer(bank, question, options = [], model = null) {
   const q = words(question)
   const qo = options.length ? words(`${question} ${options.join(' ')}`) : q
   const ranked = bank.entries.map((e) => {
     let best = 0, variant = null
-    for (const v of e.question_variants ?? []) {
+    for (const v of e.wordings ?? []) {
       const s = Math.max(dice(q, words(v)), options.length ? dice(qo, words(v)) : 0)
       if (s > best) { best = s; variant = v }
     }
@@ -58,14 +62,20 @@ export function answer(bank, question, options = []) {
     return { e, score: Math.round(best * 1000) / 1000, variant }
   }).filter((r) => r.score > 0).sort((a, b) => b.score - a.score)
 
-  const view = ({ e, score, variant }) => ({
-    id: e.id, score, matched: variant, category: e.category, autonomy: e.autonomy,
-    // An answer no claim backs yet (Plan 010 slice 5) is the owner's to give, whatever its autonomy says.
-    todo: e.no_claim?.why === 'pending' ? `ask the owner first: ${e.no_claim.note}` : TODO[e.autonomy] ?? e.autonomy,
-    no_claim: e.no_claim ?? null,
-    answer: e.autonomy === 'owner_only' ? null : e.answer, pick: options.length ? pickOption(e, options) : null,
-    claim_ids: e.claim_ids ?? [], notes: e.notes ?? null,
-  })
+  const view = ({ e, score, variant }) => {
+    const given = model ? answerOf(e, model) : null
+    let todo = TODO[e.autonomy] ?? e.autonomy
+    if (e.pending) todo = `ask the owner first: ${e.pending}`
+    else if (given?.kind === 'owner' && e.autonomy !== 'owner_only') todo = given.why
+    return {
+      id: e.id, score, matched: variant, category: e.category, autonomy: e.autonomy, todo,
+      answer_from: e.answer_from ?? null, rule: e.rule ?? null, pending: e.pending ?? null,
+      // The value comes from the model, never from the bank; an owner_only entry gives none.
+      answer: given?.kind === 'value' ? given.values : null,
+      render: e.render ?? null, pick: options.length ? pickOption(e, options) : null, notes: e.notes ?? null,
+      ...(given?.kind === 'draft' ? { sentences: given.sentences } : {}),
+    }
+  }
   const matches = ranked.slice(0, 3).map(view)
   const best = matches[0] && matches[0].score >= MATCH ? matches[0] : null
   return { question, options, best, matches }

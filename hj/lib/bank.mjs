@@ -12,15 +12,23 @@ import { withLock } from './lock.mjs'
 import { display, paths } from './root.mjs'
 import { answer } from './answer.mjs'
 import { readFill, normaliseFields } from './fill.mjs'
+import { loadModel } from './model.mjs'
+import { redact } from '../../model/lib/bank.mjs'
 
 const APP_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 const readBank = (file) => JSON.parse(readFileSync(file, 'utf8').replace(/^﻿/, ''))
 
-/** Bank ids renamed by Plan 010 slice 4 (old to new), from model/renames.json when the campaign has one. */
+/** Old bank ids (f01, then form.pay.01) to the question ids they became, from model/renames.json when there is one. */
 function oldBankIds(root) {
   const file = join(paths(root).root, 'model', 'renames.json')
-  return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).bank ?? {} : {}
+  if (!existsSync(file)) return {}
+  const r = JSON.parse(readFileSync(file, 'utf8'))
+  const toQ = r.bank_to_questions ?? {}
+  const out = {}
+  for (const [old, mid] of Object.entries(r.bank ?? {})) out[old] = (toQ[mid] ?? [mid]).join(' or ')
+  for (const [mid, q] of Object.entries(toQ)) out[mid] = q.join(' or ')
+  return out
 }
 
 /**
@@ -43,6 +51,10 @@ export function recordSeen(root, { appId, fields = null, site = null, now = new 
   if (!Array.isArray(source.fields)) throw new Error('bank seen: fields must be a list')
 
   const file = paths(root).bank
+  // The person's private values are never stored in the bank: a given answer that holds one names its path.
+  let model = null
+  try { model = loadModel(root) } catch { /* no built model: nothing to redact against */ }
+  const keep = (v) => (model ? redact(v, model) : v)
   const run = () => {
     const bank = readBank(file)
     const byId = new Map(bank.entries.map((e) => [e.id, e]))
@@ -70,7 +82,7 @@ export function recordSeen(root, { appId, fields = null, site = null, now = new 
       plan.push([entry, {
         app_id: app, date: source.date, site: source.site ?? null, question,
         kind: f.kind ?? null, options: f.options ?? null,
-        given: entry.autonomy === 'owner_only' ? null : (f.value ?? null),
+        given: entry.autonomy === 'owner_only' ? null : keep(f.value ?? null),
         given_as: f.given_as ?? null, by: f.by ?? null,
       }])
       recorded.push({ id: entry.id, question })

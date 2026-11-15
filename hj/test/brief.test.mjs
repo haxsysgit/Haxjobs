@@ -38,7 +38,7 @@ test('brief: an empty campaign still says who, which model, and that nothing is 
     assert.equal(r.person.full_name, 'Test Person')
     assert.equal(r.campaign.id, 'c1')
     assert.equal(r.model_revision, 7)
-    assert.equal(r.usable_claims, 0)
+    assert.equal(r.usable_values, 0)
     assert.equal(r.in_flight, 0)
     assert.equal(r.inbox.exists, false)
     assert.equal(r.handoff, null)

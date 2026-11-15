@@ -32,7 +32,7 @@ metadata:
 3. **Resume:** LinkedIn preselects an old stored CV. The upload input appears only after "Upload resume",
    which opens the system file dialog: the owner uploads the tailored PDF.
 4. **Screeners:** years questions take whole numbers and come prefilled with LinkedIn's guesses (it
-   showed 5 for Python): replace them from bank form.experience.01. Other screeners: `hj answer` with the options.
+   showed 5 for Python): replace them from bank question/years-of-experience. Other screeners: `hj answer` with the options.
 5. **Review:** read the page text; compare with `SEND.md`. The owner presses Submit.
 
 **Record the fill.** As soon as the review page appears, record what went in with

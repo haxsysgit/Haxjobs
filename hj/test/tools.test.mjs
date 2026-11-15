@@ -16,7 +16,7 @@ const bank = loadBank(ROOT)
 test('answer: every recorded question variant finds its own entry (ties allowed)', () => {
   const misses = []
   for (const e of bank.entries) {
-    for (const v of e.question_variants ?? []) {
+    for (const v of e.wordings ?? []) {
       const r = answer(bank, v)
       const best = r.matches[0]?.score ?? 0
       if (!r.matches.some((m) => m.id === e.id && m.score === best)) misses.push(`${e.id}: "${v}" -> ${r.matches[0]?.id}`)
@@ -27,13 +27,13 @@ test('answer: every recorded question variant finds its own entry (ties allowed)
 
 test('answer: real-world wordings reach the right entry', () => {
   const cases = [
-    ['Will you now, or in the future, require sponsorship for employment visa status?', 'form.right_to_work.03'],
-    ['Are you legally authorised to work in the UK?', 'form.right_to_work.01'],
-    ['What are your salary expectations?', 'form.pay.01'],
-    ['When could you start?', 'form.availability.01'],
-    ['Link to LinkedIn', 'form.identity.06'],
-    ['How did you hear about this job?', 'form.source.01'],
-    ['Do you have any unspent criminal convictions?', 'form.declarations.01'],
+    ['Will you now, or in the future, require sponsorship for employment visa status?', 'question/sponsorship-now-or-future'],
+    ['Are you legally authorised to work in the UK?', 'question/right-to-work'],
+    ['What are your salary expectations?', 'question/salary-expectations'],
+    ['When could you start?', 'question/start-date'],
+    ['Link to LinkedIn', 'question/linkedin'],
+    ['How did you hear about this job?', 'question/how-did-you-hear'],
+    ['Do you have any unspent criminal convictions?', 'question/criminal-convictions'],
   ]
   for (const [q, id] of cases) assert.equal(answer(bank, q).best?.id, id, q)
 })
@@ -43,14 +43,14 @@ test('answer: an unrelated question has no match, so the agent drafts and asks',
   assert.equal(r.best, null)
 })
 
-test('answer: an answer still waiting for the owner (no_claim pending) says ask, whatever its autonomy', () => {
-  // Plan 010 slice 5: form.history.02 is an inference with no claim behind it until the owner says yes.
+test('answer: an answer still waiting for the owner (pending) says ask, whatever its autonomy', () => {
+  // Plan 010: the commitments answer is an inference the owner has not confirmed; the model holds no value for it.
   const r = answer(bank, 'Do you have any commitments or agreements with other employers that might affect your employment?')
-  assert.equal(r.best.id, 'form.history.02')
+  assert.equal(r.best.id, 'question/commitments-to-other-employers')
   assert.match(r.best.todo, /ask the owner/i)
-  assert.equal(r.best.no_claim.why, 'pending')
-  assert.equal(answer(bank, 'How did you hear about this job?').best.no_claim.why, 'rule')
-  assert.equal(answer(bank, 'What are your salary expectations?').best.no_claim, null)
+  assert.ok(r.best.pending)
+  assert.equal(answer(bank, 'How did you hear about this job?').best.answer_from, 'rule')
+  assert.equal(answer(bank, 'What are your salary expectations?').best.answer_from, 'preference/pay.on_forms')
 })
 
 test('answer: tells the agent what to do for each autonomy level', () => {
@@ -70,9 +70,9 @@ test('answer with options: the five-way right-to-work choice picks "temporary, w
     'I do not have the right to work in the UK',
   ]
   const r = answer(bank, 'Please confirm your right to work status', options)
-  assert.equal(r.best.id, 'form.right_to_work.03')
+  assert.equal(r.best.id, 'question/sponsorship-now-or-future')
   assert.equal(r.best.pick, options[3])
-  assert.equal(pickOption(bank.entries.find((e) => e.id === 'form.right_to_work.03'), ['Yes', 'No']), null) // plain yes/no: use the answer
+  assert.equal(pickOption(bank.entries.find((e) => e.id === 'question/sponsorship-now-or-future'), ['Yes', 'No']), null) // plain yes/no: use the answer
 })
 
 test('model usable: same claims as model/build.mjs --usable', () => {

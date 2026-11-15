@@ -175,7 +175,7 @@ export function brief(root, { now = new Date() } = {}) {
     person: { ...person.person },
     campaign: { ...person.campaign },
     model_revision: model.revision,
-    usable_claims: model.claims.length,
+    usable_values: model.items.length,
     in_flight: active,
     others_in_flight: Math.max(0, active - s.overdue.length - s.open.length),
     overdue: s.overdue,
@@ -205,7 +205,7 @@ export function asBriefText(r) {
   if (r.others_in_flight) groups.push(`${r.others_in_flight} in other states (SKIP, submitted and waiting, or a reply already logged)`)
   const lines = [
     `Hax briefing, ${r.at}`,
-    `Person: ${r.person.full_name} (${r.person.id}), campaign ${r.campaign.id}. Model revision ${r.model_revision}, ${plural(r.usable_claims, 'usable claim', 'usable claims')}.`,
+    `Person: ${r.person.full_name} (${r.person.id}), campaign ${r.campaign.id}. Model revision ${r.model_revision}, ${plural(r.usable_values, 'usable value', 'usable values')}.`,
     `Roles in flight: ${r.in_flight}${groups.length ? `, ${groups.join(', ')}` : ''}.`,
   ]
   if (r.overdue.length) {

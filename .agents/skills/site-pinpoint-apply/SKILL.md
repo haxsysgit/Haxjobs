@@ -47,7 +47,7 @@ then type. Do not paste values.
    stripped.
 5. **Right to work:** a Yes/No pair of radios. Click the label text, not the input. A Yes is meant to reveal
    a permission-type field; it did not render on the Makers form.
-6. **Sponsorship:** a required free-text box; bank form.right_to_work.03's wording ("full right to work in the UK until
+6. **Sponsorship:** a required free-text box; bank question/sponsorship-now-or-future's wording ("full right to work in the UK until
    October 2028 and would need sponsorship only after that").
 7. **Nationality:** an ARIA combobox with about 250 options. Click it, type "Nigeria" to filter, then click
    the option row.
@@ -56,7 +56,7 @@ then type. Do not paste values.
 9. **"How long have you been permanently resident in the UK or EEA?"** a numeric field. It counts permanent
    residence only and says to exclude temporary study and work routes, so a graduate-route applicant
    answers 0. It is not the same as ordinary residence.
-10. **Salary expectations:** free text; bank form.pay.01 ("Open to discussion"), never a number first.
+10. **Salary expectations:** free text; bank question/salary-expectations ("Open to discussion"), never a number first.
 11. **Gender, age range, ethnicity:** ARIA comboboxes; click, then click the option row. Ethnicity: choose
     "Prefer not to say / share" where offered (person rules 9).
 12. **Privacy box:** "(Required) Allow us to process your personal information". Click the label text; a

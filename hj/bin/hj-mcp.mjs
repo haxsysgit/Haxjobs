@@ -13,7 +13,7 @@ import { pack } from '../lib/pack.mjs'
 import { loadBank, answer } from '../lib/answer.mjs'
 import { recordSeen } from '../lib/bank.mjs'
 import { lint } from '../lib/lint.mjs'
-import { usable } from '../lib/model.mjs'
+import { usable, get, findDetails, loadModel } from '../lib/model.mjs'
 import { brief, handoff } from '../lib/state.mjs'
 import { recordFill } from '../lib/fill.mjs'
 import { planRefill } from '../lib/refill.mjs'
@@ -129,8 +129,18 @@ const TOOLS = [
   },
   {
     name: 'model_usable',
-    description: 'The applicant-model claims that outgoing text may use (id, entity, field, value, usage note). The only source of facts about the applicant.',
+    description: 'The applicant-model values that outgoing text may use (path, value, usage note). The only source of facts about the applicant; cite the paths in <!-- claims: ... --> tags.',
     inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'model_get',
+    description: 'One object, field or detail of the applicant model by path (person/contact.email, experience/vigilis, achievement/weaver-evaluation#golden-set), with its source, status and usage.',
+    inputSchema: { type: 'object', required: ['path'], properties: { path: { type: 'string' } } },
+  },
+  {
+    name: 'model_find',
+    description: 'The details of the person\'s work that match a theme (evaluation, ai-agents, backend ... from model/schema/themes.json) and/or a skill (python, FastAPI ...), the strongest evidence first (measured, in production, used by others). Fit and drafting choose from these.',
+    inputSchema: { type: 'object', properties: { theme: { type: 'string' }, skill: { type: 'string' } } },
   },
 ]
 
@@ -201,7 +211,7 @@ async function run(name, a = {}) {
     }
     case 'answer':
       if (typeof a.question !== 'string' || !a.question.trim()) fail('question is required')
-      return answer(loadBank(root), a.question, Array.isArray(a.options) ? a.options.map(String) : [])
+      return answer(loadBank(root), a.question, Array.isArray(a.options) ? a.options.map(String) : [], loadModel(root))
     case 'lint': {
       let args
       if (a.app_id !== undefined) { checkApp(a.app_id); args = [a.app_id] }
@@ -214,6 +224,15 @@ async function run(name, a = {}) {
       return r
     }
     case 'model_usable': return usable(root)
+    case 'model_get': {
+      if (typeof a.path !== 'string' || !a.path.trim()) fail('path is required')
+      const r = get(root, a.path.trim())
+      if (!r.ok) fail(r.error)
+      return r
+    }
+    case 'model_find':
+      if (!a.theme && !a.skill) fail('give theme and/or skill')
+      return findDetails(root, { theme: a.theme ?? null, skill: a.skill ?? null })
   }
   return undefined
 }

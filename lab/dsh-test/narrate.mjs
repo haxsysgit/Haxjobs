@@ -74,7 +74,7 @@ function describe(tool, a = {}) {
       case 'pack': return `hj: packing ${a.app_id} (lint, send copies, Word, HTML, PDF)`
       case 'answer': return `hj: looked up the answer bank for "${short(a.question, 60)}"${a.options?.length ? ` with ${a.options.length} options` : ''}`
       case 'lint': return `hj: linted ${a.app_id ?? (a.files ?? []).map((f) => basename(String(f))).join(', ')}`
-      case 'model_usable': return 'hj: read the usable claims from the applicant model'
+      case 'model_usable': return 'hj: read the usable values from the applicant model'
       default: return `hj: ${t}`
     }
   }

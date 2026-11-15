@@ -35,7 +35,7 @@ follow the person rather than a name typed here.
    - Name, then "London, England", the canonical email, and the LinkedIn URL (DECISIONS §2
      and §4). No phone number, no address, no visa wording.
    - Headline from targeting §3, never "Junior" or "Graduate".
-   - Two or three summary lines from `positioning.core`.
+   - Two or three summary lines from `core` in `campaign/positioning/tracks.json`, worded for the track.
    - Experience: Vigilis, then Aptech, worded as in
      `campaign/surfaces/linkedin/packs/2026-10-22-xelix.md`.
    - Projects as DECISIONS §1 allows them (Haxaml / FRAME, HaxJobs; never Pharmax).
@@ -45,7 +45,9 @@ follow the person rather than a name typed here.
      <paths.cv_dir>/<track_id>.md`).
 2. **Tailor.** Copy the base CV to `cv.md` in the role folder (`paths.applications/<app_id>`)
    and reorder bullets and skills toward the posting. Only reorder or trim within sections;
-   keep the section order of the base; never add a claim that is not in the base.
+   keep the section order of the base; never add a claim that is not in the base. Lead each job and project
+   with the detail that answers the most requirements in `fit.json`, one with `measured`, `in_production` or
+   `used_by` where it exists; the skills line lists only skills of the details shown, in the posting's words.
 3. **Pack** with `pack` and the `app_id` (command: `node hj/bin/hj.mjs pack <app_id>`). In one
    step it lints the outgoing text (cv, answers, cover, outreach, above "Questions for
    owner"), then writes `<app_id>/send/`: the copies without claim tags, the Word files,
@@ -65,7 +67,7 @@ follow the person rather than a name typed here.
    from the bank, not from your own caution.
 5. **Log `application/staged`** with `ledger_add`: `event: "application/staged"`, `by:
    "agent"`, your `model`, and `fields`: `company`, `role`, `url`, `track`, `cv_variant`, and
-   `claim_states_used` (the distinct statuses of every cited claim, as a list). Command:
+   `claim_states_used` (the distinct statuses of every cited path, as a list; `hj model get <path>` shows each one's status). Command:
    `node hj/bin/hj.mjs ledger add application/staged --app <app_id> --by agent --model <model>
    --fields-file <file>` with those fields as JSON in the file.
 6. **After "sent <app_id>"**, run `hj bank seen <app_id>` (MCP `bank_seen`). It writes each field of the

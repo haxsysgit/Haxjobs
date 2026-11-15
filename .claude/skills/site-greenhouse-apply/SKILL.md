@@ -29,7 +29,7 @@ by one, then read back. Target: under two minutes on a form seen before.
    question has its label, `required`, and field types; a choice has `values` with the exact options. Save them in
    `posting.md` and look each up with `hj answer` (pass the options).
 2. Knock-outs are in the questions, not the posting: PolyAI's "right to work ... without needing visa sponsorship,
-   now or in the future? ... unable to offer sponsorship" is a SKIP (answer bank form.right_to_work.03, inverted wording: the honest
+   now or in the future? ... unable to offer sponsorship" is a SKIP (answer bank question/sponsorship-now-or-future, inverted wording: the honest
    pick is No).
 3. **Length limits.** A question the API calls `input_text` is a one-line box with `maxlength` 255 on the page
    (PhysicsX, 2026-11-14: four answers of 400 to 700 characters were cut off silently). The API does not say
@@ -48,8 +48,8 @@ review state.
    nodes. Save it with `take_snapshot` `filePath` inside the role folder, `grep` for `textbox|combobox|option|button "Attach"`,
    and delete the file. Each new snapshot renumbers the uids (`1_`, `2_`, ...): always use the latest.
 3. **Text fields in one call** (`fill_form`): First Name, Last Name (given name only where first and last are
-   separate, bank person.37 note), Email, Phone (the number without +44), LinkedIn, the typed questions, salary
-   ("Open to discussion", form.pay.01), notice ("Immediately", form.availability.01).
+   separate, bank person/identity.middle_name note), Email, Phone (the number without +44), LinkedIn, the typed questions, salary
+   ("Open to discussion", question/salary-expectations), notice ("Immediately", question/start-date, question/notice-period).
 4. **CV**: `upload_file` on the `button "Attach"` with `value="No file chosen"` inside `group "Resume/CV*"` (the
    first of the two Attach buttons; the second group is the cover letter). Files must be in the applications folder.
 5. **Dropdowns** are react-select comboboxes. The reliable way, whether or not Chrome is the window in front:
@@ -64,7 +64,7 @@ review state.
    - Yes/No questions: click, then the option.
 6. **Read back** with one `evaluate_script`: input and textarea values by id, the `[class*="single-value"]`
    texts for the dropdowns (the combobox itself shows no value in a snapshot after a pick), and the file name.
-   Phone comes back reformatted as `07823 ...` with `+44` in the country: that is right.
+   Phone comes back reformatted with a leading 0 and the country code in the country picker: that is right.
 7. **Record**: `hj fill record <app_id> --site greenhouse --skill site-greenhouse-apply --skill-version 1
    --fields-file <list>` with kind, options and given_as per field, then `hj bank seen <app_id>`; add an entry
    or a variant for each question it names as unknown.

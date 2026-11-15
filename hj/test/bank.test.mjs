@@ -25,10 +25,10 @@ const BANK = {
   bank_id: 'test-bank', revision: 5, as_of: '2026-11-07',
   change_log: [{ revision: 5, date: '2026-11-07', summary: 'earlier' }],
   entries: [
-    { id: 'a01', category: 'identity', question_variants: ['Full name', 'Name'], answer_type: 'text', answer: 'Test Person', autonomy: 'agent_fills', seen_in: [] },
-    { id: 'b03', category: 'right_to_work', question_variants: ['Do you require visa sponsorship, either now or in the future, to work in the UK?'], answer_type: 'yes_no', answer: 'Yes', autonomy: 'agent_fills', seen_in: ['2026-11-02-older-role'] },
-    { id: 'h09', category: 'source', question_variants: ['How did you hear about us / this vacancy?'], answer_type: 'choice', answer: 'The honest channel', autonomy: 'agent_fills', seen_in: [] },
-    { id: 'e09', category: 'monitoring', question_variants: ['What is your age range?'], answer_type: 'choice', answer: null, autonomy: 'owner_only', seen_in: [] },
+    { id: 'question/full-name', category: 'identity', wordings: ['Full name', 'Name'], answer_type: 'text', answer_from: 'person/identity.full_name', autonomy: 'agent_fills', seen_in: [] },
+    { id: 'question/sponsorship', category: 'right_to_work', wordings: ['Do you require visa sponsorship, either now or in the future, to work in the UK?'], answer_type: 'yes_no', answer_from: 'person/right-to-work.sponsorship_later', render: 'Yes', autonomy: 'agent_fills', seen_in: ['2026-11-02-older-role'] },
+    { id: 'question/how-did-you-hear', category: 'source', wordings: ['How did you hear about us / this vacancy?'], answer_type: 'choice', answer_from: 'rule', rule: 'the honest channel', autonomy: 'agent_fills', seen_in: [] },
+    { id: 'question/age-range', category: 'monitoring', wordings: ['What is your age range?'], answer_type: 'choice', answer_from: null, autonomy: 'owner_only', seen_in: [] },
   ],
 }
 
@@ -43,10 +43,10 @@ function campaign() {
 const bankOf = (file) => JSON.parse(readFileSync(file, 'utf8'))
 
 const FIELDS = [
-  { label: 'Name*', value: 'Test Person', kind: 'text', bank: 'a01' },
+  { label: 'Name*', value: 'Test Person', kind: 'text', bank: 'question/full-name' },
   { label: SPONSOR, value: 'Yes', kind: 'yes_no', options: ['Yes', 'No'] },
-  { label: SOURCE, value: 'Other', kind: 'choice', options: SOURCE_OPTIONS, bank: 'h09' },
-  { label: "If 'other', please provide details", value: 'Faculty careers page', kind: 'text', bank: 'h09' },
+  { label: SOURCE, value: 'Other', kind: 'choice', options: SOURCE_OPTIONS, bank: 'question/how-did-you-hear' },
+  { label: "If 'other', please provide details", value: 'Faculty careers page', kind: 'text', bank: 'question/how-did-you-hear' },
   { label: 'What is your age range?', value: '25-34', kind: 'choice', options: ['18-24', '25-34'], by: 'owner' },
   { label: 'CV*', value: 'Test_Person_CV.pdf', kind: 'file' },
   { label: 'Have you used our product?', value: 'No', kind: 'yes_no', options: ['Yes', 'No'], by: 'owner' },
@@ -57,7 +57,7 @@ test('fill record keeps how each field was answered, and says typed or picked wh
   try {
     const r = recordFill(root, { appId: APP, url: URL, fields: [...FIELDS.slice(0, 3), 'Email=t@p.co'], now: NOW })
     const [name, sponsor, source, email] = r.record.fields
-    assert.deepEqual(name, { label: 'Name*', value: 'Test Person', kind: 'text', given_as: 'typed', bank: 'a01', by: 'agent' })
+    assert.deepEqual(name, { label: 'Name*', value: 'Test Person', kind: 'text', given_as: 'typed', bank: 'question/full-name', by: 'agent' })
     assert.deepEqual(sponsor, { label: SPONSOR, value: 'Yes', kind: 'yes_no', options: ['Yes', 'No'], given_as: 'picked', by: 'agent' })
     assert.equal(source.given_as, 'picked')
     assert.deepEqual(source.options, SOURCE_OPTIONS)
@@ -76,14 +76,14 @@ test('bank seen: each answered field becomes a dated occurrence on its bank entr
     recordFill(root, { appId: APP, url: URL, site: 'ashby', fields: FIELDS, now: NOW })
     const r = recordSeen(root, { appId: APP, now: NOW })
     const bank = bankOf(bankFile)
-    const b03 = bank.entries.find((e) => e.id === 'b03')
+    const b03 = bank.entries.find((e) => e.id === 'question/sponsorship')
     assert.deepEqual(b03.occurrences, [{ app_id: APP, date: '2026-11-14', site: 'ashby', question: SPONSOR, kind: 'yes_no', options: ['Yes', 'No'], given: 'Yes', given_as: 'picked', by: 'agent' }])
     assert.deepEqual(b03.seen_in, ['2026-11-02-older-role', APP])
-    const h09 = bank.entries.find((e) => e.id === 'h09')
+    const h09 = bank.entries.find((e) => e.id === 'question/how-did-you-hear')
     assert.deepEqual(h09.occurrences.map((o) => [o.question, o.given, o.given_as]), [[SOURCE, 'Other', 'picked'], ["If 'other', please provide details", 'Faculty careers page', 'typed']])
     assert.deepEqual(h09.seen_in, [APP], 'one role is listed once, however many of its fields used the entry')
     // An owner_only answer is recorded as met, never stored (never_store).
-    const e09 = bank.entries.find((e) => e.id === 'e09')
+    const e09 = bank.entries.find((e) => e.id === 'question/age-range')
     assert.equal(e09.occurrences[0].given, null)
     assert.equal(e09.occurrences[0].by, 'owner')
     // A question the bank does not know is named, not invented; an upload is not a bank question.
@@ -114,8 +114,8 @@ test('bank seen: running it twice adds nothing; a dry run writes nothing; an unk
     assert.throws(() => recordSeen(root, { appId: APP, fields: [{ label: 'X', value: 'y', bank: 'zz9' }], now: NOW }), /no bank entry zz9/)
     // An id renamed by Plan 010 (model/renames.json) is refused too, and the message names the new id.
     mkdirSync(join(root, 'model'), { recursive: true })
-    writeFileSync(join(root, 'model', 'renames.json'), JSON.stringify({ claims: {}, bank: { f01: 'form.pay.01' } }))
-    assert.throws(() => recordSeen(root, { appId: APP, fields: [{ label: 'Pay', value: 'y', bank: 'f01' }], now: NOW }), /f01 is an old id: it is now form\.pay\.01/)
+    writeFileSync(join(root, 'model', 'renames.json'), JSON.stringify({ claims: {}, bank: { f01: 'form.pay.01' }, bank_to_questions: { 'form.pay.01': ['question/salary-expectations'] } }))
+    assert.throws(() => recordSeen(root, { appId: APP, fields: [{ label: 'Pay', value: 'y', bank: 'f01' }], now: NOW }), /f01 is an old id: it is now question\/salary-expectations/)
     assert.equal(readFileSync(bankFile, 'utf8'), once)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
@@ -129,13 +129,13 @@ test('bank seen: with no fill record it needs the fields given; the command line
     const hj = join(import.meta.dirname, '..', 'bin', 'hj.mjs')
     const out = execFileSync(process.execPath, [hj, 'bank', 'seen', APP, '--fields-file', file], { cwd: root, env: { ...process.env, HJ_ROOT: '' }, encoding: 'utf8' })
     assert.match(out, /2 answers recorded/)
-    const occ = bankOf(bankFile).entries.find((e) => e.id === 'b03').occurrences
+    const occ = bankOf(bankFile).entries.find((e) => e.id === 'question/sponsorship').occurrences
     assert.equal(occ.length, 1)
     // Fields from a file get the same treatment as a fill record (found 2026-11-14 on the Faculty backfill).
     assert.equal(occ[0].given_as, 'picked')
     assert.equal(occ[0].site, null, 'no site given')
     const site = recordSeen(root, { appId: APP, fields: [FIELDS[0]], site: 'ashby', now: NOW })
     assert.equal(site.recorded.length, 1)
-    assert.equal(bankOf(bankFile).entries.find((e) => e.id === 'a01').occurrences[0].site, 'ashby')
+    assert.equal(bankOf(bankFile).entries.find((e) => e.id === 'question/full-name').occurrences[0].site, 'ashby')
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
