@@ -52,6 +52,7 @@ import { recordFill } from '../lib/fill.mjs'
 import { recordSeen } from '../lib/bank.mjs'
 import { planRefill, verifyPage } from '../lib/refill.mjs'
 import { tmpdir } from 'node:os'
+import { mailAccounts, mailSync } from '../lib/mail/index.mjs'
 
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
@@ -70,7 +71,9 @@ const USAGE = `usage:
   hj brief [--json]
   hj handoff --doing <text> --next <text> [--question <text> ...] [--file <path> ...] [--dry-run] [--json]
   hj try <url> [--hax] [--keep] [--keep-copy] [--peak-ok]
-  hj tidy [--yes] [--all]`
+  hj tidy [--yes] [--all]
+  hj mail accounts [--json]
+  hj mail sync [--account <label>] [--since YYYY-MM-DD] [--dry-run] [--json]`
 
 const dry = (opt) => opt['dry-run'] === true || process.env.HJ_DRY_RUN === '1'
 const NUMERIC = new Set(['score', 'model_revision'])
@@ -366,6 +369,30 @@ function tidyCmd({ opt }) {
   process.exit(r.failed.length ? 1 : 0)
 }
 
+// Plan 011 slice 3: read mail, read-only. Prints counts and labels, never a subject or an address.
+async function mailCmd(sub, { opt }) {
+  const root = findRoot()
+  if (sub === 'accounts') {
+    const r = mailAccounts(root)
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    if (r.note) console.log(r.note)
+    for (const a of r.accounts) console.log(`${a.label}: ${a.host} ${a.mailboxes.join(', ')}; password ${a.password_set ? 'set' : 'NOT set'}; last read ${a.synced_at ?? 'never'}; ${a.records} records kept`)
+    return
+  }
+  if (sub === 'sync') {
+    const r = await mailSync(root, { account: opt.account ?? null, since: opt.since ?? null, dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); process.exit(r.results.some((x) => x.error) ? 1 : 0) }
+    if (!r.results.length) console.log('No accounts yet: the owner writes accounts.json and .secrets.env in the mail folder.')
+    for (const x of r.results) {
+      if (x.error) { console.log(`${x.account}: stopped, ${x.error}`); continue }
+      const boxes = x.mailboxes.map((m) => `${m.mailbox} ${m.messages}${m.from_scratch ? ' (from the start)' : ''}`).join(', ')
+      console.log(`${x.account}: ${x.fetched} read (${boxes}); ${x.dry_run ? 'dry run, nothing kept' : `${x.new_records} new records, ${x.already_kept} already kept`}`)
+    }
+    process.exit(r.results.some((x) => x.error) ? 1 : 0)
+  }
+  usage(`unknown mail command "${sub ?? ''}"`)
+}
+
 const [cmd, sub, ...rest] = process.argv.slice(2)
 const all = [sub, ...rest].filter((x) => x !== undefined)
 if (cmd === 'timeline' || cmd === 'ledger') timeline(sub, parse(rest)) // ledger: the old name, kept until Plan 011 closes
@@ -380,4 +407,5 @@ else if (cmd === 'brief') briefCmd(parse(all))
 else if (cmd === 'handoff') handoffCmd(parse(all, [], ['question', 'file']))
 else if (cmd === 'tidy') tidyCmd(parse(all, ['yes', 'all']))
 else if (cmd === 'try') tryCmd(parse(all, ['keep', 'hax']))
+else if (cmd === 'mail') mailCmd(sub, parse(rest)).catch((err) => { console.error(err.message); process.exit(1) })
 else usage(cmd ? `unknown command "${cmd}"` : '')

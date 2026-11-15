@@ -37,6 +37,7 @@ export function paths(root) {
     applications: manifest.paths.applications,
     timeline: manifest.paths.timeline,
     watchInbox: manifest.paths.watch_inbox,
+    mail: manifest.paths.mail,
   }
 }
 

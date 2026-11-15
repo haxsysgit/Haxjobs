@@ -25,6 +25,9 @@ export const PATH_KEYS = [
   'owner_actions', 'policy', 'cv_dir', 'cv_style', 'applications', 'timeline', 'watch_inbox',
 ]
 
+// Paths a pack may leave out; the default is used then (Plan 011: the mail store).
+export const OPTIONAL_PATHS = { mail: 'campaign/mail' }
+
 const isText = (v) => typeof v === 'string' && v.trim() !== ''
 const bad = (msg) => { throw new Error(`hj: ${MANIFEST} ${msg}`) }
 
@@ -60,8 +63,8 @@ export function loadPerson(root = process.cwd()) {
   // paths.ledger; it is read as paths.timeline until the plan closes.
   if (raw.paths.timeline === undefined && raw.paths.ledger !== undefined) raw.paths = { ...raw.paths, timeline: raw.paths.ledger }
   const paths = {}
-  for (const key of PATH_KEYS) {
-    const value = raw.paths[key]
+  for (const key of [...PATH_KEYS, ...Object.keys(OPTIONAL_PATHS)]) {
+    const value = raw.paths[key] ?? OPTIONAL_PATHS[key]
     if (value === undefined) bad(`is missing paths.${key}`)
     if (!isText(value)) bad(`paths.${key} must be a non-empty string, got ${JSON.stringify(value)}`)
     if (isAbsolute(value)) bad(`paths.${key} must be relative to the folder holding it, got ${JSON.stringify(value)}`)
