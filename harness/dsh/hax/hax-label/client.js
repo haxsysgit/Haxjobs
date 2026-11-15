@@ -29,11 +29,23 @@ window.__ModuleLoader__.load({
       return typeof label === 'string' ? label.trim() : ''
     }
 
-    // Muted, text-only pill: header-sized, not clickable, so it reads as a marker rather than a
-    // control and cannot be mistaken for one. Colours come from the host theme.
+    // Back to the quiet marker, in silver: the surface's own fill with a light top and a darker
+    // bottom, an inset highlight along the top edge and a shadow under the bottom one, so it reads
+    // as brushed metal rather than a green badge. No green tokens remain.
+    const SHEEN = {
+      background: [
+        'linear-gradient(180deg,',
+        'color-mix(in srgb, #ffffff 12%, var(--dsw-alias-bg-layer-2)) 0%,',
+        'var(--dsw-alias-bg-layer-2) 55%,',
+        'color-mix(in srgb, #000000 10%, var(--dsw-alias-bg-layer-2)) 100%)',
+      ].join(' '),
+      boxShadow: 'inset 0 1px 0 color-mix(in srgb, #ffffff 22%, transparent), inset 0 -1px 0 color-mix(in srgb, #000000 12%, transparent)',
+    }
     const STYLE = {
       alignItems: 'center',
+      background: SHEEN.background,
       border: '0.5px solid var(--dsw-alias-border-l1)',
+      boxShadow: SHEEN.boxShadow,
       borderRadius: 999,
       color: 'var(--dsw-alias-label-secondary)',
       display: 'inline-flex',

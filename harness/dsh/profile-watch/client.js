@@ -24,7 +24,6 @@ window.__ModuleLoader__.load({
     const NS = 'profile-watch'
     const STATE_URL = '/profile-watch/state'
     const CONSUMED_URL = '/profile-watch/consumed'
-    const RESTART_URL = '/api/desktop/restart'
     const CLIENT_URL = '/profile-watch/client'
     const POLL_MS = 1500
 
@@ -35,11 +34,11 @@ window.__ModuleLoader__.load({
       'pill.error': 'Not applied',
       'pill.idle': 'Watching for changes',
       'panel.reload.title': 'Reload to see it',
-      'panel.restart.title': 'Restart to load it',
+      'panel.restart.title': 'Restart DSH to load it',
+      'panel.restart.hint': '“Quit and Restart” in the tray menu.',
       'panel.session.title': 'Start a new session',
       'panel.error.title': 'The change was not applied',
       'action.reload': 'Reload now',
-      'action.restart': 'Restart DSH',
       'action.dismiss': 'Dismiss',
       'file.unknown': 'the profile',
     }
@@ -61,6 +60,7 @@ window.__ModuleLoader__.load({
       '.pw-head{display:flex;align-items:center;gap:6px;padding:6px 8px 4px}',
       '.pw-title{font-weight:600;font-size:12px;flex:1;min-width:0}',
       '.pw-meta{padding:0 8px 8px;font-size:11px;line-height:15px;color:var(--dsw-alias-label-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.pw-note{padding:0 8px 8px;color:var(--dsw-alias-label-secondary);line-height:16px}',
       '.pw-actions{display:flex;flex-direction:column;padding:2px 4px 4px}',
       '.pw-item{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;border:0;border-radius:var(--dsw-radius-sm);background:transparent;color:var(--dsw-alias-label-primary);font-size:12px;line-height:18px;padding:6px 8px;cursor:pointer;text-align:left;font-family:inherit}',
       '.pw-item:hover{background:var(--dsw-alias-interactive-bg-hover)}',
@@ -112,17 +112,20 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * The hour and minute of an ISO timestamp, in the reader's own time.
+     * How long ago something was noticed, in words. The point of the line is whether the notice is
+     * stale, which an absolute clock does not tell you.
      * @param at - ISO timestamp, possibly absent.
-     * @returns `HH:MM`, or '' when there is nothing to show.
+     * @param now - the current time in milliseconds, injectable for the tests.
+     * @returns a phrase such as `just now`, `5 min ago`, `3 h ago`, `2 d ago`, or ''.
      */
-    function clock(at) {
-      const date = new Date(String(at ?? ''))
-      if (Number.isNaN(date.getTime())) return ''
-      // Built by hand: toLocaleTimeString adds AM and PM in some locales, and the card wants 14:35.
-      const hours = String(date.getHours()).padStart(2, '0')
-      const minutes = String(date.getMinutes()).padStart(2, '0')
-      return `${hours}:${minutes}`
+    function since(at, now = Date.now()) {
+      const when = new Date(String(at ?? '')).getTime()
+      if (Number.isNaN(when)) return ''
+      const seconds = Math.max(0, Math.round((now - when) / 1000))
+      if (seconds < 120) return 'just now'
+      if (seconds < 3600) return `${Math.round(seconds / 60)} min ago`
+      if (seconds < 86400) return `${Math.round(seconds / 3600)} h ago`
+      return `${Math.round(seconds / 86400)} d ago`
     }
 
     /**
@@ -148,7 +151,7 @@ window.__ModuleLoader__.load({
       const file = shortFile(state.file) || t('file.unknown')
       const detail = String(state.detail ?? '').trim()
       // One grey line: the file, then either what went wrong (an error) or when it was noticed.
-      const meta = kind === 'error' && detail !== '' ? `${file} · ${detail}` : `${file} · ${clock(state.at)}`
+      const meta = kind === 'error' && detail !== '' ? `${file} · ${detail}` : `${file} · ${since(state.at)}`
       return {
         kind,
         pill: t(`pill.${kind}`),
@@ -190,7 +193,7 @@ window.__ModuleLoader__.load({
      * @returns the menu, or null.
      */
     function panelView(state, options) {
-      const { t, open, menuRef, onReload, onRestart, onDismiss } = options
+      const { t, open, menuRef, onReload, onDismiss } = options
       if (!open || !isPending(state)) return null
       const words = describe(state, t)
       return h('div', {
@@ -205,11 +208,9 @@ window.__ModuleLoader__.load({
         h('span', { className: 'pw-title' }, words.title)),
       h('div', { className: 'pw-meta', title: state.file }, words.meta),
       h('div', { className: 'pw-sep' }),
+      words.kind === 'restart' ? h('div', { className: 'pw-note' }, t('panel.restart.hint')) : null,
       h('div', { className: 'pw-actions' },
         words.kind === 'reload' ? h('button', { className: 'pw-item', type: 'button', onClick: onReload }, t('action.reload')) : null,
-        words.kind === 'reload' || words.kind === 'restart'
-          ? h('button', { className: 'pw-item', type: 'button', onClick: onRestart }, t('action.restart'))
-          : null,
         h('button', { className: 'pw-item', type: 'button', 'data-quiet': 'true', onClick: onDismiss }, t('action.dismiss'))))
     }
 
@@ -291,17 +292,6 @@ window.__ModuleLoader__.load({
       const reload = () => {
         if (state !== null) consumed(state.seq).finally(() => window.location.reload())
       }
-      const restart = async () => {
-        try {
-          await fetch(RESTART_URL, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: '{}',
-          })
-        } catch {
-          // Leave the menu in place: the app did not take the request.
-        }
-      }
 
       return h(React.Fragment, null,
         h('style', { key: 'pw-style' }, CSS),
@@ -317,7 +307,6 @@ window.__ModuleLoader__.load({
               open,
               menuRef,
               onReload: reload,
-              onRestart: restart,
               onDismiss: () => { if (state !== null) consumed(state.seq); setOpen(false) },
             }))
           : null)
@@ -358,7 +347,7 @@ window.__ModuleLoader__.load({
       panelView,
       isPending,
       shortFile,
-      clock,
+      since,
       report,
     }
   },

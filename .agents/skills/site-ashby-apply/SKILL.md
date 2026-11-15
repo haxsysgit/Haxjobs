@@ -7,8 +7,17 @@ metadata:
   kind: ats
   process: apply
   bot_sensitivity: low
-  version: 1
+  version: 5
   proven:
+    - date: 2026-11-14
+      app_id: 2026-11-02-juro-ai-engineer
+      outcome: rehearsal by Claude Code through the HaxJobs extension in a background tab (hidden page); 12 fields read back right, radios and yes or no buttons included; the extension reloaded itself mid-fill and every value survived; not submitted
+    - date: 2026-11-14
+      app_id: 2026-11-14-faculty-ml-engineer
+      outcome: Hax (DSH, HaxJobs profile) filled the form from the fill record and SEND.md, uploaded the CV through the extension, and pressed Submit on the owner's naming; page showed "Success".
+    - date: 2026-11-07
+      app_id: 2026-11-07-humaans-forward-deployed-engineer
+      outcome: filled and submitted by Claude on the owner's instruction; acknowledgement email within a minute
     - date: 2026-11-01
       app_id: 2026-10-26-elevenlabs-internal-ai-transformation
       outcome: filled by Claude, submitted by the owner
@@ -36,6 +45,12 @@ the full form can be read before the browser: fit reads the questions through As
 - The apply URL is `https://jobs.ashbyhq.com/<board>/<job id>`; the form is the `/application` tab.
 - The role has a pack and the owner asked for the form.
 
+## Speed
+
+`bot_sensitivity: low`. Fill as fast as the tools allow: one `fill_form` call for every text field, then the
+upload, then one read-back snapshot. Target under two minutes from page open to Submit. (2026-11-07: three
+fields plus a long answer filled in one call, 0.5 s, and the whole form in about five seconds.)
+
 ## Before the browser
 
 1. Read the form's questions (fit did; else the GraphQL query) and look each up with `hj answer`,
@@ -43,48 +58,72 @@ the full form can be read before the browser: fit reads the questions through As
    stop: fit should already have scored SKIP.
 2. Check the employer's application cap: ElevenLabs refused a fourth application in a short period
    ("we are limiting applications to give everyone a chance"). Spend scarce applications on the best role.
+   Faculty states its cap on the form itself: 3 applications across all open positions in any 90 days.
 
 ## Procedure
 
 Claude in Chrome, new tab, `.../application`.
 
-1. **Name, Email:** text fields; `form_input` works on them. Email is the canonical one (p02).
+1. **Name, Email:** text fields; `form_input` works on them. Email is the canonical one (person/contact.email).
 2. **Location:** a combobox. Click it, type "United Kingdom" (or London if the list is cities), then
    click the matching option. Typing alone does not set it.
 3. **Resume:** `file_upload` on the resume file input with `send/Sam_Okafor_CV.pdf` works in
-   Claude in Chrome. Confirm the file name shows as attached. (DeepSeek's browser tool could not reach
-   files outside its root; there the owner uploads.)
+   Claude in Chrome. Confirm the file name shows as attached. Hax through the HaxJobs extension uploads it
+   too (`upload_file` on the "CV*" input; 2026-11-14), which shows the file name and a Replace button.
+   Take the input under the "CV" label, not the "Choose File" button of "Autofill from resume" above it.
 4. **Never press "Autofill from resume":** it overwrites typed fields with parsed guesses.
-5. **LinkedIn, GitHub, website:** text fields (p04).
+5. **LinkedIn, GitHub, website:** text fields (person/contact.links).
 6. **Written questions:** paste from the role's `send/answers.md` (tags stripped), one per field.
 7. **Choices** (yes/no buttons, radios, selects): click the option the bank names. Right-to-work
-   multi-choice: bank b03's choice rule (Lendable's five-way question took "temporary right to work ...
+   multi-choice: bank question/sponsorship-now-or-future's choice rule (Lendable's five-way question took "temporary right to work ...
    sponsorship in the future").
 8. **Questions only the owner can answer** ("How did you hear about us?" when unknown, "Have you used
    our product?", a personal financial relationship): leave them and list them.
 9. **Consent boxes:** the owner's.
 10. Read every value back with one read-only script before handing over.
 
+**Record the fill.** As soon as the review page appears, record what went in with
+`node hj/bin/hj.mjs fill record <app_id> --url "<apply url>" --title "<page title>" --site <site>
+--skill site-ashby-apply --skill-version <v> --field "<label>=<value>" ...` (or MCP `fill_record`), one
+`--field` per field filled. That record is what `hj refill` brings back after a restart, so a
+restart costs one step instead of retyping the form; a value missing from it stays blank and is
+named rather than guessed. Never record a field you did not fill.
+Say how each field was answered (owner, 2026-11-05: the bank must show whether an answer was typed or picked
+from the form's options): pass the fields as objects (MCP `fill_record` `fields`, or `--fields-file` with a JSON
+list) with `kind` (text, choice, yes_no, checkbox, number, file ...), every `options` the form offered for a
+choice, `bank` (the entry `answer` named) and `by` (agent, or owner when the owner gave the answer); `given_as`
+(typed, picked, ticked, uploaded, left_blank) is worked out when left out. After the fill, or after "sent",
+run `hj bank seen <app_id>` (MCP `bank_seen`) to write them into the bank and add any question it names as
+unknown.
+
+
 ## Field map
 
 | Ashby field | Answer | Bank | Whose |
 |---|---|---|---|
-| Name, Email | Sam Okafor, canonical email | p01, p02 | agent_fills |
-| Location | United Kingdom (or London) | p03 | agent_fills |
+| Name, Email | Sam Okafor, canonical email | person/identity.full_name, person/contact.email | agent_fills |
+| Location | United Kingdom (or London) | person/contact.city | agent_fills |
 | Resume | the pack's PDF | | agent_fills (file_upload) |
-| LinkedIn, GitHub | profile URLs | p04 | agent_fills |
-| Right to work (multi-choice) | per choice rule | b03 | agent_fills |
-| Salary | Open to discussion | f01 | agent_fills |
-| Notice period | Immediately | d01 | agent_fills |
-| Office days | Yes | d03 | agent_fills |
-| How did you hear | the honest channel, or the careers page | h09 | agent_fills if known |
-| Phone (required) | 07700 900000 | a03 (p05) | agent_fills |
-| Right to work text box | I have full right to work in the UK until October 2028. | b01, b03 | agent_fills |
-| Reasonable adjustments | blank | e04 | owner_only |
-| Required privacy box | tick | e05 | agent_fills (owner, 2026-11-05) |
+| LinkedIn, GitHub | profile URLs | person/contact.links | agent_fills |
+| Right to work (multi-choice) | per choice rule | question/sponsorship-now-or-future | agent_fills |
+| Salary | Open to discussion | question/salary-expectations | agent_fills |
+| Notice period | Immediately | question/start-date, question/notice-period | agent_fills |
+| Office days | Yes | question/office-attendance | agent_fills |
+| How did you hear | the honest channel, or the careers page | question/how-did-you-hear | agent_fills if known |
+| Phone (required) | country_code and number together | question/phone (person/contact.phone) | agent_fills |
+| Right to work text box | I have full right to work in the UK until October 2028. | question/right-to-work, question/sponsorship-now-or-future | agent_fills |
+| Reasonable adjustments | blank | question/reasonable-adjustments | owner_only |
+| Required privacy box | tick | question/privacy-processing | agent_fills (owner, 2026-11-05) |
 | Optional consent, marketing, survey | blank | | owner_only |
+| "Contact you about job opportunities for up to 1 year" | unticked | | owner_only (Faculty, owner 2026-11-14: leave it) |
 
 ## Pitfalls
+
+- Radios (pronouns, "How did you hear") and the yes or no pairs are clicked, not filled. Read them back with a script: a
+  checked radio shows in the snapshot as `checked`, a chosen yes or no button carries an `_active` class. Through the
+  extension in a tab Chrome counts as hidden (opened in the background, or the window covered), a click is sent to the
+  element as page events and lands; before 2026-11-14 such clicks returned and did nothing.
+- A required number for salary with no band posted is the owner's (person rules 1, bank question/salary-expectations): leave it blank and name it.
 
 - The combobox (location) needs a click on the option.
 - The Submit button is "Submit Application"; a refused submit shows a red banner and keeps the form.
@@ -95,8 +134,15 @@ Claude in Chrome, new tab, `.../application`.
   (`div[class*=_fieldEntry]` holds each label and input) and take refs from `find`.
 - A diversity survey and third-party consent ("allow Blue EMI to contact you for up to 2 years") sit above
   Submit: both optional, both left blank.
+- Choice questions (radios) are not inside `div[class*=_fieldEntry]`, so the listing script misses them; `find` names each option and a click by ref sets it (Humaans, 2026-11-07).
+- The GraphQL `FormFieldEntry` has `field` and `isRequired` only; asking for `descriptionPlain` fails validation.
+- Some boards carry an invisible reCAPTCHA (`g-recaptcha-response` input). It did not challenge on Humaans; if a challenge appears, stop and hand it to the owner.
+- The success text varies by employer: Humaans showed "successfully submitted" with "You will hear from the team in the next few working days!". Match on "successfully submitted".
 - Success shows "Your application was successfully submitted. We'll contact you if there are next steps." on the
   same URL (Checkout.com, 2026-11-05).
+- Faculty (2026-11-14) keeps the same URL and replaces the whole form with a "Success" status: "Your
+  application was successfully submitted. We will always aim to contact you within 10 working days...".
+  The Submit button is gone from the snapshot, which is the simplest proof it went in.
 
 ## Safety
 

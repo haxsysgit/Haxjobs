@@ -1,0 +1,490 @@
+// The HaxJobs extension's core (Plan 009 slice 3): every browser tool the server asks for, done
+// through the Chrome DevTools Protocol on tabs in the day's HaxJobs tab group only. It knows nothing of
+// `chrome.*`: the background worker gives it a `browser` object over chrome.tabs, chrome.tabGroups and
+// chrome.debugger, and the tests give it one over a headless Chrome, so the same code is tested.
+//
+// browser = {
+//   listTabs() -> [{ tabId, url, title, groupId, active }], listGroups() -> [{ groupId, title }],
+//   createTab({ url, active }) -> tabId, addToGroup(tabId, groupId | null, { title, color }) -> groupId,
+//   activate(tabId), closeTab(tabId), attach(tabId), detach(tabId), send(tabId, method, params)
+// }
+// Rules kept here as well as in the server: no tab outside the group, no password field typed into,
+// a dialog is never accepted.
+//
+// Slice 4: on every tab it drives, the core draws the overlay (overlay.js) in a private script world:
+// the blue glow, the pill naming the driver with Stop, and the cursor that glides to each element before
+// the action lands. Stop, or Cancel on Chrome's debugging bar, ends the session: every tab is let go of
+// and nothing reattaches until the helper says a new session has started.
+import { OVERLAY_SOURCE } from './overlay.js'
+
+export const GROUP_COLOR = 'blue' // Chrome's named colour nearest the HaxJobs Sky (#0EA5E9)
+export const DAY_GROUP = /^Hax: \d{2}\/\d{2}\/\d{4}$/
+export const dayTitle = (d = new Date()) => `Hax: ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
+
+const DROP = new Set(['InlineTextBox', 'LineBreak', 'none', 'presentation', 'generic', 'ListMarker'])
+const QUIET = new Set(['paragraph', 'group', 'list', 'listitem', 'section', 'Section', 'div', 'LabelText', 'form', 'Iframe', 'IframePresentational'])
+const DESCRIBE = new Set(['textbox', 'button', 'combobox', 'searchbox', 'spinbutton', 'checkbox'])
+const PROPS = ['required', 'multiline', 'checked', 'selected', 'disabled', 'expanded', 'level', 'invalid', 'readonly', 'focused', 'url', 'valuetext']
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+const centre = (q) => ({ x: (q[0] + q[2] + q[4] + q[6]) / 4, y: (q[1] + q[3] + q[5] + q[7]) / 4 })
+
+const KEYS = {
+  Tab: [9, 'Tab'], Enter: [13, 'Enter', '\r'], Escape: [27, 'Escape'], Backspace: [8, 'Backspace'], Delete: [46, 'Delete'],
+  ArrowUp: [38, 'ArrowUp'], ArrowDown: [40, 'ArrowDown'], ArrowLeft: [37, 'ArrowLeft'], ArrowRight: [39, 'ArrowRight'],
+  Home: [36, 'Home'], End: [35, 'End'], PageUp: [33, 'PageUp'], PageDown: [34, 'PageDown'], Space: [32, 'Space', ' '], ' ': [32, 'Space', ' '],
+  Shift: [16, 'ShiftLeft'], Control: [17, 'ControlLeft'], Alt: [18, 'AltLeft'], Meta: [91, 'MetaLeft'],
+}
+const MODS = { Alt: 1, Control: 2, Ctrl: 2, Meta: 4, Shift: 8 }
+
+export const STOPPED = 'Stopped by the owner. The browser stays detached until a new session starts.'
+const WORLD = 'haxjobs'
+const STOP_BINDING = '__hjStop'
+
+export function createCore({ browser: raw, now = () => new Date(), onStopped = () => {}, slowMs = 800 }) {
+  // Every browser call is timed; one over slowMs is kept until the background worker takes it, so the
+  // helper log names the call that held a command up (slice 8: "fill 5071 ms" said nothing more).
+  let slowCalls = []
+  const browser = Object.create(raw)
+  browser.send = async (tabId, method, params) => {
+    const t0 = Date.now()
+    try { return await raw.send(tabId, method, params) } finally {
+      const ms = Date.now() - t0
+      if (ms >= slowMs) slowCalls.push({ method: params?.type ? `${method} ${params.type}` : method, ms })
+    }
+  }
+  const attached = new Set()
+  const worlds = new Map() // tabId -> execution context id of the overlay's private world
+  const session = { label: null, stopped: false, waiting: '' }
+  const dialogs = new Map() // tabId -> message
+  const dialogWaiters = new Map() // tabId -> [resolve] for a click waiting to see whether a dialog opens
+  const consoles = new Map() // tabId -> [{ msgid, type, text }]
+  let msgid = 0
+  const say = (m) => { throw new Error(m) }
+
+  async function groupTabs() {
+    const groups = new Map((await browser.listGroups()).filter((g) => DAY_GROUP.test(g.title ?? '')).map((g) => [g.groupId, g]))
+    return (await browser.listTabs()).filter((t) => groups.has(t.groupId))
+  }
+  async function ensure(tabId) {
+    const tabs = await groupTabs()
+    if (!tabs.some((t) => t.tabId === tabId)) say(`tab ${tabId} is not in the HaxJobs tab group`)
+    if (session.stopped) say(STOPPED)
+    if (attached.has(tabId)) return
+    await browser.attach(tabId)
+    attached.add(tabId)
+    for (const d of ['Page.enable', 'Runtime.enable', 'Accessibility.enable']) await browser.send(tabId, d, {})
+    // Stop's line back: a function that exists only in the overlay's world, never in the page's.
+    await browser.send(tabId, 'Runtime.addBinding', { name: STOP_BINDING, executionContextName: WORLD })
+    await showOverlay(tabId)
+  }
+
+  // Runs one call on the overlay in its private world, making the world first if the page is new.
+  async function overlay(tabId, call) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let ctx = worlds.get(tabId)
+      if (!ctx) {
+        const { frameTree } = await browser.send(tabId, 'Page.getFrameTree', {})
+        ctx = (await browser.send(tabId, 'Page.createIsolatedWorld', { frameId: frameTree.frame.id, worldName: WORLD })).executionContextId
+        await browser.send(tabId, 'Runtime.evaluate', { expression: OVERLAY_SOURCE, contextId: ctx })
+        worlds.set(tabId, ctx)
+      }
+      try {
+        const r = await browser.send(tabId, 'Runtime.evaluate', { expression: `globalThis.__hj.${call}`, contextId: ctx, returnByValue: true, awaitPromise: true })
+        if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
+        return r.result?.value
+      } catch (e) {
+        worlds.delete(tabId) // the page moved on; make the world again once
+        if (attempt) throw e
+      }
+    }
+  }
+  // The look never stops the work: a page that will not take the overlay is still driven.
+  const showOverlay = (tabId) => overlay(tabId, `show(${JSON.stringify(session.label ?? '')}, ${JSON.stringify(session.waiting)})`).catch(() => {})
+  async function hideOverlay(tabId) {
+    // A fade that has not finished in 400 ms is cut short, so Stop still lets go within a second.
+    try {
+      const faded = await Promise.race([overlay(tabId, 'hide()'), sleep(400).then(() => 'slow')])
+      if (faded === 'slow') await overlay(tabId, 'hide(false)')
+    } catch { /* the page is gone */ }
+    worlds.delete(tabId)
+  }
+  // A tab counts as let go only once the debugger has really detached from it.
+  async function letGo(tabId) {
+    if (!attached.has(tabId)) return
+    await hideOverlay(tabId)
+    try { await browser.detach(tabId) } catch { /* already gone */ }
+    attached.delete(tabId)
+  }
+  async function stop(by) {
+    if (session.stopped) return
+    session.stopped = true
+    onStopped(by)
+    await Promise.all([...attached].map(letGo))
+  }
+  const send = async (tabId, method, params = {}) => { await ensure(tabId); return browser.send(tabId, method, params) }
+  const evaluate = async (tabId, expression) => {
+    const r = await send(tabId, 'Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })
+    if (r.exceptionDetails) say(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
+    return r.result?.value
+  }
+  const objectOf = async (tabId, ref) => (await send(tabId, 'DOM.resolveNode', { backendNodeId: ref })).object.objectId
+  const callOn = async (tabId, objectId, fn, args = []) => {
+    const r = await send(tabId, 'Runtime.callFunctionOn', { objectId, functionDeclaration: fn, arguments: args.map((value) => ({ value })), returnByValue: true, awaitPromise: true })
+    if (r.exceptionDetails) say(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
+    return r.result?.value
+  }
+  async function waitLoad(tabId, timeout = 15000) {
+    const end = Date.now() + timeout
+    while (Date.now() < end) {
+      try { if (await evaluate(tabId, 'document.readyState') === 'complete') return } catch { /* navigating */ }
+      await sleep(100)
+    }
+    say(`the page did not finish loading within ${Math.round(timeout / 1000)} seconds`)
+  }
+  async function point(tabId, ref) {
+    await ensure(tabId) // first, so a tab outside the group is refused for that reason, not as "no box"
+    await browser.send(tabId, 'DOM.scrollIntoViewIfNeeded', { backendNodeId: ref }).catch(() => {})
+    let model
+    try { ({ model } = await send(tabId, 'DOM.getBoxModel', { backendNodeId: ref })) } catch { say('the element has no box on the page (it may be hidden); take a new snapshot') }
+    const { x, y } = centre(model.border)
+    // The cursor glides to the element's centre and arrives before anything is pressed (proof 7). The
+    // glide runs on a page timer, which Chrome slows when the window is behind another one (about five
+    // seconds a step in the slice 7 drill), so it gets 300 ms at most and never holds up the work.
+    await Promise.race([overlay(tabId, `cursorTo(${x}, ${y})`).catch(() => {}), sleep(300)])
+    // The move is sent but waited on for 150 ms at most (slice 8, 2026-11-14): Chrome holds a mouse move for
+    // the next frame, and a window behind another one paints none, so the wait was about five seconds. The
+    // press or key that follows is a discrete event, which Chrome delivers at once and the move with it.
+    const moved = send(tabId, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+    moved.catch(() => {})
+    await Promise.race([moved, sleep(150)])
+    return { x, y }
+  }
+  // A click that opens a dialog does not return until the dialog closes, and the agent can only close
+  // it with its next call, so the click is answered as soon as the dialog opens.
+  const dialogOpened = (tabId) => new Promise((resolve) => { const l = dialogWaiters.get(tabId) ?? []; l.push(resolve); dialogWaiters.set(tabId, l) })
+  // Chrome delivers no debugger mouse input to a page it counts as hidden: a background tab, or a window
+  // covered by another (slice 8 drill, 2026-11-14: clicks returned and nothing was pressed). There the click
+  // is sent to the element as page events, in the order a mouse sends them, ending in a real click().
+  const hiddenPage = async (tabId) => (await evaluate(tabId, 'document.visibilityState').catch(() => 'visible')) === 'hidden'
+  const PAGE_CLICK = `function (x, y) {
+    const o = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, button: 0, view: window }
+    const p = { ...o, pointerId: 1, pointerType: 'mouse', isPrimary: true }
+    this.dispatchEvent(new PointerEvent('pointerover', p)); this.dispatchEvent(new MouseEvent('mouseover', o))
+    this.dispatchEvent(new PointerEvent('pointerdown', { ...p, buttons: 1 })); this.dispatchEvent(new MouseEvent('mousedown', { ...o, buttons: 1 }))
+    if (typeof this.focus === 'function') this.focus({ preventScroll: true })
+    this.dispatchEvent(new PointerEvent('pointerup', p)); this.dispatchEvent(new MouseEvent('mouseup', o))
+    if (typeof this.click === 'function') this.click(); else this.dispatchEvent(new MouseEvent('click', o))
+  }`
+  async function clickAt(tabId, ref, clickCount = 1) {
+    const { x, y } = await point(tabId, ref)
+    overlay(tabId, 'press()').catch(() => {})
+    const hidden = await hiddenPage(tabId)
+    const obj = hidden ? await objectOf(tabId, ref) : null
+    for (let c = 1; c <= clickCount; c++) {
+      const opened = dialogOpened(tabId)
+      const done = hidden ? callOn(tabId, obj, PAGE_CLICK, [x, y]) : (async () => {
+        await send(tabId, 'Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: c })
+        await send(tabId, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: c })
+      })()
+      done.catch(() => {})
+      const first = await Promise.race([done.then(() => null), opened])
+      dialogWaiters.delete(tabId)
+      if (first) return { dialog: first }
+    }
+    return {}
+  }
+  async function key(tabId, combo) {
+    const parts = String(combo).split('+').filter(Boolean)
+    const main = parts.pop() ?? ''
+    let modifiers = 0
+    for (const m of parts) modifiers |= MODS[m] ?? say(`unknown modifier ${m}`)
+    const known = KEYS[main]
+    const [code, name, text] = known
+      ? known
+      : main.length === 1 ? [main.toUpperCase().charCodeAt(0), /[a-z]/i.test(main) ? `Key${main.toUpperCase()}` : /\d/.test(main) ? `Digit${main}` : '', main] : say(`unknown key ${main}`)
+    const keyName = known ? (main === ' ' || main === 'Space' ? ' ' : main) : main
+    const withText = text && !(modifiers & (MODS.Control | MODS.Alt | MODS.Meta))
+    await send(tabId, 'Input.dispatchKeyEvent', { type: withText ? 'keyDown' : 'rawKeyDown', key: keyName, code: name, windowsVirtualKeyCode: code, modifiers, ...(withText ? { text } : {}) })
+    await send(tabId, 'Input.dispatchKeyEvent', { type: 'keyUp', key: keyName, code: name, windowsVirtualKeyCode: code, modifiers })
+  }
+  async function describe(tabId, ref) {
+    try {
+      const { node } = await send(tabId, 'DOM.describeNode', { backendNodeId: ref })
+      const a = node.attributes ?? []
+      const attr = (k) => { for (let i = 0; i < a.length; i += 2) if (a[i].toLowerCase() === k) return a[i + 1]; return null }
+      return { tag: node.nodeName, type: (attr('type') ?? '').toLowerCase() }
+    } catch { return { tag: '', type: '' } }
+  }
+
+  // The overlay's host elements in the top document, so the agent's view leaves out the owner's pill
+  // and Stop (slice 7 drill, 2026-11-14). A page that names its own element so only hides it from the agent.
+  async function overlayHosts(tabId) {
+    try {
+      const { root } = await send(tabId, 'DOM.getDocument', { depth: 0 })
+      const { nodeIds } = await send(tabId, 'DOM.querySelectorAll', { nodeId: root.nodeId, selector: 'haxjobs-overlay' })
+      const ids = await Promise.all(nodeIds.map((nodeId) => send(tabId, 'DOM.describeNode', { nodeId }).then((r) => r.node.backendNodeId)))
+      return new Set(ids)
+    } catch { return new Set() }
+  }
+
+  async function axTree(tabId, frameId) {
+    const { nodes } = await send(tabId, 'Accessibility.getFullAXTree', frameId ? { frameId } : {})
+    const hidden = frameId ? new Set() : await overlayHosts(tabId)
+    const byId = new Map(nodes.map((n) => [n.nodeId, n]))
+    const root = nodes.find((n) => !n.parentId) ?? nodes[0]
+    const convert = (ax, parentName) => {
+      if (!ax || hidden.has(ax.backendDOMNodeId)) return []
+      const role = ax.role?.value ?? ''
+      const name = String(ax.name?.value ?? '')
+      const kids = (ax.childIds ?? []).flatMap((id) => convert(byId.get(id), name || parentName))
+      if (ax.ignored || DROP.has(role) || (QUIET.has(role) && !name.trim())) return kids
+      // A text leaf that only repeats its parent's name adds nothing (a heading's own text, a link's).
+      if (role === 'StaticText' && parentName && parentName.includes(name.trim())) return []
+      const props = {}
+      for (const p of ax.properties ?? []) {
+        if (!PROPS.includes(p.name)) continue
+        const v = p.value?.value
+        if (v === undefined || v === null || v === false || v === 'false' || v === '') continue
+        props[p.name] = v === 'true' ? true : v
+      }
+      const value = ax.value?.value
+      const node = { ref: ax.backendDOMNodeId, role, name, props: value !== undefined && value !== '' ? { value: String(value), ...props } : props, children: kids }
+      return [node]
+    }
+    return convert(root, '')[0] ?? { ref: null, role: 'RootWebArea', name: '', props: {}, children: [] }
+  }
+
+  return {
+    // The slow browser calls since the last time they were taken (see the top of createCore).
+    takeSlow() { const s = slowCalls; slowCalls = []; return s },
+    // Exposed so the background worker can route debugger events and the Stop path here.
+    attached,
+    session,
+    overlayState: (tabId) => overlay(tabId, 'state()'),
+    // The helper says who is driving; a new session clears a Stop.
+    startSession(label) { session.label = label ?? null; session.stopped = false },
+    async endSession() { session.label = null; session.waiting = ''; await Promise.all([...attached].map(letGo)) },
+    // Who is waiting for the browser (slice 8, two agents): the helper names them, the pill says so on a
+    // second line on every driven tab, and an empty list clears it.
+    async setWaiting(labels = []) {
+      const names = [...new Set(labels.map(String).filter(Boolean))]
+      session.waiting = !names.length ? '' : names.length === 1 ? `${names[0]} is waiting`
+        : `${names.slice(0, -1).join(', ')} and ${names.at(-1)} are waiting`
+      await Promise.all([...attached].map((t) => overlay(t, `wait(${JSON.stringify(session.waiting)})`).catch(() => {})))
+    },
+    stop,
+    onEvent(tabId, method, params) {
+      if (method === 'Runtime.bindingCalled' && params.name === STOP_BINDING) { stop('owner'); return }
+      if (method === 'Runtime.executionContextDestroyed' && worlds.get(tabId) === params.executionContextId) worlds.delete(tabId)
+      else if (method === 'Runtime.executionContextsCleared') worlds.delete(tabId)
+      // A new page in a driven tab gets the glow back as soon as it has loaded. The old page's world was
+      // dropped when its contexts were cleared; the same page keeps its world, so no second overlay.
+      else if (method === 'Page.loadEventFired' && attached.has(tabId) && !session.stopped) showOverlay(tabId)
+      if (method === 'Page.javascriptDialogOpening') {
+        dialogs.set(tabId, params.message)
+        for (const w of dialogWaiters.get(tabId) ?? []) w(params.message || '(no message)')
+        dialogWaiters.delete(tabId)
+      }
+      else if (method === 'Page.javascriptDialogClosed') dialogs.delete(tabId)
+      else if (method === 'Runtime.consoleAPICalled') {
+        const list = consoles.get(tabId) ?? []
+        list.push({ msgid: ++msgid, type: params.type, text: (params.args ?? []).map((a) => a.value ?? a.description ?? '').join(' ') })
+        consoles.set(tabId, list.slice(-500))
+      } else if (method === 'Runtime.exceptionThrown') {
+        const list = consoles.get(tabId) ?? []
+        list.push({ msgid: ++msgid, type: 'error', text: params.exceptionDetails?.exception?.description ?? params.exceptionDetails?.text ?? 'exception' })
+        consoles.set(tabId, list.slice(-500))
+      } else if (method === 'Page.frameNavigated' && !params.frame?.parentId) consoles.delete(tabId)
+    },
+    onDetach(tabId, reason) {
+      attached.delete(tabId)
+      worlds.delete(tabId)
+      // The owner pressed Cancel on Chrome's own "started debugging this browser" bar: that is a Stop.
+      if (reason === 'canceled_by_user') stop('owner')
+    },
+    onTabClosed(tabId) { attached.delete(tabId); worlds.delete(tabId); dialogs.delete(tabId); consoles.delete(tabId) },
+    async detachAll() { await Promise.all([...attached].map(letGo)) },
+
+    async pages() {
+      return (await groupTabs()).map((t) => ({ pageId: t.tabId, url: t.url, title: t.title, selected: !!t.active }))
+    },
+    async newPage({ url, background = false, timeout } = {}) {
+      const title = dayTitle(now())
+      // One group per day, reused; a closed group is made again with the same title (plan, "The look").
+      const group = (await browser.listGroups()).find((g) => g.title === title)
+      const tabId = await browser.createTab({ url, active: !background })
+      await browser.addToGroup(tabId, group?.groupId ?? null, { title, color: GROUP_COLOR })
+      await ensure(tabId)
+      await waitLoad(tabId, timeout)
+      return { pageId: tabId }
+    },
+    async selectPage(tabId) { await ensure(tabId); await browser.activate(tabId) },
+    async closePage(tabId) {
+      await ensure(tabId)
+      attached.delete(tabId)
+      worlds.delete(tabId)
+      try { await browser.detach(tabId) } catch { /* closing anyway */ }
+      await browser.closeTab(tabId)
+    },
+    async navigate(tabId, { type = 'url', url, ignoreCache, timeout } = {}) {
+      if (type === 'url') {
+        const r = await send(tabId, 'Page.navigate', { url })
+        if (r.errorText) say(`could not open ${url}: ${r.errorText}`)
+      } else if (type === 'reload') {
+        await send(tabId, 'Page.reload', { ignoreCache: !!ignoreCache })
+      } else {
+        const h = await send(tabId, 'Page.getNavigationHistory')
+        const entry = h.entries[h.currentIndex + (type === 'back' ? -1 : 1)]
+        if (!entry) say(`there is no page to go ${type} to`)
+        await send(tabId, 'Page.navigateToHistoryEntry', { entryId: entry.id })
+      }
+      await sleep(50)
+      await waitLoad(tabId, timeout)
+      return { url: await evaluate(tabId, 'location.href'), title: await evaluate(tabId, 'document.title') }
+    },
+
+    async snapshot(tabId) {
+      const { frameTree } = await send(tabId, 'Page.getFrameTree')
+      const root = await axTree(tabId)
+      root.props = { ...root.props, url: frameTree.frame.url }
+      // Child frames hang under the element that owns them, as one tree.
+      const owners = new Map()
+      const walk = (n, acc) => { owners.set(n.ref, n); for (const c of n.children) walk(c, acc) }
+      walk(root)
+      const frames = []
+      const collect = (ft) => { for (const c of ft.childFrames ?? []) { frames.push(c.frame); collect(c) } }
+      collect(frameTree)
+      for (const f of frames) {
+        try {
+          const sub = await axTree(tabId, f.id)
+          const { backendNodeId } = await send(tabId, 'DOM.getFrameOwner', { frameId: f.id })
+          const host = owners.get(backendNodeId) ?? root
+          sub.props = { ...sub.props, url: f.url }
+          host.children.push(sub)
+          walk(sub)
+        } catch { /* a frame in another process is read when it is a tab of its own */ }
+      }
+      // Mark password and file inputs, so the server refuses the first and finds the second.
+      const marks = []
+      const mark = (n) => { if (n.ref && DESCRIBE.has(n.role)) marks.push(n); n.children.forEach(mark) }
+      mark(root)
+      for (const n of marks) {
+        const d = await describe(tabId, n.ref)
+        if (d.tag === 'INPUT' && d.type === 'password') n.props.password = true
+        if (d.tag === 'INPUT' && d.type === 'file') n.props.file = true
+      }
+      const title = await evaluate(tabId, 'document.title')
+      return { url: frameTree.frame.url, title, root }
+    },
+
+    async click(tabId, ref, { dblClick = false } = {}) { return clickAt(tabId, ref, dblClick ? 2 : 1) },
+    async hover(tabId, ref) { await point(tabId, ref) },
+    async drag(tabId, from, to) {
+      const a = await point(tabId, from)
+      await send(tabId, 'Input.dispatchMouseEvent', { type: 'mousePressed', x: a.x, y: a.y, button: 'left', clickCount: 1 })
+      const b = await point(tabId, to)
+      await send(tabId, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x: b.x, y: b.y, button: 'left', clickCount: 1 })
+    },
+    async fill(tabId, ref, value) {
+      const obj = await objectOf(tabId, ref)
+      const info = await callOn(tabId, obj, 'function () { return { tag: this.tagName, type: (this.type || "").toLowerCase(), role: this.getAttribute ? this.getAttribute("role") : null, checked: this.checked === true || (this.getAttribute && this.getAttribute("aria-checked") === "true") } }')
+      if (info.type === 'password') say('this is a password field; HaxJobs never types into one')
+      if (info.tag === 'SELECT') {
+        const ok = await callOn(tabId, obj, 'function (v) { const o = [...this.options].find((o) => o.value === v || o.textContent.trim() === v); if (!o) return false; this.value = o.value; this.dispatchEvent(new Event("input", { bubbles: true })); this.dispatchEvent(new Event("change", { bubbles: true })); return true }', [value])
+        if (!ok) say(`there is no option "${value}" in this list`)
+        await point(tabId, ref)
+        return
+      }
+      if (['checkbox', 'radio'].includes(info.type) || ['checkbox', 'radio', 'switch'].includes(info.role)) {
+        if ((value === 'true') !== info.checked) await clickAt(tabId, ref)
+        return
+      }
+      await point(tabId, ref)
+      await callOn(tabId, obj, 'function () { this.focus(); if (typeof this.select === "function") this.select(); else { const r = document.createRange(); r.selectNodeContents(this); const s = getSelection(); s.removeAllRanges(); s.addRange(r) } }')
+      if (value === '') await key(tabId, 'Delete')
+      else await send(tabId, 'Input.insertText', { text: value })
+    },
+    async upload(tabId, ref, paths) {
+      // The helper has already checked every path is inside the upload folders (it can read the disk).
+      const obj = await objectOf(tabId, ref)
+      const r = await send(tabId, 'Runtime.callFunctionOn', { objectId: obj, functionDeclaration: 'function () { if (this.matches && this.matches("input[type=file]")) return this; let el = this; for (let i = 0; i < 6 && el; i++, el = el.parentElement) { const f = el.querySelector && el.querySelector("input[type=file]"); if (f) return f } return null }' })
+      if (!r.result?.objectId) say('there is no file input at or near this element')
+      const { node } = await send(tabId, 'DOM.describeNode', { objectId: r.result.objectId })
+      await point(tabId, ref).catch(() => {})
+      await send(tabId, 'DOM.setFileInputFiles', { files: paths, backendNodeId: node.backendNodeId })
+    },
+    async typeText(tabId, text, submitKey) {
+      const focused = await evaluate(tabId, '(() => { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; while (a && a.tagName === "IFRAME") { try { a = a.contentDocument.activeElement } catch { break } } return a ? { tag: a.tagName, type: (a.type || "").toLowerCase() } : null })()')
+      if (focused?.type === 'password') say('the focused field is a password field; HaxJobs never types into one')
+      // Key by key, as a person types, so pages that listen for key-up see the typing (Lever's location
+      // suggestions, slice 8). A newline is inserted, never pressed as Enter, which could submit a form.
+      for (const ch of String(text)) {
+        if (ch === '\n' || ch === '\r') { await send(tabId, 'Input.insertText', { text: ch === '\r' ? '' : '\n' }); continue }
+        const letter = /[a-z]/i.test(ch), digit = /\d/.test(ch)
+        const code = letter ? `Key${ch.toUpperCase()}` : digit ? `Digit${ch}` : ch === ' ' ? 'Space' : ''
+        const vk = letter ? ch.toUpperCase().charCodeAt(0) : digit || ch === ' ' ? ch.charCodeAt(0) : 0
+        await send(tabId, 'Input.dispatchKeyEvent', { type: 'keyDown', key: ch, code, windowsVirtualKeyCode: vk, text: ch, unmodifiedText: ch })
+        await send(tabId, 'Input.dispatchKeyEvent', { type: 'keyUp', key: ch, code, windowsVirtualKeyCode: vk })
+      }
+      if (submitKey) await key(tabId, submitKey)
+    },
+    async pressKey(tabId, combo) { await key(tabId, combo) },
+    async waitFor(tabId, texts, { timeout = 10000, visible = false } = {}) {
+      const end = Date.now() + timeout
+      const probe = `(() => { const t = ${visible ? 'document.body ? document.body.innerText : ""' : 'document.documentElement ? document.documentElement.textContent : ""'}; return ${JSON.stringify(texts)}.find((x) => t.includes(x)) ?? null })()`
+      for (;;) {
+        const found = await evaluate(tabId, probe).catch(() => null)
+        if (found) return { found }
+        if (Date.now() > end) say(`none of ${texts.map((t) => `"${t}"`).join(', ')} appeared within ${Math.round(timeout / 1000)} seconds`)
+        await sleep(200)
+      }
+    },
+    async screenshot(tabId, { format = 'png', quality, ref, fullPage = false } = {}) {
+      const params = { format, ...(quality !== undefined && format !== 'png' ? { quality } : {}) }
+      if (ref !== undefined) {
+        await send(tabId, 'DOM.scrollIntoViewIfNeeded', { backendNodeId: ref }).catch(() => {})
+        const { model } = await send(tabId, 'DOM.getBoxModel', { backendNodeId: ref })
+        const xs = [0, 2, 4, 6].map((i) => model.border[i]), ys = [1, 3, 5, 7].map((i) => model.border[i])
+        params.clip = { x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys), scale: 1 }
+      } else if (fullPage) {
+        const m = await send(tabId, 'Page.getLayoutMetrics')
+        const size = m.cssContentSize ?? m.contentSize
+        params.captureBeyondViewport = true
+        params.clip = { x: 0, y: 0, width: size.width, height: size.height, scale: 1 }
+      }
+      const { data } = await send(tabId, 'Page.captureScreenshot', params)
+      return { data, mimeType: `image/${format}` }
+    },
+    async dialog(tabId, { action } = {}) {
+      if (action !== 'dismiss') say('only dismissing a dialog is allowed')
+      await ensure(tabId)
+      if (!dialogs.has(tabId)) say('no dialog is open')
+      const message = dialogs.get(tabId)
+      await browser.send(tabId, 'Page.handleJavaScriptDialog', { accept: false })
+      dialogs.delete(tabId)
+      return { message }
+    },
+    async evaluate(tabId, { fn, format = 'function', args = [] } = {}) {
+      if (format === 'script') return { value: await evaluate(tabId, fn) }
+      if (!args.length) return { value: await evaluate(tabId, `(${fn})()`) }
+      const objs = []
+      for (const ref of args) objs.push(await objectOf(tabId, ref))
+      const r = await send(tabId, 'Runtime.callFunctionOn', { objectId: objs[0], functionDeclaration: `function (...a) { return (${fn})(...a) }`, arguments: objs.map((objectId) => ({ objectId })), returnByValue: true, awaitPromise: true })
+      if (r.exceptionDetails) say(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
+      return { value: r.result?.value }
+    },
+    async consoleMessages(tabId) { await ensure(tabId); return consoles.get(tabId) ?? [] },
+    async consoleMessage(tabId, id) {
+      await ensure(tabId)
+      return (consoles.get(tabId) ?? []).find((m) => m.msgid === id) ?? say(`no console message ${id}`)
+    },
+    async cssStyles(tabId, ref, { pageSize = 60, pageIdx = 0 } = {}) {
+      await send(tabId, 'DOM.getDocument', { depth: 0 })
+      const { nodeIds } = await send(tabId, 'DOM.pushNodesByBackendIdsToFrontend', { backendNodeIds: [ref] })
+      await send(tabId, 'CSS.enable')
+      const { computedStyle } = await send(tabId, 'CSS.getComputedStyleForNode', { nodeId: nodeIds[0] })
+      const from = pageIdx * pageSize
+      return { styles: Object.fromEntries(computedStyle.slice(from, from + pageSize).map((s) => [s.name, s.value])) }
+    },
+  }
+}

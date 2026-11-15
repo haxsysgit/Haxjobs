@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "The hax profile: deepseek-flash, AGENTS.md as the only instruction file, hj-policy, the hj MCP server, hax-activity and the profile label in the header (HaxJobs Plan 007, slice 2).",
+  "description": "The hax profile: deepseek-flash, AGENTS.md as the only instruction file, the hj MCP server, hax-activity and the profile label in the header (HaxJobs Plan 007, slice 2).",
   "exports": {
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
@@ -20,7 +20,7 @@
     "profile"
   ],
   "scripts": {
-    "test": "node --test \"hax-activity/test/*.test.mjs\" \"test/*.test.mjs\" \"../hj-policy/test/*.test.mjs\""
+    "test": "node --test \"hax-activity/test/*.test.mjs\" \"test/*.test.mjs\""
   },
   "dsh": {
     "bundle": {

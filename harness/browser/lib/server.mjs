@@ -1,0 +1,209 @@
+// The HaxJobs browser tool server (Plan 009 slice 2): the 24 tools of lib/tools.mjs over a backend
+// that a test can fake (test/fake-page.mjs) and that the extension implements through the native
+// helper (lib/pipe-backend.mjs). The server keeps the uid map and the rules that hold whichever
+// harness calls it, with or without hj-policy in front:
+//   - only pages in the HaxJobs tab group (proof 5);
+//   - uploads and saved files only inside the folders it was started with (proof 4);
+//   - a password field is never filled; a dialog is dismissed, never accepted;
+//   - no injected scripts, and page scripts never read cookies, storage or credentials.
+import { tmpdir } from 'node:os'
+import { resolve, isAbsolute, dirname, sep } from 'node:path'
+import { existsSync, realpathSync, mkdirSync, writeFileSync } from 'node:fs'
+import { TOOLS } from './tools.mjs'
+import { render } from './snapshot.mjs'
+
+export class ToolRefusal extends Error {}
+// Errors the link raises (not running, busy, went away, stopped by the owner) are already one plain line.
+export class LinkError extends Error {}
+
+const SECRET_READS = /\bdocument\s*\.\s*cookie\b|\bcookieStore\b|\b(?:local|session)Storage\b|\bindexedDB\b|\bcaches\s*\.|\bnavigator\s*\.\s*credentials\b/
+const NOT_HERE = 'is not available in the HaxJobs browser extension; use take_snapshot to read a page and take_screenshot to see it'
+
+const norm = (p) => {
+  const n = resolve(p)
+  return process.platform === 'win32' ? n.toLowerCase() : n
+}
+const under = (p, root) => { const a = norm(p), b = norm(root); return a === b || a.startsWith(b.endsWith(sep) ? b : b + sep) }
+const refuse = (msg) => { throw new ToolRefusal(msg) }
+
+export function createBrowserServer({ backend, roots = [], tempDir = tmpdir() } = {}) {
+  const byName = new Map(TOOLS.map((t) => [t.name, t]))
+  const snaps = new Map() // pageId -> uid map of the latest snapshot
+  let snapNo = 0
+
+  async function inGroup(pageId) {
+    const pages = await backend.pages()
+    if (!pages.some((p) => p.pageId === pageId)) refuse(`page ${pageId} is not in the HaxJobs tab group; list_pages shows the pages that are`)
+    return pages
+  }
+  const pagesText = (pages) => ['## Pages', ...pages.map((p) => `${p.pageId}: ${p.url}${p.selected ? ' [selected]' : ''}`)].join('\n')
+  async function snapshot(pageId) {
+    const s = await backend.snapshot(pageId)
+    const { text, uids } = render(++snapNo, s.root)
+    snaps.set(pageId, uids)
+    return text
+  }
+  function element(pageId, uid) {
+    const hit = snaps.get(pageId)?.get(String(uid))
+    if (!hit) refuse(`element ${uid} is not in the latest snapshot of page ${pageId}; call take_snapshot and use a uid from it`)
+    return hit
+  }
+  const fillable = (pageId, uid) => {
+    const hit = element(pageId, uid)
+    if (hit.node.props?.password) refuse(`element ${uid} ("${hit.node.name}") is a password field; HaxJobs never types into one, the owner does`)
+    return hit
+  }
+  function allowedFile(p, what) {
+    const folders = [...roots, tempDir]
+    if (!isAbsolute(String(p)) || !folders.some((r) => under(p, r))) refuse(`${what} ${p} is outside the folders it may be written to (${folders.join(', ')})`)
+    mkdirSync(dirname(resolve(p)), { recursive: true })
+    return resolve(p)
+  }
+  function uploadable(p) {
+    if (!roots.length) refuse('no upload folder is configured, so uploads are refused; the server is started with --filesystemRoot=<campaign>/campaign/applications')
+    const given = String(p)
+    const outside = () => refuse(`${given} is outside the folders uploads may come from (${roots.join(', ')})`)
+    if (!isAbsolute(given) || !roots.some((r) => under(given, r))) outside()
+    if (!existsSync(given)) refuse(`${given} does not exist`)
+    const real = realpathSync(given) // a link inside the folder must not lead out of it
+    if (!roots.some((r) => under(real, existsSync(r) ? realpathSync(r) : r))) outside()
+    return real
+  }
+  const withSnapshot = async (pageId, args, line) => args.includeSnapshot ? `${line}\n${await snapshot(pageId)}` : line
+
+  const handlers = {
+    async list_pages() { return pagesText(await backend.pages()) },
+    async new_page(a) {
+      await backend.newPage({ url: a.url, background: a.background, timeout: a.timeout })
+      return pagesText(await backend.pages())
+    },
+    async select_page(a) { await backend.selectPage(a.pageId, { bringToFront: a.bringToFront }); return pagesText(await backend.pages()) },
+    async close_page(a, pages) {
+      if (pages.length <= 1) refuse('this is the last page in the HaxJobs group; the group stays open, so the last page is not closed')
+      await backend.closePage(a.pageId)
+      snaps.delete(a.pageId)
+      return pagesText(await backend.pages())
+    },
+    async navigate_page(a) {
+      if (a.initScript) refuse('initScript is not supported: HaxJobs injects no script into a page')
+      const type = a.type ?? 'url'
+      if (type === 'url' && !a.url) refuse('navigate_page needs url when type is url')
+      const r = await backend.navigate(a.pageId, { type, url: a.url, ignoreCache: a.ignoreCache, handleBeforeUnload: a.handleBeforeUnload, timeout: a.timeout })
+      snaps.delete(a.pageId)
+      return `Page ${a.pageId} is now at ${r?.url ?? a.url}.\n${pagesText(await backend.pages())}`
+    },
+    async take_snapshot(a) {
+      const text = await snapshot(a.pageId)
+      if (!a.filePath) return text
+      const file = allowedFile(a.filePath, 'the snapshot file')
+      writeFileSync(file, text)
+      return `Saved the snapshot of page ${a.pageId} to ${file}.`
+    },
+    async click(a) {
+      const { ref, node } = element(a.pageId, a.uid)
+      const r = await backend.click(a.pageId, ref, { dblClick: !!a.dblClick })
+      const line = `${a.dblClick ? 'Double-clicked' : 'Clicked'} ${node.role} "${node.name}" (uid=${a.uid}).`
+      // The page is frozen behind a dialog, so no snapshot is taken until it is dismissed.
+      if (r?.dialog) return `${line} A dialog opened: "${r.dialog}". Dismiss it with handle_dialog, or ask the owner if it needs a yes.`
+      return withSnapshot(a.pageId, a, line)
+    },
+    async hover(a) {
+      const { ref, node } = element(a.pageId, a.uid)
+      await backend.hover(a.pageId, ref)
+      return withSnapshot(a.pageId, a, `Hovered over ${node.role} "${node.name}" (uid=${a.uid}).`)
+    },
+    async drag(a) {
+      const from = element(a.pageId, a.from_uid), to = element(a.pageId, a.to_uid)
+      await backend.drag(a.pageId, from.ref, to.ref)
+      return withSnapshot(a.pageId, a, `Dragged "${from.node.name}" onto "${to.node.name}".`)
+    },
+    async fill(a) {
+      const { ref, node } = fillable(a.pageId, a.uid)
+      await backend.fill(a.pageId, ref, String(a.value))
+      return withSnapshot(a.pageId, a, `Filled ${node.role} "${node.name}" (uid=${a.uid}).`)
+    },
+    async fill_form(a) {
+      if (!Array.isArray(a.elements) || !a.elements.length) refuse('fill_form needs at least one element')
+      const plan = a.elements.map((e) => ({ ...fillable(a.pageId, e.uid), value: String(e.value), uid: e.uid }))
+      for (const p of plan) await backend.fill(a.pageId, p.ref, p.value)
+      return withSnapshot(a.pageId, a, `Filled ${plan.length} element(s): ${plan.map((p) => `"${p.node.name}"`).join(', ')}.`)
+    },
+    async upload_file(a) {
+      const { ref, node } = element(a.pageId, a.uid)
+      const files = (Array.isArray(a.filePaths) ? a.filePaths : [a.filePaths]).map(uploadable)
+      await backend.upload(a.pageId, ref, files)
+      return withSnapshot(a.pageId, a, `Uploaded ${files.length} file(s) through "${node.name}" (uid=${a.uid}).`)
+    },
+    async type_text(a) {
+      await backend.typeText(a.pageId, String(a.text), a.submitKey)
+      return `Typed ${String(a.text).length} character(s) into the focused element${a.submitKey ? ` and pressed ${a.submitKey}` : ''}.`
+    },
+    async press_key(a) { await backend.pressKey(a.pageId, String(a.key)); return withSnapshot(a.pageId, a, `Pressed ${a.key}.`) },
+    async wait_for(a) {
+      const texts = Array.isArray(a.text) ? a.text.map(String) : [String(a.text)]
+      const r = await backend.waitFor(a.pageId, texts, { timeout: a.timeout, visible: a.visible })
+      return `Found "${r.found}" on page ${a.pageId}.`
+    },
+    async take_screenshot(a) {
+      const ref = a.uid !== undefined ? element(a.pageId, a.uid).ref : undefined
+      const file = a.filePath ? allowedFile(a.filePath, 'the screenshot file') : null
+      const shot = await backend.screenshot(a.pageId, { format: a.format, quality: a.quality, ref, fullPage: a.fullPage })
+      if (file) { writeFileSync(file, Buffer.from(shot.data, 'base64')); return `Saved a screenshot of page ${a.pageId} to ${file}.` }
+      return { content: [{ type: 'text', text: `A screenshot of page ${a.pageId}.` }, { type: 'image', data: shot.data, mimeType: shot.mimeType }] }
+    },
+    async handle_dialog(a) {
+      if (String(a.action).toLowerCase() !== 'dismiss') refuse('only dismissing a dialog is allowed, because accepting one can confirm a submit, a payment or an account change; ask the owner')
+      const r = await backend.dialog(a.pageId, { action: 'dismiss' })
+      return `Dismissed the dialog${r?.message ? `: "${r.message}"` : ''}.`
+    },
+    async evaluate_script(a) {
+      if (a.sourcePath) refuse('sourcePath is not supported here: give the function inline, so the script can be checked')
+      if (a.dialogAction && String(a.dialogAction).toLowerCase() !== 'dismiss') refuse('dialogAction may only be "dismiss"')
+      const fn = String(a.function ?? '')
+      if (!fn.trim()) refuse('evaluate_script needs function')
+      if (SECRET_READS.test(fn)) refuse('the script reads cookies, storage or credentials, which HaxJobs never reads')
+      const refs = (a.args ?? []).map((u) => element(a.pageId, u).ref)
+      const file = a.filePath ? allowedFile(a.filePath, 'the result file') : null
+      const r = await backend.evaluate(a.pageId, { fn, format: a.format ?? 'function', args: refs, waitForStableDom: a.waitForStableDom })
+      const json = JSON.stringify(r?.value ?? null, null, 1)
+      if (file) { writeFileSync(file, json); return `Saved the script result to ${file}.` }
+      return `Script ran on page ${a.pageId}. Returned:\n${json}`
+    },
+    async list_console_messages(a) {
+      const all = await backend.consoleMessages(a.pageId, { types: a.types, includePreservedMessages: a.includePreservedMessages })
+      const size = a.pageSize ?? all.length, from = (a.pageIdx ?? 0) * size
+      const shown = all.filter((m) => !a.types?.length || a.types.includes(m.type)).slice(from, from + size)
+      return ['## Console messages', ...shown.map((m) => `msgid=${m.msgid} [${m.type}] ${m.text}`)].join('\n')
+    },
+    async get_console_message(a) {
+      const m = await backend.consoleMessage(a.pageId, a.msgid)
+      return `msgid=${m.msgid} [${m.type}] ${m.text}${m.stack ? `\n${m.stack}` : ''}`
+    },
+    async get_css_styles(a) {
+      const { ref } = element(a.pageId, a.uid)
+      const r = await backend.cssStyles(a.pageId, ref, { pageSize: a.pageSize, pageIdx: a.pageIdx })
+      return JSON.stringify(r.styles, null, 1)
+    },
+    async lighthouse_audit() { refuse(`lighthouse_audit ${NOT_HERE}`) },
+    async screencast_start() { refuse(`screencast_start ${NOT_HERE}`) },
+    async screencast_stop() { refuse(`screencast_stop ${NOT_HERE}`) },
+  }
+
+  async function call(name, args = {}) {
+    const fail = (text) => ({ content: [{ type: 'text', text }], isError: true })
+    const t = byName.get(name)
+    if (!t) return fail(`unknown tool: ${name}`)
+    for (const r of t.inputSchema.required) if (args[r] === undefined || args[r] === null) return fail(`${name} needs ${r}`)
+    try {
+      const pages = 'pageId' in args && name !== 'new_page' ? await inGroup(args.pageId) : null
+      const out = await handlers[name](args, pages)
+      return typeof out === 'string' ? { content: [{ type: 'text', text: out }], isError: false } : { ...out, isError: false }
+    } catch (err) {
+      if (err instanceof ToolRefusal) return fail(`${name} refused: ${err.message}`)
+      if (err instanceof LinkError || err?.link) return fail(err.message)
+      return fail(`${name} failed: ${err?.message ?? err}`)
+    }
+  }
+
+  return { tools: TOOLS, call }
+}

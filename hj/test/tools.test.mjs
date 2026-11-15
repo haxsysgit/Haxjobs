@@ -16,7 +16,7 @@ const bank = loadBank(ROOT)
 test('answer: every recorded question variant finds its own entry (ties allowed)', () => {
   const misses = []
   for (const e of bank.entries) {
-    for (const v of e.question_variants ?? []) {
+    for (const v of e.wordings ?? []) {
       const r = answer(bank, v)
       const best = r.matches[0]?.score ?? 0
       if (!r.matches.some((m) => m.id === e.id && m.score === best)) misses.push(`${e.id}: "${v}" -> ${r.matches[0]?.id}`)
@@ -27,13 +27,13 @@ test('answer: every recorded question variant finds its own entry (ties allowed)
 
 test('answer: real-world wordings reach the right entry', () => {
   const cases = [
-    ['Will you now, or in the future, require sponsorship for employment visa status?', 'b03'],
-    ['Are you legally authorised to work in the UK?', 'b01'],
-    ['What are your salary expectations?', 'f01'],
-    ['When could you start?', 'd01'],
-    ['Link to LinkedIn', 'a06'],
-    ['How did you hear about this job?', 'h09'],
-    ['Do you have any unspent criminal convictions?', 'e01'],
+    ['Will you now, or in the future, require sponsorship for employment visa status?', 'question/sponsorship-now-or-future'],
+    ['Are you legally authorised to work in the UK?', 'question/right-to-work'],
+    ['What are your salary expectations?', 'question/salary-expectations'],
+    ['When could you start?', 'question/start-date'],
+    ['Link to LinkedIn', 'question/linkedin'],
+    ['How did you hear about this job?', 'question/how-did-you-hear'],
+    ['Do you have any unspent criminal convictions?', 'question/criminal-convictions'],
   ]
   for (const [q, id] of cases) assert.equal(answer(bank, q).best?.id, id, q)
 })
@@ -43,8 +43,26 @@ test('answer: an unrelated question has no match, so the agent drafts and asks',
   assert.equal(r.best, null)
 })
 
+test('answer: an answer still waiting for the owner (pending) says ask, whatever its autonomy', () => {
+  // Plan 010: the commitments answer waited for the owner until 2026-11-15 ("yes no cmmitment"); the live bank now
+  // fills it, so the pending case is tried on a copy of that entry put back as it was.
+  const q = 'Do you have any commitments or agreements with other employers that might affect your employment?'
+  assert.match(answer(bank, q).best.todo, /without asking/i)
+  const waiting = {
+    ...bank,
+    entries: bank.entries.map((e) => e.id === 'question/commitments-to-other-employers'
+      ? { ...e, render: undefined, pending: 'waits for the owner', autonomy: 'agent_fills' } : e),
+  }
+  const r = answer(waiting, q)
+  assert.equal(r.best.id, 'question/commitments-to-other-employers')
+  assert.match(r.best.todo, /ask the owner/i)
+  assert.ok(r.best.pending)
+  assert.equal(answer(bank, 'How did you hear about this job?').best.answer_from, 'rule')
+  assert.equal(answer(bank, 'What are your salary expectations?').best.answer_from, 'preference/pay.on_forms')
+})
+
 test('answer: tells the agent what to do for each autonomy level', () => {
-  // Ethnicity became agent_fills on the owner's instruction (bank e07, 2026-11-06); adjustments stay owner_only.
+  // Ethnicity became agent_fills on the owner's instruction (bank e07, now form.monitoring.03, 2026-11-06); adjustments stay owner_only.
   assert.match(answer(bank, 'Do you require any reasonable adjustments?').best.todo, /leave .*blank/i)
   assert.match(answer(bank, 'Ethnicity').best.todo, /fill/i)
   assert.match(answer(bank, 'Expected salary').best.todo, /fill/i)
@@ -60,9 +78,9 @@ test('answer with options: the five-way right-to-work choice picks "temporary, w
     'I do not have the right to work in the UK',
   ]
   const r = answer(bank, 'Please confirm your right to work status', options)
-  assert.equal(r.best.id, 'b03')
+  assert.equal(r.best.id, 'question/sponsorship-now-or-future')
   assert.equal(r.best.pick, options[3])
-  assert.equal(pickOption(bank.entries.find((e) => e.id === 'b03'), ['Yes', 'No']), null) // plain yes/no: use the answer
+  assert.equal(pickOption(bank.entries.find((e) => e.id === 'question/sponsorship-now-or-future'), ['Yes', 'No']), null) // plain yes/no: use the answer
 })
 
 test('model usable: same claims as model/build.mjs --usable', () => {

@@ -19,9 +19,21 @@ test('one Hax preset, first in a new session, with the Creator tool set', () => 
   assert.match(PATCH, /- id: preset-hax\n\s+name: '@deepseek-ai\/dsh-agent-preset'/)
   assert.match(PATCH, /config:\n\s+id: hax\n\s+name: Hax\n/)
   assert.match(PATCH, /order: 0/)
-  for (const plugin of ['persona', 'agent-instructions', 'tool-pwsh', 'tool-fs', 'tool-web', 'tool-cordis', 'skill-filesystem', 'delegation', 'tool-skill']) {
+  // The PTC executor is the one row Creator lacks; it must come from the shipped package by name.
+  assert.match(PATCH, /- id: tool-executor-ptc\n\s+name: '@deepseek-ai\/dsh-tool-executor-ptc'/)
+  for (const plugin of ['persona', 'agent-instructions', 'tool-pwsh', 'tool-fs', 'tool-web', 'tool-cordis', 'skill-filesystem', 'delegation', 'tool-skill', 'tool-executor-ptc']) {
     assert.match(PATCH, new RegExp(`- id: ${plugin}\\n`), plugin)
   }
+})
+
+test('the campaign skills folder is on the skill loader, so Hax sees fit, draft and pack', () => {
+  const from = PATCH.indexOf('id: skill-filesystem')
+  const to = PATCH.indexOf('id: tool-skill')
+  assert.ok(from >= 0 && to > from, 'the skill loader row is present')
+  const block = PATCH.slice(from, to)
+  assert.match(block, /customSkillDirs:/)
+  assert.match(block, /C:\/Users\/haxsy\/HJharness\/\.agents\/skills/, 'the campaign folder is listed')
+  assert.equal((PATCH.match(/\.agents\/skills/g) ?? []).length, 1, 'one entry, no duplicates')
 })
 
 test('AGENTS.md is the only instruction file in the Hax preset, and no CLAUDE.md is read', () => {
@@ -47,11 +59,12 @@ test('the bundle stays free of em dashes and of the old instruction-file overrid
   assert.doesNotMatch(PATCH, /preset-standard/)
 })
 
-test('the safety and campaign rows are kept, with hax-activity before hj-policy', () => {
-  const order = ['hax-activity', 'hj-policy', 'mcp-hj', 'mcp-browser', 'agent-default-model', 'agent-instructions', 'preset-hax']
+test('the activity and campaign rows are kept, hax-activity first', () => {
+  const order = ['hax-activity', 'mcp-hj', 'mcp-browser', 'agent-default-model', 'agent-instructions', 'preset-hax']
   let last = -1
   for (const id of order) {
-    const at = PATCH.indexOf(`- id: ${id}\n`)
+    const at = PATCH.indexOf(`- id: ${id}
+`)
     assert.ok(at > last, `${id} is present and after the previous row`)
     last = at
   }
@@ -59,14 +72,14 @@ test('the safety and campaign rows are kept, with hax-activity before hj-policy'
   assert.match(PATCH, /cwd: C:\/Users\/haxsy\/HJharness/)
 })
 
-test('the hj-policy row pins the campaign folder and its manifest, as mcp-hj does', () => {
-  // Review R33: the desktop app's working folder is not the campaign folder, so the policy is
-  // handed the campaign folder explicitly; HJ_WORKSPACE lets a throwaway try point at its copy.
-  const row = PATCH.slice(PATCH.indexOf('- id: hj-policy'), PATCH.indexOf('- id: mcp-hj'))
-  assert.match(row, /workspace: !!js "process\.env\.HJ_WORKSPACE \|\| 'C:\/Users\/haxsy\/HJharness'"/)
-  assert.match(row, /manifest: !!js "\(process\.env\.HJ_WORKSPACE \|\| 'C:\/Users\/haxsy\/HJharness'\) \+ '\/hax\.person\.json'"/)
-  const mcp = PATCH.slice(PATCH.indexOf('- id: mcp-hj'), PATCH.indexOf('- id: mcp-browser'))
-  assert.match(mcp, /cwd: C:\/Users\/haxsy\/HJharness/)
+test('hj-policy is not mounted, in the bundle or the headless overlay (owner, 2026-11-14)', () => {
+  // Owner, 2026-11-14: "remove it entirely ... we'll implement them later when it's getting
+  // closer to public release, for now it's in development, sandbox and policy is a blocker".
+  // The code stays in harness/dsh/hj-policy/ for that later work; nothing loads it.
+  assert.doesNotMatch(PATCH, /- id: hj-policy/)
+  assert.doesNotMatch(PATCH, /hj-policy\/index\.js/)
+  const overlay = readFileSync(join(HERE, '..', '..', '..', '..', 'lab', 'dsh-test', 'overlay.yml'), 'utf8')
+  assert.doesNotMatch(overlay, /hj-policy\/index\.js/)
 })
 
 // Review R34: chrome-devtools-mcp reads and writes local files only inside its configured
@@ -79,7 +92,7 @@ const LAB = join(HERE, '..', '..', '..', '..', 'lab', 'dsh-test')
 const OVERLAY_BROWSER = readFileSync(join(LAB, 'overlay-browser.yml'), 'utf8')
 
 test('the browser row allows uploads from campaign/applications only (R34)', () => {
-  const row = PATCH.slice(PATCH.indexOf('- id: mcp-browser'), PATCH.indexOf('- id: agent-default-model'))
+  const row = PATCH.slice(PATCH.indexOf('- id: mcp-browser\n'), PATCH.indexOf('- id: mcp-browser-owner\n'))
   assert.equal((row.match(/--filesystemRoot=/g) ?? []).length, 1, 'exactly one filesystem root')
   // Pinned like the policy's workspace, so a throwaway try reads its own copy's applications.
   assert.match(row, /- !!js "'--filesystemRoot=' \+ \(process\.env\.HJ_WORKSPACE \|\| 'C:\/Users\/haxsy\/HJharness'\) \+ '\/campaign\/applications'"\n/)
@@ -120,4 +133,55 @@ test('the browser row points at the lasting tools folder, visible and isolated',
   assert.match(PATCH, /- --blockedUrlPattern=https:\/\/jobs\.ashbyhq\.com\/api\/\*\?op=\*ubmit\*\n/)
   assert.match(PATCH, /- --blockedUrlPattern=https:\/\/jobs\.ashbyhq\.com\/api\/\*\?op=\*pply\*\n/)
   assert.match(PATCH, /- id: mcp-browser\n[\s\S]*?cwd: C:\/Users\/haxsy\/HJharness\n[\s\S]*?failOnStartupError: true\n/)
+})
+
+// Plan 009 slice 5: the owner's own Chrome through the HaxJobs extension, behind a flag. Written
+// before the row. HJ_BROWSER=owner turns the extension's row on and the harness browser's row off;
+// without it nothing changes. The row keeps the server name `browser`, so every tool is still
+// `mcp__browser__<tool>` and every hj-policy rule applies unchanged.
+const ownerRow = () => {
+  const from = PATCH.indexOf('- id: mcp-browser-owner\n')
+  assert.ok(from > 0, 'the owner-browser row is present')
+  return PATCH.slice(from, PATCH.indexOf('- id: hax-label', from))
+}
+
+test('the owner-browser row runs the HaxJobs browser server as `browser`, off unless HJ_BROWSER=owner', () => {
+  const row = ownerRow()
+  assert.match(row, /name: '@deepseek-ai\/dsh-mcp-client'\n/)
+  assert.match(row, /disabled: !!js "process\.env\.HJ_BROWSER !== 'owner'"\n/)
+  assert.match(row, /serverName: browser\n/)
+  assert.match(row, /- C:\/Users\/haxsy\/HJharness\/harness\/browser\/bin\/hax-browser-mcp\.mjs\n/)
+  assert.match(row, /- --driver=hax\n/)
+  assert.match(row, /- '--label=Hax, HaxJobs profile'\n/)
+  assert.match(row, /cwd: C:\/Users\/haxsy\/HJharness\n/)
+  assert.match(row, /failOnStartupError: true\n/)
+  assert.doesNotMatch(row, /chrome-devtools-mcp|--autoConnect/)
+})
+
+test('the harness browser row steps aside only when HJ_BROWSER=owner, so it stays the default', () => {
+  const row = PATCH.slice(PATCH.indexOf('- id: mcp-browser\n'), PATCH.indexOf('- id: mcp-browser-owner\n'))
+  assert.match(row, /disabled: !!js "process\.env\.HJ_BROWSER === 'owner'"\n/)
+  // The two conditions are exact opposites, so one browser row is mounted, never both or none.
+  const on = (expr, env) => new Function('process', `return ${expr}`)({ env })
+  const harness = row.match(/disabled: !!js "([^"]+)"/)[1]
+  const owner = ownerRow().match(/disabled: !!js "([^"]+)"/)[1]
+  for (const env of [{}, { HJ_BROWSER: 'owner' }, { HJ_BROWSER: 'harness' }, { HJ_BROWSER: '' }]) {
+    assert.notEqual(on(harness, env), on(owner, env), `exactly one row for ${JSON.stringify(env)}`)
+  }
+  assert.equal(on(harness, {}), false, 'with no flag the harness browser is mounted')
+})
+
+test('the owner-browser row allows uploads from campaign/applications only, as the harness row does', () => {
+  const row = ownerRow()
+  assert.equal((row.match(/--filesystemRoot=/g) ?? []).length, 1)
+  assert.match(row, /- !!js "'--filesystemRoot=' \+ \(process\.env\.HJ_WORKSPACE \|\| 'C:\/Users\/haxsy\/HJharness'\) \+ '\/campaign\/applications'"\n/)
+})
+
+test('the owner-browser row passes the browser to drive, Chrome unless HJ_BROWSER_APP says otherwise (slice 6)', () => {
+  const row = ownerRow()
+  const line = row.match(/- !!js "('--browser=' [^"]+)"\n/)
+  assert.ok(line, 'the row has a --browser argument')
+  const value = (env) => new Function('process', `return ${line[1]}`)({ env })
+  assert.equal(value({}), '--browser=chrome')
+  assert.equal(value({ HJ_BROWSER_APP: 'edge' }), '--browser=edge')
 })

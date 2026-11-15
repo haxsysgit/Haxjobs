@@ -38,7 +38,7 @@ test('brief: an empty campaign still says who, which model, and that nothing is 
     assert.equal(r.person.full_name, 'Test Person')
     assert.equal(r.campaign.id, 'c1')
     assert.equal(r.model_revision, 7)
-    assert.equal(r.usable_claims, 0)
+    assert.equal(r.usable_values, 0)
     assert.equal(r.in_flight, 0)
     assert.equal(r.inbox.exists, false)
     assert.equal(r.handoff, null)
@@ -181,5 +181,51 @@ test('cli: hj brief and hj handoff work from a campaign folder', () => {
     assert.match(text, /CLI working/)
     assert.match(text, /CLI next/)
     assert.match(text, /CLI question/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+test('brief: a form recorded after its role\'s last ledger event shows as left mid-fill', () => {
+  const root = campaign()
+  try {
+    const ledger = join(root, 'campaign', 'ledger.jsonl')
+    appendFileSync(ledger, line(scored(APP_A, '2026-11-01', 'APPLY', 80, 'Acme')) +
+      line(scored(APP_B, '2026-11-03', 'MAYBE', 60, 'Beta', 'Python Developer')))
+    const apps = join(root, 'campaign', 'applications')
+    const fill = (app, filledAt) => {
+      mkdirSync(join(apps, app), { recursive: true })
+      writeFileSync(join(apps, app, 'fill.json'), JSON.stringify({
+        schema: 'hax.fill/1', app_id: app, url: 'https://jobs.example.com/apply', page_title: 'Apply',
+        site: 'ashby', skill: 'site-ashby-apply', skill_version: '2', filled_at: filledAt,
+        ledger_event: { event: 'role/scored', ts: '2026-11-04T09:00:00Z' }, fields: [{ label: 'Full name', value: 'A' }],
+      }))
+    }
+    fill(APP_A, '2026-11-04T09:30:00Z') // newer than the role's last event: left mid-fill
+    fill(APP_B, '2026-11-01T09:00:00Z') // older: nothing is waiting
+    // A sent role with a record is finished, not half-filled.
+    appendFileSync(ledger, line({ ts: '2026-11-04T10:00:00Z', event: 'application/submitted', app_id: APP_C, campaign_id: 'c1', model_revision: 7, by: 'owner', model: 'owner', submitted_at: '2026-11-04', treatment: 'T1', source: 'ashby', first_seen_at: '2026-11-01' }))
+    fill(APP_C, '2026-11-04T11:00:00Z')
+
+    const r = brief(root, { now: NOW })
+    assert.deepEqual(r.mid_fill.map((m) => m.app_id), [APP_A])
+    assert.equal(r.mid_fill[0].filled_at, '2026-11-04T09:30:00Z')
+    assert.equal(r.mid_fill[0].ledger_event, 'role/scored')
+    const text = asBriefText(r)
+    assert.match(text, /Left mid-fill before a restart: 1/)
+    assert.match(text, new RegExp(APP_A))
+    assert.ok(text.length < 4000, `brief is ${text.length} characters`)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('brief: an unreadable fill record is reported, not fatal', () => {
+  const root = campaign()
+  try {
+    appendFileSync(join(root, 'campaign', 'ledger.jsonl'), line(scored(APP_A, '2026-11-01', 'APPLY', 80, 'Acme')))
+    const dir = join(root, 'campaign', 'applications', APP_A)
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, 'fill.json'), '{broken')
+    const r = brief(root, { now: NOW })
+    assert.deepEqual(r.mid_fill, [])
+    assert.equal(r.fill_errors.length, 1)
+    assert.match(r.fill_errors[0], /fill\.json/)
+    assert.match(asBriefText(r), /unreadable/)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })

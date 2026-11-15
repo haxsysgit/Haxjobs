@@ -1,27 +1,26 @@
 {
-  "revision": 2,
+  "revision": 3,
   "entries": [
     {
-      "id": "q01",
-      "category": "logistics",
+      "id": "question/start-date",
+      "category": "availability",
       "autonomy": "agent_fills",
-      "question_variants": [
+      "wordings": [
         "When could you start?",
         "What is your notice period?"
       ],
-      "answer": "Four weeks from an offer.",
-      "claim_ids": ["a01"],
+      "answer_from": "person/availability.earliest_start",
+      "render": "As it is.",
       "notes": "Made up for the Ada Example fixture."
     },
     {
-      "id": "q02",
-      "category": "admin",
+      "id": "question/salary-expectations",
+      "category": "pay",
       "autonomy": "owner_only",
-      "question_variants": [
+      "wordings": [
         "What are your salary expectations?"
       ],
-      "answer": null,
-      "claim_ids": [],
+      "answer_from": null,
       "notes": "The owner answers this one."
     }
   ]

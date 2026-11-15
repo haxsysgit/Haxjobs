@@ -38,20 +38,26 @@ The result decides the notice:
 | What the change needs | Notice |
 | --- | --- |
 | nothing (plugin code the reconciler replaced, or a client file) | none, logged as `applied` |
-| a window reload (any patch change: rows, presets, injected page state) | **Page stale**, with reload, restart and leave it |
-| a restart (`restartReason`, or modules the reconciler could not replace) | **Restart needed**, with restart and leave it |
+| a window reload (any patch change: rows, presets, injected page state) | **Page stale**, with reload and dismiss |
+| a restart (`restartReason`, or modules the reconciler could not replace) | **Restart needed**, with where to do it and dismiss |
 | a new session (a preset row changed) | **New session**, with leave it |
 | nothing applied (the patch does not compose) | **Not applied**, with the error line |
 
 The notice is a small pill in the conversation header's own utilities seat: the list beside the
 session title, in the same header block as the Chat and Trajectory tabs. It appears only while
 something is pending, so a clean profile looks exactly as it did before the plugin was installed. It
-opens a menu below the pill with the file, the reason and the actions, styled as the harness's own
-menu card, and it closes on a click outside it or on Escape. It stays until it is acted on or hidden;
-nothing disappears on a timer, and the automatic reload is off by default (the menu's checkbox turns
-it on, and it then counts down only when no session is running a turn). Restarting the app is never
-automatic: the button calls the desktop shell's own `POST /api/desktop/restart`, the route its
-settings page uses.
+opens a menu below the pill with the title, one grey line naming the file and when it was noticed,
+and the actions, styled as the harness's own menu card, and it closes on a click outside it or on
+Escape. It stays until it is acted on; nothing disappears on a timer and nothing reloads by itself:
+the seat this half renders in cannot see the composer, so an automatic reload could throw away a
+half-written message.
+
+Restarting the app is not something the page can do on DSH NEXT, and the card says so instead of
+offering a button that cannot work. The desktop host owns restarts: the old shell route
+`POST /api/desktop/restart` is gone, the shell's own restart is a command on its `dsh-app:` window
+that the page has no bridge to, and the Host's market endpoint `/dsh-market/api/v1/restart` is
+mounted with `allowRestart: false` and reports `managedBy: desktop-host`. The card therefore says
+"Quit and Restart from the tray menu", which is where that control lives.
 
 The tab row itself is not an extension point: the conversation package renders Chat and Trajectory
 from its registered views, so a plugin cannot append a control after them. The utilities seat is the
@@ -126,7 +132,7 @@ Client tests load the browser bundle against a stub `window` and render every no
   inside HMR's serial queue. An editor that writes a file in several steps shows `applied` notices
   only in the log.
 - The reconciler replaces modules of *running* entries only. A plugin that failed to activate keeps
-  its cached module until the app restarts, which is why the card offers a restart button.
+  its cached module until the app restarts, which is why the card says where to restart it.
 - The automatic reload dismisses whatever is typed in the composer; the countdown is the guard.
 - `ctx.get('hmr')` and `reconcileProfile` are the harness's own reload contract, but they are
   internal enough that a DSH upgrade can move them; the plugin degrades to "restart needed" rather

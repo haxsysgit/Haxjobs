@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { loadPerson } from '../lib/person.mjs'
 import { findRoot, paths } from '../lib/root.mjs'
-import { usable } from '../lib/model.mjs'
+import { usable, loadModel } from '../lib/model.mjs'
 import { answer, loadBank } from '../lib/answer.mjs'
 import { lint } from '../lib/lint.mjs'
 import { findChrome, findPandoc, pack } from '../lib/pack.mjs'
@@ -61,19 +61,25 @@ test('findRoot and paths: the Ada folder is found from a nested role folder', ()
   } finally { rmSync(dirname(dir), { recursive: true, force: true }) }
 })
 
-test('model usable: Ada revision 3, only her usable claims', () => {
+test('model usable: Ada revision 2, only her usable values', () => {
   const u = usable(ADA)
-  assert.equal(u.revision, 3)
-  assert.deepEqual(u.claims.map((c) => c.id), ['a01', 'a02'])
+  assert.equal(u.revision, 2)
+  const paths = u.items.map((c) => c.path)
+  assert.ok(paths.includes('achievement/acme-billing#invoice-api'))
+  assert.ok(paths.includes('person/contact.email'))
+  assert.ok(!paths.includes('achievement/acme-billing#old-report'), 'history only')
+  assert.ok(!paths.includes('person/contact.phone'), 'form only')
 })
 
 test('answer: reads Ada answer bank, and the owner-only entry stays blank', () => {
   const bank = loadBank(ADA)
-  assert.equal(bank.revision, 2)
-  assert.equal(answer(bank, 'When could you start?').best.id, 'q01')
+  assert.equal(bank.revision, 3)
+  const start = answer(bank, 'When could you start?', [], loadModel(ADA))
+  assert.equal(start.best.id, 'question/start-date')
+  assert.deepEqual(start.best.answer, { 'person/availability.earliest_start': 'Four weeks from an offer.' })
   assert.equal(answer(bank, 'What are you looking for in your next role?').best, null)
   const salary = answer(bank, 'What are your salary expectations?')
-  assert.equal(salary.best.id, 'q02')
+  assert.equal(salary.best.id, 'question/salary-expectations')
   assert.equal(salary.best.answer, null)
 })
 
@@ -101,12 +107,12 @@ test('ledger add: campaign t1 from the manifest, dry run first, and the fixture 
     const dry = run(dir, ['ledger', 'add', 'role/scored', '--app', APP, '--by', 'agent', '--model', 'deepseek-flash', ...fields, '--dry-run'])
     assert.match(dry, /nothing written/)
     assert.match(dry, /"campaign_id":"t1"/)
-    assert.match(dry, /"model_revision":3/)
+    assert.match(dry, /"model_revision":2/)
     assert.equal(readFileSync(ledger, 'utf8'), before)
     run(dir, ['ledger', 'add', 'role/scored', '--app', APP, '--by', 'agent', '--model', 'deepseek-flash', ...fields])
     const [line] = readLedger(ledger).events
     assert.equal(line.campaign_id, 't1')
-    assert.equal(line.model_revision, 3)
+    assert.equal(line.model_revision, 2)
     assert.equal(line.app_id, APP)
     assert.deepEqual(checkLedger(ledger, 't1').errors, [])
     assert.equal(readFileSync(join(ADA, 'campaign', 'ledger.jsonl'), 'utf8'), '')

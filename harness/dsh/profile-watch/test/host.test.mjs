@@ -12,6 +12,7 @@ import { join } from 'node:path'
 import {
   apply,
   classify,
+  createContentGuard,
   isConfigFile,
   isWatchedFile,
   listWatchedFiles,
@@ -505,4 +506,21 @@ test('local bundles are the linked ones, not the shipped ones', () => {
   } finally {
     rmSync(fixture.root, { recursive: true, force: true })
   }
+})
+
+test('a touch that changes no bytes raises nothing', () => {
+  const files = new Map([['a.yml', 'one'], ['b.json', 'two']])
+  const digest = (file) => (files.has(file) ? files.get(file) : null)
+  const guard = createContentGuard(digest)
+
+  assert.equal(guard('a.yml'), false, 'the first look is a baseline')
+  assert.equal(guard('a.yml'), false, 'an unchanged reread is not a change')
+  files.set('a.yml', 'one')
+  assert.equal(guard('a.yml'), false, 'rewritten with identical bytes is not a change')
+  files.set('a.yml', 'one changed')
+  assert.equal(guard('a.yml'), true, 'different bytes are a change')
+  assert.equal(guard('a.yml'), false, 'and only once')
+
+  assert.equal(guard('b.json'), false, 'each file has its own baseline')
+  assert.equal(guard('missing'), false, 'an unreadable file is not a change')
 })

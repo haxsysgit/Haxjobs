@@ -1,0 +1,272 @@
+// Plan 009 slice 3: the extension's core against a real headless Chrome and a local page in the
+// system temp folder, through the slice 2 server, so the whole path from tool call to CDP runs. Written
+// with the code (not before it). Skipped when Chrome is not installed.
+import { test, before, after } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { findChrome } from '../../../hj/lib/pack.mjs'
+import { createCore, dayTitle } from '../extension/core.js'
+import { createBrowserServer } from '../lib/server.mjs'
+import { launch } from './chrome-cdp.mjs'
+
+const CHROME = process.env.HJ_CHROME || findChrome()
+const work = mkdtempSync(join(tmpdir(), 'hax-browser-page-'))
+const apps = join(work, 'campaign', 'applications')
+mkdirSync(join(apps, 'role'), { recursive: true })
+const cv = join(apps, 'role', 'cv.pdf')
+writeFileSync(cv, '%PDF-1.4 test')
+writeFileSync(join(work, 'secret.txt'), 'no')
+const FORM = pathToFileURL(join(work, 'form.html')).href
+const NEXT = pathToFileURL(join(work, 'next.html')).href
+writeFileSync(join(work, 'form.html'), `<!doctype html><html><head><title>Test application</title></head><body>
+<h1>Forward Deployed Engineer</h1>
+<form onsubmit="event.preventDefault()">
+<label for=name>Name*</label><input id=name required>
+<label for=email>Email*</label><input id=email type=email required>
+<label for=pw>Password</label><input id=pw type=password>
+<label for=cv>Resume*</label><input id=cv type=file required>
+<label for=country>Country</label><select id=country><option value="">Pick one</option><option value=uk>United Kingdom</option><option value=ie>Ireland</option></select>
+<label for=why>Why us?</label><textarea id=why></textarea>
+<label><input type=checkbox id=agree> I agree</label>
+<textarea name=trap style="display:none"></textarea>
+<button type=button id=more onclick="this.textContent='Added'">Add another</button>
+<button type=button id=ask onclick="document.getElementById('status').textContent = confirm('Really send?') ? 'accepted' : 'dismissed'">Ask</button>
+<button type=submit>SUBMIT APPLICATION</button>
+</form>
+<p id=status>Waiting</p>
+<iframe title="Extra" srcdoc="<label for=f>In frame</label><input id=f>"></iframe>
+<script>console.log('page ready')</script>
+</body></html>`)
+writeFileSync(join(work, 'next.html'), '<!doctype html><title>Next page</title><h1>Second page</h1>')
+
+let chrome, core, server, stops = []
+const call = async (name, args = {}) => {
+  const r = await server.call(name, args)
+  return { ...r, text: r.content.filter((c) => c.type === 'text').map((c) => c.text).join('\n') }
+}
+const uidOf = (text, label, role = '\\S+') => text.match(new RegExp(`uid=(\\S+) ${role} "${label.replace(/[*?]/g, '\\$&')}"`))?.[1]
+const value = (pageId, expr) => core.evaluate(pageId, { fn: `() => ${expr}` }).then((r) => r.value)
+let page
+
+before(async () => {
+  if (!CHROME) return
+  chrome = await launch(CHROME)
+  core = createCore({ browser: chrome.browser, onStopped: (by) => stops.push(by) })
+  chrome.setOnEvent((tabId, method, params) => core.onEvent(tabId, method, params))
+  server = createBrowserServer({ backend: core, roots: [apps], tempDir: join(work, 'tmp') })
+})
+after(async () => {
+  if (chrome) await chrome.close()
+  rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+})
+const needsChrome = (t) => { if (!CHROME) { t.skip('Chrome is not installed'); return true } return false }
+
+test('new_page opens the form in the day\'s group, in blue, and attaches', async (t) => {
+  if (needsChrome(t)) return
+  const r = await call('new_page', { url: FORM })
+  assert.equal(r.isError, false, r.text)
+  page = (await core.pages())[0].pageId
+  assert.match(r.text, new RegExp(`${page}: file:.*form\\.html \\[selected\\]`))
+  const groups = [...chrome.groups.values()]
+  assert.deepEqual(groups, [{ title: dayTitle(new Date()), color: 'blue' }])
+  assert.ok(core.attached.has(page))
+})
+
+test('take_snapshot reads the form like chrome-devtools-mcp: names, required marks, frames; no hidden trap', async (t) => {
+  if (needsChrome(t)) return
+  const r = await call('take_snapshot', { pageId: page })
+  assert.equal(r.isError, false, r.text)
+  const s = r.text
+  assert.match(s, /^uid=\d+_0 RootWebArea "Test application" url="file:/m)
+  assert.match(s, /heading "Forward Deployed Engineer" level="1"/)
+  assert.match(s, /textbox "Name\*" required/)
+  assert.match(s, /textbox "Email\*" required/)
+  assert.match(s, /textbox "Password" password/)
+  assert.match(s, /combobox "Country"/)
+  assert.match(s, /checkbox "I agree"/)
+  assert.match(s, /button "SUBMIT APPLICATION"/)
+  assert.match(s, /textbox "In frame"/, 'a same-process frame is read into the same tree')
+  assert.equal((s.match(/textbox/g) ?? []).length, 5, 'Name, Email, Password, Why us?, In frame: the hidden trap is not there')
+  assert.ok(uidOf(s, 'Resume*'), 'the file input is listed by its label')
+})
+
+test('fill, fill_form and click change the real page', async (t) => {
+  if (needsChrome(t)) return
+  const s = (await call('take_snapshot', { pageId: page })).text
+  let r = await call('fill', { pageId: page, uid: uidOf(s, 'Name*'), value: 'Ada Lovelace' })
+  assert.equal(r.isError, false, r.text)
+  r = await call('fill_form', { pageId: page, elements: [
+    { uid: uidOf(s, 'Email*'), value: 'ada@example.com' },
+    { uid: uidOf(s, 'Country'), value: 'United Kingdom' },
+    { uid: uidOf(s, 'Why us?'), value: 'I like forms.' },
+    { uid: uidOf(s, 'I agree'), value: 'true' },
+  ] })
+  assert.equal(r.isError, false, r.text)
+  assert.equal(await value(page, 'document.getElementById("name").value'), 'Ada Lovelace')
+  assert.equal(await value(page, 'document.getElementById("email").value'), 'ada@example.com')
+  assert.equal(await value(page, 'document.getElementById("country").value'), 'uk')
+  assert.equal(await value(page, 'document.getElementById("why").value'), 'I like forms.')
+  assert.equal(await value(page, 'document.getElementById("agree").checked'), true)
+  // Filling again replaces the text rather than adding to it.
+  await call('fill', { pageId: page, uid: uidOf(s, 'Name*'), value: 'Ada King' })
+  assert.equal(await value(page, 'document.getElementById("name").value'), 'Ada King')
+  r = await call('click', { pageId: page, uid: uidOf(s, 'Add another') })
+  assert.equal(r.isError, false, r.text)
+  assert.equal(await value(page, 'document.getElementById("more").textContent'), 'Added')
+})
+
+test('a password field is never typed into, by fill or by type_text', async (t) => {
+  if (needsChrome(t)) return
+  const s = (await call('take_snapshot', { pageId: page })).text
+  let r = await call('fill', { pageId: page, uid: uidOf(s, 'Password'), value: 'x' })
+  assert.equal(r.isError, true)
+  await core.evaluate(page, { fn: '() => document.getElementById("pw").focus()' })
+  r = await call('type_text', { pageId: page, text: 'secret' })
+  assert.equal(r.isError, true)
+  assert.match(r.text, /password field/)
+  assert.equal(await value(page, 'document.getElementById("pw").value'), '')
+  // Straight to the core, past the server: the core refuses too.
+  const pwRef = (await core.snapshot(page)).root
+  const find = (n) => (n.props?.password ? n : n.children.map(find).find(Boolean))
+  await assert.rejects(core.fill(page, find(pwRef).ref, 'x'), /password field/)
+})
+
+test('upload_file puts a campaign file in the file input; a file outside is refused', async (t) => {
+  if (needsChrome(t)) return
+  const s = (await call('take_snapshot', { pageId: page })).text
+  let r = await call('upload_file', { pageId: page, uid: uidOf(s, 'Resume*'), filePaths: [cv] })
+  assert.equal(r.isError, false, r.text)
+  assert.equal(await value(page, 'document.getElementById("cv").files[0].name'), 'cv.pdf')
+  r = await call('upload_file', { pageId: page, uid: uidOf(s, 'Resume*'), filePaths: [join(work, 'secret.txt')] })
+  assert.equal(r.isError, true)
+  assert.match(r.text, /outside the folders uploads may come from/)
+})
+
+test('a click that opens a dialog comes back at once; the dialog is dismissed, never accepted', async (t) => {
+  if (needsChrome(t)) return
+  const s = (await call('take_snapshot', { pageId: page })).text
+  let r = await call('click', { pageId: page, uid: uidOf(s, 'Ask') })
+  assert.equal(r.isError, false, r.text)
+  assert.match(r.text, /A dialog opened: "Really send\?"/)
+  r = await call('handle_dialog', { pageId: page, action: 'accept' })
+  assert.equal(r.isError, true)
+  await assert.rejects(core.dialog(page, { action: 'accept' }), /only dismissing/)
+  r = await call('handle_dialog', { pageId: page, action: 'dismiss' })
+  assert.equal(r.isError, false, r.text)
+  assert.equal(await value(page, 'document.getElementById("status").textContent'), 'dismissed')
+})
+
+test('wait_for, press_key, screenshot, console and styles work on the real page', async (t) => {
+  if (needsChrome(t)) return
+  const s = (await call('take_snapshot', { pageId: page })).text
+  assert.equal((await call('wait_for', { pageId: page, text: ['Nowhere', 'Second', 'dismissed'], timeout: 3000 })).isError, false)
+  const late = await call('wait_for', { pageId: page, text: ['Nowhere'], timeout: 500 })
+  assert.equal(late.isError, true)
+  assert.match(late.text, /none of "Nowhere" appeared/)
+  await call('fill', { pageId: page, uid: uidOf(s, 'Name*'), value: 'Ada' })
+  assert.equal((await call('press_key', { pageId: page, key: 'Tab' })).isError, false)
+  assert.equal(await value(page, 'document.activeElement.id'), 'email')
+  const shot = await call('take_screenshot', { pageId: page })
+  assert.equal(shot.isError, false, shot.text)
+  assert.ok(Buffer.from(shot.content.find((c) => c.type === 'image').data, 'base64').subarray(1, 4).toString() === 'PNG')
+  const el = await call('take_screenshot', { pageId: page, uid: uidOf(s, 'SUBMIT APPLICATION') })
+  assert.equal(el.isError, false, el.text)
+  assert.match((await call('list_console_messages', { pageId: page })).text, /\[log\] page ready/)
+  assert.match((await call('get_css_styles', { pageId: page, uid: uidOf(s, 'Name*') })).text, /"font-family"/)
+})
+
+// Plan 009 slice 8 (Spotify on Lever, 2026-11-14): Lever's location box fetches suggestions on key-up, and
+// type_text sent one insertText with no key events, so the list stayed empty until press_key was used. Typed
+// text now arrives as key presses, as a person's would; a newline is inserted, never pressed as Enter.
+test('type_text sends a key down and up for every character, and never presses Enter for a newline', async (t) => {
+  if (needsChrome(t)) return
+  await core.evaluate(page, { fn: `() => { const i = document.createElement('textarea'); i.id = 'keys'; i.dataset.downs = 0; i.dataset.ups = 0;
+    i.addEventListener('keydown', (e) => { i.dataset.downs = +i.dataset.downs + 1; if (e.key === 'Enter') i.dataset.enter = 'yes' });
+    i.addEventListener('keyup', () => { i.dataset.ups = +i.dataset.ups + 1 });
+    document.body.append(i); i.focus(); return true }` })
+  const r = await call('type_text', { pageId: page, text: 'Lond on\nEC1' })
+  assert.equal(r.isError, false, r.text)
+  assert.equal(await value(page, 'document.getElementById("keys").value'), 'Lond on\nEC1')
+  assert.equal(await value(page, 'document.getElementById("keys").dataset.ups'), '10', 'one key-up per character except the newline')
+  assert.equal(await value(page, 'document.getElementById("keys").dataset.downs'), '10')
+  assert.equal(await value(page, 'document.getElementById("keys").dataset.enter ?? "no"'), 'no')
+  await core.evaluate(page, { fn: '() => { document.getElementById("keys").remove(); return true }' })
+})
+
+// Plan 009 slice 8 (PolyAI rematch, 2026-11-14): two fills took 5.1 and 3.9 s with Chrome behind another
+// window, after the click fix. The helper log said only "fill 5071 ms". Each slow browser call is now kept, so
+// the log names the call that held a command up.
+test('a browser call over the threshold is kept with its method, and handed over once', async (t) => {
+  if (needsChrome(t)) return
+  core.takeSlow()
+  await core.evaluate(page, { fn: '() => { const end = Date.now() + 900; while (Date.now() < end) {} return 1 }' })
+  const slow = core.takeSlow()
+  assert.ok(slow.some((s) => /^Runtime\./.test(s.method) && s.ms >= 800), JSON.stringify(slow))
+  assert.deepEqual(core.takeSlow(), [], 'handed over once')
+  await core.evaluate(page, { fn: '() => 1' })
+  assert.deepEqual(core.takeSlow(), [], 'a quick call is not kept')
+})
+
+test('a tab outside the group is never listed or touched; another group is not ours either', async (t) => {
+  if (needsChrome(t)) return
+  const own = await chrome.ownTab(NEXT)
+  const listed = (await call('list_pages')).text
+  assert.doesNotMatch(listed, new RegExp(`^${own}:`, 'm'))
+  const r = await call('take_snapshot', { pageId: own })
+  assert.equal(r.isError, true)
+  assert.match(r.text, /not in the HaxJobs tab group/)
+  await assert.rejects(core.snapshot(own), /not in the HaxJobs tab group/)
+  assert.equal(chrome.tabs.get(own).sessionId, null, 'never attached')
+  const work2 = chrome.makeGroup('Work')
+  await chrome.browser.addToGroup(own, work2, {})
+  await assert.rejects(core.click(own, 1), /not in the HaxJobs tab group/)
+})
+
+test('navigate, back, a new page in the same group, and close one', async (t) => {
+  if (needsChrome(t)) return
+  let r = await call('navigate_page', { pageId: page, type: 'url', url: NEXT })
+  assert.equal(r.isError, false, r.text)
+  assert.match(r.text, /next\.html/)
+  r = await call('navigate_page', { pageId: page, type: 'back' })
+  assert.equal(r.isError, false, r.text)
+  assert.match(r.text, /form\.html/)
+  r = await call('new_page', { url: NEXT })
+  assert.equal(r.isError, false, r.text)
+  const ours = await core.pages()
+  assert.equal(ours.length, 2)
+  assert.equal(new Set([...chrome.tabs.values()].filter((x) => ours.some((o) => chrome.tabs.get(o.pageId) === x)).map((x) => x.groupId)).size, 1, 'both in one group')
+  r = await call('close_page', { pageId: ours[1].pageId })
+  assert.equal(r.isError, false, r.text)
+  assert.equal((await core.pages()).length, 1)
+})
+
+test('after midnight a new tab goes into the new day\'s group', async (t) => {
+  if (needsChrome(t)) return
+  const tomorrow = new Date(Date.now() + 86400e3)
+  const later = createCore({ browser: chrome.browser, now: () => tomorrow })
+  const { pageId } = await later.newPage({ url: NEXT })
+  const titles = [...chrome.groups.values()].map((g) => g.title)
+  assert.ok(titles.includes(dayTitle(new Date())))
+  assert.ok(titles.includes(dayTitle(tomorrow)))
+  assert.equal(chrome.groups.get(chrome.tabs.get(pageId).groupId).title, dayTitle(tomorrow))
+  await later.detachAll()
+})
+
+test('Cancel on Chrome\'s debugging bar is a Stop; detachAll lets go of every tab', async (t) => {
+  if (needsChrome(t)) return
+  core.onDetach(page, 'target_closed')
+  assert.deepEqual(stops, [])
+  core.onDetach(page, 'canceled_by_user')
+  assert.deepEqual(stops, ['owner'])
+  // Nothing reattaches until a new session starts (slice 4).
+  await assert.rejects(core.snapshot(page), /Stopped by the owner/)
+  core.startSession('next session')
+  await core.snapshot(page)
+  assert.ok(core.attached.size >= 1)
+  await core.detachAll()
+  assert.equal(core.attached.size, 0)
+  assert.equal(chrome.tabs.get(page).sessionId, null)
+})

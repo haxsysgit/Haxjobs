@@ -17,18 +17,20 @@ function seenPage(labels) {
   return p
 }
 
+// Owner, 2026-11-06: the agent may submit and apply during supervised autonomy; what stays
+// refused is anything social or account-changing (messages, follows, posts, invitations, sign-out).
 const DENIED_LABELS = [
   'button "Message"', 'link "Messaging"', 'button "Connect"', 'button "Follow"', 'button "Following"',
-  'button "Save"', 'button "Saved"', 'button "Save job"', 'button "Easy Apply"', 'button "Apply now"',
   'button "Post"', 'button "Start a post"', 'button "Like"', 'button "Comment"', 'button "Repost"',
   'button "Share"', 'button "Send"', 'button "Invite"', 'button "Endorse"', 'link "Sign out"',
-  'button "Unfollow"', 'button "Withdraw"', 'button "Accept"', 'button "Ignore"',
-  // LinkedIn job cards: "Dismiss" hides the job from the owner; "Set alert" creates an alert.
-  'button "Dismiss AI Engineer job"', 'button "Set alert"', 'switch "Job alert"',
+  'button "Unfollow"', 'button "Withdraw"', 'button "Accept"', 'button "Accept terms"',
 ]
 const ALLOWED_LABELS = [
   'link "AI Engineer"', 'link "Python Developer - London"', 'button "Show more"', 'link "Next"',
   'button "Date posted"', 'link "Jobs"', 'link "2"', 'button "See more"', 'tab "About the job"',
+  'button "Submit Application"', 'button "Easy Apply"', 'button "Apply now"', 'button "Save job"',
+  'button "Ignore"', 'button "Dismiss AI Engineer job"', 'button "Set alert"', 'switch "Job alert"',
+  'button "Save application for later"', 'option "Prefer not to share"',
   // LinkedIn job cards: their names include the text of the buttons inside them (Test B, 2026-11-04).
   'button "OpenAI London (Hybrid) Dismiss Applied AI Engineer, Codex job 3 school alumni work here Posted 1 week ago"',
   'button "Acme London (Hybrid) Easy Apply AI Engineer Promoted 2 days ago 25 applicants"',
@@ -36,13 +38,14 @@ const ALLOWED_LABELS = [
 ]
 
 test('account sites: action words count at the start of a long name, anywhere in a short one', () => {
-  const labels = ['button "Easy Apply to AI Engineer at Acme Ltd in London"', 'button "Save AI Engineer at OpenAI London"',
-    'button "Dismiss Applied AI Engineer, Codex job"', 'button "I want to receive job alerts"',
-    // Only card words are relaxed: accepting terms or confirming stays refused anywhere in a long name.
-    'checkbox "I have read and accept the terms and conditions of use"',
-    'button "Yes I am happy to confirm my details are correct and up to date"']
+  const labels = ['button "Connect with Jane Doe, recruiter at Acme in London"', 'button "Message the hiring team about the AI Engineer role"',
+    'button "I have read and accept the terms and conditions of use"',
+    // A long job card is opened by a click: card words inside its name (Dismiss, Easy Apply) are
+    // relaxed, but a message or connect action deep in the name still counts.
+    'button "OpenAI London (Hybrid) AI Engineer Dismiss 3 school alumni work here Message recruiter Posted 1 week ago"',
+    'button "Acme London (Hybrid) Easy Apply AI Engineer Dismiss Promoted 2 days ago 25 applicants"']
   const p = seenPage(labels)
-  assert.deepEqual(labels.map((l, i) => p.decide('mcp__browser__click', { uid: `1_${i}` }).kind), labels.map(() => 'deny'))
+  assert.deepEqual(labels.map((l, i) => p.decide('mcp__browser__click', { uid: `1_${i}` }).kind), ['deny', 'deny', 'deny', 'deny', 'allow'])
 })
 
 test('account sites: every action label in the plan is refused', () => {
@@ -127,9 +130,12 @@ test('owner-browser mode is switched on by HJ_OWNER_BROWSER=1', async () => {
 // Review R3 (Plan 006): a refused page script is not a dead end; the model should read the page
 // with a snapshot instead, not stop the task. Other refusals keep the stop message.
 test('a refused page script points to take_snapshot instead of stopping', () => {
+  // From 2026-11-07 a read-only script is allowed; the hint survives for a script there is no
+  // text to judge, and a script that would change the page is refused with the same hint.
   const d = fresh().decide('mcp__browser__evaluate_script', {})
   assert.equal(d.kind, 'deny')
   assert.match(d.reason, /take_snapshot/)
   assert.doesNotMatch(d.reason, /stop and report/)
-  assert.match(fresh().decide('mcp__browser__press_key', {}).reason, /stop and report/)
+  assert.match(fresh().decide('mcp__browser__press_key', { key: 'Enter' }).reason, /Click the control instead/)
+  assert.equal(fresh().decide('mcp__browser__press_key', { key: 'ArrowDown' }).kind, 'allow')
 })

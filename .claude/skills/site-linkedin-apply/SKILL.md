@@ -7,7 +7,7 @@ metadata:
   kind: job_board
   process: apply
   bot_sensitivity: high
-  version: 1
+  version: 2
   proven:
     - date: 2026-11-02
       app_id: 2026-11-02-ec1-agentic-ai-platform-engineer
@@ -32,8 +32,23 @@ metadata:
 3. **Resume:** LinkedIn preselects an old stored CV. The upload input appears only after "Upload resume",
    which opens the system file dialog: the owner uploads the tailored PDF.
 4. **Screeners:** years questions take whole numbers and come prefilled with LinkedIn's guesses (it
-   showed 5 for Python): replace them from bank g01. Other screeners: `hj answer` with the options.
+   showed 5 for Python): replace them from bank question/years-of-experience. Other screeners: `hj answer` with the options.
 5. **Review:** read the page text; compare with `SEND.md`. The owner presses Submit.
+
+**Record the fill.** As soon as the review page appears, record what went in with
+`node hj/bin/hj.mjs fill record <app_id> --url "<apply url>" --title "<page title>" --site <site>
+--skill site-linkedin-apply --skill-version <v> --field "<label>=<value>" ...` (or MCP `fill_record`), one
+`--field` per field filled. That record is what `hj refill` brings back after a restart, so a
+restart costs one step instead of retyping the form; a value missing from it stays blank and is
+named rather than guessed. Never record a field you did not fill.
+Say how each field was answered (owner, 2026-11-05: the bank must show whether an answer was typed or picked
+from the form's options): pass the fields as objects (MCP `fill_record` `fields`, or `--fields-file` with a JSON
+list) with `kind` (text, choice, yes_no, checkbox, number, file ...), every `options` the form offered for a
+choice, `bank` (the entry `answer` named) and `by` (agent, or owner when the owner gave the answer); `given_as`
+(typed, picked, ticked, uploaded, left_blank) is worked out when left out. After the fill, or after "sent",
+run `hj bank seen <app_id>` (MCP `bank_seen`) to write them into the bank and add any question it names as
+unknown.
+
 
 ## Pitfalls
 
