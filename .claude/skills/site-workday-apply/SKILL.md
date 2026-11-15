@@ -7,7 +7,7 @@ metadata:
   kind: ats
   process: apply
   bot_sensitivity: low
-  version: 3
+  version: 4
   proven:
     - date: 2026-11-14
       app_id: 2026-11-14-williams-lea-office-services-operator
@@ -80,8 +80,10 @@ screen positions only to confirm.
 6. **Application Questions** (one or more pages). Look each up with `hj answer`, passing the options.
    Watch for a years-of-experience minimum: if it asks for 3 or more, stop and tell the owner
    (bank form.experience.01; fit.md).
-7. **Voluntary Disclosures.** Gender (form.monitoring.02, person.35) and ethnic origin (form.monitoring.03, person.36, RELX option "Mixed - White &
-   Black African (United Kingdom)") are **agent_fills** since 2026-11-06 (owner). Other monitoring questions
+7. **Voluntary Disclosures.** Gender (form.monitoring.02, person.35) and ethnic origin (form.monitoring.03, person.36) are
+   **agent_fills** since 2026-11-06 (owner). Ethnic origin is "Prefer not to say" where offered, otherwise the
+   closest Black / African option; never a Mixed option (person rules 9; the RELX fill used a Mixed option before the
+   bank was corrected on 2026-11-14). Other monitoring questions
    (form.monitoring.01) and binding terms (form.declarations.02) stay the owner's. RELX made Gender required.
 8. **Review.** Read the whole page with `get_page_text` and check every answer against `SEND.md`.
    Submit on the owner's instruction for that role (person rules 6).
@@ -111,7 +113,7 @@ unknown.
 | Prefix | Mr | form.identity.10 (person.33) | agent_fills |
 | Address line 1, line 2, postcode | 144 Cumberland Road, Plaistow, E13 8LR | form.identity.04 (person.34) | agent_fills |
 | Phone code, number | United Kingdom (+44), 07700 900000 | form.identity.03 (person.05) | agent_fills |
-| Gender, ethnic origin | Male; Mixed - White & Black African | form.monitoring.02, form.monitoring.03 | agent_fills |
+| Gender, ethnic origin | Male; Prefer not to say, else the closest Black / African option (never Mixed) | form.monitoring.02, form.monitoring.03 | agent_fills |
 | Restrictions on right to work | Yes (time-limited to Oct 2028) | form.right_to_work.07 | agent_fills |
 | Commitments to other employers | No | form.history.02 | agent_fills |
 | City | London | person.03 | agent_fills |
