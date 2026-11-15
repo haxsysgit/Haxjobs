@@ -10,6 +10,7 @@ import { display, modelRevision, paths } from './root.mjs'
 import { readTimeline, status, effective } from './timeline.mjs'
 import { usable } from './model.mjs'
 import { readFill } from './fill.mjs'
+import { loadAccounts, readCursor, listRecords } from './mail/store.mjs'
 
 export const HANDOFF_SCHEMA = 'hax.handoff/1'
 export const CAP = { roles: 5, inbox: 3, questions: 5, outcomes: 3, midFill: 3 }
@@ -134,6 +135,45 @@ export function ownerActionsFor(root) {
 
 const RECENT = new Set(['response/received', 'interview/scheduled', 'outcome/recorded'])
 
+const DUE_KINDS = new Set(['task', 'intro_call', 'interview', 'offer'])
+const REPLY = new Set(['acknowledged', 'task', 'intro_call', 'interview', 'rejection', 'offer', 'lead'])
+
+/**
+ * Plan 011 slice 7: what mail says needs the owner, first in the briefing. Tasks and invitations with a deadline
+ * still ahead (or passed in the last two days), soonest first and those within 48 hours marked; messages waiting for a
+ * decision; and when each inbox was last read, flagged when more than a day ago (stale context). Counts and labels
+ * only: no subject or address from mail.
+ */
+export function mailFor(root, events, now = new Date()) {
+  const p = paths(root)
+  let accounts = []
+  try { accounts = loadAccounts(p.mail) } catch (err) { return { configured: false, error: err.message, due: [], to_decide: 0, accounts: [] } }
+  const today = now.toISOString().slice(0, 10)
+  const twoDaysAgo = new Date(now.getTime() - 2 * 864e5).toISOString().slice(0, 10)
+  const soon = new Date(now.getTime() + 2 * 864e5).toISOString().slice(0, 10)
+  const latestByApp = new Map()
+  for (const e of events) if (!latestByApp.has(e.app_id) || e.ts >= latestByApp.get(e.app_id).ts) latestByApp.set(e.app_id, e)
+  const due = events
+    .filter((e) => e.event === 'response/received' && DUE_KINDS.has(e.kind) && e.deadline && String(e.deadline).slice(0, 10) >= twoDaysAgo)
+    .filter((e) => !['outcome/recorded'].includes(latestByApp.get(e.app_id)?.event))
+    .map((e) => ({ app_id: e.app_id, kind: e.kind, deadline: String(e.deadline).slice(0, 10), within_48h: String(e.deadline).slice(0, 10) <= soon, passed: String(e.deadline).slice(0, 10) < today }))
+    .sort((a, b) => a.deadline.localeCompare(b.deadline))
+  let toDecide = 0
+  for (const r of listRecords(p.mail)) {
+    const k = r.recognised?.kind, m = r.match?.status
+    if (k === 'unknown' || r.recognised?.suspicious || (REPLY.has(k) && m && !['matched', 'confirmed'].includes(m))) toDecide++
+  }
+  return {
+    configured: accounts.length > 0,
+    due,
+    to_decide: toDecide,
+    accounts: accounts.map((a) => {
+      const at = readCursor(p.mail, a.label)?.synced_at ?? null
+      return { label: a.label, synced_at: at, stale: !at || now.getTime() - Date.parse(at) > 864e5 }
+    }),
+  }
+}
+
 /** One short briefing object. `now` is injectable so the tests are deterministic. */
 export function brief(root, { now = new Date() } = {}) {
   const person = paths(root)
@@ -189,6 +229,7 @@ export function brief(root, { now = new Date() } = {}) {
     outcomes,
     outcomes_total: latestOutcome.size,
     owner_actions: ownerActionsFor(root),
+    mail: mailFor(root, events, now),
     handoff: last,
     handoff_error: handoffError,
   }
@@ -208,6 +249,10 @@ export function asBriefText(r) {
     `Person: ${r.person.full_name} (${r.person.id}), campaign ${r.campaign.id}. Model revision ${r.model_revision}, ${plural(r.usable_values, 'usable value', 'usable values')}.`,
     `Roles in flight: ${r.in_flight}${groups.length ? `, ${groups.join(', ')}` : ''}.`,
   ]
+  if (r.mail?.due?.length) {
+    // Deadlines from mail go first (Plan 011): a task or an invitation missed costs the role.
+    lines.splice(2, 0, 'Due from mail:', ...r.mail.due.map((d) => `  ${d.within_48h ? '!! ' : ''}${d.deadline}  ${d.app_id}  ${d.kind}${d.passed ? ' (deadline passed)' : ''}`))
+  }
   if (r.overdue.length) {
     lines.push('  Past the deadline:')
     for (const row of r.overdue.slice(0, CAP.roles)) lines.push(`    ${row.app_id}  ${row.verdict} ${row.score}  due ${row.due}`)
@@ -260,6 +305,14 @@ export function asBriefText(r) {
     if (more) lines.push(more)
   } else {
     lines.push('Recent outcomes (last 14 days): none.')
+  }
+  if (r.mail) {
+    if (r.mail.error) lines.push(`Mail: ${r.mail.error}`)
+    else if (!r.mail.configured) lines.push('Mail: not set up yet (deliverables/011-mail-for-hax/setup.md).')
+    else {
+      const reads = r.mail.accounts.map((a) => `${a.label} ${a.synced_at ?? 'never'}${a.stale ? ' (STALE, run hj mail sync)' : ''}`).join('; ')
+      lines.push(`Mail: last read ${reads}. ${r.mail.to_decide ? `${plural(r.mail.to_decide, 'message waits', 'messages wait')} for a decision (hj mail review).` : 'Nothing waits for a decision.'}`)
+    }
   }
   if (r.handoff_error) lines.push(`Last handoff: unreadable (${r.handoff_error}).`)
   else if (!r.handoff) lines.push('Last handoff: none yet; the next session starts fresh.')

@@ -40,7 +40,7 @@ const init = async (s) => {
 const call = (s, name, args = {}) => s.send('tools/call', { name, arguments: args })
 const body = (r) => JSON.parse(r.result.content[0].text)
 
-test('initialize and tools/list: the fourteen hj tools with schemas, and the three old ledger names', async () => {
+test('initialize and tools/list: the twenty hj tools with schemas, and the three old ledger names', async () => {
   const s = start()
   try {
     const r = await init(s)
@@ -49,7 +49,7 @@ test('initialize and tools/list: the fourteen hj tools with schemas, and the thr
     assert.ok(r.result.capabilities.tools)
     const t = await s.send('tools/list', {})
     const names = t.result.tools.map((x) => x.name).sort()
-    assert.deepEqual(names, ['answer', 'bank_seen', 'brief', 'fill_record', 'handoff', 'ledger_add', 'ledger_check', 'ledger_status', 'lint', 'model_find', 'model_get', 'model_usable', 'pack', 'refill_plan', 'timeline_add', 'timeline_check', 'timeline_status'])
+    assert.deepEqual(names, ['answer', 'bank_seen', 'brief', 'fill_record', 'handoff', 'ledger_add', 'ledger_check', 'ledger_status', 'lint', 'mail_accounts', 'mail_apply', 'mail_decide', 'mail_propose', 'mail_review', 'mail_sync', 'model_find', 'model_get', 'model_usable', 'pack', 'refill_plan', 'timeline_add', 'timeline_check', 'timeline_status'])
     for (const x of t.result.tools) { assert.equal(x.inputSchema.type, 'object'); assert.ok(x.description.length > 20) }
     assert.deepEqual((await s.send('ping', {})).result, {})
     assert.deepEqual(s.stray, []) // nothing but JSON-RPC on stdout
