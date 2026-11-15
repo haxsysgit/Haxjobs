@@ -7,7 +7,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { display, modelRevision, paths } from './root.mjs'
-import { readTimeline, status } from './timeline.mjs'
+import { readTimeline, status, effective } from './timeline.mjs'
 import { usable } from './model.mjs'
 import { readFill } from './fill.mjs'
 
@@ -138,7 +138,7 @@ const RECENT = new Set(['response/received', 'interview/scheduled', 'outcome/rec
 export function brief(root, { now = new Date() } = {}) {
   const person = paths(root)
   const model = usable(root)
-  const { events } = readTimeline(person.timeline)
+  const events = effective(readTimeline(person.timeline).events)
   const s = status(events, now)
   const inFlight = [...s.overdue, ...s.open]
   let last = null, handoffError = null

@@ -40,7 +40,7 @@ const TOOLS = [
     name: 'timeline_add',
     description: 'Append one event to the timeline after checking it (targeting §7 events plus role/scored). Fills ts, campaign_id (from hax.person.json) and model_revision. Refuses, and writes nothing, if a field is missing or wrong, or if it repeats the role\'s latest event. Never edits old lines.',
     inputSchema: { type: 'object', required: ['event', 'app_id', 'by', 'model'], properties: {
-      event: { type: 'string', enum: ['role/scored', 'application/staged', 'application/submitted', 'outreach/sent', 'response/received', 'interview/scheduled', 'outcome/recorded', 'strategy/observed'] },
+      event: { type: 'string', enum: ['role/scored', 'application/staged', 'application/submitted', 'outreach/sent', 'response/received', 'interview/scheduled', 'outcome/recorded', 'strategy/observed', 'lead/received', 'timeline/corrected'] },
       app_id: appId,
       by: { type: 'string', enum: ['agent', 'owner'], description: '"owner" when logging something the owner did or reported' },
       model: { type: 'string', description: 'Your model id (for example deepseek-flash), or "owner" when by is owner' },

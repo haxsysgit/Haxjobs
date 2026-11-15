@@ -6,7 +6,7 @@
 // record, one page, one list. It never types, never writes, never submits, and never borrows a
 // value from another role or from the answer bank.
 import { paths } from './root.mjs'
-import { readTimeline } from './timeline.mjs'
+import { readTimeline, effective } from './timeline.mjs'
 import { readFill } from './fill.mjs'
 
 const isText = (v) => typeof v === 'string' && v.trim() !== ''
@@ -34,7 +34,7 @@ export function planRefill(root, appId) {
   if (record.app_id !== app) throw new Error(`refill: the record is for ${record.app_id}, not ${app}; nothing filled`)
   if (!isText(record.url)) throw new Error('refill: the record has no url, so there is no page to open; nothing filled')
 
-  const { events } = readTimeline(paths(root).timeline)
+  const events = effective(readTimeline(paths(root).timeline).events)
   const latest = latestEvent(events, app)
   if (latest?.event === 'application/submitted') {
     throw new Error(`refill: ${app} was already submitted on ${latest.ts.slice(0, 10)}; a refill fills a form still open`)

@@ -13,6 +13,7 @@ export const LEGACY_BEFORE = '2026-11-03T00:00:00Z'
 const oneOf = (...xs) => (v) => xs.includes(v) || `must be one of ${xs.join(', ')}`
 const text = (v) => (typeof v === 'string' && v.trim() !== '') || 'must be non-empty text'
 const int = (lo, hi) => (v) => (Number.isInteger(v) && v >= lo && v <= hi) || `must be a whole number from ${lo} to ${hi}`
+const num01 = (v) => (typeof v === 'number' && v >= 0 && v <= 1) || 'must be a number from 0 to 1'
 const states = (v) => (Array.isArray(v) && v.length > 0 && v.every((s) => ['user_reported', 'document_reported', 'derived'].includes(s))) ||
   'must be a list of claim statuses (user_reported, document_reported, derived)'
 
@@ -23,11 +24,22 @@ export const EVENTS = {
   'application/staged': { company: text, role: text, url: text, track: text, cv_variant: text, claim_states_used: states },
   'application/submitted': { submitted_at: text, treatment: oneOf('T1', 'T2', 'T3', 'T4'), source: text, first_seen_at: text },
   'outreach/sent': { channel: text, recipient_role: text, referenced_project: text, message_id: text },
-  'response/received': { kind: oneOf('rejection', 'screen', 'interview', 'no_response'), received_at: text },
-  'interview/scheduled': { stage: text, date: text, interviewer_role: text },
+  // Plan 011 slice 2 (owner, 2026-11-15): acknowledged, task (an exercise or test, with a deadline when it gives
+  // one), intro_call (an initial or introductory call) and offer. "screen" is the older word for intro_call: old
+  // lines keep it and it is still accepted.
+  'response/received': { kind: oneOf('acknowledged', 'task', 'intro_call', 'interview', 'rejection', 'offer', 'no_response', 'screen'), received_at: text },
+  'interview/scheduled': { stage: oneOf('intro_call', 'technical', 'hiring_manager', 'final', 'other'), date: text, interviewer_role: text },
   'outcome/recorded': { outcome: oneOf('offer', 'rejection', 'withdrawn', 'ghosted'), reason: text },
   'strategy/observed': { observation: text },
+  // A recruiter or company writes first about a role not applied to; the app_id is the role's own new id.
+  'lead/received': { company: text, role: text, received_at: text },
+  // A later line that says an earlier one was wrong: which line (its ts and event, same app_id), why, and either the
+  // fields that are right (set) or that the line should not count at all (void: true). Nothing is edited.
+  'timeline/corrected': { corrects_ts: text, corrects_event: text, reason: text },
 }
+
+// Every event written from mail (Plan 011) says where it came from, so any line can be traced to its message.
+export const MAIL_FIELDS = { message_id: text, account: text, from_domain: text, decided_by: text, confidence: num01 }
 
 const TS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/
 const APP_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -55,6 +67,20 @@ export function validate(e, campaignId) {
     if (e[field] === undefined || e[field] === null) { errs.push(`${field} is required for ${e.event}`); continue }
     const r = ok(e[field])
     if (r !== true) errs.push(`${field} ${r}`)
+  }
+  if (e.source === 'mail') {
+    for (const [field, ok] of Object.entries(MAIL_FIELDS)) {
+      if (e[field] === undefined || e[field] === null) { errs.push(`${field} is required for an event from mail`); continue }
+      const r = ok(e[field])
+      if (r !== true) errs.push(`${field} ${r}`)
+    }
+    if (typeof e.account === 'string' && e.account.includes('@')) errs.push('account must be a label such as "apply", never an address')
+  }
+  if (e.deadline !== undefined && !/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?Z?)?$/.test(String(e.deadline))) errs.push('deadline must be a date like 2026-11-20 or 2026-11-20T17:00Z')
+  if (e.event === 'timeline/corrected') {
+    const hasSet = e.set && typeof e.set === 'object' && !Array.isArray(e.set) && Object.keys(e.set).length > 0
+    if (!hasSet && e.void !== true) errs.push('timeline/corrected needs the right fields in "set" or "void": true')
+    if (hasSet && ['ts', 'event', 'app_id', 'campaign_id'].some((k) => k in e.set)) errs.push('set may not change ts, event, app_id or campaign_id')
   }
   return errs
 }
@@ -118,6 +144,13 @@ export function append(path, e, { dryRun = false, campaignId } = {}) {
     const { events } = readTimeline(path)
     const last = events.filter((x) => x.app_id === e.app_id).at(-1)
     if (last && same(last, e)) throw new Error(`timeline: duplicate of the latest ${e.event} for ${e.app_id}; nothing written`)
+    // Log once (Plan 011): a message already behind a line makes no second one.
+    if (e.source === 'mail' && events.some((x) => x.source === 'mail' && x.message_id === e.message_id)) {
+      throw new Error(`timeline: message ${e.message_id} is already logged; nothing written`)
+    }
+    if (e.event === 'timeline/corrected' && !events.some((x) => x.app_id === e.app_id && x.ts === e.corrects_ts && x.event === e.corrects_event)) {
+      throw new Error(`timeline: no ${e.corrects_event} at ${e.corrects_ts} for ${e.app_id} to correct; nothing written`)
+    }
     const line = JSON.stringify(e)
     if (dryRun) return line
     appendFileSync(path, (endsWithNewline(path) ? '' : '\n') + line + '\n', 'utf8')
@@ -128,8 +161,30 @@ export function append(path, e, { dryRun = false, campaignId } = {}) {
   return dryRun ? write() : withLock(path, write)
 }
 
-/** Latest event per role, as in the AGENTS.md jq query (ties: the later line wins). */
+/**
+ * The events as they stand once corrections are applied: a corrected line takes its "set" fields, a voided one is
+ * left out, and the correction lines themselves are not events of the role. The file is never changed.
+ */
+export function effective(events) {
+  const fixes = new Map()
+  for (const c of events) {
+    if (c.event !== 'timeline/corrected') continue
+    const key = `${c.app_id}|${c.corrects_ts}|${c.corrects_event}`
+    fixes.set(key, { ...(fixes.get(key) ?? {}), ...(c.set ?? {}), ...(c.void === true ? { __void: true } : {}) })
+  }
+  const out = []
+  for (const e of events) {
+    if (e.event === 'timeline/corrected') continue
+    const fix = fixes.get(`${e.app_id}|${e.ts}|${e.event}`)
+    if (fix?.__void) continue
+    out.push(fix ? { ...e, ...fix, corrected: true } : e)
+  }
+  return out
+}
+
+/** Latest event per role, as in the AGENTS.md jq query (ties: the later line wins). Corrections applied. */
 export function inFlight(events) {
+  events = effective(events)
   const latest = new Map()
   for (const e of events) {
     const cur = latest.get(e.app_id)
@@ -148,6 +203,7 @@ const day = (s) => (/^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T00:00:00Z` : s)
  * deadline first_seen_at + 72 hours (targeting §6). Split into overdue and open.
  */
 export function status(events, now = new Date()) {
+  events = effective(events)
   const roles = new Map()
   for (const e of events) {
     const r = roles.get(e.app_id) ?? { app_id: e.app_id, events: [] }

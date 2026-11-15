@@ -8,7 +8,7 @@ import { existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs'
 import { withLock } from './lock.mjs'
 import { join } from 'node:path'
 import { display, paths } from './root.mjs'
-import { readTimeline } from './timeline.mjs'
+import { readTimeline, effective } from './timeline.mjs'
 
 export const FILL_SCHEMA = 'hax.fill/1'
 const APP_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -100,7 +100,7 @@ export function recordFill(root, { appId, url, pageTitle = null, site = null, sk
   const folder = join(person.applications, app)
   if (!existsSync(folder)) throw new Error(`fill record: no folder for ${app} in the applications folder; a fill record lives with its role`)
 
-  const { events } = readTimeline(person.timeline)
+  const events = effective(readTimeline(person.timeline).events)
   const latest = latestEvent(events, app)
   if (latest?.event === 'application/submitted') {
     throw new Error(`fill record: ${app} was already submitted on ${latest.ts.slice(0, 10)}; a fill record is for a form still open`)
