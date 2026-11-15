@@ -52,6 +52,7 @@ export async function toRecord(source, { account, mailbox, uid, uidValidity, int
     links: links(typeof p.html === 'string' ? p.html : '', text),
     attachments: (p.attachments ?? []).map((a) => a.filename).filter(Boolean),
     own: (from.address ?? '').toLowerCase() === account.user.toLowerCase(),
+    bulk: Boolean(p.headers?.has?.('list-unsubscribe') || /bulk|list/i.test(String(p.headers?.get?.('precedence') ?? ''))),
     fetched_at: now.toISOString().replace(/\.\d{3}Z$/, 'Z'),
     recognised: null,
     match: null,
