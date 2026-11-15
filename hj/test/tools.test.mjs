@@ -44,8 +44,16 @@ test('answer: an unrelated question has no match, so the agent drafts and asks',
 })
 
 test('answer: an answer still waiting for the owner (pending) says ask, whatever its autonomy', () => {
-  // Plan 010: the commitments answer is an inference the owner has not confirmed; the model holds no value for it.
-  const r = answer(bank, 'Do you have any commitments or agreements with other employers that might affect your employment?')
+  // Plan 010: the commitments answer waited for the owner until 2026-11-15 ("yes no cmmitment"); the live bank now
+  // fills it, so the pending case is tried on a copy of that entry put back as it was.
+  const q = 'Do you have any commitments or agreements with other employers that might affect your employment?'
+  assert.match(answer(bank, q).best.todo, /without asking/i)
+  const waiting = {
+    ...bank,
+    entries: bank.entries.map((e) => e.id === 'question/commitments-to-other-employers'
+      ? { ...e, render: undefined, pending: 'waits for the owner', autonomy: 'agent_fills' } : e),
+  }
+  const r = answer(waiting, q)
   assert.equal(r.best.id, 'question/commitments-to-other-employers')
   assert.match(r.best.todo, /ask the owner/i)
   assert.ok(r.best.pending)
