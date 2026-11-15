@@ -39,13 +39,13 @@ Claude in Chrome, one tab, or the HaxJobs extension (`mcp__hax-browser__*`; `mcp
 2. **Cover letter**: a separate file input inside a `cards[...]` field ("Optionally upload a cover letter").
    `file_upload` the pack's `Sam_Okafor_Cover_Letter.docx`.
 3. **Text fields** (`name`, `email`, `phone`, `urls[LinkedIn]`, `urls[GitHub]`): `form_input` works.
-4. **Current company** (`org`): the parser puts "Vigilis Pharmacy" there. Clear it (bank a09).
+4. **Current company** (`org`): the parser puts "Vigilis Pharmacy" there. Clear it (bank form.identity.09).
 5. **Current location** (`location`): an autocomplete. Triple-click, type "London", then click
    "London, Greater London, England, GBR" in the list; the hidden `selectedLocation` then holds JSON.
 6. **Custom questions**: textareas take `form_input`; Yes/No are real radios, click the option.
 7. **Pronouns**: optional checkboxes, owner's; leave blank.
 8. **Consent**: `consent[store]` (required, "your data will be processed as per ... Privacy Policy") is ticked
-   by the agent (bank e05); `consent[marketing]` stays unticked.
+   by the agent (bank form.declarations.04); `consent[marketing]` stays unticked.
 9. Read every value back with one script (`[name=...]` values, radio `checked`, `files[0].name`).
 10. Decline the cookie banner (Deny).
 11. Submit ("Submit application") only on the owner's instruction for that role.
@@ -70,20 +70,20 @@ unknown.
 | Field | Answer | Bank |
 |---|---|---|
 | Full name | as the owner writes it (Sam Ifesinachi Okafor on 2026-11-05) | |
-| Email, phone | canonical email, 07700 900000 | p02, a03 |
-| Current location | London, Greater London, England, GBR | a05 |
-| Current company | blank | a09 |
-| LinkedIn, GitHub | profile URLs (the parser picked a repository URL for GitHub: replace it) | p04 |
-| Notice / earliest start | Immediately | d01 |
-| Permanent or contract | Permanent | g04 |
-| Right to work now | Yes | b01 |
-| Sponsorship now or in future | Yes | b03 |
+| Email, phone | canonical email, 07700 900000 | person.02, form.identity.03 |
+| Current location | London, Greater London, England, GBR | form.identity.05 |
+| Current company | blank | form.identity.09 |
+| LinkedIn, GitHub | profile URLs (the parser picked a repository URL for GitHub: replace it) | person.04 |
+| Notice / earliest start | Immediately | form.availability.01 |
+| Permanent or contract | Permanent | form.preferences.01 |
+| Right to work now | Yes | form.right_to_work.01 |
+| Sponsorship now or in future | Yes | form.right_to_work.03 |
 
 ## Pitfalls
 
 - **Current location with the extension (2026-11-14).** The parser already puts "London" in the box, so typing adds to it ("LondonLondon"): `fill` it with "London" instead. The suggestions are fetched on key-up and `type_text` sends no key events, so the list stays empty: `press_key` Backspace, then `press_key` n, `wait_for` "Greater London", and click the `StaticText "London, Greater London, England, GBR"`. A box left without a picked suggestion is emptied when it loses focus; read back `#location-input` and `#selected-location` before Submit.
-- **Current company** can be required (Spotify): the owner's answer is "None" (bank a09).
-- **Demographic survey** (Spotify): pick the country in "What is your location?" (United Kingdom), then the UK survey's gender and ethnicity radios "Prefer not to disclose" (person rules 9); "consent to contact me about future job opportunities" stays unticked (e09).
+- **Current company** can be required (Spotify): the owner's answer is "None" (bank form.identity.09).
+- **Demographic survey** (Spotify): pick the country in "What is your location?" (United Kingdom), then the UK survey's gender and ethnicity radios "Prefer not to disclose" (person rules 9); "consent to contact me about future job opportunities" stays unticked (form.consent.01).
 - After Submit, check `list_pages` for `/thanks`: an `evaluate_script` straight after can fail while the page changes.
 
 - A checkbox read straight after a click can still say `false`; the submit went through, so the click had

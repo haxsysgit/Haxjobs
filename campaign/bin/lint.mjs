@@ -4,7 +4,7 @@
 // Text gates in ./lib/text.ts; contact values and banned entities in campaign/surfaces/policy.json.
 // Self-contained since 2026-11-03 (Plan 003): no import from the haxjobs repo.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -17,11 +17,14 @@ const policy = JSON.parse(readFileSync(join(root, 'campaign/surfaces/policy.json
 const RETIRED_EMAILS = policy.retired_emails
 const NEVER_REINTRODUCE = policy.never_reintroduce
 const claims = new Map(model.claims.map((c) => [c.id, c]))
+// Old ids (before Plan 010 slice 4, 2026-11-15) are named with their new id, so a stale draft says what to write.
+const RENAMES = join(root, 'model/renames.json')
+const renamed = existsSync(RENAMES) ? JSON.parse(readFileSync(RENAMES, 'utf8')).claims : {}
 const OK_STATUS = new Set(['user_reported', 'document_reported', 'derived'])
 
 function claimError(id) {
   const c = claims.get(id)
-  if (!c) return `unknown claim id: ${id}`
+  if (!c) return Object.hasOwn(renamed, id) ? `old claim id: ${id} is now ${renamed[id]}` : `unknown claim id: ${id}`
   if (!OK_STATUS.has(c.status)) return `claim ${id} is ${c.status}`
   if (String(c.usage).startsWith('history_only')) return `claim ${id} is history_only`
   return null
@@ -78,7 +81,7 @@ export function lint(text) {
   for (const m of body.matchAll(/\+?\d[\d ()-]{8,}\d/g)) {
     if (m[0].replace(/\D/g, '').length >= 10) errors.push(`looks like a phone number: ${m[0]}`)
   }
-  // Free-standing numbers only: skip list markers ("7. Docker") and ids like "v03".
+  // Free-standing numbers only: skip list markers ("7. Docker"); claim ids sit in comments, removed above.
   const prose = body.replace(/^\s*\d+[.)]\s+/gm, '')
   for (const [n] of prose.matchAll(/(?<![\w.])\d+(?:[.,]\d+)?/g)) {
     if (!isYearToken(n) && !allowedNumbers.has(n)) errors.push(`number not in any usable claim: ${n}`)
@@ -87,19 +90,20 @@ export function lint(text) {
 }
 
 function selfTest() {
-  const bad = lint('I am passionate about optimization — 37% faster. My visa, £50k, +44 7700 900123. <!-- claims: zz99 old_metrics -->')
-  for (const want of ['banned word', 'American spelling', 'em dash', 'visa', 'salary', 'phone', 'unknown claim id: zz99', 'claim old_metrics is unresolved', 'number not in any usable claim: 37']) {
+  const bad = lint('I am passionate about optimization — 37% faster. My visa, £50k, +44 7700 900123. <!-- claims: zz99 person.17 -->')
+  for (const want of ['banned word', 'American spelling', 'em dash', 'visa', 'salary', 'phone', 'unknown claim id: zz99', 'claim person.17 is unresolved', 'number not in any usable claim: 37']) {
     assert.ok(bad.errors.some((e) => e.includes(want)), `missing error: ${want}`)
   }
   // A role file's owner section is not outgoing text, and both linters must agree on that.
-  const role = 'I built the whole system the company used, from 2024. <!-- claims: v04 -->\n\n## Questions for owner\n\n- Pay band £50k, score 72\n'
+  const role = 'I built the whole system the company used, from 2024. <!-- claims: vigilis.04 -->\n\n## Questions for owner\n\n- Pay band £50k, score 72\n'
   assert.deepEqual(lint(outgoingText(role)).errors, [])
   assert.ok(lint(role).errors.some((e) => e.includes('salary')), 'without the cut the owner note trips the salary rule')
   assert.equal(isRoleFile('C:/x/campaign/applications/2026-11-05-acme-role/answers.md'), true)
   assert.equal(isRoleFile('C:/x/campaign/surfaces/linkedin/packs/a.md'), false)
-  const good = lint('I built the whole system the company used, from 2024. <!-- claims: v04 -->')
+  const good = lint('I built the whole system the company used, from 2024. <!-- claims: vigilis.04 -->')
   assert.deepEqual(good.errors, [])
-  assert.ok(lint('Skills. <!-- claims: p14 -->').warnings.length === 1)
+  assert.deepEqual(lint('I built it. <!-- claims: v04 -->').errors, ['old claim id: v04 is now vigilis.04'])
+  assert.ok(lint('Skills. <!-- claims: person.14 -->').warnings.length === 1)
   console.log('lint self-test ok')
 }
 

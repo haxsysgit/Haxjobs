@@ -27,13 +27,13 @@ test('answer: every recorded question variant finds its own entry (ties allowed)
 
 test('answer: real-world wordings reach the right entry', () => {
   const cases = [
-    ['Will you now, or in the future, require sponsorship for employment visa status?', 'b03'],
-    ['Are you legally authorised to work in the UK?', 'b01'],
-    ['What are your salary expectations?', 'f01'],
-    ['When could you start?', 'd01'],
-    ['Link to LinkedIn', 'a06'],
-    ['How did you hear about this job?', 'h09'],
-    ['Do you have any unspent criminal convictions?', 'e01'],
+    ['Will you now, or in the future, require sponsorship for employment visa status?', 'form.right_to_work.03'],
+    ['Are you legally authorised to work in the UK?', 'form.right_to_work.01'],
+    ['What are your salary expectations?', 'form.pay.01'],
+    ['When could you start?', 'form.availability.01'],
+    ['Link to LinkedIn', 'form.identity.06'],
+    ['How did you hear about this job?', 'form.source.01'],
+    ['Do you have any unspent criminal convictions?', 'form.declarations.01'],
   ]
   for (const [q, id] of cases) assert.equal(answer(bank, q).best?.id, id, q)
 })
@@ -44,7 +44,7 @@ test('answer: an unrelated question has no match, so the agent drafts and asks',
 })
 
 test('answer: tells the agent what to do for each autonomy level', () => {
-  // Ethnicity became agent_fills on the owner's instruction (bank e07, 2026-11-06); adjustments stay owner_only.
+  // Ethnicity became agent_fills on the owner's instruction (bank e07, now form.monitoring.03, 2026-11-06); adjustments stay owner_only.
   assert.match(answer(bank, 'Do you require any reasonable adjustments?').best.todo, /leave .*blank/i)
   assert.match(answer(bank, 'Ethnicity').best.todo, /fill/i)
   assert.match(answer(bank, 'Expected salary').best.todo, /fill/i)
@@ -60,9 +60,9 @@ test('answer with options: the five-way right-to-work choice picks "temporary, w
     'I do not have the right to work in the UK',
   ]
   const r = answer(bank, 'Please confirm your right to work status', options)
-  assert.equal(r.best.id, 'b03')
+  assert.equal(r.best.id, 'form.right_to_work.03')
   assert.equal(r.best.pick, options[3])
-  assert.equal(pickOption(bank.entries.find((e) => e.id === 'b03'), ['Yes', 'No']), null) // plain yes/no: use the answer
+  assert.equal(pickOption(bank.entries.find((e) => e.id === 'form.right_to_work.03'), ['Yes', 'No']), null) // plain yes/no: use the answer
 })
 
 test('model usable: same claims as model/build.mjs --usable', () => {

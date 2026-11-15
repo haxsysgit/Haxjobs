@@ -56,14 +56,14 @@ screen positions only to confirm.
 4. **My Information.**
    - How Did You Hear About Us: a button that opens a listbox. The list is the employer's own and may
      have no "careers site" or "LinkedIn" option (Williams Lea had none). It is the honest channel
-     where the owner found the role (bank h09); if unknown, leave it for the owner.
+     where the owner found the role (bank form.source.01); if unknown, leave it for the owner.
    - Previously employed here: radios `candidateIsPreviousWorker` (Yes, No). No, unless the model
      says otherwise (owner confirms).
    - Country is preset to United Kingdom. Legal name: `legalName--firstName`, `legalName--lastName`.
-   - Prefix (a10, p30: Mr), address line 1 and 2, city, postcode (a04, p31), phone code United Kingdom
-     (+44) and number 07700 900000 (a03, p05): **agent_fills** since 2026-11-05/06 (person rules 5). Never in
+   - Prefix (form.identity.10, person.33: Mr), address line 1 and 2, city, postcode (form.identity.04, person.34), phone code United Kingdom
+     (+44) and number 07700 900000 (form.identity.03, person.05): **agent_fills** since 2026-11-05/06 (person rules 5). Never in
      public text. Email is fixed by the account. Given name "Sam", family "Okafor" (the owner's choice on
-     RELX; p34 notes the middle name).
+     RELX; person.37 notes the middle name).
    - How Did You Hear: a two-level list (RELX: Career Fair, Direct Sourcing, Job Board > named boards
      with "Job Board - *OTHER*", Our Web Site, Social Network, University Recruiting...). The owner chose
      "Corporate Recruiter/HR" on RELX; ask once per employer if the channel is unclear.
@@ -74,15 +74,15 @@ screen positions only to confirm.
    "Bachelor's Degree or Equivalent Degree", To 2026, From blank (not in the model), grade blank; Field of
    Study: the owner picked "Computer Science" (no Information Technology option on RELX).
    - CV: the owner uploads `send/Sam_Okafor_CV.pdf` unless they ask the agent to.
-   - Websites: **Add**, then the new `URL` box: `https://github.com/haxsysgit` (p04).
-   - LinkedIn: `https://www.linkedin.com/in/sam-okafor` (p04). Facebook: leave empty.
+   - Websites: **Add**, then the new `URL` box: `https://github.com/haxsysgit` (person.04).
+   - LinkedIn: `https://www.linkedin.com/in/sam-okafor` (person.04). Facebook: leave empty.
    - No work-history or education sections at Williams Lea (some tenants have them).
 6. **Application Questions** (one or more pages). Look each up with `hj answer`, passing the options.
    Watch for a years-of-experience minimum: if it asks for 3 or more, stop and tell the owner
-   (bank g01; fit.md).
-7. **Voluntary Disclosures.** Gender (e06, p32) and ethnic origin (e07, p33, RELX option "Mixed - White &
+   (bank form.experience.01; fit.md).
+7. **Voluntary Disclosures.** Gender (form.monitoring.02, person.35) and ethnic origin (form.monitoring.03, person.36, RELX option "Mixed - White &
    Black African (United Kingdom)") are **agent_fills** since 2026-11-06 (owner). Other monitoring questions
-   (e03) and binding terms (e02) stay the owner's. RELX made Gender required.
+   (form.monitoring.01) and binding terms (form.declarations.02) stay the owner's. RELX made Gender required.
 8. **Review.** Read the whole page with `get_page_text` and check every answer against `SEND.md`.
    Submit on the owner's instruction for that role (person rules 6).
 
@@ -105,21 +105,21 @@ unknown.
 
 | Workday field | Answer | Bank | Whose |
 |---|---|---|---|
-| How Did You Hear About Us | where the owner found it | h09 | agent_fills if known |
-| Previously employed here | No | h15 | owner_confirms |
-| Legal name | Sam Okafor | p01 | agent_fills |
-| Prefix | Mr | a10 (p30) | agent_fills |
-| Address line 1, line 2, postcode | 144 Cumberland Road, Plaistow, E13 8LR | a04 (p31) | agent_fills |
-| Phone code, number | United Kingdom (+44), 07700 900000 | a03 (p05) | agent_fills |
-| Gender, ethnic origin | Male; Mixed - White & Black African | e06, e07 | agent_fills |
-| Restrictions on right to work | Yes (time-limited to Oct 2028) | b07 | agent_fills |
-| Commitments to other employers | No | h16 | agent_fills |
-| City | London | p03 | agent_fills |
+| How Did You Hear About Us | where the owner found it | form.source.01 | agent_fills if known |
+| Previously employed here | No | form.history.01 | owner_confirms |
+| Legal name | Sam Okafor | person.01 | agent_fills |
+| Prefix | Mr | form.identity.10 (person.33) | agent_fills |
+| Address line 1, line 2, postcode | 144 Cumberland Road, Plaistow, E13 8LR | form.identity.04 (person.34) | agent_fills |
+| Phone code, number | United Kingdom (+44), 07700 900000 | form.identity.03 (person.05) | agent_fills |
+| Gender, ethnic origin | Male; Mixed - White & Black African | form.monitoring.02, form.monitoring.03 | agent_fills |
+| Restrictions on right to work | Yes (time-limited to Oct 2028) | form.right_to_work.07 | agent_fills |
+| Commitments to other employers | No | form.history.02 | agent_fills |
+| City | London | person.03 | agent_fills |
 | Resume/CV | the pack's PDF | | owner (upload) |
-| Websites / LinkedIn | GitHub / LinkedIn URLs | p04 | agent_fills |
-| Basis of right to work (choice of three) | the "not requiring sponsorship" option | b06 | agent_fills |
-| Other equality monitoring | | e03 | owner_only |
-| Terms and conditions | | e02 | owner_only |
+| Websites / LinkedIn | GitHub / LinkedIn URLs | person.04 | agent_fills |
+| Basis of right to work (choice of three) | the "not requiring sponsorship" option | form.right_to_work.06 | agent_fills |
+| Other equality monitoring | | form.monitoring.01 | owner_only |
+| Terms and conditions | | form.declarations.02 | owner_only |
 
 ## Pitfalls
 
@@ -128,7 +128,7 @@ unknown.
 - **"Use My Last Application"** restores the last answers and the CV at that tenant; keep what still matches the
   model and fix the rest. Each page's Save and Continue saves a draft to the owner's account: that is not a send.
 - **Monitoring questions can all be required** (Williams Lea: race, gender, disability, religion, orientation,
-  age). Race and gender follow person rules 5 and 9; the other four are the owner's (bank e03). In a rehearsal
+  age). Race and gender follow person rules 5 and 9; the other four are the owner's (bank form.monitoring.01). In a rehearsal
   Hax picked "Prefer not to say" for them to reach the next page; in a real application ask the owner first.
 - **The terms box on Voluntary Disclosures is required** and blocks Review. It is the owner's: stop there.
 - **The page title stays "Create Account - Logo"** on every step at some tenants; record the URL, not the title.
@@ -140,8 +140,8 @@ unknown.
 - **Radios** show their state only in `checked`; read back with a script after clicking.
 - **Basis of right to work** (Williams Lea, 2026-11-05) offered: "permanent basis", "I have or will
   obtain a work visa not requiring sponsorship by <employer>", "I will require sponsorship by
-  <employer>". Pick the second (bank b06, owner decision 2026-11-05): it is the current basis, as in
-  b02. The third reads as needing sponsorship today and can filter the application out.
+  <employer>". Pick the second (bank form.right_to_work.06, owner decision 2026-11-05): it is the current basis, as in
+  form.right_to_work.02. The third reads as needing sponsorship today and can filter the application out.
 - **Back** from Review keeps every answer; each page needs Save and Continue again.
 - **A dropdown list can move under the click.** On RELX the Degree click landed on "Associate's Degree"
   instead of "Bachelor's". After every dropdown pick, read the button text back (or zoom) before moving on.

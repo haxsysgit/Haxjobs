@@ -66,7 +66,7 @@ unknown.
 - Radios: clicking the radio input itself fails ("element did not become interactive"). Click the option's
   **label text** ("Yes"/"No") instead; the radio then shows checked.
 - Salary is a required numeric spinbox with GBP. The BCN posting says "Competitive, dependent on
-  experience", so there is no band to read; bank f01 leaves a required numeric field to the owner.
+  experience", so there is no band to read; bank form.pay.01 leaves a required numeric field to the owner.
 - "Write it here instead" opens a cover-letter textarea in place of the upload.
 - Nothing is stored until "Send": abandoning the tab leaves no draft with the employer.
 

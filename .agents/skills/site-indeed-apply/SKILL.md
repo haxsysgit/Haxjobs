@@ -29,7 +29,7 @@ metadata:
 3. **CV:** Indeed preselects a stored CV. The stored one (`Sam_Okafor_TCS_CV.pdf`, 31 Aug) names a
    removed employer: always replace it with the role's `send/Sam_Okafor_CV.pdf`, then check the
    parsed text Indeed shows matches the tailored CV.
-4. **Screeners:** look each up with `hj answer`. Seen: authorised to work in the UK (Yes, b01), highest
+4. **Screeners:** look each up with `hj answer`. Seen: authorised to work in the UK (Yes, form.right_to_work.01), highest
    education (Bachelor's), commute or relocate to a London area (Yes).
 5. **Supporting documents / cover letter:** only if the form asks. The box can be prefilled with unrelated
    text: clear it (ctrl+a, Delete), then type the cover letter as plain paragraphs.

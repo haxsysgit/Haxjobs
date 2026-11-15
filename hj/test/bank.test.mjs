@@ -112,6 +112,10 @@ test('bank seen: running it twice adds nothing; a dry run writes nothing; an unk
     assert.equal(again.already.length, 3)
     assert.equal(readFileSync(bankFile, 'utf8'), once, 'the second run left the bank as it was')
     assert.throws(() => recordSeen(root, { appId: APP, fields: [{ label: 'X', value: 'y', bank: 'zz9' }], now: NOW }), /no bank entry zz9/)
+    // An id renamed by Plan 010 (model/renames.json) is refused too, and the message names the new id.
+    mkdirSync(join(root, 'model'), { recursive: true })
+    writeFileSync(join(root, 'model', 'renames.json'), JSON.stringify({ claims: {}, bank: { f01: 'form.pay.01' } }))
+    assert.throws(() => recordSeen(root, { appId: APP, fields: [{ label: 'Pay', value: 'y', bank: 'f01' }], now: NOW }), /f01 is an old id: it is now form\.pay\.01/)
     assert.equal(readFileSync(bankFile, 'utf8'), once)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })

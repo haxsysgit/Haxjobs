@@ -6,7 +6,8 @@
 //
 // It never invents an entry: a question the bank does not know is returned as unmatched for the agent to add.
 // An owner_only answer is recorded as met but its value is not stored (the bank's never_store rule).
-import { readFileSync, writeFileSync, renameSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs'
+import { join } from 'node:path'
 import { withLock } from './lock.mjs'
 import { display, paths } from './root.mjs'
 import { answer } from './answer.mjs'
@@ -15,6 +16,12 @@ import { readFill, normaliseFields } from './fill.mjs'
 const APP_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 const readBank = (file) => JSON.parse(readFileSync(file, 'utf8').replace(/^﻿/, ''))
+
+/** Bank ids renamed by Plan 010 slice 4 (old to new), from model/renames.json when the campaign has one. */
+function oldBankIds(root) {
+  const file = join(paths(root).root, 'model', 'renames.json')
+  return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).bank ?? {} : {}
+}
 
 /**
  * Records one role's answered fields in the bank. Options: appId (required), fields (instead of the fill
@@ -48,7 +55,12 @@ export function recordSeen(root, { appId, fields = null, site = null, now = new 
       let entry = null
       if (f.bank) {
         entry = byId.get(f.bank)
-        if (!entry) throw new Error(`bank seen: "${question}" names bank entry ${f.bank}, but there is no bank entry ${f.bank}`)
+        if (!entry) {
+          const now = oldBankIds(root)[f.bank]
+          throw new Error(now
+            ? `bank seen: "${question}" names bank entry ${f.bank}; ${f.bank} is an old id: it is now ${now} (model/renames.json)`
+            : `bank seen: "${question}" names bank entry ${f.bank}, but there is no bank entry ${f.bank}`)
+        }
       } else {
         const best = answer(bank, question, Array.isArray(f.options) ? f.options : []).best
         entry = best ? byId.get(best.id) : null

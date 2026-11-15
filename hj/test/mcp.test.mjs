@@ -62,7 +62,7 @@ test('tools/call answer and model_usable work on the real campaign files', async
     await init(s)
     const a = await call(s, 'answer', { question: 'What are your salary expectations?' })
     assert.equal(a.result.isError, false)
-    assert.equal(body(a).best.id, 'f01')
+    assert.equal(body(a).best.id, 'form.pay.01')
     const m = await call(s, 'model_usable')
     assert.ok(body(m).claims.length > 50)
   } finally { s.stop() }
