@@ -60,7 +60,7 @@ that file rather than assuming a name.
    Use it only once the owner approves it and it is added to the model.
 5. **Lint** with `lint` and the `app_id` (command: `node hj/bin/hj.mjs lint <app_id>`). It
    checks only the outgoing text (answers, cover, outreach, cv, above "Questions for
-   owner"). Fix and re-run until it passes. Warnings about `usage` notes need a look, not a
+   owner"). Fix and re-run until it passes. Warnings about `usage` (anything but `usable`) need a look, not a
    pass.
 6. **Grow the bank.** For each new question, add an entry to the answer bank
    (`paths.answer_bank`) with variants, sentences with claim ids, autonomy `agent_drafts`,

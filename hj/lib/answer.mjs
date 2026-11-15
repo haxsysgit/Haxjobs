@@ -59,7 +59,10 @@ export function answer(bank, question, options = []) {
   }).filter((r) => r.score > 0).sort((a, b) => b.score - a.score)
 
   const view = ({ e, score, variant }) => ({
-    id: e.id, score, matched: variant, category: e.category, autonomy: e.autonomy, todo: TODO[e.autonomy] ?? e.autonomy,
+    id: e.id, score, matched: variant, category: e.category, autonomy: e.autonomy,
+    // An answer no claim backs yet (Plan 010 slice 5) is the owner's to give, whatever its autonomy says.
+    todo: e.no_claim?.why === 'pending' ? `ask the owner first: ${e.no_claim.note}` : TODO[e.autonomy] ?? e.autonomy,
+    no_claim: e.no_claim ?? null,
     answer: e.autonomy === 'owner_only' ? null : e.answer, pick: options.length ? pickOption(e, options) : null,
     claim_ids: e.claim_ids ?? [], notes: e.notes ?? null,
   })

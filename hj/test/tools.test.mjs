@@ -43,6 +43,16 @@ test('answer: an unrelated question has no match, so the agent drafts and asks',
   assert.equal(r.best, null)
 })
 
+test('answer: an answer still waiting for the owner (no_claim pending) says ask, whatever its autonomy', () => {
+  // Plan 010 slice 5: form.history.02 is an inference with no claim behind it until the owner says yes.
+  const r = answer(bank, 'Do you have any commitments or agreements with other employers that might affect your employment?')
+  assert.equal(r.best.id, 'form.history.02')
+  assert.match(r.best.todo, /ask the owner/i)
+  assert.equal(r.best.no_claim.why, 'pending')
+  assert.equal(answer(bank, 'How did you hear about this job?').best.no_claim.why, 'rule')
+  assert.equal(answer(bank, 'What are your salary expectations?').best.no_claim, null)
+})
+
 test('answer: tells the agent what to do for each autonomy level', () => {
   // Ethnicity became agent_fills on the owner's instruction (bank e07, now form.monitoring.03, 2026-11-06); adjustments stay owner_only.
   assert.match(answer(bank, 'Do you require any reasonable adjustments?').best.todo, /leave .*blank/i)

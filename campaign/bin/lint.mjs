@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import {
   countEmDash, findAmericanisms, findBannedWords, hasEmoji, isYearToken, numbersIn,
 } from './lib/text.ts'
+import { checkBank } from '../../model/check.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const model = JSON.parse(readFileSync(join(root, 'Sam_Applicant_Model.json'), 'utf8'))
@@ -63,7 +64,10 @@ export function lint(text) {
     for (const id of ids.trim().split(/\s+/).filter(Boolean)) {
       const err = claimError(id)
       if (err) errors.push(err)
-      else if (claims.get(id).usage !== 'usable') warnings.push(`claim ${id} usage note: "${claims.get(id).usage}"`)
+      else if (claims.get(id).usage !== 'usable') {
+        const c = claims.get(id)
+        warnings.push(`claim ${id} is ${c.usage}${c.usage_note ? `: "${c.usage_note}"` : ''}`)
+      }
     }
   }
   const body = text.replace(/<!--[\s\S]*?-->/g, ' ')
@@ -115,7 +119,12 @@ if (process.argv[2] === '--test') {
     console.error('usage: node campaign/bin/lint.mjs <file>... | --test')
     process.exit(2)
   }
-  let failed = false
+  // Plan 010 slice 5: a bank that states a fact without naming a claim, or whose ids break the scheme, stops
+  // every lint, because a draft built from it could carry a fact the model does not hold.
+  const BANK = join(root, 'Sam_Answer_Bank.json')
+  const bankProblems = existsSync(BANK) ? checkBank(JSON.parse(readFileSync(BANK, 'utf8')), model) : []
+  for (const p of bankProblems) console.log(`Sam_Answer_Bank.json: ERROR: ${p}`)
+  let failed = bankProblems.length > 0
   for (const f of files) {
     const source = readFileSync(f, 'utf8')
     const { errors, warnings } = lint(isRoleFile(f) ? outgoingText(source) : source)
