@@ -66,7 +66,8 @@ follow the person rather than a name typed here.
    sees which ones are theirs (`owner_confirms`, `owner_only`). The autonomy level comes
    from the bank, not from your own caution.
 5. **Log `application/staged`** with `timeline_add`: `event: "application/staged"`, `by:
-   "agent"`, your `model`, and `fields`: `company`, `role`, `url`, `track`, `cv_variant`, and
+   "agent"`, your `model`, and `fields`: `company`, `role`, `url`, `track`, `cv_variant` (the base CV's id exactly, such as `t_ai`; how it was tailored goes in `cv_note`, so the
+   report can compare CVs), `cv_note`, and
    `claim_states_used` (the distinct statuses of every cited path, as a list; `hj model get <path>` shows each one's status). Command:
    `node hj/bin/hj.mjs timeline add application/staged --app <app_id> --by agent --model <model>
    --fields-file <file>` with those fields as JSON in the file.

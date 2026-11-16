@@ -59,9 +59,9 @@ export function loadPerson(root = process.cwd()) {
   }
 
   if (!raw.paths || typeof raw.paths !== 'object' || Array.isArray(raw.paths)) bad('has no "paths" object')
-  // Plan 011 slice 1: the ledger became the timeline (owner, 2026-11-15). A pack written before then names
-  // paths.ledger; it is read as paths.timeline until the plan closes.
-  if (raw.paths.timeline === undefined && raw.paths.ledger !== undefined) raw.paths = { ...raw.paths, timeline: raw.paths.ledger }
+  // Plan 011: the ledger became the timeline (owner, 2026-11-15). The old key was read until the plan closed
+  // (2026-11-16); now a pack that still names it is refused with the fix.
+  if (raw.paths.timeline === undefined && raw.paths.ledger !== undefined) throw new Error('hax.person.json: paths.ledger was renamed paths.timeline (Plan 011); rename the key')
   const paths = {}
   for (const key of [...PATH_KEYS, ...Object.keys(OPTIONAL_PATHS)]) {
     const value = raw.paths[key] ?? OPTIONAL_PATHS[key]

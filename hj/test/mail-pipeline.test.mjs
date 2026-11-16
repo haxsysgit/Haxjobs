@@ -94,3 +94,41 @@ test('lines the owner already logged are not proposed again: a second rejection,
     assert.match(why['task-civic'], /older screen line/)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
+
+test('the live read writes only matched lines it is sure of, and nothing at all when an unread count moves', async () => {
+  const { FakeImap, raw } = await import('./fake-imap.mjs')
+  const { mailLive } = await import('../lib/mail/index.mjs')
+  const { writeFileSync, mkdirSync } = await import('node:fs')
+  const root = mkdtempSync(join(tmpdir(), 'hj-mail-'))
+  try {
+    writePerson(root)
+    const tl = join(root, 'campaign', 'timeline.jsonl')
+    appendFileSync(tl, line({ ts: '2026-11-05T09:00:00Z', event: 'role/scored', app_id: '2026-11-05-acme-ai-engineer', company: 'Acme', role: 'AI Engineer', url: 'https://jobs.ashbyhq.com/acme/1111', first_seen_at: '2026-11-05', verdict: 'APPLY', score: 80 }))
+    appendFileSync(tl, line({ ts: '2026-11-06T09:00:00Z', event: 'application/submitted', app_id: '2026-11-05-acme-ai-engineer', submitted_at: '2026-11-06', treatment: 'T1', source: 'ashby', first_seen_at: '2026-11-05' }))
+    const mailDir = join(root, 'campaign', 'mail')
+    mkdirSync(mailDir, { recursive: true })
+    writeFileSync(join(mailDir, 'accounts.json'), JSON.stringify([{ label: 'apply', user: 'applicant@example.com', host: 'imap.example.com' }]))
+    writeFileSync(join(mailDir, '.secrets.env'), 'MAIL_PASSWORD_APPLY=abcd efgh ijkl mnop\n')
+    const msgs = [
+      { uid: 1, internalDate: new Date('2026-11-10T09:00:00Z'), source: raw({ id: 'ack', subject: 'Thanks for applying to Acme', body: 'Thank you for applying for the AI Engineer role at Acme. We will review your application.' }) },
+      { uid: 2, internalDate: new Date('2026-11-11T09:00:00Z'), source: raw({ id: 'news', from: 'News <hello@shop.example>', subject: '30% off this week', body: 'Big savings. T&Cs apply.' }) },
+    ]
+    // an inbox whose unread count moves during the read: nothing may be written
+    const moving = new FakeImap(msgs)
+    let n = 0
+    moving.status = async () => ({ unseen: 4 + n++ })
+    const stopped = await mailLive(root, { model: 'claude-opus-5-5', makeClient: async () => moving })
+    assert.match(stopped.stopped, /unread count changed/)
+    assert.equal(readFileSync(tl, 'utf8').split('\n').filter(Boolean).length, 2)
+
+    const r = await mailLive(root, { model: 'claude-opus-5-5', makeClient: async () => new FakeImap(msgs) })
+    assert.equal(r.stopped, null)
+    assert.deepEqual(r.written.map((e) => [e.app_id, e.kind]), [['2026-11-05-acme-ai-engineer', 'acknowledged']])
+    assert.ok(r.written.every((e) => e.confidence >= 0.8))
+    assert.equal(r.waiting, 0)
+    // a second run reads nothing new and writes nothing
+    const again = await mailLive(root, { model: 'claude-opus-5-5', makeClient: async () => new FakeImap(msgs) })
+    assert.deepEqual(again.written, [])
+    assert.equal(readTimeline(tl).events.filter((e) => e.source === 'mail').length, 1)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})

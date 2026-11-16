@@ -7,7 +7,7 @@ import { mkdtempSync, readFileSync, writeFileSync, rmSync, mkdirSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { execFileSync, spawn } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { loadPerson } from '../lib/person.mjs'
 import { testManifest } from './helpers.mjs'
 
@@ -16,18 +16,18 @@ const ROOT = join(HERE, '..', '..')
 const HJ = join(ROOT, 'hj', 'bin', 'hj.mjs')
 const MCP = join(ROOT, 'hj', 'bin', 'hj-mcp.mjs')
 
-test('a pack that still names paths.ledger is read as paths.timeline', () => {
+test('a pack that still names paths.ledger is refused with the fix (retired when Plan 011 closed)', () => {
   const root = mkdtempSync(join(tmpdir(), 'hj-timeline-'))
   try {
     const m = testManifest()
     m.paths.ledger = m.paths.timeline
     delete m.paths.timeline
     writeFileSync(join(root, 'hax.person.json'), JSON.stringify(m))
-    assert.equal(loadPerson(root).paths.timeline, join(root, 'campaign', 'timeline.jsonl'))
+    assert.throws(() => loadPerson(root), /paths.ledger was renamed paths.timeline/)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
-test('the live campaign: the file moved without a byte changed, and both commands check it the same', () => {
+test('the live campaign: the file moved without a byte changed; the old command is refused with the new one', () => {
   // The 127 lines committed as the ledger in 9cdaeb5 open the timeline unchanged (line endings as git stores
   // them); lines added later are checked by timeline check below.
   const lines = (text) => text.replace(/\r\n/g, '\n').split('\n').filter(Boolean)
@@ -35,12 +35,13 @@ test('the live campaign: the file moved without a byte changed, and both command
   const now = lines(readFileSync(join(ROOT, 'campaign', 'timeline.jsonl'), 'utf8'))
   assert.equal(before.length, 127)
   assert.deepEqual(now.slice(0, before.length), before)
-  const a = execFileSync(process.execPath, [HJ, 'timeline', 'check', '--json'], { cwd: ROOT, encoding: 'utf8' })
-  const b = execFileSync(process.execPath, [HJ, 'ledger', 'check', '--json'], { cwd: ROOT, encoding: 'utf8' })
-  assert.equal(a, b)
+  assert.equal(JSON.parse(execFileSync(process.execPath, [HJ, 'timeline', 'check', '--json'], { cwd: ROOT, encoding: 'utf8' })).errors.length, 0)
+  const old = spawnSync(process.execPath, [HJ, 'ledger', 'check'], { cwd: ROOT, encoding: 'utf8' })
+  assert.equal(old.status, 1)
+  assert.match(old.stderr, /renamed hj timeline.*timeline check/)
 })
 
-test('the old MCP name ledger_check answers as timeline_check', async () => {
+test('the old MCP name ledger_check is refused, naming timeline_check', async () => {
   const p = spawn(process.execPath, [MCP], { cwd: ROOT })
   const out = []
   p.stdout.on('data', (d) => out.push(d))
@@ -52,5 +53,6 @@ test('the old MCP name ledger_check answers as timeline_check', async () => {
   p.kill()
   const replies = Buffer.concat(out).toString().split('\n').filter(Boolean).map((l) => JSON.parse(l))
   const byId = Object.fromEntries(replies.map((r) => [r.id, r]))
-  assert.equal(byId[2].result.content[0].text, byId[3].result.content[0].text)
+  assert.match(JSON.stringify(byId[2]), /renamed timeline_check/)
+  assert.ok(!JSON.stringify(byId[3]).includes('renamed'))
 })

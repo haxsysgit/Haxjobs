@@ -53,7 +53,7 @@ import { recordSeen } from '../lib/bank.mjs'
 import { planRefill, verifyPage } from '../lib/refill.mjs'
 import { tmpdir } from 'node:os'
 import { report, asReportText } from '../lib/report.mjs'
-import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply } from '../lib/mail/index.mjs'
+import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
 
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
@@ -78,7 +78,8 @@ const USAGE = `usage:
   hj mail sync [--account <label>] [--since YYYY-MM-DD] [--dry-run] [--json]
   hj mail review [--list] [--all] [--json]
   hj mail decide <record id> --kind <kind> [--app <app_id>] [--by agent|owner] [--json]
-  hj mail propose --model <id> [--json]
+  hj mail live --model <id> [--min-confidence 0.8] [--json]
+  hj mail propose --model <id> [--min-confidence 0.8] [--json]
   hj mail apply <proposals file> [--only 1,2,5] [--json]`
 
 const dry = (opt) => opt['dry-run'] === true || process.env.HJ_DRY_RUN === '1'
@@ -401,6 +402,17 @@ async function mailCmd(sub, { pos, opt }) {
     }
     process.exit(r.results.some((x) => x.error) ? 1 : 0)
   }
+  if (sub === 'live') {
+    const r = await mailLive(root, { model: opt.model, minConfidence: opt['min-confidence'] !== undefined ? Number(opt['min-confidence']) : 0.8 })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); process.exit(r.stopped ? 1 : 0) }
+    for (const x of r.reads) console.log(`${x.account}: ${x.error ? `stopped, ${x.error}` : `${x.new_records} new, unread ${x.unread_unchanged ? 'unchanged' : 'CHANGED'}`}`)
+    if (r.stopped) { console.log(`Nothing written: ${r.stopped}.`); process.exit(1) }
+    console.log(`${r.written.length} lines written to the timeline${r.written.length ? ':' : '.'}`)
+    for (const e of r.written) console.log(`  ${e.received_at}  ${e.app_id}  ${e.kind}${e.deadline ? ` (deadline ${e.deadline})` : ''}`)
+    for (const x of r.refused) console.log(`  refused ${x.n}: ${x.error}`)
+    console.log(`${r.waiting} lines wait for the owner's yes (hj mail propose); ${r.to_decide} messages wait for a decision (hj mail review).`)
+    process.exit(0)
+  }
   if (sub === 'review') {
     const r = mailReview(root, { all: opt.all === true })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
@@ -417,7 +429,7 @@ async function mailCmd(sub, { pos, opt }) {
     return
   }
   if (sub === 'propose') {
-    const r = mailPropose(root, { model: opt.model, by: opt.by ?? 'agent' })
+    const r = mailPropose(root, { model: opt.model, by: opt.by ?? 'agent', minConfidence: opt['min-confidence'] !== undefined ? Number(opt['min-confidence']) : 0 })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     if (!r.events.length) console.log('Nothing to propose: every matched reply is already in the timeline.')
     r.events.forEach((e, i) => console.log(`  ${i + 1}. ${e.received_at}  ${e.app_id}  ${e.kind}${e.deadline ? ` (deadline ${e.deadline})` : ''}  ${e.from_domain}  "${e.subject}"`))
@@ -438,7 +450,8 @@ ${r.events.length} lines proposed in ${r.file}. Nothing is written until: hj mai
 
 const [cmd, sub, ...rest] = process.argv.slice(2)
 const all = [sub, ...rest].filter((x) => x !== undefined)
-if (cmd === 'timeline' || cmd === 'ledger') timeline(sub, parse(rest)) // ledger: the old name, kept until Plan 011 closes
+if (cmd === 'ledger') { console.error('hj ledger was renamed hj timeline (Plan 011, 2026-11-15); run: node hj/bin/hj.mjs timeline ' + [sub, ...rest].filter(Boolean).join(' ')); process.exit(1) }
+if (cmd === 'timeline') timeline(sub, parse(rest))
 else if (cmd === 'pack') packCmd(parse(all))
 else if (cmd === 'answer') answerCmd(parse(all))
 else if (cmd === 'lint') lintCmd(parse(all))

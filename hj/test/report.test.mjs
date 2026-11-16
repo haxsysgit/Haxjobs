@@ -1,7 +1,7 @@
 // Plan 011 slice 8: the feedback numbers from the timeline.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { report, sentRows, asReportText } from '../lib/report.mjs'
+import { report, sentRows, asReportText, baseVariant } from '../lib/report.mjs'
 
 const ev = (ts, event, app_id, f) => ({ ts, event, app_id, ...f })
 const EVENTS = [
@@ -34,4 +34,12 @@ test('a correction is applied before counting', () => {
   assert.equal(b.positive, true)
   assert.equal(b.rejected, false)
   assert.match(asReportText(report(fixed)), /positive +2 \(67%\)/)
+})
+
+test('a tailored CV counts under the base it was cut from', () => {
+  assert.equal(baseVariant('t_ai-base reordered toward backend'), 't_ai')
+  assert.equal(baseVariant('t_ai (makers-ai-coach)'), 't_ai')
+  assert.equal(baseVariant('t_backend'), 't_backend')
+  assert.equal(baseVariant('something else'), 'something else')
+  assert.equal(baseVariant(undefined), undefined)
 })

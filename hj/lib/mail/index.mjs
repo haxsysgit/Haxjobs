@@ -79,7 +79,7 @@ export function mailReview(root, { all = false } = {}) {
     counts.match[m] = (counts.match[m] ?? 0) + 1
     rows.push(brief(r))
     const replyish = REPLY_KINDS.includes(k) // a lead is kept and counted, not a question
-    if (k === 'unknown' || r.recognised.suspicious || (replyish && !['matched', 'confirmed'].includes(m))) questions.push(brief(r))
+    if (k === 'unknown' || (r.recognised.suspicious && !decided) || (replyish && !['matched', 'confirmed'].includes(m))) questions.push(brief(r))
   }
   return { counts, questions, rows }
 }
@@ -175,4 +175,23 @@ export function mailApply(root, file, { only = null } = {}) {
     catch (err) { refused.push({ n: i + 1, error: err.message }) }
   })
   return { added, refused }
+}
+
+/**
+ * Slice 7, the live read (the scheduled watch tower and Hax's briefing): read every inbox, recognise and match, write
+ * the lines that are matched and at least `minConfidence` sure, and leave the rest waiting for the owner's yes. Writes
+ * nothing when a read failed or an inbox's unread count moved, because then the run cannot be trusted.
+ */
+export async function mailLive(root, { model, minConfidence = 0.8, makeClient = imapClient, now = new Date() } = {}) {
+  if (!model) throw new Error('mail: live needs the agent model id (--model)')
+  const sync = await mailSync(root, { makeClient })
+  const reads = sync.results.map((x) => ({ account: x.account, error: x.error ?? null, new_records: x.new_records ?? 0, unread_unchanged: x.mailboxes ? x.mailboxes.every((m) => m.unread_unchanged !== false) : null }))
+  const bad = reads.find((x) => x.error || x.unread_unchanged === false)
+  if (bad) return { reads, stopped: bad.error ?? `the unread count changed in ${bad.account}: stop and tell the owner`, written: [], refused: [], waiting: null, to_decide: null }
+  const review = mailReview(root)
+  const sure = mailPropose(root, { model, minConfidence, now })
+  const applied = sure.file ? mailApply(root, sure.file) : { added: [], refused: [] }
+  const written = applied.added.map((n) => sure.events[n - 1]).map((e) => ({ app_id: e.app_id, kind: e.kind, received_at: e.received_at, ...(e.deadline ? { deadline: e.deadline } : {}), confidence: e.confidence }))
+  const waiting = mailPropose(root, { model, write: false, now }).events.length
+  return { reads, stopped: null, written, refused: applied.refused, waiting, to_decide: review.questions.length }
 }

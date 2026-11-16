@@ -9,7 +9,7 @@ import { resolve, relative, isAbsolute, join } from 'node:path'
 import { realpathSync } from 'node:fs'
 import { findRoot, paths, modelRevision } from '../lib/root.mjs'
 import { append, readTimeline, inFlight, status, check } from '../lib/timeline.mjs'
-import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply } from '../lib/mail/index.mjs'
+import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
 import { KINDS } from '../lib/mail/recognise.mjs'
 import { pack } from '../lib/pack.mjs'
 import { loadBank, answer } from '../lib/answer.mjs'
@@ -67,6 +67,11 @@ const TOOLS = [
     name: 'mail_apply',
     description: 'Plan 011: write the approved lines of a proposals file into the timeline through its own checks; a message already logged is refused. During the backfill only after the owner says yes to that list.',
     inputSchema: { type: 'object', required: ['file'], properties: { file: { type: 'string', description: 'The proposals file mail_propose named' }, only: { type: 'array', items: { type: 'integer' }, description: 'Line numbers to write; all when left out' } } },
+  },
+  {
+    name: 'mail_live',
+    description: 'Plan 011: the live read, at the start of a briefing or a watch-tower run. Reads every inbox (read-only), recognises and matches the new mail, writes the lines that are matched and at least 80% sure (a clean match under the rules), and says how many wait for a yes from the owner or a decision. Writes nothing when a read failed or an unread count moved.',
+    inputSchema: { type: 'object', required: ['model'], properties: { model: { type: 'string', description: 'Your model id' } } },
   },
   {
     name: 'timeline_add',
@@ -189,15 +194,11 @@ function inside(p, root) {
   })
 }
 
-// The old names (Plan 005 to Plan 011 slice 1), answered by the timeline tools until Plan 011 closes.
+// The old names (Plan 005 to Plan 011 slice 1) were retired when Plan 011 closed (2026-11-16). A call to one is refused
+// with the name to use, so an old prompt or skill fails loudly instead of quietly doing nothing.
 const OLD_NAMES = { ledger_add: 'timeline_add', ledger_status: 'timeline_status', ledger_check: 'timeline_check' }
-for (const [old, now] of Object.entries(OLD_NAMES)) {
-  const t = TOOLS.find((x) => x.name === now)
-  TOOLS.push({ ...t, name: old, description: `Old name of ${now}, kept until Plan 011 closes. ${t.description}` })
-}
 
 async function run(name, a = {}) {
-  name = OLD_NAMES[name] ?? name
   const root = findRoot()
   const person = paths(root)
   switch (name) {
@@ -218,7 +219,7 @@ async function run(name, a = {}) {
     }
     case 'timeline_check': return check(person.timeline, person.campaign.id)
     case 'mail_accounts': return mailAccounts(root)
-    case 'mail_review': case 'mail_decide': case 'mail_propose': case 'mail_apply':
+    case 'mail_review': case 'mail_decide': case 'mail_propose': case 'mail_apply': case 'mail_live':
       if (ENV_DRY) return { dry_run: true, note: `${name} writes to the mail store or the timeline, so it is off in a rehearsal (HJ_DRY_RUN=1)` }
       break
     default: break
@@ -229,6 +230,7 @@ async function run(name, a = {}) {
     case 'mail_decide': try { return mailDecide(root, a.id, { kind: a.kind, app_id: a.app_id ?? null, by: a.by ?? 'agent' }) } catch (err) { fail(err.message) } break
     case 'mail_propose': try { return mailPropose(root, { model: a.model }) } catch (err) { fail(err.message) } break
     case 'mail_apply': try { return mailApply(root, a.file, { only: a.only ?? null }) } catch (err) { fail(err.message) } break
+    case 'mail_live': try { return await mailLive(root, { model: a.model }) } catch (err) { fail(err.message) } break
     case 'brief': return brief(root)
     case 'handoff': {
       try {
@@ -316,6 +318,7 @@ async function handle(m) {
     case 'tools/list': return reply(m.id, { tools: TOOLS })
     case 'tools/call': {
       const name = m.params?.name
+      if (OLD_NAMES[name]) return error(m.id, -32602, `${name} was renamed ${OLD_NAMES[name]} (the ledger became the timeline, Plan 011); call ${OLD_NAMES[name]}`)
       if (!TOOLS.some((t) => t.name === name)) return error(m.id, -32602, `unknown tool: ${name}`)
       try {
         const result = await run(name, m.params?.arguments ?? {})

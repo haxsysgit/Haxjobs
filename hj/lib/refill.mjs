@@ -53,7 +53,7 @@ export function planRefill(root, appId) {
     skill: isText(record.skill) ? record.skill.trim() : null,
     skill_version: isText(record.skill_version) ? record.skill_version.trim() : null,
     filled_at: record.filled_at ?? null,
-    timeline_event: record.timeline_event ?? record.ledger_event ?? (latest ? { event: latest.event, ts: latest.ts } : null),
+    timeline_event: record.timeline_event ?? record.ledger_event /* fill records written before 2026-11-15 stay as written */ ?? (latest ? { event: latest.event, ts: latest.ts } : null),
     fields,
     blanks,
     count: fields.length,

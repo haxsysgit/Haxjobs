@@ -3,6 +3,13 @@
 // applied. A reply that only acknowledges is counted apart from a real one.
 import { effective } from './timeline.mjs'
 
+/**
+ * The base CV a variant was cut from. Lines staged before 2026-11-16 wrote how the CV was tailored into cv_variant
+ * ("t_ai-base reordered toward backend", "t_ai (makers-ai-coach)"), which split one CV into many rows; the base is
+ * the part that names a CV in the CV folder.
+ */
+export const baseVariant = (v) => (v == null ? v : String(v).match(/^(t_[a-z0-9]+)/i)?.[1] ?? String(v))
+
 export const POSITIVE = new Set(['intro_call', 'screen', 'interview', 'task', 'offer'])
 const DAY = 864e5
 const dayOf = (s) => Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T00:00:00Z` : s)
@@ -13,7 +20,7 @@ export function sentRows(events) {
   for (const e of effective(events)) {
     const r = by.get(e.app_id) ?? { app_id: e.app_id, replies: [] }
     if (e.event === 'role/scored') r.track ??= e.track
-    if (e.event === 'application/staged') { r.track = e.track ?? r.track; r.cv_variant = e.cv_variant }
+    if (e.event === 'application/staged') { r.track = e.track ?? r.track; r.cv_variant = baseVariant(e.cv_variant) }
     if (e.event === 'application/submitted') Object.assign(r, { sent: true, sent_at: e.submitted_at ?? e.ts.slice(0, 10), treatment: e.treatment, source: e.source })
     if (e.event === 'response/received') r.replies.push({ kind: e.kind, at: e.received_at ?? e.ts.slice(0, 10) })
     if (e.event === 'interview/scheduled') r.replies.push({ kind: 'interview', at: e.ts.slice(0, 10) })

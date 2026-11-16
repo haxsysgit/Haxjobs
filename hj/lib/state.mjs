@@ -11,6 +11,7 @@ import { readTimeline, status, effective } from './timeline.mjs'
 import { usable } from './model.mjs'
 import { readFill } from './fill.mjs'
 import { loadAccounts, readCursor, listRecords } from './mail/store.mjs'
+import { mailPropose } from './mail/index.mjs'
 
 export const HANDOFF_SCHEMA = 'hax.handoff/1'
 export const CAP = { roles: 5, inbox: 3, questions: 5, outcomes: 3, midFill: 3 }
@@ -147,7 +148,7 @@ const REPLY = new Set(['acknowledged', 'task', 'intro_call', 'interview', 'rejec
 export function mailFor(root, events, now = new Date()) {
   const p = paths(root)
   let accounts = []
-  try { accounts = loadAccounts(p.mail) } catch (err) { return { configured: false, error: err.message, due: [], to_decide: 0, accounts: [] } }
+  try { accounts = loadAccounts(p.mail) } catch (err) { return { configured: false, error: err.message, due: [], to_decide: 0, to_approve: 0, accounts: [] } }
   const today = now.toISOString().slice(0, 10)
   const twoDaysAgo = new Date(now.getTime() - 2 * 864e5).toISOString().slice(0, 10)
   const soon = new Date(now.getTime() + 2 * 864e5).toISOString().slice(0, 10)
@@ -161,12 +162,16 @@ export function mailFor(root, events, now = new Date()) {
   let toDecide = 0
   for (const r of listRecords(p.mail)) {
     const k = r.recognised?.kind, m = r.match?.status
-    if (k === 'unknown' || r.recognised?.suspicious || (REPLY.has(k) && m && !['matched', 'confirmed'].includes(m))) toDecide++
+    if (k === 'unknown' || (r.recognised?.suspicious && String(r.recognised?.decided_by ?? 'rule:').startsWith('rule:')) || (REPLY.has(k) && m && !['matched', 'confirmed'].includes(m))) toDecide++
   }
+  // Matched replies the live read was not sure enough to write: they wait for the owner's yes.
+  let toApprove = 0
+  try { toApprove = mailPropose(root, { model: 'brief', write: false, now }).events.length } catch { toApprove = 0 }
   return {
     configured: accounts.length > 0,
     due,
     to_decide: toDecide,
+    to_approve: toApprove,
     accounts: accounts.map((a) => {
       const at = readCursor(p.mail, a.label)?.synced_at ?? null
       return { label: a.label, synced_at: at, stale: !at || now.getTime() - Date.parse(at) > 864e5 }
@@ -311,7 +316,7 @@ export function asBriefText(r) {
     else if (!r.mail.configured) lines.push('Mail: not set up yet (deliverables/011-mail-for-hax/setup.md).')
     else {
       const reads = r.mail.accounts.map((a) => `${a.label} ${a.synced_at ?? 'never'}${a.stale ? ' (STALE, run hj mail sync)' : ''}`).join('; ')
-      lines.push(`Mail: last read ${reads}. ${r.mail.to_decide ? `${plural(r.mail.to_decide, 'message waits', 'messages wait')} for a decision (hj mail review).` : 'Nothing waits for a decision.'}`)
+      lines.push(`Mail: last read ${reads}. ${r.mail.to_decide ? `${plural(r.mail.to_decide, 'message waits', 'messages wait')} for a decision (hj mail review).` : 'Nothing waits for a decision.'}${r.mail.to_approve ? ` ${plural(r.mail.to_approve, 'timeline line waits', 'timeline lines wait')} for the owner's yes (hj mail propose).` : ''}`)
     }
   }
   if (r.handoff_error) lines.push(`Last handoff: unreadable (${r.handoff_error}).`)

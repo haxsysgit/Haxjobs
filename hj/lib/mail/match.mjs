@@ -67,15 +67,16 @@ export function score(record, app) {
   const board = JOB_BOARDS.find((b) => keys.host === b || keys.host.endsWith(`.${b}`))
   if (board && (domain === board || domain.endsWith(`.${board}`))) { points += 2; reasons.push('sent through the job board the role came from') }
   const roleWords = words(app.role)
-  if (roleWords.length) {
+  // Punctuation differs between a posting and its mail ("Engineer - London" against "Engineer – London"). The whole
+  // title counts even when every word in it is short or common ("AI Engineer", found 2026-11-16).
+  const plain = (x) => ` ${x.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `
+  if ((app.role ?? '').length > 6 && plain(`${head} ${body}`).includes(plain(app.role ?? ''))) { points += 4; reasons.push('the role title is in the message') }
+  else if (roleWords.length >= 2) {
     const inHead = roleWords.filter((w) => head.includes(w)).length / roleWords.length
     const inAll = roleWords.filter((w) => head.includes(w) || body.includes(w)).length / roleWords.length
-    // Punctuation differs between a posting and its mail ("Engineer - London" against "Engineer – London").
-    const plain = (x) => ` ${x.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `
-    if ((app.role ?? '').length > 6 && plain(`${head} ${body}`).includes(plain(app.role ?? ''))) { points += 4; reasons.push('the role title is in the message') }
     // One telling word ("product") is too little to tell two roles apart (real mail, 2026-11-16).
-    else if (roleWords.length >= 2 && (inHead >= 0.6 || inAll >= 0.8)) { points += 3; reasons.push('most of the role title\'s words are in the message') }
-    else if (roleWords.length >= 2 && inAll >= 0.4) { points += 1; reasons.push('some of the role title\'s words are in the message') }
+    if (inHead >= 0.6 || inAll >= 0.8) { points += 3; reasons.push('most of the role title\'s words are in the message') }
+    else if (inAll >= 0.4) { points += 1; reasons.push('some of the role title\'s words are in the message') }
   }
   return { app_id: app.app_id, points, reasons }
 }
