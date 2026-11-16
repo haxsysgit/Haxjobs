@@ -46,7 +46,12 @@ and stop.
    for lists like GitHub READMEs; `job_board` for Indeed-like sites; `unknown` when the site does not
    answer a plain request (403, 429, timeout) and nothing else is known.
 6. **Record it.** A new platform gets a `registry.json` entry (hosts, access, bot sensitivity, watch,
-   apply, skills, evidence). An employer gets a line in `employers.json`. If the platform is one the
+   apply, skills, evidence). An employer gets a line in `employers.json` with its `kind` (`employer`,
+   `agency`, or `job_board` for a job site kept there as a warning). Then run
+   `node campaign/bin/sources.mjs`: it must say "no problems" (Plan 012). An agency, or an employer known
+   only through someone else, is checked before anything is sent to it: Companies House status (dissolved
+   or in liquidation is a fail) and whether its website names the registered company, written as a
+   `verified` block (Intellect Group, 2026-11-16, is the first). If the platform is one the
    watch tower reads (Ashby, Greenhouse, Lever, Workable, Pinpoint, Recruitee, SmartRecruiters,
    BambooHR, Teamtailor, Workday; board formats in `site-ats-watch`) and the employer has UK roles and
    fits targeting §4, add it to `campaign/watch/sources.json` with its confirmed platform, not through
