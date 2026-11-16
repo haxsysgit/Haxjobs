@@ -136,7 +136,7 @@ export function ownerActionsFor(root) {
 const RECENT = new Set(['response/received', 'interview/scheduled', 'outcome/recorded'])
 
 const DUE_KINDS = new Set(['task', 'intro_call', 'interview', 'offer'])
-const REPLY = new Set(['acknowledged', 'task', 'intro_call', 'interview', 'rejection', 'offer', 'lead'])
+const REPLY = new Set(['acknowledged', 'task', 'intro_call', 'interview', 'rejection', 'offer'])
 
 /**
  * Plan 011 slice 7: what mail says needs the owner, first in the briefing. Tasks and invitations with a deadline

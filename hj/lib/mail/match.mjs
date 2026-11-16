@@ -3,6 +3,8 @@
 import { effective } from '../timeline.mjs'
 
 const STOP = new Set(['the', 'and', 'for', 'with', 'of', 'in', 'at', 'to', 'a', 'an', 'role', 'london', 'remote', 'hybrid', 'uk', 'engineer', 'engineering', 'senior', 'junior', 'graduate', 'program', 'programme', 'scheme', 'client'])
+const JOB_BOARDS = ['indeed.com', 'linkedin.com', 'totaljobs.com', 'reed.co.uk', 'glassdoor.com', 'cv-library.co.uk']
+const REPLY_TO_SENT = new Set(['acknowledged', 'task', 'intro_call', 'interview', 'rejection', 'offer'])
 const compact = (s) => (s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')
 const words = (s) => (s ?? '').toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !STOP.has(w))
 
@@ -57,16 +59,23 @@ export function score(record, app) {
   if (keys.job && links.some((l) => l.includes(keys.job.toLowerCase()))) { points += 10; reasons.push('the job id is in a link') }
   if (keys.board && links.some((l) => l.includes(`/${keys.board}/`) || l.includes(`${keys.board}.`))) { points += 3; reasons.push('the careers board is in a link') }
   const names = companyNames(app.company)
-  if (names.some((n) => compact(n).length >= 4 && compact(domain).includes(compact(n)))) { points += 6; reasons.push('sent from the company\'s domain') }
+  const label = domain.split('.').slice(-3).find((x) => x.length > 3 && !['mail', 'email', 'co', 'com'].includes(x)) ?? ''
+  if (names.some((n) => (compact(n).length >= 4 && compact(domain).includes(compact(n))) || (compact(n).length >= 3 && label.startsWith(compact(n))))) { points += 6; reasons.push('sent from the company\'s domain') }
   if (names.some((n) => head.includes(n))) { points += 5; reasons.push('the company is named in the sender or subject') }
   else if (names.some((n) => body.includes(n))) { points += 3; reasons.push('the company is named in the text') }
+  // A job board that passes the employer's mail on (Indeed, LinkedIn): the same board as the posting counts a little.
+  const board = JOB_BOARDS.find((b) => keys.host === b || keys.host.endsWith(`.${b}`))
+  if (board && (domain === board || domain.endsWith(`.${board}`))) { points += 2; reasons.push('sent through the job board the role came from') }
   const roleWords = words(app.role)
   if (roleWords.length) {
     const inHead = roleWords.filter((w) => head.includes(w)).length / roleWords.length
     const inAll = roleWords.filter((w) => head.includes(w) || body.includes(w)).length / roleWords.length
-    if ((app.role ?? '').length > 6 && `${head} ${body}`.includes((app.role ?? '').toLowerCase())) { points += 4; reasons.push('the role title is in the message') }
-    else if (inHead >= 0.6 || inAll >= 0.8) { points += 3; reasons.push('most of the role title\'s words are in the message') }
-    else if (inAll >= 0.4) { points += 1; reasons.push('some of the role title\'s words are in the message') }
+    // Punctuation differs between a posting and its mail ("Engineer - London" against "Engineer – London").
+    const plain = (x) => ` ${x.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `
+    if ((app.role ?? '').length > 6 && plain(`${head} ${body}`).includes(plain(app.role ?? ''))) { points += 4; reasons.push('the role title is in the message') }
+    // One telling word ("product") is too little to tell two roles apart (real mail, 2026-11-16).
+    else if (roleWords.length >= 2 && (inHead >= 0.6 || inAll >= 0.8)) { points += 3; reasons.push('most of the role title\'s words are in the message') }
+    else if (roleWords.length >= 2 && inAll >= 0.4) { points += 1; reasons.push('some of the role title\'s words are in the message') }
   }
   return { app_id: app.app_id, points, reasons }
 }
@@ -79,7 +88,9 @@ export function match(record, apps) {
   const kind = record.recognised?.kind
   if (kind === 'noise') return { status: 'skipped', app_id: null, points: 0, candidates: [] }
   const before = new Date(Date.parse(record.date) + 864e5).toISOString()
-  const scored = apps.filter((a) => a.first_ts <= before).map((a) => score(record, a)).filter((s) => s.points > 0)
+  // A reply is about an application that was sent; a role only scored has nobody to reply (Lendable, 2026-11-16).
+  const sentOnly = REPLY_TO_SENT.has(kind)
+  const scored = apps.filter((a) => a.first_ts <= before && (!sentOnly || a.submitted)).map((a) => score(record, a)).filter((s) => s.points > 0)
     .sort((a, b) => b.points - a.points)
   const [best, next] = scored
   const candidates = scored.slice(0, 3)

@@ -64,3 +64,33 @@ test('review, decide, propose, apply: only approved lines go in, and each messag
     assert.equal(inFlight(readTimeline(tl).events).find((x) => x.app_id === '2026-11-05-zeta-backend-engineer').event, 'response/received')
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
+
+test('lines the owner already logged are not proposed again: a second rejection, a task after a role closed, a task an old screen line covers', () => {
+  const root = mkdtempSync(join(tmpdir(), 'hj-mail-'))
+  try {
+    writePerson(root)
+    const tl = join(root, 'campaign', 'timeline.jsonl')
+    const sent = (app, company, role, url) => {
+      appendFileSync(tl, line({ ts: '2026-11-01T09:00:00Z', event: 'role/scored', app_id: app, company, role, url, first_seen_at: '2026-11-01', verdict: 'APPLY', score: 80 }))
+      appendFileSync(tl, line({ ts: '2026-11-01T10:00:00Z', event: 'application/submitted', app_id: app, submitted_at: '2026-11-01', treatment: 'T1', source: 'ashby', first_seen_at: '2026-11-01' }))
+    }
+    sent('2026-11-01-acme-ai-engineer', 'Acme', 'AI Engineer', 'https://jobs.ashbyhq.com/acme/1111')
+    sent('2026-11-01-civic-fast-stream', 'Civic', 'Fast Stream', 'https://civic.example/apply')
+    // the owner logged Acme's rejection on 2 November, and Civic's exercises as a "screen" before task existed
+    appendFileSync(tl, line({ ts: '2026-11-02T12:00:00Z', event: 'response/received', app_id: '2026-11-01-acme-ai-engineer', by: 'owner', model: 'owner', kind: 'rejection', received_at: '2026-11-02' }))
+    appendFileSync(tl, line({ ts: '2026-11-02T12:00:00Z', event: 'response/received', app_id: '2026-11-01-civic-fast-stream', by: 'owner', model: 'owner', kind: 'screen', received_at: '2026-11-02' }))
+    const mailDir = join(root, 'campaign', 'mail')
+    writeRecord(mailDir, rec('ack-before', 'Thanks for applying to Acme', 'Thank you for applying for the AI Engineer role at Acme.', { name: 'Acme', date: '2026-11-01T12:00:00Z' }))
+    writeRecord(mailDir, rec('rej-again', 'Your application to Acme', 'Unfortunately we have decided not to move forward with your application for AI Engineer.', { name: 'Acme', date: '2026-11-12T09:00:00Z' }))
+    writeRecord(mailDir, rec('task-after', 'Acme: next steps, online assessment', 'We would like to invite you to complete the following assessment for the AI Engineer role. Please complete it by 20 November 2026.', { name: 'Acme', date: '2026-11-05T12:00:00Z' }))
+    writeRecord(mailDir, rec('task-civic', 'Civic: start your online exercises', 'Your online exercises for the Civic Fast Stream are ready. They expire on 8 November 2026.', { domain: 'civic.example', name: 'Civic', date: '2026-11-02T09:00:00Z' }))
+    mailReview(root)
+    const p = mailPropose(root, { model: 'claude-opus-5-5', write: false })
+    // only the acknowledgement Acme sent before it said no
+    assert.deepEqual(p.events.map((e) => [e.message_id, e.kind]), [['<ack-before@x>', 'acknowledged']])
+    const why = Object.fromEntries(p.skipped.filter((x) => x.error).map((x) => [x.id, x.error]))
+    assert.match(why['rej-again'], /second rejection/)
+    assert.match(why['task-after'], /already closed/)
+    assert.match(why['task-civic'], /older screen line/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})

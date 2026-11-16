@@ -17,6 +17,7 @@ export const raw = ({ id, from = 'Acme Talent <no-reply@ashbyhq.com>', subject =
 export class FakeImap {
   constructor(messages, { uidValidity = 7n } = {}) { this.messages = messages; this.uidValidity = uidValidity; this.calls = []; this.opened = [] }
   async connect() { this.calls.push('connect') }
+  async status() { return { unseen: 4 } }
   async logout() { this.calls.push('logout') }
   async getMailboxLock(path, opts) {
     this.opened.push({ path, opts })
@@ -100,6 +101,7 @@ test('fetch: the backfill keeps every message since the start, a second run read
     assert.equal(third.new_records, 1)
     assert.ok(!fake.calls.includes('WRITE'))
     assert.ok(fake.opened.every((o) => o.opts.readOnly === true))
+    assert.equal(third.mailboxes[0].unread_unchanged, true)
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 

@@ -65,12 +65,20 @@ export function mailReview(root, { all = false } = {}) {
   for (let r of records) {
     const decided = r.recognised?.decided_by && !String(r.recognised.decided_by).startsWith('rule:')
     if (!decided && (all || !r.recognised || r.recognised.rules_version !== RULES_VERSION)) r = updateRecord(p.mail, r, { recognised: recognise(r) })
+    // Mail with no job words is noise, unless it comes from the domain of a company applied to: a short "can we talk
+    // on Tuesday?" from an employer must never be dropped.
+    if (r.recognised.decided_by === 'rule:not-job-related') {
+      const probe = match({ ...r, recognised: { kind: 'unknown' } }, apps)
+      if (probe.candidates.some((c) => c.reasons?.some((x) => x.includes("company's domain")))) {
+        r = updateRecord(p.mail, r, { recognised: { ...r.recognised, kind: 'unknown', decided_by: 'rule:from-an-employer', confidence: 0 } })
+      }
+    }
     if (r.match?.status !== 'confirmed') r = updateRecord(p.mail, r, { match: match(r, apps) })
     const k = r.recognised.kind, m = r.match.status
     counts.kind[k] = (counts.kind[k] ?? 0) + 1
     counts.match[m] = (counts.match[m] ?? 0) + 1
     rows.push(brief(r))
-    const replyish = REPLY_KINDS.includes(k) || k === 'lead'
+    const replyish = REPLY_KINDS.includes(k) // a lead is kept and counted, not a question
     if (k === 'unknown' || r.recognised.suspicious || (replyish && !['matched', 'confirmed'].includes(m))) questions.push(brief(r))
   }
   return { counts, questions, rows }
@@ -103,6 +111,20 @@ export function mailPropose(root, { model, by = 'agent', minConfidence = 0, writ
   if (by === 'agent' && !model) throw new Error('mail: propose needs the agent model id (--model)')
   const { events } = readTimeline(p.timeline)
   const logged = new Set(events.filter((e) => e.source === 'mail').map((e) => e.message_id))
+  // One line per thing that happened: a reminder of a task already logged (same role and deadline), or a second
+  // acknowledgement, adds nothing (Civil Service sent three reminders, Lendable two acknowledgements; 2026-11-16).
+  const seenKey = new Set(events.filter((e) => e.event === 'response/received').map((e) => (e.kind === 'acknowledged' ? `${e.app_id}|acknowledged` : `${e.app_id}|${e.kind}|${['rejection', 'offer'].includes(e.kind) ? '' : (e.deadline ?? '')}`)))
+  // A role already closed by a rejection or an outcome needs no further acknowledgement or task line.
+  // When each role was closed; mail from before that day still happened and is still logged (RWA acknowledged, then said no).
+  const closed = new Map()
+  for (const e of events) if (e.event === 'outcome/recorded' || (e.event === 'response/received' && e.kind === 'rejection')) {
+    const day = String(e.received_at ?? e.ts).slice(0, 10)
+    if (!closed.has(e.app_id) || day < closed.get(e.app_id)) closed.set(e.app_id, day)
+  }
+  // Before 2026-11-15 "screen" was the one word for any next step, a task included (the Civil Service exercises were
+  // logged as a screen on 2026-11-02), so an old screen line already covers a task or intro call on that role.
+  const screened = new Set(events.filter((e) => e.event === 'response/received' && e.kind === 'screen').map((e) => e.app_id))
+  const keyOf = (app, k, deadline) => (k === 'acknowledged' ? `${app}|acknowledged` : `${app}|${k}|${['rejection', 'offer'].includes(k) ? '' : (deadline ?? '')}`)
   const rev = modelRevision(root)
   const out = [], skipped = []
   for (const r of listRecords(p.mail)) {
@@ -110,6 +132,10 @@ export function mailPropose(root, { model, by = 'agent', minConfidence = 0, writ
     if (!REPLY_KINDS.includes(k) || !m || !['matched', 'confirmed'].includes(m.status)) continue
     const message_id = r.message_id ?? `record:${r.id}`
     if (logged.has(message_id)) continue
+    const key = keyOf(m.app_id, k, r.recognised.deadline)
+    if (seenKey.has(key)) { skipped.push({ ...brief(r), error: 'repeats a line already there (a reminder, a second acknowledgement or a second rejection)' }); continue }
+    if (['acknowledged', 'task', 'intro_call'].includes(k) && closed.has(m.app_id) && r.date.slice(0, 10) > closed.get(m.app_id)) { skipped.push({ ...brief(r), error: 'the role is already closed in the timeline' }); continue }
+    if (['task', 'intro_call'].includes(k) && screened.has(m.app_id)) { skipped.push({ ...brief(r), error: 'an older screen line already covers this step' }); continue }
     const confidence = Math.min(r.recognised.confidence ?? 0, matchConfidence(m))
     if (confidence < minConfidence) { skipped.push({ ...brief(r), confidence }); continue }
     const e = {
@@ -122,6 +148,7 @@ export function mailPropose(root, { model, by = 'agent', minConfidence = 0, writ
     const errs = validate(e, p.campaign.id)
     if (errs.length) { skipped.push({ ...brief(r), error: errs.join('; ') }); continue }
     logged.add(message_id)
+    seenKey.add(key)
     out.push(e)
   }
   out.sort((a, b) => (a.received_at < b.received_at ? -1 : a.received_at > b.received_at ? 1 : 0))

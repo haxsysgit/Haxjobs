@@ -396,7 +396,7 @@ async function mailCmd(sub, { pos, opt }) {
     if (!r.results.length) console.log('No accounts yet: the owner writes accounts.json and .secrets.env in the mail folder.')
     for (const x of r.results) {
       if (x.error) { console.log(`${x.account}: stopped, ${x.error}`); continue }
-      const boxes = x.mailboxes.map((m) => `${m.mailbox} ${m.messages}${m.from_scratch ? ' (from the start)' : ''}`).join(', ')
+      const boxes = x.mailboxes.map((m) => `${m.mailbox} ${m.messages}${m.from_scratch ? ' (from the start)' : ''}, unread ${m.unseen_before ?? '?'} before and ${m.unseen_after ?? '?'} after${m.unread_unchanged === false ? ' (CHANGED: stop and tell the owner)' : ''}`).join(', ')
       console.log(`${x.account}: ${x.fetched} read (${boxes}); ${x.dry_run ? 'dry run, nothing kept' : `${x.new_records} new records, ${x.already_kept} already kept`}`)
     }
     process.exit(r.results.some((x) => x.error) ? 1 : 0)

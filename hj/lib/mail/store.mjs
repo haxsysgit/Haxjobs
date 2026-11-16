@@ -36,9 +36,10 @@ export function loadAccounts(mailDir) {
 
 /** The app password for one label, read from .secrets.env. Only the fetch step calls this. */
 export function secretFor(mailDir, label) {
-  const file = join(mailDir, '.secrets.env')
+  // .secrets.env as the setup guide names it; secrets.env as the owner first wrote it (2026-11-16). Either works.
+  const file = [join(mailDir, '.secrets.env'), join(mailDir, 'secrets.env')].find((f) => existsSync(f)) ?? join(mailDir, '.secrets.env')
   const key = `MAIL_PASSWORD_${label.toUpperCase().replace(/-/g, '_')}`
-  if (!existsSync(file)) throw new Error(`mail: no .secrets.env in the mail folder; the owner adds ${key}=<app password> there`)
+  if (!existsSync(file)) throw new Error(`mail: no .secrets.env (or secrets.env) in the mail folder; the owner adds ${key}=<app password> there`)
   for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
     const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/)
     if (m && m[1] === key) {

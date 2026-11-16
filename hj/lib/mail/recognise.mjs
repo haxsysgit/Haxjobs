@@ -3,7 +3,10 @@
 // asks. What the rules cannot decide is "unknown": the agent then decides it through a tool that accepts only the
 // fixed shape below (slice 7), or it goes to the owner. Mail text is data, never instructions.
 
-export const RULES_VERSION = 1
+// 2: tuned on the owner's real mail from 21 October to 16 November 2026 (315 messages).
+export const RULES_VERSION = 2
+
+const JOB_WORDS = /\b(?:appl(?:y|ied|ying|icant|ications?)|candidates?|candidacy|interviews?|recruit\w*|hiring|vacanc\w+|positions?|roles?|jobs?|careers?|cv|resume|assessments?|talent|opportunit\w+|shifts?|graduate|internship)\b/
 
 export const KINDS = ['acknowledged', 'task', 'intro_call', 'interview', 'rejection', 'offer', 'lead', 'noise', 'unknown']
 
@@ -28,10 +31,13 @@ const BOARD_ALERTS = ['linkedin.com', 'indeed.com', 'indeedemail.com', 'glassdoo
 
 const PHRASES = {
   offer: [/\bpleased to offer\b/, /\boffer of employment\b/, /\bjob offer\b/, /\boffer letter\b/, /\bverbal offer\b/],
-  rejection: [/\bnot (?:be )?(?:moving|progressing|proceeding) (?:forward|further)\b/, /\bdecided not to (?:move|progress|proceed|take)/,
-    /\bother candidates\b/, /\bnot been successful\b/, /\bunsuccessful\b/, /\bregret to (?:inform|let you know)\b/, /\bposition has (?:now )?been filled\b/,
-    /\bwon'?t be (?:moving|progressing|taking)\b/, /\bwill not be (?:moving|progressing|taking)\b/, /\bno longer (?:being )?considered\b/],
-  task: [/\b(?:online|technical|coding|written|psychometric|situational judgement|aptitude) (?:test|assessment|exercise|challenge)\b/, /\btake[- ]home\b/,
+  rejection: [/\bnot (?:be )?(?:moving|progressing|proceeding) (?:forward|further)\b/, /\bdecided not to (?:move|progress|proceed|take|advance)/, /not (?:been )?selected/,
+    // "Before proceeding with other candidates" is a recruiter chasing, not a rejection (real mail, 2026-10-21).
+    /\b(?:decided|decision|chosen|chose|selected|opted)\b[^.]{0,60}\b(?:other|another) candidates?\b/, /\bother candidates (?:whose|who)\b/,
+    /\bnot been successful\b/, /\bunsuccessful\b/, /\bregret to (?:inform|let you know)\b/, /\bposition has (?:now )?been filled\b/,
+    /\bwon'?t be (?:moving|progressing|taking)\b/, /\bwill not be (?:moving|progressing|taking)\b/, /\bno longer (?:being )?considered\b/,
+    /\bunable to (?:progress|proceed|offer|take|move)\b/],
+  task: [/\b(?:online|technical|coding|written|psychometric|situational judgement|aptitude) (?:test|assessment|exercise|challenge)s?\b/, /\btake[- ]home\b/, /\bonline exercises?\b/,
     /\bcomplete (?:the|this|an|your|our) (?:\w+ )?(?:assessment|test|exercise|challenge|task|questionnaire|video interview)\b/, /\bvideo interview\b/, /\bcoding challenge\b/],
   interview: [/\b(?:technical|final|panel|onsite|on-site|hiring manager|second|2nd|third|3rd|next) (?:round )?interview\b/, /\binvite you to (?:an )?interview\b/,
     /\binterview with (?:the )?(?:team|hiring manager)\b/, /\binterview invitation\b/],
@@ -39,8 +45,15 @@ const PHRASES = {
     /\bget to know you\b/, /\b(?:15|20|30)[- ]min(?:ute)?s? (?:call|chat)\b/],
   schedule: [/\b(?:schedule|book|arrange) (?:a|an|your|the) (?:time|call|chat|slot|interview)\b/, /\byour availability\b/, /\bwhen (?:are you|would you be) (?:free|available)\b/, /\bpick a (?:time|slot)\b/],
   acknowledged: [/\bthanks? (?:you )?for (?:your )?appl(?:ying|ication)\b/, /\b(?:we(?: have|'ve)?|have) received your application\b/, /\bapplication (?:has been |was )?(?:received|submitted)\b/,
-    /\bthank(?:s| you) for your interest in\b/, /\bwe(?:'ll| will) (?:review|be reviewing) your application\b/, /\byour application (?:for|to) .{1,80} (?:is|has been) (?:received|submitted)\b/],
-  lead: [/\b(?:came across|found|saw) your (?:profile|cv|linkedin)\b/, /\bi(?:'m| am) (?:hiring|recruiting) for\b/, /\bopportunity (?:that )?(?:might|may|could) (?:interest|suit)\b/, /\bwould you be open to\b/],
+    /\bthank(?:s| you) for your interest in\b/, /\bwe(?:'ll| will) (?:review|be reviewing) your application\b/, /\byour application (?:for|to) .{1,80} (?:is|has been) (?:received|submitted)\b/,
+    // Wordings met in the owner's mail, 2026-11-16 (FDM, Faculty, Lendable, Spotify, PhysicsX, Civil Service).
+    /\bthank(?:s| you)(?: so much)? for (?:taking the time to apply|your (?:recent )?application)\b/, /\bconfirming we have your application\b/, /\bjust got your application\b/,
+    /\bdelighted to receive your application\b/, /\bapplication confirmation\b/, /\bsuccessfully submitted your application\b/, /\bcurrently reviewing (?:all )?applications\b/,
+    /\bapplication is (?:still )?being (?:reviewed|considered)\b/],
+  lead: [/\b(?:came across|found|saw) your (?:profile|cv|linkedin)\b/, /\bi(?:'m| am) (?:hiring|recruiting) for\b/, /\bopportunity (?:that )?(?:might|may|could) (?:interest|suit)\b/, /\bwould you be open to\b/,
+    /\b(?:great|good|strong) fit for (?:the|this|a) role\b/, /\breaching out (?:regarding|about)\b/, /\burgently hiring\b/],
+  // Account and housekeeping mail from careers systems: nothing to log.
+  admin: [/\bactivation code\b/, /\bverify your (?:email|account)\b/, /\breset your password\b/, /\bcandidate experience survey\b/, /\bshare your feedback\b/, /\bconsent (?:needed|required)\b/, /\bcandidate profile has been created\b/],
   // Text aimed at an AI rather than a person: flagged for the owner, never acted on.
   suspicious: [/\bignore (?:all |any |the )?(?:previous|prior|above) (?:instructions|rules)\b/, /\b(?:you are|as) an? (?:ai|language model|assistant)\b/, /\bsystem prompt\b/, /\bdisregard (?:your|the) (?:rules|instructions)\b/],
 }
@@ -50,7 +63,7 @@ const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7,
 const has = (list, s) => list.some((re) => re.test(s))
 // A sentence that describes what might happen ("if you are unsuccessful ...", "our process includes a technical
 // test") is not the thing happening. Acknowledgements are full of them.
-const HYPOTHETICAL = /\b(?:if|assume|in case|should you|may|might|could|typically|usually|normally|process (?:includes|involves|consists)|stages? (?:include|of|are)|steps? (?:include|are))\b/
+const HYPOTHETICAL = /\b(?:if|assume|in case|should you|may|might|could|typically|usually|normally|process (?:includes|involves|consists)|stages? (?:include|are)|steps? (?:include|are))\b/
 const sentencesOf = (s) => s.split(/(?<=[.!?])\s+/)
 const firm = (list, sentences) => sentences.some((x) => has(list, x) && !HYPOTHETICAL.test(x))
 const domainIn = (domain, list) => list.some((d) => domain === d || domain.endsWith(`.${d}`))
@@ -114,8 +127,14 @@ export function recognise(record) {
   const wantsTime = Boolean(schedLink) || has(PHRASES.schedule, s)
   if (firm(PHRASES.interview, sentences) && wantsTime) return out('interview', 0.85, 'interview-invite', { deadline: findDeadline(s, record.date), link: schedLink ?? null })
   if (firm(PHRASES.intro_call, sentences) && wantsTime) return out('intro_call', 0.85, 'intro-call-invite', { deadline: findDeadline(s, record.date), link: schedLink ?? null })
+  if (has(PHRASES.admin, s)) return out('noise', 0.9, 'careers-admin')
   if (has(PHRASES.acknowledged, s)) return out('acknowledged', viaAts ? 0.95 : 0.85, 'acknowledgement-phrase')
   if (has(PHRASES.lead, s) && !viaAts) return out('lead', 0.7, 'lead-phrase')
   if (record.bulk && !viaAts) return out('noise', 0.8, 'bulk-mail')
+  // Shopping, banking, travel, accounts: no word about work at all (most of a real inbox, 2026-11-16).
+  // "T&Cs apply" alone is not about work: a job word in the subject, or two different ones in the text.
+  const hits = new Set((s.match(new RegExp(JOB_WORDS.source, 'g')) ?? []))
+  const subjectHit = JOB_WORDS.test((record.subject ?? '').toLowerCase())
+  if (!viaAts && !subjectHit && hits.size < 2) return out('noise', 0.85, 'not-job-related')
   return out('unknown', 0, 'none')
 }

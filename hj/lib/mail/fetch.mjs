@@ -71,6 +71,9 @@ export async function fetchAccount({ mailDir, account, since = null, dryRun = fa
   await client.connect()
   try {
     for (const mailbox of account.mailboxes) {
+      // The proof that reading changed nothing: the unread count before and after (Plan 011, proof floor 1).
+      const unseen = async () => { try { return (await client.status(mailbox, { unseen: true })).unseen ?? null } catch { return null } }
+      const unseenBefore = await unseen()
       const lock = await client.getMailboxLock(mailbox, { readOnly: true })
       try {
         const box = client.mailbox
@@ -94,9 +97,11 @@ export async function fetchAccount({ mailDir, account, since = null, dryRun = fa
             last = Math.max(last, msg.uid)
           }
         }
-        summary.mailboxes.push({ mailbox, uid_validity: uidValidity, from_scratch: Boolean(fresh), messages: uids.length })
+        summary.mailboxes.push({ mailbox, uid_validity: uidValidity, from_scratch: Boolean(fresh), messages: uids.length, unseen_before: unseenBefore })
         cursor.mailboxes = { ...(cursor.mailboxes ?? {}), [mailbox]: { uid_validity: uidValidity, last_uid: Math.max(last, prev && !fresh ? prev.last_uid : 0) } }
       } finally { lock.release() }
+      const entry = summary.mailboxes.at(-1)
+      if (entry?.mailbox === mailbox) { entry.unseen_after = await unseen(); entry.unread_unchanged = entry.unseen_before === entry.unseen_after }
     }
   } finally {
     await client.logout().catch(() => {})
