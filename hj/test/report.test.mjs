@@ -43,3 +43,16 @@ test('a tailored CV counts under the base it was cut from', () => {
   assert.equal(baseVariant('something else'), 'something else')
   assert.equal(baseVariant(undefined), undefined)
 })
+
+test('Plan 012: sent roles are grouped by the posting check and the city from role/scored; older roles say not checked', () => {
+  const evs = [...EVENTS,
+    ev('2026-11-16T09:00:00Z', 'role/scored', 'e', { track: 't_ai', source_verdict: 'verified', city: 'Manchester' }),
+    ev('2026-11-16T11:00:00Z', 'application/submitted', 'e', { submitted_at: '2026-11-16', treatment: 'T1', source: 'workable' }),
+  ]
+  const r = report(evs)
+  const v = Object.fromEntries(r.groups.source_verdict.map((g) => [g.value, g.sent]))
+  assert.deepEqual(v, { 'not checked': 3, verified: 1 })
+  const c = Object.fromEntries(r.groups.city.map((g) => [g.value, g.sent]))
+  assert.deepEqual(c, { 'not recorded': 3, Manchester: 1 })
+  assert.match(asReportText(r), /By city:/)
+})

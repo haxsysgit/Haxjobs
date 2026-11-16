@@ -19,7 +19,7 @@ export function sentRows(events) {
   const by = new Map()
   for (const e of effective(events)) {
     const r = by.get(e.app_id) ?? { app_id: e.app_id, replies: [] }
-    if (e.event === 'role/scored') r.track ??= e.track
+    if (e.event === 'role/scored') { r.track ??= e.track; r.source_verdict = e.source_verdict ?? r.source_verdict; r.city = e.city ?? r.city }
     if (e.event === 'application/staged') { r.track = e.track ?? r.track; r.cv_variant = baseVariant(e.cv_variant) }
     if (e.event === 'application/submitted') Object.assign(r, { sent: true, sent_at: e.submitted_at ?? e.ts.slice(0, 10), treatment: e.treatment, source: e.source })
     if (e.event === 'response/received') r.replies.push({ kind: e.kind, at: e.received_at ?? e.ts.slice(0, 10) })
@@ -32,6 +32,8 @@ export function sentRows(events) {
     const first = real[0]
     return {
       app_id: r.app_id, track: r.track ?? 'unknown', treatment: r.treatment ?? 'unknown', source: r.source ?? 'unknown', cv_variant: r.cv_variant ?? 'unknown',
+      // Plan 012: the posting check and the place, from the role/scored line; roles scored before 2026-11-16 have neither
+      source_verdict: r.source_verdict ?? 'not checked', city: r.city ?? 'not recorded',
       sent_at: r.sent_at, acknowledged: r.replies.some((x) => x.kind === 'acknowledged'), replied: Boolean(first),
       positive: r.replies.some((x) => POSITIVE.has(x.kind)) || r.outcome === 'offer',
       rejected: r.replies.some((x) => x.kind === 'rejection') || r.outcome === 'rejection',
@@ -57,7 +59,7 @@ function summarise(rows) {
 export function report(events) {
   const rows = sentRows(events)
   const groups = {}
-  for (const key of ['track', 'treatment', 'source', 'cv_variant']) {
+  for (const key of ['track', 'treatment', 'source', 'cv_variant', 'source_verdict', 'city']) {
     const g = new Map()
     for (const r of rows) g.set(r[key], [...(g.get(r[key]) ?? []), r])
     groups[key] = [...g.entries()].map(([value, rs]) => ({ value, ...summarise(rs) })).sort((a, b) => b.sent - a.sent)

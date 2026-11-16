@@ -4,9 +4,13 @@
 //   verified   from a source trusted by construction (the employer's own system), or traced there from a board
 //   plausible  nothing wrong, not traced; or an employer's own posting that has been up a long time
 // Fit refuses suspect roles (a hard gate) and names the rule; plausible goes ahead, flagged.
+// On the employer's own system a posting up more than 180 days is suspect too: no hiring round lasts that long.
 import { TRUST } from './sources.mjs'
 
 export const STALE_DAYS = 30
+// On an employer's own system age alone is no fault (graduate schemes stay open for months) until it is past any
+// hiring round: Arctic Shores' "Demo Arctic Shores Integration" had been up 1,743 days (2026-11-16).
+export const ABANDONED_DAYS = 180
 const STUB_WORDS = 60
 const AGENCY_MIN_WORDS = 150
 
@@ -57,7 +61,8 @@ export function checkPosting(c, { only = null } = {}) {
   for (const r of RULES) { if (only && !only.includes(r.id)) continue; const e = r.test(c); if (e) fired.push({ id: r.id, evidence: e }) }
   const trust = c.tracedTo ? 'by_construction' : (TRUST[c.sourceKind] ?? (c.sourceKind === 'agency' ? 'check_first' : 'never_alone'))
   const own = trust === 'by_construction'
-  const hard = fired.filter(f => !(own && f.id === 'stale'))
+  const old = c.postedAt ? days(c.postedAt, c.today) : 0
+  const hard = fired.filter(f => !(own && f.id === 'stale' && old <= ABANDONED_DAYS))
   const verdict = hard.length ? 'suspect' : fired.length ? 'plausible' : own ? 'verified' : 'plausible'
   return { verdict, rules: fired.map(f => f.id), evidence: fired.map(f => `${f.id}: ${f.evidence}`), trust }
 }
