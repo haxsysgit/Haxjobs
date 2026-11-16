@@ -25,8 +25,9 @@ export const PATH_KEYS = [
   'owner_actions', 'policy', 'cv_dir', 'cv_style', 'applications', 'timeline', 'watch_inbox',
 ]
 
-// Paths a pack may leave out; the default is used then (Plan 011: the mail store).
-export const OPTIONAL_PATHS = { mail: 'campaign/mail' }
+// Paths a pack may leave out; the default is used then (Plan 011: the mail store; Plan 012: the site records and
+// the owner's key files, which agents never open).
+export const OPTIONAL_PATHS = { mail: 'campaign/mail', sites: 'campaign/sites', secrets: 'campaign/secrets' }
 
 const isText = (v) => typeof v === 'string' && v.trim() !== ''
 const bad = (msg) => { throw new Error(`hj: ${MANIFEST} ${msg}`) }

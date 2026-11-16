@@ -53,6 +53,7 @@ import { recordSeen } from '../lib/bank.mjs'
 import { planRefill, verifyPage } from '../lib/refill.mjs'
 import { tmpdir } from 'node:os'
 import { report, asReportText } from '../lib/report.mjs'
+import { checkSource, asSourceText } from '../lib/source.mjs'
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
 
 const USAGE = `usage:
@@ -74,6 +75,7 @@ const USAGE = `usage:
   hj handoff --doing <text> --next <text> [--question <text> ...] [--file <path> ...] [--dry-run] [--json]
   hj try <url> [--hax] [--keep] [--keep-copy] [--peak-ok]
   hj tidy [--yes] [--all]
+  hj source check "<company name>" [--website <url>] [--add employer|agency] [--why <text>] [--write] [--json]
   hj mail accounts [--json]
   hj mail sync [--account <label>] [--since YYYY-MM-DD] [--dry-run] [--json]
   hj mail review [--list] [--all] [--json]
@@ -448,6 +450,16 @@ ${r.events.length} lines proposed in ${r.file}. Nothing is written until: hj mai
   usage(`unknown mail command "${sub ?? ''}"`)
 }
 
+async function sourceCmd(sub, { pos, opt }) {
+  if (sub !== 'check' || !pos[0]) usage('source check needs a company name')
+  if (opt.add && !['employer', 'agency'].includes(opt.add)) usage('--add takes employer or agency')
+  const root = findRoot()
+  const person = paths(root)
+  const r = await checkSource({ sites: person.sites, secrets: person.secrets }, pos.join(' '), { write: opt.write === true && !dry(opt), add: opt.add, website: opt.website, why: opt.why })
+  if (opt.json) console.log(JSON.stringify(r, null, 1)); else console.log(asSourceText(r))
+  process.exit(r.verdict === 'fail' ? 1 : 0)
+}
+
 const [cmd, sub, ...rest] = process.argv.slice(2)
 const all = [sub, ...rest].filter((x) => x !== undefined)
 if (cmd === 'ledger') { console.error('hj ledger was renamed hj timeline (Plan 011, 2026-11-15); run: node hj/bin/hj.mjs timeline ' + [sub, ...rest].filter(Boolean).join(' ')); process.exit(1) }
@@ -463,5 +475,6 @@ else if (cmd === 'brief') briefCmd(parse(all))
 else if (cmd === 'handoff') handoffCmd(parse(all, [], ['question', 'file']))
 else if (cmd === 'tidy') tidyCmd(parse(all, ['yes', 'all']))
 else if (cmd === 'try') tryCmd(parse(all, ['keep', 'hax']))
+else if (cmd === 'source') sourceCmd(sub, parse(rest, ['write'])).catch((err) => { console.error(err.message); process.exit(1) })
 else if (cmd === 'mail') mailCmd(sub, parse(rest, ['list', 'all'])).catch((err) => { console.error(err.message); process.exit(1) })
 else usage(cmd ? `unknown command "${cmd}"` : '')

@@ -9,6 +9,7 @@ import { resolve, relative, isAbsolute, join } from 'node:path'
 import { realpathSync } from 'node:fs'
 import { findRoot, paths, modelRevision } from '../lib/root.mjs'
 import { append, readTimeline, inFlight, status, check } from '../lib/timeline.mjs'
+import { checkSource } from '../lib/source.mjs'
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
 import { KINDS } from '../lib/mail/recognise.mjs'
 import { pack } from '../lib/pack.mjs'
@@ -38,6 +39,11 @@ const fieldItem = { type: 'object', required: ['label'], properties: {
 } }
 
 const TOOLS = [
+  {
+    name: 'source_check',
+    description: 'Is this employer or agency a real, live company? Reads Companies House, the company website and the sponsor register; pass, warn or fail with reasons. write records it in employers.json; add creates the entry (Plan 012).',
+    inputSchema: { type: 'object', required: ['name'], properties: { name: { type: 'string', description: 'The company name as it trades' }, website: { type: 'string' }, add: { type: 'string', enum: ['employer', 'agency'] }, why: { type: 'string' }, write: { type: 'boolean' } } },
+  },
   {
     name: 'mail_accounts',
     description: 'Plan 011: each inbox by label, whether its app password is set, when it was last read and how many messages are kept. Read-only; shows no address or password.',
@@ -231,6 +237,7 @@ async function run(name, a = {}) {
     case 'mail_propose': try { return mailPropose(root, { model: a.model }) } catch (err) { fail(err.message) } break
     case 'mail_apply': try { return mailApply(root, a.file, { only: a.only ?? null }) } catch (err) { fail(err.message) } break
     case 'mail_live': try { return await mailLive(root, { model: a.model }) } catch (err) { fail(err.message) } break
+    case 'source_check': try { return await checkSource({ sites: person.sites, secrets: person.secrets }, a.name, { write: a.write === true && !ENV_DRY, add: a.add, website: a.website, why: a.why }) } catch (err) { fail(err.message) } break
     case 'brief': return brief(root)
     case 'handoff': {
       try {

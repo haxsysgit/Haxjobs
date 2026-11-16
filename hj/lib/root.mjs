@@ -38,6 +38,8 @@ export function paths(root) {
     timeline: manifest.paths.timeline,
     watchInbox: manifest.paths.watch_inbox,
     mail: manifest.paths.mail,
+    sites: manifest.paths.sites,
+    secrets: manifest.paths.secrets,
   }
 }
 

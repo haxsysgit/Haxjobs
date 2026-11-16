@@ -49,9 +49,12 @@ and stop.
    apply, skills, evidence). An employer gets a line in `employers.json` with its `kind` (`employer`,
    `agency`, or `job_board` for a job site kept there as a warning). Then run
    `node campaign/bin/sources.mjs`: it must say "no problems" (Plan 012). An agency, or an employer known
-   only through someone else, is checked before anything is sent to it: Companies House status (dissolved
-   or in liquidation is a fail) and whether its website names the registered company, written as a
-   `verified` block (Intellect Group, 2026-11-16, is the first). If the platform is one the
+   only through someone else, is checked before anything is sent to it:
+   `node hj/bin/hj.mjs source check "<name>" --website <url> --write` (MCP `source_check`; `--add agency`
+   for a new one). It reads the website's own company number first, then Companies House, then the sponsor
+   register, and writes the `verified` block: fail when the company is dissolved or in liquidation; warn
+   when it is not found, or for an agency formed in the last year, not registered as recruitment (SIC 78),
+   or whose website names no company. If the platform is one the
    watch tower reads (Ashby, Greenhouse, Lever, Workable, Pinpoint, Recruitee, SmartRecruiters,
    BambooHR, Teamtailor, Workday; board formats in `site-ats-watch`) and the employer has UK roles and
    fits targeting §4, add it to `campaign/watch/sources.json` with its confirmed platform, not through
