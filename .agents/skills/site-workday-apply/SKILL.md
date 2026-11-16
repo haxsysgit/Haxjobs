@@ -9,6 +9,9 @@ metadata:
   bot_sensitivity: low
   version: 4
   proven:
+    - date: 2026-11-16
+      app_id: 2026-11-16-lloyds-data-science-ai-graduate-manchester
+      outcome: submitted by Claude on the owner's instruction through Claude in Chrome (the HaxJobs browser was held by the Stop bug); six pages, 61 fields, the owner answered the declarations and some monitoring questions; status Unsuccessful within a minute (the right-to-work knock-out fit predicted)
     - date: 2026-11-14
       app_id: 2026-11-14-williams-lea-office-services-operator
       outcome: rehearsal by Hax (DSH, HaxJobs profile, deepseek-flash) through the HaxJobs extension; Use My Last Application, 6 pages, 25 fields, CV kept, stopped at Voluntary Disclosures (required terms box is the owner's); 52 browser calls, 6.8 s of browser time, 0 failed; not submitted
@@ -83,8 +86,10 @@ screen positions only to confirm.
 7. **Voluntary Disclosures.** Gender (question/gender, person/equality.gender) and ethnic origin (question/ethnic-origin, person/equality.ethnic_origin) are
    **agent_fills** since 2026-11-06 (owner). Ethnic origin is "Prefer not to say" where offered, otherwise the
    option closest to person/equality.ethnic_origin; never a Mixed option (person rules 9; the RELX fill used a Mixed option before the
-   bank was corrected on 2026-11-14). Other monitoring questions
-   (question/age, question/sexual-orientation, question/religion, question/disability, question/caring-responsibilities, question/school-type, question/free-school-meals, question/first-generation-university, question/parents-qualification) and binding terms (question/scheme-eligibility, question/terms-and-conditions, question/fraud-prevention-consent, question/final-declaration) stay the owner's. RELX made Gender required.
+   bank was corrected on 2026-11-14). Disability (None), religion, sexual orientation, gender identity (prefer not
+   to say), age (prefer not to say), household occupation, adjustments, neurodiversity and Disability Confident
+   Scheme questions are **agent_fills** since 2026-11-16 (person rules 5; look each up with `hj answer`). Other
+   monitoring questions (question/caring-responsibilities, question/school-type, question/free-school-meals, question/first-generation-university, question/parents-qualification) and binding terms (question/scheme-eligibility, question/terms-and-conditions, question/fraud-prevention-consent, question/final-declaration) stay the owner's. RELX made Gender required.
 8. **Review.** Read the whole page with `get_page_text` and check every answer against `SEND.md`.
    Submit on the owner's instruction for that role (person rules 6).
 
@@ -120,7 +125,8 @@ unknown.
 | Resume/CV | the pack's PDF | | owner (upload) |
 | Websites / LinkedIn | GitHub / LinkedIn URLs | person/contact.links | agent_fills |
 | Basis of right to work (choice of three) | the "not requiring sponsorship" option | question/right-to-work-basis | agent_fills |
-| Other equality monitoring | | question/age, question/sexual-orientation, question/religion, question/disability, question/caring-responsibilities, question/school-type, question/free-school-meals, question/first-generation-university, question/parents-qualification | owner_only |
+| Disability, religion, orientation, gender identity, age, household occupation, adjustments | from the model and preference/equality-answers | question/disability, question/religion, question/sexual-orientation, question/gender-identity, question/age, question/household-occupation-at-14, question/reasonable-adjustments, question/neurodiversity, question/disability-confident-scheme | agent_fills |
+| Other equality monitoring | | question/caring-responsibilities, question/school-type, question/free-school-meals, question/first-generation-university, question/parents-qualification | owner_only |
 | Terms and conditions | | question/scheme-eligibility, question/terms-and-conditions, question/fraud-prevention-consent, question/final-declaration | owner_only |
 
 ## Pitfalls
@@ -147,6 +153,12 @@ unknown.
 - **Back** from Review keeps every answer; each page needs Save and Continue again.
 - **A dropdown list can move under the click.** On RELX the Degree click landed on "Associate's Degree"
   instead of "Bachelor's". After every dropdown pick, read the button text back (or zoom) before moving on.
+- **Pick by the question's words, never by its place** (Lloyds, 2026-11-16: answering No to the right-to-work
+  question inserted "Will you require sponsorship from Lloyds Banking Group" below it, a scripted run picking by index
+  then put "No" on the disciplinary question and "Yes" on the vetting consent, both the owner's). Before each pick,
+  check the field's label holds the words expected; after the page, read every label with its answer.
+- **A pick cannot be undone.** "Select One" is disabled once a Workday answer is chosen: a wrong pick can only be
+  changed, never cleared. Tell the owner which field it is before Save and Continue.
 - **Answers open new questions.** RELX: "Yes" to "eligible to work" inserted a second sponsorship question
   above the others, shifting every field below. Re-read the page after each answer.
 - **Phone code** is a searchable list: open it, type "United Kingdom", Enter; the pill reads
