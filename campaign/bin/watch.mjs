@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, appendFileSync } fr
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ATS, mapLimit, matcher } from './lib/feeds.mjs'
+import { checkListing } from './lib/posting.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const dir = join(root, 'campaign/watch')
@@ -73,12 +74,21 @@ await mapLimit(sources.companies, 12, async (c) => {
 })
 
 for (const j of fresh) if (j.ats === 'ashby') j.knockouts = await ashbyForm(j.slug, j.jobId)
+// Plan 012: a verdict per role from what the feed says (the employer's check and the age); fit reads the full posting.
+const employers = load(join(root, 'campaign/sites/employers.json'), { employers: [] }).employers
+const norm = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '')
+const today = new Date(now).toISOString().slice(0, 10)
+for (const j of fresh) {
+  const employer = employers.find((e) => (e.board && norm(e.board) === norm(j.slug)) || norm(e.name) === norm(j.company))
+  const r = checkListing({ company: j.company, employer, sourceKind: 'ats', postedAt: j.published ? new Date(j.published).toISOString().slice(0, 10) : null, today })
+  j.source = r.verdict === 'verified' ? 'verified' : `${r.verdict.toUpperCase()} (${r.evidence.join('; ')})`
+}
 fresh.sort((a, b) => (a.ageH ?? 1e9) - (b.ageH ?? 1e9))
 
 writeFileSync(seenFile, JSON.stringify(seen, null, 1) + '\n')
 const day = new Date(now).toISOString().slice(0, 10)
 mkdirSync(join(dir, 'inbox'), { recursive: true })
-const lines = fresh.map((j) => `- [ ] ${j.company}: ${j.title} | ${j.location} | ${j.ageH === null ? 'age ?' : `${j.ageH.toFixed(1)}h old`}${j.knockouts?.length ? ` | KNOCKOUT? ${j.knockouts.join(' ; ').slice(0, 160)}` : ''} | ${j.url}`)
+const lines = fresh.map((j) => `- [ ] ${j.company}: ${j.title} | ${j.location} | ${j.ageH === null ? 'age ?' : `${j.ageH.toFixed(1)}h old`}${j.knockouts?.length ? ` | KNOCKOUT? ${j.knockouts.join(' ; ').slice(0, 160)}` : ''} | ${j.source} | ${j.url}`)
 appendFileSync(join(dir, 'inbox', `${day}.md`), `\n## ${new Date(now).toISOString()} (${checked} boards, ${fresh.length} new${failed.length ? `, unreachable: ${failed.join(' ')}` : ''})\n${lines.join('\n') || '- nothing new'}\n`)
 console.log(`${checked}/${sources.companies.length} boards checked, ${fresh.length} new matching roles${failed.length ? `; unreachable: ${failed.join(', ')}` : ''}`)
 for (const l of lines) console.log(l)

@@ -9,6 +9,9 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { checkEmployers } from '../../campaign/bin/lib/sources.mjs'
+import { checkPosting } from '../../campaign/bin/lib/posting.mjs'
+import { readdirSync } from 'node:fs'
+import { readTimeline } from './timeline.mjs'
 
 const CH_WEB = 'https://find-and-update.company-information.service.gov.uk'
 const CH_API = 'https://api.company-information.service.gov.uk'
@@ -305,5 +308,43 @@ export function asSourceText(r) {
   const sp = r.verified.sponsor_licence
   lines.push(`  sponsor register: ${sp.listed === null ? 'not read' : sp.listed ? `listed (${sp.routes.join('; ')})` : 'not listed'}`)
   lines.push(r.written ? '  written to employers.json' : r.note ? `  ${r.note}` : '  not written (add --write)')
+  return lines.join('\n')
+}
+
+/** The source URL a posting.md gives ("Source: <url>", "- Source: <url>", "**Source:** <url>"). */
+export function postingUrl(text) { return String(text).match(/^[-*\s]*\**Source:?\**:?\s*(https?:\/\/\S+)/mi)?.[1] ?? null }
+/** The date a posting.md says the posting went up or was updated, if it says one. */
+export function postingDate(text) { return String(text).match(/\b(?:Updated|Published|Posted)(?: on)?:?\s*(\d{4}-\d{2}-\d{2})/i)?.[1] ?? null }
+
+/**
+ * hj source posting <app_id>: the posting check on a saved posting.md (Plan 012 slice 3). The company and URL come
+ * from the role's role/scored line when there is one, else from the options and the file. opts: company, url,
+ * sourceKind, postedAt, tracedTo, today.
+ */
+export function checkSavedPosting(person, appId, opts = {}) {
+  const file = join(person.applications, appId, 'posting.md')
+  if (!existsSync(file)) throw new Error(`hj source posting: no posting.md for ${appId} (fit step 3 saves it)`)
+  const text = readFileSync(file, 'utf8')
+  const scored = existsSync(person.timeline) ? readTimeline(person.timeline).events.filter(e => e.app_id === appId && e.event === 'role/scored').at(-1) : null
+  const url = opts.url ?? scored?.url ?? postingUrl(text)
+  const company = opts.company ?? scored?.company ?? null
+  const reg = JSON.parse(readFileSync(join(person.sites, 'registry.json'), 'utf8'))
+  const employers = JSON.parse(readFileSync(join(person.sites, 'employers.json'), 'utf8')).employers
+  const employer = company ? employers.find(e => normaliseName(e.name) === normaliseName(company)) : undefined
+  const host = hostOf(url)
+  const site = host ? reg.sites.find(s => s.hosts.some(h => { const x = h.replace(/^www\./, ''); return host === x || host.endsWith('.' + x) })) : null
+  const own = employer && host && [hostOf(employer.website), hostOf(employer.careers_url)].filter(Boolean).some(h => host === h || host.endsWith('.' + h))
+  const sourceKind = opts.sourceKind ?? (site ? site.kind : own ? 'company_careers' : employer?.kind === 'agency' ? 'agency' : 'unknown')
+  const others = readdirSync(person.applications).filter(d => d !== appId && existsSync(join(person.applications, d, 'posting.md')))
+    .map(d => ({ company: d.replace(/^\d{4}-\d{2}-\d{2}-/, '').split('-')[0], text: readFileSync(join(person.applications, d, 'posting.md'), 'utf8') }))
+  const r = checkPosting({ text, company: company ?? appId.replace(/^\d{4}-\d{2}-\d{2}-/, '').split('-')[0], sourceKind, employer, postedAt: opts.postedAt ?? postingDate(text),
+    today: opts.today ?? new Date().toISOString().slice(0, 10), tracedTo: opts.tracedTo ?? null, others })
+  return { app_id: appId, url, company, source_kind: sourceKind, employer_checked: employer?.verified?.verdict ?? null, ...r }
+}
+
+export function asPostingText(r) {
+  const lines = [`${r.app_id}: ${r.verdict.toUpperCase()} (source ${r.source_kind}, trust ${r.trust}${r.employer_checked ? `, employer check ${r.employer_checked}` : ''})`]
+  for (const e of r.evidence) lines.push(`  - ${e}`)
+  if (r.verdict === 'plausible' && !r.rules.length) lines.push("  - not traced to the employer's own system: find the role there and pass --traced-to <url>")
   return lines.join('\n')
 }

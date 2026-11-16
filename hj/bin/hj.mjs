@@ -53,7 +53,7 @@ import { recordSeen } from '../lib/bank.mjs'
 import { planRefill, verifyPage } from '../lib/refill.mjs'
 import { tmpdir } from 'node:os'
 import { report, asReportText } from '../lib/report.mjs'
-import { checkSource, asSourceText } from '../lib/source.mjs'
+import { checkSource, asSourceText, checkSavedPosting, asPostingText } from '../lib/source.mjs'
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
 
 const USAGE = `usage:
@@ -76,6 +76,7 @@ const USAGE = `usage:
   hj try <url> [--hax] [--keep] [--keep-copy] [--peak-ok]
   hj tidy [--yes] [--all]
   hj source check "<company name>" [--website <url>] [--add employer|agency] [--why <text>] [--write] [--json]
+  hj source posting <app_id> [--company <name>] [--url <url>] [--source-kind <kind>] [--posted YYYY-MM-DD] [--traced-to <url>] [--json]
   hj mail accounts [--json]
   hj mail sync [--account <label>] [--since YYYY-MM-DD] [--dry-run] [--json]
   hj mail review [--list] [--all] [--json]
@@ -451,6 +452,12 @@ ${r.events.length} lines proposed in ${r.file}. Nothing is written until: hj mai
 }
 
 async function sourceCmd(sub, { pos, opt }) {
+  if (sub === 'posting') {
+    if (!pos[0]) usage('source posting needs an app_id')
+    const r = checkSavedPosting(paths(findRoot()), pos[0], { company: opt.company, url: opt.url, sourceKind: opt['source-kind'], postedAt: opt.posted, tracedTo: opt['traced-to'] })
+    if (opt.json) console.log(JSON.stringify(r, null, 1)); else console.log(asPostingText(r))
+    process.exit(r.verdict === 'suspect' ? 1 : 0)
+  }
   if (sub !== 'check' || !pos[0]) usage('source check needs a company name')
   if (opt.add && !['employer', 'agency'].includes(opt.add)) usage('--add takes employer or agency')
   const root = findRoot()

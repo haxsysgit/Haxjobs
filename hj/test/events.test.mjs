@@ -86,3 +86,10 @@ test('a correction answers a wrong line without editing it, and status reads the
     assert.equal(status(readTimeline(file).events, new Date('2026-11-15T00:00:00Z')).open.length, 1)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
+
+test('Plan 012: role/scored may carry the posting check (source_verdict, source_rules, city); a wrong verdict is refused', () => {
+  const base = { ts: '2026-11-16T12:00:00Z', event: 'role/scored', app_id: '2026-11-16-acme-ai-engineer', campaign_id: 'c1', model_revision: 36, by: 'agent', model: 'claude-opus-5-5',
+    company: 'Acme', role: 'AI Engineer', url: 'https://jobs.ashbyhq.com/acme/1', first_seen_at: '2026-11-16', verdict: 'APPLY', score: 80 }
+  assert.deepEqual(validate({ ...base, source_verdict: 'verified', source_rules: 'none', city: 'Manchester' }, 'c1'), [])
+  assert.deepEqual(validate({ ...base, source_verdict: 'probably' }, 'c1'), ['source_verdict must be verified, plausible or suspect'])
+})

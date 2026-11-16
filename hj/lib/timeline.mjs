@@ -76,6 +76,8 @@ export function validate(e, campaignId) {
     }
     if (typeof e.account === 'string' && e.account.includes('@')) errs.push('account must be a label such as "apply", never an address')
   }
+  // Plan 012: when a line carries the posting check's verdict, it must be one of the three.
+  if (e.source_verdict !== undefined && !['verified', 'plausible', 'suspect'].includes(e.source_verdict)) errs.push('source_verdict must be verified, plausible or suspect')
   if (e.deadline !== undefined && !/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?Z?)?$/.test(String(e.deadline))) errs.push('deadline must be a date like 2026-11-20 or 2026-11-20T17:00Z')
   if (e.event === 'timeline/corrected') {
     const hasSet = e.set && typeof e.set === 'object' && !Array.isArray(e.set) && Object.keys(e.set).length > 0
