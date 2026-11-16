@@ -35,19 +35,26 @@ export function defaultPipe(env = process.env, browser) {
 
 const notRunning = (b) => `The HaxJobs browser extension is not running: open ${BROWSERS[b].name} and check the extension is on in ${BROWSERS[b].page}.`
 const RELEASED = 'The browser was let go after a quiet spell just as this call was sent; nothing was done. Try the call again.'
-const STOPPED = 'Stopped by the owner. The browser stays detached until a new session starts; tell the owner where the work stopped.'
+// A Stop ends the task in hand, not the session (owner, 2026-11-16: "yes i want this, isnt this common sense?"). The
+// calls running are refused, and so is any call in the hold that follows, so the stopped task cannot carry on; the
+// first call after the hold connects again, which is how the owner's next instruction gets the browser back.
+const STOPPED = 'Stopped by the owner. The task in hand is over: tell the owner where it stopped, and use the browser again only for a new instruction from them.'
+const held = (s, holdS) => `Stopped by the owner ${s} s ago. The task in hand is over; the browser is held for ${holdS} s after a Stop, then comes back for the owner's next instruction.`
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 // One minute and a few seconds: the extension's alarm reconnects within a minute (slice 1: 21 s).
 // busyWaitMs: how long a driver turned away because another agent holds the browser keeps trying (slice 8).
 // The helper lets an idle holder go after 15 s once someone waits; 90 s covers a holder that finishes a
 // minute of work first and stays under Hax's 120 s tool-call limit (drill, 2026-11-14: 60 s ran out 6 s early).
-export function pipeBackend({ browser = 'chrome', path = defaultPipe(process.env, browser), driver = 'agent', label = driver, returnWaitMs = 65000, retryMs = 1000, busyWaitMs = 90000 } = {}) {
+// stopHoldMs: how long after a Stop every call is refused (60 s: longer than an agent's retry, shorter than the owner
+// reading the report and typing the next instruction).
+export function pipeBackend({ browser = 'chrome', path = defaultPipe(process.env, browser), driver = 'agent', label = driver, returnWaitMs = 65000, retryMs = 1000, busyWaitMs = 90000, stopHoldMs = 60000, now = Date.now } = {}) {
   const NOT_RUNNING = notRunning(browser)
   let sock = null
   let connecting = null
   let everConnected = false
   let stopped = false
+  let stoppedAt = 0
   let closed = false
   let nextId = 1
   const pending = new Map()
@@ -82,7 +89,7 @@ export function pipeBackend({ browser = 'chrome', path = defaultPipe(process.env
             resolve()
             continue
           }
-          if (m.event === 'stopped') { stopped = true; failAll(STOPPED); s.destroy(); continue }
+          if (m.event === 'stopped') { stopped = true; stoppedAt = now(); failAll(STOPPED); s.destroy(); continue }
           // Let go for being idle: quiet; the next call says hello again.
           if (m.event === 'released') { s.released = true; continue }
           if (m.id !== undefined && m.error === 'released') { const p = pending.get(m.id); if (p) { pending.delete(m.id); p.reject(new LinkError(RELEASED)) } continue }
@@ -116,7 +123,12 @@ export function pipeBackend({ browser = 'chrome', path = defaultPipe(process.env
   }
 
   async function ensure() {
-    if (stopped) throw new LinkError(STOPPED)
+    if (stopped) {
+      const since = now() - stoppedAt
+      if (since < stopHoldMs) throw new LinkError(held(Math.round(since / 1000), Math.round(stopHoldMs / 1000)))
+      // The hold is over: forget the Stop, and say hello again as if new (the extension clears its own Stop then).
+      stopped = false; everConnected = false
+    }
     if (closed) throw new LinkError('The browser link is closed.')
     if (sock && (sock.destroyed || !sock.writable)) sock = null
     if (sock) return

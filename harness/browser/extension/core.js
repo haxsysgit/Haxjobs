@@ -36,7 +36,7 @@ const KEYS = {
 }
 const MODS = { Alt: 1, Control: 2, Ctrl: 2, Meta: 4, Shift: 8 }
 
-export const STOPPED = 'Stopped by the owner. The browser stays detached until a new session starts.'
+export const STOPPED = 'Stopped by the owner. The agent has let go and waits for your next instruction.'
 const WORLD = 'haxjobs'
 const STOP_BINDING = '__hjStop'
 
