@@ -11,6 +11,7 @@ import { resolve, isAbsolute, dirname, sep } from 'node:path'
 import { existsSync, realpathSync, mkdirSync, writeFileSync } from 'node:fs'
 import { TOOLS } from './tools.mjs'
 import { render } from './snapshot.mjs'
+import { createHuman, HumanRefusal } from './human.mjs'
 
 export class ToolRefusal extends Error {}
 // Errors the link raises (not running, busy, went away, stopped by the owner) are already one plain line.
@@ -26,7 +27,9 @@ const norm = (p) => {
 const under = (p, root) => { const a = norm(p), b = norm(root); return a === b || a.startsWith(b.endsWith(sep) ? b : b + sep) }
 const refuse = (msg) => { throw new ToolRefusal(msg) }
 
-export function createBrowserServer({ backend, roots = [], tempDir = tmpdir() } = {}) {
+export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), human } = {}) {
+  // Plan 012.5: human mode on the high sites of the registry; `human: null` turns it off (tests of other things).
+  const H = human === undefined ? createHuman() : human
   const byName = new Map(TOOLS.map((t) => [t.name, t]))
   const snaps = new Map() // pageId -> uid map of the latest snapshot
   let snapNo = 0
@@ -189,6 +192,123 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir() } 
     async screencast_stop() { refuse(`screencast_stop ${NOT_HERE}`) },
   }
 
+  // Human mode (Plan 012.5). The site a call acts on: the URL it opens, or the page it acts on.
+  function humanSite(name, a, pages) {
+    if (!H) return null
+    if ((name === 'navigate_page' && (a.type ?? 'url') === 'url') || name === 'new_page') return a.url ? H.siteOf(a.url) : null
+    const page = pages?.find((p) => p.pageId === a.pageId)
+    return page ? H.siteOf(page.url) : null
+  }
+  const pageOf = async (pageId) => (await backend.pages()).find((p) => (pageId === undefined ? p.selected : p.pageId === pageId)) ?? {}
+  const stopLine = (site, reason) => reason ? `\nSTOP: human mode stopped ${site.platform} for today (${reason}). Hand it to the owner; nothing more is done on ${site.platform} today unless the owner clears it and says carry on.` : ''
+  async function afterAction(site, pageId, before, kinds = ['actions']) {
+    const now = await pageOf(pageId)
+    const moved = now.url && now.url !== before
+    H.count(site, moved ? [...kinds, ...H.kindsOf(now.url)] : kinds)
+    return stopLine(site, H.inspect(site, { url: now.url ?? '', title: now.title ?? '' }))
+  }
+  async function humanType(site, pageId, hit, value) {
+    const input = { human: H.input(site) }
+    await backend.click(pageId, hit.ref, input)
+    if (hit.node.props?.value) { await backend.pressKey(pageId, 'Control+a', input); await backend.pressKey(pageId, 'Backspace', input) }
+    if (value !== '') await backend.typeText(pageId, value, undefined, input)
+  }
+  async function humanFill(site, pageId, hit, value) {
+    const role = hit.node.role
+    if (['checkbox', 'radio', 'switch'].includes(role)) {
+      if ((value === 'true') !== !!hit.node.props?.checked) await backend.click(pageId, hit.ref, { human: H.input(site) })
+      return
+    }
+    await humanType(site, pageId, hit, value)
+  }
+  const humanHandlers = {
+    async take_snapshot(site, a) {
+      const text = await snapshot(a.pageId)
+      H.read(site, text.split(/\s+/).length)
+      const page = await pageOf(a.pageId)
+      const stop = stopLine(site, H.inspect(site, { url: page.url ?? '', title: page.title ?? '', text }))
+      if (!a.filePath) return text + stop
+      const file = allowedFile(a.filePath, 'the snapshot file')
+      writeFileSync(file, text)
+      return `Saved the snapshot of page ${a.pageId} to ${file}.${stop}`
+    },
+    async navigate_page(site, a) {
+      if (a.initScript) refuse('initScript is not supported: HaxJobs injects no script into a page')
+      const type = a.type ?? 'url'
+      if (type === 'url') H.navigable(site, a.url)
+      H.gate(site, ['actions', ...(type === 'url' ? H.kindsOf(a.url) : ['page_views'])])
+      await H.pause(site)
+      const before = (await pageOf(a.pageId)).url
+      const r = await backend.navigate(a.pageId, { type, url: a.url, ignoreCache: a.ignoreCache, handleBeforeUnload: a.handleBeforeUnload, timeout: a.timeout })
+      snaps.delete(a.pageId)
+      const stop = await afterAction(site, a.pageId, before)
+      return `Page ${a.pageId} is now at ${r?.url ?? a.url}.\n${pagesText(await backend.pages())}${stop}`
+    },
+    async new_page(site, a) {
+      H.navigable(site, a.url)
+      H.gate(site, ['actions', ...H.kindsOf(a.url)])
+      await H.pause(site)
+      const r = await backend.newPage({ url: a.url, background: a.background, timeout: a.timeout })
+      const stop = await afterAction(site, r?.pageId, '')
+      return pagesText(await backend.pages()) + stop
+    },
+    async click(site, a) {
+      const { ref, node } = element(a.pageId, a.uid)
+      H.ownerPresses(site, node.name)
+      H.gate(site, ['actions', 'page_views'])
+      await H.pause(site)
+      const before = (await pageOf(a.pageId)).url
+      const r = await backend.click(a.pageId, ref, { dblClick: !!a.dblClick, human: H.input(site) })
+      const line = `${a.dblClick ? 'Double-clicked' : 'Clicked'} ${node.role} "${node.name}" (uid=${a.uid}), in human mode.`
+      if (r?.dialog) { H.count(site); return `${line} A dialog opened: "${r.dialog}". Dismiss it with handle_dialog, or ask the owner if it needs a yes.` }
+      const stop = await afterAction(site, a.pageId, before)
+      return stop ? line + stop : withSnapshot(a.pageId, a, line)
+    },
+    async hover(site, a) {
+      const { ref, node } = element(a.pageId, a.uid)
+      H.gate(site)
+      await H.pause(site, 0.3)
+      await backend.hover(a.pageId, ref, { human: H.input(site) })
+      H.count(site)
+      return withSnapshot(a.pageId, a, `Hovered over ${node.role} "${node.name}" (uid=${a.uid}), in human mode.`)
+    },
+    async fill(site, a) {
+      const hit = fillable(a.pageId, a.uid)
+      H.gate(site)
+      await H.pause(site)
+      await humanFill(site, a.pageId, hit, String(a.value))
+      H.count(site)
+      return withSnapshot(a.pageId, a, `Typed into ${hit.node.role} "${hit.node.name}" (uid=${a.uid}) key by key, in human mode.`)
+    },
+    async fill_form(site, a) {
+      if (!Array.isArray(a.elements) || !a.elements.length) refuse('fill_form needs at least one element')
+      const plan = a.elements.map((e) => ({ hit: fillable(a.pageId, e.uid), value: String(e.value) }))
+      for (const p of plan) {
+        H.gate(site)
+        await H.pause(site)
+        await humanFill(site, a.pageId, p.hit, p.value)
+        H.count(site)
+      }
+      return withSnapshot(a.pageId, a, `Typed into ${plan.length} element(s) key by key, in human mode: ${plan.map((p) => `"${p.hit.node.name}"`).join(', ')}.`)
+    },
+    async type_text(site, a) {
+      H.gate(site)
+      await H.pause(site)
+      const before = (await pageOf(a.pageId)).url
+      await backend.typeText(a.pageId, String(a.text), a.submitKey, { human: H.input(site) })
+      const stop = await afterAction(site, a.pageId, before)
+      return `Typed ${String(a.text).length} character(s) into the focused element key by key${a.submitKey ? ` and pressed ${a.submitKey}` : ''}, in human mode.${stop}`
+    },
+    async press_key(site, a) {
+      H.gate(site)
+      await H.pause(site, 0.5)
+      const before = (await pageOf(a.pageId)).url
+      await backend.pressKey(a.pageId, String(a.key), { human: H.input(site) })
+      const stop = await afterAction(site, a.pageId, before)
+      return stop ? `Pressed ${a.key}.${stop}` : withSnapshot(a.pageId, a, `Pressed ${a.key}, in human mode.`)
+    },
+  }
+
   async function call(name, args = {}) {
     const fail = (text) => ({ content: [{ type: 'text', text }], isError: true })
     const t = byName.get(name)
@@ -196,10 +316,12 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir() } 
     for (const r of t.inputSchema.required) if (args[r] === undefined || args[r] === null) return fail(`${name} needs ${r}`)
     try {
       const pages = 'pageId' in args && name !== 'new_page' ? await inGroup(args.pageId) : null
-      const out = await handlers[name](args, pages)
+      const site = humanSite(name, args, pages)
+      if (site) H.refuseTool(site, name)
+      const out = site && humanHandlers[name] ? await humanHandlers[name](site, args) : await handlers[name](args, pages)
       return typeof out === 'string' ? { content: [{ type: 'text', text: out }], isError: false } : { ...out, isError: false }
     } catch (err) {
-      if (err instanceof ToolRefusal) return fail(`${name} refused: ${err.message}`)
+      if (err instanceof ToolRefusal || err instanceof HumanRefusal) return fail(`${name} refused: ${err.message}`)
       if (err instanceof LinkError || err?.link) return fail(err.message)
       return fail(`${name} failed: ${err?.message ?? err}`)
     }

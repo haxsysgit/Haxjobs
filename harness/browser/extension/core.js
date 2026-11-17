@@ -37,6 +37,28 @@ const KEYS = {
 const MODS = { Alt: 1, Control: 2, Ctrl: 2, Meta: 4, Shift: 8 }
 
 export const STOPPED = 'Stopped by the owner. The agent has let go and waits for your next instruction.'
+
+// Plan 012.5 (human mode). The sites marked bot_sensitivity high in campaign/sites/registry.json, by domain;
+// test/human.test.mjs checks this list against the registry. On them no overlay is drawn (owner, 2026-11-17:
+// a page can find <haxjobs-overlay> by name), and the server asks for human input (below).
+export const HUMAN_DOMAINS = ['linkedin.com', 'indeed.com', 'glassdoor.co.uk', 'glassdoor.com', 'totaljobs.com']
+export const isHumanUrl = (url) => {
+  try { const h = new URL(url).hostname; return HUMAN_DOMAINS.some((d) => h === d || h.endsWith(`.${d}`)) } catch { return false }
+}
+export const HIDDEN_WAIT = 'Chrome is covered, minimised or the screen is locked, so human mode waits: a click or key on a page nobody can see is a giveaway. Put Chrome where it can be seen (sharing the screen with another window is fine) and call again.'
+const rand = (a, b) => a + Math.random() * (b - a)
+const pick = (r, skew = 1) => r[0] + (r[1] - r[0]) * Math.random() ** skew
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
+const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v) }
+const SHIFTED = new Set('~!@#$%^&*()_+{}|:"<>?£'.split(''))
+// Defaults when the server sends `human: true` with no numbers; the pace block in the registry overrides them.
+export const HUMAN_INPUT = {
+  typing: { gap_ms: [150, 380], pause_ms: [450, 1000], pause_chance: 0.12, hold_ms: [40, 110] },
+  pointer: { step_px: 18, steps: [10, 40], move_ms: [250, 700], hesitate_ms: [60, 220], press_ms: [50, 130], land: [0.22, 0.78] },
+  scroll: { step_px: [90, 260], gap_ms: [60, 180], margin_px: 90 },
+  visible_wait_ms: 30000,
+}
+const humanOf = (h) => (h ? { ...HUMAN_INPUT, ...(h === true ? {} : h), typing: { ...HUMAN_INPUT.typing, ...(h.typing ?? {}) }, pointer: { ...HUMAN_INPUT.pointer, ...(h.pointer ?? {}) }, scroll: { ...HUMAN_INPUT.scroll, ...(h.scroll ?? {}) } } : null)
 const WORLD = 'haxjobs'
 const STOP_BINDING = '__hjStop'
 
@@ -58,6 +80,8 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
   const dialogs = new Map() // tabId -> message
   const dialogWaiters = new Map() // tabId -> [resolve] for a click waiting to see whether a dialog opens
   const consoles = new Map() // tabId -> [{ msgid, type, text }]
+  const urls = new Map() // tabId -> top frame URL, so a high site gets no overlay
+  const pointers = new Map() // tabId -> where human mode left the pointer
   let msgid = 0
   const say = (m) => { throw new Error(m) }
 
@@ -70,6 +94,8 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
     if (!tabs.some((t) => t.tabId === tabId)) say(`tab ${tabId} is not in the HaxJobs tab group`)
     if (session.stopped) say(STOPPED)
     if (attached.has(tabId)) return
+    const tab = tabs.find((t) => t.tabId === tabId)
+    if (tab?.url) urls.set(tabId, tab.url)
     await browser.attach(tabId)
     attached.add(tabId)
     for (const d of ['Page.enable', 'Runtime.enable', 'Accessibility.enable']) await browser.send(tabId, d, {})
@@ -80,6 +106,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
 
   // Runs one call on the overlay in its private world, making the world first if the page is new.
   async function overlay(tabId, call) {
+    if (isHumanUrl(urls.get(tabId))) return null // human mode: nothing of ours in a high site's page
     for (let attempt = 0; attempt < 2; attempt++) {
       let ctx = worlds.get(tabId)
       if (!ctx) {
@@ -207,6 +234,122 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
     await send(tabId, 'Input.dispatchKeyEvent', { type: withText ? 'keyDown' : 'rawKeyDown', key: keyName, code: name, windowsVirtualKeyCode: code, modifiers, ...(withText ? { text } : {}) })
     await send(tabId, 'Input.dispatchKeyEvent', { type: 'keyUp', key: keyName, code: name, windowsVirtualKeyCode: code, modifiers })
   }
+  // Human mode (Plan 012.5 S3). Input waits until the page can be seen, the page is scrolled to the element in
+  // wheel steps, the pointer travels a curved path to a varied point inside it, and keys go one at a time with
+  // a hold and an uneven gap (owner, 2026-11-17: "usually between 1 sec to 150ms").
+  async function visibleOrWait(tabId, h) {
+    const end = Date.now() + h.visible_wait_ms
+    while (await hiddenPage(tabId)) { if (Date.now() >= end) say(HIDDEN_WAIT); await sleep(500) }
+  }
+  const boxOf = async (tabId, ref) => {
+    let model
+    try { ({ model } = await send(tabId, 'DOM.getBoxModel', { backendNodeId: ref })) } catch { say('the element has no box on the page (it may be hidden); take a new snapshot') }
+    const xs = [0, 2, 4, 6].map((i) => model.border[i]), ys = [1, 3, 5, 7].map((i) => model.border[i])
+    return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }
+  }
+  const moveTo = (tabId, x, y) => {
+    const m = send(tabId, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+    m.catch(() => {})
+    return Promise.race([m, sleep(100)])
+  }
+  async function humanPoint(tabId, ref, h) {
+    await ensure(tabId)
+    await visibleOrWait(tabId, h)
+    const { cssLayoutViewport: vp } = await send(tabId, 'Page.getLayoutMetrics')
+    let at = pointers.get(tabId) ?? { x: vp.clientWidth * rand(0.35, 0.65), y: vp.clientHeight * rand(0.35, 0.65) }
+    let box = await boxOf(tabId, ref)
+    const m = h.scroll.margin_px
+    for (let i = 0; i < 40; i++) {
+      const cy = (box.y0 + box.y1) / 2
+      const need = cy < m ? cy - m * 2 : cy > vp.clientHeight - m ? cy - vp.clientHeight + m * 2 : 0
+      if (!need) break
+      const step = Math.sign(need) * Math.min(Math.abs(need), pick(h.scroll.step_px))
+      await send(tabId, 'Input.dispatchMouseEvent', { type: 'mouseWheel', x: at.x, y: at.y, deltaX: 0, deltaY: step })
+      await sleep(pick(h.scroll.gap_ms))
+      box = await boxOf(tabId, ref)
+    }
+    const [lo, hi] = h.pointer.land
+    const fx = clamp(0.5 + gauss() * 0.14, lo, hi), fy = clamp(0.5 + gauss() * 0.14, lo, hi)
+    const to = { x: box.x0 + (box.x1 - box.x0) * fx, y: box.y0 + (box.y1 - box.y0) * fy }
+    const dx = to.x - at.x, dy = to.y - at.y, dist = Math.hypot(dx, dy)
+    const bend = rand(-0.3, 0.3) * dist
+    const c = { x: (at.x + to.x) / 2 - (dy / (dist || 1)) * bend, y: (at.y + to.y) / 2 + (dx / (dist || 1)) * bend }
+    const steps = clamp(Math.round(dist / h.pointer.step_px), h.pointer.steps[0], h.pointer.steps[1])
+    const each = pick(h.pointer.move_ms) / steps
+    for (let i = 1; i <= steps; i++) {
+      const t0 = i / steps, t = t0 < 0.5 ? 2 * t0 * t0 : 1 - (-2 * t0 + 2) ** 2 / 2
+      const jitter = i === steps ? 0 : rand(-0.6, 0.6)
+      const x = (1 - t) ** 2 * at.x + 2 * (1 - t) * t * c.x + t * t * to.x + jitter
+      const y = (1 - t) ** 2 * at.y + 2 * (1 - t) * t * c.y + t * t * to.y + jitter
+      await moveTo(tabId, x, y)
+      await sleep(each)
+    }
+    pointers.set(tabId, to)
+    await sleep(pick(h.pointer.hesitate_ms))
+    return to
+  }
+  async function humanClick(tabId, ref, clickCount, h) {
+    const { x, y } = await humanPoint(tabId, ref, h)
+    for (let c = 1; c <= clickCount; c++) {
+      const opened = dialogOpened(tabId)
+      const done = (async () => {
+        await send(tabId, 'Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: c })
+        await sleep(pick(h.pointer.press_ms))
+        await send(tabId, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: c })
+      })()
+      done.catch(() => {})
+      const first = await Promise.race([done.then(() => null), opened])
+      dialogWaiters.delete(tabId)
+      if (first) return { dialog: first }
+      if (c < clickCount) await sleep(rand(80, 160))
+    }
+    return {}
+  }
+  async function humanType(tabId, text, h) {
+    await visibleOrWait(tabId, h)
+    const k = h.typing
+    let prev = ''
+    for (const ch of String(text)) {
+      if (ch === '\n' || ch === '\r') { if (ch === '\n') await send(tabId, 'Input.insertText', { text: '\n' }); prev = ch; continue }
+      // A thinking pause comes more often after a word or a sentence than inside one.
+      const boundary = /[\s.,;!?]/.test(prev)
+      if (prev && Math.random() < (boundary ? k.pause_chance * 1.6 : k.pause_chance * 0.4)) await sleep(pick(k.pause_ms))
+      if (boundary && /\S/.test(ch)) await visibleOrWait(tabId, h)
+      const letter = /[a-z]/i.test(ch), digit = /\d/.test(ch)
+      const shifted = /[A-Z]/.test(ch) || SHIFTED.has(ch)
+      const code = letter ? `Key${ch.toUpperCase()}` : digit ? `Digit${ch}` : ch === ' ' ? 'Space' : ''
+      const vk = letter ? ch.toUpperCase().charCodeAt(0) : digit || ch === ' ' ? ch.charCodeAt(0) : 0
+      if (shifted) { await send(tabId, 'Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Shift', code: 'ShiftLeft', windowsVirtualKeyCode: 16, modifiers: MODS.Shift }); await sleep(rand(20, 60)) }
+      const mods = shifted ? MODS.Shift : 0
+      await send(tabId, 'Input.dispatchKeyEvent', { type: 'keyDown', key: ch, code, windowsVirtualKeyCode: vk, text: ch, unmodifiedText: ch, modifiers: mods })
+      await sleep(pick(k.hold_ms))
+      await send(tabId, 'Input.dispatchKeyEvent', { type: 'keyUp', key: ch, code, windowsVirtualKeyCode: vk, modifiers: mods })
+      if (shifted) { await sleep(rand(10, 40)); await send(tabId, 'Input.dispatchKeyEvent', { type: 'keyUp', key: 'Shift', code: 'ShiftLeft', windowsVirtualKeyCode: 16 }) }
+      await sleep(pick(k.gap_ms, 1.7))
+      prev = ch
+    }
+  }
+  async function humanKey(tabId, combo, h) {
+    await visibleOrWait(tabId, h)
+    const parts = String(combo).split('+').filter(Boolean)
+    const held = parts.slice(0, -1)
+    const codes = { Alt: [18, 'AltLeft'], Control: [17, 'ControlLeft'], Ctrl: [17, 'ControlLeft'], Meta: [91, 'MetaLeft'], Shift: [16, 'ShiftLeft'] }
+    let mods = 0
+    for (const m of held) {
+      const [vk, code] = codes[m] ?? say(`unknown modifier ${m}`)
+      mods |= MODS[m]
+      await send(tabId, 'Input.dispatchKeyEvent', { type: 'rawKeyDown', key: m === 'Ctrl' ? 'Control' : m, code, windowsVirtualKeyCode: vk, modifiers: mods })
+      await sleep(rand(30, 80))
+    }
+    await key(tabId, combo)
+    for (const m of held.reverse()) {
+      const [vk, code] = codes[m]
+      mods &= ~MODS[m]
+      await sleep(rand(20, 60))
+      await send(tabId, 'Input.dispatchKeyEvent', { type: 'keyUp', key: m === 'Ctrl' ? 'Control' : m, code, windowsVirtualKeyCode: vk, modifiers: mods })
+    }
+  }
+
   async function describe(tabId, ref) {
     try {
       const { node } = await send(tabId, 'DOM.describeNode', { backendNodeId: ref })
@@ -280,6 +423,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       // A new page in a driven tab gets the glow back as soon as it has loaded. The old page's world was
       // dropped when its contexts were cleared; the same page keeps its world, so no second overlay.
       else if (method === 'Page.loadEventFired' && attached.has(tabId) && !session.stopped) showOverlay(tabId)
+      if (method === 'Page.frameNavigated' && !params.frame?.parentId && params.frame?.url) { urls.set(tabId, params.frame.url); pointers.delete(tabId) }
       if (method === 'Page.javascriptDialogOpening') {
         dialogs.set(tabId, params.message)
         for (const w of dialogWaiters.get(tabId) ?? []) w(params.message || '(no message)')
@@ -302,7 +446,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       // The owner pressed Cancel on Chrome's own "started debugging this browser" bar: that is a Stop.
       if (reason === 'canceled_by_user') stop('owner')
     },
-    onTabClosed(tabId) { attached.delete(tabId); worlds.delete(tabId); dialogs.delete(tabId); consoles.delete(tabId) },
+    onTabClosed(tabId) { attached.delete(tabId); worlds.delete(tabId); dialogs.delete(tabId); consoles.delete(tabId); urls.delete(tabId); pointers.delete(tabId) },
     async detachAll() { await Promise.all([...attached].map(letGo)) },
 
     async pages() {
@@ -377,8 +521,11 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       return { url: frameTree.frame.url, title, root }
     },
 
-    async click(tabId, ref, { dblClick = false } = {}) { return clickAt(tabId, ref, dblClick ? 2 : 1) },
-    async hover(tabId, ref) { await point(tabId, ref) },
+    async click(tabId, ref, { dblClick = false, human } = {}) {
+      const h = humanOf(human)
+      return h ? humanClick(tabId, ref, dblClick ? 2 : 1, h) : clickAt(tabId, ref, dblClick ? 2 : 1)
+    },
+    async hover(tabId, ref, { human } = {}) { const h = humanOf(human); if (h) await humanPoint(tabId, ref, h); else await point(tabId, ref) },
     async drag(tabId, from, to) {
       const a = await point(tabId, from)
       await send(tabId, 'Input.dispatchMouseEvent', { type: 'mousePressed', x: a.x, y: a.y, button: 'left', clickCount: 1 })
@@ -413,9 +560,11 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       await point(tabId, ref).catch(() => {})
       await send(tabId, 'DOM.setFileInputFiles', { files: paths, backendNodeId: node.backendNodeId })
     },
-    async typeText(tabId, text, submitKey) {
+    async typeText(tabId, text, submitKey, { human } = {}) {
       const focused = await evaluate(tabId, '(() => { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; while (a && a.tagName === "IFRAME") { try { a = a.contentDocument.activeElement } catch { break } } return a ? { tag: a.tagName, type: (a.type || "").toLowerCase() } : null })()')
       if (focused?.type === 'password') say('the focused field is a password field; HaxJobs never types into one')
+      const h = humanOf(human)
+      if (h) { await humanType(tabId, text, h); if (submitKey) { await sleep(pick(h.typing.pause_ms)); await humanKey(tabId, submitKey, h) } return }
       // Key by key, as a person types, so pages that listen for key-up see the typing (Lever's location
       // suggestions, slice 8). A newline is inserted, never pressed as Enter, which could submit a form.
       for (const ch of String(text)) {
@@ -428,7 +577,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       }
       if (submitKey) await key(tabId, submitKey)
     },
-    async pressKey(tabId, combo) { await key(tabId, combo) },
+    async pressKey(tabId, combo, { human } = {}) { const h = humanOf(human); if (h) await humanKey(tabId, combo, h); else await key(tabId, combo) },
     async waitFor(tabId, texts, { timeout = 10000, visible = false } = {}) {
       const end = Date.now() + timeout
       const probe = `(() => { const t = ${visible ? 'document.body ? document.body.innerText : ""' : 'document.documentElement ? document.documentElement.textContent : ""'}; return ${JSON.stringify(texts)}.find((x) => t.includes(x)) ?? null })()`

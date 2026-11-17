@@ -1,0 +1,207 @@
+// Plan 012.5 slices 2 to 4: human mode in the tool server, against a fake LinkedIn page, with no Chrome. The
+// clock and the waits are the test's own, so the pace is checked exactly and nothing sleeps. Proofs 1, 3 and 4.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync, readFileSync, readdirSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createBrowserServer } from '../lib/server.mjs'
+import { createHuman, checkPace, highSites, checkOf, DEFAULT_REGISTRY } from '../lib/human.mjs'
+import { HUMAN_DOMAINS } from '../extension/core.js'
+import { fakeBrowser } from './fake-page.mjs'
+
+const REGISTRY = JSON.parse(readFileSync(DEFAULT_REGISTRY, 'utf8'))
+const LI = 'https://www.linkedin.com/search/results/people/?keywords=ai%20recruiter'
+const work = mkdtempSync(join(tmpdir(), 'hax-human-'))
+test.after(() => rmSync(work, { recursive: true, force: true }))
+
+// A registry whose LinkedIn pace is the real one, with any field replaced.
+const registryWith = (change = (p) => p) => ({ sites: REGISTRY.sites.map((s) => (s.platform === 'linkedin' ? { ...s, pace: change(structuredClone(s.pace)) } : s)) })
+
+function linkedIn(url = LI) {
+  const log = []
+  const page = { pageId: 7, url, title: 'Search | LinkedIn', selected: true }
+  const tree = () => ({ ref: 'root', role: 'RootWebArea', name: page.title, props: { url: page.url }, children: [
+    { ref: 'jane', role: 'link', name: 'Jane Doe, Talent Partner', props: {}, children: [] },
+    { ref: 'connect', role: 'button', name: 'Connect', props: {}, children: [] },
+    { ref: 'send', role: 'button', name: 'Send', props: {}, children: [] },
+    { ref: 'note', role: 'textbox', name: 'Add a note', props: { value: 'old text' }, children: [] },
+    { ref: 'empty', role: 'textbox', name: 'Search', props: {}, children: [] },
+    { ref: 'box', role: 'checkbox', name: 'Remember me', props: { checked: false }, children: [] },
+  ] })
+  const backend = {
+    pages: async () => [{ ...page }],
+    snapshot: async () => ({ url: page.url, title: page.title, root: tree() }),
+    click: async (id, ref, o) => { log.push(['click', ref, o]); if (ref === 'jane') { page.url = 'https://www.linkedin.com/in/jane-doe/'; page.title = 'Jane Doe | LinkedIn' } },
+    hover: async (id, ref, o) => { log.push(['hover', ref, o]) },
+    typeText: async (id, text, submit, o) => { log.push(['type', text, submit, o]) },
+    pressKey: async (id, k, o) => { log.push(['key', k, o]) },
+    navigate: async (id, o) => { log.push(['nav', o]); if (o.url) page.url = o.url; return { url: page.url, title: page.title } },
+    newPage: async (o) => { log.push(['new', o]); page.url = o.url; return { pageId: 7 } },
+    fill: async (...a) => { log.push(['fill', ...a]) },
+    evaluate: async () => ({ value: 1 }),
+    consoleMessages: async () => [],
+    upload: async () => {},
+  }
+  return { backend, log, page }
+}
+
+let dirNo = 0
+function setup({ registry = REGISTRY, at = '2026-11-17T12:00:00Z', url, dir = join(work, `d${++dirNo}`) } = {}) {
+  const clock = { t: Date.parse(at) }
+  const waits = []
+  const human = createHuman({ registry, dir, now: () => new Date(clock.t), sleep: async (ms) => { waits.push(ms); clock.t += ms }, random: () => 0.5 })
+  const fake = linkedIn(url)
+  const server = createBrowserServer({ backend: fake.backend, human })
+  const call = async (name, args = {}) => {
+    const r = await server.call(name, { pageId: 7, ...args })
+    return { ...r, text: r.content.filter((c) => c.type === 'text').map((c) => c.text).join('\n') }
+  }
+  const uid = async (label) => (await call('take_snapshot')).text.match(new RegExp(`uid=(\\S+) \\S+ "${label}`))[1]
+  const state = () => JSON.parse(readFileSync(join(dir, readdirSync(dir).find((f) => f.startsWith('human-'))), 'utf8'))
+  return { ...fake, call, uid, clock, waits, dir, state, human }
+}
+
+test('S2: every high site in the registry has a sound pace block, and the extension knows the same domains', () => {
+  assert.deepEqual(checkPace(REGISTRY), [])
+  assert.deepEqual([...HUMAN_DOMAINS].sort(), highSites(REGISTRY).flatMap((s) => s.domains).sort())
+  const broken = registryWith((p) => { delete p.caps.day.profiles; p.gap_ms = [5, 1]; return p })
+  const problems = checkPace(broken)
+  assert.ok(problems.some((m) => /caps\.day\.profiles/.test(m)), problems.join('; '))
+  assert.ok(problems.some((m) => /gap_ms/.test(m)))
+  assert.ok(checkPace({ sites: [{ platform: 'x', bot_sensitivity: 'high' }] })[0].includes('needs a pace block'))
+})
+
+test('S3: tools a person has no equivalent of are refused on a high site, with the reason, and logged', async () => {
+  const s = setup()
+  for (const [tool, args] of [['evaluate_script', { function: '() => 1' }], ['list_console_messages', {}], ['upload_file', { uid: 'x', filePaths: ['C:/x.pdf'] }]]) {
+    const r = await s.call(tool, args)
+    assert.equal(r.isError, true, tool)
+    assert.match(r.text, new RegExp(`${tool} refused: .*human mode`))
+  }
+  assert.ok(s.state().events.filter((e) => e.kind === 'refused').length >= 3)
+})
+
+test('S3: on a low site nothing changes (a page script still runs, fill still pastes)', async () => {
+  const backend = fakeBrowser()
+  const human = createHuman({ registry: REGISTRY, dir: join(work, 'low') })
+  const server = createBrowserServer({ backend, human })
+  const r = await server.call('evaluate_script', { pageId: 101, function: '() => document.title' })
+  assert.equal(r.isError, false, r.content[0].text)
+})
+
+test('S3: fill on a high site clicks the field, clears it with Ctrl+A and Backspace, and types key by key; it never pastes', async () => {
+  const s = setup()
+  const r = await s.call('fill', { uid: await s.uid('Add a note'), value: 'Hi Jane' })
+  assert.equal(r.isError, false, r.text)
+  assert.match(r.text, /key by key, in human mode/)
+  assert.deepEqual(s.log.map((l) => l[0] === 'key' ? `key ${l[1]}` : l[0]), ['click', 'key Control+a', 'key Backspace', 'type'])
+  const typed = s.log.find((l) => l[0] === 'type')
+  assert.equal(typed[1], 'Hi Jane')
+  assert.deepEqual(typed[3].human.typing.gap_ms, [150, 380], 'the owner\'s range: from 150 ms')
+  assert.ok(s.log.every((l) => l[0] !== 'fill'))
+  // an empty field is not cleared first; a checkbox is clicked, not set by script
+  await s.call('fill', { uid: await s.uid('Search'), value: 'ai recruiter' })
+  await s.call('fill', { uid: await s.uid('Remember me'), value: 'true' })
+  assert.deepEqual(s.log.slice(4).map((l) => l[0] === 'key' ? `key ${l[1]}` : l[0]), ['click', 'type', 'click'])
+})
+
+test('S3: Send is the owner\'s to press; Connect and a profile link are clicked with human input', async () => {
+  const s = setup()
+  const send = await s.call('click', { uid: await s.uid('Send') })
+  assert.equal(send.isError, true)
+  assert.match(send.text, /owner's to press/)
+  const c = await s.call('click', { uid: await s.uid('Connect') })
+  assert.equal(c.isError, false, c.text)
+  assert.ok(s.log[0][2].human, 'the click carries the human input settings')
+  await s.call('click', { uid: await s.uid('Jane Doe') })
+  const counts = s.state().counts.linkedin.day
+  assert.equal(counts.profiles, 1)
+  assert.equal(counts.page_views, 1)
+  assert.equal(counts.actions, 2)
+})
+
+test('S3: only listed URLs are opened directly; a search page is, and counts as a search', async () => {
+  const s = setup()
+  const company = await s.call('navigate_page', { url: 'https://www.linkedin.com/company/harnham/people/' })
+  assert.equal(company.isError, true)
+  assert.match(company.text, /get there by clicking/)
+  const search = await s.call('navigate_page', { url: 'https://www.linkedin.com/search/results/companies/?keywords=ai%20recruitment' })
+  assert.equal(search.isError, false, search.text)
+  assert.equal(s.state().counts.linkedin.day.searches, 1)
+  // back is a person's move too
+  assert.equal((await s.call('navigate_page', { type: 'back' })).isError, false)
+})
+
+test('S2: actions wait the gap and the reading time of the last snapshot', async () => {
+  const s = setup()
+  await s.call('click', { uid: await s.uid('Connect') })
+  s.waits.length = 0
+  const snap = await s.call('take_snapshot')
+  const words = snap.text.split(/\s+/).length
+  await s.call('click', { uid: await s.uid('Connect') })
+  const waited = s.waits.reduce((a, b) => a + b, 0)
+  assert.ok(waited >= 1500, `waited ${waited} ms between actions`)
+  assert.ok(waited >= Math.min(12000, (words / 100) * 1500) - 1)
+})
+
+test('S2: the caps hold across a restart, read from disk', async () => {
+  const dir = join(work, 'caps')
+  const registry = registryWith((p) => { p.caps.day.page_views = 2; return p })
+  const a = setup({ registry, dir })
+  for (const q of ['one', 'two']) assert.equal((await a.call('navigate_page', { url: `https://www.linkedin.com/search/results/people/?keywords=${q}` })).isError, false)
+  const b = setup({ registry, dir, at: new Date(a.clock.t + 60000).toISOString() }) // a new server and helper
+  const third = await b.call('navigate_page', { url: 'https://www.linkedin.com/search/results/people/?keywords=three' })
+  assert.equal(third.isError, true)
+  assert.match(third.text, /daily cap for page views on linkedin is reached \(2\)/)
+})
+
+test('S2: outside the hours, and after half an hour of actions, the next action is refused with when it may go', async () => {
+  const late = setup({ at: '2026-11-17T22:30:00Z' })
+  const r = await late.call('click', { uid: await late.uid('Connect') })
+  assert.match(r.text, /only between 8:00 and 22:00 UK time; it is 22:30/)
+  // the owner's one-off exception opens the night, and only until the time given
+  late.human.openHours('all', '23:00', 'owner', 'live test')
+  assert.equal((await late.call('click', { uid: await late.uid('Connect') })).isError, false)
+  late.clock.t = Date.parse('2026-11-17T23:05:00Z')
+  assert.match((await late.call('click', { uid: await late.uid('Connect') })).text, /only between 8:00 and 22:00/)
+  const s = setup()
+  for (let i = 0; i < 400 && !s.clock.done; i++) {
+    const c = await s.call('hover', { uid: await s.uid('Connect') })
+    if (c.isError) { assert.match(c.text, /a break: 30 minutes of actions on linkedin; the next action is allowed from 12:3\d UK time/); s.clock.done = true }
+    s.clock.t += 30000
+  }
+  assert.ok(s.clock.done, 'a break was called')
+})
+
+test('S4: a check page stops the site for the rest of the day; the owner clears it; the next day starts clean', async () => {
+  const s = setup()
+  s.page.url = 'https://www.linkedin.com/checkpoint/challenge/AgF'
+  s.page.title = 'Security Verification | LinkedIn'
+  const snap = await s.call('take_snapshot')
+  assert.match(snap.text, /STOP: human mode stopped linkedin for today/)
+  s.page.url = LI
+  s.page.title = 'Search | LinkedIn' // the owner has dealt with the check
+  const next = await s.call('click', { uid: '1_1' })
+  assert.equal(next.isError, true)
+  assert.match(next.text, /stopped linkedin for today .* The owner clears it/)
+  assert.equal(s.state().stops.linkedin.url, 'https://www.linkedin.com/checkpoint/challenge/AgF')
+  assert.ok(s.human.clear('linkedin', 'owner'))
+  assert.equal((await s.call('click', { uid: await s.uid('Connect') })).isError, false)
+  // a stop the owner has not cleared ends at midnight UK time
+  const t = setup({ dir: join(work, 'days') })
+  t.page.title = 'Security Verification | LinkedIn'
+  await t.call('take_snapshot')
+  const tomorrow = setup({ dir: join(work, 'days'), at: '2026-11-18T09:00:00Z' })
+  assert.equal((await tomorrow.call('click', { uid: await tomorrow.uid('Connect') })).isError, false)
+})
+
+test('S4: check pages are told from their address and words, not from a job advert that mentions a CAPTCHA', () => {
+  assert.ok(checkOf({ url: 'https://www.linkedin.com/authwall?trk=x' }))
+  assert.ok(checkOf({ url: 'https://uk.indeed.com/jobs', title: 'Just a moment...' }))
+  assert.ok(checkOf({ url: 'https://www.linkedin.com/feed/', text: "Let's do a quick security check" }))
+  assert.ok(checkOf({ url: 'https://www.linkedin.com/feed/', text: 'Let’s do a quick security check' }), 'a curly apostrophe too')
+  assert.ok(checkOf({ url: 'https://www.linkedin.com/mynetwork/', text: "You've reached the weekly invitation limit" }))
+  const advert = 'About the job\n' + 'We build products. '.repeat(120) + 'Experience with reCAPTCHA integration is a plus.'
+  assert.equal(checkOf({ url: 'https://www.linkedin.com/jobs/view/1/', title: 'AI Engineer | LinkedIn', text: advert }), null)
+})

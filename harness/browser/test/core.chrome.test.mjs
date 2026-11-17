@@ -196,6 +196,38 @@ test('type_text sends a key down and up for every character, and never presses E
   await core.evaluate(page, { fn: '() => { document.getElementById("keys").remove(); return true }' })
 })
 
+// Plan 012.5 S3 (proof 2): in human mode a page sees a person's input. Keys come one at a time, each held, with
+// gaps in the owner's range (from 150 ms, the odd pause up to a second), capitals with Shift; the pointer travels
+// several steps to a point inside the element, not its exact centre, and every event is trusted.
+test('human mode: typing has uneven gaps from 150 ms, and the pointer travels a path to a varied point', async (t) => {
+  if (needsChrome(t)) return
+  await core.evaluate(page, { fn: `() => { window.__h = []; const i = document.createElement('input'); i.id = 'hum'; i.style = 'position:absolute;left:200px;top:300px;width:240px;height:40px';
+    for (const ty of ['keydown', 'keyup', 'pointermove', 'pointerdown', 'click']) document.addEventListener(ty, (e) => window.__h.push({ ty, t: e.timeStamp, k: e.key, x: e.clientX, y: e.clientY, tr: e.isTrusted }), true);
+    document.body.append(i); return true }` })
+  const box = await value(page, 'JSON.stringify(document.getElementById("hum").getBoundingClientRect())').then(JSON.parse)
+  const { root } = await chrome.browser.send(page, 'DOM.getDocument', { depth: 0 })
+  const { nodeId } = await chrome.browser.send(page, 'DOM.querySelector', { nodeId: root.nodeId, selector: '#hum' })
+  const { node } = await chrome.browser.send(page, 'DOM.describeNode', { nodeId })
+  const fast = { typing: { gap_ms: [150, 380], pause_ms: [450, 1000], pause_chance: 0.12, hold_ms: [40, 110] }, pointer: { move_ms: [200, 300] } }
+  await core.click(page, node.backendNodeId, { human: fast })
+  await core.typeText(page, 'Hi Jane', undefined, { human: fast })
+  const h = await value(page, 'window.__h')
+  assert.equal(await value(page, 'document.getElementById("hum").value'), 'Hi Jane')
+  assert.ok(h.every((e) => e.tr), 'every event the page saw is trusted')
+  const down = h.findIndex((e) => e.ty === 'pointerdown')
+  const moves = h.slice(0, down).filter((e) => e.ty === 'pointermove')
+  assert.ok(moves.length >= 8, `${moves.length} pointer moves before the press`)
+  const press = h[down]
+  assert.ok(press.x > box.left && press.x < box.right && press.y > box.top && press.y < box.bottom, 'the press lands inside the element')
+  const keys = h.filter((e) => e.ty === 'keydown' && e.k !== 'Shift').map((e) => e.t)
+  const gaps = keys.slice(1).map((t, i) => t - keys[i])
+  assert.equal(keys.length, 7)
+  assert.ok(gaps.every((g) => g >= 150), `gaps ${gaps.map(Math.round).join(', ')} ms`)
+  assert.ok(new Set(gaps.map((g) => Math.round(g / 10))).size > 2, 'the gaps are uneven')
+  assert.ok(h.some((e) => e.ty === 'keydown' && e.k === 'Shift'), 'a capital is typed with Shift')
+  await core.evaluate(page, { fn: '() => { document.getElementById("hum").remove(); return true }' })
+})
+
 // Plan 009 slice 8 (PolyAI rematch, 2026-11-14): two fills took 5.1 and 3.9 s with Chrome behind another
 // window, after the click fix. The helper log said only "fill 5071 ms". Each slow browser call is now kept, so
 // the log names the call that held a command up.

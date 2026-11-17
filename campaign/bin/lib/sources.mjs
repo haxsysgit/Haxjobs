@@ -5,6 +5,7 @@
 // (Companies House, its own website). A job board or a job list is never trusted alone: its roles are traced to the
 // employer before fit. The per-site records are campaign/sites/registry.json; per-employer results, with the
 // `verified` block the employer check writes, are campaign/sites/employers.json.
+import { checkPace } from '../../../harness/browser/lib/human.mjs'
 
 export const TRUST = {
   ats: 'by_construction',
@@ -51,6 +52,8 @@ export function checkRegistry(registry, skills = []) {
     if (!Array.isArray(s.hosts) || s.hosts.length === 0) errs.push(`${id}: hosts must list at least one host`)
     for (const sk of s.skills ?? []) if (skills.length && !skills.includes(sk)) errs.push(`${id}: skill "${sk}" has no folder in .agents/skills`)
   }
+  // Plan 012.5: every high site carries a sound pace block (human mode).
+  errs.push(...checkPace(registry))
   return errs
 }
 

@@ -66,3 +66,18 @@ Sharing and keeping it current (slice 8, 2026-11-14):
   covered window). There a click goes to the element as page events, ending in a real `click()`.
 - **Drills.** `node compare/drive.mjs serve` holds a session as "Claude Code" from a fresh process (the same
   server code), and `drive.mjs call <tool> '<json>'` makes one call; `quit` ends it.
+
+Human mode (Plan 012.5, 2026-11-17). On the sites marked `bot_sensitivity: high` in `campaign/sites/registry.json`
+(LinkedIn, Indeed, Glassdoor, Totaljobs) the tools act at a person's pace, from each site's `pace` block:
+
+- no overlay is drawn there (a page could find `<haxjobs-overlay>`); Stop is Cancel on Chrome's debugging bar;
+- a click waits until Chrome can be seen, scrolls with the wheel, and moves the pointer along a curved path to a
+  varied point inside the element; keys go one at a time, held, 150 ms or more apart with the odd pause;
+- `fill` clicks the field and types; page scripts, the console, styles, uploads and unlisted URLs are refused, and
+  Send-like buttons are left to the owner;
+- every action waits a gap plus the reading time of the last snapshot; caps per hour and day, the hours (08:00 to
+  22:00 UK time) and a break after half an hour are counted in `logs/browser/human-<date>.json`;
+- a check, CAPTCHA, restriction or sign-in page stops that site for the day. `node harness/browser/bin/human.mjs
+  status` shows the day; `clear <site>` is the owner's.
+
+The tool server loads this when it starts, so a running agent session needs a restart (or `compare/drive.mjs serve`).
