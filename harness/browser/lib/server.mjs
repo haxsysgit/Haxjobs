@@ -11,7 +11,7 @@ import { resolve, isAbsolute, dirname, sep } from 'node:path'
 import { existsSync, realpathSync, mkdirSync, writeFileSync } from 'node:fs'
 import { TOOLS } from './tools.mjs'
 import { render } from './snapshot.mjs'
-import { createHuman, HumanRefusal } from './human.mjs'
+import { createHuman, HumanRefusal, searchOf } from './human.mjs'
 
 export class ToolRefusal extends Error {}
 // Errors the link raises (not running, busy, went away, stopped by the owner) are already one plain line.
@@ -201,10 +201,21 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
   }
   const pageOf = async (pageId) => (await backend.pages()).find((p) => (pageId === undefined ? p.selected : p.pageId === pageId)) ?? {}
   const stopLine = (site, reason) => reason ? `\nSTOP: human mode stopped ${site.platform} for today (${reason}). Hand it to the owner; nothing more is done on ${site.platform} today unless the owner clears it and says carry on.` : ''
+  // A page is counted as viewed when it is read (LinkedIn changes the page after a click has returned, so a URL
+  // read right after the click undercounted: live run, 2026-11-17). `seen` keeps the last URL counted per page.
+  // A search counts once: opening postings from its results changes the URL but not the search (live Indeed run).
+  const seen = new Map(), searched = new Map()
+  function viewed(site, pageId, url) {
+    if (!url || seen.get(pageId) === url) return
+    seen.set(pageId, url)
+    H.count(site, H.kindsOf(url, searched.get(pageId)), { acted: false })
+    const q = searchOf(url)
+    if (q) searched.set(pageId, q)
+  }
   async function afterAction(site, pageId, before, kinds = ['actions']) {
+    void before
     const now = await pageOf(pageId)
-    const moved = now.url && now.url !== before
-    H.count(site, moved ? [...kinds, ...H.kindsOf(now.url)] : kinds)
+    H.count(site, kinds)
     return stopLine(site, H.inspect(site, { url: now.url ?? '', title: now.title ?? '' }))
   }
   async function humanType(site, pageId, hit, value) {
@@ -226,6 +237,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
       const text = await snapshot(a.pageId)
       H.read(site, text.split(/\s+/).length)
       const page = await pageOf(a.pageId)
+      viewed(site, a.pageId, page.url)
       const stop = stopLine(site, H.inspect(site, { url: page.url ?? '', title: page.title ?? '', text }))
       if (!a.filePath) return text + stop
       const file = allowedFile(a.filePath, 'the snapshot file')
@@ -242,6 +254,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
       const r = await backend.navigate(a.pageId, { type, url: a.url, ignoreCache: a.ignoreCache, handleBeforeUnload: a.handleBeforeUnload, timeout: a.timeout })
       snaps.delete(a.pageId)
       const stop = await afterAction(site, a.pageId, before)
+      viewed(site, a.pageId, (await pageOf(a.pageId)).url)
       return `Page ${a.pageId} is now at ${r?.url ?? a.url}.\n${pagesText(await backend.pages())}${stop}`
     },
     async new_page(site, a) {
@@ -250,6 +263,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
       await H.pause(site)
       const r = await backend.newPage({ url: a.url, background: a.background, timeout: a.timeout })
       const stop = await afterAction(site, r?.pageId, '')
+      viewed(site, r?.pageId, (await pageOf(r?.pageId)).url || a.url)
       return pagesText(await backend.pages()) + stop
     },
     async click(site, a) {

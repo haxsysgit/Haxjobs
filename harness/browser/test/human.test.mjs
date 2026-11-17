@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync, readFileSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createBrowserServer } from '../lib/server.mjs'
-import { createHuman, checkPace, highSites, checkOf, DEFAULT_REGISTRY } from '../lib/human.mjs'
+import { createHuman, checkPace, highSites, checkOf, searchOf, DEFAULT_REGISTRY } from '../lib/human.mjs'
 import { HUMAN_DOMAINS } from '../extension/core.js'
 import { fakeBrowser } from './fake-page.mjs'
 
@@ -115,9 +115,11 @@ test('S3: Send is the owner\'s to press; Connect and a profile link are clicked 
   assert.equal(c.isError, false, c.text)
   assert.ok(s.log[0][2].human, 'the click carries the human input settings')
   await s.call('click', { uid: await s.uid('Jane Doe') })
+  await s.call('take_snapshot') // a page is counted as viewed when it is read (live run, 2026-11-17)
   const counts = s.state().counts.linkedin.day
   assert.equal(counts.profiles, 1)
-  assert.equal(counts.page_views, 1)
+  assert.equal(counts.page_views, 2, 'the search page and the profile')
+  assert.equal(counts.searches, 1)
   assert.equal(counts.actions, 2)
 })
 
@@ -171,7 +173,7 @@ test('S2: outside the hours, and after half an hour of actions, the next action 
     if (c.isError) { assert.match(c.text, /a break: 30 minutes of actions on linkedin; the next action is allowed from 12:3\d UK time/); s.clock.done = true }
     s.clock.t += 30000
   }
-  assert.ok(s.clock.done, 'a break was called')
+  assert.ok(s.clock.done, `a break was called: ${JSON.stringify(s.state()).slice(0, 400)} ${new Date(s.clock.t).toISOString()}`)
 })
 
 test('S4: a check page stops the site for the rest of the day; the owner clears it; the next day starts clean', async () => {
@@ -204,4 +206,17 @@ test('S4: check pages are told from their address and words, not from a job adve
   assert.ok(checkOf({ url: 'https://www.linkedin.com/mynetwork/', text: "You've reached the weekly invitation limit" }))
   const advert = 'About the job\n' + 'We build products. '.repeat(120) + 'Experience with reCAPTCHA integration is a plus.'
   assert.equal(checkOf({ url: 'https://www.linkedin.com/jobs/view/1/', title: 'AI Engineer | LinkedIn', text: advert }), null)
+})
+
+test('S2: opening postings from one search counts one search, not one per posting (live Indeed run, 2026-11-17)', async () => {
+  const a = searchOf('https://uk.indeed.com/jobs?q=AI+Engineer&l=London')
+  assert.equal(searchOf('https://uk.indeed.com/jobs?q=AI+Engineer&l=London&vjk=d9860ad89bd1314f'), a)
+  assert.notEqual(searchOf('https://uk.indeed.com/jobs?q=Python&l=London'), a)
+  assert.equal(searchOf('https://www.linkedin.com/in/jane-doe/'), null)
+  const s = setup({ url: 'https://uk.indeed.com/jobs?q=AI+Engineer&l=London' })
+  await s.call('take_snapshot')
+  for (const vjk of ['a1', 'b2', 'c3']) { s.page.url = `https://uk.indeed.com/jobs?q=AI+Engineer&l=London&vjk=${vjk}`; await s.call('take_snapshot') }
+  const day = s.state().counts.indeed.day
+  assert.equal(day.searches, 1)
+  assert.equal(day.page_views, 4)
 })

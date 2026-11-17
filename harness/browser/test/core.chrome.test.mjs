@@ -228,6 +228,28 @@ test('human mode: typing has uneven gaps from 150 ms, and the pointer travels a 
   await core.evaluate(page, { fn: '() => { document.getElementById("hum").remove(); return true }' })
 })
 
+// Plan 012.5, live Indeed run (2026-11-17): with smooth scrolling the page kept moving after the wheel step and the
+// press landed on the next card down. The pointer now aims once the element has stopped, and re-aims if it moved.
+test('human mode: on a smooth-scrolling list the click lands on the card asked for', async (t) => {
+  if (needsChrome(t)) return
+  // The page eases each wheel step over 400 ms itself, as smooth scrolling does in a real window (headless Chrome
+  // jumps at once, which hid the bug).
+  await core.evaluate(page, { fn: `() => { window.__picked = null;
+    window.__ease = (e) => { e.preventDefault(); const from = scrollY, by = e.deltaY, t0 = performance.now();
+      const step = (t) => { const k = Math.min(1, (t - t0) / 400); window.scrollTo(0, from + by * k); if (k < 1) requestAnimationFrame(step) }; requestAnimationFrame(step) };
+    addEventListener('wheel', window.__ease, { passive: false });
+    const list = document.createElement('div'); list.id = 'cards';
+    for (let i = 0; i < 40; i++) { const b = document.createElement('button'); b.textContent = 'Card ' + i; b.style = 'display:block;width:300px;height:70px;margin:4px';
+      b.onclick = () => { window.__picked = i }; list.append(b) }
+    document.body.append(list); window.scrollTo({ top: 0, behavior: 'instant' }); return true }` })
+  const { root } = await chrome.browser.send(page, 'DOM.getDocument', { depth: 0 })
+  const { nodeId } = await chrome.browser.send(page, 'DOM.querySelector', { nodeId: root.nodeId, selector: '#cards button:nth-child(31)' })
+  const { node } = await chrome.browser.send(page, 'DOM.describeNode', { nodeId })
+  await core.click(page, node.backendNodeId, { human: { pointer: { move_ms: [150, 250] } } })
+  assert.equal(await value(page, 'window.__picked'), 30)
+  await core.evaluate(page, { fn: '() => { document.getElementById("cards").remove(); removeEventListener("wheel", window.__ease); return true }' })
+})
+
 // Plan 009 slice 8 (PolyAI rematch, 2026-11-14): two fills took 5.1 and 3.9 s with Chrome behind another
 // window, after the click fix. The helper log said only "fill 5071 ms". Each slow browser call is now kept, so
 // the log names the call that held a command up.

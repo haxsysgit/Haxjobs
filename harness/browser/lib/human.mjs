@@ -68,10 +68,19 @@ const londonParts = (d) => {
   const o = Object.fromEntries(f.formatToParts(d).map((p) => [p.type, p.value]))
   return { day: `${o.year}-${o.month}-${o.day}`, hour: Number(o.hour), clock: `${o.hour}:${o.minute}` }
 }
-const kindsOf = (url) => {
+/** The search a URL runs (its words and place), or null: opening a posting from the results keeps the same search. */
+export const searchOf = (url) => {
+  let u
+  try { u = new URL(url) } catch { return null }
+  const q = u.searchParams.get('q') ?? u.searchParams.get('keywords')
+  if (q === null && !/\/search\b/i.test(u.pathname)) return null
+  return [u.hostname, u.pathname, q ?? '', u.searchParams.get('l') ?? u.searchParams.get('location') ?? ''].join('|').toLowerCase()
+}
+const kindsOf = (url, lastSearch = null) => {
   const k = ['page_views']
   if (/linkedin\.com\/in\/(?!sam-okafor)/i.test(url)) k.push('profiles')
-  if (/\/search\b|\/jobs\/search|[?&](q|keywords)=/i.test(url)) k.push('searches')
+  const search = searchOf(url)
+  if (search && search !== lastSearch) k.push('searches')
   return k
 }
 
@@ -103,7 +112,7 @@ export function createHuman({ registry, registryPath = DEFAULT_REGISTRY, dir = D
     if ((hour < p.hours[0] || hour >= p.hours[1]) && !excepted) fail(`${site.platform} is worked only between ${p.hours[0]}:00 and ${p.hours[1]}:00 UK time; it is ${clock}. Only the owner opens other hours (node harness/browser/bin/human.mjs open-hours <site|all> --until HH:MM)`)
     const last = s.last[site.platform] ? Date.parse(s.last[site.platform]) : 0
     const gapMs = t - last
-    if (!last || gapMs >= p.break.for_min * 60000) s.run_start[site.platform] = t.toISOString()
+    if (!last || gapMs >= p.break.for_min * 60000 || !s.run_start[site.platform]) s.run_start[site.platform] = t.toISOString()
     const runMin = (t - Date.parse(s.run_start[site.platform])) / 60000
     if (runMin >= p.break.after_min) {
       const until = new Date(last + p.break.for_min * 60000)
@@ -119,12 +128,12 @@ export function createHuman({ registry, registryPath = DEFAULT_REGISTRY, dir = D
   }
 
   /** Counts one action of these kinds and remembers when it was. */
-  function count(site, kinds = ['actions']) {
+  function count(site, kinds = ['actions'], { acted = true } = {}) {
     const s = load(), { hour } = londonParts(now())
     const c = (s.counts[site.platform] ??= { day: {}, hours: {} })
     const h = (c.hours[hour] ??= {})
     for (const k of kinds) { c.day[k] = (c.day[k] ?? 0) + 1; h[k] = (h[k] ?? 0) + 1 }
-    s.last[site.platform] = now().toISOString()
+    if (acted) s.last[site.platform] = now().toISOString() // reading a page is not an action: no gap is due after it
     save(s)
   }
 

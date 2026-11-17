@@ -268,6 +268,9 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       await sleep(pick(h.scroll.gap_ms))
       box = await boxOf(tabId, ref)
     }
+    // Smooth scrolling keeps moving the page after a wheel step, so the element is aimed at only once it has stopped
+    // (live Indeed run, 2026-11-17: the press landed on the next card down).
+    box = await settled(tabId, ref, box)
     const [lo, hi] = h.pointer.land
     const fx = clamp(0.5 + gauss() * 0.14, lo, hi), fy = clamp(0.5 + gauss() * 0.14, lo, hi)
     const to = { x: box.x0 + (box.x1 - box.x0) * fx, y: box.y0 + (box.y1 - box.y0) * fy }
@@ -286,7 +289,23 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
     }
     pointers.set(tabId, to)
     await sleep(pick(h.pointer.hesitate_ms))
+    // Before the press, the element must still be under the pointer; if the page moved, aim again, at most twice.
+    const now = await boxOf(tabId, ref)
+    if (to.x < now.x0 || to.x > now.x1 || to.y < now.y0 || to.y > now.y1) {
+      if ((h._reaim ?? 0) >= 2) say('the element kept moving under the pointer; take a new snapshot and try again')
+      return humanPoint(tabId, ref, { ...h, _reaim: (h._reaim ?? 0) + 1 })
+    }
     return to
+  }
+  // The element's box once two reads 120 ms apart agree (or after about 1.5 s).
+  async function settled(tabId, ref, box) {
+    for (let i = 0; i < 12; i++) {
+      await sleep(120)
+      const next = await boxOf(tabId, ref)
+      if (Math.abs(next.y0 - box.y0) < 1 && Math.abs(next.x0 - box.x0) < 1) return next
+      box = next
+    }
+    return box
   }
   async function humanClick(tabId, ref, clickCount, h) {
     const { x, y } = await humanPoint(tabId, ref, h)
