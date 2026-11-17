@@ -74,12 +74,22 @@ test('S2: every high site in the registry has a sound pace block, and the extens
 
 test('S3: tools a person has no equivalent of are refused on a high site, with the reason, and logged', async () => {
   const s = setup()
-  for (const [tool, args] of [['evaluate_script', { function: '() => 1' }], ['list_console_messages', {}], ['upload_file', { uid: 'x', filePaths: ['C:/x.pdf'] }]]) {
+  for (const [tool, args] of [['list_console_messages', {}], ['upload_file', { uid: 'x', filePaths: ['C:/x.pdf'] }]]) {
     const r = await s.call(tool, args)
     assert.equal(r.isError, true, tool)
     assert.match(r.text, new RegExp(`${tool} refused: .*human mode`))
   }
-  assert.ok(s.state().events.filter((e) => e.kind === 'refused').length >= 3)
+  assert.ok(s.state().events.filter((e) => e.kind === 'refused').length >= 2)
+  // a script may read, quietly, in its own world; one that acts on the page is refused (owner: "less scripts, i didnt say no scripts")
+  s.backend.evaluate = async (id, o) => { s.log.push(['eval', o]); return { value: 3 } }
+  const read = await s.call('evaluate_script', { function: '() => document.querySelectorAll("li").length' })
+  assert.equal(read.isError, false, read.text)
+  assert.equal(s.log.at(-1)[1].isolated, true)
+  for (const fn of ['() => document.querySelector("button").click()', '(el) => { el.value = "x" }', '() => fetch("/voyager/api")', '() => el.dispatchEvent(new Event("input"))']) {
+    const r = await s.call('evaluate_script', { function: fn })
+    assert.equal(r.isError, true, fn)
+    assert.match(r.text, /may only read the page/)
+  }
 })
 
 test('S3: on a low site nothing changes (a page script still runs, fill still pastes)', async () => {
@@ -98,7 +108,7 @@ test('S3: fill on a high site clicks the field, clears it with Ctrl+A and Backsp
   assert.deepEqual(s.log.map((l) => l[0] === 'key' ? `key ${l[1]}` : l[0]), ['click', 'key Control+a', 'key Backspace', 'type'])
   const typed = s.log.find((l) => l[0] === 'type')
   assert.equal(typed[1], 'Hi Jane')
-  assert.deepEqual(typed[3].human.typing.gap_ms, [150, 380], 'the owner\'s range: from 150 ms')
+  assert.deepEqual(typed[3].human.typing.gap_ms, [40, 120], 'faster, still key by key (owner, 2026-11-17)')
   assert.ok(s.log.every((l) => l[0] !== 'fill'))
   // an empty field is not cleared first; a checkbox is clicked, not set by script
   await s.call('fill', { uid: await s.uid('Search'), value: 'ai recruiter' })
@@ -143,8 +153,8 @@ test('S2: actions wait the gap and the reading time of the last snapshot', async
   const words = snap.text.split(/\s+/).length
   await s.call('click', { uid: await s.uid('Connect') })
   const waited = s.waits.reduce((a, b) => a + b, 0)
-  assert.ok(waited >= 1500, `waited ${waited} ms between actions`)
-  assert.ok(waited >= Math.min(12000, (words / 100) * 1500) - 1)
+  assert.ok(waited >= 500, `waited ${waited} ms between actions`)
+  assert.ok(waited >= Math.min(4000, (words / 100) * 600) - 1)
 })
 
 test('S2: the caps hold across a restart, read from disk', async () => {

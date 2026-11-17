@@ -250,6 +250,17 @@ test('human mode: on a smooth-scrolling list the click lands on the card asked f
   await core.evaluate(page, { fn: '() => { document.getElementById("cards").remove(); removeEventListener("wheel", window.__ease); return true }' })
 })
 
+// Plan 012.5 (owner, 2026-11-17: "less scripts, i didnt say no scripts"): a quiet read runs in a world of its own. It
+// reads the page's DOM; the page's own globals are not visible to it, and nothing it sets is visible to the page.
+test('human mode: a quiet read sees the DOM, and the page sees nothing of it', async (t) => {
+  if (needsChrome(t)) return
+  await core.evaluate(page, { fn: '() => { window.__pageSecret = "page"; return true }' })
+  const r = await core.evaluate(page, { fn: '() => { window.__readerMark = 1; return { title: document.title, h1: document.querySelector("h1")?.textContent, pageGlobal: typeof window.__pageSecret } }', isolated: true })
+  assert.equal(r.value.pageGlobal, 'undefined', 'the page globals are not shared')
+  assert.ok(r.value.title)
+  assert.equal(await value(page, 'typeof window.__readerMark'), 'undefined', 'the page cannot see what the read set')
+})
+
 // Plan 009 slice 8 (PolyAI rematch, 2026-11-14): two fills took 5.1 and 3.9 s with Chrome behind another
 // window, after the click fix. The helper log said only "fill 5071 ms". Each slow browser call is now kept, so
 // the log names the call that held a command up.

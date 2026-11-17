@@ -11,7 +11,7 @@ import { resolve, isAbsolute, dirname, sep } from 'node:path'
 import { existsSync, realpathSync, mkdirSync, writeFileSync } from 'node:fs'
 import { TOOLS } from './tools.mjs'
 import { render } from './snapshot.mjs'
-import { createHuman, HumanRefusal, searchOf } from './human.mjs'
+import { createHuman, HumanRefusal, searchOf, SCRIPT_WRITES } from './human.mjs'
 
 export class ToolRefusal extends Error {}
 // Errors the link raises (not running, busy, went away, stopped by the owner) are already one plain line.
@@ -233,6 +233,16 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
     await humanType(site, pageId, hit, value)
   }
   const humanHandlers = {
+    async evaluate_script(site, a) {
+      const fn = String(a.function ?? '')
+      if (!fn.trim()) refuse('evaluate_script needs function')
+      if (SECRET_READS.test(fn)) refuse('the script reads cookies, storage or credentials, which HaxJobs never reads')
+      const w = fn.match(SCRIPT_WRITES)
+      if (w) refuse(`on ${site.platform} a script may only read the page; "${w[0]}" acts on it. Click and type with the tools instead`)
+      const refs = (a.args ?? []).map((u) => element(a.pageId, u).ref)
+      const r = await backend.evaluate(a.pageId, { fn, format: a.format ?? 'function', args: refs, isolated: true })
+      return `Script read page ${a.pageId} quietly (its own world, human mode). Returned:\n${JSON.stringify(r?.value ?? null, null, 1)}`
+    },
     async take_snapshot(site, a) {
       const text = await snapshot(a.pageId)
       H.read(site, text.split(/\s+/).length)

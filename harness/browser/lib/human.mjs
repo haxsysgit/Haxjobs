@@ -21,13 +21,15 @@ const refuse = (m) => { throw new HumanRefusal(m) }
 
 // The tools a person has no equivalent of, refused outright on a high site.
 export const NO_HUMAN_EQUIVALENT = {
-  evaluate_script: 'a page script is something a person cannot run; read the page with take_snapshot',
   list_console_messages: 'reading the console is not something a person browsing does',
   get_console_message: 'reading the console is not something a person browsing does',
   get_css_styles: 'reading styles is not something a person browsing does; use take_snapshot',
   drag: 'dragging is not needed on these sites',
   upload_file: 'the owner uploads files on these sites',
 }
+
+// On a high site a script may read the page, quietly, and nothing more: no events, no input, no changes, no requests.
+export const SCRIPT_WRITES = /dispatchEvent|\.click\s*\(|\.focus\s*\(|\.blur\s*\(|\.submit\s*\(|\.(value|checked|innerHTML|outerHTML|textContent|innerText|src|href)\s*=(?!=)|\.(append|prepend|remove|replaceWith|insertAdjacent\w*|setAttribute|removeAttribute|scroll\w*)\s*\(|\bfetch\s*\(|XMLHttpRequest|sendBeacon|\bwindow\.open\s*\(|location\s*(\.href)?\s*=(?!=)|\bpostMessage\s*\(|\bconsole\./
 
 // A check, warning or sign-in page, from its URL or its words (title, and the start of a short page).
 export const CHECK_URL = /\/checkpoint\/|\/authwall|\/uas\/login|\/login(\b|\/|\?)|\/signin|\/sign-in|captcha|\/challenge|\/sorry\/|secure\.indeed\.com\/(auth|account\/login)|\/cdn-cgi\/challenge/i

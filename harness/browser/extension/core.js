@@ -632,7 +632,23 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       dialogs.delete(tabId)
       return { message }
     },
-    async evaluate(tabId, { fn, format = 'function', args = [] } = {}) {
+    async evaluate(tabId, { fn, format = 'function', args = [], isolated = false } = {}) {
+      // Human mode (owner, 2026-11-17: "less scripts, i didnt say no scripts"): a read runs in a world of its own, so
+      // the page's scripts share no globals with it and see nothing of it.
+      if (isolated) {
+        const { frameTree } = await send(tabId, 'Page.getFrameTree', {})
+        const ctx = (await send(tabId, 'Page.createIsolatedWorld', { frameId: frameTree.frame.id, worldName: 'haxjobs-read' })).executionContextId
+        if (format === 'script' || !args.length) {
+          const r = await send(tabId, 'Runtime.evaluate', { expression: format === 'script' ? fn : `(${fn})()`, contextId: ctx, returnByValue: true, awaitPromise: true })
+          if (r.exceptionDetails) say(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
+          return { value: r.result?.value }
+        }
+        const objs = []
+        for (const ref of args) objs.push((await send(tabId, 'DOM.resolveNode', { backendNodeId: ref, executionContextId: ctx })).object.objectId)
+        const r = await send(tabId, 'Runtime.callFunctionOn', { objectId: objs[0], functionDeclaration: `function (...a) { return (${fn})(...a) }`, arguments: objs.map((objectId) => ({ objectId })), returnByValue: true, awaitPromise: true })
+        if (r.exceptionDetails) say(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
+        return { value: r.result?.value }
+      }
       if (format === 'script') return { value: await evaluate(tabId, fn) }
       if (!args.length) return { value: await evaluate(tabId, `(${fn})()`) }
       const objs = []
