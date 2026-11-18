@@ -43,7 +43,8 @@ this machine.
 
 From a session in the `HaxJobs` profile, with the owner's yes:
 
-- `plugin_manager`, `action: install_bundle`, `target: C:\Users\example\HJharness\harness\dsh\hax`
+- `plugin_manager`, `action: install_bundle`, `target: <campaign folder>/harness/dsh/hax` (on this
+  machine `$HAXJOBS_ROOT/harness/dsh/hax`; on Windows it was `C:\Users\example\HJharness\...`)
 
 It installs the package into the profile and adds it to `dsh.profile.bundles`. No other
 package is installed and no build script runs. Then start a new session: existing sessions
@@ -73,7 +74,7 @@ keep the plugin revision they started with.
 ## Remove
 
 - `plugin_manager`, `action: remove_bundle`, `target: @local/dsh-hax`
-- If the profile will not start, open `C:\Users\example\.dsh\profiles\HaxJobs\package.json` and
+- If the profile will not start, open `~/.dsh/profiles/HaxJobs/package.json` and
   remove `"@local/dsh-hax"` from `dsh.profile.bundles`. Nothing else in the profile was
   changed by the install.
 
@@ -123,5 +124,5 @@ on this machine does not, so the patterns above are used.
   seat is empty in this profile, so nothing is displaced; a second plugin that wanted the same
   seat would collide with the label. Its text is the row's `config.label` and is drawn only
   when the Host published it, so a missing config shows no label rather than an invented one.
-- The profile is `C:\Users\example\.dsh\profiles\HaxJobs`. The agent inside it is Hax, the preset
+- The profile is `~/.dsh/profiles/HaxJobs`. The agent inside it is Hax, the preset
   picked in the mode selector. `snapshot.mjs` refuses any folder whose name is not `HaxJobs`.

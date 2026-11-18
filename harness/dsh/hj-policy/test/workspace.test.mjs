@@ -10,6 +10,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { createPolicy, loadPolicy } from '../index.js'
 
 const POLICY = loadPolicy(join(import.meta.dirname, '..', 'policy.json'))
@@ -78,7 +79,7 @@ test('no manifest: a target the policy cannot follow is refused, not passed', ()
 test('no manifest: a file: page inside the workspace is refused and names the folder', () => {
   const f = noManifest()
   try {
-    const d = f.p.decide('mcp__browser__navigate_page', { url: `file:///${f.ws}/campaign/applications/role/cv.html` })
+    const d = f.p.decide('mcp__browser__navigate_page', { url: pathToFileURL(`${f.ws}/campaign/applications/role/cv.html`).href })
     assert.equal(d.kind, 'deny', d.reason)
     assert.equal(d.rule, 'browser-file')
     assert.match(d.reason, /hax\.person\.json/)
@@ -88,9 +89,10 @@ test('no manifest: a file: page inside the workspace is refused and names the fo
 test('with a manifest: a file: page inside the workspace is allowed, one outside is not', () => {
   const f = noManifest({ withManifest: true })
   try {
-    const inside = f.p.decide('mcp__browser__navigate_page', { url: `file:///${f.ws}/campaign/applications/role/cv.html` })
+    const inside = f.p.decide('mcp__browser__navigate_page', { url: pathToFileURL(`${f.ws}/campaign/applications/role/cv.html`).href })
     assert.equal(inside.kind, 'allow', inside.reason)
-    const outside = f.p.decide('mcp__browser__navigate_page', { url: 'file:///C:/Windows/System32/drivers/etc/hosts' })
+    const hosts = process.platform === 'win32' ? 'C:/Windows/System32/drivers/etc/hosts' : '/etc/hosts'
+    const outside = f.p.decide('mcp__browser__navigate_page', { url: pathToFileURL(hosts).href })
     assert.equal(outside.kind, 'deny', outside.reason)
   } finally { f.cleanup() }
 })

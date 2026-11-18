@@ -235,3 +235,50 @@ test('the extension asks for the plan\'s permissions and nothing more', () => {
   for (const no of ['cookies', 'history', 'downloads', 'identity', 'webRequest', 'offscreen']) assert.ok(!m.permissions.includes(no), no)
   assert.equal(m.background.type, 'module')
 })
+
+// Linux, 2026-11-18: a Unix socket is a file, and it outlives the helper that made it (a Windows pipe
+// does not). The helper exited when the extension went, left /tmp/haxjobs-browser.sock behind, and
+// every helper Chrome started after it failed with EADDRINUSE, so the HaxJobs browser was down until
+// someone deleted the file. Written before the fix.
+const unixOnly = process.platform === 'win32' ? 'Windows pipes leave no file behind' : false
+
+test('a helper leaves no socket file behind when the extension goes', { skip: unixOnly }, async () => {
+  const h = await startHost()
+  assert.equal(existsSync(h.pipe), true)
+  await h.exit()
+  assert.equal(existsSync(h.pipe), false, 'the socket file is gone')
+})
+
+test('a helper starts over a socket file left by one that died without cleaning up', { skip: unixOnly }, async () => {
+  const pipe = pipeName()
+  // A helper killed outright: its socket file stays, and nothing listens on it.
+  try {
+    execFileSync(process.execPath, ['-e', `require('net').createServer().listen(${JSON.stringify(pipe)}, () => process.kill(process.pid, 'SIGKILL'))`], { stdio: 'ignore' })
+  } catch { /* killed on purpose */ }
+  assert.equal(existsSync(pipe), true, 'the stale socket file is there')
+  const p = spawn(process.execPath, [HOST], { env: { ...process.env, HJ_BROWSER_PIPE: pipe, HJ_BROWSER_HOST_CONFIG: configFile }, stdio: ['pipe', 'pipe', 'inherit'] })
+  try {
+    let ok = false
+    for (let i = 0; i < 40 && !ok; i++) {
+      ok = await new Promise((r) => { const s = net.connect(pipe); s.on('connect', () => { s.destroy(); r(true) }); s.on('error', () => r(false)) })
+      if (!ok) await sleep(50)
+    }
+    assert.equal(ok, true, 'the new helper listens on the pipe')
+    assert.equal(p.exitCode, null, 'and is still running')
+  } finally {
+    if (p.exitCode === null && p.signalCode === null) await new Promise((r) => { p.on('exit', r); p.stdin.end() })
+    rmSync(pipe, { force: true })
+  }
+})
+
+test('a second helper does not take a live helper\'s socket', { skip: unixOnly }, async () => {
+  const h = await startHost()
+  try {
+    const second = spawn(process.execPath, [HOST], { env: { ...process.env, HJ_BROWSER_PIPE: h.pipe, HJ_BROWSER_HOST_CONFIG: configFile }, stdio: ['pipe', 'pipe', 'inherit'] })
+    const code = await Promise.race([new Promise((r) => second.on('exit', r)), sleep(5000).then(() => { second.kill(); return 'still running' })])
+    assert.equal(code, 3, 'the second helper stops with the in-use code')
+    assert.equal(existsSync(h.pipe), true, 'the live helper keeps its socket file')
+    const reach = await new Promise((r) => { const s = net.connect(h.pipe); s.on('connect', () => { s.destroy(); r(true) }); s.on('error', () => r(false)) })
+    assert.equal(reach, true, 'and is still reachable')
+  } finally { await h.exit() }
+})

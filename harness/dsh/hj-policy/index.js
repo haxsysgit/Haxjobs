@@ -5,7 +5,11 @@
 //   snapshot; no Enter, drags or coordinate clicks. A page script may only read; a dialog may
 //   only be dismissed. Submitting a role the owner has named is allowed (2026-11-06).
 // - Shell: no package installs, process inspection, system settings, secret files, local or
-//   private network addresses, or deletes outside the workspace.
+//   private network addresses, or deletes outside the workspace. Written for PowerShell on
+//   Windows; since the move to Linux (2026-11-18) it also reads bash: sudo, systemctl, crontab,
+//   kill and /proc, GnuPG, keyrings and Chrome's profile, NAME=value and ${NAME}, cd before a
+//   relative path, globs, find -delete, chmod/chown outside the workspace, apt/dnf/snap, and
+//   paths compared with case only on Windows.
 // - Deletes (Plan 007 slice 4): allowed in the system temp folder and inside the workspace,
 //   except the named protected paths and the person's files from hax.person.json; anything
 //   else outside the workspace stays refused. A refusal carries an `instead` hint.
@@ -51,6 +55,7 @@ export function loadPolicy(path) {
       deleteVerbs: re(p.shell.delete_verbs),
       deleteInstead: p.shell.delete_instead ?? {},
       protectedNames: p.shell.protected ?? [],
+      permissions: p.shell.permissions ? { verbs: re(p.shell.permissions.verbs), why: p.shell.permissions.why, instead: p.shell.permissions.instead ?? '' } : null,
       installs: p.shell.installs ? {
         managerInstall: re(p.shell.installs.manager_install),
         npx: re(p.shell.installs.npx),
@@ -59,6 +64,8 @@ export function loadPolicy(path) {
         global: re(p.shell.installs.global),
         system: re(p.shell.installs.system),
         elevated: re(p.shell.installs.elevated),
+        elevatedInstall: p.shell.installs.elevated_install ? re(p.shell.installs.elevated_install) : null,
+        script: p.shell.installs.script ? re(p.shell.installs.script) : null,
         userFlag: re(p.shell.installs.user_flag),
         venv: re(p.shell.installs.venv),
         instead: p.shell.installs.instead,
@@ -69,8 +76,26 @@ export function loadPolicy(path) {
   }
 }
 
-const norm = (s) => String(s).replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
-const under = (child, parent) => child === parent || child.startsWith(`${parent}/`)
+// Paths compare case-blind only where the disk is (Windows); on Linux `HJharness` and `hjharness` are
+// two folders, so a case-blind compare called a neighbour "inside the workspace" (2026-11-18).
+const makeNorm = (platform) => (s) => {
+  const n = String(s).replace(/\\/g, '/').replace(/(.)\/+$/, '$1')
+  return platform === 'win32' ? n.toLowerCase() : n
+}
+const norm = makeNorm(process.platform)
+const under = (child, parent) => child === parent || child.startsWith(parent.endsWith('/') ? parent : `${parent}/`)
+
+// A path with * or ? in it, as a regular expression over normalised paths.
+function globRe(n, platform) {
+  const body = n.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*/g, '\u0000').replace(/\*/g, '[^/]*').replace(/\?/g, '[^/]').replace(/\u0000/g, '.*')
+  return new RegExp(`^${body}$`, platform === 'win32' ? 'i' : '')
+}
+
+// The well-known folders a command may name without the variable being set in this process: on
+// Linux $env:TEMP is unset and on Windows $HOME may be, but both shells still mean these folders.
+function shellEnv(env, tempDir) {
+  return { HOME: homedir(), USERPROFILE: homedir(), TEMP: tempDir, TMP: tempDir, TMPDIR: tempDir, ...env }
+}
 
 // Paths that are never deleted, relative to the campaign folder. The person's own files are
 // added from hax.person.json, so a second person needs no code change (Plan 007, slice 4).
@@ -83,8 +108,14 @@ const envValue = (name, env) => {
 
 // $env:TEMP and friends are expanded, so a profile path is not a blind spot. A plain $var is
 // followed only when an assignment earlier in the same command gives it a literal value.
+// PowerShell's $env:NAME is the empty string when NAME is unset, so on Linux "$env:LOCALAPPDATA/x"
+// is /x, not a path the policy cannot follow (2026-11-18). A plain $name may be a loop or shell
+// variable, so it stays unresolved when nothing sets it.
 function expandEnv(text, env) {
-  return String(text).replace(/\$(?:env:)?([A-Za-z_][A-Za-z0-9_]*(?:\([^)]*\))?)/g, (whole, name) => envValue(name, env) ?? whole)
+  const value = (whole, name, explicit) => envValue(name, env) ?? (explicit ? '' : whole)
+  return String(text)
+    .replace(/\$\{(env:)?([A-Za-z_][A-Za-z0-9_]*)\}/g, (whole, e, name) => value(whole, name, !!e))
+    .replace(/\$(env:)?([A-Za-z_][A-Za-z0-9_]*(?:\([^)]*\))?)/g, (whole, e, name) => value(whole, name, !!e))
 }
 
 const quoted = (text) => {
@@ -94,7 +125,8 @@ const quoted = (text) => {
 
 // One token to a path, or null when it cannot be followed.
 function resolveToken(raw, vars, env) {
-  let t = expandEnv(String(raw).trim(), env).replace(/^['"]|['"]$/g, '')
+  // Every quote goes, not only the outer pair: bash writes "$HOME"/Documents and "$T". ${T} is $T.
+  let t = expandEnv(String(raw).trim(), env).replace(/['"]/g, '').replace(/\$\{([A-Za-z_]\w*)\}/g, '$$$1')
   if (t === '~') return homedir()
   if (/^~[\\/]/.test(t)) return join(homedir(), t.slice(2))
   const simple = t.match(/^\$([A-Za-z_]\w*)$/)
@@ -109,10 +141,12 @@ function resolveToken(raw, vars, env) {
 
 // Literal assignments and Join-Path of one, enough for the real commands: $out = Join-Path
 // $env:TEMP 'hax-pack-check' resolves to the temp folder, $t = 'C:/Users/...' to that path.
+// bash assigns with NAME=value (no $, no spaces), optionally after export, local, declare or readonly.
 function assignments(command, env) {
   const vars = new Map()
-  for (const line of String(command).split(/\r?\n|;/)) {
+  for (const line of String(command).split(/\r?\n|;|&&|\|\|/)) {
     const m = line.match(/^\s*\$([A-Za-z_]\w*)\s*=\s*(.+?)\s*$/)
+      ?? line.match(/^\s*(?:(?:export|local|readonly|declare(?:\s+-\w+)*)\s+)?([A-Za-z_]\w*)=(\S.*?)\s*$/)
     if (!m) continue
     const raw = expandEnv(m[2], env).trim()
     const literal = quoted(raw)
@@ -124,7 +158,8 @@ function assignments(command, env) {
       continue
     }
     // An expression can still hold the path, e.g. [System.IO.Path]::GetFullPath('C:\...').
-    const inside = raw.match(/(?:[A-Za-z]:[\\/]|\\\\)[^\s'")`,;]+/)
+    // A drive path, a UNC path, or (Linux) a quoted absolute path.
+    const inside = raw.match(/(?:[A-Za-z]:[\\/]|\\\\)[^\s'")`,;]+|(?<=['"(])\/[^\s'")`,;]*/)
     if (inside) { vars.set(m[1].toLowerCase(), inside[0]); continue }
     vars.set(m[1].toLowerCase(), resolveToken(raw, vars, env))
   }
@@ -134,9 +169,51 @@ function assignments(command, env) {
 // One plan per delete statement. Its own arguments are read, never the rest of a compound
 // line: a file: URL elsewhere used to be read as an absolute path (slice 3 run). `piped`
 // marks a delete that takes pipeline input, which has no argument of its own.
-function deletePlans(command, re) {
+//
+// Linux, 2026-11-18: each plan carries the folder its relative targets are read from, so
+// `cd ~ && rm -rf Documents` is a delete in the home folder, not in the campaign. A `find` that
+// deletes (-delete, -exec rm) is judged by the folders it walks.
+const CD = /^\s*(?:cd|chdir|pushd|Set-Location|sl|Push-Location)(?:\s+([\s\S]*?))?\s*$/i
+const FIND_DELETES = /(?:^|\s)-delete\b|-exec(?:dir)?\s+(?:rm|unlink|shred)\b/
+
+/** The folder each statement runs in: `start`, moved by cd/Set-Location/pushd; null once unknown. */
+function cwdWalk(statements, start, vars, env) {
+  let cwd = start
+  return statements.map((statement) => {
+    const here = cwd
+    // A string handed to a shell (bash -c "cd ~ && ...") starts its own statement.
+    const s = statement.replace(/^.*?\s(?:-c|-Command|\/c)\s+["']?/i, '')
+    const cd = s.match(CD)
+    if (cd) {
+      const args = (cd[1] ?? '').match(/"[^"]*"|'[^']*'|\S+/g) ?? []
+      const named = args.findIndex((a) => /^-(?:Path|LiteralPath)$/i.test(a))
+      const arg = named >= 0 ? args[named + 1] : args.find((a) => !a.startsWith('-'))
+      if (arg === undefined) cwd = (args.length ? cwd : homedir())
+      else {
+        const t = resolveToken(arg.replace(/["']+$/, ''), vars, env)
+        cwd = t === null || cwd === null ? null : resolve(cwd, t)
+      }
+    } else if (/^\s*(?:popd|Pop-Location)\b/i.test(s)) cwd = null
+    return here
+  })
+}
+
+function deletePlans(command, re, { start, vars, env }) {
   const plans = []
-  for (const statement of String(command).split(/\r?\n|;|&&|\|\|/)) {
+  const statements = String(command).split(/\r?\n|;|&&|\|\|/)
+  const cwds = cwdWalk(statements, start, vars, env)
+  for (const [index, statement] of statements.entries()) {
+    const base = cwds[index]
+    const find = statement.match(/(?:^|[\s;&|(])find\s+([\s\S]*)$/)
+    if (find && FIND_DELETES.test(statement)) {
+      const roots = []
+      for (const raw of find[1].match(/"[^"]*"|'[^']*'|\S+/g) ?? []) {
+        if (/^[-(!\\]/.test(raw)) break
+        roots.push(raw)
+      }
+      plans.push({ statement, targets: roots.length ? roots : ['.'], piped: false, base })
+      continue
+    }
     const m = statement.match(re)
     if (!m) continue
     const before = statement.slice(0, m.index)
@@ -157,7 +234,29 @@ function deletePlans(command, re) {
       if (/^\/[A-Za-z]+$/.test(t)) continue // a command switch, not a path
       targets.push(t)
     }
-    plans.push({ statement, targets, piped: /\|\s*$/.test(before) })
+    plans.push({ statement, targets, piped: /\|\s*$/.test(before), base })
+  }
+  return plans
+}
+
+/** chmod, chown and the like: every path they name, with the folder it is read from. */
+function permissionPlans(command, re, { start, vars, env }) {
+  const statements = String(command).split(/\r?\n|;|&&|\|\|/)
+  const cwds = cwdWalk(statements, start, vars, env)
+  const plans = []
+  for (const [index, statement] of statements.entries()) {
+    const m = statement.match(re)
+    if (!m) continue
+    const targets = []
+    for (const raw of statement.slice(m.index + m[0].length).split('|')[0].match(/"[^"]*"|'[^']*'|\S+/g) ?? []) {
+      if (raw.startsWith('-')) {
+        const at = raw.search(/=/)
+        if (at > 0) targets.push(raw.slice(at + 1))
+        continue
+      }
+      targets.push(raw)
+    }
+    plans.push({ targets, base: cwds[index] })
   }
   return plans
 }
@@ -202,11 +301,15 @@ function afterVerb(tokens, verb) {
   return null
 }
 
-function installFolder(command, workspace) {
-  const m = command.match(/(?:^|[;\n])\s*(?:Set-Location|cd|chdir)\s+(?:"([^"]+)"|'([^']+)'|([^\s;|]+))/i)
-  const raw = m ? (m[1] ?? m[2] ?? m[3]) : null
-  if (!raw) return String(workspace).replace(/\\/g, '/')
-  return resolve(isAbsolute(raw) ? raw : resolve(workspace, raw)).replace(/\\/g, '/')
+// The folder the install statement runs in: cd, ~, $HOME and variables are followed (Linux,
+// 2026-11-18: `cd ~/hax-tools && npm install` was logged as an install in the campaign folder).
+function installFolder(command, workspace, env, installRe) {
+  const vars = assignments(command, env)
+  const statements = String(command).split(/\r?\n|;|&&|\|\|/)
+  const cwds = cwdWalk(statements, resolve(workspace), vars, env)
+  const at = statements.findIndex((s) => installRe.some((re) => re.test(s)))
+  const folder = cwds[at >= 0 ? at : cwds.length - 1] ?? cwds[0]
+  return String(folder ?? resolve(workspace)).replace(/\\/g, '/')
 }
 
 // A search that only names install words in its pattern is not an install (review R25), but a
@@ -348,7 +451,7 @@ export function judgedText(command) {
 }
 
 // The person's data, named by the manifest, plus the fixed protected names.
-function protectedPaths(workspace, manifestPath) {
+function protectedPaths(workspace, manifestPath, norm) {
   const list = FIXED_PROTECTED.map((rel) => norm(join(workspace, rel)))
   try {
     const raw = JSON.parse(readFileSync(manifestPath, 'utf8').replace(/^\uFEFF/, ''))
@@ -378,8 +481,9 @@ export function isAction(re, label) {
 // (chrome-devtools-mcp --autoConnect), so typing and uploads are refused as well.
 export const ownerBrowserFromEnv = (env = process.env) => env.HJ_OWNER_BROWSER === '1'
 
-export function createPolicy(policy, { workspace = process.cwd(), ownerBrowser = false, tempDir = tmpdir(), manifest = null } = {}) {
+export function createPolicy(policy, { workspace = process.cwd(), ownerBrowser = false, tempDir = tmpdir(), manifest = null, platform = process.platform } = {}) {
   const seen = new Map()
+  const norm = makeNorm(platform)
   const ws = norm(resolve(workspace))
   const temp = norm(resolve(tempDir))
   const manifestPath = manifest ?? join(resolve(workspace), 'hax.person.json')
@@ -389,7 +493,14 @@ export function createPolicy(policy, { workspace = process.cwd(), ownerBrowser =
   // identified, so deletes and local pages are refused until the folder is right.
   const manifestFound = existsSync(manifestPath)
   const noManifestWhy = `there is no hax.person.json in ${ws}, so the person's files cannot be identified here; deletes and local pages are refused until the workspace is the campaign folder`
-  const protectedList = protectedPaths(resolve(workspace), manifestPath)
+  const protectedList = protectedPaths(resolve(workspace), manifestPath, norm)
+  // A protected path and every folder above it up to the workspace: a glob that matches any of
+  // them would delete the protected path.
+  const protectedAncestry = protectedList.map((p) => {
+    const chain = []
+    for (let q = p; q.length > ws.length && under(q, ws); q = q.slice(0, q.lastIndexOf('/'))) chain.push(q)
+    return chain
+  })
   const deny = (rule, why) => ({ kind: 'deny', rule, reason: `Denied by hj-policy (${rule}): ${why}. ${STOP}` })
   // A delete refusal carries the normal alternative, so it is not a dead end (review R7).
   const deleteDeny = (rule, why) => {
@@ -404,10 +515,15 @@ export function createPolicy(policy, { workspace = process.cwd(), ownerBrowser =
     if (!i) return null
     const installDeny = (rule, why) => ({ kind: 'deny', rule, reason: `Denied by hj-policy (${rule}): ${why}. ${i.instead} ${STOP}` })
     const judged = judgedText(cmd)
-    const hit = (re) => re.test(judged)
+    const hit = (re) => !!re && re.test(judged)
     // Elevation and system package managers are refused even when they do not name a manager
     // this rule knows, because they change the whole machine.
     if (hit(i.elevated)) return installDeny('package-install-elevated', 'running an install elevated changes the whole machine, not one folder')
+    if (hit(i.script)) return installDeny('package-install-script', 'a downloaded script piped into a shell installs outside any folder and runs code nobody has read')
+    // sudo, doas and pkexec are an install rule only with an install in the command; on their own
+    // they are a system-settings refusal (Linux, 2026-11-18).
+    const anyInstall = [i.global, i.system, i.managerInstall, i.npx, i.pip, i.uv].some(hit)
+    if (anyInstall && hit(i.elevatedInstall)) return installDeny('package-install-elevated', 'running an install elevated changes the whole machine, not one folder')
     if (hit(i.global)) return installDeny('package-install-global', 'a global install changes the whole machine, not one folder')
     if (hit(i.system)) return installDeny('package-install-system', "a system package manager installs outside a folder and is the owner's decision")
     const manager = hit(i.uv) ? 'uv'
@@ -430,7 +546,7 @@ export function createPolicy(policy, { workspace = process.cwd(), ownerBrowser =
       kind: 'allow',
       judged: true,
       rule: 'package-install',
-      install: { manager, name: name ?? fallback, version, folder: installFolder(cmd, workspace) },
+      install: { manager, name: name ?? fallback, version, folder: installFolder(judged, workspace, shellEnv(process.env, tempDir), [i.uv, i.pip, i.npx, i.managerInstall]) },
     }
   }
 
@@ -480,7 +596,12 @@ export function createPolicy(policy, { workspace = process.cwd(), ownerBrowser =
         const url = String(args.url)
         if (url.startsWith('file:')) {
           if (!manifestFound) return deny('browser-file', noManifestWhy)
-          if (!norm(decodeURIComponent(url.replace(/^file:\/+/, ''))).startsWith(ws)) {
+          // fileURLToPath keeps Linux's leading slash, which stripping every slash lost, so on Linux
+          // every local page was refused; `under` also stops a neighbour such as HJharness-old
+          // passing as a prefix (2026-11-18).
+          let path
+          try { path = fileURLToPath(url) } catch { path = decodeURIComponent(url.replace(/^file:\/+/, '')) }
+          if (!under(norm(resolve(path)), ws)) {
             return deny('browser-file', 'only files inside the workspace may be opened')
           }
         }
@@ -495,43 +616,75 @@ export function createPolicy(policy, { workspace = process.cwd(), ownerBrowser =
       // command with its quoted spans blanked; the raw text still counts when the command can act on
       // what it quotes (a request verb for an address, a read verb for a secret).
       const bare = unquoted(cmd)
+      // Text in quotes that is run (bash -c "...", node -e "...", a here-string piped to a shell) is
+      // judged like any command; only text that is printed, searched or written to a document is
+      // data (judgedText). Before 2026-11-18 these rules read the unquoted text alone, so
+      // `bash -c "sudo systemctl stop x"` passed.
+      const judgedCmd = judgedText(cmd)
+      // Install refusals come first, so an elevated or system install gets the install rule and its
+      // instead hint rather than the general system-settings refusal.
+      const install = installDecision(cmd)
+      if (install?.kind === 'deny') return install
       for (const r of policy.shell.deny) {
         if (!r.re.test(cmd)) continue
-        if (r.re.test(bare)) return deny(r.id, r.why)
+        if (r.re.test(bare) || r.re.test(judgedCmd)) return deny(r.id, r.why)
         if (r.id === 'local-network' && REQUEST_VERBS.test(bare)) return deny(r.id, r.why)
         if (r.id === 'secrets' && READ_VERBS.test(bare)) return deny(r.id, r.why)
       }
-      const install = installDecision(cmd)
-      if (install?.kind === 'deny') return install
       if (netRule(bare) || (netRule(cmd) && REQUEST_VERBS.test(bare))) {
         return deny('local-network', 'local and private network addresses are out of bounds')
       }
+      const env = shellEnv(process.env, tempDir)
+      const vars = assignments(cmd, env)
+      // A path as the shell would read it, from the folder the statement runs in; null when it
+      // cannot be followed (an unknown variable, or a cd to one).
+      const locate = (token, base) => {
+        const t = resolveToken(token, vars, env)
+        if (t === null) return null
+        if (!isAbsolute(t) && base === null) return null
+        const abs = resolve(isAbsolute(t) ? t : resolve(base ?? workspace, t))
+        return { abs, n: norm(abs) }
+      }
+      const outsideWhy = (abs) => ({ rule: 'delete-outside-workspace', why: `${abs} is outside the campaign folder` })
+      const protectedWhy = (abs) => ({ rule: 'delete-protected', why: `${abs} is, or holds, a protected file or folder: the person's files, plans, deliverables, work logs, rules, git data or the manifest` })
+      // A pattern (* or ?) is judged by the folder it starts from and by what it could match.
+      const checkGlob = ({ abs, n }) => {
+        const parts = n.split('/')
+        const g = parts.findIndex((s) => /[*?]/.test(s))
+        const from = parts.slice(0, g).join('/') || '/'
+        if (under(from, temp)) {
+          if (from === temp && /^[*?.]/.test(parts[g])) return { rule: 'delete-outside-workspace', why: `${abs} could match everything in the system temp folder` }
+          return true
+        }
+        if (!manifestFound) return { rule: 'no-manifest', why: noManifestWhy }
+        if (!under(from, ws)) return outsideWhy(abs)
+        const re = globRe(n, platform)
+        if (re.test(ws) || protectedAncestry.some((chain) => chain.some((q) => re.test(q)))) return protectedWhy(abs)
+        return true
+      }
       if (policy.shell.deleteVerbs.test(cmd)) {
-        const vars = assignments(cmd, process.env)
         // A `(Join-Path ...)` target is one path, resolved before the tokens are read (R27).
         // Text that is only written or printed is not a delete (judgedText), so a work log may
         // quote a refused one.
-        const judged = resolveJoinPathGroups(judgedText(cmd), vars, process.env)
-        const check = (token) => {
-          const t = resolveToken(token, vars, process.env)
-          if (t === null) return manifestFound ? null : { rule: 'no-manifest', why: noManifestWhy }
-          const abs = resolve(isAbsolute(t) ? t : resolve(workspace, t))
-          const n = norm(abs)
+        const judged = resolveJoinPathGroups(judgedCmd, vars, env)
+        const check = (token, base) => {
+          const at = locate(token, base)
+          if (at === null) return manifestFound ? null : { rule: 'no-manifest', why: noManifestWhy }
+          const { abs, n } = at
+          if (/[*?]/.test(n)) return checkGlob(at)
           if (under(n, temp)) {
             if (n === temp) return { rule: 'delete-outside-workspace', why: 'the system temp folder itself is never deleted' }
             return true
           }
           if (!manifestFound) return { rule: 'no-manifest', why: noManifestWhy }
-          if (!under(n, ws)) return { rule: 'delete-outside-workspace', why: `${abs} is outside the campaign folder` }
-          if (protectedList.some((p) => under(n, p) || under(p, n))) {
-            return { rule: 'delete-protected', why: `${abs} is, or holds, a protected file or folder: the person's files, plans, deliverables, work logs, rules, git data or the manifest` }
-          }
+          if (!under(n, ws)) return outsideWhy(abs)
+          if (protectedList.some((p) => under(n, p) || under(p, n))) return protectedWhy(abs)
           return true
         }
-        for (const plan of deletePlans(judged, policy.shell.deleteVerbs)) {
+        for (const plan of deletePlans(judged, policy.shell.deleteVerbs, { start: resolve(workspace), vars, env })) {
           let unknown = false
           for (const target of plan.targets) {
-            const r = check(target)
+            const r = check(target, plan.base)
             if (r === null) { unknown = true; continue }
             if (r !== true) return deleteDeny(r.rule, r.why)
           }
@@ -540,8 +693,25 @@ export function createPolicy(policy, { workspace = process.cwd(), ownerBrowser =
           // protected path in it refuses. That closes the pipeline and -Name:value holes.
           if (!plan.piped && !unknown && plan.targets.length > 0) continue
           for (const token of plan.statement.match(/"[^"]*"|'[^']*'|[^\s|;{}()]+/g) ?? []) {
-            const r = check(token)
+            const r = check(token, plan.base)
             if (r !== null && r !== true) return deleteDeny(r.rule, r.why)
+          }
+        }
+      }
+      // chmod, chown and the like: inside the campaign folder or the temp folder only (Linux, 2026-11-18).
+      const perms = policy.shell.permissions
+      if (perms && perms.verbs.test(judgedCmd)) {
+        const permDeny = (why) => ({ kind: 'deny', rule: 'permissions-outside-workspace', reason: `Denied by hj-policy (permissions-outside-workspace): ${why}. ${perms.instead} ${STOP}` })
+        for (const plan of permissionPlans(judgedCmd, perms.verbs, { start: resolve(workspace), vars, env })) {
+          for (const target of plan.targets) {
+            const at = locate(target, plan.base)
+            if (at === null) continue
+            const parts = at.n.split('/')
+            const g = parts.findIndex((s) => /[*?]/.test(s))
+            const n = g < 0 ? at.n : (parts.slice(0, g).join('/') || '/')
+            if (under(n, temp) && n !== temp) continue
+            if (!manifestFound) return permDeny(noManifestWhy)
+            if (!under(n, ws)) return permDeny(`${at.abs} is outside the campaign folder; ${perms.why}`)
           }
         }
       }

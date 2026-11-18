@@ -51,7 +51,7 @@ export function outgoingText(text) {
 
 /** Whether a path sits in a role's application folder. */
 export function isRoleFile(path) {
-  return /[\\/]campaign[\\/]applications[\\/]/.test(String(path))
+  return /(?:^|[\\/])campaign[\\/]applications[\\/]/.test(String(path))
 }
 
 /** A role's form-answer file holds answers to form fields, where a form-only value is allowed. */
@@ -97,6 +97,10 @@ function selfTest() {
   assert.ok(lint(role).errors.some((e) => e.includes('salary')), 'without the cut the owner note trips the salary rule')
   assert.equal(isRoleFile('C:/x/campaign/applications/2026-11-05-acme-role/answers.md'), true)
   assert.equal(isRoleFile('C:/x/campaign/surfaces/linkedin/packs/a.md'), false)
+  // POSIX and relative paths too (2026-11-18): agents call lint with campaign/applications/... from the root.
+  assert.equal(isRoleFile('/home/x/HJharness/campaign/applications/2026-11-05-acme-role/cv.md'), true)
+  assert.equal(isRoleFile('campaign/applications/2026-11-05-acme-role/cv.md'), true)
+  assert.equal(isRoleFile('campaign/surfaces/linkedin/packs/a.md'), false)
   assert.deepEqual(lint(good).errors, [])
   assert.deepEqual(lint('I built it. <!-- claims: vigilis.04 -->').errors, ['old claim id: vigilis.04 is now achievement/vigilis-operations-system#whole-system'])
   assert.deepEqual(lint('I built it. <!-- claims: v04 -->').errors, ['old claim id: v04 is now achievement/vigilis-operations-system#whole-system'])

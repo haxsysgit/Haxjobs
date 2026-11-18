@@ -9,7 +9,7 @@ agent (Hax or Claude Code)
   -> bin/hax-browser-mcp.mjs      MCP server, chrome-devtools-mcp's 24 tool names (lib/tools.mjs)
        lib/server.mjs             uid map and the rules every harness gets
        lib/pipe-backend.mjs       one connection per session to the helper
-  -> named pipe \\.\pipe\haxjobs-browser
+  -> named pipe \\.\pipe\haxjobs-browser (Windows) or socket $TMPDIR/haxjobs-browser.sock (Linux)
   -> host/host.mjs                native helper Chrome starts: one driver at a time, upload paths
                                   checked on disk, every command logged to logs/browser/ (no values)
   -> native messaging (stdio)
@@ -23,7 +23,14 @@ agent (Hax or Claude Code)
 | `host/` | the helper, and `register.mjs` (writes `host/local/`, gitignored, and one per-user registry key) |
 | `test/` | `node --test test/*.test.mjs`; `core.chrome.test.mjs` runs a throwaway headless Chrome over a pipe, no port |
 
-Set up once (owner's yes needed for the registry key). Run it in your own terminal (the Claude
+On Linux the socket is a file that outlives a helper; a new helper removes one nothing answers on and
+listens, and a helper removes its own when it exits (2026-11-18: a stale file left the browser down).
+
+On Linux, `register.mjs` has no Linux branch yet (queued in `plans/README.md`): the helper was
+registered by hand on 2026-11-17, with `~/.config/google-chrome/NativeMessagingHosts/com.haxjobs.browser.json`
+pointing at `host/local/host.sh`. What follows is the Windows set-up.
+
+Set up once on Windows (owner's yes needed for the registry key). Run it in your own terminal (the Claude
 desktop app's Terminal panel is fine), not from an agent's shell inside the desktop app: that app is
 a packaged Windows app, so a registry key written from inside it lands in the app's private copy of
 the registry, which Chrome never reads ("Specified native messaging host not found", 2026-11-12).

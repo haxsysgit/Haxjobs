@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, dirname } from 'node:path'
+import { join, dirname, parse as parsePath } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createInterface } from 'node:readline'
 import { writePerson } from './helpers.mjs'
@@ -185,10 +185,14 @@ test('bad input: unknown tool, bad app_id, out of bounds, unknown method, broken
     const bad = await call(s, 'pack', { app_id: '../../etc' })
     assert.equal(bad.result.isError, true)
     assert.match(bad.result.content[0].text, /app_id/)
-    const far = await call(s, 'pack', { app_id: '2026-11-02-lendable-ai-engineer', out: 'C:/Windows/hj-test' })
+    // Outside the campaign and temp folders on every OS: the filesystem root. 'C:/Windows/hj-test' was a
+    // relative path on Linux, so the refusal never ran and a CV pack was written into the repo (2026-11-18).
+    const outside = join(parsePath(process.cwd()).root, 'hj-test-outside')
+    const far = await call(s, 'pack', { app_id: '2026-11-02-lendable-ai-engineer', out: outside })
     assert.equal(far.result.isError, true)
     assert.match(far.result.content[0].text, /out/)
-    const lintFar = await call(s, 'lint', { files: ['C:/Windows/win.ini'] })
+    assert.equal(existsSync(outside), false, 'nothing was written outside')
+    const lintFar = await call(s, 'lint', { files: [join(outside, 'win.ini')] })
     assert.equal(lintFar.result.isError, true)
     assert.equal((await s.send('no/such/method', {})).error.code, -32601)
     const parse = await s.send(null, null, '{broken')

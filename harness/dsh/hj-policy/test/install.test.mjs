@@ -4,12 +4,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { homedir, tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
 import { apply, createPolicy, loadPolicy } from '../index.js'
 
 const POLICY = loadPolicy(join(import.meta.dirname, '..', 'policy.json'))
-const WS = 'C:/Users/example/HJharness'
+// The campaign folder this checkout is (it has the manifest), on any OS.
+const WS = resolve(import.meta.dirname, '..', '..', '..', '..').replace(/\\/g, '/')
+const DOCS = join(homedir(), 'Documents').replace(/\\/g, '/')
 const fresh = () => createPolicy(POLICY, { workspace: WS })
 const kind = (command) => fresh().decide('pwsh', { command }).kind
 const why = (command) => fresh().decide('pwsh', { command }).reason ?? ''
@@ -93,7 +95,8 @@ test('logged: an allowed install writes its name, version and folder; a refusal 
     assert.equal(ok.install.manager, 'npm')
     assert.equal(ok.install.name, 'left-pad')
     assert.equal(ok.install.version, '1.3.0')
-    assert.equal(ok.install.folder, WS)
+    // apply() judges from the folder the run started in.
+    assert.equal(ok.install.folder, resolve(process.cwd()).replace(/\\/g, '/'))
     const no = lines.find((l) => l.decision === 'deny')
     assert.match(no.rule, /package-install-global/)
   } finally {
@@ -158,5 +161,6 @@ test('logged: a local install inside a here-string run by bash is allowed and lo
 })
 
 test('a folder install does not hide a refused delete: the delete rule still decides it', () => {
-  assert.equal(kind('npm install left-pad; Remove-Item -Recurse C:/Users/example/Documents'), 'deny')
+  assert.equal(kind(`npm install left-pad; Remove-Item -Recurse ${DOCS}`), 'deny')
+  assert.match(why(`npm install left-pad; Remove-Item -Recurse ${DOCS}`), /delete-outside-workspace/)
 })

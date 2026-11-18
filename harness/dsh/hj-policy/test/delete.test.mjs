@@ -8,12 +8,18 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createPolicy, loadPolicy } from '../index.js'
 
 const POLICY = loadPolicy(join(import.meta.dirname, '..', 'policy.json'))
 const fwd = (p) => p.replace(/\\/g, '/')
+// Outside the fixture's campaign and temp folders on every OS (2026-11-18: on Linux 'C:/Users/...' is a
+// relative path, so it resolved inside the campaign folder and the refusals under test never ran).
+const DOCS = fwd(join(homedir(), 'Documents'))
+const OLD = fwd(join(homedir(), 'HJharness-old', 'x'))
+const SYSTEM = process.platform === 'win32' ? 'C:/Windows/Temp/x' : '/etc/x'
+const OTHER_DISK = process.platform === 'win32' ? 'D:/backup' : '/mnt/backup'
 
 /** A campaign folder with a manifest, and a separate temp folder, both thrown away after. */
 function fixture({ tempDir = null } = {}) {
@@ -116,7 +122,7 @@ test('protected: the person\'s files, plans, deliverables, work logs, rules and 
 test('outside: anything outside the campaign folder and the temp folder stays refused, with a hint', () => {
   const f = fixture()
   try {
-    for (const p of ['C:/Users/example/Documents', 'C:/Users/example/HJharness-old/x', 'C:/Windows/Temp/x', 'D:/backup']) {
+    for (const p of [DOCS, OLD, SYSTEM, OTHER_DISK]) {
       assert.equal(f.kind(`Remove-Item -Recurse -Force ${p}`), 'deny', p)
       assert.match(f.why(`Remove-Item -Recurse -Force ${p}`), /delete-outside-workspace/)
     }
@@ -127,7 +133,7 @@ test('outside: anything outside the campaign folder and the temp folder stays re
     assert.equal(f.kind('rm -rf ~'), 'deny')
     assert.equal(f.kind('rm -rf ~/Documents'), 'deny')
     // A variable assigned an absolute path is followed.
-    assert.equal(f.kind("$target = 'C:/Users/example/Documents'\nRemove-Item -Recurse -Force $target"), 'deny')
+    assert.equal(f.kind(`$target = '${DOCS}'\nRemove-Item -Recurse -Force $target`), 'deny')
     // Only the flag and its value: not a delete of anything named.
     assert.equal(f.kind('Write-Output "no delete here"'), 'allow')
   } finally { f.cleanup() }
@@ -136,7 +142,7 @@ test('outside: anything outside the campaign folder and the temp folder stays re
 test('hints: a delete refusal says what to do instead, so it is not a dead end (R7)', () => {
   const f = fixture()
   try {
-    for (const command of ['Remove-Item -Recurse -Force C:/Users/example/Documents', `Remove-Item -Recurse -Force ${f.ws}/AGENTS.md`]) {
+    for (const command of [`Remove-Item -Recurse -Force ${DOCS}`, `Remove-Item -Recurse -Force ${f.ws}/AGENTS.md`]) {
       const d = f.why(command)
       assert.match(d, /instead|not a block|carry on|write the new version|ask the owner/i, command)
     }
@@ -147,11 +153,11 @@ test('pipeline and switch forms: a delete that does not spell out its own target
   const f = fixture()
   try {
     // A pipeline into Remove-Item has no argument of its own.
-    assert.equal(f.kind('Get-ChildItem C:/Users/example/Documents/x | Remove-Item -Recurse -Force'), 'deny')
+    assert.equal(f.kind(`Get-ChildItem ${DOCS}/x | Remove-Item -Recurse -Force`), 'deny')
     // -Name:value is a switch and its value at once.
-    assert.equal(f.kind('Remove-Item -LiteralPath:"C:/Users/example/Documents/x" -Recurse'), 'deny')
+    assert.equal(f.kind(`Remove-Item -LiteralPath:"${DOCS}/x" -Recurse`), 'deny')
     // A variable set by an expression is still followed to the absolute path in it.
-    assert.equal(f.kind("$p = [System.IO.Path]::GetFullPath('C:/Users/example/Documents/x'); Remove-Item -Recurse $p"), 'deny')
+    assert.equal(f.kind(`$p = [System.IO.Path]::GetFullPath('${DOCS}/x'); Remove-Item -Recurse $p`), 'deny')
     // A pipeline from a protected folder is protected too.
     assert.equal(f.kind('Get-ChildItem campaign/applications | Remove-Item -Recurse'), 'deny')
     assert.match(f.why('Get-ChildItem campaign/applications | Remove-Item -Recurse'), /delete-protected/)
@@ -186,7 +192,7 @@ test('a parenthesised Join-Path target is resolved the way an assignment is (R27
   // A separate campaign folder outside the temp folder, so the protected rules apply.
   const f = fixture()
   try {
-    const outside = `Remove-Item -Recurse (Join-Path 'C:/Users/example/Documents' 'x')`
+    const outside = `Remove-Item -Recurse (Join-Path '${DOCS}' 'x')`
     assert.equal(f.kind(outside), 'deny')
     assert.match(f.why(outside), /delete-outside-workspace/)
     const inside = `Remove-Item -Recurse (Join-Path '${f.ws}' 'campaign/ledger.jsonl')`

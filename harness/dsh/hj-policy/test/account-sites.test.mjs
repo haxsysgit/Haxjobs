@@ -3,13 +3,15 @@
 // Easy Apply; no settings, profile edit, messaging, sign-in or sign-out pages. Written before the code.
 import assert from 'node:assert/strict'
 import { join, dirname } from 'node:path'
+import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { createPolicy, loadPolicy } from '../index.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const POLICY = loadPolicy(join(here, '..', 'policy.json'))
-const fresh = () => createPolicy(POLICY, { workspace: 'C:/ws' })
+const WS = join(tmpdir(), 'hj-policy-ws')
+const fresh = () => createPolicy(POLICY, { workspace: WS })
 
 function seenPage(labels) {
   const p = fresh()
@@ -109,7 +111,7 @@ test('account sites: search and posting pages stay open', () => {
 })
 
 test('owner-browser mode: typing and uploads are refused (search goes through the URL)', () => {
-  const owner = createPolicy(POLICY, { workspace: 'C:/ws', ownerBrowser: true })
+  const owner = createPolicy(POLICY, { workspace: WS, ownerBrowser: true })
   owner.learn('mcp__browser__take_snapshot', [{ type: 'text', text: 'uid=1_0 combobox "Search by title, skill, or company"' }])
   for (const [tool, args] of [['fill', { uid: '1_0', value: 'AI Engineer' }], ['fill_form', { elements: [] }], ['upload_file', { uid: '1_0', filePath: 'C:/ws/cv.pdf' }]]) {
     const d = owner.decide(`mcp__browser__${tool}`, args)
