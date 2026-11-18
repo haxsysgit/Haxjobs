@@ -57,6 +57,9 @@ Which harness uses it:
 - **Hax** (the HaxJobs DSH profile): the bundle's `mcp-browser-owner` row, mounted only when the user
   variable `HJ_BROWSER` is `owner` (then the harness browser row steps aside). Set it, then start a new
   HaxJobs session; clear it to go back. Same server name `browser`, so the tools keep their names.
+  On Linux it is set in `~/.config/environment.d/haxjobs.conf` (owner, 2026-11-18), read at login, so log out
+  and in after changing it; on Windows it was a user environment variable. Without it Hax gets its own
+  throwaway Chrome, which is what the first Linux session did.
 - **Claude Code**: the `hax-browser` server in `.mcp.json` (Claude Code asks once to approve it). Undo with
 `node harness/browser/host/register.mjs --unregister` and Remove in `chrome://extensions`.
 
