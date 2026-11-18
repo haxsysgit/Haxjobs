@@ -194,12 +194,13 @@ const answers = (path) => new Promise((r) => {
   s.on('connect', () => { s.destroy(); r(true) })
   s.on('error', () => r(false))
 })
-function listen() {
-  server.listen(PIPE, () => {
-    if (UNIX) { try { ownInode = statSync(PIPE).ino } catch { /* gone already */ } }
-    log('started', { pipe: PIPE, uploadRoots: uploadRoots.length })
-  })
-}
+// One 'listening' handler for the helper's life: a callback given to listen() stays attached after a
+// failed try, so the retry logged `started` twice (seen live, 2026-11-18 12:09:41).
+server.once('listening', () => {
+  if (UNIX) { try { ownInode = statSync(PIPE).ino } catch { /* gone already */ } }
+  log('started', { pipe: PIPE, uploadRoots: uploadRoots.length })
+})
+function listen() { server.listen(PIPE) }
 server.on('error', async (e) => {
   if (UNIX && e.code === 'EADDRINUSE' && !retried) {
     retried = true

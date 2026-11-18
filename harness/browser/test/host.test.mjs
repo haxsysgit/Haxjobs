@@ -265,6 +265,11 @@ test('a helper starts over a socket file left by one that died without cleaning 
     }
     assert.equal(ok, true, 'the new helper listens on the pipe')
     assert.equal(p.exitCode, null, 'and is still running')
+    // One start line, not one per try (seen live, 2026-11-18).
+    const lines = readFileSync(join(logDir, `host-${new Date().toISOString().slice(0, 10)}.jsonl`), 'utf8').trim().split('\n').map((l) => JSON.parse(l))
+    const mine = lines.filter((l) => l.pipe === pipe)
+    assert.equal(mine.filter((l) => l.kind === 'started').length, 1, 'started is logged once')
+    assert.equal(lines.filter((l) => l.kind === 'stale_pipe_removed' && l.pipe === pipe).length, 1)
   } finally {
     if (p.exitCode === null && p.signalCode === null) await new Promise((r) => { p.on('exit', r); p.stdin.end() })
     rmSync(pipe, { force: true })
