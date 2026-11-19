@@ -1,6 +1,6 @@
 ---
 name: site-smartrecruiters-apply
-description: Fill an application on SmartRecruiters (jobs.smartrecruiters.com/<company>/<id>, "I'm interested" opens the oneclick-ui form). Use when a packed role is on SmartRecruiters. Version 1, 2026-11-19 (Version 1 Business Analyst): text fields work, the CV upload needs the owner or the HaxJobs browser.
+description: Fill an application on SmartRecruiters (jobs.smartrecruiters.com/<company>/<id>, "I'm interested" opens the oneclick-ui form). Use when a packed role is on SmartRecruiters. Version 2, proven 2026-11-19 (Version 1 Business Analyst, submitted): text fields and lists work in Claude in Chrome, the CV upload needs the owner or the HaxJobs browser.
 ---
 
 # SmartRecruiters: apply
@@ -29,5 +29,15 @@ screening questions are not in that API; they may come on the page after **Next*
    `send/Sam_Okafor_CV.pdf` on the Resume box. Do not build a file in page script.
 6. Read back with the shadow-walking script (values by input name, `files[0].name` for the Resume input
    `spl-dropzone-file-input-1`; `-2` is the Easy Apply parser).
-7. Press **Next**; read the next page before filling it (screening questions, privacy box). Not yet seen.
-8. Record the fill and add what the next page shows to this skill.
+7. Press **Next**. Page two, "Preliminary questions" (`.../screening`), holds the employer's screening and diversity
+   questions, all required on Version 1: current base salary (number; owner said 0), expected salary range (a list)
+   and a figure in it (number) — with no band posted these are the owner's (question/salary-expectations); notice
+   (a list: Immediate); living in the UK (radio); postcode (form-only, question/postcode); eligibility ("I hold a
+   valid Visa to work in the United Kingdom", which opens "Please specify the visa you currently hold": Graduate
+   Visa, question/visa-held); gender, orientation, caring, disability, ethnicity, religion ("Prefer not to say";
+   for religion type "Prefer" to filter); the privacy-notice box (tick, person rules 6).
+8. The lists are searchable inputs in shadow DOM. Script clicks do not open them and their options are not in the
+   accessibility tree: centre the input with `scrollIntoView({block:'center'})`, real-click it, wait a second, read
+   the options from a screenshot, click the option. Read every value back with the shadow-walking script.
+9. Record the fill, then **Submit** (bottom right). Success: URL ends `/success`, "Application submitted!", and a
+   confirmation email.
