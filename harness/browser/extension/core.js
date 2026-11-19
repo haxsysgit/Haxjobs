@@ -59,10 +59,27 @@ export const HUMAN_INPUT = {
   visible_wait_ms: 30000,
 }
 const humanOf = (h) => (h ? { ...HUMAN_INPUT, ...(h === true ? {} : h), typing: { ...HUMAN_INPUT.typing, ...(h.typing ?? {}) }, pointer: { ...HUMAN_INPUT.pointer, ...(h.pointer ?? {}) }, scroll: { ...HUMAN_INPUT.scroll, ...(h.scroll ?? {}) } } : null)
+// 2026-11-19, after the hang: how long the extension waits for a command before it answers with the reason. A
+// base for the work itself, plus the waits the command was asked for: its own load or wait timeout, and in human
+// mode the wait for the window to be seen and a person's pace for every character typed. It catches a command
+// that will never finish; it is not a target.
+const LIMITED = ['newPage', 'selectPage', 'closePage', 'navigate', 'snapshot', 'click', 'hover', 'drag', 'fill', 'upload', 'typeText', 'pressKey', 'waitFor', 'screenshot', 'dialog', 'consoleMessages', 'consoleMessage', 'cssStyles']
+const OWN_TIMEOUT = { newPage: (a) => a[0]?.timeout ?? 15000, navigate: (a) => a[1]?.timeout ?? 15000, waitFor: (a) => a[2]?.timeout ?? 10000 }
+const HUMAN_ARG = { click: 2, hover: 2, typeText: 3, pressKey: 2 }
+export function commandLimit(name, args = [], { baseMs = 60000 } = {}) {
+  let ms = baseMs + (OWN_TIMEOUT[name]?.(args) ?? 0)
+  const h = humanOf(args[HUMAN_ARG[name]]?.human)
+  if (h) ms += h.visible_wait_ms
+  if (name === 'typeText') {
+    const chars = [...String(args[1] ?? '')].length
+    ms += chars * (h ? h.typing.gap_ms[1] + h.typing.hold_ms[1] + h.typing.pause_ms[1] + 100 : 20)
+  }
+  return ms
+}
 const WORLD = 'haxjobs'
 const STOP_BINDING = '__hjStop'
 
-export function createCore({ browser: raw, now = () => new Date(), onStopped = () => {}, slowMs = 800, scriptLimitMs = 30000 }) {
+export function createCore({ browser: raw, now = () => new Date(), onStopped = () => {}, slowMs = 800, scriptLimitMs = 30000, commandLimitMs = 60000 }) {
   // Every browser call is timed; one over slowMs is kept until the background worker takes it, so the
   // helper log names the call that held a command up (slice 8: "fill 5071 ms" said nothing more).
   let slowCalls = []
@@ -442,7 +459,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
     return convert(root, '')[0] ?? { ref: null, role: 'RootWebArea', name: '', props: {}, children: [] }
   }
 
-  return {
+  const api = {
     // The slow browser calls since the last time they were taken (see the top of createCore).
     takeSlow() { const s = slowCalls; slowCalls = []; return s },
     // Exposed so the background worker can route debugger events and the Stop path here.
@@ -683,4 +700,17 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       return { styles: Object.fromEntries(computedStyle.slice(from, from + pageSize).map((s) => [s.name, s.value])) }
     },
   }
+  // Every page command answers within its limit (commandLimit). The work may still land on the page later, so the
+  // reason says to look before doing it again: a second click could press Submit twice.
+  for (const name of LIMITED) {
+    const run = api[name]
+    api[name] = async (...args) => {
+      const ms = commandLimit(name, args, { baseMs: commandLimitMs })
+      const s = Math.max(1, Math.round(ms / 1000))
+      let timer
+      const limit = new Promise((_, no) => { timer = setTimeout(() => no(new Error(`${name} did not finish within ${s} second${s === 1 ? '' : 's'}, so the browser stopped waiting for it. The page may be frozen in the background or waiting for something that never comes, and the action may still land: take a new snapshot to see where the page stands before doing it again.`)), ms) })
+      try { return await Promise.race([run.apply(api, args), limit]) } finally { clearTimeout(timer) }
+    }
+  }
+  return api
 }
