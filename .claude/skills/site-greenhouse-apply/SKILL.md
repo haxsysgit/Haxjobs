@@ -75,6 +75,15 @@ review state.
 9. **Equality monitoring** (optional, on some boards): gender and ethnicity get "Prefer not to answer" (person
    rules 9); disability and other monitoring questions are left blank for the owner.
 
+## Seen 2026-11-19 (Wireless Logic, submitted)
+
+- `Location (City)` was required on the page but is not in the API's questions: expect it on every board.
+- A multi-select of three sponsorship answers renders as checkboxes; tick only the one the bank names and read all
+  three back.
+- An SMS-consent Yes/No can be required: answer No (question/recruiting-sms-consent).
+- After Submit the tab navigates, so a script run straight after it fails with "target navigated"; run a fresh one.
+  Success: URL ends `/confirmation`.
+
 ## Element hooks (2026-11-14)
 
 | Field | Hook |

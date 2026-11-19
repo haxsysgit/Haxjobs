@@ -144,6 +144,12 @@ unknown.
   application was successfully submitted. We will always aim to contact you within 10 working days...".
   The Submit button is gone from the snapshot, which is the simplest proof it went in.
 
+- Checkout.com (2026-11-19) carries an optional diversity survey (age, gender, LGBTQIA+, pronouns, ethnicity) above
+  Submit: left blank. A `wait_for` on "error" matched hidden text on the success page: wait on "successfully
+  submitted" alone.
+- Lendable asks "Do you have a loan/credit card/auto loan with us?" (required): bank question/customer-relationship is
+  owner_only. Fill the rest, record the fill, and leave that radio and Submit to the owner.
+
 ## Safety
 
 - Normal pace; one tab. Submit only on the owner's yes for that role.
