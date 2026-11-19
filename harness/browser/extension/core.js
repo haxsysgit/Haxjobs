@@ -62,7 +62,7 @@ const humanOf = (h) => (h ? { ...HUMAN_INPUT, ...(h === true ? {} : h), typing: 
 const WORLD = 'haxjobs'
 const STOP_BINDING = '__hjStop'
 
-export function createCore({ browser: raw, now = () => new Date(), onStopped = () => {}, slowMs = 800 }) {
+export function createCore({ browser: raw, now = () => new Date(), onStopped = () => {}, slowMs = 800, scriptLimitMs = 30000 }) {
   // Every browser call is timed; one over slowMs is kept until the background worker takes it, so the
   // helper log names the call that held a command up (slice 8: "fill 5071 ms" said nothing more).
   let slowCalls = []
@@ -159,6 +159,32 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
     const r = await send(tabId, 'Runtime.callFunctionOn', { objectId, functionDeclaration: fn, arguments: args.map((value) => ({ value })), returnByValue: true, awaitPromise: true })
     if (r.exceptionDetails) say(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
     return r.result?.value
+  }
+  // The evaluate_script tool's script, run in the page or, in human mode, in a world of its own.
+  async function runScript(tabId, { fn, format = 'function', args = [], isolated = false } = {}) {
+    // Human mode (owner, 2026-11-17: "less scripts, i didnt say no scripts"): a read runs in a world of its own, so
+    // the page's scripts share no globals with it and see nothing of it.
+    if (isolated) {
+      const { frameTree } = await send(tabId, 'Page.getFrameTree', {})
+      const ctx = (await send(tabId, 'Page.createIsolatedWorld', { frameId: frameTree.frame.id, worldName: 'haxjobs-read' })).executionContextId
+      if (format === 'script' || !args.length) {
+        const r = await send(tabId, 'Runtime.evaluate', { expression: format === 'script' ? fn : `(${fn})()`, contextId: ctx, returnByValue: true, awaitPromise: true })
+        if (r.exceptionDetails) say(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
+        return { value: r.result?.value }
+      }
+      const objs = []
+      for (const ref of args) objs.push((await send(tabId, 'DOM.resolveNode', { backendNodeId: ref, executionContextId: ctx })).object.objectId)
+      const r = await send(tabId, 'Runtime.callFunctionOn', { objectId: objs[0], functionDeclaration: `function (...a) { return (${fn})(...a) }`, arguments: objs.map((objectId) => ({ objectId })), returnByValue: true, awaitPromise: true })
+      if (r.exceptionDetails) say(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
+      return { value: r.result?.value }
+    }
+    if (format === 'script') return { value: await evaluate(tabId, fn) }
+    if (!args.length) return { value: await evaluate(tabId, `(${fn})()`) }
+    const objs = []
+    for (const ref of args) objs.push(await objectOf(tabId, ref))
+    const r = await send(tabId, 'Runtime.callFunctionOn', { objectId: objs[0], functionDeclaration: `function (...a) { return (${fn})(...a) }`, arguments: objs.map((objectId) => ({ objectId })), returnByValue: true, awaitPromise: true })
+    if (r.exceptionDetails) say(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
+    return { value: r.result?.value }
   }
   async function waitLoad(tabId, timeout = 15000) {
     const end = Date.now() + timeout
@@ -632,30 +658,16 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       dialogs.delete(tabId)
       return { message }
     },
-    async evaluate(tabId, { fn, format = 'function', args = [], isolated = false } = {}) {
-      // Human mode (owner, 2026-11-17: "less scripts, i didnt say no scripts"): a read runs in a world of its own, so
-      // the page's scripts share no globals with it and see nothing of it.
-      if (isolated) {
-        const { frameTree } = await send(tabId, 'Page.getFrameTree', {})
-        const ctx = (await send(tabId, 'Page.createIsolatedWorld', { frameId: frameTree.frame.id, worldName: 'haxjobs-read' })).executionContextId
-        if (format === 'script' || !args.length) {
-          const r = await send(tabId, 'Runtime.evaluate', { expression: format === 'script' ? fn : `(${fn})()`, contextId: ctx, returnByValue: true, awaitPromise: true })
-          if (r.exceptionDetails) say(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
-          return { value: r.result?.value }
-        }
-        const objs = []
-        for (const ref of args) objs.push((await send(tabId, 'DOM.resolveNode', { backendNodeId: ref, executionContextId: ctx })).object.objectId)
-        const r = await send(tabId, 'Runtime.callFunctionOn', { objectId: objs[0], functionDeclaration: `function (...a) { return (${fn})(...a) }`, arguments: objs.map((objectId) => ({ objectId })), returnByValue: true, awaitPromise: true })
-        if (r.exceptionDetails) say(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
-        return { value: r.result?.value }
-      }
-      if (format === 'script') return { value: await evaluate(tabId, fn) }
-      if (!args.length) return { value: await evaluate(tabId, `(${fn})()`) }
-      const objs = []
-      for (const ref of args) objs.push(await objectOf(tabId, ref))
-      const r = await send(tabId, 'Runtime.callFunctionOn', { objectId: objs[0], functionDeclaration: `function (...a) { return (${fn})(...a) }`, arguments: objs.map((objectId) => ({ objectId })), returnByValue: true, awaitPromise: true })
-      if (r.exceptionDetails) say(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
-      return { value: r.result?.value }
+    async evaluate(tabId, opts = {}) {
+      // 2026-11-19, the hang: Chrome froze a tab opened behind another, so a script that waited on a page
+      // timer never finished and the call never came back (an hour, until the owner pressed Stop). A frozen
+      // page still runs a script, but none of its timers or promises move on. So the page is woken first,
+      // and a script still running at the limit is ended with the reason, so the next call can run.
+      await ensure(tabId)
+      await browser.send(tabId, 'Page.setWebLifecycleState', { state: 'active' }).catch(() => {})
+      let timer
+      const limit = new Promise((_, no) => { timer = setTimeout(() => no(new Error(`the script did not finish within ${Math.round(scriptLimitMs / 1000)} seconds, so it was ended. A script that waits (a timer, a promise) does not finish on a page Chrome holds in the background; read the page without waiting, or bring the tab to the front.`)), scriptLimitMs) })
+      try { return await Promise.race([runScript(tabId, opts), limit]) } finally { clearTimeout(timer) }
     },
     async consoleMessages(tabId) { await ensure(tabId); return consoles.get(tabId) ?? [] },
     async consoleMessage(tabId, id) {

@@ -308,6 +308,29 @@ test('navigate, back, a new page in the same group, and close one', async (t) =>
   assert.equal((await core.pages()).length, 1)
 })
 
+// 2026-11-19, the hang: a tab opened behind another was frozen by Chrome, so a script that waited on a page
+// timer never finished, the call never came back, and every later call queued behind it for an hour.
+const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(`no answer within ${ms} ms`)), ms))])
+
+test('a script that waits on a timer finishes on a page Chrome has frozen', async (t) => {
+  if (needsChrome(t)) return
+  const own = createCore({ browser: chrome.browser, scriptLimitMs: 3000 })
+  const { pageId } = await own.newPage({ url: NEXT })
+  await chrome.browser.send(pageId, 'Page.setWebLifecycleState', { state: 'frozen' })
+  const r = await within(own.evaluate(pageId, { fn: 'async () => { await new Promise((r) => setTimeout(r, 200)); return "timer fired" }' }), 8000)
+  assert.equal(r.value, 'timer fired')
+  await own.detachAll()
+})
+
+test('a script that never finishes is ended at the time limit, with the reason, and the next call runs', async (t) => {
+  if (needsChrome(t)) return
+  const own = createCore({ browser: chrome.browser, scriptLimitMs: 1500 })
+  const { pageId } = await own.newPage({ url: NEXT })
+  await assert.rejects(within(own.evaluate(pageId, { fn: '() => new Promise(() => {})' }), 8000), /did not finish within 2 seconds/)
+  assert.equal((await within(own.evaluate(pageId, { fn: '() => document.title' }), 8000)).value, 'Next page')
+  await own.detachAll()
+})
+
 test('after midnight a new tab goes into the new day\'s group', async (t) => {
   if (needsChrome(t)) return
   const tomorrow = new Date(Date.now() + 86400e3)
