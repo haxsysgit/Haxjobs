@@ -149,6 +149,13 @@ unknown.
   submitted" alone.
 - Lendable asks "Do you have a loan/credit card/auto loan with us?" (required): bank question/customer-relationship is
   owner_only. Fill the rest, record the fill, and leave that radio and Submit to the owner.
+  The owner answered "Not applicable" on 2026-11-19.
+- Claude in Chrome on Lendable (2026-11-19): `file_upload` set the file on the Resume input twice while Ashby showed
+  "<file> failed to upload" and an empty Resume box; Submit then refused with "Missing entry for required field:
+  Resume". The third upload went through (an S3 POST answering 204, the box showing the file name and Replace). After
+  any upload, check the Resume box text, not `input.files`; if it failed, press "Delete file" and upload again. Old
+  error toasts stay on screen after success. Lendable's success text: "Thank you so much for applying to Lendable!"
+  under a "Success" heading, Submit button gone.
 
 ## Safety
 
