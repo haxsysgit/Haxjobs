@@ -10,7 +10,7 @@ import { createInterface } from 'node:readline'
 import { join, dirname } from 'node:path'
 import { homedir } from 'node:os'
 import { fileURLToPath } from 'node:url'
-import { TOOLS } from '../lib/tools.mjs'
+import { TOOLS, HAXJOBS_TOOLS } from '../lib/tools.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REF = JSON.parse(readFileSync(join(HERE, 'reference-tools.json'), 'utf8')).tools
@@ -25,7 +25,8 @@ const shape = (tools) => Object.fromEntries(tools.map((t) => [t.name, {
 }]))
 
 function compare(ours, theirs, label) {
-  assert.deepEqual(Object.keys(ours).sort(), Object.keys(theirs).sort(), `tool names drifted from ${label}`)
+  // Plan 012.6: HaxJobs adds exactly the tools in HAXJOBS_TOOLS; every other name matches chrome-devtools-mcp.
+  assert.deepEqual(Object.keys(ours).filter((n) => !HAXJOBS_TOOLS.includes(n)).sort(), Object.keys(theirs).sort(), `tool names drifted from ${label}`)
   for (const [name, t] of Object.entries(theirs)) {
     assert.deepEqual(ours[name].required, t.required, `${name}: required arguments drifted from ${label}`)
     for (const [arg, type] of Object.entries(t.properties)) {

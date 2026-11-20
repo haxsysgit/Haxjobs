@@ -87,14 +87,29 @@ export const TOOLS = [
     fullPage: { type: 'boolean', description: 'The whole page, not only what is in view' },
     filePath: { type: 'string', description: 'Save to this file (inside the allowed folders only) instead of returning the image' },
   }),
-  tool('take_snapshot', 'Read the page as its accessibility tree, each element with a uid for the other tools. Always use the latest snapshot. Prefer this to a screenshot.', ['pageId'], {
+  tool('take_snapshot', 'Read the page as its accessibility tree, each element with a uid for the other tools. Always use the latest snapshot. Prefer this to a screenshot. To spend fewer tokens: interactive (controls and headings only), root_uid (one region), max_lines, or the find tool.', ['pageId'], {
     pageId, verbose: { type: 'boolean', description: 'Include every node, not only the interesting ones' }, filePath: { type: 'string', description: 'Save to this file (inside the allowed folders only)' },
+    interactive: { type: 'boolean', description: 'Only buttons, links, fields, options and headings, one per line (HaxJobs)' },
+    root_uid: { type: 'string', description: 'Only this element and what is inside it: a uid from the snapshot before (HaxJobs)' },
+    max_lines: { type: 'integer', description: 'At most this many element lines; the rest is counted (HaxJobs)' },
   }),
   tool('type_text', 'Type text into the focused element. Never types into a password field.', ['pageId', 'text'], {
     pageId, text: { type: 'string', description: 'The text to type' }, submitKey: { type: 'string', description: 'A key to press afterwards' },
   }),
   tool('upload_file', 'Upload files through a file input named by uid. Files must be inside the campaign applications folder.', ['pageId', 'uid', 'filePaths'], {
     pageId, uid, filePaths: { type: 'array', items: { type: 'string' }, description: 'Absolute paths of the files to upload' }, includeSnapshot,
+  }),
+  // HaxJobs' own tools (Plan 012.6), beside chrome-devtools-mcp's 24: what Claude in Chrome reads with, for any model.
+  tool('find', 'Find the elements whose role, name or value contain every word of the query, with uids the other tools accept. Far fewer tokens than a whole snapshot.', ['pageId', 'query'], {
+    pageId, query: { type: 'string', description: 'Words to look for, e.g. "upload cv" or "button apply"' }, limit: { type: 'integer', description: 'At most this many elements (default 15)' },
+  }),
+  tool('page_text', 'The page\'s readable text (its main part, or one element), without uids: for saving or reading a posting.', ['pageId'], {
+    pageId, uid: { type: 'string', description: 'Only the text of this element' }, maxChars: { type: 'integer', description: 'Cut the text at this many characters (default 20000)' }, filePath: { type: 'string', description: 'Save the text to this file (inside the allowed folders only)' },
+  }),
+  tool('batch', 'Run several actions on one page in one call, in order: click, fill, hover, press_key, type_text, wait_for, upload_file. Checked as a whole first; stops at the first step that fails. Not on sites in human mode.', ['pageId', 'actions'], {
+    pageId,
+    actions: { type: 'array', description: 'The steps, each { tool, ...that tool\'s arguments without pageId }', items: { type: 'object', required: ['tool'], properties: { tool: { type: 'string' } } } },
+    includeSnapshot,
   }),
   tool('wait_for', 'Wait until one of the texts appears on the page.', ['pageId', 'text'], {
     pageId,
@@ -103,3 +118,6 @@ export const TOOLS = [
     visible: { type: 'boolean', description: 'Only count visible text' },
   }),
 ]
+
+/** The tools HaxJobs adds to chrome-devtools-mcp's list (Plan 012.6); the parity test allows exactly these. */
+export const HAXJOBS_TOOLS = ['find', 'page_text', 'batch']

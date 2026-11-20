@@ -26,6 +26,7 @@ export const NO_HUMAN_EQUIVALENT = {
   get_css_styles: 'reading styles is not something a person browsing does; use take_snapshot',
   drag: 'dragging is not needed on these sites',
   upload_file: 'the owner uploads files on these sites',
+  batch: 'a person does one thing at a time; use one call per action',
 }
 
 // On a high site a script may read the page, quietly, and nothing more: no events, no input, no changes, no requests.

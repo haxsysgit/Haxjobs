@@ -13,7 +13,7 @@ import { fakeBrowser } from './fake-page.mjs'
 const BIN = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'hax-browser-mcp.mjs')
 const PIPE = process.platform === 'win32' ? `\\\\.\\pipe\\hax-browser-stdio-${process.pid}` : join(tmpdir(), `hax-browser-stdio-${process.pid}.sock`)
 
-test('over stdio: initialize, 24 tools, and a snapshot through the helper', async () => {
+test('over stdio: initialize, 27 tools (24 plus 3 from HaxJobs), and a snapshot through the helper', async () => {
   const browser = fakeBrowser()
   const hellos = []
   const helper = net.createServer((s) => {
@@ -43,7 +43,7 @@ test('over stdio: initialize, 24 tools, and a snapshot through the helper', asyn
     assert.match(init.result.instructions, /HaxJobs tab group/)
     p.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
     const list = await send('tools/list', {})
-    assert.equal(list.result.tools.length, 24)
+    assert.equal(list.result.tools.length, 27)
     const snap = await send('tools/call', { name: 'take_snapshot', arguments: { pageId: 101 } })
     assert.equal(snap.result.isError, false)
     assert.match(snap.result.content[0].text, /uid=1_0 RootWebArea/)
