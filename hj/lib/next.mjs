@@ -8,6 +8,7 @@ import { readTimeline, roleStates } from './timeline.mjs'
 import { readFill } from './fill.mjs'
 
 const DAY = 864e5
+const STALE_DAYS = 7 // a reply with no deadline and nothing since: a loose end
 const WAIT_DAYS = 14 // no reply after this long: time for a follow-up, or log ghosted
 const SOON = { task: 'a task', interview: 'an interview', intro_call: 'an intro call', screen: 'an intro call', offer: 'an offer' }
 
@@ -17,6 +18,10 @@ function stepOf(root, r, now) {
   if (r.state === 'replied') {
     const k = r.reply?.kind ?? r.reply?.stage ?? r.reply?.event
     const by = r.reply?.deadline ?? r.reply?.date
+    // No deadline and nothing logged for a week: whatever it was has moved on without the timeline (the Fast Stream
+    // case, 2026-11-20). Close it with what happened rather than present it as live.
+    const quiet = Math.floor((now - Date.parse(r.latest.ts)) / DAY)
+    if (!by && quiet >= STALE_DAYS) return { rank: 5, due: null, step: `reply (${SOON[k] ?? k}) and nothing logged for ${quiet} days: ask the owner what happened and log outcome/recorded, or the next event` }
     return { rank: by ? 0 : 1, due: by ?? null, step: `reply: ${SOON[k] ?? k}${by ? `, by ${by}` : ''}. Prepare it with the owner (the reply's mail has the details)` }
   }
   if (r.state === 'to_send') {

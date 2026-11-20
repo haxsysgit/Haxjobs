@@ -114,6 +114,20 @@ test('S5: next names each role\'s next step, most urgent first', () => {
   assert.ok(text.split('\n').length < 20)
 })
 
+test('S5: a reply with no deadline and nothing since for a week is a loose end to close, not a step to prepare', () => {
+  // The Fast Stream case (2026-11-20): an invitation logged on 2 Nov, the window missed, the owner's "log it as missed"
+  // written as an observation, so the role looked live for 18 days.
+  const app = '2026-10-21-old-screen'
+  const events = [...EVENTS, scored(app, 'APPLY', '2026-10-21T09:00:00Z'),
+    { ts: '2026-11-01T21:00:00Z', event: 'application/submitted', app_id: app, submitted_at: '2026-11-01', treatment: 'T1', source: 'site', first_seen_at: '2026-10-21' },
+    { ts: '2026-11-02T12:00:00Z', event: 'response/received', app_id: app, kind: 'screen', received_at: '2026-11-02' },
+    { ts: '2026-11-08T23:00:00Z', event: 'strategy/observed', app_id: app, observation: 'window missed' }]
+  const c = campaign(events)
+  const step = nextSteps(c.root, { now: c.now }).steps.find((x) => x.app_id === app)
+  assert.match(step.step, /nothing logged for 11 days.*outcome\/recorded/)
+  assert.ok(step.rank >= 5, 'after the steps that are live')
+})
+
 test('S5: next counts today\'s inbox roles nobody has scored', () => {
   const inbox = ['## run', `- [ ] X: Y | London | https://x.example/2026-11-20-a-open`, '- [ ] Z: Cleaner | London | 37.5 h/wk | https://z.example/1', '- [ ] Z: Cleaner | London | 37.5 h/wk | https://z.example/1', '- [ ] Z: Porter | London | already in the timeline: q, role/scored (SKIP) | https://z.example/2'].join('\n')
   const c = campaign(EVENTS, { inbox })
