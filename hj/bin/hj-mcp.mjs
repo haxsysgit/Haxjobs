@@ -16,7 +16,9 @@ import { pack } from '../lib/pack.mjs'
 import { loadBank, answer } from '../lib/answer.mjs'
 import { recordSeen } from '../lib/bank.mjs'
 import { lint } from '../lib/lint.mjs'
-import { usable, get, findDetails, loadModel } from '../lib/model.mjs'
+import { usableView, get, findDetails, loadModel } from '../lib/model.mjs'
+import { nextSteps } from '../lib/next.mjs'
+import { existsSync } from 'node:fs'
 import { brief, handoff } from '../lib/state.mjs'
 import { recordFill } from '../lib/fill.mjs'
 import { planRefill } from '../lib/refill.mjs'
@@ -193,7 +195,12 @@ const TOOLS = [
   },
   {
     name: 'model_usable',
-    description: 'The applicant-model values that outgoing text may use (path, value, usage note). The only source of facts about the applicant; cite the paths in <!-- claims: ... --> tags.',
+    description: 'The applicant-model values that outgoing text may use (path, value, usage note). The only source of facts about the applicant; cite the paths in <!-- claims: ... --> tags. By default a summary (counts by type and usage): ask for type or theme to list those values, or all for every value (about 39,000 characters). model_find and model_get are cheaper for drafting.',
+    inputSchema: { type: 'object', properties: { type: { type: 'string', description: 'One object type: person, experience, achievement, project, skill ...' }, theme: { type: 'string', description: 'Details with this theme' }, all: { type: 'boolean', description: 'Every usable value' } } },
+  },
+  {
+    name: 'next',
+    description: "Each role's next step and deadline, most urgent first (Plan 012.6): replies with a deadline, roles past the 72-hour deadline, roles to draft and pack, filled forms waiting for Submit, packed roles waiting for the owner, sent roles with no reply in 14 days, and today's inbox roles not yet scored. Read-only; call it after brief to choose what to do.",
     inputSchema: { type: 'object', properties: {} },
   },
   {
@@ -236,7 +243,8 @@ async function run(name, a = {}) {
       const dry = ENV_DRY || a.dry_run === true
       try {
         const line = JSON.parse(append(person.timeline, e, { dryRun: dry, campaignId: person.campaign.id }))
-        return dry ? { dry_run: true, would_add: line, note: 'passes every check; nothing written' } : { added: line }
+        const warning = a.event === 'application/submitted' && !existsSync(join(person.applications, a.app_id, 'fill.json')) ? `${a.app_id} has no fill record (fill.json); if the agent filled the form, record it with bank_seen and its fields` : undefined
+        return dry ? { dry_run: true, would_add: line, note: 'passes every check; nothing written', ...(warning ? { warning } : {}) } : { added: line, ...(warning ? { warning } : {}) }
       } catch (err) { fail(err.message) }
       break
     }
@@ -309,7 +317,8 @@ async function run(name, a = {}) {
     case 'site_set': try { return siteSet(root, { name: a.name, platform: a.platform, sets: Array.isArray(a.sets) ? a.sets.map(String) : [], add: a.add ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'bank_add': try { return bankAdd(root, { id: a.id, wordings: a.wordings ?? [], answerFrom: a.answer_from, rule: a.rule, pending: a.pending, render: a.render, autonomy: a.autonomy, category: a.category, answerType: a.answer_type, notes: a.notes, sentences: a.answer_sentences, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'log_entry': try { return logEntry(root, { title: a.title, agent: a.agent, asked: a.asked, done: a.done ?? [], files: a.files ?? [], check: a.check, undo: a.undo, notDone: a.not_done, replication: a.replication, date: a.date, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
-    case 'model_usable': return usable(root)
+    case 'model_usable': return usableView(root, { all: a.all === true, type: a.type ?? null, theme: a.theme ?? null })
+    case 'next': return nextSteps(root)
     case 'model_get': {
       if (typeof a.path !== 'string' || !a.path.trim()) fail('path is required')
       const r = get(root, a.path.trim())

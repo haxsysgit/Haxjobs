@@ -228,3 +228,36 @@ export function status(events, now = new Date()) {
   const byDue = (a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0)
   return { overdue: overdue.sort(byDue), open: open.sort(byDue) }
 }
+
+const SENT = new Set(['application/submitted'])
+const REPLY = new Set(['interview/scheduled'])
+/**
+ * Every role in one plain state (Plan 012.6), corrections applied: closed (an outcome), replied (a reply other than an
+ * acknowledgement, or an interview), waiting (sent, no reply yet), to_send (scored APPLY or MAYBE, not sent), skipped
+ * (scored SKIP), other (a lead or outreach with no score). Each row carries what the next step needs.
+ */
+export function roleStates(events, now = new Date()) {
+  events = effective(events)
+  const roles = new Map()
+  for (const e of events) { const r = roles.get(e.app_id) ?? []; r.push(e); roles.set(e.app_id, r) }
+  const out = []
+  for (const [app_id, evs] of roles) {
+    const kinds = new Set(evs.map((e) => e.event))
+    const score = evs.filter((e) => e.event === 'role/scored').at(-1)
+    const sent = evs.find((e) => SENT.has(e.event))
+    const replies = evs.filter((e) => (e.event === 'response/received' && e.kind !== 'acknowledged' && e.kind !== 'no_response') || REPLY.has(e.event))
+    // A rejection that came as a reply closes the role as surely as an outcome line does (real timeline, 2026-11-20).
+    const rejected = replies.at(-1)?.kind === 'rejection'
+    const seen = evs.map((e) => e.first_seen_at).find(Boolean) ?? app_id.slice(0, 10)
+    const start = Date.parse(day(seen))
+    const due = Number.isNaN(start) ? null : new Date(start + 72 * HOUR).toISOString().replace('.000Z', 'Z')
+    const state = kinds.has('outcome/recorded') || rejected ? 'closed' : replies.length ? 'replied' : sent ? 'waiting'
+      : score && ['APPLY', 'MAYBE'].includes(score.verdict) ? 'to_send' : score?.verdict === 'SKIP' ? 'skipped' : 'other'
+    out.push({
+      app_id, state, verdict: score?.verdict ?? null, score: score?.score ?? null, company: score?.company ?? null, role: score?.role ?? null,
+      due, overdue: state === 'to_send' && due !== null && Date.parse(due) < now.getTime(),
+      sent_at: sent ? (sent.submitted_at ?? sent.ts) : null, reply: replies.at(-1) ?? null, latest: evs.at(-1),
+    })
+  }
+  return out.sort((a, b) => (a.app_id < b.app_id ? -1 : 1))
+}

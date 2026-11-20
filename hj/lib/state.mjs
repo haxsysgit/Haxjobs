@@ -7,7 +7,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { display, modelRevision, paths } from './root.mjs'
-import { readTimeline, status, effective } from './timeline.mjs'
+import { readTimeline, status, effective, roleStates } from './timeline.mjs'
 import { usable } from './model.mjs'
 import { readFill } from './fill.mjs'
 import { loadAccounts, readCursor, listRecords } from './mail/store.mjs'
@@ -222,6 +222,7 @@ export function brief(root, { now = new Date() } = {}) {
     model_revision: model.revision,
     usable_values: model.items.length,
     in_flight: active,
+    roles: roleCounts(roleStates(readTimeline(person.timeline).events, now)),
     others_in_flight: Math.max(0, active - s.overdue.length - s.open.length),
     overdue: s.overdue,
     open: s.open,
@@ -241,6 +242,13 @@ export function brief(root, { now = new Date() } = {}) {
 }
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
+// Plan 012.6: every role in one plain state, counted (review R21 asked for this in 2026-11; "100 in other states" said nothing).
+function roleCounts(rows) {
+  const c = { total: rows.length, to_send: 0, overdue: 0, waiting: 0, replied: 0, skipped: 0, closed: 0, other: 0 }
+  for (const r of rows) { c[r.state]++; if (r.overdue) c.overdue++ }
+  return c
+}
+const rolesLine = (c) => `Roles: ${c.total} in the timeline: ${c.to_send} to send${c.overdue ? ` (${c.overdue} past the 72-hour deadline)` : ''}, ${c.waiting} sent and waiting for a reply, ${c.replied} with a reply, ${c.skipped} skipped, ${c.closed} closed${c.other ? `, ${c.other} leads or outreach with no score` : ''}.`
 const capLine = (shown, total, what) => (total > shown ? `    (+${total - shown} more ${what})` : null)
 
 /** The briefing as short plain text. */
@@ -252,7 +260,7 @@ export function asBriefText(r) {
   const lines = [
     `Hax briefing, ${r.at}`,
     `Person: ${r.person.full_name} (${r.person.id}), campaign ${r.campaign.id}. Model revision ${r.model_revision}, ${plural(r.usable_values, 'usable value', 'usable values')}.`,
-    `Roles in flight: ${r.in_flight}${groups.length ? `, ${groups.join(', ')}` : ''}.`,
+    r.roles ? rolesLine(r.roles) : `Roles in flight: ${r.in_flight}${groups.length ? `, ${groups.join(', ')}` : ''}.`,
   ]
   if (r.mail?.due?.length) {
     // Deadlines from mail go first (Plan 011): a task or an invitation missed costs the role.
@@ -270,7 +278,7 @@ export function asBriefText(r) {
     const more = capLine(Math.min(r.open.length, CAP.roles), r.open.length, 'roles')
     if (more) lines.push(more)
   }
-  if (!r.overdue.length && !r.open.length) lines.push('  None waiting.')
+  if (!r.overdue.length && !r.open.length) lines.push('  Nothing to send.')
   if (r.mid_fill_total) {
     lines.push(`Left mid-fill before a restart: ${r.mid_fill_total}.`)
     for (const m of r.mid_fill) {

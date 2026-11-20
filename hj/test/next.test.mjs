@@ -1,0 +1,123 @@
+// Plan 012.6 slices 4 and 5: shorter default output, plain role counts, and `hj next`, which names each role's next
+// step from the timeline and the role folders. Written before the code.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { writePerson } from './helpers.mjs'
+import { findRoot } from '../lib/root.mjs'
+import { usableView, usable } from '../lib/model.mjs'
+import { roleStates } from '../lib/timeline.mjs'
+import { nextSteps, asNextText } from '../lib/next.mjs'
+import { brief, asBriefText } from '../lib/state.mjs'
+
+const REAL = findRoot(join(import.meta.dirname, '..', '..'))
+const made = []
+test.after(() => { for (const d of made) rmSync(d, { recursive: true, force: true }) })
+
+test('S4: model usable gives a summary by default, a few thousand characters at most, with the same total', () => {
+  const full = usable(REAL)
+  const s = usableView(REAL)
+  assert.equal(s.total, full.items.length)
+  assert.ok(!s.items, 'no list of values by default')
+  assert.ok(s.by_type.experience > 0 && s.by_usage.usable > 0)
+  assert.ok(JSON.stringify(s).length < 3000, `summary is ${JSON.stringify(s).length} characters`)
+  assert.match(s.hint, /--type|--theme|model find|--all/)
+})
+
+test('S4: --type, --theme and --all narrow or widen the list', () => {
+  const full = usable(REAL)
+  const exp = usableView(REAL, { type: 'experience' })
+  assert.ok(exp.items.length > 0 && exp.items.every((i) => i.path.startsWith('experience/')))
+  const ev = usableView(REAL, { theme: 'evaluation' })
+  assert.ok(ev.items.length > 0 && ev.items.every((i) => i.path.includes('#')), 'a theme names details')
+  assert.equal(usableView(REAL, { all: true }).items.length, full.items.length)
+})
+
+const L = (e) => JSON.stringify({ campaign_id: 'c1', model_revision: 18, by: 'agent', model: 'test', ...e })
+function campaign(lines, { now = '2026-11-20T12:00:00Z', folders = {}, inbox = null } = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'hj-next-'))
+  made.push(root)
+  const m = writePerson(root)
+  writeFileSync(join(root, m.paths.timeline), lines.map(L).join('\n') + '\n')
+  for (const [app, files] of Object.entries(folders)) {
+    const dir = join(root, m.paths.applications, app)
+    mkdirSync(join(dir, 'send'), { recursive: true })
+    for (const [f, body] of Object.entries(files)) writeFileSync(join(dir, f), body)
+  }
+  if (inbox) {
+    mkdirSync(join(root, m.paths.watch_inbox), { recursive: true })
+    writeFileSync(join(root, m.paths.watch_inbox, `${now.slice(0, 10)}.md`), inbox)
+  }
+  return { root, now: new Date(now) }
+}
+const scored = (app, verdict, ts, extra = {}) => ({ ts, event: 'role/scored', app_id: app, company: 'X', role: 'Y', url: `https://x.example/${app}`, first_seen_at: ts.slice(0, 10), track: 't', verdict, score: 70, ...extra })
+
+const EVENTS = [
+  scored('2026-11-20-a-open', 'APPLY', '2026-11-20T09:00:00Z'),
+  scored('2026-11-16-b-late', 'APPLY', '2026-11-16T09:00:00Z'),
+  scored('2026-11-19-c-packed', 'APPLY', '2026-11-19T09:00:00Z'),
+  scored('2026-11-19-d-filled', 'MAYBE', '2026-11-19T10:00:00Z'),
+  scored('2026-11-10-e-sent', 'APPLY', '2026-11-10T09:00:00Z'),
+  { ts: '2026-11-10T12:00:00Z', event: 'application/submitted', app_id: '2026-11-10-e-sent', submitted_at: '2026-11-10', treatment: 'T1', source: 'ashby', first_seen_at: '2026-11-10' },
+  scored('2026-11-01-f-old', 'APPLY', '2026-11-01T09:00:00Z'),
+  { ts: '2026-11-01T12:00:00Z', event: 'application/submitted', app_id: '2026-11-01-f-old', submitted_at: '2026-11-01', treatment: 'T1', source: 'ashby', first_seen_at: '2026-11-01' },
+  { ts: '2026-11-02T08:00:00Z', event: 'response/received', app_id: '2026-11-01-f-old', kind: 'acknowledged', received_at: '2026-11-02' },
+  scored('2026-11-12-g-task', 'APPLY', '2026-11-12T09:00:00Z'),
+  { ts: '2026-11-12T12:00:00Z', event: 'application/submitted', app_id: '2026-11-12-g-task', submitted_at: '2026-11-12', treatment: 'T1', source: 'ashby', first_seen_at: '2026-11-12' },
+  { ts: '2026-11-19T08:00:00Z', event: 'response/received', app_id: '2026-11-12-g-task', kind: 'task', received_at: '2026-11-19', deadline: '2026-11-22' },
+  scored('2026-11-18-h-skip', 'SKIP', '2026-11-18T09:00:00Z'),
+  scored('2026-11-18-i-corrected', 'APPLY', '2026-11-18T09:00:00Z'),
+  { ts: '2026-11-18T10:00:00Z', event: 'timeline/corrected', app_id: '2026-11-18-i-corrected', corrects_ts: '2026-11-18T09:00:00Z', corrects_event: 'role/scored', reason: 'residence gate', set: { verdict: 'SKIP' } },
+  scored('2026-11-14-k-rejected', 'APPLY', '2026-11-14T09:00:00Z'),
+  { ts: '2026-11-14T12:00:00Z', event: 'application/submitted', app_id: '2026-11-14-k-rejected', submitted_at: '2026-11-14', treatment: 'T1', source: 'ashby', first_seen_at: '2026-11-14' },
+  { ts: '2026-11-17T08:00:00Z', event: 'response/received', app_id: '2026-11-14-k-rejected', kind: 'rejection', received_at: '2026-11-17' },
+  scored('2026-11-05-j-closed', 'APPLY', '2026-11-05T09:00:00Z'),
+  { ts: '2026-11-06T09:00:00Z', event: 'outcome/recorded', app_id: '2026-11-05-j-closed', outcome: 'rejection', reason: 'r' },
+]
+
+test('S4: roleStates puts every role in one plain state', () => {
+  const s = Object.fromEntries(roleStates(EVENTS, new Date('2026-11-20T12:00:00Z')).map((r) => [r.app_id, r.state]))
+  assert.deepEqual(s, {
+    '2026-11-20-a-open': 'to_send', '2026-11-16-b-late': 'to_send', '2026-11-19-c-packed': 'to_send', '2026-11-19-d-filled': 'to_send',
+    '2026-11-10-e-sent': 'waiting', '2026-11-01-f-old': 'waiting', '2026-11-12-g-task': 'replied',
+    '2026-11-18-h-skip': 'skipped', '2026-11-18-i-corrected': 'skipped', '2026-11-05-j-closed': 'closed', '2026-11-14-k-rejected': 'closed',
+  })
+})
+
+test('S4: the brief says how many roles wait on what, in one plain line', () => {
+  const c = campaign(EVENTS)
+  const text = asBriefText(brief(c.root, { now: c.now }))
+  assert.match(text, /Roles: 11 in the timeline: 4 to send \(1 past the 72-hour deadline\), 2 sent and waiting for a reply, 1 with a reply, 2 skipped, 2 closed\./)
+  assert.doesNotMatch(text, /in other states/)
+})
+
+test('S5: next names each role\'s next step, most urgent first', () => {
+  const fill = JSON.stringify({ schema: 'hax.fill/1', app_id: '2026-11-19-d-filled', filled_at: '2026-11-20T09:30:00Z', fields: [] })
+  const c = campaign(EVENTS, { folders: { '2026-11-19-c-packed': {}, '2026-11-19-d-filled': { 'fill.json': fill } } })
+  const r = nextSteps(c.root, { now: c.now })
+  const by = Object.fromEntries(r.steps.map((s) => [s.app_id, s]))
+  assert.match(by['2026-11-12-g-task'].step, /task.*2026-11-22/)
+  assert.match(by['2026-11-16-b-late'].step, /past the 72-hour deadline/)
+  assert.match(by['2026-11-20-a-open'].step, /pack/)
+  assert.match(by['2026-11-19-c-packed'].step, /packed.*owner/)
+  assert.match(by['2026-11-19-d-filled'].step, /form filled.*Submit|refill/)
+  assert.match(by['2026-11-01-f-old'].step, /no reply in 19 days/)
+  assert.match(by['2026-11-10-e-sent'].step, /waiting/)
+  assert.equal(by['2026-11-18-h-skip'], undefined, 'a skipped role has no next step')
+  assert.equal(by['2026-11-05-j-closed'], undefined)
+  assert.equal(by['2026-11-14-k-rejected'], undefined, 'a rejection by reply closes the role')
+  assert.equal(r.steps[0].app_id, '2026-11-12-g-task', 'a deadline from a reply comes first')
+  assert.equal(r.steps[1].app_id, '2026-11-16-b-late')
+  const text = asNextText(r)
+  assert.ok(text.split('\n').length < 20)
+})
+
+test('S5: next counts today\'s inbox roles nobody has scored', () => {
+  const inbox = ['## run', `- [ ] X: Y | London | https://x.example/2026-11-20-a-open`, '- [ ] Z: Cleaner | London | 37.5 h/wk | https://z.example/1', '- [ ] Z: Cleaner | London | 37.5 h/wk | https://z.example/1', '- [ ] Z: Porter | London | already in the timeline: q, role/scored (SKIP) | https://z.example/2'].join('\n')
+  const c = campaign(EVENTS, { inbox })
+  const r = nextSteps(c.root, { now: c.now })
+  assert.equal(r.inbox.unscored, 1)
+  assert.match(asNextText(r), /1 role in today's inbox not scored yet/)
+})

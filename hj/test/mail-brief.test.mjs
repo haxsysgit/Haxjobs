@@ -29,7 +29,7 @@ test('the briefing: tasks and invitations by deadline first, 48 hours marked, in
     assert.equal(b.mail.to_decide, 1)
     assert.deepEqual(b.mail.accounts.map((a) => [a.label, a.stale]), [['apply', false], ['old', true]])
     const text = asBriefText(b)
-    assert.ok(text.indexOf('Due from mail:') < text.indexOf('Roles in flight'))
+    assert.ok(text.indexOf('Due from mail:') < text.indexOf('Roles:'))
     assert.match(text, /!! 2026-11-17 {2}2026-11-05-acme-ai-engineer {2}task/)
     assert.match(text, /old never \(STALE, run hj mail sync\)/)
     assert.match(text, /1 message waits for a decision/)

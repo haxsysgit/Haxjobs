@@ -40,7 +40,7 @@ const init = async (s) => {
 const call = (s, name, args = {}) => s.send('tools/call', { name, arguments: args })
 const body = (r) => JSON.parse(r.result.content[0].text)
 
-test('initialize and tools/list: the twenty-six hj tools with schemas (the old ledger names retired)', async () => {
+test('initialize and tools/list: the twenty-seven hj tools with schemas (the old ledger names retired)', async () => {
   const s = start()
   try {
     const r = await init(s)
@@ -49,7 +49,7 @@ test('initialize and tools/list: the twenty-six hj tools with schemas (the old l
     assert.ok(r.result.capabilities.tools)
     const t = await s.send('tools/list', {})
     const names = t.result.tools.map((x) => x.name).sort()
-    assert.deepEqual(names, ['answer', 'bank_add', 'bank_seen', 'brief', 'fill_record', 'handoff', 'lint', 'log_entry', 'mail_accounts', 'mail_apply', 'mail_decide', 'mail_live', 'mail_propose', 'mail_review', 'mail_sync', 'model_find', 'model_get', 'model_usable', 'pack', 'refill_plan', 'site_set', 'source_check', 'source_posting', 'timeline_add', 'timeline_check', 'timeline_status'])
+    assert.deepEqual(names, ['answer', 'bank_add', 'bank_seen', 'brief', 'fill_record', 'handoff', 'lint', 'log_entry', 'mail_accounts', 'mail_apply', 'mail_decide', 'mail_live', 'mail_propose', 'mail_review', 'mail_sync', 'model_find', 'model_get', 'model_usable', 'next', 'pack', 'refill_plan', 'site_set', 'source_check', 'source_posting', 'timeline_add', 'timeline_check', 'timeline_status'])
     for (const x of t.result.tools) { assert.equal(x.inputSchema.type, 'object'); assert.ok(x.description.length > 20) }
     assert.deepEqual((await s.send('ping', {})).result, {})
     assert.deepEqual(s.stray, []) // nothing but JSON-RPC on stdout
@@ -65,7 +65,8 @@ test('tools/call answer and model_usable work on the real campaign files', async
     assert.equal(body(a).best.id, 'question/salary-expectations')
     assert.deepEqual(body(a).best.answer, { 'preference/pay.on_forms': 'Open to discussion' })
     const m = await call(s, 'model_usable')
-    assert.ok(body(m).items.length > 50)
+    assert.ok(body(m).total > 50 && !body(m).items, 'a summary by default (Plan 012.6)')
+    assert.ok(body(await call(s, 'model_usable', { all: true })).items.length > 50)
     const g = await call(s, 'model_get', { path: 'person/right-to-work.public_wording' })
     assert.equal(body(g).value, 'full right to work until October 2028')
     const f = await call(s, 'model_find', { theme: 'evaluation' })

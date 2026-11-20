@@ -12,7 +12,9 @@
 //   hj answer "<question>" [--option "<choice>" ...] [--json]
 //                 the matching answer-bank entry, what to do with it, and the option to pick
 //   hj lint <app_id> | <files...>   a role's outgoing text, or the named files
-//   hj model usable [--json]       the values outgoing text may use (paths, values, usage)
+//   hj model usable [--type t] [--theme t] [--all] [--json]   a summary of the values outgoing text may use; the
+//                                  list for one type or theme, or --all (Plan 012.6: the full list is 39,000 characters)
+//   hj next [--json]                each role's next step and deadline, most urgent first (Plan 012.6)
 //   hj model get <path>            one object, field or detail, with its source, status and usage
 //   hj model find [--theme t] [--skill s] [--json]   details by theme or skill, strongest evidence first
 //   hj model cited-by <path> [--json]                files that cite a path, roles already sent marked
@@ -54,7 +56,10 @@ import { append, readTimeline, inFlight, status, check } from '../lib/timeline.m
 import { pack } from '../lib/pack.mjs'
 import { loadBank, answer } from '../lib/answer.mjs'
 import { lint } from '../lib/lint.mjs'
-import { usable, asText, get, findDetails, cited, loadModel } from '../lib/model.mjs'
+import { usable, usableView, asText, get, findDetails, cited, loadModel } from '../lib/model.mjs'
+import { nextSteps, asNextText } from '../lib/next.mjs'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import { tryRun, screen } from '../lib/try.mjs'
 import { tidy, PREFIXES } from '../lib/tidy.mjs'
 import { brief, asBriefText, handoff } from '../lib/state.mjs'
@@ -75,7 +80,8 @@ const USAGE = `usage:
   hj pack <app_id> [--out <dir>] [--no-pdf] [--json] [--dry-run [--keep <dir>]]
   hj answer "<question>" [--option "<choice>" ...] [--json]
   hj lint <app_id> | <files...>
-  hj model usable [--json]
+  hj model usable [--type <type>] [--theme <theme>] [--all] [--json]
+  hj next [--json]
   hj model get <path>
   hj model find [--theme <theme>] [--skill <skill>] [--json]
   hj model cited-by <path> [--json]
@@ -164,6 +170,8 @@ function timeline(sub, { pos, opt }) {
       return
     }
     console.log(`added ${event} for ${opt.app} (line ${readTimeline(file).events.length})`)
+    // Plan 012.6: the fill record is written before Submit (2026-11-19, OCS 68653: refused after it); say so when it is missing.
+    if (event === 'application/submitted' && !existsSync(join(person.applications, opt.app, 'fill.json'))) console.log(`warning: ${opt.app} has no fill record (fill.json); if the agent filled the form, record it with hj bank seen --fields-file`)
     return
   }
   if (sub === 'status') {
@@ -241,8 +249,10 @@ function lintCmd({ pos }) {
 function modelCmd(sub, { pos, opt }) {
   const root = findRoot()
   if (sub === 'usable') {
-    const u = usable(root)
-    console.log(opt.json ? JSON.stringify(u, null, 1) : asText(u))
+    const u = usableView(root, { all: opt.all === true, type: opt.type ?? null, theme: opt.theme ?? null })
+    if (opt.json) console.log(JSON.stringify(u, null, 1))
+    else if (u.items) console.log(asText(u))
+    else console.log(`model revision ${u.revision}: ${u.total} usable values\n  by type: ${Object.entries(u.by_type).map(([k, n]) => `${k} ${n}`).join(', ')}\n  by usage: ${Object.entries(u.by_usage).map(([k, n]) => `${k} ${n}`).join(', ')}\n${u.hint}`)
   } else if (sub === 'get') {
     if (!pos[0]) usage('model get needs a path, for example person/contact.email or achievement/weaver-evaluation#golden-set')
     const r = get(root, pos[0])
@@ -518,10 +528,11 @@ if (cmd === 'timeline') timeline(sub, parse(rest))
 else if (cmd === 'pack') packCmd(parse(all))
 else if (cmd === 'answer') answerCmd(parse(all))
 else if (cmd === 'lint') lintCmd(parse(all))
-else if (cmd === 'model') modelCmd(sub, parse(rest))
+else if (cmd === 'model') modelCmd(sub, parse(rest, ['all']))
 else if (cmd === 'fill') fillCmd(sub, parse(rest))
 else if (cmd === 'bank') bankCmd(sub, parse(rest, [], ['wording']))
 else if (cmd === 'site') siteCmd(sub, parse(rest))
+else if (cmd === 'next') { const o = parse(all).opt; const r = nextSteps(findRoot()); console.log(o.json ? JSON.stringify(r, null, 2) : asNextText(r)) }
 else if (cmd === 'log') logCmd(parse(all, [], ['done', 'file']))
 else if (cmd === 'refill') refillCmd(parse(all))
 else if (cmd === 'brief') briefCmd(parse(all))
