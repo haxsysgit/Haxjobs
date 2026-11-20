@@ -20,6 +20,7 @@ import { usable, get, findDetails, loadModel } from '../lib/model.mjs'
 import { brief, handoff } from '../lib/state.mjs'
 import { recordFill } from '../lib/fill.mjs'
 import { planRefill } from '../lib/refill.mjs'
+import { siteSet, bankAdd, logEntry } from '../lib/write.mjs'
 
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 const APP_ID = '^\\d{4}-\\d{2}-\\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$'
@@ -176,6 +177,21 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { app_id: appId, files: { type: 'array', items: { type: 'string' } } } },
   },
   {
+    name: 'site_set',
+    description: 'Change one site record (Plan 012.6): an employer in employers.json by name, or a platform in registry.json. Each change is "key=value" or "key+=value" (appends to a list or a text); values that read as JSON are parsed. Checked by the source check first: a change it rejects writes nothing. Use this instead of editing the files with a script.',
+    inputSchema: { type: 'object', required: ['sets'], properties: { name: { type: 'string', description: 'The employer, as in employers.json' }, platform: { type: 'string', description: 'A registry platform instead of an employer' }, sets: { type: 'array', items: { type: 'string' } }, add: { type: 'string', enum: ['employer', 'agency', 'job_board'], description: 'Add a new employer with this kind' }, dry_run: dryRun } },
+  },
+  {
+    name: 'bank_add',
+    description: 'Add an answer-bank entry (Plan 012.6), or new wordings to an existing one. Checked by the bank check first (id shape, one wording per entry, answer_from a usable model path, a rule for "rule"); raises the revision and logs the change. Changing an existing answer is not done here.',
+    inputSchema: { type: 'object', required: ['id', 'wordings'], properties: { id: { type: 'string', description: 'question/<slug>' }, wordings: { type: 'array', items: { type: 'string' } }, answer_from: { type: ['string', 'array', 'null'], description: 'A model path, a list of paths, "rule", "draft", or null with pending' }, rule: { type: 'string' }, pending: { type: 'string' }, render: { type: 'string' }, autonomy: { type: 'string', enum: ['agent_fills', 'agent_drafts', 'owner_confirms', 'owner_only'] }, category: { type: 'string' }, answer_type: { type: 'string' }, notes: { type: 'string' }, answer_sentences: { type: 'array', items: { type: 'object' } }, dry_run: dryRun } },
+  },
+  {
+    name: 'log_entry',
+    description: "Write the work-log entry AGENTS.md asks for (Plan 012.6): appended to worklog/<date>.md, its index line in WORKLOG.md, and a replication line in lab/REPLICATION.md when given. agent is \"<harness>, <model>\" (for example \"DeepSeek Harness (HaxJobs profile, Hax mode), deepseek-flash\"). No em dashes.",
+    inputSchema: { type: 'object', required: ['title', 'agent', 'asked', 'done'], properties: { title: { type: 'string' }, agent: { type: 'string' }, asked: { type: 'string' }, done: { type: 'array', items: { type: 'string' } }, files: { type: 'array', items: { type: 'string' } }, check: { type: 'string' }, undo: { type: 'string' }, not_done: { type: 'string' }, replication: { type: 'string' }, date: { type: 'string' }, dry_run: dryRun } },
+  },
+  {
     name: 'model_usable',
     description: 'The applicant-model values that outgoing text may use (path, value, usage note). The only source of facts about the applicant; cite the paths in <!-- claims: ... --> tags.',
     inputSchema: { type: 'object', properties: {} },
@@ -290,6 +306,9 @@ async function run(name, a = {}) {
       if (!r.ok) fail(r.report)
       return r
     }
+    case 'site_set': try { return siteSet(root, { name: a.name, platform: a.platform, sets: Array.isArray(a.sets) ? a.sets.map(String) : [], add: a.add ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'bank_add': try { return bankAdd(root, { id: a.id, wordings: a.wordings ?? [], answerFrom: a.answer_from, rule: a.rule, pending: a.pending, render: a.render, autonomy: a.autonomy, category: a.category, answerType: a.answer_type, notes: a.notes, sentences: a.answer_sentences, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'log_entry': try { return logEntry(root, { title: a.title, agent: a.agent, asked: a.asked, done: a.done ?? [], files: a.files ?? [], check: a.check, undo: a.undo, notDone: a.not_done, replication: a.replication, date: a.date, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'model_usable': return usable(root)
     case 'model_get': {
       if (typeof a.path !== 'string' || !a.path.trim()) fail('path is required')

@@ -37,6 +37,16 @@
 //                 rehearse a role on DeepSeek in a throwaway copy, narrated; --hax runs it through
 //                 the hax bundle's rows and starts from the brief; one line kept in logs/tries.jsonl
 //   hj tidy [--yes] [--all]         list the temp folders hj left behind; --yes removes them
+//   hj site set "<employer>" [--add employer|agency|job_board] key=value key+=value ... [--dry-run]
+//   hj site set --platform <platform> key=value key+=value ... [--dry-run]
+//                 change one site record, checked by the source check before it is written (Plan 012.6)
+//   hj bank add question/<slug> --wording "<as forms ask it>" ... [--answer-from <path|paths|rule|draft>]
+//                 [--rule <text>] [--render <text>] [--autonomy <level>] [--category <c>] [--answer-type <t>]
+//                 [--notes <text>] [--pending <text>] [--sentences-file <json>] [--dry-run]
+//                 a new answer-bank entry, or new wordings for one; checked by the bank check (Plan 012.6)
+//   hj log --title <t> --agent "<harness>, <model>" --asked <text> --done <step> ... [--file <path> ...]
+//                 [--check <how>] [--undo <how>] [--not-done <text>] [--replication <text>] [--date YYYY-MM-DD]
+//                 the work-log entry, its WORKLOG.md index line, and a replication line (Plan 012.6)
 // Exit codes: 0 ok, 1 refused or problems found, 2 usage.
 import { readFileSync } from 'node:fs'
 import { findRoot, paths, modelRevision } from '../lib/root.mjs'
@@ -55,6 +65,7 @@ import { tmpdir } from 'node:os'
 import { report, asReportText } from '../lib/report.mjs'
 import { checkSource, asSourceText, checkSavedPosting, asPostingText } from '../lib/source.mjs'
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
+import { siteSet, bankAdd, logEntry } from '../lib/write.mjs'
 
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
@@ -77,6 +88,10 @@ const USAGE = `usage:
   hj tidy [--yes] [--all]
   hj source check "<company name>" [--website <url>] [--add employer|agency] [--why <text>] [--write] [--json]
   hj source posting <app_id> [--company <name>] [--url <url>] [--source-kind <kind>] [--posted YYYY-MM-DD] [--traced-to <url>] [--json]
+  hj site set "<employer>" [--add employer|agency|job_board] key=value key+=value ... [--dry-run] [--json]
+  hj site set --platform <platform> key=value key+=value ... [--dry-run] [--json]
+  hj bank add question/<slug> --wording "<text>" ... [--answer-from <path|rule|draft>] [--rule <text>] [--render <text>] [--autonomy <level>] [--category <c>] [--answer-type <t>] [--notes <text>] [--pending <text>] [--sentences-file <json>] [--dry-run] [--json]
+  hj log --title <t> --agent "<harness>, <model>" --asked <text> --done <step> ... [--file <path> ...] [--check <how>] [--undo <how>] [--not-done <text>] [--replication <text>] [--date YYYY-MM-DD] [--dry-run]
   hj mail accounts [--json]
   hj mail sync [--account <label>] [--since YYYY-MM-DD] [--dry-run] [--json]
   hj mail review [--list] [--all] [--json]
@@ -256,7 +271,36 @@ function fieldList(opt) {
   return list
 }
 
+// Plan 012.6: a refusal is one plain message and exit 1, never a stack trace.
+const refused = (fn) => { try { return fn() } catch (err) { console.error(err.message); process.exit(1) } }
+
+function siteCmd(sub, { pos, opt }) {
+  if (sub !== 'set') usage(`unknown site command "${sub ?? ''}"`)
+  const name = opt.platform ? null : pos[0]
+  const sets = opt.platform ? pos : pos.slice(1)
+  if (!opt.platform && !name) usage('site set needs an employer name, or --platform <platform>')
+  if (!sets.length && !opt.add) usage('site set needs at least one key=value')
+  const r = refused(() => siteSet(findRoot(), { name, platform: opt.platform, sets, add: opt.add ?? null, dryRun: dry(opt) }))
+  if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+  console.log(`${r.dry_run ? 'dry run: ' : ''}${r.added ? 'added' : 'changed'} ${r.entry} in ${r.file}${r.dry_run ? ' (nothing written)' : ''}`)
+  const short = (v) => { const t = JSON.stringify(v); return t.length > 90 ? `${t.slice(0, 40)} ... ${t.slice(-40)}` : t }
+  for (const c of r.changed) console.log(`  ${c.key}: ${short(c.from)} -> ${short(c.to)}`)
+}
+
+function logCmd({ opt }) {
+  const r = refused(() => logEntry(findRoot(), { title: opt.title, agent: opt.agent, asked: opt.asked, done: opt.done, files: opt.file, check: opt.check, undo: opt.undo, notDone: opt['not-done'], replication: opt.replication, date: opt.date, dryRun: dry(opt) }))
+  if (r.dry_run) { console.log(`dry run: would append to ${r.files.join(', ')}; nothing written.\n${r.entry}`); return }
+  console.log(`logged: ${r.files.join(', ')}`)
+}
+
 function bankCmd(sub, { pos, opt }) {
+  if (sub === 'add') {
+    const sentences = opt['sentences-file'] ? JSON.parse(readFileSync(opt['sentences-file'], 'utf8')) : undefined
+    const r = refused(() => bankAdd(findRoot(), { id: pos[0], wordings: opt.wording, answerFrom: opt['answer-from'] === 'null' ? null : opt['answer-from'], rule: opt.rule, pending: opt.pending, render: opt.render, autonomy: opt.autonomy, category: opt.category, answerType: opt['answer-type'], notes: opt.notes, sentences, dryRun: dry(opt) }))
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(`${r.dry_run ? 'dry run: ' : ''}${r.id}: ${r.added_wordings} wording${r.added_wordings === 1 ? '' : 's'} in ${r.file}, revision ${r.revision}${r.dry_run ? ' (nothing written)' : ''}`)
+    return
+  }
   if (sub !== 'seen') usage(`unknown bank command "${sub ?? ''}"`)
   let r
   try {
@@ -476,7 +520,9 @@ else if (cmd === 'answer') answerCmd(parse(all))
 else if (cmd === 'lint') lintCmd(parse(all))
 else if (cmd === 'model') modelCmd(sub, parse(rest))
 else if (cmd === 'fill') fillCmd(sub, parse(rest))
-else if (cmd === 'bank') bankCmd(sub, parse(rest))
+else if (cmd === 'bank') bankCmd(sub, parse(rest, [], ['wording']))
+else if (cmd === 'site') siteCmd(sub, parse(rest))
+else if (cmd === 'log') logCmd(parse(all, [], ['done', 'file']))
 else if (cmd === 'refill') refillCmd(parse(all))
 else if (cmd === 'brief') briefCmd(parse(all))
 else if (cmd === 'handoff') handoffCmd(parse(all, [], ['question', 'file']))
