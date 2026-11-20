@@ -13,7 +13,7 @@ rules in `AGENTS.md` apply, including the stop rule.
 
 **Tools.** The mechanical steps use the `hj` campaign tools, never hand-written jq,
 pandoc or Chrome commands. If your harness lists them as MCP tools (`mcp__hj__timeline_add`,
-`mcp__hj__pack`, `mcp__hj__answer`, `mcp__hj__lint`, `mcp__hj__model_usable`,
+`mcp__hj__pack`, `mcp__hj__answer`, `mcp__hj__lint`, `mcp__hj__model_usable`, `mcp__hj__next`, `mcp__hj__site_set`, `mcp__hj__bank_add`, `mcp__hj__log_entry`,
 `mcp__hj__timeline_status`), call those; otherwise run `node hj/bin/hj.mjs <command>` from the
 campaign folder. When a tool refuses, it names the problem: fix that and call it again
 (the stop rule still applies).

@@ -44,9 +44,10 @@ under the posting, so there is no separate review page: the filled form with "Su
 review state.
 
 1. `new_page` on the job URL (the form is on the same page; no Apply click needed).
-2. **Snapshot to a file.** The page puts the whole posting above the form, so a full snapshot is about 250
-   nodes. Save it with `take_snapshot` `filePath` inside the role folder, `grep` for `textbox|combobox|option|button "Attach"`,
-   and delete the file. Each new snapshot renumbers the uids (`1_`, `2_`, ...): always use the latest.
+2. **Read only the form.** The page puts the whole posting above the form, so a full snapshot is about 250
+   nodes. Use `take_snapshot` with `interactive: true` (fields, buttons and options only), or `find` for one field
+   ("attach", "location"); both give uids the other tools accept (Plan 012.6, replacing the save-and-grep of
+   2026-11-14). Each new snapshot renumbers the uids (`1_`, `2_`, ...): always use the latest.
 3. **Text fields in one call** (`fill_form`): First Name, Last Name (given name only where first and last are
    separate, bank person/identity.middle_name note), Email, Phone (the number without +44), LinkedIn, the typed questions, salary
    ("Open to discussion", question/salary-expectations), notice ("Immediately", question/start-date, question/notice-period).
