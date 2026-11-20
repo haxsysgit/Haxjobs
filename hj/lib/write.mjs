@@ -33,7 +33,7 @@ function apply(entry, set) {
   const last = parts.at(-1), from = at[last], value = valueOf(raw)
   if (op === '=') at[last] = value
   else if (Array.isArray(from)) { if (!from.some((x) => JSON.stringify(x) === JSON.stringify(value))) from.push(value) }
-  else if (typeof from === 'string' && from) at[last] = `${from}; ${raw}`
+  else if (typeof from === 'string' && from) at[last] = /[.!?]\)?\s*$/.test(from) ? `${from.trimEnd()} ${raw}` : `${from}; ${raw}`
   else at[last] = Array.isArray(value) ? value : op === '+=' && from === undefined && /^(hosts|skills|contacts|seen_in)$/.test(last) ? [value] : value
   return { key, from: from === undefined ? null : structuredClone(from), to: structuredClone(at[last]) }
 }

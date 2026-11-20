@@ -43,6 +43,12 @@ test('site set: changes an employer by name, parses JSON values, and appends wit
   assert.deepEqual(r.changed.map((x) => x.key), ['watched', 'careers_url', 'evidence', 'contacts'])
 })
 
+test('site set: += after a finished sentence joins with a space, not "; " (DSH proof run, 2026-11-20: "not).; 2026")', () => {
+  const c = campaign()
+  siteSet(c.root, { name: 'OCS Group', sets: ['evidence=Checked (pass, not agency).', 'evidence+=2026-11-20: VA111 is 20 h/wk.'] })
+  assert.equal(c.read('campaign/sites/employers.json').employers[0].evidence, 'Checked (pass, not agency). 2026-11-20: VA111 is 20 h/wk.')
+})
+
 test('site set: adds an employer with --add and a platform entry by --platform, hosts appended once', () => {
   const c = campaign()
   siteSet(c.root, { name: 'Anabas', add: 'employer', sets: ['platform=eploy', 'website=https://anabas.co.uk'] })

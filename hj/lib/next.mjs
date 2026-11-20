@@ -45,13 +45,13 @@ function unscoredInbox(root, events, now) {
   const file = join(paths(root).watchInbox, `${now.toISOString().slice(0, 10)}.md`)
   if (!existsSync(file)) return { path: display(root, file), exists: false, unscored: 0 }
   const known = new Set(events.map((e) => e.url).filter(Boolean))
-  const urls = new Set()
+  const roles = new Map() // url -> the inbox line, first seen
   for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
     if (!/^- \[ \]/.test(line) || /already in the timeline/.test(line)) continue
     const url = line.match(/(https?:\/\/\S+)\s*$/)?.[1]
-    if (url && !known.has(url)) urls.add(url)
+    if (url && !known.has(url) && !roles.has(url)) roles.set(url, { url, line: line.replace(/^- \[ \] /, '') })
   }
-  return { path: display(root, file), exists: true, unscored: urls.size }
+  return { path: display(root, file), exists: true, unscored: roles.size, roles: [...roles.values()] }
 }
 
 export function nextSteps(root, { now = new Date() } = {}) {
@@ -73,6 +73,8 @@ const CAP = 12
 export function asNextText(r) {
   const lines = [`Next steps, ${r.at}`]
   if (r.inbox.unscored) lines.push(`- ${r.inbox.unscored} role${r.inbox.unscored === 1 ? '' : 's'} in today's inbox not scored yet (${r.inbox.path}): fit each one`)
+  for (const x of (r.inbox.roles ?? []).slice(0, CAP)) lines.push(`    ${x.line}`)
+  if ((r.inbox.roles ?? []).length > CAP) lines.push(`    (+${r.inbox.roles.length - CAP} more; --json lists them all)`)
   const act = r.steps.filter((s) => s.rank < 6), wait = r.steps.filter((s) => s.rank >= 6)
   for (const s of act.slice(0, CAP)) lines.push(`- ${s.app_id}: ${s.step}`)
   if (act.length > CAP) lines.push(`  (+${act.length - CAP} more; --json lists them all)`)

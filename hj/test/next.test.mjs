@@ -134,4 +134,7 @@ test('S5: next counts today\'s inbox roles nobody has scored', () => {
   const r = nextSteps(c.root, { now: c.now })
   assert.equal(r.inbox.unscored, 1)
   assert.match(asNextText(r), /1 role in today's inbox not scored yet/)
+  // DSH proof run, 2026-11-20: matching the inbox against the timeline by eye was the one place a script was wanted.
+  assert.deepEqual(r.inbox.roles.map((x) => x.url), ['https://z.example/1'])
+  assert.match(asNextText(r), /Z: Cleaner \| London \| 37\.5 h\/wk \| https:\/\/z\.example\/1/)
 })
