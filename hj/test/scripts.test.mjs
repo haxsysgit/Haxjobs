@@ -38,6 +38,7 @@ test('commands and plain shell are not scripts', () => {
   assert.equal(classify(bash('node hj/bin/hj.mjs next')).kind, 'command')
   assert.equal(classify(bash('node campaign/bin/watch.mjs --only jobs.ocs.com 2>&1 | tail -40')).kind, 'command')
   assert.equal(classify(bash('git status --short')).kind, 'shell')
+  assert.equal(classify(bash(`python3 - <<'EOF'\nopen('/tmp/p.patch','w').write(d)\nEOF\ngit apply --cached /tmp/p.patch && git commit -q -m x campaign/person-rules.md`)).kind, 'shell')
   assert.equal(classify({ tool: 'Read', input: {} }), null)
   assert.equal(classify({ tool: 'run_code', input: 'Read the brief' }).kind, 'tool_code')
 })

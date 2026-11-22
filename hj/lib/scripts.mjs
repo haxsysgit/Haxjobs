@@ -38,6 +38,8 @@ export function classify({ tool, input }) {
   if (name === 'run_code') return { kind: 'tool_code' }
   if (name !== 'Bash' && name !== 'bash') return null
   const cmd = typeof input === 'string' ? input : String(input?.command ?? '')
+  // Staging or committing writes git's index and a temp patch, not the campaign file it names (false positive, 2026-11-22).
+  if (/\bgit\s+(apply\s+--cached|add|commit)\b/.test(cmd) && !/\bopen\([^)]*['"](?:campaign|model|Sam|worklog|WORKLOG|AGENTS|plans)/.test(cmd)) return { kind: 'shell' }
   if (!INLINE.test(cmd) && !/>>|\bcat\s*>/.test(cmd)) return { kind: COMMAND.test(cmd) ? 'command' : 'shell' }
   const data = files(cmd, DATA), code = files(cmd, CODE)
   if (!WRITES.test(cmd)) return { kind: 'one_off_read', files: data }
