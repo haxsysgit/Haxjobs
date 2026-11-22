@@ -18,6 +18,7 @@ import { recordSeen } from '../lib/bank.mjs'
 import { lint } from '../lib/lint.mjs'
 import { usableView, get, findDetails, loadModel } from '../lib/model.mjs'
 import { nextSteps } from '../lib/next.mjs'
+import { scriptsReport } from '../lib/scripts.mjs'
 import { existsSync } from 'node:fs'
 import { brief, handoff } from '../lib/state.mjs'
 import { recordFill } from '../lib/fill.mjs'
@@ -199,6 +200,11 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { type: { type: 'string', description: 'One object type: person, experience, achievement, project, skill ...' }, theme: { type: 'string', description: 'Details with this theme' }, all: { type: 'boolean', description: 'Every usable value' } } },
   },
   {
+    name: 'scripts',
+    description: "Every script of a day from both activity logs, sorted (Plan 012.6): page scripts on sites, batched browser calls, one-off edits of campaign files (named, with the hj command that covers them), edits of tool code, one-off reads, DSH run_code calls and campaign commands. Scripts are allowed; this says which kind each was.",
+    inputSchema: { type: 'object', properties: { date: { type: 'string', description: 'YYYY-MM-DD, default today (UTC)' }, session: { type: 'string', description: 'Only sessions whose id starts with this' } } },
+  },
+  {
     name: 'next',
     description: "Each role's next step and deadline, most urgent first (Plan 012.6): replies with a deadline, roles past the 72-hour deadline, roles to draft and pack, filled forms waiting for Submit, packed roles waiting for the owner, sent roles with no reply in 14 days, and today's inbox roles not yet scored. Read-only; call it after brief to choose what to do.",
     inputSchema: { type: 'object', properties: {} },
@@ -319,6 +325,7 @@ async function run(name, a = {}) {
     case 'log_entry': try { return logEntry(root, { title: a.title, agent: a.agent, asked: a.asked, done: a.done ?? [], files: a.files ?? [], check: a.check, undo: a.undo, notDone: a.not_done, replication: a.replication, date: a.date, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'model_usable': return usableView(root, { all: a.all === true, type: a.type ?? null, theme: a.theme ?? null })
     case 'next': return nextSteps(root)
+    case 'scripts': return scriptsReport(root, { date: a.date, session: a.session ?? null })
     case 'model_get': {
       if (typeof a.path !== 'string' || !a.path.trim()) fail('path is required')
       const r = get(root, a.path.trim())

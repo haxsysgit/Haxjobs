@@ -15,6 +15,8 @@
 //   hj model usable [--type t] [--theme t] [--all] [--json]   a summary of the values outgoing text may use; the
 //                                  list for one type or theme, or --all (Plan 012.6: the full list is 39,000 characters)
 //   hj next [--json]                each role's next step and deadline, most urgent first (Plan 012.6)
+//   hj scripts [--date YYYY-MM-DD] [--session <id>] [--json]   every script of a day, sorted: page scripts, one-off
+//                                  edits of campaign files (with the command that covers them), reads, commands
 //   hj model get <path>            one object, field or detail, with its source, status and usage
 //   hj model find [--theme t] [--skill s] [--json]   details by theme or skill, strongest evidence first
 //   hj model cited-by <path> [--json]                files that cite a path, roles already sent marked
@@ -58,6 +60,7 @@ import { loadBank, answer } from '../lib/answer.mjs'
 import { lint } from '../lib/lint.mjs'
 import { usable, usableView, asText, get, findDetails, cited, loadModel } from '../lib/model.mjs'
 import { nextSteps, asNextText } from '../lib/next.mjs'
+import { scriptsReport, asScriptsText } from '../lib/scripts.mjs'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { tryRun, screen } from '../lib/try.mjs'
@@ -82,6 +85,7 @@ const USAGE = `usage:
   hj lint <app_id> | <files...>
   hj model usable [--type <type>] [--theme <theme>] [--all] [--json]
   hj next [--json]
+  hj scripts [--date YYYY-MM-DD] [--session <id>] [--json]
   hj model get <path>
   hj model find [--theme <theme>] [--skill <skill>] [--json]
   hj model cited-by <path> [--json]
@@ -532,6 +536,7 @@ else if (cmd === 'model') modelCmd(sub, parse(rest, ['all']))
 else if (cmd === 'fill') fillCmd(sub, parse(rest))
 else if (cmd === 'bank') bankCmd(sub, parse(rest, [], ['wording']))
 else if (cmd === 'site') siteCmd(sub, parse(rest))
+else if (cmd === 'scripts') { const o = parse(all).opt; const r = scriptsReport(findRoot(), { date: o.date, session: o.session ?? null }); console.log(o.json ? JSON.stringify(r, null, 2) : asScriptsText(r)) }
 else if (cmd === 'next') { const o = parse(all).opt; const r = nextSteps(findRoot()); console.log(o.json ? JSON.stringify(r, null, 2) : asNextText(r)) }
 else if (cmd === 'log') logCmd(parse(all, [], ['done', 'file']))
 else if (cmd === 'refill') refillCmd(parse(all))
