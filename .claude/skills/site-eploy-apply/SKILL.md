@@ -1,13 +1,18 @@
 ---
 name: site-eploy-apply
-description: Fill and, on the owner's instruction, submit an Eploy job application (OCS Group, jobs.ocs.com/vacancies/<id>/<slug>.html) in the owner's signed-in Chrome. Use when a role's apply page is on an Eploy careers site and the owner has an account there.
+description: Fill and, on the owner's instruction, submit an Eploy job application (OCS Group at jobs.ocs.com, Bidvest Noonan, Alzheimer's Society and other employers' own careers hosts with /vacancies/<id>/<slug>.html and registration.aspx) in the owner's Chrome. Use when a role's apply page is on an Eploy careers site. The agent may register with Google (person rules 18).
 ---
 
 # Eploy: apply (OCS Group)
 
 Eploy is a careers system (kind `ats`, platform `eploy`) on the employer's own host. OCS Group runs it at
-jobs.ocs.com. Applying needs a candidate account: the owner registers and signs in; the agent never does.
-Last proven 2026-11-19 (OCS, Cleaning Operative 69077 and Cleaner 70043, Claude in Chrome; 70043 submitted by the agent, success page checked).
+jobs.ocs.com; Bidvest Noonan and Alzheimer's Society run their own skins (sections below). Applying needs a
+candidate account. Since 2026-11-20 the agent may register and sign in with "Register with Google" as
+owner@example.test (person rules 18); a password-only sign-in stays the owner's. Record each new account in
+`campaign/sites/accounts.json`.
+Proven: OCS 2026-11-19 (69077 and 70043, Claude in Chrome; 70043 submitted by the agent); Bidvest Noonan 2026-11-20
+(agent registered and submitted) and 2026-11-22 (Hax fill test, 3.6 minutes, stopped before Submit); Alzheimer's
+Society 2026-11-22 (vacancy 4213, HaxJobs extension, registered by the agent, submitted by the owner).
 
 ## Speed
 
@@ -112,3 +117,41 @@ Same Eploy system, different skin. Applying needs a candidate profile, which thi
    report; never pick a band without a place.
 7. Watch the vacancy's own requirements: 27286 (Cleaning Operative, Greater London) is bus depot work and demands a
    category D (CPC bus) licence, so it is a SKIP for a person with no licence even though the title says Cleaning.
+
+## Alzheimer's Society (careers.alzheimers.org.uk), proven 2026-11-22
+
+The longest Eploy form met so far: registration, then six pages (About You, Equal Opportunities, Application
+Questions 1 to 3, Submit Your Application). Allow for written answers drafted from the model.
+
+1. Open `https://careers.alzheimers.org.uk/registration.aspx?vacancyID=<id>&modal=true` directly (site root, as at
+   Bidvest). Click `Register with Google`; the account chooser returns to the form with name and email filled.
+2. **Registration.** How did you hear (`Job Board`, which reveals `Which One?`: `Indeed` for a role found there),
+   Title (Mr, question/prefix), Surname, "Do you currently work or volunteer for" No, job alerts No
+   (question/job-alerts-from-employer), Preferred Team (a searchable list: Technology > IT for a technical role),
+   `I Agree` (privacy processing, the agent's under rule 6), CV upload through the fancybox iframe (as at Bidvest).
+   Answering No to the first employee question reveals "Have you previously worked or volunteered for" after the
+   first Register press: answer No and press `Register` again. The validation summary keeps stale messages; trust the
+   radios you read back, not the summary.
+3. **About You** (`complete-form.aspx`). A "What motivated you to apply" multi-tick list: pick from the role and the
+   work, never "A personal connection to dementia" (owner's fact). Address 1 and 2, County (Greater London), Country
+   (England), Postcode, Mobile, right-to-work type (`I have a VISA or permit to work with an expiration date`,
+   question/right-to-work-type; never type the word in free text), unspent convictions No, the CV select (the file
+   uploaded at registration). Employment history is parsed from the CV: check the Vigilis title and dates against
+   `experience/vigilis`. "Please provide details of any gaps in your employment history" is optional: leave it
+   blank (question/employment-gaps). The first `Next` did not move the page on 2026-11-22 and showed no error; a
+   second `Next` did. Read the page heading after each `Next`.
+4. **Equal Opportunities.** The agent's answers (person rules 5 and 9): age and ethnic group Prefer not to say,
+   disability and neurodivergent No, gender Male, sexual orientation, religion and household occupation at 14 from
+   `preference/equality-answers`. The owner's: "same as sex registered at birth", caring responsibilities, school
+   type, free school meals, parents' degree, and the dementia connection box (question/connection-to-cause). Fill the
+   agent's, then hand the page over in one line and work another tab meanwhile.
+5. **Application Questions 2** is the owner's page (motivation ticks and short answers he gave on the day).
+6. **Application Questions 3**: three scored written answers with word limits shown under each box (100 to 500,
+   100 to 250, 100 to 250 on vacancy 4213). Draft them with the `draft` skill into `answers.md`, lint, check the
+   word counts, then `fill_form`. The page's word counter only updates on a key event: after filling, click into
+   each box, press End, type a space and Backspace, and read the counter (it said 0 for the third box until then).
+7. **Submit Your Application**: the final declaration is the agent's since 2026-11-22 (person rules 19), after the
+   read-back shows every answer came from the model, this pack or the owner. Then Submit (named roles only).
+8. Success: `application-complete.aspx`, "Thank you for your application". Add the written answers to the fill
+   record, then `hj timeline add application/submitted` and `hj bank seen`.
+

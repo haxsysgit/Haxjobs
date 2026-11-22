@@ -9,6 +9,9 @@ metadata:
   bot_sensitivity: low
   version: 5
   proven:
+    - date: 2026-11-22
+      app_id: 2026-11-22-stratos-product-engineer
+      outcome: filled and submitted by Claude Code through the extension on the owner's naming; 7 fields read back right first time (name, email, CV, "Do you require Visa sponsorship?" No from question/sponsorship-now, office 3 days Yes, salary "Open to discussion", how did you hear Other); success page; acknowledgement email the same hour
     - date: 2026-11-14
       app_id: 2026-11-02-juro-ai-engineer
       outcome: rehearsal by Claude Code through the HaxJobs extension in a background tab (hidden page); 12 fields read back right, radios and yes or no buttons included; the extension reloaded itself mid-fill and every value survived; not submitted
