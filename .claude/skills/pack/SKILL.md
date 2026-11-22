@@ -77,5 +77,12 @@ follow the person rather than a name typed here.
    to `seen_in`. Add an entry for every question it lists as unknown, then run it again. With no fill record,
    pass the fields (`--fields-file`, the same shape as a fill record's fields).
 
+7. **The hiring manager, the same day** (Plan 013, owner 2026-11-22: outreach follows the jobs). Find the person
+   who will manage the role: the LinkedIn posting's "Meet the hiring team", otherwise the company's people search
+   by the role's team (skill `site-linkedin-people`, in the owner's everyday Chrome only). Record them with
+   `hj contact add --found-via company_people --app <app_id> ...` and the reason, then a connection request without
+   a note, or a message if already 1st degree (skill `site-linkedin-message`). Write the reason in the role's
+   `SEND.md` when none can be found.
+
 Reply with the path to `SEND.md` and the deadline, then stop. Filling the form is a
 separate step, done only when the owner asks; submitting is always the owner's.

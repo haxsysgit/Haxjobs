@@ -33,6 +33,7 @@ allows by URL:
   manager` matched loosely (construction engineers, account managers): prefer narrower words. Still to try:
   `founder`, `senior engineer`, `tech lead`, `data`.
 - Read each page with `page_text`: name, headline, place, and often "Current: <role> at <company>".
+- Searches are capped at 10 an hour (clock hour, UK) as well as 30 a day; plan a read around it.
 
 Keep: recruiters for tech, data or AI in the UK; people who hire or lead engineers; founders and senior engineers
 whose work speaks to the owner's (agents, AI products, health and operations systems). Pass over: students, job
@@ -46,6 +47,14 @@ then take the other. Wait for `Contact info`. `page_text` returns nothing on a p
 word you expect (it searches the whole tree, About and Featured included), or `take_snapshot` with `max_lines` 60 to
 75 for the top card. The About loads late and is sometimes absent. Five profiles is a session's drill; the cap is 40 a
 day.
+
+## Strangers at a company (S3)
+
+Keyword search (`<company> AI engineer`, UK, no network filter) works when staff put the company in their headline
+(Cleo, 2026-11-22) and is noisy when they do not (Accurx). Then click from a company search to the company page:
+its "Search more employees" link carries the company id, and with it the people search URL opens directly with a
+keyword, `?currentCompany=%5B%22<id>%22%5D&keywords=<team word>` (Accurx 12892742). Prefer someone on the team the
+outreach draft names, UK-based, over a lead.
 
 ## Record
 
