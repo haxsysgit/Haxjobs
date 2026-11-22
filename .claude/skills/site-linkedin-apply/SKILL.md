@@ -1,13 +1,13 @@
 ---
 name: site-linkedin-apply
-description: Fill a LinkedIn Easy Apply form in the owner's signed-in Chrome up to the review step, with the owner doing the CV upload and pressing Submit. Use when a role's apply button on LinkedIn is Easy Apply and the owner has asked for the form.
+description: Fill a LinkedIn Easy Apply form through the HaxJobs extension in human mode, in the owner's Chrome, up to the review step, with the owner doing the CV upload and pressing Submit. Use when a role's apply button on LinkedIn is Easy Apply and the owner has asked for the form.
 metadata:
   site: www.linkedin.com/jobs
   platform: linkedin
   kind: job_board
   process: apply
   bot_sensitivity: high
-  version: 2
+  version: 3
   proven:
     - date: 2026-11-02
       app_id: 2026-11-02-ec1-agentic-ai-platform-engineer
@@ -15,6 +15,8 @@ metadata:
 ---
 
 # LinkedIn: Easy Apply
+
+Human mode since 2026-11-20 (Plan 012.5): the HaxJobs extension's tools run at the site's pace, type key by key, refuse uploads, and leave Submit to the owner. Not proven end to end in human mode yet; the 2026-11-02 proof ran in Claude in Chrome.
 
 ## Before the browser
 

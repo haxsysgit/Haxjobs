@@ -105,6 +105,96 @@ export const parse = {
   },
 }
 
+// Eploy careers sites (OCS Group at jobs.ocs.com, 2026-11-20). No feed: the results page lists 12 cards, newest
+// first, and pages by ASP.NET postback. Each card gives the place, pay, hours and driving-licence field, so no
+// vacancy page is opened. board: the host, e.g. "jobs.ocs.com".
+const HTML_ENT = { ...XML_ENT, nbsp: ' ', pound: '£' }
+const htmlText = (s) => s.replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, '').replace(/<[^>]+>/g, '\n')
+  .replace(/&(#\d+|#x[0-9a-f]+|\w+);/gi, (m, e) => (e[0] === '#' ? String.fromCodePoint(e[1] === 'x' ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : HTML_ENT[e] ?? m))
+  .split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean)
+// The value after a label; list-view cards follow the label with a display label ending in a colon
+// ("All Locations", "All Locations:"; Anabas: "Advertising Salary", "Salary Details:").
+const after = (lines, label) => { let i = lines.indexOf(label); if (i < 0) return null; while (/:$/.test(lines[i + 1] ?? '')) i++; return lines[i + 1] ?? null }
+const EPLOY_PAGER = 'ctl00$ContentContainer$ctl01$VacancyPager'
+
+parse.eploy = (html, board) => {
+  if (typeof html !== 'string') return null
+  // Grid view (OCS) or list view (Anabas, Bidvest Noonan)
+  const parts = html.split(/<div id="[^"]*_pnl(?:Grid|List)" class="vsr-(?:grid-job|job-big)">/).slice(1)
+  if (!parts.length) return null
+  return parts.map((card) => {
+    const link = /<h2 class="vsr-job__title[^"]*">\s*<a[^>]*href="(\d+)\/([^"]+)"[^>]*>([\s\S]*?)<\/a>/.exec(card)
+    if (!link) return null
+    const lines = htmlText(card)
+    const hours = Number.parseFloat(after(lines, 'Hours Per Week'))
+    return {
+      id: `eploy:${board}:${link[1]}`, title: htmlText(link[3]).join(' '), location: after(lines, 'All Locations') || '',
+      url: `https://${board}/vacancies/${link[1]}/${link[2]}`, published: null,
+      hours: Number.isFinite(hours) ? hours : null, pay: after(lines, 'Advertising Salary'), licence: after(lines, 'Is a Driving License Required?'),
+    }
+  }).filter(Boolean)
+}
+
+export function eployPostback(html, n) {
+  const body = new URLSearchParams()
+  for (const [, name, value] of String(html).matchAll(/<input type="hidden" name="(__[A-Z]+)"[^>]*?value="([^"]*)"/g)) body.set(name, value.replace(/&amp;/g, '&'))
+  body.set('__EVENTTARGET', EPLOY_PAGER)
+  body.set('__EVENTARGUMENT', String(n))
+  return body
+}
+
+export function eployLastPage(html) {
+  const pages = [...String(html).matchAll(/VacancyPager(?:&#39;|')\s*,\s*(?:&#39;|')(\d+)/g)].map((m) => Number(m[1]))
+  return pages.length ? Math.max(...pages) : 1
+}
+
+// Read pages until one holds nothing new (opts.known: ids already seen) or the last page. 1.5 s between pages.
+async function eployAll(board, opts = {}) {
+  const url = `https://${board}/vacancies/vacancy-search-results.aspx`
+  const known = opts.known || {}
+  const cookies = new Map()
+  const fetchPage = async (body) => {
+    try {
+      const r = await fetch(url, { method: body ? 'POST' : 'GET', body,
+        headers: { ...HEADERS, accept: 'text/html', ...(body ? { 'content-type': 'application/x-www-form-urlencoded' } : {}),
+          ...(cookies.size ? { cookie: [...cookies].map(([k, v]) => `${k}=${v}`).join('; ') } : {}) },
+        signal: AbortSignal.timeout(30000) })
+      for (const c of r.headers.getSetCookie?.() || []) { const [kv] = c.split(';'); const i = kv.indexOf('='); cookies.set(kv.slice(0, i), kv.slice(i + 1)) }
+      return r.ok ? await r.text() : null
+    } catch { return null }
+  }
+  let html = await fetchPage()
+  const first = parse.eploy(html, board)
+  if (!first) return null
+  const all = [...first]
+  const last = Math.min(eployLastPage(html), opts.maxPages || 150)
+  const anyKnown = Object.keys(known).length > 0
+  for (let n = 2; n <= last; n++) {
+    const prev = all.slice(-12)
+    if (anyKnown && prev.every((j) => known[j.id])) break
+    await new Promise((r) => setTimeout(r, opts.pauseMs ?? 1500))
+    let jobs = null
+    for (let attempt = 1; attempt <= 2 && !jobs?.length; attempt++) {
+      if (attempt > 1) await new Promise((r) => setTimeout(r, opts.retryMs ?? 5000))
+      const next = await fetchPage(eployPostback(html, n))
+      jobs = parse.eploy(next, board)
+      if (jobs?.length) html = next
+    }
+    if (!jobs?.length) { all.stopped = `page ${n} of ${last} gave no results twice; stopped after ${all.length} roles`; break }
+    all.push(...jobs)
+  }
+  all.pages = last
+  return all
+}
+
+// Rules a source can add beyond title and place: a minimum of hours a week (unknown hours stay in, fit reads the
+// advert) and dropping roles that need a driving licence the person does not hold.
+export function keepJob(f, j) {
+  if (f.min_hours && j.hours != null && j.hours < f.min_hours) return false
+  if (f.drop_driving_licence && j.licence && /required/i.test(j.licence) && !/not required/i.test(j.licence)) return false
+  return true
+}
+
 const workdayAll = async (board) => {
   const [host, tenant, site] = String(board).split('/')
   const url = `https://${host}.myworkdayjobs.com/wday/cxs/${tenant}/${site}/jobs`
@@ -129,6 +219,7 @@ export const ATS = {
   // board: a Teamtailor subdomain ("paysend") or the employer's own careers host ("careers.gumtree.com")
   teamtailor: async (b) => parse.teamtailor(await get(`https://${b.includes('.') ? b : `${b}.teamtailor.com`}/jobs.rss`, {}, 'text')),
   workday: async (b) => parse.workday(await workdayAll(b), b),
+  eploy: async (b, opts) => eployAll(b, opts),
 }
 
 // The watch tower's filters (sources.json "filters"). A location is split on "/" (our join) and ";" (Greenhouse's
@@ -152,4 +243,25 @@ export async function mapLimit(items, n, fn) {
     while (next < items.length) { const i = next++; out[i] = await fn(items[i], i) }
   }))
   return out
+}
+
+// From the timeline's text, a lookup: a posting address to "already in the timeline: <app_id>, <latest event> (<verdict>)",
+// or null. Addresses match without the scheme and, for Eploy, without the slug after the vacancy id. A
+// timeline/corrected line's "set" changes the verdict it corrects.
+export function timelineIndex(text) {
+  const key = (u) => String(u || '').replace(/^https?:\/\//, '').replace(/\/vacancies\/(\d+)\/.*$/, '/vacancies/$1').replace(/\/$/, '')
+  const byUrl = new Map(), state = new Map()
+  for (const line of String(text).split('\n')) {
+    if (!line.trim()) continue
+    let e; try { e = JSON.parse(line) } catch { continue }
+    if (e.url) byUrl.set(key(e.url), e.app_id)
+    const was = state.get(e.app_id) || {}
+    state.set(e.app_id, e.event === 'timeline/corrected' ? { ...was, ...(e.set || {}) } : { ...was, event: e.event, ...(e.verdict ? { verdict: e.verdict } : {}) })
+  }
+  return (url) => {
+    const app = byUrl.get(key(url))
+    if (!app) return null
+    const s = state.get(app)
+    return `already in the timeline: ${app}, ${s.event}${s.verdict ? ` (${s.verdict})` : ''}`
+  }
 }

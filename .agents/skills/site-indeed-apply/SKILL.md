@@ -1,70 +1,85 @@
 ---
 name: site-indeed-apply
-description: Fill an Indeed Apply form in the owner's signed-in Chrome, step by step, up to "Review your application", the safe way. Use when a role is applied for through Indeed and the owner has asked for the form. Never submits without the owner's yes.
+description: Fill an Indeed Apply form in the owner's signed-in Chrome, step by step at a human pace, up to "Review your application". Use when a role is applied for through Indeed and the owner has asked for the form. The owner uploads the CV and presses Submit.
 metadata:
   site: uk.indeed.com
   platform: indeed
   kind: job_board
   process: apply
   bot_sensitivity: high
-  version: 2
+  version: 3
+  browser: HaxJobs extension in human mode (Plan 012.5, from 2026-11-17); Claude in Chrome only if the owner asks
   proven:
     - date: 2026-11-01
       app_id: 2026-11-01-rwa-ai-product-engineer
-      outcome: filled by Claude to Review; submitted by the owner
+      outcome: filled by Claude in Claude in Chrome to Review; submitted by the owner
+  not_yet_proven: the fill in human mode through the extension (version 3 is written from the human-mode rules and the 2026-11-17 browse run, not from a fill)
 ---
 
 # Indeed: apply
 
 ## Before the browser
 
-- The owner is signed in to Indeed in their Chrome. The built-in browser blocks Indeed's sign-in pop-up;
-  use Claude in Chrome.
+- The role has a pack and fit says APPLY; the owner asked for the form. Read the posting's screeners with
+  `site-indeed-browse` first and look each one up with `hj answer` (pass the options for a choice).
+- The owner is signed in to Indeed in their Chrome. A sign-in prompt is the owner's.
 - One Indeed tab only. A second tab met a Cloudflare check (MetaMindz, 2026-11-01).
+
+## Human mode (Plan 012.5)
+
+Indeed is a high site, so the extension's tools run in human mode there (see `site-indeed-browse`): the pace block,
+typing key by key, no page scripts that write, Chrome on screen. Three rules matter for a form:
+- `fill` and `fill_form` click the field and type key by key; they never paste. Long answers take time (about 0.1 s a
+  key): keep typed answers short, as the bank's are.
+- **Upload is refused** on high sites: the owner attaches the CV.
+- **Submit is the owner's press** (the pace block's `owner_presses`): the tools refuse a button named "Submit" or
+  "Submit application". Stop at Review and hand over.
 
 ## Procedure
 
-1. Open the posting link, read it once, then click **Apply now**. Indeed Apply opens in steps.
-2. **Contact:** name and email come prefilled from the account. Phone: leave it unless the owner says.
-3. **CV:** Indeed preselects a stored CV. The stored one (`Sam_Okafor_TCS_CV.pdf`, 31 Aug) names a
-   removed employer: always replace it with the role's `send/Sam_Okafor_CV.pdf`, then check the
-   parsed text Indeed shows matches the tailored CV.
-4. **Screeners:** look each up with `hj answer`. Seen: authorised to work in the UK (Yes, question/right-to-work), highest
-   education (Bachelor's), commute or relocate to a London area (Yes).
-5. **Supporting documents / cover letter:** only if the form asks. The box can be prefilled with unrelated
-   text: clear it (ctrl+a, Delete), then type the cover letter as plain paragraphs.
-6. Stop at **Review your application**. Leave the job-alert toggle off.
-7. Submit only on the owner's yes for that role.
+1. Open the posting from a search (`site-indeed-browse`), read it once, then click **Apply now**. Indeed Apply opens
+   its own steps, in the same tab or a new one; if a new tab opens, close the posting tab so one Indeed tab stays open.
+2. **Contact:** name and email come prefilled from the account; check them against `person/identity.full_name` and
+   `person/contact.email`. Phone: `person/contact.phone` when the form asks (person rules 5).
+3. **CV:** Indeed preselects a stored CV. The stored one (`Sam_Okafor_TCS_CV.pdf`, 31 Aug) names a removed
+   employer and must never be sent. Ask the owner in one line to upload the role's
+   `campaign/applications/<app_id>/send/` CV (name the file), then read the step back and check the parsed text
+   Indeed shows matches the tailored CV.
+4. **Screeners:** answer each from `hj answer`, clicking the option it names. Seen: authorised to work in the UK (Yes,
+   question/right-to-work), highest education (Bachelor's), commute or relocate to a London area (Yes,
+   question/office-attendance), sponsorship now or in the future (question/sponsorship-now-or-future). A question the
+   bank does not know: leave it and list it for the owner.
+5. **Supporting documents / cover letter:** only if the form asks. The box can be prefilled with unrelated text:
+   select it with the key combo (ctrl+a, then Delete), then type the cover letter as plain paragraphs.
+6. **Continue** between steps is a click; wait for the next step's heading before acting.
+7. Stop at **Review your application**. Leave the job-alert toggle off.
+8. Read the Review page with `take_snapshot` and compare each answer with `SEND.md`.
 
 **Record the fill.** As soon as the review page appears, record what went in with
-`node hj/bin/hj.mjs fill record <app_id> --url "<apply url>" --title "<page title>" --site <site>
---skill site-indeed-apply --skill-version <v> --field "<label>=<value>" ...` (or MCP `fill_record`), one
-`--field` per field filled. That record is what `hj refill` brings back after a restart, so a
-restart costs one step instead of retyping the form; a value missing from it stays blank and is
-named rather than guessed. Never record a field you did not fill.
-Say how each field was answered (owner, 2026-11-05: the bank must show whether an answer was typed or picked
-from the form's options): pass the fields as objects (MCP `fill_record` `fields`, or `--fields-file` with a JSON
-list) with `kind` (text, choice, yes_no, checkbox, number, file ...), every `options` the form offered for a
-choice, `bank` (the entry `answer` named) and `by` (agent, or owner when the owner gave the answer); `given_as`
-(typed, picked, ticked, uploaded, left_blank) is worked out when left out. After the fill, or after "sent",
-run `hj bank seen <app_id>` (MCP `bank_seen`) to write them into the bank and add any question it names as
-unknown.
+`node hj/bin/hj.mjs fill record <app_id> --url "<apply url>" --title "<page title>" --site indeed
+--skill site-indeed-apply --skill-version 3 --fields-file <list>` (or MCP `fill_record`). Pass the fields as objects
+with `kind` (text, choice, yes_no, checkbox, number, file ...), every `options` the form offered for a choice,
+`bank` (the entry `answer` named) and `by` (agent, or owner when the owner gave the answer, as for the CV upload).
+Never record a field you did not fill. After the fill, or after "sent", run `hj bank seen <app_id>` (MCP
+`bank_seen`) and add an entry for each question it names as unknown.
 
+9. Hand over: tell the owner the form is at Review and that Submit is theirs. For a role the owner has named for
+   sending, they press Submit; once they say "sent", log `application/submitted` with `by: "owner"`.
 
 ## Stop signs
 
-- Any CAPTCHA or check: touch nothing; hand it to the owner, wait, carry on after.
+- Any CAPTCHA or check: human mode stops Indeed for the day. Touch nothing; hand it to the owner.
 - A sign-in prompt: the owner signs in.
+- A declaration, terms that bind the owner, or an account step: the owner's.
 
 ## Pitfalls
 
 - The owner's Indeed profile shows an old pay preference; the owner updates it (bank platform notes).
-- Recruiter roles (T4) on Indeed often come with a recruiter message afterwards; check the inbox.
-
-## Safety
-
-- Human pace: a few seconds between steps; no page scripts; one tab.
+- Indeed may send the application to the employer's own site ("Apply on company site"). That is a different site:
+  classify it (`site-classify`) and use its own skill.
+- Recruiter roles (T4) on Indeed often bring a recruiter message afterwards; `hj mail live` picks it up.
 
 ## Verification
 
-- At Review, read the page text and compare each answer with `SEND.md`.
+- At Review, every answer read back from the snapshot matches `SEND.md`; the CV named is the role's, not the stored
+  TCS one.

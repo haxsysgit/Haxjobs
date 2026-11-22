@@ -1,14 +1,17 @@
 ---
 name: site-workday-apply
-description: Fill a Workday job application (any employer on *.myworkdayjobs.com) in the owner's signed-in Chrome, page by page, up to the Review page. Use when a role's apply URL is on myworkdayjobs.com and the owner has asked for the form to be filled. Never creates the account or signs in.
+description: Fill a Workday job application (any employer on *.myworkdayjobs.com) in the owner's signed-in Chrome, page by page, up to the Review page. Use when a role's apply URL is on myworkdayjobs.com and the owner has asked for the form to be filled. Signs in with "Sign in with Google" as owner@example.test where offered (person rules 18); a password-only account is the owner's.
 metadata:
   site: "*.myworkdayjobs.com"
   platform: workday
   kind: ats
   process: apply
   bot_sensitivity: low
-  version: 4
+  version: 5
   proven:
+    - date: 2026-11-22
+      app_id: 2026-11-22-clarion-software-engineer
+      outcome: submitted by Claude through the HaxJobs browser after Sign in with Google made the account; six pages, 26 fields, three written answers; one VPS error lost page 4 (retyped after a Google sign-in); the owner ticked the terms box, then made it the agent's (person rules 19); Candidate Home shows R0020859 In Process
     - date: 2026-11-16
       app_id: 2026-11-16-lloyds-data-science-ai-graduate-manchester
       outcome: submitted by Claude on the owner's instruction through Claude in Chrome (the HaxJobs browser was held by the Stop bug); six pages, 61 fields, the owner answered the declarations and some monitoring questions; status Unsuccessful within a minute (the right-to-work knock-out fit predicted)
@@ -41,8 +44,8 @@ move on. The account sign-in stays the owner's.
 ## Before the browser
 
 1. `brief`, then read the role's `SEND.md` and `answers.md`.
-2. Ask the owner to sign in to that employer's Workday in their Chrome first. Sign-in and account
-   creation are theirs (AGENTS.md, Sending).
+2. Sign in with "Sign in with Google" (it makes the candidate account, person rules 18) and record the account
+   in `campaign/sites/accounts.json`. A tenant that offers only email and password is the owner's to sign in to.
 
 ## Procedure
 
@@ -89,7 +92,7 @@ screen positions only to confirm.
    bank was corrected on 2026-11-14). Disability (None), religion, sexual orientation, gender identity (prefer not
    to say), age (prefer not to say), household occupation, adjustments, neurodiversity and Disability Confident
    Scheme questions are **agent_fills** since 2026-11-16 (person rules 5; look each up with `hj answer`). Other
-   monitoring questions (question/caring-responsibilities, question/school-type, question/free-school-meals, question/first-generation-university, question/parents-qualification) and binding terms (question/scheme-eligibility, question/terms-and-conditions, question/fraud-prevention-consent, question/final-declaration) stay the owner's. RELX made Gender required.
+   monitoring questions (question/caring-responsibilities, question/school-type, question/free-school-meals, question/first-generation-university, question/parents-qualification) and binding terms (question/scheme-eligibility, question/fraud-prevention-consent) stay the owner's. The "I have read and consent to the terms and conditions" box and its truth declaration (question/terms-and-conditions, question/final-declaration) are **agent_fills** since 2026-11-22 (person rules 19): tick it once every answer on the page reads back right. RELX made Gender required.
 8. **Review.** Read the whole page with `get_page_text` and check every answer against `SEND.md`.
    Submit on the owner's instruction for that role (person rules 6).
 
@@ -127,7 +130,8 @@ unknown.
 | Basis of right to work (choice of three) | the "not requiring sponsorship" option | question/right-to-work-basis | agent_fills |
 | Disability, religion, orientation, gender identity, age, household occupation, adjustments | from the model and preference/equality-answers | question/disability, question/religion, question/sexual-orientation, question/gender-identity, question/age, question/household-occupation-at-14, question/reasonable-adjustments, question/neurodiversity, question/disability-confident-scheme | agent_fills |
 | Other equality monitoring | | question/caring-responsibilities, question/school-type, question/free-school-meals, question/first-generation-university, question/parents-qualification | owner_only |
-| Terms and conditions | | question/scheme-eligibility, question/terms-and-conditions, question/fraud-prevention-consent, question/final-declaration | owner_only |
+| Terms and conditions box, with its truth declaration | Tick | question/terms-and-conditions, question/final-declaration | agent_fills (person rules 19) |
+| Scheme eligibility, fraud-prevention consent | | question/scheme-eligibility, question/fraud-prevention-consent | owner_only |
 
 ## Pitfalls
 
@@ -138,7 +142,9 @@ unknown.
 - **Monitoring questions can all be required** (Williams Lea: race, gender, disability, religion, orientation,
   age). Race and gender follow person rules 5 and 9; the other four are the owner's (bank question/age, question/sexual-orientation, question/religion, question/disability, question/caring-responsibilities, question/school-type, question/free-school-meals, question/first-generation-university, question/parents-qualification). In a rehearsal
   Hax picked "Prefer not to say" for them to reach the next page; in a real application ask the owner first.
-- **The terms box on Voluntary Disclosures is required** and blocks Review. It is the owner's: stop there.
+- **The terms box on Voluntary Disclosures is required** and blocks Review. Tick it (person rules 19, 2026-11-22) after the page reads back right; before 2026-11-22 it was the owner's.
+- **"Something went wrong" (VPS error code) on Save and Continue** (Clarion, 2026-11-22) loses that page's answers, and a reload signs the candidate out. Sign in again (Google), Save and Continue through the kept pages reading each back, and retype the lost page.
+- **Multi-select lists** (sexual orientation, gender identity, disability at Clarion) tick only through the checkbox inside the option: clicking the option row or pressing Enter does nothing. Take the option's snapshot (`root_uid`, verbose) and click its `checkbox`; read the pill back. The list shows only the options in view to `find`; scroll or search by the option's words.
 - **The page title stays "Create Account - Logo"** on every step at some tenants; record the URL, not the title.
 
 - **Dropdowns are buttons**, not `<select>`. Click the button, then read options with
@@ -168,7 +174,7 @@ unknown.
 ## Safety
 
 - Normal pace is fine (public careers system, signed in, bot sensitivity low). One tab.
-- Never press Submit without the owner's yes for that role. Never tick consent or equality answers.
+- Never press Submit without the owner's yes for that role. Equality answers and the terms box follow the bank (person rules 5, 9 and 19); scheme eligibility and fraud or credit consents stay the owner's.
 
 ## Verification
 
