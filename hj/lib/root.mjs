@@ -40,6 +40,7 @@ export function paths(root) {
     mail: manifest.paths.mail,
     sites: manifest.paths.sites,
     secrets: manifest.paths.secrets,
+    network: manifest.paths.network,
   }
 }
 

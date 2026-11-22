@@ -27,7 +27,7 @@ export const PATH_KEYS = [
 
 // Paths a pack may leave out; the default is used then (Plan 011: the mail store; Plan 012: the site records and
 // the owner's key files, which agents never open).
-export const OPTIONAL_PATHS = { mail: 'campaign/mail', sites: 'campaign/sites', secrets: 'campaign/secrets' }
+export const OPTIONAL_PATHS = { mail: 'campaign/mail', sites: 'campaign/sites', secrets: 'campaign/secrets', network: 'campaign/network' }
 
 const isText = (v) => typeof v === 'string' && v.trim() !== ''
 const bad = (msg) => { throw new Error(`hj: ${MANIFEST} ${msg}`) }

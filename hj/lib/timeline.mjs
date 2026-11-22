@@ -12,6 +12,7 @@ export const LEGACY_BEFORE = '2026-11-03T00:00:00Z'
 
 const oneOf = (...xs) => (v) => xs.includes(v) || `must be one of ${xs.join(', ')}`
 const text = (v) => (typeof v === 'string' && v.trim() !== '') || 'must be non-empty text'
+const cid = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(v)) || 'must look like YYYY-MM-DD-company-name (a contact id)'
 const int = (lo, hi) => (v) => (Number.isInteger(v) && v >= lo && v <= hi) || `must be a whole number from ${lo} to ${hi}`
 const num01 = (v) => (typeof v === 'number' && v >= 0 && v <= 1) || 'must be a number from 0 to 1'
 const states = (v) => (Array.isArray(v) && v.length > 0 && v.every((s) => ['user_reported', 'document_reported', 'derived'].includes(s))) ||
@@ -27,7 +28,8 @@ export const EVENTS = {
   // Plan 011 slice 2 (owner, 2026-11-15): acknowledged, task (an exercise or test, with a deadline when it gives
   // one), intro_call (an initial or introductory call) and offer. "screen" is the older word for intro_call: old
   // lines keep it and it is still accepted.
-  'response/received': { kind: oneOf('acknowledged', 'task', 'intro_call', 'interview', 'rejection', 'offer', 'no_response', 'screen'), received_at: text },
+  // Plan 013: "reply" is a person's answer to outreach (not to an application).
+  'response/received': { kind: oneOf('acknowledged', 'task', 'intro_call', 'interview', 'rejection', 'offer', 'no_response', 'screen', 'reply'), received_at: text },
   'interview/scheduled': { stage: oneOf('intro_call', 'technical', 'hiring_manager', 'final', 'other'), date: text, interviewer_role: text },
   'outcome/recorded': { outcome: oneOf('offer', 'rejection', 'withdrawn', 'ghosted'), reason: text },
   'strategy/observed': { observation: text },
@@ -36,6 +38,13 @@ export const EVENTS = {
   // A later line that says an earlier one was wrong: which line (its ts and event, same app_id), why, and either the
   // fields that are right (set) or that the line should not count at all (void: true). Nothing is edited.
   'timeline/corrected': { corrects_ts: text, corrects_event: text, reason: text },
+  // Plan 013, the network: a person recorded with why they were picked, a request accepted, a contact closed, and a
+  // referral a contact gave. The app_id of a contact's own lines is its contact_id; outreach/sent, response/received,
+  // interview/scheduled and lead/received carry contact_id when a person is behind them.
+  'contact/found': { contact_id: cid, found_via: oneOf('my_connection', 'company_people', 'people_search', 'post', 'public_source', 'owner'), kind: oneOf('hiring_manager', 'technical_lead', 'senior_engineer', 'founder', 'in_house_recruiter', 'agency_recruiter', 'other'), reason: text },
+  'contact/connected': { contact_id: cid, connected_at: text },
+  'contact/closed': { contact_id: cid, reason: text },
+  'referral/received': { contact_id: cid, company: text, role: text, received_at: text },
 }
 
 // Every event written from mail (Plan 011) says where it came from, so any line can be traced to its message.
@@ -76,6 +85,9 @@ export function validate(e, campaignId) {
     }
     if (typeof e.account === 'string' && e.account.includes('@')) errs.push('account must be a label such as "apply", never an address')
   }
+  // Plan 013: a person behind any line is named by contact id; an outreach line says what kind it was.
+  if (e.contact_id !== undefined && cid(e.contact_id) !== true) errs.push(`contact_id ${cid(e.contact_id)}`)
+  if (e.event === 'outreach/sent' && e.kind !== undefined && !['connection_request', 'message', 'email', 'comment'].includes(e.kind)) errs.push('kind must be one of connection_request, message, email, comment')
   // Plan 012: when a line carries the posting check's verdict, it must be one of the three.
   if (e.source_verdict !== undefined && !['verified', 'plausible', 'suspect'].includes(e.source_verdict)) errs.push('source_verdict must be verified, plausible or suspect')
   if (e.deadline !== undefined && !/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?Z?)?$/.test(String(e.deadline))) errs.push('deadline must be a date like 2026-11-20 or 2026-11-20T17:00Z')
@@ -242,6 +254,7 @@ export function roleStates(events, now = new Date()) {
   for (const e of events) { const r = roles.get(e.app_id) ?? []; r.push(e); roles.set(e.app_id, r) }
   const out = []
   for (const [app_id, evs] of roles) {
+    if (evs.every((e) => e.contact_id !== undefined)) continue // a person (Plan 013), not a role
     const kinds = new Set(evs.map((e) => e.event))
     const score = evs.filter((e) => e.event === 'role/scored').at(-1)
     const sent = evs.find((e) => SENT.has(e.event))

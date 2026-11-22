@@ -24,6 +24,7 @@ import { brief, handoff } from '../lib/state.mjs'
 import { recordFill } from '../lib/fill.mjs'
 import { planRefill } from '../lib/refill.mjs'
 import { siteSet, bankAdd, bankSet, logEntry } from '../lib/write.mjs'
+import { addContact, stageContact, showContacts, dueContacts } from '../lib/contact.mjs'
 
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 const APP_ID = '^\\d{4}-\\d{2}-\\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$'
@@ -195,6 +196,26 @@ const TOOLS = [
     inputSchema: { type: 'object', required: ['id', 'why'], properties: { id: { type: 'string' }, why: { type: 'string', description: "The owner's words, or why the change is right" }, answer_from: { type: ['string', 'array', 'null'] }, rule: { type: ['string', 'null'] }, pending: { type: ['string', 'null'] }, render: { type: ['string', 'null'] }, autonomy: { type: 'string', enum: ['agent_fills', 'agent_drafts', 'owner_confirms', 'owner_only'] }, category: { type: 'string' }, answer_type: { type: 'string' }, notes: { type: ['string', 'null'] }, answer_sentences: { type: 'array', items: { type: 'object' } }, remove_wordings: { type: 'array', items: { type: 'string' } }, move_to: { type: 'string', description: 'Entry that receives the removed wordings\' occurrences' }, dry_run: dryRun } },
   },
   {
+    name: 'contact_add',
+    description: "Record a person the campaign will reach (Plan 013): who they are, why they were picked (found_via: my_connection, company_people, people_search, post, public_source, owner; reason: the post, the team, the role in flight), and whether they are already a 1st-degree connection. Writes campaign/network/people/<id>.json and a contact/found line; refuses a person already recorded.",
+    inputSchema: { type: 'object', required: ['role', 'company', 'kind', 'found_via', 'reason', 'by', 'model'], properties: { name: { type: 'string' }, role: { type: 'string' }, company: { type: 'string' }, kind: { type: 'string', enum: ['hiring_manager', 'technical_lead', 'senior_engineer', 'founder', 'in_house_recruiter', 'agency_recruiter', 'other'] }, found_via: { type: 'string', enum: ['my_connection', 'company_people', 'people_search', 'post', 'public_source', 'owner'] }, reason: { type: 'string' }, profile_url: { type: 'string' }, url: { type: 'string', description: 'Where the facts were read' }, connected: { type: 'boolean' }, apps: { type: 'array', items: { type: 'string' } }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
+  },
+  {
+    name: 'contact_stage',
+    description: "Move a contact on one step and write its timeline line (Plan 013): requested (a connection request, with_note or not), connected, messaged (message, email or comment; one follow-up only), replied, led_to (a referral), closed (with reason). Steps out of order are refused, and the invitation and message caps in campaign/network/network.json hold from the timeline. existing links a line already written instead of writing one. Sending stays the owner's: record what was sent.",
+    inputSchema: { type: 'object', required: ['id', 'stage', 'by', 'model'], properties: { id: { type: 'string' }, stage: { type: 'string', enum: ['requested', 'connected', 'messaged', 'replied', 'led_to', 'closed'] }, note: { type: 'boolean' }, referenced_project: { type: 'string' }, channel: { type: 'string' }, kind: { type: 'string', enum: ['message', 'email', 'comment'] }, message_id: { type: 'string' }, received_at: { type: 'string' }, reason: { type: 'string' }, company: { type: 'string' }, role: { type: 'string' }, app: { type: 'string' }, existing: { type: 'object', properties: { ts: { type: 'string' }, app_id: { type: 'string' } } }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
+  },
+  {
+    name: 'contact_show',
+    description: 'The network\'s people (Plan 013): one by id, those at a stage, or all, each with why they were picked and the next step.',
+    inputSchema: { type: 'object', properties: { id: { type: 'string' }, stage: { type: 'string' } } },
+  },
+  {
+    name: 'contact_due',
+    description: 'What is due in the network (Plan 013): first messages to connections, one follow-up five working days after a message with no reply, a close after it, a request unanswered for three weeks, a reply to answer. Read-only.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
     name: 'log_entry',
     description: "Write the work-log entry AGENTS.md asks for (Plan 012.6): appended to worklog/<date>.md, its index line in WORKLOG.md, and a replication line in lab/REPLICATION.md when given. agent is \"<harness>, <model>\" (for example \"DeepSeek Harness (HaxJobs profile, Hax mode), deepseek-flash\"). No em dashes.",
     inputSchema: { type: 'object', required: ['title', 'agent', 'asked', 'done'], properties: { title: { type: 'string' }, agent: { type: 'string' }, asked: { type: 'string' }, done: { type: 'array', items: { type: 'string' } }, files: { type: 'array', items: { type: 'string' } }, check: { type: 'string' }, undo: { type: 'string' }, not_done: { type: 'string' }, replication: { type: 'string' }, date: { type: 'string' }, dry_run: dryRun } },
@@ -328,6 +349,10 @@ async function run(name, a = {}) {
     case 'site_set': try { return siteSet(root, { name: a.name, platform: a.platform, sets: Array.isArray(a.sets) ? a.sets.map(String) : [], add: a.add ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'bank_add': try { return bankAdd(root, { id: a.id, wordings: a.wordings ?? [], answerFrom: a.answer_from, rule: a.rule, pending: a.pending, render: a.render, autonomy: a.autonomy, category: a.category, answerType: a.answer_type, notes: a.notes, sentences: a.answer_sentences, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'bank_set': try { return bankSet(root, { id: a.id, why: a.why, answerFrom: a.answer_from, rule: a.rule, pending: a.pending, render: a.render, autonomy: a.autonomy, category: a.category, answerType: a.answer_type, notes: a.notes, sentences: a.answer_sentences, removeWordings: a.remove_wordings ?? [], moveTo: a.move_to, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'contact_add': try { return addContact(root, { name: a.name ?? null, role: a.role, company: a.company, kind: a.kind, foundVia: a.found_via, reason: a.reason, profileUrl: a.profile_url ?? null, url: a.url ?? null, connected: a.connected === true, apps: a.apps ?? [], by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'contact_stage': try { return stageContact(root, a.id, a.stage, { note: a.note === true, referencedProject: a.referenced_project, channel: a.channel, kind: a.kind, messageId: a.message_id, receivedAt: a.received_at, reason: a.reason, company: a.company, role: a.role, app: a.app, existing: a.existing, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'contact_show': return showContacts(root, { id: a.id, stage: a.stage })
+    case 'contact_due': return { due: dueContacts(root) }
     case 'log_entry': try { return logEntry(root, { title: a.title, agent: a.agent, asked: a.asked, done: a.done ?? [], files: a.files ?? [], check: a.check, undo: a.undo, notDone: a.not_done, replication: a.replication, date: a.date, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'model_usable': return usableView(root, { all: a.all === true, type: a.type ?? null, theme: a.theme ?? null })
     case 'next': return nextSteps(root)

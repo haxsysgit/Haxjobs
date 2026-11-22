@@ -50,6 +50,8 @@
 //                 a new answer-bank entry, or new wordings for one; checked by the bank check (Plan 012.6)
 //   hj bank set question/<slug> --why <reason> [--autonomy ...] [--render ...] [--remove-wording <w> [--move-to question/<slug>]]
 //                 change an existing entry on the owner's word: its answer, autonomy or wordings; null removes a field
+//   hj contact add|stage|show|due|import
+//                 the network's people (Plan 013): why each was picked, each step a timeline line, caps and follow-ups
 //   hj log --title <t> --agent "<harness>, <model>" --asked <text> --done <step> ... [--file <path> ...]
 //                 [--check <how>] [--undo <how>] [--not-done <text>] [--replication <text>] [--date YYYY-MM-DD]
 //                 the work-log entry, its WORKLOG.md index line, and a replication line (Plan 012.6)
@@ -76,6 +78,7 @@ import { report, asReportText } from '../lib/report.mjs'
 import { checkSource, asSourceText, checkSavedPosting, asPostingText } from '../lib/source.mjs'
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
 import { siteSet, bankAdd, bankSet, logEntry } from '../lib/write.mjs'
+import { addContact, stageContact, showContacts, dueContacts, importContacts } from '../lib/contact.mjs'
 
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
@@ -103,6 +106,11 @@ const USAGE = `usage:
   hj site set "<employer>" [--add employer|agency|job_board] key=value key+=value ... [--dry-run] [--json]
   hj site set --platform <platform> key=value key+=value ... [--dry-run] [--json]
   hj bank add question/<slug> --wording "<text>" ... [--answer-from <path|rule|draft>] [--rule <text>] [--render <text>] [--autonomy <level>] [--category <c>] [--answer-type <t>] [--notes <text>] [--pending <text>] [--sentences-file <json>] [--dry-run] [--json]
+  hj contact add --role <r> --company <c> --kind <kind> --found-via <via> --reason <why this person> [--name <n>] [--profile <url>] [--url <where read>] [--connected] [--app <app_id>] --model <id> [--by owner] [--dry-run]
+  hj contact stage <contact_id> <requested|connected|messaged|replied|led_to|closed> --model <id>|--by owner [--note] [--project <path>] [--channel <c>] [--kind message|email|comment] [--message-id <id>] [--reason <r>] [--received-at <date>] [--app <app_id>] [--existing-ts <ts> --existing-app <app_id>] [--dry-run]
+  hj contact show [<contact_id>] [--stage <stage>] [--json]
+  hj contact due [--json]
+  hj contact import <contacts.jsonl> --model <id> [--dry-run]
   hj bank set question/<slug> --why "<the owner's words>" [--autonomy <level>] [--answer-from ...] [--rule ...] [--render ...] [--notes ...] [--pending ...] [--remove-wording "<text>" ... [--move-to question/<slug>]] [--dry-run] [--json]
   hj log --title <t> --agent "<harness>, <model>" --asked <text> --done <step> ... [--file <path> ...] [--check <how>] [--undo <how>] [--not-done <text>] [--replication <text>] [--date YYYY-MM-DD] [--dry-run]
   hj mail accounts [--json]
@@ -302,6 +310,49 @@ function siteCmd(sub, { pos, opt }) {
   console.log(`${r.dry_run ? 'dry run: ' : ''}${r.added ? 'added' : 'changed'} ${r.entry} in ${r.file}${r.dry_run ? ' (nothing written)' : ''}`)
   const short = (v) => { const t = JSON.stringify(v); return t.length > 90 ? `${t.slice(0, 40)} ... ${t.slice(-40)}` : t }
   for (const c of r.changed) console.log(`  ${c.key}: ${short(c.from)} -> ${short(c.to)}`)
+}
+
+// Plan 013 slice 1: the network's people and their steps.
+function contactCmd(sub, { pos, opt }) {
+  const root = findRoot()
+  const who = { by: opt.by ?? 'agent', model: opt.model ?? (opt.by === 'owner' ? 'owner' : undefined), dryRun: dry(opt) }
+  if (sub !== 'show' && sub !== 'due' && !who.model) usage('contact: --model is needed (the agent model, or --by owner)')
+  if (sub === 'add') {
+    const r = refused(() => addContact(root, { name: opt.name ?? null, role: opt.role, company: opt.company, kind: opt.kind, foundVia: opt['found-via'], reason: opt.reason, url: opt.url ?? null, profileUrl: opt.profile ?? null, connected: opt.connected === true, apps: opt.app, note: opt.note === true ? undefined : opt.note, ...who }))
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(`${r.dry_run ? 'dry run: ' : ''}contact ${r.id} (${r.record.stage}; next: ${r.record.next?.action ?? 'none'})${r.dry_run ? ', nothing written' : `, ${r.file}`}`)
+    return
+  }
+  if (sub === 'stage') {
+    const [id, stage] = pos
+    if (!id || !stage) usage('contact stage <id> <requested|connected|messaged|replied|led_to|closed>')
+    const existing = opt['existing-ts'] ? { ts: opt['existing-ts'], app_id: opt['existing-app'] ?? id } : undefined
+    const r = refused(() => stageContact(root, id, stage, { ...who, note: opt.note === true, referencedProject: opt.project, channel: opt.channel, kind: opt.kind, messageId: opt['message-id'], receivedAt: opt['received-at'], reason: opt.reason, company: opt.company, role: opt.role, app: opt.app[0], existing }))
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(`${r.dry_run ? 'dry run: ' : ''}${r.id}: ${r.stage} (${r.line.event} at ${r.line.ts}${existing ? ', linked' : ''}); next: ${r.record.next?.action ?? 'none'}${r.record.next?.due ? ` by ${r.record.next.due}` : ''}`)
+    return
+  }
+  if (sub === 'show') {
+    const r = showContacts(root, { id: pos[0], stage: opt.stage })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    if (!r.contacts.length) { console.log('No contacts match.'); return }
+    for (const c of r.contacts) console.log(`${c.id}  ${c.name ?? '(no name yet)'}, ${c.role}, ${c.company}  [${c.stage}${c.next ? `; next: ${c.next.action} by ${c.next.due}` : ''}]  found via ${c.found.via}: ${c.found.reason}`)
+    return
+  }
+  if (sub === 'due') {
+    const r = dueContacts(root)
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    if (!r.length) { console.log('Nothing due in the network.'); return }
+    for (const d of r) console.log(`${d.due}  ${d.action}: ${d.name ?? '(no name yet)'}, ${d.company} (${d.id})`)
+    return
+  }
+  if (sub === 'import') {
+    if (!pos[0]) usage('contact import <contacts.jsonl>')
+    const r = refused(() => importContacts(root, pos[0], who))
+    console.log(`${r.dry_run ? 'dry run: ' : ''}${r.imported.length} contacts ${r.dry_run ? 'would be' : ''} imported:\n  ${r.imported.join('\n  ')}`)
+    return
+  }
+  usage(`unknown contact command "${sub ?? ''}"`)
 }
 
 function logCmd({ opt }) {
@@ -557,5 +608,6 @@ else if (cmd === 'handoff') handoffCmd(parse(all, [], ['question', 'file']))
 else if (cmd === 'tidy') tidyCmd(parse(all, ['yes', 'all']))
 else if (cmd === 'try') tryCmd(parse(all, ['keep', 'hax']))
 else if (cmd === 'source') sourceCmd(sub, parse(rest, ['write'])).catch((err) => { console.error(err.message); process.exit(1) })
+else if (cmd === 'contact') contactCmd(sub, parse(rest, ['connected', 'note'], ['app']))
 else if (cmd === 'mail') mailCmd(sub, parse(rest, ['list', 'all'])).catch((err) => { console.error(err.message); process.exit(1) })
 else usage(cmd ? `unknown command "${cmd}"` : '')
