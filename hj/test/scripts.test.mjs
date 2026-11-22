@@ -24,7 +24,7 @@ test('an inline script that writes a campaign file is a one-off edit, named with
   assert.deepEqual(r.files, ['campaign/sites/employers.json'])
   assert.equal(r.covered_by, 'hj site set')
   assert.equal(classify(bash(`cat >> worklog/2026-11-20.md <<'EOF'\n## entry\nEOF`)).covered_by, 'hj log')
-  assert.equal(classify(bash(`python3 - <<'EOF'\np='Sam_Answer_Bank.json'\nopen(p,'w').write('x')\nEOF`)).covered_by, 'hj bank add')
+  assert.equal(classify(bash(`python3 - <<'EOF'\np='Sam_Answer_Bank.json'\nopen(p,'w').write('x')\nEOF`)).covered_by, 'hj bank add or hj bank set')
   assert.equal(classify(bash(`sed -i 's/a/b/' model/experience/wework.json`)).kind, 'one_off_edit')
 })
 

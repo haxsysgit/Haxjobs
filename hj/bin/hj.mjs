@@ -48,6 +48,8 @@
 //                 [--rule <text>] [--render <text>] [--autonomy <level>] [--category <c>] [--answer-type <t>]
 //                 [--notes <text>] [--pending <text>] [--sentences-file <json>] [--dry-run]
 //                 a new answer-bank entry, or new wordings for one; checked by the bank check (Plan 012.6)
+//   hj bank set question/<slug> --why <reason> [--autonomy ...] [--render ...] [--remove-wording <w> [--move-to question/<slug>]]
+//                 change an existing entry on the owner's word: its answer, autonomy or wordings; null removes a field
 //   hj log --title <t> --agent "<harness>, <model>" --asked <text> --done <step> ... [--file <path> ...]
 //                 [--check <how>] [--undo <how>] [--not-done <text>] [--replication <text>] [--date YYYY-MM-DD]
 //                 the work-log entry, its WORKLOG.md index line, and a replication line (Plan 012.6)
@@ -73,7 +75,7 @@ import { tmpdir } from 'node:os'
 import { report, asReportText } from '../lib/report.mjs'
 import { checkSource, asSourceText, checkSavedPosting, asPostingText } from '../lib/source.mjs'
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
-import { siteSet, bankAdd, logEntry } from '../lib/write.mjs'
+import { siteSet, bankAdd, bankSet, logEntry } from '../lib/write.mjs'
 
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
@@ -101,6 +103,7 @@ const USAGE = `usage:
   hj site set "<employer>" [--add employer|agency|job_board] key=value key+=value ... [--dry-run] [--json]
   hj site set --platform <platform> key=value key+=value ... [--dry-run] [--json]
   hj bank add question/<slug> --wording "<text>" ... [--answer-from <path|rule|draft>] [--rule <text>] [--render <text>] [--autonomy <level>] [--category <c>] [--answer-type <t>] [--notes <text>] [--pending <text>] [--sentences-file <json>] [--dry-run] [--json]
+  hj bank set question/<slug> --why "<the owner's words>" [--autonomy <level>] [--answer-from ...] [--rule ...] [--render ...] [--notes ...] [--pending ...] [--remove-wording "<text>" ... [--move-to question/<slug>]] [--dry-run] [--json]
   hj log --title <t> --agent "<harness>, <model>" --asked <text> --done <step> ... [--file <path> ...] [--check <how>] [--undo <how>] [--not-done <text>] [--replication <text>] [--date YYYY-MM-DD] [--dry-run]
   hj mail accounts [--json]
   hj mail sync [--account <label>] [--since YYYY-MM-DD] [--dry-run] [--json]
@@ -313,6 +316,15 @@ function bankCmd(sub, { pos, opt }) {
     const r = refused(() => bankAdd(findRoot(), { id: pos[0], wordings: opt.wording, answerFrom: opt['answer-from'] === 'null' ? null : opt['answer-from'], rule: opt.rule, pending: opt.pending, render: opt.render, autonomy: opt.autonomy, category: opt.category, answerType: opt['answer-type'], notes: opt.notes, sentences, dryRun: dry(opt) }))
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     console.log(`${r.dry_run ? 'dry run: ' : ''}${r.id}: ${r.added_wordings} wording${r.added_wordings === 1 ? '' : 's'} in ${r.file}, revision ${r.revision}${r.dry_run ? ' (nothing written)' : ''}`)
+    return
+  }
+  if (sub === 'set') {
+    const sentences = opt['sentences-file'] ? JSON.parse(readFileSync(opt['sentences-file'], 'utf8')) : undefined
+    const val = (k) => opt[k] === undefined ? undefined : opt[k] === 'null' ? null : opt[k]
+    const r = refused(() => bankSet(findRoot(), { id: pos[0], why: opt.why, answerFrom: val('answer-from'), rule: val('rule'), pending: val('pending'), render: val('render'), autonomy: opt.autonomy, category: opt.category, answerType: opt['answer-type'], notes: val('notes'), sentences, removeWordings: opt['remove-wording'], moveTo: opt['move-to'], dryRun: dry(opt) }))
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    const what = [...r.changed, ...r.removed_wordings.map((w) => `wording "${w}" removed`), ...(r.moved ? [`${r.moved} occurrence(s) moved`] : [])]
+    console.log(`${r.dry_run ? 'dry run: ' : ''}${r.id}: ${what.join(', ')} in ${r.file}, revision ${r.revision}${r.dry_run ? ' (nothing written)' : ''}`)
     return
   }
   if (sub !== 'seen') usage(`unknown bank command "${sub ?? ''}"`)
@@ -534,7 +546,7 @@ else if (cmd === 'answer') answerCmd(parse(all))
 else if (cmd === 'lint') lintCmd(parse(all))
 else if (cmd === 'model') modelCmd(sub, parse(rest, ['all']))
 else if (cmd === 'fill') fillCmd(sub, parse(rest))
-else if (cmd === 'bank') bankCmd(sub, parse(rest, [], ['wording']))
+else if (cmd === 'bank') bankCmd(sub, parse(rest, [], ['wording', 'remove-wording']))
 else if (cmd === 'site') siteCmd(sub, parse(rest))
 else if (cmd === 'scripts') { const o = parse(all).opt; const r = scriptsReport(findRoot(), { date: o.date, session: o.session ?? null }); console.log(o.json ? JSON.stringify(r, null, 2) : asScriptsText(r)) }
 else if (cmd === 'next') { const o = parse(all).opt; const r = nextSteps(findRoot()); console.log(o.json ? JSON.stringify(r, null, 2) : asNextText(r)) }

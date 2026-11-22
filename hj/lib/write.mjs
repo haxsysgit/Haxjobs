@@ -3,6 +3,7 @@
 // because Hax and Claude Code write these files at the same time.
 //   siteSet(root, opts)   one employer (employers.json, by name) or one platform (registry.json, by platform)
 //   bankAdd(root, opts)   a new answer-bank entry, or new wordings for an existing one
+//   bankSet(root, opts)   an existing entry changed on the owner's word: its answer, autonomy, or a wording removed
 //   logEntry(root, opts)  a work-log entry, its WORKLOG.md index line, and an optional replication line
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, appendFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
@@ -30,12 +31,12 @@ function apply(entry, set) {
   const parts = key.split('.')
   let at = entry
   for (const p of parts.slice(0, -1)) at = (at[p] ??= {})
-  const last = parts.at(-1), from = at[last], value = valueOf(raw)
+  const last = parts.at(-1), from = at[last], was = from === undefined ? null : structuredClone(from), value = valueOf(raw)
   if (op === '=') at[last] = value
   else if (Array.isArray(from)) { if (!from.some((x) => JSON.stringify(x) === JSON.stringify(value))) from.push(value) }
   else if (typeof from === 'string' && from) at[last] = /[.!?]\)?\s*$/.test(from) ? `${from.trimEnd()} ${raw}` : `${from}; ${raw}`
   else at[last] = Array.isArray(value) ? value : op === '+=' && from === undefined && /^(hosts|skills|contacts|seen_in)$/.test(last) ? [value] : value
-  return { key, from: from === undefined ? null : structuredClone(from), to: structuredClone(at[last]) }
+  return { key, from: was, to: structuredClone(at[last]) }
 }
 
 /**
@@ -92,7 +93,7 @@ export function bankAdd(root, { id, wordings = [], answerFrom, rule, pending, re
     if (existing) {
       const given = { answerFrom, rule, pending, render, autonomy, category, answerType, notes, sentences }
       const other = Object.entries(given).filter(([, v]) => v !== undefined).map(([k]) => k)
-      if (other.length) throw new Error(`bank add: ${id} exists; only new wordings can be added to it here (not ${other.join(', ')}). Change an answer with the owner's say-so, by hand, and say so in the work log`)
+      if (other.length) throw new Error(`bank add: ${id} exists; only new wordings can be added to it here (not ${other.join(', ')}). Change an answer on the owner's word with hj bank set ${id} --why "..."`)
       for (const w of wordings) if (!existing.wordings.includes(w)) { existing.wordings.push(w); added++ }
       if (!added) throw new Error(`bank add: ${id} already has every wording given`)
       summary = `${id}: ${added} new wording${added === 1 ? '' : 's'} (hj bank add)`
@@ -118,6 +119,68 @@ export function bankAdd(root, { id, wordings = [], answerFrom, rule, pending, re
     ;(bank.change_log ??= []).push({ revision: bank.revision, date: bank.as_of, summary })
     if (!dryRun) writeJson(file, bank)
     return { file: display(root, file), id, revision: bank.revision, added_wordings: added, dry_run: dryRun }
+  }
+  return dryRun ? run() : withLock(file, run)
+}
+
+const SETTABLE = { answerFrom: 'answer_from', rule: 'rule', pending: 'pending', render: 'render', autonomy: 'autonomy', category: 'category', answerType: 'answer_type', notes: 'notes', sentences: 'answer_sentences' }
+
+/**
+ * Changes an existing answer-bank entry on the owner's word (2026-11-22: what bank add refuses, and what had to be
+ * scripted by hand). Options: id, why (the owner's words or the reason; required), any of answerFrom, rule, pending,
+ * render, autonomy, category, answerType, notes, sentences (null removes a field), removeWordings (list), moveTo (an
+ * entry id: the removed wordings' occurrences go there), now, dryRun. The bank check runs before anything is written.
+ * Returns { file, id, revision, changed, moved, dry_run }.
+ */
+export function bankSet(root, { id, why, removeWordings = [], moveTo, now = new Date(), dryRun = false, ...fields } = {}) {
+  if (!String(why ?? '').trim()) throw new Error('bank set: --why is needed (the owner\'s words, or why the change is right); it goes in the change log')
+  const unknown = Object.keys(fields).filter((k) => !(k in SETTABLE))
+  if (unknown.length) throw new Error(`bank set: cannot set ${unknown.join(', ')}`)
+  const given = Object.entries(fields).filter(([, v]) => v !== undefined)
+  if (!given.length && !removeWordings.length) throw new Error('bank set: nothing to change')
+  if (fields.autonomy != null && !AUTONOMY.includes(fields.autonomy)) throw new Error(`bank set: autonomy must be one of ${AUTONOMY.join(', ')}`)
+  const file = paths(root).bank
+  const run = () => {
+    const bank = readJson(file)
+    let model
+    try { model = loadModel(root) } catch (err) { throw new Error(`bank set: the built model is needed to check the entry: ${err.message}`) }
+    const before = checkBank(bank, model)
+    const e = bank.entries.find((x) => x.id === id)
+    if (!e) throw new Error(`bank set: no entry ${id}`)
+    const target = moveTo ? bank.entries.find((x) => x.id === moveTo) : null
+    if (moveTo && !target) throw new Error(`bank set: no entry ${moveTo} to move the occurrences to`)
+    const notes = []
+    for (const [k, v] of given) {
+      const field = SETTABLE[k], from = e[field]
+      if (v === null) delete e[field]
+      else e[field] = typeof v === 'string' && k === 'answerFrom' && v.includes(',') ? v.split(',').map((s) => s.trim()).filter(Boolean) : v
+      notes.push(k === 'autonomy' ? `autonomy ${from ?? 'none'} -> ${v}` : `${field} ${v === null ? 'removed' : 'changed'}`)
+    }
+    let moved = 0
+    for (const w of removeWordings) {
+      if (!e.wordings.includes(w)) throw new Error(`bank set: ${id} has no wording "${w}"`)
+      if (e.wordings.length === 1) throw new Error(`bank set: "${w}" is the last wording of ${id}; an entry keeps at least one`)
+      e.wordings = e.wordings.filter((x) => x !== w)
+      notes.push(`wording "${w}" removed`)
+      if (target) {
+        const go = (e.occurrences ?? []).filter((o) => o.question === w)
+        e.occurrences = (e.occurrences ?? []).filter((o) => o.question !== w)
+        ;(target.occurrences ??= []).push(...go)
+        for (const o of go) if (!(target.seen_in ??= []).includes(o.app_id)) target.seen_in.push(o.app_id)
+        moved += go.length
+        const left = new Set(e.occurrences.map((o) => o.app_id))
+        const gone = new Set(go.map((o) => o.app_id).filter((a) => !left.has(a)))
+        if (e.seen_in) e.seen_in = e.seen_in.filter((a) => !gone.has(a))
+      }
+    }
+    if (moved) notes.push(`${moved} occurrence${moved === 1 ? '' : 's'} moved to ${moveTo}`)
+    const fresh = newProblems(before, checkBank(bank, model))
+    if (fresh.length) throw new Error(`bank set: refused, the bank check objects:\n  ${fresh.join('\n  ')}`)
+    bank.revision = (bank.revision ?? 0) + 1
+    bank.as_of = now.toISOString().slice(0, 10)
+    ;(bank.change_log ??= []).push({ revision: bank.revision, date: bank.as_of, summary: `${id}: ${notes.join('; ')} (hj bank set). Why: ${why}` })
+    if (!dryRun) writeJson(file, bank)
+    return { file: display(root, file), id, revision: bank.revision, changed: given.map(([k]) => SETTABLE[k]), removed_wordings: removeWordings, moved, dry_run: dryRun }
   }
   return dryRun ? run() : withLock(file, run)
 }

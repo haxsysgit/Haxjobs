@@ -8,7 +8,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { writePerson } from './helpers.mjs'
-import { siteSet, bankAdd, logEntry } from '../lib/write.mjs'
+import { siteSet, bankAdd, bankSet, logEntry } from '../lib/write.mjs'
 
 const made = []
 test.after(() => { for (const d of made) rmSync(d, { recursive: true, force: true }) })
@@ -129,4 +129,60 @@ test('log: refuses a missing title, agent, asked or done, and an em dash, writin
     assert.throws(() => logEntry(c.root, { ...base, ...bad }))
   }
   assert.equal(existsSync(join(c.root, 'worklog')), false)
+})
+
+test('site set: += on a list reports the list as it was before, not after (2026-11-22: skills showed the new value both sides)', () => {
+  const c = campaign()
+  const r = siteSet(c.root, { platform: 'eploy', sets: ['hosts+=careers.alzheimers.org.uk'], dryRun: true })
+  assert.deepEqual(r.changed[0].from, ['jobs.ocs.com'])
+  assert.deepEqual(r.changed[0].to, ['jobs.ocs.com', 'careers.alzheimers.org.uk'])
+})
+
+test('bank set: changes autonomy and render on the owner\'s word, logs the reason, and refuses without one', () => {
+  const c = campaign()
+  assert.throws(() => bankSet(c.root, { id: 'question/notice-period', autonomy: 'owner_confirms' }), /--why/)
+  const r = bankSet(c.root, { id: 'question/notice-period', autonomy: 'owner_confirms', render: 'Immediately, check first', why: 'owner, 2026-11-22: "check it each time"' })
+  const b = c.bank()
+  const e = b.entries.find((x) => x.id === 'question/notice-period')
+  assert.equal(e.autonomy, 'owner_confirms')
+  assert.equal(e.render, 'Immediately, check first')
+  assert.equal(b.revision, 4)
+  assert.match(b.change_log.at(-1).summary, /autonomy agent_fills -> owner_confirms/)
+  assert.match(b.change_log.at(-1).summary, /check it each time/)
+  assert.deepEqual(r.changed.sort(), ['autonomy', 'render'])
+  assert.throws(() => bankSet(c.root, { id: 'question/notice-period', autonomy: 'whenever', why: 'x' }), /autonomy must be one of/)
+  assert.throws(() => bankSet(c.root, { id: 'question/nope', autonomy: 'owner_only', why: 'x' }), /no entry/)
+})
+
+test('bank set: removes a wording and moves its occurrences to another entry (the cover-letter split, 2026-11-22)', () => {
+  const c = campaign()
+  const file = join(c.root, JSON.parse(readFileSync(join(c.root, 'hax.person.json'), 'utf8')).paths.answer_bank)
+  const b = c.bank()
+  b.entries.push(
+    { id: 'question/cv-upload', category: 'documents', answer_type: 'file', wordings: ['Resume / CV', 'Cover letter'], answer_from: 'rule', rule: 'the CV', render: 'Upload', autonomy: 'agent_fills', seen_in: ['a0', 'a1', 'a2'], occurrences: [
+      { app_id: 'a1', date: '2026-11-20', site: 'ashby', question: 'Resume / CV', kind: 'file', given: 'cv.pdf', by: 'agent' },
+      { app_id: 'a2', date: '2026-11-22', site: 'teamtailor', question: 'Cover letter', kind: 'text', given: 'cover.md', by: 'agent' },
+    ] },
+    { id: 'question/cover-letter', category: 'documents', answer_type: 'long_text', wordings: ['Cover letter (typed)'], answer_from: 'rule', rule: 'the role\'s cover note', render: 'Paste', autonomy: 'agent_drafts' },
+  )
+  writeFileSync(file, JSON.stringify(b, null, 2) + '\n')
+  bankSet(c.root, { id: 'question/cv-upload', removeWordings: ['Cover letter'], moveTo: 'question/cover-letter', why: 'a typed box is not an upload' })
+  const after = c.bank()
+  const cv = after.entries.find((x) => x.id === 'question/cv-upload'), cl = after.entries.find((x) => x.id === 'question/cover-letter')
+  assert.deepEqual(cv.wordings, ['Resume / CV'])
+  assert.deepEqual(cv.occurrences.map((o) => o.app_id), ['a1'])
+  assert.deepEqual(cv.seen_in, ['a0', 'a1'], 'a role seen before occurrences were kept stays listed')
+  assert.deepEqual(cl.occurrences.map((o) => o.app_id), ['a2'])
+  assert.deepEqual(cl.seen_in, ['a2'])
+  assert.ok(!cl.wordings.includes('Cover letter'), 'the wording itself is not moved unless asked')
+  assert.throws(() => bankSet(c.root, { id: 'question/cv-upload', removeWordings: ['Resume / CV'], why: 'x' }), /last wording/)
+  assert.throws(() => bankSet(c.root, { id: 'question/cv-upload', removeWordings: ['Not there'], why: 'x' }), /has no wording/)
+})
+
+test('bank set --dry-run writes nothing', () => {
+  const c = campaign()
+  const before = readFileSync(join(c.root, JSON.parse(readFileSync(join(c.root, 'hax.person.json'), 'utf8')).paths.answer_bank), 'utf8')
+  const r = bankSet(c.root, { id: 'question/notice-period', autonomy: 'owner_only', why: 'test', dryRun: true })
+  assert.equal(r.dry_run, true)
+  assert.equal(readFileSync(join(c.root, JSON.parse(readFileSync(join(c.root, 'hax.person.json'), 'utf8')).paths.answer_bank), 'utf8'), before)
 })

@@ -23,7 +23,7 @@ import { existsSync } from 'node:fs'
 import { brief, handoff } from '../lib/state.mjs'
 import { recordFill } from '../lib/fill.mjs'
 import { planRefill } from '../lib/refill.mjs'
-import { siteSet, bankAdd, logEntry } from '../lib/write.mjs'
+import { siteSet, bankAdd, bankSet, logEntry } from '../lib/write.mjs'
 
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 const APP_ID = '^\\d{4}-\\d{2}-\\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$'
@@ -190,6 +190,11 @@ const TOOLS = [
     inputSchema: { type: 'object', required: ['id', 'wordings'], properties: { id: { type: 'string', description: 'question/<slug>' }, wordings: { type: 'array', items: { type: 'string' } }, answer_from: { type: ['string', 'array', 'null'], description: 'A model path, a list of paths, "rule", "draft", or null with pending' }, rule: { type: 'string' }, pending: { type: 'string' }, render: { type: 'string' }, autonomy: { type: 'string', enum: ['agent_fills', 'agent_drafts', 'owner_confirms', 'owner_only'] }, category: { type: 'string' }, answer_type: { type: 'string' }, notes: { type: 'string' }, answer_sentences: { type: 'array', items: { type: 'object' } }, dry_run: dryRun } },
   },
   {
+    name: 'bank_set',
+    description: "Change an existing answer-bank entry on the owner's word (2026-11-22): its answer (answer_from, rule, render, answer_sentences), autonomy, notes or pending, or remove a wording and move that wording's occurrences to another entry. why is required and goes in the change log; null removes a field. Checked by the bank check first; raises the revision.",
+    inputSchema: { type: 'object', required: ['id', 'why'], properties: { id: { type: 'string' }, why: { type: 'string', description: "The owner's words, or why the change is right" }, answer_from: { type: ['string', 'array', 'null'] }, rule: { type: ['string', 'null'] }, pending: { type: ['string', 'null'] }, render: { type: ['string', 'null'] }, autonomy: { type: 'string', enum: ['agent_fills', 'agent_drafts', 'owner_confirms', 'owner_only'] }, category: { type: 'string' }, answer_type: { type: 'string' }, notes: { type: ['string', 'null'] }, answer_sentences: { type: 'array', items: { type: 'object' } }, remove_wordings: { type: 'array', items: { type: 'string' } }, move_to: { type: 'string', description: 'Entry that receives the removed wordings\' occurrences' }, dry_run: dryRun } },
+  },
+  {
     name: 'log_entry',
     description: "Write the work-log entry AGENTS.md asks for (Plan 012.6): appended to worklog/<date>.md, its index line in WORKLOG.md, and a replication line in lab/REPLICATION.md when given. agent is \"<harness>, <model>\" (for example \"DeepSeek Harness (HaxJobs profile, Hax mode), deepseek-flash\"). No em dashes.",
     inputSchema: { type: 'object', required: ['title', 'agent', 'asked', 'done'], properties: { title: { type: 'string' }, agent: { type: 'string' }, asked: { type: 'string' }, done: { type: 'array', items: { type: 'string' } }, files: { type: 'array', items: { type: 'string' } }, check: { type: 'string' }, undo: { type: 'string' }, not_done: { type: 'string' }, replication: { type: 'string' }, date: { type: 'string' }, dry_run: dryRun } },
@@ -322,6 +327,7 @@ async function run(name, a = {}) {
     }
     case 'site_set': try { return siteSet(root, { name: a.name, platform: a.platform, sets: Array.isArray(a.sets) ? a.sets.map(String) : [], add: a.add ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'bank_add': try { return bankAdd(root, { id: a.id, wordings: a.wordings ?? [], answerFrom: a.answer_from, rule: a.rule, pending: a.pending, render: a.render, autonomy: a.autonomy, category: a.category, answerType: a.answer_type, notes: a.notes, sentences: a.answer_sentences, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'bank_set': try { return bankSet(root, { id: a.id, why: a.why, answerFrom: a.answer_from, rule: a.rule, pending: a.pending, render: a.render, autonomy: a.autonomy, category: a.category, answerType: a.answer_type, notes: a.notes, sentences: a.answer_sentences, removeWordings: a.remove_wordings ?? [], moveTo: a.move_to, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'log_entry': try { return logEntry(root, { title: a.title, agent: a.agent, asked: a.asked, done: a.done ?? [], files: a.files ?? [], check: a.check, undo: a.undo, notDone: a.not_done, replication: a.replication, date: a.date, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'model_usable': return usableView(root, { all: a.all === true, type: a.type ?? null, theme: a.theme ?? null })
     case 'next': return nextSteps(root)

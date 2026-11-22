@@ -22,7 +22,7 @@ const DATA = /(?:^|[\s'"(=/])((?:model\/(?!lib\/|schema\/|build\.mjs)[\w./-]+\.j
 const CODE = /(?:^|[\s'"(=/])((?:hj|harness|campaign\/bin|campaign\/test|model\/lib|model\/schema)\/[\w./-]+\.(?:mjs|js|json|yml))/g
 const COVERED = [
   [/^campaign\/sites\//, 'hj site set'],
-  [/Answer_Bank\.json$/, 'hj bank add'],
+  [/Answer_Bank\.json$/, 'hj bank add or hj bank set'],
   [/^(worklog\/|WORKLOG\.md$|lab\/REPLICATION\.md$)/, 'hj log'],
   [/^campaign\/timeline\.jsonl$/, 'hj timeline add'],
   [/^state\/handoff\.json$/, 'hj handoff'],

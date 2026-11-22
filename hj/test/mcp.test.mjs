@@ -49,7 +49,7 @@ test('initialize and tools/list: the twenty-eight hj tools with schemas (the old
     assert.ok(r.result.capabilities.tools)
     const t = await s.send('tools/list', {})
     const names = t.result.tools.map((x) => x.name).sort()
-    assert.deepEqual(names, ['answer', 'bank_add', 'bank_seen', 'brief', 'fill_record', 'handoff', 'lint', 'log_entry', 'mail_accounts', 'mail_apply', 'mail_decide', 'mail_live', 'mail_propose', 'mail_review', 'mail_sync', 'model_find', 'model_get', 'model_usable', 'next', 'pack', 'refill_plan', 'scripts', 'site_set', 'source_check', 'source_posting', 'timeline_add', 'timeline_check', 'timeline_status'])
+    assert.deepEqual(names, ['answer', 'bank_add', 'bank_seen', 'bank_set', 'brief', 'fill_record', 'handoff', 'lint', 'log_entry', 'mail_accounts', 'mail_apply', 'mail_decide', 'mail_live', 'mail_propose', 'mail_review', 'mail_sync', 'model_find', 'model_get', 'model_usable', 'next', 'pack', 'refill_plan', 'scripts', 'site_set', 'source_check', 'source_posting', 'timeline_add', 'timeline_check', 'timeline_status'])
     for (const x of t.result.tools) { assert.equal(x.inputSchema.type, 'object'); assert.ok(x.description.length > 20) }
     assert.deepEqual((await s.send('ping', {})).result, {})
     assert.deepEqual(s.stray, []) // nothing but JSON-RPC on stdout
