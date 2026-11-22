@@ -8,7 +8,7 @@
 //   - S4 checks: a security check, CAPTCHA, restriction notice or sign-in page stops every action on that site
 //     for the rest of the day; the owner clears it (bin/human.mjs clear <site>).
 // It never hides the extension or changes what the browser reports about itself.
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, mkdirSync, statSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -59,7 +59,11 @@ export function checkPace(registry) {
     range(p.typing?.gap_ms, 'typing.gap_ms'); range(p.typing?.pause_ms, 'typing.pause_ms'); range(p.typing?.hold_ms, 'typing.hold_ms')
     if (!(p.read_ms_per_100_words >= 0) || !(p.read_cap_ms >= 0)) problems.push(`${at} needs read_ms_per_100_words and read_cap_ms`)
     if (!(p.break?.after_min > 0) || !(p.break?.for_min > 0)) problems.push(`${at}.break needs after_min and for_min`)
-    for (const span of ['hour', 'day']) for (const k of ['actions', 'page_views', 'profiles', 'searches']) if (!(p.caps?.[span]?.[k] >= 0)) problems.push(`${at}.caps.${span}.${k} is missing`)
+    for (const span of ['hour', 'day']) for (const k of ['actions', 'page_views', 'profiles', 'searches']) {
+      const v = p.caps?.[span]?.[k]
+      if (v === undefined) problems.push(`${at}.caps.${span}.${k} is missing`)
+      else if (!(v >= 0) && !(Array.isArray(v) && v.length === 2 && Number.isInteger(v[0]) && Number.isInteger(v[1]) && v[0] >= 0 && v[1] >= v[0])) problems.push(`${at}.caps.${span}.${k} must be a number or [low, high]`)
+    }
     for (const r of [...(p.navigate_allow ?? []), ...(p.owner_presses ?? [])]) { try { new RegExp(r, 'i') } catch { problems.push(`${at}: bad pattern ${r}`) } }
     if (!(p.navigate_allow ?? []).length) problems.push(`${at}.navigate_allow is empty`)
   }
@@ -88,8 +92,17 @@ const kindsOf = (url, lastSearch = null) => {
 }
 
 export function createHuman({ registry, registryPath = DEFAULT_REGISTRY, dir = DEFAULT_DIR, now = () => new Date(), sleep = (ms) => new Promise((r) => setTimeout(r, ms)), random = Math.random } = {}) {
-  const reg = registry ?? (existsSync(registryPath) ? JSON.parse(readFileSync(registryPath, 'utf8')) : { sites: [] })
-  const sites = highSites(reg)
+  // The registry is read again whenever its file changes, so a change to a pace block (a cap, owner_presses) applies
+  // to a running server (2026-11-22). An injected registry (tests) stays as given.
+  let sites = [], seen = null
+  const fresh = () => {
+    if (registry) { if (!seen) { sites = highSites(registry); seen = 'given' } return sites }
+    let stamp = 'none'
+    try { const st = statSync(registryPath); stamp = `${st.mtimeMs}:${st.size}` } catch { /* no file: no high sites */ }
+    if (stamp !== seen) { seen = stamp; sites = stamp === 'none' ? [] : highSites(JSON.parse(readFileSync(registryPath, 'utf8'))) }
+    return sites
+  }
+  fresh()
   const reading = new Map() // platform -> time the last snapshot's reading ends
   const pick = ([a, b]) => a + (b - a) * random()
 
@@ -98,10 +111,33 @@ export function createHuman({ registry, registryPath = DEFAULT_REGISTRY, dir = D
   const save = (s) => { mkdirSync(dir, { recursive: true }); writeFileSync(fileOf(), JSON.stringify(s, null, 1) + '\n') }
   const note = (s, site, kind, detail) => { s.events.push({ at: now().toISOString(), site: site.platform, kind, ...detail }); s.events = s.events.slice(-500) }
 
+  // A cap is a number or a range [low, high] (owner, 2026-11-22: a fixed cap "will make a pattern and thats waht anti
+  // bot programs find ... make it more random"). A range draws a whole number for the day and one for each hour, kept
+  // in the day's file so a restart keeps it; a draw outside a changed range is drawn again.
+  function drawCaps(s, site, hour) {
+    const p = site.pace, d = ((s.drawn ??= {})[site.platform] ??= { day: {}, hours: {} })
+    const draw = (v, kept) => {
+      if (!Array.isArray(v)) return { cap: v, kept }
+      if (Number.isInteger(kept) && kept >= v[0] && kept <= v[1]) return { cap: kept, kept }
+      const n = v[0] + Math.min(v[1] - v[0], Math.floor(random() * (v[1] - v[0] + 1)))
+      return { cap: n, kept: n }
+    }
+    const out = { day: {}, hour: {} }, hd = (d.hours[hour] ??= {})
+    for (const k of Object.keys(p.caps.day)) { const r = draw(p.caps.day[k], d.day[k]); out.day[k] = r.cap; if (r.kept !== undefined && Array.isArray(p.caps.day[k])) d.day[k] = r.kept }
+    for (const k of Object.keys(p.caps.hour)) { const r = draw(p.caps.hour[k], hd[k]); out.hour[k] = r.cap; if (Array.isArray(p.caps.hour[k])) hd[k] = r.kept }
+    return out
+  }
+  /** Today's caps and this hour's, drawn where the registry gives a range. */
+  function capsNow(site) {
+    const s = load(), caps = drawCaps(s, site, londonParts(now()).hour)
+    save(s)
+    return caps
+  }
+
   function siteOf(url) {
     let host
     try { host = new URL(url).hostname } catch { return null }
-    return sites.find((s) => s.pace && s.domains.some((d) => host === d || host.endsWith(`.${d}`))) ?? null
+    return fresh().find((s) => s.pace && s.domains.some((d) => host === d || host.endsWith(`.${d}`))) ?? null
   }
 
   /** Refuses with the reason, and logs it, when the site is stopped, outside its hours, due a break, or over a cap. */
@@ -123,9 +159,10 @@ export function createHuman({ registry, registryPath = DEFAULT_REGISTRY, dir = D
     }
     const c = (s.counts[site.platform] ??= { day: {}, hours: {} })
     const h = (c.hours[hour] ??= {})
+    const caps = drawCaps(s, site, hour)
     for (const k of kinds) {
-      if ((c.day[k] ?? 0) >= p.caps.day[k]) fail(`the daily cap for ${k.replace('_', ' ')} on ${site.platform} is reached (${p.caps.day[k]}); it resets tomorrow`)
-      if ((h[k] ?? 0) >= p.caps.hour[k]) fail(`the hourly cap for ${k.replace('_', ' ')} on ${site.platform} is reached (${p.caps.hour[k]}); wait for the next hour`)
+      if ((c.day[k] ?? 0) >= caps.day[k]) fail(`the daily cap for ${k.replace('_', ' ')} on ${site.platform} is reached (${caps.day[k]}); it resets tomorrow`)
+      if ((h[k] ?? 0) >= caps.hour[k]) fail(`the hourly cap for ${k.replace('_', ' ')} on ${site.platform} is reached (${caps.hour[k]}); wait for the next hour`)
     }
     save(s)
   }
@@ -214,7 +251,7 @@ export function createHuman({ registry, registryPath = DEFAULT_REGISTRY, dir = D
     return true
   }
 
-  return { sites, siteOf, gate, count, pause, read, inspect, navigable, ownerPresses, refuseTool, clear, openHours, status: load, kindsOf, input: (site) => ({ typing: site.pace.typing, ...(site.pace.pointer ? { pointer: site.pace.pointer } : {}) }) }
+  return { get sites() { return fresh() }, siteOf, gate, capsNow, count, pause, read, inspect, navigable, ownerPresses, refuseTool, clear, openHours, status: load, kindsOf, input: (site) => ({ typing: site.pace.typing, ...(site.pace.pointer ? { pointer: site.pace.pointer } : {}) }) }
 }
 
 export { kindsOf }

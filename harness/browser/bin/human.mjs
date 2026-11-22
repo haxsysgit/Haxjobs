@@ -12,7 +12,7 @@ if (cmd === 'status') {
   for (const x of h.sites) {
     const c = s.counts[x.platform]?.day ?? {}
     const stop = s.stops[x.platform]
-    const caps = x.pace?.caps.day ?? {}
+    const caps = x.pace ? h.capsNow(x).day : {}
     console.log(`${x.platform}: ${['actions', 'page_views', 'profiles', 'searches'].map((k) => `${k.replace('_', ' ')} ${c[k] ?? 0}/${caps[k] ?? '-'}`).join(', ')}${stop ? `; STOPPED at ${stop.at}: ${stop.reason}${stop.cleared ? ` (cleared by ${stop.cleared.by})` : ''}` : ''}`)
   }
   const last = s.events.slice(-5)

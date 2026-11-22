@@ -116,8 +116,11 @@ test('S3: fill on a high site clicks the field, clears it with Ctrl+A and Backsp
   assert.deepEqual(s.log.slice(4).map((l) => l[0] === 'key' ? `key ${l[1]}` : l[0]), ['click', 'type', 'click'])
 })
 
-test('S3: Send is the owner\'s to press; Connect and a profile link are clicked with human input', async () => {
-  const s = setup()
+test('S3: a button the site lists as the owner\'s is refused; Connect and a profile link are clicked with human input', async () => {
+  // LinkedIn's Send became the agent's on 2026-11-22 (person rules 20); a site that still lists it refuses it.
+  assert.ok(!REGISTRY.sites.find((x) => x.platform === 'linkedin').pace.owner_presses.some((r) => new RegExp(r, 'i').test('Send')), 'Send is the agent\'s on LinkedIn')
+  assert.ok(REGISTRY.sites.find((x) => x.platform === 'linkedin').pace.owner_presses.some((r) => new RegExp(r, 'i').test('Submit application')), 'Submit stays the owner\'s')
+  const s = setup({ registry: registryWith((p) => ({ ...p, owner_presses: ['^send( now| invitation| without a note| message)?$'] })) })
   const send = await s.call('click', { uid: await s.uid('Send') })
   assert.equal(send.isError, true)
   assert.match(send.text, /owner's to press/)
@@ -229,4 +232,46 @@ test('S2: opening postings from one search counts one search, not one per postin
   const day = s.state().counts.indeed.day
   assert.equal(day.searches, 1)
   assert.equal(day.page_views, 4)
+})
+
+test('a change to the registry applies without a restart (2026-11-22: Send made the agent\'s while the server ran)', async () => {
+  const { writeFileSync: write, utimesSync } = await import('node:fs')
+  const file = join(work, 'live-registry.json')
+  write(file, JSON.stringify(REGISTRY))
+  const h = createHuman({ registryPath: file, dir: join(work, `live${++dirNo}`) })
+  const li = () => h.siteOf('https://www.linkedin.com/feed/')
+  const before = li().pace.owner_presses
+  write(file, JSON.stringify(registryWith((p) => ({ ...p, owner_presses: ['^only this$'] }))))
+  utimesSync(file, new Date(), new Date(Date.now() + 5000))
+  assert.notDeepEqual(li().pace.owner_presses, before)
+  assert.deepEqual(li().pace.owner_presses, ['^only this$'])
+  assert.equal(h.sites.find((x) => x.platform === 'linkedin').pace.owner_presses[0], '^only this$')
+})
+
+test('caps given as a range draw a number for each day and each hour, kept on disk, so no day stops at the same count (owner, 2026-11-22)', async () => {
+  const dir = join(work, 'ranges')
+  const registry = registryWith((p) => { p.caps.day.searches = [14, 29]; p.caps.hour.searches = [3, 5]; p.caps.hour.actions = 120; return p })
+  assert.deepEqual(checkPace(registry), [])
+  let r = 0.99
+  const human = createHuman({ registry, dir, now: () => new Date('2026-11-17T12:10:00Z'), random: () => r })
+  const li = human.sites.find((s) => s.platform === 'linkedin')
+  const first = human.capsNow(li)
+  assert.equal(first.day.searches, 29)
+  assert.equal(first.hour.searches, 5)
+  assert.equal(first.hour.actions, li.pace.caps.hour.actions, 'a plain number stays as it is')
+  r = 0 // a later draw would differ, but the day's and the hour's are kept
+  const again = createHuman({ registry, dir, now: () => new Date('2026-11-17T12:50:00Z'), random: () => r })
+  assert.equal(again.capsNow(li).day.searches, 29)
+  assert.equal(again.capsNow(li).hour.searches, 5)
+  const nextHour = createHuman({ registry, dir, now: () => new Date('2026-11-17T13:05:00Z'), random: () => r })
+  assert.equal(nextHour.capsNow(li).hour.searches, 3, 'a new hour draws again')
+  assert.equal(nextHour.capsNow(li).day.searches, 29)
+  // the gate refuses at the drawn number
+  for (let i = 0; i < 3; i++) nextHour.count(li, ['searches'], { acted: false })
+  assert.throws(() => nextHour.gate(li, ['searches']), /hourly cap for searches on linkedin is reached \(3\)/)
+})
+
+test('a cap range must be [low, high] with low no more than high', () => {
+  const problems = checkPace(registryWith((p) => { p.caps.day.searches = [30, 14]; return p }))
+  assert.ok(problems.some((m) => /caps\.day\.searches/.test(m)), problems.join('; '))
 })
