@@ -104,5 +104,5 @@ OCS Group's careers site (jobs.ocs.com) has no feed. `ATS.eploy("jobs.ocs.com", 
 (12 cards, newest first) and pages by ASP.NET postback with the page's hidden fields and session cookie, 1.5 s apart,
 stopping at the first page whose roles are all in `seen.json`. The first read is every page (about 113). A source can
 carry its own `filters` in `sources.json` (merged over the shared ones): OCS takes cleaning and kitchen porter titles in
-London, `min_hours` 30 and `drop_driving_licence`. Run one source alone with `--only <slug>`. Inbox lines show hours a
+London, `min_hours` 20 and `drop_driving_licence`. Run one source alone with `--only <slug>`. Inbox lines show hours a
 week and pay.

@@ -22,10 +22,10 @@ on every `browser_batch` (2026-11-19): use single calls.
 ## Before the browser
 
 - New roles come from the watch tower (`node campaign/bin/watch.mjs --only jobs.ocs.com`, Eploy reader in
-  `campaign/bin/lib/feeds.mjs`), filtered to London cleaning and kitchen porter roles of 30 hours or more. The sitemap
+  `campaign/bin/lib/feeds.mjs`), filtered to London cleaning and kitchen porter roles of 20 hours or more. The sitemap
   `/live-jobs.xml` lags; the reader pages the results instead. Each vacancy page is
   plain HTML: the place is in the title, and the card gives pay, hours and the driving-licence field.
-- Apply only to roles of 30 hours or more (person rules 16, 2026-11-20; was 35). The card's hours can disagree
+- Apply only to roles of 20 hours or more (person rules 16, 2026-11-23; was 30, and 35 before that). The card's hours can disagree
   with the advert's shift pattern (Barking 68727 said 37.5 for about 17.5): fit reads the pattern and none that require a driving licence or an SIA
   licence (gap/driving-licence, gap/sia-licence).
 
@@ -49,8 +49,9 @@ on every `browser_batch` (2026-11-19): use single calls.
    right-to-work Yes, a "Please specificy" select of the kind of right to work (question/right-to-work-type). Notice is
    a select there, a text box on 69077. List every visible field after each answer: answers reveal new ones. Client-site roles (69703, 2026-11-19) add vetting
    questions: a background check (question/background-check-willing) and 3 years living in the UK
-   (question/uk-residence-3-years). The owner has under 3 years, so such a role is a SKIP: leave the form unsubmitted.
-   Read the vetting questions before filling anything else.
+   (question/uk-residence-3-years, No), then an overseas police check (question/overseas-police-check, Yes). These are
+   not a gate: the owner sent 69703 and 68947 with them on 2026-11-19 after the agent had stopped at the 3-year question
+   (found 2026-11-23). Answer them truthfully and carry on.
 5. Read back every value, then submit only for a role the owner has named. Success is
    `application-complete.aspx?VacancyID=<id>`, "Thank you for your application". "Print Profile" there
    (`profile/applicationdata.aspx?VacancyID=<id>`) lists every answer as sent: use it as the proof.
@@ -155,3 +156,27 @@ Questions 1 to 3, Submit Your Application). Allow for written answers drafted fr
 8. Success: `application-complete.aspx`, "Thank you for your application". Add the written answers to the fill
    record, then `hj timeline add application/submitted` and `hj bank seen`.
 
+
+## Anabas (careers.anabas.co.uk), proven 2026-11-23
+
+Same Eploy system. Anabas also posts some roles on an Access PeopleHR board (anabas.peoplehr.net, no account; see the
+`peoplehr` entry in `campaign/sites/registry.json`).
+
+1. **Registration** (first role only): `https://careers.anabas.co.uk/registration.aspx?vacancyID=<id>&modal=true`,
+   `Register with Google`, pick owner@example.test. Fill How did you hear (Our Careers Website), Surname, Personal
+   Phone No, "Do you currently work for us" No (it reveals "Have you previously worked for us": No), job alerts No, then
+   three searchable lists: Preferred Function (Operations Management), Department (Cleaning), Location (London). The first
+   choice in How did you hear posts the page back and clears Surname: fill it after. Tick the privacy box, upload the CV
+   through the fancybox iframe (wait for the dialog's "Upload File" button to enable), Register. Signed in, later roles
+   open from the vacancy's `Apply` link (`vacancy-apply.aspx?VacancyID=<id>`); the registration URL lands on the profile.
+2. **Your Application**: address (Address 1, Address 2, Town, County Greater London, Postcode), right to work "Yes I
+   have a valid work permit", which reveals Work Permit Type (the current permit, question/right-to-work-type) and
+   restrictions (No); unspent convictions No; clean full UK driving licence No; commute Yes; a personal statement up to
+   500 words (question/personal-statement-hands-on; after `fill`, click into the box, Ctrl+End, type a space and
+   Backspace so the counter counts); the CV select; the declaration (person rules 19). Later applications prefill all of
+   it except the CV.
+3. **Equality, Diversity and Inclusion**: eight selects and a caring-responsibilities tick list. The agent's answers
+   (person rules 5 and 9); "same as sex registered at birth" and caring responsibilities get "Prefer not to say".
+4. **Qualifications**: a tick list of cleaning certificates; the model holds none, so `N/A`.
+5. **Submit your Application**: record the fill, then `Submit`. Success: `application-complete.aspx?VacancyID=<id>`,
+   "Thank you". VA111 and VA104 went through this way.

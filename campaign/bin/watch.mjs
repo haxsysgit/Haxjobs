@@ -8,7 +8,7 @@
 // Public feeds only (campaign/bin/lib/feeds.mjs: Ashby, Greenhouse, Lever, Workable, Pinpoint, Recruitee,
 // SmartRecruiters, BambooHR, Teamtailor, Workday, Eploy). No sign-in, no personal data sent. 12 boards at a time.
 // A source may carry its own "filters" (merged over the shared ones, plus min_hours and drop_driving_licence): OCS
-// on Eploy watches London cleaning and kitchen porter roles of 30 hours or more (owner, 2026-11-20).
+// on Eploy watches London cleaning and kitchen porter roles of 20 hours or more (owner, 2026-11-23; 30 from 2026-11-20).
 import { readFileSync, writeFileSync, mkdirSync, existsSync, appendFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
