@@ -68,7 +68,7 @@ test('tools/call answer and model_usable work on the real campaign files', async
     assert.ok(body(m).total > 50 && !body(m).items, 'a summary by default (Plan 012.6)')
     assert.ok(body(await call(s, 'model_usable', { all: true })).items.length > 50)
     const g = await call(s, 'model_get', { path: 'person/right-to-work.public_wording' })
-    assert.equal(body(g).value, 'full right to work until October 2028')
+    assert.equal(body(g).value, 'full right to work in the UK')
     const f = await call(s, 'model_find', { theme: 'evaluation' })
     assert.ok(body(f).details.some((d) => d.path === 'achievement/weaver-evaluation#golden-set'))
     const bad = await call(s, 'model_get', { path: 'person/nothing' })

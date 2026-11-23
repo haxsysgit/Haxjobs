@@ -72,7 +72,12 @@ export function lint(text, { formAnswers = false } = {}) {
   for (const { token, kinds } of NEVER_REINTRODUCE) {
     for (const w of [token, ...kinds]) if (new RegExp(`\\b${w}\\b`, 'i').test(body)) errors.push(`never reintroduce: ${w}`)
   }
-  if (/\bvisa\b/i.test(body)) errors.push('visa: write "full right to work until October 2028" (DECISIONS §2)')
+  if (/\bvisa\b/i.test(body)) errors.push('visa: write "full right to work in the UK" (DECISIONS §2)')
+  // The right-to-work end date is inner model information (owner, 2026-11-23): only a form field that asks for it gets it.
+  if (/\b(?:until|till|to|expires?|ends?|from)\s+(?:\d{1,2}\s+)?(?:Oct(?:ober)?\s+)?2028\b/i.test(body) || /\bOctober\s+2028\b/i.test(body)) {
+    (formAnswers ? warnings : errors).push('right-to-work end date: write "full right to work in the UK"; the date goes only into a field that asks for it (person rules, Right to work)')
+  }
+  for (const e of openerProblems(body)) errors.push(e)
   if (/£\s?\d/.test(body)) errors.push('salary figure: never state a number (targeting §2)')
   for (const m of body.matchAll(/\+?\d[\d ()-]{8,}\d/g)) {
     if (m[0].replace(/\D/g, '').length >= 10) errors.push(`looks like a phone number: ${m[0]}`)
@@ -85,9 +90,28 @@ export function lint(text, { formAnswers = false } = {}) {
   return { errors: [...new Set(errors)], warnings: [...new Set(warnings)] }
 }
 
+// Message openers (owner, 2026-11-23: "they all start with hi name, i was going through my connections ... did you think
+// of what the person would think when they see such messa?"). The first line is the inbox preview: it carries the
+// reason to answer, never how the person was found, and no two messages in one file open the same way.
+export function openerProblems(body) {
+  const out = []
+  const openers = []
+  for (const m of body.matchAll(/^(?:Hi|Hello|Hey)\s+[^,\n]{1,40},\s*(.+)$/gim)) {
+    const first = m[1].trim()
+    if (/^(?:I|I've|I have)\s+(?:was\s+|went\s+|been\s+)?(?:going|looking|scrolling|went|go|look)\s+(?:through|thru|over)\b/i.test(first)) {
+      out.push(`opener says how they were found ("${first.split(/\s+/).slice(0, 7).join(' ')} ..."): open on why they would answer`)
+    }
+    openers.push(first.toLowerCase().replace(/[^a-z' ]/g, '').split(/\s+/).slice(0, 4).join(' '))
+  }
+  const seen = new Map()
+  for (const o of openers) seen.set(o, (seen.get(o) ?? 0) + 1)
+  for (const [o, n] of seen) if (n > 1 && o.split(' ').length >= 3) out.push(`${n} messages open the same way ("${o} ..."): each opener is written for its person`)
+  return out
+}
+
 function selfTest() {
-  const bad = lint('I am passionate about optimization — 37% faster. My visa, £50k, +44 7700 900123. <!-- claims: zz/99 person/contact.phone -->')
-  for (const want of ['banned word', 'American spelling', 'em dash', 'visa', 'salary', 'phone', 'unknown path: zz/99', 'person/contact.phone is form_only', 'number not in any usable value: 37']) {
+  const bad = lint('I am passionate about optimization — 37% faster. My visa, £50k, +44 7700 900123. Full right to work until October 2028. <!-- claims: zz/99 person/contact.phone -->')
+  for (const want of ['banned word', 'American spelling', 'em dash', 'visa', 'salary', 'phone', 'unknown path: zz/99', 'person/contact.phone is form_only', 'number not in any usable value: 37', 'right-to-work end date']) {
     assert.ok(bad.errors.some((e) => e.includes(want)), `missing error: ${want}`)
   }
   // A role file's owner section is not outgoing text, and both linters must agree on that.
@@ -109,6 +133,9 @@ function selfTest() {
   assert.ok(lint('Built on FastAPI. <!-- claims: achievement/vigilis-operations-system#core-stack -->').errors.length === 0)
   assert.ok(lint('Pharmacy work. <!-- claims: project/pharmax -->').errors.some((e) => e.includes('history_only')))
   assert.deepEqual(lint('Mobile. <!-- claims: person/contact.phone.type -->', { formAnswers: true }).errors, [])
+  assert.ok(lint('Hi Sam, I was going through my connections and saw your work.').errors.some((e) => e.includes('how they were found')))
+  assert.ok(lint('Hi Sam, are you hiring for the agents team?\n\nHi Jo, are you hiring for the data team?').errors.some((e) => e.includes('open the same way')))
+  assert.ok(!lint('Hi Sam, how do you test your review agents?\n\nHi Jo, is Seccl hiring engineers?').errors.some((e) => /opener|open the same/.test(e)))
   console.log('lint self-test ok')
 }
 

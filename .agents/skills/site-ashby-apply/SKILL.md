@@ -114,7 +114,7 @@ unknown.
 | Office days | Yes | question/office-attendance | agent_fills |
 | How did you hear | the honest channel, or the careers page | question/how-did-you-hear | agent_fills if known |
 | Phone (required) | country_code and number together | question/phone (person/contact.phone) | agent_fills |
-| Right to work text box | I have full right to work in the UK until October 2028. | question/right-to-work, question/sponsorship-now-or-future | agent_fills |
+| Right to work text box | I have full right to work in the UK. (No end date: owner, 2026-11-23.) | question/right-to-work, question/sponsorship-now-or-future | agent_fills |
 | Reasonable adjustments | blank | question/reasonable-adjustments | owner_only |
 | Required privacy box | tick | question/privacy-processing | agent_fills (owner, 2026-11-05) |
 | Optional consent, marketing, survey | blank | | owner_only |

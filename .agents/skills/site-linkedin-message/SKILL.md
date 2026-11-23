@@ -8,8 +8,10 @@ metadata:
   process: message
   bot_sensitivity: high
   browser: HaxJobs extension in human mode (Plan 012.5)
-  version: 2
+  version: 3
   proven:
+    - date: 2026-11-23
+      run: Hax in DSH (deepseek-flash) sent seven messages by the compose route, one read-back each, 120 browser calls, no check
     - date: 2026-11-22
       run: Femi Adedayo (profile route, sent once the hax-browser server reconnected), Abshir Ahmed and Jag Dhaliwal (compose route), Dylan Chapman typed by the agent, a dropped chunk caught on read-back, sent by the owner; no check
 ---
@@ -26,14 +28,18 @@ One file a day, `campaign/network/messages/<date>-first-messages.md`, one sectio
 project in an HTML comment under the heading (lint reads everything outside comments, so no dates or plan numbers in
 the visible text). Each message:
 
-- Opens with something real about them or their company, read on their profile or company card that day (Richard
-  Bedwell's review agents, PearMedica's move off paper). Never a guess about their company.
-- Names one piece of the owner's work that speaks to it, from `hj model find` or `hj model get`, with
-  `<!-- claims: ... -->` after the sentence.
-- Ends with a small question they can answer in a line. For a founder or engineer, a question about their work; for a
-  recruiter, whether anything fits, plus "full right to work until October 2028" for an agency.
-- Short (two to four sentences), contractions, one bracket aside at most. No colons, no "X, not Y", no triads, no
-  flattery, no single language or city (person rules, Voice). The place of the owner's work goes on the CV only.
+- **The first line is the inbox preview**, the only thing they see before deciding to open it. Write it for that
+  person: for an engineer or founder, a question about their own work (Richard Bedwell: "how do you stop your review
+  agents agreeing with the author?"); for a recruiter, the plain ask ("are you hiring engineers who build agents at
+  Wordsmith?"). Never how they were found: "I was going through my connections" opened all eleven messages of
+  2026-11-22 and told each reader they were one of a batch (owner, 2026-11-23). No two messages in a file open the same
+  way. Lint refuses both.
+- Then one piece of the owner's work that answers it, from `hj model find` or `hj model get`, with
+  `<!-- claims: ... -->` after the sentence. Something real about them or their company, read that day, never a guess.
+- The ask last, plainly: whether they are hiring, or a question they can answer in a line. Give before asking.
+- Two or three sentences, under about 300 characters, contractions, one bracket aside at most. No colons, no "X, not
+  Y", no triads, no flattery, no single language or city (person rules, Voice). The place of the owner's work goes on
+  the CV only. Never the right-to-work end date ("full right to work in the UK" for an agency).
 - `node campaign/bin/lint.mjs <file>` exits 0 before anything is typed.
 
 Advice that agrees with this (career-centre guides, read 2026-11-22): name the shared link first, ask for something
@@ -44,11 +50,16 @@ small, do not ask a stranger for a referral in the first message, and expect mos
 Use LinkedIn's compose box, not the profile: it costs no search (searches have a daily cap) and loads no profile page
 (whose Featured text floods every `find`). One person, one call at a time, each waiting for the last:
 
+0. Get to messaging by clicking: open `https://www.linkedin.com/feed/` and click the "Messaging" link in the top bar.
+   Human mode refuses to open `/messaging/` directly. If the page opens on an old thread with two "Write a message"
+   boxes (a layer left from an earlier run), reload it before anything else.
 1. `find` "button Close your conversation" and click it, if one is open (so only one box is ever open).
-2. `find` "button Compose message", click it. The recipient box takes focus by itself.
+2. `find` "button Compose", click the one compose button it names ("Compose a new message" matched one element and
+   never misfired on 2026-11-23). The recipient box takes focus by itself.
 3. `type_text` the full name. `find` "option <Name> 1st" and click that option (several people share a name; the
    `• 1st` one with the right headline).
-4. `find` "textbox Write a message": it shows `focused` after the option is picked. Never type unless it says focused.
+4. Click "textbox Write a message", then `find` it again and require `focused` before typing. On 2026-11-23 it never
+   took focus by itself after the option was picked (all seven people).
 5. `type_text` the message, claim comments removed.
 6. Read back with one `find` "textbox Write a message": the value must match the file exactly. Typing has dropped a
    chunk mid-message (Dylan, about 340 characters in). On a mismatch, `press_key` Control+a then Backspace, check the
@@ -59,6 +70,8 @@ Use LinkedIn's compose box, not the profile: it costs no search (searches have a
 
 About nine browser calls a person. What wasted calls on 2026-11-22, so do not do it:
 
+- A click on a uid from an older find. Any `find` or snapshot replaces the uids, so the click's uid comes from the find
+  just before it (Hax, 2026-11-23: a `find "focused"` in between made the Send uid stale).
 - Sending a click and the typing after it in one parallel batch. The click failed on a stale uid and the 504
   characters went into the page itself. Every uid comes from the find just before it.
 - Checking the recipient with a separate `find` "Remove" and checking the send with a phrase search: the option click
@@ -69,7 +82,7 @@ About nine browser calls a person. What wasted calls on 2026-11-22, so do not do
 - Chrome covered or minimised: human mode refuses every click until it is on screen again.
 
 LinkedIn keeps no draft for a conversation that has not started, so a message left unsent lives only in its open box.
-Keep messages under about 450 characters: shorter types faster and drops less.
+Keep messages under about 300 characters: shorter reads as a person and types with fewer drops.
 
 ## When Send is refused
 

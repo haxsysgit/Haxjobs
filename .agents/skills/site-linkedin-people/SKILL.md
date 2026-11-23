@@ -33,7 +33,8 @@ allows by URL:
   manager` matched loosely (construction engineers, account managers): prefer narrower words. Still to try:
   `founder`, `senior engineer`, `tech lead`, `data`.
 - Read each page with `page_text`: name, headline, place, and often "Current: <role> at <company>".
-- Searches are capped at 10 an hour (clock hour, UK) as well as 30 a day; plan a read around it.
+- Searches are capped per clock hour (UK) and per day, drawn from ranges each day (6 and 7 an hour on 2026-11-23);
+  plan a read around it. A company search and a people search are one search each.
 
 Keep: recruiters for tech, data or AI in the UK; people who hire or lead engineers; founders and senior engineers
 whose work speaks to the owner's (agents, AI products, health and operations systems). Pass over: students, job
@@ -55,6 +56,12 @@ Keyword search (`<company> AI engineer`, UK, no network filter) works when staff
 its "Search more employees" link carries the company id, and with it the people search URL opens directly with a
 keyword, `?currentCompany=%5B%22<id>%22%5D&keywords=<team word>` (Accurx 12892742). Prefer someone on the team the
 outreach draft names, UK-based, over a lead.
+
+## When human mode says Chrome is covered but it is not
+
+LinkedIn sometimes opens a Jobs tab by itself inside the day's group (2026-11-17 and 2026-11-23). If that tab is the
+window's front tab, the working tab is hidden and every click is refused as "covered". `list_pages`, then
+`select_page` the working tab with `bringToFront`, and `close_page` the stray tab.
 
 ## Record
 

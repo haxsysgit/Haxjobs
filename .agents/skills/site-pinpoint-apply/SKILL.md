@@ -47,8 +47,8 @@ then type. Do not paste values.
    stripped.
 5. **Right to work:** a Yes/No pair of radios. Click the label text, not the input. A Yes is meant to reveal
    a permission-type field; it did not render on the Makers form.
-6. **Sponsorship:** a required free-text box; bank question/sponsorship-now-or-future's wording ("full right to work in the UK until
-   October 2028 and would need sponsorship only after that").
+6. **Sponsorship:** a required free-text box; bank question/sponsorship-now-or-future's wording ("I have full right to work in the UK and do not
+   need sponsorship now"; no end date, owner 2026-11-23).
 7. **Nationality:** an ARIA combobox with about 250 options. Click it, type "Nigeria" to filter, then click
    the option row.
 8. **Residency Status:** a combobox with three options (3+ years ordinary residence / specific immigration
