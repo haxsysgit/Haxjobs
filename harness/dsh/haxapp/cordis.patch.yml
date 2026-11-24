@@ -1,0 +1,27 @@
+# The HaxApp bundle (Plan 017a). Rows are added slice by slice:
+#   S3 haxapp-data, the host half that runs four read-only hj commands;
+#   S5 haxapp-shell, the client half that draws the front door into `main` and the sidebar panel list.
+#
+# Rules for this file (017a, root 017 "Data rule"):
+# - no row may disable ui-chat or ui-conversation: the chat stays one click away (S1 gate (b), owner 2026-11-24);
+# - no hj MCP server, no browser, no hax-activity: HaxApp reads the campaign and writes nothing.
+# test/bundle.test.mjs checks both.
+- insert:
+    # S3: the page's reads. Four read-only hj commands behind GET /haxapp/read; nothing else.
+    - id: haxapp-data
+      name: file://$HAXJOBS_ROOT/harness/dsh/haxapp/haxapp-data/index.js
+      config:
+        root: $HAXJOBS_ROOT
+
+    # S5: the front door. The page in main, its sidebar entry, opened once at start; the chat stays one click away.
+    # held: roles put on hold by the owner's word, by app_id prefix; only a role still to send is held. A stand-in
+    # until holds become timeline events (Plan 014.5). callKey: unset (root decision 15).
+    - id: haxapp-shell
+      name: file://$HAXJOBS_ROOT/harness/dsh/haxapp/haxapp-shell/index.js
+      config:
+        callKey: null
+        held:
+          - match: 2026-11-23-mitie-
+            why: the Mitie batch (owner, 2026-11-23, "i already told you to keep these on hold")
+          - match: 2026-11-23-trainline-
+            why: Trainline (owner, 2026-11-23, same words)

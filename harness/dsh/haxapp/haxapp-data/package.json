@@ -1,0 +1,8 @@
+{
+  "name": "@local/dsh-haxapp-data",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "description": "HaxApp's host half: GET /haxapp/read runs one of four read-only hj commands (Plan 017a S3)."
+}

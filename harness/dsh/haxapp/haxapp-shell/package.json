@@ -1,0 +1,28 @@
+{
+  "name": "@local/dsh-haxapp-shell",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "HaxApp's front door: the page in main, its sidebar entry, and the views over the campaign's reads (Plan 017a S5).",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js"
+  },
+  "files": [
+    "index.js",
+    "client.js"
+  ],
+  "dsh": {
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  }
+}
