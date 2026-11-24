@@ -34,6 +34,16 @@ export function postingKeys(url) {
   return out
 }
 
+/**
+ * The employer's job number: the one an app_id ends with (five or more digits, or letters then four or more, "va2895";
+ * a year is not one), else an Eploy posting URL's /vacancies/<number>/ (OCS 69077).
+ */
+export function jobNumber(app_id, url) {
+  const last = (app_id ?? '').split('-').at(-1)?.toLowerCase() ?? ''
+  if (/^\d{5,}$/.test(last) || /^[a-z]{1,3}\d{4,}$/.test(last)) return last
+  return (url ?? '').match(/\/vacancies\/(\d{5,})\//)?.[1] ?? null
+}
+
 /** The applications a message could be about: every role with a scored or later line, as the timeline stands. */
 export function applications(events) {
   const apps = new Map()
@@ -57,6 +67,13 @@ export function score(record, app) {
   const links = (record.links ?? []).map((l) => l.toLowerCase())
   const keys = postingKeys(app.url)
   if (keys.job && links.some((l) => l.includes(keys.job.toLowerCase()))) { points += 10; reasons.push('the job id is in a link') }
+  // The employer's own job number (Mitie 106910 in the app_id, OCS 69077 in the posting URL, Anabas VA2895): in the subject or
+  // the text as a whole token it names the role outright (Mitie interview reply, 2026-11-24, left ambiguous without it).
+  const ref = jobNumber(app.app_id, app.url)
+  if (ref && !(keys.job && links.some((l) => l.includes(keys.job.toLowerCase())))) {
+    const token = new RegExp(`(?<![a-z0-9])${ref}(?![a-z0-9])`)
+    if (token.test(head) || token.test(body)) { points += 10; reasons.push('the job number is in the message') }
+  }
   if (keys.board && links.some((l) => l.includes(`/${keys.board}/`) || l.includes(`${keys.board}.`))) { points += 3; reasons.push('the careers board is in a link') }
   const names = companyNames(app.company)
   const label = domain.split('.').slice(-3).find((x) => x.length > 3 && !['mail', 'email', 'co', 'com'].includes(x)) ?? ''
