@@ -1,0 +1,143 @@
+// Plan 017b S4: haxapp-tasks, the task projection. Written before the code. The events are hand-made in the shapes a
+// real Hax session log has (plan, "Verified at"); no real session is copied into the repo.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { KEY, init, fold, view, schema, actionOf, itemOf, apply, name, inject } from '../haxapp-tasks/index.js'
+
+let seq = 0
+const ev = (type, data) => ({ type, seq: seq++, time: 1795600000000 + seq * 1000, data })
+
+const EVENTS = [
+  ev('turn/start', { turn: 1 }),
+  ev('user/message', { content: [{ type: 'text', text: 'Work on 2026-11-20-ocs-cleaning-operative-se-london-69155. hj next says: "reply: an interview". List your steps with todo_write before you start.' }], role: 'user' }),
+  ev('session/title', { title: 'Prepare the OCS interview' }),
+  ev('tool/call', { callId: 'c0', name: 'run_code', arguments: '{"code":"..."}' }),
+  ev('tool/ptc-dispatch-start', { rootCallId: 'c0', subCallId: 'c0:ptc:1', name: 'read', arguments: { file_path: 'state/handoff.json' } }),
+  ev('tool/ptc-dispatch', { rootCallId: 'c0', subCallId: 'c0:ptc:1', name: 'read', arguments: { file_path: 'state/handoff.json' }, isError: false }),
+  ev('tool/call', { callId: 'c1', name: 'todo_write', arguments: JSON.stringify({ todos: [] }) }),
+  ev('todo/write', { todos: [
+    { content: 'Read the interview mail', status: 'in_progress' },
+    { content: 'Draft the answers', status: 'pending' },
+    { content: 'Write the prep note', status: 'pending' },
+  ] }),
+  ev('tool/ptc-dispatch-start', { rootCallId: 'c2', subCallId: 'c2:ptc:1', name: 'model_get', arguments: { path: 'person/right-to-work.public_wording' } }),
+  ev('tool/ptc-dispatch-start', { rootCallId: 'c2', subCallId: 'c2:ptc:2', name: 'bash', arguments: { command: 'node hj/bin/hj.mjs mail review --json' } }),
+  ev('tool/ptc-dispatch', { rootCallId: 'c2', subCallId: 'c2:ptc:2', name: 'bash', arguments: {}, isError: true }),
+  ev('todo/write', { todos: [
+    { content: 'Read the interview mail', status: 'completed' },
+    { content: 'Draft the answers', status: 'in_progress' },
+    { content: 'Write the prep note', status: 'pending' },
+  ] }),
+  ev('tool/call', { callId: 'c3', name: 'mcp__hj__lint', arguments: '{"files":["campaign/applications/x/answers.md"]}' }),
+  ev('tool/result', { message: { toolCallId: 'c3', isError: false } }),
+  ev('turn/end', { turn: 1, reason: { kind: 'completed' } }),
+]
+
+const run = (events) => events.reduce((s, e) => fold(s, e), init({ id: 'session-x', cwd: '/sb/ws' }, 0))
+
+test('the plugin names itself and needs only the projection registry', () => {
+  assert.equal(name, 'haxapp-tasks')
+  assert.deepEqual(inject, ['sessionProjections'])
+  assert.equal(KEY, 'haxapp.task')
+})
+
+test('the task: its title, its item, and whether it runs', () => {
+  const s = run(EVENTS)
+  assert.equal(s.title, 'Prepare the OCS interview')
+  assert.equal(s.item, '2026-11-20-ocs-cleaning-operative-se-london-69155')
+  assert.equal(s.running, false)
+  assert.deepEqual(s.ended, { reason: 'completed' })
+  const mid = run(EVENTS.slice(0, 8))
+  assert.equal(mid.running, true)
+  assert.equal(mid.ended, null)
+})
+
+test('the steps are the latest to-do list, in order, with their state', () => {
+  const s = run(EVENTS)
+  assert.deepEqual(s.steps.map((x) => [x.text, x.status]), [
+    ['Read the interview mail', 'completed'],
+    ['Draft the answers', 'in_progress'],
+    ['Write the prep note', 'pending'],
+  ])
+})
+
+test('actions sit under the step in progress when they ran, and keep their place when the list is rewritten', () => {
+  const s = run(EVENTS)
+  assert.deepEqual(s.before.actions.map((a) => [a.verb, a.target]), [['read', 'state/handoff.json']], 'before any list')
+  const first = s.steps[0].actions
+  assert.deepEqual(first.map((a) => a.verb), ['model', 'run'])
+  assert.equal(first[0].source, 'person/right-to-work.public_wording')
+  assert.equal(first[1].failed, true, 'a failed command is marked')
+  assert.deepEqual(s.steps[1].actions.map((a) => [a.verb, a.failed ?? false]), [['lint', false]])
+  assert.deepEqual(s.steps[2].actions, [])
+})
+
+test('run_code and todo_write are not shown as actions themselves', () => {
+  const all = (s) => [...s.before.actions, ...s.steps.flatMap((x) => x.actions)].map((a) => a.verb)
+  const s = run(EVENTS)
+  assert.ok(!all(s).includes('run_code'))
+  assert.ok(!all(s).includes('todo_write'))
+})
+
+test('an event that changes nothing returns the same state, so the view is not sent again', () => {
+  const s = run(EVENTS)
+  for (const e of [ev('step/start', { turn: 2, step: 1 }), ev('request/header', {}), ev('assistant/message', {}), ev('tool/result', { message: { toolCallId: 'unknown' } })]) {
+    assert.equal(fold(s, e), s, e.type)
+  }
+  assert.equal(view(s), view(s))
+})
+
+test('a step keeps at most 40 actions, and counts the rest', () => {
+  const many = [ev('todo/write', { todos: [{ content: 'Sweep', status: 'in_progress' }] })]
+  for (let i = 0; i < 55; i++) many.push(ev('tool/ptc-dispatch-start', { subCallId: `s${i}`, name: 'read', arguments: { file_path: `f${i}` } }))
+  const s = run(many)
+  assert.equal(s.steps[0].actions.length, 40)
+  assert.equal(s.steps[0].more, 15)
+  assert.equal(s.steps[0].actions.at(-1).target, 'f54', 'the newest are kept')
+})
+
+test('actionOf: the verb table and the target', () => {
+  assert.deepEqual(actionOf('Read', { file_path: 'a.md' }, 'x'), { id: 'x', verb: 'read', target: 'a.md' })
+  assert.equal(actionOf('bash', { command: 'ls -la' }, 'x').verb, 'run')
+  assert.equal(actionOf('mcp__hj__model_find', { theme: 'agents' }, 'x').verb, 'model')
+  assert.equal(actionOf('hj_timeline_status', {}, 'x').verb, 'timeline')
+  assert.equal(actionOf('web_search', { query: 'Flo data team' }, 'x').verb, 'research')
+  assert.equal(actionOf('subagent', { prompt: 'read the posting' }, 'x').verb, 'agent')
+  assert.equal(actionOf('ask_user', { question: 'which time?' }, 'x').verb, 'ask')
+  assert.equal(actionOf('grep', { pattern: 'Mitie' }, 'x').verb, 'search')
+  assert.equal(actionOf('edit', { file_path: 'a.md' }, 'x').verb, 'edit')
+  assert.equal(actionOf('something_else', {}, 'x').verb, 'something_else')
+  assert.equal(actionOf('run_code', {}, 'x'), null)
+  assert.equal(actionOf('todo_write', {}, 'x'), null)
+  assert.ok(actionOf('bash', { command: 'x'.repeat(300) }, 'x').target.length <= 81)
+})
+
+test('itemOf: an app_id, or a contact named the way Ask Hax names one', () => {
+  assert.equal(itemOf('Work on 2026-11-24-acme-data-analyst. hj next says'), '2026-11-24-acme-data-analyst')
+  assert.equal(itemOf('Work on the contact jane-doe (Jane Doe, Acme), at stage messaged.'), 'contact:jane-doe')
+  assert.equal(itemOf('find someone at Lendable'), null)
+})
+
+test('the schema accepts the state and refuses what is not one', () => {
+  const s = run(EVENTS)
+  assert.equal(schema.parse(s), s)
+  assert.throws(() => schema.parse({ steps: 'no' }))
+  assert.throws(() => schema.parse(null))
+})
+
+test('apply registers the unit with the registry, with a wire view', async () => {
+  const got = []
+  await apply({ sessionProjections: { register: async (def) => { got.push(def); return { dispose: async () => {} } } } })
+  assert.equal(got.length, 1)
+  assert.equal(got[0].key, 'haxapp.task')
+  assert.equal(got[0].stateVersion, 1)
+  assert.equal(typeof got[0].wire.view, 'function')
+  assert.equal(got[0].wire.viewSchema, schema)
+})
+
+test('the patch mounts it', () => {
+  const patch = readFileSync(join(import.meta.dirname, '..', 'cordis.patch.yml'), 'utf8')
+  assert.match(patch, /- id: haxapp-tasks\n\s+name: file:\/\/.*\/harness\/dsh\/haxapp\/haxapp-tasks\/index\.js/)
+})

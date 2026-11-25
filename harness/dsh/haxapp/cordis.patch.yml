@@ -77,6 +77,11 @@
     selectedDefault: hax
 
 - insert:
+    # 017b S4: a Hax chat as a task: its to-do list as steps, its tool calls as the actions under them. A session
+    # projection over the log, so nothing is written; the window reads it with useProjection('haxapp.task').
+    - id: haxapp-tasks
+      name: file://$HAXJOBS_ROOT/harness/dsh/haxapp/haxapp-tasks/index.js
+
     # S3: the page's reads. Four read-only hj commands behind GET /haxapp/read; nothing else.
     - id: haxapp-data
       name: file://$HAXJOBS_ROOT/harness/dsh/haxapp/haxapp-data/index.js
