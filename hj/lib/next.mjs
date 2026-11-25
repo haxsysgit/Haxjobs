@@ -6,13 +6,14 @@ import { join } from 'node:path'
 import { paths, display } from './root.mjs'
 import { readTimeline, roleStates } from './timeline.mjs'
 import { readFill } from './fill.mjs'
+import { showContacts } from './contact.mjs'
 
 const DAY = 864e5
 const STALE_DAYS = 7 // a reply with no deadline and nothing since: a loose end
 const WAIT_DAYS = 14 // no reply after this long: time for a follow-up, or log ghosted
 const SOON = { task: 'a task', interview: 'an interview', intro_call: 'an intro call', screen: 'an intro call', offer: 'an offer' }
 
-function stepOf(root, r, now) {
+function stepOf(root, r, now, linked) {
   const dir = join(paths(root).applications, r.app_id)
   const due = r.due ? r.due.slice(0, 16).replace('T', ' ') + ' UTC' : 'no deadline'
   if (r.state === 'replied') {
@@ -34,8 +35,13 @@ function stepOf(root, r, now) {
   }
   if (r.state === 'waiting') {
     const days = Math.floor((now - Date.parse(String(r.sent_at).slice(0, 10) + 'T00:00:00Z')) / DAY)
-    if (days >= WAIT_DAYS) return { rank: 5, due: null, step: `no reply in ${days} days: a follow-up if there is a named contact, else log outcome/recorded ghosted` }
-    return { rank: 6, due: null, step: `sent ${days} day${days === 1 ? '' : 's'} ago; waiting for a reply (hj mail live picks it up)` }
+    // Plan 013 S3b: a sent career APPLY role with nobody linked to it is missing its hiring manager.
+    // Only a known career track: 36 roles scored on 2026-11-20 carry no track (013.5 makes the track required).
+    const find = r.verdict === 'APPLY' && r.track && r.track !== 't_operations' && !linked.has(r.app_id)
+      ? `; no hiring manager linked: find one by the company route (skill site-linkedin-people), then hj contact add --kind hiring_manager --found-via company_people --app ${r.app_id}`
+      : ''
+    if (days >= WAIT_DAYS) return { rank: 5, due: null, step: `no reply in ${days} days: a follow-up if there is a named contact, else log outcome/recorded ghosted${find}` }
+    return { rank: find ? 5 : 6, due: null, step: `sent ${days} day${days === 1 ? '' : 's'} ago, waiting for a reply (hj mail live picks it up)${find}` }
   }
   return null
 }
@@ -58,8 +64,10 @@ export function nextSteps(root, { now = new Date() } = {}) {
   const { events } = readTimeline(paths(root).timeline)
   const rows = roleStates(events, now)
   const steps = []
+  let linked = new Set()
+  try { linked = new Set(showContacts(root).contacts.flatMap((p) => p.apps ?? [])) } catch { /* unreadable people: no hiring-manager steps */ }
   for (const r of rows) {
-    const s = stepOf(root, r, now)
+    const s = stepOf(root, r, now, linked)
     if (s) steps.push({ app_id: r.app_id, state: r.state, ...s })
   }
   steps.sort((a, b) => a.rank - b.rank || String(a.due ?? '~').localeCompare(String(b.due ?? '~')) || a.app_id.localeCompare(b.app_id))

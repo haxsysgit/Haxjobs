@@ -138,3 +138,37 @@ test('S5: next counts today\'s inbox roles nobody has scored', () => {
   assert.deepEqual(r.inbox.roles.map((x) => x.url), ['https://z.example/1'])
   assert.match(asNextText(r), /Z: Cleaner \| London \| 37\.5 h\/wk \| https:\/\/z\.example\/1/)
 })
+
+// Plan 013 S3b (2026-11-25): a sent career role with no hiring manager linked says so in its step, so finding one no
+// longer depends on the pack skill being read.
+test('013 S3b: a sent career APPLY role with no linked contact names the hiring-manager step; a linked one, a hands-on one and a MAYBE do not', () => {
+  const ev = [
+    scored('2026-11-18-m-nocontact', 'APPLY', '2026-11-18T09:00:00Z', { track: 't_ai' }),
+    { ts: '2026-11-18T12:00:00Z', event: 'application/submitted', app_id: '2026-11-18-m-nocontact', submitted_at: '2026-11-18', treatment: 'T1', source: 'ashby', first_seen_at: '2026-11-18' },
+    scored('2026-11-18-n-linked', 'APPLY', '2026-11-18T09:00:00Z', { track: 't_ai' }),
+    { ts: '2026-11-18T12:00:00Z', event: 'application/submitted', app_id: '2026-11-18-n-linked', submitted_at: '2026-11-18', treatment: 'T1', source: 'ashby', first_seen_at: '2026-11-18' },
+    scored('2026-11-18-o-handson', 'APPLY', '2026-11-18T09:00:00Z', { track: 't_operations' }),
+    { ts: '2026-11-18T12:00:00Z', event: 'application/submitted', app_id: '2026-11-18-o-handson', submitted_at: '2026-11-18', treatment: 'T1', source: 'eploy', first_seen_at: '2026-11-18' },
+    scored('2026-11-18-p-maybe', 'MAYBE', '2026-11-18T09:00:00Z', { track: 't_ai' }),
+    scored('2026-11-18-q-notrack', 'APPLY', '2026-11-18T09:00:00Z', { track: undefined }),
+    { ts: '2026-11-18T12:00:00Z', event: 'application/submitted', app_id: '2026-11-18-q-notrack', submitted_at: '2026-11-18', treatment: 'T1', source: 'eploy', first_seen_at: '2026-11-18' },
+    { ts: '2026-11-18T12:00:00Z', event: 'application/submitted', app_id: '2026-11-18-p-maybe', submitted_at: '2026-11-18', treatment: 'T1', source: 'ashby', first_seen_at: '2026-11-18' },
+  ]
+  const c = campaign(ev)
+  const people = join(c.root, 'campaign', 'network', 'people')
+  mkdirSync(people, { recursive: true })
+  writeFileSync(join(people, 'p.json'), JSON.stringify({ schema: 'hax.contact/1', id: 'p', name: 'P', role: 'CTO', company: 'N', kind: 'hiring_manager', apps: ['2026-11-18-n-linked'], stage: 'requested', history: [] }))
+  const by = Object.fromEntries(nextSteps(c.root, { now: c.now }).steps.map((s) => [s.app_id, s]))
+  assert.match(by['2026-11-18-m-nocontact'].step, /waiting for a reply.*no hiring manager linked/)
+  assert.match(by['2026-11-18-m-nocontact'].step, /hj contact add .*--app 2026-11-18-m-nocontact/)
+  assert.ok(by['2026-11-18-m-nocontact'].rank < 6, 'shown as a step, not counted as waiting')
+  for (const a of ['2026-11-18-n-linked', '2026-11-18-o-handson', '2026-11-18-p-maybe', '2026-11-18-q-notrack']) {
+    assert.doesNotMatch(by[a].step, /hiring manager/, a)
+    assert.equal(by[a].rank, 6, a)
+  }
+})
+
+test('013 S7: contacts may be found at an event, in a job thread or from a funding round', async () => {
+  const { FOUND_VIA } = await import('../lib/contact.mjs')
+  for (const v of ['event', 'job_thread', 'funding_round']) assert.ok(FOUND_VIA.includes(v), v)
+})

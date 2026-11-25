@@ -15,7 +15,8 @@ import { append, readTimeline, effective } from './timeline.mjs'
 import { withLock } from './lock.mjs'
 
 export const KINDS = ['hiring_manager', 'technical_lead', 'senior_engineer', 'founder', 'in_house_recruiter', 'agency_recruiter', 'other']
-export const FOUND_VIA = ['my_connection', 'company_people', 'people_search', 'post', 'public_source', 'owner']
+// event, job_thread and funding_round: the sources beyond LinkedIn (Plan 013 S7, 2026-11-25).
+export const FOUND_VIA = ['my_connection', 'company_people', 'people_search', 'post', 'public_source', 'owner', 'event', 'job_thread', 'funding_round']
 export const OUTREACH_KINDS = ['connection_request', 'message', 'email', 'comment']
 export const DEFAULT_CAPS = { invitations: { day: 10, week: 50 }, messages: { day: 15 }, follow_up_after_working_days: 5, request_wait_days: 21 }
 

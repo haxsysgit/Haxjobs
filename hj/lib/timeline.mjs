@@ -41,7 +41,7 @@ export const EVENTS = {
   // Plan 013, the network: a person recorded with why they were picked, a request accepted, a contact closed, and a
   // referral a contact gave. The app_id of a contact's own lines is its contact_id; outreach/sent, response/received,
   // interview/scheduled and lead/received carry contact_id when a person is behind them.
-  'contact/found': { contact_id: cid, found_via: oneOf('my_connection', 'company_people', 'people_search', 'post', 'public_source', 'owner'), kind: oneOf('hiring_manager', 'technical_lead', 'senior_engineer', 'founder', 'in_house_recruiter', 'agency_recruiter', 'other'), reason: text },
+  'contact/found': { contact_id: cid, found_via: oneOf('my_connection', 'company_people', 'people_search', 'post', 'public_source', 'owner', 'event', 'job_thread', 'funding_round'), kind: oneOf('hiring_manager', 'technical_lead', 'senior_engineer', 'founder', 'in_house_recruiter', 'agency_recruiter', 'other'), reason: text },
   'contact/connected': { contact_id: cid, connected_at: text },
   'contact/closed': { contact_id: cid, reason: text },
   'referral/received': { contact_id: cid, company: text, role: text, received_at: text },
@@ -267,7 +267,7 @@ export function roleStates(events, now = new Date()) {
     const state = kinds.has('outcome/recorded') || rejected ? 'closed' : replies.length ? 'replied' : sent ? 'waiting'
       : score && ['APPLY', 'MAYBE'].includes(score.verdict) ? 'to_send' : score?.verdict === 'SKIP' ? 'skipped' : 'other'
     out.push({
-      app_id, state, verdict: score?.verdict ?? null, score: score?.score ?? null, company: score?.company ?? null, role: score?.role ?? null,
+      app_id, state, verdict: score?.verdict ?? null, score: score?.score ?? null, track: score?.track ?? null, company: score?.company ?? null, role: score?.role ?? null,
       due, overdue: state === 'to_send' && due !== null && Date.parse(due) < now.getTime(),
       sent_at: sent ? (sent.submitted_at ?? sent.ts) : null, reply: replies.at(-1) ?? null, latest: evs.at(-1),
     })

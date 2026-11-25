@@ -197,7 +197,7 @@ const TOOLS = [
   },
   {
     name: 'contact_add',
-    description: "Record a person the campaign will reach (Plan 013): who they are, why they were picked (found_via: my_connection, company_people, people_search, post, public_source, owner; reason: the post, the team, the role in flight), and whether they are already a 1st-degree connection. Writes campaign/network/people/<id>.json and a contact/found line; refuses a person already recorded.",
+    description: "Record a person the campaign will reach (Plan 013): who they are, why they were picked (found_via: my_connection, company_people, people_search, post, public_source, owner, event, job_thread, funding_round; reason: the post, the team, the role in flight), and whether they are already a 1st-degree connection. Writes campaign/network/people/<id>.json and a contact/found line; refuses a person already recorded.",
     inputSchema: { type: 'object', required: ['role', 'company', 'kind', 'found_via', 'reason', 'by', 'model'], properties: { name: { type: 'string' }, role: { type: 'string' }, company: { type: 'string' }, kind: { type: 'string', enum: ['hiring_manager', 'technical_lead', 'senior_engineer', 'founder', 'in_house_recruiter', 'agency_recruiter', 'other'] }, found_via: { type: 'string', enum: ['my_connection', 'company_people', 'people_search', 'post', 'public_source', 'owner'] }, reason: { type: 'string' }, profile_url: { type: 'string' }, url: { type: 'string', description: 'Where the facts were read' }, connected: { type: 'boolean' }, apps: { type: 'array', items: { type: 'string' } }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
   },
   {
