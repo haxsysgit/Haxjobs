@@ -104,7 +104,14 @@ window.__ModuleLoader__.load({
         held: Array.isArray(c?.held) ? c.held : [],
         callKey: c?.callKey ?? null,
         appName: typeof c?.appName === 'string' && c.appName !== '' ? c.appName : 'App',
+        sandbox: typeof c?.sandbox === 'string' && c.sandbox !== '' ? c.sandbox : null,
       }
+    }
+
+    /** The workspace whose folder is the sandbox copy, or null. */
+    function sandboxWorkspace(items, path) {
+      if (!path) return null
+      return (items ?? []).find((w) => w?.path === path) ?? null
     }
 
     // The views, in the column's order. `later` names the plan that fills a view not built yet.
@@ -134,7 +141,7 @@ window.__ModuleLoader__.load({
         .map(({ id, label }) => ({ id, label: typeof label === 'string' && label !== '' ? label : id }))
     }
 
-    const shape = { humanise, inboxRole, isHeld, waiting, counts, when, config, viewKeys, systemEntries }
+    const shape = { humanise, inboxRole, isHeld, waiting, counts, when, config, viewKeys, systemEntries, sandboxWorkspace }
 
     // ---- stores: getSnapshot / subscribe sources, turned into hooks by the slot renderer ----
 
@@ -427,6 +434,30 @@ window.__ModuleLoader__.load({
               name: 'main', key: KEY(view.id), locale: NS,
               inject: () => ({ reload: refresh, hooks: { campaign } }),
             }, ViewPage)))
+          }
+
+          // 017b S2: the sandbox copy is HaxApp's workspace, so a chat started here runs in it. Added once, after the
+          // workspace list has loaded (an empty list may only mean not loaded yet; after 3 s it is taken as empty).
+          const sandboxPath = config().sandbox
+          if (sandboxPath && typeof ctx.inject === 'function') {
+            ctx.inject(['workspaces'], (c2) => {
+              let done = false
+              const ensure = (force = false) => {
+                if (done) return
+                const items = c2.workspaces.list.getSnapshot()?.items ?? []
+                if (sandboxWorkspace(items, sandboxPath)) { done = true; return }
+                if (!items.length && !force) return
+                done = true
+                Promise.resolve(c2.workspaces.create({ path: sandboxPath })).catch((error) => {
+                  console.warn('haxapp-shell: could not add the sandbox workspace', error)
+                })
+              }
+              const stop = c2.workspaces.list.subscribe(() => ensure())
+              const timer = setTimeout(() => ensure(true), 3000)
+              timer?.unref?.()
+              ensure()
+              return () => { done = true; stop?.(); clearTimeout(timer) }
+            })
           }
 
           refresh()

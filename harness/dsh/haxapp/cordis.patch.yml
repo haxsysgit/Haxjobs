@@ -4,7 +4,9 @@
 #
 # Rules for this file (root 017 "Data rule"; test/bundle.test.mjs checks them):
 # - no row may disable ui-chat or ui-conversation: the chat stays one click away (017a S1 gate (b), owner 2026-11-24);
-# - the only shipped window row switched off is ui-sidebar (017b S1): HaxApp draws the left column itself.
+# - the only shipped window row switched off is ui-sidebar (017b S1): HaxApp draws the left column itself;
+# - Hax runs inside HaxApp (017b S2, the profile adds @local/dsh-hax before this bundle) but only in the sandbox copy
+#   (`node harness/dsh/haxapp/sandbox.mjs`): its campaign tools and activity log point there, its browser rows are off.
 
 # 017b S1: DSH's own sidebar and its Workspaces list leave the window (owner, 2026-11-24: "is that Workspaces section
 # needed? then thats 2 sidebar, looks like an app in a app"). haxapp-shell registers the column in the `sidebar` seat
@@ -12,6 +14,67 @@
 - id: ui-sidebar
   name: '@deepseek-ai/dsh-client-ui-sidebar'
   disabled: true
+
+# 017b S2: Hax in HaxApp works in the sandbox, ~/.dsh/haxapp-sandbox/ws, a copy of the repo with a git baseline (root 017
+# "Data rule": the app writes only to a throwaway copy). Each row restates its whole config, as a patch replaces it.
+# The copy's own hj code and HJ_ROOT, so even the code that runs is the copy's. A missing copy stops the session.
+- id: mcp-hj
+  name: '@deepseek-ai/dsh-mcp-client'
+  config:
+    serverName: hj
+    transport: stdio
+    command: node
+    args:
+      - /tmp/dsh/haxapp-sandbox/ws/hj/bin/hj-mcp.mjs
+    env:
+      HJ_ROOT: /tmp/dsh/haxapp-sandbox/ws
+    cwd: /tmp/dsh/haxapp-sandbox/ws
+    toolCallTimeoutMs: 180000
+    failOnStartupError: true
+
+# The trace of a HaxApp task stays with the copy it changed.
+- id: hax-activity
+  name: file://$HAXJOBS_ROOT/harness/dsh/hax/hax-activity/index.js
+  config:
+    logDir: /tmp/dsh/haxapp-sandbox/ws/logs/hax
+
+# No browser: nothing run from HaxApp can send, submit or apply. Both rows, whatever HJ_BROWSER says.
+- id: mcp-browser
+  name: '@deepseek-ai/dsh-mcp-client'
+  disabled: true
+- id: mcp-browser-owner
+  name: '@deepseek-ai/dsh-mcp-client'
+  disabled: true
+
+# The label in the chat header says where the chat runs.
+- id: hax-label
+  name: file://$HAXJOBS_ROOT/harness/dsh/hax/hax-label/index.js
+  config:
+    label: Sandbox copy
+
+# A HaxApp chat may write only inside its workspace (the sandbox copy) and is never asked to allow more: DSH's own
+# confinement (bwrap on Linux), so the data rule does not rest on the agent alone. No full-access preset is offered.
+- id: permission
+  name: '@deepseek-ai/dsh-permission-presets'
+  config:
+    presets:
+      sandbox-copy:
+        name: Sandbox copy
+        description: Writes only inside the sandbox copy; nothing to approve.
+        sandbox: workspace-write
+        approval: never
+      read-only:
+        name: Read only
+        sandbox: read-only
+        approval: never
+    defaultPreset: sandbox-copy
+
+# A new chat starts in Hax mode, as in the HaxJobs profile.
+- id: agent-preset-registry
+  name: '@deepseek-ai/dsh-agent-preset-registry'
+  config:
+    default: hax
+    selectedDefault: hax
 
 - insert:
     # S3: the page's reads. Four read-only hj commands behind GET /haxapp/read; nothing else.
@@ -30,6 +93,8 @@
         callKey: null
         # The name the window shows. Not final (owner, 2026-11-24: "we will rename the app later"): change it here.
         appName: HaxApp
+        # 017b S2: the sandbox copy, which the column adds as HaxApp's workspace (sandbox.mjs makes it).
+        sandbox: /tmp/dsh/haxapp-sandbox/ws
         held:
           - match: 2026-11-23-mitie-
             why: the Mitie batch (owner, 2026-11-23, "i already told you to keep these on hold")

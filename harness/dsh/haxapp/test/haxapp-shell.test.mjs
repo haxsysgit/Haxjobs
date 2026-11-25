@@ -202,13 +202,13 @@ test('the client reads only the 017a route, and never with a method that writes'
   assert.doesNotMatch(SRC, /method\s*:/)
 })
 
-test('the host half publishes the held list, the call key and the name to the page', async () => {
+test('the host half publishes the held list, the call key, the name and the sandbox to the page', async () => {
   const host = await import('../haxapp-shell/index.js')
   const table = []
   const on = {}
-  host.apply({ on: (ev, fn) => { on[ev] = fn } }, { held: HELD, callKey: null, appName: 'HaxApp' })
+  host.apply({ on: (ev, fn) => { on[ev] = fn } }, { held: HELD, callKey: null, appName: 'HaxApp', sandbox: '/sb/ws' })
   on['webserver/index-inject'](table)
-  assert.deepEqual(table, [{ kind: 'global', name: '__HAXAPP_CONFIG__', value: { held: HELD, callKey: null, appName: 'HaxApp' } }])
+  assert.deepEqual(table, [{ kind: 'global', name: '__HAXAPP_CONFIG__', value: { held: HELD, callKey: null, appName: 'HaxApp', sandbox: '/sb/ws' } }])
 })
 
 test('the package and the patch row are in place', () => {
@@ -222,4 +222,31 @@ test('the package and the patch row are in place', () => {
   assert.match(patch, /- id: haxapp-shell\n\s+name: file:\/\/.*\/harness\/dsh\/haxapp\/haxapp-shell\/index\.js/)
   assert.match(patch, /match: 2026-11-23-mitie-/)
   assert.match(patch, /appName: HaxApp/)
+})
+
+// ---- 017b S2: the sandbox as HaxApp's workspace ----
+
+test('S2: the sandbox workspace is found by its path, and added once when missing', async () => {
+  const plugin = loadClient({ __HAXAPP_CONFIG__: { appName: 'X', held: [], callKey: null, sandbox: '/sb/ws' } })
+  const { sandboxWorkspace } = plugin.shape
+  assert.equal(sandboxWorkspace([{ workspaceId: 'a', path: '/home/x' }, { workspaceId: 'b', path: '/sb/ws' }], '/sb/ws').workspaceId, 'b')
+  assert.equal(sandboxWorkspace([{ workspaceId: 'a', path: '/home/x' }], '/sb/ws'), null)
+  assert.equal(plugin.shape.config().sandbox, '/sb/ws')
+
+  const created = []
+  let items = []
+  const listeners = new Set()
+  const workspaces = {
+    list: { getSnapshot: () => ({ items }), subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn) } },
+    create: async (input) => { created.push(input); items = [...items, { workspaceId: 'new', path: input.path }]; for (const l of listeners) l(); return { workspaceId: 'new' } },
+  }
+  const { ctx } = recordingCtx()
+  ctx.inject = (deps, fn) => { if (deps.includes('workspaces')) fn({ ...ctx, workspaces }) ; return () => {} }
+  plugin.apply(ctx)
+  items = [{ workspaceId: 'a', path: '/home/x' }]
+  for (const l of listeners) l()
+  await new Promise((r) => setTimeout(r, 20))
+  for (const l of listeners) l()
+  await new Promise((r) => setTimeout(r, 20))
+  assert.deepEqual(plain(created), [{ path: '/sb/ws' }], 'created once, after the list has loaded')
 })

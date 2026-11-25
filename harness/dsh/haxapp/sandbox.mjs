@@ -1,0 +1,136 @@
+// sandbox.mjs: the copy of the campaign Hax works in from HaxApp (Plan 017b S2).
+//
+//   node harness/dsh/haxapp/sandbox.mjs make              # first time
+//   node harness/dsh/haxapp/sandbox.mjs status            # when it was made, and what Hax changed in it
+//   node harness/dsh/haxapp/sandbox.mjs refresh           # a fresh copy; refused while the copy has changes
+//   node harness/dsh/haxapp/sandbox.mjs refresh --discard # a fresh copy, dropping those changes
+//
+// Root 017's data rule: the app reads the real campaign and writes only to a throwaway copy. HaxApp's bundle points
+// Hax's tools here (`mcp-hj` and `hax-activity`, cordis.patch.yml) and switches its browser rows off, so a task run
+// from HaxApp changes this copy and nothing else, and cannot send or submit.
+//
+// The copy is the repo without `.git`, `node_modules`, `logs` and the secrets files, then `git init` with a baseline
+// commit, so `git -C ~/.dsh/haxapp-sandbox/ws status` shows exactly what Hax changed. `AGENTS.local.md` in the copy
+// (read by the Hax preset as its local instruction file) tells Hax where it is. `SANDBOX.json` beside the copy says
+// when it was made and from which commit. The only target is `~/.dsh/haxapp-sandbox/ws`; any other is refused.
+//
+// `lab/dsh-test/make-workspace.sh` (hj try) is not used: it still copies `campaign/ledger.jsonl`, renamed on
+// 2026-11-15, and leaves out most of the campaign.
+import { execFileSync } from 'node:child_process'
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { dirname, join, relative, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+export const SANDBOX_DIR = join(homedir(), '.dsh', 'haxapp-sandbox')
+export const WS = join(SANDBOX_DIR, 'ws')
+const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+
+// Left out by name anywhere in the tree.
+const NEVER_NAMED = new Set(['.git', 'node_modules'])
+// Left out by path from the repo root (a folder takes everything under it).
+const NEVER_AT = [
+  'logs',
+  'campaign/secrets',
+  'campaign/mail/.secrets.env',
+  'campaign/mail/accounts.json',
+  '.claude/settings.local.json',
+  '.claude/hooks/redact.local.txt',
+  'AGENTS.local.md',
+]
+
+/** Whether a repo-relative path goes into the copy. */
+export function shouldCopy(rel) {
+  const parts = String(rel).split(/[\\/]/).filter(Boolean)
+  if (parts.some((p) => NEVER_NAMED.has(p))) return false
+  const path = parts.join('/')
+  return !NEVER_AT.some((n) => path === n || path.startsWith(`${n}/`))
+}
+
+/** Copies src into dest (dest must not exist), keeping only what shouldCopy allows. */
+export function copyTree(src, dest) {
+  cpSync(src, dest, {
+    recursive: true,
+    dereference: false,
+    filter: (from) => {
+      const rel = relative(src, from)
+      return rel === '' || shouldCopy(rel.split(sep).join('/'))
+    },
+  })
+}
+
+export function assertTarget(ws) {
+  if (resolve(ws) !== WS) throw new Error(`sandbox: the only target is ${WS}, not ${ws}`)
+}
+
+/** The local instruction file the Hax preset reads in the copy. */
+export function localNote({ ws, madeAt, commit }) {
+  return `# You are in HaxApp's sandbox
+
+This folder is a copy of the campaign at ${ws}, made ${madeAt} from commit ${commit}. Everything you change stays in
+this copy. The real campaign is not read or written from this session, and nothing is sent, submitted or published:
+there is no browser here, and a send or a submit is out of scope for any task run from HaxApp.
+
+Work as you would on the real campaign, with its rules (AGENTS.md and the person's pack). Before you start a task,
+list its steps with todo_write, and keep the list current as you work: HaxApp shows that list to the owner as the
+task's steps, and the tool calls between two updates as what you did under the step in progress. When the owner
+changes the steps not yet run, he sends you the new list; rewrite your list to match before you carry on.
+`
+}
+
+function git(args, cwd) {
+  return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+}
+
+/** Makes the copy. Options: root (the repo), ws (the target), now, check (the target check; tests replace it). */
+export function make({ root = REPO, ws = WS, now = new Date(), check = assertTarget } = {}) {
+  check(ws)
+  if (existsSync(ws)) throw new Error(`sandbox: ${ws} exists; use refresh`)
+  let commit = 'unknown'
+  try { commit = git(['rev-parse', '--short', 'HEAD'], root) } catch {}
+  const madeAt = now.toISOString().replace(/\.\d+Z$/, 'Z')
+  mkdirSync(dirname(ws), { recursive: true })
+  copyTree(root, ws)
+  writeFileSync(join(ws, 'AGENTS.local.md'), localNote({ ws, madeAt, commit }))
+  git(['init', '-q'], ws)
+  git(['add', '-A'], ws)
+  git(['-c', 'user.name=HaxApp sandbox', '-c', 'user.email=sandbox@invalid', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', `baseline: the campaign at ${commit}, ${madeAt}`], ws)
+  const meta = { made_at: madeAt, source_commit: commit, source_root: root, ws }
+  writeFileSync(join(dirname(ws), 'SANDBOX.json'), `${JSON.stringify(meta, null, 2)}\n`)
+  return meta
+}
+
+/** When the copy was made, and the files Hax changed in it since (git status --short). */
+export function status({ ws = WS, check = assertTarget } = {}) {
+  check(ws)
+  if (!existsSync(ws)) return { exists: false, ws, changed: [] }
+  let meta = {}
+  try { meta = JSON.parse(readFileSync(join(dirname(ws), 'SANDBOX.json'), 'utf8')) } catch {}
+  const out = git(['status', '--short', '--untracked-files=all'], ws)
+  const changed = out ? out.split('\n').map((l) => l.trim().replace(/\s+/, ' ')) : []
+  return { exists: true, ws, ...meta, changed }
+}
+
+/** A fresh copy. Refused while the copy has changes, unless discard is set. */
+export function refresh({ root = REPO, ws = WS, now = new Date(), check = assertTarget, discard = false } = {}) {
+  check(ws)
+  const st = status({ ws, check })
+  if (st.exists && st.changed.length && !discard) {
+    throw new Error(`sandbox: the copy has ${st.changed.length} changes (see status); refresh --discard drops them`)
+  }
+  rmSync(ws, { recursive: true, force: true })
+  return make({ root, ws, now, check })
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const [cmd, ...rest] = process.argv.slice(2)
+  try {
+    if (cmd === 'make') console.log(JSON.stringify(make(), null, 2))
+    else if (cmd === 'refresh') console.log(JSON.stringify(refresh({ discard: rest.includes('--discard') }), null, 2))
+    else if (cmd === 'status' || !cmd) console.log(JSON.stringify(status(), null, 2))
+    else throw new Error(`sandbox: unknown command "${cmd}" (make, status, refresh [--discard])`)
+  } catch (error) {
+    console.error(error.message)
+    process.exit(1)
+  }
+}

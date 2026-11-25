@@ -36,3 +36,53 @@ test('017b S1: DSH\'s sidebar is switched off, and nothing else of the window is
     assert.doesNotMatch(body, /disabled:\s*true/, `${id} stays on`)
   }
 })
+
+// ---- 017b S2: Hax inside HaxApp works in the sandbox, with no browser ----
+
+const SANDBOX_WS = '/tmp/dsh/haxapp-sandbox/ws'
+
+test('S2: the campaign tools run from the sandbox copy, with its own code and HJ_ROOT pinned to it', () => {
+  const row = overrides()['mcp-hj'] ?? ''
+  assert.match(row, /name: '@deepseek-ai\/dsh-mcp-client'/)
+  assert.match(row, /serverName: hj\b/)
+  assert.ok(row.includes(`- ${SANDBOX_WS}/hj/bin/hj-mcp.mjs`), 'the copy\'s own hj-mcp')
+  assert.ok(row.includes(`cwd: ${SANDBOX_WS}\n`), 'cwd the copy')
+  assert.ok(row.includes(`HJ_ROOT: ${SANDBOX_WS}\n`), 'HJ_ROOT the copy')
+  assert.match(row, /failOnStartupError: true/, 'a missing copy stops the session instead of running Hax without tools')
+})
+
+test('S2: the activity log of a HaxApp task goes into the copy, not the real logs/hax', () => {
+  const row = overrides()['hax-activity'] ?? ''
+  assert.ok(row.includes(`logDir: ${SANDBOX_WS}/logs/hax`))
+})
+
+test('S2: no browser in HaxApp: both browser rows are switched off for good', () => {
+  const o = overrides()
+  for (const id of ['mcp-browser', 'mcp-browser-owner']) assert.match(o[id] ?? '', /^\s+disabled: true\s*$/m, id)
+})
+
+test('S2: nothing in the patch points a tool at the real campaign folder', () => {
+  assert.doesNotMatch(PATCH, /\/home\/haxsys\/HJharness\/hj\/bin\/hj-mcp\.mjs/)
+  assert.doesNotMatch(PATCH, /\/home\/haxsys\/HJharness\/logs\//)
+  assert.doesNotMatch(PATCH, /cwd: \/home\/haxsys\/HJharness\s*$/m)
+})
+
+test('S2: a new chat in HaxApp starts in Hax mode', () => {
+  const row = overrides()['agent-preset-registry'] ?? ''
+  assert.match(row, /default: hax/)
+  assert.match(row, /selectedDefault: hax/)
+})
+
+test('S2: a HaxApp chat may write only inside its workspace, the sandbox, and is never asked to allow more', () => {
+  const row = overrides()['permission'] ?? ''
+  assert.match(row, /name: '@deepseek-ai\/dsh-permission-presets'/)
+  assert.match(row, /defaultPreset: sandbox-copy/)
+  const preset = row.slice(row.indexOf('sandbox-copy:'))
+  assert.match(preset, /sandbox: workspace-write/)
+  assert.match(preset, /approval: never/)
+  assert.doesNotMatch(row, /danger-full-access/, 'no full-access preset to switch to')
+})
+
+test('S2: the column is told where the sandbox is', () => {
+  assert.match(PATCH, /- id: haxapp-shell[\s\S]*sandbox: \/home\/haxsys\/\.dsh\/haxapp-sandbox\/ws\n/)
+})
