@@ -141,7 +141,46 @@ window.__ModuleLoader__.load({
         .map(({ id, label }) => ({ id, label: typeof label === 'string' && label !== '' ? label : id }))
     }
 
-    const shape = { humanise, inboxRole, isHeld, waiting, counts, when, config, viewKeys, systemEntries, sandboxWorkspace }
+    /** The chats with Hax: the sandbox workspace's sessions, newest first, without blank or archived ones (017b S3). */
+    function chatRows({ list, workspaces, statuses, sandbox }) {
+      const ws = sandboxWorkspace(workspaces?.items, sandbox)
+      if (!ws) return []
+      const archived = new Set(workspaces?.archivedSessionIds ?? [])
+      const byId = list?.byId ?? {}
+      const get = (id) => (typeof statuses?.get === 'function' ? statuses.get(id) : statuses?.[id])
+      return (ws.sessionIds ?? [])
+        .map((id) => byId[id])
+        .filter((s) => s && !s.blank && !archived.has(s.id))
+        .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
+        .map((s) => {
+          const st = get(s.id)
+          const state = st?.pendingInteraction ? 'waiting' : (st?.running ?? s.running) ? 'running' : st?.completionUnread ? 'unread' : 'idle'
+          return { id: s.id, title: (s.title ?? '').trim() || 'Untitled', state, updatedAt: s.updatedAt ?? 0, current: (s.retainedBy?.mainView ?? 0) > 0 }
+        })
+    }
+
+    const STEPS_FIRST = 'List your steps with todo_write before you start, and keep the list current as you work.'
+
+    /** The first message of a task started on an item. A draft: the owner reads it and sends it (017b S3). */
+    function taskPrompt(item) {
+      if (item?.kind === 'step' && item.s?.app_id) {
+        return `Work on ${item.s.app_id}. hj next says: "${item.s.step}". ${STEPS_FIRST}`
+      }
+      if (item?.kind === 'inbox' && item.r) {
+        const r = item.r
+        return `A new role from the watch tower: ${r.company}, ${r.role}${r.place ? ` (${r.place})` : ''}, ${r.url}. Run fit on it and log the verdict. ${STEPS_FIRST}`
+      }
+      if (item?.kind === 'person' && item.p?.id) {
+        const p = item.p
+        return `Work on the contact ${p.id} (${p.name || p.id}${p.company ? `, ${p.company}` : ''}), at stage ${p.stage ?? 'unknown'}. Say what the next step with them is and prepare it. ${STEPS_FIRST}`
+      }
+      if (item?.kind === 'question' && item.q?.text) {
+        return `From the last handoff: "${item.q.text}". ${STEPS_FIRST}`
+      }
+      return ''
+    }
+
+    const shape = { humanise, inboxRole, isHeld, waiting, counts, when, config, viewKeys, systemEntries, sandboxWorkspace, chatRows, taskPrompt }
 
     // ---- stores: getSnapshot / subscribe sources, turned into hooks by the slot renderer ----
 
@@ -178,6 +217,20 @@ window.__ModuleLoader__.load({
 
     // Set in apply.
     let toChat = () => {}
+    // The workspace and navigation services, once they exist (017b S2, S3).
+    let workspaceService = null
+    let navigation = null
+    const sandboxId = () => sandboxWorkspace(workspaceService?.list?.getSnapshot()?.items, config().sandbox)?.workspaceId ?? null
+    /** A new chat in the sandbox, in Hax mode; with a prompt, the prompt is put in the composer as a draft. */
+    function startTask(prompt) {
+      const id = sandboxId()
+      if (!navigation || !id) { console.warn('haxapp-shell: the sandbox workspace is not ready yet'); return false }
+      navigation.startSession(id, prompt ? { prompt, whenDraftExists: 'replace', agentPreset: 'hax' } : { agentPreset: 'hax' })
+      return true
+    }
+    const newTask = () => startTask(null)
+    const ask = (item) => startTask(taskPrompt(item))
+    const openChat = (sessionId) => navigation?.openSession(sessionId)
 
     // ---- look ----
 
@@ -204,6 +257,16 @@ window.__ModuleLoader__.load({
 .hxa-col .n{margin-left:auto;font-size:12px;color:var(--text-3)}
 .hxa-col .n.wait{color:var(--wait)}
 .hxa-col .later{margin-left:auto;font:10.5px var(--mono);color:var(--text-3)}
+.hxa-col .new{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;margin:6px 2px 10px;height:30px;padding:0 8px;border:1px solid var(--line-2);border-radius:6px;color:var(--text-2);cursor:pointer;flex:none}
+.hxa-col .new:hover{background:var(--hover);color:var(--text)}
+.hxa-col .new[disabled]{opacity:.5;cursor:default}
+.hxa-col .st{width:7px;height:7px;border-radius:4px;flex:none;background:var(--text-3);opacity:.6}
+.hxa-col .st.running{background:var(--accent);opacity:1}
+.hxa-col .st.waiting{background:var(--wait);opacity:1}
+.hxa-col .st.unread{background:var(--done);opacity:1}
+.hxa-col .chat .ago{margin-left:auto;font-size:11.5px;color:var(--text-3)}
+.hxa-col .more{all:unset;cursor:pointer;margin:2px 8px;font-size:12px;color:var(--text-3)}
+.hxa-col .more:hover{color:var(--text)}
 .hxa-col .bottom{flex:none;border-top:1px solid var(--line);margin:8px -8px 0;padding:8px 8px 0}
 .hxa-col .foot{padding:6px 8px 0;color:var(--text-3);font-size:11.5px;line-height:1.5}
 .hxa-col.rail{padding:10px 6px 8px;align-items:center}
@@ -237,6 +300,9 @@ window.__ModuleLoader__.load({
 .hxa .rows li .r{margin-left:auto;color:var(--text-3)}
 .hxa .held{display:flex;gap:10px;padding:10px 14px;border:1px dashed var(--line-2);border-radius:8px;color:var(--text-3);font-size:12.5px;margin-top:18px}
 .hxa .held b{color:var(--text-2);font-weight:500}
+.hxa .ask{all:unset;cursor:pointer;flex:none;font-size:12px;padding:2px 8px;border:1px solid var(--line-2);border-radius:6px;color:var(--text-2);visibility:hidden}
+.hxa .card:hover .ask,.hxa .rows li:hover .ask,.hxa .ask:focus-visible{visibility:visible}
+.hxa .ask:hover{background:var(--hover);color:var(--text)}
 .hxa .empty{color:var(--text-3);padding:24px 2px}
 .hxa .err{color:var(--err);padding:24px 2px}
 `
@@ -259,6 +325,7 @@ window.__ModuleLoader__.load({
       fold: 'M4 4h16v16H4zM9 4v16',
       refresh: 'M20 11a8 8 0 10-2 6M20 4v7h-7',
       chevron: 'M9 6l6 6-6 6',
+      plus: 'M12 5v14M5 12h14',
     }
     function Icon({ name, size = 16 }) {
       return h('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true' },
@@ -269,8 +336,34 @@ window.__ModuleLoader__.load({
 
     // ---- the column (the frame's `sidebar` seat) ----
 
-    function Column({ collapsed, drawer, usePanelInfo, useCampaign, useSystem, renderSlot, select, toggle }) {
+    function ago(ms) {
+      if (!ms) return ''
+      const m = Math.round((Date.now() - ms) / 60000)
+      if (m < 1) return 'now'
+      if (m < 60) return `${m}m`
+      const h = Math.round(m / 60)
+      return h < 24 ? `${h}h` : `${Math.round(h / 24)}d`
+    }
+
+    function Chats({ rows, rail, openChat, active }) {
+      const [all, setAll] = React.useState(false)
+      if (!rows.length) return rail ? null : h('div', { className: 'grp' }, 'Chats with Hax', h('span', { className: 'n' }, 'none yet'))
+      const shown = all ? rows : rows.slice(0, 10)
+      return [
+        rail ? null : h('div', { className: 'grp', key: 'g' }, 'Chats with Hax'),
+        ...shown.map((r) => h('button', { key: r.id, type: 'button', className: r.current && active === null ? 'row chat on' : 'row chat', title: rail ? r.title : undefined, onClick: () => openChat(r.id) },
+          h('span', { className: `st ${r.state}`, title: r.state === 'waiting' ? 'waiting for you' : r.state === 'unread' ? 'finished, not read' : r.state }),
+          rail ? null : h('span', { className: 'lbl' }, r.title),
+          rail ? null : h('span', { className: 'ago' }, ago(r.updatedAt)))),
+        !rail && rows.length > 10 ? h('button', { key: 'more', type: 'button', className: 'more', onClick: () => setAll(!all) }, all ? 'Show fewer' : `Show all ${rows.length}`) : null,
+      ]
+    }
+
+    function Column({ collapsed, drawer, usePanelInfo, useCampaign, useSystem, useSessions, useSessionStatus, useWorkspaces, renderSlot, select, toggle, newTask, openChat }) {
       const data = useCampaign((s) => s)
+      const list = useSessions ? useSessions((s) => s) : null
+      const statuses = useSessionStatus ? useSessionStatus((s) => s) : null
+      const workspaces = useWorkspaces ? useWorkspaces((s) => s) : null
       const system = useSystem((s) => s)
       const active = usePanelInfo ? usePanelInfo((info) => info.activePanelId) : null
       const [systemOpen, setSystemOpen] = React.useState(false)
@@ -278,6 +371,8 @@ window.__ModuleLoader__.load({
       const c = data.next ? counts({ next: data.next, brief: data.brief, people: data.people, held: cfg.held }) : {}
       const go = (key) => select(key, { drawer: Boolean(drawer) })
       const rail = Boolean(collapsed) && !drawer
+      const chats = chatRows({ list, workspaces, statuses, sandbox: cfg.sandbox })
+      const ready = Boolean(sandboxWorkspace(workspaces?.items, cfg.sandbox))
 
       const rows = []
       for (const v of VIEWS) {
@@ -311,81 +406,93 @@ window.__ModuleLoader__.load({
           h('div', { className: 'logo', title: rail ? cfg.appName : undefined }, cfg.appName.charAt(0).toUpperCase()),
           rail ? null : h('span', { className: 'name' }, cfg.appName),
           rail ? null : h('button', { type: 'button', className: 'icon-btn', title: 'Fold the column', 'aria-label': 'Fold the column', onClick: toggle }, h(Icon, { name: 'fold' }))),
-        rail ? h('button', { type: 'button', className: 'row', title: 'Open the column', onClick: toggle }, h(Icon, { name: 'fold' })) : h('div', { className: 'cmd' }, 'Ask Hax', h('kbd', null, cfg.callKey ?? 'key not set')),
-        h('div', { className: 'scroll' }, h('nav', { 'aria-label': 'Views' }, rows)),
+        rail ? h('button', { type: 'button', className: 'row', title: 'Open the column', onClick: toggle }, h(Icon, { name: 'fold' })) : null,
+        rail
+          ? h('button', { type: 'button', className: 'row', title: 'New task for Hax', disabled: !ready, onClick: () => newTask() }, h(Icon, { name: 'plus' }))
+          : h('button', { type: 'button', className: 'new', disabled: !ready, title: ready ? 'A new chat with Hax, in the sandbox copy' : 'Waiting for the sandbox workspace', onClick: () => newTask() },
+            h(Icon, { name: 'plus' }), 'New task', h('kbd', null, cfg.callKey ?? 'key not set')),
+        h('div', { className: 'scroll' }, h('nav', { 'aria-label': 'Views' }, rows), h(Chats, { rows: chats, rail, openChat, active })),
         h('div', { className: 'bottom' }, bottom,
           rail || !data.brief ? null : h('div', { className: 'foot' }, `Read ${at} · model revision ${data.brief.model_revision} · read only`)))
     }
 
     // ---- the pages (the frame's `main` seat, one key per view) ----
 
-    function Step({ s, wait }) {
+    function Ask({ ask, item }) {
+      return ask ? h('button', { type: 'button', className: 'ask', title: 'Start a task with Hax on this, in the sandbox', onClick: () => ask(item) }, 'Ask Hax') : null
+    }
+
+    function Step({ s, wait, ask }) {
       return h('div', { className: wait ? 'card wait' : 'card' },
         h('div', { className: 'crow' },
-          h('div', null,
+          h('div', { style: { minWidth: 0 } },
             h('div', { className: 'kind' }, s.state === 'replied' ? 'reply' : s.state === 'to_send' ? 'to send' : s.state),
             h('div', { className: 'title' }, humanise(s.app_id)),
             h('div', { className: 'line' }, s.step)),
-          s.due ? h('span', { className: 'when' }, when(s.due)) : null))
+          s.due ? h('span', { className: 'when' }, when(s.due)) : null,
+          h(Ask, { ask, item: { kind: 'step', s } })))
     }
 
-    function Waiting({ data, cfg }) {
+    function Waiting({ data, cfg, ask }) {
       const w = waiting({ next: data.next, brief: data.brief, held: cfg.held })
       if (!w.groups.length) return h('div', { className: 'empty' }, 'Nothing is waiting for you.')
       const out = []
       for (const g of w.groups) {
         const n = g.id === 'inbox' ? g.items[0].roles.length : g.id === 'mail' ? g.items[0].n : g.items.length
         out.push(h('div', { className: 'sec', key: `s-${g.id}` }, g.title, h('span', null, String(n))))
-        if (g.id === 'replies') for (const s of g.items) out.push(h(Step, { key: s.app_id, s, wait: true }))
-        if (g.id === 'to_send') for (const s of g.items) out.push(h(Step, { key: s.app_id, s }))
+        if (g.id === 'replies') for (const s of g.items) out.push(h(Step, { key: s.app_id, s, wait: true, ask }))
+        if (g.id === 'to_send') for (const s of g.items) out.push(h(Step, { key: s.app_id, s, ask }))
         if (g.id === 'inbox') out.push(h('div', { className: 'card', key: 'inbox' },
           h('div', { className: 'kind' }, 'Watch tower'),
           h('div', { className: 'title' }, `${g.items[0].roles.length} new roles not scored yet`),
-          h('ul', { className: 'rows' }, g.items[0].roles.map((r, i) => h('li', { key: i }, h('b', null, r.company), r.role, h('span', { className: 'r' }, r.place))))))
+          h('ul', { className: 'rows' }, g.items[0].roles.map((r, i) => h('li', { key: i }, h('b', null, r.company), r.role, h('span', { className: 'r' }, r.place), h(Ask, { ask, item: { kind: 'inbox', r } }))))))
         if (g.id === 'mail') out.push(h('div', { className: 'card', key: 'mail' },
           h('div', { className: 'kind' }, 'Mail'),
           h('div', { className: 'title' }, `${g.items[0].n} messages Hax could not place on its own`)))
         if (g.id === 'questions') for (const [i, q] of g.items.entries()) out.push(h('div', { className: 'card', key: `q${i}` },
-          h('div', { className: 'kind' }, q.app_id === 'handoff' ? 'From the last handoff' : humanise(q.app_id)),
-          h('div', { className: 'title' }, q.text)))
+          h('div', { className: 'crow' },
+            h('div', { style: { minWidth: 0 } },
+              h('div', { className: 'kind' }, q.app_id === 'handoff' ? 'From the last handoff' : humanise(q.app_id)),
+              h('div', { className: 'title' }, q.text)),
+            h(Ask, { ask, item: { kind: 'question', q } }))))
       }
       if (w.held.length) out.push(h('div', { className: 'held', key: 'held' },
         h('span', null, h('b', null, `On hold, ${w.held.length}: `), cfg.held.map((r) => r.why).join('; '), '. Kept out of this list.')))
       return out
     }
 
-    function StepList({ steps, empty }) {
+    function StepList({ steps, empty, ask }) {
       if (!steps.length) return h('div', { className: 'empty' }, empty)
-      return steps.map((s) => h(Step, { key: s.app_id, s, wait: s.state === 'replied' }))
+      return steps.map((s) => h(Step, { key: s.app_id, s, wait: s.state === 'replied', ask }))
     }
 
-    function People({ people }) {
+    function People({ people, ask }) {
       const list = people?.contacts ?? []
       if (!list.length) return h('div', { className: 'empty' }, 'No people yet.')
       return h('div', { className: 'card' }, h('ul', { className: 'rows' }, list.map((p) =>
-        h('li', { key: p.id }, h('b', null, p.name || p.id), `${p.role ?? ''}${p.company ? `, ${p.company}` : ''}`, h('span', { className: 'r' }, p.stage)))))
+        h('li', { key: p.id }, h('b', null, p.name || p.id), `${p.role ?? ''}${p.company ? `, ${p.company}` : ''}`, h('span', { className: 'r' }, p.stage), h(Ask, { ask, item: { kind: 'person', p } })))))
     }
 
-    function Body({ view, data, cfg }) {
+    function Body({ view, data, cfg, ask }) {
       const steps = data.next?.steps ?? []
       if (view.later) return h('div', { className: 'empty' }, `${view.label} arrives with Plan ${view.later}.`)
-      if (view.id === 'waiting') return h(Waiting, { data, cfg })
-      if (view.id === 'people') return h(People, { people: data.people })
-      if (view.id === 'replies') return h(StepList, { steps: steps.filter((s) => s.state === 'replied'), empty: 'No replies waiting.' })
-      if (view.id === 'sent') return h(StepList, { steps: steps.filter((s) => s.state === 'waiting'), empty: 'Nothing sent is waiting for a reply.' })
-      if (view.id === 'held') return h(StepList, { steps: steps.filter((s) => isHeld(s, cfg.held)), empty: 'Nothing is on hold.' })
-      if (view.id === 'roles') return h(StepList, { steps: steps.filter((s) => !isHeld(s, cfg.held)), empty: 'No roles in flight.' })
+      if (view.id === 'waiting') return h(Waiting, { data, cfg, ask })
+      if (view.id === 'people') return h(People, { people: data.people, ask })
+      if (view.id === 'replies') return h(StepList, { steps: steps.filter((s) => s.state === 'replied'), empty: 'No replies waiting.', ask })
+      if (view.id === 'sent') return h(StepList, { steps: steps.filter((s) => s.state === 'waiting'), empty: 'Nothing sent is waiting for a reply.', ask })
+      if (view.id === 'held') return h(StepList, { steps: steps.filter((s) => isHeld(s, cfg.held)), empty: 'Nothing is on hold.', ask })
+      if (view.id === 'roles') return h(StepList, { steps: steps.filter((s) => !isHeld(s, cfg.held)), empty: 'No roles in flight.', ask })
       return null
     }
 
-    function Page({ view, useCampaign, reload }) {
+    function Page({ view, useCampaign, reload, ask }) {
       const data = useCampaign((s) => s)
       const cfg = config()
       React.useEffect(() => { if (typeof document !== 'undefined') document.title = `${view.label} · ${cfg.appName}` }, [view.id])
       const c = data.next ? counts({ next: data.next, brief: data.brief, people: data.people, held: cfg.held }) : {}
       const body = data.error && !data.next ? h('div', { className: 'err' }, `Could not read the campaign: ${data.error}`)
         : !data.next ? h('div', { className: 'empty' }, 'Reading the campaign...')
-          : h(Body, { view, data, cfg })
+          : h(Body, { view, data, cfg, ask })
       const at = data.at ? `Read ${data.at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : ''
       return h('div', { className: 'hxa', 'data-haxapp': `page-${view.id}` },
         h(Style),
@@ -424,7 +531,7 @@ window.__ModuleLoader__.load({
               'sidebar.settings': { kind: 'single', scope: 'root' },
               'sidebar.panellist': { kind: 'list', scope: 'root' },
             },
-            inject: () => ({ select, toChat, toggle: () => ctx.layout.toggleSidebar(), hooks: { campaign, system } }),
+            inject: () => ({ select, toChat, toggle: () => ctx.layout.toggleSidebar(), newTask, openChat, hooks: { campaign, system } }),
           }, Column)))
 
           for (const view of VIEWS) {
@@ -432,7 +539,7 @@ window.__ModuleLoader__.load({
             const ViewPage = (props) => h(Page, { ...props, view })
             ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
               name: 'main', key: KEY(view.id), locale: NS,
-              inject: () => ({ reload: refresh, hooks: { campaign } }),
+              inject: () => ({ reload: refresh, ask, hooks: { campaign } }),
             }, ViewPage)))
           }
 
@@ -441,6 +548,7 @@ window.__ModuleLoader__.load({
           const sandboxPath = config().sandbox
           if (sandboxPath && typeof ctx.inject === 'function') {
             ctx.inject(['workspaces'], (c2) => {
+              workspaceService = c2.workspaces
               let done = false
               const ensure = (force = false) => {
                 if (done) return
@@ -456,8 +564,12 @@ window.__ModuleLoader__.load({
               const timer = setTimeout(() => ensure(true), 3000)
               timer?.unref?.()
               ensure()
-              return () => { done = true; stop?.(); clearTimeout(timer) }
+              return () => { done = true; stop?.(); clearTimeout(timer); workspaceService = null }
             })
+          }
+          // 017b S3: starting and opening chats goes through the workspace navigation service.
+          if (typeof ctx.inject === 'function') {
+            ctx.inject(['uiWorkspace'], (c3) => { navigation = c3.uiWorkspace; return () => { navigation = null } })
           }
 
           refresh()

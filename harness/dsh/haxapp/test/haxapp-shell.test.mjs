@@ -250,3 +250,69 @@ test('S2: the sandbox workspace is found by its path, and added once when missin
   await new Promise((r) => setTimeout(r, 20))
   assert.deepEqual(plain(created), [{ path: '/sb/ws' }], 'created once, after the list has loaded')
 })
+
+// ---- 017b S3: chats with Hax, and "Ask Hax" on an item ----
+
+const LIST = { byId: {
+  s1: { id: 's1', title: 'Score the Plaid role', blank: false, updatedAt: 300, cwd: '/sb/ws', retainedBy: {} },
+  s2: { id: 's2', title: 'Prepare the OCS interview', blank: false, updatedAt: 500, cwd: '/sb/ws', retainedBy: { mainView: 1 } },
+  s3: { id: 's3', title: '', blank: true, updatedAt: 900, cwd: '/sb/ws', retainedBy: {} },
+  s4: { id: 's4', title: 'Real repo chat', blank: false, updatedAt: 999, cwd: '/home/x', retainedBy: {} },
+  s5: { id: 's5', title: 'Archived one', blank: false, updatedAt: 100, cwd: '/sb/ws', retainedBy: {} },
+} }
+const WORKSPACES = { items: [{ workspaceId: 'w1', path: '/sb/ws', sessionIds: ['s1', 's2', 's3', 's5'] }, { workspaceId: 'w2', path: '/home/x', sessionIds: ['s4'] }], archivedSessionIds: ['s5'] }
+const STATUSES = new Map([['s1', { running: true }], ['s2', { pendingInteraction: { kind: 'question' } }]])
+
+test('S3: chats are the sandbox workspace\'s sessions, newest first, without blank or archived ones', () => {
+  const { chatRows } = loadClient().shape
+  const rows = chatRows({ list: LIST, workspaces: WORKSPACES, statuses: STATUSES, sandbox: '/sb/ws' })
+  assert.deepEqual(plain(rows.map((r) => r.id)), ['s2', 's1'])
+  assert.equal(rows[0].state, 'waiting', 'a pending question is waiting for you')
+  assert.equal(rows[1].state, 'running')
+  assert.equal(rows[0].current, true, 'the chat shown in main')
+  assert.deepEqual(plain(chatRows({ list: LIST, workspaces: WORKSPACES, statuses: STATUSES, sandbox: null })), [])
+})
+
+test('S3: the task prompt names the item, what hj next says, and asks for the steps first', () => {
+  const { taskPrompt } = loadClient().shape
+  const role = taskPrompt({ kind: 'step', s: NEXT.steps[1] })
+  assert.match(role, /2026-11-20-ocs-cleaning-operative-se-london-69155/)
+  assert.match(role, /reply: an interview\. Prepare it/)
+  assert.match(role, /todo_write/)
+  const inbox = taskPrompt({ kind: 'inbox', r: { company: 'Plaid', role: 'New Business Associate', place: 'London Office', url: 'https://x/1' } })
+  assert.match(inbox, /Plaid/)
+  assert.match(inbox, /https:\/\/x\/1/)
+  assert.match(inbox, /fit/)
+  const person = taskPrompt({ kind: 'person', p: { id: 'jane-doe', name: 'Jane Doe', company: 'Acme', stage: 'messaged' } })
+  assert.match(person, /jane-doe/)
+  assert.match(person, /messaged/)
+  for (const t of [role, inbox, person]) assert.doesNotMatch(t, /—/)
+  assert.equal(taskPrompt({ kind: 'nothing' }), '')
+})
+
+test('S3: Ask Hax starts a chat in the sandbox, in Hax mode, with the prompt as a draft the owner sends', async () => {
+  const plugin = loadClient({ __HAXAPP_CONFIG__: { appName: 'X', held: [], callKey: null, sandbox: '/sb/ws' } })
+  const started = []
+  const opened = []
+  const uiWorkspace = { startSession: (id, opts) => { started.push({ id, opts }) }, openSession: (id) => opened.push(id) }
+  const workspaces = { list: { getSnapshot: () => WORKSPACES, subscribe: () => () => {} }, create: async () => ({}) }
+  const { ctx, calls } = recordingCtx()
+  ctx.inject = (deps, fn) => { fn({ ...ctx, workspaces, uiWorkspace }); return () => {} }
+  plugin.apply(ctx)
+  const face = calls.register.find((c) => c.opts.name === 'sidebar').opts.inject()
+  face.newTask()
+  face.openChat('s1')
+  const page = calls.register.find((c) => c.opts.name === 'main' && c.opts.key === 'haxapp-waiting').opts.inject()
+  page.ask({ kind: 'step', s: NEXT.steps[1] })
+  assert.equal(started.length, 2)
+  assert.deepEqual(plain(started[0]), { id: 'w1', opts: { agentPreset: 'hax' } })
+  assert.equal(started[1].id, 'w1')
+  assert.equal(started[1].opts.agentPreset, 'hax')
+  assert.equal(started[1].opts.whenDraftExists, 'replace')
+  assert.match(started[1].opts.prompt, /69155/)
+  assert.deepEqual(opened, ['s1'])
+})
+
+test('S3: the client never sends a message itself: no submit or send call', () => {
+  assert.doesNotMatch(SRC, /\.(submit|send|prompt|sendSession|beginSubmission)\(/)
+})
