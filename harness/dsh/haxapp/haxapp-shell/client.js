@@ -117,7 +117,7 @@ window.__ModuleLoader__.load({
     // The views, in the column's order. `later` names the plan that fills a view not built yet.
     const VIEWS = [
       { id: 'waiting', label: 'Waiting for you', count: 'waiting', wait: true, icon: 'waiting' },
-      { id: 'running', label: 'Running', later: '017b S5', icon: 'running' },
+      { id: 'running', label: 'Running', count: 'running', icon: 'running' },
       { id: 'stale', label: 'Stale', later: '017e', icon: 'stale' },
       { group: 'Campaign' },
       { id: 'roles', label: 'Roles', count: 'roles', icon: 'roles' },
@@ -180,7 +180,43 @@ window.__ModuleLoader__.load({
       return ''
     }
 
-    const shape = { humanise, inboxRole, isHeld, waiting, counts, when, config, viewKeys, systemEntries, sandboxWorkspace, chatRows, taskPrompt }
+    // ---- 017b S5: the Running lanes ----
+
+    const MAX_LANES = 6
+    const DAY = 86400e3
+    const RANK = { running: 0, waiting: 1 }
+
+    /** The chats shown as lanes: running, waiting for the owner, or changed in the last day; running first, at most six. */
+    function laneIds(rows, now = Date.now()) {
+      return (rows ?? [])
+        .filter((r) => r.state === 'running' || r.state === 'waiting' || now - (r.updatedAt ?? 0) < DAY)
+        .sort((a, b) => (RANK[a.state] ?? 2) - (RANK[b.state] ?? 2) || (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
+        .slice(0, MAX_LANES)
+        .map((r) => r.id)
+    }
+
+    const FAILED = new Set(['error', 'failed', 'failure'])
+
+    /** A step's state in its lane, and whether it starts open: the step at work, waiting or failed is open; done folds. */
+    function stepState(step, live) {
+      if (step?.status === 'completed') return { state: 'done', open: false }
+      if (step?.status !== 'in_progress') return { state: 'todo', open: false }
+      if (live?.waiting) return { state: 'waiting', open: true }
+      if (live?.running) return { state: 'running', open: true }
+      if (live?.ended && FAILED.has(live.ended.reason)) return { state: 'failed', open: true }
+      return { state: 'stopped', open: true }
+    }
+
+    /** The task's own state, from its projection and the session's status. */
+    function taskState(task, status) {
+      if (status?.pendingInteraction) return 'waiting'
+      if (task?.running || status?.running) return 'running'
+      if (!task?.ended) return 'idle'
+      if (FAILED.has(task.ended.reason)) return 'failed'
+      return (task.steps ?? []).every((s) => s.status === 'completed') ? 'done' : 'stopped'
+    }
+
+    const shape = { humanise, inboxRole, isHeld, waiting, counts, when, config, viewKeys, systemEntries, sandboxWorkspace, chatRows, taskPrompt, laneIds, stepState, taskState }
 
     // ---- stores: getSnapshot / subscribe sources, turned into hooks by the slot renderer ----
 
@@ -307,6 +343,49 @@ window.__ModuleLoader__.load({
 .hxa .err{color:var(--err);padding:24px 2px}
 `
 
+    const LANE_CSS = `
+.hxa .lanes{flex:1;min-height:0;display:flex;gap:10px;padding:14px 16px 16px;overflow-x:auto;outline:none}
+.hxa .lane{flex:1 1 0;min-width:240px;display:flex;flex-direction:column;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;transition:flex-grow .15s}
+.hxa .lane.focus{flex-grow:2;border-color:var(--line-2)}
+.hxa .lane.wait{border-color:color-mix(in srgb,var(--wait) 45%,transparent)}
+.hxa .lane.folded{flex:0 0 220px;min-width:180px}
+.hxa .lane .lh{display:flex;gap:8px;align-items:flex-start;padding:10px 12px 8px;border-bottom:1px solid var(--line);cursor:pointer}
+.hxa .lane .lh .num{font:500 10.5px var(--mono);color:var(--text-3);margin-top:2px}
+.hxa .lane .lh .t{font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.hxa .lane .lh .it{font-size:11.5px;color:var(--text-3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hxa .lane .open{all:unset;cursor:pointer;margin-left:auto;flex:none;font-size:12px;padding:2px 8px;border:1px solid var(--line-2);border-radius:6px;color:var(--text-2)}
+.hxa .lane .open:hover{background:var(--hover);color:var(--text)}
+.hxa .lane .now{padding:6px 12px;font:11.5px var(--mono);color:var(--text-2);border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hxa .lane .now b{color:var(--accent);font-weight:500}
+.hxa .lane .steps{flex:1;min-height:0;overflow-y:auto;padding:6px 6px 10px}
+.hxa .lane .step{border-radius:6px}
+.hxa .lane .sh{all:unset;box-sizing:border-box;display:flex;gap:8px;align-items:flex-start;width:100%;padding:5px 6px;border-radius:6px;cursor:pointer;color:var(--text-2)}
+.hxa .lane .sh:hover{background:var(--hover);color:var(--text)}
+.hxa .lane .sh .n{margin-left:auto;font-size:11px;color:var(--text-3);flex:none}
+.hxa .lane .mk{width:14px;height:14px;flex:none;margin-top:2px;border-radius:7px;border:1.5px solid var(--text-3)}
+.hxa .lane .running .mk{border-color:var(--accent);border-right-color:transparent;animation:hxa-spin 1s linear infinite}
+.hxa .lane .done .mk{background:var(--ok);border-color:var(--ok)}
+.hxa .lane .waiting .mk{border-color:var(--wait);background:var(--wait-soft)}
+.hxa .lane .failed .mk{border-color:var(--err);background:color-mix(in srgb,var(--err) 20%,transparent)}
+.hxa .lane .stopped .mk{border-style:dashed}
+.hxa .lane .done .sh{color:var(--text-3)}
+.hxa .lane .running .sh,.hxa .lane .waiting .sh,.hxa .lane .failed .sh{color:var(--text)}
+.hxa .lane .acts{margin:0 0 4px 28px;padding:0;list-style:none;font:11.5px var(--mono);color:var(--text-3)}
+.hxa .lane .acts li{padding:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hxa .lane .acts li b{color:var(--text-2);font-weight:500;margin-right:6px}
+.hxa .lane .acts li.bad{color:var(--err)}
+.hxa .lane .acts li.bad b{color:var(--err)}
+.hxa .lane .quiet{padding:10px 12px;color:var(--text-3);font-size:12px}
+.hxa .lane .st{width:7px;height:7px;border-radius:4px;flex:none;margin-top:6px;background:var(--text-3);opacity:.6}
+.hxa .lane .st.running{background:var(--accent);opacity:1}
+.hxa .lane .st.waiting{background:var(--wait);opacity:1}
+.hxa .lane .st.failed{background:var(--err);opacity:1}
+.hxa .lane .st.done{background:var(--ok);opacity:1}
+.hxa .keys{margin-left:12px;color:var(--text-3);font-size:11.5px;display:flex;gap:4px;align-items:center}
+.hxa .keys kbd{margin-left:6px}
+@keyframes hxa-spin{to{transform:rotate(360deg)}}
+`
+
     // 24px line icons, drawn here so no Harness package is loaded as a module (dsh-doc practices, UI).
     const ICONS = {
       waiting: 'M4 13h4l2 3h4l2-3h4M4 13l2-8h12l2 8v6H4z',
@@ -332,7 +411,7 @@ window.__ModuleLoader__.load({
         h('path', { d: ICONS[name] ?? ICONS.system }))
     }
 
-    function Style() { return h('style', null, CSS) }
+    function Style() { return h('style', null, CSS + LANE_CSS) }
 
     // ---- the column (the frame's `sidebar` seat) ----
 
@@ -373,6 +452,7 @@ window.__ModuleLoader__.load({
       const rail = Boolean(collapsed) && !drawer
       const chats = chatRows({ list, workspaces, statuses, sandbox: cfg.sandbox })
       const ready = Boolean(sandboxWorkspace(workspaces?.items, cfg.sandbox))
+      c.running = chats.filter((r) => r.state === 'running').length
 
       const rows = []
       for (const v of VIEWS) {
@@ -504,6 +584,122 @@ window.__ModuleLoader__.load({
         h('div', { className: 'list' }, h('div', { className: 'wrap' }, body)))
     }
 
+    // ---- 017b S5: Running, one lane per task ----
+
+    const STATE_WORD = { running: 'running', waiting: 'waiting for you', failed: 'failed', done: 'done', stopped: 'stopped', idle: 'idle' }
+
+    /** The projection's view; tolerant of a wrapper, since the hook's return shape is not part of a published contract. */
+    function taskOf(raw) {
+      if (raw && Array.isArray(raw.steps)) return raw
+      const inner = raw?.view ?? raw?.value
+      return inner && Array.isArray(inner.steps) ? inner : null
+    }
+
+    function Actions({ bucket }) {
+      const acts = bucket?.actions ?? []
+      if (!acts.length && !bucket?.more) return null
+      return h('ul', { className: 'acts' },
+        bucket.more ? h('li', { key: 'more' }, `${bucket.more} earlier`) : null,
+        acts.map((a) => h('li', { key: a.id, className: a.failed ? 'bad' : undefined, title: a.source ? `${a.verb} ${a.target} (model ${a.source})` : `${a.verb} ${a.target}` }, h('b', null, a.verb), a.target)))
+    }
+
+    function LaneStep({ step, live, opened, toggle }) {
+      const st = stepState(step, live)
+      const open = opened ?? st.open
+      const n = (step.actions?.length ?? 0) + (step.more ?? 0)
+      return h('div', { className: `step ${st.state}` },
+        h('button', { type: 'button', className: 'sh', 'aria-expanded': open, onClick: toggle },
+          h('span', { className: 'mk', title: st.state }), h('span', null, step.text), n ? h('span', { className: 'n' }, String(n)) : null),
+        open ? h(Actions, { bucket: step }) : null)
+    }
+
+    /** One lane: a task's steps from the haxapp.task projection, in the session the page put it in. */
+    function Lane({ useProjection, sessionId, row, status, focused, folded, index, onFocus, openChat }) {
+      const task = taskOf(useProjection ? useProjection('haxapp.task') : undefined)
+      const [opened, setOpened] = React.useState({})
+      const state = taskState(task, status)
+      const live = { running: state === 'running', waiting: state === 'waiting', ended: task?.ended ?? null }
+      const title = (task?.title || row?.title || 'Untitled').trim()
+      const steps = task?.steps ?? []
+      const atWork = steps.find((s) => s.status === 'in_progress')
+      const last = (atWork ?? (steps.length ? null : task?.before))?.actions?.at?.(-1)
+      const cls = ['lane', focused ? 'focus' : '', folded ? 'folded' : '', state === 'waiting' ? 'wait' : ''].filter(Boolean).join(' ')
+      const flip = (i, base) => setOpened({ ...opened, [i]: !(opened[i] ?? base) })
+      return h('section', { className: cls, 'data-lane': sessionId, 'aria-label': title, onMouseDown: onFocus },
+        h('div', { className: 'lh', onDoubleClick: () => openChat(sessionId) },
+          h('span', { className: 'num' }, String(index + 1)),
+          h('span', { className: `st ${state}`, title: STATE_WORD[state] }),
+          h('div', { style: { minWidth: 0 } },
+            h('div', { className: 't' }, title),
+            h('div', { className: 'it' }, [task?.item ? humanise(task.item.replace(/^contact:/, '')) : null, STATE_WORD[state]].filter(Boolean).join(' · '))),
+          h('button', { type: 'button', className: 'open', title: 'Open the chat (Enter)', onClick: (e) => { e.stopPropagation(); openChat(sessionId) } }, 'Open chat')),
+        folded ? null : [
+          state === 'running' && last ? h('div', { className: 'now', key: 'now' }, h('b', null, 'now '), `${last.verb} ${last.target}`) : null,
+          h('div', { className: 'steps', key: 'steps' },
+            !task ? h('div', { className: 'quiet' }, 'Reading the task...')
+              : !steps.length
+                ? [h('div', { className: 'quiet', key: 'q' }, state === 'running' ? 'Hax has not listed its steps yet.' : 'No steps were listed.'), h(Actions, { key: 'b', bucket: task.before })]
+                : [
+                  task.before?.actions?.length ? h(LaneStep, { key: 'before', step: { text: 'Before the list', status: 'completed', ...task.before }, live, opened: opened.before, toggle: () => flip('before', false) }) : null,
+                  ...steps.map((s, i) => h(LaneStep, { key: i, step: s, live, opened: opened[i], toggle: () => flip(i, stepState(s, live).open) })),
+                ]),
+        ])
+    }
+
+    /** The Running page: retains each lane's session while it is shown, and renders a lane in it. */
+    function RunningPage({ useSessions, useSessionStatus, useWorkspaces, SessionProvider, renderSlot, retain, openChat }) {
+      const list = useSessions ? useSessions((s) => s) : null
+      const statuses = useSessionStatus ? useSessionStatus((s) => s) : null
+      const workspaces = useWorkspaces ? useWorkspaces((s) => s) : null
+      const cfg = config()
+      const rows = chatRows({ list, workspaces, statuses, sandbox: cfg.sandbox })
+      const ids = laneIds(rows)
+      const sig = ids.join(',')
+      const refs = React.useRef(new Map())
+      const [, setTick] = React.useState(0)
+      const [focus, setFocus] = React.useState(0)
+      const [folded, setFolded] = React.useState({})
+      React.useEffect(() => {
+        const m = refs.current
+        let changed = false
+        for (const id of ids) if (!m.has(id)) { m.set(id, retain(id)); changed = true }
+        for (const [id, ref] of [...m]) if (!ids.includes(id)) { ref.release(); m.delete(id); changed = true }
+        if (changed) setTick((t) => t + 1)
+      }, [sig])
+      React.useEffect(() => () => { for (const ref of refs.current.values()) ref.release(); refs.current.clear() }, [])
+      React.useEffect(() => { if (typeof document !== 'undefined') document.title = `Running · ${cfg.appName}` }, [])
+      const at = Math.min(focus, Math.max(ids.length - 1, 0))
+      const byId = new Map(rows.map((r) => [r.id, r]))
+      const get = (id) => (typeof statuses?.get === 'function' ? statuses.get(id) : statuses?.[id])
+      const onKey = (e) => {
+        if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName ?? '') || e.target?.isContentEditable) return
+        if (!ids.length) return
+        if (e.key === ']') setFocus((at + 1) % ids.length)
+        else if (e.key === '[') setFocus((at - 1 + ids.length) % ids.length)
+        else if (/^[1-6]$/.test(e.key) && Number(e.key) <= ids.length) setFocus(Number(e.key) - 1)
+        else if (e.key === 'o') setFolded({ ...folded, [ids[at]]: !folded[ids[at]] })
+        else if (e.key === 'Enter') openChat(ids[at])
+        else return
+        e.preventDefault()
+      }
+      const running = rows.filter((r) => r.state === 'running').length
+      const lanes = ids.map((id, i) => {
+        const ref = refs.current.get(id)
+        if (!ref || !SessionProvider) return null
+        return h(SessionProvider, { key: id, session: ref },
+          renderSlot('haxapp.lane', { row: byId.get(id), status: get(id), index: i, focused: i === at, folded: Boolean(folded[id]), onFocus: () => setFocus(i), openChat }))
+      })
+      return h('div', { className: 'hxa', 'data-haxapp': 'page-running' },
+        h(Style),
+        h('div', { className: 'top' },
+          h('h1', null, 'Running'),
+          h('span', { className: 'sub' }, ids.length ? `${running} running, ${ids.length} shown` : ''),
+          ids.length ? h('span', { className: 'keys' }, h('kbd', null, '['), h('kbd', null, ']'), ' lane', h('kbd', null, 'o'), ' fold', h('kbd', null, 'Enter'), ' chat') : null),
+        ids.length
+          ? h('div', { className: 'lanes', tabIndex: 0, onKeyDown: onKey }, lanes)
+          : h('div', { className: 'list' }, h('div', { className: 'empty' }, 'Nothing running. Start one with New task, or Ask Hax on any item.')))
+    }
+
     return {
       inject: ['slots', 'layout', 'locale'],
       shape,
@@ -534,8 +730,24 @@ window.__ModuleLoader__.load({
             inject: () => ({ select, toChat, toggle: () => ctx.layout.toggleSidebar(), newTask, openChat, hooks: { campaign, system } }),
           }, Column)))
 
+          // 017b S5: Running is its own page, with a session-scoped seat each lane renders in.
+          let sessionService = null
+          if (typeof ctx.inject === 'function') {
+            ctx.inject(['sessions'], (c4) => { sessionService = c4.sessions; return () => { sessionService = null } })
+          }
+          const retain = (id) => {
+            if (!sessionService) throw new Error('haxapp-shell: the session service is not ready')
+            return sessionService.retain(id, { source: 'haxappLane' })
+          }
+          ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
+            name: 'main', key: KEY('running'), locale: NS,
+            children: { 'haxapp.lane': { kind: 'single', scope: 'session' } },
+            inject: () => ({ retain, openChat, hooks: { campaign } }),
+          }, RunningPage)))
+          ctx.effect(() => ctx.slots.inject('haxapp.lane', () => ctx.slots.register({ name: 'haxapp.lane', locale: NS }, Lane)))
+
           for (const view of VIEWS) {
-            if (!view.id) continue
+            if (!view.id || view.id === 'running') continue
             const ViewPage = (props) => h(Page, { ...props, view })
             ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
               name: 'main', key: KEY(view.id), locale: NS,

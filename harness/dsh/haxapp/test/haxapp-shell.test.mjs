@@ -316,3 +316,67 @@ test('S3: Ask Hax starts a chat in the sandbox, in Hax mode, with the prompt as 
 test('S3: the client never sends a message itself: no submit or send call', () => {
   assert.doesNotMatch(SRC, /\.(submit|send|prompt|sendSession|beginSubmission)\(/)
 })
+
+// ---- 017b S5: the Running lanes ----
+
+test('S5: lanes are the sandbox chats running, waiting, or changed today; running first; at most six', () => {
+  const { laneIds } = loadClient().shape
+  const now = new Date('2026-11-25T22:00:00Z').getTime()
+  const rows = [
+    { id: 'a', state: 'idle', updatedAt: now - 3600e3 },
+    { id: 'b', state: 'running', updatedAt: now - 7200e3 },
+    { id: 'c', state: 'idle', updatedAt: now - 3 * 86400e3 },
+    { id: 'd', state: 'waiting', updatedAt: now - 5 * 86400e3 },
+    { id: 'e', state: 'unread', updatedAt: now - 60e3 },
+  ]
+  assert.deepEqual(plain(laneIds(rows, now)), ['b', 'd', 'e', 'a'])
+  const many = Array.from({ length: 9 }, (_, i) => ({ id: `r${i}`, state: 'running', updatedAt: now - i }))
+  assert.equal(laneIds(many, now).length, 6)
+})
+
+test('S5: a step\'s state and whether it starts open', () => {
+  const { stepState } = loadClient().shape
+  const live = { running: true, waiting: false, ended: null }
+  assert.deepEqual(plain(stepState({ status: 'in_progress' }, live)), { state: 'running', open: true })
+  assert.deepEqual(plain(stepState({ status: 'completed' }, live)), { state: 'done', open: false })
+  assert.deepEqual(plain(stepState({ status: 'pending' }, live)), { state: 'todo', open: false })
+  assert.deepEqual(plain(stepState({ status: 'in_progress' }, { running: false, waiting: true, ended: null })), { state: 'waiting', open: true })
+  assert.deepEqual(plain(stepState({ status: 'in_progress' }, { running: false, waiting: false, ended: { reason: 'error' } })), { state: 'failed', open: true })
+  assert.deepEqual(plain(stepState({ status: 'in_progress' }, { running: false, waiting: false, ended: { reason: 'completed' } })), { state: 'stopped', open: true })
+})
+
+test('S5: the task\'s own state, for the lane header', () => {
+  const { taskState } = loadClient().shape
+  assert.equal(taskState({ running: true }, {}), 'running')
+  assert.equal(taskState({ running: false }, { pendingInteraction: { kind: 'question' } }), 'waiting')
+  assert.equal(taskState({ running: false, ended: { reason: 'error' } }, {}), 'failed')
+  assert.equal(taskState({ running: false, ended: { reason: 'completed' }, steps: [{ status: 'completed' }] }, {}), 'done')
+  assert.equal(taskState({ running: false, ended: { reason: 'completed' }, steps: [{ status: 'pending' }] }, {}), 'stopped')
+  assert.equal(taskState(undefined, { running: true }), 'running')
+})
+
+test('S5: Running is a page with a lane seat per session, and the lane reads the task projection', () => {
+  const plugin = loadClient()
+  const { ctx, calls } = recordingCtx()
+  plugin.apply(ctx)
+  const running = calls.register.find((c) => c.opts.name === 'main' && c.opts.key === 'haxapp-running')
+  assert.deepEqual(plain(running.opts.children['haxapp.lane']), { kind: 'single', scope: 'session' })
+  const lane = calls.register.find((c) => c.opts.name === 'haxapp.lane')
+  assert.ok(lane, 'a lane registered in its seat')
+  assert.match(SRC, /useProjection\('haxapp\.task'\)/)
+})
+
+test('S5: a lane session is retained for the lanes and released after', () => {
+  const plugin = loadClient()
+  const { ctx, calls } = recordingCtx()
+  const retained = []
+  const sessions = { retain: (id, opts) => { const r = { id, source: opts.source, released: false, release() { this.released = true } }; retained.push(r); return r } }
+  ctx.inject = (deps, fn) => { fn({ ...ctx, sessions }); return () => {} }
+  plugin.apply(ctx)
+  const face = calls.register.find((c) => c.opts.name === 'main' && c.opts.key === 'haxapp-running').opts.inject()
+  const ref = face.retain('s1')
+  assert.equal(ref.id, 's1')
+  assert.equal(ref.source, 'haxappLane')
+  ref.release()
+  assert.equal(retained[0].released, true)
+})
