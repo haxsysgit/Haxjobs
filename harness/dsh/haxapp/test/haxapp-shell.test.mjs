@@ -1,6 +1,6 @@
-// Plan 017a S5: haxapp-shell, the front door. Written before the code. The client is a classic ModuleLoader module, so
-// it is loaded here in a VM with a stand-in loader and a stand-in React; the shaping helpers it returns are tested as
-// plain functions, and apply() is run against a recording ctx.
+// Plan 017a S5 and 017b: haxapp-shell, the front door and, from 017b S1, the window's left column. Written before the
+// code. The client is a classic ModuleLoader module, so it is loaded here in a VM with a stand-in loader and a stand-in
+// React; the shaping helpers it returns are tested as plain functions, and apply() is run against a recording ctx.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -8,16 +8,35 @@ import { test } from 'node:test'
 import vm from 'node:vm'
 
 const DIR = join(import.meta.dirname, '..', 'haxapp-shell')
+const SRC = readFileSync(join(DIR, 'client.js'), 'utf8')
 // Objects made inside the VM have the VM's own prototypes, so compare them as plain data.
 const plain = (v) => JSON.parse(JSON.stringify(v))
 
-function loadClient() {
+function loadClient(extra = {}) {
   let mod
-  const window = { __ModuleLoader__: { load: (m) => { mod = m } } }
-  const React = { createElement: (...a) => a, useState: (v) => [v, () => {}], useEffect: () => {}, Fragment: 'F' }
-  vm.runInNewContext(readFileSync(join(DIR, 'client.js'), 'utf8'), { window, globalThis: window, setTimeout, console })
+  const window = { __ModuleLoader__: { load: (m) => { mod = m } }, ...extra }
+  const React = { createElement: (...a) => a, useState: (v) => [v, () => {}], useEffect: () => {}, useRef: (v) => ({ current: v }), useMemo: (f) => f(), useCallback: (f) => f, Fragment: 'F' }
+  vm.runInNewContext(SRC, { window, globalThis: window, setTimeout, clearTimeout, console })
   assert.equal(mod.id, '@local/dsh-haxapp-shell')
   return mod.factory((name) => { assert.equal(name, 'react'); return React })
+}
+
+/** A ctx that records what apply registers. */
+function recordingCtx() {
+  const calls = { register: [], locale: [], select: [], toggles: 0 }
+  const ctx = {
+    effect: (fn) => fn(),
+    get: () => undefined,
+    slots: {
+      inject: (_name, fn) => { const r = fn(); if (r && typeof r.next === 'function') for (const _ of r); return () => {} },
+      register: (opts, comp) => { calls.register.push({ opts, comp }); return () => {} },
+      entriesOfSlot: () => [],
+      subscribe: () => () => {},
+    },
+    locale: { register: (ns, dicts) => { calls.locale.push({ ns, dicts }); return () => {} }, subscribe: () => () => {} },
+    layout: { selectPanel: (id) => calls.select.push(id), toggleSidebar: () => { calls.toggles++ } },
+  }
+  return { ctx, calls }
 }
 
 const HELD = [
@@ -83,7 +102,7 @@ test('waiting: empty groups are left out', () => {
   assert.equal(w.count, 0)
 })
 
-test('counts for the sidebar come from the reads', () => {
+test('counts for the column come from the reads', () => {
   const { counts } = loadClient().shape
   const c = counts({ next: NEXT, brief: BRIEF, people: PEOPLE, held: HELD })
   assert.equal(c.roles, 171)
@@ -93,40 +112,103 @@ test('counts for the sidebar come from the reads', () => {
   assert.equal(c.on_hold, 2)
 })
 
-test('apply registers the page in main, an entry in the sidebar, a locale, and opens the page once', async () => {
+// ---- 017b S1: the window's left column ----
+
+test('S1: the column takes the sidebar seat and declares Settings and the panel list for the plugins that fill them', () => {
   const plugin = loadClient()
-  const calls = { register: [], locale: [], select: [] }
-  const ctx = {
-    effect: (fn) => fn(),
-    slots: { inject: (_name, fn) => { const r = fn(); if (r && typeof r.next === 'function') for (const _ of r); }, register: (opts, comp) => { calls.register.push({ opts, comp }); return () => {} } },
-    locale: { register: (ns, dicts) => { calls.locale.push({ ns, dicts }); return () => {} } },
-    layout: { selectPanel: (id) => calls.select.push(id) },
-  }
+  const { ctx, calls } = recordingCtx()
   plugin.apply(ctx)
-  await new Promise((r) => setTimeout(r, 50))
-  const main = calls.register.find((c) => c.opts.name === 'main')
-  assert.equal(main.opts.key, 'haxapp')
-  const entry = calls.register.find((c) => c.opts.name === 'sidebar.panellist')
-  assert.equal(entry.opts.id, 'haxapp')
-  assert.equal(typeof entry.opts.label === 'function' ? entry.opts.label() : entry.opts.label, 'HaxApp')
-  assert.equal(calls.locale[0].ns, 'haxapp')
-  assert.ok(calls.locale[0].dicts.en, 'a map of locale ids to dictionaries (dsh-client-plugin skill, rule 3)')
-  assert.deepEqual(calls.select, ['haxapp'])
+  const side = calls.register.find((c) => c.opts.name === 'sidebar')
+  assert.ok(side, 'a registration in the sidebar seat')
+  assert.equal(side.opts.priority, -1, 'below the shipped sidebar, in case it is still mounted')
+  assert.deepEqual(plain(side.opts.children['sidebar.settings']), { kind: 'single', scope: 'root' })
+  assert.deepEqual(plain(side.opts.children['sidebar.panellist']), { kind: 'list', scope: 'root' })
+  assert.equal(side.opts.children['sidebar.workspaces'], undefined, 'the folder-and-sessions list is not drawn')
+  assert.equal(typeof side.opts.inject, 'function')
 })
 
-test('the client reads only the S3 route, and never with a method that writes', () => {
-  const src = readFileSync(join(DIR, 'client.js'), 'utf8')
-  for (const m of src.matchAll(/fetch\(([^)]*)\)/g)) assert.match(m[1], /\/haxapp\/read/)
-  assert.doesNotMatch(src, /method\s*:/)
+test('S1: one main page per view, and no entry of its own in the panel list any more', () => {
+  const plugin = loadClient()
+  const { ctx, calls } = recordingCtx()
+  plugin.apply(ctx)
+  const keys = calls.register.filter((c) => c.opts.name === 'main').map((c) => c.opts.key)
+  for (const id of ['waiting', 'running', 'stale', 'roles', 'people', 'writing', 'cvs', 'sprint', 'replies', 'sent', 'held']) {
+    assert.ok(keys.includes(`haxapp-${id}`), `main key haxapp-${id}`)
+  }
+  assert.equal(calls.register.filter((c) => c.opts.name === 'sidebar.panellist').length, 0)
+  assert.deepEqual(plain(plugin.shape.viewKeys()).sort(), keys.slice().sort())
 })
 
-test('the host half publishes the held list and the call key to the page', async () => {
+test('S1: opens Waiting for you once at start, and Chat hands main back to the conversation', async () => {
+  const plugin = loadClient()
+  const { ctx, calls } = recordingCtx()
+  plugin.apply(ctx)
+  await new Promise((r) => setTimeout(r, 30))
+  plugin.openChat()
+  assert.deepEqual(plain(calls.select), ['haxapp-waiting', null])
+})
+
+test('S1: the column passes select, chat, system pages and the campaign store to its component', () => {
+  const plugin = loadClient()
+  const { ctx, calls } = recordingCtx()
+  ctx.slots.entriesOfSlot = (name) => name === 'sidebar.panellist'
+    ? [{ options: { id: 'schedules', order: 10, label: () => 'Automation tasks' } }, { options: { id: 'plugins', order: 0, label: 'Plugins' } }]
+    : []
+  plugin.apply(ctx)
+  const side = calls.register.find((c) => c.opts.name === 'sidebar')
+  const face = side.opts.inject()
+  face.select('haxapp-roles')
+  assert.deepEqual(plain(calls.select), ['haxapp-roles'])
+  assert.equal(typeof face.toChat, 'function')
+  assert.equal(typeof face.hooks.campaign.getSnapshot, 'function')
+  assert.equal(typeof face.hooks.system.subscribe, 'function')
+  assert.deepEqual(plain(face.hooks.system.getSnapshot()), [{ id: 'plugins', label: 'Plugins' }, { id: 'schedules', label: 'Automation tasks' }])
+})
+
+test('S1: in the narrow drawer, choosing a view closes the drawer', () => {
+  const plugin = loadClient()
+  const { ctx, calls } = recordingCtx()
+  plugin.apply(ctx)
+  const face = calls.register.find((c) => c.opts.name === 'sidebar').opts.inject()
+  face.select('haxapp-people', { drawer: true })
+  assert.equal(calls.toggles, 1)
+  face.select('haxapp-people', { drawer: false })
+  assert.equal(calls.toggles, 1)
+})
+
+test('S1: the visible name comes from the config, never from the code (owner, 2026-11-24, the rename)', () => {
+  const code = SRC.split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n')
+  assert.doesNotMatch(code, /HaxApp/)
+  const plugin = loadClient({ __HAXAPP_CONFIG__: { appName: 'Something', held: [], callKey: null } })
+  assert.equal(plugin.shape.config().appName, 'Something')
+  assert.equal(loadClient().shape.config().appName, 'App')
+})
+
+test('S1: the look uses the host theme tokens, with no literal colour for text or surfaces', () => {
+  const css = SRC.slice(SRC.indexOf('const TOKENS = `'), SRC.indexOf('// 24px line icons'))
+  assert.ok(css.length > 500, 'the tokens and the stylesheet were found')
+  assert.match(css, /--dsw-alias-bg-base/)
+  assert.match(css, /--dsw-alias-label-primary/)
+  assert.match(css, /--dsw-alias-border-l1/)
+  // every literal hex sits inside a var() fallback
+  for (const m of css.matchAll(/#[0-9a-fA-F]{3,8}\b/g)) {
+    const before = css.slice(Math.max(0, m.index - 60), m.index)
+    assert.match(before, /var\(--dsw-alias-[a-z0-9-]+,\s*$/, `literal colour ${m[0]} outside a var() fallback`)
+  }
+})
+
+test('the client reads only the 017a route, and never with a method that writes', () => {
+  for (const m of SRC.matchAll(/fetch\(([^)]*)\)/g)) assert.match(m[1], /\/haxapp\/read/)
+  assert.doesNotMatch(SRC, /method\s*:/)
+})
+
+test('the host half publishes the held list, the call key and the name to the page', async () => {
   const host = await import('../haxapp-shell/index.js')
   const table = []
   const on = {}
-  host.apply({ on: (ev, fn) => { on[ev] = fn } }, { held: HELD, callKey: null })
+  host.apply({ on: (ev, fn) => { on[ev] = fn } }, { held: HELD, callKey: null, appName: 'HaxApp' })
   on['webserver/index-inject'](table)
-  assert.deepEqual(table, [{ kind: 'global', name: '__HAXAPP_CONFIG__', value: { held: HELD, callKey: null } }])
+  assert.deepEqual(table, [{ kind: 'global', name: '__HAXAPP_CONFIG__', value: { held: HELD, callKey: null, appName: 'HaxApp' } }])
 })
 
 test('the package and the patch row are in place', () => {
@@ -135,23 +217,9 @@ test('the package and the patch row are in place', () => {
   assert.match(pkg.version, /^\d+\.\d+\.\d+/)
   assert.equal(pkg.exports['./client'], './client.js')
   for (const p of ['@deepseek-ai/dsh-client-ui-slots', '@deepseek-ai/dsh-client-ui-layout', '@deepseek-ai/dsh-client-locale']) assert.ok(pkg.dsh.client.inject.includes(p), p)
+  assert.ok(!pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-sidebar'), 'the shipped sidebar is switched off, so it is not waited for')
   const patch = readFileSync(join(import.meta.dirname, '..', 'cordis.patch.yml'), 'utf8')
   assert.match(patch, /- id: haxapp-shell\n\s+name: file:\/\/.*\/harness\/dsh\/haxapp\/haxapp-shell\/index\.js/)
   assert.match(patch, /match: 2026-11-23-mitie-/)
-})
-
-test('the chat is one click away: openChat() hands main back to the conversation (S1 gate (b))', async () => {
-  const plugin = loadClient()
-  const select = []
-  const ctx = {
-    effect: (fn) => fn(),
-    slots: { inject: (_n, fn) => fn(), register: () => () => {} },
-    locale: { register: () => () => {} },
-    layout: { selectPanel: (id) => select.push(id) },
-  }
-  plugin.apply(ctx)
-  await new Promise((r) => setTimeout(r, 20))
-  plugin.openChat()
-  assert.deepEqual(plain(select), ['haxapp', null])
-  assert.match(readFileSync(join(DIR, 'client.js'), 'utf8'), /label: 'Chat'/)
+  assert.match(patch, /appName: HaxApp/)
 })

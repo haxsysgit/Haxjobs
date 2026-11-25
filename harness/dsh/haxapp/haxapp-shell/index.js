@@ -4,6 +4,8 @@
 //   an interview or a reply from the same employer stays in view (client.js isHeld). A stand-in until holds become
 //   timeline events (Plan 014.5).
 // - callKey: the key that calls Hax. Unset (root decision 15); read and unused.
+// - appName: the name the window shows (017b S1). The only place it is set is the row's config, so a rename is one line
+//   (owner, 2026-11-24: "we will rename the app later btw").
 // Nothing here reads the campaign: the page reads it through haxapp-data's route.
 export const name = 'haxapp-shell'
 export const GLOBAL_NAME = '__HAXAPP_CONFIG__'
@@ -11,7 +13,8 @@ export const GLOBAL_NAME = '__HAXAPP_CONFIG__'
 export function apply(ctx, config = {}) {
   const held = Array.isArray(config.held) ? config.held.filter((h) => h && typeof h.match === 'string' && h.match !== '') : []
   const callKey = typeof config.callKey === 'string' && config.callKey !== '' ? config.callKey : null
+  const appName = typeof config.appName === 'string' && config.appName !== '' ? config.appName : null
   ctx.on('webserver/index-inject', (table) => {
-    table.push({ kind: 'global', name: GLOBAL_NAME, value: { held, callKey } })
+    table.push({ kind: 'global', name: GLOBAL_NAME, value: { held, callKey, appName } })
   })
 }

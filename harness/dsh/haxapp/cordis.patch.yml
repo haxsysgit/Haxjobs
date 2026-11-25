@@ -1,11 +1,18 @@
-# The HaxApp bundle (Plan 017a). Rows are added slice by slice:
-#   S3 haxapp-data, the host half that runs four read-only hj commands;
-#   S5 haxapp-shell, the client half that draws the front door into `main` and the sidebar panel list.
+# The HaxApp bundle (Plans 017a and 017b). Rows are added slice by slice:
+#   017a S3 haxapp-data, the host half that runs four read-only hj commands;
+#   017a S5 haxapp-shell, the client half: the views in `main` and, from 017b S1, the window's left column.
 #
-# Rules for this file (017a, root 017 "Data rule"):
-# - no row may disable ui-chat or ui-conversation: the chat stays one click away (S1 gate (b), owner 2026-11-24);
-# - no hj MCP server, no browser, no hax-activity: HaxApp reads the campaign and writes nothing.
-# test/bundle.test.mjs checks both.
+# Rules for this file (root 017 "Data rule"; test/bundle.test.mjs checks them):
+# - no row may disable ui-chat or ui-conversation: the chat stays one click away (017a S1 gate (b), owner 2026-11-24);
+# - the only shipped window row switched off is ui-sidebar (017b S1): HaxApp draws the left column itself.
+
+# 017b S1: DSH's own sidebar and its Workspaces list leave the window (owner, 2026-11-24: "is that Workspaces section
+# needed? then thats 2 sidebar, looks like an app in a app"). haxapp-shell registers the column in the `sidebar` seat
+# and declares `sidebar.settings` and `sidebar.panellist`, so Settings, Plugins and Automation tasks stay reachable.
+- id: ui-sidebar
+  name: '@deepseek-ai/dsh-client-ui-sidebar'
+  disabled: true
+
 - insert:
     # S3: the page's reads. Four read-only hj commands behind GET /haxapp/read; nothing else.
     - id: haxapp-data
@@ -13,13 +20,16 @@
       config:
         root: $HAXJOBS_ROOT
 
-    # S5: the front door. The page in main, its sidebar entry, opened once at start; the chat stays one click away.
+    # 017a S5 and 017b S1: the window. The left column, one page per view in main, Waiting for you opened at start; the
+    # chat stays one click away.
     # held: roles put on hold by the owner's word, by app_id prefix; only a role still to send is held. A stand-in
     # until holds become timeline events (Plan 014.5). callKey: unset (root decision 15).
     - id: haxapp-shell
       name: file://$HAXJOBS_ROOT/harness/dsh/haxapp/haxapp-shell/index.js
       config:
         callKey: null
+        # The name the window shows. Not final (owner, 2026-11-24: "we will rename the app later"): change it here.
+        appName: HaxApp
         held:
           - match: 2026-11-23-mitie-
             why: the Mitie batch (owner, 2026-11-23, "i already told you to keep these on hold")

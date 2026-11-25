@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "HaxApp's front door: the page in main, its sidebar entry, and the views over the campaign's reads (Plan 017a S5).",
+  "description": "HaxApp's window: the left column in the sidebar seat and one page per view in main, over the campaign's reads (Plans 017a S5, 017b).",
   "main": "index.js",
   "exports": {
     ".": "./index.js",
@@ -20,7 +20,6 @@
       "inject": [
         "@deepseek-ai/dsh-client-ui-slots",
         "@deepseek-ai/dsh-client-ui-layout",
-        "@deepseek-ai/dsh-client-ui-sidebar",
         "@deepseek-ai/dsh-client-locale"
       ]
     }

@@ -1,24 +1,33 @@
-// haxapp-shell, Client half (Plan 017a S5): HaxApp's front door.
+// haxapp-shell, Client half: HaxApp's window.
 //
-// A classic module for window.__ModuleLoader__, like harness/dsh/hax/hax-label/client.js. It registers, the way DSH's
-// own Schedule plugin does (017a learning.md, S1 (a)):
-// - a page in the window's `main` seat under the key `haxapp`;
-// - an entry in the sidebar's panel list (`sidebar.panellist`, id `haxapp`) that opens it;
-// - then opens the page once at start with `layout.selectPanel('haxapp')`. The chat stays one click away: choosing a
-//   session or New Session in the sidebar goes back to it (S1 gate (b)).
+// A classic module for window.__ModuleLoader__, like harness/dsh/hax/hax-label/client.js.
 //
-// Data: only GET /haxapp/read?q=brief|next|people (haxapp-data, S3). Nothing here writes, sends or submits. The held
-// list and the call key come from the host half's page global `__HAXAPP_CONFIG__`.
+// Plan 017a S5 made the front door: a page in the window's `main` seat. Plan 017b S1 makes the app own the window: the
+// shipped sidebar (`ui-sidebar`) is switched off in the bundle's patch, and this module registers the left column itself
+// in the frame's `sidebar` seat (a `single` seat: the lowest `priority` shows, so -1 also wins if the shipped one is ever
+// mounted). The column declares two of the seats the shipped sidebar declared, so the plugins that fill them still do:
+// - `sidebar.settings`: ui-settings-general draws its Settings row there;
+// - `sidebar.panellist`: the Plugins page and Automation tasks register their entries; the column lists them, folded,
+//   under System.
+// `sidebar.workspaces` (the folder-and-sessions list) is not declared, so it is not drawn (owner, 2026-11-24: "is that
+// Workspaces section needed? then thats 2 sidebar").
 //
-// The look is the one the owner approved on the S4 sample (deliverables/017a-app-profile-and-shell/s4-sample.html):
-// the mockup's dark palette, scoped under `.hxa` so it touches nothing else in the window.
+// Each view is its own page in `main` (key `haxapp-<view>`), chosen with `layout.selectPanel(key)`; the column marks the
+// one `usePanelInfo` says is shown. Chat hands `main` back to the conversation (`selectPanel(null)`).
+//
+// Data: only GET /haxapp/read?q=brief|next|people (haxapp-data, 017a S3), kept in one store the column and the pages
+// share. Nothing here writes, sends or submits. The held list, the call key and the app's visible name come from the
+// host half's page global `__HAXAPP_CONFIG__`: no code below spells the name (owner, 2026-11-24, the rename).
+//
+// The look: DSH's theme tokens (`--dsw-alias-*`, read from the running page 2026-11-25), so light and dark follow the
+// host, with the reference mockup's density (plans/017-running-view-mockup.html): 32px rows, 13px type, one accent.
 window.__ModuleLoader__.load({
   id: '@local/dsh-haxapp-shell',
   factory(require) {
     const React = require('react')
     const h = React.createElement
-    const PANEL = 'haxapp'
     const NS = 'haxapp'
+    const KEY = (id) => `haxapp-${id}`
 
     // ---- shaping: plain functions, tested in harness/dsh/haxapp/test/haxapp-shell.test.mjs ----
 
@@ -67,7 +76,7 @@ window.__ModuleLoader__.load({
       return { groups, held: heldSteps, count }
     }
 
-    /** The sidebar's numbers, from the same reads. */
+    /** The column's numbers, from the same reads. */
     function counts({ next, brief, people, held }) {
       const steps = next?.steps ?? []
       return {
@@ -82,111 +91,230 @@ window.__ModuleLoader__.load({
 
     function when(due) {
       if (!due) return ''
-      const d = new Date(/T\d\d:\d\d$/.test(due) ? due : due)
+      const d = new Date(due)
       if (Number.isNaN(d.getTime())) return due
       const day = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
       return /T00:00(:00)?Z?$/.test(due) ? `by ${day}` : `${day}, ${String(due).slice(11, 16)}`
     }
 
-    const shape = { humanise, inboxRole, isHeld, waiting, counts, when }
+    /** The host's page global, with defaults. The visible name is config, so a rename is one line. */
+    function config() {
+      const c = globalThis.__HAXAPP_CONFIG__
+      return {
+        held: Array.isArray(c?.held) ? c.held : [],
+        callKey: c?.callKey ?? null,
+        appName: typeof c?.appName === 'string' && c.appName !== '' ? c.appName : 'App',
+      }
+    }
 
-    // Set in apply: hands `main` back to the chat. DSH returns to the chat only when a session opens, which "New
-    // session" does not do with no workspace chosen (seen live, 2026-11-24), so the page offers it itself.
-    let toChat = () => {}
+    // The views, in the column's order. `later` names the plan that fills a view not built yet.
+    const VIEWS = [
+      { id: 'waiting', label: 'Waiting for you', count: 'waiting', wait: true, icon: 'waiting' },
+      { id: 'running', label: 'Running', later: '017b S5', icon: 'running' },
+      { id: 'stale', label: 'Stale', later: '017e', icon: 'stale' },
+      { group: 'Campaign' },
+      { id: 'roles', label: 'Roles', count: 'roles', icon: 'roles' },
+      { id: 'people', label: 'People', count: 'people', icon: 'people' },
+      { id: 'writing', label: 'Writing', later: '017c', icon: 'writing' },
+      { id: 'cvs', label: 'CVs', later: '017d', icon: 'cvs' },
+      { id: 'sprint', label: 'Sprint', later: '014', icon: 'sprint' },
+      { group: 'Views' },
+      { id: 'replies', label: 'Replies and interviews', count: 'replies', icon: 'replies' },
+      { id: 'sent', label: 'Sent, no reply', count: 'sent_no_reply', icon: 'sent' },
+      { id: 'held', label: 'On hold', count: 'on_hold', icon: 'held' },
+    ]
+    const viewKeys = () => VIEWS.filter((v) => v.id).map((v) => KEY(v.id))
 
-    // ---- data ----
+    /** The panel list's entries (Plugins, Automation tasks ...) as { id, label }, by order. */
+    function systemEntries(entries) {
+      return (entries ?? [])
+        .map(({ options }) => ({ id: options?.id, order: options?.order ?? 0, label: typeof options?.label === 'function' ? options.label() : options?.label }))
+        .filter((e) => typeof e.id === 'string' && e.id !== '')
+        .sort((a, b) => a.order - b.order)
+        .map(({ id, label }) => ({ id, label: typeof label === 'string' && label !== '' ? label : id }))
+    }
+
+    const shape = { humanise, inboxRole, isHeld, waiting, counts, when, config, viewKeys, systemEntries }
+
+    // ---- stores: getSnapshot / subscribe sources, turned into hooks by the slot renderer ----
+
+    function createStore(initial) {
+      let value = initial
+      const listeners = new Set()
+      return {
+        getSnapshot: () => value,
+        subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn) },
+        set: (next) => { value = next; for (const fn of [...listeners]) fn() },
+      }
+    }
+
+    const campaign = createStore({ loading: true })
 
     async function read(q) {
-      const res = await fetch(`/haxapp/read?q=${encodeURIComponent(q)}`, { headers: { accept: 'application/json' } })
+      const res = await globalThis.fetch(`/haxapp/read?q=${encodeURIComponent(q)}`, { headers: { accept: 'application/json' } })
       const body = await res.json()
       if (!body.ok) throw new Error(body.error || `read ${q} failed`)
       return body.data
     }
 
-    function useCampaign() {
-      const [state, setState] = React.useState({ loading: true })
-      React.useEffect(() => {
-        let live = true
-        Promise.all([read('brief'), read('next'), read('people')])
-          .then(([brief, next, people]) => { if (live) setState({ brief, next, people, at: new Date() }) })
-          .catch((error) => { if (live) setState({ error: String(error.message || error) }) })
-        return () => { live = false }
-      }, [])
-      return state
+    async function refresh() {
+      if (typeof globalThis.fetch !== 'function') return
+      const before = campaign.getSnapshot()
+      campaign.set({ ...before, loading: true })
+      try {
+        const [brief, next, people] = await Promise.all([read('brief'), read('next'), read('people')])
+        campaign.set({ brief, next, people, at: new Date() })
+      } catch (error) {
+        campaign.set({ ...before, loading: false, error: String(error?.message || error) })
+      }
     }
 
-    function config() {
-      const c = globalThis.__HAXAPP_CONFIG__
-      return { held: Array.isArray(c?.held) ? c.held : [], callKey: c?.callKey ?? null }
-    }
+    // Set in apply.
+    let toChat = () => {}
 
-    // ---- view ----
+    // ---- look ----
+
+    const TOKENS = `--bg:var(--dsw-alias-bg-base,#151517);--side:color-mix(in srgb,var(--dsw-alias-bg-base,#151517) 82%,var(--dsw-alias-label-primary-foreground,#0f1115));--panel:var(--dsw-alias-card-fill,#212123);--panel-2:var(--dsw-alias-bg-layer-2,#2c2c2e);--hover:var(--dsw-alias-interactive-bg-hover,#ffffff14);--active:var(--dsw-alias-interactive-bg-active,#ffffff24);--line:var(--dsw-alias-border-l1,#ffffff0f);--line-2:var(--dsw-alias-border-l2,#ffffff1f);--text:var(--dsw-alias-label-primary,#f9fafb);--text-2:var(--dsw-alias-label-tertiary,#adb2b8);--text-3:var(--dsw-alias-label-caption,#81858c);--accent:var(--dsw-alias-brand-primary-new-colorprimary-new-color,#5686fe);--on-accent:var(--dsw-alias-label-on-color,#fff);--wait:var(--dsw-alias-state-warn-primary,#f59e0b);--wait-soft:color-mix(in srgb,var(--dsw-alias-state-warn-primary,#f59e0b) 14%,transparent);--done:var(--dsw-alias-state-done-primary,#a78bfa);--ok:var(--dsw-alias-state-success-primary,#22c55e);--err:var(--dsw-alias-state-error-primary,#f25a5a);--mono:ui-monospace,SFMono-Regular,Menlo,monospace;`
 
     const CSS = `
-.hxa{--bg:#0e0f11;--side:#121316;--panel:#16171b;--panel-2:#1b1c21;--hover:#1f2026;--line:#24262c;--line-2:#2e3037;--text:#e4e5e9;--text-2:#a3a6ae;--text-3:#6c707a;--accent:#4c7dff;--wait:#f2a93b;--wait-soft:rgba(242,169,59,.12);--stale:#b48cf2;--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
- position:relative;width:100%;height:100%;min-height:0;display:flex;background:var(--bg);color:var(--text);font:13px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
-.hxa *{box-sizing:border-box}
-.hxa .side{width:228px;flex:none;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:12px 8px;overflow-y:auto}
-.hxa .ws{display:flex;align-items:center;gap:8px;padding:4px 8px 12px}
-.hxa .logo{width:20px;height:20px;border-radius:5px;background:var(--accent);display:grid;place-items:center;font-weight:600;font-size:11px;color:#fff}
-.hxa .ws span{color:var(--text-3);margin-left:auto;font-size:12px}
-.hxa .cmd{display:flex;align-items:center;gap:8px;margin:0 4px 12px;padding:6px 8px;border:1px solid var(--line-2);border-radius:6px;color:var(--text-3)}
-.hxa kbd{margin-left:auto;font:500 10.5px var(--mono);color:var(--text-3);border:1px solid var(--line-2);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--panel)}
-.hxa .nav button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:9px;width:100%;padding:5px 8px;border-radius:5px;color:var(--text-2);cursor:pointer}
-.hxa .nav button:hover{background:var(--hover);color:var(--text)}
-.hxa .nav button.on{background:var(--panel-2);color:var(--text)}
-.hxa .nav .n{margin-left:auto;font-size:12px;color:var(--text-3)}
-.hxa .nav .n.wait{color:var(--wait)}
-.hxa .nav .later{margin-left:auto;font:10.5px var(--mono);color:var(--text-3)}
-.hxa .grp{margin:16px 8px 4px;font-size:11.5px;color:var(--text-3)}
-.hxa .foot{margin-top:auto;padding:10px 8px 2px;border-top:1px solid var(--line);color:var(--text-3);font-size:12px;line-height:1.6}
-.hxa .main{flex:1;display:flex;flex-direction:column;min-width:0}
-.hxa .top{height:46px;flex:none;display:flex;align-items:center;gap:12px;padding:0 18px;border-bottom:1px solid var(--line)}
+.hxa,.hxa-col{${TOKENS}color:var(--text);font-size:13px;line-height:1.45;-webkit-font-smoothing:antialiased}
+.hxa,.hxa-col,.hxa *,.hxa-col *{box-sizing:border-box}
+.hxa-col{width:100%;height:100%;display:flex;flex-direction:column;background:var(--side);border-right:1px solid var(--line);padding:10px 8px 8px;overflow:hidden}
+.hxa-col .head{display:flex;align-items:center;gap:8px;height:32px;padding:0 6px;flex:none}
+.hxa-col .logo{width:20px;height:20px;border-radius:5px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-weight:600;font-size:11px;flex:none}
+.hxa-col .name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hxa-col .icon-btn{all:unset;margin-left:auto;width:26px;height:26px;display:grid;place-items:center;border-radius:6px;color:var(--text-3);cursor:pointer}
+.hxa-col .icon-btn:hover{background:var(--hover);color:var(--text)}
+.hxa-col .cmd{display:flex;align-items:center;gap:8px;margin:6px 2px 10px;height:30px;padding:0 8px;border:1px solid var(--line-2);border-radius:6px;color:var(--text-3);flex:none}
+.hxa-col .scroll{flex:1;min-height:0;overflow-y:auto;margin:0 -8px;padding:0 8px}
+.hxa-col .grp{margin:14px 8px 4px;font-size:11.5px;color:var(--text-3);display:flex;align-items:center;gap:6px}
+.hxa-col .row{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:9px;width:100%;height:30px;padding:0 8px;border-radius:6px;color:var(--text-2);cursor:pointer;white-space:nowrap}
+.hxa-col .row:hover{background:var(--hover);color:var(--text)}
+.hxa-col .row.on{background:var(--active);color:var(--text)}
+.hxa-col .row svg{flex:none;color:var(--text-3)}
+.hxa-col .row.on svg{color:var(--text)}
+.hxa-col .row .lbl{overflow:hidden;text-overflow:ellipsis}
+.hxa-col .n{margin-left:auto;font-size:12px;color:var(--text-3)}
+.hxa-col .n.wait{color:var(--wait)}
+.hxa-col .later{margin-left:auto;font:10.5px var(--mono);color:var(--text-3)}
+.hxa-col .bottom{flex:none;border-top:1px solid var(--line);margin:8px -8px 0;padding:8px 8px 0}
+.hxa-col .foot{padding:6px 8px 0;color:var(--text-3);font-size:11.5px;line-height:1.5}
+.hxa-col.rail{padding:10px 6px 8px;align-items:center}
+.hxa-col.rail .row{width:40px;height:34px;justify-content:center;padding:0;position:relative}
+.hxa-col.rail .dot{position:absolute;top:7px;right:8px;width:6px;height:6px;border-radius:3px;background:var(--wait)}
+.hxa-col.rail .head{padding:0;justify-content:center}
+.hxa-col kbd,.hxa kbd{margin-left:auto;font:500 10.5px var(--mono);color:var(--text-3);border:1px solid var(--line-2);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--panel)}
+.hxa{position:relative;width:100%;height:100%;min-height:0;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+.hxa .top{height:48px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--line)}
 .hxa .top h1{font-size:13.5px;font-weight:600;margin:0}
 .hxa .top .sub{color:var(--text-3)}
-.hxa .list{flex:1;overflow-y:auto;padding:14px 18px 40px}
+.hxa .top .at{margin-left:auto;color:var(--text-3);font-size:12px}
+.hxa .top .icon-btn{all:unset;width:26px;height:26px;display:grid;place-items:center;border-radius:6px;color:var(--text-3);cursor:pointer}
+.hxa .top .icon-btn:hover{background:var(--hover);color:var(--text)}
+.hxa .list{flex:1;overflow-y:auto;padding:16px 20px 48px}
 .hxa .wrap{max-width:820px}
-.hxa .sec{display:flex;gap:8px;margin:18px 2px 8px;font-size:12px;color:var(--text-3)}
-.hxa .sec:first-child{margin-top:4px}
-.hxa .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:8px;padding:12px 14px}
-.hxa .card.wait{border-color:rgba(242,169,59,.35)}
-.hxa .row{display:flex;gap:10px;align-items:flex-start}
+.hxa .sec{display:flex;gap:8px;margin:20px 2px 8px;font-size:12px;color:var(--text-3)}
+.hxa .sec:first-child{margin-top:2px}
+.hxa .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:6px;padding:11px 14px}
+.hxa .card.wait{border-color:color-mix(in srgb,var(--wait) 38%,transparent)}
+.hxa .crow{display:flex;gap:10px;align-items:flex-start}
 .hxa .kind{font-size:11.5px;color:var(--text-3);margin-bottom:2px}
 .hxa .title{font-weight:600;font-size:13.5px}
 .hxa .line{color:var(--text-2);margin-top:3px}
 .hxa .when{margin-left:auto;flex:none;font-size:11.5px;padding:1px 8px;border-radius:10px;background:var(--panel-2);color:var(--text-2);white-space:nowrap}
 .hxa .card.wait .when{background:var(--wait-soft);color:var(--wait)}
 .hxa .rows{margin:6px 0 0;padding:0;list-style:none}
-.hxa .rows li{display:flex;gap:10px;padding:4px 0;border-top:1px solid var(--line);font-size:12.5px;color:var(--text-2)}
+.hxa .rows li{display:flex;gap:10px;padding:5px 0;border-top:1px solid var(--line);font-size:12.5px;color:var(--text-2)}
 .hxa .rows li:first-child{border-top:none}
 .hxa .rows li b{color:var(--text);font-weight:500}
 .hxa .rows li .r{margin-left:auto;color:var(--text-3)}
-.hxa .held{display:flex;gap:10px;padding:10px 14px;border:1px dashed var(--line-2);border-radius:10px;color:var(--text-3);font-size:12.5px;margin-top:18px}
+.hxa .held{display:flex;gap:10px;padding:10px 14px;border:1px dashed var(--line-2);border-radius:8px;color:var(--text-3);font-size:12.5px;margin-top:18px}
 .hxa .held b{color:var(--text-2);font-weight:500}
 .hxa .empty{color:var(--text-3);padding:24px 2px}
-.hxa .err{color:#eb5757;padding:24px 2px}
+.hxa .err{color:var(--err);padding:24px 2px}
 `
 
-    const VIEWS = [
-      { id: 'chat', label: 'Chat', action: () => toChat() },
-      { id: 'waiting', label: 'Waiting for you', count: 'waiting', wait: true },
-      { id: 'running', label: 'Running', later: '017b' },
-      { id: 'stale', label: 'Stale', later: '017e' },
-      { group: 'Campaign' },
-      { id: 'roles', label: 'Roles', count: 'roles' },
-      { id: 'people', label: 'People', count: 'people' },
-      { id: 'writing', label: 'Writing', later: '017c' },
-      { id: 'cvs', label: 'CVs', later: '017d' },
-      { id: 'sprint', label: 'Sprint', later: '014' },
-      { group: 'Views' },
-      { id: 'replies', label: 'Replies and interviews', count: 'replies' },
-      { id: 'sent', label: 'Sent, no reply', count: 'sent_no_reply' },
-      { id: 'held', label: 'On hold', count: 'on_hold' },
-    ]
+    // 24px line icons, drawn here so no Harness package is loaded as a module (dsh-doc practices, UI).
+    const ICONS = {
+      waiting: 'M4 13h4l2 3h4l2-3h4M4 13l2-8h12l2 8v6H4z',
+      running: 'M5 4h4v16H5zM15 4h4v16h-4z',
+      stale: 'M12 4a8 8 0 100 16a8 8 0 100-16M12 8v4l3 2',
+      roles: 'M4 8h16v11H4zM9 8V5h6v3',
+      people: 'M9 5a3 3 0 100 6a3 3 0 100-6M3 19c1-3 3-5 6-5s5 2 6 5M16 5a3 3 0 010 6M18 14c2 1 3 3 3 5',
+      writing: 'M4 20h4L19 9l-4-4L4 16z',
+      cvs: 'M6 3h8l4 4v14H6zM14 3v4h4',
+      sprint: 'M5 21V4M5 4h11l-2 4 2 4H5',
+      replies: 'M10 8l-6 5 6 5M4 13h10a6 6 0 016 6',
+      sent: 'M4 12l16-8-6 16-3-7z',
+      held: 'M8 5v14M16 5v14',
+      chat: 'M4 5h16v11H9l-5 4z',
+      system: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+      fold: 'M4 4h16v16H4zM9 4v16',
+      refresh: 'M20 11a8 8 0 10-2 6M20 4v7h-7',
+      chevron: 'M9 6l6 6-6 6',
+    }
+    function Icon({ name, size = 16 }) {
+      return h('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true' },
+        h('path', { d: ICONS[name] ?? ICONS.system }))
+    }
+
+    function Style() { return h('style', null, CSS) }
+
+    // ---- the column (the frame's `sidebar` seat) ----
+
+    function Column({ collapsed, drawer, usePanelInfo, useCampaign, useSystem, renderSlot, select, toggle }) {
+      const data = useCampaign((s) => s)
+      const system = useSystem((s) => s)
+      const active = usePanelInfo ? usePanelInfo((info) => info.activePanelId) : null
+      const [systemOpen, setSystemOpen] = React.useState(false)
+      const cfg = config()
+      const c = data.next ? counts({ next: data.next, brief: data.brief, people: data.people, held: cfg.held }) : {}
+      const go = (key) => select(key, { drawer: Boolean(drawer) })
+      const rail = Boolean(collapsed) && !drawer
+
+      const rows = []
+      for (const v of VIEWS) {
+        if (v.group) { if (!rail) rows.push(h('div', { className: 'grp', key: `g-${v.group}` }, v.group)); continue }
+        const key = KEY(v.id)
+        const n = v.count ? c[v.count] : undefined
+        rows.push(h('button', { key, type: 'button', className: active === key ? 'row on' : 'row', title: rail ? v.label : undefined, onClick: () => go(key) },
+          h(Icon, { name: v.icon }),
+          rail ? (v.wait && n > 0 ? h('span', { className: 'dot' }) : null) : h('span', { className: 'lbl' }, v.label),
+          rail ? null : v.later ? h('span', { className: 'later' }, v.later) : n !== undefined ? h('span', { className: v.wait && n > 0 ? 'n wait' : 'n' }, String(n)) : null))
+      }
+
+      const bottom = [
+        h('button', { key: 'chat', type: 'button', className: active === null ? 'row on' : 'row', title: rail ? 'Chat' : undefined, onClick: () => go(null) },
+          h(Icon, { name: 'chat' }), rail ? null : h('span', { className: 'lbl' }, 'Chat')),
+      ]
+      if (system.length) {
+        bottom.push(h('button', { key: 'system', type: 'button', className: 'row', title: rail ? 'System' : undefined, 'aria-expanded': systemOpen, onClick: () => setSystemOpen(!systemOpen) },
+          h(Icon, { name: 'system' }), rail ? null : h('span', { className: 'lbl' }, 'System'), rail ? null : h('span', { className: 'n' }, systemOpen ? 'hide' : String(system.length))))
+        if (systemOpen) for (const e of system) {
+          bottom.push(h('button', { key: `sys-${e.id}`, type: 'button', className: active === e.id ? 'row on' : 'row', title: rail ? e.label : undefined, onClick: () => go(e.id) },
+            h(Icon, { name: 'chevron', size: 12 }), rail ? null : h('span', { className: 'lbl' }, e.label)))
+        }
+      }
+      bottom.push(h('div', { key: 'settings' }, renderSlot ? renderSlot('sidebar.settings', { wide: !rail }) : null))
+
+      const at = data.at ? data.at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : ''
+      return h('div', { className: rail ? 'hxa-col rail' : 'hxa-col', 'data-haxapp': 'column' },
+        h(Style),
+        h('div', { className: 'head' },
+          h('div', { className: 'logo', title: rail ? cfg.appName : undefined }, cfg.appName.charAt(0).toUpperCase()),
+          rail ? null : h('span', { className: 'name' }, cfg.appName),
+          rail ? null : h('button', { type: 'button', className: 'icon-btn', title: 'Fold the column', 'aria-label': 'Fold the column', onClick: toggle }, h(Icon, { name: 'fold' }))),
+        rail ? h('button', { type: 'button', className: 'row', title: 'Open the column', onClick: toggle }, h(Icon, { name: 'fold' })) : h('div', { className: 'cmd' }, 'Ask Hax', h('kbd', null, cfg.callKey ?? 'key not set')),
+        h('div', { className: 'scroll' }, h('nav', { 'aria-label': 'Views' }, rows)),
+        h('div', { className: 'bottom' }, bottom,
+          rail || !data.brief ? null : h('div', { className: 'foot' }, `Read ${at} · model revision ${data.brief.model_revision} · read only`)))
+    }
+
+    // ---- the pages (the frame's `main` seat, one key per view) ----
 
     function Step({ s, wait }) {
       return h('div', { className: wait ? 'card wait' : 'card' },
-        h('div', { className: 'row' },
+        h('div', { className: 'crow' },
           h('div', null,
             h('div', { className: 'kind' }, s.state === 'replied' ? 'reply' : s.state === 'to_send' ? 'to send' : s.state),
             h('div', { className: 'title' }, humanise(s.app_id)),
@@ -231,13 +359,9 @@ window.__ModuleLoader__.load({
         h('li', { key: p.id }, h('b', null, p.name || p.id), `${p.role ?? ''}${p.company ? `, ${p.company}` : ''}`, h('span', { className: 'r' }, p.stage)))))
     }
 
-    function Later({ plan, label }) {
-      return h('div', { className: 'empty' }, `${label} arrives with Plan ${plan}.`)
-    }
-
     function Body({ view, data, cfg }) {
       const steps = data.next?.steps ?? []
-      if (view.later) return h(Later, { plan: view.later, label: view.label })
+      if (view.later) return h('div', { className: 'empty' }, `${view.label} arrives with Plan ${view.later}.`)
       if (view.id === 'waiting') return h(Waiting, { data, cfg })
       if (view.id === 'people') return h(People, { people: data.people })
       if (view.id === 'replies') return h(StepList, { steps: steps.filter((s) => s.state === 'replied'), empty: 'No replies waiting.' })
@@ -247,39 +371,23 @@ window.__ModuleLoader__.load({
       return null
     }
 
-    function Page() {
-      const data = useCampaign()
-      const [viewId, setView] = React.useState('waiting')
+    function Page({ view, useCampaign, reload }) {
+      const data = useCampaign((s) => s)
       const cfg = config()
-      const view = VIEWS.find((v) => v.id === viewId)
+      React.useEffect(() => { if (typeof document !== 'undefined') document.title = `${view.label} · ${cfg.appName}` }, [view.id])
       const c = data.next ? counts({ next: data.next, brief: data.brief, people: data.people, held: cfg.held }) : {}
-      const nav = []
-      let section = []
-      for (const v of VIEWS) {
-        if (v.group) { nav.push(h('nav', { className: 'nav', key: `n${nav.length}` }, section)); nav.push(h('div', { className: 'grp', key: v.group }, v.group)); section = []; continue }
-        section.push(h('button', { key: v.id, type: 'button', className: v.id === viewId ? 'on' : '', onClick: () => (v.action ? v.action() : setView(v.id)) },
-          v.label,
-          v.later ? h('span', { className: 'later' }, v.later) : v.count && c[v.count] !== undefined ? h('span', { className: v.wait ? 'n wait' : 'n' }, String(c[v.count])) : null))
-      }
-      nav.push(h('nav', { className: 'nav', key: 'last' }, section))
-      const body = data.error ? h('div', { className: 'err' }, `Could not read the campaign: ${data.error}`)
-        : data.loading ? h('div', { className: 'empty' }, 'Reading the campaign...')
+      const body = data.error && !data.next ? h('div', { className: 'err' }, `Could not read the campaign: ${data.error}`)
+        : !data.next ? h('div', { className: 'empty' }, 'Reading the campaign...')
           : h(Body, { view, data, cfg })
-      const at = data.at ? data.at.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
-      return h('div', { className: 'hxa', 'data-haxapp': 'front-door' },
-        h('style', null, CSS),
-        h('aside', { className: 'side' },
-          h('div', { className: 'ws' }, h('div', { className: 'logo' }, 'H'), h('b', null, 'HaxApp'), h('span', null, data.brief?.person?.full_name?.split(' ')[0] ?? '')),
-          h('div', { className: 'cmd' }, 'Ask Hax or do anything', h('kbd', null, cfg.callKey ?? 'key not set')),
-          nav,
-          h('div', { className: 'foot' }, at ? `Read ${at}` : '', h('br'), data.brief ? `Model revision ${data.brief.model_revision} · read only` : '')),
-        h('main', { className: 'main' },
-          h('div', { className: 'top' }, h('h1', null, view.label), view.id === 'waiting' && c.waiting !== undefined ? h('span', { className: 'sub' }, `${c.waiting} things, most urgent first`) : null),
-          h('div', { className: 'list' }, h('div', { className: 'wrap' }, body))))
-    }
-
-    function Icon({ size }) {
-      return h('span', { style: { width: size, height: size, borderRadius: 4, background: '#4c7dff', color: '#fff', display: 'inline-grid', placeItems: 'center', fontSize: Math.round(size * 0.6), fontWeight: 600 } }, 'H')
+      const at = data.at ? `Read ${data.at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : ''
+      return h('div', { className: 'hxa', 'data-haxapp': `page-${view.id}` },
+        h(Style),
+        h('div', { className: 'top' },
+          h('h1', null, view.label),
+          view.id === 'waiting' && c.waiting !== undefined ? h('span', { className: 'sub' }, `${c.waiting} things, most urgent first`) : null,
+          h('span', { className: 'at' }, data.loading ? 'Reading...' : at),
+          h('button', { type: 'button', className: 'icon-btn', title: 'Read again', 'aria-label': 'Read again', onClick: reload }, h(Icon, { name: 'refresh' }))),
+        h('div', { className: 'list' }, h('div', { className: 'wrap' }, body)))
     }
 
     return {
@@ -289,13 +397,43 @@ window.__ModuleLoader__.load({
       apply(ctx) {
         try {
           toChat = () => ctx.layout.selectPanel(null)
-          ctx.effect(() => ctx.locale.register(NS, { en: { panel: 'HaxApp' } }))
-          ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL, locale: NS }, Page)))
-          ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: PANEL, order: -10, locale: NS, label: () => 'HaxApp' }, Icon)))
-          // Open the page once at start. selectPanel throws until `main` holds the key, so try for a few seconds.
+          const select = (key, { drawer = false } = {}) => {
+            ctx.layout.selectPanel(key)
+            if (drawer) ctx.layout.toggleSidebar()
+          }
+          const system = createStore([])
+          const syncSystem = () => system.set(systemEntries(ctx.slots.entriesOfSlot('sidebar.panellist')))
+          ctx.effect(() => ctx.slots.subscribe('sidebar.panellist', syncSystem))
+          ctx.effect(() => ctx.locale.subscribe(syncSystem))
+          syncSystem()
+
+          ctx.effect(() => ctx.locale.register(NS, { en: { 'column.label': 'Views' } }))
+
+          ctx.effect(() => ctx.slots.inject('sidebar', () => ctx.slots.register({
+            name: 'sidebar',
+            priority: -1,
+            locale: NS,
+            children: {
+              'sidebar.settings': { kind: 'single', scope: 'root' },
+              'sidebar.panellist': { kind: 'list', scope: 'root' },
+            },
+            inject: () => ({ select, toChat, toggle: () => ctx.layout.toggleSidebar(), hooks: { campaign, system } }),
+          }, Column)))
+
+          for (const view of VIEWS) {
+            if (!view.id) continue
+            const ViewPage = (props) => h(Page, { ...props, view })
+            ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
+              name: 'main', key: KEY(view.id), locale: NS,
+              inject: () => ({ reload: refresh, hooks: { campaign } }),
+            }, ViewPage)))
+          }
+
+          refresh()
+          // Open Waiting for you once at start. selectPanel throws until `main` holds the key, so try for a few seconds.
           let tries = 50
           const open = () => {
-            try { ctx.layout.selectPanel(PANEL) } catch (error) { if (--tries > 0) setTimeout(open, 100); else console.warn('haxapp-shell: could not open the page', error) }
+            try { ctx.layout.selectPanel(KEY('waiting')) } catch (error) { if (--tries > 0) setTimeout(open, 100); else console.warn('haxapp-shell: could not open the first page', error) }
           }
           setTimeout(open, 0)
         } catch (error) {
