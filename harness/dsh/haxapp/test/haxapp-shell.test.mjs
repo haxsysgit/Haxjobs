@@ -380,3 +380,96 @@ test('S5: a lane session is retained for the lanes and released after', () => {
   ref.release()
   assert.equal(retained[0].released, true)
 })
+
+// ---- 017b S6: steering the steps not yet run ----
+
+const TASK_STEPS = [
+  { text: 'Read the rules', status: 'completed' },
+  { text: 'Fetch the posting', status: 'in_progress' },
+  { text: 'Run the hard gates', status: 'pending' },
+  { text: 'Write fit.md', status: 'pending' },
+  { text: 'Log the verdict', status: 'pending' },
+]
+
+test('S6: the editable part of a task is its pending steps, in order', () => {
+  const { pendingOf } = loadClient().shape
+  assert.deepEqual(plain(pendingOf(TASK_STEPS)), ['Run the hard gates', 'Write fit.md', 'Log the verdict'])
+  assert.deepEqual(plain(pendingOf([])), [])
+})
+
+test('S6: remove, move and add make a new list and leave the old one alone', () => {
+  const { editSteps } = loadClient().shape
+  const list = ['a', 'b', 'c']
+  assert.deepEqual(plain(editSteps(list, { kind: 'remove', at: 1 })), ['a', 'c'])
+  assert.deepEqual(plain(editSteps(list, { kind: 'move', at: 2, by: -1 })), ['a', 'c', 'b'])
+  assert.deepEqual(plain(editSteps(list, { kind: 'move', at: 0, by: -1 })), ['a', 'b', 'c'], 'the first cannot go up')
+  assert.deepEqual(plain(editSteps(list, { kind: 'move', at: 2, by: 1 })), ['a', 'b', 'c'], 'the last cannot go down')
+  assert.deepEqual(plain(editSteps(list, { kind: 'add', text: '  Draft a note  ' })), ['a', 'b', 'c', 'Draft a note'])
+  assert.deepEqual(plain(editSteps(list, { kind: 'add', text: '   ' })), ['a', 'b', 'c'], 'an empty step is not added')
+  assert.deepEqual(list, ['a', 'b', 'c'])
+})
+
+test('S6: the steer keeps the done and running steps, then names only the new steps not yet run', () => {
+  const { steerText } = loadClient().shape
+  const text = steerText(TASK_STEPS, ['Write fit.md', 'Check the salary band', 'Log the verdict'])
+  assert.match(text, /Read the rules/)
+  assert.match(text, /Fetch the posting/)
+  assert.ok(text.indexOf('Read the rules') < text.indexOf('Write fit.md'), 'kept steps come first')
+  assert.match(text, /1\. Write fit\.md\n2\. Check the salary band\n3\. Log the verdict/)
+  assert.doesNotMatch(text, /Run the hard gates/, 'a removed step is not named')
+  assert.match(text, /todo_write/)
+})
+
+test('S6: the steer with nothing left to run says so', () => {
+  const { steerText } = loadClient().shape
+  const text = steerText(TASK_STEPS, [])
+  assert.match(text, /no further steps|stop after/i)
+  assert.match(text, /todo_write/)
+})
+
+test('S6: a proposal clears when Hax\'s list of pending steps matches it, ignoring case, spacing and end stops', () => {
+  const { proposalMatches } = loadClient().shape
+  const steps = [{ text: 'Read', status: 'completed' }, { text: 'write  fit.md.', status: 'pending' }, { text: 'Log the verdict', status: 'pending' }]
+  assert.equal(proposalMatches(steps, ['Write fit.md', 'log the verdict']), true)
+  assert.equal(proposalMatches(steps, ['Log the verdict', 'Write fit.md']), false, 'order matters')
+  assert.equal(proposalMatches(steps, ['Write fit.md']), false)
+  const started = [{ text: 'Write fit.md', status: 'in_progress' }, { text: 'Log the verdict', status: 'pending' }]
+  assert.equal(proposalMatches(started, ['Write fit.md', 'Log the verdict']), true, 'Hax may already have started the first')
+})
+
+test('S6: a proposal is kept per chat outside the lane, so it survives leaving Running', () => {
+  const plugin = loadClient()
+  const { ctx, calls } = recordingCtx()
+  plugin.apply(ctx)
+  const lane = calls.register.find((c) => c.opts.name === 'haxapp.lane')
+  const face = lane.opts.inject()
+  assert.equal(typeof face.propose, 'function')
+  assert.ok(face.hooks?.proposals, 'the lane reads proposals through a hook')
+  face.propose('s1', ['x'])
+  assert.deepEqual(plain(face.hooks.proposals.getSnapshot().s1), { list: ['x'], sent: false })
+  face.propose('s1', null)
+  assert.equal(face.hooks.proposals.getSnapshot().s1, undefined)
+})
+
+test('S6: a step Hax started after the proposal was made is dropped from it, not asked for twice', () => {
+  const { steerText, openPart } = loadClient().shape
+  const moved = [
+    { text: 'Read the rules', status: 'completed' },
+    { text: 'Fetch the posting', status: 'completed' },
+    { text: 'Run the hard gates', status: 'in_progress' },
+    { text: 'Write fit.md', status: 'pending' },
+  ]
+  const proposal = ['run the hard gates.', 'Write fit.md', 'Name the weakest evidence']
+  assert.deepEqual(plain(openPart(moved, proposal)), ['Write fit.md', 'Name the weakest evidence'])
+  const text = steerText(moved, proposal)
+  assert.equal(text.split('Run the hard gates').length - 1, 1, 'named once, as in progress')
+  assert.match(text, /1\. Write fit\.md\n2\. Name the weakest evidence/)
+})
+
+test('S6: a steer with nothing started yet does not refer to earlier steps, and has no empty lines', () => {
+  const { steerText } = loadClient().shape
+  const text = steerText([{ text: 'a', status: 'pending' }, { text: 'b', status: 'pending' }], ['b', 'c'])
+  assert.doesNotMatch(text, /After those|Keep these/)
+  assert.match(text, /1\. b\n2\. c/)
+  assert.doesNotMatch(text, /\n\n/)
+})

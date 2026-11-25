@@ -216,7 +216,68 @@ window.__ModuleLoader__.load({
       return (task.steps ?? []).every((s) => s.status === 'completed') ? 'done' : 'stopped'
     }
 
-    const shape = { humanise, inboxRole, isHeld, waiting, counts, when, config, viewKeys, systemEntries, sandboxWorkspace, chatRows, taskPrompt, laneIds, stepState, taskState }
+    // ---- 017b S6: steering the steps not yet run ----
+
+    /** The steps Hax has not started, in order: the part of a task the owner may change. */
+    function pendingOf(steps) {
+      return (steps ?? []).filter((s) => s.status === 'pending').map((s) => s.text)
+    }
+
+    /** One edit to a list of pending steps; a new list, the old one untouched. */
+    function editSteps(list, edit) {
+      const out = [...(list ?? [])]
+      if (edit?.kind === 'remove' && edit.at >= 0 && edit.at < out.length) out.splice(edit.at, 1)
+      if (edit?.kind === 'move') {
+        const to = edit.at + edit.by
+        if (edit.at >= 0 && edit.at < out.length && to >= 0 && to < out.length) [out[edit.at], out[to]] = [out[to], out[edit.at]]
+      }
+      if (edit?.kind === 'add') {
+        const text = String(edit.text ?? '').trim()
+        if (text) out.push(text)
+      }
+      return out
+    }
+
+    const norm = (t) => String(t ?? '').toLowerCase().replace(/\s+/g, ' ').replace(/[.\s]+$/, '').trim()
+    const started = (steps) => (steps ?? []).filter((s) => s.status === 'completed' || s.status === 'in_progress')
+
+    /** A proposal without the steps Hax has started since it was made: Hax moves on while the owner edits. */
+    function openPart(steps, proposal) {
+      const done = new Set(started(steps).map((s) => norm(s.text)))
+      return (proposal ?? []).filter((t) => !done.has(norm(t)))
+    }
+
+    /** The message that steers Hax: the steps done or at work as they are, then the new list of steps not yet run. */
+    function steerText(steps, list) {
+      const kept = started(steps)
+      const proposal = openPart(steps, list)
+      const lines = ['The owner has changed the steps you have not started yet.']
+      // One line per paragraph: the composer turns each line into a paragraph, so an empty line would be a gap.
+      if (kept.length) {
+        lines.push('Keep these as they are.')
+        for (const s of kept) lines.push(`- ${s.text} (${s.status === 'completed' ? 'done' : 'in progress'})`)
+      }
+      if (proposal?.length) {
+        lines.push(`${kept.length ? 'After those, do' : 'Do'} these steps, in this order, and drop any other step you had not started.`)
+        proposal.forEach((t, i) => lines.push(`${i + 1}. ${t}`))
+      } else {
+        lines.push('There are no further steps: stop after the step in progress and drop the rest.')
+      }
+      lines.push('Update your to-do list with todo_write to match before you carry on.')
+      return lines.join('\n')
+    }
+
+    /** Whether Hax's list now matches a proposal: its pending steps, or the step it just started plus its pending ones. */
+    function proposalMatches(steps, proposal) {
+      const want = (proposal ?? []).map(norm)
+      const pending = pendingOf(steps).map(norm)
+      const same = (a) => a.length === want.length && a.every((t, i) => t === want[i])
+      if (same(pending)) return true
+      const at = (steps ?? []).find((s) => s.status === 'in_progress')
+      return at ? same([norm(at.text), ...pending]) : false
+    }
+
+    const shape = { humanise, inboxRole, isHeld, waiting, counts, when, config, viewKeys, systemEntries, sandboxWorkspace, chatRows, taskPrompt, laneIds, stepState, taskState, pendingOf, editSteps, openPart, steerText, proposalMatches }
 
     // ---- stores: getSnapshot / subscribe sources, turned into hooks by the slot renderer ----
 
@@ -231,6 +292,15 @@ window.__ModuleLoader__.load({
     }
 
     const campaign = createStore({ loading: true })
+    // 017b S6: the owner's proposed steps per chat, { [sessionId]: { list, sent } }. Kept here, not in the lane, so a
+    // proposal survives leaving Running for the chat and coming back.
+    const proposals = createStore({})
+    function propose(sessionId, list, sent = false) {
+      const next = { ...proposals.getSnapshot() }
+      if (list === null) delete next[sessionId]
+      else next[sessionId] = { list, sent }
+      proposals.set(next)
+    }
 
     async function read(q) {
       const res = await globalThis.fetch(`/haxapp/read?q=${encodeURIComponent(q)}`, { headers: { accept: 'application/json' } })
@@ -336,8 +406,8 @@ window.__ModuleLoader__.load({
 .hxa .rows li .r{margin-left:auto;color:var(--text-3)}
 .hxa .held{display:flex;gap:10px;padding:10px 14px;border:1px dashed var(--line-2);border-radius:8px;color:var(--text-3);font-size:12.5px;margin-top:18px}
 .hxa .held b{color:var(--text-2);font-weight:500}
-.hxa .ask{all:unset;cursor:pointer;flex:none;font-size:12px;padding:2px 8px;border:1px solid var(--line-2);border-radius:6px;color:var(--text-2);visibility:hidden}
-.hxa .card:hover .ask,.hxa .rows li:hover .ask,.hxa .ask:focus-visible{visibility:visible}
+.hxa .ask{all:unset;cursor:pointer;flex:none;font-size:12px;padding:2px 8px;border:1px solid var(--line-2);border-radius:6px;color:var(--text-2);opacity:0}
+.hxa .card:hover .ask,.hxa .rows li:hover .ask,.hxa .ask:focus-visible{opacity:1}
 .hxa .ask:hover{background:var(--hover);color:var(--text)}
 .hxa .empty{color:var(--text-3);padding:24px 2px}
 .hxa .err{color:var(--err);padding:24px 2px}
@@ -346,7 +416,7 @@ window.__ModuleLoader__.load({
     const LANE_CSS = `
 .hxa .lanes{flex:1;min-height:0;display:flex;gap:10px;padding:14px 16px 16px;overflow-x:auto;outline:none}
 .hxa .lane{flex:1 1 0;min-width:240px;display:flex;flex-direction:column;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;transition:flex-grow .15s}
-.hxa .lane.focus{flex-grow:2;border-color:var(--line-2)}
+.hxa .lane.focus{flex-grow:2;min-width:min(420px,60%);border-color:var(--line-2)}
 .hxa .lane.wait{border-color:color-mix(in srgb,var(--wait) 45%,transparent)}
 .hxa .lane.folded{flex:0 0 220px;min-width:180px}
 .hxa .lane .lh{display:flex;gap:8px;align-items:flex-start;padding:10px 12px 8px;border-bottom:1px solid var(--line);cursor:pointer}
@@ -383,6 +453,20 @@ window.__ModuleLoader__.load({
 .hxa .lane .st.done{background:var(--ok);opacity:1}
 .hxa .keys{margin-left:12px;color:var(--text-3);font-size:11.5px;display:flex;gap:4px;align-items:center}
 .hxa .keys kbd{margin-left:6px}
+.hxa .lane .ed{margin-left:auto;display:flex;gap:2px;flex:none;opacity:.45}
+.hxa .lane .step:hover .ed,.hxa .lane .ed:focus-within{opacity:1}
+.hxa .lane .ed button{all:unset;cursor:pointer;width:20px;height:20px;display:grid;place-items:center;border-radius:4px;color:var(--text-3);font-size:12px}
+.hxa .lane .ed button:hover{background:var(--hover);color:var(--text)}
+.hxa .lane .ed button[disabled]{opacity:.3;cursor:default}
+.hxa .lane .prop{margin:6px 0 0;border:1px dashed var(--line-2);border-radius:6px;padding:4px 0 6px}
+.hxa .lane .prop .ph{display:flex;gap:6px;align-items:center;padding:2px 8px 4px;font-size:11.5px;color:var(--text-3)}
+.hxa .lane .prop .ph button{all:unset;cursor:pointer;font-size:12px;padding:2px 8px;border:1px solid var(--line-2);border-radius:6px;color:var(--text-2)}
+.hxa .lane .prop .ph button.go{margin-left:auto;background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.hxa .lane .prop .ph button:hover{filter:brightness(1.15)}
+.hxa .lane .prop .ph .sent{margin-left:auto;color:var(--accent)}
+.hxa .lane .addst{display:flex;gap:6px;padding:4px 6px 0 28px}
+.hxa .lane .addst input{flex:1;min-width:0;background:transparent;border:1px solid var(--line-2);border-radius:6px;padding:3px 8px;color:var(--text);font:inherit;font-size:12.5px;outline:none}
+.hxa .lane .addst input:focus{border-color:var(--accent)}
 @keyframes hxa-spin{to{transform:rotate(360deg)}}
 `
 
@@ -595,11 +679,16 @@ window.__ModuleLoader__.load({
       return inner && Array.isArray(inner.steps) ? inner : null
     }
 
-    function Actions({ bucket }) {
-      const acts = bucket?.actions ?? []
-      if (!acts.length && !bucket?.more) return null
+    // A running step shows only its newest actions, so the rows below it do not move while Hax works (S6).
+    const LIVE_ACTIONS = 6
+
+    function Actions({ bucket, limit }) {
+      const all = bucket?.actions ?? []
+      const acts = limit && all.length > limit ? all.slice(-limit) : all
+      const earlier = (bucket?.more ?? 0) + (all.length - acts.length)
+      if (!acts.length && !earlier) return null
       return h('ul', { className: 'acts' },
-        bucket.more ? h('li', { key: 'more' }, `${bucket.more} earlier`) : null,
+        earlier ? h('li', { key: 'more' }, `${earlier} earlier`) : null,
         acts.map((a) => h('li', { key: a.id, className: a.failed ? 'bad' : undefined, title: a.source ? `${a.verb} ${a.target} (model ${a.source})` : `${a.verb} ${a.target}` }, h('b', null, a.verb), a.target)))
     }
 
@@ -610,12 +699,35 @@ window.__ModuleLoader__.load({
       return h('div', { className: `step ${st.state}` },
         h('button', { type: 'button', className: 'sh', 'aria-expanded': open, onClick: toggle },
           h('span', { className: 'mk', title: st.state }), h('span', null, step.text), n ? h('span', { className: 'n' }, String(n)) : null),
-        open ? h(Actions, { bucket: step }) : null)
+        open ? h(Actions, { bucket: step, limit: st.state === 'running' ? LIVE_ACTIONS : 0 }) : null)
+    }
+
+    /** A step not yet run, with remove and move controls (S6). */
+    function EditStep({ text, at, last, edit }) {
+      return h('div', { className: 'step todo' },
+        h('div', { className: 'sh', style: { cursor: 'default' } },
+          h('span', { className: 'mk' }), h('span', null, text),
+          h('span', { className: 'ed' },
+            h('button', { type: 'button', title: 'Move up', 'aria-label': `Move "${text}" up`, disabled: at === 0, onClick: () => edit({ kind: 'move', at, by: -1 }) }, '↑'),
+            h('button', { type: 'button', title: 'Move down', 'aria-label': `Move "${text}" down`, disabled: last, onClick: () => edit({ kind: 'move', at, by: 1 }) }, '↓'),
+            h('button', { type: 'button', title: 'Remove', 'aria-label': `Remove "${text}"`, onClick: () => edit({ kind: 'remove', at }) }, '×'))))
+    }
+
+    function AddStep({ edit }) {
+      const [text, setText] = React.useState('')
+      const add = () => { if (text.trim()) { edit({ kind: 'add', text }); setText('') } }
+      return h('div', { className: 'addst' },
+        h('input', { value: text, placeholder: 'Add a step', 'aria-label': 'Add a step', onChange: (e) => setText(e.target.value), onKeyDown: (e) => { e.stopPropagation(); if (e.key === 'Enter') add() } }))
     }
 
     /** One lane: a task's steps from the haxapp.task projection, in the session the page put it in. */
-    function Lane({ useProjection, sessionId, row, status, focused, folded, index, onFocus, openChat }) {
+    function Lane({ useProjection, useProposals, inputActions, propose: setProposal, sessionId, row, status, focused, folded, index, onFocus, openChat }) {
       const task = taskOf(useProjection ? useProjection('haxapp.task') : undefined)
+      const proposal = useProposals ? useProposals((all) => all[sessionId]) : undefined
+      // A proposal clears once Hax's own list matches it (S6).
+      React.useEffect(() => {
+        if (proposal && task && proposalMatches(task.steps, proposal.list)) setProposal(sessionId, null)
+      }, [task?.steps, proposal])
       const [opened, setOpened] = React.useState({})
       const state = taskState(task, status)
       const live = { running: state === 'running', waiting: state === 'waiting', ended: task?.ended ?? null }
@@ -625,6 +737,20 @@ window.__ModuleLoader__.load({
       const last = (atWork ?? (steps.length ? null : task?.before))?.actions?.at?.(-1)
       const cls = ['lane', focused ? 'focus' : '', folded ? 'folded' : '', state === 'waiting' ? 'wait' : ''].filter(Boolean).join(' ')
       const flip = (i, base) => setOpened({ ...opened, [i]: !(opened[i] ?? base) })
+      // S6: the focused lane's steps not yet run can be changed, and a proposal stays shown until it clears.
+      const editable = Boolean(focused && setProposal && task && (pendingOf(steps).length || proposal))
+      const open = proposal ? openPart(steps, proposal.list) : pendingOf(steps)
+      const edit = (e) => setProposal(sessionId, editSteps(open, e))
+      const send = () => {
+        if (!proposal) return
+        const text = steerText(steps, open)
+        openChat(sessionId)
+        // The chat's composer belongs to this session; set the draft now and once more after the chat has mounted.
+        const put = () => { try { inputActions?.setDraft(text) } catch (error) { console.warn('haxapp-shell: could not put the steer in the composer', error) } }
+        put()
+        setTimeout(put, 400)
+        setProposal(sessionId, open, true)
+      }
       return h('section', { className: cls, 'data-lane': sessionId, 'aria-label': title, onMouseDown: onFocus },
         h('div', { className: 'lh', onDoubleClick: () => openChat(sessionId) },
           h('span', { className: 'num' }, String(index + 1)),
@@ -641,9 +767,25 @@ window.__ModuleLoader__.load({
                 ? [h('div', { className: 'quiet', key: 'q' }, state === 'running' ? 'Hax has not listed its steps yet.' : 'No steps were listed.'), h(Actions, { key: 'b', bucket: task.before })]
                 : [
                   task.before?.actions?.length ? h(LaneStep, { key: 'before', step: { text: 'Before the list', status: 'completed', ...task.before }, live, opened: opened.before, toggle: () => flip('before', false) }) : null,
-                  ...steps.map((s, i) => h(LaneStep, { key: i, step: s, live, opened: opened[i], toggle: () => flip(i, stepState(s, live).open) })),
+                  ...steps.map((s, i) => (editable && s.status === 'pending' ? null : h(LaneStep, { key: i, step: s, live, opened: opened[i], toggle: () => flip(i, stepState(s, live).open) }))),
+                  editable ? h(Steer, { key: 'steer', list: open, proposal, edit, send, discard: () => setProposal(sessionId, null) }) : null,
                 ]),
         ])
+    }
+
+    /** The steps not yet run, editable in the focused lane; a change is a proposal, shown dashed until Hax takes it up. */
+    function Steer({ list, proposal, edit, send, discard }) {
+      const rows = list.map((t, i) => h(EditStep, { key: `${i}:${t}`, text: t, at: i, last: i === list.length - 1, edit }))
+      const add = proposal?.sent ? null : h(AddStep, { key: 'add', edit })
+      if (!proposal) return [...rows, add]
+      return h('div', { className: 'prop' },
+        h('div', { className: 'ph' },
+          proposal.sent ? 'Your change, sent' : 'Your change, not sent yet',
+          proposal.sent
+            ? h('span', { className: 'sent' }, 'waiting for Hax to update its list')
+            : h('button', { type: 'button', className: 'go', 'aria-label': 'Send to Hax', title: 'Puts the change in the chat as a draft; you press Steer or Send', onClick: send }, 'Send to Hax'),
+          h('button', { type: 'button', onClick: discard }, 'Discard')),
+        rows, add)
     }
 
     /** The Running page: retains each lane's session while it is shown, and renders a lane in it. */
@@ -744,7 +886,10 @@ window.__ModuleLoader__.load({
             children: { 'haxapp.lane': { kind: 'single', scope: 'session' } },
             inject: () => ({ retain, openChat, hooks: { campaign } }),
           }, RunningPage)))
-          ctx.effect(() => ctx.slots.inject('haxapp.lane', () => ctx.slots.register({ name: 'haxapp.lane', locale: NS }, Lane)))
+          ctx.effect(() => ctx.slots.inject('haxapp.lane', () => ctx.slots.register({
+            name: 'haxapp.lane', locale: NS,
+            inject: () => ({ propose, hooks: { proposals } }),
+          }, Lane)))
 
           for (const view of VIEWS) {
             if (!view.id || view.id === 'running') continue
