@@ -6,7 +6,7 @@
 import { createInterface } from 'node:readline'
 import { tmpdir } from 'node:os'
 import { resolve, relative, isAbsolute, join } from 'node:path'
-import { realpathSync } from 'node:fs'
+import { realpathSync, readFileSync } from 'node:fs'
 import { findRoot, paths, modelRevision } from '../lib/root.mjs'
 import { append, readTimeline, inFlight, status, check } from '../lib/timeline.mjs'
 import { checkSource, checkSavedPosting } from '../lib/source.mjs'
@@ -18,7 +18,7 @@ import { recordSeen } from '../lib/bank.mjs'
 import { lint } from '../lib/lint.mjs'
 import { usableView, get, findDetails, loadModel } from '../lib/model.mjs'
 import { nextSteps } from '../lib/next.mjs'
-import { profileList, showProfile } from '../lib/profile.mjs'
+import { profileList, showProfile, loadProfiles, route } from '../lib/profile.mjs'
 import { scriptsReport } from '../lib/scripts.mjs'
 import { existsSync } from 'node:fs'
 import { brief, handoff } from '../lib/state.mjs'
@@ -242,6 +242,15 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'One profile id, for example ai-agents or cleaning' } } },
   },
   {
+    name: 'profile_route',
+    description: "Rank the person's profiles for one posting by its own words (Plan 013.5 A2): the job title first, then the posting text, so an AI-loaded software posting goes to ai-agents. Returns the pick, the words that matched per profile, close (true when the second is near: read the posting, decide, and say why) and out (a title the person ruled out, with the rule). Pass the posting text, or a saved posting file inside the campaign.",
+    inputSchema: { type: 'object', required: ['title'], properties: {
+      title: { type: 'string', description: 'The job title as the posting gives it' },
+      text: { type: 'string', description: 'The posting text' },
+      file: { type: 'string', description: 'A saved posting inside the campaign, for example campaign/applications/<app_id>/posting.md' },
+    } },
+  },
+  {
     name: 'model_get',
     description: 'One object, field or detail of the applicant model by path (person/contact.email, experience/vigilis, achievement/weaver-evaluation#golden-set), with its source, status and usage.',
     inputSchema: { type: 'object', required: ['path'], properties: { path: { type: 'string' } } },
@@ -362,6 +371,18 @@ async function run(name, a = {}) {
     case 'log_entry': try { return logEntry(root, { title: a.title, agent: a.agent, asked: a.asked, done: a.done ?? [], files: a.files ?? [], check: a.check, undo: a.undo, notDone: a.not_done, replication: a.replication, date: a.date, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'model_usable': return usableView(root, { all: a.all === true, type: a.type ?? null, theme: a.theme ?? null })
     case 'next': return nextSteps(root)
+    case 'profile_route': {
+      if (typeof a.title !== 'string' || !a.title.trim()) fail('title is required')
+      let text = typeof a.text === 'string' ? a.text : ''
+      if (a.file) {
+        const f = resolve(root, a.file)
+        const rel = relative(root, f)
+        if (rel.startsWith('..') || isAbsolute(rel)) fail('file must be inside the campaign')
+        if (!existsSync(f)) fail(`no file ${a.file}`)
+        text = readFileSync(f, 'utf8')
+      }
+      try { return route(loadProfiles(root), { title: a.title, text }) } catch (err) { fail(err.message) } break
+    }
     case 'profile_list': try { return a.id ? showProfile(root, a.id) : { profiles: profileList(root) } } catch (err) { fail(err.message) } break
     case 'scripts': return scriptsReport(root, { date: a.date, session: a.session ?? null })
     case 'model_get': {

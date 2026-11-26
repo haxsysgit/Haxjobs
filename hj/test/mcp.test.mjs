@@ -49,7 +49,7 @@ test('initialize and tools/list: the twenty-eight hj tools with schemas (the old
     assert.ok(r.result.capabilities.tools)
     const t = await s.send('tools/list', {})
     const names = t.result.tools.map((x) => x.name).sort()
-    assert.deepEqual(names, ['answer', 'bank_add', 'bank_seen', 'bank_set', 'brief', 'contact_add', 'contact_due', 'contact_show', 'contact_stage', 'fill_record', 'handoff', 'lint', 'log_entry', 'mail_accounts', 'mail_apply', 'mail_decide', 'mail_live', 'mail_propose', 'mail_review', 'mail_sync', 'model_find', 'model_get', 'model_usable', 'next', 'pack', 'profile_list', 'refill_plan', 'scripts', 'site_set', 'source_check', 'source_posting', 'timeline_add', 'timeline_check', 'timeline_status'])
+    assert.deepEqual(names, ['answer', 'bank_add', 'bank_seen', 'bank_set', 'brief', 'contact_add', 'contact_due', 'contact_show', 'contact_stage', 'fill_record', 'handoff', 'lint', 'log_entry', 'mail_accounts', 'mail_apply', 'mail_decide', 'mail_live', 'mail_propose', 'mail_review', 'mail_sync', 'model_find', 'model_get', 'model_usable', 'next', 'pack', 'profile_list', 'profile_route', 'refill_plan', 'scripts', 'site_set', 'source_check', 'source_posting', 'timeline_add', 'timeline_check', 'timeline_status'])
     for (const x of t.result.tools) { assert.equal(x.inputSchema.type, 'object'); assert.ok(x.description.length > 20) }
     assert.deepEqual((await s.send('ping', {})).result, {})
     assert.deepEqual(s.stray, []) // nothing but JSON-RPC on stdout
@@ -224,5 +224,23 @@ test('fill_record takes title as page_title; bank_seen records the fields with h
     assert.deepEqual(body(seen).recorded, [{ id: 'question/notice-period', question: 'What is your current notice period?' }])
     const bank = JSON.parse(readFileSync(join(root, m.paths.answer_bank), 'utf8'))
     assert.equal(bank.entries[0].occurrences[0].given_as, 'typed')
+  } finally { s.stop() }
+})
+
+test('Plan 013.5: profile_list and profile_route on the campaign, and a posting file outside it refused', async () => {
+  const s = start()
+  try {
+    await init(s)
+    const l = await call(s, 'profile_list')
+    assert.equal(l.result.isError, false, l.result.content[0].text)
+    assert.equal(body(l).profiles.length, 8)
+    const one = body(await call(s, 'profile_list', { id: 'cleaning' }))
+    assert.equal(one.gates.min_hours_per_week, 20)
+    const r = await call(s, 'profile_route', { title: 'Cleaning Operative', text: 'Vacuuming and mopping offices.' })
+    assert.equal(r.result.isError, false, r.result.content[0].text)
+    assert.equal(body(r).pick, 'cleaning')
+    const out = await call(s, 'profile_route', { title: 'Cleaner', file: '../../etc/passwd' })
+    assert.equal(out.result.isError, true)
+    assert.match(out.result.content[0].text, /inside the campaign/)
   } finally { s.stop() }
 })

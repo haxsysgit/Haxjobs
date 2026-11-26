@@ -59,9 +59,17 @@ export function checkProfiles(root, data) {
     if (!textList(x?.cv) || x.cv.length === 0) out.push(`${at}: cv must name at least one base CV file`)
     else for (const f of x.cv) if (!existsSync(join(p.cvDir, f))) out.push(`${at}: the CV ${display(root, join(p.cvDir, f))} does not exist`)
     if (x?.from_tracks !== undefined && !textList(x.from_tracks)) out.push(`${at}: from_tracks must be a list of old track ids`)
+    for (const k of ['signals', 'strong_signals']) if (x?.[k] !== undefined && !textList(x[k])) out.push(`${at}: ${k} must be a list of words or phrases`)
     for (const t of x?.from_tracks ?? []) {
       if (!trackKinds.has(t)) trackKinds.set(t, new Set())
       if (x.kind in KINDS) trackKinds.get(t).add(x.kind)
+    }
+  }
+  if (data.out_of_scope !== undefined) {
+    if (!Array.isArray(data.out_of_scope)) out.push('out_of_scope must be a list')
+    else for (const [i, o] of data.out_of_scope.entries()) {
+      if (!textList(o?.covers) || o.covers.length === 0) out.push(`out_of_scope ${i + 1}: covers must list the titles ruled out`)
+      if (!isText(o?.why)) out.push(`out_of_scope ${i + 1}: needs a why (the owner's rule)`)
     }
   }
   for (const [t, kinds] of trackKinds) if (kinds.size > 1) out.push(`the old track ${t} is mapped to profiles of both kinds (office and hands_on); one kind only`)
@@ -86,7 +94,7 @@ export function loadProfiles(root) {
   try { data = JSON.parse(readFileSync(file, 'utf8').replace(/^﻿/, '')) } catch (err) { throw new Error(`hj: ${shown} is not valid JSON: ${err.message}`) }
   const problems = checkProfiles(root, data)
   if (problems.length) throw new Error(`hj: ${shown} has ${problems.length} problem(s):\n- ${problems.join('\n- ')}`)
-  return { file, schema: data.schema, gates: data.gates ?? {}, profiles: data.profiles }
+  return { file, schema: data.schema, gates: data.gates ?? {}, out_of_scope: data.out_of_scope ?? [], profiles: data.profiles }
 }
 
 /** The profiles an old track reads as (one for an office track; the hands-on track splits by role). */
@@ -106,6 +114,72 @@ export function showProfile(root, id) {
     return { path, title: v.title ?? v.name ?? null, employer: v.employer ?? null }
   })
   return { ...x, lead_with, steps: KINDS[x.kind], gates: KINDS[x.kind].gates ? loaded.gates.hands_on : null }
+}
+
+// ---- A2: routing (Plan 013.5). A posting goes to the profile its own words fit, the title first: a job title the
+// profile covers scores TITLE_WORDS; each of its signals found in the title and text scores 1 (a strong signal 2), more
+// for repeats up to three times. The text can outweigh the title, so an AI-loaded software posting goes to ai-agents
+// (owner, 2026-11-26: "it will mostly depend on the jd"). A title the person ruled out routes nowhere. The ranking and
+// the words that matched come back, so the agent that decides can say why.
+const TITLE_EXACT = 6
+const TITLE_WORD = 1
+const TITLE_WORD_CAP = 3
+const CLOSE = 0.8
+const MIN_PICK = 2 // one shared title word alone is not enough to route a posting
+const GENERIC = new Set(['senior', 'junior', 'graduate', 'lead', 'principal', 'associate', 'assistant', 'staff', 'head', 'of', 'and', 'the', 'a', 'an', 'for', 'in', 'at', 'to', 'with', 'uk', 'london', 'remote', 'hybrid', 'new', 'grad', 'i', 'ii', 'iii', 'engineer', 'engineering', 'analyst', 'specialist', 'manager', 'officer', 'operative', 'team', 'member'])
+
+const norm = (t) => ` ${String(t ?? '').toLowerCase().replace(/[^a-z0-9+#./ -]+/g, ' ').replace(/[-/]/g, ' ').replace(/\s+/g, ' ').trim()} `
+const esc = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+/** How often a word or phrase occurs as whole words (a plural s allowed). */
+function count(hay, word) {
+  const w = norm(word).trim()
+  if (!w) return 0
+  const m = hay.match(new RegExp(`(?<![a-z0-9])${esc(w)}s?(?![a-z0-9])`, 'g'))
+  return m ? m.length : 0
+}
+const words = (t) => norm(t).trim().split(' ').filter((w) => w && !GENERIC.has(w))
+
+/** Rank the person's profiles for one posting: { pick, close, out, ranked: [{ id, name, kind, score, title_hits, text_hits }] }. */
+export function route(loaded, { title = '', text = '' } = {}) {
+  const t = norm(title)
+  for (const o of loaded.out_of_scope ?? []) {
+    const hit = o.covers.find((c) => count(t, c) > 0)
+    if (hit) return { title, pick: null, close: false, out: { matched: hit, why: o.why }, ranked: [] }
+  }
+  const all = norm(`${title} ${text}`)
+  const tw = new Set(words(title))
+  const ranked = loaded.profiles.map((x) => {
+    const exact = x.covers.filter((c) => count(t, c) > 0)
+    const shared = new Set(x.covers.flatMap(words).filter((w) => tw.has(w)))
+    const titleScore = exact.length ? TITLE_EXACT : Math.min(shared.size, TITLE_WORD_CAP) * TITLE_WORD
+    const text_hits = []
+    let textScore = 0
+    for (const [list, weight] of [[x.strong_signals ?? [], 2], [x.signals ?? [], 1]]) {
+      for (const word of list) {
+        const c = count(all, word)
+        if (!c) continue
+        text_hits.push({ word: norm(word).trim(), count: c, weight })
+        textScore += weight * (1 + 0.5 * Math.min(c - 1, 4))
+      }
+    }
+    text_hits.sort((a, b) => b.weight * b.count - a.weight * a.count)
+    return { id: x.id, name: x.name, kind: x.kind, score: Math.round((titleScore + textScore) * 10) / 10, title_hits: exact.length ? exact.map((c) => norm(c).trim()) : [...shared], text_hits }
+  }).sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
+  const top = ranked[0]
+  if (!top || top.score < MIN_PICK) return { title, pick: null, close: false, out: null, ranked }
+  const close = ranked.length > 1 && ranked[1].score > 0 && ranked[1].score >= CLOSE * top.score
+  return { title, pick: top.id, close, out: null, ranked }
+}
+
+export function asRouteText(r) {
+  if (r.out) return `pick: none\n"${r.title}" is ruled out (${r.out.matched}): ${r.out.why}`
+  if (!r.pick) return 'pick: none\nno profile fits: nothing in the title or the posting matches a profile; read it and decide, or skip it'
+  const lines = [`pick: ${r.pick}${r.close ? ` (close call with ${r.ranked[1].id}: read the posting and decide, and say why)` : ''}`]
+  for (const x of r.ranked.filter((y) => y.score > 0).slice(0, 4)) {
+    const hits = x.text_hits.slice(0, 6).map((h) => (h.count > 1 ? `${h.word} x${h.count}` : h.word)).join(', ')
+    lines.push(`${String(x.score).padStart(5)}  ${x.id.padEnd(10)} ${KIND_WORD[x.kind].padEnd(9)} title: ${x.title_hits.join(', ') || '-'}; text: ${hits || '-'}`)
+  }
+  return lines.join('\n')
 }
 
 const KIND_WORD = { office: 'office', hands_on: 'hands-on' }
