@@ -12,12 +12,14 @@ import { append, readTimeline, inFlight, status, check } from '../lib/timeline.m
 import { checkSource, checkSavedPosting } from '../lib/source.mjs'
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
 import { KINDS } from '../lib/mail/recognise.mjs'
-import { pack } from '../lib/pack.mjs'
+import { pack, packCv } from '../lib/pack.mjs'
 import { loadBank, answer } from '../lib/answer.mjs'
 import { recordSeen } from '../lib/bank.mjs'
 import { lint } from '../lib/lint.mjs'
 import { usableView, get, findDetails, loadModel } from '../lib/model.mjs'
 import { nextSteps } from '../lib/next.mjs'
+import { modelSet, modelAdd } from '../lib/modelset.mjs'
+import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds } from '../lib/hold.mjs'
 import { profileList, showProfile, loadProfiles, route, gate, withProfiles, profileIds } from '../lib/profile.mjs'
 import { scriptsReport } from '../lib/scripts.mjs'
@@ -132,8 +134,10 @@ const TOOLS = [
   {
     name: 'pack',
     description: 'Build the send files for one role: lint the outgoing text (cv, cover, answers, outreach above "Questions for owner"), then write send/ copies without claim tags, Word files, cv.html and a one-page CV PDF printed by Chrome. Stops before writing if lint fails. Use this instead of pandoc or Chrome commands.',
-    inputSchema: { type: 'object', required: ['app_id'], properties: {
+    inputSchema: { type: 'object', properties: {
       app_id: appId,
+      cv: { type: 'string', description: 'Instead of app_id (Plan 013.5 D): a base CV file in the CV folder, such as t_operations.md, built into <cv folder>/send/<name>/ with no role folder' },
+      label: { type: 'string', description: 'With cv: a word for the file names, such as Cleaning (Sam_Okafor_Cleaning_CV.pdf)' },
       out: { type: 'string', description: 'Optional output folder inside the campaign folder or the temp folder; default the role\'s send/ folder' },
       pdf: { type: 'boolean', description: 'Make the PDF (default true)' },
       dry_run: { ...dryRun, description: 'Rehearse: build in a temp folder, report the files and PDF pages, then delete it (or leave them in out, if given). The role folder is not touched. Always on when the server runs with HJ_DRY_RUN=1' },
@@ -288,6 +292,36 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: {} },
   },
   {
+    name: 'model_set',
+    description: "Change one field of the applicant model the way AGENTS.md says (Plan 013.5 D): the source (reused by source_id, or written from the owner's words), the value, the old value into history, the meta, the revision, the CHANGES.jsonl lines and the build, in one step. Refuses when expect is given and the old value differs; if the build refuses, every file is put back. Returns the files that cite the path (sent ones marked). Never edit model files with a script instead.",
+    inputSchema: { type: 'object', required: ['path', 'value', 'why'], properties: {
+      path: { type: 'string', description: 'A field path, such as experience/mera.summary or person/contact.email' },
+      value: { description: 'The new value (text, number, list or object)' },
+      expect: { description: 'The value it should have now; refused if not' },
+      source: { type: 'string', description: "The owner's words (a new source object is written), or where the fact came from" },
+      source_id: { type: 'string', description: 'An existing source id instead of source' },
+      source_name: { type: 'string', description: 'With source: a short name for the new source id (source/owner-<date>-<name>)' },
+      why: { type: 'string' }, status: { type: 'string' }, usage: { type: 'string' }, usage_note: { type: 'string' }, dry_run: { type: 'boolean' },
+    } },
+  },
+  {
+    name: 'model_add',
+    description: 'Add a new object to the applicant model (Plan 013.5 D): its values, a default meta (source, status, usage), the revision, CHANGES.jsonl and the build, undone if the build refuses. A new field on an existing type is a schema change, not this.',
+    inputSchema: { type: 'object', required: ['id', 'values', 'why'], properties: {
+      id: { type: 'string', description: 'type/slug, such as gap/forklift-licence' }, values: { type: 'object' },
+      source: { type: 'string' }, source_id: { type: 'string' }, source_name: { type: 'string' }, why: { type: 'string' }, status: { type: 'string' }, usage: { type: 'string' }, dry_run: { type: 'boolean' },
+    } },
+  },
+  {
+    name: 'cv_edit',
+    description: 'Exact wording changes to a base CV in the CV folder (Plan 013.5 D): each old text must be found exactly once; then the linter runs on the changed CV, and a failure leaves the file as it was.',
+    inputSchema: { type: 'object', required: ['file', 'replace'], properties: {
+      file: { type: 'string', description: 'A base CV file name, such as t_operations.md' },
+      replace: { type: 'array', items: { type: 'array', items: { type: 'string' }, minItems: 2, maxItems: 2 }, description: '[[old, new], ...]' },
+      dry_run: { type: 'boolean' },
+    } },
+  },
+  {
     name: 'model_get',
     description: 'One object, field or detail of the applicant model by path (person/contact.email, experience/vigilis, achievement/weaver-evaluation#golden-set), with its source, status and usage.',
     inputSchema: { type: 'object', required: ['path'], properties: { path: { type: 'string' } } },
@@ -364,6 +398,10 @@ async function run(name, a = {}) {
       break
     }
     case 'pack': {
+      if (a.cv !== undefined) {
+        if (a.out !== undefined && !inside(a.out, root)) fail('out must be a folder inside the campaign folder or the temp folder')
+        return await packCv(a.cv, { root, out: a.out === undefined ? undefined : resolve(root, a.out), label: a.label, pdf: a.pdf !== false, dryRun: ENV_DRY || a.dry_run === true })
+      }
       checkApp(a.app_id)
       if (a.out !== undefined && !inside(a.out, root)) fail('out must be a folder inside the campaign folder or the temp folder')
       const r = await pack(a.app_id, { root, out: a.out === undefined ? undefined : resolve(root, a.out), pdf: a.pdf !== false, dryRun: ENV_DRY || a.dry_run === true })
@@ -428,6 +466,9 @@ async function run(name, a = {}) {
     case 'hold_set': try { return setHold(root, { ids: a.ids ?? [], company: a.company ?? null, reason: a.reason, until: a.until, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'hold_lift': try { return liftHold(root, { ids: a.ids ?? [], company: a.company ?? null, reason: a.reason, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'hold_list': return { holds: listHolds(root) }
+    case 'model_set': return modelSet(root, { path: a.path, value: a.value, expect: a.expect, source: a.source ?? null, sourceId: a.source_id ?? null, sourceName: a.source_name ?? null, why: a.why, status: a.status ?? null, usage: a.usage ?? null, usageNote: a.usage_note ?? null, dryRun: ENV_DRY || a.dry_run === true })
+    case 'model_add': try { return modelAdd(root, { id: a.id, values: a.values, source: a.source ?? null, sourceId: a.source_id ?? null, sourceName: a.source_name ?? null, why: a.why, status: a.status, usage: a.usage, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'cv_edit': return cvEdit(root, a.file, a.replace ?? [], { dryRun: ENV_DRY || a.dry_run === true })
     case 'profile_list': try { return a.id ? showProfile(root, a.id) : { profiles: profileList(root) } } catch (err) { fail(err.message) } break
     case 'scripts': return scriptsReport(root, { date: a.date, session: a.session ?? null })
     case 'model_get': {

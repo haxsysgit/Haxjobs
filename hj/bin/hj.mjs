@@ -63,7 +63,7 @@
 import { readFileSync } from 'node:fs'
 import { findRoot, paths, modelRevision } from '../lib/root.mjs'
 import { append, readTimeline, inFlight, status, check } from '../lib/timeline.mjs'
-import { pack } from '../lib/pack.mjs'
+import { pack, packCv } from '../lib/pack.mjs'
 import { loadBank, answer } from '../lib/answer.mjs'
 import { lint } from '../lib/lint.mjs'
 import { usable, usableView, asText, get, findDetails, cited, loadModel } from '../lib/model.mjs'
@@ -83,6 +83,8 @@ import { checkSource, asSourceText, checkSavedPosting, asPostingText } from '../
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
 import { siteSet, bankAdd, bankSet, logEntry } from '../lib/write.mjs'
 import { addContact, stageContact, showContacts, dueContacts, importContacts } from '../lib/contact.mjs'
+import { modelSet, modelAdd } from '../lib/modelset.mjs'
+import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds, asHoldList } from '../lib/hold.mjs'
 import { profileList, showProfile, loadProfiles, route, asRouteText, gate, asGateText, profileOf, withProfiles, profileIds, asListText as asProfileList, asShowText as asProfileShow } from '../lib/profile.mjs'
 
@@ -107,6 +109,10 @@ const USAGE = `usage:
   hj model get <path>
   hj model find [--theme <theme>] [--skill <skill>] [--json]
   hj model cited-by <path> [--json]
+  hj model set <path> <value>|--value-json <json> --source "<the owner's words>" [--source-name <slug>]|--source-id <id> --why <why> [--expect <old>|--expect-json <json>] [--status s] [--usage u] [--usage-note n] [--dry-run] [--json]
+  hj model add <type/slug> --values '<json>'|--values-file <f> --source ...|--source-id <id> --why <why> [--status s] [--usage u] [--dry-run]
+  hj pack --cv <base CV file> [--label <word>] [--out <dir>] [--no-pdf] [--json] [--dry-run]
+  hj cv edit <base CV file> --replace "<old>" "<new>" [--replace ...] [--dry-run] [--json]
   hj fill record <app_id> --url <apply url> [--title <page title>] [--site <site>] [--skill <skill>] [--skill-version <v>] [--field <label=value> ...] [--fields-file <json list>] [--json] [--dry-run]
   hj bank seen <app_id> [--fields-file <json list> [--site <site>]] [--json] [--dry-run]
   hj refill <app_id> [--at <current url>] [--title <current title>] [--json]
@@ -239,14 +245,16 @@ function timeline(sub, { pos, opt }) {
 }
 
 async function packCmd({ pos, opt }) {
-  const app = pos[0]
-  if (!app) usage('pack needs <app_id>')
-  const r = await pack(app, { root: findRoot(), out: opt.out, pdf: !opt['no-pdf'], dryRun: dry(opt), keep: opt.keep })
+  const app = opt.cv ?? pos[0]
+  if (!app) usage('pack needs <app_id>, or --cv <base CV file>')
+  const r = opt.cv
+    ? await packCv(opt.cv, { root: findRoot(), out: opt.out, label: opt.label, pdf: !opt['no-pdf'], dryRun: dry(opt), keep: opt.keep })
+    : await pack(app, { root: findRoot(), out: opt.out, pdf: !opt['no-pdf'], dryRun: dry(opt), keep: opt.keep })
   if (opt.json) console.log(JSON.stringify(r, null, 2))
   else if (r.ok) {
     const pages = r.pdf ? ` (PDF ${r.pdf.pages} page${r.pdf.pages === 1 ? '' : 's'})` : ''
     if (r.dry_run) console.log(`dry run: ${app} packs cleanly: ${r.files.join(', ')}${pages}. ${r.kept ? `Files kept in ${r.kept}.` : 'Built in a temp folder and deleted; nothing written to the campaign.'}`)
-    else console.log(`packed ${app}: ${r.files.join(', ')}${pages}`)
+    else console.log(`packed ${app}${r.out ? ` into ${r.out}` : ''}: ${r.files.join(', ')}${pages}`)
     for (const w of r.warnings) console.log(`warning: ${w}`)
   } else console.error(`hj pack ${app}: ${r.error}`)
   process.exit(r.ok ? 0 : 1)
@@ -306,7 +314,47 @@ function modelCmd(sub, { pos, opt }) {
     const r = cited(root, pos[0])
     if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
     console.log(r.files.length ? r.files.map((x) => `${x.file}${x.sent ? ' (sent)' : ''}`).join('\n') : `no file cites ${pos[0]}`)
+  } else if (sub === 'set') {
+    if (!pos[0] || (pos[1] === undefined && opt['value-json'] === undefined)) usage('model set needs <path> <value> (or --value-json), --source "<the owner\'s words>" or --source-id, and --why')
+    const value = opt['value-json'] !== undefined ? JSON.parse(opt['value-json']) : pos[1]
+    const expect = opt['expect-json'] !== undefined ? JSON.parse(opt['expect-json']) : opt.expect
+    const r = modelSet(root, { path: pos[0], value, expect, source: opt.source ?? null, sourceId: opt['source-id'] ?? null, sourceName: opt['source-name'] ?? null, why: opt.why, status: opt.status ?? null, usage: opt.usage ?? null, usageNote: opt['usage-note'] ?? null, dryRun: dry(opt) })
+    printModelChange(r, opt)
+  } else if (sub === 'add') {
+    if (!pos[0] || (!opt.values && !opt['values-file'])) usage('model add needs <type/slug>, --values \'<json>\' or --values-file, --source or --source-id, and --why')
+    const values = JSON.parse(opt['values-file'] ? readFileSync(opt['values-file'], 'utf8') : opt.values)
+    let r
+    try { r = modelAdd(root, { id: pos[0], values, source: opt.source ?? null, sourceId: opt['source-id'] ?? null, sourceName: opt['source-name'] ?? null, why: opt.why, status: opt.status, usage: opt.usage, dryRun: dry(opt) }) } catch (err) { r = { ok: false, error: err.message } }
+    printModelChange(r, opt)
   } else usage(`unknown model command "${sub ?? ''}"`)
+}
+
+function printModelChange(r, opt) {
+  if (opt.json) console.log(JSON.stringify(r, null, 1))
+  else if (!r.ok) console.error(r.error)
+  else {
+    console.log(`${r.dry_run ? 'dry run: the change builds cleanly; nothing written' : `model revision ${r.revision}`}: ${r.path ? `${r.path} ${JSON.stringify(r.was)} -> ${JSON.stringify(r.now)}` : `added ${r.id}`} (source ${r.source}${r.source_written ? ', new' : ''})`)
+    if (r.cited_by) console.log(r.cited_by.length ? `files that cite ${r.path}:\n${r.cited_by.map((c) => `  ${c.file}${c.sent ? ' (sent: already out, cannot change)' : ''}`).join('\n')}` : `no file cites ${r.path}`)
+  }
+  process.exit(r.ok ? 0 : 1)
+}
+
+function cvCmd(sub, argv) {
+  if (sub !== 'edit') usage(`unknown cv command "${sub ?? ''}"`)
+  const name = argv[0]
+  const pairs = []
+  let dryRun = process.env.HJ_DRY_RUN === '1', json = false
+  for (let i = 1; i < argv.length; i++) {
+    if (argv[i] === '--replace') { if (argv[i + 2] === undefined) usage('--replace needs "<old>" "<new>"'); pairs.push([argv[i + 1], argv[i + 2]]); i += 2 }
+    else if (argv[i] === '--dry-run') dryRun = true
+    else if (argv[i] === '--json') json = true
+    else usage(`cv edit: unknown argument ${argv[i]}`)
+  }
+  const r = cvEdit(findRoot(), name, pairs, { dryRun })
+  if (json) console.log(JSON.stringify(r, null, 1))
+  else if (r.ok) console.log(`${r.dry_run ? 'dry run: ' : ''}${r.file}: ${r.replaced} replacement${r.replaced === 1 ? '' : 's'}, lint clean${r.dry_run ? '; nothing written' : ''}`)
+  else console.error(r.error)
+  process.exit(r.ok ? 0 : 1)
 }
 
 /** A JSON list of field objects from --fields-file, or none. */
@@ -659,6 +707,7 @@ else if (cmd === 'pack') packCmd(parse(all))
 else if (cmd === 'answer') answerCmd(parse(all))
 else if (cmd === 'lint') lintCmd(parse(all))
 else if (cmd === 'model') modelCmd(sub, parse(rest, ['all']))
+else if (cmd === 'cv') cvCmd(sub, rest)
 else if (cmd === 'fill') fillCmd(sub, parse(rest))
 else if (cmd === 'bank') bankCmd(sub, parse(rest, [], ['wording', 'remove-wording']))
 else if (cmd === 'site') siteCmd(sub, parse(rest))

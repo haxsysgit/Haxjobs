@@ -1,0 +1,152 @@
+// hj model set / add (Plan 013.5 D; owner, 2026-11-20: "we need less one off scripts please, i want maximum
+// reproduction when it comes to haxjobs, so when i use other llms, they can know how it's does"). A change to the
+// applicant model, done the way AGENTS.md describes, in one checked step: the source (reused, or written from the
+// owner's words), the value, the old value into history, the meta, the revision, the CHANGES.jsonl lines, then the
+// build. If the build refuses, every file is put back as it was. The files citing a corrected path are returned, never
+// hidden (the 2026-11-20 scripts piped the build into grep and head, which hid both the failure and that list).
+//   modelSet(root, { path, value, source [+ sourceName] | sourceId, expect, why, status, usage, usageNote, date, dryRun })
+//   modelAdd(root, { id, values, source | sourceId, why, status, usage, date, dryRun })
+import { existsSync, readFileSync, writeFileSync, rmSync, mkdirSync, readdirSync, statSync } from 'node:fs'
+import { join, dirname } from 'node:path'
+import { createHash } from 'node:crypto'
+import { fileURLToPath } from 'node:url'
+import { paths } from './root.mjs'
+import { withLock } from './lock.mjs'
+import { loadObjects, checkObjects, checkChanges, buildModel, formOnlyValues, scanForValues } from '../../model/lib/objects.mjs'
+import { checkBank } from '../../model/lib/bank.mjs'
+import { citedBy } from '../../model/lib/cited.mjs'
+
+const ENGINE = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
+const readJson = (f) => JSON.parse(readFileSync(f, 'utf8').replace(/^﻿/, ''))
+const today = () => new Date().toISOString().slice(0, 10)
+const slug = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40).replace(/-$/, '')
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+const FIELD_PATH = /^([a-z-]+)\/([a-z0-9-]+)\.([A-Za-z0-9_.]+)$/
+const OBJ_ID = /^([a-z-]+)\/([a-z0-9-]+)$/
+
+/** The build, in this campaign's folders: { text, model, problems }. */
+function buildHere(root) {
+  const p = paths(root)
+  const dir = p.modelSources
+  const header = readJson(join(dir, 'model.json'))
+  const changes = readFileSync(join(dir, 'CHANGES.jsonl'), 'utf8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l))
+  const list = loadObjects(dir)
+  const themes = readJson(join(ENGINE, 'model', 'schema', 'themes.json')).themes.map((t) => t.id)
+  const problems = [...checkObjects(list, { themes }), ...checkChanges(changes, header.revision)]
+  if (problems.length) return { problems }
+  const model = buildModel({ header, list, changes, themes })
+  if (existsSync(p.bank)) for (const x of checkBank(readJson(p.bank), model)) problems.push(`answer bank: ${x}`)
+  const skills = join(p.root, '.agents', 'skills')
+  if (existsSync(skills)) {
+    const values = formOnlyValues(model)
+    for (const f of readdir(skills)) for (const path of scanForValues(readFileSync(f, 'utf8'), values)) problems.push(`${f} holds the value of ${path}: a skill names the path, never the person's value`)
+  }
+  return { text: JSON.stringify(model, null, 2) + '\n', model, problems }
+}
+function readdir(d) { return readdirSync(d).flatMap((n) => { const f = join(d, n); return statSync(f).isDirectory() ? readdir(f) : /\.(md|json|mjs)$/.test(f) ? [f] : [] }) }
+
+/** Runs `change` (which writes files through `put`), builds, and puts every file back if anything fails. */
+function transaction(root, change, { dryRun }) {
+  const p = paths(root)
+  const touched = new Map() // file -> previous text or null
+  const put = (file, text) => {
+    if (!touched.has(file)) touched.set(file, existsSync(file) ? readFileSync(file, 'utf8') : null)
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, text)
+  }
+  const undo = () => { for (const [f, was] of touched) { if (was === null) rmSync(f, { force: true }); else writeFileSync(f, was) } }
+  return withLock(join(p.modelSources, 'model.json'), () => {
+    let info
+    try { info = change(put) } catch (err) { undo(); return { ok: false, error: err.message } }
+    const b = buildHere(root)
+    if (b.problems.length) { undo(); return { ok: false, error: `the build refused, so nothing was changed:\n- ${b.problems.join('\n- ')}`, ...info } }
+    if (dryRun) { undo(); return { ok: true, dry_run: true, revision: b.model.revision, ...info } }
+    put(p.model, b.text)
+    writeFileSync(join(p.modelSources, '.built.sha256'), createHash('sha256').update(b.text).digest('hex') + '\n')
+    return { ok: true, revision: b.model.revision, objects: Object.keys(b.model.objects).length, ...info }
+  })
+}
+
+/** Reuses a source by id, or writes one from the owner's words (one per day and wording). */
+function sourceFor(root, put, { source, sourceId, sourceName, date }) {
+  const dir = paths(root).modelSources
+  if (sourceId) {
+    if (!existsSync(join(dir, `${sourceId}.json`))) throw new Error(`hj model: ${sourceId} is not in the model; give the owner's words with --source instead`)
+    return { id: sourceId, added: false }
+  }
+  if (typeof source !== 'string' || !source.trim()) throw new Error('hj model: --source (the owner\'s words, or where the fact came from) or --source-id is required')
+  const id = `source/owner-${date}-${sourceName ? slug(sourceName) : slug(source.replace(/^owner[^:]*:\s*/i, '')) || 'note'}`
+  const file = join(dir, `${id}.json`)
+  if (existsSync(file)) {
+    const o = readJson(file)
+    if (o.values?.summary === source.trim()) return { id, added: false }
+    throw new Error(`hj model: ${id} already exists with other words; pass --source-id ${id} to reuse it, or reword --source`)
+  }
+  put(file, JSON.stringify({ id, values: { kind: 'owner_said', date, where: 'conversation', summary: source.trim() },
+    meta: { default: { source: id, status: 'user_reported', usage: 'history_only' } }, history: [] }, null, 2) + '\n')
+  return { id, added: true }
+}
+
+function bump(root, put, date, lines) {
+  const dir = paths(root).modelSources
+  const header = readJson(join(dir, 'model.json'))
+  const revision = header.revision + 1
+  put(join(dir, 'model.json'), JSON.stringify({ ...header, revision, as_of: date }, null, 2) + '\n')
+  const log = join(dir, 'CHANGES.jsonl')
+  const was = readFileSync(log, 'utf8')
+  put(log, was.replace(/\n*$/, '\n') + lines.map((l) => JSON.stringify({ revision, date, ...l })).join('\n') + '\n')
+  return revision
+}
+
+export function modelSet(root, { path, value, source = null, sourceId = null, sourceName = null, expect, why, status = null, usage = null, usageNote = null, date = today(), dryRun = false } = {}) {
+  const m = FIELD_PATH.exec(String(path ?? ''))
+  if (!m) return { ok: false, error: `hj model set: "${path}" is not a field path such as experience/mera.summary or person/contact.email` }
+  if (!why) return { ok: false, error: 'hj model set: --why is required (why the value changed)' }
+  const [, type, name, fieldPath] = m
+  const id = `${type}/${name}`
+  const file = join(paths(root).modelSources, type, `${name}.json`)
+  if (!existsSync(file)) return { ok: false, error: `hj model set: ${id} is not in the model (hj model add makes a new object)` }
+  return transaction(root, (put) => {
+    const o = readJson(file)
+    const keys = fieldPath.split('.')
+    let parent = o.values
+    for (const k of keys.slice(0, -1)) {
+      if (!parent || typeof parent[k] !== 'object') throw new Error(`hj model set: ${id} has no ${keys.slice(0, -1).join('.')}`)
+      parent = parent[k]
+    }
+    const last = keys.at(-1)
+    const old = parent[last]
+    if (expect !== undefined && !same(old, expect)) throw new Error(`hj model set: ${path} is ${JSON.stringify(old)}, not the expected ${JSON.stringify(expect)}; nothing changed`)
+    if (same(old, value)) throw new Error(`hj model set: ${path} is already ${JSON.stringify(value)}`)
+    const src = sourceFor(root, put, { source, sourceId, sourceName, date })
+    parent[last] = value
+    const field = keys[0]
+    o.meta = o.meta ?? { default: {} }
+    o.meta[field] = { ...(o.meta[field] ?? {}), source: src.id, ...(status ? { status } : {}), ...(usage ? { usage } : {}), ...(usageNote ? { usage_note: usageNote } : {}) }
+    if (old !== undefined) (o.history ??= []).push({ on: date, field: fieldPath, was: old, now: value, source: src.id, why })
+    put(file, JSON.stringify(o, null, 2) + '\n')
+    const lines = []
+    if (src.added) lines.push({ source: src.id, action: 'added', paths: [src.id], why: `The owner's words for ${path}.` })
+    lines.push({ source: src.id, action: old === undefined ? 'added' : 'corrected', paths: [path], why: old === undefined ? why : `${why}; the old value is in history.` })
+    bump(root, put, date, lines)
+    return { path, was: old ?? null, now: value, source: src.id, source_written: src.added ? src.id : null, cited_by: citedBy(paths(root).root, path) }
+  }, { dryRun })
+}
+
+export function modelAdd(root, { id, values, source = null, sourceId = null, sourceName = null, why, status = 'user_reported', usage = 'usable', date = today(), dryRun = false } = {}) {
+  const m = OBJ_ID.exec(String(id ?? ''))
+  if (!m) throw new Error(`hj model add: "${id}" is not an object id such as gap/forklift-licence`)
+  if (!why) throw new Error('hj model add: --why is required')
+  if (!values || typeof values !== 'object' || Array.isArray(values)) throw new Error('hj model add: values must be a JSON object')
+  const file = join(paths(root).modelSources, m[1], `${m[2]}.json`)
+  if (existsSync(file)) throw new Error(`hj model add: ${id} is already in the model; hj model set changes a field of it`)
+  return transaction(root, (put) => {
+    const src = sourceFor(root, put, { source, sourceId, sourceName, date })
+    put(file, JSON.stringify({ id, values, meta: { default: { source: src.id, status, usage } }, history: [] }, null, 2) + '\n')
+    const lines = []
+    if (src.added) lines.push({ source: src.id, action: 'added', paths: [src.id], why: `The owner's words for ${id}.` })
+    lines.push({ source: src.id, action: 'added', paths: [id], why })
+    bump(root, put, date, lines)
+    return { id, source: src.id, source_written: src.added ? src.id : null }
+  }, { dryRun })
+}

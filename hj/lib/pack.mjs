@@ -128,8 +128,44 @@ async function build(app, opts) {
   res.lint = lint.report
   if (!lint.ok) return { ...res, error: `lint failed on the outgoing text; nothing written.\n${lint.report}` }
 
-  const names = sendNames(person.person.file_stem)
-  const out = opts.out ?? join(dir, 'send')
+  return render(root, dir, sources, opts.out ?? join(dir, 'send'), sendNames(person.person.file_stem), opts, res)
+}
+
+/**
+ * Plan 013.5 D: builds a base CV from the CV folder (`hj pack --cv t_operations.md`), with no role folder: the same
+ * lint, send copy, docx, html and one-page PDF, into <cv folder>/send/<cv name>/ unless out names another folder.
+ * label puts a word in the file names (Sam_Okafor_Cleaning_CV.pdf).
+ */
+export async function packCv(name, opts = {}) {
+  const root = opts.root
+  const dryRun = opts.dryRun ?? process.env.HJ_DRY_RUN === '1'
+  return safe(name, (async () => {
+    const person = paths(root)
+    const res = { ok: false, cv: name, files: [], warnings: [] }
+    if (!name || /[\\/]/.test(name) || !name.endsWith('.md')) return { ...res, error: `--cv needs a base CV file name in the CV folder, such as t_operations.md, got ${name}` }
+    const file = join(person.cvDir, name)
+    if (!existsSync(file)) return { ...res, error: `no ${name} in ${display(root, person.cvDir)}` }
+    const work = mkdtempSync(join(tmpdir(), 'hj-pack-cv-'))
+    const tmpOut = dryRun && !opts.keep ? mkdtempSync(join(tmpdir(), 'hj-dry-pack-')) : null
+    try {
+      writeFileSync(join(work, 'cv.md'), readFileSync(file, 'utf8'))
+      const lint = (opts.lint ?? ((s) => lintOutgoing(root, work, s)))(['cv'])
+      res.lint = lint.report
+      if (!lint.ok) return { ...res, error: `lint failed on ${name}; nothing written.\n${lint.report}` }
+      const stem = person.person.file_stem
+      const names = opts.label ? { cv: `${stem}_${opts.label}_CV`, cover: `${stem}_${opts.label}_Cover_Letter` } : sendNames(stem)
+      const out = tmpOut ?? opts.keep ?? opts.out ?? join(person.cvDir, 'send', name.replace(/\.md$/, ''))
+      const r = await render(root, work, ['cv'], out, names, opts, res)
+      return { ...r, out: tmpOut ? null : display(root, out), ...(dryRun ? { dry_run: true, kept: opts.keep ?? null } : {}) }
+    } finally {
+      rmSync(work, { recursive: true, force: true })
+      if (tmpOut) rmSync(tmpOut, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+    }
+  })())
+}
+
+async function render(root, dir, sources, out, names, opts, res) {
+  const person = paths(root)
   mkdirSync(out, { recursive: true })
   for (const f of sources) {
     writeFileSync(join(out, `${f}.md`), strip(readFileSync(join(dir, `${f}.md`), 'utf8')))
