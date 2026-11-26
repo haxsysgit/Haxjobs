@@ -78,6 +78,7 @@ export function checkProfiles(root, data) {
     if (!g || typeof g !== 'object') out.push('gates.hands_on is missing, and a hands-on profile needs it')
     else {
       for (const k of ['min_hours_per_week', 'min_hourly_rate_gbp']) if (typeof g[k] !== 'number' || g[k] < 0) out.push(`gates.hands_on.${k} must be a number`)
+      if (g.office_min_hourly_rate_gbp !== undefined && (typeof g.office_min_hourly_rate_gbp !== 'number' || g.office_min_hourly_rate_gbp < 0)) out.push('gates.hands_on.office_min_hourly_rate_gbp must be a number')
       if (!['refuse', 'allow'].includes(g.zero_hour_contract)) out.push('gates.hands_on.zero_hour_contract must be "refuse" or "allow"')
       if (!['name_missing', 'skip'].includes(g.licence)) out.push('gates.hands_on.licence must be "name_missing" or "skip"')
     }
@@ -206,6 +207,7 @@ export function asShowText(s) {
 // missing (a gap object) is "missing", named and not dropped (person rules 16). Ranges: hours count from the top (any
 // pattern that reaches the minimum, owner 2026-11-20), the rate from the bottom (the rate the job starts at).
 const WEEKS_A_YEAR = 52
+const SITES = ['office', 'public', 'industrial']
 const ZERO_HOUR = /\bzero[\s\-\u2010-\u2014]*hours?\b|\bzhc\b|\b0[\s\-\u2010-\u2014]*hours?\s+contract/i
 // The same contract in other words (OCS casual cleaner, 2026-11-26: "hours offered on an as-required basis" passed): no
 // hours promised (OCS writes "as‑required" with a non-breaking hyphen). Extra shifts "as required" on top of set hours are not this.
@@ -249,6 +251,10 @@ export function gate(root, id, facts = {}) {
   const hours = amount(facts.hours, 'hours')
   const rate = amount(facts.rate, 'rate')
   const salary = amount(facts.salary, 'salary')
+  // Person rules 23 (owner, 2026-11-26): offices come first, and an office may pay a little under the line ("yes lower
+  // it", "only lower the 14pounds in special scenarios"). The site is the agent's reading of the posting.
+  const site = facts.site ? String(facts.site).toLowerCase() : null
+  if (site && !SITES.includes(site)) throw new Error(`hj: site must be one of ${SITES.join(', ')}, got ${JSON.stringify(facts.site)}`)
   const out = []
 
   const hoursRule = `${g.min_hours_per_week} hours a week or more`
@@ -267,7 +273,13 @@ export function gate(root, id, facts = {}) {
     else detail = `${money(salary.lo)} a year, but with no hours a week there is no hourly rate`
   }
   if (hourly === null) out.push({ gate: 'rate', result: 'unknown', detail: detail ?? 'the posting gives no pay', rule: rateRule, why })
-  else out.push({ gate: 'rate', result: Math.round(hourly * 100) / 100 > g.min_hourly_rate_gbp ? 'pass' : 'fail', detail, rule: rateRule, why })
+  else {
+    const r = Math.round(hourly * 100) / 100
+    const officeLine = site === 'office' ? g.office_min_hourly_rate_gbp : undefined
+    if (r > g.min_hourly_rate_gbp) out.push({ gate: 'rate', result: 'pass', detail, rule: rateRule, why })
+    else if (officeLine !== undefined && r >= officeLine) out.push({ gate: 'rate', result: 'pass', detail: `${detail}, under the line but an office site passes from ${money(officeLine)} (person rules 23)`, rule: `${rateRule}, or ${money(officeLine)} or more at an office`, why })
+    else out.push({ gate: 'rate', result: 'fail', detail, rule: officeLine !== undefined ? `${rateRule}, or ${money(officeLine)} or more at an office` : rateRule, why })
+  }
 
   const contractRule = g.zero_hour_contract === 'refuse' ? 'never a zero-hour contract' : 'zero-hour contracts allowed'
   if (!facts.contract) out.push({ gate: 'contract', result: 'unknown', detail: 'the posting does not say what contract', rule: contractRule, why })

@@ -300,3 +300,13 @@ test('A3: hj profile gate on the command line', () => {
   const j = JSON.parse(execFileSync('node', [HJ, 'profile', 'gate', 'cleaning', '--hours', '20', '--rate', '15', '--contract', 'permanent', '--json'], { env, encoding: 'utf8' }))
   assert.equal(j.verdict, 'pass')
 })
+
+test('person rules 23: an office site passes the rate gate from £13.85, any other site still needs more than £14.00', () => {
+  const office = gate(REAL, 'cleaning', { hours: 25, rate: 13.85, contract: 'Permanent', site: 'office' })
+  assert.equal(at(office, 'rate').result, 'pass', 'HMRC Stratford, owner 2026-11-26: "yes lower it"')
+  assert.match(at(office, 'rate').detail, /office/)
+  assert.equal(at(gate(REAL, 'cleaning', { rate: 13.84, site: 'office' }), 'rate').result, 'fail')
+  assert.equal(at(gate(REAL, 'cleaning', { rate: 13.85, site: 'public' }), 'rate').result, 'fail', 'only in special scenarios (owner, 2026-11-26)')
+  assert.equal(at(gate(REAL, 'cleaning', { rate: 13.85 }), 'rate').result, 'fail', 'no site named, the £14.00 line')
+  assert.throws(() => gate(REAL, 'cleaning', { rate: 14, site: 'basement' }), /site must be/)
+})

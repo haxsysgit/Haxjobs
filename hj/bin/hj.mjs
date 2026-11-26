@@ -108,7 +108,7 @@ const USAGE = `usage:
   hj profile list [--json]
   hj profile show <id> [--json]
   hj profile route --title <title> [--file <posting>] [--json]
-  hj profile gate <id> [--hours <n|a-b>] [--rate <£/h|a-b>] [--salary <£/yr>] [--contract <text>] [--licence <what it asks for>] [--json]
+  hj profile gate <id> [--hours <n|a-b>] [--rate <£/h|a-b>] [--salary <£/yr>] [--contract <text>] [--licence <what it asks for>] [--site office|public|industrial] [--json]
   hj scripts [--date YYYY-MM-DD] [--session <id>] [--json]
   hj model get <path>
   hj model find [--theme <theme>] [--skill <skill>] [--json]
@@ -445,7 +445,7 @@ function profileCmd(sub, { pos, opt }) {
     console.log(opt.json ? JSON.stringify(r, null, 1) : asRouteText(r))
   } else if (sub === 'gate') {
     if (!pos[0]) usage('profile gate needs a profile id, then the facts the posting gives: --hours, --rate or --salary, --contract, --licence')
-    const r = gate(root, pos[0], { hours: opt.hours, rate: opt.rate, salary: opt.salary, contract: opt.contract, licence: opt.licence })
+    const r = gate(root, pos[0], { hours: opt.hours, rate: opt.rate, salary: opt.salary, contract: opt.contract, licence: opt.licence, site: opt.site })
     console.log(opt.json ? JSON.stringify(r, null, 1) : asGateText(r))
   } else usage(`unknown profile command "${sub ?? ''}"`)
 }

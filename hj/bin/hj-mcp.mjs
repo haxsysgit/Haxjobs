@@ -267,6 +267,7 @@ const TOOLS = [
       salary: { type: ['number', 'string'], description: 'A yearly salary in pounds, when the posting gives no hourly rate' },
       contract: { type: 'string', description: "The contract as the posting words it, for example 'Permanent, part time' or 'Zero hours'" },
       licence: { type: 'string', description: 'A licence, ticket or card the posting asks for, as it words it' },
+      site: { type: 'string', enum: ['office', 'public', 'industrial'], description: "Where the work is (person rules 23): a company's offices, a public site (shop, station, hotel, hospital, cinema) or a warehouse, depot or industrial site. An office passes the rate gate from the office line in profiles.json." },
     } },
   },
   {
@@ -474,7 +475,7 @@ async function run(name, a = {}) {
       }
       try { return route(loadProfiles(root), { title: a.title, text }) } catch (err) { fail(err.message) } break
     }
-    case 'profile_gate': try { return gate(root, a.profile, { hours: a.hours, rate: a.rate, salary: a.salary, contract: a.contract, licence: a.licence }) } catch (err) { fail(err.message) } break
+    case 'profile_gate': try { return gate(root, a.profile, { hours: a.hours, rate: a.rate, salary: a.salary, contract: a.contract, licence: a.licence, site: a.site }) } catch (err) { fail(err.message) } break
     case 'hold_set': try { return setHold(root, { ids: a.ids ?? [], company: a.company ?? null, reason: a.reason, until: a.until, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'hold_lift': try { return liftHold(root, { ids: a.ids ?? [], company: a.company ?? null, reason: a.reason, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'hold_list': return { holds: listHolds(root) }
