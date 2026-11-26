@@ -19,6 +19,7 @@ import { lint } from '../lib/lint.mjs'
 import { usableView, get, findDetails, loadModel } from '../lib/model.mjs'
 import { nextSteps } from '../lib/next.mjs'
 import { postingGates } from '../lib/gates.mjs'
+import { savePosting } from '../lib/posting.mjs'
 import { modelSet, modelAdd } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds } from '../lib/hold.mjs'
@@ -328,6 +329,11 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { app_id: appId, text: { type: 'string', description: 'The posting text, instead of app_id' } } },
   },
   {
+    name: 'posting_save',
+    description: "Saves a posting as <role folder>/posting.md before fit reads it (postings disappear): the URL, the day, how it was read, the text unchanged. Ashby, Greenhouse, Lever and SmartRecruiters are read through their public API, other pages by their job data or text. A page drawn by script (Workday) is refused: read it with the browser's page_text and pass it as text. A saved posting is kept unless force (the old copy is moved aside).",
+    inputSchema: { type: 'object', required: ['app_id', 'url'], properties: { app_id: appId, url: { type: 'string', description: 'The posting URL (the Source line)' }, text: { type: 'string', description: 'The posting text read in the browser, for a page drawn by script' }, force: { type: 'boolean' }, dry_run: dryRun } },
+  },
+  {
     name: 'model_get',
     description: 'One object, field or detail of the applicant model by path (person/contact.email, experience/vigilis, achievement/weaver-evaluation#golden-set), with its source, status and usage.',
     inputSchema: { type: 'object', required: ['path'], properties: { path: { type: 'string' } } },
@@ -482,6 +488,7 @@ async function run(name, a = {}) {
       if (!existsSync(f)) fail(`no saved posting for ${a.app_id}`)
       return postingGates(readFileSync(f, 'utf8'))
     }
+    case 'posting_save': checkApp(a.app_id); try { return await savePosting(root, a.app_id, { url: a.url, text: a.text ?? null, force: a.force === true, dryRun: a.dry_run === true || ENV_DRY }) } catch (err) { fail(err.message) } break
     case 'profile_list': try { return a.id ? showProfile(root, a.id) : { profiles: profileList(root) } } catch (err) { fail(err.message) } break
     case 'scripts': return scriptsReport(root, { date: a.date, session: a.session ?? null })
     case 'model_get': {

@@ -84,6 +84,7 @@ import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply,
 import { siteSet, bankAdd, bankSet, logEntry } from '../lib/write.mjs'
 import { addContact, stageContact, showContacts, dueContacts, importContacts } from '../lib/contact.mjs'
 import { postingGates, asGatesText } from '../lib/gates.mjs'
+import { savePosting } from '../lib/posting.mjs'
 import { modelSet, modelAdd } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds, asHoldList } from '../lib/hold.mjs'
@@ -103,6 +104,7 @@ const USAGE = `usage:
   hj hold lift <id ...> | --company <name>  --reason <words> --by --model [--dry-run]
   hj hold list [--json]
   hj posting gates <app_id>|--file <posting> [--json]
+  hj posting save <app_id> --url <posting url> [--file <text read in the browser>] [--force] [--dry-run] [--json]
   hj profile list [--json]
   hj profile show <id> [--json]
   hj profile route --title <title> [--file <posting>] [--json]
@@ -406,7 +408,16 @@ function holdCmd(sub, { pos, opt }) {
   } catch (err) { console.error(err.message); process.exit(1) }
 }
 
-function postingCmd(sub, { pos, opt }) {
+async function postingCmd(sub, { pos, opt }) {
+  if (sub === 'save') {
+    if (!pos[0]) usage('posting save needs <app_id> --url <posting url> [--file <text>]')
+    if (opt.file && !existsSync(opt.file)) { console.error(`hj posting save: no ${opt.file}`); process.exit(1) }
+    try {
+      const r = await savePosting(findRoot(), pos[0], { url: opt.url, text: opt.file ? readFileSync(opt.file, 'utf8') : null, force: opt.force === true, dryRun: dry(opt) })
+      console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'Would save' : 'Saved'} ${r.file} (${r.chars} characters, from ${r.how}).\n  ${r.first_lines.join('\n  ')}`)
+    } catch (err) { console.error(err.message); process.exit(1) }
+    return
+  }
   if (sub !== 'gates') usage(`unknown posting command "${sub ?? ''}" (hj source posting checks that a posting is real)`)
   const root = findRoot()
   let file = opt.file
@@ -736,7 +747,7 @@ else if (cmd === 'tidy') tidyCmd(parse(all, ['yes', 'all']))
 else if (cmd === 'try') tryCmd(parse(all, ['keep', 'hax']))
 else if (cmd === 'source') sourceCmd(sub, parse(rest, ['write'])).catch((err) => { console.error(err.message); process.exit(1) })
 else if (cmd === 'profile') profileCmd(sub, parse(rest))
-else if (cmd === 'posting') postingCmd(sub, parse(rest))
+else if (cmd === 'posting') postingCmd(sub, parse(rest, ['force'])).catch((err) => { console.error(err.message); process.exit(1) })
 else if (cmd === 'hold') holdCmd(sub, parse(rest, [], ['id']))
 else if (cmd === 'contact') contactCmd(sub, parse(rest, ['connected', 'note'], ['app']))
 else if (cmd === 'mail') mailCmd(sub, parse(rest, ['list', 'all'])).catch((err) => { console.error(err.message); process.exit(1) })
