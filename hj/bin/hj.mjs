@@ -14,6 +14,7 @@
 //   hj lint <app_id> | <files...>   a role's outgoing text, or the named files
 //   hj model usable [--type t] [--theme t] [--all] [--json]   a summary of the values outgoing text may use; the
 //                                  list for one type or theme, or --all (Plan 012.6: the full list is 39,000 characters)
+//   hj hold set|lift <id ...>|--company <c> --reason --by --model; hj hold list   put roles or contacts aside (013.5 E)
 //   hj profile list|show <id> [--json]   the person's employment profiles: kind, what each sets in motion, gates (Plan 013.5)
 //   hj profile route --title <t> [--file <posting>] [--json]   the profiles ranked for one posting by its own words (A2)
 //   hj profile gate <id> --hours --rate|--salary --contract [--licence]   a hands-on profile's gates for one posting (A3)
@@ -82,6 +83,7 @@ import { checkSource, asSourceText, checkSavedPosting, asPostingText } from '../
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
 import { siteSet, bankAdd, bankSet, logEntry } from '../lib/write.mjs'
 import { addContact, stageContact, showContacts, dueContacts, importContacts } from '../lib/contact.mjs'
+import { setHold, liftHold, listHolds, asHoldList } from '../lib/hold.mjs'
 import { profileList, showProfile, loadProfiles, route, asRouteText, gate, asGateText, profileOf, withProfiles, profileIds, asListText as asProfileList, asShowText as asProfileShow } from '../lib/profile.mjs'
 
 const USAGE = `usage:
@@ -94,6 +96,9 @@ const USAGE = `usage:
   hj lint <app_id> | <files...>
   hj model usable [--type <type>] [--theme <theme>] [--all] [--json]
   hj next [--json]
+  hj hold set <id ...> | --company <name>  --reason <the owner's words> --by agent|owner --model <id> [--until YYYY-MM-DD] [--dry-run]
+  hj hold lift <id ...> | --company <name>  --reason <words> --by --model [--dry-run]
+  hj hold list [--json]
   hj profile list [--json]
   hj profile show <id> [--json]
   hj profile route --title <title> [--file <posting>] [--json]
@@ -329,6 +334,28 @@ function siteCmd(sub, { pos, opt }) {
 }
 
 // Plan 013 slice 1: the network's people and their steps.
+function holdCmd(sub, { pos, opt }) {
+  const root = findRoot()
+  if (sub === 'list') {
+    const l = listHolds(root)
+    console.log(opt.json ? JSON.stringify(l, null, 1) : asHoldList(l))
+    return
+  }
+  if (sub !== 'set' && sub !== 'lift') usage(`unknown hold command "${sub ?? ''}"`)
+  if (!opt.reason || !opt.by || !opt.model) usage('hold set|lift needs --reason (the owner\'s words), --by and --model')
+  const args = { ids: pos, company: opt.company ?? null, reason: opt.reason, by: opt.by, model: opt.model, dryRun: dry(opt) }
+  try {
+    if (sub === 'set') {
+      const r = setHold(root, { ...args, until: opt.until })
+      console.log(`${r.dry_run ? 'dry run: would hold' : 'held'} ${r.held.length}${r.held.length ? `: ${r.held.join(', ')}` : ''}`)
+      for (const x of r.skipped) console.log(`  left as it is: ${x.id} (${x.why})`)
+    } else {
+      const r = liftHold(root, args)
+      console.log(`${r.dry_run ? 'dry run: would lift' : 'lifted'} ${r.lifted.length}: ${r.lifted.join(', ')}`)
+    }
+  } catch (err) { console.error(err.message); process.exit(1) }
+}
+
 function profileCmd(sub, { pos, opt }) {
   const root = findRoot()
   if (sub === 'list') {
@@ -645,6 +672,7 @@ else if (cmd === 'tidy') tidyCmd(parse(all, ['yes', 'all']))
 else if (cmd === 'try') tryCmd(parse(all, ['keep', 'hax']))
 else if (cmd === 'source') sourceCmd(sub, parse(rest, ['write'])).catch((err) => { console.error(err.message); process.exit(1) })
 else if (cmd === 'profile') profileCmd(sub, parse(rest))
+else if (cmd === 'hold') holdCmd(sub, parse(rest, [], ['id']))
 else if (cmd === 'contact') contactCmd(sub, parse(rest, ['connected', 'note'], ['app']))
 else if (cmd === 'mail') mailCmd(sub, parse(rest, ['list', 'all'])).catch((err) => { console.error(err.message); process.exit(1) })
 else usage(cmd ? `unknown command "${cmd}"` : '')

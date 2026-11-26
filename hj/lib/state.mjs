@@ -223,7 +223,8 @@ export function brief(root, { now = new Date() } = {}) {
     usable_values: model.items.length,
     in_flight: active,
     roles: roleCounts(roleStates(readTimeline(person.timeline).events, now)),
-    others_in_flight: Math.max(0, active - s.overdue.length - s.open.length),
+    others_in_flight: Math.max(0, active - s.overdue.length - s.open.length - s.held.length),
+    held: s.held.length,
     overdue: s.overdue,
     open: s.open,
     mid_fill: mid.rows.slice(0, CAP.midFill),
@@ -244,11 +245,11 @@ export function brief(root, { now = new Date() } = {}) {
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
 // Plan 012.6: every role in one plain state, counted (review R21 asked for this in 2026-11; "100 in other states" said nothing).
 function roleCounts(rows) {
-  const c = { total: rows.length, to_send: 0, overdue: 0, waiting: 0, replied: 0, skipped: 0, closed: 0, other: 0 }
+  const c = { total: rows.length, to_send: 0, overdue: 0, waiting: 0, replied: 0, skipped: 0, closed: 0, held: 0, other: 0 }
   for (const r of rows) { c[r.state]++; if (r.overdue) c.overdue++ }
   return c
 }
-const rolesLine = (c) => `Roles: ${c.total} in the timeline: ${c.to_send} to send${c.overdue ? ` (${c.overdue} past the 72-hour deadline)` : ''}, ${c.waiting} sent and waiting for a reply, ${c.replied} with a reply, ${c.skipped} skipped, ${c.closed} closed${c.other ? `, ${c.other} leads or outreach with no score` : ''}.`
+const rolesLine = (c) => `Roles: ${c.total} in the timeline: ${c.to_send} to send${c.overdue ? ` (${c.overdue} past the 72-hour deadline)` : ''}, ${c.waiting} sent and waiting for a reply, ${c.replied} with a reply, ${c.skipped} skipped, ${c.closed} closed${c.held ? `, ${c.held} on hold` : ''}${c.other ? `, ${c.other} leads or outreach with no score` : ''}.`
 const capLine = (shown, total, what) => (total > shown ? `    (+${total - shown} more ${what})` : null)
 
 /** The briefing as short plain text. */

@@ -39,6 +39,10 @@ export const EVENTS = {
   'interview/scheduled': { stage: oneOf('intro_call', 'technical', 'hiring_manager', 'final', 'other'), date: text, interviewer_role: text },
   'outcome/recorded': { outcome: oneOf('offer', 'rejection', 'withdrawn', 'ghosted'), reason: text },
   'strategy/observed': { observation: text },
+  // Plan 013.5 E: a role or contact put aside, and back (owner, 2026-11-23: "a term or mechanism for things that we can
+  // put aside to not pollute our timelines and briefs"). Optional: until (a date the hold ends by itself).
+  'hold/set': { reason: text },
+  'hold/lifted': { reason: text },
   // A recruiter or company writes first about a role not applied to; the app_id is the role's own new id.
   'lead/received': { company: text, role: text, received_at: text },
   // A later line that says an earlier one was wrong: which line (its ts and event, same app_id), why, and either the
@@ -106,6 +110,7 @@ export function validate(e, campaignId, { profiles = null } = {}) {
   // Plan 012: when a line carries the posting check's verdict, it must be one of the three.
   if (e.source_verdict !== undefined && !['verified', 'plausible', 'suspect'].includes(e.source_verdict)) errs.push('source_verdict must be verified, plausible or suspect')
   if (e.deadline !== undefined && !/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?Z?)?$/.test(String(e.deadline))) errs.push('deadline must be a date like 2026-11-20 or 2026-11-20T17:00Z')
+  if (e.until !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(String(e.until))) errs.push('until must be a date like 2026-12-01')
   if (e.event === 'timeline/corrected') {
     const hasSet = e.set && typeof e.set === 'object' && !Array.isArray(e.set) && Object.keys(e.set).length > 0
     if (!hasSet && e.void !== true) errs.push('timeline/corrected needs the right fields in "set" or "void": true')
@@ -225,6 +230,26 @@ export function inFlight(events) {
 }
 
 const HOUR = 3600e3
+
+// A reply, an interview or an outcome after a hold puts the role back in view: what the employer sends is never hidden.
+const ANSWERED = new Set(['response/received', 'interview/scheduled', 'outcome/recorded', 'lead/received', 'referral/received'])
+/** The ids (roles or contacts) on hold now: latest hold/set not lifted, not past its until, not answered since. */
+export function heldIds(events, now = new Date()) {
+  const last = new Map(), answered = new Map()
+  for (const e of effective(events)) {
+    if (e.event === 'hold/set' || e.event === 'hold/lifted') { const c = last.get(e.app_id); if (!c || e.ts >= c.ts) last.set(e.app_id, e) }
+    else if (ANSWERED.has(e.event)) { const t = answered.get(e.app_id); if (!t || e.ts > t) answered.set(e.app_id, e.ts) }
+  }
+  const today = now.toISOString().slice(0, 10)
+  const out = new Set()
+  for (const [id, e] of last) {
+    if (e.event !== 'hold/set') continue
+    if (e.until && e.until <= today) continue
+    if ((answered.get(id) ?? '') > e.ts) continue
+    out.add(id)
+  }
+  return out
+}
 const day = (s) => (/^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T00:00:00Z` : s)
 
 /**
@@ -239,9 +264,11 @@ export function status(events, now = new Date()) {
     r.events.push(e)
     roles.set(e.app_id, r)
   }
-  const overdue = [], open = []
+  const overdue = [], open = [], held = []
+  const onHold = heldIds(events, now)
   for (const r of roles.values()) {
     const kinds = new Set(r.events.map((e) => e.event))
+    if (onHold.has(r.app_id)) { held.push(r.app_id); continue }
     if (kinds.has('application/submitted') || kinds.has('outcome/recorded')) continue
     const score = r.events.filter((e) => e.event === 'role/scored').at(-1)
     if (!score || !['APPLY', 'MAYBE'].includes(score.verdict)) continue
@@ -253,7 +280,7 @@ export function status(events, now = new Date()) {
     ;(Date.parse(due) < now.getTime() ? overdue : open).push(row)
   }
   const byDue = (a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0)
-  return { overdue: overdue.sort(byDue), open: open.sort(byDue) }
+  return { overdue: overdue.sort(byDue), open: open.sort(byDue), held: held.sort() }
 }
 
 const SENT = new Set(['application/submitted'])
@@ -261,9 +288,11 @@ const REPLY = new Set(['interview/scheduled'])
 /**
  * Every role in one plain state (Plan 012.6), corrections applied: closed (an outcome), replied (a reply other than an
  * acknowledgement, or an interview), waiting (sent, no reply yet), to_send (scored APPLY or MAYBE, not sent), skipped
- * (scored SKIP), other (a lead or outreach with no score). Each row carries what the next step needs.
+ * (scored SKIP), held (put aside, Plan 013.5 E), other (a lead or outreach with no score). Each row carries what the
+ * next step needs.
  */
 export function roleStates(events, now = new Date()) {
+  const onHold = heldIds(events, now)
   events = effective(events)
   const roles = new Map()
   for (const e of events) { const r = roles.get(e.app_id) ?? []; r.push(e); roles.set(e.app_id, r) }
@@ -279,7 +308,7 @@ export function roleStates(events, now = new Date()) {
     const seen = evs.map((e) => e.first_seen_at).find(Boolean) ?? app_id.slice(0, 10)
     const start = Date.parse(day(seen))
     const due = Number.isNaN(start) ? null : new Date(start + 72 * HOUR).toISOString().replace('.000Z', 'Z')
-    const state = kinds.has('outcome/recorded') || rejected ? 'closed' : replies.length ? 'replied' : sent ? 'waiting'
+    const state = kinds.has('outcome/recorded') || rejected ? 'closed' : onHold.has(app_id) ? 'held' : replies.length ? 'replied' : sent ? 'waiting'
       : score && ['APPLY', 'MAYBE'].includes(score.verdict) ? 'to_send' : score?.verdict === 'SKIP' ? 'skipped' : 'other'
     out.push({
       app_id, state, verdict: score?.verdict ?? null, score: score?.score ?? null, track: score?.track ?? null, profile: score?.profile ?? null, company: score?.company ?? null, role: score?.role ?? null,

@@ -91,6 +91,7 @@ export function asNextText(r) {
   for (const s of act.slice(0, CAP)) lines.push(`- ${s.app_id}: ${s.step}`)
   if (act.length > CAP) lines.push(`  (+${act.length - CAP} more; --json lists them all)`)
   if (wait.length) lines.push(`- ${wait.length} sent and waiting for a reply, under ${WAIT_DAYS} days`)
+  if (r.counts.held) lines.push(`- ${r.counts.held} on hold, left out (hj hold list)`)
   if (lines.length === 1) lines.push('- nothing waits: run the watch tower for new roles')
   return lines.join('\n')
 }

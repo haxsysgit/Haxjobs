@@ -11,7 +11,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { paths, modelRevision, display } from './root.mjs'
-import { append, readTimeline, effective } from './timeline.mjs'
+import { append, readTimeline, effective, heldIds } from './timeline.mjs'
 import { withLock } from './lock.mjs'
 
 export const KINDS = ['hiring_manager', 'technical_lead', 'senior_engineer', 'founder', 'in_house_recruiter', 'agency_recruiter', 'other']
@@ -211,7 +211,9 @@ export function showContacts(root, { id, stage } = {}) {
 export function dueContacts(root, { now = new Date() } = {}) {
   const c = caps(root)
   const out = []
+  const held = heldIds(readTimeline(paths(root).timeline).events, now) // Plan 013.5 E: a contact put aside has nothing due
   for (const r of loadAll(root)) {
+    if (held.has(r.id)) continue
     const last = r.history.at(-1)
     const since = new Date(last.at)
     if (r.stage === 'connected' || (r.stage === 'found' && r.connected)) out.push({ id: r.id, name: r.name, company: r.company, action: 'send the first message', due: day(since) })

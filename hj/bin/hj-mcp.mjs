@@ -18,6 +18,7 @@ import { recordSeen } from '../lib/bank.mjs'
 import { lint } from '../lib/lint.mjs'
 import { usableView, get, findDetails, loadModel } from '../lib/model.mjs'
 import { nextSteps } from '../lib/next.mjs'
+import { setHold, liftHold, listHolds } from '../lib/hold.mjs'
 import { profileList, showProfile, loadProfiles, route, gate, withProfiles, profileIds } from '../lib/profile.mjs'
 import { scriptsReport } from '../lib/scripts.mjs'
 import { existsSync } from 'node:fs'
@@ -263,6 +264,30 @@ const TOOLS = [
     } },
   },
   {
+    name: 'hold_set',
+    description: "Put roles or contacts aside (Plan 013.5 E): a hold/set line each, with the reason in the owner's words and an optional until date. A held id leaves the brief, next, timeline status and the follow-ups, and is counted once; a reply from the employer puts it back in view. With company, every role of that employer still to send. Nothing is held twice; dry_run writes nothing.",
+    inputSchema: { type: 'object', required: ['reason', 'by', 'model'], properties: {
+      ids: { type: 'array', items: { type: 'string' }, description: 'app_ids or contact ids' },
+      company: { type: 'string', description: 'Hold every role of this employer that is still to send' },
+      reason: { type: 'string', description: "The owner's words" },
+      until: { type: 'string', description: 'YYYY-MM-DD: the hold ends by itself on this day' },
+      by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: { type: 'boolean' },
+    } },
+  },
+  {
+    name: 'hold_lift',
+    description: 'Bring held roles or contacts back (Plan 013.5 E): a hold/lifted line each, with the reason.',
+    inputSchema: { type: 'object', required: ['reason', 'by', 'model'], properties: {
+      ids: { type: 'array', items: { type: 'string' } }, company: { type: 'string' }, reason: { type: 'string' },
+      by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: { type: 'boolean' },
+    } },
+  },
+  {
+    name: 'hold_list',
+    description: 'What is on hold now, each with since when, until when and why (Plan 013.5 E).',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
     name: 'model_get',
     description: 'One object, field or detail of the applicant model by path (person/contact.email, experience/vigilis, achievement/weaver-evaluation#golden-set), with its source, status and usage.',
     inputSchema: { type: 'object', required: ['path'], properties: { path: { type: 'string' } } },
@@ -400,6 +425,9 @@ async function run(name, a = {}) {
       try { return route(loadProfiles(root), { title: a.title, text }) } catch (err) { fail(err.message) } break
     }
     case 'profile_gate': try { return gate(root, a.profile, { hours: a.hours, rate: a.rate, salary: a.salary, contract: a.contract, licence: a.licence }) } catch (err) { fail(err.message) } break
+    case 'hold_set': try { return setHold(root, { ids: a.ids ?? [], company: a.company ?? null, reason: a.reason, until: a.until, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'hold_lift': try { return liftHold(root, { ids: a.ids ?? [], company: a.company ?? null, reason: a.reason, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'hold_list': return { holds: listHolds(root) }
     case 'profile_list': try { return a.id ? showProfile(root, a.id) : { profiles: profileList(root) } } catch (err) { fail(err.message) } break
     case 'scripts': return scriptsReport(root, { date: a.date, session: a.session ?? null })
     case 'model_get': {
