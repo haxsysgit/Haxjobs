@@ -317,6 +317,21 @@ export function postingUrl(text) { return String(text).match(/^[-*\s]*\**Source:
 export function postingDate(text) { return String(text).match(/\b(?:Updated|Published|Posted)(?: on)?:?\s*(\d{4}-\d{2}-\d{2})/i)?.[1] ?? null }
 
 /**
+ * Does a host match one of the registry's host entries? An entry is a plain host (its subdomains match too), a pattern
+ * where `<board>`, `*` or a label part like `wd<N>` stands for one label, or several of those joined by " / ". Prose and
+ * an entry whose host is one placeholder (`<employer careers host>/...`) match nothing: the host alone cannot tell.
+ */
+export function hostMatches(host, entry) {
+  return String(entry).split(' / ').some((e) => {
+    const h = e.trim().split('/')[0].replace(/^www\./, '')
+    if (!h || /\s/.test(h.replace(/<[^>]*>/g, 'x')) || /^<[^>]*>$/.test(h)) return false
+    if (!/[<*]/.test(h)) return host === h || host.endsWith('.' + h)
+    const re = h.split('.').map((l) => l.replace(/<[^>]*>|\*/g, '\u0000').replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\u0000/g, '[^.]+')).join('\\.')
+    return new RegExp(`^${re}$`).test(host)
+  })
+}
+
+/**
  * hj source posting <app_id>: the posting check on a saved posting.md (Plan 012 slice 3). The company and URL come
  * from the role's role/scored line when there is one, else from the options and the file. opts: company, url,
  * sourceKind, postedAt, tracedTo, today.
@@ -332,7 +347,7 @@ export function checkSavedPosting(person, appId, opts = {}) {
   const employers = JSON.parse(readFileSync(join(person.sites, 'employers.json'), 'utf8')).employers
   const employer = company ? employers.find(e => normaliseName(e.name) === normaliseName(company)) : undefined
   const host = hostOf(url)
-  const site = host ? reg.sites.find(s => s.hosts.some(h => { const x = h.replace(/^www\./, ''); return host === x || host.endsWith('.' + x) })) : null
+  const site = host ? reg.sites.find(s => s.hosts.some(h => hostMatches(host, h))) : null
   const own = employer && host && [hostOf(employer.website), hostOf(employer.careers_url)].filter(Boolean).some(h => host === h || host.endsWith('.' + h))
   const sourceKind = opts.sourceKind ?? (site ? site.kind : own ? 'company_careers' : employer?.kind === 'agency' ? 'agency' : 'unknown')
   const others = readdirSync(person.applications).filter(d => d !== appId && existsSync(join(person.applications, d, 'posting.md')))

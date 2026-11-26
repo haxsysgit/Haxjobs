@@ -226,3 +226,16 @@ test('checkSource: a company number on the website wins over a same-named dissol
     assert.equal(r.verified.site_names_company, true)
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
+
+test('registry host patterns match: <board>, * and wd<N> stand for one label; prose and a whole-host placeholder match nothing (2026-11-26: Teamtailor postings read as source unknown)', async () => {
+  const { hostMatches } = await import('../lib/source.mjs')
+  assert.equal(hostMatches('atomoswealth.teamtailor.com', '<board>.teamtailor.com'), true)
+  assert.equal(hostMatches('clarion.wd3.myworkdayjobs.com', '*.wd<N>.myworkdayjobs.com'), true)
+  assert.equal(hostMatches('acme.workable.com', '<board>.workable.com'), true)
+  assert.equal(hostMatches('apply.workable.com', 'apply.workable.com'), true)
+  assert.equal(hostMatches('jobs.ashbyhq.com', 'ashbyhq.com'), true, 'a plain host still matches its subdomains')
+  assert.equal(hostMatches('recruiting2.ultipro.com', 'recruiting.ultipro.com / recruiting2.ultipro.com'), true)
+  assert.equal(hostMatches('teamtailor.com.evil.test', '<board>.teamtailor.com'), false)
+  assert.equal(hostMatches('careers.finova.tech', 'careers pages served by Teamtailor'), false)
+  assert.equal(hostMatches('careers.anabas.co.uk', '<employer careers host>/vacancies/<id>/<slug>.html'), false)
+})
