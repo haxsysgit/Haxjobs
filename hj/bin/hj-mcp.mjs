@@ -18,7 +18,7 @@ import { recordSeen } from '../lib/bank.mjs'
 import { lint } from '../lib/lint.mjs'
 import { usableView, get, findDetails, loadModel } from '../lib/model.mjs'
 import { nextSteps } from '../lib/next.mjs'
-import { profileList, showProfile, loadProfiles, route, gate } from '../lib/profile.mjs'
+import { profileList, showProfile, loadProfiles, route, gate, withProfiles, profileIds } from '../lib/profile.mjs'
 import { scriptsReport } from '../lib/scripts.mjs'
 import { existsSync } from 'node:fs'
 import { brief, handoff } from '../lib/state.mjs'
@@ -301,7 +301,7 @@ async function run(name, a = {}) {
         model_revision: modelRevision(root), by: a.by, model: a.model, ...(a.fields ?? {}) }
       const dry = ENV_DRY || a.dry_run === true
       try {
-        const line = JSON.parse(append(person.timeline, e, { dryRun: dry, campaignId: person.campaign.id }))
+        const line = JSON.parse(append(person.timeline, e, { dryRun: dry, campaignId: person.campaign.id, profiles: profileIds(root) }))
         const warning = a.event === 'application/submitted' && !existsSync(join(person.applications, a.app_id, 'fill.json')) ? `${a.app_id} has no fill record (fill.json); if the agent filled the form, record it with bank_seen and its fields` : undefined
         return dry ? { dry_run: true, would_add: line, note: 'passes every check; nothing written', ...(warning ? { warning } : {}) } : { added: line, ...(warning ? { warning } : {}) }
       } catch (err) { fail(err.message) }
@@ -309,7 +309,11 @@ async function run(name, a = {}) {
     }
     case 'timeline_status': {
       const { events, bad } = readTimeline(person.timeline)
-      return { in_flight: inFlight(events), ...status(events), unreadable_lines: bad }
+      const st = status(events)
+      let profiles = null
+      try { profiles = loadProfiles(root) } catch { /* no profiles: rows without a kind */ }
+      const add = (rows) => (profiles ? withProfiles(profiles, rows) : rows)
+      return { in_flight: inFlight(events), overdue: add(st.overdue), open: add(st.open), unreadable_lines: bad }
     }
     case 'timeline_check': return check(person.timeline, person.campaign.id)
     case 'mail_accounts': return mailAccounts(root)

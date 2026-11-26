@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { writePerson } from './helpers.mjs'
+import { writePerson, TEST_MODEL } from './helpers.mjs'
 import { findRoot } from '../lib/root.mjs'
 import { usableView, usable } from '../lib/model.mjs'
 import { roleStates } from '../lib/timeline.mjs'
@@ -155,6 +155,18 @@ test('013 S3b: a sent career APPLY role with no linked contact names the hiring-
     { ts: '2026-11-18T12:00:00Z', event: 'application/submitted', app_id: '2026-11-18-p-maybe', submitted_at: '2026-11-18', treatment: 'T1', source: 'ashby', first_seen_at: '2026-11-18' },
   ]
   const c = campaign(ev)
+  // Plan 013.5 A4: the step follows the profile's kind, so the campaign needs its profiles (t_ai office, t_operations
+  // hands-on). The no-track role's title, "Y", routes nowhere, so it gets no step either.
+  const meta = { default: { source: 'source/x', status: 'user_reported', usage: 'usable' } }
+  writeFileSync(join(c.root, TEST_MODEL), JSON.stringify({ schema: 'hax.model/2', revision: 18, themes: [], objects: { 'experience/w': { id: 'experience/w', values: { title: 'W' }, meta, history: [] } }, changes: [] }))
+  mkdirSync(join(c.root, 'campaign', 'cv'), { recursive: true })
+  writeFileSync(join(c.root, 'campaign', 'cv', 'a.md'), '# CV\n')
+  writeFileSync(join(c.root, 'campaign', 'profiles.json'), JSON.stringify({ schema: 'hax.profiles/1',
+    gates: { hands_on: { min_hours_per_week: 20, min_hourly_rate_gbp: 14, zero_hour_contract: 'refuse', licence: 'name_missing' } },
+    profiles: [
+      { id: 'ai', name: 'AI', kind: 'office', covers: ['AI Engineer'], lead_with: ['experience/w'], cv: ['a.md'], from_tracks: ['t_ai'] },
+      { id: 'clean', name: 'Cleaning', kind: 'hands_on', covers: ['Cleaner'], lead_with: ['experience/w'], cv: ['a.md'], from_tracks: ['t_operations'] },
+    ] }))
   const people = join(c.root, 'campaign', 'network', 'people')
   mkdirSync(people, { recursive: true })
   writeFileSync(join(people, 'p.json'), JSON.stringify({ schema: 'hax.contact/1', id: 'p', name: 'P', role: 'CTO', company: 'N', kind: 'hiring_manager', apps: ['2026-11-18-n-linked'], stage: 'requested', history: [] }))

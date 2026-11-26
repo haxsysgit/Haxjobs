@@ -295,3 +295,29 @@ export function asGateText(r) {
   for (const g of r.gates) lines.push(`${g.gate.padEnd(9)} ${g.result.padEnd(8)} ${g.detail}; rule: ${g.rule}`)
   return lines.join('\n')
 }
+
+// ---- A4: reading a timeline line as a profile (Plan 013.5). A line written from PROFILE_FROM names its profile; an
+// older one is read through its track (one office profile), and where the track splits (the old hands-on track) or is
+// missing, through its role title, routed on the title alone. `from` says which: line, track or title.
+export function profileOf(loaded, { profile = null, track = null, role = '' } = {}) {
+  const kindOf = (id) => loaded.profiles.find((p) => p.id === id)?.kind ?? null
+  if (profile && kindOf(profile)) return { profile, kind: kindOf(profile), from: 'line' }
+  const cands = fromTrack(loaded, track)
+  if (cands.length === 1) return { profile: cands[0], kind: kindOf(cands[0]), from: 'track' }
+  const pool = cands.length ? { ...loaded, profiles: loaded.profiles.filter((p) => cands.includes(p.id)) } : loaded
+  const r = route(pool, { title: role ?? '', text: '' })
+  if (r.pick) return { profile: r.pick, kind: kindOf(r.pick), from: 'title' }
+  return cands.length ? { profile: null, kind: kindOf(cands[0]), from: 'track' } : { profile: null, kind: null, from: null }
+}
+
+/** Rows (status, role states) with their profile and kind added, read as profileOf reads a line. */
+export const withProfiles = (loaded, rows) => rows.map((r) => {
+  const p = profileOf(loaded, r)
+  return { ...r, profile: p.profile, kind: p.kind, profile_from: p.from }
+})
+
+/** The person's profile ids for the timeline's check, or null when the pack has no profiles file. */
+export function profileIds(root) {
+  if (!existsSync(paths(root).profiles)) return null
+  return loadProfiles(root).profiles.map((p) => p.id)
+}

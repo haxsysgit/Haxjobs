@@ -1,5 +1,5 @@
 // Plan 011 slice 8: the feedback numbers. How the sent applications did, grouped by what the campaign chose for
-// them (track, treatment, source, CV version), so the next choice follows what worked. Read-only; corrections
+// them (kind and profile from Plan 013.5, track, treatment, source, CV version), so the next choice follows what worked. Read-only; corrections
 // applied. A reply that only acknowledges is counted apart from a real one.
 import { effective } from './timeline.mjs'
 
@@ -15,12 +15,12 @@ const DAY = 864e5
 const dayOf = (s) => Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T00:00:00Z` : s)
 
 /** One row per sent application: what was chosen, and what came back. */
-export function sentRows(events) {
+export function sentRows(events, { profileOf = null } = {}) {
   const by = new Map()
   for (const e of effective(events)) {
     const r = by.get(e.app_id) ?? { app_id: e.app_id, replies: [] }
-    if (e.event === 'role/scored') { r.track ??= e.track; r.source_verdict = e.source_verdict ?? r.source_verdict; r.city = e.city ?? r.city }
-    if (e.event === 'application/staged') { r.track = e.track ?? r.track; r.cv_variant = baseVariant(e.cv_variant) }
+    if (e.event === 'role/scored') { r.track ??= e.track; r.profile = e.profile ?? r.profile; r.role ??= e.role; r.source_verdict = e.source_verdict ?? r.source_verdict; r.city = e.city ?? r.city }
+    if (e.event === 'application/staged') { r.track = e.track ?? r.track; r.profile = e.profile ?? r.profile; r.cv_variant = baseVariant(e.cv_variant) }
     if (e.event === 'application/submitted') Object.assign(r, { sent: true, sent_at: e.submitted_at ?? e.ts.slice(0, 10), treatment: e.treatment, source: e.source })
     if (e.event === 'response/received') r.replies.push({ kind: e.kind, at: e.received_at ?? e.ts.slice(0, 10) })
     if (e.event === 'interview/scheduled') r.replies.push({ kind: 'interview', at: e.ts.slice(0, 10) })
@@ -30,8 +30,10 @@ export function sentRows(events) {
   return [...by.values()].filter((r) => r.sent).map((r) => {
     const real = r.replies.filter((x) => x.kind !== 'acknowledged' && x.kind !== 'no_response').sort((a, b) => (a.at < b.at ? -1 : 1))
     const first = real[0]
+    // Plan 013.5 A4: the employment profile and its kind, read from the line, its track or its title
+    const p = profileOf ? profileOf({ profile: r.profile ?? null, track: r.track ?? null, role: r.role ?? '' }) : { profile: null, kind: null }
     return {
-      app_id: r.app_id, track: r.track ?? 'unknown', treatment: r.treatment ?? 'unknown', source: r.source ?? 'unknown', cv_variant: r.cv_variant ?? 'unknown',
+      app_id: r.app_id, kind: p.kind ?? 'unknown', profile: p.profile ?? 'unknown', track: r.track ?? 'unknown', treatment: r.treatment ?? 'unknown', source: r.source ?? 'unknown', cv_variant: r.cv_variant ?? 'unknown',
       // Plan 012: the posting check and the place, from the role/scored line; roles scored before 2026-11-16 have neither
       source_verdict: r.source_verdict ?? 'not checked', city: r.city ?? 'not recorded',
       sent_at: r.sent_at, acknowledged: r.replies.some((x) => x.kind === 'acknowledged'), replied: Boolean(first),
@@ -56,10 +58,10 @@ function summarise(rows) {
 }
 
 /** The report: the whole campaign, then each grouping. */
-export function report(events) {
-  const rows = sentRows(events)
+export function report(events, { profileOf = null } = {}) {
+  const rows = sentRows(events, { profileOf })
   const groups = {}
-  for (const key of ['track', 'treatment', 'source', 'cv_variant', 'source_verdict', 'city']) {
+  for (const key of [...(profileOf ? ['kind', 'profile'] : []), 'track', 'treatment', 'source', 'cv_variant', 'source_verdict', 'city']) {
     const g = new Map()
     for (const r of rows) g.set(r[key], [...(g.get(r[key]) ?? []), r])
     groups[key] = [...g.entries()].map(([value, rs]) => ({ value, ...summarise(rs) })).sort((a, b) => b.sent - a.sent)

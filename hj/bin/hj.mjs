@@ -82,7 +82,7 @@ import { checkSource, asSourceText, checkSavedPosting, asPostingText } from '../
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
 import { siteSet, bankAdd, bankSet, logEntry } from '../lib/write.mjs'
 import { addContact, stageContact, showContacts, dueContacts, importContacts } from '../lib/contact.mjs'
-import { profileList, showProfile, loadProfiles, route, asRouteText, gate, asGateText, asListText as asProfileList, asShowText as asProfileShow } from '../lib/profile.mjs'
+import { profileList, showProfile, loadProfiles, route, asRouteText, gate, asGateText, profileOf, withProfiles, profileIds, asListText as asProfileList, asShowText as asProfileShow } from '../lib/profile.mjs'
 
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
@@ -182,7 +182,7 @@ function timeline(sub, { pos, opt }) {
     }
     let line
     try {
-      line = append(file, e, { dryRun: dry(opt), campaignId })
+      line = append(file, e, { dryRun: dry(opt), campaignId, profiles: profileIds(root) })
     } catch (err) {
       console.error(err.message)
       process.exit(1)
@@ -199,9 +199,15 @@ function timeline(sub, { pos, opt }) {
   }
   if (sub === 'status') {
     const { events, bad } = readTimeline(file)
-    const s = { in_flight: inFlight(events), ...status(events), unreadable_lines: bad }
+    const st = status(events)
+    let profiles = null
+    try { profiles = loadProfiles(root) } catch { /* no profiles: rows without a kind */ }
+    const add = (rows) => (profiles ? withProfiles(profiles, rows) : rows)
+    const s = { in_flight: inFlight(events), overdue: add(st.overdue), open: add(st.open), unreadable_lines: bad }
     if (opt.json) { console.log(JSON.stringify(s, null, 2)); return }
-    const row = (r) => `  ${r.app_id}  ${r.verdict} ${r.score ?? ''}  due ${r.due.slice(0, 16).replace('T', ' ')} UTC  (latest: ${r.latest})`
+    const KIND = { office: 'office', hands_on: 'hands-on' }
+    const tag = (r) => (r.kind ? `  [${KIND[r.kind]}${r.profile ? `, ${r.profile}` : ''}]` : '')
+    const row = (r) => `  ${r.app_id}  ${r.verdict} ${r.score ?? ''}  due ${r.due.slice(0, 16).replace('T', ' ')} UTC  (latest: ${r.latest})${tag(r)}`
     console.log(`${s.in_flight.length} roles in the timeline.`)
     console.log(s.overdue.length ? `Past the 72-hour deadline, not sent (${s.overdue.length}):\n${s.overdue.map(row).join('\n')}` : 'Nothing past the 72-hour deadline.')
     console.log(s.open.length ? `Still open, not sent (${s.open.length}):\n${s.open.map(row).join('\n')}` : 'No open APPLY or MAYBE roles waiting.')
@@ -209,7 +215,9 @@ function timeline(sub, { pos, opt }) {
     return
   }
   if (sub === 'report') {
-    const r = report(readTimeline(file).events)
+    let profiles = null
+    try { profiles = loadProfiles(root) } catch { /* no profiles: the report without kind and profile */ }
+    const r = report(readTimeline(file).events, { profileOf: profiles ? (row) => profileOf(profiles, row) : null })
     console.log(opt.json ? JSON.stringify(r, null, 2) : asReportText(r))
     return
   }

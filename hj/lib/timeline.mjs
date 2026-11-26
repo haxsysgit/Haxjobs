@@ -10,6 +10,12 @@ import { withLock } from './lock.mjs'
 // model, fewer fields). They stay as written; only their structure is checked.
 export const LEGACY_BEFORE = '2026-11-03T00:00:00Z'
 
+// Plan 013.5 A4: from this time a role/scored or application/staged line names its employment profile (campaign
+// profiles.json); an application/staged line no longer needs a track. Lines before it stand as written and are read
+// through their track (hj/lib/profile.mjs profileOf).
+export const PROFILE_FROM = '2026-11-26T18:00:00Z'
+const PROFILED = new Set(['role/scored', 'application/staged'])
+
 const oneOf = (...xs) => (v) => xs.includes(v) || `must be one of ${xs.join(', ')}`
 const text = (v) => (typeof v === 'string' && v.trim() !== '') || 'must be non-empty text'
 const cid = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(v)) || 'must look like YYYY-MM-DD-company-name (a contact id)'
@@ -22,7 +28,7 @@ const states = (v) => (Array.isArray(v) && v.length > 0 && v.every((s) => ['user
 // deadline, ...) are allowed and kept as given.
 export const EVENTS = {
   'role/scored': { company: text, role: text, url: text, first_seen_at: text, verdict: oneOf('APPLY', 'MAYBE', 'SKIP'), score: int(0, 100) },
-  'application/staged': { company: text, role: text, url: text, track: text, cv_variant: text, claim_states_used: states },
+  'application/staged': { company: text, role: text, url: text, cv_variant: text, claim_states_used: states },
   'application/submitted': { submitted_at: text, treatment: oneOf('T1', 'T2', 'T3', 'T4'), source: text, first_seen_at: text },
   'outreach/sent': { channel: text, recipient_role: text, referenced_project: text, message_id: text },
   // Plan 011 slice 2 (owner, 2026-11-15): acknowledged, task (an exercise or test, with a deadline when it gives
@@ -53,8 +59,11 @@ export const MAIL_FIELDS = { message_id: text, account: text, from_domain: text,
 const TS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/
 const APP_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/
 
-/** Returns a list of problems; empty means the event may go in the timeline. `campaignId` comes from the manifest. */
-export function validate(e, campaignId) {
+/**
+ * Returns a list of problems; empty means the event may go in the timeline. `campaignId` comes from the manifest;
+ * `profiles`, when given, is the person's profile ids, and a line's profile must be one of them.
+ */
+export function validate(e, campaignId, { profiles = null } = {}) {
   const errs = []
   if (!e || typeof e !== 'object' || Array.isArray(e)) return ['not a JSON object']
   if (typeof campaignId !== 'string' || campaignId.trim() === '') errs.push('the campaign id is missing (it comes from hax.person.json)')
@@ -77,6 +86,12 @@ export function validate(e, campaignId) {
     const r = ok(e[field])
     if (r !== true) errs.push(`${field} ${r}`)
   }
+  if (PROFILED.has(e.event)) {
+    if (e.ts >= PROFILE_FROM) {
+      if (text(e.profile ?? '') !== true) errs.push(`profile is required for ${e.event} (from ${PROFILE_FROM}): the employment profile, from hj profile route`)
+    } else if (e.event === 'application/staged' && text(e.track ?? '') !== true) errs.push('track is required for application/staged written before profiles')
+  }
+  if (e.profile !== undefined && Array.isArray(profiles) && !profiles.includes(e.profile)) errs.push(`profile "${e.profile}" is not one of ${profiles.join(', ')}`)
   if (e.source === 'mail') {
     for (const [field, ok] of Object.entries(MAIL_FIELDS)) {
       if (e[field] === undefined || e[field] === null) { errs.push(`${field} is required for an event from mail`); continue }
@@ -151,8 +166,8 @@ function endsWithNewline(path) {
  * Returns the line written (without its newline). With { dryRun: true } it runs every check
  * and returns the line it would write, but writes nothing (Plan 005.5).
  */
-export function append(path, e, { dryRun = false, campaignId } = {}) {
-  const errs = validate(e, campaignId)
+export function append(path, e, { dryRun = false, campaignId, profiles = null } = {}) {
+  const errs = validate(e, campaignId, { profiles })
   if (errs.length) throw new Error(`timeline: event refused, nothing written: ${errs.join('; ')}`)
   const write = () => {
     const { events } = readTimeline(path)
@@ -234,7 +249,7 @@ export function status(events, now = new Date()) {
     const start = Date.parse(day(seen))
     if (Number.isNaN(start)) continue
     const due = new Date(start + 72 * HOUR).toISOString().replace('.000Z', 'Z')
-    const row = { app_id: r.app_id, company: score.company, role: score.role, verdict: score.verdict, score: score.score, latest: r.events.at(-1).event, due }
+    const row = { app_id: r.app_id, company: score.company, role: score.role, verdict: score.verdict, score: score.score, track: score.track ?? null, profile: score.profile ?? null, latest: r.events.at(-1).event, due }
     ;(Date.parse(due) < now.getTime() ? overdue : open).push(row)
   }
   const byDue = (a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0)
@@ -267,7 +282,7 @@ export function roleStates(events, now = new Date()) {
     const state = kinds.has('outcome/recorded') || rejected ? 'closed' : replies.length ? 'replied' : sent ? 'waiting'
       : score && ['APPLY', 'MAYBE'].includes(score.verdict) ? 'to_send' : score?.verdict === 'SKIP' ? 'skipped' : 'other'
     out.push({
-      app_id, state, verdict: score?.verdict ?? null, score: score?.score ?? null, track: score?.track ?? null, company: score?.company ?? null, role: score?.role ?? null,
+      app_id, state, verdict: score?.verdict ?? null, score: score?.score ?? null, track: score?.track ?? null, profile: score?.profile ?? null, company: score?.company ?? null, role: score?.role ?? null,
       due, overdue: state === 'to_send' && due !== null && Date.parse(due) < now.getTime(),
       sent_at: sent ? (sent.submitted_at ?? sent.ts) : null, reply: replies.at(-1) ?? null, latest: evs.at(-1),
     })
