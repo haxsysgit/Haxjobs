@@ -36,7 +36,7 @@ follow the person rather than a name typed here.
    - Name, then "London, England", the canonical email, and the LinkedIn URL (DECISIONS §2
      and §4). No phone number, no address, no visa wording.
    - Headline from targeting §3, never "Junior" or "Graduate".
-   - Two or three summary lines from `core` in `campaign/positioning/tracks.json`, worded for the profile.
+   - Two or three summary lines from `core` in `campaign/positioning/positioning.json`, worded for the profile.
    - Experience: Vigilis, then Aptech, worded as in
      `campaign/surfaces/linkedin/packs/2026-10-22-xelix.md`.
    - Projects as DECISIONS §1 allows them (Haxaml / FRAME, HaxJobs; never Pharmax).
@@ -70,7 +70,7 @@ follow the person rather than a name typed here.
    sees which ones are theirs (`owner_confirms`, `owner_only`). The autonomy level comes
    from the bank, not from your own caution.
 5. **Log `application/staged`** with `timeline_add`: `event: "application/staged"`, `by:
-   "agent"`, your `model`, and `fields`: `company`, `role`, `url`, `profile` (the role's employment profile, as on its `role/scored` line; required since Plan 013.5 A4), `cv_variant` (the base CV's id exactly, such as `t_ai`; how it was tailored goes in `cv_note`, so the
+   "agent"`, your `model`, and `fields`: `company`, `role`, `url`, `profile` (the role's employment profile, as on its `role/scored` line; required since Plan 013.5 A4), `cv_variant` (the base CV's id exactly, the file name without `.md`, such as `analysis`; how it was tailored goes in `cv_note`, so the
    report can compare CVs), `cv_note`, and
    `claim_states_used` (the distinct statuses of every cited path, as a list; `hj model get <path>` shows each one's status). Command:
    `node hj/bin/hj.mjs timeline add application/staged --app <app_id> --by agent --model <model>

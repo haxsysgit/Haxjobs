@@ -8,7 +8,15 @@ import { effective } from './timeline.mjs'
  * ("t_ai-base reordered toward backend", "t_ai (makers-ai-coach)"), which split one CV into many rows; the base is
  * the part that names a CV in the CV folder.
  */
-export const baseVariant = (v) => (v == null ? v : String(v).match(/^(t_[a-z0-9]+)/i)?.[1] ?? String(v))
+// The base CVs were named after the old tracks until 2026-11-26 (t_analyst.md); they are named after their profiles now
+// (analysis.md). Old lines keep the old id, so the report reads both as the same CV.
+export const OLD_CV = { 't_ai-base': 'ai-agents', t_ai: 'ai-agents', t_backend: 'software', t_data_analyst: 'data-analysis', t_analyst: 'analysis', t_support: 'support', t_operations: 'hands-on' }
+export const baseVariant = (v) => {
+  if (v == null) return v
+  const s = String(v)
+  const old = Object.keys(OLD_CV).sort((a, b) => b.length - a.length).find((k) => s === k || s.startsWith(k + ' ') || s.startsWith(k + '-') || s.startsWith(k + '('))
+  return old ? OLD_CV[old] : s
+}
 
 export const POSITIVE = new Set(['intro_call', 'screen', 'interview', 'task', 'offer'])
 const DAY = 864e5

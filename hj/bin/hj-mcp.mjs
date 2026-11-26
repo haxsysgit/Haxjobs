@@ -137,7 +137,7 @@ const TOOLS = [
     description: 'Build the send files for one role: lint the outgoing text (cv, cover, answers, outreach above "Questions for owner"), then write send/ copies without claim tags, Word files, cv.html and a one-page CV PDF printed by Chrome. Stops before writing if lint fails. Use this instead of pandoc or Chrome commands.',
     inputSchema: { type: 'object', properties: {
       app_id: appId,
-      cv: { type: 'string', description: 'Instead of app_id (Plan 013.5 D): a base CV file in the CV folder, such as t_operations.md, built into <cv folder>/send/<name>/ with no role folder' },
+      cv: { type: 'string', description: 'Instead of app_id (Plan 013.5 D): a base CV file in the CV folder, such as hands-on.md, built into <cv folder>/send/<name>/ with no role folder' },
       label: { type: 'string', description: 'With cv: a word for the file names, such as Cleaning (Sam_Okafor_Cleaning_CV.pdf)' },
       out: { type: 'string', description: 'Optional output folder inside the campaign folder or the temp folder; default the role\'s send/ folder' },
       pdf: { type: 'boolean', description: 'Make the PDF (default true)' },
@@ -317,7 +317,7 @@ const TOOLS = [
     name: 'cv_edit',
     description: 'Exact wording changes to a base CV in the CV folder (Plan 013.5 D): each old text must be found exactly once; then the linter runs on the changed CV, and a failure leaves the file as it was.',
     inputSchema: { type: 'object', required: ['file', 'replace'], properties: {
-      file: { type: 'string', description: 'A base CV file name, such as t_operations.md' },
+      file: { type: 'string', description: 'A base CV file name, such as hands-on.md' },
       replace: { type: 'array', items: { type: 'array', items: { type: 'string' }, minItems: 2, maxItems: 2 }, description: '[[old, new], ...]' },
       dry_run: { type: 'boolean' },
     } },

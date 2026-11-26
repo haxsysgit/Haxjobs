@@ -7,7 +7,7 @@
 //     "gates": { "hands_on": { "min_hours_per_week": 20, "min_hourly_rate_gbp": 14, "zero_hour_contract": "refuse",
 //                              "licence": "name_missing", "why": "..." } },
 //     "profiles": [ { "id": "cleaning", "name": "Cleaning", "kind": "hands_on", "covers": ["Cleaner", ...],
-//                     "themes": [...], "lead_with": ["experience/wework", ...], "cv": ["t_operations.md"],
+//                     "themes": [...], "lead_with": ["experience/wework", ...], "cv": ["hands-on.md"],
 //                     "from_tracks": ["t_operations"], "why": "..." } ] }
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -197,7 +197,6 @@ export function asShowText(s) {
   lines.push(`leads with: ${s.lead_with.map((l) => `${l.path}${l.title ? ` (${l.title}${l.employer ? `, ${l.employer}` : ''})` : ''}`).join('; ')}`)
   lines.push(`CV: ${s.cv.join(', ')}`)
   if (s.themes?.length) lines.push(`themes: ${s.themes.join(', ')}`)
-  if (s.from_tracks?.length) lines.push(`was: ${s.from_tracks.join(', ')}`)
   return lines.join('\n')
 }
 

@@ -37,9 +37,11 @@ test('a correction is applied before counting', () => {
 })
 
 test('a tailored CV counts under the base it was cut from', () => {
-  assert.equal(baseVariant('t_ai-base reordered toward backend'), 't_ai')
-  assert.equal(baseVariant('t_ai (makers-ai-coach)'), 't_ai')
-  assert.equal(baseVariant('t_backend'), 't_backend')
+  assert.equal(baseVariant('t_ai-base reordered toward backend'), 'ai-agents')
+  assert.equal(baseVariant('t_ai (makers-ai-coach)'), 'ai-agents')
+  assert.equal(baseVariant('t_backend'), 'software')
+  assert.equal(baseVariant('t_data_analyst'), 'data-analysis', 'the old ids are read as the CVs named after their profiles (2026-11-26)')
+  assert.equal(baseVariant('analysis'), 'analysis')
   assert.equal(baseVariant('something else'), 'something else')
   assert.equal(baseVariant(undefined), undefined)
 })

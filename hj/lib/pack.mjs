@@ -132,7 +132,7 @@ async function build(app, opts) {
 }
 
 /**
- * Plan 013.5 D: builds a base CV from the CV folder (`hj pack --cv t_operations.md`), with no role folder: the same
+ * Plan 013.5 D: builds a base CV from the CV folder (`hj pack --cv hands-on.md`), with no role folder: the same
  * lint, send copy, docx, html and one-page PDF, into <cv folder>/send/<cv name>/ unless out names another folder.
  * label puts a word in the file names (Sam_Okafor_Cleaning_CV.pdf).
  */
@@ -142,7 +142,7 @@ export async function packCv(name, opts = {}) {
   return safe(name, (async () => {
     const person = paths(root)
     const res = { ok: false, cv: name, files: [], warnings: [] }
-    if (!name || /[\\/]/.test(name) || !name.endsWith('.md')) return { ...res, error: `--cv needs a base CV file name in the CV folder, such as t_operations.md, got ${name}` }
+    if (!name || /[\\/]/.test(name) || !name.endsWith('.md')) return { ...res, error: `--cv needs a base CV file name in the CV folder, such as hands-on.md, got ${name}` }
     const file = join(person.cvDir, name)
     if (!existsSync(file)) return { ...res, error: `no ${name} in ${display(root, person.cvDir)}` }
     const work = mkdtempSync(join(tmpdir(), 'hj-pack-cv-'))

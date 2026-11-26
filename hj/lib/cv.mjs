@@ -9,7 +9,7 @@ import { lintOutgoing } from './pack.mjs'
 
 export function cvFile(root, name) {
   const f = join(paths(root).cvDir, basename(String(name ?? '')))
-  if (!name || basename(name) !== name || !name.endsWith('.md')) throw new Error(`hj cv: name a base CV file in the CV folder, such as t_operations.md, got ${JSON.stringify(name)}`)
+  if (!name || basename(name) !== name || !name.endsWith('.md')) throw new Error(`hj cv: name a base CV file in the CV folder, such as hands-on.md, got ${JSON.stringify(name)}`)
   if (!existsSync(f)) throw new Error(`hj cv: no ${name} in the CV folder`)
   return f
 }

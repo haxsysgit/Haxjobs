@@ -36,7 +36,7 @@ that file rather than assuming a name.
 1. **Pick evidence.** Follow the requirement map in `fit.json` (or `fit.md`): for each top requirement,
    the detail paths fit cited. Use a small subset, the details that answer the posting's top requirements
    first, worded in the posting's terms; leave out true details that do not speak to it (person rules 12,
-   `selection_policy` in `campaign/positioning/tracks.json`). Broader model depth does not mean a longer
+   `selection_policy` in `campaign/positioning/positioning.json`). Broader model depth does not mean a longer
    answer. `model_find` finds details by theme or skill; `model_get` reads one path; `model_usable` (with `type` or `theme`; a summary without) lists
    every value you may use.
 1a. **Research the company before any "why us" sentence.** Read the employer's own site, newsroom or product pages, not just the advert, and name one thing it actually makes or does. A why-us answer that could be sent to any employer is not finished (owner, 2026-11-07).
