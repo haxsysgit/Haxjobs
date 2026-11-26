@@ -29,20 +29,21 @@ follow the person rather than a name typed here.
    gives who Hax works for, the model revision, roles in flight and their deadlines, today's
    inbox, questions waiting for the owner and the last handoff. Read only the role files you
    still need after that.
-1. **Base CV.** Use `<track_id>.md` in the CV folder (`paths.cv_dir`). If it does not exist,
+1. **Base CV.** Use the CV variant fit chose: the profile's base CV (`cv` in `hj profile show <profile>`), a file in
+   the CV folder (`paths.cv_dir`). If it does not exist,
    build it from the model first, then tell the owner it is new and needs their review
    before its first use. Layout:
    - Name, then "London, England", the canonical email, and the LinkedIn URL (DECISIONS §2
      and §4). No phone number, no address, no visa wording.
    - Headline from targeting §3, never "Junior" or "Graduate".
-   - Two or three summary lines from `core` in `campaign/positioning/tracks.json`, worded for the track.
+   - Two or three summary lines from `core` in `campaign/positioning/tracks.json`, worded for the profile.
    - Experience: Vigilis, then Aptech, worded as in
      `campaign/surfaces/linkedin/packs/2026-10-22-xelix.md`.
    - Projects as DECISIONS §1 allows them (Haxaml / FRAME, HaxJobs; never Pharmax).
    - Skills ordered by evidence; education.
    - A `<!-- claims: ... -->` tag on every bullet. Lint it with `lint` and `files` naming the
      file (command, from the campaign folder: `node hj/bin/hj.mjs lint
-     <paths.cv_dir>/<track_id>.md`).
+     <paths.cv_dir>/<cv file>`).
 2. **Tailor.** Copy the base CV to `cv.md` in the role folder (`paths.applications/<app_id>`)
    and reorder bullets and skills toward the posting. Only reorder or trim within sections;
    keep the section order of the base; never add a claim that is not in the base. Lead each job and project
