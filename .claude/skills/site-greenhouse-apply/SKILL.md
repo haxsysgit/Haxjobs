@@ -35,7 +35,7 @@ by one, then read back. Target: under two minutes on a form seen before.
    (PhysicsX, 2026-11-14: four answers of 400 to 700 characters were cut off silently). The API does not say
    so. Draft every `input_text` answer to 255 characters or fewer; only `textarea` takes long text. After
    filling, read back each answer's `value.length` against `maxLength`.
-4. The page has an invisible reCAPTCHA on submit. A visible challenge means stop and hand it to the owner.
+4. The page has an invisible reCAPTCHA on submit (AGENTS.md, Sending). A visible challenge means stop and hand it to the owner.
 
 ## Procedure
 

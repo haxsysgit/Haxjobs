@@ -9,8 +9,8 @@
 // New lines in the new files are listed as additions; they are allowed and not a failure.
 //
 // Exit codes: 0 every old rule line found exactly once, 1 missing or duplicated, 2 usage.
-import { readFileSync, writeFileSync } from 'node:fs'
-import { basename, resolve } from 'node:path'
+import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs'
+import { basename, resolve, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 /** The rule lines of a file: { line, text }, whitespace-normalised, code blocks skipped. */
@@ -90,12 +90,89 @@ export function compare(beforeText, afterFiles, amendments = []) {
   }
 }
 
+/**
+ * Plan 013.5 C: one home per rule. `registry` is campaign/rules-homes.json: the rule files to scan, and for each rule
+ * its home, the words that show it (`match`, a regular expression), the words that count as pointing home
+ * (`pointers`), and for a rule that holds a number, the home's `value` (a paragraph that marks itself as history by
+ * `history` is left alone). A rule with `allowed` is drift only where its words appear without those words (a floor
+ * that is said to be gone is fine). `read(file)` gives a file's text or null. A finding names the rule, the file, the
+ * line and why.
+ */
+export function drift(registry, read) {
+  const findings = []
+  const files = expand(registry.files ?? [], read)
+  for (const rule of registry.rules ?? []) {
+    const re = new RegExp(rule.match, 'gi')
+    for (const file of files) {
+      if (file === rule.home) continue
+      const text = read(file)
+      if (text == null) continue
+      const paras = paragraphs(text)
+      for (const p of paras) {
+        const hits = [...p.text.matchAll(re)]
+        if (!hits.length) continue
+        if (rule.allowed && new RegExp(rule.allowed, 'i').test(p.text)) continue
+        const pointed = (rule.pointers ?? []).some((x) => p.text.includes(x))
+        if (rule.value !== undefined) {
+          if (rule.history && new RegExp(rule.history, 'i').test(p.text)) continue
+          const wrong = hits.map((h) => h.slice(1).find((g) => g !== undefined)).filter((n) => n !== undefined && Number(n) !== Number(rule.value))
+          if (wrong.length) { findings.push({ rule: rule.id, file, line: p.line, why: `a different number: ${wrong.join(', ')} where the home (${rule.home}) says ${rule.value}`, text: p.text.slice(0, 160) }); continue }
+        }
+        if (!pointed) findings.push({ rule: rule.id, file, line: p.line, why: `no pointer to its home: ${rule.home}${rule.section ? `, ${rule.section}` : ''}`, text: p.text.slice(0, 160) })
+      }
+    }
+  }
+  return { files: files.length, rules: (registry.rules ?? []).length, findings, ok: findings.length === 0 }
+}
+
+/** Paragraphs (runs of non-blank lines, list items each their own) with the line each starts on; fenced code is skipped. */
+function paragraphs(text) {
+  const out = []
+  let cur = null, fence = false, front = /^---\s*$/.test(String(text).split(/\r?\n/)[0] ?? '')
+  String(text).split(/\r?\n/).forEach((l, i) => {
+    if (front) { if (i > 0 && /^---\s*$/.test(l)) front = false; return } // a skill's front matter is its summary, not a rule
+    if (/^\s*```/.test(l)) { fence = !fence; cur = null; return }
+    if (fence || !l.trim()) { cur = null; return }
+    if (!cur || /^\s*(?:[-*]|\d+\.)\s/.test(l) && !/^\s{2,}/.test(l) || /^#/.test(l)) { cur = { line: i + 1, text: l.trim() }; out.push(cur) } else cur.text += ' ' + l.trim()
+  })
+  return out
+}
+
+/** The registry's file list with `dir/*\/NAME` globs expanded, through `read.list` when given. */
+function expand(list, read) {
+  const out = []
+  for (const f of list) {
+    const m = f.match(/^(.*)\/\*\/([^/]+)$/)
+    if (!m) { out.push(f); continue }
+    for (const d of (read.list?.(m[1]) ?? [])) out.push(`${m[1]}/${d}/${m[2]}`)
+  }
+  return out
+}
+
+/** A reader over a folder, for drift(): text or null, and list(dir) for the globs. */
+export function readFrom(root) {
+  const read = (f) => { const p = join(root, f); return existsSync(p) ? readFileSync(p, 'utf8') : null }
+  read.list = (dir) => { const p = join(root, dir); return existsSync(p) ? readdirSync(p).sort() : [] }
+  return read
+}
+
+function mainDrift(argv, log) {
+  const root = resolve(fileURLToPath(import.meta.url), '..', '..', '..')
+  const registry = JSON.parse(readFileSync(join(root, 'campaign', 'rules-homes.json'), 'utf8'))
+  const r = drift(registry, readFrom(root))
+  if (argv.includes('--json')) { log(JSON.stringify(r, null, 2)); return r.ok ? 0 : 1 }
+  log(`Rule homes: ${r.rules} rules over ${r.files} files, ${r.findings.length} drifted.`)
+  for (const f of r.findings) log(`  ${f.file}:${f.line} [${f.rule}] ${f.why}\n      ${f.text}`)
+  return r.ok ? 0 : 1
+}
+
 const usage = () => {
-  console.error('usage: node campaign/bin/rules-check.mjs --before <old file> --after <file> [<file> ...] [--amend <json file>] [--out <file>] [--json]')
+  console.error('usage: node campaign/bin/rules-check.mjs --before <old file> --after <file> [<file> ...] [--amend <json file>] [--out <file>] [--json]\n       node campaign/bin/rules-check.mjs --drift [--json]   (Plan 013.5 C: copies of a rule outside its home)')
   process.exit(2)
 }
 
 export function main(argv = process.argv.slice(2), { log = console.log } = {}) {
+  if (argv.includes('--drift')) return mainDrift(argv, log)
   const beforeAt = argv.indexOf('--before')
   const afterAt = argv.indexOf('--after')
   if (beforeAt === -1 || afterAt === -1 || !argv[beforeAt + 1]) usage()

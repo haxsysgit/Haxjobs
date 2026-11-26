@@ -61,7 +61,7 @@ key by key, a curved pointer path, no overlay, and a stop for the day at any che
 
 ## Stop signs
 
-- A CAPTCHA, Cloudflare page or any check: human mode stops Glassdoor for the day by itself. Touch nothing; say in one
+- A CAPTCHA, Cloudflare page or any check (AGENTS.md, Sending): human mode stops Glassdoor for the day by itself. Touch nothing; say in one
   line what is on screen and wait for the owner.
 - A sign-in or password prompt that cannot be closed: stop. Signing in is the owner's.
 

@@ -41,7 +41,7 @@ on every `browser_batch` (2026-11-19): use single calls.
    `Address2`, `Town`, `County` (Greater London, question/county), `CountryID` (already United Kingdom),
    `PostCode`, `Mobile_txtPhone`; radios `Question_3_1197` Flexible Shift Cover (No), `Question_3_321` driving
    licence (No), `Question_3_253` right to work (Yes), `Question_3_894` sponsorship (No), `Question_3_895` visa
-   restrictions (No; never write the word in free text); `VacVA_CanC_RemunerationRequired` "Open to discussion";
+   restrictions (No; never write the word in free text); `VacVA_CanC_RemunerationRequired` "Open to discussion" (question/salary-expectations);
    `VacVA_CanC_NoticeRequired` "1 week"; CV select `MIQuestion_23_101666_2_CVID`, pick the uploaded
    `Sam_Okafor_CV.pdf`. Radio and select ids (the number after `Question_`) may differ per vacancy: read
    them first. The form changes per vacancy: 70043 (2026-11-19) also asked about a drug and alcohol test

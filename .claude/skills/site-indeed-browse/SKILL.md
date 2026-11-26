@@ -74,7 +74,7 @@ Work with that, not round it:
 
 ## Stop signs
 
-- A CAPTCHA, "Just a moment...", "Verify you are human" or any check: human mode stops the site for the day by itself.
+- A CAPTCHA, "Just a moment...", "Verify you are human" or any check (AGENTS.md, Sending): human mode stops the site for the day by itself.
   Touch nothing; in a supervised run say in one line what is on screen and wait. Never solve it.
   `node harness/browser/bin/human.mjs clear indeed` lifts the stop only on the owner's word, after they cleared it.
 - A sign-in or password prompt: stop; the owner signs in.

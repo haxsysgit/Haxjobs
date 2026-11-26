@@ -52,7 +52,7 @@ Work with that, not round it:
 
 ## Stop signs
 
-- "Let's do a quick security check", a CAPTCHA or any check: touch nothing, tell the owner in one line,
+- "Let's do a quick security check", a CAPTCHA or any check (AGENTS.md, Sending): touch nothing, tell the owner in one line,
   wait, carry on once cleared.
 - A sign-in prompt: stop.
 

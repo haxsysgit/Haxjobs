@@ -72,7 +72,7 @@ Never record a field you did not fill. After the fill, or after "sent", run `hj 
 
 ## Stop signs
 
-- Any CAPTCHA or check: human mode stops Indeed for the day. Touch nothing; hand it to the owner.
+- Any CAPTCHA or check (AGENTS.md, Sending): human mode stops Indeed for the day. Touch nothing; hand it to the owner.
 - A sign-in prompt: the owner signs in.
 - A declaration, terms that bind the owner, or an account step: the owner's.
 

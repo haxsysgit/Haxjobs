@@ -28,7 +28,7 @@ verify and correct what the parser overwrote. Upload and submit are done deliber
    `jobs.eu.lever.co` answered 404 for Healx even though the feed is on `api.eu.lever.co`). Labels are in
    `<div class="application-label">`; custom questions in `<div class="text">` beside `cards[<uuid>][fieldN]`
    inputs. Look each up with `hj answer`.
-2. The form has an hCaptcha on submit. If a challenge appears, stop and hand it to the owner.
+2. The form has an hCaptcha on submit (AGENTS.md, Sending). If a challenge appears, stop and hand it to the owner.
 
 ## Procedure
 

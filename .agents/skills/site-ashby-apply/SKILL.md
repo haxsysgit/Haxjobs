@@ -139,7 +139,7 @@ unknown.
   Submit: both optional, both left blank.
 - Choice questions (radios) are not inside `div[class*=_fieldEntry]`, so the listing script misses them; `find` names each option and a click by ref sets it (Humaans, 2026-11-07).
 - The GraphQL `FormFieldEntry` has `field` and `isRequired` only; asking for `descriptionPlain` fails validation.
-- Some boards carry an invisible reCAPTCHA (`g-recaptcha-response` input). It did not challenge on Humaans; if a challenge appears, stop and hand it to the owner.
+- Some boards carry an invisible reCAPTCHA (`g-recaptcha-response` input) (AGENTS.md, Sending). It did not challenge on Humaans; if a challenge appears, stop and hand it to the owner.
 - The success text varies by employer: Humaans showed "successfully submitted" with "You will hear from the team in the next few working days!". Match on "successfully submitted".
 - Success shows "Your application was successfully submitted. We'll contact you if there are next steps." on the
   same URL (Checkout.com, 2026-11-05).

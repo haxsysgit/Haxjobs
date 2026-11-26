@@ -53,5 +53,5 @@ owner 2026-11-16; human mode refuses Send-like buttons). Where LinkedIn asks for
 
 ## Stop signs
 
-Any check, CAPTCHA, "unusual activity", restriction or invitation-limit notice: human mode stops LinkedIn for the
+Any check, CAPTCHA, "unusual activity", restriction or invitation-limit notice (AGENTS.md, Sending): human mode stops LinkedIn for the
 day. Tell the owner in one line; only the owner clears it.
