@@ -18,6 +18,7 @@ import { recordSeen } from '../lib/bank.mjs'
 import { lint } from '../lib/lint.mjs'
 import { usableView, get, findDetails, loadModel } from '../lib/model.mjs'
 import { nextSteps } from '../lib/next.mjs'
+import { profileList, showProfile } from '../lib/profile.mjs'
 import { scriptsReport } from '../lib/scripts.mjs'
 import { existsSync } from 'node:fs'
 import { brief, handoff } from '../lib/state.mjs'
@@ -236,6 +237,11 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: {} },
   },
   {
+    name: 'profile_list',
+    description: "The person's employment profiles (Plan 013.5): each named after the work it covers, its kind (office: hiring manager, outreach and follow-ups; hands_on: the hours, pay, contract and licence gates, then the application, no outreach), the job titles it covers, the model paths it leads with and its base CV. With id, one profile in full, with its gates.",
+    inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'One profile id, for example ai-agents or cleaning' } } },
+  },
+  {
     name: 'model_get',
     description: 'One object, field or detail of the applicant model by path (person/contact.email, experience/vigilis, achievement/weaver-evaluation#golden-set), with its source, status and usage.',
     inputSchema: { type: 'object', required: ['path'], properties: { path: { type: 'string' } } },
@@ -356,6 +362,7 @@ async function run(name, a = {}) {
     case 'log_entry': try { return logEntry(root, { title: a.title, agent: a.agent, asked: a.asked, done: a.done ?? [], files: a.files ?? [], check: a.check, undo: a.undo, notDone: a.not_done, replication: a.replication, date: a.date, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'model_usable': return usableView(root, { all: a.all === true, type: a.type ?? null, theme: a.theme ?? null })
     case 'next': return nextSteps(root)
+    case 'profile_list': try { return a.id ? showProfile(root, a.id) : { profiles: profileList(root) } } catch (err) { fail(err.message) } break
     case 'scripts': return scriptsReport(root, { date: a.date, session: a.session ?? null })
     case 'model_get': {
       if (typeof a.path !== 'string' || !a.path.trim()) fail('path is required')

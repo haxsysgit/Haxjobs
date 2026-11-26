@@ -41,6 +41,7 @@ export function paths(root) {
     sites: manifest.paths.sites,
     secrets: manifest.paths.secrets,
     network: manifest.paths.network,
+    profiles: manifest.paths.profiles,
   }
 }
 

@@ -14,6 +14,7 @@
 //   hj lint <app_id> | <files...>   a role's outgoing text, or the named files
 //   hj model usable [--type t] [--theme t] [--all] [--json]   a summary of the values outgoing text may use; the
 //                                  list for one type or theme, or --all (Plan 012.6: the full list is 39,000 characters)
+//   hj profile list|show <id> [--json]   the person's employment profiles: kind, what each sets in motion, gates (Plan 013.5)
 //   hj next [--json]                each role's next step and deadline, most urgent first (Plan 012.6)
 //   hj scripts [--date YYYY-MM-DD] [--session <id>] [--json]   every script of a day, sorted: page scripts, one-off
 //                                  edits of campaign files (with the command that covers them), reads, commands
@@ -79,6 +80,7 @@ import { checkSource, asSourceText, checkSavedPosting, asPostingText } from '../
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
 import { siteSet, bankAdd, bankSet, logEntry } from '../lib/write.mjs'
 import { addContact, stageContact, showContacts, dueContacts, importContacts } from '../lib/contact.mjs'
+import { profileList, showProfile, asListText as asProfileList, asShowText as asProfileShow } from '../lib/profile.mjs'
 
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
@@ -90,6 +92,8 @@ const USAGE = `usage:
   hj lint <app_id> | <files...>
   hj model usable [--type <type>] [--theme <theme>] [--all] [--json]
   hj next [--json]
+  hj profile list [--json]
+  hj profile show <id> [--json]
   hj scripts [--date YYYY-MM-DD] [--session <id>] [--json]
   hj model get <path>
   hj model find [--theme <theme>] [--skill <skill>] [--json]
@@ -313,6 +317,18 @@ function siteCmd(sub, { pos, opt }) {
 }
 
 // Plan 013 slice 1: the network's people and their steps.
+function profileCmd(sub, { pos, opt }) {
+  const root = findRoot()
+  if (sub === 'list') {
+    const l = profileList(root)
+    console.log(opt.json ? JSON.stringify(l, null, 1) : asProfileList(l))
+  } else if (sub === 'show') {
+    if (!pos[0]) usage('profile show needs a profile id; hj profile list names them')
+    const s = showProfile(root, pos[0])
+    console.log(opt.json ? JSON.stringify(s, null, 1) : asProfileShow(s))
+  } else usage(`unknown profile command "${sub ?? ''}"`)
+}
+
 function contactCmd(sub, { pos, opt }) {
   const root = findRoot()
   const who = { by: opt.by ?? 'agent', model: opt.model ?? (opt.by === 'owner' ? 'owner' : undefined), dryRun: dry(opt) }
@@ -608,6 +624,7 @@ else if (cmd === 'handoff') handoffCmd(parse(all, [], ['question', 'file']))
 else if (cmd === 'tidy') tidyCmd(parse(all, ['yes', 'all']))
 else if (cmd === 'try') tryCmd(parse(all, ['keep', 'hax']))
 else if (cmd === 'source') sourceCmd(sub, parse(rest, ['write'])).catch((err) => { console.error(err.message); process.exit(1) })
+else if (cmd === 'profile') profileCmd(sub, parse(rest))
 else if (cmd === 'contact') contactCmd(sub, parse(rest, ['connected', 'note'], ['app']))
 else if (cmd === 'mail') mailCmd(sub, parse(rest, ['list', 'all'])).catch((err) => { console.error(err.message); process.exit(1) })
 else usage(cmd ? `unknown command "${cmd}"` : '')
