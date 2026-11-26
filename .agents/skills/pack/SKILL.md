@@ -45,8 +45,11 @@ follow the person rather than a name typed here.
      file (command, from the campaign folder: `node hj/bin/hj.mjs lint
      <paths.cv_dir>/<cv file>`).
 2. **Tailor.** Copy the base CV to `cv.md` in the role folder (`paths.applications/<app_id>`)
-   and reorder bullets and skills toward the posting. Only reorder or trim within sections;
-   keep the section order of the base; never add a claim that is not in the base. Lead each job and project
+   and reorder bullets and skills toward the posting. Sections may move too, when the posting calls for it (owner,
+   2026-11-26: "for some roles it might be important to put projects before skills or something"): projects before
+   experience where the projects answer more of `fit.json` than the job does, skills higher where the posting reads as
+   a list of tools to tick, experience first where the posting asks for years in a kind of work. Say the order and why
+   in `cv_note`. Trim freely; never add a claim that is not in the base, and keep education on the CV. Lead each job and project
    with the detail that answers the most requirements in `fit.json`, one with `measured`, `in_production` or
    `used_by` where it exists; the skills line lists only skills of the details shown, in the posting's words.
 3. **Pack** with `pack` and the `app_id` (command: `node hj/bin/hj.mjs pack <app_id>`). In one
