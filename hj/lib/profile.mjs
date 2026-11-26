@@ -206,7 +206,10 @@ export function asShowText(s) {
 // missing (a gap object) is "missing", named and not dropped (person rules 16). Ranges: hours count from the top (any
 // pattern that reaches the minimum, owner 2026-11-20), the rate from the bottom (the rate the job starts at).
 const WEEKS_A_YEAR = 52
-const ZERO_HOUR = /\bzero[\s-]*hours?\b|\bzhc\b|\b0[\s-]*hours?\s+contract/i
+const ZERO_HOUR = /\bzero[\s\-\u2010-\u2014]*hours?\b|\bzhc\b|\b0[\s\-\u2010-\u2014]*hours?\s+contract/i
+// The same contract in other words (OCS casual cleaner, 2026-11-26: "hours offered on an as-required basis" passed): no
+// hours promised (OCS writes "as‑required" with a non-breaking hyphen). Extra shifts "as required" on top of set hours are not this.
+const NO_SET_HOURS = /\bno\s+(?:guaranteed|minimum|fixed|set|contracted)\s+hours\b|\bas[\s\-\u2010-\u2014]+and[\s\-\u2010-\u2014]+when\b|\bhours\b[^.;]{0,30}\bas[\s\-\u2010-\u2014]required\s+basis\b|^\W*casual\b[^.;]*\bas[\s\-\u2010-\u2014]required\b/i
 const LICENCE_GENERIC = new Set(['full', 'uk', 'valid', 'clean', 'current', 'licence', 'license', 'licensed', 'ticket', 'card', 'certificate', 'holder', 'required', 'essential', 'a', 'an', 'the', 'with', 'and', 'or', 'of'])
 
 /** A number, or a range "a-b" / "a to b" with £ and commas allowed: { lo, hi }. Throws on anything else. */
@@ -269,8 +272,9 @@ export function gate(root, id, facts = {}) {
   const contractRule = g.zero_hour_contract === 'refuse' ? 'never a zero-hour contract' : 'zero-hour contracts allowed'
   if (!facts.contract) out.push({ gate: 'contract', result: 'unknown', detail: 'the posting does not say what contract', rule: contractRule, why })
   else {
-    const zero = ZERO_HOUR.test(String(facts.contract))
-    out.push({ gate: 'contract', result: zero && g.zero_hour_contract === 'refuse' ? 'fail' : 'pass', detail: `"${facts.contract}"${zero ? ' is a zero-hour contract' : ''}`, rule: contractRule, why })
+    const named = ZERO_HOUR.test(String(facts.contract)), unset = !named && NO_SET_HOURS.test(String(facts.contract))
+    const zero = named || unset
+    out.push({ gate: 'contract', result: zero && g.zero_hour_contract === 'refuse' ? 'fail' : 'pass', detail: `"${facts.contract}"${named ? ' is a zero-hour contract' : unset ? ' promises no set hours, a zero-hour contract in other words' : ''}`, rule: contractRule, why })
   }
 
   out.push({ ...licenceGate(root, facts.licence), rule: g.licence === 'skip' ? 'a licence the model lacks is a skip' : 'a licence the model lacks is named, not a skip', why })

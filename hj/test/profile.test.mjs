@@ -263,6 +263,14 @@ test('A3: a zero-hour contract fails, in any of its spellings', () => {
   assert.equal(at(gate(REAL, 'events', { hours: 20, rate: 15 }), 'contract').result, 'unknown')
 })
 
+test('A3: no guaranteed hours is a zero-hour contract in other words (OCS casual, 2026-11-26)', () => {
+  for (const c of ['casual position, hours offered on an as-required basis', 'with hours offered on an as\u2011required basis, which may vary week to week', 'zero\u2011hours', 'Casual, as and when required', 'No guaranteed hours', 'no minimum hours, flexible', 'work offered as and when needed'])
+    assert.equal(at(gate(REAL, 'events', { hours: 20, rate: 15, contract: c }), 'contract').result, 'fail', c)
+  // a set number of hours, or a fixed term, is not one
+  for (const c of ['Part time, 25 guaranteed hours', 'Fixed term, 6 months', 'Permanent; extra shifts as required', 'Casual'])
+    assert.equal(at(gate(REAL, 'events', { hours: 25, rate: 15, contract: c }), 'contract').result, 'pass', c)
+})
+
 test('A3: a licence the model records as missing fails with the gap named; one it does not know is unknown', () => {
   const r = gate(REAL, 'warehouse', { hours: 40, rate: 15, contract: 'permanent', licence: 'Full UK driving licence' })
   const g = at(r, 'licence')
