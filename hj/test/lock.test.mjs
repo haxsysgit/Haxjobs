@@ -54,7 +54,7 @@ test('two writers racing on the timeline both land whole lines, and no duplicate
     for (let k = 0; k < 30; k++) {
       const e = { ts: new Date().toISOString(), event: 'role/scored', app_id: '2026-11-12-acme-ai-engineer', campaign_id: 'c1',
         model_revision: 18, by: 'agent', model: process.argv[1], company: 'Acme', role: 'AI Engineer',
-        url: 'https://jobs.example.com/acme/1', first_seen_at: '2026-11-12', verdict: 'APPLY', score: 50 + k }
+        url: 'https://jobs.example.com/acme/1', first_seen_at: '2026-11-12', verdict: 'APPLY', score: 50 + k, profile: 'ai-agents' }
       try { append(${JSON.stringify(timeline)}, { ...e, model: 'deepseek-flash' }, { campaignId: 'c1' }); wrote++ } catch (err) { if (!/duplicate/.test(err.message)) throw err }
     }
     console.log(wrote)

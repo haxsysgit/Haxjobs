@@ -83,6 +83,7 @@ import { checkSource, asSourceText, checkSavedPosting, asPostingText } from '../
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
 import { siteSet, bankAdd, bankSet, logEntry } from '../lib/write.mjs'
 import { addContact, stageContact, showContacts, dueContacts, importContacts } from '../lib/contact.mjs'
+import { postingGates, asGatesText } from '../lib/gates.mjs'
 import { modelSet, modelAdd } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds, asHoldList } from '../lib/hold.mjs'
@@ -101,6 +102,7 @@ const USAGE = `usage:
   hj hold set <id ...> | --company <name>  --reason <the owner's words> --by agent|owner --model <id> [--until YYYY-MM-DD] [--dry-run]
   hj hold lift <id ...> | --company <name>  --reason <words> --by --model [--dry-run]
   hj hold list [--json]
+  hj posting gates <app_id>|--file <posting> [--json]
   hj profile list [--json]
   hj profile show <id> [--json]
   hj profile route --title <title> [--file <posting>] [--json]
@@ -402,6 +404,19 @@ function holdCmd(sub, { pos, opt }) {
       console.log(`${r.dry_run ? 'dry run: would lift' : 'lifted'} ${r.lifted.length}: ${r.lifted.join(', ')}`)
     }
   } catch (err) { console.error(err.message); process.exit(1) }
+}
+
+function postingCmd(sub, { pos, opt }) {
+  if (sub !== 'gates') usage(`unknown posting command "${sub ?? ''}" (hj source posting checks that a posting is real)`)
+  const root = findRoot()
+  let file = opt.file
+  if (!file) {
+    if (!pos[0]) usage('posting gates needs <app_id> (its saved posting.md) or --file <posting>')
+    file = join(paths(root).applications, pos[0], 'posting.md')
+  }
+  if (!existsSync(file)) { console.error(`hj posting gates: no ${file}`); process.exit(1) }
+  const r = postingGates(readFileSync(file, 'utf8'))
+  console.log(opt.json ? JSON.stringify(r, null, 1) : asGatesText(r))
 }
 
 function profileCmd(sub, { pos, opt }) {
@@ -721,6 +736,7 @@ else if (cmd === 'tidy') tidyCmd(parse(all, ['yes', 'all']))
 else if (cmd === 'try') tryCmd(parse(all, ['keep', 'hax']))
 else if (cmd === 'source') sourceCmd(sub, parse(rest, ['write'])).catch((err) => { console.error(err.message); process.exit(1) })
 else if (cmd === 'profile') profileCmd(sub, parse(rest))
+else if (cmd === 'posting') postingCmd(sub, parse(rest))
 else if (cmd === 'hold') holdCmd(sub, parse(rest, [], ['id']))
 else if (cmd === 'contact') contactCmd(sub, parse(rest, ['connected', 'note'], ['app']))
 else if (cmd === 'mail') mailCmd(sub, parse(rest, ['list', 'all'])).catch((err) => { console.error(err.message); process.exit(1) })

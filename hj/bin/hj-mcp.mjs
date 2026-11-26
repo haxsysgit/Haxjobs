@@ -18,6 +18,7 @@ import { recordSeen } from '../lib/bank.mjs'
 import { lint } from '../lib/lint.mjs'
 import { usableView, get, findDetails, loadModel } from '../lib/model.mjs'
 import { nextSteps } from '../lib/next.mjs'
+import { postingGates } from '../lib/gates.mjs'
 import { modelSet, modelAdd } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds } from '../lib/hold.mjs'
@@ -322,6 +323,11 @@ const TOOLS = [
     } },
   },
   {
+    name: 'posting_gates',
+    description: "The right-to-work, Graduate route, security clearance and UK residence gates, read from a posting's own sentences by code (Plan 013.5 B; fit step 4). fail: a sentence requires what the person does not have (SKIP, naming it). flag: the words without a requirement (form options, a mention) or a question about sponsorship in the future: read and decide. pass: nothing found. Give app_id for its saved posting.md, or the text.",
+    inputSchema: { type: 'object', properties: { app_id: appId, text: { type: 'string', description: 'The posting text, instead of app_id' } } },
+  },
+  {
     name: 'model_get',
     description: 'One object, field or detail of the applicant model by path (person/contact.email, experience/vigilis, achievement/weaver-evaluation#golden-set), with its source, status and usage.',
     inputSchema: { type: 'object', required: ['path'], properties: { path: { type: 'string' } } },
@@ -469,6 +475,13 @@ async function run(name, a = {}) {
     case 'model_set': return modelSet(root, { path: a.path, value: a.value, expect: a.expect, source: a.source ?? null, sourceId: a.source_id ?? null, sourceName: a.source_name ?? null, why: a.why, status: a.status ?? null, usage: a.usage ?? null, usageNote: a.usage_note ?? null, dryRun: ENV_DRY || a.dry_run === true })
     case 'model_add': try { return modelAdd(root, { id: a.id, values: a.values, source: a.source ?? null, sourceId: a.source_id ?? null, sourceName: a.source_name ?? null, why: a.why, status: a.status, usage: a.usage, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'cv_edit': return cvEdit(root, a.file, a.replace ?? [], { dryRun: ENV_DRY || a.dry_run === true })
+    case 'posting_gates': {
+      if (a.text) return postingGates(a.text)
+      checkApp(a.app_id)
+      const f = join(person.applications, a.app_id, 'posting.md')
+      if (!existsSync(f)) fail(`no saved posting for ${a.app_id}`)
+      return postingGates(readFileSync(f, 'utf8'))
+    }
     case 'profile_list': try { return a.id ? showProfile(root, a.id) : { profiles: profileList(root) } } catch (err) { fail(err.message) } break
     case 'scripts': return scriptsReport(root, { date: a.date, session: a.session ?? null })
     case 'model_get': {

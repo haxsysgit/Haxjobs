@@ -103,7 +103,7 @@ test('timeline add: campaign t1 from the manifest, dry run first, and the fixtur
   const before = readFileSync(timeline, 'utf8')
   try {
     const fields = ['--field', 'company=Example', '--field', 'role=AI Engineer', '--field', 'url=https://jobs.example.com/ada/1',
-      '--field', 'first_seen_at=2027-01-05', '--field', 'verdict=APPLY', '--field', 'score=70']
+      '--field', 'first_seen_at=2027-01-05', '--field', 'verdict=APPLY', '--field', 'score=70', '--field', 'profile=ai-agents']
     const dry = run(dir, ['timeline', 'add', 'role/scored', '--app', APP, '--by', 'agent', '--model', 'deepseek-flash', ...fields, '--dry-run'])
     assert.match(dry, /nothing written/)
     assert.match(dry, /"campaign_id":"t1"/)
