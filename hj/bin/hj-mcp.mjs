@@ -18,7 +18,7 @@ import { recordSeen } from '../lib/bank.mjs'
 import { lint } from '../lib/lint.mjs'
 import { usableView, get, findDetails, loadModel } from '../lib/model.mjs'
 import { nextSteps } from '../lib/next.mjs'
-import { profileList, showProfile, loadProfiles, route } from '../lib/profile.mjs'
+import { profileList, showProfile, loadProfiles, route, gate } from '../lib/profile.mjs'
 import { scriptsReport } from '../lib/scripts.mjs'
 import { existsSync } from 'node:fs'
 import { brief, handoff } from '../lib/state.mjs'
@@ -251,6 +251,18 @@ const TOOLS = [
     } },
   },
   {
+    name: 'profile_gate',
+    description: "A profile's gates for one posting (Plan 013.5 A3): pass the facts the posting gives and code decides. Hands-on profiles: hours a week (20 or more; a range counts from its top), the hourly rate (above £14.00; a range counts from its bottom; or a yearly salary with the hours), the contract (never zero-hour) and any licence or ticket it asks for (one the model records as missing is named, not a skip). Office profiles have no gates. Verdict: pass, fail (SKIP), missing_licence (show it with the fact named) or unknown (the posting leaves a gate open).",
+    inputSchema: { type: 'object', required: ['profile'], properties: {
+      profile: { type: 'string', description: 'The profile id, from profile_route' },
+      hours: { type: ['number', 'string'], description: 'Hours a week, or a range such as 16-25' },
+      rate: { type: ['number', 'string'], description: 'The hourly rate in pounds, or a range' },
+      salary: { type: ['number', 'string'], description: 'A yearly salary in pounds, when the posting gives no hourly rate' },
+      contract: { type: 'string', description: "The contract as the posting words it, for example 'Permanent, part time' or 'Zero hours'" },
+      licence: { type: 'string', description: 'A licence, ticket or card the posting asks for, as it words it' },
+    } },
+  },
+  {
     name: 'model_get',
     description: 'One object, field or detail of the applicant model by path (person/contact.email, experience/vigilis, achievement/weaver-evaluation#golden-set), with its source, status and usage.',
     inputSchema: { type: 'object', required: ['path'], properties: { path: { type: 'string' } } },
@@ -383,6 +395,7 @@ async function run(name, a = {}) {
       }
       try { return route(loadProfiles(root), { title: a.title, text }) } catch (err) { fail(err.message) } break
     }
+    case 'profile_gate': try { return gate(root, a.profile, { hours: a.hours, rate: a.rate, salary: a.salary, contract: a.contract, licence: a.licence }) } catch (err) { fail(err.message) } break
     case 'profile_list': try { return a.id ? showProfile(root, a.id) : { profiles: profileList(root) } } catch (err) { fail(err.message) } break
     case 'scripts': return scriptsReport(root, { date: a.date, session: a.session ?? null })
     case 'model_get': {

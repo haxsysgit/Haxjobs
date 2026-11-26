@@ -16,6 +16,7 @@
 //                                  list for one type or theme, or --all (Plan 012.6: the full list is 39,000 characters)
 //   hj profile list|show <id> [--json]   the person's employment profiles: kind, what each sets in motion, gates (Plan 013.5)
 //   hj profile route --title <t> [--file <posting>] [--json]   the profiles ranked for one posting by its own words (A2)
+//   hj profile gate <id> --hours --rate|--salary --contract [--licence]   a hands-on profile's gates for one posting (A3)
 //   hj next [--json]                each role's next step and deadline, most urgent first (Plan 012.6)
 //   hj scripts [--date YYYY-MM-DD] [--session <id>] [--json]   every script of a day, sorted: page scripts, one-off
 //                                  edits of campaign files (with the command that covers them), reads, commands
@@ -81,7 +82,7 @@ import { checkSource, asSourceText, checkSavedPosting, asPostingText } from '../
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
 import { siteSet, bankAdd, bankSet, logEntry } from '../lib/write.mjs'
 import { addContact, stageContact, showContacts, dueContacts, importContacts } from '../lib/contact.mjs'
-import { profileList, showProfile, loadProfiles, route, asRouteText, asListText as asProfileList, asShowText as asProfileShow } from '../lib/profile.mjs'
+import { profileList, showProfile, loadProfiles, route, asRouteText, gate, asGateText, asListText as asProfileList, asShowText as asProfileShow } from '../lib/profile.mjs'
 
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
@@ -96,6 +97,7 @@ const USAGE = `usage:
   hj profile list [--json]
   hj profile show <id> [--json]
   hj profile route --title <title> [--file <posting>] [--json]
+  hj profile gate <id> [--hours <n|a-b>] [--rate <£/h|a-b>] [--salary <£/yr>] [--contract <text>] [--licence <what it asks for>] [--json]
   hj scripts [--date YYYY-MM-DD] [--session <id>] [--json]
   hj model get <path>
   hj model find [--theme <theme>] [--skill <skill>] [--json]
@@ -332,6 +334,10 @@ function profileCmd(sub, { pos, opt }) {
     if (!opt.title) usage('profile route needs --title, and --file <posting> for the posting text')
     const r = route(loadProfiles(root), { title: opt.title, text: opt.file ? readFileSync(opt.file, 'utf8') : '' })
     console.log(opt.json ? JSON.stringify(r, null, 1) : asRouteText(r))
+  } else if (sub === 'gate') {
+    if (!pos[0]) usage('profile gate needs a profile id, then the facts the posting gives: --hours, --rate or --salary, --contract, --licence')
+    const r = gate(root, pos[0], { hours: opt.hours, rate: opt.rate, salary: opt.salary, contract: opt.contract, licence: opt.licence })
+    console.log(opt.json ? JSON.stringify(r, null, 1) : asGateText(r))
   } else usage(`unknown profile command "${sub ?? ''}"`)
 }
 

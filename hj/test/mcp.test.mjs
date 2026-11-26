@@ -49,7 +49,7 @@ test('initialize and tools/list: the twenty-eight hj tools with schemas (the old
     assert.ok(r.result.capabilities.tools)
     const t = await s.send('tools/list', {})
     const names = t.result.tools.map((x) => x.name).sort()
-    assert.deepEqual(names, ['answer', 'bank_add', 'bank_seen', 'bank_set', 'brief', 'contact_add', 'contact_due', 'contact_show', 'contact_stage', 'fill_record', 'handoff', 'lint', 'log_entry', 'mail_accounts', 'mail_apply', 'mail_decide', 'mail_live', 'mail_propose', 'mail_review', 'mail_sync', 'model_find', 'model_get', 'model_usable', 'next', 'pack', 'profile_list', 'profile_route', 'refill_plan', 'scripts', 'site_set', 'source_check', 'source_posting', 'timeline_add', 'timeline_check', 'timeline_status'])
+    assert.deepEqual(names, ['answer', 'bank_add', 'bank_seen', 'bank_set', 'brief', 'contact_add', 'contact_due', 'contact_show', 'contact_stage', 'fill_record', 'handoff', 'lint', 'log_entry', 'mail_accounts', 'mail_apply', 'mail_decide', 'mail_live', 'mail_propose', 'mail_review', 'mail_sync', 'model_find', 'model_get', 'model_usable', 'next', 'pack', 'profile_gate', 'profile_list', 'profile_route', 'refill_plan', 'scripts', 'site_set', 'source_check', 'source_posting', 'timeline_add', 'timeline_check', 'timeline_status'])
     for (const x of t.result.tools) { assert.equal(x.inputSchema.type, 'object'); assert.ok(x.description.length > 20) }
     assert.deepEqual((await s.send('ping', {})).result, {})
     assert.deepEqual(s.stray, []) // nothing but JSON-RPC on stdout
@@ -242,5 +242,7 @@ test('Plan 013.5: profile_list and profile_route on the campaign, and a posting 
     const out = await call(s, 'profile_route', { title: 'Cleaner', file: '../../etc/passwd' })
     assert.equal(out.result.isError, true)
     assert.match(out.result.content[0].text, /inside the campaign/)
+    const g = body(await call(s, 'profile_gate', { profile: 'cleaning', hours: 40, rate: 12.71, contract: 'permanent' }))
+    assert.equal(g.verdict, 'fail')
   } finally { s.stop() }
 })

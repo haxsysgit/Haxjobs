@@ -219,3 +219,75 @@ test('A2: on the saved postings fit already scored, the route agrees with fit on
   assert.ok(sameKind / n >= 0.95, `kind agrees on ${sameKind} of ${n}`)
   assert.ok(same / n >= 0.75, `profile agrees on ${same} of ${n}; misses:\n${misses.join('\n')}`)
 })
+
+// ---- A3: the hands-on gates as a command. Code decides from the facts fit reads in the posting. Written before the code.
+import { gate, asGateText } from '../lib/profile.mjs'
+
+const at = (r, name) => r.gates.find((g) => g.gate === name)
+
+test('A3: an office profile has no gates', () => {
+  const r = gate(REAL, 'ai-agents', { hours: 10, rate: 5 })
+  assert.equal(r.verdict, 'pass')
+  assert.deepEqual(r.gates, [])
+  assert.match(r.note, /office/)
+})
+
+test('A3: hours, at and either side of 20 a week, and a range that reaches it', () => {
+  assert.equal(at(gate(REAL, 'cleaning', { hours: 19.5, rate: 15 }), 'hours').result, 'fail')
+  assert.equal(at(gate(REAL, 'cleaning', { hours: 20, rate: 15 }), 'hours').result, 'pass')
+  assert.equal(at(gate(REAL, 'cleaning', { hours: 37.5, rate: 15 }), 'hours').result, 'pass')
+  assert.equal(at(gate(REAL, 'cleaning', { hours: '16-25', rate: 15 }), 'hours').result, 'pass', 'any pattern that reaches the minimum (owner, 2026-11-20)')
+  assert.equal(at(gate(REAL, 'cleaning', { hours: '10-15', rate: 15 }), 'hours').result, 'fail')
+  assert.equal(at(gate(REAL, 'cleaning', { rate: 15 }), 'hours').result, 'unknown')
+})
+
+test('A3: the hourly rate must be above £14.00, not equal to it; a range counts from its lowest', () => {
+  assert.equal(at(gate(REAL, 'kitchen', { hours: 30, rate: 14 }), 'rate').result, 'fail')
+  assert.equal(at(gate(REAL, 'kitchen', { hours: 30, rate: '£14.01' }), 'rate').result, 'pass')
+  assert.equal(at(gate(REAL, 'kitchen', { hours: 30, rate: 12.71 }), 'rate').result, 'fail')
+  assert.equal(at(gate(REAL, 'kitchen', { hours: 30, rate: '£13.50 - £15.00' }), 'rate').result, 'fail')
+  assert.equal(at(gate(REAL, 'kitchen', { hours: 30 }), 'rate').result, 'unknown')
+})
+
+test('A3: a yearly salary is turned into an hourly rate over the stated hours', () => {
+  const g = at(gate(REAL, 'warehouse', { hours: 40, salary: 31200 }), 'rate')
+  assert.equal(g.result, 'pass')
+  assert.match(g.detail, /£15\.00 an hour/)
+  assert.equal(at(gate(REAL, 'warehouse', { salary: 31200 }), 'rate').result, 'unknown', 'no hours, so no hourly rate')
+})
+
+test('A3: a zero-hour contract fails, in any of its spellings', () => {
+  for (const c of ['Zero hours contract', 'zero-hour', 'ZHC', 'zero hour contract, flexible']) assert.equal(at(gate(REAL, 'events', { hours: 20, rate: 15, contract: c }), 'contract').result, 'fail', c)
+  assert.equal(at(gate(REAL, 'events', { hours: 20, rate: 15, contract: 'Permanent, full time' }), 'contract').result, 'pass')
+  assert.equal(at(gate(REAL, 'events', { hours: 20, rate: 15 }), 'contract').result, 'unknown')
+})
+
+test('A3: a licence the model records as missing is named from the model, not dropped; one it does not know is unknown', () => {
+  const r = gate(REAL, 'warehouse', { hours: 40, rate: 15, contract: 'permanent', licence: 'Full UK driving licence' })
+  const g = at(r, 'licence')
+  assert.equal(g.result, 'missing')
+  assert.equal(g.from, 'gap/driving-licence')
+  assert.equal(r.verdict, 'missing_licence')
+  assert.equal(at(gate(REAL, 'events', { hours: 20, rate: 15, contract: 'permanent', licence: 'SIA door supervisor' }), 'licence').from, 'gap/sia-licence')
+  assert.equal(at(gate(REAL, 'warehouse', { hours: 40, rate: 15, contract: 'permanent', licence: 'Counterbalance forklift ticket' }), 'licence').result, 'unknown')
+  assert.equal(at(gate(REAL, 'warehouse', { hours: 40, rate: 15, contract: 'permanent' }), 'licence').result, 'pass')
+})
+
+test('A3: the verdict: a fail wins, then a missing licence, then anything unknown', () => {
+  assert.equal(gate(REAL, 'cleaning', { hours: 40, rate: 15, contract: 'permanent' }).verdict, 'pass')
+  assert.equal(gate(REAL, 'cleaning', { hours: 40, rate: 12.71, contract: 'permanent', licence: 'driving licence' }).verdict, 'fail')
+  assert.equal(gate(REAL, 'cleaning', { hours: 40, rate: 15 }).verdict, 'unknown')
+  const r = gate(REAL, 'cleaning', { hours: 40, rate: 12.71, contract: 'permanent' })
+  assert.match(r.gates.find((g) => g.result === 'fail').why, /14\.00 per hour/, "the owner's words come back with the rule")
+  assert.throws(() => gate(REAL, 'nope', {}), /no profile "nope"/)
+  assert.throws(() => gate(REAL, 'cleaning', { hours: 'lots' }), /hours/)
+})
+
+test('A3: hj profile gate on the command line', () => {
+  const env = { ...process.env, HJ_ROOT: REAL }
+  const out = execFileSync('node', [HJ, 'profile', 'gate', 'cleaning', '--hours', '40', '--rate', '12.71', '--contract', 'permanent'], { env, encoding: 'utf8' })
+  assert.match(out, /^verdict: fail/m)
+  assert.match(out, /rate\s+fail/)
+  const j = JSON.parse(execFileSync('node', [HJ, 'profile', 'gate', 'cleaning', '--hours', '20', '--rate', '15', '--contract', 'permanent', '--json'], { env, encoding: 'utf8' }))
+  assert.equal(j.verdict, 'pass')
+})

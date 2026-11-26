@@ -200,3 +200,98 @@ export function asShowText(s) {
   if (s.from_tracks?.length) lines.push(`was: ${s.from_tracks.join(', ')}`)
   return lines.join('\n')
 }
+
+// ---- A3: the hands-on gates (Plan 013.5). The agent reads the facts in the posting (hours a week, the hourly rate or
+// a yearly salary, the contract, a licence or ticket it asks for); this decides, the same for every model. An office
+// profile has no gates. Each gate is pass, fail or unknown (the posting does not say); a licence the model records as
+// missing (a gap object) is "missing", named and not dropped (person rules 16). Ranges: hours count from the top (any
+// pattern that reaches the minimum, owner 2026-11-20), the rate from the bottom (the rate the job starts at).
+const WEEKS_A_YEAR = 52
+const ZERO_HOUR = /\bzero[\s-]*hours?\b|\bzhc\b|\b0[\s-]*hours?\s+contract/i
+const LICENCE_GENERIC = new Set(['full', 'uk', 'valid', 'clean', 'current', 'licence', 'license', 'licensed', 'ticket', 'card', 'certificate', 'holder', 'required', 'essential', 'a', 'an', 'the', 'with', 'and', 'or', 'of'])
+
+/** A number, or a range "a-b" / "a to b" with £ and commas allowed: { lo, hi }. Throws on anything else. */
+function amount(v, name) {
+  if (v === undefined || v === null || v === '') return null
+  if (typeof v === 'number' && Number.isFinite(v)) return { lo: v, hi: v }
+  const nums = String(v).replace(/[£,]/g, '').match(/\d+(?:\.\d+)?/g)
+  if (!nums || nums.length > 2 || /[a-z]{4,}/i.test(String(v).replace(/\bto\b|\bper\b|\bhours?\b|\ba week\b|\bweek\b|\bhour\b|\bph\b/gi, ''))) {
+    throw new Error(`hj: ${name} must be a number or a range such as 16-25, got ${JSON.stringify(v)}`)
+  }
+  const [a, b = a] = nums.map(Number)
+  return { lo: Math.min(a, b), hi: Math.max(a, b) }
+}
+
+function licenceGate(root, licence) {
+  if (!licence) return { gate: 'licence', result: 'pass', detail: 'the posting asks for no licence or ticket' }
+  const want = norm(licence).trim().split(' ').filter((w) => w.length >= 3 && !LICENCE_GENERIC.has(w))
+  const model = loadModel(root)
+  for (const [id, o] of Object.entries(model.objects ?? {})) {
+    if (!id.startsWith('gap/')) continue
+    const what = norm(o.values?.what ?? '')
+    if (want.some((w) => count(what, w) > 0)) {
+      return { gate: 'licence', result: 'missing', from: id, detail: `the posting asks for "${licence}"; the model records it as missing (${id}: ${o.values.what})` }
+    }
+  }
+  return { gate: 'licence', result: 'unknown', detail: `the posting asks for "${licence}" and the model has no record of it: ask the owner whether he holds it` }
+}
+
+/** The gates of one profile for one posting's facts: { profile, kind, verdict, gates: [{ gate, result, detail, rule, why }] }. */
+export function gate(root, id, facts = {}) {
+  const loaded = loadProfiles(root)
+  const x = loaded.profiles.find((p) => p.id === id)
+  if (!x) throw new Error(`hj: no profile "${id}"; the profiles are ${loaded.profiles.map((p) => p.id).join(', ')}`)
+  if (!KINDS[x.kind].gates) return { profile: id, kind: x.kind, verdict: 'pass', gates: [], note: `${x.name} is an office profile: it has no hours, pay or contract gates` }
+  const g = loaded.gates.hands_on
+  const why = g.why
+  const hours = amount(facts.hours, 'hours')
+  const rate = amount(facts.rate, 'rate')
+  const salary = amount(facts.salary, 'salary')
+  const out = []
+
+  const hoursRule = `${g.min_hours_per_week} hours a week or more`
+  if (!hours) out.push({ gate: 'hours', result: 'unknown', detail: 'the posting does not say how many hours a week', rule: hoursRule, why })
+  else {
+    const ok = hours.hi >= g.min_hours_per_week
+    const shown = hours.lo === hours.hi ? `${hours.hi}` : `${hours.lo} to ${hours.hi}`
+    out.push({ gate: 'hours', result: ok ? 'pass' : 'fail', detail: `${shown} hours a week${hours.lo !== hours.hi && ok && hours.lo < g.min_hours_per_week ? ' (the range reaches the minimum)' : ''}`, rule: hoursRule, why })
+  }
+
+  const rateRule = `above ${money(g.min_hourly_rate_gbp)} an hour`
+  let hourly = rate?.lo ?? null
+  let detail = rate ? `${rate.lo === rate.hi ? money(rate.lo) : `${money(rate.lo)} to ${money(rate.hi)}, counted from ${money(rate.lo)}`} an hour` : null
+  if (hourly === null && salary) {
+    if (hours) { hourly = salary.lo / (hours.hi * WEEKS_A_YEAR); detail = `${money(salary.lo)} a year over ${hours.hi} hours a week is ${money(hourly)} an hour` }
+    else detail = `${money(salary.lo)} a year, but with no hours a week there is no hourly rate`
+  }
+  if (hourly === null) out.push({ gate: 'rate', result: 'unknown', detail: detail ?? 'the posting gives no pay', rule: rateRule, why })
+  else out.push({ gate: 'rate', result: Math.round(hourly * 100) / 100 > g.min_hourly_rate_gbp ? 'pass' : 'fail', detail, rule: rateRule, why })
+
+  const contractRule = g.zero_hour_contract === 'refuse' ? 'never a zero-hour contract' : 'zero-hour contracts allowed'
+  if (!facts.contract) out.push({ gate: 'contract', result: 'unknown', detail: 'the posting does not say what contract', rule: contractRule, why })
+  else {
+    const zero = ZERO_HOUR.test(String(facts.contract))
+    out.push({ gate: 'contract', result: zero && g.zero_hour_contract === 'refuse' ? 'fail' : 'pass', detail: `"${facts.contract}"${zero ? ' is a zero-hour contract' : ''}`, rule: contractRule, why })
+  }
+
+  out.push({ ...licenceGate(root, facts.licence), rule: g.licence === 'skip' ? 'a licence the model lacks is a skip' : 'a licence the model lacks is named, not a skip', why })
+
+  const has = (r) => out.some((o) => o.result === r)
+  const missing = has('missing')
+  const verdict = has('fail') || (missing && g.licence === 'skip') ? 'fail' : missing ? 'missing_licence' : has('unknown') ? 'unknown' : 'pass'
+  return { profile: id, kind: x.kind, verdict, gates: out }
+}
+
+const VERDICT_WORD = {
+  pass: 'every gate passes',
+  fail: 'a gate fails: SKIP',
+  missing_licence: 'it needs a licence the model records as missing: show it with that fact named',
+  unknown: 'the posting leaves a gate open: read it again, or ask the owner',
+}
+
+export function asGateText(r) {
+  if (!r.gates.length) return `verdict: pass\n${r.note}`
+  const lines = [`verdict: ${r.verdict} (${VERDICT_WORD[r.verdict]})`]
+  for (const g of r.gates) lines.push(`${g.gate.padEnd(9)} ${g.result.padEnd(8)} ${g.detail}; rule: ${g.rule}`)
+  return lines.join('\n')
+}
