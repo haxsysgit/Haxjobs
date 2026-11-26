@@ -110,6 +110,9 @@ export function validate(e, campaignId, { profiles = null } = {}) {
   // Plan 012: when a line carries the posting check's verdict, it must be one of the three.
   if (e.source_verdict !== undefined && !['verified', 'plausible', 'suspect'].includes(e.source_verdict)) errs.push('source_verdict must be verified, plausible or suspect')
   if (e.deadline !== undefined && !/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?Z?)?$/.test(String(e.deadline))) errs.push('deadline must be a date like 2026-11-20 or 2026-11-20T17:00Z')
+  // Many roles of one title at one employer are told apart in mail by when each was sent (2026-11-26): the moment Submit
+  // was pressed, which a line written later for a batch does not show.
+  if (e.submitted_time !== undefined && !TS.test(String(e.submitted_time))) errs.push('submitted_time must be a UTC time like 2026-11-20T13:50:10Z (or "now" when the line is written right after Submit)')
   if (e.until !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(String(e.until))) errs.push('until must be a date like 2026-12-01')
   if (e.event === 'timeline/corrected') {
     const hasSet = e.set && typeof e.set === 'object' && !Array.isArray(e.set) && Object.keys(e.set).length > 0
@@ -172,6 +175,7 @@ function endsWithNewline(path) {
  * and returns the line it would write, but writes nothing (Plan 005.5).
  */
 export function append(path, e, { dryRun = false, campaignId, profiles = null } = {}) {
+  if (e && e.event === 'application/submitted' && e.submitted_time === 'now') e = { ...e, submitted_time: e.ts }
   const errs = validate(e, campaignId, { profiles })
   if (errs.length) throw new Error(`timeline: event refused, nothing written: ${errs.join('; ')}`)
   const write = () => {

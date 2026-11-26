@@ -44,13 +44,25 @@ export function jobNumber(app_id, url) {
   return (url ?? '').match(/\/vacancies\/(\d{5,})\//)?.[1] ?? null
 }
 
-/** The applications a message could be about: every role with a scored or later line, as the timeline stands. */
-export function applications(events) {
+/**
+ * The applications a message could be about: every role with a scored or later line, as the timeline stands. Each one
+ * carries when it was sent (`sent_ts`: the submitted line's `submitted_time`, else the fill record's time from
+ * `filledAt` when it is within the hour before that line, else the line's own time) and the replies already logged
+ * (`replies`, kind and message id), so roles of one title at one employer can be told apart (Bidvest Noonan, 2026-11-20).
+ */
+export function applications(events, { filledAt = {} } = {}) {
   const apps = new Map()
   for (const e of effective(events)) {
-    const a = apps.get(e.app_id) ?? { app_id: e.app_id, first_ts: e.ts, submitted: false }
+    const a = apps.get(e.app_id) ?? { app_id: e.app_id, first_ts: e.ts, submitted: false, sent_ts: null, replies: [] }
     if (e.event === 'role/scored' || e.event === 'application/staged') Object.assign(a, { company: e.company ?? a.company, role: e.role ?? a.role, url: e.url ?? a.url })
-    if (e.event === 'application/submitted') a.submitted = true
+    if (e.event === 'application/submitted') {
+      a.submitted = true
+      const filled = filledAt[e.app_id]
+      const nearFill = filled && filled <= e.ts && Date.parse(e.ts) - Date.parse(filled) <= 36e5
+      a.sent_ts = e.submitted_time ?? (nearFill ? filled : e.ts)
+    }
+    if (e.event === 'response/received') a.replies.push({ kind: e.kind, message_id: e.message_id ?? null })
+    if (e.event === 'outcome/recorded') a.replies.push({ kind: 'closed', message_id: e.message_id ?? null })
     if (e.ts < a.first_ts) a.first_ts = e.ts
     apps.set(e.app_id, a)
   }
@@ -98,9 +110,44 @@ export function score(record, app) {
   return { app_id: app.app_id, points, reasons }
 }
 
+const CLOSES = ['rejection', 'offer', 'closed']
+const ACK_BEFORE = 30 * 6e4, ACK_AFTER = 2 * 6e4
+
+/**
+ * Roles that tie on the message alone (one title at one employer, the message naming none of them) are told apart by
+ * what the timeline knows (owner, 2026-11-26: "this is a problem that comes up mostly when i apply to many similar
+ * roles, find a way to hadle it"). An acknowledgement goes to the role sent closest to it, in the 30 minutes before
+ * (2 minutes after, for a log written just after the click), not yet acknowledged, when that role is clearly the closest.
+ * Any other reply goes to the one tied role still open. Otherwise nothing is guessed.
+ */
+function tieBreak(record, tied, apps) {
+  const byId = new Map(apps.map((a) => [a.app_id, a]))
+  const mid = record.message_id ?? `record:${record.id}`
+  const had = (s, kinds) => (byId.get(s.app_id)?.replies ?? []).some((x) => kinds.includes(x.kind) && x.message_id !== mid)
+  const open = tied.filter((s) => !had(s, CLOSES))
+  const kind = record.recognised?.kind
+  if (kind === 'acknowledged') {
+    const t = Date.parse(record.date)
+    const pool = open.filter((s) => !had(s, ['acknowledged']))
+      .map((s) => ({ s, sent: Date.parse(byId.get(s.app_id)?.sent_ts ?? '') }))
+      .filter((x) => x.sent >= t - ACK_BEFORE && x.sent <= t + ACK_AFTER)
+      .map((x) => ({ ...x, d: Math.abs(x.sent - t) })).sort((a, b) => a.d - b.d)
+    if (pool.length && (pool.length === 1 || pool[0].d * 2 < pool[1].d)) {
+      const secs = Math.round((t - pool[0].sent) / 1e3)
+      const when = secs >= 0 ? `sent ${secs < 120 ? `${secs} seconds` : `${Math.round(secs / 60)} minutes`} before the message` : `sent ${-secs} seconds after the message (the log follows the click)`
+      return { pick: pool[0].s, how: 'sent_time', reason: `${when}, the closest of ${tied.length} like it not yet acknowledged` }
+    }
+    return { open }
+  }
+  if (REPLY_TO_SENT.has(kind) && open.length === 1) return { pick: open[0], how: 'only_open', reason: `the only one of ${tied.length} like it still open`, open }
+  return { open }
+}
+
 /**
  * Links a recognised record to an application. Noise is skipped. Only roles first seen before the message (with a
- * day's grace) are candidates. Returns { status: matched | ambiguous | none | skipped, app_id, points, candidates }.
+ * day's grace) are candidates. Returns { status: matched | ambiguous | none | skipped, app_id, points, candidates }; when
+ * roles tie, `among` names every one of them still open, `group` the employer when they are all at one, and a match
+ * made by telling them apart names its `tie_break`.
  */
 export function match(record, apps) {
   const kind = record.recognised?.kind
@@ -113,6 +160,13 @@ export function match(record, apps) {
   const [best, next] = scored
   const candidates = scored.slice(0, 3)
   if (!best || best.points < 5) return { status: 'none', app_id: null, points: best?.points ?? 0, candidates }
-  if (next && best.points - next.points < 3) return { status: 'ambiguous', app_id: null, points: best.points, candidates }
+  if (next && best.points - next.points < 3) {
+    const tied = scored.filter((s) => best.points - s.points < 3)
+    const t = tieBreak(record, tied, apps)
+    const among = (t.open ?? tied).map((s) => s.app_id)
+    if (t.pick) return { status: 'matched', app_id: t.pick.app_id, points: t.pick.points, reasons: [...t.pick.reasons, t.reason], tie_break: t.how, among: tied.map((s) => s.app_id), candidates }
+    const companies = new Set(tied.map((s) => apps.find((a) => a.app_id === s.app_id)?.company))
+    return { status: 'ambiguous', app_id: null, points: best.points, candidates, among, ...(companies.size === 1 ? { group: [...companies][0] } : {}) }
+  }
   return { status: 'matched', app_id: best.app_id, points: best.points, reasons: best.reasons, candidates }
 }

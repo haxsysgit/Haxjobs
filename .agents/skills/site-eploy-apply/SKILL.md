@@ -55,7 +55,8 @@ on every `browser_batch` (2026-11-19): use single calls.
 5. Read back every value, then submit only for a role the owner has named. Success is
    `application-complete.aspx?VacancyID=<id>`, "Thank you for your application". "Print Profile" there
    (`profile/applicationdata.aspx?VacancyID=<id>`) lists every answer as sent: use it as the proof.
-6. Record: `hj fill record`, `hj timeline add application/submitted` (source eploy, treatment T1),
+6. Record: `hj fill record`, `hj timeline add application/submitted` (source eploy, treatment T1, `--field
+   submitted_time=now` straight after each Submit, never one batch of lines at the end),
    `hj bank seen`.
 
 ## Uploading a new CV

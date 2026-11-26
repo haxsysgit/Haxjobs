@@ -49,7 +49,20 @@ export const REPLY_KINDS = ['acknowledged', 'task', 'intro_call', 'interview', '
 
 const brief = (r) => ({ id: r.id, account: r.account, date: r.date, from_domain: r.from?.domain, subject: (r.subject ?? '').slice(0, 120),
   kind: r.recognised?.kind ?? null, decided_by: r.recognised?.decided_by ?? null, match: r.match?.status ?? null, app_id: r.match?.app_id ?? null,
-  candidates: (r.match?.candidates ?? []).map((c) => c.app_id), deadline: r.recognised?.deadline ?? null, suspicious: r.recognised?.suspicious ?? false })
+  candidates: (r.match?.candidates ?? []).map((c) => c.app_id), ...(r.match?.among ? { among: r.match.among } : {}), ...(r.match?.group ? { group: r.match.group } : {}),
+  ...(r.match?.tie_break ? { tie_break: r.match.tie_break } : {}), deadline: r.recognised?.deadline ?? null, suspicious: r.recognised?.suspicious ?? false })
+
+/** When each sent role's form was recorded as filled (fill.json), a stand-in for the send time on lines without one. */
+function filledTimes(dir, events) {
+  const out = {}
+  if (!dir) return out
+  for (const e of events) {
+    if (e.event !== 'application/submitted' || e.submitted_time || out[e.app_id]) continue
+    const f = _join(dir, e.app_id, 'fill.json')
+    try { if (_exists(f)) { const at = JSON.parse(_read(f, 'utf8')).filled_at; if (at) out[e.app_id] = at } } catch { /* an unreadable record is no time */ }
+  }
+  return out
+}
 
 /**
  * Stages 3 and 4 over every kept record: recognise what is new (or everything with `all`, after the rules change),
@@ -57,8 +70,11 @@ const brief = (r) => ({ id: r.id, account: r.account, date: r.date, from_domain:
  */
 export function mailReview(root, { all = false } = {}) {
   const p = paths(root)
-  const apps = applications(readTimeline(p.timeline).events)
-  const records = listRecords(p.mail)
+  const { events } = readTimeline(p.timeline)
+  const apps = applications(events, { filledAt: filledTimes(p.applications, events) })
+  // Oldest first, and each match counted at once: two acknowledgements of one batch must not both go to one role.
+  const records = listRecords(p.mail).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+  const byId = new Map(apps.map((a) => [a.app_id, a]))
   const counts = { records: records.length, kind: {}, match: {} }
   const questions = []
   const rows = []
@@ -75,6 +91,7 @@ export function mailReview(root, { all = false } = {}) {
     }
     if (r.match?.status !== 'confirmed') r = updateRecord(p.mail, r, { match: match(r, apps) })
     const k = r.recognised.kind, m = r.match.status
+    if (['matched', 'confirmed'].includes(m) && REPLY_KINDS.includes(k)) byId.get(r.match.app_id)?.replies.push({ kind: k, message_id: r.message_id ?? `record:${r.id}` })
     counts.kind[k] = (counts.kind[k] ?? 0) + 1
     counts.match[m] = (counts.match[m] ?? 0) + 1
     rows.push(brief(r))
@@ -100,7 +117,9 @@ export function mailDecide(root, id, { kind, app_id = null, by = 'agent' } = {})
   return brief(updateRecord(p.mail, r, { recognised, match: m }))
 }
 
-const matchConfidence = (m) => (m.status === 'confirmed' ? 1 : m.points >= 10 ? 0.95 : m.points >= 8 ? 0.9 : 0.8)
+// A role told apart from others like it by its send time is fairly sure; by being the only one open, less so: that
+// one waits for a yes in the live run (0.8).
+const matchConfidence = (m) => (m.status === 'confirmed' ? 1 : m.tie_break === 'sent_time' ? 0.85 : m.tie_break === 'only_open' ? 0.75 : m.points >= 10 ? 0.95 : m.points >= 8 ? 0.9 : 0.8)
 
 /**
  * Stage 5: the timeline lines the matched messages would make, each checked, none written. Messages already behind a

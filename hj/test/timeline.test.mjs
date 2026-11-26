@@ -1,7 +1,7 @@
 // Plan 005 slice 2: hj timeline. Written before the code.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, writeFileSync, readFileSync, appendFileSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, readFileSync, appendFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -141,4 +141,16 @@ test('CLI: hj timeline add fills ts, campaign_id and model_revision, and refuses
   assert.equal(readTimeline(timeline).events.length, 1)
   const st = JSON.parse(run(['timeline', 'status', '--json']))
   assert.equal(st.in_flight.length, 1)
+})
+
+test('a send line may carry the moment Submit was pressed, and "now" means the line\'s own time (2026-11-26)', () => {
+  const base = { ts: '2026-11-26T21:00:00Z', event: 'application/submitted', app_id: '2026-11-26-acme-cleaner', campaign_id: 'c1', model_revision: 1, by: 'agent', model: 'claude-opus-5-5', submitted_at: '2026-11-26', treatment: 'T1', source: 'eploy', first_seen_at: '2026-11-26' }
+  assert.deepEqual(validate({ ...base, submitted_time: '2026-11-26T20:59:41Z' }, 'c1'), [])
+  assert.ok(validate({ ...base, submitted_time: '20:59' }, 'c1').some((x) => x.includes('submitted_time')))
+  const dir = mkdtempSync(join(tmpdir(), 'hj-st-'))
+  try {
+    const file = join(dir, 'timeline.jsonl'); writeFileSync(file, '')
+    const line = JSON.parse(append(file, { ...base, submitted_time: 'now' }, { campaignId: 'c1' }))
+    assert.equal(line.submitted_time, base.ts)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
 })
