@@ -13,7 +13,10 @@ export const BOARDS = new Set(['indeed', 'linkedin', 'reed', 'totaljobs', 'glass
 export function foundViaOf({ found_via = null, source = null, url = null } = {}, inbox = null) {
   if (found_via) return found_via
   if (source && BOARDS.has(String(source).toLowerCase())) return `board:${String(source).toLowerCase()}`
-  const file = url && inbox ? inbox.get(url) : null
+  const hit = url && inbox ? inbox.get(url) : null
+  // Plan 015 Part B: an inbox line written by the sweep says how the role was found itself
+  if (hit && typeof hit === 'object' && hit.found_via) return hit.found_via
+  const file = hit && typeof hit === 'object' ? hit.file : hit
   if (file) {
     const m = /^(?:([a-z0-9][a-z0-9_-]*?)-)?\d{4}-\d{2}-\d{2}\.md$/.exec(file)
     if (m?.[1]) return `traverse:${m[1]}`
@@ -22,13 +25,16 @@ export function foundViaOf({ found_via = null, source = null, url = null } = {},
   return 'not recorded'
 }
 
-/** Every url in the inbox files, mapped to the first file (by its date) that named it. */
+/** Every url in the inbox files, mapped to the first file (by its date) that named it, or to { file, found_via } when its line says how it was found. */
 export function inboxIndex(dir) {
   const idx = new Map()
   if (!existsSync(dir)) return idx
   const dated = (f) => (/(\d{4}-\d{2}-\d{2})\.md$/.exec(f)?.[1] ?? '9999') + f
   for (const f of readdirSync(dir).filter((x) => x.endsWith('.md')).sort((a, b) => (dated(a) < dated(b) ? -1 : 1))) {
-    for (const u of readFileSync(join(dir, f), 'utf8').match(/https?:\/\/[^\s|)<>]+/g) ?? []) if (!idx.has(u)) idx.set(u, f)
+    for (const line of readFileSync(join(dir, f), 'utf8').split('\n')) {
+      const via = /\| found via ([a-z]+(?::[a-z0-9][a-z0-9_.-]*)?) \|/.exec(line)?.[1] ?? null
+      for (const u of line.match(/https?:\/\/[^\s|)<>]+/g) ?? []) if (!idx.has(u)) idx.set(u, via ? { file: f, found_via: via } : f)
+    }
   }
   return idx
 }

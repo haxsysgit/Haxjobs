@@ -67,8 +67,8 @@ export const EVENTS = {
 export const MAIL_FIELDS = { message_id: text, account: text, from_domain: text, decided_by: text, confidence: num01 }
 
 // Plan 015 A: a role/scored line's found_via (a contact/found line has its own list, above).
-export const FOUND_VIA = /^(?:(?:feed|traverse|xray|board|agency):[a-z0-9][a-z0-9_.-]*|owner|relative|outreach)$/
-const FOUND_VIA_HELP = 'must be feed:<ats>, traverse:<employer>, xray:<query id>, board:<board>, agency:<name>, owner, relative or outreach (lower case, for example traverse:mitie)'
+export const FOUND_VIA = /^(?:(?:feed|sweep|traverse|xray|board|agency):[a-z0-9][a-z0-9_.-]*|owner|relative|outreach)$/
+const FOUND_VIA_HELP = 'must be feed:<ats>, sweep:<ats>, traverse:<employer>, xray:<query id>, board:<board>, agency:<name>, owner, relative or outreach (lower case, for example traverse:mitie)'
 
 const TS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/
 const APP_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/

@@ -109,3 +109,15 @@ test('Plan 015 A: inboxIndex maps each url in the inbox files to the file that n
   assert.equal(idx.get('https://jobs.ocs.com/vacancies/2/cleaner.html'), 'ocs-2026-11-19.md')
   assert.equal(inboxIndex(join(dir, 'missing')).size, 0)
 })
+
+test('Plan 015 B: an inbox line that says how the role was found is read as it says', async () => {
+  const { mkdtempSync, writeFileSync, mkdirSync } = await import('node:fs')
+  const { join } = await import('node:path')
+  const { tmpdir } = await import('node:os')
+  const { inboxIndex, foundViaOf } = await import('../lib/report.mjs')
+  const dir = mkdtempSync(join(tmpdir(), 'hj-inbox-'))
+  writeFileSync(join(dir, '2026-11-27.md'), '- [ ] solve.ai: AI Engineer | London | 2.0h old | verified | found via sweep:ashby | https://jobs.ashbyhq.com/solve.ai/1\n- [ ] Juro: AI Engineer | London | age ? | verified | contact jobs@juro.com | found via board:hn | https://news.ycombinator.com/item?id=4601\n')
+  const idx = inboxIndex(dir)
+  assert.equal(foundViaOf({ url: 'https://jobs.ashbyhq.com/solve.ai/1', source: 'ashby' }, idx), 'sweep:ashby', 'not feed:ashby: the board was swept, not watched')
+  assert.equal(foundViaOf({ url: 'https://news.ycombinator.com/item?id=4601', source: 'email' }, idx), 'board:hn')
+})

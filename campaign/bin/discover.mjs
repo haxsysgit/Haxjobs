@@ -1,0 +1,216 @@
+#!/usr/bin/env node
+// Plan 015 Part B: the board sweep. Reads the boards nobody picked on the careers systems the watch tower already reads.
+//   node campaign/bin/discover.mjs boards [--ats ashby,greenhouse] [--crawl CC-MAIN-2026-47] [--from <file of urls>]
+//        list every board Common Crawl knows on each system into campaign/watch/boards.json; --from adds the boards named
+//        by careers addresses in a file (Google site: results, a list someone sent), each marked with where it came from
+//   node campaign/bin/discover.mjs sweep [--ats ashby] [--limit <n>] [--dry-run]
+//        read every listed board not already in sources.json, and write new roles to today's inbox (found via sweep:<ats>)
+//   node campaign/bin/discover.mjs workable [--dry-run]     Workable's job search (found via board:workable)
+//   node campaign/bin/discover.mjs hn [--dry-run]           the latest Hacker News "Who is hiring" (found via board:hn)
+//   node campaign/bin/discover.mjs all [--dry-run]          boards when the list is older than a week, then the other three
+// Settings in campaign/watch/sweep.json. Public pages and APIs only; nothing is applied for or sent.
+import { readFileSync, writeFileSync, existsSync, mkdirSync, appendFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { ATS, mapLimit, matcher, timelineIndex } from './lib/feeds.mjs'
+import { checkListing } from './lib/posting.mjs'
+import { SYSTEMS, boardFromUrl, boardsFromCdx, cdxUrl, placeOk, pickNew, workableSearchRows, hnRows, inboxSection, AGENT_TITLE, notAnAgentRole } from './lib/discover.mjs'
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
+const dir = join(root, 'campaign/watch')
+const F = { sources: join(dir, 'sources.json'), sweep: join(dir, 'sweep.json'), boards: join(dir, 'boards.json'), seen: join(dir, 'sweep-seen.json') }
+const load = (f, d) => (existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : d)
+const [cmd, ...rest] = process.argv.slice(2)
+const flag = (k) => rest.includes(`--${k}`)
+const opt = (k) => (rest.includes(`--${k}`) ? rest[rest.indexOf(`--${k}`) + 1] : null)
+const dry = flag('dry-run')
+const now = Date.now()
+const conf = load(F.sweep, {})
+const sources = load(F.sources, { filters: {}, companies: [] })
+const notAJob = new RegExp(conf.title_exclude_more ?? '(?!)', 'i')
+const watchTitle = matcher(sources.filters).title
+// A title that names another country is that country's role whatever its location says ("AI Training - Sacramento, US").
+const abroad = new RegExp(sources.filters.remote_not_uk ?? '(?!)', 'i')
+const title = (t) => watchTitle(t) && !notAJob.test(t) && !notAnAgentRole(t) && !abroad.test(t), place = placeOk(sources.filters)
+const UA = { 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', accept: 'application/json, text/plain, */*' }
+// Common Crawl's index answers 502 or 503 at busy times: up to five tries, waiting longer each time.
+const get = async (url, as = 'json', tries = /commoncrawl/.test(url) ? 5 : 3) => {
+  for (let i = 0; i < tries; i++) {
+    try {
+      const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(30000) })
+      if (r.ok) return as === 'json' ? await r.json() : await r.text()
+      if (r.status < 500 && r.status !== 429) return null
+    } catch { /* retried */ }
+    if (i < tries - 1) await new Promise((s) => setTimeout(s, (/commoncrawl/.test(url) ? 6000 : 2000) * (i + 1)))
+  }
+  return null
+}
+// A board's remembered ids are kept short (the last 12 characters of a role id) so a first read of thousands of boards
+// stays a few megabytes.
+const short = (id) => String(id).slice(-12)
+const seenAll = load(F.seen, {})
+const known = (key) => new Set((seenAll[key] ?? []).map(String))
+const remember = (key, ids) => { seenAll[key] = [...new Set([...(seenAll[key] ?? []), ...ids.map(short)])] }
+const asKnown = (key) => { const s = known(key); return { has: (id) => s.has(short(id)) } }
+
+const employers = load(join(root, 'campaign/sites/employers.json'), { employers: [] }).employers
+const norm = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '')
+const timelineFile = join(root, 'campaign/timeline.jsonl')
+const knownRole = timelineIndex(existsSync(timelineFile) ? readFileSync(timelineFile, 'utf8') : '')
+const today = new Date(now).toISOString().slice(0, 10)
+function annotate(j) {
+  const employer = employers.find((e) => (e.board && norm(e.board) === norm(j.board ?? j.company)) || norm(e.name) === norm(j.company))
+  const r = checkListing({ company: j.company, employer, sourceKind: j.sourceKind ?? 'ats', postedAt: j.published ? new Date(j.published).toISOString().slice(0, 10) : null, today })
+  return { ...j, source: r.verdict === 'verified' ? 'verified' : `${r.verdict.toUpperCase()} (${r.evidence.join('; ') || 'employer not checked yet'})`, known: knownRole(j.url) }
+}
+function write(heading, rows) {
+  const section = inboxSection(`${new Date(now).toISOString()} (${heading})`, rows.map(annotate))
+  if (dry) { process.stdout.write(section); return }
+  mkdirSync(join(dir, 'inbox'), { recursive: true })
+  appendFileSync(join(dir, 'inbox', `${today}.md`), section)
+  writeFileSync(F.seen, JSON.stringify(seenAll) + '\n')
+}
+
+async function latestCrawl() {
+  const c = await get('https://index.commoncrawl.org/collinfo.json')
+  return c?.[0]?.id ?? null
+}
+
+// boards.json keeps each system's boards grouped by where they came from ({ via, added, slugs }), one group per line of
+// slugs, so ten thousand boards stay a small file; in memory a board is boards[ats][slug] = { via, added }.
+function readBoards() {
+  const raw = load(F.boards, null)
+  if (!raw) return null
+  const boards = {}
+  for (const [ats, groups] of Object.entries(raw.boards ?? {})) {
+    boards[ats] = {}
+    for (const g of Array.isArray(groups) ? groups : []) for (const slug of g.slugs ?? []) boards[ats][slug] = { via: g.via, added: g.added }
+  }
+  return { ...raw, boards }
+}
+function saveBoards(list) {
+  const boards = {}
+  for (const [ats, map] of Object.entries(list.boards)) {
+    const groups = new Map()
+    for (const [slug, b] of Object.entries(map).sort(([a], [b]) => (a < b ? -1 : 1))) {
+      const k = `${b.via}|${b.added}`
+      if (!groups.has(k)) groups.set(k, { via: b.via, added: b.added, slugs: [] })
+      groups.get(k).slugs.push(slug)
+    }
+    boards[ats] = [...groups.values()]
+  }
+  writeFileSync(F.boards, JSON.stringify({ ...list, boards }, null, 1).replace(/"slugs": \[\n\s+([\s\S]*?)\n\s+\]/g, (m, inner) => `"slugs": [${inner.replace(/\n\s+/g, ' ')}]`) + '\n')
+}
+
+async function boards() {
+  const list = readBoards() ?? ({ about: 'Plan 015 Part B: every board the sweep reads, per careers system, with where it was found (commoncrawl or a file of addresses). Built by campaign/bin/discover.mjs boards; the watch tower\'s own boards (sources.json) are skipped at sweep time.', boards: {} })
+  for (const ats of Object.keys(SYSTEMS)) list.boards[ats] ??= {}
+  const from = opt('from')
+  if (from) {
+    let added = 0
+    for (const u of readFileSync(from, 'utf8').match(/https?:\/\/[^\s"'<>|)]+/g) ?? []) {
+      const b = boardFromUrl(u)
+      if (b && !list.boards[b.ats][b.slug]) { list.boards[b.ats][b.slug] = { via: `file:${from.split('/').pop()}`, added: today }; added++ }
+    }
+    console.log(`${added} boards added from ${from}`)
+  } else {
+    const crawl = opt('crawl') ?? (await latestCrawl())
+    if (!crawl) { console.error('Common Crawl did not say which crawl is latest; pass --crawl CC-MAIN-YYYY-WW'); process.exit(1) }
+    const systems = opt('ats') ? opt('ats').split(',') : conf.systems ?? Object.keys(SYSTEMS)
+    for (const ats of systems) {
+      let found = 0, failed = 0
+      for (const host of SYSTEMS[ats].hosts) {
+        const pages = (await get(cdxUrl(crawl, host, 0).replace(/&fl=url&page=0$/, '&showNumPages=true')))?.pages ?? 0
+        if (!pages) { failed++; console.log(`${ats} ${host}: Common Crawl gave no page count (it sometimes answers 502; run again later)`); continue }
+        for (let p = 0; p < pages; p++) {
+          const t = await get(cdxUrl(crawl, host, p), 'text')
+          if (!t) { failed++; continue }
+          for (const slug of boardsFromCdx(t, ats)) if (!list.boards[ats][slug]) { list.boards[ats][slug] = { via: `commoncrawl:${crawl}`, added: today }; found++ }
+        }
+      }
+      console.log(`${ats}: ${found} boards added (${Object.keys(list.boards[ats]).length} listed)${failed ? `, ${failed} index pages unread` : ''}`)
+    }
+    list.crawl = crawl
+  }
+  list.updated = new Date(now).toISOString()
+  if (!dry) saveBoards(list)
+}
+
+async function sweep() {
+  const list = readBoards()
+  if (!list) { console.error('no boards listed yet: run node campaign/bin/discover.mjs boards'); process.exit(1) }
+  const watched = new Set(sources.companies.map((c) => `${c.ats}:${String(c.slug).toLowerCase()}`))
+  const systems = opt('ats') ? opt('ats').split(',') : conf.systems ?? Object.keys(SYSTEMS)
+  // Common Crawl lists some boards twice in different case (Clera and clera, 2026-11-27); the systems read them alike.
+  const once = new Set()
+  let todo = systems.flatMap((ats) => Object.keys(list.boards[ats] ?? {}).filter((slug) => !watched.has(`${ats}:${slug.toLowerCase()}`))
+    .filter((slug) => !once.has(`${ats}:${slug.toLowerCase()}`) && once.add(`${ats}:${slug.toLowerCase()}`)).map((slug) => ({ ats, slug })))
+  if (opt('limit')) todo = todo.slice(0, Number(opt('limit')))
+  const report = []
+  let read = 0, withRoles = 0, unread = 0, firsts = 0
+  // A board that does not answer is tried once more at the end, two at a time: a system that slows a fast reader down
+  // (the second sweep of 2026-11-27 read 800 boards fewer than the first) answers a slow one.
+  const missed = []
+  const readOne = async ({ ats, slug }, last) => {
+    const jobs = await ATS[ats](slug)
+    if (!jobs) { if (last) unread++; else missed.push({ ats, slug }); return }
+    read++
+    const key = `${ats}:${slug}`
+    const firstRead = !seenAll[key]
+    if (firstRead) firsts++
+    if (jobs.length) withRoles++
+    const r = pickNew(jobs, { known: asKnown(key), firstRead, now, firstReadDays: conf.first_read_days ?? 7, laterDays: conf.later_days ?? 30, title, place })
+    remember(key, r.seen)
+    for (const j of r.report) report.push({ ...j, company: slug, board: slug, found_via: `sweep:${ats}` })
+  }
+  await mapLimit(todo, conf.concurrency ?? 8, (b) => readOne(b, false))
+  await mapLimit(missed, 2, (b) => readOne(b, true))
+  write(`sweep: ${read} boards read, ${firsts} for the first time, ${withRoles} with roles${unread ? `, ${unread} gave no board (closed, or not a board)` : ''}; ${report.length} new, ${report.filter((j) => AGENT_TITLE.test(j.title)).length} AI or agent`, report)
+  console.log(`${read}/${todo.length} boards read (${firsts} for the first time), ${report.length} new roles, ${report.filter((j) => AGENT_TITLE.test(j.title)).length} with AI or agent titles${unread ? `; ${unread} gave no board (closed, or not a board)` : ''}`)
+}
+
+async function workable() {
+  const w = conf.workable_search ?? {}
+  const key = 'board:workable'
+  const firstRead = !seenAll[key]
+  const rows = new Map()
+  const pairs = (w.keywords ?? []).flatMap((k) => (w.places ?? []).map((p) => [k, p]))
+  let failed = 0
+  await mapLimit(pairs, 4, async ([k, p]) => {
+    let tok = null
+    for (let i = 0; i < (w.pages ?? 4); i++) {
+      const d = await get(`https://jobs.workable.com/api/v1/jobs?query=${encodeURIComponent(k)}&location=${encodeURIComponent(p)}${tok ? `&pageToken=${encodeURIComponent(tok)}` : ''}`)
+      if (!d) { failed++; break }
+      for (const r of workableSearchRows(d)) rows.set(r.id, r)
+      tok = d.nextPageToken
+      if (!tok || !d.jobs?.length) break
+    }
+  })
+  const r = pickNew([...rows.values()], { known: asKnown(key), firstRead, now, firstReadDays: conf.first_read_days ?? 7, laterDays: conf.later_days ?? 30, title, place })
+  remember(key, r.seen)
+  const out = r.report.map((j) => ({ ...j, company: rows.get(j.id).company, found_via: 'board:workable', sourceKind: 'board' }))
+  write(`Workable job search: ${pairs.length} searches, ${rows.size} roles read${failed ? `, ${failed} searches failed` : ''}; ${out.length} new, ${out.filter((j) => AGENT_TITLE.test(j.title)).length} AI or agent`, out)
+  console.log(`Workable search: ${rows.size} roles read, ${out.length} new${failed ? `; ${failed} searches failed` : ''}`)
+}
+
+async function hn() {
+  const s = await get('https://hn.algolia.com/api/v1/search_by_date?tags=story,author_whoishiring&hitsPerPage=10')
+  const thread = s?.hits?.find((h) => /who is hiring/i.test(h.title))
+  if (!thread) { console.error('no "Who is hiring" thread found'); process.exit(1) }
+  const item = await get(`https://hn.algolia.com/api/v1/items/${thread.objectID}`)
+  const key = 'board:hn'
+  const rows = hnRows(item)
+  const r = pickNew(rows, { known: asKnown(key), firstRead: !seenAll[key], now, firstReadDays: conf.hn?.first_read_days ?? 31, laterDays: 45, title, place })
+  remember(key, r.seen)
+  const out = r.report.map((j) => ({ ...j, found_via: 'board:hn', sourceKind: 'board' }))
+  write(`Hacker News, ${thread.title}: ${rows.length} posts; ${out.length} new in his places`, out)
+  console.log(`${thread.title}: ${rows.length} posts, ${out.length} new in his places`)
+}
+
+const age = (f) => (existsSync(f) ? (now - Date.parse(load(f, {}).updated ?? 0)) / 864e5 : Infinity)
+const run = { boards, sweep, workable, hn, async all() {
+  if (age(F.boards) > (conf.boards_max_age_days ?? 7)) await boards()
+  await sweep(); await workable(); await hn()
+} }
+if (!run[cmd]) { console.error('usage: discover.mjs boards|sweep|workable|hn|all [--dry-run] (see the head of this file)'); process.exit(1) }
+await run[cmd]()
