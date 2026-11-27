@@ -166,6 +166,21 @@ test('upload_file reaches a hidden file input far from its link when the page ha
   await call('navigate_page', { pageId: page, type: 'url', url: FORM })
 })
 
+test('upload_file catches the file chooser a link opens with an input that exists only during the click', async (t) => {
+  // Plan 013.5 K (2026-11-27): Mitie's "Upload CV" link makes a file input, clicks it and removes it, so no input is
+  // ever on the page for upload_file to find. The chooser the click opens is caught instead, and never shown.
+  if (needsChrome(t)) return
+  writeFileSync(join(work, 'chooser.html'), `<!doctype html><title>Chooser</title><p id=got>none</p>
+<a href="#" id=up onclick="event.preventDefault(); const i = document.createElement('input'); i.type = 'file';
+i.onchange = () => { document.getElementById('got').textContent = i.files[0].name }; document.body.appendChild(i); i.click(); i.remove()">Upload CV</a>`)
+  await call('navigate_page', { pageId: page, type: 'url', url: pathToFileURL(join(work, 'chooser.html')).href })
+  const s = (await call('take_snapshot', { pageId: page })).text
+  const r = await call('upload_file', { pageId: page, uid: uidOf(s, 'Upload CV', 'link'), filePaths: [cv] })
+  assert.equal(r.isError, false, r.text)
+  assert.equal(await value(page, 'document.getElementById("got").textContent'), 'cv.pdf')
+  await call('navigate_page', { pageId: page, type: 'url', url: FORM })
+})
+
 test('a click that opens a dialog comes back at once; the dialog is dismissed, never accepted', async (t) => {
   if (needsChrome(t)) return
   const s = (await call('take_snapshot', { pageId: page })).text

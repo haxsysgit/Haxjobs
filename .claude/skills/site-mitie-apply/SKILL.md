@@ -70,9 +70,10 @@ apply. Apply Now goes to `/jobs/vacancy/<id>/questions/1/`:
      page asks for txt, rtf, doc or docx); the page can read "Loading files" for a while, so wait before deciding none
      is there. Press the CV page's Next to mark it complete. Deleting the carried CV and uploading another does not
      work for an agent: "Upload CV" creates its file input only for the moment of the click and removes it, so
-     `upload_file` finds nothing, even with the far-input fallback of 2026-11-27. Uploading there is the owner's
-     (he clicks Upload CV and picks the `.docx` in the role folder) until the file chooser itself is caught (Plan
-     013.5 K). So keep the carried CV unless it is wrong for the role.
+     `upload_file` finds nothing, even with the far-input fallback of 2026-11-27. Since 2026-11-27 `upload_file` on the
+     `Upload CV` link clicks it with the file chooser intercepted and puts the file in the input the click made
+     (Plan 013.5 K; tested on a page built like Mitie's, not yet proven on Mitie itself). If it still fails, the
+     owner clicks Upload CV and picks the `.docx` in the role folder.
    - Supporting Information has two pages and keeps answers only at the end: page 1 "Do you require Sponsorship to
      work for Mitie in the UK?" (now only: No; the page says a visa route independent of the job needs none) and
      "worked for us before" (No); page 2 "convicted of a Criminal Offence which is not spent" (No, from

@@ -95,6 +95,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
   const worlds = new Map() // tabId -> execution context id of the overlay's private world
   const session = { label: null, stopped: false, waiting: '' }
   const dialogs = new Map() // tabId -> message
+  const choosers = new Map() // tabId -> resolves with the backendNodeId of a caught file chooser's input
   const dialogWaiters = new Map() // tabId -> [resolve] for a click waiting to see whether a dialog opens
   const consoles = new Map() // tabId -> [{ msgid, type, text }]
   const urls = new Map() // tabId -> top frame URL, so a high site gets no overlay
@@ -245,6 +246,19 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
     this.dispatchEvent(new PointerEvent('pointerup', p)); this.dispatchEvent(new MouseEvent('mouseup', o))
     if (typeof this.click === 'function') this.click(); else this.dispatchEvent(new MouseEvent('click', o))
   }`
+  // Plan 013.5 K: a control whose file input exists only while it is clicked (Mitie's "Upload CV" makes one, clicks it
+  // and removes it). Clicking it with the chooser intercepted gives the input without showing the owner a dialog.
+  async function catchChooser(tabId, ref, ms = 4000) {
+    await send(tabId, 'Page.setInterceptFileChooserDialog', { enabled: true })
+    try {
+      const caught = new Promise((res) => { choosers.set(tabId, res); setTimeout(() => res(null), ms) })
+      await clickAt(tabId, ref)
+      return await caught
+    } finally {
+      choosers.delete(tabId)
+      await send(tabId, 'Page.setInterceptFileChooserDialog', { enabled: false }).catch(() => {})
+    }
+  }
   async function clickAt(tabId, ref, clickCount = 1) {
     const { x, y } = await point(tabId, ref)
     overlay(tabId, 'press()').catch(() => {})
@@ -486,6 +500,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       // dropped when its contexts were cleared; the same page keeps its world, so no second overlay.
       else if (method === 'Page.loadEventFired' && attached.has(tabId) && !session.stopped) showOverlay(tabId)
       if (method === 'Page.frameNavigated' && !params.frame?.parentId && params.frame?.url) { urls.set(tabId, params.frame.url); pointers.delete(tabId) }
+      if (method === 'Page.fileChooserOpened') { choosers.get(tabId)?.(params.backendNodeId ?? null); choosers.delete(tabId) }
       if (method === 'Page.javascriptDialogOpening') {
         dialogs.set(tabId, params.message)
         for (const w of dialogWaiters.get(tabId) ?? []) w(params.message || '(no message)')
@@ -619,11 +634,12 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       // The input at or near the element; failing that, the page's only file input (Plan 013.5 K: Mitie's "Upload CV"
       // link and its hidden input sit far apart). Two or more far away is ambiguous, and refused.
       const r = await send(tabId, 'Runtime.callFunctionOn', { objectId: obj, functionDeclaration: 'function () { if (this.matches && this.matches("input[type=file]")) return this; let el = this; for (let i = 0; i < 6 && el; i++, el = el.parentElement) { const f = el.querySelector && el.querySelector("input[type=file]"); if (f) return f } const all = this.ownerDocument.querySelectorAll("input[type=file]"); return all.length === 1 ? all[0] : all.length }' })
-      if (typeof r.result?.value === 'number' && r.result.value > 1) say(`there is no file input near this element, and ${r.result.value} file inputs on the page; name the one to use`)
-      if (!r.result?.objectId) say('there is no file input at or near this element')
-      const { node } = await send(tabId, 'DOM.describeNode', { objectId: r.result.objectId })
-      await point(tabId, ref).catch(() => {})
-      await send(tabId, 'DOM.setFileInputFiles', { files: paths, backendNodeId: node.backendNodeId })
+      let backendNodeId = r.result?.objectId ? (await send(tabId, 'DOM.describeNode', { objectId: r.result.objectId })).node.backendNodeId : null
+      if (!backendNodeId) backendNodeId = await catchChooser(tabId, ref)
+      if (!backendNodeId && typeof r.result?.value === 'number' && r.result.value > 1) say(`there is no file input near this element, and ${r.result.value} file inputs on the page; name the one to use`)
+      if (!backendNodeId) say('there is no file input at or near this element, and clicking it opened no file chooser')
+      if (r.result?.objectId) await point(tabId, ref).catch(() => {})
+      await send(tabId, 'DOM.setFileInputFiles', { files: paths, backendNodeId })
     },
     async typeText(tabId, text, submitKey, { human } = {}) {
       const focused = await evaluate(tabId, '(() => { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; while (a && a.tagName === "IFRAME") { try { a = a.contentDocument.activeElement } catch { break } } return a ? { tag: a.tagName, type: (a.type || "").toLowerCase() } : null })()')
