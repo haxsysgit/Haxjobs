@@ -22,6 +22,7 @@ const today = () => new Date().toISOString().slice(0, 10)
 const slug = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40).replace(/-$/, '')
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const FIELD_PATH = /^([a-z-]+)\/([a-z0-9-]+)\.([A-Za-z0-9_.]+)$/
+const DETAIL_PATH = /^([a-z-]+)\/([a-z0-9-]+)#([a-z0-9-]+)\.([A-Za-z0-9_]+)$/ // achievement/x#key.text: a detail by its key
 const OBJ_ID = /^([a-z-]+)\/([a-z0-9-]+)$/
 
 /** The build, in this campaign's folders: { text, model, problems }. */
@@ -99,10 +100,12 @@ function bump(root, put, date, lines) {
 }
 
 export function modelSet(root, { path, value, source = null, sourceId = null, sourceName = null, expect, why, status = null, usage = null, usageNote = null, date = today(), dryRun = false } = {}) {
-  const m = FIELD_PATH.exec(String(path ?? ''))
-  if (!m) return { ok: false, error: `hj model set: "${path}" is not a field path such as experience/mera.summary or person/contact.email` }
+  const d = DETAIL_PATH.exec(String(path ?? ''))
+  const m = d ? [null, d[1], d[2], `details.${d[3]}.${d[4]}`] : FIELD_PATH.exec(String(path ?? ''))
+  if (!m) return { ok: false, error: `hj model set: "${path}" is not a field path such as experience/mera.summary, person/contact.email or achievement/vigilis-operations-system#users.text` }
   if (!why) return { ok: false, error: 'hj model set: --why is required (why the value changed)' }
   const [, type, name, fieldPath] = m
+  const detailKey = d ? d[3] : null
   const id = `${type}/${name}`
   const file = join(paths(root).modelSources, type, `${name}.json`)
   if (!existsSync(file)) return { ok: false, error: `hj model set: ${id} is not in the model (hj model add makes a new object)` }
@@ -110,6 +113,11 @@ export function modelSet(root, { path, value, source = null, sourceId = null, so
     const o = readJson(file)
     const keys = fieldPath.split('.')
     let parent = o.values
+    if (detailKey) {
+      parent = (o.values.details ?? []).find((x) => x.key === detailKey)
+      if (!parent) throw new Error(`hj model set: ${id} has no detail ${detailKey}`)
+      keys.splice(0, 2)
+    }
     for (const k of keys.slice(0, -1)) {
       if (!parent || typeof parent[k] !== 'object') throw new Error(`hj model set: ${id} has no ${keys.slice(0, -1).join('.')}`)
       parent = parent[k]
@@ -120,7 +128,7 @@ export function modelSet(root, { path, value, source = null, sourceId = null, so
     if (same(old, value)) throw new Error(`hj model set: ${path} is already ${JSON.stringify(value)}`)
     const src = sourceFor(root, put, { source, sourceId, sourceName, date })
     parent[last] = value
-    const field = keys[0]
+    const field = detailKey ? `details.${detailKey}` : keys[0]
     o.meta = o.meta ?? { default: {} }
     o.meta[field] = { ...(o.meta[field] ?? {}), source: src.id, ...(status ? { status } : {}), ...(usage ? { usage } : {}), ...(usageNote ? { usage_note: usageNote } : {}) }
     if (old !== undefined) (o.history ??= []).push({ on: date, field: fieldPath, was: old, now: value, source: src.id, why })

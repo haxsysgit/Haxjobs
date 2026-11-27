@@ -59,6 +59,26 @@ test('D: model set changes a field, keeps the old value in history, raises the r
   assert.ok(Array.isArray(r.cited_by), 'the files citing the path come back, not hidden')
 })
 
+test('model set reaches a detail by its key, keeps its own meta, and refuses a key that is not there', () => {
+  // 2026-11-27: the owner added that the five Vigilis users were all non-technical; the detail had no path the command took.
+  const root = copy()
+  const file = join(root, 'model', 'achievement', 'vigilis-operations-system.json')
+  const before = readJson(file)
+  const old = before.values.details.find((d) => d.key === 'trained-staff').text
+  const now = 'Ran onboarding sessions for the five staff, none of them technical'
+  const r = modelSet(root, { path: 'achievement/vigilis-operations-system#trained-staff.text', value: now, source: 'Owner, in chat: "all 5 are non technical"', why: 'the owner added it', expect: old, date: '2026-11-27' })
+  assert.equal(r.ok, true, r.error)
+  const after = readJson(file)
+  assert.equal(after.values.details.find((d) => d.key === 'trained-staff').text, now)
+  assert.equal(after.meta['details.trained-staff'].source, r.source, 'the detail’s own meta names the new source')
+  assert.equal(after.meta['details.trained-staff'].usage, before.meta['details.trained-staff'].usage, 'its usage is kept')
+  assert.deepEqual(after.meta.details, before.meta.details, 'no meta for the whole details list is made')
+  assert.equal(after.history.at(-1).field, 'details.trained-staff.text')
+  const bad = (() => { try { return modelSet(root, { path: 'achievement/vigilis-operations-system#no-such-key.text', value: 'x', source: 's', why: 'w' }) } catch (e) { return { ok: false, error: e.message } } })()
+  assert.equal(bad.ok, false)
+  assert.match(bad.error, /no detail no-such-key/)
+})
+
 test('D: model set refuses when the old value is not the one expected, and writes nothing', () => {
   const root = copy()
   const snapshot = readFileSync(join(root, 'model', 'experience', 'mera.json'), 'utf8')
