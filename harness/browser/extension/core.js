@@ -628,8 +628,16 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       if (value === '') await key(tabId, 'Delete')
       else await send(tabId, 'Input.insertText', { text: value })
     },
-    async upload(tabId, ref, paths) {
+    async upload(tabId, ref, paths, { drop = false } = {}) {
       // The helper has already checked every path is inside the upload folders (it can read the disk).
+      if (drop) {
+        // A drop box (Mitie's "Drop files here to upload", 2026-11-27) takes the files from the drop itself, as when a
+        // person drags a CV from their file manager: enter, over, drop at the element, with the files in the drag data.
+        const { x, y } = await point(tabId, ref)
+        const data = { items: [], files: paths, dragOperationsMask: 1 }
+        for (const type of ['dragEnter', 'dragOver', 'drop']) await send(tabId, 'Input.dispatchDragEvent', { type, x, y, data })
+        return
+      }
       const obj = await objectOf(tabId, ref)
       // The input at or near the element; failing that, the page's only file input (Plan 013.5 K: Mitie's "Upload CV"
       // link and its hidden input sit far apart). Two or more far away is ambiguous, and refused.

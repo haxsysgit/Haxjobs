@@ -96,8 +96,9 @@ export const TOOLS = [
   tool('type_text', 'Type text into the focused element. Never types into a password field.', ['pageId', 'text'], {
     pageId, text: { type: 'string', description: 'The text to type' }, submitKey: { type: 'string', description: 'A key to press afterwards' },
   }),
-  tool('upload_file', 'Upload files through a file input named by uid. Files must be inside the campaign applications folder.', ['pageId', 'uid', 'filePaths'], {
-    pageId, uid, filePaths: { type: 'array', items: { type: 'string' }, description: 'Absolute paths of the files to upload' }, includeSnapshot,
+  tool('upload_file', 'Upload files through a file input named by uid. Files must be inside the campaign applications folder. With drop, the files are dropped on the element instead, as a person drags a file onto a "drop files here" box.', ['pageId', 'uid', 'filePaths'], {
+    pageId, uid, filePaths: { type: 'array', items: { type: 'string' }, description: 'Absolute paths of the files to upload' },
+    drop: { type: 'boolean', description: 'Drop the files on this element (a drop box) instead of looking for a file input' }, includeSnapshot,
   }),
   // HaxJobs' own tools (Plan 012.6), beside chrome-devtools-mcp's 24: what Claude in Chrome reads with, for any model.
   tool('find', 'Find the elements whose role, name or value contain every word of the query, with uids the other tools accept. Far fewer tokens than a whole snapshot.', ['pageId', 'query'], {

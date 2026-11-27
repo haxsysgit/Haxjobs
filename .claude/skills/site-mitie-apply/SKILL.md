@@ -1,6 +1,6 @@
 ---
 name: site-mitie-apply
-description: Fill and, on the owner's instruction, submit a Mitie quick apply (careers.mitie.com/jobs/vacancy/<slug>-<id>/<id2>/description/) in the owner's Chrome. Use when a packed or named role is on Mitie's own careers site. Version 3, proven 2026-11-23 (four sent) and 2026-11-27 (nine sent by quick apply, and the first corporate full form, Corporate Receptionist 109393, sent once the owner had verified the account email).
+description: Fill and, on the owner's instruction, submit a Mitie quick apply (careers.mitie.com/jobs/vacancy/<slug>-<id>/<id2>/description/) in the owner's Chrome. Use when a packed or named role is on Mitie's own careers site. Version 4, proven 2026-11-23 (four sent) and 2026-11-27 (nine sent by quick apply; six corporate full forms sent, four of them with a CV the agent put in itself, three by a drop on the CV box and one carried from the last drop).
 ---
 
 # Mitie: quick apply
@@ -28,6 +28,10 @@ upload and tick deliberately, read back, submit.
   So signing in is the owner's: he types the password. The agent never does (AGENTS.md, Sending; person rules 18).
 - One Mitie tab at a time. Opening a second Mitie page (My Details) expires the first tab's form: "Oops. It looks like
   you've clicked on a expired link". Reload the advert and fill again.
+  The same holds when the owner works in his own Mitie tab: each page the agent loads expires his, and his submit page
+  then reads "Access Denied" (2026-11-27). Stop while he works there. The submit page's line "This application has
+  already been submitted in accordance with our Privacy Policy" shows on every application, sent or not; "New
+  Application Submitted" on /finished/ is the only proof of a send.
 
 ## Procedure (signed in)
 
@@ -66,15 +70,18 @@ apply. Apply Now goes to `/jobs/vacancy/<id>/questions/1/`:
    - Personal Details: Title `Mr.`, the passport or share code select `Yes`, Latest Company and Most Recent Job Title
      from the newest experience (Excellerate Services, Cleaner), where heard `Other` plus `Mitie careers website`. Leave
      Required Salary empty: "Open to discussion" there makes Save fail with no message.
-   - CV: a new application usually carries the CV last uploaded through a quick apply (a PDF is accepted, though the
-     page asks for txt, rtf, doc or docx); the page can read "Loading files" for a while, so wait before deciding none
-     is there. Press the CV page's Next to mark it complete. Deleting the carried CV and uploading another does not
-     work for an agent: "Upload CV" creates its file input only for the moment of the click and removes it, so
-     `upload_file` finds nothing, even with the far-input fallback of 2026-11-27. Mitie runs AjaxUpload 3.1
-     (`ajaxupload.3.1.js`): the click creates a hidden input but opens no file chooser for the agent, and a file set
-     on that input showed "Uploading" and was then not kept (tried three times on 105644, 2026-11-27, after the
-     chooser catch of Plan 013.5 K was built). So the upload is the owner's: he clicks Upload CV and picks the `.docx`
-     in the role folder; the agent then presses the CV page's Next.
+   - CV: a new application carries the CV last uploaded on the account (a PDF is accepted, though the page asks for
+     txt, rtf, doc or docx); the list loads late ("Loading files"), so wait for "KB" before deciding what is there. If
+     it is the role's CV, press the CV page's Next. If not, put the right one in by a drop, then delete the wrong one:
+     the "Upload CV" button (AjaxUpload 3.1) creates its file input only for the moment of the click, so `upload_file`
+     cannot use it (three tries on 105644, 2026-11-27), but the "Uploaded Files" box takes a file dropped anywhere on it
+     (its jQuery `drop` handler posts `myfile` to the button's `data-uploadurl`). Drop on the box's visible file link
+     with `upload_file` and `drop: true` (the "Drop files here" line is hidden until a drag, so it has no uid). Until a
+     session starts with the `drop` option (built 2026-11-27), a page script does the same through the site's own
+     handler: the file's base64 checked against its SHA-256 from disk, a `File` in a `DataTransfer`, one `DragEvent('drop')`
+     dispatched on `#fileupload_Files_formRow .uploadedFilesContainer`. Reload and read the box (the new file listed
+     with its size), then delete the old one: its "Delete file (<name>)" link, then `button "Remove"` in the dialog.
+     Then the CV page's Next.
    - Supporting Information has two pages and keeps answers only at the end: page 1 "Do you require Sponsorship to
      work for Mitie in the UK?" (now only: No; the page says a visa route independent of the job needs none) and
      "worked for us before" (No); page 2 "convicted of a Criminal Offence which is not spent" (No, from

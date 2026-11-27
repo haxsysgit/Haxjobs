@@ -181,6 +181,28 @@ i.onchange = () => { document.getElementById('got').textContent = i.files[0].nam
   await call('navigate_page', { pageId: page, type: 'url', url: FORM })
 })
 
+test('upload_file with drop drops the file on a drop box, as a person drags a file onto it', async (t) => {
+  // 2026-11-27: Mitie's CV box takes a file dropped anywhere on it and posts it itself; its Upload CV button (AjaxUpload
+  // 3.1) defeated the input, the far input and the chooser catch. Its "Drop files here" line is hidden until a drag, so
+  // the drop is aimed at something visible inside the box: the file already there. A real drop needs no input.
+  if (needsChrome(t)) return
+  writeFileSync(join(work, 'drop.html'), `<!doctype html><title>Drop</title><p id=got>none</p>
+<div id=box style="width:300px;height:120px;border:1px dashed"><div>Uploaded Files</div><a href="#">old-cv.pdf</a></div>
+<script>const box = document.getElementById('box')
+box.addEventListener('dragover', (e) => e.preventDefault())
+box.addEventListener('drop', (e) => { e.preventDefault(); document.getElementById('got').textContent = [...e.dataTransfer.files].map((f) => f.name + ':' + f.size).join(',') })</script>`)
+  try {
+    await call('navigate_page', { pageId: page, type: 'url', url: pathToFileURL(join(work, 'drop.html')).href })
+    const s = (await call('take_snapshot', { pageId: page })).text
+    const r = await call('upload_file', { pageId: page, uid: uidOf(s, 'old-cv.pdf', 'link'), filePaths: [cv], drop: true })
+    assert.equal(r.isError, false, r.text)
+    assert.match(r.text, /Dropped 1 file/)
+    assert.equal(await value(page, 'document.getElementById("got").textContent'), 'cv.pdf:13')
+  } finally {
+    await call('navigate_page', { pageId: page, type: 'url', url: FORM })
+  }
+})
+
 test('a click that opens a dialog comes back at once; the dialog is dismissed, never accepted', async (t) => {
   if (needsChrome(t)) return
   const s = (await call('take_snapshot', { pageId: page })).text

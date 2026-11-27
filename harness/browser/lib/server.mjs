@@ -205,6 +205,10 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
     async upload_file(a) {
       const { ref, node } = element(a.pageId, a.uid)
       const files = (Array.isArray(a.filePaths) ? a.filePaths : [a.filePaths]).map(uploadable)
+      if (a.drop === true) {
+        await backend.upload(a.pageId, ref, files, { drop: true })
+        return withSnapshot(a.pageId, a, `Dropped ${files.length} file(s) on "${node.name}" (uid=${a.uid}).`)
+      }
       await backend.upload(a.pageId, ref, files)
       return withSnapshot(a.pageId, a, `Uploaded ${files.length} file(s) through "${node.name}" (uid=${a.uid}).`)
     },
