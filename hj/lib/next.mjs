@@ -9,15 +9,32 @@ import { readFill } from './fill.mjs'
 import { showContacts } from './contact.mjs'
 import { loadProfiles, profileOf } from './profile.mjs'
 import { savedStep } from './save.mjs'
+import { normaliseName } from './source.mjs'
 
 const DAY = 864e5
 const STALE_DAYS = 7 // a reply with no deadline and nothing since: a loose end
 const WAIT_DAYS = 14 // no reply after this long: time for a follow-up, or log ghosted
 const SOON = { task: 'a task', interview: 'an interview', intro_call: 'an intro call', screen: 'an intro call', offer: 'an offer' }
 
-function stepOf(root, r, now, linked, kindOf) {
+// Plan 013.5 I (013 S3b): the company route to a hiring manager. With the employer's LinkedIn company id in its site
+// record, the people search opens straight on the company; without it, the company page gives the id.
+function companyRoute(r, employers) {
+  const want = normaliseName(r.company)
+  const e = want ? employers.find((x) => normaliseName(x.name) === want) : null
+  const add = `then hj contact add --kind hiring_manager --found-via company_people --app ${r.app_id}`
+  if (e?.linkedin_company_id) return `no hiring manager linked: find one by the company route (skill site-linkedin-people), people at https://www.linkedin.com/search/results/people/?currentCompany=%5B%22${e.linkedin_company_id}%22%5D with a team word, ${add}`
+  if (e?.linkedin) return `no hiring manager linked: find one by the company route (skill site-linkedin-people) from ${e.linkedin}; its "Search more employees" link gives the company id, keep it with hj site set "${e.name}" linkedin_company_id=<id>, ${add}`
+  return `no hiring manager linked: find one by the company route (skill site-linkedin-people), ${add}`
+}
+
+function stepOf(root, r, now, linked, kindOf, employers) {
   const dir = join(paths(root).applications, r.app_id)
   const due = r.due ? r.due.slice(0, 16).replace('T', ' ') + ' UTC' : 'no deadline'
+  // Plan 013 S3b, widened by 013.5 I: every live APPLY role of an office profile with nobody linked to it is missing its
+  // hiring manager, sent or not. Plan 013.5 A4: a hands-on role gets no outreach; a line with no profile or track is read
+  // by its title.
+  const live = r.state === 'to_send' || r.state === 'waiting'
+  const find = live && r.verdict === 'APPLY' && kindOf(r) === 'office' && !linked.has(r.app_id) ? `; ${companyRoute(r, employers)}` : ''
   if (r.state === 'replied') {
     const k = r.reply?.kind ?? r.reply?.stage ?? r.reply?.event
     const by = r.reply?.deadline ?? r.reply?.date
@@ -30,10 +47,10 @@ function stepOf(root, r, now, linked, kindOf) {
   if (r.state === 'to_send') {
     let fill = null
     try { fill = readFill(root, r.app_id) } catch { /* an unreadable record is the brief's warning */ }
-    if (fill) return { rank: r.overdue ? 2 : 3, due: r.due, step: `form filled ${String(fill.filled_at).slice(0, 16)}; Submit when the owner names it (hj refill ${r.app_id} if the page was lost). Due ${due}` }
-    if (r.overdue) return { rank: 2, due: r.due, step: `past the 72-hour deadline (${due}): send it if the owner names it, or score it again` }
-    if (existsSync(join(dir, 'send'))) return { rank: 4, due: r.due, step: `packed; waiting for the owner to name it for sending. Due ${due}` }
-    return { rank: 3, due: r.due, step: `${r.verdict}: draft and pack it (draft skill, then hj pack ${r.app_id}). Due ${due}` }
+    if (fill) return { rank: r.overdue ? 2 : 3, due: r.due, step: `form filled ${String(fill.filled_at).slice(0, 16)}; Submit when the owner names it (hj refill ${r.app_id} if the page was lost). Due ${due}${find}` }
+    if (r.overdue) return { rank: 2, due: r.due, step: `past the 72-hour deadline (${due}): send it if the owner names it, or score it again${find}` }
+    if (existsSync(join(dir, 'send'))) return { rank: 4, due: r.due, step: `packed; waiting for the owner to name it for sending. Due ${due}${find}` }
+    return { rank: 3, due: r.due, step: `${r.verdict}: draft and pack it (draft skill, then hj pack ${r.app_id}). Due ${due}${find}` }
   }
   // Plan 013.5 G: a saved role is shown in its own section, with what to do when the owner comes back to it.
   if (r.state === 'saved') {
@@ -42,11 +59,6 @@ function stepOf(root, r, now, linked, kindOf) {
   }
   if (r.state === 'waiting') {
     const days = Math.floor((now - Date.parse(String(r.sent_at).slice(0, 10) + 'T00:00:00Z')) / DAY)
-    // Plan 013 S3b: a sent APPLY role with nobody linked to it is missing its hiring manager. Plan 013.5 A4: only an
-    // office profile has one (a hands-on role gets no outreach); a line with no profile or track is read by its title.
-    const find = r.verdict === 'APPLY' && kindOf(r) === 'office' && !linked.has(r.app_id)
-      ? `; no hiring manager linked: find one by the company route (skill site-linkedin-people), then hj contact add --kind hiring_manager --found-via company_people --app ${r.app_id}`
-      : ''
     if (days >= WAIT_DAYS) return { rank: 5, due: null, step: `no reply in ${days} days: a follow-up if there is a named contact, else log outcome/recorded ghosted${find}` }
     return { rank: find ? 5 : 6, due: null, step: `sent ${days} day${days === 1 ? '' : 's'} ago, waiting for a reply (hj mail live picks it up)${find}` }
   }
@@ -76,8 +88,10 @@ export function nextSteps(root, { now = new Date() } = {}) {
   let profiles = null
   try { profiles = loadProfiles(root) } catch { /* no profiles file, or a broken one: no hiring-manager steps */ }
   const kindOf = (r) => (profiles ? profileOf(profiles, r).kind : null)
+  let employers = []
+  try { employers = JSON.parse(readFileSync(join(paths(root).sites ?? join(root, 'campaign', 'sites'), 'employers.json'), 'utf8')).employers ?? [] } catch { /* no site records: the step without the company id */ }
   for (const r of rows) {
-    const s = stepOf(root, r, now, linked, kindOf)
+    const s = stepOf(root, r, now, linked, kindOf, employers)
     if (s) steps.push({ app_id: r.app_id, state: r.state, ...s })
   }
   steps.sort((a, b) => a.rank - b.rank || String(a.due ?? '~').localeCompare(String(b.due ?? '~')) || a.app_id.localeCompare(b.app_id))

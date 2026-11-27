@@ -54,8 +54,9 @@ day.
 Keyword search (`<company> AI engineer`, UK, no network filter) works when staff put the company in their headline
 (Cleo, 2026-11-22) and is noisy when they do not (Accurx). Then click from a company search to the company page:
 its "Search more employees" link carries the company id, and with it the people search URL opens directly with a
-keyword, `?currentCompany=%5B%22<id>%22%5D&keywords=<team word>` (Accurx 12892742). Prefer someone on the team the
-outreach draft names, UK-based, over a lead.
+keyword, `?currentCompany=%5B%22<id>%22%5D&keywords=<team word>` (Accurx 12892742). Keep the id in the employer's
+site record, `hj site set "<employer>" linkedin_company_id=<id>` (Plan 013.5 I): `hj next` then gives the search URL
+itself. Prefer someone on the team the outreach draft names, UK-based, over a lead.
 
 ## When human mode says Chrome is covered but it is not
 

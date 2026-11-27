@@ -180,6 +180,39 @@ test('013 S3b: a sent career APPLY role with no linked contact names the hiring-
   }
 })
 
+// Plan 013.5 I (013 S3b moved here, 2026-11-27): the step is for every live career APPLY role, sent or still to send,
+// and it gives the company route: the people search by the LinkedIn company id when the employer's site record has one.
+test('013.5 I: a to-send career APPLY role names the hiring-manager step too, with the company search when the id is known', () => {
+  const ev = [
+    scored('2026-11-19-accurx-ai-engineer', 'APPLY', '2026-11-19T09:00:00Z', { track: 't_ai', company: 'AccuRx' }),
+    scored('2026-11-19-adthena-ai-engineer', 'APPLY', '2026-11-19T09:00:00Z', { track: 't_ai', company: 'Adthena' }),
+    scored('2026-11-19-unknown-ai-engineer', 'APPLY', '2026-11-19T09:00:00Z', { track: 't_ai', company: 'Nowhere Co' }),
+    scored('2026-11-19-clean-cleaner', 'APPLY', '2026-11-19T09:00:00Z', { track: 't_operations', company: 'OCS' }),
+  ]
+  const c = campaign(ev)
+  const meta = { default: { source: 'source/x', status: 'user_reported', usage: 'usable' } }
+  writeFileSync(join(c.root, TEST_MODEL), JSON.stringify({ schema: 'hax.model/2', revision: 18, themes: [], objects: { 'experience/w': { id: 'experience/w', values: { title: 'W' }, meta, history: [] } }, changes: [] }))
+  mkdirSync(join(c.root, 'campaign', 'cv'), { recursive: true })
+  writeFileSync(join(c.root, 'campaign', 'cv', 'a.md'), '# CV\n')
+  writeFileSync(join(c.root, 'campaign', 'profiles.json'), JSON.stringify({ schema: 'hax.profiles/1',
+    gates: { hands_on: { min_hours_per_week: 20, min_hourly_rate_gbp: 14, zero_hour_contract: 'refuse', licence: 'name_missing' } },
+    profiles: [
+      { id: 'ai', name: 'AI', kind: 'office', covers: ['AI Engineer'], lead_with: ['experience/w'], cv: ['a.md'], from_tracks: ['t_ai'] },
+      { id: 'clean', name: 'Cleaning', kind: 'hands_on', covers: ['Cleaner'], lead_with: ['experience/w'], cv: ['a.md'], from_tracks: ['t_operations'] },
+    ] }))
+  mkdirSync(join(c.root, 'campaign', 'sites'), { recursive: true })
+  writeFileSync(join(c.root, 'campaign', 'sites', 'employers.json'), JSON.stringify({ employers: [
+    { name: 'AccuRx Limited', kind: 'employer', linkedin: 'http://www.linkedin.com/company/accurx', linkedin_company_id: '12892742' },
+    { name: 'Adthena Ltd', kind: 'employer', linkedin: 'http://www.linkedin.com/company/adthena' },
+  ] }))
+  const by = Object.fromEntries(nextSteps(c.root, { now: c.now }).steps.map((s) => [s.app_id, s]))
+  assert.match(by['2026-11-19-accurx-ai-engineer'].step, /no hiring manager linked/)
+  assert.match(by['2026-11-19-accurx-ai-engineer'].step, /currentCompany=%5B%2212892742%22%5D/)
+  assert.match(by['2026-11-19-adthena-ai-engineer'].step, /linkedin\.com\/company\/adthena.*Search more employees.*hj site set "Adthena Ltd" linkedin_company_id=/)
+  assert.match(by['2026-11-19-unknown-ai-engineer'].step, /no hiring manager linked: find one by the company route/)
+  assert.doesNotMatch(by['2026-11-19-clean-cleaner'].step, /hiring manager/)
+})
+
 test('013 S7: contacts may be found at an event, in a job thread or from a funding round', async () => {
   const { FOUND_VIA } = await import('../lib/contact.mjs')
   for (const v of ['event', 'job_thread', 'funding_round']) assert.ok(FOUND_VIA.includes(v), v)
