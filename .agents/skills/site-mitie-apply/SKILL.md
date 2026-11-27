@@ -1,6 +1,6 @@
 ---
 name: site-mitie-apply
-description: Fill and, on the owner's instruction, submit a Mitie quick apply (careers.mitie.com/jobs/vacancy/<slug>-<id>/<id2>/description/) in the owner's Chrome. Use when a packed or named role is on Mitie's own careers site. Version 2, proven 2026-11-23 (four sent) and 2026-11-27 (nine sent by quick apply; the corporate full form learned, not yet sent).
+description: Fill and, on the owner's instruction, submit a Mitie quick apply (careers.mitie.com/jobs/vacancy/<slug>-<id>/<id2>/description/) in the owner's Chrome. Use when a packed or named role is on Mitie's own careers site. Version 3, proven 2026-11-23 (four sent) and 2026-11-27 (nine sent by quick apply; the corporate full form learned to the declarations, which wait for the email to be verified).
 ---
 
 # Mitie: quick apply
@@ -66,13 +66,20 @@ apply. Apply Now goes to `/jobs/vacancy/<id>/questions/1/`:
    - Personal Details: Title `Mr.`, the passport or share code select `Yes`, Latest Company and Most Recent Job Title
      from the newest experience (Excellerate Services, Cleaner), where heard `Other` plus `Mitie careers website`. Leave
      Required Salary empty: "Open to discussion" there makes Save fail with no message.
-   - CV: "Upload CV" opens a hidden file input elsewhere on the page (txt, rtf, doc or docx). The new application takes
-     the CV last uploaded through a quick apply; deleting it there removes it for later applications too. `upload_file`
-     on the link reaches the input since 2026-11-27 (it takes the page's only file input); the extension must be
-     reloaded once for that. Use the profile's base CV as `.docx` from `campaign/cv/send/<profile>/`.
-   - Supporting Information stays empty until the CV is in. It asked "Do you require Sponsorship to work for Mitie in
-     the UK?" (now only: No; the page says a visa route independent of the job needs none) and "worked for us before"
-     (No). Its answers are kept only at the final page.
+   - CV: a new application usually carries the CV last uploaded through a quick apply (a PDF is accepted, though the
+     page asks for txt, rtf, doc or docx); the page can read "Loading files" for a while, so wait before deciding none
+     is there. Press the CV page's Next to mark it complete. Deleting the carried CV and uploading another does not
+     work for an agent: "Upload CV" creates its file input only for the moment of the click and removes it, so
+     `upload_file` finds nothing, even with the far-input fallback of 2026-11-27. Uploading there is the owner's
+     (he clicks Upload CV and picks the `.docx` in the role folder) until the file chooser itself is caught (Plan
+     013.5 K). So keep the carried CV unless it is wrong for the role.
+   - Supporting Information has two pages and keeps answers only at the end: page 1 "Do you require Sponsorship to
+     work for Mitie in the UK?" (now only: No; the page says a visa route independent of the job needs none) and
+     "worked for us before" (No); page 2 "convicted of a Criminal Offence which is not spent" (No, from
+     `person/background.declarations`). Next is slow and the page looks unchanged for up to a minute; then "Answers
+     Saved" lists the three, and its Next completes the section.
+   - Declarations & submission needs the account's email verified first ("Please verify your email address before
+     proceeding", with Resend Verification Email). Verifying is the owner's: the link is in his inbox.
    - Referral: No.
    - Equality & Diversity: the bank's answers (`hj answer`); religion is the "Christian (including Church of England,
      and all other Christian denominations)" option (Protestant shares an option with "Other, including not
