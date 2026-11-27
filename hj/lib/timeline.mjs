@@ -66,6 +66,10 @@ export const EVENTS = {
 // Every event written from mail (Plan 011) says where it came from, so any line can be traced to its message.
 export const MAIL_FIELDS = { message_id: text, account: text, from_domain: text, decided_by: text, confidence: num01 }
 
+// Plan 015 A: a role/scored line's found_via (a contact/found line has its own list, above).
+export const FOUND_VIA = /^(?:(?:feed|traverse|xray|board|agency):[a-z0-9][a-z0-9_.-]*|owner|relative|outreach)$/
+const FOUND_VIA_HELP = 'must be feed:<ats>, traverse:<employer>, xray:<query id>, board:<board>, agency:<name>, owner, relative or outreach (lower case, for example traverse:mitie)'
+
 const TS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/
 const APP_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/
 
@@ -113,6 +117,8 @@ export function validate(e, campaignId, { profiles = null } = {}) {
   // Plan 013: a person behind any line is named by contact id; an outreach line says what kind it was.
   if (e.contact_id !== undefined && cid(e.contact_id) !== true) errs.push(`contact_id ${cid(e.contact_id)}`)
   if (e.event === 'outreach/sent' && e.kind !== undefined && !['connection_request', 'message', 'email', 'comment'].includes(e.kind)) errs.push('kind must be one of connection_request, message, email, comment')
+  // Plan 015 A: how a role was found, so the report can count calls per way in.
+  if (e.event === 'role/scored' && e.found_via !== undefined && !FOUND_VIA.test(String(e.found_via))) errs.push(`found_via ${FOUND_VIA_HELP}`)
   // Plan 012: when a line carries the posting check's verdict, it must be one of the three.
   if (e.source_verdict !== undefined && !['verified', 'plausible', 'suspect'].includes(e.source_verdict)) errs.push('source_verdict must be verified, plausible or suspect')
   if (e.deadline !== undefined && !/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?Z?)?$/.test(String(e.deadline))) errs.push('deadline must be a date like 2026-11-20 or 2026-11-20T17:00Z')

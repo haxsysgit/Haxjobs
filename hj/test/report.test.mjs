@@ -58,3 +58,54 @@ test('Plan 012: sent roles are grouped by the posting check and the city from ro
   assert.deepEqual(c, { 'not recorded': 3, Manchester: 1 })
   assert.match(asReportText(r), /By city:/)
 })
+
+test('Plan 015 A: sent roles are counted by how they were found; older lines are read from the source and the inbox file', () => {
+  const u = (n) => `https://example.test/jobs/${n}`
+  const evs = [
+    ev('2026-11-27T09:00:00Z', 'role/scored', 'f1', { url: u(1), found_via: 'traverse:mitie' }),
+    ev('2026-11-27T09:05:00Z', 'application/submitted', 'f1', { submitted_at: '2026-11-27', treatment: 'T1', source: 'mitie_careers' }),
+    ev('2026-11-29T09:00:00Z', 'interview/scheduled', 'f1', { stage: 'intro_call', date: '2026-12-01', interviewer_role: 'manager' }),
+    ev('2026-11-27T10:00:00Z', 'role/scored', 'f2', { url: u(2), found_via: 'traverse:mitie' }),
+    ev('2026-11-27T10:05:00Z', 'application/submitted', 'f2', { submitted_at: '2026-11-27', treatment: 'T1', source: 'mitie_careers' }),
+    // older lines: no found_via
+    ev('2026-11-10T09:00:00Z', 'role/scored', 'o1', { url: u(3) }), // in a watch-tower inbox: a feed
+    ev('2026-11-10T09:05:00Z', 'application/submitted', 'o1', { submitted_at: '2026-11-10', treatment: 'T1', source: 'ashby' }),
+    ev('2026-11-19T09:00:00Z', 'role/scored', 'o2', { url: u(4) }), // in an employer's own inbox file: a traversal
+    ev('2026-11-19T09:05:00Z', 'application/submitted', 'o2', { submitted_at: '2026-11-19', treatment: 'T1', source: 'eploy' }),
+    ev('2026-11-12T09:00:00Z', 'role/scored', 'o3', { url: u(5) }), // a job board
+    ev('2026-11-12T09:05:00Z', 'application/submitted', 'o3', { submitted_at: '2026-11-12', treatment: 'T1', source: 'indeed' }),
+    ev('2026-11-14T09:00:00Z', 'role/scored', 'o4', { url: u(6) }), // nowhere: not recorded
+    ev('2026-11-14T09:05:00Z', 'application/submitted', 'o4', { submitted_at: '2026-11-14', treatment: 'T1', source: 'workday' }),
+  ]
+  const inbox = new Map([[u(3), '2026-11-10.md'], [u(4), 'ocs-2026-11-19.md']])
+  const r = report(evs, { inbox })
+  const g = Object.fromEntries(r.groups.found_via.map((x) => [x.value, { sent: x.sent, positive: x.positive, interviews: x.interviews }]))
+  assert.deepEqual(g, {
+    'traverse:mitie': { sent: 2, positive: 1, interviews: 1 },
+    'feed:ashby': { sent: 1, positive: 0, interviews: 0 },
+    'traverse:ocs': { sent: 1, positive: 0, interviews: 0 },
+    'board:indeed': { sent: 1, positive: 0, interviews: 0 },
+    'not recorded': { sent: 1, positive: 0, interviews: 0 },
+  })
+  assert.equal(r.groups.found_via[0].value, 'traverse:mitie', 'the way in with most sends comes first')
+  const text = asReportText(r)
+  assert.match(text, /By how it was found:/)
+  assert.match(text, /traverse:mitie +sent +2 .*positive +1 \(50%\) +interviews +1/)
+  // without an inbox the older feed and traversal lines cannot be told apart
+  assert.equal(report(evs).groups.found_via.find((x) => x.value === 'not recorded').sent, 3)
+})
+
+test('Plan 015 A: inboxIndex maps each url in the inbox files to the file that named it, the first file winning', async () => {
+  const { mkdtempSync, writeFileSync, mkdirSync } = await import('node:fs')
+  const { join } = await import('node:path')
+  const { tmpdir } = await import('node:os')
+  const { inboxIndex } = await import('../lib/report.mjs')
+  const dir = mkdtempSync(join(tmpdir(), 'hj-inbox-'))
+  mkdirSync(join(dir, 'inbox'))
+  writeFileSync(join(dir, 'inbox', '2026-11-10.md'), '- [ ] Acme: AI Engineer | London | verified | https://jobs.ashbyhq.com/acme/1\n')
+  writeFileSync(join(dir, 'inbox', 'ocs-2026-11-19.md'), '- [ ] OCS: Cleaner | https://jobs.ocs.com/vacancies/2/cleaner.html (seen)\n- https://jobs.ashbyhq.com/acme/1\n')
+  const idx = inboxIndex(join(dir, 'inbox'))
+  assert.equal(idx.get('https://jobs.ashbyhq.com/acme/1'), '2026-11-10.md')
+  assert.equal(idx.get('https://jobs.ocs.com/vacancies/2/cleaner.html'), 'ocs-2026-11-19.md')
+  assert.equal(inboxIndex(join(dir, 'missing')).size, 0)
+})

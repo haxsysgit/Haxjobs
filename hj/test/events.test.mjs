@@ -93,3 +93,11 @@ test('Plan 012: role/scored may carry the posting check (source_verdict, source_
   assert.deepEqual(validate({ ...base, source_verdict: 'verified', source_rules: 'none', city: 'Manchester' }, 'c1'), [])
   assert.deepEqual(validate({ ...base, source_verdict: 'probably' }, 'c1'), ['source_verdict must be verified, plausible or suspect'])
 })
+
+test('Plan 015 A: role/scored may say how the role was found, in one of the known shapes; contact/found keeps its own list', () => {
+  const base = { ts: '2026-11-27T12:00:00Z', event: 'role/scored', app_id: '2026-11-27-acme-ai-engineer', campaign_id: 'c1', model_revision: 49, by: 'agent', model: 'claude-opus-5-5',
+    company: 'Acme', role: 'AI Engineer', url: 'https://jobs.ashbyhq.com/acme/1', first_seen_at: '2026-11-27', verdict: 'APPLY', score: 80, profile: 'ai-agents' }
+  for (const v of ['feed:ashby', 'traverse:mitie', 'xray:notion-london-ai', 'board:workable', 'agency:hays', 'owner', 'relative', 'outreach']) assert.deepEqual(validate({ ...base, found_via: v }, 'c1'), [], v)
+  for (const v of ['mitie', 'Traverse:Mitie', 'feed:', 'google search']) assert.match(validate({ ...base, found_via: v }, 'c1').join(), /found_via must be feed:<ats>/, v)
+  assert.deepEqual(validate(base, 'c1'), [], 'found_via stays optional')
+})

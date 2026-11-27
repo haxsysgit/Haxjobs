@@ -79,7 +79,7 @@ import { recordFill } from '../lib/fill.mjs'
 import { recordSeen } from '../lib/bank.mjs'
 import { planRefill, verifyPage } from '../lib/refill.mjs'
 import { tmpdir } from 'node:os'
-import { report, asReportText } from '../lib/report.mjs'
+import { report, asReportText, inboxIndex } from '../lib/report.mjs'
 import { checkSource, asSourceText, checkSavedPosting, asPostingText } from '../lib/source.mjs'
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
 import { siteSet, bankAdd, bankSet, logEntry } from '../lib/write.mjs'
@@ -238,7 +238,7 @@ function timeline(sub, { pos, opt }) {
   if (sub === 'report') {
     let profiles = null
     try { profiles = loadProfiles(root) } catch { /* no profiles: the report without kind and profile */ }
-    const r = report(readTimeline(file).events, { profileOf: profiles ? (row) => profileOf(profiles, row) : null })
+    const r = report(readTimeline(file).events, { profileOf: profiles ? (row) => profileOf(profiles, row) : null, inbox: person.watchInbox ? inboxIndex(person.watchInbox) : null })
     console.log(opt.json ? JSON.stringify(r, null, 2) : asReportText(r))
     return
   }
