@@ -1,6 +1,6 @@
 ---
 name: site-mitie-apply
-description: Fill and, on the owner's instruction, submit a Mitie quick apply (careers.mitie.com/jobs/vacancy/<slug>-<id>/<id2>/description/) in the owner's Chrome. Use when a packed or named role is on Mitie's own careers site. Version 3, proven 2026-11-23 (four sent) and 2026-11-27 (nine sent by quick apply; the corporate full form learned to the declarations, which wait for the email to be verified).
+description: Fill and, on the owner's instruction, submit a Mitie quick apply (careers.mitie.com/jobs/vacancy/<slug>-<id>/<id2>/description/) in the owner's Chrome. Use when a packed or named role is on Mitie's own careers site. Version 3, proven 2026-11-23 (four sent) and 2026-11-27 (nine sent by quick apply, and the first corporate full form, Corporate Receptionist 109393, sent once the owner had verified the account email).
 ---
 
 # Mitie: quick apply
