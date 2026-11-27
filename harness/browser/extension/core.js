@@ -616,7 +616,10 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
     async upload(tabId, ref, paths) {
       // The helper has already checked every path is inside the upload folders (it can read the disk).
       const obj = await objectOf(tabId, ref)
-      const r = await send(tabId, 'Runtime.callFunctionOn', { objectId: obj, functionDeclaration: 'function () { if (this.matches && this.matches("input[type=file]")) return this; let el = this; for (let i = 0; i < 6 && el; i++, el = el.parentElement) { const f = el.querySelector && el.querySelector("input[type=file]"); if (f) return f } return null }' })
+      // The input at or near the element; failing that, the page's only file input (Plan 013.5 K: Mitie's "Upload CV"
+      // link and its hidden input sit far apart). Two or more far away is ambiguous, and refused.
+      const r = await send(tabId, 'Runtime.callFunctionOn', { objectId: obj, functionDeclaration: 'function () { if (this.matches && this.matches("input[type=file]")) return this; let el = this; for (let i = 0; i < 6 && el; i++, el = el.parentElement) { const f = el.querySelector && el.querySelector("input[type=file]"); if (f) return f } const all = this.ownerDocument.querySelectorAll("input[type=file]"); return all.length === 1 ? all[0] : all.length }' })
+      if (typeof r.result?.value === 'number' && r.result.value > 1) say(`there is no file input near this element, and ${r.result.value} file inputs on the page; name the one to use`)
       if (!r.result?.objectId) say('there is no file input at or near this element')
       const { node } = await send(tabId, 'DOM.describeNode', { objectId: r.result.objectId })
       await point(tabId, ref).catch(() => {})

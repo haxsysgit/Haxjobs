@@ -1,6 +1,6 @@
 ---
 name: site-mitie-apply
-description: Fill and, on the owner's instruction, submit a Mitie quick apply (careers.mitie.com/jobs/vacancy/<slug>-<id>/<id2>/description/) in the owner's Chrome. Use when a packed or named role is on Mitie's own careers site. Version 1, proven 2026-11-23 (four sent) and 2026-11-27 (six sent).
+description: Fill and, on the owner's instruction, submit a Mitie quick apply (careers.mitie.com/jobs/vacancy/<slug>-<id>/<id2>/description/) in the owner's Chrome. Use when a packed or named role is on Mitie's own careers site. Version 2, proven 2026-11-23 (four sent) and 2026-11-27 (nine sent by quick apply; the corporate full form learned, not yet sent).
 ---
 
 # Mitie: quick apply
@@ -47,3 +47,34 @@ upload and tick deliberately, read back, submit.
 7. Success is "Thank you for your application" after several seconds with no change on screen: wait up to 45 seconds
    for that text, never press twice. Then `hj timeline add application/submitted --field submitted_time=now
    --field source=mitie_careers` and `hj bank seen <app_id>`.
+
+The modal sometimes stays on "Loading" after Apply Now (Events Concierge 109391, 2026-11-27): reload the advert and
+click Apply Now once more.
+
+## Corporate roles: the full application form (learned 2026-11-27)
+
+Office and corporate adverts (Corporate Receptionist 109393, Central Services Administrator 105644) skip the quick
+apply. Apply Now goes to `/jobs/vacancy/<id>/questions/1/`:
+
+1. Some open with a screening page ("Do you meet these requirements?": no unsettled bankruptcy or IVA, no debt plan or
+   CCJ over £10,000, no more than four CCJs, never dismissed for fraud or gross misconduct; an overseas criminal check
+   for anyone who lived outside the UK). The model's `person/background.declarations` answers it: Yes.
+2. A confirmation page: right to work, the information is true, background checks if successful, privacy terms. Tick
+   "I confirm I have read and understood" (the application's standard declaration, person rules 19) and "Are you a
+   current Mitie Employee?" No. Then "Start Application".
+3. An application at `/jobs/app/<n>/home/` with six sections, each saved with its Save button (Next is hidden):
+   - Personal Details: Title `Mr.`, the passport or share code select `Yes`, Latest Company and Most Recent Job Title
+     from the newest experience (Excellerate Services, Cleaner), where heard `Other` plus `Mitie careers website`. Leave
+     Required Salary empty: "Open to discussion" there makes Save fail with no message.
+   - CV: "Upload CV" opens a hidden file input elsewhere on the page (txt, rtf, doc or docx). The new application takes
+     the CV last uploaded through a quick apply; deleting it there removes it for later applications too. `upload_file`
+     on the link reaches the input since 2026-11-27 (it takes the page's only file input); the extension must be
+     reloaded once for that. Use the profile's base CV as `.docx` from `campaign/cv/send/<profile>/`.
+   - Supporting Information stays empty until the CV is in. It asked "Do you require Sponsorship to work for Mitie in
+     the UK?" (now only: No; the page says a visa route independent of the job needs none) and "worked for us before"
+     (No). Its answers are kept only at the final page.
+   - Referral: No.
+   - Equality & Diversity: the bank's answers (`hj answer`); religion is the "Christian (including Church of England,
+     and all other Christian denominations)" option (Protestant shares an option with "Other, including not
+     specified"); veteran, first civilian employer, unemployed and rehabilitating young offender: No, from the model.
+   - Declarations & submission: read it, tick only what person rules 19 allows, then submit.

@@ -145,6 +145,27 @@ test('upload_file puts a campaign file in the file input; a file outside is refu
   assert.match(r.text, /outside the folders uploads may come from/)
 })
 
+test('upload_file reaches a hidden file input far from its link when the page has only one; two are refused', async (t) => {
+  // Plan 013.5 K, first piece (2026-11-27): Mitie's full application form has an "Upload CV" link and a hidden file
+  // input elsewhere on the page, more than six levels away, so the upload failed with "no file input at or near".
+  if (needsChrome(t)) return
+  const deep = (inner, n) => (n ? `<div>${deep(inner, n - 1)}</div>` : inner)
+  const far = (inputs) => `<!doctype html><title>Far upload</title><main>${deep('<a href="#" id=up>Upload CV</a>', 8)}</main>${inputs}`
+  writeFileSync(join(work, 'far.html'), far('<form><input type=file id=hidden style="display:none"></form>'))
+  writeFileSync(join(work, 'far2.html'), far('<input type=file id=a style="display:none"><input type=file id=b style="display:none">'))
+  await call('navigate_page', { pageId: page, type: 'url', url: pathToFileURL(join(work, 'far.html')).href })
+  let s = (await call('take_snapshot', { pageId: page })).text
+  let r = await call('upload_file', { pageId: page, uid: uidOf(s, 'Upload CV', 'link'), filePaths: [cv] })
+  assert.equal(r.isError, false, r.text)
+  assert.equal(await value(page, 'document.getElementById("hidden").files[0].name'), 'cv.pdf')
+  await call('navigate_page', { pageId: page, type: 'url', url: pathToFileURL(join(work, 'far2.html')).href })
+  s = (await call('take_snapshot', { pageId: page })).text
+  r = await call('upload_file', { pageId: page, uid: uidOf(s, 'Upload CV', 'link'), filePaths: [cv] })
+  assert.equal(r.isError, true)
+  assert.match(r.text, /2 file inputs on the page/)
+  await call('navigate_page', { pageId: page, type: 'url', url: FORM })
+})
+
 test('a click that opens a dialog comes back at once; the dialog is dismissed, never accepted', async (t) => {
   if (needsChrome(t)) return
   const s = (await call('take_snapshot', { pageId: page })).text
