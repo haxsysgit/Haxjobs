@@ -8,6 +8,7 @@ import { readTimeline, roleStates } from './timeline.mjs'
 import { readFill } from './fill.mjs'
 import { showContacts } from './contact.mjs'
 import { loadProfiles, profileOf } from './profile.mjs'
+import { savedStep } from './save.mjs'
 
 const DAY = 864e5
 const STALE_DAYS = 7 // a reply with no deadline and nothing since: a loose end
@@ -33,6 +34,11 @@ function stepOf(root, r, now, linked, kindOf) {
     if (r.overdue) return { rank: 2, due: r.due, step: `past the 72-hour deadline (${due}): send it if the owner names it, or score it again` }
     if (existsSync(join(dir, 'send'))) return { rank: 4, due: r.due, step: `packed; waiting for the owner to name it for sending. Due ${due}` }
     return { rank: 3, due: r.due, step: `${r.verdict}: draft and pack it (draft skill, then hj pack ${r.app_id}). Due ${due}` }
+  }
+  // Plan 013.5 G: a saved role is shown in its own section, with what to do when the owner comes back to it.
+  if (r.state === 'saved') {
+    const by = r.saved.by_date
+    return { rank: 7, due: by, step: `saved ${r.saved.kind === 'mid_fill' ? 'half filled' : 'to apply later'} (${r.saved.reason})${by ? `, come back by ${by}` : ''}: ${savedStep(r.app_id, r.saved, r)}` }
   }
   if (r.state === 'waiting') {
     const days = Math.floor((now - Date.parse(String(r.sent_at).slice(0, 10) + 'T00:00:00Z')) / DAY)
@@ -87,10 +93,16 @@ export function asNextText(r) {
   if (r.inbox.unscored) lines.push(`- ${r.inbox.unscored} role${r.inbox.unscored === 1 ? '' : 's'} in today's inbox not scored yet (${r.inbox.path}): fit each one`)
   for (const x of (r.inbox.roles ?? []).slice(0, CAP)) lines.push(`    ${x.line}`)
   if ((r.inbox.roles ?? []).length > CAP) lines.push(`    (+${r.inbox.roles.length - CAP} more; --json lists them all)`)
-  const act = r.steps.filter((s) => s.rank < 6), wait = r.steps.filter((s) => s.rank >= 6)
+  const saved = r.steps.filter((s) => s.state === 'saved')
+  const act = r.steps.filter((s) => s.state !== 'saved' && s.rank < 6), wait = r.steps.filter((s) => s.state !== 'saved' && s.rank >= 6)
   for (const s of act.slice(0, CAP)) lines.push(`- ${s.app_id}: ${s.step}`)
   if (act.length > CAP) lines.push(`  (+${act.length - CAP} more; --json lists them all)`)
   if (wait.length) lines.push(`- ${wait.length} sent and waiting for a reply, under ${WAIT_DAYS} days`)
+  if (saved.length) {
+    lines.push(`Saved (${saved.length}), kept to come back to (hj save list):`)
+    for (const s of saved.slice(0, CAP)) lines.push(`- ${s.app_id}: ${s.step}`)
+    if (saved.length > CAP) lines.push(`  (+${saved.length - CAP} more; hj save list shows them all)`)
+  }
   if (r.counts.held) lines.push(`- ${r.counts.held} on hold, left out (hj hold list)`)
   if (lines.length === 1) lines.push('- nothing waits: run the watch tower for new roles')
   return lines.join('\n')

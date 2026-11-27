@@ -34,7 +34,7 @@ upload and tick deliberately, read back, submit.
 1. Open the advert, click `link "Apply Now"`. The modal shows "Your application for <title>"; name and email come from
    the profile and are not shown.
 2. Click `Enter address manually`, then run `find` once (the uids move per advert: the mobile box was uid 114, 119,
-   128 or 140 on different adverts). Fill Mobile `07700 900000`, Address 1, Address 2, City, Country `United
+   128 or 140 on different adverts). Fill Mobile (`person/contact.phone`), Address 1, Address 2, City, Country `United
    Kingdom`, Post Code from `person/contact`, the passport or share code select `Yes`.
 3. Where heard: `Other` reveals `Please Specify?*` (`Mitie careers website`) for roles the watch tower found;
    `Referral - friend/family` for a role a relative sent (no extra field). `Referred*` `No` (no employee referred him).

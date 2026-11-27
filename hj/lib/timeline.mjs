@@ -43,6 +43,12 @@ export const EVENTS = {
   // put aside to not pollute our timelines and briefs"). Optional: until (a date the hold ends by itself).
   'hold/set': { reason: text },
   'hold/lifted': { reason: text },
+  // Plan 013.5 G: a role saved to come back to, kept in view (owner, 2026-11-27: "saving roles is like a book mark for
+  // apply later ... it could act as saving applications we filled halfway"). kind: apply_later or mid_fill. Optional:
+  // by_date (come back by), filled_at (the fill record's time), and company, role, url, first_seen_at for a role saved
+  // before it was scored. role/unsaved ends a save; sending the role ends it too.
+  'role/saved': { reason: text, kind: oneOf('apply_later', 'mid_fill') },
+  'role/unsaved': { reason: text },
   // A recruiter or company writes first about a role not applied to; the app_id is the role's own new id.
   'lead/received': { company: text, role: text, received_at: text },
   // A later line that says an earlier one was wrong: which line (its ts and event, same app_id), why, and either the
@@ -254,6 +260,21 @@ export function heldIds(events, now = new Date()) {
   }
   return out
 }
+/**
+ * The roles saved now (Plan 013.5 G), each with its latest role/saved line: saved and not unsaved since, and not sent
+ * or closed since. A hold over a save is the hold's business (roleStates shows it as held).
+ */
+export function savedLines(events) {
+  const last = new Map(), ended = new Map()
+  for (const e of effective(events)) {
+    if (e.event === 'role/saved' || e.event === 'role/unsaved') { const c = last.get(e.app_id); if (!c || e.ts >= c.ts) last.set(e.app_id, e) }
+    else if (e.event === 'application/submitted' || e.event === 'outcome/recorded') { const t = ended.get(e.app_id); if (!t || e.ts > t) ended.set(e.app_id, e.ts) }
+  }
+  const out = new Map()
+  for (const [id, e] of last) if (e.event === 'role/saved' && !((ended.get(id) ?? '') >= e.ts)) out.set(id, e)
+  return out
+}
+const savedOf = (e) => ({ kind: e.kind, reason: e.reason, since: e.ts, by_date: e.by_date ?? null, filled_at: e.filled_at ?? null, by: e.by })
 const day = (s) => (/^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T00:00:00Z` : s)
 
 /**
@@ -268,12 +289,14 @@ export function status(events, now = new Date()) {
     r.events.push(e)
     roles.set(e.app_id, r)
   }
-  const overdue = [], open = [], held = []
+  const overdue = [], open = [], held = [], saved = []
   const onHold = heldIds(events, now)
+  const saves = savedLines(events)
   for (const r of roles.values()) {
     const kinds = new Set(r.events.map((e) => e.event))
     if (onHold.has(r.app_id)) { held.push(r.app_id); continue }
     if (kinds.has('application/submitted') || kinds.has('outcome/recorded')) continue
+    if (saves.has(r.app_id)) { saved.push({ app_id: r.app_id, ...savedOf(saves.get(r.app_id)) }); continue }
     const score = r.events.filter((e) => e.event === 'role/scored').at(-1)
     if (!score || !['APPLY', 'MAYBE'].includes(score.verdict)) continue
     const seen = r.events.map((e) => e.first_seen_at).find(Boolean) ?? r.app_id.slice(0, 10)
@@ -284,7 +307,7 @@ export function status(events, now = new Date()) {
     ;(Date.parse(due) < now.getTime() ? overdue : open).push(row)
   }
   const byDue = (a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0)
-  return { overdue: overdue.sort(byDue), open: open.sort(byDue), held: held.sort() }
+  return { overdue: overdue.sort(byDue), open: open.sort(byDue), held: held.sort(), saved: saved.sort((a, b) => a.app_id.localeCompare(b.app_id)) }
 }
 
 const SENT = new Set(['application/submitted'])
@@ -292,11 +315,12 @@ const REPLY = new Set(['interview/scheduled'])
 /**
  * Every role in one plain state (Plan 012.6), corrections applied: closed (an outcome), replied (a reply other than an
  * acknowledgement, or an interview), waiting (sent, no reply yet), to_send (scored APPLY or MAYBE, not sent), skipped
- * (scored SKIP), held (put aside, Plan 013.5 E), other (a lead or outreach with no score). Each row carries what the
- * next step needs.
+ * (scored SKIP), held (put aside, Plan 013.5 E), saved (kept to come back to, Plan 013.5 G), other (a lead or outreach with no
+ * score). Each row carries what the next step needs.
  */
 export function roleStates(events, now = new Date()) {
   const onHold = heldIds(events, now)
+  const saves = savedLines(events)
   events = effective(events)
   const roles = new Map()
   for (const e of events) { const r = roles.get(e.app_id) ?? []; r.push(e); roles.set(e.app_id, r) }
@@ -312,11 +336,17 @@ export function roleStates(events, now = new Date()) {
     const seen = evs.map((e) => e.first_seen_at).find(Boolean) ?? app_id.slice(0, 10)
     const start = Date.parse(day(seen))
     const due = Number.isNaN(start) ? null : new Date(start + 72 * HOUR).toISOString().replace('.000Z', 'Z')
+    const save = saves.get(app_id)
     const state = kinds.has('outcome/recorded') || rejected ? 'closed' : onHold.has(app_id) ? 'held' : replies.length ? 'replied' : sent ? 'waiting'
-      : score && ['APPLY', 'MAYBE'].includes(score.verdict) ? 'to_send' : score?.verdict === 'SKIP' ? 'skipped' : 'other'
+      : save ? 'saved' : score && ['APPLY', 'MAYBE'].includes(score.verdict) ? 'to_send' : score?.verdict === 'SKIP' ? 'skipped' : 'other'
+    // A saved role is not held to the 72 hours: the owner chose to come back to it, by its by_date when it gives one.
+    const until = state === 'saved' ? (save.by_date ? `${save.by_date}T23:59:00Z` : null) : due
+    const first = evs.find((e) => e.company)
     out.push({
-      app_id, state, verdict: score?.verdict ?? null, score: score?.score ?? null, track: score?.track ?? null, profile: score?.profile ?? null, company: score?.company ?? null, role: score?.role ?? null,
-      due, overdue: state === 'to_send' && due !== null && Date.parse(due) < now.getTime(),
+      app_id, state, verdict: score?.verdict ?? null, score: score?.score ?? null, track: score?.track ?? null, profile: score?.profile ?? null,
+      company: score?.company ?? first?.company ?? null, role: score?.role ?? first?.role ?? null, url: score?.url ?? first?.url ?? null,
+      due: until, overdue: state === 'to_send' && due !== null && Date.parse(due) < now.getTime(),
+      saved: state === 'saved' ? savedOf(save) : null,
       sent_at: sent ? (sent.submitted_at ?? sent.ts) : null, reply: replies.at(-1) ?? null, latest: evs.at(-1),
     })
   }

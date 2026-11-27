@@ -15,6 +15,7 @@
 //   hj model usable [--type t] [--theme t] [--all] [--json]   a summary of the values outgoing text may use; the
 //                                  list for one type or theme, or --all (Plan 012.6: the full list is 39,000 characters)
 //   hj hold set|lift <id ...>|--company <c> --reason --by --model; hj hold list   put roles or contacts aside (013.5 E)
+//   hj save <app_id ...> --reason --by --model; hj save list; hj unsave <app_id ...>   saved roles (013.5 G)
 //   hj profile list|show <id> [--json]   the person's employment profiles: kind, what each sets in motion, gates (Plan 013.5)
 //   hj profile route --title <t> [--file <posting>] [--json]   the profiles ranked for one posting by its own words (A2)
 //   hj profile gate <id> --hours --rate|--salary --contract [--licence]   a hands-on profile's gates for one posting (A3)
@@ -88,6 +89,7 @@ import { savePosting } from '../lib/posting.mjs'
 import { modelSet, modelAdd } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds, asHoldList } from '../lib/hold.mjs'
+import { saveRoles, unsaveRoles, listSaved, asSavedList } from '../lib/save.mjs'
 import { profileList, showProfile, loadProfiles, route, asRouteText, gate, asGateText, profileOf, withProfiles, profileIds, asListText as asProfileList, asShowText as asProfileShow } from '../lib/profile.mjs'
 
 const USAGE = `usage:
@@ -103,6 +105,9 @@ const USAGE = `usage:
   hj hold set <id ...> | --company <name>  --reason <the owner's words> --by agent|owner --model <id> [--until YYYY-MM-DD] [--dry-run]
   hj hold lift <id ...> | --company <name>  --reason <words> --by --model [--dry-run]
   hj hold list [--json]
+  hj save <app_id ...> --reason <words> --by agent|owner --model <id> [--kind apply_later|mid_fill] [--by-date YYYY-MM-DD] [--url <u> --company <c> --role <r>] [--dry-run]
+  hj save list [--json]
+  hj unsave <app_id ...> --reason <words> --by agent|owner --model <id> [--dry-run]
   hj posting gates <app_id>|--file <posting> [--json]
   hj posting save <app_id> --url <posting url> [--file <text read in the browser>] [--force] [--dry-run] [--json]
   hj profile list [--json]
@@ -218,7 +223,7 @@ function timeline(sub, { pos, opt }) {
     let profiles = null
     try { profiles = loadProfiles(root) } catch { /* no profiles: rows without a kind */ }
     const add = (rows) => (profiles ? withProfiles(profiles, rows) : rows)
-    const s = { in_flight: inFlight(events), overdue: add(st.overdue), open: add(st.open), unreadable_lines: bad }
+    const s = { in_flight: inFlight(events), overdue: add(st.overdue), open: add(st.open), saved: st.saved, unreadable_lines: bad }
     if (opt.json) { console.log(JSON.stringify(s, null, 2)); return }
     const KIND = { office: 'office', hands_on: 'hands-on' }
     const tag = (r) => (r.kind ? `  [${KIND[r.kind]}${r.profile ? `, ${r.profile}` : ''}]` : '')
@@ -226,6 +231,7 @@ function timeline(sub, { pos, opt }) {
     console.log(`${s.in_flight.length} roles in the timeline.`)
     console.log(s.overdue.length ? `Past the 72-hour deadline, not sent (${s.overdue.length}):\n${s.overdue.map(row).join('\n')}` : 'Nothing past the 72-hour deadline.')
     console.log(s.open.length ? `Still open, not sent (${s.open.length}):\n${s.open.map(row).join('\n')}` : 'No open APPLY or MAYBE roles waiting.')
+    if (s.saved.length) console.log(`Saved to come back to (${s.saved.length}, hj save list):\n${s.saved.map((x) => `  ${x.app_id}  ${x.kind === 'mid_fill' ? 'half filled' : 'apply later'}${x.by_date ? `, come back by ${x.by_date}` : ''}: ${x.reason}`).join('\n')}`)
     if (bad.length) console.log(`Unreadable lines: ${bad.map((b) => b.line).join(', ')}`)
     return
   }
@@ -404,6 +410,26 @@ function holdCmd(sub, { pos, opt }) {
     } else {
       const r = liftHold(root, args)
       console.log(`${r.dry_run ? 'dry run: would lift' : 'lifted'} ${r.lifted.length}: ${r.lifted.join(', ')}`)
+    }
+  } catch (err) { console.error(err.message); process.exit(1) }
+}
+
+// Plan 013.5 G: saved roles, a bookmark or a half-filled form kept in view to come back to.
+function saveCmd(cmd, { pos, opt }) {
+  const root = findRoot()
+  if (cmd === 'save' && pos[0] === 'list') {
+    const l = listSaved(root)
+    console.log(opt.json ? JSON.stringify(l, null, 1) : asSavedList(l))
+    return
+  }
+  if (!pos.length || !opt.reason || !opt.by || !opt.model) usage(`${cmd} needs <app_id ...> --reason <words> --by agent|owner --model <id>`)
+  try {
+    if (cmd === 'save') {
+      const r = saveRoles(root, { ids: pos, reason: opt.reason, kind: opt.kind ?? null, by_date: opt['by-date'] ?? null, url: opt.url ?? null, company: opt.company ?? null, role: opt.role ?? null, by: opt.by, model: opt.model, dryRun: dry(opt) })
+      console.log(`${r.dry_run ? 'dry run: would save' : 'saved'} ${r.saved.length}: ${r.saved.join(', ')}`)
+    } else {
+      const r = unsaveRoles(root, { ids: pos, reason: opt.reason, by: opt.by, model: opt.model, dryRun: dry(opt) })
+      console.log(`${r.dry_run ? 'dry run: would unsave' : 'unsaved'} ${r.unsaved.length}: ${r.unsaved.join(', ')}`)
     }
   } catch (err) { console.error(err.message); process.exit(1) }
 }
@@ -749,6 +775,7 @@ else if (cmd === 'source') sourceCmd(sub, parse(rest, ['write'])).catch((err) =>
 else if (cmd === 'profile') profileCmd(sub, parse(rest))
 else if (cmd === 'posting') postingCmd(sub, parse(rest, ['force'])).catch((err) => { console.error(err.message); process.exit(1) })
 else if (cmd === 'hold') holdCmd(sub, parse(rest, [], ['id']))
+else if (cmd === 'save' || cmd === 'unsave') saveCmd(cmd, parse(all))
 else if (cmd === 'contact') contactCmd(sub, parse(rest, ['connected', 'note'], ['app']))
 else if (cmd === 'mail') mailCmd(sub, parse(rest, ['list', 'all'])).catch((err) => { console.error(err.message); process.exit(1) })
 else usage(cmd ? `unknown command "${cmd}"` : '')

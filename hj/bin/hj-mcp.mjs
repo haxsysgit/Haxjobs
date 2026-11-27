@@ -23,6 +23,7 @@ import { savePosting } from '../lib/posting.mjs'
 import { modelSet, modelAdd } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds } from '../lib/hold.mjs'
+import { saveRoles, unsaveRoles, listSaved } from '../lib/save.mjs'
 import { profileList, showProfile, loadProfiles, route, gate, withProfiles, profileIds } from '../lib/profile.mjs'
 import { scriptsReport } from '../lib/scripts.mjs'
 import { existsSync } from 'node:fs'
@@ -295,6 +296,31 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: {} },
   },
   {
+    name: 'save_role',
+    description: "Save roles to come back to (Plan 013.5 G; owner: \"saving roles is like a book mark for apply later ... it could act as saving applications we filled halfway and mark it to continue later ... it's like indeed save\"): a role/saved line each. kind apply_later (a bookmark) or mid_fill (a half-filled form with its fill.json; picked by itself when the role has one). A saved role stays in view in its own section of the brief and next, is not held to the 72 hours, and its save ends when it is sent or unsaved. A role not yet in the timeline is saved on its own with url, company and role. Refuses a sent, held or already saved role; dry_run writes nothing.",
+    inputSchema: { type: 'object', required: ['ids', 'reason', 'by', 'model'], properties: {
+      ids: { type: 'array', items: { type: 'string' }, description: 'app_ids' },
+      reason: { type: 'string', description: "The owner's words, or why the agent saved it" },
+      kind: { type: 'string', enum: ['apply_later', 'mid_fill'] },
+      by_date: { type: 'string', description: 'YYYY-MM-DD: come back to it by this day' },
+      url: { type: 'string' }, company: { type: 'string' }, role: { type: 'string', description: 'The job title, for a role not yet in the timeline' },
+      by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: { type: 'boolean' },
+    } },
+  },
+  {
+    name: 'unsave_role',
+    description: 'End the save of roles (Plan 013.5 G): a role/unsaved line each, with the reason. Sending a role ends its save without this.',
+    inputSchema: { type: 'object', required: ['ids', 'reason', 'by', 'model'], properties: {
+      ids: { type: 'array', items: { type: 'string' } }, reason: { type: 'string' },
+      by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: { type: 'boolean' },
+    } },
+  },
+  {
+    name: 'saved_list',
+    description: 'The roles saved now (Plan 013.5 G), each with its kind, since when, the reason, the come-back date and its next step (a half-filled one names hj refill).',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
     name: 'model_set',
     description: "Change one field of the applicant model the way AGENTS.md says (Plan 013.5 D): the source (reused by source_id, or written from the owner's words), the value, the old value into history, the meta, the revision, the CHANGES.jsonl lines and the build, in one step. Refuses when expect is given and the old value differs; if the build refuses, every file is put back. Returns the files that cite the path (sent ones marked). Never edit model files with a script instead.",
     inputSchema: { type: 'object', required: ['path', 'value', 'why'], properties: {
@@ -479,6 +505,9 @@ async function run(name, a = {}) {
     case 'hold_set': try { return setHold(root, { ids: a.ids ?? [], company: a.company ?? null, reason: a.reason, until: a.until, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'hold_lift': try { return liftHold(root, { ids: a.ids ?? [], company: a.company ?? null, reason: a.reason, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'hold_list': return { holds: listHolds(root) }
+    case 'save_role': try { return saveRoles(root, { ids: a.ids ?? [], reason: a.reason, kind: a.kind ?? null, by_date: a.by_date ?? null, url: a.url ?? null, company: a.company ?? null, role: a.role ?? null, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'unsave_role': try { return unsaveRoles(root, { ids: a.ids ?? [], reason: a.reason, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'saved_list': return { saved: listSaved(root) }
     case 'model_set': return modelSet(root, { path: a.path, value: a.value, expect: a.expect, source: a.source ?? null, sourceId: a.source_id ?? null, sourceName: a.source_name ?? null, why: a.why, status: a.status ?? null, usage: a.usage ?? null, usageNote: a.usage_note ?? null, dryRun: ENV_DRY || a.dry_run === true })
     case 'model_add': try { return modelAdd(root, { id: a.id, values: a.values, source: a.source ?? null, sourceId: a.source_id ?? null, sourceName: a.source_name ?? null, why: a.why, status: a.status, usage: a.usage, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'cv_edit': return cvEdit(root, a.file, a.replace ?? [], { dryRun: ENV_DRY || a.dry_run === true })

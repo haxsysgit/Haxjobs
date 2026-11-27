@@ -10,11 +10,12 @@ import { display, modelRevision, paths } from './root.mjs'
 import { readTimeline, status, effective, roleStates } from './timeline.mjs'
 import { usable } from './model.mjs'
 import { readFill } from './fill.mjs'
+import { listSaved } from './save.mjs'
 import { loadAccounts, readCursor, listRecords } from './mail/store.mjs'
 import { mailPropose } from './mail/index.mjs'
 
 export const HANDOFF_SCHEMA = 'hax.handoff/1'
-export const CAP = { roles: 5, inbox: 3, questions: 5, outcomes: 3, midFill: 3 }
+export const CAP = { roles: 5, inbox: 3, questions: 5, outcomes: 3, midFill: 3, saved: 5 }
 
 export const handoffPath = (root) => join(root, 'state', 'handoff.json')
 
@@ -210,7 +211,12 @@ export function brief(root, { now = new Date() } = {}) {
   for (const e of recent) latestOutcome.set(e.app_id, { ts: e.ts, event: e.event, app_id: e.app_id, detail: e.kind ?? e.outcome ?? e.stage ?? '' })
   const outcomes = [...latestOutcome.values()].slice(-CAP.outcomes).reverse()
 
-  const mid = midFillFor(root, events)
+  const savedRows = listSaved(root, { now })
+  const savedSet = new Set(savedRows.map((x) => x.id))
+  const midAll = midFillFor(root, events)
+  // A half-filled form the owner saved is shown once, under Saved; the mid-fill line keeps the ones nobody saved.
+  const mid = { ...midAll, rows: midAll.rows.filter((m) => !savedSet.has(m.app_id)) }
+  mid.total = mid.rows.length
   const latest = new Map()
   for (const e of events) if (!latest.has(e.app_id) || e.ts >= latest.get(e.app_id).ts) latest.set(e.app_id, e)
   const active = [...latest.values()].filter((e) => e.event !== 'application/submitted' && e.event !== 'outcome/recorded').length
@@ -223,10 +229,12 @@ export function brief(root, { now = new Date() } = {}) {
     usable_values: model.items.length,
     in_flight: active,
     roles: roleCounts(roleStates(readTimeline(person.timeline).events, now)),
-    others_in_flight: Math.max(0, active - s.overdue.length - s.open.length - s.held.length),
+    others_in_flight: Math.max(0, active - s.overdue.length - s.open.length - s.held.length - s.saved.length),
     held: s.held.length,
     overdue: s.overdue,
     open: s.open,
+    saved: savedRows.slice(0, CAP.saved),
+    saved_total: savedRows.length,
     mid_fill: mid.rows.slice(0, CAP.midFill),
     mid_fill_total: mid.total,
     fill_errors: mid.errors,
@@ -245,11 +253,11 @@ export function brief(root, { now = new Date() } = {}) {
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
 // Plan 012.6: every role in one plain state, counted (review R21 asked for this in 2026-11; "100 in other states" said nothing).
 function roleCounts(rows) {
-  const c = { total: rows.length, to_send: 0, overdue: 0, waiting: 0, replied: 0, skipped: 0, closed: 0, held: 0, other: 0 }
+  const c = { total: rows.length, to_send: 0, overdue: 0, waiting: 0, replied: 0, skipped: 0, closed: 0, held: 0, saved: 0, other: 0 }
   for (const r of rows) { c[r.state]++; if (r.overdue) c.overdue++ }
   return c
 }
-const rolesLine = (c) => `Roles: ${c.total} in the timeline: ${c.to_send} to send${c.overdue ? ` (${c.overdue} past the 72-hour deadline)` : ''}, ${c.waiting} sent and waiting for a reply, ${c.replied} with a reply, ${c.skipped} skipped, ${c.closed} closed${c.held ? `, ${c.held} on hold` : ''}${c.other ? `, ${c.other} leads or outreach with no score` : ''}.`
+const rolesLine = (c) => `Roles: ${c.total} in the timeline: ${c.to_send} to send${c.overdue ? ` (${c.overdue} past the 72-hour deadline)` : ''}, ${c.waiting} sent and waiting for a reply, ${c.replied} with a reply, ${c.skipped} skipped, ${c.closed} closed${c.held ? `, ${c.held} on hold` : ''}${c.saved ? `, ${c.saved} saved` : ''}${c.other ? `, ${c.other} leads or outreach with no score` : ''}.`
 const capLine = (shown, total, what) => (total > shown ? `    (+${total - shown} more ${what})` : null)
 
 /** The briefing as short plain text. */
@@ -280,8 +288,14 @@ export function asBriefText(r) {
     if (more) lines.push(more)
   }
   if (!r.overdue.length && !r.open.length) lines.push('  Nothing to send.')
+  if (r.saved_total) {
+    lines.push(`Saved for later: ${r.saved_total} (hj save list).`)
+    for (const x of r.saved) lines.push(`  - ${x.id}  ${x.kind === 'mid_fill' ? 'half filled' : 'apply later'}${x.by_date ? `, come back by ${x.by_date}` : ''}: ${x.reason}. Next: ${x.step}`)
+    const moreSaved = capLine(r.saved.length, r.saved_total, 'saved')
+    if (moreSaved) lines.push(moreSaved)
+  }
   if (r.mid_fill_total) {
-    lines.push(`Left mid-fill before a restart: ${r.mid_fill_total}.`)
+    lines.push(`Left mid-fill before a restart: ${r.mid_fill_total} (hj save <app_id> keeps one to continue later).`)
     for (const m of r.mid_fill) {
       const when = m.filled_at ? `form recorded ${m.filled_at}` : 'form recorded at an unknown time'
       lines.push(`  - ${m.app_id}: ${when}${m.timeline_event ? `, last timeline event ${m.timeline_event}` : ''}`)
