@@ -16,8 +16,11 @@
 - id: credentials
   name: '@deepseek-ai/dsh-credentials-local'
   disabled: false
+# The package was called dsh-deepseek-account-platform before DSH Next 0.2.2; with the old name the
+# loader skipped this row ("name mismatch") and every headless run stopped at ACCOUNT_SIGN_IN_REQUIRED
+# (2026-11-26 and 27), although the stored sign-in was valid.
 - id: deepseek-account
-  name: '@deepseek-ai/dsh-deepseek-account-platform'
+  name: '@deepseek-ai/dsh-deepseek-account'
   disabled: false
   config:
     desktopPlatform: null
