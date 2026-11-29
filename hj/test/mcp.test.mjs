@@ -243,6 +243,8 @@ test('Plan 013.5: profile_list and profile_route on the campaign, and a posting 
     assert.equal(out.result.isError, true)
     assert.match(out.result.content[0].text, /inside the campaign/)
     const g = body(await call(s, 'profile_gate', { profile: 'cleaning', hours: 40, rate: 12.71, contract: 'permanent' }))
-    assert.equal(g.verdict, 'fail')
+    assert.equal(g.verdict, 'pass', 'owner, 2026-11-28: £12.71 from 35 hours a week')
+    const low = body(await call(s, 'profile_gate', { profile: 'cleaning', hours: 30, rate: 12.71, contract: 'permanent' }))
+    assert.equal(low.verdict, 'fail')
   } finally { s.stop() }
 })

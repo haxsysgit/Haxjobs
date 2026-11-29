@@ -79,6 +79,8 @@ export function checkProfiles(root, data) {
     else {
       for (const k of ['min_hours_per_week', 'min_hourly_rate_gbp']) if (typeof g[k] !== 'number' || g[k] < 0) out.push(`gates.hands_on.${k} must be a number`)
       if (g.office_min_hourly_rate_gbp !== undefined && (typeof g.office_min_hourly_rate_gbp !== 'number' || g.office_min_hourly_rate_gbp < 0)) out.push('gates.hands_on.office_min_hourly_rate_gbp must be a number')
+      for (const k of ['long_hours_min_hours_per_week', 'long_hours_min_hourly_rate_gbp']) if (g[k] !== undefined && (typeof g[k] !== 'number' || g[k] < 0)) out.push(`gates.hands_on.${k} must be a number`)
+      if ((g.long_hours_min_hours_per_week === undefined) !== (g.long_hours_min_hourly_rate_gbp === undefined)) out.push('gates.hands_on.long_hours_min_hours_per_week and long_hours_min_hourly_rate_gbp go together')
       if (!['refuse', 'allow'].includes(g.zero_hour_contract)) out.push('gates.hands_on.zero_hour_contract must be "refuse" or "allow"')
       if (!['name_missing', 'skip'].includes(g.licence)) out.push('gates.hands_on.licence must be "name_missing" or "skip"')
     }
@@ -193,7 +195,8 @@ export function asShowText(s) {
   const lines = [`${s.name} (${s.id}), ${KIND_WORD[s.kind]}: ${steps}`, `covers: ${s.covers.join(', ')}`]
   if (s.gates) {
     const g = s.gates
-    lines.push(`gates: ${g.min_hours_per_week} hours a week or more; above ${money(g.min_hourly_rate_gbp)} an hour; zero-hour contract: ${g.zero_hour_contract}; a licence the model lacks: ${g.licence === 'skip' ? 'skip' : 'named, not skipped'}`)
+    const long = g.long_hours_min_hours_per_week !== undefined ? `; ${money(g.long_hours_min_hourly_rate_gbp)} from ${g.long_hours_min_hours_per_week} hours` : ''
+    lines.push(`gates: ${g.min_hours_per_week} hours a week or more; ${money(g.min_hourly_rate_gbp)} or more an hour${long}; zero-hour contract: ${g.zero_hour_contract}; a licence the model lacks: ${g.licence === 'skip' ? 'skip' : 'named, not skipped'}`)
   }
   lines.push(`leads with: ${s.lead_with.map((l) => `${l.path}${l.title ? ` (${l.title}${l.employer ? `, ${l.employer}` : ''})` : ''}`).join('; ')}`)
   lines.push(`CV: ${s.cv.join(', ')}`)
@@ -265,7 +268,7 @@ export function gate(root, id, facts = {}) {
     out.push({ gate: 'hours', result: ok ? 'pass' : 'fail', detail: `${shown} hours a week${hours.lo !== hours.hi && ok && hours.lo < g.min_hours_per_week ? ' (the range reaches the minimum)' : ''}`, rule: hoursRule, why })
   }
 
-  const rateRule = `above ${money(g.min_hourly_rate_gbp)} an hour`
+  const rateRule = `${money(g.min_hourly_rate_gbp)} or more an hour`
   let hourly = rate?.lo ?? null
   let detail = rate ? `${rate.lo === rate.hi ? money(rate.lo) : `${money(rate.lo)} to ${money(rate.hi)}, counted from ${money(rate.lo)}`} an hour` : null
   if (hourly === null && salary) {
@@ -276,7 +279,11 @@ export function gate(root, id, facts = {}) {
   else {
     const r = Math.round(hourly * 100) / 100
     const officeLine = site === 'office' ? g.office_min_hourly_rate_gbp : undefined
-    if (r > g.min_hourly_rate_gbp) out.push({ gate: 'rate', result: 'pass', detail, rule: rateRule, why })
+    const longHours = g.long_hours_min_hours_per_week
+    const longRate = g.long_hours_min_hourly_rate_gbp
+    const longPass = longHours !== undefined && longRate !== undefined && hours && hours.hi >= longHours && r >= longRate
+    if (r >= g.min_hourly_rate_gbp) out.push({ gate: 'rate', result: 'pass', detail, rule: rateRule, why })
+    else if (longPass) out.push({ gate: 'rate', result: 'pass', detail: `${detail}, and ${hours.hi} hours a week clears ${money(longRate)} from ${longHours} hours (person rules 16)`, rule: `${rateRule}, or ${money(longRate)} from ${longHours} hours a week`, why })
     else if (officeLine !== undefined && r >= officeLine) out.push({ gate: 'rate', result: 'pass', detail: `${detail}, under the line but an office site passes from ${money(officeLine)} (person rules 23)`, rule: `${rateRule}, or ${money(officeLine)} or more at an office`, why })
     else out.push({ gate: 'rate', result: 'fail', detail, rule: officeLine !== undefined ? `${rateRule}, or ${money(officeLine)} or more at an office` : rateRule, why })
   }
