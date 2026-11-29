@@ -1,6 +1,6 @@
 ---
 name: site-mitie-apply
-description: Fill and, on the owner's instruction, submit a Mitie quick apply (careers.mitie.com/jobs/vacancy/<slug>-<id>/<id2>/description/) in the owner's Chrome. Use when a packed or named role is on Mitie's own careers site. Version 4, proven 2026-11-23 (four sent) and 2026-11-27 (nine sent by quick apply; six corporate full forms sent, four of them with a CV the agent put in itself, three by a drop on the CV box and one carried from the last drop).
+description: Fill and, on the owner's instruction, submit a Mitie quick apply (careers.mitie.com/jobs/vacancy/<slug>-<id>/<id2>/description/) in the owner's Chrome. Use when a packed or named role is on Mitie's own careers site. Version 5, proven 2026-11-29 with Google sign-in, after 2026-11-23 (four sent) and 2026-11-27 (nine sent by quick apply; six corporate full forms sent, four of them with a CV the agent put in itself, three by a drop on the CV box and one carried from the last drop).
 ---
 
 # Mitie: quick apply
@@ -20,12 +20,13 @@ upload and tick deliberately, read back, submit.
 
 ## Signing in
 
-- The account is the owner's, made by the first quick apply on 2026-11-23 with no password. Its profile holds his
-  legal name, address, mobile, CV and owner@example.test as the contact email; the login name may differ
-  (pentacker@gmail.com since 2026-11-27, set by the owner).
-- Signed out, the quick apply with the owner's email answers "This account already exists ... click here" and "Save
-  Failed". "Continue with Google" on /jobs/login/ fails ("Your data could not be retrieved from the third party").
-  So signing in is the owner's: he types the password. The agent never does (AGENTS.md, Sending; person rules 18).
+- Always use "Continue with Google" / "sign in/register with Google" first. On the account chooser pick
+  owner@example.test, not pentacker@gmail.com. This is a standing owner rule, not a fallback.
+- Owner, 2026-11-29: "for mitie or any site that has log in with google, YOU USE IT ... STOP LETTING LOGINS SLOW US
+  DOWN". The old note that Google failed on /jobs/login/ is retired: on 2026-11-29 it worked on
+  /helpinghand/login/, signed in, and the HMRC Croydon application was already there.
+- Only when a site offers no Google button, ask the owner to type the password. The agent never types one
+  (AGENTS.md, Sending; person rules 18).
 - One Mitie tab at a time. Opening a second Mitie page (My Details) expires the first tab's form: "Oops. It looks like
   you've clicked on a expired link". Reload the advert and fill again.
   The same holds when the owner works in his own Mitie tab: each page the agent loads expires his, and his submit page

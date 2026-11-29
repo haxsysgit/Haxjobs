@@ -160,6 +160,15 @@ unknown.
   error toasts stay on screen after success. Lendable's success text: "Thank you so much for applying to Lendable!"
   under a "Success" heading, Submit button gone.
 
+- HappyRobot (2026-11-29, extension): a choice question's radio did not take from `fill_form` or a click on the radio's
+  uid (`input.checked` stayed false). A click on the option's label text (`find` returns it as a plain text element
+  next to the radio) set it. Read radios back with `.ashby-application-form-input-radio-group-option input` checked.
+- SolveAI (2026-11-29): a click refused for a stale uid sent nothing, but a `wait_for` on "Success" still matched
+  hidden text on the form. Wait on "successfully submitted" with `visible: true`, and `find` the Submit button again
+  just before pressing it.
+- Some boards' GraphQL (`ApiJobPosting` asking for `field`) answers "Unidentified server error" (BJAK, HappyRobot,
+  Cognition, 2026-11-29): read those forms in the browser instead (`div[class*=_fieldEntry]` and `fieldset` texts).
+
 ## Safety
 
 - Normal pace; one tab. Submit only on the owner's yes for that role.

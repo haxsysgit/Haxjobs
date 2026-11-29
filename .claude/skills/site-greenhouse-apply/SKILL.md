@@ -95,3 +95,13 @@ review state.
 | Custom questions | ids `question_<number>`; the label is the textbox or combobox name |
 | CV | `group "Resume/CV*"` › `button "Attach" value="No file chosen"`; after upload the group shows the file name and "Remove file" |
 | Submit | `button "Submit application"` |
+
+## Seen 2026-11-29 (United Media, submitted)
+
+- An `upload_file` made through a uid from the first snapshot, taken before the form had finished drawing, reported
+  success and attached nothing; a fill on that snapshot failed with "no box on the page". Take the snapshot again once
+  the form is drawn, then upload.
+- After a good upload the Resume file input is removed and the group shows the file name: check the "Resume/CV"
+  group's text, not `input[type=file]` (only the cover letter input is left).
+- Visa questions for the EU and the US sit beside the UK one: question/visa-other-country (Yes), not
+  question/sponsorship-now.
