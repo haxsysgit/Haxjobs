@@ -138,7 +138,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
       if (a.initScript) refuse('initScript is not supported: HaxJobs injects no script into a page')
       const type = a.type ?? 'url'
       if (type === 'url' && !a.url) refuse('navigate_page needs url when type is url')
-      const r = await backend.navigate(a.pageId, { type, url: a.url, ignoreCache: a.ignoreCache, handleBeforeUnload: a.handleBeforeUnload, timeout: a.timeout })
+      const r = await backend.navigate(a.pageId, { type, url: a.url, ignoreCache: a.ignoreCache, handleBeforeUnload: a.handleBeforeUnload, timeout: a.timeout, leaveForm: !!a.leaveForm })
       snaps.delete(a.pageId)
       return `Page ${a.pageId} is now at ${r?.url ?? a.url}.\n${pagesText(await backend.pages())}`
     },
@@ -348,7 +348,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
       H.gate(site, ['actions', ...(type === 'url' ? H.kindsOf(a.url) : ['page_views'])])
       await H.pause(site)
       const before = pages?.find((p) => p.pageId === a.pageId)?.url ?? (await pageOf(a.pageId)).url
-      const r = await backend.navigate(a.pageId, { type, url: a.url, ignoreCache: a.ignoreCache, handleBeforeUnload: a.handleBeforeUnload, timeout: a.timeout })
+      const r = await backend.navigate(a.pageId, { type, url: a.url, ignoreCache: a.ignoreCache, handleBeforeUnload: a.handleBeforeUnload, timeout: a.timeout, leaveForm: !!a.leaveForm })
       snaps.delete(a.pageId)
       const stop = await afterAction(site, a.pageId, before)
       viewed(site, a.pageId, (await pageOf(a.pageId)).url)

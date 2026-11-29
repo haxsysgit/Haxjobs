@@ -153,17 +153,17 @@ test('upload_file reaches a hidden file input far from its link when the page ha
   const far = (inputs) => `<!doctype html><title>Far upload</title><main>${deep('<a href="#" id=up>Upload CV</a>', 8)}</main>${inputs}`
   writeFileSync(join(work, 'far.html'), far('<form><input type=file id=hidden style="display:none"></form>'))
   writeFileSync(join(work, 'far2.html'), far('<input type=file id=a style="display:none"><input type=file id=b style="display:none">'))
-  await call('navigate_page', { pageId: page, type: 'url', url: pathToFileURL(join(work, 'far.html')).href })
+  await call('navigate_page', { pageId: page, type: 'url', url: pathToFileURL(join(work, 'far.html')).href, leaveForm: true })
   let s = (await call('take_snapshot', { pageId: page })).text
   let r = await call('upload_file', { pageId: page, uid: uidOf(s, 'Upload CV', 'link'), filePaths: [cv] })
   assert.equal(r.isError, false, r.text)
   assert.equal(await value(page, 'document.getElementById("hidden").files[0].name'), 'cv.pdf')
-  await call('navigate_page', { pageId: page, type: 'url', url: pathToFileURL(join(work, 'far2.html')).href })
+  await call('navigate_page', { pageId: page, type: 'url', url: pathToFileURL(join(work, 'far2.html')).href, leaveForm: true })
   s = (await call('take_snapshot', { pageId: page })).text
   r = await call('upload_file', { pageId: page, uid: uidOf(s, 'Upload CV', 'link'), filePaths: [cv] })
   assert.equal(r.isError, true)
   assert.match(r.text, /2 file inputs on the page/)
-  await call('navigate_page', { pageId: page, type: 'url', url: FORM })
+  await call('navigate_page', { pageId: page, type: 'url', url: FORM, leaveForm: true })
 })
 
 test('upload_file catches the file chooser a link opens with an input that exists only during the click', async (t) => {
@@ -173,12 +173,12 @@ test('upload_file catches the file chooser a link opens with an input that exist
   writeFileSync(join(work, 'chooser.html'), `<!doctype html><title>Chooser</title><p id=got>none</p>
 <a href="#" id=up onclick="event.preventDefault(); const i = document.createElement('input'); i.type = 'file';
 i.onchange = () => { document.getElementById('got').textContent = i.files[0].name }; document.body.appendChild(i); i.click(); i.remove()">Upload CV</a>`)
-  await call('navigate_page', { pageId: page, type: 'url', url: pathToFileURL(join(work, 'chooser.html')).href })
+  await call('navigate_page', { pageId: page, type: 'url', url: pathToFileURL(join(work, 'chooser.html')).href, leaveForm: true })
   const s = (await call('take_snapshot', { pageId: page })).text
   const r = await call('upload_file', { pageId: page, uid: uidOf(s, 'Upload CV', 'link'), filePaths: [cv] })
   assert.equal(r.isError, false, r.text)
   assert.equal(await value(page, 'document.getElementById("got").textContent'), 'cv.pdf')
-  await call('navigate_page', { pageId: page, type: 'url', url: FORM })
+  await call('navigate_page', { pageId: page, type: 'url', url: FORM, leaveForm: true })
 })
 
 test('upload_file with drop drops the file on a drop box, as a person drags a file onto it', async (t) => {
@@ -192,14 +192,14 @@ test('upload_file with drop drops the file on a drop box, as a person drags a fi
 box.addEventListener('dragover', (e) => e.preventDefault())
 box.addEventListener('drop', (e) => { e.preventDefault(); document.getElementById('got').textContent = [...e.dataTransfer.files].map((f) => f.name + ':' + f.size).join(',') })</script>`)
   try {
-    await call('navigate_page', { pageId: page, type: 'url', url: pathToFileURL(join(work, 'drop.html')).href })
+    await call('navigate_page', { pageId: page, type: 'url', url: pathToFileURL(join(work, 'drop.html')).href, leaveForm: true })
     const s = (await call('take_snapshot', { pageId: page })).text
     const r = await call('upload_file', { pageId: page, uid: uidOf(s, 'old-cv.pdf', 'link'), filePaths: [cv], drop: true })
     assert.equal(r.isError, false, r.text)
     assert.match(r.text, /Dropped 1 file/)
     assert.equal(await value(page, 'document.getElementById("got").textContent'), 'cv.pdf:13')
   } finally {
-    await call('navigate_page', { pageId: page, type: 'url', url: FORM })
+    await call('navigate_page', { pageId: page, type: 'url', url: FORM, leaveForm: true })
   }
 })
 
@@ -350,7 +350,15 @@ test('a tab outside the group is never listed or touched; another group is not o
 
 test('navigate, back, a new page in the same group, and close one', async (t) => {
   if (needsChrome(t)) return
+  // 2026-11-29: a filled Elm AI form left for the owner was lost when the same tab went on to BJAK. A page
+  // holding a filled form is not left unless the call says so; the next form opens with new_page.
+  // As React does (Gem, 2026-11-29), the typed value is mirrored into defaultValue: still a filled form.
+  await value(page, "(['name', 'why'].forEach((id) => { const e = document.getElementById(id); e.value = 'typed'; e.defaultValue = 'typed' }), true)")
   let r = await call('navigate_page', { pageId: page, type: 'url', url: NEXT })
+  assert.equal(r.isError, true, r.text)
+  assert.match(r.text, /holds a filled form \(\d+ fields\).*new_page.*leaveForm/s)
+  assert.match(await value(page, 'location.href'), /form\.html/, 'the form is still there')
+  r = await call('navigate_page', { pageId: page, type: 'url', url: NEXT, leaveForm: true })
   assert.equal(r.isError, false, r.text)
   assert.match(r.text, /next\.html/)
   r = await call('navigate_page', { pageId: page, type: 'back' })
@@ -389,18 +397,6 @@ test('a script that never finishes is ended at the time limit, with the reason, 
   await own.detachAll()
 })
 
-test('after midnight a new tab goes into the new day\'s group', async (t) => {
-  if (needsChrome(t)) return
-  const tomorrow = new Date(Date.now() + 86400e3)
-  const later = createCore({ browser: chrome.browser, now: () => tomorrow })
-  const { pageId } = await later.newPage({ url: NEXT })
-  const titles = [...chrome.groups.values()].map((g) => g.title)
-  assert.ok(titles.includes(dayTitle(new Date())))
-  assert.ok(titles.includes(dayTitle(tomorrow)))
-  assert.equal(chrome.groups.get(chrome.tabs.get(pageId).groupId).title, dayTitle(tomorrow))
-  await later.detachAll()
-})
-
 test('Cancel on Chrome\'s debugging bar is a Stop; detachAll lets go of every tab', async (t) => {
   if (needsChrome(t)) return
   core.onDetach(page, 'target_closed')
@@ -415,4 +411,41 @@ test('Cancel on Chrome\'s debugging bar is a Stop; detachAll lets go of every ta
   await core.detachAll()
   assert.equal(core.attached.size, 0)
   assert.equal(chrome.tabs.get(page).sessionId, null)
+})
+
+// 2026-11-29 (owner): "the date is 30/11/26 ... the tab group of today is still open 29/11/26, dsh uses it ...
+// instead of closing the tab group and opening it ... the rule for the tab group only exist in prose". Only the
+// day's own group is the agent's; on a new day the old day's group is closed the first time the agent acts.
+test('on a new day the old day\'s group is closed, and only the new day\'s tabs are listed or touched', async (t) => {
+  if (needsChrome(t)) return
+  core.startSession('today')
+  await core.navigate(page, { type: 'url', url: NEXT, leaveForm: true }) // the shared page still holds an earlier test's typing
+  const { pageId: old } = await core.newPage({ url: NEXT })
+  const tomorrow = new Date(Date.now() + 86400e3)
+  const later = createCore({ browser: chrome.browser, now: () => tomorrow })
+  assert.deepEqual(await later.pages(), [], 'yesterday\'s tabs are not listed')
+  assert.equal(chrome.tabs.has(old), false, 'and they are closed')
+  assert.equal(chrome.tabs.has(page), false)
+  const { pageId } = await later.newPage({ url: NEXT })
+  const titles = [...chrome.groups.values()].filter((g) => [...chrome.tabs.values()].some((x) => chrome.groups.get(x.groupId) === g)).map((g) => g.title).filter((x) => x.startsWith('Hax: '))
+  assert.deepEqual(titles, [dayTitle(tomorrow)])
+  assert.deepEqual((await later.pages()).map((p) => p.pageId), [pageId])
+  await later.detachAll()
+})
+
+test('on a new day a tab holding a filled form moves into the new day\'s group instead of closing', async (t) => {
+  if (needsChrome(t)) return
+  const day1 = new Date(Date.now() + 2 * 86400e3), day2 = new Date(Date.now() + 3 * 86400e3)
+  const first = createCore({ browser: chrome.browser, now: () => day1 })
+  const { pageId: form } = await first.newPage({ url: FORM })
+  const { pageId: plain } = await first.newPage({ url: NEXT })
+  await first.evaluate(form, { fn: "() => { document.getElementById('name').value = 'Sam'; document.getElementById('email').value = 'a@b.test' }" })
+  await first.detachAll()
+  const second = createCore({ browser: chrome.browser, now: () => day2 })
+  const listed = (await second.pages()).map((p) => p.pageId)
+  assert.deepEqual(listed, [form], 'the filled form is kept and listed')
+  assert.equal(chrome.groups.get(chrome.tabs.get(form).groupId).title, dayTitle(day2))
+  assert.equal(chrome.tabs.has(plain), false, 'the empty tab is closed')
+  assert.equal((await second.evaluate(form, { fn: "() => document.getElementById('name').value" })).value, 'Sam', 'with what was typed')
+  await second.detachAll()
 })

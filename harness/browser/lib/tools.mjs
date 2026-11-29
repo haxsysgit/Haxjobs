@@ -64,6 +64,7 @@ export const TOOLS = [
     handleBeforeUnload: { type: 'string', enum: ['accept', 'dismiss'], description: 'What to do with a "leave this page?" prompt' },
     initScript: { type: 'string', description: 'Not supported here: no script is injected into a page' },
     timeout: { type: 'integer', description: 'Milliseconds to wait for the load' },
+    leaveForm: { type: 'boolean', description: 'Leave a page that holds a filled form (it was sent, or is not wanted). Without it such a page is kept: open the next one with new_page (HaxJobs)' },
   }),
   tool('new_page', 'Open a URL in a new tab in today\'s HaxJobs tab group.', ['url'], {
     url: { type: 'string', description: 'The URL to open' },

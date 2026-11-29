@@ -19,6 +19,18 @@ import { OVERLAY_SOURCE } from './overlay.js'
 
 export const GROUP_COLOR = 'blue' // Chrome's named colour nearest the HaxJobs Sky (#0EA5E9)
 export const DAY_GROUP = /^Hax: \d{2}\/\d{2}\/\d{4}$/
+// How many fields hold something on the page: text, a picked option, a ticked box, a chosen file. A page's own
+// prefill counts too, so the bar is two fields. Hidden fields and passwords do not count.
+export const FILLED_FIELDS = `(() => [...document.querySelectorAll('input, textarea, select')].filter((e) => {
+  if (e.disabled || ['hidden', 'password', 'search', 'submit', 'button'].includes(e.type)) return false
+  if (e.type === 'file') return e.files && e.files.length > 0
+  const r = e.getBoundingClientRect()
+  if (!r.width && !r.height) return false
+  if (e.type === 'checkbox' || e.type === 'radio') return e.checked
+  if (e.tagName === 'SELECT') return e.selectedIndex > 0
+  // Not compared with defaultValue: React keeps defaultValue equal to what was typed (Gem, 2026-11-29).
+  return e.value.trim() !== ''
+}).length)()`
 export const dayTitle = (d = new Date()) => `Hax: ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
 
 const DROP = new Set(['InlineTextBox', 'LineBreak', 'none', 'presentation', 'generic', 'ListMarker'])
@@ -103,9 +115,30 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
   let msgid = 0
   const say = (m) => { throw new Error(m) }
 
+  // Only the day's own group is the agent's (owner, 2026-11-29: the rule lived in prose, and an agent kept using
+  // yesterday's group). A group of an earlier day is closed the first time the agent acts on a new day.
   async function groupTabs() {
-    const groups = new Map((await browser.listGroups()).filter((g) => DAY_GROUP.test(g.title ?? '')).map((g) => [g.groupId, g]))
-    return (await browser.listTabs()).filter((t) => groups.has(t.groupId))
+    const today = dayTitle(now())
+    const all = (await browser.listGroups()).filter((g) => DAY_GROUP.test(g.title ?? ''))
+    const tabs = await browser.listTabs()
+    const old = new Set(all.filter((g) => g.title !== today).map((g) => g.groupId))
+    let todayId = all.find((g) => g.title === today)?.groupId ?? null
+    if (old.size) {
+      for (const t of tabs.filter((x) => old.has(x.groupId))) {
+        // A tab still holding a filled form (one left for the owner) moves into the new day's group; the rest close.
+        let filled = 0
+        try {
+          if (!attached.has(t.tabId)) await browser.attach(t.tabId)
+          filled = (await browser.send(t.tabId, 'Runtime.evaluate', { expression: FILLED_FIELDS, returnByValue: true }))?.result?.value ?? 0
+        } catch { /* unreadable: treated as empty */ }
+        try { await browser.detach(t.tabId) } catch { /* not attached */ }
+        attached.delete(t.tabId); worlds.delete(t.tabId)
+        if (filled >= 2) { todayId = await browser.addToGroup(t.tabId, todayId, { title: today, color: GROUP_COLOR }); t.groupId = todayId; continue }
+        try { await browser.closeTab(t.tabId) } catch { /* already gone */ }
+        t.groupId = -2
+      }
+    }
+    return tabs.filter((t) => todayId !== null && t.groupId === todayId)
   }
   async function ensure(tabId) {
     const tabs = await groupTabs()
@@ -547,7 +580,14 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       try { await browser.detach(tabId) } catch { /* closing anyway */ }
       await browser.closeTab(tabId)
     },
-    async navigate(tabId, { type = 'url', url, ignoreCache, timeout } = {}) {
+    async navigate(tabId, { type = 'url', url, ignoreCache, timeout, leaveForm = false } = {}) {
+      // 2026-11-29: a form filled for the owner was lost when its tab went on to the next form. A page holding a
+      // filled form is left only when the call says so (it was sent, or is not wanted); otherwise use new_page.
+      if (type !== 'reload' && !leaveForm) {
+        let filled = 0
+        try { filled = await evaluate(tabId, FILLED_FIELDS) } catch { /* a page that cannot be read holds no form we know of */ }
+        if (filled >= 2) say(`page ${tabId} holds a filled form (${filled} fields) that would be lost: open the next page with new_page so this one stays for the owner, or pass leaveForm: true if the form was sent or is not wanted`)
+      }
       if (type === 'url') {
         const r = await send(tabId, 'Page.navigate', { url })
         if (r.errorText) say(`could not open ${url}: ${r.errorText}`)
