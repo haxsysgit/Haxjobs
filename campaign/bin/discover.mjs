@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Plan 015 Part B: the board sweep. Reads the boards nobody picked on the careers systems the watch tower already reads.
+// Plan 015 Part B: the board sweep, and Plan 014 S7: public contract award notices. Reads the boards nobody picked on the careers systems the watch tower already reads.
 //   node campaign/bin/discover.mjs boards [--ats ashby,greenhouse] [--crawl CC-MAIN-2026-47] [--from <file of urls>]
 //        list every board Common Crawl knows on each system into campaign/watch/boards.json; --from adds the boards named
 //        by careers addresses in a file (Google site: results, a list someone sent), each marked with where it came from
@@ -14,11 +14,16 @@
 //        posting read is kept as public job data in careers-postings.json; the titles kept are the person's own profiles'
 //        (profiles.json covers) or the watch tower's career filter. --refilter runs that filter again over the stored
 //        postings with no network, after a profile changes
+//   node campaign/bin/discover.mjs notices [--days <n>] [--dry-run]
+//        read the last days of public contract award notices from Contracts Finder and Find a Tender, keep the winners
+//        whose CPV or title matches a query in campaign/watch/notices.json and whose place fits (that file's places
+//        expression, else the watch filter), and write them to today's inbox as employers to watch (found via
+//        notice:<source>); notices already in campaign/watch/notices-seen.json are dropped
 //   node campaign/bin/discover.mjs probe <careers url>     read an employer's sitemaps and job pages and suggest a
 //        careers-sites.json entry for it; writes nothing
 //   node campaign/bin/discover.mjs all [--dry-run]          boards when the list is older than a week, then the others
-// Settings in campaign/watch/sweep.json and campaign/watch/careers-sites.json. Public pages and APIs only; nothing is
-// applied for or sent.
+// Settings in campaign/watch/sweep.json, campaign/watch/careers-sites.json and campaign/watch/notices.json. Public pages
+// and APIs only; nothing is applied for or sent.
 import { readFileSync, writeFileSync, existsSync, mkdirSync, appendFileSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -26,10 +31,11 @@ import { ATS, mapLimit, matcher, timelineIndex } from './lib/feeds.mjs'
 import { checkListing } from './lib/posting.mjs'
 import { SYSTEMS, boardFromUrl, boardsFromCdx, cdxUrl, placeOk, pickNew, workableSearchRows, hnRows, inboxSection, AGENT_TITLE, notAnAgentRole } from './lib/discover.mjs'
 import { parseSitemap, jobPosting, blocked, checkSites, keepPosting, probe, profileTitleMatcher, postingRecord, fromRecord } from './lib/careers.mjs'
+import { releasesOf, noticeOf, noticeKey, matchQueries, placeOk as noticePlaceOk, checkNotices, noticeSection, awardedSince } from './lib/notices.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const dir = join(root, 'campaign/watch')
-const F = { sources: join(dir, 'sources.json'), sweep: join(dir, 'sweep.json'), boards: join(dir, 'boards.json'), seen: join(dir, 'sweep-seen.json'), careers: join(dir, 'careers-sites.json'), careersStore: join(dir, 'careers-postings.json') }
+const F = { sources: join(dir, 'sources.json'), sweep: join(dir, 'sweep.json'), boards: join(dir, 'boards.json'), seen: join(dir, 'sweep-seen.json'), careers: join(dir, 'careers-sites.json'), careersStore: join(dir, 'careers-postings.json'), notices: join(dir, 'notices.json'), noticesSeen: join(dir, 'notices-seen.json') }
 const load = (f, d) => (existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : d)
 const [cmd, ...rest] = process.argv.slice(2)
 const flag = (k) => rest.includes(`--${k}`)
@@ -366,6 +372,86 @@ async function traverse() {
   emit(`traverse: ${sites.filter((s) => s.reader === 'sitemap-jsonld').map((s) => s.id).join(', ')}`, shown)
 }
 
+// Plan 014 S7: contract awards, jobs before the advert. Contracts Finder (below the threshold too) and Find a Tender
+// (above it) answer OCDS award releases; notices.json's queries and places decide which winners are employers to watch.
+const NOTICE_SOURCES = [
+  {
+    id: 'contracts-finder', name: 'Contracts Finder', base: 'https://www.contractsfinder.service.gov.uk',
+    url: (from, to) => `https://www.contractsfinder.service.gov.uk/Published/Notices/OCDS/Search?publishedFrom=${encodeURIComponent(from)}&publishedTo=${encodeURIComponent(to)}&stages=award&limit=100`,
+  },
+  {
+    id: 'find-a-tender', name: 'Find a Tender', base: 'https://www.find-tender.service.gov.uk',
+    url: (from, to) => `https://www.find-tender.service.gov.uk/api/1.0/ocdsReleasePackages?stages=award&updatedFrom=${encodeURIComponent(from)}&limit=100`,
+  },
+]
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+async function notices() {
+  const conf = load(F.notices, null)
+  if (!conf) { console.error(`no ${F.notices}: it names the queries and places`); process.exit(1) }
+  const manifest = load(join(root, 'hax.person.json'), { paths: {} })
+  const profiles = load(join(root, manifest.paths?.profiles ?? 'campaign/profiles.json'), { profiles: [] })
+  const profileIds = (profiles.profiles ?? []).map((p) => p.id)
+  const problems = checkNotices(conf, profileIds)
+  for (const p of problems) console.error(`notices.json: ${p}`)
+  if (problems.length) { console.error('notices.json has problems: fix them and run again'); process.exit(1) }
+  const days = opt('days') ? Number(opt('days')) : conf.days ?? 7
+  if (!Number.isInteger(days) || days < 1) { console.error('--days must be a whole number of days, 1 or more'); process.exit(1) }
+  const from = new Date(now - days * 864e5).toISOString()
+  const to = new Date(now).toISOString()
+  const seen = load(F.noticesSeen, {})
+  const placeRe = conf.places ? new RegExp(conf.places, 'i') : null
+  const watchPlace = placeOk(sources.filters)
+  const placeTest = placeRe ? (n) => noticePlaceOk(n, placeRe) : (n) => watchPlace(n.place)
+  const rows = [], freshIds = new Set(), counts = []
+  for (const source of NOTICE_SOURCES) {
+    let url = source.url(from, to), pages = 0, read = 0, matched = 0, fresh = 0, failed = false
+    const ids = new Set()
+    // The public APIs page by links.next; 20 pages is the cap this run will follow, 300 ms apart.
+    while (url && pages < 20) {
+      if (pages) await pause(300)
+      const answer = await get(url)
+      pages++
+      if (!answer) { failed = true; break }
+      for (const release of releasesOf(answer)) {
+        read++
+        const n = noticeOf(release, source.id)
+        const key = n ? noticeKey(n) : null
+        if (!n || ids.has(key)) continue
+        const queries = matchQueries(n, conf.queries)
+        // a release updated lately but awarded before the window is not news (Find a Tender returns years-old awards)
+        if (!queries.length || !placeTest(n) || !awardedSince(n, from)) continue
+        ids.add(key)
+        matched++
+        if (seen[key] || freshIds.has(key)) continue
+        freshIds.add(key)
+        fresh++
+        rows.push({ ...n, queries })
+      }
+      url = answer.links?.next ? new URL(answer.links.next, source.base).href : null
+    }
+    counts.push({ source, pages, read, matched, fresh, failed })
+    console.log(`${source.name}: ${read} notices read in ${pages} page(s), ${matched} matched, ${fresh} new${failed ? '; a page was unreadable' : ''}`)
+  }
+  const total = counts.reduce((n, c) => n + c.fresh, 0)
+  // A failed read is not "nothing new": when no source could be read, say so and write no section that hides it.
+  if (!rows.length && counts.every((c) => c.failed)) {
+    console.error('no contract notice source could be read; nothing written (try again later)')
+    process.exitCode = 1
+    return
+  }
+  const heading = `${new Date(now).toISOString()} (notices: contract winners to watch, not roles; last ${days} day${days === 1 ? '' : 's'})`
+  const section = noticeSection(heading, rows)
+  if (dry) process.stdout.write(section)
+  else {
+    mkdirSync(join(dir, 'inbox'), { recursive: true })
+    appendFileSync(join(dir, 'inbox', `${today}.md`), section)
+    for (const id of freshIds) seen[id] = today
+    writeFileSync(F.noticesSeen, JSON.stringify(seen) + '\n')
+  }
+  console.log(`${total} new contract winner${total === 1 ? '' : 's'} to watch${dry ? ' (dry run: nothing written)' : ''}`)
+}
+
 // Plan 014 S3: suggest an entry for any employer's careers address. It writes nothing.
 async function probeCmd() {
   const url = positional()[0]
@@ -383,9 +469,9 @@ async function probeCmd() {
 }
 
 const age = (f) => (existsSync(f) ? (now - Date.parse(load(f, {}).updated ?? 0)) / 864e5 : Infinity)
-const run = { boards, sweep, workable, hn, traverse, probe: probeCmd, async all() {
+const run = { boards, sweep, workable, hn, traverse, notices, probe: probeCmd, async all() {
   if (age(F.boards) > (conf.boards_max_age_days ?? 7)) await boards()
-  await sweep(); await workable(); await hn(); await traverse()
+  await sweep(); await workable(); await hn(); await traverse(); await notices()
 } }
-if (!run[cmd]) { console.error('usage: discover.mjs boards|sweep|workable|hn|traverse|probe|all [--dry-run] (see the head of this file)'); process.exit(1) }
+if (!run[cmd]) { console.error('usage: discover.mjs boards|sweep|workable|hn|traverse|notices|probe|all [--dry-run] (see the head of this file)'); process.exit(1) }
 await run[cmd]()
