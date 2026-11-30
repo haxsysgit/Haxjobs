@@ -75,8 +75,11 @@ export const TOOLS = [
   tool('press_key', 'Press a key or a combination such as "Tab" or "Shift+Tab" in the page.', ['pageId', 'key'], {
     pageId, key: { type: 'string', description: 'The key, or keys joined with "+"' }, includeSnapshot,
   }),
-  tool('screencast_start', 'Not available in the HaxJobs browser extension; kept so the tool list matches.', ['pageId'], { pageId, filePath: { type: 'string' } }),
-  tool('screencast_stop', 'Not available in the HaxJobs browser extension; kept so the tool list matches.', ['pageId'], { pageId }),
+  tool('screencast_start', 'Record the page while the owner watches a run, only when the owner asked for the run to be recorded (Plan 013.5 L). The page sees nothing of it; the frames and a player page (index.html) are saved under logs/recordings with the session id and never leave the machine. Stops by itself after maxMinutes.', ['pageId'], {
+    pageId, filePath: { type: 'string', description: 'A folder to save into instead of logs/recordings (inside the allowed folders only)' },
+    maxMinutes: { type: 'integer', description: 'Stop by itself after this many minutes (default 30, at most 120)' },
+  }),
+  tool('screencast_stop', 'Stop recording the page and say where the recording is (Plan 013.5 L).', ['pageId'], { pageId }),
   tool('select_page', 'Make a page of the HaxJobs group the selected one.', ['pageId'], {
     pageId, bringToFront: { type: 'boolean', description: 'Also bring the tab to the front' },
   }),

@@ -6,7 +6,7 @@ import { createCore } from './core.js'
 
 const HOST = 'com.haxjobs.browser'
 // The commands the helper may ask for; nothing else on the core is reachable from outside.
-const COMMANDS = new Set(['pages', 'newPage', 'selectPage', 'closePage', 'navigate', 'snapshot', 'click', 'hover', 'drag', 'fill', 'upload', 'typeText', 'pressKey', 'waitFor', 'screenshot', 'dialog', 'evaluate', 'consoleMessages', 'consoleMessage', 'cssStyles'])
+const COMMANDS = new Set(['pages', 'newPage', 'selectPage', 'closePage', 'navigate', 'snapshot', 'click', 'hover', 'drag', 'fill', 'upload', 'typeText', 'pressKey', 'waitFor', 'screenshot', 'dialog', 'evaluate', 'consoleMessages', 'consoleMessage', 'cssStyles', 'screencastStart', 'screencastFrames', 'screencastStop'])
 
 // One queue for the log, so two writes at start-up cannot race and lose a line (slice 1 probe bug).
 let logQueue = Promise.resolve()
