@@ -81,7 +81,8 @@ import { recordSeen } from '../lib/bank.mjs'
 import { planRefill, verifyPage } from '../lib/refill.mjs'
 import { tmpdir } from 'node:os'
 import { report, asReportText, inboxIndex } from '../lib/report.mjs'
-import { checkSource, asSourceText, checkSavedPosting, asPostingText } from '../lib/source.mjs'
+import { checkSource, asSourceText, checkSavedPosting, asPostingText, traceSavedPosting } from '../lib/source.mjs'
+import { asTraceText } from '../lib/trace.mjs'
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
 import { siteSet, bankAdd, bankSet, logEntry } from '../lib/write.mjs'
 import { addContact, stageContact, showContacts, dueContacts, importContacts } from '../lib/contact.mjs'
@@ -138,7 +139,7 @@ const USAGE = `usage:
   hj try <url> [--hax] [--keep] [--keep-copy] [--peak-ok]
   hj tidy [--yes] [--all]
   hj source check "<company name>" [--website <url>] [--add employer|agency] [--why <text>] [--write] [--json]
-  hj source posting <app_id> [--company <name>] [--url <url>] [--source-kind <kind>] [--posted YYYY-MM-DD] [--traced-to <url>] [--json]
+  hj source posting <app_id> [--company <name>] [--url <url>] [--source-kind <kind>] [--posted YYYY-MM-DD] [--traced-to <url>] [--write] [--model <id>] [--dry-run] [--json]
   hj site set "<employer>" [--add employer|agency|job_board] key=value key+=value ... [--dry-run] [--json]
   hj site set --platform <platform> key=value key+=value ... [--dry-run] [--json]
   hj bank add question/<slug> --wording "<text>" ... [--answer-from <path|rule|draft>] [--rule <text>] [--render <text>] [--autonomy <level>] [--category <c>] [--answer-type <t>] [--notes <text>] [--pending <text>] [--sentences-file <json>] [--dry-run] [--json]
@@ -792,8 +793,19 @@ ${r.events.length} lines proposed in ${r.file}. Nothing is written until: hj mai
 async function sourceCmd(sub, { pos, opt }) {
   if (sub === 'posting') {
     if (!pos[0]) usage('source posting needs an app_id')
-    const r = checkSavedPosting(paths(findRoot()), pos[0], { company: opt.company, url: opt.url, sourceKind: opt['source-kind'], postedAt: opt.posted, tracedTo: opt['traced-to'] })
-    if (opt.json) console.log(JSON.stringify(r, null, 1)); else console.log(asPostingText(r))
+    const person = paths(findRoot())
+    if (opt.write && !opt['traced-to']) usage('source posting --write needs --traced-to <the employer\'s own posting>')
+    let r = checkSavedPosting(person, pos[0], { company: opt.company, url: opt.url, sourceKind: opt['source-kind'], postedAt: opt.posted, tracedTo: opt['traced-to'] })
+    let trace = null
+    if (opt['traced-to']) {
+      trace = await traceSavedPosting(person, pos[0], opt['traced-to'], { write: opt.write === true, dryRun: dry(opt), model: opt.model ?? 'deepseek-flash' })
+      r = { ...r, trace }
+    }
+    if (opt.json) console.log(JSON.stringify(r, null, 1))
+    else {
+      console.log(asPostingText(r))
+      if (trace) console.log(asTraceText(trace))
+    }
     process.exit(r.verdict === 'suspect' ? 1 : 0)
   }
   if (sub !== 'check' || !pos[0]) usage('source check needs a company name')

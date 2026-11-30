@@ -11,7 +11,9 @@ import { join } from 'node:path'
 import { checkEmployers } from '../../campaign/bin/lib/sources.mjs'
 import { checkPosting } from '../../campaign/bin/lib/posting.mjs'
 import { readdirSync } from 'node:fs'
-import { readTimeline } from './timeline.mjs'
+import { append, readTimeline } from './timeline.mjs'
+import { modelRevision } from './root.mjs'
+import { tracePosting } from './trace.mjs'
 
 const CH_WEB = 'https://find-and-update.company-information.service.gov.uk'
 const CH_API = 'https://api.company-information.service.gov.uk'
@@ -362,4 +364,30 @@ export function asPostingText(r) {
   for (const e of r.evidence) lines.push(`  - ${e}`)
   if (r.verdict === 'plausible' && !r.rules.length) lines.push("  - not traced to the employer's own system: find the role there and pass --traced-to <url>")
   return lines.join('\n')
+}
+
+/**
+ * Plan 014 S5: trace a saved role to the employer's own posting. Reads the page or board with the injected fetch,
+ * compares the title (seniority words set aside) and the place with the latest role/scored line, and with `write`
+ * appends one role/traced line through the normal append. A dry run reads and reports but writes nothing.
+ */
+export async function traceSavedPosting(person, appId, tracedTo, opts = {}) {
+  if (!/^https?:\/\//.test(String(tracedTo ?? ''))) throw new Error("hj source posting: --traced-to needs the employer's own posting URL")
+  const { events } = readTimeline(person.timeline)
+  const scored = events.filter((e) => e.app_id === appId && e.event === 'role/scored').at(-1)
+  if (!scored) throw new Error(`hj source posting: no role/scored line for ${appId}; the trace compares with the scored role`)
+  const now = opts.now ?? new Date()
+  const result = await tracePosting(scored, tracedTo, { fetchImpl: opts.fetchImpl ?? fetch, now })
+  let written = false
+  if (opts.write && !opts.dryRun) {
+    const checked_at = result.checked_at
+    const e = {
+      ts: checked_at, event: 'role/traced', app_id: appId, campaign_id: person.campaign.id,
+      model_revision: modelRevision(person.root), by: 'agent', model: opts.model ?? 'deepseek-flash',
+      url: result.url, status: result.status, checked_at, ...(result.changes ? { changes: result.changes } : {}),
+    }
+    append(person.timeline, e, { campaignId: person.campaign.id })
+    written = true
+  }
+  return { ...result, written, dry_run: !!opts.dryRun }
 }

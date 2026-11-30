@@ -37,6 +37,8 @@ each, upload, tick the privacy box, and verify once. Target under two minutes fr
 
 ## Procedure
 
+Before Submit: if `hj next` says "trace again" for this role, run `node hj/bin/hj.mjs source posting <app_id> --traced-to "<the employer's posting>" --write`; a gone or changed role goes back to fit.
+
 Work in the harness browser (isolated profile) or the owner's Chrome. Type like a person: click the field,
 then type. Do not paste values.
 

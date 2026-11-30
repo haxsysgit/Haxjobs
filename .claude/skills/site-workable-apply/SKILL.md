@@ -16,6 +16,8 @@ text fields, upload, read back, submit.
 
 ## Procedure (Claude in Chrome, 2026-11-19)
 
+Before Submit: if `hj next` says "trace again" for this role, run `node hj/bin/hj.mjs source posting <app_id> --traced-to "<the employer's posting>" --write`; a gone or changed role goes back to fit.
+
 1. Open `.../apply`. A cookie banner sits over the foot of the page: press **Decline all**.
 2. `find` lists the fields; `read_page` interactive misses most of them until they are scrolled into view.
 3. Upload the CV first (`file_upload` on the file input labelled "Resume"): Workable did not parse it into the

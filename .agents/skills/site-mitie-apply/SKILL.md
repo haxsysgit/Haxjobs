@@ -36,6 +36,8 @@ upload and tick deliberately, read back, submit.
 
 ## Procedure (signed in)
 
+Before Submit: if `hj next` says "trace again" for this role, run `node hj/bin/hj.mjs source posting <app_id> --traced-to "<the employer's posting>" --write`; a gone or changed role goes back to fit.
+
 1. Open the advert, click `link "Apply Now"`. The modal shows "Your application for <title>"; name and email come from
    the profile and are not shown.
 2. Click `Enter address manually`, then run `find` once (the uids move per advert: the mobile box was uid 114, 119,

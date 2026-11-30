@@ -49,6 +49,8 @@ move on. The account sign-in stays the owner's.
 
 ## Procedure
 
+Before Submit: if `hj next` says "trace again" for this role, run `node hj/bin/hj.mjs source posting <app_id> --traced-to "<the employer's posting>" --write`; a gone or changed role goes back to fit.
+
 Claude in Chrome: `tabs_context_mcp`, then a new tab. Work by `find` refs and `data-automation-id`;
 screen positions only to confirm.
 

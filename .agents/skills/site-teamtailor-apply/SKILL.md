@@ -36,6 +36,8 @@ then Submit. Target under two minutes from page open to Submit (Elexon, 2026-11-
 
 ## Procedure
 
+Before Submit: if `hj next` says "trace again" for this role, run `node hj/bin/hj.mjs source posting <app_id> --traced-to "<the employer's posting>" --write`; a gone or changed role goes back to fit.
+
 1. Open `https://<board>.teamtailor.com/jobs/<id>-<slug>/applications/new` in the day's HaxJobs tab group.
 2. Cookie banner: `Decline all non-necessary cookies`.
 3. Take an interactive snapshot. Ignore `Apply with LinkedIn`. The standard fields:

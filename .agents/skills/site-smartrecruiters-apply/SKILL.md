@@ -14,6 +14,8 @@ screening questions are not in that API; they may come on the page after **Next*
 
 ## Procedure
 
+Before Submit: if `hj next` says "trace again" for this role, run `node hj/bin/hj.mjs source posting <app_id> --traced-to "<the employer's posting>" --write`; a gone or changed role goes back to fit.
+
 1. Open the posting, press **Reject All** on the cookie banner, then the link "I'm interested". The form opens at
    `jobs.smartrecruiters.com/oneclick-ui/company/<Company>/publication/<uuid>`.
 2. **Never use the "Easy Apply" drop zone at the top or "Apply With Indeed"**: the first parses the CV into the

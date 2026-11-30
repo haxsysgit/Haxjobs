@@ -10,6 +10,7 @@ import { showContacts } from './contact.mjs'
 import { loadProfiles, profileOf } from './profile.mjs'
 import { savedStep } from './save.mjs'
 import { normaliseName } from './source.mjs'
+import { traceGate } from './trace.mjs'
 import { loadAgencies, dueCalls } from './agency.mjs'
 
 const DAY = 864e5
@@ -31,7 +32,7 @@ function companyRoute(r, employers) {
 // A date with no zone is read as UTC, like the rest of the timeline.
 const whenOf = (d) => Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(d) || d.length <= 10 ? (d.length <= 10 ? `${d}T23:59:00Z` : d) : `${d}Z`)
 
-function stepOf(root, r, now, linked, kindOf, employers) {
+function stepOf(root, r, now, linked, kindOf, employers, gate = null) {
   const dir = join(paths(root).applications, r.app_id)
   const due = r.due ? r.due.slice(0, 16).replace('T', ' ') + ' UTC' : 'no deadline'
   // Plan 013 S3b, widened by 013.5 I: every live APPLY role of an office profile with nobody linked to it is missing its
@@ -52,6 +53,17 @@ function stepOf(root, r, now, linked, kindOf, employers) {
     return { rank: by ? 0 : 1, due: by ?? null, step: `reply: ${SOON[k] ?? k}${by ? `, by ${by}` : ''}. Prepare it with the owner (the reply's mail has the details)` }
   }
   if (r.state === 'to_send') {
+    // Plan 014 S5: a role found outside the employer's own system is traced before anything is built on it, and
+    // traced again before Submit when its open trace is over a day old.
+    if (gate?.required && !gate.ok) {
+      const cmd = `hj source posting ${r.app_id} --traced-to <the employer's posting> --write`
+      const why = gate.status === 'none' ? 'the role was scored plausible and has not been traced'
+        : `the employer's own posting is ${gate.status}${gate.changes ? ` (${gate.changes})` : ''}`
+      return { rank: r.overdue ? 2 : 3, due: r.due, step: `${r.staged ? 'trace again before Submit' : 'trace it'}: ${why}; ${cmd}` }
+    }
+    if (gate?.required && gate.ok && gate.stale && r.staged) {
+      return { rank: r.overdue ? 2 : 3, due: r.due, step: `trace again before Submit: the open trace is more than a day old; hj source posting ${r.app_id} --traced-to <the employer's posting> --write` }
+    }
     let fill = null
     try { fill = readFill(root, r.app_id) } catch { /* an unreadable record is the brief's warning */ }
     if (fill) return { rank: r.overdue ? 2 : 3, due: r.due, step: `form filled ${String(fill.filled_at).slice(0, 16)}; Submit when the owner names it (hj refill ${r.app_id} if the page was lost). Due ${due}${find}` }
@@ -98,7 +110,7 @@ export function nextSteps(root, { now = new Date() } = {}) {
   let employers = []
   try { employers = JSON.parse(readFileSync(join(paths(root).sites ?? join(root, 'campaign', 'sites'), 'employers.json'), 'utf8')).employers ?? [] } catch { /* no site records: the step without the company id */ }
   for (const r of rows) {
-    const s = stepOf(root, r, now, linked, kindOf, employers)
+    const s = stepOf(root, r, now, linked, kindOf, employers, traceGate(events, r.app_id, { now }))
     if (s) steps.push({ app_id: r.app_id, state: r.state, ...s })
   }
   steps.sort((a, b) => a.rank - b.rank || String(a.due ?? '~').localeCompare(String(b.due ?? '~')) || a.app_id.localeCompare(b.app_id))

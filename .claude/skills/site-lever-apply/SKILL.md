@@ -32,6 +32,8 @@ verify and correct what the parser overwrote. Upload and submit are done deliber
 
 ## Procedure
 
+Before Submit: if `hj next` says "trace again" for this role, run `node hj/bin/hj.mjs source posting <app_id> --traced-to "<the employer's posting>" --write`; a gone or changed role goes back to fit.
+
 Claude in Chrome, one tab, or the HaxJobs extension (`mcp__hax-browser__*`; `mcp__browser__*` in Hax with `HJ_BROWSER=owner`). With the extension: `upload_file` on the `button "Resume/CV ✱ ATTACH RESUME/CV"`, `fill_form` for the text boxes, the office `select` and the "No" box at once, and save snapshots to a file and search them (the demographic country list alone is about 250 options).
 
 1. **Upload the CV first** (`file_upload` on `name="resume"`). Lever parses it and overwrites name, email,

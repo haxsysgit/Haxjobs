@@ -31,6 +31,8 @@ on every `browser_batch` (2026-11-19): use single calls.
 
 ## Procedure
 
+Before Submit: if `hj next` says "trace again" for this role, run `node hj/bin/hj.mjs source posting <app_id> --traced-to "<the employer's posting>" --write`; a gone or changed role goes back to fit.
+
 1. Open `https://jobs.ocs.com/vacancies/<id>/<slug>.html`, check the header shows the owner's name (signed in),
    click `link "Apply"`. The form opens at `complete-form.aspx` with three pages.
 2. **Employee Status**: three Yes/No radios, already No: employed by OCS, worked for OCS before, employed by an

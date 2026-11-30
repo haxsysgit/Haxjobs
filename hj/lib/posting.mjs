@@ -102,6 +102,56 @@ export function postingApi(url) {
   return null
 }
 
+/** The careers-system board and posting id a URL names, or null when it names no known board (Plan 014 S5). */
+export function postingBoard(url) {
+  let u
+  try { u = new URL(url) } catch { return null }
+  const host = u.hostname.toLowerCase(), parts = u.pathname.split('/').filter(Boolean)
+  if (host === 'jobs.ashbyhq.com' && parts[0]) return { system: 'ashby', board: parts[0], id: parts[1] ?? null }
+  if (/(^|\.)lever\.co$/.test(host) && parts[0]) return { system: 'lever', board: parts[0], id: parts[1] ?? null, eu: host.includes('.eu.') }
+  if (/(^|\.)greenhouse\.io$/.test(host)) {
+    const i = parts.indexOf('jobs')
+    const board = parts[0] === 'embed' ? u.searchParams.get('for') : parts[0]
+    const id = i >= 0 ? parts[i + 1] : u.searchParams.get('token')
+    if (board) return { system: 'greenhouse', board, id: id ?? null }
+  }
+  if (host === 'jobs.smartrecruiters.com' && parts[0]) return { system: 'smartrecruiters', board: parts[0], id: parts[1] ? parts[1].split('-')[0] : null }
+  return null
+}
+
+async function getJson(fetchImpl, url) {
+  const res = await fetchImpl(url, { headers: { 'user-agent': UA, accept: 'application/json' }, redirect: 'follow', signal: AbortSignal.timeout(20e3) })
+  if (res.status === 404 || res.status === 410) return null
+  if (!res.ok) throw new Error(`${url} answered ${res.status}`)
+  return res.json()
+}
+
+/**
+ * The postings on the employer's board, for a URL on a careers system with a public list API, or null when the URL
+ * names no such board. A 404 means no postings. Used by the trace, which compares titles and places (Plan 014 S5).
+ */
+export async function listPostings(url, { fetchImpl = fetch } = {}) {
+  const b = postingBoard(url)
+  if (!b) return null
+  if (b.system === 'lever') {
+    const data = await getJson(fetchImpl, `https://api${b.eu ? '.eu' : ''}.lever.co/v0/postings/${b.board}?mode=json`)
+    return Array.isArray(data) ? data.map((j) => ({ id: j.id, title: j.text, location: j.categories?.location ?? null, url: j.hostedUrl ?? null })) : []
+  }
+  if (b.system === 'ashby') {
+    const data = await getJson(fetchImpl, `https://api.ashbyhq.com/posting-api/job-board/${b.board}`)
+    return Array.isArray(data?.jobs) ? data.jobs.map((j) => ({ id: j.id, title: j.title, location: j.location ?? null, url: j.jobUrl ?? null })) : []
+  }
+  if (b.system === 'greenhouse') {
+    const data = await getJson(fetchImpl, `https://boards-api.greenhouse.io/v1/boards/${b.board}/jobs`)
+    return Array.isArray(data?.jobs) ? data.jobs.map((j) => ({ id: String(j.id), title: j.title, location: j.location?.name ?? null, url: j.absolute_url ?? null })) : []
+  }
+  if (b.system === 'smartrecruiters') {
+    const data = await getJson(fetchImpl, `https://api.smartrecruiters.com/v1/companies/${b.board}/postings?limit=100`)
+    return Array.isArray(data?.content) ? data.content.map((j) => ({ id: j.id, title: j.name, location: [j.location?.city, j.location?.country].filter(Boolean).join(', ') || null, url: `https://jobs.smartrecruiters.com/${b.board}/${j.id}` })) : []
+  }
+  return null
+}
+
 async function get(fetchImpl, url, kind) {
   let res
   try { res = await fetchImpl(url, { headers: { 'user-agent': UA, accept: kind === 'json' ? 'application/json' : 'text/html,*/*' }, redirect: 'follow', signal: AbortSignal.timeout(20e3) }) }

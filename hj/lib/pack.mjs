@@ -10,6 +10,8 @@ import { tmpdir } from 'node:os'
 import { join, delimiter } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { display, paths } from './root.mjs'
+import { readTimeline } from './timeline.mjs'
+import { traceGate } from './trace.mjs'
 
 export const SOURCES = ['cv', 'cover', 'answers', 'outreach'] // the files that go out
 const QUESTIONS = /^## Questions for owner/
@@ -123,6 +125,10 @@ async function build(app, opts) {
   if (!existsSync(dir)) return { ...res, error: `no folder ${display(root, dir)}` }
   const sources = SOURCES.filter((f) => existsSync(join(dir, `${f}.md`)))
   if (!sources.includes('cv')) return { ...res, error: `no cv.md in ${display(root, dir)}` }
+
+  // Plan 014 S5: the same gate as application/staged. A plausible role with no open trace is not packed.
+  const gate = traceGate(readTimeline(person.timeline).events, app)
+  if (!gate.ok) return { ...res, error: gate.error }
 
   const lint = (opts.lint ?? ((s) => lintOutgoing(root, dir, s)))(sources)
   res.lint = lint.report

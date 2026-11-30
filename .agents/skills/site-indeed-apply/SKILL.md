@@ -39,6 +39,8 @@ typing key by key, no page scripts that write, Chrome on screen. Three rules mat
 
 ## Procedure
 
+Before Submit: if `hj next` says "trace again" for this role, run `node hj/bin/hj.mjs source posting <app_id> --traced-to "<the employer's posting>" --write`; a gone or changed role goes back to fit.
+
 1. Open the posting from a search (`site-indeed-browse`), read it once, then click **Apply now**. Indeed Apply opens
    its own steps, in the same tab or a new one; if a new tab opens, close the posting tab so one Indeed tab stays open.
 2. **Contact:** name and email come prefilled from the account; check them against `person/identity.full_name` and

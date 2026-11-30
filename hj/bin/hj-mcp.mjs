@@ -9,7 +9,7 @@ import { resolve, relative, isAbsolute, join } from 'node:path'
 import { realpathSync, readFileSync } from 'node:fs'
 import { findRoot, paths, modelRevision } from '../lib/root.mjs'
 import { append, readTimeline, inFlight, status, check } from '../lib/timeline.mjs'
-import { checkSource, checkSavedPosting } from '../lib/source.mjs'
+import { checkSource, checkSavedPosting, traceSavedPosting } from '../lib/source.mjs'
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
 import { KINDS } from '../lib/mail/recognise.mjs'
 import { pack, packCv } from '../lib/pack.mjs'
@@ -54,8 +54,8 @@ const fieldItem = { type: 'object', required: ['label'], properties: {
 const TOOLS = [
   {
     name: 'source_posting',
-    description: "Is this saved posting real? Runs the posting rules (stub, agency with no detail, contact off the platform, a fee, the same text under another name, age, a failed employer) on the role folder's posting.md: verified, plausible or suspect. Fit refuses suspect (Plan 012).",
-    inputSchema: { type: 'object', required: ['app_id'], properties: { app_id: appId, company: { type: 'string' }, url: { type: 'string' }, source_kind: { type: 'string' }, posted: { type: 'string', description: 'YYYY-MM-DD the posting went up' }, traced_to: { type: 'string', description: "The same role on the employer's own system" } } },
+    description: "Is this saved posting real? Runs the posting rules (stub, agency with no detail, contact off the platform, a fee, the same text under another name, age, a failed employer) on the role folder's posting.md: verified, plausible or suspect. Fit refuses suspect (Plan 012). With traced_to, it also reads the employer's own posting, compares title and place with the role/scored line, and with write records one role/traced line (Plan 014 S5).",
+    inputSchema: { type: 'object', required: ['app_id'], properties: { app_id: appId, company: { type: 'string' }, url: { type: 'string' }, source_kind: { type: 'string' }, posted: { type: 'string', description: 'YYYY-MM-DD the posting went up' }, traced_to: { type: 'string', description: "The same role on the employer's own system" }, write: { type: 'boolean', description: 'Record the trace as one role/traced line' }, model: { type: 'string', description: 'Your model id for the trace line (default deepseek-flash)' }, dry_run: dryRun } },
   },
   {
     name: 'source_check',
@@ -101,7 +101,7 @@ const TOOLS = [
     name: 'timeline_add',
     description: 'Append one event to the timeline after checking it (targeting §7 events plus role/scored). Fills ts, campaign_id (from hax.person.json) and model_revision. Refuses, and writes nothing, if a field is missing or wrong, or if it repeats the role\'s latest event. Never edits old lines.',
     inputSchema: { type: 'object', required: ['event', 'app_id', 'by', 'model'], properties: {
-      event: { type: 'string', enum: ['role/scored', 'application/staged', 'application/submitted', 'outreach/sent', 'response/received', 'interview/scheduled', 'outcome/recorded', 'strategy/observed', 'lead/received', 'timeline/corrected'] },
+      event: { type: 'string', enum: ['role/scored', 'role/traced', 'application/staged', 'application/submitted', 'outreach/sent', 'response/received', 'interview/scheduled', 'outcome/recorded', 'strategy/observed', 'lead/received', 'timeline/corrected'] },
       app_id: appId,
       by: { type: 'string', enum: ['agent', 'owner'], description: '"owner" when logging something the owner did or reported' },
       model: { type: 'string', description: 'Your model id (for example deepseek-flash), or "owner" when by is owner' },
@@ -447,7 +447,16 @@ async function run(name, a = {}) {
     case 'mail_propose': try { return mailPropose(root, { model: a.model }) } catch (err) { fail(err.message) } break
     case 'mail_apply': try { return mailApply(root, a.file, { only: a.only ?? null }) } catch (err) { fail(err.message) } break
     case 'mail_live': try { return await mailLive(root, { model: a.model }) } catch (err) { fail(err.message) } break
-    case 'source_posting': checkApp(a.app_id); try { return checkSavedPosting(person, a.app_id, { company: a.company, url: a.url, sourceKind: a.source_kind, postedAt: a.posted, tracedTo: a.traced_to }) } catch (err) { fail(err.message) } break
+    case 'source_posting': {
+      checkApp(a.app_id)
+      try {
+        const r = checkSavedPosting(person, a.app_id, { company: a.company, url: a.url, sourceKind: a.source_kind, postedAt: a.posted, tracedTo: a.traced_to })
+        if (!a.traced_to) return r
+        const trace = await traceSavedPosting(person, a.app_id, a.traced_to, { write: a.write === true, model: a.model ?? 'deepseek-flash', dryRun: ENV_DRY || a.dry_run === true })
+        return { ...r, trace }
+      } catch (err) { fail(err.message) }
+      break
+    }
     case 'source_check': try { return await checkSource({ sites: person.sites, secrets: person.secrets }, a.name, { write: a.write === true && !ENV_DRY, add: a.add, website: a.website, why: a.why }) } catch (err) { fail(err.message) } break
     case 'brief': return brief(root)
     case 'handoff': {

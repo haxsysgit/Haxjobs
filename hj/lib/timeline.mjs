@@ -5,6 +5,7 @@
 // slice 3), so the same code serves a second person with a different campaign.
 import { readFileSync, appendFileSync, existsSync, statSync, openSync, readSync, closeSync } from 'node:fs'
 import { withLock } from './lock.mjs'
+import { traceGate } from './trace.mjs'
 
 // Lines before this date were written by hand or by jq under older rules (by "claude", no
 // model, fewer fields). They stay as written; only their structure is checked.
@@ -18,6 +19,7 @@ const PROFILED = new Set(['role/scored', 'application/staged'])
 
 const oneOf = (...xs) => (v) => xs.includes(v) || `must be one of ${xs.join(', ')}`
 const text = (v) => (typeof v === 'string' && v.trim() !== '') || 'must be non-empty text'
+const utc = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(v)) || 'must be a UTC time like 2026-11-30T12:00:00Z'
 const cid = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(v)) || 'must look like YYYY-MM-DD-company-name (a contact id)'
 const int = (lo, hi) => (v) => (Number.isInteger(v) && v >= lo && v <= hi) || `must be a whole number from ${lo} to ${hi}`
 const num01 = (v) => (typeof v === 'number' && v >= 0 && v <= 1) || 'must be a number from 0 to 1'
@@ -28,6 +30,9 @@ const states = (v) => (Array.isArray(v) && v.length > 0 && v.every((s) => ['user
 // deadline, ...) are allowed and kept as given.
 export const EVENTS = {
   'role/scored': { company: text, role: text, url: text, first_seen_at: text, verdict: oneOf('APPLY', 'MAYBE', 'SKIP'), score: int(0, 100) },
+  // Plan 014 S5: a role found outside the employer's own system, read there. status is open, gone or changed; changes
+  // is required when it is gone or changed, and says what differs or why the posting is gone.
+  'role/traced': { url: text, status: oneOf('open', 'gone', 'changed'), checked_at: utc },
   'application/staged': { company: text, role: text, url: text, cv_variant: text, claim_states_used: states },
   'application/submitted': { submitted_at: text, treatment: oneOf('T1', 'T2', 'T3', 'T4'), source: text, first_seen_at: text },
   'outreach/sent': { channel: text, recipient_role: text, referenced_project: text, message_id: text },
@@ -101,6 +106,10 @@ export function validate(e, campaignId, { profiles = null } = {}) {
     if (e[field] === undefined || e[field] === null) { errs.push(`${field} is required for ${e.event}`); continue }
     const r = ok(e[field])
     if (r !== true) errs.push(`${field} ${r}`)
+  }
+  // Plan 014 S5: a gone or changed trace must say what differs or why it is gone; an open one need not.
+  if (e.event === 'role/traced' && ['gone', 'changed'].includes(e.status) && text(e.changes ?? '') !== true) {
+    errs.push(`changes is required when role/traced is ${e.status}: say what differs or why the posting is gone`)
   }
   if (PROFILED.has(e.event)) {
     if (e.ts >= PROFILE_FROM) {
@@ -195,6 +204,11 @@ export function append(path, e, { dryRun = false, campaignId, profiles = null } 
   if (errs.length) throw new Error(`timeline: event refused, nothing written: ${errs.join('; ')}`)
   const write = () => {
     const { events } = readTimeline(path)
+    // Plan 014 S5: a plausible role may be staged only once a trace written after its score says it is open there.
+    if (e.event === 'application/staged') {
+      const gate = traceGate(events, e.app_id)
+      if (!gate.ok) throw new Error(`timeline: ${gate.error}; nothing written`)
+    }
     const last = events.filter((x) => x.app_id === e.app_id).at(-1)
     if (last && same(last, e)) throw new Error(`timeline: duplicate of the latest ${e.event} for ${e.app_id}; nothing written`)
     // Log once (Plan 011): a message already behind a line makes no second one.
@@ -354,6 +368,8 @@ export function roleStates(events, now = new Date()) {
     out.push({
       app_id, state, verdict: score?.verdict ?? null, score: score?.score ?? null, track: score?.track ?? null, profile: score?.profile ?? null,
       company: score?.company ?? first?.company ?? null, role: score?.role ?? first?.role ?? null, url: score?.url ?? first?.url ?? null,
+      // Plan 014 S5: how the role's source was checked, and whether it is already staged (the trace gate's two facts).
+      source_verdict: score?.source_verdict ?? null, staged: kinds.has('application/staged'),
       due: until, overdue: state === 'to_send' && due !== null && Date.parse(due) < now.getTime(),
       saved: state === 'saved' ? savedOf(save) : null,
       sent_at: sent ? (sent.submitted_at ?? sent.ts) : null, reply: replies.at(-1) ?? null, latest: evs.at(-1),

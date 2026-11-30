@@ -65,6 +65,8 @@ fields plus a long answer filled in one call, 0.5 s, and the whole form in about
 
 ## Procedure
 
+Before Submit: if `hj next` says "trace again" for this role, run `node hj/bin/hj.mjs source posting <app_id> --traced-to "<the employer's posting>" --write`; a gone or changed role goes back to fit.
+
 Claude in Chrome, new tab, `.../application`.
 
 1. **Name, Email:** text fields; `form_input` works on them. Email is the canonical one (person/contact.email).

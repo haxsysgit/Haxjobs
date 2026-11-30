@@ -29,6 +29,8 @@ option label, and the salary box is the owner's, so those are the only slow step
 
 ## Procedure
 
+Before Submit: if `hj next` says "trace again" for this role, run `node hj/bin/hj.mjs source posting <app_id> --traced-to "<the employer's posting>" --write`; a gone or changed role goes back to fit.
+
 Claude in Chrome, one tab, the `/c/new` URL.
 
 1. A cookie dialog covers the form: click "Agree to necessary". Its option checkboxes (Indeed, YouTube) are

@@ -27,6 +27,8 @@ Human mode since 2026-11-20 (Plan 012.5): the HaxJobs extension's tools run at t
 
 ## Procedure
 
+Before Submit: if `hj next` says "trace again" for this role, run `node hj/bin/hj.mjs source posting <app_id> --traced-to "<the employer's posting>" --write`; a gone or changed role goes back to fit.
+
 1. Open the posting in one tab at a human pace (`site-linkedin-browse`); click **Easy Apply** only with the
    owner's yes.
 2. **Contact:** the email offered is the LinkedIn account's (pentacker@gmail.com, retired for outgoing

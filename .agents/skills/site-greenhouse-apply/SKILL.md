@@ -39,6 +39,8 @@ by one, then read back. Target: under two minutes on a form seen before.
 
 ## Procedure
 
+Before Submit: if `hj next` says "trace again" for this role, run `node hj/bin/hj.mjs source posting <app_id> --traced-to "<the employer's posting>" --write`; a gone or changed role goes back to fit.
+
 Extension tools (`mcp__hax-browser__*`; `mcp__browser__*` in Hax with `HJ_BROWSER=owner`). The form is one page,
 under the posting, so there is no separate review page: the filled form with "Submit application" showing is the
 review state.
