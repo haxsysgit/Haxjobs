@@ -19,6 +19,13 @@
 //        whose CPV or title matches a query in campaign/watch/notices.json and whose place fits (that file's places
 //        expression, else the watch filter), and write them to today's inbox as employers to watch (found via
 //        notice:<source>); notices already in campaign/watch/notices-seen.json are dropped
+//   node campaign/bin/discover.mjs recon plan              the searches due now, numbered, inside today's budget
+//   node campaign/bin/discover.mjs recon record <question id> --search "<query>"
+//        [--found "<name>|<url>|<kind>|<note>" ...] --by agent|owner --model <id> [--dry-run]
+//        append one recorded search to recon-runs.jsonl; refuses an unknown question, a search not listed under it,
+//        or one beyond today's budget. A search that found nothing is a line with found: [].
+//   node campaign/bin/discover.mjs recon found [--since YYYY-MM-DD]
+//        every name found so far, and its next step: on file, or the source check and probe for a new employer
 //   node campaign/bin/discover.mjs probe <careers url>     read an employer's sitemaps and job pages and suggest a
 //        careers-sites.json entry for it; writes nothing
 //   node campaign/bin/discover.mjs all [--dry-run]          boards when the list is older than a week, then the others
@@ -32,14 +39,19 @@ import { checkListing } from './lib/posting.mjs'
 import { SYSTEMS, boardFromUrl, boardsFromCdx, cdxUrl, placeOk, pickNew, workableSearchRows, hnRows, inboxSection, AGENT_TITLE, notAnAgentRole } from './lib/discover.mjs'
 import { parseSitemap, jobPosting, blocked, checkSites, keepPosting, probe, profileTitleMatcher, postingRecord, fromRecord } from './lib/careers.mjs'
 import { releasesOf, noticeOf, noticeKey, matchQueries, placeOk as noticePlaceOk, checkNotices, noticeSection, awardedSince } from './lib/notices.mjs'
+import { checkRecon, plan as reconPlan, foundSoFar, runLine, nextStep } from './lib/recon.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const dir = join(root, 'campaign/watch')
-const F = { sources: join(dir, 'sources.json'), sweep: join(dir, 'sweep.json'), boards: join(dir, 'boards.json'), seen: join(dir, 'sweep-seen.json'), careers: join(dir, 'careers-sites.json'), careersStore: join(dir, 'careers-postings.json'), notices: join(dir, 'notices.json'), noticesSeen: join(dir, 'notices-seen.json') }
+// A temp folder holding recon.json and recon-runs.jsonl lets the record command be tested without touching the real
+// files; the real run leaves it unset.
+const reconDir = process.env.HJ_RECON_DIR ?? dir
+const F = { sources: join(dir, 'sources.json'), sweep: join(dir, 'sweep.json'), boards: join(dir, 'boards.json'), seen: join(dir, 'sweep-seen.json'), careers: join(dir, 'careers-sites.json'), careersStore: join(dir, 'careers-postings.json'), notices: join(dir, 'notices.json'), noticesSeen: join(dir, 'notices-seen.json'), recon: join(reconDir, 'recon.json'), reconRuns: join(reconDir, 'recon-runs.jsonl') }
 const load = (f, d) => (existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : d)
 const [cmd, ...rest] = process.argv.slice(2)
 const flag = (k) => rest.includes(`--${k}`)
 const opt = (k) => (rest.includes(`--${k}`) ? rest[rest.indexOf(`--${k}`) + 1] : null)
+const opts = (k) => rest.flatMap((v, i) => (v === `--${k}` ? [rest[i + 1]] : []))
 const dry = flag('dry-run')
 // The arguments that are not flags: site ids for traverse, the address for probe. A flag's value ("--limit 400") is not
 // one of them.
@@ -452,6 +464,101 @@ async function notices() {
   console.log(`${total} new contract winner${total === 1 ? '' : 's'} to watch${dry ? ' (dry run: nothing written)' : ''}`)
 }
 
+// Plan 014 S4: the recon loop. recon.json holds the questions and the run budget; recon-runs.jsonl holds one line per
+// search actually run, with what it named. The searches happen in the HaxJobs browser under the discover-recon skill;
+// these commands plan them, record them and say what to check next. No search is made here.
+function readRuns(file) {
+  if (!existsSync(file)) return []
+  const out = []
+  readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
+    if (!line.trim()) return
+    try { out.push(JSON.parse(line)) } catch { throw new Error(`${file}: line ${i + 1} is not JSON`) }
+  })
+  return out
+}
+
+// "<name>|<url>|<kind>|<note>": the note may hold a pipe.
+function parseFound(s) {
+  const [name, url, kind, ...note] = String(s ?? '').split('|').map((x) => x.trim())
+  return { name, url, kind, note: note.join('|') }
+}
+
+function profileIds() {
+  const manifest = load(join(root, 'hax.person.json'), { paths: {} })
+  const profiles = load(join(root, manifest.paths?.profiles ?? 'campaign/profiles.json'), { profiles: [] })
+  return (profiles.profiles ?? []).map((p) => p.id)
+}
+
+async function recon() {
+  // The positional words after "recon", with every flag's value left out (a search is not a subcommand).
+  const takesValue = new Set(['--search', '--found', '--by', '--model', '--since'])
+  const words = []
+  for (let i = 0; i < rest.length; i++) {
+    if (rest[i].startsWith('--')) { if (takesValue.has(rest[i])) i++; continue }
+    words.push(rest[i])
+  }
+  const sub = words[0]
+  if (!['plan', 'record', 'found'].includes(sub)) {
+    console.error('usage: discover.mjs recon plan|record|found (see the head of this file)')
+    process.exit(1)
+  }
+  let runs
+  try { runs = readRuns(F.reconRuns) } catch (e) { console.error(e.message); process.exit(1) }
+
+  // found reads the runs and the employer records only: it still works if the questions file is being edited.
+  if (sub === 'found') {
+    const since = opt('since')
+    if (since && !/^\d{4}-\d{2}-\d{2}$/.test(since)) { console.error('--since must be a date like 2026-11-30'); process.exit(1) }
+    // A temp recon folder may hold its own employers.json, so the test never reads the real one.
+    const employersFile = existsSync(join(reconDir, 'employers.json')) ? join(reconDir, 'employers.json') : join(root, 'campaign/sites/employers.json')
+    const employers = load(employersFile, { employers: [] }).employers ?? []
+    const found = foundSoFar(runs).filter((f) => !since || (f.date !== null && f.date >= since))
+    if (!found.length) { console.log(since ? `nothing found since ${since}` : 'nothing found yet'); return }
+    for (const f of found) {
+      console.log(`\n${f.name} | ${f.kind ?? 'kind ?'} | ${f.date ?? 'date ?'} | question ${f.question}`)
+      if (f.url) console.log(`  ${f.url}`)
+      if (f.note) console.log(`  ${f.note}`)
+      console.log(`  -> ${nextStep(f, employers)}`)
+    }
+    console.log(`\n${found.length} name${found.length === 1 ? '' : 's'} found${since ? ` since ${since}` : ''}`)
+    return
+  }
+
+  const data = load(F.recon, null)
+  if (!data) { console.error(`no ${F.recon}: it holds the recon questions`); process.exit(1) }
+  const problems = checkRecon(data, profileIds())
+  for (const p of problems) console.error(`recon.json: ${p}`)
+  if (problems.length) { console.error('recon.json has problems: fix them and run again'); process.exit(1) }
+
+  if (sub === 'plan') {
+    const p = reconPlan(data, runs, now)
+    console.log(`${p.budget} searches a run; ${p.usedToday} recorded today; ${p.left} left`)
+    if (!p.searches.length) {
+      console.log(p.left === 0 ? 'today\'s budget is spent: carry the questions to the next run' : 'no question is due: the map is as current as its questions allow')
+      return
+    }
+    p.searches.forEach((s, i) => console.log(`${String(i + 1).padStart(2, ' ')}. ${s.search}\n    question ${s.question}: ${s.questionText}`))
+    return
+  }
+
+  if (sub === 'record') {
+    const question = words[1]
+    const search = opt('search')
+    const by = opt('by')
+    const model = opt('model')
+    if (!question || !search || !by || !model) {
+      console.error('usage: discover.mjs recon record <question id> --search "<query>" [--found "<name>|<url>|<kind>|<note>" ...] --by agent|owner --model <id> [--dry-run]')
+      process.exit(1)
+    }
+    const found = opts('found').filter((v) => v !== undefined).map(parseFound)
+    const r = runLine(data, runs, { question, search, found, by, model, now })
+    if (!r.ok) { for (const p of r.problems) console.error(`recon record: ${p}`); process.exit(1) }
+    if (dry) { console.log(`would record: ${JSON.stringify(r.line)}`); return }
+    appendFileSync(F.reconRuns, `${JSON.stringify(r.line)}\n`)
+    console.log(`recorded ${question}: "${search}" (${r.line.found.length} named)`)
+  }
+}
+
 // Plan 014 S3: suggest an entry for any employer's careers address. It writes nothing.
 async function probeCmd() {
   const url = positional()[0]
@@ -469,9 +576,9 @@ async function probeCmd() {
 }
 
 const age = (f) => (existsSync(f) ? (now - Date.parse(load(f, {}).updated ?? 0)) / 864e5 : Infinity)
-const run = { boards, sweep, workable, hn, traverse, notices, probe: probeCmd, async all() {
+const run = { boards, sweep, workable, hn, traverse, notices, recon, probe: probeCmd, async all() {
   if (age(F.boards) > (conf.boards_max_age_days ?? 7)) await boards()
   await sweep(); await workable(); await hn(); await traverse(); await notices()
 } }
-if (!run[cmd]) { console.error('usage: discover.mjs boards|sweep|workable|hn|traverse|notices|probe|all [--dry-run] (see the head of this file)'); process.exit(1) }
+if (!run[cmd]) { console.error('usage: discover.mjs boards|sweep|workable|hn|traverse|notices|recon|probe|all [--dry-run] (see the head of this file)'); process.exit(1) }
 await run[cmd]()
