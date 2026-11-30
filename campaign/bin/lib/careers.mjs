@@ -291,19 +291,27 @@ export async function probe(fetchPage, url, opts = {}) {
 
   // One level of an index is followed; the source kept for the suggested entry is the top sitemap, which stays right
   // when the child changes.
-  const urls = [], source = new Map()
+  // `listedIn` remembers the sitemap (top or child) that named each page, so the pages can be grouped by it.
+  const urls = [], source = new Map(), listedIn = new Map()
   for (const t of tops) {
-    for (const u of t.urls) if (!source.has(u)) { source.set(u, t.url); urls.push(u) }
+    for (const u of t.urls) if (!source.has(u)) { source.set(u, t.url); listedIn.set(u, t.url); urls.push(u) }
     for (const child of t.sitemaps) {
       const r = await fetchPage(child)
       if (!r) continue
       if (blocked(r.status, r.body)) return blockedAnswer(child)
-      for (const u of parseSitemap(r.body).urls) if (!source.has(u)) { source.set(u, t.url); urls.push(u) }
+      for (const u of parseSitemap(r.body).urls) if (!source.has(u)) { source.set(u, t.url); listedIn.set(u, child); urls.push(u) }
     }
   }
 
+  // The sitemap that lists the most job-like pages is the one tried (Randstad, 2026-11-30: a small sitemap of the
+  // agency's own staff vacancies came before the large one of the jobs it recruits for).
   const jobLike = urls.filter(looksLikeJob)
-  const candidates = jobLike.slice(0, maxUrls).slice(0, maxPages)
+  const groups = new Map()
+  for (const u of jobLike) groups.set(listedIn.get(u), [...(groups.get(listedIn.get(u)) ?? []), u])
+  const [bestSitemap, best] = [...groups.entries()].sort((a, b) => b[1].length - a[1].length)[0] ?? [null, []]
+  // spread the tries over the group, not only its first pages
+  const step = Math.max(1, Math.floor(best.length / maxPages))
+  const candidates = best.filter((_, i) => i % step === 0).slice(0, maxPages)
   const checked = [], postings = []
   for (const pageUrl of candidates) {
     const r = await fetchPage(pageUrl)
@@ -321,10 +329,11 @@ export async function probe(fetchPage, url, opts = {}) {
       id,
       employer: mode(postings.map((p) => p.employer).filter(Boolean)) ?? new URL(origin).hostname,
       reader: 'sitemap-jsonld',
-      sitemap: source.get(postings[0].url) ?? tops[0]?.url ?? `${origin}/sitemap.xml`,
+      // the top sitemap stays right when a child is renamed; the child is named only when several lists compete
+      sitemap: (groups.size > 1 ? bestSitemap : null) ?? source.get(postings[0].url) ?? tops[0]?.url ?? `${origin}/sitemap.xml`,
       job_url: jobUrlPattern(postings.map((p) => p.url)),
       found_via: `traverse:${id}`,
-      note: `found by probe: ${postings.length} of ${candidates.length} job pages carried a JobPosting`,
+      note: `found by probe: ${best.length} job pages in ${bestSitemap}; ${postings.length} of ${candidates.length} tried carried a JobPosting`,
     }
   }
   return {
