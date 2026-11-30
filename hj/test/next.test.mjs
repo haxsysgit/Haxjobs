@@ -128,6 +128,35 @@ test('S5: a reply with no deadline and nothing since for a week is a loose end t
   assert.ok(step.rank >= 5, 'after the steps that are live')
 })
 
+test('a reply after the interview was booked keeps the booked date (Anabas, 2026-11-30)', () => {
+  // The interview/scheduled line came first, then the invitation mail was logged as a reply with no date, so the role
+  // showed an interview with no time in HaxApp's Waiting for you.
+  const app = '2026-11-15-booked'
+  const events = [...EVENTS, scored(app, 'APPLY', '2026-11-15T09:00:00Z'),
+    { ts: '2026-11-16T09:00:00Z', event: 'application/submitted', app_id: app, submitted_at: '2026-11-16', treatment: 'T1', source: 'site', first_seen_at: '2026-11-15' },
+    { ts: '2026-11-18T09:00:00Z', event: 'interview/scheduled', app_id: app, stage: 'intro_call', date: '2026-11-24T11:15:00Z', interviewer_role: 'recruiter' },
+    { ts: '2026-11-19T09:00:00Z', event: 'response/received', app_id: app, kind: 'interview', received_at: '2026-11-17' }]
+  const c = campaign(events)
+  const step = nextSteps(c.root, { now: c.now }).steps.find((x) => x.app_id === app)
+  assert.equal(step.due, '2026-11-24T11:15:00Z')
+  assert.equal(step.rank, 0)
+})
+
+test('an interview whose date has passed waits for the outcome, below the live steps (Mitie, 2026-11-30)', () => {
+  const app = '2026-11-10-done'
+  const events = [...EVENTS, scored(app, 'APPLY', '2026-11-10T09:00:00Z'),
+    { ts: '2026-11-11T09:00:00Z', event: 'application/submitted', app_id: app, submitted_at: '2026-11-11', treatment: 'T1', source: 'site', first_seen_at: '2026-11-10' },
+    { ts: '2026-11-12T09:00:00Z', event: 'interview/scheduled', app_id: app, stage: 'hiring_manager', date: '2026-11-18T12:00', interviewer_role: 'manager' },
+    { ts: '2026-11-19T09:00:00Z', event: 'strategy/observed', app_id: app, observation: 'waiting for their call' }]
+  const c = campaign(events)
+  const r = nextSteps(c.root, { now: c.now })
+  const step = r.steps.find((x) => x.app_id === app)
+  assert.equal(step.due, null, 'a past date is not a deadline')
+  assert.ok(step.rank >= 5, 'after the steps that are live')
+  assert.match(step.step, /was on 2026-11-18T12:00.*outcome\/recorded/)
+  assert.notEqual(r.steps[0].app_id, app)
+})
+
 test('S5: next counts today\'s inbox roles nobody has scored', () => {
   const inbox = ['## run', `- [ ] X: Y | London | https://x.example/2026-11-20-a-open`, '- [ ] Z: Cleaner | London | 37.5 h/wk | https://z.example/1', '- [ ] Z: Cleaner | London | 37.5 h/wk | https://z.example/1', '- [ ] Z: Porter | London | already in the timeline: q, role/scored (SKIP) | https://z.example/2'].join('\n')
   const c = campaign(EVENTS, { inbox })

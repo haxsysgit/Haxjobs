@@ -14,7 +14,7 @@ import { normaliseName } from './source.mjs'
 const DAY = 864e5
 const STALE_DAYS = 7 // a reply with no deadline and nothing since: a loose end
 const WAIT_DAYS = 14 // no reply after this long: time for a follow-up, or log ghosted
-const SOON = { task: 'a task', interview: 'an interview', intro_call: 'an intro call', screen: 'an intro call', offer: 'an offer' }
+const SOON = { task: 'a task', interview: 'an interview', intro_call: 'an intro call', screen: 'an intro call', offer: 'an offer', hiring_manager: 'an interview', technical: 'an interview', final: 'an interview', other: 'an interview' }
 
 // Plan 013.5 I (013 S3b): the company route to a hiring manager. With the employer's LinkedIn company id in its site
 // record, the people search opens straight on the company; without it, the company page gives the id.
@@ -27,6 +27,9 @@ function companyRoute(r, employers) {
   return `no hiring manager linked: find one by the company route (skill site-linkedin-people), ${add}`
 }
 
+// A date with no zone is read as UTC, like the rest of the timeline.
+const whenOf = (d) => Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(d) || d.length <= 10 ? (d.length <= 10 ? `${d}T23:59:00Z` : d) : `${d}Z`)
+
 function stepOf(root, r, now, linked, kindOf, employers) {
   const dir = join(paths(root).applications, r.app_id)
   const due = r.due ? r.due.slice(0, 16).replace('T', ' ') + ' UTC' : 'no deadline'
@@ -37,10 +40,13 @@ function stepOf(root, r, now, linked, kindOf, employers) {
   const find = live && r.verdict === 'APPLY' && kindOf(r) === 'office' && !linked.has(r.app_id) ? `; ${companyRoute(r, employers)}` : ''
   if (r.state === 'replied') {
     const k = r.reply?.kind ?? r.reply?.stage ?? r.reply?.event
-    const by = r.reply?.deadline ?? r.reply?.date
+    const by = r.reply?.deadline ?? r.reply?.date ?? r.interview_at
     // No deadline and nothing logged for a week: whatever it was has moved on without the timeline (the Fast Stream
     // case, 2026-11-20). Close it with what happened rather than present it as live.
     const quiet = Math.floor((now - Date.parse(r.latest.ts)) / DAY)
+    // A date that has passed is no longer a deadline: the interview or the task is done, and the role waits for what
+    // comes of it (Mitie, 2026-11-30: a 26 November interview still sat first in Waiting for you).
+    if (by && whenOf(by) < now.getTime()) return { rank: 5, due: null, step: `${(SOON[k] ?? k).replace(/^an? /, 'the ')} was on ${by}: waiting for the employer; log outcome/recorded, or the next event, when it comes` }
     if (!by && quiet >= STALE_DAYS) return { rank: 5, due: null, step: `reply (${SOON[k] ?? k}) and nothing logged for ${quiet} days: ask the owner what happened and log outcome/recorded, or the next event` }
     return { rank: by ? 0 : 1, due: by ?? null, step: `reply: ${SOON[k] ?? k}${by ? `, by ${by}` : ''}. Prepare it with the owner (the reply's mail has the details)` }
   }

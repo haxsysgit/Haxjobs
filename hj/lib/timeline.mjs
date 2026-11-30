@@ -354,6 +354,8 @@ export function roleStates(events, now = new Date()) {
       due: until, overdue: state === 'to_send' && due !== null && Date.parse(due) < now.getTime(),
       saved: state === 'saved' ? savedOf(save) : null,
       sent_at: sent ? (sent.submitted_at ?? sent.ts) : null, reply: replies.at(-1) ?? null, latest: evs.at(-1),
+      // The booked date stays with the role when a reply is logged after it (Anabas, 2026-11-30).
+      interview_at: evs.filter((e) => e.event === 'interview/scheduled').at(-1)?.date ?? null,
     })
   }
   return out.sort((a, b) => (a.app_id < b.app_id ? -1 : 1))
