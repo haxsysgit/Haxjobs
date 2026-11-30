@@ -86,7 +86,7 @@ test('timeline tools on a scratch campaign: add, refuse, status, check', async (
     // (fixed 2026-11-04 made this test fail on 2026-11-07, when the role became overdue).
     const today = new Date().toISOString().slice(0, 10)
     const good = await call(s, 'timeline_add', { event: 'role/scored', app_id: `${today}-acme-ai-engineer`, by: 'agent', model: 'deepseek-flash',
-      fields: { company: 'Acme', role: 'AI Engineer', url: 'https://jobs.example.com/1', first_seen_at: today, verdict: 'APPLY', score: 80, profile: 'ai-agents' } })
+      fields: { company: 'Acme', role: 'AI Engineer', url: 'https://jobs.example.com/1', first_seen_at: today, verdict: 'APPLY', score: 80, profile: 'ai-agents', found_via: 'feed:ashby' } })
     assert.equal(good.result.isError, false, good.result.content[0].text)
     const bad = await call(s, 'timeline_add', { event: 'role/scored', app_id: '2026-11-04-x-role', by: 'agent', model: 'deepseek-flash', fields: {} })
     assert.equal(bad.result.isError, true)

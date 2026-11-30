@@ -130,7 +130,7 @@ test('CLI: hj timeline add fills ts, campaign_id and model_revision, and refuses
   const run = (args) => execFileSync(process.execPath, [HJ, ...args], { cwd: root, env: { ...process.env, HJ_ROOT: '' }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
   const out = run(['timeline', 'add', 'role/scored', '--app', '2026-11-04-acme-ai-engineer', '--by', 'agent', '--model', 'deepseek-flash',
     '--field', 'company=Acme', '--field', 'role=AI Engineer', '--field', 'url=https://jobs.example.com/acme/1',
-    '--field', 'first_seen_at=2026-11-04', '--field', 'verdict=APPLY', '--field', 'score=80', '--field', 'profile=ai-agents'])
+    '--field', 'first_seen_at=2026-11-04', '--field', 'verdict=APPLY', '--field', 'score=80', '--field', 'profile=ai-agents', '--field', 'found_via=feed:ashby'])
   assert.match(out, /added role\/scored/)
   const [e] = readTimeline(timeline).events
   assert.equal(e.model_revision, 18)
