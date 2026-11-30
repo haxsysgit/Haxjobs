@@ -87,6 +87,7 @@ import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply,
 import { siteSet, bankAdd, bankSet, logEntry } from '../lib/write.mjs'
 import { addContact, stageContact, showContacts, dueContacts, importContacts } from '../lib/contact.mjs'
 import { postingGates, asGatesText } from '../lib/gates.mjs'
+import { seniorityCheck, asSeniorityText, postingTitle } from '../lib/seniority.mjs'
 import { savePosting } from '../lib/posting.mjs'
 import { modelSet, modelAdd } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
@@ -119,7 +120,7 @@ const USAGE = `usage:
   hj save <app_id ...> --reason <words> --by agent|owner --model <id> [--kind apply_later|mid_fill] [--by-date YYYY-MM-DD] [--url <u> --company <c> --role <r>] [--dry-run]
   hj save list [--json]
   hj unsave <app_id ...> --reason <words> --by agent|owner --model <id> [--dry-run]
-  hj posting gates <app_id>|--file <posting> [--json]
+  hj posting gates <app_id>|--file <posting> [--profile <profile>] [--json]
   hj posting save <app_id> --url <posting url> [--file <text read in the browser>] [--force] [--dry-run] [--json]
   hj profile list [--json]
   hj profile show <id> [--json]
@@ -548,8 +549,22 @@ async function postingCmd(sub, { pos, opt }) {
     file = join(paths(root).applications, pos[0], 'posting.md')
   }
   if (!existsSync(file)) { console.error(`hj posting gates: no ${file}`); process.exit(1) }
-  const r = postingGates(readFileSync(file, 'utf8'))
-  console.log(opt.json ? JSON.stringify(r, null, 1) : asGatesText(r))
+  const text = readFileSync(file, 'utf8')
+  const r = postingGates(text)
+  if (opt.profile) {
+    try {
+      const profiles = loadProfiles(root)
+      const profile = profiles.profiles.find((p) => p.id === opt.profile)
+      if (!profile) throw new Error(`hj posting gates: no profile "${opt.profile}"; the profiles are ${profiles.profiles.map((p) => p.id).join(', ')}`)
+      let title = postingTitle(text)
+      if (pos[0]) {
+        const last = readTimeline(paths(root).timeline).events.filter((e) => e.app_id === pos[0] && e.event === 'role/scored' && typeof e.role === 'string' && e.role.trim()).at(-1)
+        if (last) title = last.role
+      }
+      r.seniority = seniorityCheck({ text, title }, loadModel(root), profile)
+    } catch (err) { console.error(err.message); process.exit(1) }
+  }
+  console.log(opt.json ? JSON.stringify(r, null, 1) : [asGatesText(r), r.seniority ? asSeniorityText(r.seniority) : null].filter(Boolean).join('\n'))
 }
 
 function profileCmd(sub, { pos, opt }) {

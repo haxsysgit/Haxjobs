@@ -19,6 +19,7 @@ import { lint } from '../lib/lint.mjs'
 import { usableView, get, findDetails, loadModel } from '../lib/model.mjs'
 import { nextSteps } from '../lib/next.mjs'
 import { postingGates } from '../lib/gates.mjs'
+import { seniorityCheck, postingTitle } from '../lib/seniority.mjs'
 import { savePosting } from '../lib/posting.mjs'
 import { modelSet, modelAdd } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
@@ -374,8 +375,8 @@ const TOOLS = [
   },
   {
     name: 'posting_gates',
-    description: "The right-to-work, Graduate route, security clearance and UK residence gates, read from a posting's own sentences by code (Plan 013.5 B; fit step 4). fail: a sentence requires what the person does not have (SKIP, naming it). flag: the words without a requirement (form options, a mention) or a question about sponsorship in the future: read and decide. pass: nothing found. Give app_id for its saved posting.md, or the text.",
-    inputSchema: { type: 'object', properties: { app_id: appId, text: { type: 'string', description: 'The posting text, instead of app_id' } } },
+    description: "The right-to-work, Graduate route, security clearance and UK residence gates, read from a posting's own sentences by code (Plan 013.5 B; fit step 4). fail: a sentence requires what the person does not have (SKIP, naming it). flag: the words without a requirement (form options, a mention) or a question about sponsorship in the future: read and decide. pass: nothing found. Give app_id for its saved posting.md, or the text. With profile, it also runs the recruiter-side seniority check (Plan 014 S5) and adds a seniority result: the years asked, the person's years for that profile, and the sentence it read.",
+    inputSchema: { type: 'object', properties: { app_id: appId, text: { type: 'string', description: 'The posting text, instead of app_id' }, profile: { type: 'string', description: "A profile id from hj profile list, for the seniority check" } } },
   },
   {
     name: 'posting_save',
@@ -595,11 +596,27 @@ async function run(name, a = {}) {
     case 'model_add': try { return modelAdd(root, { id: a.id, values: a.values, source: a.source ?? null, sourceId: a.source_id ?? null, sourceName: a.source_name ?? null, why: a.why, status: a.status, usage: a.usage, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'cv_edit': return cvEdit(root, a.file, a.replace ?? [], { dryRun: ENV_DRY || a.dry_run === true })
     case 'posting_gates': {
-      if (a.text) return postingGates(a.text)
-      checkApp(a.app_id)
-      const f = join(person.applications, a.app_id, 'posting.md')
-      if (!existsSync(f)) fail(`no saved posting for ${a.app_id}`)
-      return postingGates(readFileSync(f, 'utf8'))
+      let text
+      if (a.text) text = a.text
+      else {
+        checkApp(a.app_id)
+        const f = join(person.applications, a.app_id, 'posting.md')
+        if (!existsSync(f)) fail(`no saved posting for ${a.app_id}`)
+        text = readFileSync(f, 'utf8')
+      }
+      const r = postingGates(text)
+      if (!a.profile) return r
+      try {
+        const profiles = loadProfiles(root)
+        const profile = profiles.profiles.find((p) => p.id === a.profile)
+        if (!profile) fail(`no profile "${a.profile}"; the profiles are ${profiles.profiles.map((p) => p.id).join(', ')}`)
+        let title = postingTitle(text)
+        if (a.app_id) {
+          const last = readTimeline(person.timeline).events.filter((e) => e.app_id === a.app_id && e.event === 'role/scored' && typeof e.role === 'string' && e.role.trim()).at(-1)
+          if (last) title = last.role
+        }
+        return { ...r, seniority: seniorityCheck({ text, title }, loadModel(root), profile) }
+      } catch (err) { fail(err.message) }
     }
     case 'posting_save': checkApp(a.app_id); try { return await savePosting(root, a.app_id, { url: a.url, text: a.text ?? null, force: a.force === true, dryRun: a.dry_run === true || ENV_DRY }) } catch (err) { fail(err.message) } break
     case 'profile_list': try { return a.id ? showProfile(root, a.id) : { profiles: profileList(root) } } catch (err) { fail(err.message) } break
