@@ -40,7 +40,7 @@ const init = async (s) => {
 const call = (s, name, args = {}) => s.send('tools/call', { name, arguments: args })
 const body = (r) => JSON.parse(r.result.content[0].text)
 
-test('initialize and tools/list: the twenty-eight hj tools with schemas (the old ledger names retired)', async () => {
+test('initialize and tools/list: the hj tools with schemas (the old ledger names retired)', async () => {
   const s = start()
   try {
     const r = await init(s)
@@ -49,7 +49,7 @@ test('initialize and tools/list: the twenty-eight hj tools with schemas (the old
     assert.ok(r.result.capabilities.tools)
     const t = await s.send('tools/list', {})
     const names = t.result.tools.map((x) => x.name).sort()
-    assert.deepEqual(names, ['answer', 'bank_add', 'bank_seen', 'bank_set', 'brief', 'contact_add', 'contact_due', 'contact_show', 'contact_stage', 'cv_edit', 'fill_record', 'handoff', 'hold_lift', 'hold_list', 'hold_set', 'lint', 'log_entry', 'mail_accounts', 'mail_apply', 'mail_decide', 'mail_live', 'mail_propose', 'mail_review', 'mail_sync', 'model_add', 'model_find', 'model_get', 'model_set', 'model_usable', 'next', 'pack', 'posting_gates', 'posting_save', 'profile_gate', 'profile_list', 'profile_route', 'refill_plan', 'save_role', 'saved_list', 'scripts', 'site_set', 'source_check', 'source_posting', 'timeline_add', 'timeline_check', 'timeline_status', 'unsave_role'])
+    assert.deepEqual(names, ['agency', 'answer', 'bank_add', 'bank_seen', 'bank_set', 'brief', 'contact_add', 'contact_due', 'contact_show', 'contact_stage', 'cv_edit', 'fill_record', 'handoff', 'hold_lift', 'hold_list', 'hold_set', 'lint', 'log_entry', 'mail_accounts', 'mail_apply', 'mail_decide', 'mail_live', 'mail_propose', 'mail_review', 'mail_sync', 'model_add', 'model_find', 'model_get', 'model_set', 'model_usable', 'next', 'pack', 'posting_gates', 'posting_save', 'profile_gate', 'profile_list', 'profile_route', 'refill_plan', 'save_role', 'saved_list', 'scripts', 'site_set', 'source_check', 'source_posting', 'timeline_add', 'timeline_check', 'timeline_status', 'unsave_role'])
     for (const x of t.result.tools) { assert.equal(x.inputSchema.type, 'object'); assert.ok(x.description.length > 20) }
     assert.deepEqual((await s.send('ping', {})).result, {})
     assert.deepEqual(s.stray, []) // nothing but JSON-RPC on stdout
@@ -246,5 +246,29 @@ test('Plan 013.5: profile_list and profile_route on the campaign, and a posting 
     assert.equal(g.verdict, 'pass', 'owner, 2026-11-28: £12.71 from 35 hours a week')
     const low = body(await call(s, 'profile_gate', { profile: 'cleaning', hours: 30, rate: 12.71, contract: 'permanent' }))
     assert.equal(low.verdict, 'fail')
+  } finally { s.stop() }
+})
+
+test('Plan 014 S2: agency add, register, due and list over MCP, and a dry run writes nothing', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'hj-mcp-'))
+  writePerson(root)
+  const s = start({ HJ_ROOT: root })
+  try {
+    await init(s)
+    const add = await call(s, 'agency', { action: 'add', agency: 'Blue Arrow', branch: 'Lewisham', phone: '020 8852 7494', desks: ['cleaning', 'facilities'], checked_url: 'https://www.bluearrow.co.uk/our-branches/lewisham/' })
+    assert.equal(add.result.isError, false, add.result.content[0].text)
+    assert.equal(body(add).id, 'blue-arrow-lewisham')
+    const reg = await call(s, 'agency', { action: 'register', id: 'blue-arrow-lewisham', status: 'started', step: 'Step 3 of 6', documents: ['passport'] })
+    assert.equal(reg.result.isError, false, reg.result.content[0].text)
+    assert.deepEqual(body(reg).registration.documents_asked, ['passport'])
+    const due = await call(s, 'agency', { action: 'due' })
+    assert.equal(due.result.isError, false, due.result.content[0].text)
+    assert.equal(body(due).due.length, 1)
+    assert.match(body(due).due[0].script, /Which contracts are you recruiting for now\?/)
+    const list = await call(s, 'agency', { action: 'list' })
+    assert.equal(body(list).branches.length, 1)
+    const dry = await call(s, 'agency', { action: 'call', id: 'blue-arrow-lewisham', said: 'no roles', dry_run: true })
+    assert.equal(body(dry).dry_run, true)
+    assert.equal(body(await call(s, 'agency', { action: 'show', id: 'blue-arrow-lewisham' })).branch.calls.length, 0)
   } finally { s.stop() }
 })
