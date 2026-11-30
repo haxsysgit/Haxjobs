@@ -19,7 +19,8 @@
 //   hj profile list|show <id> [--json]   the person's employment profiles: kind, what each sets in motion, gates (Plan 013.5)
 //   hj profile route --title <t> [--file <posting>] [--json]   the profiles ranked for one posting by its own words (A2)
 //   hj profile gate <id> --hours --rate|--salary --contract [--licence]   a hands-on profile's gates for one posting (A3)
-//   hj next [--json]                each role's next step and deadline, most urgent first (Plan 012.6)
+//   hj next [--json]                each role's next step and deadline, most urgent first (Plan 012.6); agency calls due
+//   hj agency list|show <id>|add|call|register|due   agency branches as records; calls due this week (Plan 014 S2)
 //   hj scripts [--date YYYY-MM-DD] [--session <id>] [--json]   every script of a day, sorted: page scripts, one-off
 //                                  edits of campaign files (with the command that covers them), reads, commands
 //   hj model get <path>            one object, field or detail, with its source, status and usage
@@ -89,6 +90,7 @@ import { savePosting } from '../lib/posting.mjs'
 import { modelSet, modelAdd } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds, asHoldList } from '../lib/hold.mjs'
+import { loadAgencies, addBranch, recordCall, setRegistration, dueCalls, asAgencyList, asAgencyShow, asAgencyDue } from '../lib/agency.mjs'
 import { saveRoles, unsaveRoles, listSaved, asSavedList } from '../lib/save.mjs'
 import { recordReview, checkReview } from '../lib/review.mjs'
 import { checkLive, liveChecksDue, asCheckText } from '../lib/surface.mjs'
@@ -104,6 +106,12 @@ const USAGE = `usage:
   hj lint <app_id> | <files...>
   hj model usable [--type <type>] [--theme <theme>] [--all] [--json]
   hj next [--json]
+  hj agency list [--json]
+  hj agency show <id> [--json]
+  hj agency add --agency <a> --branch <b> --phone <number> [--email <email>] --desks a,b --checked-url <url> [--checked-at YYYY-MM-DD] [--put-forward app_id,...] [--dry-run] [--json]
+  hj agency call <id> --said "..." [--answered-by <who>] [--next <what>] [--date YYYY-MM-DD] [--dry-run] [--json]
+  hj agency register <id> --status none|started|registered [--account <text>] [--step <text>] [--documents a,b] [--dry-run] [--json]
+  hj agency due [--json]
   hj hold set <id ...> | --company <name>  --reason <the owner's words> --by agent|owner --model <id> [--until YYYY-MM-DD] [--dry-run]
   hj hold lift <id ...> | --company <name>  --reason <words> --by --model [--dry-run]
   hj hold list [--json]
@@ -417,6 +425,52 @@ function holdCmd(sub, { pos, opt }) {
       const r = liftHold(root, args)
       console.log(`${r.dry_run ? 'dry run: would lift' : 'lifted'} ${r.lifted.length}: ${r.lifted.join(', ')}`)
     }
+  } catch (err) { console.error(err.message); process.exit(1) }
+}
+
+// Plan 014 S2: agency branches as records. The call sheet moves into campaign/network/agencies.json; the owner calls,
+// and the reason and short script come from the record.
+function agencyCmd(sub, { pos, opt }) {
+  const root = findRoot()
+  try {
+    if (sub === 'list') {
+      const d = loadAgencies(root)
+      console.log(opt.json ? JSON.stringify(d.branches, null, 1) : asAgencyList(d))
+      return
+    }
+    if (sub === 'show') {
+      if (!pos[0]) usage('agency show needs a branch id; hj agency list names them')
+      const d = loadAgencies(root)
+      const b = d.branches.find((x) => x.id === pos[0])
+      if (!b) { console.error(`hj agency show: no branch "${pos[0]}" in ${d.file}`); process.exit(1) }
+      console.log(opt.json ? JSON.stringify(b, null, 1) : asAgencyShow(b, d.person))
+      return
+    }
+    if (sub === 'due') {
+      const d = loadAgencies(root)
+      const due = dueCalls(d, { now: new Date() })
+      console.log(opt.json ? JSON.stringify(due, null, 1) : asAgencyDue(due))
+      return
+    }
+    if (sub === 'add') {
+      if (!opt.agency || !opt.branch || !opt.phone) usage('agency add needs --agency, --branch and --phone')
+      const r = addBranch(root, { agency: opt.agency, branch: opt.branch, phone: opt.phone, email: opt.email ?? null, desks: opt.desks, checkedUrl: opt['checked-url'] ?? null, checkedAt: opt['checked-at'] ?? null, putForward: opt['put-forward'] ?? [], dryRun: dry(opt) })
+      console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: would add' : 'added'} ${r.id}: ${r.branch.agency} ${r.branch.branch}, ${r.branch.phone}${r.dry_run ? ' (nothing written)' : ''}`)
+      return
+    }
+    if (sub === 'call') {
+      if (!pos[0] || !opt.said) usage('agency call needs <id> --said "<what was said>"')
+      const r = recordCall(root, pos[0], { date: opt.date, answeredBy: opt['answered-by'], said: opt.said, nextStep: opt.next, dryRun: dry(opt) })
+      console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: would record' : 'recorded'} a call for ${r.id} on ${r.call.date}: ${r.call.said}`)
+      return
+    }
+    if (sub === 'register') {
+      if (!pos[0] || !opt.status) usage('agency register needs <id> --status none|started|registered')
+      const r = setRegistration(root, pos[0], { status: opt.status, account: opt.account, step: opt.step, documentsAsked: opt.documents, dryRun: dry(opt) })
+      console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: would set' : 'set'} ${r.id} registration to ${r.registration.status}${r.registration.step ? ` (${r.registration.step})` : ''}`)
+      return
+    }
+    usage(`unknown agency command "${sub ?? ''}"`)
   } catch (err) { console.error(err.message); process.exit(1) }
 }
 
@@ -816,6 +870,7 @@ else if (cmd === 'source') sourceCmd(sub, parse(rest, ['write'])).catch((err) =>
 else if (cmd === 'profile') profileCmd(sub, parse(rest))
 else if (cmd === 'posting') postingCmd(sub, parse(rest, ['force'])).catch((err) => { console.error(err.message); process.exit(1) })
 else if (cmd === 'hold') holdCmd(sub, parse(rest, [], ['id']))
+else if (cmd === 'agency') agencyCmd(sub, parse(rest))
 else if (cmd === 'save' || cmd === 'unsave') saveCmd(cmd, parse(all))
 else if (cmd === 'review') reviewCmd(sub, parse(rest, ['fresh-context'], ['read-before', 'research']))
 else if (cmd === 'surface') surfaceCmd(sub, parse(rest, [], ['live']))

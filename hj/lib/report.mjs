@@ -103,25 +103,32 @@ function summarise(rows) {
     median_days_to_reply: median(rows.map((r) => r.days_to_reply).filter((x) => x !== null)) }
 }
 
+// Plan 014 S1: a way in with this many sends and no positive reply is put to the owner to keep or drop.
+export const KEEP_OR_DROP_MIN = 8
+
 /** The report: the whole campaign, then each grouping. */
 export function report(events, { profileOf = null, inbox = null } = {}) {
-  const rows = sentRows(events, { profileOf, inbox })
+  const rows = sentRows(events, { profileOf, inbox }).map((r) => ({ ...r, kind_found_via: `${r.kind} / ${r.found_via}` }))
   const groups = {}
-  for (const key of [...(profileOf ? ['kind', 'profile'] : []), 'track', 'treatment', 'source', 'cv_variant', 'source_verdict', 'city', 'found_via']) {
+  for (const key of [...(profileOf ? ['kind', 'profile'] : []), 'track', 'treatment', 'source', 'cv_variant', 'source_verdict', 'city', 'found_via', ...(profileOf ? ['kind_found_via'] : [])]) {
     const g = new Map()
     for (const r of rows) g.set(r[key], [...(g.get(r[key]) ?? []), r])
     groups[key] = [...g.entries()].map(([value, rs]) => ({ value, ...summarise(rs) })).sort((a, b) => b.sent - a.sent)
   }
-  return { all: summarise(rows), groups, target_positive_rate: 15 }
+  // hands-on and career ways in are judged apart, since a hands-on reply says nothing about a career source
+  const keep_or_drop = groups[profileOf ? 'kind_found_via' : 'found_via']
+    .filter((g) => !String(g.value).includes('not recorded') && g.sent >= KEEP_OR_DROP_MIN && g.positive === 0)
+  return { all: summarise(rows), groups, keep_or_drop, target_positive_rate: 15 }
 }
 
-const LABEL = { found_via: 'how it was found' }
+const LABEL = { found_via: 'how it was found', kind_found_via: 'kind of work and how it was found' }
 
 export function asReportText(r) {
-  const row = (label, s) => `  ${label.padEnd(28)} sent ${String(s.sent).padStart(3)}  ack ${String(s.acknowledged).padStart(3)}  replied ${String(s.replied).padStart(3)}  positive ${String(s.positive).padStart(3)} (${s.positive_rate}%)  interviews ${String(s.interviews).padStart(3)}  rejected ${String(s.rejected).padStart(3)}  silent ${String(s.silent).padStart(3)}  median days ${s.median_days_to_reply ?? '-'}`
+  const row = (label, s) => `  ${label.padEnd(34)} sent ${String(s.sent).padStart(3)}  ack ${String(s.acknowledged).padStart(3)}  replied ${String(s.replied).padStart(3)}  positive ${String(s.positive).padStart(3)} (${s.positive_rate}%)  interviews ${String(s.interviews).padStart(3)}  rejected ${String(s.rejected).padStart(3)}  silent ${String(s.silent).padStart(3)}  median days ${s.median_days_to_reply ?? '-'}`
   const lines = ['Sent applications and what came back (positive: a call, task, interview or offer).', row('all', r.all),
     `  target positive rate ${r.target_positive_rate}% (targeting §8)`]
   for (const [key, list] of Object.entries(r.groups)) { lines.push(`By ${LABEL[key] ?? key}:`); for (const g of list) lines.push(row(String(g.value), g)) }
+  if (r.keep_or_drop?.length) lines.push(`Keep or drop (${KEEP_OR_DROP_MIN} or more sent, no positive reply; the owner decides): ${r.keep_or_drop.map((g) => `${g.value} (${g.sent} sent)`).join(', ')}`)
   if (r.all.silent > r.all.sent / 2) lines.push('More than half have nothing recorded: read mail first (hj mail sync, review, propose), or these numbers mislead.')
   return lines.join('\n')
 }

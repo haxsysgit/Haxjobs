@@ -68,6 +68,8 @@ export const MAIL_FIELDS = { message_id: text, account: text, from_domain: text,
 
 // Plan 015 A: a role/scored line's found_via (a contact/found line has its own list, above).
 export const FOUND_VIA = /^(?:(?:feed|sweep|traverse|xray|board|agency):[a-z0-9][a-z0-9_.-]*|owner|relative|outreach)$/
+// Plan 014 S1: from this moment fit must say how a role was found, so no new line falls into "not recorded".
+export const FOUND_VIA_FROM = '2026-11-30T21:00:00Z'
 const FOUND_VIA_HELP = 'must be feed:<ats>, sweep:<ats>, traverse:<employer>, xray:<query id>, board:<board>, agency:<name>, owner, relative or outreach (lower case, for example traverse:mitie)'
 
 const TS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/
@@ -119,6 +121,7 @@ export function validate(e, campaignId, { profiles = null } = {}) {
   if (e.event === 'outreach/sent' && e.kind !== undefined && !['connection_request', 'message', 'email', 'comment'].includes(e.kind)) errs.push('kind must be one of connection_request, message, email, comment')
   // Plan 015 A: how a role was found, so the report can count calls per way in.
   if (e.event === 'role/scored' && e.found_via !== undefined && !FOUND_VIA.test(String(e.found_via))) errs.push(`found_via ${FOUND_VIA_HELP}`)
+  else if (e.event === 'role/scored' && e.found_via === undefined && e.ts >= FOUND_VIA_FROM) errs.push(`found_via is required for role/scored (from ${FOUND_VIA_FROM}): how the role was found; it ${FOUND_VIA_HELP}`)
   // Plan 012: when a line carries the posting check's verdict, it must be one of the three.
   if (e.source_verdict !== undefined && !['verified', 'plausible', 'suspect'].includes(e.source_verdict)) errs.push('source_verdict must be verified, plausible or suspect')
   if (e.deadline !== undefined && !/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?Z?)?$/.test(String(e.deadline))) errs.push('deadline must be a date like 2026-11-20 or 2026-11-20T17:00Z')

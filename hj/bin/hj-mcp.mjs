@@ -23,6 +23,7 @@ import { savePosting } from '../lib/posting.mjs'
 import { modelSet, modelAdd } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds } from '../lib/hold.mjs'
+import { loadAgencies, addBranch, recordCall, setRegistration, dueCalls, branchScript } from '../lib/agency.mjs'
 import { saveRoles, unsaveRoles, listSaved } from '../lib/save.mjs'
 import { profileList, showProfile, loadProfiles, route, gate, withProfiles, profileIds } from '../lib/profile.mjs'
 import { scriptsReport } from '../lib/scripts.mjs'
@@ -298,6 +299,25 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: {} },
   },
   {
+    name: 'agency',
+    description: 'Agency branches as records (Plan 014 S2): list, show, add, call, register and due. A branch is due when it is registered (or started) and has no call in the last 10 working days, or a role it put the person forward for has no reply 5 working days after sending. due returns each with the reason and the two-line script. Writes go through the locked writer; dry_run writes nothing.',
+    inputSchema: { type: 'object', required: ['action'], properties: {
+      action: { type: 'string', enum: ['list', 'show', 'add', 'call', 'register', 'due'] },
+      id: { type: 'string', description: 'The branch id, for example blue-arrow-lewisham' },
+      agency: { type: 'string' }, branch: { type: 'string' }, phone: { type: 'string' }, email: { type: 'string' },
+      desks: { type: 'array', items: { type: 'string', enum: ['catering', 'cleaning', 'industrial', 'office', 'education', 'facilities'] } },
+      checked_url: { type: 'string', description: "The agency's own page the number was read from" },
+      checked_at: { type: 'string', description: 'YYYY-MM-DD' },
+      put_forward: { type: 'array', items: { type: 'string' }, description: 'app_ids this branch put the person forward for' },
+      said: { type: 'string', description: 'What was said on the call' },
+      answered_by: { type: 'string' }, next_step: { type: 'string' }, date: { type: 'string', description: 'YYYY-MM-DD, default today' },
+      status: { type: 'string', enum: ['none', 'started', 'registered'] },
+      account: { type: 'string' }, step: { type: 'string' },
+      documents: { type: 'array', items: { type: 'string' }, description: 'documents the registration asked for' },
+      dry_run: dryRun,
+    } },
+  },
+  {
     name: 'save_role',
     description: "Save roles to come back to (Plan 013.5 G; owner: \"saving roles is like a book mark for apply later ... it could act as saving applications we filled halfway and mark it to continue later ... it's like indeed save\"): a role/saved line each. kind apply_later (a bookmark) or mid_fill (a half-filled form with its fill.json; picked by itself when the role has one). A saved role stays in view in its own section of the brief and next, is not held to the 72 hours, and its save ends when it is sent or unsaved. A role not yet in the timeline is saved on its own with url, company and role. Refuses a sent, held or already saved role; dry_run writes nothing.",
     inputSchema: { type: 'object', required: ['ids', 'reason', 'by', 'model'], properties: {
@@ -539,6 +559,26 @@ async function run(name, a = {}) {
     case 'hold_set': try { return setHold(root, { ids: a.ids ?? [], company: a.company ?? null, reason: a.reason, until: a.until, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'hold_lift': try { return liftHold(root, { ids: a.ids ?? [], company: a.company ?? null, reason: a.reason, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'hold_list': return { holds: listHolds(root) }
+    case 'agency': {
+      const data = loadAgencies(root)
+      if (a.action === 'list') return { branches: data.branches }
+      if (a.action === 'show') {
+        const b = data.branches.find((x) => x.id === a.id)
+        if (!b) fail(`no branch "${a.id}"; hj agency list names them`)
+        return { branch: b, script: branchScript(b, data.person) }
+      }
+      if (a.action === 'due') return { due: dueCalls(data, { now: new Date(), events: readTimeline(paths(root).timeline).events }) }
+      if (a.action === 'add') {
+        try { return addBranch(root, { agency: a.agency, branch: a.branch, phone: a.phone, email: a.email ?? null, desks: a.desks ?? [], checkedUrl: a.checked_url ?? null, checkedAt: a.checked_at ?? null, putForward: a.put_forward ?? [], dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) }
+      }
+      if (a.action === 'call') {
+        try { return recordCall(root, a.id, { date: a.date, answeredBy: a.answered_by, said: a.said, nextStep: a.next_step, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) }
+      }
+      if (a.action === 'register') {
+        try { return setRegistration(root, a.id, { status: a.status, account: a.account, step: a.step, documentsAsked: a.documents, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) }
+      }
+      fail('action must be list, show, add, call, register or due')
+    }
     case 'save_role': try { return saveRoles(root, { ids: a.ids ?? [], reason: a.reason, kind: a.kind ?? null, by_date: a.by_date ?? null, url: a.url ?? null, company: a.company ?? null, role: a.role ?? null, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'unsave_role': try { return unsaveRoles(root, { ids: a.ids ?? [], reason: a.reason, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'saved_list': return { saved: listSaved(root) }

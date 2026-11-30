@@ -11,6 +11,7 @@ import { loadProfiles, profileOf } from './profile.mjs'
 import { savedStep } from './save.mjs'
 import { normaliseName } from './source.mjs'
 import { liveChecksDue } from './surface.mjs'
+import { loadAgencies, dueCalls } from './agency.mjs'
 
 const DAY = 864e5
 const STALE_DAYS = 7 // a reply with no deadline and nothing since: a loose end
@@ -107,7 +108,12 @@ export function nextSteps(root, { now = new Date() } = {}) {
   // Plan 013.5 H: a public profile not checked against its last pack for a month.
   let surfaces = []
   try { surfaces = liveChecksDue(root, { now }).filter((x) => x.due) } catch { /* a broken live-check file: no step */ }
-  return { at: now.toISOString().replace(/\.\d{3}Z$/, 'Z'), steps, inbox: unscoredInbox(root, events, now), counts, surfaces }
+  // Plan 014 S2: the agency branches due a call this week. A missing or broken file leaves the section out; it never
+  // stops the role steps.
+  let agencies = []
+  let agencyError = null
+  try { agencies = dueCalls(loadAgencies(root), { now, events }) } catch (err) { agencyError = String(err.message).split('\n')[0] }
+  return { at: now.toISOString().replace(/\.\d{3}Z$/, 'Z'), steps, inbox: unscoredInbox(root, events, now), counts, surfaces, agencies, agency_error: agencyError }
 }
 
 const CAP = 12
@@ -127,6 +133,15 @@ export function asNextText(r) {
     for (const s of saved.slice(0, CAP)) lines.push(`- ${s.app_id}: ${s.step}`)
     if (saved.length > CAP) lines.push(`  (+${saved.length - CAP} more; hj save list shows them all)`)
   }
+  if ((r.agencies ?? []).length) {
+    lines.push(`Agency calls due (${r.agencies.length}):`)
+    for (const a of r.agencies.slice(0, CAP)) {
+      lines.push(`- ${a.agency} ${a.branch}: ${a.phone}. ${a.reason}`)
+      for (const line of a.script.split('\n')) lines.push(`    ${line}`)
+    }
+    if (r.agencies.length > CAP) lines.push(`  (+${r.agencies.length - CAP} more; --json lists them all)`)
+  }
+  if (r.agency_error) lines.push(`- agency calls not read: ${r.agency_error}`)
   if (r.counts.held) lines.push(`- ${r.counts.held} on hold, left out (hj hold list)`)
   for (const x of r.surfaces ?? []) lines.push(`- check the live ${x.surface} profile against its last pack (${x.last_checked ? `last checked ${x.days_since} days ago` : 'never checked'}): read ${x.url} into a file, then hj surface check ${x.surface} --live <file>`)
   if (lines.length === 1) lines.push('- nothing waits: run the watch tower for new roles')
