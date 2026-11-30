@@ -41,6 +41,7 @@ account is theirs, from March 2026); the agent never types a password.
 - Saving a work experience whose title differs from "Desired job title" asks "Update your profile?": answer "Not now"
   to keep the target title.
 - "Add another location" in Looking for opened nothing on 2026-11-23.
+- Two fields the surface check flags cannot be changed (2026-11-30): the phone number is required in "Edit about you" with no setting to hide it (Contact preferences has only CV visibility), and "Right to work in the UK" offers three radios, "Yes, I have via UK/Irish citizenship, EU settlement scheme/indefinite leave to remain", "Yes, I hold a valid visa with the right to work in the UK" and "No"; only the second is true, so it stays.
 
 ## What goes where (2026-11-23)
 
