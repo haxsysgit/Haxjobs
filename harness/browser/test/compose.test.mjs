@@ -155,3 +155,14 @@ test('outside human mode it works the same, without the pace', async () => {
   assert.equal(r.isError, false, r.text)
   assert.equal(s.state.sent, MSG)
 })
+
+test('outside human mode every backend call gets an options object, never undefined (live proof, 2026-11-30)', async () => {
+  // Over the extension's pipe an undefined argument arrives as null, and the core's `{ human } = {}` then fails with
+  // "Cannot read properties of null (reading 'dblClick')": Gmail's Subject box, first live run.
+  const s = setup({ url: 'https://mail.google.com/mail/u/0/#inbox?compose=new', human: false })
+  const box = await s.uid('Write a message')
+  const r = await s.call('compose', { uid: box, text: MSG, prefilled: '' })
+  assert.ok(!r.isError, r.text)
+  for (const l of s.log) assert.equal(typeof l[2], 'object', `${l[0]} got ${l[2]}`)
+  for (const l of s.log) assert.notEqual(l[2], null, `${l[0]} got null`)
+})

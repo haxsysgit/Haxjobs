@@ -147,7 +147,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
     if (!normText(text)) refuse('compose needs the text of the message')
     const sendName = a.send === undefined ? null : String(a.send).trim()
     if (site && sendName) H.ownerPresses(site, sendName) // refused before anything is typed
-    const input = site ? { human: H.input(site) } : undefined
+    const input = site ? { human: H.input(site) } : {} // never undefined: over the pipe it arrives as null
     const act = async (fn, scale = 1) => { if (site) { H.gate(site); await H.pause(site, scale) } const r = await fn(); if (site) H.count(site); return r }
     const clear = async (why) => {
       await act(() => backend.pressKey(a.pageId, 'Control+a', input), 0.5)
