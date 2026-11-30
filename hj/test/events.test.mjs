@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { validate, append, readTimeline, inFlight, status, effective } from '../lib/timeline.mjs'
+import { validate, append, readTimeline, inFlight, status, effective, FOUND_VIA_FROM } from '../lib/timeline.mjs'
 import { writePerson } from './helpers.mjs'
 
 const C = 'c1'
@@ -99,5 +99,14 @@ test('Plan 015 A: role/scored may say how the role was found, in one of the know
     company: 'Acme', role: 'AI Engineer', url: 'https://jobs.ashbyhq.com/acme/1', first_seen_at: '2026-11-27', verdict: 'APPLY', score: 80, profile: 'ai-agents' }
   for (const v of ['feed:ashby', 'sweep:ashby', 'traverse:mitie', 'xray:notion-london-ai', 'board:workable', 'agency:hays', 'owner', 'relative', 'outreach']) assert.deepEqual(validate({ ...base, found_via: v }, 'c1'), [], v)
   for (const v of ['mitie', 'Traverse:Mitie', 'feed:', 'google search']) assert.match(validate({ ...base, found_via: v }, 'c1').join(), /found_via must be feed:<ats>/, v)
-  assert.deepEqual(validate(base, 'c1'), [], 'found_via stays optional')
+  assert.deepEqual(validate(base, 'c1'), [], 'found_via stays optional on lines written before it was required')
+})
+
+test('Plan 014 S1: from FOUND_VIA_FROM a role/scored line must say how the role was found', () => {
+  const base = { ts: FOUND_VIA_FROM, event: 'role/scored', app_id: '2026-11-30-acme-ai-engineer', campaign_id: 'c1', model_revision: 60, by: 'agent', model: 'claude-opus-5-5',
+    company: 'Acme', role: 'AI Engineer', url: 'https://jobs.ashbyhq.com/acme/1', first_seen_at: '2026-11-30', verdict: 'APPLY', score: 80, profile: 'ai-agents' }
+  assert.match(validate(base, 'c1').join(), /found_via is required for role\/scored/)
+  assert.deepEqual(validate({ ...base, found_via: 'feed:ashby' }, 'c1'), [])
+  assert.deepEqual(validate({ ...base, ts: '2026-11-30T20:00:00Z' }, 'c1'), [], 'an earlier line is read as written')
+  assert.deepEqual(validate({ ...base, event: 'application/staged', company: 'Acme', role: 'AI Engineer', url: 'https://x', cv_variant: 'ai-agents', claim_states_used: [] }, 'c1').filter((x) => /found_via/.test(x)), [], 'only role/scored needs it')
 })

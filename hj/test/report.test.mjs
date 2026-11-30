@@ -121,3 +121,26 @@ test('Plan 015 B: an inbox line that says how the role was found is read as it s
   assert.equal(foundViaOf({ url: 'https://jobs.ashbyhq.com/solve.ai/1', source: 'ashby' }, idx), 'sweep:ashby', 'not feed:ashby: the board was swept, not watched')
   assert.equal(foundViaOf({ url: 'https://news.ycombinator.com/item?id=4601', source: 'email' }, idx), 'board:hn')
 })
+
+test('Plan 014 S1: ways in are split by kind of work, and a way in with 8 or more sends and no positive reply is named keep or drop', () => {
+  const evs = []
+  const sent = (id, via, kind, positive = false) => {
+    evs.push(ev('2026-11-28T09:00:00Z', 'role/scored', id, { found_via: via, profile: kind === 'hands_on' ? 'cleaning' : 'ai-agents' }))
+    evs.push(ev('2026-11-28T09:05:00Z', 'application/submitted', id, { submitted_at: '2026-11-28', treatment: 'T1', source: 'x' }))
+    if (positive) evs.push(ev('2026-11-29T09:00:00Z', 'response/received', id, { kind: 'intro_call', received_at: '2026-11-29' }))
+  }
+  for (let i = 0; i < 8; i++) sent(`a${i}`, 'feed:ashby', 'office')
+  for (let i = 0; i < 9; i++) sent(`m${i}`, 'traverse:mitie', 'hands_on', i === 0)
+  for (let i = 0; i < 3; i++) sent(`e${i}`, 'traverse:mitie', 'office')
+  for (let i = 0; i < 7; i++) sent(`g${i}`, 'feed:greenhouse', 'office')
+  const profileOf = ({ profile }) => ({ profile, kind: profile === 'cleaning' ? 'hands_on' : 'office' })
+  const r = report(evs, { profileOf })
+  const split = Object.fromEntries(r.groups.kind_found_via.map((x) => [x.value, x.sent]))
+  assert.deepEqual(split, { 'hands_on / traverse:mitie': 9, 'office / feed:ashby': 8, 'office / feed:greenhouse': 7, 'office / traverse:mitie': 3 })
+  assert.deepEqual(r.keep_or_drop.map((x) => [x.value, x.sent]), [['office / feed:ashby', 8]], 'mitie has a positive reply; greenhouse has fewer than 8 sends')
+  const text = asReportText(r)
+  assert.match(text, /By kind of work and how it was found:/)
+  assert.match(text, /Keep or drop \(8 or more sent, no positive reply; the owner decides\): office \/ feed:ashby \(8 sent\)/)
+  // without profiles the split falls back to how it was found alone
+  assert.deepEqual(report(evs).keep_or_drop.map((x) => x.value), ['feed:ashby'])
+})
