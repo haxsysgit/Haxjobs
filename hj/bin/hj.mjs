@@ -90,6 +90,8 @@ import { modelSet, modelAdd } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds, asHoldList } from '../lib/hold.mjs'
 import { saveRoles, unsaveRoles, listSaved, asSavedList } from '../lib/save.mjs'
+import { recordReview, checkReview } from '../lib/review.mjs'
+import { checkLive, liveChecksDue, asCheckText } from '../lib/surface.mjs'
 import { profileList, showProfile, loadProfiles, route, asRouteText, gate, asGateText, profileOf, withProfiles, profileIds, asListText as asProfileList, asShowText as asProfileShow } from '../lib/profile.mjs'
 
 const USAGE = `usage:
@@ -147,7 +149,11 @@ const USAGE = `usage:
   hj mail decide <record id> --kind <kind> [--app <app_id>] [--by agent|owner] [--json]
   hj mail live --model <id> [--min-confidence 0.8] [--json]
   hj mail propose --model <id> [--min-confidence 0.8] [--json]
-  hj mail apply <proposals file> [--only 1,2,5] [--json]`
+  hj mail apply <proposals file> [--only 1,2,5] [--json]
+  hj review record <public draft> --reviewer <who> --fresh-context --reader <who it is for> --does <what it does for the owner> --read-before <what was read> ... --research <what was read> ... --verdict pass|revise [--notes <text>] --model <id> [--by agent|owner] [--dry-run] [--json]
+  hj review check <public draft> [--json]
+  hj surface check <surface> --live <file of the live page text> [--live <file> ...] --model <id> [--by agent|owner] [--dry-run] [--json]
+  hj surface due [--json]`
 
 const dry = (opt) => opt['dry-run'] === true || process.env.HJ_DRY_RUN === '1'
 const NUMERIC = new Set(['score', 'model_revision'])
@@ -431,6 +437,41 @@ function saveCmd(cmd, { pos, opt }) {
       const r = unsaveRoles(root, { ids: pos, reason: opt.reason, by: opt.by, model: opt.model, dryRun: dry(opt) })
       console.log(`${r.dry_run ? 'dry run: would unsave' : 'unsaved'} ${r.unsaved.length}: ${r.unsaved.join(', ')}`)
     }
+  } catch (err) { console.error(err.message); process.exit(1) }
+}
+
+// Plan 013.5 H: a public piece reaches the owner only with a passing fresh-context review (person rules 21).
+function reviewCmd(sub, { pos, opt }) {
+  const root = findRoot()
+  if (!pos[0]) usage(`review ${sub ?? ''} needs the draft file`)
+  try {
+    if (sub === 'check') {
+      const r = checkReview(root, pos[0])
+      console.log(opt.json ? JSON.stringify(r, null, 1) : !r.public ? `${r.draft} is not a public piece; no review is needed.` : r.ready_for_owner ? `${r.draft}: reviewed and unchanged since; it may go to the owner.` : [`${r.draft}: not ready for the owner.`, ...r.problems.map((p) => `  - ${p}`)].join('\n'))
+      if (!r.ready_for_owner) process.exitCode = 1
+      return
+    }
+    if (sub !== 'record') usage(`unknown review command "${sub ?? ''}"`)
+    const r = recordReview(root, { draft: pos[0], reviewer: opt.reviewer, freshContext: opt['fresh-context'] === true, reader: opt.reader, doesForHim: opt.does, readBefore: opt['read-before'], research: opt.research, verdict: opt.verdict, notes: opt.notes, by: opt.by ?? 'agent', model: opt.model, dryRun: dry(opt) })
+    console.log(opt.json ? JSON.stringify(r, null, 1) : r.dry_run ? `dry run: the review would be written to ${r.review}` : r.ready_for_owner ? `Recorded ${r.review}: pass; the draft may go to the owner.` : [`Recorded ${r.review}; not ready for the owner:`, ...r.problems.map((p) => `  - ${p}`)].join('\n'))
+    if (!r.dry_run && !r.ready_for_owner) process.exitCode = 1
+  } catch (err) { console.error(err.message); process.exit(1) }
+}
+
+// Plan 013.5 H: the monthly check of a live public profile against its last pack.
+function surfaceCmd(sub, { pos, opt }) {
+  const root = findRoot()
+  if (sub === 'due') {
+    const r = liveChecksDue(root)
+    console.log(opt.json ? JSON.stringify(r, null, 1) : r.map((x) => `${x.surface}: ${x.last_checked ? `last checked ${x.last_checked.slice(0, 10)} (${x.days_since} days ago, ${x.last_ok ? 'matched' : 'drifted'})` : 'never checked'}${x.due ? ', DUE' : ''}`).join('\n') || 'no surfaces in campaign/surfaces/live-check.json')
+    return
+  }
+  if (sub !== 'check' || !pos[0] || !opt.live.length) usage('surface check needs <surface> --live <file> [--live <file> ...] --model <id>')
+  try {
+    const liveTexts = opt.live.map((f) => { if (!existsSync(f)) throw new Error(`no file ${f}`); return readFileSync(f, 'utf8') })
+    const r = checkLive(root, { surface: pos[0], liveTexts, by: opt.by ?? 'agent', model: opt.model, dryRun: dry(opt) })
+    console.log(opt.json ? JSON.stringify(r, null, 1) : asCheckText(r))
+    if (!r.ok) process.exitCode = 1
   } catch (err) { console.error(err.message); process.exit(1) }
 }
 
@@ -776,6 +817,8 @@ else if (cmd === 'profile') profileCmd(sub, parse(rest))
 else if (cmd === 'posting') postingCmd(sub, parse(rest, ['force'])).catch((err) => { console.error(err.message); process.exit(1) })
 else if (cmd === 'hold') holdCmd(sub, parse(rest, [], ['id']))
 else if (cmd === 'save' || cmd === 'unsave') saveCmd(cmd, parse(all))
+else if (cmd === 'review') reviewCmd(sub, parse(rest, ['fresh-context'], ['read-before', 'research']))
+else if (cmd === 'surface') surfaceCmd(sub, parse(rest, [], ['live']))
 else if (cmd === 'contact') contactCmd(sub, parse(rest, ['connected', 'note'], ['app']))
 else if (cmd === 'mail') mailCmd(sub, parse(rest, ['list', 'all'])).catch((err) => { console.error(err.message); process.exit(1) })
 else usage(cmd ? `unknown command "${cmd}"` : '')

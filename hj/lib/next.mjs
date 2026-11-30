@@ -10,6 +10,7 @@ import { showContacts } from './contact.mjs'
 import { loadProfiles, profileOf } from './profile.mjs'
 import { savedStep } from './save.mjs'
 import { normaliseName } from './source.mjs'
+import { liveChecksDue } from './surface.mjs'
 
 const DAY = 864e5
 const STALE_DAYS = 7 // a reply with no deadline and nothing since: a loose end
@@ -103,7 +104,10 @@ export function nextSteps(root, { now = new Date() } = {}) {
   steps.sort((a, b) => a.rank - b.rank || String(a.due ?? '~').localeCompare(String(b.due ?? '~')) || a.app_id.localeCompare(b.app_id))
   const counts = {}
   for (const r of rows) counts[r.state] = (counts[r.state] ?? 0) + 1
-  return { at: now.toISOString().replace(/\.\d{3}Z$/, 'Z'), steps, inbox: unscoredInbox(root, events, now), counts }
+  // Plan 013.5 H: a public profile not checked against its last pack for a month.
+  let surfaces = []
+  try { surfaces = liveChecksDue(root, { now }).filter((x) => x.due) } catch { /* a broken live-check file: no step */ }
+  return { at: now.toISOString().replace(/\.\d{3}Z$/, 'Z'), steps, inbox: unscoredInbox(root, events, now), counts, surfaces }
 }
 
 const CAP = 12
@@ -124,6 +128,7 @@ export function asNextText(r) {
     if (saved.length > CAP) lines.push(`  (+${saved.length - CAP} more; hj save list shows them all)`)
   }
   if (r.counts.held) lines.push(`- ${r.counts.held} on hold, left out (hj hold list)`)
+  for (const x of r.surfaces ?? []) lines.push(`- check the live ${x.surface} profile against its last pack (${x.last_checked ? `last checked ${x.days_since} days ago` : 'never checked'}): read ${x.url} into a file, then hj surface check ${x.surface} --live <file>`)
   if (lines.length === 1) lines.push('- nothing waits: run the watch tower for new roles')
   return lines.join('\n')
 }

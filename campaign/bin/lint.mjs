@@ -15,6 +15,7 @@ import {
 import { allowedNumbers } from '../../model/lib/objects.mjs'
 import { checkCitations } from '../../model/lib/cites.mjs'
 import { checkBank } from '../../model/lib/bank.mjs'
+import { reviewProblems } from './lib/review.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const manifest = JSON.parse(readFileSync(join(root, 'hax.person.json'), 'utf8'))
@@ -156,6 +157,8 @@ if (process.argv[2] === '--test') {
   for (const f of files) {
     const source = readFileSync(f, 'utf8')
     const { errors, warnings } = lint(isRoleFile(f) ? outgoingText(source) : source, { formAnswers: isFormAnswers(f) })
+    // Plan 013.5 H: a public piece needs a passing fresh-context review of its current text (person rules 21).
+    errors.push(...reviewProblems(f, source))
     for (const w of warnings) console.log(`${f}: warn: ${w}`)
     for (const e of errors) console.log(`${f}: ERROR: ${e}`)
     if (errors.length) failed = true
