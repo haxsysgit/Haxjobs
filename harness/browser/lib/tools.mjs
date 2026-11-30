@@ -75,8 +75,11 @@ export const TOOLS = [
   tool('press_key', 'Press a key or a combination such as "Tab" or "Shift+Tab" in the page.', ['pageId', 'key'], {
     pageId, key: { type: 'string', description: 'The key, or keys joined with "+"' }, includeSnapshot,
   }),
-  tool('screencast_start', 'Not available in the HaxJobs browser extension; kept so the tool list matches.', ['pageId'], { pageId, filePath: { type: 'string' } }),
-  tool('screencast_stop', 'Not available in the HaxJobs browser extension; kept so the tool list matches.', ['pageId'], { pageId }),
+  tool('screencast_start', 'Record the page while the owner watches a run, only when the owner asked for the run to be recorded (Plan 013.5 L). The page sees nothing of it; the frames and a player page (index.html) are saved under logs/recordings with the session id and never leave the machine. Stops by itself after maxMinutes.', ['pageId'], {
+    pageId, filePath: { type: 'string', description: 'A folder to save into instead of logs/recordings (inside the allowed folders only)' },
+    maxMinutes: { type: 'integer', description: 'Stop by itself after this many minutes (default 30, at most 120)' },
+  }),
+  tool('screencast_stop', 'Stop recording the page and say where the recording is (Plan 013.5 L).', ['pageId'], { pageId }),
   tool('select_page', 'Make a page of the HaxJobs group the selected one.', ['pageId'], {
     pageId, bringToFront: { type: 'boolean', description: 'Also bring the tab to the front' },
   }),
@@ -101,7 +104,7 @@ export const TOOLS = [
     pageId, uid, filePaths: { type: 'array', items: { type: 'string' }, description: 'Absolute paths of the files to upload' },
     drop: { type: 'boolean', description: 'Drop the files on this element (a drop box) instead of looking for a file input' }, includeSnapshot,
   }),
-  // HaxJobs' own tools (Plan 012.6), beside chrome-devtools-mcp's 24: what Claude in Chrome reads with, for any model.
+  // HaxJobs' own tools (Plan 012.6, and compose from Plan 013.5), beside chrome-devtools-mcp's 24: what Claude in Chrome reads with, for any model.
   tool('find', 'Find the elements whose role, name or value contain every word of the query, with uids the other tools accept. Far fewer tokens than a whole snapshot.', ['pageId', 'query'], {
     pageId, query: { type: 'string', description: 'Words to look for, e.g. "upload cv" or "button apply"' }, limit: { type: 'integer', description: 'At most this many elements (default 15)' },
   }),
@@ -113,6 +116,12 @@ export const TOOLS = [
     actions: { type: 'array', description: 'The steps, each { tool, ...that tool\'s arguments without pageId }', items: { type: 'object', required: ['tool'], properties: { tool: { type: 'string' } } } },
     includeSnapshot,
   }),
+  // Plan 013.5 H: a message typed and read back in one call (Hax spent 68 finds on seven LinkedIn messages, 2026-11-23).
+  tool('compose', 'Type a message into a text box and check it, in one call: click the box, require focus, clear what is there, type, read the box back and compare it with the text, and on a mismatch clear it and type once more. With send, then click the one button with exactly that name, only after the read-back matches. Never presses a button the owner presses.', ['pageId', 'uid', 'text'], {
+    pageId, uid: { type: 'string', description: 'The uid of the message box, from the latest find or snapshot' },
+    text: { type: 'string', description: 'The whole message, exactly as it should read (claim comments removed)' },
+    send: { type: 'string', description: 'The exact name of the button to press once the text matches, for example "Send". Left out, the message is typed and checked but not sent' },
+  }),
   tool('wait_for', 'Wait until one of the texts appears on the page.', ['pageId', 'text'], {
     pageId,
     text: { type: 'array', items: { type: 'string' }, description: 'Texts to wait for; the first to appear wins' },
@@ -122,4 +131,4 @@ export const TOOLS = [
 ]
 
 /** The tools HaxJobs adds to chrome-devtools-mcp's list (Plan 012.6); the parity test allows exactly these. */
-export const HAXJOBS_TOOLS = ['find', 'page_text', 'batch']
+export const HAXJOBS_TOOLS = ['find', 'page_text', 'batch', 'compose']

@@ -11,6 +11,7 @@ import { loadProfiles, profileOf } from './profile.mjs'
 import { savedStep } from './save.mjs'
 import { normaliseName } from './source.mjs'
 import { traceGate } from './trace.mjs'
+import { liveChecksDue } from './surface.mjs'
 import { loadAgencies, dueCalls } from './agency.mjs'
 
 const DAY = 864e5
@@ -116,12 +117,15 @@ export function nextSteps(root, { now = new Date() } = {}) {
   steps.sort((a, b) => a.rank - b.rank || String(a.due ?? '~').localeCompare(String(b.due ?? '~')) || a.app_id.localeCompare(b.app_id))
   const counts = {}
   for (const r of rows) counts[r.state] = (counts[r.state] ?? 0) + 1
+  // Plan 013.5 H: a public profile not checked against its last pack for a month.
+  let surfaces = []
+  try { surfaces = liveChecksDue(root, { now }).filter((x) => x.due) } catch { /* a broken live-check file: no step */ }
   // Plan 014 S2: the agency branches due a call this week. A missing or broken file leaves the section out; it never
   // stops the role steps.
   let agencies = []
   let agencyError = null
   try { agencies = dueCalls(loadAgencies(root), { now, events }) } catch (err) { agencyError = String(err.message).split('\n')[0] }
-  return { at: now.toISOString().replace(/\.\d{3}Z$/, 'Z'), steps, inbox: unscoredInbox(root, events, now), counts, agencies, agency_error: agencyError }
+  return { at: now.toISOString().replace(/\.\d{3}Z$/, 'Z'), steps, inbox: unscoredInbox(root, events, now), counts, surfaces, agencies, agency_error: agencyError }
 }
 
 const CAP = 12
@@ -151,6 +155,7 @@ export function asNextText(r) {
   }
   if (r.agency_error) lines.push(`- agency calls not read: ${r.agency_error}`)
   if (r.counts.held) lines.push(`- ${r.counts.held} on hold, left out (hj hold list)`)
+  for (const x of r.surfaces ?? []) lines.push(`- check the live ${x.surface} profile against its last pack (${x.last_checked ? `last checked ${x.days_since} days ago` : 'never checked'}): read ${x.url} into a file, then hj surface check ${x.surface} --live <file>`)
   if (lines.length === 1) lines.push('- nothing waits: run the watch tower for new roles')
   return lines.join('\n')
 }

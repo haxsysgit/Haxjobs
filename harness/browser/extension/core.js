@@ -88,6 +88,8 @@ export function commandLimit(name, args = [], { baseMs = 60000 } = {}) {
   }
   return ms
 }
+// Frames a recording keeps between two takes by the server (about two minutes of a busy page); more are counted, not kept.
+const CAST_BUFFER = 600
 const WORLD = 'haxjobs'
 const STOP_BINDING = '__hjStop'
 
@@ -112,6 +114,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
   const consoles = new Map() // tabId -> [{ msgid, type, text }]
   const urls = new Map() // tabId -> top frame URL, so a high site gets no overlay
   const pointers = new Map() // tabId -> where human mode left the pointer
+  const casts = new Map() // tabId -> { frames: [{ data, t }], dropped } while a recording runs (Plan 013.5 L)
   let msgid = 0
   const say = (m) => { throw new Error(m) }
 
@@ -533,6 +536,15 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       // dropped when its contexts were cleared; the same page keeps its world, so no second overlay.
       else if (method === 'Page.loadEventFired' && attached.has(tabId) && !session.stopped) showOverlay(tabId)
       if (method === 'Page.frameNavigated' && !params.frame?.parentId && params.frame?.url) { urls.set(tabId, params.frame.url); pointers.delete(tabId) }
+      // Plan 013.5 L: a frame of a recording. Kept until the server takes it, and acknowledged so Chrome sends the next.
+      if (method === 'Page.screencastFrame') {
+        const c = casts.get(tabId)
+        if (c) {
+          if (c.frames.length < CAST_BUFFER) c.frames.push({ data: params.data, t: Math.round((params.metadata?.timestamp ?? Date.now() / 1000) * 1000) })
+          else c.dropped += 1
+        }
+        browser.send(tabId, 'Page.screencastFrameAck', { sessionId: params.sessionId }).catch(() => {})
+      }
       if (method === 'Page.fileChooserOpened') { choosers.get(tabId)?.(params.backendNodeId ?? null); choosers.delete(tabId) }
       if (method === 'Page.javascriptDialogOpening') {
         dialogs.set(tabId, params.message)
@@ -556,7 +568,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       // The owner pressed Cancel on Chrome's own "started debugging this browser" bar: that is a Stop.
       if (reason === 'canceled_by_user') stop('owner')
     },
-    onTabClosed(tabId) { attached.delete(tabId); worlds.delete(tabId); dialogs.delete(tabId); consoles.delete(tabId); urls.delete(tabId); pointers.delete(tabId) },
+    onTabClosed(tabId) { casts.delete(tabId); attached.delete(tabId); worlds.delete(tabId); dialogs.delete(tabId); consoles.delete(tabId); urls.delete(tabId); pointers.delete(tabId) },
     async detachAll() { await Promise.all([...attached].map(letGo)) },
 
     async pages() {
@@ -752,6 +764,30 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       let timer
       const limit = new Promise((_, no) => { timer = setTimeout(() => no(new Error(`the script did not finish within ${Math.round(scriptLimitMs / 1000)} seconds, so it was ended. A script that waits (a timer, a promise) does not finish on a page Chrome holds in the background; read the page without waiting, or bring the tab to the front.`)), scriptLimitMs) })
       try { return await Promise.race([runScript(tabId, opts), limit]) } finally { clearTimeout(timer) }
+    },
+    // Plan 013.5 L: record the driven tab while the owner watches a run. Chrome sends a frame each time the page
+    // changes; the page itself sees nothing. The server takes the frames as they come and writes them to disk.
+    async screencastStart(tabId, { quality = 60, maxWidth = 1280, everyNthFrame = 1 } = {}) {
+      await ensure(tabId)
+      if (casts.has(tabId)) say(`page ${tabId} is already being recorded`)
+      casts.set(tabId, { frames: [], dropped: 0 })
+      try { await send(tabId, 'Page.startScreencast', { format: 'jpeg', quality, maxWidth, everyNthFrame }) } catch (e) { casts.delete(tabId); throw e }
+      return { started: true }
+    },
+    async screencastFrames(tabId) {
+      const c = casts.get(tabId)
+      if (!c) return { frames: [], dropped: 0, recording: false }
+      const out = { frames: c.frames, dropped: c.dropped, recording: true }
+      c.frames = []
+      c.dropped = 0
+      return out
+    },
+    async screencastStop(tabId) {
+      const c = casts.get(tabId)
+      if (!c) say(`page ${tabId} is not being recorded`)
+      if (attached.has(tabId)) await browser.send(tabId, 'Page.stopScreencast').catch(() => {})
+      casts.delete(tabId)
+      return { frames: c.frames, dropped: c.dropped }
     },
     async consoleMessages(tabId) { await ensure(tabId); return consoles.get(tabId) ?? [] },
     async consoleMessage(tabId, id) {

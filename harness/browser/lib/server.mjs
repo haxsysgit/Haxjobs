@@ -7,8 +7,11 @@
 //   - a password field is never filled; a dialog is dismissed, never accepted;
 //   - no injected scripts, and page scripts never read cookies, storage or credentials.
 import { tmpdir } from 'node:os'
-import { resolve, isAbsolute, dirname, sep } from 'node:path'
-import { existsSync, realpathSync, mkdirSync, writeFileSync } from 'node:fs'
+import { resolve, isAbsolute, dirname, sep, join } from 'node:path'
+import { existsSync, realpathSync, mkdirSync, writeFileSync, appendFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import { RECORDING_PLAYER } from './player.mjs'
 import { TOOLS } from './tools.mjs'
 import { render } from './snapshot.mjs'
 import { createHuman, HumanRefusal, searchOf, SCRIPT_WRITES } from './human.mjs'
@@ -30,7 +33,11 @@ const norm = (p) => {
 const under = (p, root) => { const a = norm(p), b = norm(root); return a === b || a.startsWith(b.endsWith(sep) ? b : b + sep) }
 const refuse = (msg) => { throw new ToolRefusal(msg) }
 
-export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), human } = {}) {
+// Plan 013.5 L: recordings of watched runs stay on this machine, beside the logs, and out of git.
+export const DEFAULT_RECORD_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'logs', 'recordings')
+const hasFfmpeg = () => { try { return spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0 } catch { return false } }
+
+export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), human, recordDir = DEFAULT_RECORD_DIR, sessionId = process.env.HJ_SESSION_ID || process.env.DSH_SESSION_ID || 'session', pullMs = 5000, ffmpeg = hasFfmpeg, now = () => new Date() } = {}) {
   // Plan 012.5: human mode on the high sites of the registry; `human: null` turns it off (tests of other things).
   const H = human === undefined ? createHuman() : human
   const byName = new Map(TOOLS.map((t) => [t.name, t]))
@@ -118,6 +125,139 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
     const real = realpathSync(given) // a link inside the folder must not lead out of it
     if (!roots.some((r) => under(real, existsSync(r) ? realpathSync(r) : r))) outside()
     return real
+  }
+  // Plan 013.5 H: compose, one call that types a message and reads it back. `site` is null outside human mode.
+  const normText = (s) => String(s ?? '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').trim()
+  const nodeOf = (node, ref) => {
+    if (node.ref === ref) return node
+    for (const c of node.children ?? []) { const f = nodeOf(c, ref); if (f) return f }
+    return null
+  }
+  const nodesWhere = (node, ok, out = []) => { if (ok(node)) out.push(node); for (const c of node.children ?? []) nodesWhere(c, ok, out); return out }
+  async function boxNow(pageId, ref, uid) {
+    const node = nodeOf((await backend.snapshot(pageId)).root, ref)
+    if (!node) refuse(`element ${uid} is no longer on page ${pageId}; find the box again`)
+    return { focused: !!node.props?.focused, value: node.props?.value ?? '' }
+  }
+  async function compose(site, a, pages) {
+    const hit = fillable(a.pageId, a.uid)
+    const name = hit.node.name
+    if (!['textbox', 'searchbox', 'combobox'].includes(hit.node.role)) refuse(`element ${a.uid} is a ${hit.node.role} ("${name}"), not a text box; compose types only into a text box`)
+    const text = String(a.text ?? '')
+    if (!normText(text)) refuse('compose needs the text of the message')
+    const sendName = a.send === undefined ? null : String(a.send).trim()
+    if (site && sendName) H.ownerPresses(site, sendName) // refused before anything is typed
+    const input = site ? { human: H.input(site) } : {} // never undefined: over the pipe it arrives as null
+    const act = async (fn, scale = 1) => { if (site) { H.gate(site); await H.pause(site, scale) } const r = await fn(); if (site) H.count(site); return r }
+    const clear = async (why) => {
+      await act(() => backend.pressKey(a.pageId, 'Control+a', input), 0.5)
+      await act(() => backend.pressKey(a.pageId, 'Backspace', input), 0.3)
+      const now = await boxNow(a.pageId, hit.ref, a.uid)
+      if (normText(now.value)) refuse(`the box "${name}" could not be cleared ${why}; it still holds "${now.value}". Nothing was sent`)
+    }
+    const lines = []
+    let box
+    for (let i = 0; i < 2; i += 1) {
+      await act(() => backend.click(a.pageId, hit.ref, input))
+      box = await boxNow(a.pageId, hit.ref, a.uid)
+      if (box.focused) break
+    }
+    if (!box.focused) refuse(`the box "${name}" did not take focus after two clicks, so nothing was typed. Find the box again, click it, and check the find shows it focused`)
+    if (normText(box.value)) { await clear('before typing'); lines.push(`Cleared ${normText(box.value).length} character(s) already in the box.`) }
+    for (let attempt = 1; ; attempt += 1) {
+      await act(() => backend.typeText(a.pageId, text, undefined, input))
+      box = await boxNow(a.pageId, hit.ref, a.uid)
+      if (normText(box.value) === normText(text)) break
+      if (attempt === 2) refuse(`the message was typed twice and the box still does not match, so it was not sent. The box holds: "${box.value}"`)
+      lines.push(`The first read-back did not match (the box held ${normText(box.value).length} of ${normText(text).length} characters); cleared it and typed again.`)
+      await clear('after a mismatch')
+    }
+    lines.push(`Typed ${text.length} character(s) into ${hit.node.role} "${name}" (uid=${a.uid})${site ? ' key by key, in human mode' : ''}. Read back: matches.`)
+    if (!sendName) return `${lines.join('\n')}\nNot sent: no send button was named.`
+    const buttons = nodesWhere((await backend.snapshot(a.pageId)).root, (n) => n.role === 'button' && String(n.name ?? '').trim() === sendName)
+    if (buttons.length !== 1) refuse(`the message is typed and checked, but ${buttons.length ? `${buttons.length} buttons are` : 'no button is'} named "${sendName}", so nothing was pressed. Find the button and click it`)
+    const before = pages?.find((p) => p.pageId === a.pageId)?.url ?? (await pageOf(a.pageId)).url
+    if (site) { H.gate(site, ['actions', 'page_views']); await H.pause(site) }
+    const r = await backend.click(a.pageId, buttons[0].ref, site ? { human: H.input(site) } : {})
+    lines.push(`Clicked button "${sendName}".`)
+    if (r?.dialog) { if (site) H.count(site); lines.push(`A dialog opened: "${r.dialog}". Dismiss it with handle_dialog, or ask the owner if it needs a yes.`); return lines.join('\n') }
+    const stop = site ? await afterAction(site, a.pageId, before) : ''
+    snaps.delete(a.pageId)
+    return `${lines.join('\n')}\nThe page has changed: find before the next click.${stop}`
+  }
+  // Plan 013.5 L: screen recording of a watched run. Frames are taken from the extension every few seconds and
+  // written as they come, with a player page (index.html) that works even if the run ends without a stop. Off by
+  // default: a recording starts only when screencast_start is called for a run the owner asked to record.
+  const casts = new Map() // pageId -> { dir, n, t0, timer, until, stopped, dropped }
+  const stamp = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\..*$/, '').replace('T', '-')
+  const safe = (x) => String(x).replace(/[^A-Za-z0-9._-]+/g, '-').slice(0, 60)
+  function writeFrames(c, frames) {
+    for (const f of frames) {
+      c.n += 1
+      c.t0 ??= f.t
+      const file = `${String(c.n).padStart(6, '0')}.jpg`
+      writeFileSync(join(c.dir, file), Buffer.from(f.data, 'base64'))
+      c.list.push([file, f.t - c.t0])
+    }
+    if (frames.length || !c.listed) { writeFileSync(join(c.dir, 'frames.js'), `window.FRAMES = ${JSON.stringify(c.list)}\n`); c.listed = true }
+  }
+  async function pull(pageId) {
+    const c = casts.get(pageId)
+    if (!c || c.stopped || c.pulling) return
+    c.pulling = true
+    try {
+      const r = await backend.screencastFrames(pageId)
+      c.dropped += r?.dropped ?? 0
+      writeFrames(c, r?.frames ?? [])
+      if (now() >= c.until) await finish(pageId, 'the time limit was reached')
+    } catch (err) { c.error = err?.message ?? String(err) } finally { c.pulling = false }
+  }
+  async function finish(pageId, why) {
+    const c = casts.get(pageId)
+    if (!c || c.stopped) return c
+    c.stopped = true
+    clearInterval(c.timer)
+    try { const r = await backend.screencastStop(pageId); c.dropped += r?.dropped ?? 0; writeFrames(c, r?.frames ?? []) } catch (err) { c.error = err?.message ?? String(err) }
+    const secs = c.list.length ? Math.round(c.list[c.list.length - 1][1] / 1000) : 0
+    if (c.list.length > 1 && ffmpeg()) {
+      const lines = c.list.flatMap(([file, t], i) => [`file '${file}'`, `duration ${(((c.list[i + 1]?.[1] ?? t + 1000) - t) / 1000).toFixed(3)}`])
+      writeFileSync(join(c.dir, 'frames.txt'), [...lines, `file '${c.list[c.list.length - 1][0]}'`].join('\n') + '\n')
+      const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', 'frames.txt', '-vsync', 'vfr', '-pix_fmt', 'yuv420p', '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2', 'recording.mp4'], { cwd: c.dir, encoding: 'utf8' })
+      c.video = r.status === 0 ? join(c.dir, 'recording.mp4') : null
+    }
+    c.summary = `Recording of page ${pageId} stopped (${why}): ${c.n} frame(s), about ${secs} s${c.dropped ? `, ${c.dropped} frame(s) dropped while the page changed fast` : ''}. Open ${join(c.dir, 'index.html')} to play it${c.video ? `, or ${c.video}` : ''}. It stays on this machine.${c.error ? ` Last error: ${c.error}.` : ''}`
+    mkdirSync(recordDir, { recursive: true })
+    appendFileSync(join(recordDir, 'recordings.jsonl'), JSON.stringify({ at: now().toISOString(), session: sessionId, page: pageId, dir: c.dir, frames: c.n, seconds: secs, dropped: c.dropped, why, video: c.video ?? null }) + '\n')
+    return c
+  }
+  async function screencastStart(a, pages) {
+    if (casts.get(a.pageId) && !casts.get(a.pageId).stopped) refuse(`page ${a.pageId} is already being recorded; screencast_stop it first`)
+    const page = pages?.find((p) => p.pageId === a.pageId)
+    const t = now()
+    let dir
+    if (a.filePath) {
+      const p = String(a.filePath)
+      if (!isAbsolute(p) || ![...roots, tempDir, recordDir].some((r) => under(p, r))) refuse(`the recording folder ${p} is outside the folders it may be written to (${[...roots, tempDir, recordDir].join(', ')})`)
+      dir = resolve(p)
+    } else dir = join(recordDir, `${stamp(t)}-${safe(sessionId)}-page${a.pageId}`)
+    mkdirSync(dir, { recursive: true })
+    const minutes = Math.min(Math.max(Number(a.maxMinutes) || 30, 1), 120)
+    const c = { dir, n: 0, t0: null, list: [], dropped: 0, stopped: false, until: new Date(t.getTime() + minutes * 60000) }
+    writeFileSync(join(dir, 'index.html'), RECORDING_PLAYER({ title: `HaxJobs recording, ${sessionId}, ${t.toISOString().slice(0, 16).replace('T', ' ')} UTC`, url: page?.url ?? '' }))
+    writeFrames(c, [])
+    await backend.screencastStart(a.pageId, { quality: 60, maxWidth: 1280 })
+    c.timer = setInterval(() => { pull(a.pageId) }, pullMs)
+    c.timer.unref?.()
+    casts.set(a.pageId, c)
+    return `Recording page ${a.pageId} into ${dir} (stops by itself after ${minutes} minutes). The page sees nothing of it, and it never leaves this machine. Call screencast_stop when the run is done.`
+  }
+  async function screencastStop(a) {
+    const c = casts.get(a.pageId)
+    if (!c) refuse(`page ${a.pageId} is not being recorded`)
+    await pull(a.pageId)
+    await finish(a.pageId, 'asked to stop')
+    casts.delete(a.pageId)
+    return c.summary
   }
   const withSnapshot = async (pageId, args, line) => args.includeSnapshot ? `${line}\n${await snapshot(pageId)}` : line
 
@@ -262,9 +402,10 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
       const r = await backend.cssStyles(a.pageId, ref, { pageSize: a.pageSize, pageIdx: a.pageIdx })
       return JSON.stringify(r.styles, null, 1)
     },
+    async compose(a, pages) { return compose(null, a, pages) },
     async lighthouse_audit() { refuse(`lighthouse_audit ${NOT_HERE}`) },
-    async screencast_start() { refuse(`screencast_start ${NOT_HERE}`) },
-    async screencast_stop() { refuse(`screencast_stop ${NOT_HERE}`) },
+    async screencast_start(a, pages) { return screencastStart(a, pages) },
+    async screencast_stop(a) { return screencastStop(a) },
   }
 
   // Human mode (Plan 012.5). The site a call acts on: the URL it opens, or the page it acts on.
@@ -315,6 +456,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
     await humanType(site, pageId, hit, value)
   }
   const humanHandlers = {
+    async compose(site, a, pages) { return compose(site, a, pages) },
     async evaluate_script(site, a) {
       const fn = String(a.function ?? '')
       if (!fn.trim()) refuse('evaluate_script needs function')

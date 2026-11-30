@@ -33,6 +33,8 @@ import { recordFill } from '../lib/fill.mjs'
 import { planRefill } from '../lib/refill.mjs'
 import { siteSet, bankAdd, bankSet, logEntry } from '../lib/write.mjs'
 import { addContact, stageContact, showContacts, dueContacts } from '../lib/contact.mjs'
+import { recordReview, checkReview } from '../lib/review.mjs'
+import { checkLive, liveChecksDue } from '../lib/surface.mjs'
 
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 const APP_ID = '^\\d{4}-\\d{2}-\\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$'
@@ -390,6 +392,38 @@ const TOOLS = [
     description: 'The details of the person\'s work that match a theme (evaluation, ai-agents, backend ... from model/schema/themes.json) and/or a skill (python, FastAPI ...), the strongest evidence first (measured, in production, used by others). Fit and drafting choose from these.',
     inputSchema: { type: 'object', properties: { theme: { type: 'string' }, skill: { type: 'string' } } },
   },
+  {
+    name: 'review_record',
+    description: "Record the fresh-context review of a public piece (a post, a comment, an About, any public text; person rules 21, Plan 013.5 H). The draft starts with <!-- public: <surface> <kind> -->. The review names the exact text it read (an edit afterwards needs a new review), the reader, what the piece does for the owner, what of his was read first and the research. Lint refuses a public piece until a passing review of its current text is recorded, so nothing reaches the owner without one. dry_run writes nothing.",
+    inputSchema: { type: 'object', required: ['draft', 'reviewer', 'fresh_context', 'reader', 'does_for_him', 'read_before', 'research', 'verdict', 'model'], properties: {
+      draft: { type: 'string', description: 'The draft file, inside the campaign' },
+      reviewer: { type: 'string', description: 'Who read it: a fresh subagent or session, or the owner' },
+      fresh_context: { type: 'boolean', description: 'true only when the reviewer did not write the draft and read it cold' },
+      reader: { type: 'string', description: 'Who the piece is for' }, does_for_him: { type: 'string', description: 'What it should make that reader think or do' },
+      read_before: { type: 'array', items: { type: 'string' }, description: 'What he has already published on that surface, read in full' },
+      research: { type: 'array', items: { type: 'string' }, description: 'What was read on how such pieces land' },
+      verdict: { type: 'string', enum: ['pass', 'revise'] }, notes: { type: 'string' },
+      by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: { type: 'boolean' },
+    } },
+  },
+  {
+    name: 'review_check',
+    description: 'Whether a draft may go to the owner: not a public piece, or a public piece with a passing review of its current text (Plan 013.5 H).',
+    inputSchema: { type: 'object', required: ['draft'], properties: { draft: { type: 'string' } } },
+  },
+  {
+    name: 'surface_check',
+    description: "Check a live public profile (linkedin, reed) against the pack last applied to it, monthly (Plan 013.5 H). Read the profile in the browser and save its text with page_text filePath into the system temp folder first; pass that file (and the Experience or Projects pages, if separate). Names every pack line missing from the live page and anything that must never appear in public (a retired email, a removed entity, the word visa, the right-to-work date, the phone). Records the result, never the live text, in campaign/surfaces/checks.jsonl.",
+    inputSchema: { type: 'object', required: ['surface', 'live_files', 'model'], properties: {
+      surface: { type: 'string' }, live_files: { type: 'array', items: { type: 'string' }, description: 'Files holding the live page text' },
+      by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: { type: 'boolean' },
+    } },
+  },
+  {
+    name: 'surface_due',
+    description: 'Each public profile with its last check against its pack and whether a check is due (monthly; Plan 013.5 H).',
+    inputSchema: { type: 'object', properties: {} },
+  },
 ]
 
 class ToolError extends Error {}
@@ -579,6 +613,15 @@ async function run(name, a = {}) {
     case 'model_find':
       if (!a.theme && !a.skill) fail('give theme and/or skill')
       return findDetails(root, { theme: a.theme ?? null, skill: a.skill ?? null })
+    case 'review_record': try { return recordReview(root, { draft: a.draft, reviewer: a.reviewer, freshContext: a.fresh_context === true, reader: a.reader, doesForHim: a.does_for_him, readBefore: a.read_before, research: a.research, verdict: a.verdict, notes: a.notes, by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'review_check': try { return checkReview(root, a.draft) } catch (err) { fail(err.message) } break
+    case 'surface_check': {
+      const files = Array.isArray(a.live_files) ? a.live_files : []
+      if (!files.length) fail('live_files needs at least one file')
+      for (const f of files) if (!inside(f, root)) fail(`${f} must be inside the campaign or the system temp folder`)
+      try { return checkLive(root, { surface: a.surface, liveTexts: files.map((f) => readFileSync(resolve(root, f), 'utf8')), by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    }
+    case 'surface_due': return { surfaces: liveChecksDue(root) }
   }
   return undefined
 }

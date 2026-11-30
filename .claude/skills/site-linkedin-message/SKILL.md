@@ -8,7 +8,7 @@ metadata:
   process: message
   bot_sensitivity: high
   browser: HaxJobs extension in human mode (Plan 012.5)
-  version: 3
+  version: 4
   proven:
     - date: 2026-11-23
       run: Hax in DSH (deepseek-flash) sent seven messages by the compose route, one read-back each, 120 browser calls, no check
@@ -58,17 +58,16 @@ Use LinkedIn's compose box, not the profile: it costs no search (searches have a
    never misfired on 2026-11-23). The recipient box takes focus by itself.
 3. `type_text` the full name. `find` "option <Name> 1st" and click that option (several people share a name; the
    `• 1st` one with the right headline).
-4. Click "textbox Write a message", then `find` it again and require `focused` before typing. On 2026-11-23 it never
-   took focus by itself after the option was picked (all seven people).
-5. `type_text` the message, claim comments removed.
-6. Read back with one `find` "textbox Write a message": the value must match the file exactly. Typing has dropped a
-   chunk mid-message (Dylan, about 340 characters in). On a mismatch, `press_key` Control+a then Backspace, check the
-   box is empty, type it again.
-7. `find` "button Send", click `button "Send"` (never "Open send options").
-8. `hj contact stage <id> messaged --kind message --channel linkedin --project <path> --model <id>` (the owner's press
+4. `find` "textbox Write a message" and call `compose` with that uid, the message (claim comments removed) and
+   `send: "Send"`. One call clicks the box, requires focus (a second click if it did not take it), types key by key,
+   reads the box back against the text, clears it and types once more on a mismatch, and clicks the one button named
+   exactly "Send" only after the read-back matches (never "Open send options"). It answers "Read back: matches" and
+   "Clicked button \"Send\"", or says it stopped and what the box holds; on a stop, nothing was sent (Plan 013.5 H,
+   2026-11-30, replacing the click, focus check, type, read-back and send steps that cost Hax 68 finds on seven messages).
+5. `hj contact stage <id> messaged --kind message --channel linkedin --project <path> --model <id>` (the owner's press
    is `--by owner --model owner`).
 
-About nine browser calls a person. What wasted calls on 2026-11-22, so do not do it:
+About five browser calls a person. What wasted calls on 2026-11-22, so do not do it:
 
 - A click on a uid from an older find. Any `find` or snapshot replaces the uids, so the click's uid comes from the find
   just before it (Hax, 2026-11-23: a `find "focused"` in between made the Send uid stale).

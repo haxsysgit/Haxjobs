@@ -71,7 +71,7 @@ function setup({ url, human = null } = {}) {
 const uidOf = (text, label) => text.match(new RegExp(`uid=(\\S+) \\S+ "${label.replace(/[*?()]/g, '\\$&')}"`))?.[1]
 
 test('S1: the HaxJobs tools are listed beside the 24 chrome-devtools-mcp ones', () => {
-  assert.deepEqual(HAXJOBS_TOOLS.sort(), ['batch', 'find', 'page_text'])
+  assert.deepEqual(HAXJOBS_TOOLS.sort(), ['batch', 'compose', 'find', 'page_text'])
   for (const name of HAXJOBS_TOOLS) assert.ok(TOOLS.some((t) => t.name === name), name)
   const snap = TOOLS.find((t) => t.name === 'take_snapshot').inputSchema.properties
   for (const k of ['interactive', 'root_uid', 'max_lines']) assert.ok(k in snap, k)
