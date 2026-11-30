@@ -7,23 +7,44 @@
 //        read every listed board not already in sources.json, and write new roles to today's inbox (found via sweep:<ats>)
 //   node campaign/bin/discover.mjs workable [--dry-run]     Workable's job search (found via board:workable)
 //   node campaign/bin/discover.mjs hn [--dry-run]           the latest Hacker News "Who is hiring" (found via board:hn)
-//   node campaign/bin/discover.mjs all [--dry-run]          boards when the list is older than a week, then the other three
-// Settings in campaign/watch/sweep.json. Public pages and APIs only; nothing is applied for or sent.
-import { readFileSync, writeFileSync, existsSync, mkdirSync, appendFileSync } from 'node:fs'
+//   node campaign/bin/discover.mjs traverse [<id> ...] [--limit <n>] [--refilter] [--dry-run]
+//        read each sitemap-jsonld site in campaign/watch/careers-sites.json (an employer's own careers site that
+//        publishes a sitemap and schema.org JobPostings), follow a sitemap index one level, fetch the new job pages and
+//        write the roles that fit to today's inbox (found via traverse:<id>); a browser site is named, not read. Every
+//        posting read is kept as public job data in careers-postings.json; the titles kept are the person's own profiles'
+//        (profiles.json covers) or the watch tower's career filter. --refilter runs that filter again over the stored
+//        postings with no network, after a profile changes
+//   node campaign/bin/discover.mjs probe <careers url>     read an employer's sitemaps and job pages and suggest a
+//        careers-sites.json entry for it; writes nothing
+//   node campaign/bin/discover.mjs all [--dry-run]          boards when the list is older than a week, then the others
+// Settings in campaign/watch/sweep.json and campaign/watch/careers-sites.json. Public pages and APIs only; nothing is
+// applied for or sent.
+import { readFileSync, writeFileSync, existsSync, mkdirSync, appendFileSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ATS, mapLimit, matcher, timelineIndex } from './lib/feeds.mjs'
 import { checkListing } from './lib/posting.mjs'
 import { SYSTEMS, boardFromUrl, boardsFromCdx, cdxUrl, placeOk, pickNew, workableSearchRows, hnRows, inboxSection, AGENT_TITLE, notAnAgentRole } from './lib/discover.mjs'
+import { parseSitemap, jobPosting, blocked, checkSites, keepPosting, probe, profileTitleMatcher, postingRecord, fromRecord } from './lib/careers.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const dir = join(root, 'campaign/watch')
-const F = { sources: join(dir, 'sources.json'), sweep: join(dir, 'sweep.json'), boards: join(dir, 'boards.json'), seen: join(dir, 'sweep-seen.json') }
+const F = { sources: join(dir, 'sources.json'), sweep: join(dir, 'sweep.json'), boards: join(dir, 'boards.json'), seen: join(dir, 'sweep-seen.json'), careers: join(dir, 'careers-sites.json'), careersStore: join(dir, 'careers-postings.json') }
 const load = (f, d) => (existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : d)
 const [cmd, ...rest] = process.argv.slice(2)
 const flag = (k) => rest.includes(`--${k}`)
 const opt = (k) => (rest.includes(`--${k}`) ? rest[rest.indexOf(`--${k}`) + 1] : null)
 const dry = flag('dry-run')
+// The arguments that are not flags: site ids for traverse, the address for probe. A flag's value ("--limit 400") is not
+// one of them.
+const positional = () => {
+  const out = []
+  for (let i = 0; i < rest.length; i++) {
+    if (rest[i] === '--limit') { i++; continue }
+    if (!rest[i].startsWith('--')) out.push(rest[i])
+  }
+  return out
+}
 const now = Date.now()
 const conf = load(F.sweep, {})
 const sources = load(F.sources, { filters: {}, companies: [] })
@@ -33,6 +54,7 @@ const watchTitle = matcher(sources.filters).title
 const abroad = new RegExp(sources.filters.remote_not_uk ?? '(?!)', 'i')
 const title = (t) => watchTitle(t) && !notAJob.test(t) && !notAnAgentRole(t) && !abroad.test(t), place = placeOk(sources.filters)
 const UA = { 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', accept: 'application/json, text/plain, */*' }
+const HTML_HEADERS = { ...UA, accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' }
 // Common Crawl's index answers 502 or 503 at busy times: up to five tries, waiting longer each time.
 const get = async (url, as = 'json', tries = /commoncrawl/.test(url) ? 5 : 3) => {
   for (let i = 0; i < tries; i++) {
@@ -63,12 +85,15 @@ function annotate(j) {
   const r = checkListing({ company: j.company, employer, sourceKind: j.sourceKind ?? 'ats', postedAt: j.published ? new Date(j.published).toISOString().slice(0, 10) : null, today })
   return { ...j, source: r.verdict === 'verified' ? 'verified' : `${r.verdict.toUpperCase()} (${r.evidence.join('; ') || 'employer not checked yet'})`, known: knownRole(j.url) }
 }
-function write(heading, rows) {
-  const section = inboxSection(`${new Date(now).toISOString()} (${heading})`, rows.map(annotate))
+function emit(heading, rows) {
+  const section = inboxSection(`${new Date(now).toISOString()} (${heading})`, rows)
   if (dry) { process.stdout.write(section); return }
   mkdirSync(join(dir, 'inbox'), { recursive: true })
   appendFileSync(join(dir, 'inbox', `${today}.md`), section)
-  writeFileSync(F.seen, JSON.stringify(seenAll) + '\n')
+}
+function write(heading, rows) {
+  emit(heading, rows.map(annotate))
+  if (!dry) writeFileSync(F.seen, JSON.stringify(seenAll) + '\n')
 }
 
 async function latestCrawl() {
@@ -207,10 +232,160 @@ async function hn() {
   console.log(`${thread.title}: ${rows.length} posts, ${out.length} new in his places`)
 }
 
+// A page read with the status kept, so a bot check can be told from an empty page: 30 s timeout, 3 tries. A 403, 429 or
+// a challenge page is returned at once, never retried: the site is stopped for this run.
+async function readPage(url) {
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await fetch(url, { headers: HTML_HEADERS, signal: AbortSignal.timeout(30000) })
+      const body = await r.text()
+      if (blocked(r.status, body)) return { status: r.status, body }
+      if (r.ok || (r.status < 500 && r.status !== 429)) return { status: r.status, body }
+    } catch { /* retried */ }
+    if (i < 2) await new Promise((s) => setTimeout(s, 2000 * (i + 1)))
+  }
+  return null
+}
+
+// Starts are 300 ms apart whatever the concurrency: an employer's site is read at a person's pace.
+let nextStart = 0
+async function pace() {
+  const at = Math.max(Date.now(), nextStart)
+  nextStart = at + 300
+  if (at > Date.now()) await new Promise((s) => setTimeout(s, at - Date.now()))
+}
+
+// A site's sitemap: the pages of a urlset, or one level of a sitemap index followed to the pages under it.
+async function sitemapPages(address) {
+  const top = await readPage(address)
+  if (!top) return { unread: address }
+  if (blocked(top.status, top.body)) return { blockedAt: address }
+  const first = parseSitemap(top.body)
+  if (!first.sitemaps.length) return { urls: first.urls }
+  const urls = []
+  for (const child of first.sitemaps) {
+    const r = await readPage(child)
+    if (!r) continue
+    if (blocked(r.status, r.body)) return { blockedAt: child }
+    urls.push(...parseSitemap(r.body).urls)
+  }
+  return { urls }
+}
+
+const rowOf = (p, k, site) => ({
+  company: p.employer ?? site.employer,
+  title: p.title,
+  location: k.location,
+  url: p.url,
+  published: p.posted ? Date.parse(p.posted) || null : null,
+  ageDays: p.posted && Date.parse(p.posted) ? (now - Date.parse(p.posted)) / 864e5 : null,
+  sourceKind: 'company_careers',
+  found_via: site.found_via,
+  extra: [p.pay, p.hours, p.contract].filter(Boolean),
+})
+
+// Plan 014 S3: employers' own careers sites that publish a sitemap and a JobPosting on each job page. A site's reader,
+// sitemap and job-page expression are data in careers-sites.json; the title and place rules are the person's filters.
+async function traverse() {
+  const conf = load(F.careers, { schema: 'hax.careers-sites/1', sites: [] })
+  const problems = checkSites(conf)
+  for (const p of problems) console.error(`careers-sites.json: ${p}`)
+  const all = conf.sites ?? []
+  const want = positional()
+  for (const id of want.filter((id) => !all.some((s) => s.id === id))) console.error(`no careers site "${id}" in campaign/watch/careers-sites.json`)
+  const sites = (want.length ? all.filter((s) => want.includes(s.id)) : all).filter((s) => !problems.some((p) => p.startsWith(`${s.id}:`)))
+  // Every posting read is kept as public job data (careers-postings.json), so the person's filter can run again over it.
+  const store = load(F.careersStore, {})
+  const seen = new Set(Object.keys(store))
+  const limit = opt('limit') ? Number(opt('limit')) : Infinity
+  const refilter = flag('refilter')
+  // The titles: the person's own profiles, or the career filter the watch tower already uses.
+  const manifest = load(join(root, 'hax.person.json'), { paths: {} })
+  const profiles = load(join(root, manifest.paths?.profiles ?? 'campaign/profiles.json'), { profiles: [] })
+  const profileTitle = profileTitleMatcher(profiles)
+  const wanted = (t) => profileTitle(t) || title(t)
+  // A role already in any inbox file is not written again (a refilter reads roles seen on earlier days).
+  const inboxDir = join(dir, 'inbox')
+  const inboxText = existsSync(inboxDir) ? readdirSync(inboxDir).filter((f) => f.endsWith('.md')).map((f) => readFileSync(join(inboxDir, f), 'utf8')).join('\n') : ''
+  const known = (u) => knownRole(u) || (inboxText.includes(u) ? 'already in an inbox' : null)
+  const rows = [], report = []
+  for (const site of sites) {
+    if (site.reader === 'browser') { console.log(`${site.employer}: read in the browser (${site.note})`); continue }
+    if (site.reader !== 'sitemap-jsonld') continue
+    if (refilter) {
+      // no network: the stored postings of this site, run through the person's filter again
+      const postings = Object.entries(store).filter(([u]) => new RegExp(site.job_url).test(u)).map(([u, rec]) => fromRecord(u, rec))
+      let kept = 0
+      for (const p of postings) {
+        const k = keepPosting(p, { title: wanted, place, seen: new Set(), timeline: known })
+        if (!k.keep) continue
+        kept++
+        rows.push(rowOf(p, k, site))
+      }
+      report.push(`${site.id}: ${postings.length} stored postings refiltered, ${kept} kept`)
+      continue
+    }
+    const found = await sitemapPages(site.sitemap)
+    if (found.blockedAt) { console.log(`${site.id}: blocked at ${found.blockedAt}: read it in the browser`); continue }
+    if (found.unread || !found.urls) { console.log(`${site.id}: sitemap unread (${site.sitemap})`); continue }
+    const matches = new RegExp(site.job_url)
+    const listed = [...new Set(found.urls)].filter((u) => matches.test(u))
+    const fresh = listed.filter((u) => !seen.has(u) && !knownRole(u))
+    const take = fresh.slice(0, Number.isFinite(limit) ? limit : fresh.length)
+    let blockedAt = null
+    const fetchedUrls = [], postings = []
+    await mapLimit(take, 4, async (u) => {
+      if (blockedAt) return
+      await pace()
+      const r = await readPage(u)
+      fetchedUrls.push(u)
+      if (r && blocked(r.status, r.body)) { blockedAt = u; return }
+      if (!r) return
+      const p = jobPosting(r.body, u)
+      if (p) postings.push(p)
+    })
+    if (!dry) for (const p of postings) store[p.url] ??= postingRecord(p, today)
+    let kept = 0
+    for (const p of postings) {
+      const k = keepPosting(p, { title: wanted, place, seen: new Set(), timeline: known })
+      if (!k.keep) continue
+      kept++
+      rows.push(rowOf(p, k, site))
+    }
+    report.push(`${site.id}: ${listed.length} job pages listed, ${fresh.length} new, ${fetchedUrls.length} fetched, ${kept} kept${blockedAt ? `; blocked at ${blockedAt}: read it in the browser` : ''}`)
+  }
+  if (!dry && !refilter && report.length) {
+    const out = {}
+    for (const u of Object.keys(store).sort()) out[u] = store[u]
+    writeFileSync(F.careersStore, JSON.stringify(out) + '\n')
+  }
+  for (const line of report) console.log(line)
+  if (!report.length) return
+  // Pay, hours and contract ride in the line's source part, so one inbox line says everything the brief asks for.
+  const shown = rows.map((r) => { const row = annotate(r); row.source = [row.source, ...r.extra].filter(Boolean).join(' | '); return row })
+  emit(`traverse: ${sites.filter((s) => s.reader === 'sitemap-jsonld').map((s) => s.id).join(', ')}`, shown)
+}
+
+// Plan 014 S3: suggest an entry for any employer's careers address. It writes nothing.
+async function probeCmd() {
+  const url = positional()[0]
+  if (!url || !/^https?:\/\//.test(url)) { console.error('usage: discover.mjs probe <careers url>'); process.exit(1) }
+  const r = await probe(readPage, url)
+  if (r.blockedAt) { console.log(r.message); return }
+  console.log(`${r.origin}: ${r.sitemaps.length} sitemap(s), ${r.candidates.length} job-like page(s), ${r.postings.length} with a JobPosting`)
+  for (const c of r.checked) console.log(`  ${c.job ? 'JobPosting' : 'no JobPosting'}  ${c.url}`)
+  if (r.entry) {
+    console.log('\nsuggested entry for campaign/watch/careers-sites.json:')
+    console.log(JSON.stringify(r.entry, null, 2))
+  } else {
+    console.log('no JobPosting found: list it as a browser site, or try another address')
+  }
+}
+
 const age = (f) => (existsSync(f) ? (now - Date.parse(load(f, {}).updated ?? 0)) / 864e5 : Infinity)
-const run = { boards, sweep, workable, hn, async all() {
+const run = { boards, sweep, workable, hn, traverse, probe: probeCmd, async all() {
   if (age(F.boards) > (conf.boards_max_age_days ?? 7)) await boards()
-  await sweep(); await workable(); await hn()
+  await sweep(); await workable(); await hn(); await traverse()
 } }
-if (!run[cmd]) { console.error('usage: discover.mjs boards|sweep|workable|hn|all [--dry-run] (see the head of this file)'); process.exit(1) }
+if (!run[cmd]) { console.error('usage: discover.mjs boards|sweep|workable|hn|traverse|probe|all [--dry-run] (see the head of this file)'); process.exit(1) }
 await run[cmd]()
