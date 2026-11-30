@@ -22,13 +22,14 @@ function setup({ now } = {}) {
   backend.screencastFrames = async () => { const frames = queued; queued = []; return { frames, dropped: 0, recording: true } }
   backend.screencastStop = async (pageId) => { log.push(['stop', pageId]); const frames = queued; queued = []; return { frames, dropped: 1 } }
   const frame = (n = 1) => { for (let i = 0; i < n; i++) queued.push({ data: JPEG, t: (t += 400) }) }
+  const frameAt = (n, gap) => { for (let i = 0; i < n; i++) queued.push({ data: JPEG, t: (t += gap) }) }
   const recordDir = join(work, `rec${Math.random().toString(36).slice(2)}`)
   const server = createBrowserServer({ backend, human: null, recordDir, sessionId: 'sess-42', pullMs: 60000, ffmpeg: () => false, ...(now ? { now } : {}) })
   const call = async (name, args = {}) => {
     const r = await server.call(name, { pageId: 101, ...args })
     return { ...r, text: r.content.filter((c) => c.type === 'text').map((c) => c.text).join('\n') }
   }
-  return { call, frame, log, recordDir }
+  return { call, frame, frameAt, log, recordDir }
 }
 
 test('screencast_start and screencast_stop record the page into a folder named with the session, with a player', async () => {
@@ -88,4 +89,37 @@ test('a recording stops by itself at its time limit', async () => {
   assert.match(r.text, /2 frame\(s\)/)
   assert.match(r.text, /time limit was reached/)
   assert.ok(s.log.some((l) => l[0] === 'stop'))
+})
+
+test('a page that repaints all the time is kept at about four frames a second, not every repaint (live proof, 2026-11-30)', async () => {
+  // The first live recording, a Wikipedia page for 46 seconds, wrote 3,224 frames and 144 MB: at that rate a
+  // 30-minute run is several gigabytes. Frames closer than 250 ms to the last kept one are left out and counted.
+  const s = setup()
+  await s.call('screencast_start')
+  s.frameAt(40, 50) // 40 frames 50 ms apart: two seconds of a busy page
+  const stop = await s.call('screencast_stop')
+  assert.equal(stop.isError, false, stop.text)
+  const kept = Number(stop.text.match(/(\d+) frame\(s\),/)[1])
+  assert.ok(kept >= 7 && kept <= 9, `kept ${kept} of 40`)
+  assert.match(stop.text, /left out to keep about 4 a second/)
+})
+
+test('the extension keeps about four frames a second and still acknowledges every one (live proof, 2026-11-30)', async () => {
+  // In the owner's Chrome a busy page sent about 70 frames a second; the extension buffered and passed them all on, and
+  // its worker restarted mid-recording, which ended the recording. The core now keeps one frame per 250 ms.
+  const { createCore, dayTitle } = await import('../extension/core.js')
+  const sent = []
+  const browser = {
+    listGroups: async () => [{ groupId: 1, title: dayTitle(new Date()) }],
+    listTabs: async () => [{ tabId: 5, groupId: 1, url: 'https://example.com/', title: 'Example', active: true }],
+    attach: async () => {}, detach: async () => {},
+    send: async (tabId, method, params) => { sent.push(method); return { result: { value: 'visible' } } },
+  }
+  const core = createCore({ browser })
+  await core.screencastStart(5)
+  for (let i = 0; i < 40; i += 1) core.onEvent(5, 'Page.screencastFrame', { data: JPEG, sessionId: i, metadata: { timestamp: 100 + i * 0.05 } })
+  await new Promise((r) => setTimeout(r, 10))
+  const r = await core.screencastFrames(5)
+  assert.ok(r.frames.length >= 7 && r.frames.length <= 9, `kept ${r.frames.length} of 40`)
+  assert.equal(sent.filter((m) => m === 'Page.screencastFrameAck').length, 40, 'every frame acknowledged')
 })

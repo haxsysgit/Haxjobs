@@ -37,7 +37,7 @@ const refuse = (msg) => { throw new ToolRefusal(msg) }
 export const DEFAULT_RECORD_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'logs', 'recordings')
 const hasFfmpeg = () => { try { return spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0 } catch { return false } }
 
-export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), human, recordDir = DEFAULT_RECORD_DIR, sessionId = process.env.HJ_SESSION_ID || process.env.DSH_SESSION_ID || 'session', pullMs = 5000, ffmpeg = hasFfmpeg, now = () => new Date() } = {}) {
+export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), human, recordDir = DEFAULT_RECORD_DIR, sessionId = process.env.HJ_SESSION_ID || process.env.DSH_SESSION_ID || 'session', pullMs = 5000, minFrameMs = 250, ffmpeg = hasFfmpeg, now = () => new Date() } = {}) {
   // Plan 012.5: human mode on the high sites of the registry; `human: null` turns it off (tests of other things).
   const H = human === undefined ? createHuman() : human
   const byName = new Map(TOOLS.map((t) => [t.name, t]))
@@ -193,6 +193,9 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
   const safe = (x) => String(x).replace(/[^A-Za-z0-9._-]+/g, '-').slice(0, 60)
   function writeFrames(c, frames) {
     for (const f of frames) {
+      // About four frames a second at most: a page that repaints all the time sends dozens (3,224 in 46 s, 2026-11-30).
+      if (c.lastT != null && f.t - c.lastT < minFrameMs) { c.thinned = (c.thinned ?? 0) + 1; continue }
+      c.lastT = f.t
       c.n += 1
       c.t0 ??= f.t
       const file = `${String(c.n).padStart(6, '0')}.jpg`
@@ -225,7 +228,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
       const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', 'frames.txt', '-vsync', 'vfr', '-pix_fmt', 'yuv420p', '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2', 'recording.mp4'], { cwd: c.dir, encoding: 'utf8' })
       c.video = r.status === 0 ? join(c.dir, 'recording.mp4') : null
     }
-    c.summary = `Recording of page ${pageId} stopped (${why}): ${c.n} frame(s), about ${secs} s${c.dropped ? `, ${c.dropped} frame(s) dropped while the page changed fast` : ''}. Open ${join(c.dir, 'index.html')} to play it${c.video ? `, or ${c.video}` : ''}. It stays on this machine.${c.error ? ` Last error: ${c.error}.` : ''}`
+    c.summary = `Recording of page ${pageId} stopped (${why}): ${c.n} frame(s), about ${secs} s${c.dropped ? `, ${c.dropped} frame(s) dropped while the page changed fast` : ''}${c.thinned ? `, ${c.thinned} left out to keep about ${Math.round(1000 / minFrameMs)} a second` : ''}. Open ${join(c.dir, 'index.html')} to play it${c.video ? `, or ${c.video}` : ''}. It stays on this machine.${c.error ? ` Last error: ${c.error}.` : ''}`
     mkdirSync(recordDir, { recursive: true })
     appendFileSync(join(recordDir, 'recordings.jsonl'), JSON.stringify({ at: now().toISOString(), session: sessionId, page: pageId, dir: c.dir, frames: c.n, seconds: secs, dropped: c.dropped, why, video: c.video ?? null }) + '\n')
     return c

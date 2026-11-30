@@ -90,6 +90,8 @@ export function commandLimit(name, args = [], { baseMs = 60000 } = {}) {
 }
 // Frames a recording keeps between two takes by the server (about two minutes of a busy page); more are counted, not kept.
 const CAST_BUFFER = 600
+// The least time between two frames kept (Plan 013.5 L, 2026-11-30): about four a second.
+const CAST_GAP_MS = 250
 const WORLD = 'haxjobs'
 const STOP_BINDING = '__hjStop'
 
@@ -540,7 +542,10 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       if (method === 'Page.screencastFrame') {
         const c = casts.get(tabId)
         if (c) {
-          if (c.frames.length < CAST_BUFFER) c.frames.push({ data: params.data, t: Math.round((params.metadata?.timestamp ?? Date.now() / 1000) * 1000) })
+          const t = Math.round((params.metadata?.timestamp ?? Date.now() / 1000) * 1000)
+          // About four frames a second: a busy page sends dozens, and passing them all on restarted the worker (2026-11-30).
+          if (c.lastT != null && t - c.lastT < CAST_GAP_MS) c.thinned += 1
+          else if (c.frames.length < CAST_BUFFER) { c.frames.push({ data: params.data, t }); c.lastT = t }
           else c.dropped += 1
         }
         browser.send(tabId, 'Page.screencastFrameAck', { sessionId: params.sessionId }).catch(() => {})
@@ -770,7 +775,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
     async screencastStart(tabId, { quality = 60, maxWidth = 1280, everyNthFrame = 1 } = {}) {
       await ensure(tabId)
       if (casts.has(tabId)) say(`page ${tabId} is already being recorded`)
-      casts.set(tabId, { frames: [], dropped: 0 })
+      casts.set(tabId, { frames: [], dropped: 0, thinned: 0, lastT: null })
       try { await send(tabId, 'Page.startScreencast', { format: 'jpeg', quality, maxWidth, everyNthFrame }) } catch (e) { casts.delete(tabId); throw e }
       return { started: true }
     },
