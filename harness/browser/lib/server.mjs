@@ -119,6 +119,65 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
     if (!roots.some((r) => under(real, existsSync(r) ? realpathSync(r) : r))) outside()
     return real
   }
+  // Plan 013.5 H: compose, one call that types a message and reads it back. `site` is null outside human mode.
+  const normText = (s) => String(s ?? '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').trim()
+  const nodeOf = (node, ref) => {
+    if (node.ref === ref) return node
+    for (const c of node.children ?? []) { const f = nodeOf(c, ref); if (f) return f }
+    return null
+  }
+  const nodesWhere = (node, ok, out = []) => { if (ok(node)) out.push(node); for (const c of node.children ?? []) nodesWhere(c, ok, out); return out }
+  async function boxNow(pageId, ref, uid) {
+    const node = nodeOf((await backend.snapshot(pageId)).root, ref)
+    if (!node) refuse(`element ${uid} is no longer on page ${pageId}; find the box again`)
+    return { focused: !!node.props?.focused, value: node.props?.value ?? '' }
+  }
+  async function compose(site, a, pages) {
+    const hit = fillable(a.pageId, a.uid)
+    const name = hit.node.name
+    if (!['textbox', 'searchbox', 'combobox'].includes(hit.node.role)) refuse(`element ${a.uid} is a ${hit.node.role} ("${name}"), not a text box; compose types only into a text box`)
+    const text = String(a.text ?? '')
+    if (!normText(text)) refuse('compose needs the text of the message')
+    const sendName = a.send === undefined ? null : String(a.send).trim()
+    if (site && sendName) H.ownerPresses(site, sendName) // refused before anything is typed
+    const input = site ? { human: H.input(site) } : undefined
+    const act = async (fn, scale = 1) => { if (site) { H.gate(site); await H.pause(site, scale) } const r = await fn(); if (site) H.count(site); return r }
+    const clear = async (why) => {
+      await act(() => backend.pressKey(a.pageId, 'Control+a', input), 0.5)
+      await act(() => backend.pressKey(a.pageId, 'Backspace', input), 0.3)
+      const now = await boxNow(a.pageId, hit.ref, a.uid)
+      if (normText(now.value)) refuse(`the box "${name}" could not be cleared ${why}; it still holds "${now.value}". Nothing was sent`)
+    }
+    const lines = []
+    let box
+    for (let i = 0; i < 2; i += 1) {
+      await act(() => backend.click(a.pageId, hit.ref, input))
+      box = await boxNow(a.pageId, hit.ref, a.uid)
+      if (box.focused) break
+    }
+    if (!box.focused) refuse(`the box "${name}" did not take focus after two clicks, so nothing was typed. Find the box again, click it, and check the find shows it focused`)
+    if (normText(box.value)) { await clear('before typing'); lines.push(`Cleared ${normText(box.value).length} character(s) already in the box.`) }
+    for (let attempt = 1; ; attempt += 1) {
+      await act(() => backend.typeText(a.pageId, text, undefined, input))
+      box = await boxNow(a.pageId, hit.ref, a.uid)
+      if (normText(box.value) === normText(text)) break
+      if (attempt === 2) refuse(`the message was typed twice and the box still does not match, so it was not sent. The box holds: "${box.value}"`)
+      lines.push(`The first read-back did not match (the box held ${normText(box.value).length} of ${normText(text).length} characters); cleared it and typed again.`)
+      await clear('after a mismatch')
+    }
+    lines.push(`Typed ${text.length} character(s) into ${hit.node.role} "${name}" (uid=${a.uid})${site ? ' key by key, in human mode' : ''}. Read back: matches.`)
+    if (!sendName) return `${lines.join('\n')}\nNot sent: no send button was named.`
+    const buttons = nodesWhere((await backend.snapshot(a.pageId)).root, (n) => n.role === 'button' && String(n.name ?? '').trim() === sendName)
+    if (buttons.length !== 1) refuse(`the message is typed and checked, but ${buttons.length ? `${buttons.length} buttons are` : 'no button is'} named "${sendName}", so nothing was pressed. Find the button and click it`)
+    const before = pages?.find((p) => p.pageId === a.pageId)?.url ?? (await pageOf(a.pageId)).url
+    if (site) { H.gate(site, ['actions', 'page_views']); await H.pause(site) }
+    const r = await backend.click(a.pageId, buttons[0].ref, site ? { human: H.input(site) } : {})
+    lines.push(`Clicked button "${sendName}".`)
+    if (r?.dialog) { if (site) H.count(site); lines.push(`A dialog opened: "${r.dialog}". Dismiss it with handle_dialog, or ask the owner if it needs a yes.`); return lines.join('\n') }
+    const stop = site ? await afterAction(site, a.pageId, before) : ''
+    snaps.delete(a.pageId)
+    return `${lines.join('\n')}\nThe page has changed: find before the next click.${stop}`
+  }
   const withSnapshot = async (pageId, args, line) => args.includeSnapshot ? `${line}\n${await snapshot(pageId)}` : line
 
   const handlers = {
@@ -262,6 +321,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
       const r = await backend.cssStyles(a.pageId, ref, { pageSize: a.pageSize, pageIdx: a.pageIdx })
       return JSON.stringify(r.styles, null, 1)
     },
+    async compose(a, pages) { return compose(null, a, pages) },
     async lighthouse_audit() { refuse(`lighthouse_audit ${NOT_HERE}`) },
     async screencast_start() { refuse(`screencast_start ${NOT_HERE}`) },
     async screencast_stop() { refuse(`screencast_stop ${NOT_HERE}`) },
@@ -315,6 +375,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
     await humanType(site, pageId, hit, value)
   }
   const humanHandlers = {
+    async compose(site, a, pages) { return compose(site, a, pages) },
     async evaluate_script(site, a) {
       const fn = String(a.function ?? '')
       if (!fn.trim()) refuse('evaluate_script needs function')

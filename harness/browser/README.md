@@ -6,7 +6,7 @@ hands. No dependencies.
 
 ```
 agent (Hax or Claude Code)
-  -> bin/hax-browser-mcp.mjs      MCP server, chrome-devtools-mcp's 24 tool names plus find, page_text, batch (lib/tools.mjs, Plan 012.6)
+  -> bin/hax-browser-mcp.mjs      MCP server, chrome-devtools-mcp's 24 tool names plus find, page_text, batch (Plan 012.6) and compose (Plan 013.5; lib/tools.mjs)
        lib/server.mjs             uid map and the rules every harness gets
        lib/pipe-backend.mjs       one connection per session to the helper
   -> named pipe \\.\pipe\haxjobs-browser (Windows) or socket $TMPDIR/haxjobs-browser.sock (Linux)
