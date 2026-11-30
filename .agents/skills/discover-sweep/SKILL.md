@@ -15,7 +15,7 @@ metadata:
 The watch tower (`site-ats-watch`) reads the boards in `campaign/watch/sources.json`, picked by hand. The careers
 systems it reads host thousands more, and AI and agent startups hire on them (owner, 2026-11-27: "most building agents
 roles wont come from there, so think outside the box"). The experiment behind this skill is
-`deliverables/015-discovery/experiment-2026-11-27.md`.
+`deliverables/014-discovery/experiment-2026-11-27.md`.
 
 Public APIs only, no sign-in, nothing personal in any address. Settings in `campaign/watch/sweep.json`.
 
