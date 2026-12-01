@@ -8,8 +8,8 @@ import { READS, ROUTE, planRead, runRead, guard, makeResource } from '../haxapp-
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..')
 
-test('exactly four reads, each an hj command ending in --json', () => {
-  assert.deepEqual(Object.keys(READS).sort(), ['brief', 'next', 'people', 'status'])
+test('exactly five reads (today added 2026-12-01), each an hj command ending in --json', () => {
+  assert.deepEqual(Object.keys(READS).sort(), ['brief', 'next', 'people', 'status', 'today'])
   assert.deepEqual(planRead('brief'), ['brief', '--json'])
   assert.deepEqual(planRead('next'), ['next', '--json'])
   assert.deepEqual(planRead('status'), ['timeline', 'status', '--json'])

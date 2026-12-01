@@ -20,6 +20,7 @@
 //   hj profile route --title <t> [--file <posting>] [--json]   the profiles ranked for one posting by its own words (A2)
 //   hj profile gate <id> --hours --rate|--salary --contract [--licence]   a hands-on profile's gates for one posting (A3)
 //   hj next [--json]                what waits, most urgent first, each with the tool that handles it (Plan 012.6)
+//   hj today [--json]               what the agent needs from its client and what it did in the last day (HaxApp's Today)
 //   hj agency list|show <id>|add|call|register|due   agency branches as records; calls due this week (Plan 014 S2)
 //   hj scripts [--date YYYY-MM-DD] [--session <id>] [--json]   every script of a day, sorted: page scripts, one-off
 //                                  edits of campaign files (with the command that covers them), reads, commands
@@ -70,6 +71,7 @@ import { loadBank, answer } from '../lib/answer.mjs'
 import { lint } from '../lib/lint.mjs'
 import { usable, usableView, asText, get, findDetails, cited, loadModel } from '../lib/model.mjs'
 import { nextSteps, asNextText, forAgent } from '../lib/next.mjs'
+import { today, asTodayText } from '../lib/today.mjs'
 import { scriptsReport, asScriptsText } from '../lib/scripts.mjs'
 import { existsSync } from 'node:fs'
 import { join, dirname } from 'node:path'
@@ -109,6 +111,7 @@ const USAGE = `usage:
   hj lint <app_id> | <files...>
   hj model usable [--type <type>] [--theme <theme>] [--all] [--json]
   hj next [--json]
+  hj today [--json]
   hj agency list [--json]
   hj agency show <id> [--json]
   hj agency add --agency <a> --branch <b> --phone <number> [--email <email>] --desks a,b --checked-url <url> [--checked-at YYYY-MM-DD] [--put-forward app_id,...] [--dry-run] [--json]
@@ -926,6 +929,7 @@ else if (cmd === 'fill') fillCmd(sub, parse(rest))
 else if (cmd === 'bank') bankCmd(sub, parse(rest, [], ['wording', 'remove-wording']))
 else if (cmd === 'site') siteCmd(sub, parse(rest))
 else if (cmd === 'scripts') { const o = parse(all).opt; const r = scriptsReport(findRoot(), { date: o.date, session: o.session ?? null }); console.log(o.json ? JSON.stringify(r, null, 2) : asScriptsText(r)) }
+else if (cmd === 'today') { const o = parse(all).opt; const r = today(findRoot()); console.log(o.json ? JSON.stringify(r, null, 2) : asTodayText(r)) }
 else if (cmd === 'next') { const o = parse(all).opt; const r = nextSteps(findRoot()); console.log(o.json ? JSON.stringify(forAgent(r), null, 2) : asNextText(r)) }
 else if (cmd === 'log') logCmd(parse(all, [], ['done', 'file']))
 else if (cmd === 'refill') refillCmd(parse(all))

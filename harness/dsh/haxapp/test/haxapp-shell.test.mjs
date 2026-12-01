@@ -132,20 +132,20 @@ test('S1: one main page per view, and no entry of its own in the panel list any 
   const { ctx, calls } = recordingCtx()
   plugin.apply(ctx)
   const keys = calls.register.filter((c) => c.opts.name === 'main').map((c) => c.opts.key)
-  for (const id of ['waiting', 'running', 'stale', 'roles', 'people', 'writing', 'cvs', 'sprint', 'replies', 'sent', 'held']) {
+  for (const id of ['today', 'running', 'roles', 'replies', 'sent', 'people', 'held', 'record', 'cvs', 'plan']) {
     assert.ok(keys.includes(`haxapp-${id}`), `main key haxapp-${id}`)
   }
   assert.equal(calls.register.filter((c) => c.opts.name === 'sidebar.panellist').length, 0)
   assert.deepEqual(plain(plugin.shape.viewKeys()).sort(), keys.slice().sort())
 })
 
-test('S1: opens Waiting for you once at start, and Chat hands main back to the conversation', async () => {
+test('S1: opens Today once at start (2026-12-01), and Chat hands main back to the conversation', async () => {
   const plugin = loadClient()
   const { ctx, calls } = recordingCtx()
   plugin.apply(ctx)
   await new Promise((r) => setTimeout(r, 30))
   plugin.openChat()
-  assert.deepEqual(plain(calls.select), ['haxapp-waiting', null])
+  assert.deepEqual(plain(calls.select), ['haxapp-today', null])
 })
 
 test('S1: the column passes select, chat, system pages and the campaign store to its component', () => {
@@ -184,17 +184,14 @@ test('S1: the visible name comes from the config, never from the code (owner, 20
   assert.equal(loadClient().shape.config().appName, 'App')
 })
 
-test('S1: the look uses the host theme tokens, with no literal colour for text or surfaces', () => {
-  const css = SRC.slice(SRC.indexOf('const TOKENS = `'), SRC.indexOf('// 24px line icons'))
-  assert.ok(css.length > 500, 'the tokens and the stylesheet were found')
-  assert.match(css, /--dsw-alias-bg-base/)
-  assert.match(css, /--dsw-alias-label-primary/)
-  assert.match(css, /--dsw-alias-border-l1/)
-  // every literal hex sits inside a var() fallback
-  for (const m of css.matchAll(/#[0-9a-fA-F]{3,8}\b/g)) {
-    const before = css.slice(Math.max(0, m.index - 60), m.index)
-    assert.match(before, /var\(--dsw-alias-[a-z0-9-]+,\s*$/, `literal colour ${m[0]} outside a var() fallback`)
-  }
+test('the look is dark by default, every colour named once in TOKENS and used through var() (owner, 2026-12-01)', () => {
+  const tokens = SRC.slice(SRC.indexOf('const TOKENS = `'), SRC.indexOf('`', SRC.indexOf('const TOKENS = `') + 17))
+  assert.match(tokens, /--bg:#0C131A/, 'night navy background')
+  assert.match(tokens, /--text:#E6ECF2/, 'light ink')
+  const css = SRC.slice(SRC.indexOf('const CSS = `'), SRC.indexOf('// 24px line icons'))
+  assert.ok(css.length > 500, 'the stylesheet was found')
+  const literal = [...css.matchAll(/#[0-9a-fA-F]{3,8}\b/g)].map((m) => m[0])
+  assert.deepEqual(literal, [], 'no literal colour outside TOKENS')
 })
 
 test('the client reads only the 017a route, and never with a method that writes', () => {
@@ -302,7 +299,7 @@ test('S3: Ask Hax starts a chat in the sandbox, in Hax mode, with the prompt as 
   const face = calls.register.find((c) => c.opts.name === 'sidebar').opts.inject()
   face.newTask()
   face.openChat('s1')
-  const page = calls.register.find((c) => c.opts.name === 'main' && c.opts.key === 'haxapp-waiting').opts.inject()
+  const page = calls.register.find((c) => c.opts.name === 'main' && c.opts.key === 'haxapp-today').opts.inject()
   page.ask({ kind: 'step', s: NEXT.steps[1] })
   assert.equal(started.length, 2)
   assert.deepEqual(plain(started[0]), { id: 'w1', opts: { agentPreset: 'hax' } })

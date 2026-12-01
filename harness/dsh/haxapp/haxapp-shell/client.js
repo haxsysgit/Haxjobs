@@ -77,14 +77,16 @@ window.__ModuleLoader__.load({
     }
 
     /** The column's numbers, from the same reads. */
-    function counts({ next, brief, people, held }) {
+    function counts({ next, brief, people, held, today = null }) {
       const steps = next?.steps ?? []
       return {
         waiting: waiting({ next, brief, held }).count,
+        today: today ? (today.consultations?.length ?? 0) + (today.more_total ?? 0) : 0,
         roles: brief?.roles?.total ?? 0,
         people: (people?.contacts ?? []).length,
         replies: steps.filter((s) => s.state === 'replied').length,
-        sent_no_reply: steps.filter((s) => s.state === 'waiting').length,
+        // next leaves quiet waiting roles out of its steps (2026-12-01), so the total comes from its counts.
+        sent_no_reply: next?.counts?.waiting ?? steps.filter((s) => s.state === 'waiting').length,
         on_hold: steps.filter((s) => isHeld(s, held)).length,
       }
     }
@@ -116,19 +118,18 @@ window.__ModuleLoader__.load({
 
     // The views, in the column's order. `later` names the plan that fills a view not built yet.
     const VIEWS = [
-      { id: 'waiting', label: 'Waiting for you', count: 'waiting', wait: true, icon: 'waiting' },
-      { id: 'running', label: 'Running', count: 'running', icon: 'running' },
-      { id: 'stale', label: 'Stale', later: '017e', icon: 'stale' },
-      { group: 'Campaign' },
+      { id: 'today', label: 'Today', count: 'today', wait: true, icon: 'waiting' },
+      { id: 'running', label: 'Hax at work', count: 'running', icon: 'running' },
+      { group: 'Your search' },
       { id: 'roles', label: 'Roles', count: 'roles', icon: 'roles' },
-      { id: 'people', label: 'People', count: 'people', icon: 'people' },
-      { id: 'writing', label: 'Writing', later: '017c', icon: 'writing' },
-      { id: 'cvs', label: 'CVs', later: '017d', icon: 'cvs' },
-      { id: 'sprint', label: 'Sprint', later: '014', icon: 'sprint' },
-      { group: 'Views' },
       { id: 'replies', label: 'Replies and interviews', count: 'replies', icon: 'replies' },
       { id: 'sent', label: 'Sent, no reply', count: 'sent_no_reply', icon: 'sent' },
+      { id: 'people', label: 'People', count: 'people', icon: 'people' },
       { id: 'held', label: 'On hold', count: 'on_hold', icon: 'held' },
+      { group: 'You' },
+      { id: 'record', label: 'Your record', later: '017f', icon: 'writing' },
+      { id: 'cvs', label: 'CVs', later: '017d', icon: 'cvs' },
+      { id: 'plan', label: 'Plan', later: '017f', icon: 'sprint' },
     ]
     const viewKeys = () => VIEWS.filter((v) => v.id).map((v) => KEY(v.id))
 
@@ -314,8 +315,8 @@ window.__ModuleLoader__.load({
       const before = campaign.getSnapshot()
       campaign.set({ ...before, loading: true })
       try {
-        const [brief, next, people] = await Promise.all([read('brief'), read('next'), read('people')])
-        campaign.set({ brief, next, people, at: new Date() })
+        const [brief, next, people, today] = await Promise.all([read('brief'), read('next'), read('people'), read('today').catch(() => null)])
+        campaign.set({ brief, next, people, today, at: new Date() })
       } catch (error) {
         campaign.set({ ...before, loading: false, error: String(error?.message || error) })
       }
@@ -340,10 +341,12 @@ window.__ModuleLoader__.load({
 
     // ---- look ----
 
-    const TOKENS = `--bg:var(--dsw-alias-bg-base,#151517);--side:color-mix(in srgb,var(--dsw-alias-bg-base,#151517) 82%,var(--dsw-alias-label-primary-foreground,#0f1115));--panel:var(--dsw-alias-card-fill,#212123);--panel-2:var(--dsw-alias-bg-layer-2,#2c2c2e);--hover:var(--dsw-alias-interactive-bg-hover,#ffffff14);--active:var(--dsw-alias-interactive-bg-active,#ffffff24);--line:var(--dsw-alias-border-l1,#ffffff0f);--line-2:var(--dsw-alias-border-l2,#ffffff1f);--text:var(--dsw-alias-label-primary,#f9fafb);--text-2:var(--dsw-alias-label-tertiary,#adb2b8);--text-3:var(--dsw-alias-label-caption,#81858c);--accent:var(--dsw-alias-brand-primary-new-colorprimary-new-color,#5686fe);--on-accent:var(--dsw-alias-label-on-color,#fff);--wait:var(--dsw-alias-state-warn-primary,#f59e0b);--wait-soft:color-mix(in srgb,var(--dsw-alias-state-warn-primary,#f59e0b) 14%,transparent);--done:var(--dsw-alias-state-done-primary,#a78bfa);--ok:var(--dsw-alias-state-success-primary,#22c55e);--err:var(--dsw-alias-state-error-primary,#f25a5a);--mono:ui-monospace,SFMono-Regular,Menlo,monospace;`
+    // Dark by default (owner, 2026-12-01), the palette of plans/017-today-sample.html: ink on night navy, brass only for real deadlines.
+    const TOKENS = `--bg:#0C131A;--side:#0F1821;--panel:#121C25;--panel-2:#1B2836;--hover:#ffffff0d;--active:#1B2836;--line:#223040;--line-2:#2E3E50;--text:#E6ECF2;--text-2:#A3B0BD;--text-3:#7E8B98;--accent:#9CC0EA;--on-accent:#0C131A;--wait:#E3B25A;--wait-soft:#2C2414;--done:#B9A6F2;--ok:#7CC39C;--err:#F28B82;--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--font:'Atkinson Hyperlegible Next',system-ui,-apple-system,'Segoe UI',sans-serif;`
 
     const CSS = `
-.hxa,.hxa-col{${TOKENS}color:var(--text);font-size:13px;line-height:1.45;-webkit-font-smoothing:antialiased}
+@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700&display=swap');
+.hxa,.hxa-col{${TOKENS}color:var(--text);font-family:var(--font);font-size:13px;line-height:1.45;-webkit-font-smoothing:antialiased}
 .hxa,.hxa-col,.hxa *,.hxa-col *{box-sizing:border-box}
 .hxa-col{width:100%;height:100%;display:flex;flex-direction:column;background:var(--side);border-right:1px solid var(--line);padding:10px 8px 8px;overflow:hidden}
 .hxa-col .head{display:flex;align-items:center;gap:8px;height:32px;padding:0 6px;flex:none}
@@ -495,7 +498,45 @@ window.__ModuleLoader__.load({
         h('path', { d: ICONS[name] ?? ICONS.system }))
     }
 
-    function Style() { return h('style', null, CSS + LANE_CSS) }
+    // Today (haxjobs/PRODUCT_DESIGN.md draft 3): the agent's consultations, then its report. Short on purpose (owner,
+    // 2026-12-01: "less text wall please"): a deadline, a kind, a title, one line of why, the answers.
+    const TODAY_CSS = `
+.hxa .today{max-width:720px;margin:0 auto;padding:8px 4px 40px}
+.hxa .today .hi{font-size:26px;font-weight:700;letter-spacing:-.01em;margin:8px 0 2px}
+.hxa .today .lead{font-size:16px;color:var(--text-2);margin:0 0 22px}
+.hxa .today .sheet{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.hxa .today .c{display:grid;grid-template-columns:104px 1fr;gap:16px;padding:16px 20px;border-top:1px solid var(--line)}
+.hxa .today .c:first-child{border-top:0}
+.hxa .today .c .when{all:unset;display:block;font-size:13px;color:var(--text-3);padding-top:2px;line-height:1.35}
+.hxa .today .c .when.soon{color:var(--wait);font-weight:700}
+.hxa .today .c .k{font-size:12.5px;font-weight:700;color:var(--text-2)}
+.hxa .today .c .k.ready{color:var(--wait)}
+.hxa .today .c .t{font-size:16px;font-weight:700;margin:1px 0 3px;line-height:1.3}
+.hxa .today .c .w{font-size:14px;color:var(--text-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:38em}
+.hxa .today .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.hxa .today .b{all:unset;box-sizing:border-box;cursor:pointer;font-size:14px;font-weight:500;padding:8px 14px;min-height:36px;border-radius:9px}
+.hxa .today .b.p{background:var(--accent);color:var(--on-accent)}
+.hxa .today .b.s{background:var(--panel-2);color:var(--text)}
+.hxa .today .b.q{color:var(--text-3);text-decoration:underline;text-underline-offset:3px;padding:8px 6px}
+.hxa .today .b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hxa .today .c.done .t,.hxa .today .c.done .w{opacity:.5}
+.hxa .today .d{margin-top:8px;font-size:14px;color:var(--ok);font-weight:500}
+.hxa .today .c.late .when{color:var(--text-3)}
+.hxa .today .fold{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;margin:12px 4px;font-size:14px;font-weight:500;color:var(--text)}
+.hxa .today .fold::before{content:'';width:7px;height:7px;border-right:2px solid var(--text-3);border-bottom:2px solid var(--text-3);transform:rotate(-45deg);transition:transform .2s}
+.hxa .today .fold[aria-expanded="true"]::before{transform:rotate(45deg)}
+.hxa .today .rep{margin:34px 4px 0}
+.hxa .today .rep h2{font-size:15px;margin:0 0 10px}
+.hxa .today .rep ul{list-style:none;margin:0;padding:0}
+.hxa .today .rep li{display:flex;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:14px;color:var(--text-2)}
+.hxa .today .rep li:first-child{border-top:0}
+.hxa .today .rep li b{color:var(--text);min-width:2.2em;font-weight:700}
+.hxa .today .stand{margin:22px 4px 0;font-size:13px;color:var(--text-3)}
+@media (max-width:640px){.hxa .today .c{grid-template-columns:1fr;gap:4px;padding:16px}}
+@media (prefers-reduced-motion:reduce){.hxa .today .fold::before{transition:none}}
+`
+
+    function Style() { return h('style', null, CSS + LANE_CSS + TODAY_CSS) }
 
     // ---- the column (the frame's `sidebar` seat) ----
 
@@ -531,7 +572,7 @@ window.__ModuleLoader__.load({
       const active = usePanelInfo ? usePanelInfo((info) => info.activePanelId) : null
       const [systemOpen, setSystemOpen] = React.useState(false)
       const cfg = config()
-      const c = data.next ? counts({ next: data.next, brief: data.brief, people: data.people, held: cfg.held }) : {}
+      const c = data.next ? counts({ next: data.next, brief: data.brief, people: data.people, held: cfg.held, today: data.today }) : {}
       const go = (key) => select(key, { drawer: Boolean(drawer) })
       const rail = Boolean(collapsed) && !drawer
       const chats = chatRows({ list, workspaces, statuses, sandbox: cfg.sandbox })
@@ -637,7 +678,54 @@ window.__ModuleLoader__.load({
         h('li', { key: p.id }, h('b', null, p.name || p.id), `${p.role ?? ''}${p.company ? `, ${p.company}` : ''}`, h('span', { className: 'r' }, p.stage), h(Ask, { ask, item: { kind: 'person', p } })))))
     }
 
-    function Body({ view, data, cfg, ask }) {
+    const SOON = /^(Today|Tomorrow|By midnight)/
+    const partOfDay = (d = new Date()) => (d.getHours() < 12 ? 'Morning' : d.getHours() < 18 ? 'Afternoon' : 'Evening')
+    const listOf = (names, n = 2) => (names.length ? `: ${names.slice(0, n).join(', ')}${names.length > n ? ` and ${names.length - n} more` : ''}` : '')
+
+    function Consultation({ c, draft, done, setDone }) {
+      const answered = done[c.id]
+      const reply = (text, after) => { const ok = text ? draft(text) : true; setDone({ ...done, [c.id]: ok === false ? 'Hax is not ready yet; try again in a moment' : after }) }
+      const cls = `c${answered ? ' done' : ''}${/^Overdue/.test(c.when ?? '') ? ' late' : ''}`
+      return h('article', { className: cls, 'data-kind': c.kind },
+        h('div', { className: SOON.test(c.when ?? '') ? 'when soon' : 'when' }, c.when ?? ''),
+        h('div', null,
+          h('div', { className: c.kind === 'get_ready' ? 'k ready' : 'k' }, c.kind_label),
+          h('div', { className: 't' }, c.title),
+          c.why ? h('div', { className: 'w', title: c.why }, c.why) : null,
+          answered ? h('div', { className: 'd', role: 'status' }, answered)
+            : h('div', { className: 'acts' },
+              (c.answers ?? []).map((a, i) => h('button', { key: i, type: 'button', className: a.primary ? 'b p' : 'b s',
+                onClick: () => reply(a.reply, a.reply ? 'In a chat with Hax, ready for you to send' : 'Back tomorrow') }, a.label)),
+              c.kind === 'go_ahead' && c.app_id ? h('button', { type: 'button', className: 'b q', onClick: () => reply(`About ${c.app_id}, that's wrong: `, 'In a chat with Hax: say what is wrong') }, "That's wrong") : null)))
+    }
+
+    function Today({ t, draft, name }) {
+      const [done, setDone] = React.useState({})
+      const [open, setOpen] = React.useState(false)
+      if (!t) return h('div', { className: 'empty' }, 'Reading today...')
+      const all = t.consultations.length + t.more_total
+      const r = t.report
+      const replyBits = [r.replies.interviews.length && `${r.replies.interviews.length} interview${r.replies.interviews.length > 1 ? 's' : ''}`,
+        r.replies.tasks.length && `${r.replies.tasks.length} task${r.replies.tasks.length > 1 ? 's' : ''}`,
+        r.replies.rejections.length && `${r.replies.rejections.length} no`, r.replies.acknowledged.length && `${r.replies.acknowledged.length} received`].filter(Boolean)
+      const sheet = (list) => h('section', { className: 'sheet' }, list.map((c) => h(Consultation, { key: c.id, c, draft, done, setDone })))
+      return h('div', { className: 'today' },
+        h('div', { className: 'hi' }, `${partOfDay()}${name ? `, ${name}` : ''}.`),
+        h('p', { className: 'lead' }, all ? `${all} thing${all > 1 ? 's' : ''} need${all > 1 ? '' : 's'} you.` : 'Nothing needs you right now.'),
+        t.consultations.length ? sheet(t.consultations) : null,
+        t.more.length ? h('button', { type: 'button', className: 'fold', 'aria-expanded': open, onClick: () => setOpen(!open) }, `${t.more_total} more, less urgent`) : null,
+        open ? sheet(t.more) : null,
+        h('section', { className: 'rep', 'aria-label': 'Since yesterday' },
+          h('h2', null, 'Since yesterday'),
+          h('ul', null,
+            h('li', null, h('b', null, String(r.roles.found)), `new roles, ${r.roles.fit.length} fit${listOf(r.roles.fit)}`),
+            h('li', null, h('b', null, String(r.replies.total)), `replies${replyBits.length ? `: ${replyBits.join(', ')}` : ''}`),
+            t.next.length ? h('li', null, h('b', null, 'Next'), t.next.join('; ')) : null)),
+        h('p', { className: 'stand' }, `${t.standing.waiting} applications out and waiting. ${t.standing.replied} replies to act on.`))
+    }
+
+    function Body({ view, data, cfg, ask, draft }) {
+      if (view.id === 'today') return h(Today, { t: data.today, draft: draft ?? (() => false), name: data.today?.person ?? null })
       const steps = data.next?.steps ?? []
       if (view.later) return h('div', { className: 'empty' }, `${view.label} arrives with Plan ${view.later}.`)
       if (view.id === 'waiting') return h(Waiting, { data, cfg, ask })
@@ -649,14 +737,14 @@ window.__ModuleLoader__.load({
       return null
     }
 
-    function Page({ view, useCampaign, reload, ask }) {
+    function Page({ view, useCampaign, reload, ask, draft }) {
       const data = useCampaign((s) => s)
       const cfg = config()
       React.useEffect(() => { if (typeof document !== 'undefined') document.title = `${view.label} · ${cfg.appName}` }, [view.id])
-      const c = data.next ? counts({ next: data.next, brief: data.brief, people: data.people, held: cfg.held }) : {}
-      const body = data.error && !data.next ? h('div', { className: 'err' }, `Could not read the campaign: ${data.error}`)
-        : !data.next ? h('div', { className: 'empty' }, 'Reading the campaign...')
-          : h(Body, { view, data, cfg, ask })
+      const c = data.next ? counts({ next: data.next, brief: data.brief, people: data.people, held: cfg.held, today: data.today }) : {}
+      const body = data.error && !data.next ? h('div', { className: 'err' }, `Could not read your search: ${data.error}`)
+        : !data.next ? h('div', { className: 'empty' }, 'Reading your search...')
+          : h(Body, { view, data, cfg, ask, draft })
       const at = data.at ? `Read ${data.at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : ''
       return h('div', { className: 'hxa', 'data-haxapp': `page-${view.id}` },
         h(Style),
@@ -896,7 +984,7 @@ window.__ModuleLoader__.load({
             const ViewPage = (props) => h(Page, { ...props, view })
             ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
               name: 'main', key: KEY(view.id), locale: NS,
-              inject: () => ({ reload: refresh, ask, hooks: { campaign } }),
+              inject: () => ({ reload: refresh, ask, draft: startTask, hooks: { campaign } }),
             }, ViewPage)))
           }
 
@@ -930,10 +1018,10 @@ window.__ModuleLoader__.load({
           }
 
           refresh()
-          // Open Waiting for you once at start. selectPanel throws until `main` holds the key, so try for a few seconds.
+          // Open Today once at start. selectPanel throws until `main` holds the key, so try for a few seconds.
           let tries = 50
           const open = () => {
-            try { ctx.layout.selectPanel(KEY('waiting')) } catch (error) { if (--tries > 0) setTimeout(open, 100); else console.warn('haxapp-shell: could not open the first page', error) }
+            try { ctx.layout.selectPanel(KEY('today')) } catch (error) { if (--tries > 0) setTimeout(open, 100); else console.warn('haxapp-shell: could not open the first page', error) }
           }
           setTimeout(open, 0)
         } catch (error) {

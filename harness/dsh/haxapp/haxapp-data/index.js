@@ -5,6 +5,7 @@
 //   next   -> hj next --json
 //   status -> hj timeline status --json
 //   people -> hj contact show --json
+//   today  -> hj today --json   (the Today page, 2026-12-01)
 // Anything else is refused by name before a process starts. No command that writes (timeline add, mail apply,
 // contact stage, bank, log, handoff, pack, fill ...) can be reached: the table below is the whole list.
 //
@@ -29,13 +30,14 @@ export const READS = Object.freeze({
   next: Object.freeze(['next', '--json']),
   status: Object.freeze(['timeline', 'status', '--json']),
   people: Object.freeze(['contact', 'show', '--json']),
+  today: Object.freeze(['today', '--json']),
 })
 
 const TIMEOUT_MS = 30000
 const MAX_BUFFER = 16 * 1024 * 1024
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]'])
 
-/** The hj arguments for one read, or null when the name is not one of the four. */
+/** The hj arguments for one read, or null when the name is not one of the reads. */
 export function planRead(q) {
   if (typeof q !== 'string' || !Object.hasOwn(READS, q)) return null
   return [...READS[q]]
