@@ -200,6 +200,9 @@ function endsWithNewline(path) {
  */
 export function append(path, e, { dryRun = false, campaignId, profiles = null } = {}) {
   if (e && e.event === 'application/submitted' && e.submitted_time === 'now') e = { ...e, submitted_time: e.ts }
+  // What the owner reports is the owner's line whichever agent typed it (2026-12-01 eval: hold_set and save_role with
+  // by owner were refused for the agent's model name in every run). The rule still holds for lines already written.
+  if (e && e.by === 'owner' && e.model !== 'owner') e = { ...e, model: 'owner' }
   const errs = validate(e, campaignId, { profiles })
   if (errs.length) throw new Error(`timeline: event refused, nothing written: ${errs.join('; ')}`)
   const write = () => {

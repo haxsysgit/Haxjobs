@@ -98,7 +98,7 @@ const TOOLS = [
       event: { type: 'string', enum: ['role/scored', 'role/traced', 'application/staged', 'application/submitted', 'outreach/sent', 'response/received', 'interview/scheduled', 'outcome/recorded', 'strategy/observed', 'lead/received', 'timeline/corrected'] },
       app_id: appId,
       by: { type: 'string', enum: ['agent', 'owner'], description: '"owner" when logging something the owner did or reported' },
-      model: { type: 'string', description: 'Your model id (for example deepseek-flash), or "owner" when by is owner' },
+      model: { type: 'string', description: 'Your model id (for example deepseek-flash), when by is owner the line is written with model "owner" whatever is given' },
       fields: { type: 'object', description: 'The event\'s own fields, e.g. for role/scored: company, role, url, first_seen_at, verdict (APPLY/MAYBE/SKIP), score (0-100); for application/submitted also submitted_time ("now" right after Submit), which tells same-title roles apart in mail' },
       dry_run: dryRun,
     } },

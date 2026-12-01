@@ -175,3 +175,14 @@ test('roleStatus: counts with no filter; one role by app_id with its events; by 
   assert.deepEqual(roleStatus(ev, { url: 'https://nowhere.example' }, now).roles, [])
   assert.throws(() => roleStatus(ev, { state: 'lost' }, now), /state must be one of/)
 })
+
+test('a line the owner reports is written as the owner\'s, whichever agent model typed it (2026-12-01 eval)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'hj-owner-'))
+  try {
+    const path = join(dir, 'timeline.jsonl')
+    const line = JSON.parse(put(path, scored({ by: 'owner', model: 'deepseek-flash' })))
+    assert.equal(line.model, 'owner')
+    assert.equal(JSON.parse(readFileSync(path, 'utf8').trim()).model, 'owner')
+    assert.match(v(scored({ by: 'owner', model: 'deepseek-flash' })).join('; '), /model must be "owner"/, 'a line already written is still checked')
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
