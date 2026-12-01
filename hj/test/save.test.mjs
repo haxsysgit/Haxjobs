@@ -143,6 +143,10 @@ test('the brief and hj next show saved roles in their own section, and a saved m
   assert.match(text, /come back by 2026-11-30/)
   const next = asNextText(nextSteps(root, { now: NOW }))
   assert.match(next, /Saved \(2\)/)
+  // Tidy (2026-12-01): the reasons are hj save list's; next names the one with a date and points to the list.
+  assert.doesNotMatch(next, /apply after the weekend|the owner had to stop/)
+  assert.match(next, /2026-11-23-[a-z-]+.*come back by 2026-11-30/)
+  assert.match(next, /hj save list/)
   assert.ok(!/sent and waiting/.test(next.split('Saved')[1] ?? ''))
 })
 

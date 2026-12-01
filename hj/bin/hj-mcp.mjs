@@ -17,7 +17,7 @@ import { loadBank, answer } from '../lib/answer.mjs'
 import { recordSeen } from '../lib/bank.mjs'
 import { lint } from '../lib/lint.mjs'
 import { usableView, get, findDetails, loadModel } from '../lib/model.mjs'
-import { nextSteps } from '../lib/next.mjs'
+import { nextSteps, forAgent } from '../lib/next.mjs'
 import { postingGates } from '../lib/gates.mjs'
 import { seniorityCheck, postingTitle } from '../lib/seniority.mjs'
 import { savePosting } from '../lib/posting.mjs'
@@ -33,7 +33,7 @@ import { brief, handoff } from '../lib/state.mjs'
 import { recordFill } from '../lib/fill.mjs'
 import { planRefill } from '../lib/refill.mjs'
 import { siteSet, bankAdd, bankSet, logEntry } from '../lib/write.mjs'
-import { addContact, stageContact, showContacts, dueContacts } from '../lib/contact.mjs'
+import { addContact, stageContact, showContacts, dueContacts, hiringManagerRoute } from '../lib/contact.mjs'
 import { recordReview, checkReview } from '../lib/review.mjs'
 import { checkLive, liveChecksDue } from '../lib/surface.mjs'
 
@@ -229,6 +229,11 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: {} },
   },
   {
+    name: 'contact_route',
+    description: "How to find the hiring manager for one role: the LinkedIn people search at the employer's company id when its site record has one, else its company page, then the hj contact add line that records the person. hj next names a role that needs one. Read-only.",
+    inputSchema: { type: 'object', required: ['app_id'], properties: { app_id: { type: 'string', description: 'The role, YYYY-MM-DD-company-role' } } },
+  },
+  {
     name: 'log_entry',
     description: "Write the work-log entry AGENTS.md asks for (Plan 012.6): appended to worklog/<date>.md, its index line in WORKLOG.md, and a replication line in lab/REPLICATION.md when given. agent is \"<harness>, <model>\" (for example \"DeepSeek Harness (HaxJobs profile, Hax mode), deepseek-flash\"). No em dashes.",
     inputSchema: { type: 'object', required: ['title', 'agent', 'asked', 'done'], properties: { title: { type: 'string' }, agent: { type: 'string' }, asked: { type: 'string' }, done: { type: 'array', items: { type: 'string' } }, files: { type: 'array', items: { type: 'string' } }, check: { type: 'string' }, undo: { type: 'string' }, not_done: { type: 'string' }, replication: { type: 'string' }, date: { type: 'string' }, dry_run: dryRun } },
@@ -245,7 +250,7 @@ const TOOLS = [
   },
   {
     name: 'next',
-    description: "Each role's next step and deadline, most urgent first (Plan 012.6): replies with a deadline, roles past the 72-hour deadline, roles to draft and pack, filled forms waiting for Submit, packed roles waiting for the owner, sent roles with no reply in 14 days, and today's inbox roles not yet scored. Read-only; call it after brief to choose what to do.",
+    description: "What waits, most urgent first, each item with why and the tool that handles it: replies with a deadline, roles past the 72-hour deadline, roles to trace, draft and pack, filled forms waiting for Submit, sent roles with no reply in 14 days, saved roles, today's inbox roles not yet scored (the first 20), agency calls due (details: agency) and profile checks due (surface_due). Read-only; call it after brief to choose what to do.",
     inputSchema: { type: 'object', properties: {} },
   },
   {
@@ -550,9 +555,10 @@ async function run(name, a = {}) {
     case 'contact_stage': try { return stageContact(root, a.id, a.stage, { note: a.note === true, referencedProject: a.referenced_project, channel: a.channel, kind: a.kind, messageId: a.message_id, receivedAt: a.received_at, reason: a.reason, company: a.company, role: a.role, app: a.app, existing: a.existing, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'contact_show': return showContacts(root, { id: a.id, stage: a.stage })
     case 'contact_due': return { due: dueContacts(root) }
+    case 'contact_route': if (typeof a.app_id !== 'string' || !a.app_id) fail('app_id is required'); try { return hiringManagerRoute(root, a.app_id) } catch (err) { fail(err.message) } break
     case 'log_entry': try { return logEntry(root, { title: a.title, agent: a.agent, asked: a.asked, done: a.done ?? [], files: a.files ?? [], check: a.check, undo: a.undo, notDone: a.not_done, replication: a.replication, date: a.date, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'model_usable': return usableView(root, { all: a.all === true, type: a.type ?? null, theme: a.theme ?? null })
-    case 'next': return nextSteps(root)
+    case 'next': return forAgent(nextSteps(root))
     case 'profile_route': {
       if (typeof a.title !== 'string' || !a.title.trim()) fail('title is required')
       let text = typeof a.text === 'string' ? a.text : ''

@@ -130,9 +130,10 @@ test('S2: hj next shows the agency calls due after the roles, and leaves the sec
   assert.equal(r.agencies.length, 1)
   const text = asNextText(r)
   assert.match(text, /Agency calls due \(1\):/)
-  assert.match(text, /Blue Arrow Lewisham: 020 8852 7494/)
-  assert.match(text, /Which contracts are you recruiting for now\?/)
-  assert.match(text, /^    /m, 'the script is indented')
+  // Tidy (2026-12-01): next names the call and the tool; the phone and the script are hj agency show's.
+  assert.match(text, /- Blue Arrow Lewisham: .*; hj agency show blue-arrow-lewisham$/m)
+  assert.doesNotMatch(text, /020 8852 7494|Which contracts/)
+  assert.deepEqual(Object.keys(r.agencies[0]).sort(), ['agency', 'branch', 'id', 'reason'])
   const none = campaign({ branches: [branch({ calls: [{ date: '2026-11-30', answered_by: null, said: 'no roles', next_step: null }] })] })
   assert.doesNotMatch(asNextText(nextSteps(none.root, { now: new Date('2026-11-30T12:00:00Z') })), /Agency calls due/)
 })

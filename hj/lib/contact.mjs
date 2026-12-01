@@ -11,7 +11,8 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { paths, modelRevision, display } from './root.mjs'
-import { append, readTimeline, effective, heldIds } from './timeline.mjs'
+import { append, readTimeline, effective, heldIds, roleStates } from './timeline.mjs'
+import { normaliseName } from './source.mjs'
 import { withLock } from './lock.mjs'
 
 export const KINDS = ['hiring_manager', 'technical_lead', 'senior_engineer', 'founder', 'in_house_recruiter', 'agency_recruiter', 'other']
@@ -261,4 +262,24 @@ export function importContacts(root, file, { by = 'agent', model, now = new Date
     imported.push(r.id)
   }
   return { imported, dry_run: dryRun }
+}
+
+/**
+ * The route to a hiring manager for one role (Plan 013.5 I; moved out of hj next on 2026-12-01 so next only names the
+ * step). The company search on LinkedIn by the employer's company id when its site record has one; else its company page,
+ * whose "Search more employees" link gives the id; else the skill alone. Read-only.
+ */
+export function hiringManagerRoute(root, appId, { now = new Date() } = {}) {
+  const r = roleStates(readTimeline(paths(root).timeline).events, now).find((x) => x.app_id === appId)
+  if (!r) throw new Error(`no role ${appId} in the timeline; hj timeline status lists them`)
+  let employers = []
+  try { employers = JSON.parse(readFileSync(join(paths(root).sites ?? join(root, 'campaign', 'sites'), 'employers.json'), 'utf8')).employers ?? [] } catch { /* no site records: the route without the company id */ }
+  const want = normaliseName(r.company)
+  const e = want ? employers.find((x) => normaliseName(x.name) === want) : null
+  const add = `then hj contact add --kind hiring_manager --found-via company_people --app ${appId}`
+  let route
+  if (e?.linkedin_company_id) route = `find one by the company route (skill site-linkedin-people), people at https://www.linkedin.com/search/results/people/?currentCompany=%5B%22${e.linkedin_company_id}%22%5D with a team word, ${add}`
+  else if (e?.linkedin) route = `find one by the company route (skill site-linkedin-people) from ${e.linkedin}; its "Search more employees" link gives the company id, keep it with hj site set "${e.name}" linkedin_company_id=<id>, ${add}`
+  else route = `find one by the company route (skill site-linkedin-people), ${add}`
+  return { app_id: appId, company: r.company ?? null, employer: e?.name ?? null, linkedin_company_id: e?.linkedin_company_id ?? null, route }
 }

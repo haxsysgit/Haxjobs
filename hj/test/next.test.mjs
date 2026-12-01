@@ -9,8 +9,9 @@ import { writePerson, TEST_MODEL } from './helpers.mjs'
 import { findRoot } from '../lib/root.mjs'
 import { usableView, usable } from '../lib/model.mjs'
 import { roleStates } from '../lib/timeline.mjs'
-import { nextSteps, asNextText } from '../lib/next.mjs'
+import { nextSteps, asNextText, forAgent } from '../lib/next.mjs'
 import { brief, asBriefText } from '../lib/state.mjs'
+import { hiringManagerRoute } from '../lib/contact.mjs'
 
 const REAL = findRoot(join(import.meta.dirname, '..', '..'))
 const made = []
@@ -165,7 +166,9 @@ test('S5: next counts today\'s inbox roles nobody has scored', () => {
   assert.match(asNextText(r), /1 role in today's inbox not scored yet/)
   // DSH proof run, 2026-11-20: matching the inbox against the timeline by eye was the one place a script was wanted.
   assert.deepEqual(r.inbox.roles.map((x) => x.url), ['https://z.example/1'])
-  assert.match(asNextText(r), /Z: Cleaner \| London \| 37\.5 h\/wk \| https:\/\/z\.example\/1/)
+  // Tidy (2026-12-01): the text gives the count and where they are; the roles stay in the JSON for the agent.
+  assert.doesNotMatch(asNextText(r), /Z: Cleaner/)
+  assert.match(asNextText(r), /hj next --json lists them/)
 })
 
 // Plan 013 S3b (2026-11-25): a sent career role with no hiring manager linked says so in its step, so finding one no
@@ -201,7 +204,7 @@ test('013 S3b: a sent career APPLY role with no linked contact names the hiring-
   writeFileSync(join(people, 'p.json'), JSON.stringify({ schema: 'hax.contact/1', id: 'p', name: 'P', role: 'CTO', company: 'N', kind: 'hiring_manager', apps: ['2026-11-18-n-linked'], stage: 'requested', history: [] }))
   const by = Object.fromEntries(nextSteps(c.root, { now: c.now }).steps.map((s) => [s.app_id, s]))
   assert.match(by['2026-11-18-m-nocontact'].step, /waiting for a reply.*no hiring manager linked/)
-  assert.match(by['2026-11-18-m-nocontact'].step, /hj contact add .*--app 2026-11-18-m-nocontact/)
+  assert.match(by['2026-11-18-m-nocontact'].step, /no hiring manager linked: hj contact route 2026-11-18-m-nocontact$/)
   assert.ok(by['2026-11-18-m-nocontact'].rank < 6, 'shown as a step, not counted as waiting')
   for (const a of ['2026-11-18-n-linked', '2026-11-18-o-handson', '2026-11-18-p-maybe', '2026-11-18-q-notrack']) {
     assert.doesNotMatch(by[a].step, /hiring manager/, a)
@@ -235,14 +238,26 @@ test('013.5 I: a to-send career APPLY role names the hiring-manager step too, wi
     { name: 'Adthena Ltd', kind: 'employer', linkedin: 'http://www.linkedin.com/company/adthena' },
   ] }))
   const by = Object.fromEntries(nextSteps(c.root, { now: c.now }).steps.map((s) => [s.app_id, s]))
-  assert.match(by['2026-11-19-accurx-ai-engineer'].step, /no hiring manager linked/)
-  assert.match(by['2026-11-19-accurx-ai-engineer'].step, /currentCompany=%5B%2212892742%22%5D/)
-  assert.match(by['2026-11-19-adthena-ai-engineer'].step, /linkedin\.com\/company\/adthena.*Search more employees.*hj site set "Adthena Ltd" linkedin_company_id=/)
-  assert.match(by['2026-11-19-unknown-ai-engineer'].step, /no hiring manager linked: find one by the company route/)
+  // Tidy (2026-12-01): next names the step and the tool; the route itself is the contact tool's.
+  assert.match(by['2026-11-19-accurx-ai-engineer'].step, /no hiring manager linked: hj contact route 2026-11-19-accurx-ai-engineer$/)
+  assert.doesNotMatch(by['2026-11-19-accurx-ai-engineer'].step, /linkedin/)
   assert.doesNotMatch(by['2026-11-19-clean-cleaner'].step, /hiring manager/)
+  const route = (app) => hiringManagerRoute(c.root, app).route
+  assert.match(route('2026-11-19-accurx-ai-engineer'), /currentCompany=%5B%2212892742%22%5D/)
+  assert.match(route('2026-11-19-adthena-ai-engineer'), /linkedin\.com\/company\/adthena.*Search more employees.*hj site set "Adthena Ltd" linkedin_company_id=/)
+  assert.match(route('2026-11-19-unknown-ai-engineer'), /find one by the company route/)
+  assert.match(route('2026-11-19-unknown-ai-engineer'), /hj contact add --kind hiring_manager --found-via company_people --app 2026-11-19-unknown-ai-engineer/)
+  assert.throws(() => hiringManagerRoute(c.root, '2026-11-19-nope'), /no role 2026-11-19-nope/)
 })
 
 test('013 S7: contacts may be found at an event, in a job thread or from a funding round', async () => {
   const { FOUND_VIA } = await import('../lib/contact.mjs')
   for (const v of ['event', 'job_thread', 'funding_round']) assert.ok(FOUND_VIA.includes(v), v)
+})
+
+test('tidy: the agent is handed the steps to act on and saved roles; quiet waiting roles are counted, not listed', () => {
+  const r = { at: 'x', steps: [{ app_id: 'a', state: 'to_send', rank: 3 }, { app_id: 'b', state: 'waiting', rank: 6 }, { app_id: 'c', state: 'saved', rank: 7 }], inbox: {}, counts: {} }
+  const out = forAgent(r)
+  assert.deepEqual(out.steps.map((s) => s.app_id), ['a', 'c'])
+  assert.equal(out.waiting_quiet, 1)
 })

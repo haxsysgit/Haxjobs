@@ -19,7 +19,7 @@
 //   hj profile list|show <id> [--json]   the person's employment profiles: kind, what each sets in motion, gates (Plan 013.5)
 //   hj profile route --title <t> [--file <posting>] [--json]   the profiles ranked for one posting by its own words (A2)
 //   hj profile gate <id> --hours --rate|--salary --contract [--licence]   a hands-on profile's gates for one posting (A3)
-//   hj next [--json]                each role's next step and deadline, most urgent first (Plan 012.6); agency calls due
+//   hj next [--json]                what waits, most urgent first, each with the tool that handles it (Plan 012.6)
 //   hj agency list|show <id>|add|call|register|due   agency branches as records; calls due this week (Plan 014 S2)
 //   hj scripts [--date YYYY-MM-DD] [--session <id>] [--json]   every script of a day, sorted: page scripts, one-off
 //                                  edits of campaign files (with the command that covers them), reads, commands
@@ -56,7 +56,7 @@
 //                 a new answer-bank entry, or new wordings for one; checked by the bank check (Plan 012.6)
 //   hj bank set question/<slug> --why <reason> [--autonomy ...] [--render ...] [--remove-wording <w> [--move-to question/<slug>]]
 //                 change an existing entry on the owner's word: its answer, autonomy or wordings; null removes a field
-//   hj contact add|stage|show|due|import
+//   hj contact add|stage|show|due|route|import
 //                 the network's people (Plan 013): why each was picked, each step a timeline line, caps and follow-ups
 //   hj log --title <t> --agent "<harness>, <model>" --asked <text> --done <step> ... [--file <path> ...]
 //                 [--check <how>] [--undo <how>] [--not-done <text>] [--replication <text>] [--date YYYY-MM-DD]
@@ -69,7 +69,7 @@ import { pack, packCv } from '../lib/pack.mjs'
 import { loadBank, answer } from '../lib/answer.mjs'
 import { lint } from '../lib/lint.mjs'
 import { usable, usableView, asText, get, findDetails, cited, loadModel } from '../lib/model.mjs'
-import { nextSteps, asNextText } from '../lib/next.mjs'
+import { nextSteps, asNextText, forAgent } from '../lib/next.mjs'
 import { scriptsReport, asScriptsText } from '../lib/scripts.mjs'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -85,7 +85,7 @@ import { checkSource, asSourceText, checkSavedPosting, asPostingText, traceSaved
 import { asTraceText } from '../lib/trace.mjs'
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
 import { siteSet, bankAdd, bankSet, logEntry } from '../lib/write.mjs'
-import { addContact, stageContact, showContacts, dueContacts, importContacts } from '../lib/contact.mjs'
+import { addContact, stageContact, showContacts, dueContacts, importContacts, hiringManagerRoute } from '../lib/contact.mjs'
 import { postingGates, asGatesText } from '../lib/gates.mjs'
 import { seniorityCheck, asSeniorityText, postingTitle } from '../lib/seniority.mjs'
 import { savePosting } from '../lib/posting.mjs'
@@ -150,6 +150,7 @@ const USAGE = `usage:
   hj contact stage <contact_id> <requested|connected|messaged|replied|led_to|closed> --model <id>|--by owner [--note] [--project <path>] [--channel <c>] [--kind message|email|comment] [--message-id <id>] [--reason <r>] [--received-at <date>] [--app <app_id>] [--existing-ts <ts> --existing-app <app_id>] [--dry-run]
   hj contact show [<contact_id>] [--stage <stage>] [--json]
   hj contact due [--json]
+  hj contact route <app_id> [--json]
   hj contact import <contacts.jsonl> --model <id> [--dry-run]
   hj bank set question/<slug> --why "<the owner's words>" [--autonomy <level>] [--answer-from ...] [--rule ...] [--render ...] [--notes ...] [--pending ...] [--remove-wording "<text>" ... [--move-to question/<slug>]] [--dry-run] [--json]
   hj log --title <t> --agent "<harness>, <model>" --asked <text> --done <step> ... [--file <path> ...] [--check <how>] [--undo <how>] [--not-done <text>] [--replication <text>] [--date YYYY-MM-DD] [--dry-run]
@@ -590,7 +591,7 @@ function profileCmd(sub, { pos, opt }) {
 function contactCmd(sub, { pos, opt }) {
   const root = findRoot()
   const who = { by: opt.by ?? 'agent', model: opt.model ?? (opt.by === 'owner' ? 'owner' : undefined), dryRun: dry(opt) }
-  if (sub !== 'show' && sub !== 'due' && !who.model) usage('contact: --model is needed (the agent model, or --by owner)')
+  if (sub !== 'show' && sub !== 'due' && sub !== 'route' && !who.model) usage('contact: --model is needed (the agent model, or --by owner)')
   if (sub === 'add') {
     const r = refused(() => addContact(root, { name: opt.name ?? null, role: opt.role, company: opt.company, kind: opt.kind, foundVia: opt['found-via'], reason: opt.reason, url: opt.url ?? null, profileUrl: opt.profile ?? null, connected: opt.connected === true, apps: opt.app, note: opt.note === true ? undefined : opt.note, ...who }))
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
@@ -611,6 +612,12 @@ function contactCmd(sub, { pos, opt }) {
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     if (!r.contacts.length) { console.log('No contacts match.'); return }
     for (const c of r.contacts) console.log(`${c.id}  ${c.name ?? '(no name yet)'}, ${c.role}, ${c.company}  [${c.stage}${c.next ? `; next: ${c.next.action} by ${c.next.due}` : ''}]  found via ${c.found.via}: ${c.found.reason}`)
+    return
+  }
+  if (sub === 'route') {
+    if (!pos[0]) usage('contact route needs an app_id')
+    const r = refused(() => hiringManagerRoute(root, pos[0]))
+    console.log(opt.json ? JSON.stringify(r, null, 2) : `${r.app_id} (${r.company ?? 'company not given'}): ${r.route}`)
     return
   }
   if (sub === 'due') {
@@ -886,7 +893,7 @@ else if (cmd === 'fill') fillCmd(sub, parse(rest))
 else if (cmd === 'bank') bankCmd(sub, parse(rest, [], ['wording', 'remove-wording']))
 else if (cmd === 'site') siteCmd(sub, parse(rest))
 else if (cmd === 'scripts') { const o = parse(all).opt; const r = scriptsReport(findRoot(), { date: o.date, session: o.session ?? null }); console.log(o.json ? JSON.stringify(r, null, 2) : asScriptsText(r)) }
-else if (cmd === 'next') { const o = parse(all).opt; const r = nextSteps(findRoot()); console.log(o.json ? JSON.stringify(r, null, 2) : asNextText(r)) }
+else if (cmd === 'next') { const o = parse(all).opt; const r = nextSteps(findRoot()); console.log(o.json ? JSON.stringify(forAgent(r), null, 2) : asNextText(r)) }
 else if (cmd === 'log') logCmd(parse(all, [], ['done', 'file']))
 else if (cmd === 'refill') refillCmd(parse(all))
 else if (cmd === 'brief') briefCmd(parse(all))
