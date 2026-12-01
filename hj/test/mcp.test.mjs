@@ -101,6 +101,20 @@ test('timeline tools on a scratch campaign: add, refuse, status, check', async (
   } finally { s.stop() }
 })
 
+test('lint takes plain text, names each problem, and leaves no file behind (2026-12-01 eval)', async () => {
+  const s = start()
+  try {
+    await init(s)
+    const bad = await call(s, 'lint', { text: "I'm passionate about AI \u2014 and I build agents." })
+    assert.equal(bad.result.isError, true)
+    assert.match(bad.result.content[0].text, /text: ERROR: banned word: passionate/)
+    assert.match(bad.result.content[0].text, /em dash/)
+    assert.doesNotMatch(bad.result.content[0].text, /hj-lint-/)
+    const good = await call(s, 'lint', { text: 'I build agents that run real operations.' })
+    assert.equal(good.result.isError, false, good.result.content[0].text)
+  } finally { s.stop() }
+})
+
 test('brief and handoff: the state survives a tool round trip, and a dry run writes nothing', async () => {
   const root = mkdtempSync(join(tmpdir(), 'hj-mcp-'))
   writePerson(root)

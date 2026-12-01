@@ -11,7 +11,7 @@
 //   unless --keep names a folder (Plan 005.5).
 //   hj answer "<question>" [--option "<choice>" ...] [--json]
 //                 the matching answer-bank entry, what to do with it, and the option to pick
-//   hj lint <app_id> | <files...>   a role's outgoing text, or the named files
+//   hj lint --text "<text>" | <app_id> | <files...>   a role's outgoing text, or the named files
 //   hj model usable [--type t] [--theme t] [--all] [--json]   a summary of the values outgoing text may use; the
 //                                  list for one type or theme, or --all (Plan 012.6: the full list is 39,000 characters)
 //   hj hold set|lift <id ...>|--company <c> --reason --by --model; hj hold list   put roles or contacts aside (013.5 E)
@@ -62,7 +62,7 @@
 //                 [--check <how>] [--undo <how>] [--not-done <text>] [--replication <text>] [--date YYYY-MM-DD]
 //                 the work-log entry, its WORKLOG.md index line, and a replication line (Plan 012.6)
 // Exit codes: 0 ok, 1 refused or problems found, 2 usage.
-import { readFileSync } from 'node:fs'
+import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { findRoot, paths, modelRevision } from '../lib/root.mjs'
 import { append, readTimeline, check, roleStatus, STATES } from '../lib/timeline.mjs'
 import { pack, packCv } from '../lib/pack.mjs'
@@ -72,7 +72,7 @@ import { usable, usableView, asText, get, findDetails, cited, loadModel } from '
 import { nextSteps, asNextText, forAgent } from '../lib/next.mjs'
 import { scriptsReport, asScriptsText } from '../lib/scripts.mjs'
 import { existsSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, dirname } from 'node:path'
 import { tryRun, screen } from '../lib/try.mjs'
 import { tidy, PREFIXES } from '../lib/tidy.mjs'
 import { brief, asBriefText, handoff } from '../lib/state.mjs'
@@ -312,10 +312,17 @@ function answerCmd({ pos, opt }) {
   if (others.length) console.log(`Also close: ${others.map((m) => `${m.id} (${m.score})`).join(', ')}`)
 }
 
-function lintCmd({ pos }) {
-  if (!pos.length) usage('lint needs an app_id or file paths')
-  const r = lint(findRoot(), pos)
-  console.log(r.report)
+function lintCmd({ pos, opt }) {
+  let tmp = null
+  if (typeof opt.text === 'string') {
+    tmp = join(mkdtempSync(join(tmpdir(), 'hj-lint-')), 'text.md')
+    writeFileSync(tmp, opt.text.endsWith('\n') ? opt.text : `${opt.text}\n`)
+    pos = [tmp]
+  }
+  if (!pos.length) usage('lint needs --text "<text>", an app_id or file paths')
+  let r
+  try { r = lint(findRoot(), pos) } finally { if (tmp) rmSync(dirname(tmp), { recursive: true, force: true }) }
+  console.log(tmp ? r.report.split(tmp).join('text') : r.report)
   process.exit(r.ok ? 0 : 1)
 }
 

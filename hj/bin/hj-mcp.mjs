@@ -5,8 +5,8 @@
 // stdout carries protocol messages only; diagnostics go to stderr.
 import { createInterface } from 'node:readline'
 import { tmpdir } from 'node:os'
-import { resolve, relative, isAbsolute, join } from 'node:path'
-import { realpathSync, readFileSync } from 'node:fs'
+import { resolve, relative, isAbsolute, join, dirname } from 'node:path'
+import { realpathSync, readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { findRoot, paths, modelRevision } from '../lib/root.mjs'
 import { append, readTimeline, check, roleStatus, STATES } from '../lib/timeline.mjs'
 import { checkSource, checkSavedPosting, traceSavedPosting } from '../lib/source.mjs'
@@ -195,8 +195,8 @@ const TOOLS = [
   },
   {
     name: 'lint',
-    description: 'Lint campaign text: give app_id to lint a role\'s outgoing text, or files (paths inside the campaign or temp folder). Checks banned words, British spelling, em dashes, emoji, forbidden values, claim ids and numbers.',
-    inputSchema: { type: 'object', properties: { app_id: appId, files: { type: 'array', items: { type: 'string' } } } },
+    description: "Check outgoing text against the style and claim rules: banned words, British spelling, em dashes, emoji, forbidden values, claim ids and numbers. Give text (a sentence or a draft, checked as it stands), app_id (a role's outgoing files), or files (paths inside the campaign or temp folder). The reply names each problem and its line; nothing is written.",
+    inputSchema: { type: 'object', properties: { text: { type: 'string', description: 'Text to check, as it would go out' }, app_id: appId, files: { type: 'array', items: { type: 'string' } } } },
   },
   {
     name: 'site_set',
@@ -287,7 +287,7 @@ const TOOLS = [
   },
   {
     name: 'hold_set',
-    description: "Put roles or contacts aside (Plan 013.5 E): a hold/set line each, with the reason in the owner's words and an optional until date. A held id leaves the brief, next, timeline status and the follow-ups, and is counted once; a reply from the employer puts it back in view. With company, every role of that employer still to send. Nothing is held twice; dry_run writes nothing.",
+    description: "Put roles or contacts aside: a hold/set line each, with the reason in the owner's words and an optional until date. Held ids leave brief, next and the follow-ups until the date, hold_lift, or a reply from the employer. With company, every role of that employer still to send is held in one call, no ids needed; the reply lists what was held and what was left with why (saved, sent, skipped, already held). Hold a saved role by its id. Nothing is held twice; dry_run writes nothing.",
     inputSchema: { type: 'object', required: ['reason', 'by', 'model'], properties: {
       ids: { type: 'array', items: { type: 'string' }, description: 'app_ids or contact ids' },
       company: { type: 'string', description: 'Hold every role of this employer that is still to send' },
@@ -311,7 +311,7 @@ const TOOLS = [
   },
   {
     name: 'agency',
-    description: 'Agency branches as records (Plan 014 S2): list, show, add, call, register and due. A branch is due when it is registered (or started) and has no call in the last 10 working days, or a role it put the person forward for has no reply 5 working days after sending. due returns each with the reason and the two-line script. Writes go through the locked writer; dry_run writes nothing.',
+    description: "Recruitment agency branches the person deals with. action due: the branches to ring now and why (registered with no call in 10 working days, or a role they put the person forward for with no reply after 5), each with its phone and the call script to read out. show (id): one branch in full: phone, desks, registration, every call, and the script. list: every branch in one line each. call (id, said): record what was said on a call. register (id, status): record the registration. add: a new branch. Nothing else is needed to answer who to ring and what to say. dry_run writes nothing.",
     inputSchema: { type: 'object', required: ['action'], properties: {
       action: { type: 'string', enum: ['list', 'show', 'add', 'call', 'register', 'due'] },
       id: { type: 'string', description: 'The branch id, for example blue-arrow-lewisham' },
@@ -551,12 +551,21 @@ async function run(name, a = {}) {
       return answer(loadBank(root), a.question, Array.isArray(a.options) ? a.options.map(String) : [], loadModel(root))
     case 'lint': {
       let args
-      if (a.app_id !== undefined) { checkApp(a.app_id); args = [a.app_id] }
+      let tmp = null
+      if (typeof a.text === 'string' && a.text.trim()) {
+        // Plain text is checked from a file in the temp folder, removed after (2026-12-01 eval: one sentence took a
+        // file in the wrong place, a refusal, a second file and a clean-up).
+        tmp = join(mkdtempSync(join(tmpdir(), 'hj-lint-')), 'text.md')
+        writeFileSync(tmp, a.text.endsWith('\n') ? a.text : `${a.text}\n`)
+        args = [tmp]
+      } else if (a.app_id !== undefined) { checkApp(a.app_id); args = [a.app_id] }
       else if (Array.isArray(a.files) && a.files.length) {
         for (const f of a.files) if (!inside(f, root)) fail(`files must be inside the campaign folder or the temp folder: ${f}`)
         args = a.files.map((f) => resolve(root, f))
-      } else fail('give app_id or files')
-      const r = lint(root, args)
+      } else fail('give text, app_id or files')
+      let r
+      try { r = lint(root, args) } finally { if (tmp) rmSync(dirname(tmp), { recursive: true, force: true }) }
+      if (tmp) r = { ...r, report: r.report.split(tmp).join('text') }
       if (!r.ok) fail(r.report)
       return r
     }
