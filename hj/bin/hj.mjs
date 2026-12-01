@@ -96,6 +96,7 @@ import { loadAgencies, addBranch, recordCall, setRegistration, dueCalls, asAgenc
 import { saveRoles, unsaveRoles, listSaved, asSavedList } from '../lib/save.mjs'
 import { recordReview, checkReview } from '../lib/review.mjs'
 import { checkLive, liveChecksDue, asCheckText } from '../lib/surface.mjs'
+import { writeMap, checkMap, where, asWhereText } from '../lib/repomap.mjs'
 import { profileList, showProfile, loadProfiles, route, asRouteText, gate, asGateText, profileOf, withProfiles, profileIds, asListText as asProfileList, asShowText as asProfileShow } from '../lib/profile.mjs'
 
 const USAGE = `usage:
@@ -164,7 +165,10 @@ const USAGE = `usage:
   hj review record <public draft> --reviewer <who> --fresh-context --reader <who it is for> --does <what it does for the owner> --read-before <what was read> ... --research <what was read> ... --verdict pass|revise [--notes <text>] --model <id> [--by agent|owner] [--dry-run] [--json]
   hj review check <public draft> [--json]
   hj surface check <surface> --live <file of the live page text> [--live <file> ...] --model <id> [--by agent|owner] [--dry-run] [--json]
-  hj surface due [--json]`
+  hj surface due [--json]
+  hj map check [--json]                 what has drifted between the repo, repo-map.json and REPO-MAP.md
+  hj map --write                        write REPO-MAP.md from repo-map.json and the code
+  hj map where <path> [--json]          what a path is for and how it may change`
 
 const dry = (opt) => opt['dry-run'] === true || process.env.HJ_DRY_RUN === '1'
 const NUMERIC = new Set(['score', 'model_revision'])
@@ -528,6 +532,30 @@ function surfaceCmd(sub, { pos, opt }) {
     const liveTexts = opt.live.map((f) => { if (!existsSync(f)) throw new Error(`no file ${f}`); return readFileSync(f, 'utf8') })
     const r = checkLive(root, { surface: pos[0], liveTexts, by: opt.by ?? 'agent', model: opt.model, dryRun: dry(opt) })
     console.log(opt.json ? JSON.stringify(r, null, 1) : asCheckText(r))
+    if (!r.ok) process.exitCode = 1
+  } catch (err) { console.error(err.message); process.exit(1) }
+}
+
+// The repo map that keeps itself true (owner, 2026-12-01: "it will drift very quickly unless we set up a proper manager
+// in the haxjobs system"). Intent in repo-map.json, the rest read from the code; REPO-MAP.md is written, never typed.
+function mapCmd({ pos, opt }) {
+  const root = findRoot()
+  try {
+    if (pos[0] === 'where') {
+      if (!pos[1]) usage('map where needs <path>')
+      const r = where(root, pos[1])
+      console.log(opt.json ? JSON.stringify(r, null, 1) : asWhereText(r))
+      return
+    }
+    if (opt.write) {
+      const r = writeMap(root)
+      console.log(`Wrote ${r.path}.${r.problems.length ? `\nStill to fix:\n- ${r.problems.join('\n- ')}` : ' No drift.'}`)
+      if (r.problems.length) process.exitCode = 1
+      return
+    }
+    if (pos[0] && pos[0] !== 'check') usage(`unknown map command "${pos[0]}"`)
+    const r = checkMap(root)
+    console.log(opt.json ? JSON.stringify(r, null, 1) : r.ok ? 'The repo map matches the repo.' : `The repo map has drifted:\n- ${r.problems.join('\n- ')}`)
     if (!r.ok) process.exitCode = 1
   } catch (err) { console.error(err.message); process.exit(1) }
 }
@@ -908,6 +936,7 @@ else if (cmd === 'agency') agencyCmd(sub, parse(rest))
 else if (cmd === 'save' || cmd === 'unsave') saveCmd(cmd, parse(all))
 else if (cmd === 'review') reviewCmd(sub, parse(rest, ['fresh-context'], ['read-before', 'research']))
 else if (cmd === 'surface') surfaceCmd(sub, parse(rest, [], ['live']))
+else if (cmd === 'map') mapCmd(parse(all, ['write', 'json']))
 else if (cmd === 'contact') contactCmd(sub, parse(rest, ['connected', 'note'], ['app']))
 else if (cmd === 'mail') mailCmd(sub, parse(rest, ['list', 'all'])).catch((err) => { console.error(err.message); process.exit(1) })
 else usage(cmd ? `unknown command "${cmd}"` : '')

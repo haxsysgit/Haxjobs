@@ -12,6 +12,7 @@ import { usable } from './model.mjs'
 import { readFill } from './fill.mjs'
 import { listSaved } from './save.mjs'
 import { liveChecksDue } from './surface.mjs'
+import { checkMap } from './repomap.mjs'
 import { loadAccounts, readCursor, listRecords } from './mail/store.mjs'
 import { mailPropose } from './mail/index.mjs'
 
@@ -249,6 +250,8 @@ export function brief(root, { now = new Date() } = {}) {
     handoff: last,
     handoff_error: handoffError,
     live_checks: (() => { try { return liveChecksDue(root, { now }).filter((x) => x.due) } catch { return [] } })(),
+    // The repo map that keeps itself true (2026-12-01): drift is named at the start of a session, not found by a reader.
+    repo_map: (() => { try { const c = checkMap(root); return c.ok ? null : { problems: c.problems.length, first: c.problems[0] } } catch { return null } })(),
   }
 }
 
@@ -344,6 +347,7 @@ export function asBriefText(r) {
       lines.push(`Mail: last read ${reads}. ${r.mail.to_decide ? `${plural(r.mail.to_decide, 'message waits', 'messages wait')} for a decision (hj mail review).` : 'Nothing waits for a decision.'}${r.mail.to_approve ? ` ${plural(r.mail.to_approve, 'timeline line waits', 'timeline lines wait')} for the owner's yes (hj mail propose).` : ''}`)
     }
   }
+  if (r.repo_map) lines.push(`Repo map drifted (${r.repo_map.problems}): ${r.repo_map.first}. Run hj map check.`)
   if (r.live_checks?.length) lines.push(`Live profile checks due: ${r.live_checks.map((x) => `${x.surface} ${x.last_checked ? `${x.days_since} days ago` : 'never checked'}`).join('; ')} (hj surface check <surface> --live <file>).`)
   if (r.handoff_error) lines.push(`Last handoff: unreadable (${r.handoff_error}).`)
   else if (!r.handoff) lines.push('Last handoff: none yet; the next session starts fresh.')
