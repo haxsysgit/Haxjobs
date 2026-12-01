@@ -2,7 +2,7 @@
 // hj: the campaign's mechanical steps, the same for every agent (Plan 005).
 //   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...]
 //                 [--fields '<json>'] [--fields-file <path>] [--dry-run]
-//   hj timeline status [--json]     roles in flight, and APPLY/MAYBE roles not yet sent with their deadline
+//   hj timeline status [<app_id>] [--url <u>] [--company <c>] [--state <s>] [--json]     roles in flight, and APPLY/MAYBE roles not yet sent with their deadline
 //   hj timeline check  [--json]     checks every timeline line; changes nothing
 //   hj pack <app_id> [--out <dir>] [--no-pdf] [--json] [--dry-run [--keep <dir>]]
 //                 lints the outgoing text, then writes send/ copies, docx, html and a one-page PDF
@@ -101,7 +101,7 @@ import { profileList, showProfile, loadProfiles, route, asRouteText, gate, asGat
 
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
-  hj timeline status [--json]
+  hj timeline status [<app_id>] [--url <u>] [--company <c>] [--state <s>] [--json]
   hj timeline check [--json]
   hj timeline report [--json]
   hj pack <app_id> [--out <dir>] [--no-pdf] [--json] [--dry-run [--keep <dir>]]

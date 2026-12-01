@@ -223,3 +223,73 @@ export function logEntry(root, { title, agent, asked, done = [], files = [], che
   }
   return { files: touched.map((f) => display(root, f)), entry, dry_run: dryRun }
 }
+
+// The work log of a checked write (tool audit, 2026-12-01). An agent used to follow every one-line write with a work-log
+// entry and a handoff, about a tenth of its calls in the eval. A write through an hj tool now records itself here: which
+// tool, who called it, what it did, the file it changed and how to undo it. A turn that edits files by hand, changes code,
+// runs a multi-step job or fails still writes its own entry with `hj log`.
+const FILE_OF = {
+  timeline_add: 'campaign/timeline.jsonl', hold_set: 'campaign/timeline.jsonl', hold_lift: 'campaign/timeline.jsonl',
+  save_role: 'campaign/timeline.jsonl', unsave_role: 'campaign/timeline.jsonl', contact_stage: 'campaign/timeline.jsonl',
+  mail_apply: 'campaign/timeline.jsonl', model_set: 'model/', model_add: 'model/', bank_add: 'Sam_Answer_Bank.json',
+  bank_set: 'Sam_Answer_Bank.json', bank_seen: 'Sam_Answer_Bank.json', site_set: 'campaign/sites/',
+  source_check: 'campaign/sites/employers.json', posting_save: 'campaign/applications/', fill_record: 'campaign/applications/',
+  pack: 'campaign/applications/', cv_edit: 'campaign/cv/', contact_add: 'campaign/network/people/',
+  agency: 'campaign/network/agencies.json', mail_decide: 'campaign/mail/', review_record: 'campaign/surfaces/reviews/',
+  surface_check: 'campaign/surfaces/',
+}
+const UNDO = {
+  timeline_add: 'a timeline/corrected line that answers it (the timeline is never edited)',
+  hold_set: 'hold_lift with the same ids or company', hold_lift: 'hold_set again',
+  save_role: 'unsave_role', unsave_role: 'save_role again', contact_stage: 'a timeline/corrected line',
+  mail_apply: 'a timeline/corrected line for each line written', model_set: 'model_set back to the old value (the object keeps it in history)',
+  model_add: 'remove the object file and rebuild with node model/build.mjs', bank_add: 'bank_set on the entry',
+  bank_set: 'bank_set back, with the owner\'s words', bank_seen: 'git checkout of the answer bank', site_set: 'site_set back to the old value',
+  source_check: 'site_set back, or git checkout of employers.json', posting_save: 'the posting file can be deleted; a saved posting is normally kept',
+  fill_record: 'delete fill.json in the role folder', pack: 'git checkout of the role folder', cv_edit: 'cv_edit back (the old text is in git)',
+  contact_add: 'contact_stage closed, with the reason', agency: 'git checkout of agencies.json', mail_decide: 'mail_decide again',
+  review_record: 'record a new review', surface_check: 'git checkout of the surface record',
+}
+export const SELF_RECORDING = new Set(Object.keys(FILE_OF))
+
+const said = (a) => {
+  const bits = []
+  if (a.event) bits.push(`${a.event}${a.app_id ? ` for ${a.app_id}` : ''}`)
+  else if (a.app_id) bits.push(a.app_id)
+  if (a.action) bits.push(`action ${a.action}`)
+  if (Array.isArray(a.ids) && a.ids.length) bits.push(`${a.ids.length} id${a.ids.length === 1 ? '' : 's'} (${a.ids.slice(0, 3).join(', ')}${a.ids.length > 3 ? ', ...' : ''})`)
+  if (a.company) bits.push(`company ${a.company}`)
+  if (a.path) bits.push(a.path)
+  if (a.id) bits.push(a.id)
+  if (a.until) bits.push(`until ${a.until}`)
+  if (a.reason) bits.push(`reason: ${String(a.reason).slice(0, 160)}`)
+  return bits.join('; ') || 'see the reply'
+}
+const outcome = (r) => {
+  if (!r || typeof r !== 'object') return ''
+  const counts = Object.entries(r).filter(([, v]) => Array.isArray(v)).map(([k, v]) => `${v.length} ${k}`)
+  return counts.length ? ` Result: ${counts.join(', ')}.` : ''
+}
+
+/** Append the record of one checked write to the day's work log, and the day's index line once. */
+export function recordWrite(root, { tool, args = {}, result = null, client = 'unknown client', now = new Date() } = {}) {
+  if (!SELF_RECORDING.has(tool)) return null
+  const day = now.toISOString().slice(0, 10)
+  const time = now.toISOString().slice(11, 16)
+  const who = [args.by ?? 'agent', args.model, `via ${client}`].filter(Boolean).join(', ')
+  const entry = [`### ${day} ${time} UTC, tool write: ${tool} (${who})`, '',
+    `Did: ${said(args)}.${outcome(result)}`.replace(/—/g, ','),
+    `File: ${FILE_OF[tool]}`, `Undo: ${UNDO[tool]}`].join('\n') + '\n'
+  const dayFile = join(root, 'worklog', `${day}.md`), index = join(root, 'WORKLOG.md')
+  mkdirSync(dirname(dayFile), { recursive: true })
+  withLock(dayFile, () => {
+    const fresh = !existsSync(dayFile)
+    appendFileSync(dayFile, `${fresh ? `# Work log, ${day}\n` : ''}\n${entry}`)
+  })
+  const line = `- ${day}, tool writes: each checked write through an hj tool, recorded by the tool in worklog/${day}.md`
+  withLock(index, () => {
+    const text = existsSync(index) ? readFileSync(index, 'utf8') : '# Work log\n'
+    if (!text.includes(line)) writeFileSync(index, `${text.replace(/\n*$/, '\n')}${line}\n`)
+  })
+  return { file: display(root, dayFile) }
+}

@@ -32,7 +32,7 @@ import { existsSync } from 'node:fs'
 import { brief, handoff } from '../lib/state.mjs'
 import { recordFill } from '../lib/fill.mjs'
 import { planRefill } from '../lib/refill.mjs'
-import { siteSet, bankAdd, bankSet, logEntry } from '../lib/write.mjs'
+import { siteSet, bankAdd, bankSet, logEntry, recordWrite } from '../lib/write.mjs'
 import { addContact, stageContact, showContacts, dueContacts, hiringManagerRoute } from '../lib/contact.mjs'
 import { recordReview, checkReview } from '../lib/review.mjs'
 import { checkLive, liveChecksDue } from '../lib/surface.mjs'
@@ -65,16 +65,6 @@ const TOOLS = [
     name: 'source_check',
     description: 'Is this employer or agency a real, live company? Reads Companies House, the company website and the sponsor register; pass, warn or fail with reasons. write records it in employers.json; add creates the entry (Plan 012).',
     inputSchema: { type: 'object', required: ['name'], properties: { name: { type: 'string', description: 'The company name as it trades' }, website: { type: 'string' }, add: { type: 'string', enum: ['employer', 'agency'] }, why: { type: 'string' }, write: { type: 'boolean' } } },
-  },
-  {
-    name: 'mail_accounts',
-    description: 'Plan 011: each inbox by label, whether its app password is set, when it was last read and how many messages are kept. Read-only; shows no address or password.',
-    inputSchema: { type: 'object', properties: {} },
-  },
-  {
-    name: 'mail_sync',
-    description: 'Plan 011: read new mail from the inboxes over IMAP, read-only (nothing is marked, moved or deleted), and keep each message in the mail store. Returns counts only. A login failure stops that inbox at once; do not retry, tell the owner.',
-    inputSchema: { type: 'object', properties: { account: { type: 'string', description: 'One label; all inboxes when left out' }, since: { type: 'string', description: 'YYYY-MM-DD: read everything since this date (the backfill)' }, dry_run: dryRun } },
   },
   {
     name: 'mail_review',
@@ -240,13 +230,8 @@ const TOOLS = [
   },
   {
     name: 'log_entry',
-    description: "Write the work-log entry AGENTS.md asks for (Plan 012.6): appended to worklog/<date>.md, its index line in WORKLOG.md, and a replication line in lab/REPLICATION.md when given. agent is \"<harness>, <model>\" (for example \"DeepSeek Harness (HaxJobs profile, Hax mode), deepseek-flash\"). No em dashes.",
+    description: "Write the work-log entry AGENTS.md asks for (Plan 012.6) for a hand edit, a code change, a multi-step job or a failure; a write through another hj tool already records itself, so do not log it again. Appended to worklog/<date>.md, its index line in WORKLOG.md, and a replication line in lab/REPLICATION.md when given. agent is \"<harness>, <model>\" (for example \"DeepSeek Harness (HaxJobs profile, Hax mode), deepseek-flash\"). No em dashes.",
     inputSchema: { type: 'object', required: ['title', 'agent', 'asked', 'done'], properties: { title: { type: 'string' }, agent: { type: 'string' }, asked: { type: 'string' }, done: { type: 'array', items: { type: 'string' } }, files: { type: 'array', items: { type: 'string' } }, check: { type: 'string' }, undo: { type: 'string' }, not_done: { type: 'string' }, replication: { type: 'string' }, date: { type: 'string' }, dry_run: dryRun } },
-  },
-  {
-    name: 'model_usable',
-    description: 'The applicant-model values that outgoing text may use (path, value, usage note). The only source of facts about the applicant; cite the paths in <!-- claims: ... --> tags. By default a summary (counts by type and usage): ask for type or theme to list those values, or all for every value (about 39,000 characters). model_find and model_get are cheaper for drafting.',
-    inputSchema: { type: 'object', properties: { type: { type: 'string', description: 'One object type: person, experience, achievement, project, skill ...' }, theme: { type: 'string', description: 'Details with this theme' }, all: { type: 'boolean', description: 'Every usable value' } } },
   },
   {
     name: 'scripts',
@@ -400,8 +385,12 @@ const TOOLS = [
   },
   {
     name: 'model_find',
-    description: 'The details of the person\'s work that match a theme (evaluation, ai-agents, backend ... from model/schema/themes.json) and/or a skill (python, FastAPI ...), the strongest evidence first (measured, in production, used by others). Fit and drafting choose from these.',
-    inputSchema: { type: 'object', properties: { theme: { type: 'string' }, skill: { type: 'string' } } },
+    description: "Find what the applicant model holds; the only source of facts about the person. theme and/or skill: the details (achievements, projects, experience) on that theme or using that skill, most useful first, each with its path to cite in <!-- claims: ... --> tags. type: every usable value of one type (person, experience, achievement, project, skill ...). Nothing given: a summary, counts by type and usage. all: every usable value (about 39,000 characters, rarely needed). model_get reads one path.",
+    inputSchema: { type: 'object', properties: {
+      theme: { type: 'string', description: 'A theme, for example ai-agents or operations' },
+      skill: { type: 'string', description: 'A skill id, for example python' },
+      type: { type: 'string', description: 'One object type: person, experience, achievement, project, skill ...' },
+      all: { type: 'boolean', description: 'Every usable value' } } },
   },
   {
     name: 'review_record',
@@ -462,7 +451,14 @@ function inside(p, root) {
 
 // The old names (Plan 005 to Plan 011 slice 1) were retired when Plan 011 closed (2026-11-16). A call to one is refused
 // with the name to use, so an old prompt or skill fails loudly instead of quietly doing nothing.
+const CLIENT = { name: 'unknown client' }
 const OLD_NAMES = { ledger_add: 'timeline_add', ledger_status: 'timeline_status', ledger_check: 'timeline_check' }
+// Off the agent's list (2026-12-01, the tool audit's F3): each answer says what to use instead.
+const RETIRED = {
+  model_usable: 'model_usable is folded into model_find: no arguments for the summary, type for one type, all for every value',
+  mail_sync: 'mail_sync is not an agent tool: mail_live reads every inbox and logs the clean matches (the CLI keeps hj mail sync)',
+  mail_accounts: 'mail_accounts is not an agent tool: brief shows each inbox and when it was last read (the CLI keeps hj mail accounts)',
+}
 
 async function run(name, a = {}) {
   const root = findRoot()
@@ -655,8 +651,9 @@ async function run(name, a = {}) {
       return r
     }
     case 'model_find':
-      if (!a.theme && !a.skill) fail('give theme and/or skill')
-      return findDetails(root, { theme: a.theme ?? null, skill: a.skill ?? null })
+      // One finder (2026-12-01): model_usable is folded in, as its summary, its type list and its all.
+      if (a.theme || a.skill) return findDetails(root, { theme: a.theme ?? null, skill: a.skill ?? null })
+      return usableView(root, { all: a.all === true, type: a.type ?? null, theme: null })
     case 'review_record': try { return recordReview(root, { draft: a.draft, reviewer: a.reviewer, freshContext: a.fresh_context === true, reader: a.reader, doesForHim: a.does_for_him, readBefore: a.read_before, research: a.research, verdict: a.verdict, notes: a.notes, by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'review_check': try { return checkReview(root, a.draft) } catch (err) { fail(err.message) } break
     case 'surface_check': {
@@ -684,6 +681,7 @@ async function handle(m) {
   const isRequest = m.id !== undefined && m.id !== null
   switch (m.method) {
     case 'initialize': {
+      CLIENT.name = String(m.params?.clientInfo?.name ?? 'unknown client').slice(0, 40)
       const asked = m.params?.protocolVersion
       // The name comes from the manifest, so a second person needs no code change (Plan 007).
       let who = 'the owner'
@@ -700,9 +698,14 @@ async function handle(m) {
     case 'tools/call': {
       const name = m.params?.name
       if (OLD_NAMES[name]) return error(m.id, -32602, `${name} was renamed ${OLD_NAMES[name]} (the ledger became the timeline, Plan 011); call ${OLD_NAMES[name]}`)
+      if (RETIRED[name]) return error(m.id, -32602, RETIRED[name])
       if (!TOOLS.some((t) => t.name === name)) return error(m.id, -32602, `unknown tool: ${name}`)
       try {
-        const result = await run(name, m.params?.arguments ?? {})
+        const args = m.params?.arguments ?? {}
+        const result = await run(name, args)
+        // A checked write records itself in the day's work log (2026-12-01); a dry run or a refusal does not.
+        const dry = ENV_DRY || args.dry_run === true || result?.dry_run === true
+        if (!dry) { try { recordWrite(findRoot(), { tool: name, args, result, client: CLIENT.name }) } catch (err) { process.stderr.write(`haxjobs-mcp: work-log record for ${name} failed: ${err.message}\n`) } }
         return reply(m.id, { content: [{ type: 'text', text: JSON.stringify(result, null, 1) }], isError: false })
       } catch (err) {
         if (!(err instanceof ToolError)) process.stderr.write(`haxjobs-mcp: ${name}: ${err.stack ?? err}\n`)

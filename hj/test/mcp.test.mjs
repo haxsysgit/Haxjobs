@@ -3,7 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, existsSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname, parse as parsePath } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -49,14 +49,14 @@ test('initialize and tools/list: the hj tools with schemas (the old ledger names
     assert.ok(r.result.capabilities.tools)
     const t = await s.send('tools/list', {})
     const names = t.result.tools.map((x) => x.name).sort()
-    assert.deepEqual(names, ['agency', 'answer', 'bank_add', 'bank_seen', 'bank_set', 'brief', 'contact_add', 'contact_due', 'contact_route', 'contact_show', 'contact_stage', 'cv_edit', 'fill_record', 'handoff', 'hold_lift', 'hold_list', 'hold_set', 'lint', 'log_entry', 'mail_accounts', 'mail_apply', 'mail_decide', 'mail_live', 'mail_propose', 'mail_review', 'mail_sync', 'map_check', 'map_where', 'model_add', 'model_find', 'model_get', 'model_set', 'model_usable', 'next', 'pack', 'posting_gates', 'posting_save', 'profile_gate', 'profile_list', 'profile_route', 'refill_plan', 'review_check', 'review_record', 'save_role', 'saved_list', 'scripts', 'site_set', 'source_check', 'source_posting', 'surface_check', 'surface_due', 'timeline_add', 'timeline_check', 'timeline_status', 'unsave_role'])
+    assert.deepEqual(names, ['agency', 'answer', 'bank_add', 'bank_seen', 'bank_set', 'brief', 'contact_add', 'contact_due', 'contact_route', 'contact_show', 'contact_stage', 'cv_edit', 'fill_record', 'handoff', 'hold_lift', 'hold_list', 'hold_set', 'lint', 'log_entry', 'mail_apply', 'mail_decide', 'mail_live', 'mail_propose', 'mail_review', 'map_check', 'map_where', 'model_add', 'model_find', 'model_get', 'model_set', 'next', 'pack', 'posting_gates', 'posting_save', 'profile_gate', 'profile_list', 'profile_route', 'refill_plan', 'review_check', 'review_record', 'save_role', 'saved_list', 'scripts', 'site_set', 'source_check', 'source_posting', 'surface_check', 'surface_due', 'timeline_add', 'timeline_check', 'timeline_status', 'unsave_role'])
     for (const x of t.result.tools) { assert.equal(x.inputSchema.type, 'object'); assert.ok(x.description.length > 20) }
     assert.deepEqual((await s.send('ping', {})).result, {})
     assert.deepEqual(s.stray, []) // nothing but JSON-RPC on stdout
   } finally { s.stop() }
 })
 
-test('tools/call answer and model_usable work on the real campaign files', async () => {
+test('tools/call answer and model_find (one finder since 2026-12-01) work on the real campaign files', async () => {
   const s = start()
   try {
     await init(s)
@@ -64,9 +64,12 @@ test('tools/call answer and model_usable work on the real campaign files', async
     assert.equal(a.result.isError, false)
     assert.equal(body(a).best.id, 'question/salary-expectations')
     assert.deepEqual(body(a).best.answer, { 'preference/pay.on_forms': 'Open to discussion' })
-    const m = await call(s, 'model_usable')
-    assert.ok(body(m).total > 50 && !body(m).items, 'a summary by default (Plan 012.6)')
-    assert.ok(body(await call(s, 'model_usable', { all: true })).items.length > 50)
+    const m = await call(s, 'model_find')
+    assert.ok(body(m).total > 50 && !body(m).items, 'a summary when nothing is given')
+    assert.ok(body(await call(s, 'model_find', { all: true })).items.length > 50)
+    assert.ok(body(await call(s, 'model_find', { type: 'experience' })).items.every((i) => i.path.startsWith('experience/')))
+    const gone = await call(s, 'model_usable')
+    assert.match(gone.error?.message ?? '', /folded into model_find/)
     const g = await call(s, 'model_get', { path: 'person/right-to-work.public_wording' })
     assert.equal(body(g).value, 'full right to work in the UK')
     const f = await call(s, 'model_find', { theme: 'evaluation' })
@@ -99,6 +102,33 @@ test('timeline tools on a scratch campaign: add, refuse, status, check', async (
     assert.equal(body(await call(s, 'timeline_status', { url: 'https://jobs.example.com/1' })).roles[0].app_id, `${today}-acme-ai-engineer`)
     assert.equal(body(await call(s, 'timeline_check')).errors.length, 0)
   } finally { s.stop() }
+})
+
+test("a write tool records itself in the day's work log; a dry run, a refusal and a read do not (2026-12-01)", async () => {
+  const root = mkdtempSync(join(tmpdir(), 'hj-mcp-'))
+  writePerson(root)
+  const s = start({ HJ_ROOT: root })
+  try {
+    await init(s)
+    const today = new Date().toISOString().slice(0, 10)
+    const day = join(root, 'worklog', `${today}.md`)
+    const fields = { company: 'Acme', role: 'AI Engineer', url: 'https://jobs.example.com/1', first_seen_at: today, verdict: 'APPLY', score: 80, profile: 'ai-agents', found_via: 'feed:ashby' }
+    await call(s, 'timeline_add', { event: 'role/scored', app_id: `${today}-acme-ai-engineer`, by: 'agent', model: 'deepseek-flash', fields, dry_run: true })
+    await call(s, 'timeline_add', { event: 'role/scored', app_id: '2026-11-04-x-role', by: 'agent', model: 'deepseek-flash', fields: {} })
+    await call(s, 'timeline_status')
+    assert.equal(existsSync(day), false, 'a dry run, a refusal and a read leave no record')
+    const good = await call(s, 'timeline_add', { event: 'role/scored', app_id: `${today}-acme-ai-engineer`, by: 'agent', model: 'deepseek-flash', fields })
+    assert.equal(good.result.isError, false, good.result.content[0].text)
+    const text = readFileSync(day, 'utf8')
+    assert.match(text, /tool write: timeline_add \(agent, deepseek-flash, via test\)/)
+    assert.match(text, new RegExp(`role/scored for ${today}-acme-ai-engineer`))
+    assert.match(text, /File: campaign\/timeline\.jsonl/)
+    assert.match(text, /Undo: .*timeline\/corrected/)
+    await call(s, 'timeline_add', { event: 'strategy/observed', app_id: `${today}-acme-ai-engineer`, by: 'agent', model: 'deepseek-flash', fields: { observation: 'x' } })
+    const index = readFileSync(join(root, 'WORKLOG.md'), 'utf8')
+    assert.equal(index.split('\n').filter((l) => l.includes('tool writes')).length, 1, 'one index line a day, however many writes')
+    assert.equal((readFileSync(day, 'utf8').match(/tool write:/g) ?? []).length, 2)
+  } finally { s.stop(); rmSync(root, { recursive: true, force: true }) }
 })
 
 test('lint takes plain text, names each problem, and leaves no file behind (2026-12-01 eval)', async () => {
