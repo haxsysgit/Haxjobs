@@ -7,6 +7,7 @@ import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFile
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
+import { nextSteps } from '../lib/next.mjs'
 import { brief, asBriefText, handoff, readHandoff, handoffPath } from '../lib/state.mjs'
 import { writePerson } from './helpers.mjs'
 
@@ -39,7 +40,8 @@ test('brief: an empty campaign still says who, which model, and that nothing is 
     assert.equal(r.campaign.id, 'c1')
     assert.equal(r.model_revision, 7)
     assert.equal(r.usable_values, 0)
-    assert.equal(r.in_flight, 0)
+    assert.equal(r.roles.total, 0)
+    assert.deepEqual(r.urgent, [])
     assert.equal(r.inbox.exists, false)
     assert.equal(r.handoff, null)
     const text = asBriefText(r)
@@ -90,13 +92,14 @@ test('brief: roles in flight, deadlines, today\'s inbox, unanswered questions an
 
     handoff(root, { doing: 'Drafting Acme answers', next: 'Pack Acme tomorrow', questions: ['Ask about the start date'], files: ['answers.md'], now: NOW })
     const r = brief(root, { now: NOW })
-    assert.equal(r.in_flight, 3)
-    assert.equal(r.others_in_flight, 1)
-    assert.deepEqual(r.overdue.map((x) => x.app_id), [APP_A])
-    assert.deepEqual(r.open.map((x) => x.app_id), [APP_B])
+    // Tidy (2026-12-01): brief counts the roles and the waiting steps; the steps themselves are hj next's.
+    assert.equal(r.roles.to_send, 2)
+    assert.equal(r.roles.overdue, 1)
+    assert.ok(r.steps_waiting >= 2)
+    assert.equal(r.overdue, undefined)
     assert.equal(r.inbox.exists, true)
     assert.equal(r.inbox.count, 2)
-    assert.deepEqual(r.inbox.roles, ['acme: AI Engineer', 'beta: Python Developer'])
+    assert.equal(r.inbox.roles, undefined)
     assert.ok(r.questions.some((q) => q.text === 'Confirm the start date.' && q.app_id === APP_A))
     assert.ok(r.questions.some((q) => q.text === 'Ask about the start date' && q.app_id === 'handoff'))
     assert.equal(r.questions.some((q) => /must not appear/.test(q.text)), false)
@@ -110,8 +113,9 @@ test('brief: roles in flight, deadlines, today\'s inbox, unanswered questions an
     assert.equal(r.handoff.doing, 'Drafting Acme answers')
 
     const text = asBriefText(r)
-    assert.match(text, /Past the .*deadline/)
-    assert.match(text, new RegExp(APP_A))
+    assert.match(text, /1 past the 72-hour deadline/)
+    assert.match(text, /Steps waiting: \d+ \(hj next lists them/)
+    assert.doesNotMatch(text, /Past the deadline:/)
     assert.match(text, /Inbox today: .*2 new roles/)
     assert.match(text, /Confirm the start date/)
     assert.match(text, /Owner actions open: 1/)
@@ -164,8 +168,7 @@ test('brief: a large campaign still gives a short briefing', () => {
     const r = brief(root, { now: NOW })
     const out = asBriefText(r)
     assert.ok(out.length < 4000, `brief is ${out.length} characters`)
-    assert.match(out, /more role/)
-    assert.match(out, /more question|more in the inbox/)
+    assert.match(out, /Steps waiting: 40 \(hj next/)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
@@ -204,14 +207,12 @@ test('brief: a form recorded after its role\'s last timeline event shows as left
     appendFileSync(timeline, line({ ts: '2026-11-04T10:00:00Z', event: 'application/submitted', app_id: APP_C, campaign_id: 'c1', model_revision: 7, by: 'owner', model: 'owner', submitted_at: '2026-11-04', treatment: 'T1', source: 'ashby', first_seen_at: '2026-11-01' }))
     fill(APP_C, '2026-11-04T11:00:00Z')
 
+    // Tidy (2026-12-01): a half-filled form is a step, so hj next names it; the brief no longer lists it a second time.
+    const steps = nextSteps(root, { now: NOW }).steps
+    assert.match(steps.find((s) => s.app_id === APP_A).step, /form filled 2026-11-04T09:30/)
     const r = brief(root, { now: NOW })
-    assert.deepEqual(r.mid_fill.map((m) => m.app_id), [APP_A])
-    assert.equal(r.mid_fill[0].filled_at, '2026-11-04T09:30:00Z')
-    assert.equal(r.mid_fill[0].timeline_event, 'role/scored')
-    const text = asBriefText(r)
-    assert.match(text, /Left mid-fill before a restart: 1/)
-    assert.match(text, new RegExp(APP_A))
-    assert.ok(text.length < 4000, `brief is ${text.length} characters`)
+    assert.equal(r.mid_fill, undefined)
+    assert.ok(asBriefText(r).length < 4000)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
@@ -223,7 +224,6 @@ test('brief: an unreadable fill record is reported, not fatal', () => {
     mkdirSync(dir, { recursive: true })
     writeFileSync(join(dir, 'fill.json'), '{broken')
     const r = brief(root, { now: NOW })
-    assert.deepEqual(r.mid_fill, [])
     assert.equal(r.fill_errors.length, 1)
     assert.match(r.fill_errors[0], /fill\.json/)
     assert.match(asBriefText(r), /unreadable/)

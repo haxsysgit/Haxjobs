@@ -140,7 +140,7 @@ test('CLI: hj timeline add fills ts, campaign_id and model_revision, and refuses
   assert.throws(() => run(['timeline', 'add', 'role/scored', '--app', '2026-11-04-x-role', '--by', 'agent', '--model', 'deepseek-flash']), /company/)
   assert.equal(readTimeline(timeline).events.length, 1)
   const st = JSON.parse(run(['timeline', 'status', '--json']))
-  assert.equal(st.in_flight.length, 1)
+  assert.equal(st.counts.to_send, 1)
 })
 
 test('a send line may carry the moment Submit was pressed, and "now" means the line\'s own time (2026-11-26)', () => {
@@ -153,4 +153,25 @@ test('a send line may carry the moment Submit was pressed, and "now" means the l
     const line = JSON.parse(append(file, { ...base, submitted_time: 'now' }, { campaignId: 'c1' }))
     assert.equal(line.submitted_time, base.ts)
   } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('roleStatus: counts with no filter; one role by app_id with its events; by url, company or state, capped', async () => {
+  const { roleStatus } = await import('../lib/timeline.mjs')
+  const L = (o) => ({ campaign_id: 'c1', model_revision: 1, by: 'agent', model: 'test', ...o })
+  const ev = [
+    L({ ts: '2026-11-04T09:00:00Z', event: 'role/scored', app_id: '2026-11-04-acme-ai', company: 'Acme', role: 'AI', url: 'https://a.example/1', first_seen_at: '2026-11-04', verdict: 'APPLY', score: 70 }),
+    L({ ts: '2026-11-04T09:00:00Z', event: 'role/scored', app_id: '2026-11-04-beta-ops', company: 'Beta', role: 'Ops', url: 'https://b.example/2', first_seen_at: '2026-11-04', verdict: 'SKIP', score: 20 }),
+  ]
+  const now = new Date('2026-11-05T00:00:00Z')
+  const all = roleStatus(ev, {}, now)
+  assert.deepEqual([all.counts.to_send, all.counts.skipped, all.roles], [1, 1, undefined])
+  assert.match(all.hint, /app_id, url, company or state/)
+  const one = roleStatus(ev, { app_id: '2026-11-04-acme-ai' }, now)
+  assert.equal(one.roles[0].state, 'to_send')
+  assert.equal(one.roles[0].events.length, 1)
+  assert.equal(roleStatus(ev, { url: 'https://b.example/2' }, now).roles[0].app_id, '2026-11-04-beta-ops')
+  assert.equal(roleStatus(ev, { company: 'acme' }, now).roles.length, 1)
+  assert.equal(roleStatus(ev, { state: 'skipped' }, now).roles[0].app_id, '2026-11-04-beta-ops')
+  assert.deepEqual(roleStatus(ev, { url: 'https://nowhere.example' }, now).roles, [])
+  assert.throws(() => roleStatus(ev, { state: 'lost' }, now), /state must be one of/)
 })

@@ -379,3 +379,26 @@ export function roleStates(events, now = new Date()) {
   }
   return out.sort((a, b) => (a.app_id < b.app_id ? -1 : 1))
 }
+
+export const STATES = ['to_send', 'waiting', 'replied', 'saved', 'held', 'skipped', 'closed', 'other']
+const STATUS_CAP = 30
+/**
+ * The state of the roles named (tidy, 2026-12-01: one job, and never the whole timeline at once, which was 81,000
+ * characters). With no filter: counts by state and a hint. app_id gives one role with its events; url answers "is this
+ * posting already in the timeline?"; company and state give the matching rows, the first 30.
+ */
+export function roleStatus(events, { app_id = null, url = null, company = null, state = null } = {}, now = new Date()) {
+  if (state && !STATES.includes(state)) throw new Error(`state must be one of ${STATES.join(', ')}`)
+  const rows = roleStates(events, now)
+  const counts = Object.fromEntries(STATES.map((s) => [s, 0]))
+  for (const r of rows) counts[r.state]++
+  counts.overdue = rows.filter((r) => r.overdue).length
+  if (!app_id && !url && !company && !state) return { counts, hint: 'name an app_id, url, company or state to see those roles' }
+  const want = (v) => String(v ?? '').trim().toLowerCase()
+  const match = rows.filter((r) => (!app_id || r.app_id === app_id) && (!url || want(r.url) === want(url))
+    && (!company || want(r.company).includes(want(company))) && (!state || r.state === state))
+  const slim = ({ app_id, state, verdict, score, profile, company, role, url, due, overdue, sent_at, reply, latest }) =>
+    ({ app_id, state, verdict, score, profile, company, role, url, due: ['to_send', 'saved'].includes(state) ? due : null, overdue, sent_at, reply: reply ? { event: reply.event, kind: reply.kind ?? null, ts: reply.ts } : null, latest: { event: latest.event, ts: latest.ts } })
+  const out = match.slice(0, STATUS_CAP).map((r) => (app_id ? { ...slim(r), events: effective(events).filter((e) => e.app_id === r.app_id) } : slim(r)))
+  return { counts, roles: out, ...(match.length > STATUS_CAP ? { more: match.length - STATUS_CAP, hint: 'narrow it with company or app_id' } : {}) }
+}

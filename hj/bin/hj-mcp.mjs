@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { resolve, relative, isAbsolute, join } from 'node:path'
 import { realpathSync, readFileSync } from 'node:fs'
 import { findRoot, paths, modelRevision } from '../lib/root.mjs'
-import { append, readTimeline, inFlight, status, check } from '../lib/timeline.mjs'
+import { append, readTimeline, check, roleStatus, STATES } from '../lib/timeline.mjs'
 import { checkSource, checkSavedPosting, traceSavedPosting } from '../lib/source.mjs'
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
 import { KINDS } from '../lib/mail/recognise.mjs'
@@ -115,8 +115,12 @@ const TOOLS = [
   },
   {
     name: 'timeline_status',
-    description: 'Roles in the timeline: the latest event for each, APPLY or MAYBE roles past the 72-hour deadline and not sent, and those still open. Read-only.',
-    inputSchema: { type: 'object', properties: {} },
+    description: "The state of the roles you name: app_id (one role and its events), url (is this posting already in the timeline?), company, or state (the first 30). With none, counts by state only. For what to do next, use next. Read-only.",
+    inputSchema: { type: 'object', properties: {
+      app_id: { type: 'string', description: 'One role, YYYY-MM-DD-company-role' },
+      url: { type: 'string', description: "A posting's URL, to check it is not already in the timeline before scoring it" },
+      company: { type: 'string', description: 'Roles at this employer (part of the name is enough)' },
+      state: { type: 'string', enum: ['to_send', 'waiting', 'replied', 'saved', 'held', 'skipped', 'closed', 'other'] } } },
   },
   {
     name: 'timeline_check',
@@ -125,7 +129,7 @@ const TOOLS = [
   },
   {
     name: 'brief',
-    description: 'One short briefing for a new session: who Hax works for, model revision, roles in flight with deadlines, overdue items, today\'s watch-tower inbox, questions waiting for the person, recent outcomes and the last handoff. Read-only; call it first instead of reading many files.',
+    description: "The start of a session: who Hax works for, the model revision, what is due in the next 48 hours, the roles counted by state, how many steps wait (next lists them), today's inbox count, questions waiting for the person, recent outcomes, the mail reading's health and the last handoff. Read-only; call it first, then next.",
     inputSchema: { type: 'object', properties: {} },
   },
   {
@@ -477,12 +481,9 @@ async function run(name, a = {}) {
       break
     }
     case 'timeline_status': {
-      const { events, bad } = readTimeline(person.timeline)
-      const st = status(events)
-      let profiles = null
-      try { profiles = loadProfiles(root) } catch { /* no profiles: rows without a kind */ }
-      const add = (rows) => (profiles ? withProfiles(profiles, rows) : rows)
-      return { in_flight: inFlight(events), overdue: add(st.overdue), open: add(st.open), unreadable_lines: bad }
+      const { events } = readTimeline(person.timeline)
+      try { return roleStatus(events, { app_id: a.app_id ?? null, url: a.url ?? null, company: a.company ?? null, state: a.state ?? null }) } catch (err) { fail(err.message) }
+      break
     }
     case 'timeline_check': return check(person.timeline, person.campaign.id)
     case 'mail_accounts': return mailAccounts(root)

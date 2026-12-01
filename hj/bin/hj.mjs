@@ -64,7 +64,7 @@
 // Exit codes: 0 ok, 1 refused or problems found, 2 usage.
 import { readFileSync } from 'node:fs'
 import { findRoot, paths, modelRevision } from '../lib/root.mjs'
-import { append, readTimeline, inFlight, status, check } from '../lib/timeline.mjs'
+import { append, readTimeline, check, roleStatus, STATES } from '../lib/timeline.mjs'
 import { pack, packCv } from '../lib/pack.mjs'
 import { loadBank, answer } from '../lib/answer.mjs'
 import { lint } from '../lib/lint.mjs'
@@ -239,20 +239,18 @@ function timeline(sub, { pos, opt }) {
     return
   }
   if (sub === 'status') {
+    // Tidy (2026-12-01): the state of the roles named; with none, counts by state.
     const { events, bad } = readTimeline(file)
-    const st = status(events)
-    let profiles = null
-    try { profiles = loadProfiles(root) } catch { /* no profiles: rows without a kind */ }
-    const add = (rows) => (profiles ? withProfiles(profiles, rows) : rows)
-    const s = { in_flight: inFlight(events), overdue: add(st.overdue), open: add(st.open), saved: st.saved, unreadable_lines: bad }
-    if (opt.json) { console.log(JSON.stringify(s, null, 2)); return }
-    const KIND = { office: 'office', hands_on: 'hands-on' }
-    const tag = (r) => (r.kind ? `  [${KIND[r.kind]}${r.profile ? `, ${r.profile}` : ''}]` : '')
-    const row = (r) => `  ${r.app_id}  ${r.verdict} ${r.score ?? ''}  due ${r.due.slice(0, 16).replace('T', ' ')} UTC  (latest: ${r.latest})${tag(r)}`
-    console.log(`${s.in_flight.length} roles in the timeline.`)
-    console.log(s.overdue.length ? `Past the 72-hour deadline, not sent (${s.overdue.length}):\n${s.overdue.map(row).join('\n')}` : 'Nothing past the 72-hour deadline.')
-    console.log(s.open.length ? `Still open, not sent (${s.open.length}):\n${s.open.map(row).join('\n')}` : 'No open APPLY or MAYBE roles waiting.')
-    if (s.saved.length) console.log(`Saved to come back to (${s.saved.length}, hj save list):\n${s.saved.map((x) => `  ${x.app_id}  ${x.kind === 'mid_fill' ? 'half filled' : 'apply later'}${x.by_date ? `, come back by ${x.by_date}` : ''}: ${x.reason}`).join('\n')}`)
+    const r = refused(() => roleStatus(events, { app_id: opt.app ?? pos[0] ?? null, url: opt.url ?? null, company: opt.company ?? null, state: opt.state ?? null }))
+    if (bad.length) r.unreadable_lines = bad.map((b) => b.line)
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    const c = r.counts
+    console.log(`${Object.entries(c).filter(([k, n]) => n && k !== 'overdue').map(([k, n]) => `${n} ${k.replace('_', ' ')}`).join(', ')}${c.overdue ? ` (${c.overdue} to send past the 72-hour deadline)` : ''}.`)
+    if (!r.roles) { console.log(`Name an app_id, --url, --company or --state (${STATES.join(', ')}) to see those roles.`); return }
+    if (!r.roles.length) { console.log('No role matches.'); return }
+    for (const x of r.roles) console.log(`  ${x.app_id}  ${x.state}${x.verdict ? ` ${x.verdict} ${x.score ?? ''}` : ''}${x.profile ? ` [${x.profile}]` : ''}${x.due ? `  due ${x.due.slice(0, 16).replace('T', ' ')} UTC` : ''}  latest ${x.latest.event} ${x.latest.ts.slice(0, 10)}`)
+    for (const e of r.roles[0].events ?? []) console.log(`    ${e.ts}  ${e.event}${e.kind ? ` ${e.kind}` : ''}`)
+    if (r.more) console.log(`  (+${r.more} more; ${r.hint})`)
     if (bad.length) console.log(`Unreadable lines: ${bad.map((b) => b.line).join(', ')}`)
     return
   }

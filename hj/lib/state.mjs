@@ -10,14 +10,13 @@ import { display, modelRevision, paths } from './root.mjs'
 import { readTimeline, status, effective, roleStates } from './timeline.mjs'
 import { usable } from './model.mjs'
 import { readFill } from './fill.mjs'
-import { listSaved } from './save.mjs'
-import { liveChecksDue } from './surface.mjs'
+import { nextSteps, urgentSteps, forAgent } from './next.mjs'
 import { checkMap } from './repomap.mjs'
 import { loadAccounts, readCursor, listRecords } from './mail/store.mjs'
 import { mailPropose } from './mail/index.mjs'
 
 export const HANDOFF_SCHEMA = 'hax.handoff/1'
-export const CAP = { roles: 5, inbox: 3, questions: 5, outcomes: 3, midFill: 3, saved: 5 }
+export const CAP = { urgent: 8, questions: 5, outcomes: 3 }
 
 export const handoffPath = (root) => join(root, 'state', 'handoff.json')
 
@@ -72,7 +71,7 @@ export function inboxFor(root, now = new Date()) {
     const hit = line.match(/^- \[ \] (.+?)(?: \||$)/)
     if (hit) roles.push(hit[1].trim())
   }
-  return { path: display(root, file), exists: true, count: roles.length, roles: roles.slice(0, CAP.inbox), roles_total: roles.length }
+  return { path: display(root, file), exists: true, count: roles.length, roles_total: roles.length }
 }
 
 /**
@@ -143,25 +142,14 @@ const DUE_KINDS = new Set(['task', 'intro_call', 'interview', 'offer'])
 const REPLY = new Set(['acknowledged', 'task', 'intro_call', 'interview', 'rejection', 'offer'])
 
 /**
- * Plan 011 slice 7: what mail says needs the owner, first in the briefing. Tasks and invitations with a deadline
- * still ahead (or passed in the last two days), soonest first and those within 48 hours marked; messages waiting for a
- * decision; and when each inbox was last read, flagged when more than a day ago (stale context). Counts and labels
- * only: no subject or address from mail.
+ * Plan 011 slice 7: the health of the mail reading: messages waiting for a decision, lines waiting for the owner's yes,
+ * and when each inbox was last read, flagged when more than a day ago (stale context). Counts and labels only. The
+ * deadlines a reply gives are hj next's (tidy, 2026-12-01), so the brief and next can never disagree about them.
  */
 export function mailFor(root, events, now = new Date()) {
   const p = paths(root)
   let accounts = []
   try { accounts = loadAccounts(p.mail) } catch (err) { return { configured: false, error: err.message, due: [], to_decide: 0, to_approve: 0, accounts: [] } }
-  const today = now.toISOString().slice(0, 10)
-  const twoDaysAgo = new Date(now.getTime() - 2 * 864e5).toISOString().slice(0, 10)
-  const soon = new Date(now.getTime() + 2 * 864e5).toISOString().slice(0, 10)
-  const latestByApp = new Map()
-  for (const e of events) if (!latestByApp.has(e.app_id) || e.ts >= latestByApp.get(e.app_id).ts) latestByApp.set(e.app_id, e)
-  const due = events
-    .filter((e) => e.event === 'response/received' && DUE_KINDS.has(e.kind) && e.deadline && String(e.deadline).slice(0, 10) >= twoDaysAgo)
-    .filter((e) => !['outcome/recorded'].includes(latestByApp.get(e.app_id)?.event))
-    .map((e) => ({ app_id: e.app_id, kind: e.kind, deadline: String(e.deadline).slice(0, 10), within_48h: String(e.deadline).slice(0, 10) <= soon, passed: String(e.deadline).slice(0, 10) < today }))
-    .sort((a, b) => a.deadline.localeCompare(b.deadline))
   let toDecide = 0
   for (const r of listRecords(p.mail)) {
     const k = r.recognised?.kind, m = r.match?.status
@@ -172,7 +160,6 @@ export function mailFor(root, events, now = new Date()) {
   try { toApprove = mailPropose(root, { model: 'brief', write: false, now }).events.length } catch { toApprove = 0 }
   return {
     configured: accounts.length > 0,
-    due,
     to_decide: toDecide,
     to_approve: toApprove,
     accounts: accounts.map((a) => {
@@ -213,34 +200,21 @@ export function brief(root, { now = new Date() } = {}) {
   for (const e of recent) latestOutcome.set(e.app_id, { ts: e.ts, event: e.event, app_id: e.app_id, detail: e.kind ?? e.outcome ?? e.stage ?? '' })
   const outcomes = [...latestOutcome.values()].slice(-CAP.outcomes).reverse()
 
-  const savedRows = listSaved(root, { now })
-  const savedSet = new Set(savedRows.map((x) => x.id))
-  const midAll = midFillFor(root, events)
-  // A half-filled form the owner saved is shown once, under Saved; the mid-fill line keeps the ones nobody saved.
-  const mid = { ...midAll, rows: midAll.rows.filter((m) => !savedSet.has(m.app_id)) }
-  mid.total = mid.rows.length
-  const latest = new Map()
-  for (const e of events) if (!latest.has(e.app_id) || e.ts >= latest.get(e.app_id).ts) latest.set(e.app_id, e)
-  const active = [...latest.values()].filter((e) => e.event !== 'application/submitted' && e.event !== 'outcome/recorded').length
-
+  // Tidy (2026-12-01): the steps are hj next's; the brief shows only the next 48 hours of them and the count.
+  const queue = nextSteps(root, { now })
+  const acting = forAgent(queue).steps.filter((x) => x.state !== 'saved')
+  const fills = midFillFor(root, events)
   return {
     at: now.toISOString().replace(/\.\d{3}Z$/, 'Z'),
     person: { ...person.person },
     campaign: { ...person.campaign },
     model_revision: model.revision,
     usable_values: model.items.length,
-    in_flight: active,
     roles: roleCounts(roleStates(readTimeline(person.timeline).events, now)),
-    others_in_flight: Math.max(0, active - s.overdue.length - s.open.length - s.held.length - s.saved.length),
-    held: s.held.length,
-    overdue: s.overdue,
-    open: s.open,
-    saved: savedRows.slice(0, CAP.saved),
-    saved_total: savedRows.length,
-    mid_fill: mid.rows.slice(0, CAP.midFill),
-    mid_fill_total: mid.total,
-    fill_errors: mid.errors,
-    inbox: inboxFor(root, now),
+    urgent: urgentSteps(queue, now).slice(0, CAP.urgent),
+    steps_waiting: acting.length,
+    fill_errors: fills.errors,
+    inbox: (({ path, exists, count }) => ({ path, exists, count }))(inboxFor(root, now)),
     questions,
     questions_total: seenQuestions.size,
     outcomes,
@@ -249,7 +223,6 @@ export function brief(root, { now = new Date() } = {}) {
     mail: mailFor(root, events, now),
     handoff: last,
     handoff_error: handoffError,
-    live_checks: (() => { try { return liveChecksDue(root, { now }).filter((x) => x.due) } catch { return [] } })(),
     // The repo map that keeps itself true (2026-12-01): drift is named at the start of a session, not found by a reader.
     repo_map: (() => { try { const c = checkMap(root); return c.ok ? null : { problems: c.problems.length, first: c.problems[0] } } catch { return null } })(),
   }
@@ -265,56 +238,22 @@ function roleCounts(rows) {
 const rolesLine = (c) => `Roles: ${c.total} in the timeline: ${c.to_send} to send${c.overdue ? ` (${c.overdue} past the 72-hour deadline)` : ''}, ${c.waiting} sent and waiting for a reply, ${c.replied} with a reply, ${c.skipped} skipped, ${c.closed} closed${c.held ? `, ${c.held} on hold` : ''}${c.saved ? `, ${c.saved} saved` : ''}${c.other ? `, ${c.other} leads or outreach with no score` : ''}.`
 const capLine = (shown, total, what) => (total > shown ? `    (+${total - shown} more ${what})` : null)
 
-/** The briefing as short plain text. */
+/** The briefing as short plain text: who, the next 48 hours, counts, then what only the start of a session needs. */
 export function asBriefText(r) {
-  const groups = []
-  if (r.overdue.length) groups.push(`${r.overdue.length} past the 72-hour deadline`)
-  if (r.open.length) groups.push(`${r.open.length} still open`)
-  if (r.others_in_flight) groups.push(`${r.others_in_flight} in other states (SKIP, submitted and waiting, or a reply already logged)`)
   const lines = [
     `Hax briefing, ${r.at}`,
     `Person: ${r.person.full_name} (${r.person.id}), campaign ${r.campaign.id}. Model revision ${r.model_revision}, ${plural(r.usable_values, 'usable value', 'usable values')}.`,
-    r.roles ? rolesLine(r.roles) : `Roles in flight: ${r.in_flight}${groups.length ? `, ${groups.join(', ')}` : ''}.`,
   ]
-  if (r.mail?.due?.length) {
-    // Deadlines from mail go first (Plan 011): a task or an invitation missed costs the role.
-    lines.splice(2, 0, 'Due from mail:', ...r.mail.due.map((d) => `  ${d.within_48h ? '!! ' : ''}${d.deadline}  ${d.app_id}  ${d.kind}${d.passed ? ' (deadline passed)' : ''}`))
+  if (r.urgent.length) {
+    // First, because a task or an invitation missed costs the role (Plan 011).
+    lines.push('Due in the next 48 hours:', ...r.urgent.map((u) => `  !! ${u.app_id}: ${u.step}`))
   }
-  if (r.overdue.length) {
-    lines.push('  Past the deadline:')
-    for (const row of r.overdue.slice(0, CAP.roles)) lines.push(`    ${row.app_id}  ${row.verdict} ${row.score}  due ${row.due}`)
-    const more = capLine(Math.min(r.overdue.length, CAP.roles), r.overdue.length, 'roles')
-    if (more) lines.push(more)
-  }
-  if (r.open.length) {
-    lines.push('  Still open:')
-    for (const row of r.open.slice(0, CAP.roles)) lines.push(`    ${row.app_id}  ${row.verdict} ${row.score}  due ${row.due}`)
-    const more = capLine(Math.min(r.open.length, CAP.roles), r.open.length, 'roles')
-    if (more) lines.push(more)
-  }
-  if (!r.overdue.length && !r.open.length) lines.push('  Nothing to send.')
-  if (r.saved_total) {
-    lines.push(`Saved for later: ${r.saved_total} (hj save list).`)
-    for (const x of r.saved) lines.push(`  - ${x.id}  ${x.kind === 'mid_fill' ? 'half filled' : 'apply later'}${x.by_date ? `, come back by ${x.by_date}` : ''}: ${x.reason}. Next: ${x.step}`)
-    const moreSaved = capLine(r.saved.length, r.saved_total, 'saved')
-    if (moreSaved) lines.push(moreSaved)
-  }
-  if (r.mid_fill_total) {
-    lines.push(`Left mid-fill before a restart: ${r.mid_fill_total} (hj save <app_id> keeps one to continue later).`)
-    for (const m of r.mid_fill) {
-      const when = m.filled_at ? `form recorded ${m.filled_at}` : 'form recorded at an unknown time'
-      lines.push(`  - ${m.app_id}: ${when}${m.timeline_event ? `, last timeline event ${m.timeline_event}` : ''}`)
-    }
-    const moreMid = capLine(r.mid_fill.length, r.mid_fill_total, 'mid-fill')
-    if (moreMid) lines.push(moreMid)
-  }
+  lines.push(rolesLine(r.roles))
+  lines.push(r.steps_waiting ? `Steps waiting: ${r.steps_waiting} (hj next lists them, most urgent first).` : 'Steps waiting: none.')
   if (r.fill_errors.length) lines.push(`Fill records unreadable: ${r.fill_errors.length} (${r.fill_errors[0]}).`)
   lines.push(r.inbox.exists
     ? `Inbox today: ${r.inbox.path}, ${plural(r.inbox.count, 'new role', 'new roles')}.`
     : `Inbox today: none at ${r.inbox.path}.`)
-  for (const role of r.inbox.roles) lines.push(`  - ${role}`)
-  const inboxMore = capLine(r.inbox.roles.length, r.inbox.roles_total, 'in the inbox')
-  if (inboxMore) lines.push(inboxMore)
   if (r.questions.length) {
     lines.push(`Questions waiting for the person: ${r.questions_total}${r.questions_total > r.questions.length ? ` (first ${r.questions.length})` : ''}.`)
     for (const q of r.questions) lines.push(`  - ${q.app_id === 'handoff' ? 'handoff' : q.app_id}: ${q.text}`)
@@ -348,7 +287,6 @@ export function asBriefText(r) {
     }
   }
   if (r.repo_map) lines.push(`Repo map drifted (${r.repo_map.problems}): ${r.repo_map.first}. Run hj map check.`)
-  if (r.live_checks?.length) lines.push(`Live profile checks due: ${r.live_checks.map((x) => `${x.surface} ${x.last_checked ? `${x.days_since} days ago` : 'never checked'}`).join('; ')} (hj surface check <surface> --live <file>).`)
   if (r.handoff_error) lines.push(`Last handoff: unreadable (${r.handoff_error}).`)
   else if (!r.handoff) lines.push('Last handoff: none yet; the next session starts fresh.')
   else {

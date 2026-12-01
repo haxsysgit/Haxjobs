@@ -92,7 +92,11 @@ test('timeline tools on a scratch campaign: add, refuse, status, check', async (
     assert.equal(bad.result.isError, true)
     assert.match(bad.result.content[0].text, /company/)
     assert.equal(readFileSync(join(root, 'campaign', 'timeline.jsonl'), 'utf8').trim().split('\n').length, 1)
-    assert.equal(body(await call(s, 'timeline_status')).open.length, 1)
+    // Tidy (2026-12-01): status answers for the roles named; with none, counts only.
+    assert.equal(body(await call(s, 'timeline_status')).counts.to_send, 1)
+    assert.equal(body(await call(s, 'timeline_status')).roles, undefined)
+    assert.equal(body(await call(s, 'timeline_status', { state: 'to_send' })).roles.length, 1)
+    assert.equal(body(await call(s, 'timeline_status', { url: 'https://jobs.example.com/1' })).roles[0].app_id, `${today}-acme-ai-engineer`)
     assert.equal(body(await call(s, 'timeline_check')).errors.length, 0)
   } finally { s.stop() }
 })

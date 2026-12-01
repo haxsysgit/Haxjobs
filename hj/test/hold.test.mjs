@@ -97,7 +97,7 @@ test('E: held roles leave hj next, status and the brief, and are counted once', 
   const s = status(events, NOW)
   assert.ok(![...s.overdue, ...s.open].some((r) => r.app_id.startsWith('2026-11-23-mitie-cleaner')))
   assert.equal(s.held.length, 2)
-  assert.equal(brief(root, { now: NOW }).held, 2)
+  assert.equal(brief(root, { now: NOW }).roles.held, 2)
 })
 
 test('E: hj hold set, list and lift on the command line', () => {

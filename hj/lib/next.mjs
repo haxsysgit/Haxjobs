@@ -124,6 +124,17 @@ export function nextSteps(root, { now = new Date() } = {}) {
 }
 
 /**
+ * The steps due in the next 48 hours, for the brief: an employer's reply with a deadline first (an interview, a task),
+ * then roles whose 72 hours run out, each group soonest first (2026-12-01: the Anabas interview sat fifth behind roles).
+ */
+export function urgentSteps(r, now = new Date()) {
+  const soon = now.getTime() + 48 * 3600e3
+  return r.steps.filter((s) => s.state !== 'saved' && s.due && whenOf(s.due) >= now.getTime() && whenOf(s.due) <= soon)
+    .sort((a, b) => (a.state === 'replied' ? 0 : 1) - (b.state === 'replied' ? 0 : 1) || whenOf(a.due) - whenOf(b.due))
+    .map(({ app_id, step, due }) => ({ app_id, step, due }))
+}
+
+/**
  * What an agent is handed (the MCP tool and --json): the steps to act on and the saved roles in full; the roles sent and
  * quietly waiting under 14 days are counted, since there is nothing to do for them (39,000 characters before, 2026-12-01).
  */
