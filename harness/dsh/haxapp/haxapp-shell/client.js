@@ -117,20 +117,23 @@ window.__ModuleLoader__.load({
     }
 
     // The views, in the column's order. `later` names the plan that fills a view not built yet.
+    // 017g S1: the column holds four places: Today (the home chat, not a page), Your search, You, Plan. The groups
+    // fold; Hax at work has no row of its own and is reached from the live strip.
     const VIEWS = [
-      { id: 'today', label: 'Today', count: 'today', wait: true, icon: 'waiting' },
-      { id: 'running', label: 'Hax at work', count: 'running', icon: 'running' },
-      { group: 'Your search' },
-      { id: 'roles', label: 'Roles', count: 'roles', icon: 'roles' },
-      { id: 'replies', label: 'Replies and interviews', count: 'replies', icon: 'replies' },
-      { id: 'sent', label: 'Sent, no reply', count: 'sent_no_reply', icon: 'sent' },
-      { id: 'people', label: 'People', count: 'people', icon: 'people' },
-      { id: 'held', label: 'On hold', count: 'on_hold', icon: 'held' },
-      { group: 'You' },
-      { id: 'record', label: 'Your record', later: '017f', icon: 'writing' },
-      { id: 'cvs', label: 'CVs', later: '017d', icon: 'cvs' },
+      { id: 'running', label: 'Hax at work', hidden: true },
+      { group: 'Your search', fold: 'search', icon: 'roles' },
+      { id: 'roles', label: 'Roles', in: 'search', icon: 'roles' },
+      { id: 'replies', label: 'Replies and interviews', in: 'search', icon: 'replies' },
+      { id: 'sent', label: 'Sent, no reply', in: 'search', icon: 'sent' },
+      { id: 'people', label: 'People', in: 'search', icon: 'people' },
+      { id: 'held', label: 'On hold', in: 'search', icon: 'held' },
+      { group: 'You', fold: 'you', icon: 'writing' },
+      { id: 'record', label: 'Your record', later: '017f', in: 'you', icon: 'writing' },
+      { id: 'cvs', label: 'CVs', later: '017d', in: 'you', icon: 'cvs' },
       { id: 'plan', label: 'Plan', later: '017f', icon: 'sprint' },
     ]
+    /** The places in the column, in order. */
+    const places = () => ['Today', ...VIEWS.filter((v) => v.group || (v.id && !v.hidden && !v.in)).map((v) => v.group ?? v.label)]
     const viewKeys = () => VIEWS.filter((v) => v.id).map((v) => KEY(v.id))
 
     /** The panel list's entries (Plugins, Automation tasks ...) as { id, label }, by order. */
@@ -278,7 +281,46 @@ window.__ModuleLoader__.load({
       return at ? same([norm(at.text), ...pending]) : false
     }
 
-    const shape = { humanise, inboxRole, isHeld, waiting, counts, when, config, viewKeys, systemEntries, sandboxWorkspace, chatRows, taskPrompt, laneIds, stepState, taskState, pendingOf, editSteps, openPart, steerText, proposalMatches }
+    // ---- 017g S1: the home, a standing chat with Hax ----
+
+    const HOME_KEY = 'haxapp.home.v1'
+
+    /** The home chat: the stored session while it is in the sandbox and not archived; otherwise a new one is made. */
+    function homeSession({ list, workspaces, sandbox, stored }) {
+      const ws = sandboxWorkspace(workspaces?.items, sandbox)
+      const archived = new Set(workspaces?.archivedSessionIds ?? [])
+      const ok = stored && ws && (ws.sessionIds ?? []).includes(stored) && !archived.has(stored) && list?.byId?.[stored]
+      return ok ? { id: stored, make: false } : { id: null, make: true }
+    }
+
+    /** How soon a consultation needs the person: within 24 hours (or overdue) is now; a later date soon; no date later. */
+    function urgency(c, now = new Date()) {
+      const t = c?.due ? new Date(c.due).getTime() : NaN
+      if (Number.isNaN(t)) return 'later'
+      return t - now.getTime() < 86400e3 ? 'now' : 'soon'
+    }
+
+    const dayPart = (d) => (d.getHours() < 12 ? 'Morning' : d.getHours() < 18 ? 'Afternoon' : 'Evening')
+
+    /** What the pins show: a greeting, the lead line, the pins in hj today's order with their urgency, and the rest. */
+    function pinsView(t, now = new Date()) {
+      const all = (t?.consultations?.length ?? 0) + (t?.more_total ?? 0)
+      return {
+        greeting: `${dayPart(now)}${t?.person ? `, ${t.person}` : ''}.`,
+        lead: all ? `${all} thing${all > 1 ? 's' : ''} need${all > 1 ? '' : 's'} you.` : 'Nothing needs you right now.',
+        pins: (t?.consultations ?? []).map((c) => ({ ...c, urgency: urgency(c, now) })),
+        more: (t?.more ?? []).map((c) => ({ ...c, urgency: urgency(c, now) })),
+      }
+    }
+
+    /** The column's live line: the newest running chat, and how many more run; null when Hax is not working. */
+    function liveStrip(rows) {
+      const run = (rows ?? []).filter((r) => r.state === 'running')
+      if (!run.length) return null
+      return { id: run[0].id, text: `Hax is working: ${run[0].title}${run.length > 1 ? `, and ${run.length - 1} more` : ''}` }
+    }
+
+    const shape = { humanise, inboxRole, isHeld, waiting, counts, when, config, viewKeys, systemEntries, sandboxWorkspace, chatRows, taskPrompt, laneIds, stepState, taskState, pendingOf, editSteps, openPart, steerText, proposalMatches, homeSession, urgency, pinsView, liveStrip, places }
 
     // ---- stores: getSnapshot / subscribe sources, turned into hooks by the slot renderer ----
 
@@ -339,6 +381,48 @@ window.__ModuleLoader__.load({
     const ask = (item) => startTask(taskPrompt(item))
     const openChat = (sessionId) => navigation?.openSession(sessionId)
 
+    // 017g S1: the home chat's id lives in this browser's storage; lost storage only means a new home chat.
+    const stash = {
+      get: () => { try { return globalThis.localStorage?.getItem(HOME_KEY) ?? null } catch { return null } },
+      set: (id) => { try { globalThis.localStorage?.setItem(HOME_KEY, id) } catch {} },
+    }
+    let sessionList = null
+    const homeId = () => stash.get()
+    /** Whether the services the home needs have loaded. */
+    // Both lists must be 'ready': on a reload the session list is 'pending' with nothing in it, and reading it then
+    // would lose the home.
+    const homeReady = () => Boolean(navigation && sandboxId() && sessionList?.getSnapshot()?.phase === 'ready'
+      && workspaceService?.list?.getSnapshot()?.phase === 'ready')
+    /** Opens the home chat, making it when there is none. False when the services are not ready yet. */
+    function openHome() {
+      if (!homeReady()) return false
+      const r = homeSession({ list: sessionList.getSnapshot(), workspaces: workspaceService.list.getSnapshot(), sandbox: config().sandbox, stored: stash.get() })
+      if (!r.make) { navigation.openSession(r.id); return true }
+      const before = navigation.mainReference?.sessionId
+      navigation.startSession(sandboxId(), { agentPreset: 'hax' })
+      // startSession returns nothing; the new chat is the main view's session once it has switched away from the
+      // one shown before.
+      let tries = 30
+      const learn = () => {
+        const id = navigation?.mainReference?.sessionId
+        if (id && id !== before) stash.set(id)
+        else if (--tries > 0) setTimeout(learn, 100)
+      }
+      learn()
+      return true
+    }
+    const isHome = (sessionId) => Boolean(sessionId) && sessionId === homeId()
+
+    // 017g S1: answering a pin sends the answer into the home chat as the person's own message (owner approved the
+    // design 2026-12-02). Each pin sends once, so a second press does nothing.
+    const answered = new Set()
+    function answerPin(input, pinId, text) {
+      if (!input || answered.has(pinId)) return false
+      answered.add(pinId)
+      input.setDraft(text); input.submit()
+      return true
+    }
+
     // ---- look ----
 
     // Dark by default (owner, 2026-12-01), the palette of plans/017-today-sample.html: ink on night navy, brass only for real deadlines.
@@ -349,16 +433,29 @@ window.__ModuleLoader__.load({
 .hxa,.hxa-col{${TOKENS}color:var(--text);font-family:var(--font);font-size:13px;line-height:1.45;-webkit-font-smoothing:antialiased}
 .hxa,.hxa-col,.hxa *,.hxa-col *{box-sizing:border-box}
 .hxa-col{width:100%;height:100%;display:flex;flex-direction:column;background:var(--side);border-right:1px solid var(--line);padding:10px 8px 8px;overflow:hidden}
-.hxa-col .head{display:flex;align-items:center;gap:8px;height:32px;padding:0 6px;flex:none}
+.hxa-col .head{display:flex;align-items:center;gap:8px;height:44px;padding:0 6px;flex:none}
 .hxa-col .logo{width:20px;height:20px;border-radius:5px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-weight:600;font-size:11px;flex:none}
 .hxa-col .name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hxa-col .icon-btn{all:unset;margin-left:auto;width:26px;height:26px;display:grid;place-items:center;border-radius:6px;color:var(--text-3);cursor:pointer}
+.hxa-col .icon-btn{all:unset;margin-left:auto;width:44px;height:44px;display:grid;place-items:center;border-radius:6px;color:var(--text-3);cursor:pointer}
 .hxa-col .icon-btn:hover{background:var(--hover);color:var(--text)}
+.hxa-col .icon-btn:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .hxa-col .cmd{display:flex;align-items:center;gap:8px;margin:6px 2px 10px;height:30px;padding:0 8px;border:1px solid var(--line-2);border-radius:6px;color:var(--text-3);flex:none}
 .hxa-col .scroll{flex:1;min-height:0;overflow-y:auto;margin:0 -8px;padding:0 8px}
 .hxa-col .grp{margin:14px 8px 4px;font-size:11.5px;color:var(--text-3);display:flex;align-items:center;gap:6px}
-.hxa-col .row{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:9px;width:100%;height:30px;padding:0 8px;border-radius:6px;color:var(--text-2);cursor:pointer;white-space:nowrap}
+.hxa-col .row{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 10px;border-radius:8px;color:var(--text-2);cursor:pointer;white-space:nowrap;font-size:15px}
+.hxa-col .row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.hxa-col .row.sub{padding-left:34px;font-size:14.5px}
+.hxa-col .row.sub svg{display:none}
+.hxa-col .grp-row{color:var(--text)}
+.hxa-col .chev{margin-left:auto;display:grid;transition:transform .15s}
+.hxa-col .chev.open{transform:rotate(90deg)}
+.hxa-col .dot{margin-left:auto;width:9px;height:9px;border-radius:5px;background:var(--wait);flex:none}
+.hxa-col .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.hxa-col .strip .row.live{color:var(--text);font-size:14px}
+.hxa-col .strip .row.live .lbl{white-space:normal;line-height:1.3;padding:6px 0}
+@media (prefers-reduced-motion:reduce){.hxa-col .chev{transition:none}}
 .hxa-col .row:hover{background:var(--hover);color:var(--text)}
+.hxa-col .row[disabled]{opacity:.5;cursor:default}
 .hxa-col .row.on{background:var(--active);color:var(--text)}
 .hxa-col .row svg{flex:none;color:var(--text-3)}
 .hxa-col .row.on svg{color:var(--text)}
@@ -536,7 +633,36 @@ window.__ModuleLoader__.load({
 @media (prefers-reduced-motion:reduce){.hxa .today .fold::before{transition:none}}
 `
 
-    function Style() { return h('style', null, CSS + LANE_CSS + TODAY_CSS) }
+    // 017g S1: the pins. Urgency is said in words and shown by order, never by colour alone; 44 px targets.
+    const PINS_CSS = `
+.hxa-pins{${TOKENS}color:var(--text);font-family:var(--font);font-size:15px;line-height:1.45;box-sizing:border-box;width:100%;max-height:max(88px,min(56vh,calc(100vh - 300px)));overflow-y:auto;padding:4px 8px 10px;margin-bottom:6px}
+.hxa-pins *{box-sizing:border-box}
+.hxa-pins .hi{font-size:22px;font-weight:700;letter-spacing:-.01em;margin:4px 0 0}
+.hxa-pins .lead{font-size:15px;color:var(--text-2);margin:2px 0 12px}
+.hxa-pins .list{display:flex;flex-direction:column;gap:8px}
+.hxa-pins .pin{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;outline:none}
+.hxa-pins .pin.now{border-color:var(--wait);border-left-width:4px}
+.hxa-pins .pin:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hxa-pins .pk{display:flex;flex-wrap:wrap;gap:10px;font-size:13.5px;color:var(--text-2)}
+.hxa-pins .pin.now .pw{color:var(--wait);font-weight:700}
+.hxa-pins .kl{font-weight:700}
+.hxa-pins .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.hxa-pins .pt{font-size:16px;font-weight:700;margin:2px 0;line-height:1.3}
+.hxa-pins .py{font-size:14.5px;color:var(--text-2);max-width:42em}
+.hxa-pins .pa{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.hxa-pins .b{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;font-size:15px;font-weight:500;padding:0 16px;min-height:44px;min-width:44px;border-radius:10px;background:var(--panel-2);color:var(--text)}
+.hxa-pins .b.p{background:var(--accent);color:var(--on-accent)}
+.hxa-pins .b:hover{filter:brightness(1.1)}
+.hxa-pins .b:focus-visible,.hxa-pins .fold:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hxa-pins .pin.done .pt,.hxa-pins .pin.done .py{opacity:.6}
+.hxa-pins .pd{margin-top:8px;font-size:14.5px;color:var(--ok);font-weight:500}
+.hxa-pins .fold{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:6px 2px 0;font-size:15px;font-weight:500;color:var(--text)}
+.hxa-pins .fold::before{content:'';width:7px;height:7px;border-right:2px solid var(--text-3);border-bottom:2px solid var(--text-3);transform:rotate(-45deg);transition:transform .2s}
+.hxa-pins .fold[aria-expanded="true"]::before{transform:rotate(45deg)}
+@media (prefers-reduced-motion:reduce){.hxa-pins .fold::before{transition:none}}
+`
+
+    function Style() { return h('style', null, CSS + LANE_CSS + TODAY_CSS + PINS_CSS) }
 
     // ---- the column (the frame's `sidebar` seat) ----
 
@@ -551,11 +677,10 @@ window.__ModuleLoader__.load({
 
     function Chats({ rows, rail, openChat, active }) {
       const [all, setAll] = React.useState(false)
-      if (!rows.length) return rail ? null : h('div', { className: 'grp' }, 'Chats with Hax', h('span', { className: 'n' }, 'none yet'))
+      if (!rows.length) return rail ? null : h('div', { className: 'row sub', style: { cursor: 'default' } }, h('span', { className: 'lbl' }, 'No other chats yet'))
       const shown = all ? rows : rows.slice(0, 10)
       return [
-        rail ? null : h('div', { className: 'grp', key: 'g' }, 'Chats with Hax'),
-        ...shown.map((r) => h('button', { key: r.id, type: 'button', className: r.current && active === null ? 'row chat on' : 'row chat', title: rail ? r.title : undefined, onClick: () => openChat(r.id) },
+        ...shown.map((r) => h('button', { key: r.id, type: 'button', className: r.current && active === null ? 'row chat sub on' : 'row chat sub', 'aria-current': r.current && active === null ? 'page' : undefined, title: rail ? r.title : undefined, onClick: () => openChat(r.id) },
           h('span', { className: `st ${r.state}`, title: r.state === 'waiting' ? 'waiting for you' : r.state === 'unread' ? 'finished, not read' : r.state }),
           rail ? null : h('span', { className: 'lbl' }, r.title),
           rail ? null : h('span', { className: 'ago' }, ago(r.updatedAt)))),
@@ -563,7 +688,7 @@ window.__ModuleLoader__.load({
       ]
     }
 
-    function Column({ collapsed, drawer, usePanelInfo, useCampaign, useSystem, useSessions, useSessionStatus, useWorkspaces, renderSlot, select, toggle, newTask, openChat }) {
+    function Column({ collapsed, drawer, usePanelInfo, useCampaign, useSystem, useSessions, useSessionStatus, useWorkspaces, renderSlot, select, toggle, newTask, openChat, openHome }) {
       const data = useCampaign((s) => s)
       const list = useSessions ? useSessions((s) => s) : null
       const statuses = useSessionStatus ? useSessionStatus((s) => s) : null
@@ -571,54 +696,73 @@ window.__ModuleLoader__.load({
       const system = useSystem((s) => s)
       const active = usePanelInfo ? usePanelInfo((info) => info.activePanelId) : null
       const [systemOpen, setSystemOpen] = React.useState(false)
+      const [open, setOpen] = React.useState({ search: false, you: false, chats: false })
       const cfg = config()
-      const c = data.next ? counts({ next: data.next, brief: data.brief, people: data.people, held: cfg.held, today: data.today }) : {}
       const go = (key) => select(key, { drawer: Boolean(drawer) })
       const rail = Boolean(collapsed) && !drawer
       const chats = chatRows({ list, workspaces, statuses, sandbox: cfg.sandbox })
       const ready = Boolean(sandboxWorkspace(workspaces?.items, cfg.sandbox))
-      c.running = chats.filter((r) => r.state === 'running').length
+      const home = homeId()
+      // A blank home chat is not in the chat list, so the main view's session is asked too.
+      const atHome = active === null && Boolean(home) && (chats.some((r) => r.id === home && r.current) || navigation?.mainReference?.sessionId === home)
+      const needsNow = data.today ? pinsView(data.today).pins.some((p) => p.urgency === 'now') : false
+      const strip = liveStrip(chats)
+      const flip = (k) => setOpen({ ...open, [k]: !open[k] })
 
-      const rows = []
+      const row = (key, label, icon, onClick, { on = false, extra = null } = {}) => h('button', {
+        key, type: 'button', className: on ? 'row on' : 'row', title: rail ? label : undefined, 'aria-current': on ? 'page' : undefined, onClick,
+      }, h(Icon, { name: icon }), rail ? null : h('span', { className: 'lbl' }, label), extra)
+
+      const rows = [row('home', 'Today', 'waiting', () => { if (openHome() && drawer) toggle() }, {
+        on: atHome,
+        extra: needsNow ? h('span', { className: 'dot', title: 'Something needs you now' }, h('span', { className: 'sr' }, ', needs you now')) : null,
+      })]
       for (const v of VIEWS) {
-        if (v.group) { if (!rail) rows.push(h('div', { className: 'grp', key: `g-${v.group}` }, v.group)); continue }
+        if (v.hidden) continue
+        if (v.group) {
+          if (rail) continue
+          rows.push(h('button', { key: `g-${v.fold}`, type: 'button', className: 'row grp-row', 'aria-expanded': Boolean(open[v.fold]), onClick: () => flip(v.fold) },
+            h(Icon, { name: v.icon }), h('span', { className: 'lbl' }, v.group), h('span', { className: open[v.fold] ? 'chev open' : 'chev' }, h(Icon, { name: 'chevron', size: 12 }))))
+          continue
+        }
+        if (v.in && (rail || !open[v.in])) continue
         const key = KEY(v.id)
-        const n = v.count ? c[v.count] : undefined
-        rows.push(h('button', { key, type: 'button', className: active === key ? 'row on' : 'row', title: rail ? v.label : undefined, onClick: () => go(key) },
-          h(Icon, { name: v.icon }),
-          rail ? (v.wait && n > 0 ? h('span', { className: 'dot' }) : null) : h('span', { className: 'lbl' }, v.label),
-          rail ? null : v.later ? h('span', { className: 'later' }, v.later) : n !== undefined ? h('span', { className: v.wait && n > 0 ? 'n wait' : 'n' }, String(n)) : null))
+        rows.push(h('button', { key, type: 'button', className: `${active === key ? 'row on' : 'row'}${v.in ? ' sub' : ''}`, title: rail ? v.label : undefined, 'aria-current': active === key ? 'page' : undefined, onClick: () => go(key) },
+          h(Icon, { name: v.icon }), rail ? null : h('span', { className: 'lbl' }, v.label), rail || !v.later ? null : h('span', { className: 'later' }, v.later)))
       }
 
-      const bottom = [
-        h('button', { key: 'chat', type: 'button', className: active === null ? 'row on' : 'row', title: rail ? 'Chat' : undefined, onClick: () => go(null) },
-          h(Icon, { name: 'chat' }), rail ? null : h('span', { className: 'lbl' }, 'Chat')),
-      ]
+      const bottom = []
+      if (strip) {
+        bottom.push(h('div', { key: 'strip', role: 'status', className: 'strip' },
+          h('button', { type: 'button', className: 'row live', title: rail ? strip.text : undefined, onClick: () => go(KEY('running')) },
+            h('span', { className: 'st running' }), rail ? null : h('span', { className: 'lbl' }, strip.text))))
+      }
       if (system.length) {
         bottom.push(h('button', { key: 'system', type: 'button', className: 'row', title: rail ? 'System' : undefined, 'aria-expanded': systemOpen, onClick: () => setSystemOpen(!systemOpen) },
-          h(Icon, { name: 'system' }), rail ? null : h('span', { className: 'lbl' }, 'System'), rail ? null : h('span', { className: 'n' }, systemOpen ? 'hide' : String(system.length))))
+          h(Icon, { name: 'system' }), rail ? null : h('span', { className: 'lbl' }, 'System')))
         if (systemOpen) for (const e of system) {
-          bottom.push(h('button', { key: `sys-${e.id}`, type: 'button', className: active === e.id ? 'row on' : 'row', title: rail ? e.label : undefined, onClick: () => go(e.id) },
+          bottom.push(h('button', { key: `sys-${e.id}`, type: 'button', className: active === e.id ? 'row on sub' : 'row sub', title: rail ? e.label : undefined, onClick: () => go(e.id) },
             h(Icon, { name: 'chevron', size: 12 }), rail ? null : h('span', { className: 'lbl' }, e.label)))
         }
       }
       bottom.push(h('div', { key: 'settings' }, renderSlot ? renderSlot('sidebar.settings', { wide: !rail }) : null))
 
-      const at = data.at ? data.at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : ''
       return h('div', { className: rail ? 'hxa-col rail' : 'hxa-col', 'data-haxapp': 'column' },
         h(Style),
         h('div', { className: 'head' },
           h('div', { className: 'logo', title: rail ? cfg.appName : undefined }, cfg.appName.charAt(0).toUpperCase()),
           rail ? null : h('span', { className: 'name' }, cfg.appName),
           rail ? null : h('button', { type: 'button', className: 'icon-btn', title: 'Fold the column', 'aria-label': 'Fold the column', onClick: toggle }, h(Icon, { name: 'fold' }))),
-        rail ? h('button', { type: 'button', className: 'row', title: 'Open the column', onClick: toggle }, h(Icon, { name: 'fold' })) : null,
-        rail
-          ? h('button', { type: 'button', className: 'row', title: 'New task for Hax', disabled: !ready, onClick: () => newTask() }, h(Icon, { name: 'plus' }))
-          : h('button', { type: 'button', className: 'new', disabled: !ready, title: ready ? 'A new chat with Hax, in the sandbox copy' : 'Waiting for the sandbox workspace', onClick: () => newTask() },
-            h(Icon, { name: 'plus' }), 'New task', h('kbd', null, cfg.callKey ?? 'key not set')),
-        h('div', { className: 'scroll' }, h('nav', { 'aria-label': 'Views' }, rows), h(Chats, { rows: chats, rail, openChat, active })),
-        h('div', { className: 'bottom' }, bottom,
-          rail || !data.brief ? null : h('div', { className: 'foot' }, `Read ${at} · model revision ${data.brief.model_revision} · read only`)))
+        rail ? h('button', { type: 'button', className: 'row', title: 'Open the column', 'aria-label': 'Open the column', onClick: toggle }, h(Icon, { name: 'fold' })) : null,
+        h('div', { className: 'scroll' },
+          h('nav', { 'aria-label': 'Places' }, rows),
+          rail ? null : h('button', { key: 'chats', type: 'button', className: 'row grp-row', 'aria-expanded': open.chats, onClick: () => flip('chats') },
+            h(Icon, { name: 'chat' }), h('span', { className: 'lbl' }, 'Chats'), h('span', { className: open.chats ? 'chev open' : 'chev' }, h(Icon, { name: 'chevron', size: 12 }))),
+          !rail && open.chats ? [
+            h('button', { key: 'new', type: 'button', className: 'row sub', disabled: !ready, title: ready ? 'A new chat with Hax' : 'Waiting for the sandbox workspace', onClick: () => newTask() }, h(Icon, { name: 'plus' }), h('span', { className: 'lbl' }, 'New chat')),
+            h(Chats, { key: 'list', rows: chats.filter((r) => r.id !== home), rail, openChat, active }),
+          ] : null),
+        h('div', { className: 'bottom' }, bottom))
     }
 
     // ---- the pages (the frame's `main` seat, one key per view) ----
@@ -722,6 +866,80 @@ window.__ModuleLoader__.load({
             h('li', null, h('b', null, String(r.replies.total)), `replies${replyBits.length ? `: ${replyBits.join(', ')}` : ''}`),
             t.next.length ? h('li', null, h('b', null, 'Next'), t.next.join('; ')) : null)),
         h('p', { className: 'stand' }, `${t.standing.waiting} applications out and waiting. ${t.standing.replied} replies to act on.`))
+    }
+
+    // ---- 017g S1: the pins, above the composer of the home chat ----
+
+    const URGENCY_WORD = { now: 'needs you now', soon: 'coming up', later: 'when you can' }
+
+    function Pin({ c, send, later, sent, at, focus }) {
+      const done = sent[c.id]
+      const answers = (c.answers ?? []).filter((a) => a.reply || c.urgency !== 'now')
+      return h('article', { className: `pin ${c.urgency}${done ? ' done' : ''}`, 'data-pin': at, tabIndex: -1, ref: focus, 'aria-labelledby': `pin-t-${c.id}` },
+        h('div', { className: 'pk' },
+          c.when ? h('span', { className: 'pw' }, c.when) : null,
+          h('span', { className: 'kl' }, c.kind_label),
+          h('span', { className: 'sr' }, `, ${URGENCY_WORD[c.urgency]}`)),
+        h('div', { className: 'pt', id: `pin-t-${c.id}` }, c.title),
+        c.why ? h('div', { className: 'py' }, c.why) : null,
+        done ? h('div', { className: 'pd', role: 'status' }, done)
+          : answers.length || c.urgency !== 'now'
+            ? h('div', { className: 'pa' },
+              answers.map((a, i) => h('button', { key: i, type: 'button', className: a.primary ? 'b p' : 'b', 'data-primary': a.primary ? '1' : undefined,
+                onClick: () => (a.reply ? send(c, a.reply) : later(c)) }, a.label)),
+              c.urgency !== 'now' && !answers.some((a) => !a.reply) ? h('button', { type: 'button', className: 'b', onClick: () => later(c) }, 'Later') : null)
+            : null)
+    }
+
+    function Pins({ sessionId, inputActions, useCampaign, isHome: home, answer, reload }) {
+      const data = useCampaign((s) => s)
+      const [sent, setSent] = React.useState({})
+      const [hidden, setHidden] = React.useState({})
+      const [open, setOpen] = React.useState(false)
+      const refs = React.useRef([])
+      const mine = home(sessionId)
+      React.useEffect(() => {
+        if (!mine || typeof document === 'undefined') return undefined
+        const onKey = (e) => {
+          if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return
+          const t = e.target
+          if (/^(INPUT|TEXTAREA|SELECT)$/.test(t?.tagName ?? '') || t?.isContentEditable) return
+          const box = document.querySelector('[data-conversation-region] [contenteditable="true"], [data-conversation-region] textarea')
+          if (box) { e.preventDefault(); box.focus() }
+        }
+        document.addEventListener('keydown', onKey)
+        return () => document.removeEventListener('keydown', onKey)
+      }, [mine])
+      if (!mine) return null
+      if (data.error && !data.today) {
+        return h('section', { className: 'hxa-pins', 'aria-label': 'Needs you' }, h(Style),
+          h('p', { className: 'lead' }, 'Could not read your search.'),
+          h('button', { type: 'button', className: 'b', onClick: reload }, 'Try again'))
+      }
+      if (!data.today) return h('section', { className: 'hxa-pins', 'aria-label': 'Needs you', 'aria-busy': 'true' }, h(Style), h('p', { className: 'lead' }, 'Reading your search...'))
+      const v = pinsView(data.today)
+      const send = (c, text) => { if (answer(inputActions, c.id, text)) setSent({ ...sent, [c.id]: 'Sent to Hax' }) }
+      const later = (c) => setHidden({ ...hidden, [c.id]: true })
+      const shown = [...v.pins, ...(open ? v.more : [])].filter((c) => !hidden[c.id])
+      refs.current = []
+      const onKey = (e) => {
+        const t = e.target
+        if (/^(INPUT|TEXTAREA|SELECT)$/.test(t?.tagName ?? '') || t?.isContentEditable) return
+        const at = refs.current.findIndex((el) => el && el.contains(t))
+        if (e.key === 'j' || e.key === 'k') {
+          const next = Math.max(0, Math.min(refs.current.length - 1, (at < 0 ? -1 : at) + (e.key === 'j' ? 1 : -1)))
+          refs.current[next]?.focus(); e.preventDefault()
+        } else if (e.key === 'Enter' && at >= 0 && t === refs.current[at]) {
+          refs.current[at].querySelector('[data-primary]')?.click(); e.preventDefault()
+        }
+      }
+      return h('section', { className: 'hxa-pins', 'aria-label': 'Needs you', onKeyDown: onKey },
+        h(Style),
+        h('h2', { className: 'hi' }, v.greeting),
+        h('p', { className: 'lead' }, v.lead),
+        h('div', { className: 'list' }, shown.map((c, i) => h(Pin, { key: c.id, c, send, later, sent, at: i, focus: (el) => { refs.current[i] = el } }))),
+        v.more.length ? h('button', { type: 'button', className: 'fold', 'aria-expanded': open, onClick: () => setOpen(!open) },
+          open ? 'Show fewer' : `${data.today.more_total} more, less urgent`) : null)
     }
 
     function Body({ view, data, cfg, ask, draft }) {
@@ -957,13 +1175,30 @@ window.__ModuleLoader__.load({
               'sidebar.settings': { kind: 'single', scope: 'root' },
               'sidebar.panellist': { kind: 'list', scope: 'root' },
             },
-            inject: () => ({ select, toChat, toggle: () => ctx.layout.toggleSidebar(), newTask, openChat, hooks: { campaign, system } }),
+            inject: () => ({ select, toChat, toggle: () => ctx.layout.toggleSidebar(), newTask, openChat, openHome, hooks: { campaign, system } }),
           }, Column)))
 
           // 017b S5: Running is its own page, with a session-scoped seat each lane renders in.
           let sessionService = null
           if (typeof ctx.inject === 'function') {
-            ctx.inject(['sessions'], (c4) => { sessionService = c4.sessions; return () => { sessionService = null } })
+            ctx.inject(['sessions'], (c4) => {
+              sessionService = c4.sessions
+              sessionList = c4.sessions?.list ?? null
+              // 017g S1: once the home chat has had its first turn, it is renamed Today, once (a later rename stands).
+              const named = new Set()
+              const nameHome = () => {
+                const id = homeId()
+                const s = id ? sessionList?.getSnapshot()?.byId?.[id] : null
+                if (!s || s.blank || named.has(id)) return
+                named.add(id)
+                if (s.title === 'Today') return
+                Promise.resolve(sessionService?.using?.(id, { source: 'haxappHome' }, (ref) => ref.binding.session.rename('Today')))
+                  .catch((error) => console.warn('haxapp-shell: could not name the home chat', error))
+              }
+              const stop = sessionList?.subscribe?.(nameHome)
+              nameHome()
+              return () => { stop?.(); sessionService = null; sessionList = null }
+            })
           }
           const retain = (id) => {
             if (!sessionService) throw new Error('haxapp-shell: the session service is not ready')
@@ -978,6 +1213,12 @@ window.__ModuleLoader__.load({
             name: 'haxapp.lane', locale: NS,
             inject: () => ({ propose, hooks: { proposals } }),
           }, Lane)))
+
+          // 017g S1: the pins, in the home chat only, right above its input, blank or not (lab/dsh-how-it-works.md §7b).
+          ctx.effect(() => ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
+            name: 'conversation.input.dock', id: 'haxapp-pins', order: -10, locale: NS,
+            inject: () => ({ isHome, answer: answerPin, reload: refresh, hooks: { campaign } }),
+          }, Pins)))
 
           for (const view of VIEWS) {
             if (!view.id || view.id === 'running') continue
@@ -1018,10 +1259,20 @@ window.__ModuleLoader__.load({
           }
 
           refresh()
-          // Open Today once at start. selectPanel throws until `main` holds the key, so try for a few seconds.
-          let tries = 50
+          // 017g S1: open the home chat once at start, when the services it needs have loaded (up to 10 s); failing
+          // that, the plain chat.
+          let tries = 100
           const open = () => {
-            try { ctx.layout.selectPanel(KEY('today')) } catch (error) { if (--tries > 0) setTimeout(open, 100); else console.warn('haxapp-shell: could not open the first page', error) }
+            let ok = false
+            try { ok = openHome() } catch (error) { console.warn('haxapp-shell: could not open the home chat', error) }
+            if (ok) return
+            if (--tries > 0) setTimeout(open, 100)
+            else {
+              const missing = { navigation: !navigation, sandbox: !sandboxId(), sessions: !sessionList,
+                sessionsPhase: sessionList?.getSnapshot()?.phase, workspacesPhase: workspaceService?.list?.getSnapshot()?.phase }
+              console.warn('haxapp-shell: the home chat was not ready; showing the chat ' + JSON.stringify(missing))
+              try { ctx.layout.selectPanel(null) } catch {}
+            }
           }
           setTimeout(open, 0)
         } catch (error) {

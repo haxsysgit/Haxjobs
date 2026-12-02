@@ -132,20 +132,41 @@ test('S1: one main page per view, and no entry of its own in the panel list any 
   const { ctx, calls } = recordingCtx()
   plugin.apply(ctx)
   const keys = calls.register.filter((c) => c.opts.name === 'main').map((c) => c.opts.key)
-  for (const id of ['today', 'running', 'roles', 'replies', 'sent', 'people', 'held', 'record', 'cvs', 'plan']) {
+  for (const id of ['running', 'roles', 'replies', 'sent', 'people', 'held', 'record', 'cvs', 'plan']) {
     assert.ok(keys.includes(`haxapp-${id}`), `main key haxapp-${id}`)
   }
+  assert.ok(!keys.includes('haxapp-today'), '017g: Today is the home chat, not a page')
   assert.equal(calls.register.filter((c) => c.opts.name === 'sidebar.panellist').length, 0)
   assert.deepEqual(plain(plugin.shape.viewKeys()).sort(), keys.slice().sort())
 })
 
-test('S1: opens Today once at start (2026-12-01), and Chat hands main back to the conversation', async () => {
-  const plugin = loadClient()
-  const { ctx, calls } = recordingCtx()
-  plugin.apply(ctx)
-  await new Promise((r) => setTimeout(r, 30))
-  plugin.openChat()
-  assert.deepEqual(plain(calls.select), ['haxapp-today', null])
+test('017g: at start the home chat opens (the stored one, or a new Hax chat in the sandbox), and Chat hands main back', async () => {
+  const store = new Map([['haxapp.home.v1', 'a']])
+  const localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }
+  const ws = { phase: 'ready', items: [{ workspaceId: 'w', path: '/sb', sessionIds: ['a'] }], archivedSessionIds: [] }
+  const run = async (stored) => {
+    if (stored === null) store.delete('haxapp.home.v1'); else store.set('haxapp.home.v1', stored)
+    const plugin = loadClient({ localStorage, __HAXAPP_CONFIG__: { appName: 'X', held: [], callKey: null, sandbox: '/sb' } })
+    const opened = []
+    const started = []
+    const uiWorkspace = { mainReference: undefined, openSession: (id) => opened.push(id), startSession: (id, o) => { started.push({ id, o }); uiWorkspace.mainReference = { sessionId: 'new1' } } }
+    const workspaces = { list: { getSnapshot: () => ws, subscribe: () => () => {} }, create: async () => ({}) }
+    const sessions = { list: { getSnapshot: () => ({ phase: 'ready', byId: { a: { id: 'a' } } }), subscribe: () => () => {} } }
+    const { ctx, calls } = recordingCtx()
+    ctx.inject = (deps, fn) => { fn({ ...ctx, workspaces, uiWorkspace, sessions }); return () => {} }
+    plugin.apply(ctx)
+    await new Promise((r) => setTimeout(r, 300))
+    plugin.openChat()
+    return { opened, started: plain(started), select: plain(calls.select) }
+  }
+  const kept = await run('a')
+  assert.deepEqual(kept.opened, ['a'])
+  assert.deepEqual(kept.started, [])
+  assert.ok(!kept.select.includes('haxapp-today'))
+  assert.deepEqual(kept.select.at(-1), null)
+  const fresh = await run(null)
+  assert.deepEqual(fresh.started, [{ id: 'w', o: { agentPreset: 'hax' } }])
+  assert.equal(store.get('haxapp.home.v1'), 'new1')
 })
 
 test('S1: the column passes select, chat, system pages and the campaign store to its component', () => {
@@ -299,7 +320,7 @@ test('S3: Ask Hax starts a chat in the sandbox, in Hax mode, with the prompt as 
   const face = calls.register.find((c) => c.opts.name === 'sidebar').opts.inject()
   face.newTask()
   face.openChat('s1')
-  const page = calls.register.find((c) => c.opts.name === 'main' && c.opts.key === 'haxapp-today').opts.inject()
+  const page = calls.register.find((c) => c.opts.name === 'main' && c.opts.key === 'haxapp-roles').opts.inject()
   page.ask({ kind: 'step', s: NEXT.steps[1] })
   assert.equal(started.length, 2)
   assert.deepEqual(plain(started[0]), { id: 'w1', opts: { agentPreset: 'hax' } })
@@ -310,8 +331,11 @@ test('S3: Ask Hax starts a chat in the sandbox, in Hax mode, with the prompt as 
   assert.deepEqual(opened, ['s1'])
 })
 
-test('S3: the client never sends a message itself: no submit or send call', () => {
-  assert.doesNotMatch(SRC, /\.(submit|send|prompt|sendSession|beginSubmission)\(/)
+test("S3 and 017g: the client sends only a pin's answer, on the person's press, into the home chat; no other send", () => {
+  // 017g (owner approved 2026-12-02): answering a consultation sends it into the home chat as the person's message.
+  const sends = SRC.match(/\.(submit|send|prompt|sendSession|beginSubmission)\(/g) ?? []
+  assert.deepEqual(sends, ['.submit('])
+  assert.match(SRC, /function answerPin\([^)]*\)\s*\{[^}]*input\.submit\(\)/)
 })
 
 // ---- 017b S5: the Running lanes ----
@@ -469,4 +493,136 @@ test('S6: a steer with nothing started yet does not refer to earlier steps, and 
   assert.doesNotMatch(text, /After those|Keep these/)
   assert.match(text, /1\. b\n2\. c/)
   assert.doesNotMatch(text, /\n\n/)
+})
+
+// ---- 017g S1: the home ----
+
+test('017g: homeSession is the stored session when it is in the sandbox and not archived; otherwise make one', () => {
+  const { homeSession } = loadClient().shape
+  const ws = { items: [{ workspaceId: 'w', path: '/sb', sessionIds: ['a', 'b'] }], archivedSessionIds: ['b'] }
+  const list = { byId: { a: { id: 'a' }, b: { id: 'b' } } }
+  assert.deepEqual(plain(homeSession({ list, workspaces: ws, sandbox: '/sb', stored: 'a' })), { id: 'a', make: false })
+  assert.deepEqual(plain(homeSession({ list, workspaces: ws, sandbox: '/sb', stored: 'b' })), { id: null, make: true })
+  assert.deepEqual(plain(homeSession({ list, workspaces: ws, sandbox: '/sb', stored: 'gone' })), { id: null, make: true })
+  assert.deepEqual(plain(homeSession({ list, workspaces: ws, sandbox: '/sb', stored: null })), { id: null, make: true })
+})
+
+test('017g: the home chat is renamed Today once, after its first turn, and never again', async () => {
+  const store = new Map([['haxapp.home.v1', 'a']])
+  const localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }
+  const plugin = loadClient({ localStorage, __HAXAPP_CONFIG__: { appName: 'X', held: [], callKey: null, sandbox: '/sb' } })
+  const ws = { phase: 'ready', items: [{ workspaceId: 'w', path: '/sb', sessionIds: ['a'] }], archivedSessionIds: [] }
+  let snap = { phase: 'ready', byId: { a: { id: 'a', blank: true, title: '' } } }
+  const subs = new Set()
+  const renamed = []
+  const sessions = {
+    list: { getSnapshot: () => snap, subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn) } },
+    using: async (id, _o, fn) => fn({ binding: { session: { rename: async (t) => { renamed.push([id, t]) } } } }),
+  }
+  const uiWorkspace = { openSession: () => {}, startSession: () => {} }
+  const workspaces = { list: { getSnapshot: () => ws, subscribe: () => () => {} }, create: async () => ({}) }
+  const { ctx } = recordingCtx()
+  ctx.inject = (deps, fn) => { fn({ ...ctx, workspaces, uiWorkspace, sessions }); return () => {} }
+  plugin.apply(ctx)
+  const tick = async (next) => { snap = next; for (const fn of [...subs]) fn(); await new Promise((r) => setTimeout(r, 10)) }
+  await tick(snap)
+  assert.deepEqual(renamed, [], 'a blank chat is not renamed')
+  await tick({ phase: 'ready', byId: { a: { id: 'a', blank: false, title: 'Prepare for Anabas' } } })
+  await tick({ phase: 'ready', byId: { a: { id: 'a', blank: false, title: 'Something the owner chose' } } })
+  assert.deepEqual(renamed, [['a', 'Today']])
+})
+
+test('017g: urgency: within 24 hours is now (overdue too), a later date is soon, no date is later', () => {
+  const { urgency } = loadClient().shape
+  const now = new Date('2026-12-02T09:00:00Z')
+  assert.equal(urgency({ due: '2026-12-02T11:15:00Z' }, now), 'now')
+  assert.equal(urgency({ due: '2026-12-04T12:50:00Z' }, now), 'soon')
+  assert.equal(urgency({ due: null }, now), 'later')
+  assert.equal(urgency({ due: '2026-11-29T00:00:00Z' }, now), 'now')
+  assert.equal(urgency({ due: 'not a date' }, now), 'later')
+})
+
+test('017g: pinsView: greeting by part of day and first name, the lead counts everything, pins keep their order', () => {
+  const { pinsView } = loadClient().shape
+  const t = { person: 'Sam', consultations: [{ id: 'x', due: null, answers: [] }], more: [{ id: 'y', due: null }], more_total: 2 }
+  const v = plain(pinsView(t, new Date('2026-12-02T09:00:00')))
+  assert.equal(v.greeting, 'Morning, Sam.')
+  assert.equal(v.lead, '3 things need you.')
+  assert.deepEqual(v.pins.map((p) => [p.id, p.urgency]), [['x', 'later']])
+  assert.deepEqual(v.more.map((p) => p.id), ['y'])
+  assert.equal(pinsView({ person: null, consultations: [], more: [], more_total: 0 }, new Date('2026-12-02T20:00:00')).lead, 'Nothing needs you right now.')
+  assert.equal(pinsView({ person: null, consultations: [{ id: 'z', due: null }], more: [], more_total: 0 }, new Date('2026-12-02T20:00:00')).greeting, 'Evening.')
+})
+
+test('017g: the pins sit above the composer, in the home chat only, and send an answer at most once', () => {
+  const store = new Map([['haxapp.home.v1', 'home']])
+  const plugin = loadClient({ localStorage: { getItem: (k) => store.get(k) ?? null, setItem: () => {} } })
+  const { ctx, calls } = recordingCtx()
+  plugin.apply(ctx)
+  const reg = calls.register.find((c) => c.opts.name === 'conversation.input.dock' && c.opts.id === 'haxapp-pins')
+  assert.ok(reg, 'registered in the input dock, above the input')
+  const face = reg.opts.inject()
+  assert.equal(face.isHome('home'), true)
+  assert.equal(face.isHome('other'), false)
+  const sent = []
+  const input = { setDraft: (t) => sent.push(['draft', t]), submit: () => sent.push(['submit']) }
+  assert.equal(face.answer(input, 'c1', 'Send it'), true)
+  assert.equal(face.answer(input, 'c1', 'Send it'), false, 'a second press does nothing')
+  assert.deepEqual(sent, [['draft', 'Send it'], ['submit']])
+})
+
+test('017g: liveStrip names the newest running chat, counts the rest, and is null when nothing runs', () => {
+  const { liveStrip } = loadClient().shape
+  assert.equal(liveStrip([{ id: 'a', state: 'idle', title: 'x' }]), null)
+  assert.equal(liveStrip([]), null)
+  assert.deepEqual(plain(liveStrip([{ id: 'a', state: 'running', title: 'Scoring 3 roles' }])), { id: 'a', text: 'Hax is working: Scoring 3 roles' })
+  assert.deepEqual(plain(liveStrip([{ id: 'a', state: 'running', title: 'A' }, { id: 'b', state: 'idle', title: 'C' }, { id: 'c', state: 'running', title: 'B' }])), { id: 'a', text: 'Hax is working: A, and 1 more' })
+})
+
+test('017g: the column offers the home chat and no numbers wall; the places are Today, Your search, You, Plan', () => {
+  const plugin = loadClient()
+  const { ctx, calls } = recordingCtx()
+  plugin.apply(ctx)
+  const face = calls.register.find((c) => c.opts.name === 'sidebar').opts.inject()
+  assert.equal(typeof face.openHome, 'function')
+  assert.deepEqual(plain(plugin.shape.places()), ['Today', 'Your search', 'You', 'Plan'])
+})
+
+test('017g: the pins leave room for the composer, so at 200% zoom they stay on screen', () => {
+  const rule = SRC.match(/\.hxa-pins\{\$\{TOKENS\}[^}]*\}/)[0]
+  assert.match(rule, /max-height:[^;]*100vh/)
+})
+
+test('017g: at start the home waits for the session list to be ready, and a new home is stored only once the view has switched to it', async () => {
+  const store = new Map([['haxapp.home.v1', 'a']])
+  const localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }
+  const ws = { phase: 'ready', items: [{ workspaceId: 'w', path: '/sb', sessionIds: ['a'] }], archivedSessionIds: [] }
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+  const boot = (snap, uiWorkspace) => {
+    const plugin = loadClient({ localStorage, __HAXAPP_CONFIG__: { appName: 'X', held: [], callKey: null, sandbox: '/sb' } })
+    const workspaces = { list: { getSnapshot: () => ws, subscribe: () => () => {} }, create: async () => ({}) }
+    const sessions = { list: { getSnapshot: () => snap.v, subscribe: () => () => {} } }
+    const { ctx } = recordingCtx()
+    ctx.inject = (deps, fn) => { fn({ ...ctx, workspaces, uiWorkspace, sessions }); return () => {} }
+    plugin.apply(ctx)
+  }
+  // The list is still pending (DSH's state on a reload): nothing is opened or made until it is ready.
+  const snap = { v: { phase: 'pending', byId: {} } }
+  const opened = []; const started = []
+  boot(snap, { mainReference: { sessionId: 'a' }, openSession: (id) => opened.push(id), startSession: (id) => started.push(id) })
+  await wait(250)
+  assert.deepEqual(started, [])
+  assert.deepEqual(opened, [])
+  snap.v = { phase: 'ready', byId: { a: { id: 'a' } } }
+  await wait(250)
+  assert.deepEqual(opened, ['a'])
+  assert.deepEqual(started, [])
+  // A new home: the view still shows the old chat for a moment; that id is not stored as the home.
+  store.set('haxapp.home.v1', 'gone')
+  const ui = { mainReference: { sessionId: 'old' }, openSession: () => {}, startSession: () => { setTimeout(() => { ui.mainReference = { sessionId: 'new2' } }, 150) } }
+  boot({ v: { phase: 'ready', byId: { a: { id: 'a' } } } }, ui)
+  await wait(80)
+  assert.equal(store.get('haxapp.home.v1'), 'gone')
+  await wait(400)
+  assert.equal(store.get('haxapp.home.v1'), 'new2')
 })
