@@ -626,3 +626,98 @@ test('017g: at start the home waits for the session list to be ready, and a new 
   await wait(400)
   assert.equal(store.get('haxapp.home.v1'), 'new2')
 })
+
+// Plan 017g slice 2: the canvas.
+test('017g S2: mdBlocks draws headings, list items and paragraphs, and drops comments', () => {
+  const { mdBlocks } = loadClient().shape
+  const text = '# Why it fits\n\nVigilis ran on it. <!-- claims: a b -->\nSecond line.\n\n- one\n* two <!-- claims: c -->\n\n<!-- public: x -->\n## Next'
+  assert.deepEqual(plain(mdBlocks(text)), [
+    { t: 'h', level: 1, text: 'Why it fits' },
+    { t: 'p', text: 'Vigilis ran on it. Second line.' },
+    { t: 'li', text: 'one' },
+    { t: 'li', text: 'two' },
+    { t: 'h', level: 2, text: 'Next' },
+  ])
+  assert.deepEqual(plain(mdBlocks('')), [])
+})
+
+test('017g S2: canvasStack opens once per item, steps back, and closes', () => {
+  const { canvasStack } = loadClient().shape
+  const a = { app_id: 'a' }; const b = { app_id: 'b' }
+  let s = canvasStack([], { open: a })
+  s = canvasStack(s, { open: { app_id: 'a' } })
+  assert.equal(s.length, 1)
+  s = canvasStack(s, { open: b })
+  assert.deepEqual(plain(s.map((x) => x.app_id)), ['a', 'b'])
+  s = canvasStack(s, { back: true })
+  assert.deepEqual(plain(s.map((x) => x.app_id)), ['a'])
+  assert.deepEqual(plain(canvasStack(s, { back: true })), [])
+  assert.deepEqual(plain(canvasStack([a, b], { close: true })), [])
+})
+
+test('017g S2: paperOrder leads with what the pin is asking about', () => {
+  const { paperOrder } = loadClient().shape
+  const papers = ['SEND.md', 'fit.md', 'interview.md', 'cv.md', 'cover.md', 'answers.md', 'posting.md'].map((name) => ({ name }))
+  assert.deepEqual(plain(paperOrder('go_ahead', papers).map((p) => p.name)), ['SEND.md', 'fit.md', 'cv.md', 'cover.md', 'answers.md', 'posting.md', 'interview.md'])
+  assert.deepEqual(plain(paperOrder('your_turn', papers).map((p) => p.name)).slice(0, 3), ['interview.md', 'posting.md', 'fit.md'])
+  assert.deepEqual(plain(paperOrder('other', papers).map((p) => p.name)), papers.map((p) => p.name))
+})
+
+test('017g S2: the canvas is a tab type in the right panel, and opening an item reveals it', () => {
+  const plugin = loadClient()
+  const { ctx, calls } = recordingCtx()
+  const types = []; const opened = []
+  const sidebarRightTabs = { register: (d) => { types.push(d); return () => {} } }
+  const sidebarRight = { openTab: (kind, o) => opened.push({ kind, o }) }
+  ctx.inject = (deps, fn) => { fn({ ...ctx, sidebarRight, sidebarRightTabs }); return () => {} }
+  plugin.apply(ctx)
+  const t = types.find((d) => d.id === 'haxapp-canvas')
+  assert.ok(t, 'tab type registered')
+  assert.equal(t.kind, 'haxapp-canvas')
+  assert.equal(t.multiple, false)
+  assert.equal(typeof t.title(), 'string')
+  const body = calls.register.find((c) => c.opts.name === 'sidebar.right.pane.tab' && c.opts.key === 'haxapp-canvas')
+  assert.ok(body, 'tab body registered')
+  assert.equal(plugin.openCanvas({ app_id: '2026-11-30-a', title: 'A', kind: 'go_ahead' }), true)
+  assert.deepEqual(plain(opened), [{ kind: 'haxapp-canvas', o: { revealIfOpened: true } }])
+  const pins = calls.register.find((c) => c.opts.name === 'conversation.input.dock').opts.inject()
+  assert.equal(typeof pins.show, 'function')
+})
+
+test('017g S2: without the right panel service, opening the canvas says false and the pins still register', () => {
+  const plugin = loadClient()
+  const { ctx, calls } = recordingCtx()
+  plugin.apply(ctx)
+  assert.equal(plugin.openCanvas({ app_id: '2026-11-30-a' }), false)
+  assert.ok(calls.register.some((c) => c.opts.name === 'conversation.input.dock'))
+})
+
+test('017g S2: mdBlocks reads a table into rows, header first, without the rule line', () => {
+  const { mdBlocks } = loadClient().shape
+  const text = 'Fields:\n\n| Field | Answer |\n| --- | --- |\n| Name | from the model |\n| Pay | Open to discussion |\n\nAfter.'
+  assert.deepEqual(plain(mdBlocks(text)), [
+    { t: 'p', text: 'Fields:' },
+    { t: 'table', rows: [['Field', 'Answer'], ['Name', 'from the model'], ['Pay', 'Open to discussion']] },
+    { t: 'p', text: 'After.' },
+  ])
+})
+
+test('017g S2: what the canvas shows survives a reload, as DSH keeps the tab open', () => {
+  const store = new Map()
+  const localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }
+  const first = loadClient({ localStorage })
+  const { ctx } = recordingCtx()
+  ctx.inject = (deps, fn) => { fn({ ...ctx, sidebarRight: { openTab: () => {} }, sidebarRightTabs: { register: () => () => {} } }); return () => {} }
+  first.apply(ctx)
+  first.openCanvas({ app_id: '2026-11-30-a', title: 'A', kind: 'go_ahead' })
+  const again = loadClient({ localStorage })
+  const r2 = recordingCtx()
+  again.apply(r2.ctx)
+  const hooks = r2.calls.register.find((c) => c.opts.name === 'sidebar.right.pane.tab').opts.inject().hooks
+  assert.deepEqual(plain(hooks.canvas.getSnapshot()), [{ app_id: '2026-11-30-a', title: 'A', kind: 'go_ahead' }])
+  localStorage.setItem('haxapp.canvas.v1', 'not json')
+  const third = loadClient({ localStorage })
+  const r3 = recordingCtx()
+  third.apply(r3.ctx)
+  assert.deepEqual(plain(r3.calls.register.find((c) => c.opts.name === 'sidebar.right.pane.tab').opts.inject().hooks.canvas.getSnapshot()), [])
+})

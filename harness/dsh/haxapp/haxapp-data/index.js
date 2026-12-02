@@ -6,6 +6,7 @@
 //   status -> hj timeline status --json
 //   people -> hj contact show --json
 //   today  -> hj today --json   (the Today page, 2026-12-01)
+//   role   -> one role's papers by a fixed list of file names (q=role&app=<app_id>; Plan 017g slice 2)
 // Anything else is refused by name before a process starts. No command that writes (timeline add, mail apply,
 // contact stage, bank, log, handoff, pack, fill ...) can be reached: the table below is the whole list.
 //
@@ -18,6 +19,7 @@
 // The repo root is configuration (`config.root`, pinned in cordis.patch.yml), never the working folder: the dsh
 // process runs from wherever it was started.
 import { execFile } from 'node:child_process'
+import { readFile as fsReadFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 
@@ -32,6 +34,34 @@ export const READS = Object.freeze({
   people: Object.freeze(['contact', 'show', '--json']),
   today: Object.freeze(['today', '--json']),
 })
+
+// Plan 017g slice 2: one role's papers for the canvas. Only these names, only inside that role's folder.
+export const PAPERS = Object.freeze([
+  Object.freeze({ name: 'SEND.md', label: 'What goes out' }),
+  Object.freeze({ name: 'fit.md', label: 'Why it fits' }),
+  Object.freeze({ name: 'interview.md', label: 'Interview notes' }),
+  Object.freeze({ name: 'cv.md', label: 'Your CV for this' }),
+  Object.freeze({ name: 'cover.md', label: 'Cover note' }),
+  Object.freeze({ name: 'answers.md', label: 'Form answers' }),
+  Object.freeze({ name: 'posting.md', label: 'The advert' }),
+])
+const ROLE_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/
+const PAPER_MAX = 200 * 1024
+
+/** One role's papers that exist, in PAPERS order, each cut at 200 kB. A bad id throws before any file is read. */
+export async function readRole(appId, { root, readFile = (p) => fsReadFile(p, 'utf8') } = {}) {
+  if (typeof appId !== 'string' || !ROLE_ID.test(appId)) throw Object.assign(new Error(`haxapp-data: "${appId}" is not a role id`), { status: 400 })
+  if (!root) throw new Error('haxapp-data: config.root (the HaxJobs repo folder) is not set')
+  const dir = join(root, 'campaign', 'applications', appId)
+  const papers = []
+  for (const { name, label } of PAPERS) {
+    let text
+    try { text = await readFile(join(dir, name)) } catch (error) { if (error?.code === 'ENOENT') continue; throw error }
+    const cut = text.length > PAPER_MAX
+    papers.push({ name, label, text: cut ? text.slice(0, PAPER_MAX) : text, ...(cut ? { cut: true } : {}) })
+  }
+  return { app_id: appId, papers }
+}
 
 const TIMEOUT_MS = 30000
 const MAX_BUFFER = 16 * 1024 * 1024
@@ -72,11 +102,19 @@ const json = (status, body) => new Response(JSON.stringify(body), {
 })
 
 /** The route's resource: GET /haxapp/read?q=<name>. */
-export function makeResource({ port, read }) {
+export function makeResource({ port, read, role }) {
   return async (request) => {
     const why = guard(request, { port: typeof port === 'function' ? port() : port })
     if (why) return json(403, { ok: false, error: why })
-    const q = new URL(request.url).searchParams.get('q') ?? ''
+    const params = new URL(request.url).searchParams
+    const q = params.get('q') ?? ''
+    if (q === 'role') {
+      try {
+        return json(200, { ok: true, q, data: await role(params.get('app') ?? '') })
+      } catch (error) {
+        return json(error?.status === 400 ? 400 : 500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
+      }
+    }
     if (!planRead(q)) return json(400, { ok: false, error: `"${q}" is not a read; the reads are ${Object.keys(READS).join(', ')}` })
     try {
       return json(200, { ok: true, q, data: await read(q) })
@@ -90,7 +128,7 @@ export function apply(ctx, config = {}) {
   try {
     const root = config.root
     if (!root) throw new Error('haxapp-data: config.root is required (the HaxJobs repo folder)')
-    const resource = makeResource({ port: () => ctx.webServer.port, read: (q) => runRead(q, { root }) })
+    const resource = makeResource({ port: () => ctx.webServer.port, read: (q) => runRead(q, { root }), role: (id) => readRole(id, { root }) })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: ROUTE, resource }))
     ctx.logger?.info?.(`haxapp-data: GET ${ROUTE}?q=${Object.keys(READS).join('|')} from ${root}`)
   } catch (error) {

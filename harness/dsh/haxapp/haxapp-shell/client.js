@@ -320,7 +320,54 @@ window.__ModuleLoader__.load({
       return { id: run[0].id, text: `Hax is working: ${run[0].title}${run.length > 1 ? `, and ${run.length - 1} more` : ''}` }
     }
 
-    const shape = { humanise, inboxRole, isHeld, waiting, counts, when, config, viewKeys, systemEntries, sandboxWorkspace, chatRows, taskPrompt, laneIds, stepState, taskState, pendingOf, editSteps, openPart, steerText, proposalMatches, homeSession, urgency, pinsView, liveStrip, places }
+    // ---- 017g S2: the canvas ----
+
+    /** Markdown as blocks to draw as React elements: headings, list items, paragraphs. Comments (claims tags) go. */
+    function mdBlocks(text) {
+      const out = []
+      let para = []
+      let table = null
+      const flush = () => { if (para.length) { out.push({ t: 'p', text: para.join(' ') }); para = [] } table = null }
+      for (const raw of String(text ?? '').replace(/<!--[\s\S]*?-->/g, '').split('\n')) {
+        const line = raw.trim()
+        if (!line) { flush(); continue }
+        if (line.startsWith('|')) {
+          const cells = line.replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim())
+          if (cells.every((c) => /^:?-{2,}:?$/.test(c))) continue
+          if (!table) { flush(); table = { t: 'table', rows: [] }; out.push(table) }
+          table.rows.push(cells)
+          continue
+        }
+        const h = /^(#{1,6})\s+(.*)$/.exec(line)
+        const li = /^(?:[-*+]|\d+[.)])\s+(.*)$/.exec(line)
+        if (h) { flush(); out.push({ t: 'h', level: h[1].length, text: h[2].trim() }) }
+        else if (li) { flush(); out.push({ t: 'li', text: li[1].trim() }) }
+        else para.push(line)
+      }
+      flush()
+      return out
+    }
+
+    /** The canvas shows one thing at a time; opening the thing on top again does nothing; back steps; close empties. */
+    function canvasStack(stack, action) {
+      if (action?.close) return []
+      if (action?.back) return stack.slice(0, -1)
+      if (action?.open) return stack.at(-1)?.app_id === action.open.app_id ? stack : [...stack, action.open]
+      return stack
+    }
+
+    const PAPER_LEAD = {
+      go_ahead: ['SEND.md', 'fit.md', 'cv.md', 'cover.md', 'answers.md', 'posting.md'],
+      your_turn: ['interview.md', 'posting.md', 'fit.md'],
+    }
+    /** The papers in the order that answers what the pin asks: what goes out first for a go-ahead, notes for a meeting. */
+    function paperOrder(kind, papers) {
+      const lead = PAPER_LEAD[kind] ?? []
+      const rank = (p) => { const i = lead.indexOf(p.name); return i < 0 ? lead.length : i }
+      return [...(papers ?? [])].map((p, i) => [p, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([p]) => p)
+    }
+
+    const shape = { mdBlocks, canvasStack, paperOrder, humanise, inboxRole, isHeld, waiting, counts, when, config, viewKeys, systemEntries, sandboxWorkspace, chatRows, taskPrompt, laneIds, stepState, taskState, pendingOf, editSteps, openPart, steerText, proposalMatches, homeSession, urgency, pinsView, liveStrip, places }
 
     // ---- stores: getSnapshot / subscribe sources, turned into hooks by the slot renderer ----
 
@@ -338,6 +385,37 @@ window.__ModuleLoader__.load({
     // 017b S6: the owner's proposed steps per chat, { [sessionId]: { list, sent } }. Kept here, not in the lane, so a
     // proposal survives leaving Running for the chat and coming back.
     const proposals = createStore({})
+
+    // 017g S2: what the canvas beside the chat shows, a stack: one view at a time and a back step.
+    const CANVAS = 'haxapp-canvas'
+    // Kept in this browser's storage, as DSH keeps the tab open across a reload; lost storage only means an empty canvas.
+    const CANVAS_KEY = 'haxapp.canvas.v1'
+    const savedCanvas = () => {
+      try { const v = JSON.parse(globalThis.localStorage?.getItem(CANVAS_KEY) ?? '[]'); return Array.isArray(v) ? v.filter((x) => x && typeof x.app_id === 'string') : [] } catch { return [] }
+    }
+    const canvas = createStore(savedCanvas())
+    const stepCanvas = (action) => {
+      canvas.set(canvasStack(canvas.getSnapshot(), action))
+      try { globalThis.localStorage?.setItem(CANVAS_KEY, JSON.stringify(canvas.getSnapshot())) } catch {}
+    }
+    let rightPanel = null
+    let warnedNoPanel = false
+    // What opened the canvas, so closing it gives focus back to the thread.
+    let opener = null
+    const returnFocus = () => setTimeout(() => { if (opener?.isConnected) opener.focus(); opener = null }, 0)
+    const isRoleId = (id) => typeof id === 'string' && /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/.test(id)
+    /** Shows a role's papers in DSH's right panel, beside the chat. False when the panel service is not there. */
+    function openCanvas(item) {
+      if (!isRoleId(item?.app_id)) return false
+      if (!rightPanel) {
+        if (!warnedNoPanel) { warnedNoPanel = true; console.warn('haxapp-shell: the right panel is not ready, so the canvas cannot open') }
+        return false
+      }
+      opener = typeof document === 'undefined' ? null : document.activeElement
+      stepCanvas({ open: item })
+      try { rightPanel.openTab(CANVAS, { revealIfOpened: true }) } catch (error) { console.warn('haxapp-shell: could not open the canvas', error); return false }
+      return true
+    }
     function propose(sessionId, list, sent = false) {
       const next = { ...proposals.getSnapshot() }
       if (list === null) delete next[sessionId]
@@ -662,7 +740,33 @@ window.__ModuleLoader__.load({
 @media (prefers-reduced-motion:reduce){.hxa-pins .fold::before{transition:none}}
 `
 
-    function Style() { return h('style', null, CSS + LANE_CSS + TODAY_CSS + PINS_CSS) }
+    // 017g S2: the pin's quiet "Look at it", and the canvas beside the chat.
+    const CANVAS_CSS = `
+.hxa-pins .b.look{background:none;padding:0 4px;margin:6px 0 -4px -4px;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.hxa-canvas{${TOKENS}color:var(--text);background:var(--bg);font-family:var(--font);font-size:15px;line-height:1.55;box-sizing:border-box;height:100%;overflow-y:auto;padding:16px 20px 32px}
+.hxa-canvas *{box-sizing:border-box}
+.hxa-canvas .top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.hxa-canvas .ct:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hxa-canvas .ct{font-size:19px;font-weight:700;line-height:1.3;margin:8px 0 0}
+.hxa-canvas .acts{display:flex;gap:8px;flex-shrink:0}
+.hxa-canvas .b{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;font-size:15px;font-weight:500;padding:0 14px;min-height:44px;min-width:44px;border-radius:10px;background:var(--panel-2);color:var(--text)}
+.hxa-canvas .b:hover{filter:brightness(1.1)}
+.hxa-canvas .b:focus-visible,.hxa-canvas .sheet:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hxa-canvas .papers{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.hxa-canvas .papers .b[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);font-weight:700}
+.hxa-canvas .sheet{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;outline:none}
+.hxa-canvas .paper{max-width:40em}
+.hxa-canvas .paper h3{font-size:17px;margin:14px 0 4px}.hxa-canvas .paper h4,.hxa-canvas .paper h5,.hxa-canvas .paper h6{font-size:15.5px;margin:12px 0 4px}
+.hxa-canvas .paper p{margin:0 0 10px}.hxa-canvas .paper ul{margin:0 0 10px;padding-left:20px}.hxa-canvas .paper li{margin:2px 0}
+.hxa-canvas .quiet{color:var(--text-2)}
+.hxa-canvas code{font-family:var(--mono);font-size:13.5px;background:var(--panel-2);border-radius:4px;padding:0 4px;overflow-wrap:anywhere}
+.hxa-canvas .tw{overflow-x:auto;margin:0 0 12px}.hxa-canvas .tw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hxa-canvas table{border-collapse:collapse;font-size:14px;min-width:100%}
+.hxa-canvas th,.hxa-canvas td{text-align:left;vertical-align:top;padding:6px 10px;border-bottom:1px solid var(--line)}
+.hxa-canvas th{color:var(--text-2);font-weight:700}
+@media (prefers-reduced-motion:reduce){.hxa-canvas *{transition:none!important;animation:none!important}}
+`
+    function Style() { return h('style', null, CSS + LANE_CSS + TODAY_CSS + PINS_CSS + CANVAS_CSS) }
 
     // ---- the column (the frame's `sidebar` seat) ----
 
@@ -872,7 +976,7 @@ window.__ModuleLoader__.load({
 
     const URGENCY_WORD = { now: 'needs you now', soon: 'coming up', later: 'when you can' }
 
-    function Pin({ c, send, later, sent, at, focus }) {
+    function Pin({ c, send, later, sent, at, focus, show }) {
       const done = sent[c.id]
       const answers = (c.answers ?? []).filter((a) => a.reply || c.urgency !== 'now')
       return h('article', { className: `pin ${c.urgency}${done ? ' done' : ''}`, 'data-pin': at, tabIndex: -1, ref: focus, 'aria-labelledby': `pin-t-${c.id}` },
@@ -882,6 +986,8 @@ window.__ModuleLoader__.load({
           h('span', { className: 'sr' }, `, ${URGENCY_WORD[c.urgency]}`)),
         h('div', { className: 'pt', id: `pin-t-${c.id}` }, c.title),
         c.why ? h('div', { className: 'py' }, c.why) : null,
+        isRoleId(c.app_id) ? h('button', { type: 'button', className: 'b look', 'data-look': '1', 'aria-label': `Look at ${c.title} beside the chat`,
+          onClick: () => show({ app_id: c.app_id, title: c.title, kind: c.kind }) }, 'Look at it') : null,
         done ? h('div', { className: 'pd', role: 'status' }, done)
           : answers.length || c.urgency !== 'now'
             ? h('div', { className: 'pa' },
@@ -891,7 +997,18 @@ window.__ModuleLoader__.load({
             : null)
     }
 
-    function Pins({ sessionId, inputActions, useCampaign, isHome: home, answer, reload }) {
+    /** Focuses a pin and scrolls only the pin list to it, so the conversation above keeps its place. */
+    function focusPin(el) {
+      if (!el) return
+      el.focus({ preventScroll: true })
+      const box = el.closest('.hxa-pins')
+      if (!box) return
+      const top = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop
+      if (top < box.scrollTop) box.scrollTop = top - 8
+      else if (top + el.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = top + el.offsetHeight - box.clientHeight + 8
+    }
+
+    function Pins({ sessionId, inputActions, useCampaign, isHome: home, answer, reload, show }) {
       const data = useCampaign((s) => s)
       const [sent, setSent] = React.useState({})
       const [hidden, setHidden] = React.useState({})
@@ -928,18 +1045,86 @@ window.__ModuleLoader__.load({
         const at = refs.current.findIndex((el) => el && el.contains(t))
         if (e.key === 'j' || e.key === 'k') {
           const next = Math.max(0, Math.min(refs.current.length - 1, (at < 0 ? -1 : at) + (e.key === 'j' ? 1 : -1)))
-          refs.current[next]?.focus(); e.preventDefault()
+          focusPin(refs.current[next]); e.preventDefault()
         } else if (e.key === 'Enter' && at >= 0 && t === refs.current[at]) {
           refs.current[at].querySelector('[data-primary]')?.click(); e.preventDefault()
+        } else if (e.key === 'o' && at >= 0 && t === refs.current[at]) {
+          refs.current[at].querySelector('[data-look]')?.click(); e.preventDefault()
         }
       }
       return h('section', { className: 'hxa-pins', 'aria-label': 'Needs you', onKeyDown: onKey },
         h(Style),
         h('h2', { className: 'hi' }, v.greeting),
         h('p', { className: 'lead' }, v.lead),
-        h('div', { className: 'list' }, shown.map((c, i) => h(Pin, { key: c.id, c, send, later, sent, at: i, focus: (el) => { refs.current[i] = el } }))),
+        h('div', { className: 'list' }, shown.map((c, i) => h(Pin, { key: c.id, c, send, later, sent, show: show ?? (() => false), at: i, focus: (el) => { refs.current[i] = el } }))),
         v.more.length ? h('button', { type: 'button', className: 'fold', 'aria-expanded': open, onClick: () => setOpen(!open) },
           open ? 'Show fewer' : `${data.today.more_total} more, less urgent`) : null)
+    }
+
+    /** Inline bold only; everything else is plain text. */
+    const inline = (text) => String(text).split(/(\*\*.+?\*\*|`[^`]+`)/g).filter(Boolean).map((part, i) => (
+      part.startsWith('**') && part.endsWith('**') && part.length > 4 ? h('strong', { key: i }, part.slice(2, -2))
+        : part.startsWith('`') && part.endsWith('`') && part.length > 2 ? h('code', { key: i }, part.slice(1, -1)) : part))
+
+    function Paper({ text }) {
+      const out = []
+      let list = null
+      mdBlocks(text).forEach((b, i) => {
+        if (b.t === 'li') { if (!list) { list = []; out.push(h('ul', { key: `u${i}` }, list)) } list.push(h('li', { key: i }, inline(b.text))); return }
+        list = null
+        if (b.t === 'table') {
+          const [head, ...rows] = b.rows
+          out.push(h('div', { key: i, className: 'tw', tabIndex: 0, role: 'region', 'aria-label': 'Table' }, h('table', null,
+            h('thead', null, h('tr', null, head.map((c, j) => h('th', { key: j, scope: 'col' }, inline(c))))),
+            h('tbody', null, rows.map((r, k) => h('tr', { key: k }, r.map((c, j) => h('td', { key: j }, inline(c)))))))))
+          return
+        }
+        out.push(b.t === 'h' ? h(`h${Math.min(6, b.level + 2)}`, { key: i }, inline(b.text)) : h('p', { key: i }, inline(b.text)))
+      })
+      return h('div', { className: 'paper' }, out)
+    }
+
+    // 017g S2: the canvas, a tab of DSH's right panel. It reads one role's papers and shows one at a time.
+    function Canvas({ useCanvas, useTabInfo, step, returnFocus: giveBack }) {
+      const stack = useCanvas((x) => x)
+      const tabInfo = typeof useTabInfo === 'function' ? useTabInfo() : null
+      const item = stack.at(-1)
+      const id = item?.app_id
+      const [state, setState] = React.useState({})
+      const [pick, setPick] = React.useState(null)
+      // After Back, focus goes to the heading of what is now shown, so a keyboard user keeps their place.
+      const head = React.useRef(null)
+      const refocus = React.useRef(false)
+      React.useEffect(() => { if (refocus.current && head.current) { refocus.current = false; head.current.focus() } })
+      const load = () => {
+        if (!id) return
+        setState({ loading: true })
+        fetch(`/haxapp/read?q=role&app=${encodeURIComponent(id)}`, { cache: 'no-store' })
+          .then((r) => r.json())
+          .then((j) => setState(j.ok ? { data: j.data, id } : { error: j.error ?? 'error', id }))
+          .catch((error) => setState({ error: String(error), id }))
+      }
+      React.useEffect(() => { setPick(null); load() }, [id])
+      const closeTab = () => { try { tabInfo?.tab?.actions?.close?.() } catch {} giveBack?.() }
+      const back = () => { if (stack.length > 1) { refocus.current = true; step({ back: true }) } else { step({ close: true }); closeTab() } }
+      const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); back() } }
+      if (!item) return h('section', { className: 'hxa-canvas', 'aria-label': 'Beside the chat' }, h(Style), h('p', { className: 'quiet' }, 'Press "Look at it" on a pin in Today to see that role here.'))
+      const papers = state.id === id ? paperOrder(item.kind, state.data?.papers ?? []) : []
+      const shown = papers.find((p) => p.name === pick) ?? papers[0]
+      return h('section', { className: 'hxa-canvas', 'aria-label': `${item.title ?? 'Role'}, beside the chat`, onKeyDown: onKey },
+        h(Style),
+        h('div', { className: 'top' },
+          h('h2', { className: 'ct', tabIndex: -1, ref: head }, item.title ?? humanise(id)),
+          h('div', { className: 'acts' },
+            stack.length > 1 ? h('button', { type: 'button', className: 'b', onClick: back }, 'Back') : null,
+            h('button', { type: 'button', className: 'b', onClick: () => { step({ close: true }); closeTab() } }, 'Close'))),
+        state.loading || state.id !== id ? h('p', { className: 'quiet', 'aria-busy': 'true' }, 'Reading the papers...')
+          : state.error ? h('div', { role: 'alert' }, h('p', { className: 'quiet' }, 'Could not read this role.'), h('button', { type: 'button', className: 'b', onClick: load }, 'Try again'))
+            : !papers.length ? h('p', { className: 'quiet' }, 'Nothing written for this role yet.')
+              : h(React.Fragment, null,
+                h('div', { className: 'papers', role: 'group', 'aria-label': 'Papers' }, papers.map((p) => h('button', { key: p.name, type: 'button', className: 'b', 'aria-pressed': p === shown, onClick: () => setPick(p.name) }, p.label))),
+                h('article', { className: 'sheet', tabIndex: 0, 'aria-label': shown.label }, h(Paper, { text: shown.text }),
+                  shown.cut ? h('p', { className: 'quiet' }, 'This paper is long; the rest is in the role folder.') : null)))
     }
 
     function Body({ view, data, cfg, ask, draft }) {
@@ -1152,6 +1337,7 @@ window.__ModuleLoader__.load({
       inject: ['slots', 'layout', 'locale'],
       shape,
       openChat: () => toChat(),
+      openCanvas: (item) => openCanvas(item),
       apply(ctx) {
         try {
           toChat = () => ctx.layout.selectPanel(null)
@@ -1217,8 +1403,18 @@ window.__ModuleLoader__.load({
           // 017g S1: the pins, in the home chat only, right above its input, blank or not (lab/dsh-how-it-works.md §7b).
           ctx.effect(() => ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
             name: 'conversation.input.dock', id: 'haxapp-pins', order: -10, locale: NS,
-            inject: () => ({ isHome, answer: answerPin, reload: refresh, hooks: { campaign } }),
+            inject: () => ({ isHome, answer: answerPin, reload: refresh, show: openCanvas, hooks: { campaign } }),
           }, Pins)))
+
+          // 017g S2: the canvas, a tab type of DSH's right panel; Files, Browser and the rest stay beside it.
+          if (typeof ctx.inject === 'function') {
+            ctx.inject(['sidebarRightTabs'], (c4) => c4.sidebarRightTabs?.register?.({ id: CANVAS, kind: CANVAS, multiple: false, title: () => 'Papers' }))
+            ctx.inject(['sidebarRight'], (c5) => { rightPanel = c5.sidebarRight ?? null; return () => { rightPanel = null } })
+          }
+          ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({
+            name: 'sidebar.right.pane.tab', key: CANVAS, locale: NS,
+            inject: () => ({ step: stepCanvas, returnFocus, hooks: { canvas } }),
+          }, Canvas)))
 
           for (const view of VIEWS) {
             if (!view.id || view.id === 'running') continue

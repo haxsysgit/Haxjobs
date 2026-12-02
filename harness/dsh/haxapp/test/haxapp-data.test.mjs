@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
-import { READS, ROUTE, planRead, runRead, guard, makeResource } from '../haxapp-data/index.js'
+import { READS, ROUTE, PAPERS, planRead, runRead, readRole, guard, makeResource } from '../haxapp-data/index.js'
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..')
 
@@ -80,4 +80,38 @@ test('the bundle mounts haxapp-data by file path with the repo root pinned, and 
   assert.deepEqual(mod.inject, ['webServer'])
   const patch = readFileSync(join(import.meta.dirname, '..', 'cordis.patch.yml'), 'utf8')
   assert.match(patch, /- id: haxapp-data\n\s+name: file:\/\/.*\/harness\/dsh\/haxapp\/haxapp-data\/index\.js\n\s+config:\n\s+root: \//)
+})
+
+// Plan 017g slice 2: one role's papers for the canvas, by a fixed list of names.
+test('017g: readRole returns the papers that exist, in the fixed order, with words for names', async () => {
+  const files = { 'fit.md': 'why', 'SEND.md': 'what', 'posting.md': 'advert', 'notes.txt': 'never' }
+  const reads = []
+  const readFile = async (p) => { reads.push(p); const f = p.split('/').at(-1); if (!(f in files)) { const e = new Error('ENOENT'); e.code = 'ENOENT'; throw e } return files[f] }
+  const out = await readRole('2026-11-30-incident-founders-associate-product', { root: '/r', readFile })
+  assert.equal(out.app_id, '2026-11-30-incident-founders-associate-product')
+  assert.deepEqual(out.papers.map((p) => p.name), ['SEND.md', 'fit.md', 'posting.md'])
+  assert.deepEqual(out.papers.map((p) => p.label), ['What goes out', 'Why it fits', 'The advert'])
+  assert.ok(reads.every((p) => p.startsWith('/r/campaign/applications/2026-11-30-incident-founders-associate-product/')))
+  assert.ok(reads.every((p) => PAPERS.some((x) => p.endsWith('/' + x.name))), 'only the fixed names are read')
+})
+
+test('017g: readRole refuses a bad id before reading anything, and cuts a paper at 200 kB', async () => {
+  let reads = 0
+  const readFile = async () => { reads++; return 'x'.repeat(300 * 1024) }
+  for (const bad of ['../x', '2026-11-30-a/../../etc', '2026-11-30-Acme', '2026-1-1-x', 'x', '', undefined, '2026-11-30-a?b']) {
+    await assert.rejects(readRole(bad, { root: '/r', readFile }), /not a role/, String(bad))
+  }
+  assert.equal(reads, 0)
+  const out = await readRole('2026-11-30-a', { root: '/r', readFile })
+  assert.ok(out.papers.every((p) => p.text.length === 200 * 1024 && p.cut === true))
+})
+
+test('017g: the resource answers q=role&app=<id>, and a bad or missing id is a 400', async () => {
+  const resource = makeResource({ port: 3181, read: async (q) => ({ q }), role: async (id) => { if (!/^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/.test(id ?? '')) throw Object.assign(new Error('not a role'), { status: 400 }); return { app_id: id, papers: [] } } })
+  const get = (qs) => resource(new Request(`http://placeholder${ROUTE}?${qs}`, { headers: { host: '127.0.0.1:3181' } }))
+  const ok = await get('q=role&app=2026-11-30-a')
+  assert.equal(ok.status, 200)
+  assert.deepEqual((await ok.json()).data, { app_id: '2026-11-30-a', papers: [] })
+  assert.equal((await get('q=role&app=..%2Fx')).status, 400)
+  assert.equal((await get('q=role')).status, 400)
 })
