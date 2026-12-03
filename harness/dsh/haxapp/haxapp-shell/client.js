@@ -367,7 +367,56 @@ window.__ModuleLoader__.load({
       return [...(papers ?? [])].map((p, i) => [p, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([p]) => p)
     }
 
-    const shape = { mdBlocks, canvasStack, paperOrder, humanise, inboxRole, isHeld, waiting, counts, when, config, viewKeys, systemEntries, sandboxWorkspace, chatRows, taskPrompt, laneIds, stepState, taskState, pendingOf, editSteps, openPart, steerText, proposalMatches, homeSession, urgency, pinsView, liveStrip, places }
+    // ---- 017g S3: cards in the thread ----
+
+    /** The reply text of one turn: its assistant nodes' text blocks, in order. Reasoning and tools never count. */
+    function turnText(nodes, turnNo) {
+      return (Array.isArray(nodes) ? nodes : [])
+        .filter((n) => n?.kind === 'assistant' && n.turn === turnNo)
+        .flatMap((n) => (n.blocks ?? []).filter((b) => b?.kind === 'text' && b.text).map((b) => b.text))
+        .join('\n\n')
+    }
+
+    /** Where a role is first named in the text: by its id (whole, not inside a longer id) or by its exact title. */
+    function firstNamed(text, lower, appId, title) {
+      let at = -1
+      if (appId) {
+        const m = new RegExp(`(?<![a-z0-9-])${appId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9-])`).exec(text)
+        if (m) at = m.index
+      }
+      if (title) {
+        const t = lower.indexOf(String(title).toLowerCase())
+        if (t >= 0 && (at < 0 || t < at)) at = t
+      }
+      return at
+    }
+
+    /** The roles a reply names, as cards drawn from the search's own data: consultations first, then next steps. */
+    function roleCards(text, campaignData) {
+      if (!text) return []
+      const lower = text.toLowerCase()
+      const found = new Map()
+      const consult = [...(campaignData?.today?.consultations ?? []), ...(campaignData?.today?.more ?? [])]
+      for (const c of consult) {
+        if (!c?.app_id || found.has(c.app_id)) continue
+        const at = firstNamed(text, lower, c.app_id, c.title)
+        if (at >= 0) found.set(c.app_id, { at, card: { ...c } })
+      }
+      for (const st of campaignData?.next?.steps ?? []) {
+        if (!st?.app_id || found.has(st.app_id)) continue
+        const at = firstNamed(text, lower, st.app_id, null)
+        if (at >= 0) found.set(st.app_id, { at, card: { id: st.app_id, app_id: st.app_id, title: humanise(st.app_id), step: st.step, state: st.state } })
+      }
+      return [...found.values()].sort((a, b) => a.at - b.at).slice(0, 3).map((x) => x.card)
+    }
+
+    /** A next step in plain words: the system prefix ("APPLY:", "reply:") goes and the first letter is capital. */
+    function humanStep(step) {
+      const t = String(step ?? '').replace(/^[A-Za-z_]+:\s*/, '').trim()
+      return t ? t[0].toUpperCase() + t.slice(1) : ''
+    }
+
+    const shape = { humanStep, turnText, roleCards, mdBlocks, canvasStack, paperOrder, humanise, inboxRole, isHeld, waiting, counts, when, config, viewKeys, systemEntries, sandboxWorkspace, chatRows, taskPrompt, laneIds, stepState, taskState, pendingOf, editSteps, openPart, steerText, proposalMatches, homeSession, urgency, pinsView, liveStrip, places }
 
     // ---- stores: getSnapshot / subscribe sources, turned into hooks by the slot renderer ----
 
@@ -766,7 +815,11 @@ window.__ModuleLoader__.load({
 .hxa-canvas th{color:var(--text-2);font-weight:700}
 @media (prefers-reduced-motion:reduce){.hxa-canvas *{transition:none!important;animation:none!important}}
 `
-    function Style() { return h('style', null, CSS + LANE_CSS + TODAY_CSS + PINS_CSS + CANVAS_CSS) }
+    // 017g S3: cards look like pins, without the pins' own scroll box.
+    const CARDS_CSS = PINS_CSS.replace(/\.hxa-pins/g, '.hxa-cards') + `
+.hxa-cards{max-height:none;overflow:visible;padding:2px 0 6px;margin:6px 0 0;display:flex;flex-direction:column;gap:8px;max-width:44em}
+`
+    function Style() { return h('style', null, CSS + LANE_CSS + TODAY_CSS + PINS_CSS + CANVAS_CSS + CARDS_CSS) }
 
     // ---- the column (the frame's `sidebar` seat) ----
 
@@ -976,24 +1029,25 @@ window.__ModuleLoader__.load({
 
     const URGENCY_WORD = { now: 'needs you now', soon: 'coming up', later: 'when you can' }
 
-    function Pin({ c, send, later, sent, at, focus, show }) {
+    function Pin({ c, send, later, sent, at, focus, show, noLater = false }) {
       const done = sent[c.id]
-      const answers = (c.answers ?? []).filter((a) => a.reply || c.urgency !== 'now')
+      const answers = (c.answers ?? []).filter((a) => a.reply || (c.urgency !== 'now' && !noLater))
+      const canLater = c.urgency !== 'now' && !noLater
       return h('article', { className: `pin ${c.urgency}${done ? ' done' : ''}`, 'data-pin': at, tabIndex: -1, ref: focus, 'aria-labelledby': `pin-t-${c.id}` },
         h('div', { className: 'pk' },
           c.when ? h('span', { className: 'pw' }, c.when) : null,
           h('span', { className: 'kl' }, c.kind_label),
-          h('span', { className: 'sr' }, `, ${URGENCY_WORD[c.urgency]}`)),
+          URGENCY_WORD[c.urgency] ? h('span', { className: 'sr' }, `, ${URGENCY_WORD[c.urgency]}`) : null),
         h('div', { className: 'pt', id: `pin-t-${c.id}` }, c.title),
         c.why ? h('div', { className: 'py' }, c.why) : null,
         isRoleId(c.app_id) ? h('button', { type: 'button', className: 'b look', 'data-look': '1', 'aria-label': `Look at ${c.title} beside the chat`,
           onClick: () => show({ app_id: c.app_id, title: c.title, kind: c.kind }) }, 'Look at it') : null,
         done ? h('div', { className: 'pd', role: 'status' }, done)
-          : answers.length || c.urgency !== 'now'
+          : answers.length || canLater
             ? h('div', { className: 'pa' },
               answers.map((a, i) => h('button', { key: i, type: 'button', className: a.primary ? 'b p' : 'b', 'data-primary': a.primary ? '1' : undefined,
                 onClick: () => (a.reply ? send(c, a.reply) : later(c)) }, a.label)),
-              c.urgency !== 'now' && !answers.some((a) => !a.reply) ? h('button', { type: 'button', className: 'b', onClick: () => later(c) }, 'Later') : null)
+              canLater && !answers.some((a) => !a.reply) ? h('button', { type: 'button', className: 'b', onClick: () => later(c) }, 'Later') : null)
             : null)
     }
 
@@ -1125,6 +1179,29 @@ window.__ModuleLoader__.load({
                 h('div', { className: 'papers', role: 'group', 'aria-label': 'Papers' }, papers.map((p) => h('button', { key: p.name, type: 'button', className: 'b', 'aria-pressed': p === shown, onClick: () => setPick(p.name) }, p.label))),
                 h('article', { className: 'sheet', tabIndex: 0, 'aria-label': shown.label }, h(Paper, { text: shown.text }),
                   shown.cut ? h('p', { className: 'quiet' }, 'This paper is long; the rest is in the role folder.') : null)))
+    }
+
+    // 017g S3: the roles a reply names, drawn under it from the search's own data.
+    const STATE_LABEL = { to_send: 'Ready to go', waiting: 'Sent, waiting', replied: 'They replied', saved: 'Kept for later', held: 'On hold' }
+    function Cards({ turn, useChat, useCampaign, inputActions, answer, show }) {
+      let nodes
+      try { nodes = typeof useChat === 'function' ? useChat((x) => x?.legacy?.nodes) : undefined } catch { nodes = undefined }
+      const data = useCampaign((x) => x)
+      const [sent, setSent] = React.useState({})
+      const [hidden, setHidden] = React.useState({})
+      if (turn?.status !== 'closed' || !Array.isArray(nodes)) return null
+      const cards = roleCards(turnText(nodes, turn.turn), data).filter((c) => !hidden[c.id])
+      if (!cards.length) return null
+      const send = (c, text) => { if (answer(inputActions, c.id, text)) setSent({ ...sent, [c.id]: 'Sent to Hax' }) }
+      const later = (c) => setHidden({ ...hidden, [c.id]: true })
+      return h('section', { className: 'hxa-cards', 'aria-label': cards.length === 1 ? 'The role this reply names' : 'The roles this reply names' },
+        h(Style),
+        cards.map((c, i) => {
+          const shown = c.answers?.length
+            ? { ...c, urgency: urgency(c) }
+            : { ...c, urgency: 'later', kind_label: c.kind_label ?? STATE_LABEL[c.state] ?? 'In your search', why: c.why ?? (c.step ? humanStep(c.step) : null) }
+          return h(Pin, { key: c.id, c: shown, send, later, sent, show: show ?? (() => false), at: `card-${i}`, focus: () => {}, noLater: !c.answers?.length })
+        }))
     }
 
     function Body({ view, data, cfg, ask, draft }) {
@@ -1405,6 +1482,12 @@ window.__ModuleLoader__.load({
             name: 'conversation.input.dock', id: 'haxapp-pins', order: -10, locale: NS,
             inject: () => ({ isHome, answer: answerPin, reload: refresh, show: openCanvas, hooks: { campaign } }),
           }, Pins)))
+
+          // 017g S3: cards for the roles a reply names, at the end of each turn.
+          ctx.effect(() => ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({
+            name: 'conversation.chat.turnTail', id: 'haxapp-cards', locale: NS,
+            inject: () => ({ answer: answerPin, show: openCanvas, hooks: { campaign } }),
+          }, Cards)))
 
           // 017g S2: the canvas, a tab type of DSH's right panel; Files, Browser and the rest stay beside it.
           if (typeof ctx.inject === 'function') {

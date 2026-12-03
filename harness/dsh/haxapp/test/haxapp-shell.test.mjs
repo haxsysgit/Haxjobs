@@ -721,3 +721,75 @@ test('017g S2: what the canvas shows survives a reload, as DSH keeps the tab ope
   third.apply(r3.ctx)
   assert.deepEqual(plain(r3.calls.register.find((c) => c.opts.name === 'sidebar.right.pane.tab').opts.inject().hooks.canvas.getSnapshot()), [])
 })
+
+// Plan 017g slice 3: cards in the thread.
+const S3_CAMPAIGN = {
+  today: {
+    consultations: [{ id: '2026-11-30-incident-founders-associate-product', app_id: '2026-11-30-incident-founders-associate-product', kind: 'go_ahead', kind_label: 'Go ahead?', title: 'incident.io, Founders Associate (Product)', why: 'Loosely defined problems.', when: 'By midnight', answers: [{ label: 'Send it', reply: 'I name it.', primary: true }] }],
+    more: [{ id: '2026-11-30-kroo-junior-data-protection-analyst', app_id: '2026-11-30-kroo-junior-data-protection-analyst', kind: 'go_ahead', kind_label: 'Go ahead?', title: 'Kroo, Junior Data Protection Analyst', answers: [] }],
+  },
+  next: { steps: [
+    { app_id: '2026-11-30-incident-founders-associate-product', state: 'to_send', step: 'APPLY: send it' },
+    { app_id: '2026-12-01-monzo-anaplan-support-analyst', state: 'to_send', step: 'APPLY: draft and pack it' },
+    { app_id: '2026-11-30-a', state: 'waiting', step: 'sent' },
+  ] },
+}
+
+test('017g S3: turnText joins the turn\'s reply text, without reasoning or other turns', () => {
+  const { turnText } = loadClient().shape
+  const nodes = [
+    { kind: 'user', turn: 1, seq: 1 },
+    { kind: 'assistant', turn: 1, seq: 5, blocks: [{ kind: 'reasoning', text: 'think 2026-11-30-a' }, { kind: 'text', text: 'First.' }] },
+    { kind: 'tool-result', turn: 1, seq: 6, content: '2026-11-30-a' },
+    { kind: 'assistant', turn: 1, seq: 9, blocks: [{ kind: 'text', text: 'Second.' }] },
+    { kind: 'assistant', turn: 2, seq: 20, blocks: [{ kind: 'text', text: 'Other turn.' }] },
+  ]
+  assert.equal(turnText(nodes, 1), 'First.\n\nSecond.')
+  assert.equal(turnText(undefined, 1), '')
+})
+
+test('017g S3: roleCards finds roles by id or exact title, once each, at most three, only known ones', () => {
+  const { roleCards } = loadClient().shape
+  const text = 'Look at INCIDENT.IO, founders associate (product) first. Then 2026-12-01-monzo-anaplan-support-analyst, and 2026-11-30-incident-founders-associate-product again. 2026-11-30-ab is unknown; 2026-11-30-zzz too.'
+  const cards = plain(roleCards(text, S3_CAMPAIGN))
+  assert.deepEqual(cards.map((c) => c.app_id), ['2026-11-30-incident-founders-associate-product', '2026-12-01-monzo-anaplan-support-analyst'])
+  assert.equal(cards[0].kind_label, 'Go ahead?', 'a consultation wins over a next step')
+  assert.equal(cards[0].answers.length, 1)
+  assert.equal(cards[1].step, 'APPLY: draft and pack it')
+  assert.equal(cards[1].title, 'Monzo anaplan support analyst')
+  assert.deepEqual(plain(roleCards('only 2026-11-30-ab here', S3_CAMPAIGN)), [], 'a longer id does not match a shorter one')
+  const many = '2026-11-30-incident-founders-associate-product 2026-11-30-kroo-junior-data-protection-analyst 2026-12-01-monzo-anaplan-support-analyst 2026-11-30-a'
+  assert.equal(roleCards(many, S3_CAMPAIGN).length, 3)
+  assert.deepEqual(plain(roleCards('', S3_CAMPAIGN)), [])
+  assert.deepEqual(plain(roleCards('2026-11-30-a', {})), [])
+})
+
+test('017g S3: cards sit at the end of a turn, draw only for a closed turn that names a known role, and never throw', () => {
+  const plugin = loadClient()
+  const { ctx, calls } = recordingCtx()
+  plugin.apply(ctx)
+  const entry = calls.register.find((c) => c.opts.name === 'conversation.chat.turnTail' && c.opts.id === 'haxapp-cards')
+  assert.ok(entry, 'registered in the turn tail')
+  const inj = entry.opts.inject()
+  assert.equal(typeof inj.answer, 'function')
+  assert.equal(typeof inj.show, 'function')
+  assert.equal(typeof inj.hooks.campaign.getSnapshot, 'function')
+  const Cards = entry.comp
+  const nodes = [{ kind: 'assistant', turn: 1, blocks: [{ kind: 'text', text: 'Do 2026-12-01-monzo-anaplan-support-analyst next.' }] }]
+  const useChat = (sel) => sel({ legacy: { nodes } })
+  const useCampaign = (sel) => sel(S3_CAMPAIGN)
+  const base = { useChat, useCampaign, inputActions: {}, answer: () => true, show: () => true }
+  assert.equal(Cards({ ...base, turn: { turn: 1, status: 'running' } }), null, 'nothing while the turn runs')
+  assert.equal(Cards({ ...base, useChat: undefined, turn: { turn: 1, status: 'closed' } }), null, 'no useChat, nothing')
+  assert.equal(Cards({ ...base, useChat: () => { throw new Error('shape changed') }, turn: { turn: 1, status: 'closed' } }), null, 'a changed shape, nothing')
+  assert.equal(Cards({ ...base, useChat: (sel) => sel({ legacy: { nodes: [{ kind: 'assistant', turn: 1, blocks: [{ kind: 'text', text: 'nothing named' }] }] } }), turn: { turn: 1, status: 'closed' } }), null)
+  assert.notEqual(Cards({ ...base, turn: { turn: 1, status: 'closed' } }), null, 'a closed turn naming a role draws')
+})
+
+test('017g S3: humanStep drops the system prefix from a next step', () => {
+  const { humanStep } = loadClient().shape
+  assert.equal(humanStep('APPLY: draft and pack it'), 'Draft and pack it')
+  assert.equal(humanStep('reply: an interview. Prepare it'), 'An interview. Prepare it')
+  assert.equal(humanStep('sent 2026-11-19, no reply'), 'Sent 2026-11-19, no reply')
+  assert.equal(humanStep(''), '')
+})
