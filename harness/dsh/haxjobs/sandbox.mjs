@@ -1,18 +1,18 @@
-// sandbox.mjs: the copy of the campaign Hax works in from HaxApp (Plan 017b S2).
+// sandbox.mjs: the copy of the campaign Hax works in from HaxJobs (Plan 017b S2).
 //
-//   node harness/dsh/haxapp/sandbox.mjs make              # first time
-//   node harness/dsh/haxapp/sandbox.mjs status            # when it was made, and what Hax changed in it
-//   node harness/dsh/haxapp/sandbox.mjs refresh           # a fresh copy; refused while the copy has changes
-//   node harness/dsh/haxapp/sandbox.mjs refresh --discard # a fresh copy, dropping those changes
+//   node harness/dsh/haxjobs/sandbox.mjs make              # first time
+//   node harness/dsh/haxjobs/sandbox.mjs status            # when it was made, and what Hax changed in it
+//   node harness/dsh/haxjobs/sandbox.mjs refresh           # a fresh copy; refused while the copy has changes
+//   node harness/dsh/haxjobs/sandbox.mjs refresh --discard # a fresh copy, dropping those changes
 //
-// Root 017's data rule: the app reads the real campaign and writes only to a throwaway copy. HaxApp's bundle points
+// Root 017's data rule: the app reads the real campaign and writes only to a throwaway copy. HaxJobs' bundle points
 // Hax's tools here (`mcp-hj` and `hax-activity`, cordis.patch.yml) and switches its browser rows off, so a task run
-// from HaxApp changes this copy and nothing else, and cannot send or submit.
+// from HaxJobs changes this copy and nothing else, and cannot send or submit.
 //
 // The copy is the repo without `.git`, `node_modules`, `logs` and the secrets files, then `git init` with a baseline
-// commit, so `git -C ~/.dsh/haxapp-sandbox/ws status` shows exactly what Hax changed. `AGENTS.local.md` in the copy
+// commit, so `git -C ~/.dsh/haxjobs-sandbox/ws status` shows exactly what Hax changed. `AGENTS.local.md` in the copy
 // (read by the Hax preset as its local instruction file) tells Hax where it is. `SANDBOX.json` beside the copy says
-// when it was made and from which commit. The only target is `~/.dsh/haxapp-sandbox/ws`; any other is refused.
+// when it was made and from which commit. The only target is `~/.dsh/haxjobs-sandbox/ws`; any other is refused.
 //
 // `lab/dsh-test/make-workspace.sh` (hj try) is not used: it still copies `campaign/ledger.jsonl`, renamed on
 // 2026-11-15, and leaves out most of the campaign.
@@ -22,7 +22,7 @@ import { homedir } from 'node:os'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export const SANDBOX_DIR = join(homedir(), '.dsh', 'haxapp-sandbox')
+export const SANDBOX_DIR = join(homedir(), '.dsh', 'haxjobs-sandbox')
 export const WS = join(SANDBOX_DIR, 'ws')
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 
@@ -65,14 +65,14 @@ export function assertTarget(ws) {
 
 /** The local instruction file the Hax preset reads in the copy. */
 export function localNote({ ws, madeAt, commit }) {
-  return `# You are in HaxApp's sandbox
+  return `# You are in HaxJobs' sandbox
 
 This folder is a copy of the campaign at ${ws}, made ${madeAt} from commit ${commit}. Everything you change stays in
 this copy. The real campaign is not read or written from this session, and nothing is sent, submitted or published:
-there is no browser here, and a send or a submit is out of scope for any task run from HaxApp.
+there is no browser here, and a send or a submit is out of scope for any task run from HaxJobs.
 
 Work as you would on the real campaign, with its rules (AGENTS.md and the person's pack). Before you start a task,
-list its steps with todo_write, and keep the list current as you work: HaxApp shows that list to the owner as the
+list its steps with todo_write, and keep the list current as you work: HaxJobs shows that list to the owner as the
 task's steps, and the tool calls between two updates as what you did under the step in progress. When the owner
 changes the steps not yet run, he sends you the new list; rewrite your list to match before you carry on.
 `
@@ -94,7 +94,7 @@ export function make({ root = REPO, ws = WS, now = new Date(), check = assertTar
   writeFileSync(join(ws, 'AGENTS.local.md'), localNote({ ws, madeAt, commit }))
   git(['init', '-q'], ws)
   git(['add', '-A'], ws)
-  git(['-c', 'user.name=HaxApp sandbox', '-c', 'user.email=sandbox@invalid', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', `baseline: the campaign at ${commit}, ${madeAt}`], ws)
+  git(['-c', 'user.name=HaxJobs sandbox', '-c', 'user.email=sandbox@invalid', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', `baseline: the campaign at ${commit}, ${madeAt}`], ws)
   const meta = { made_at: madeAt, source_commit: commit, source_root: root, ws }
   writeFileSync(join(dirname(ws), 'SANDBOX.json'), `${JSON.stringify(meta, null, 2)}\n`)
   return meta

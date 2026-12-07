@@ -1,9 +1,9 @@
 {
-  "name": "@local/dsh-haxapp-shell",
+  "name": "@local/dsh-haxjobs-shell",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "HaxApp's window: the left column in the sidebar seat and one page per view in main, over the campaign's reads (Plans 017a S5, 017b).",
+  "description": "HaxJobs' window: the left column in the sidebar seat and one page per view in main, over the campaign's reads (Plans 017a S5, 017b).",
   "main": "index.js",
   "exports": {
     ".": "./index.js",

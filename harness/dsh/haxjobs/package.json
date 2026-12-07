@@ -1,9 +1,9 @@
 {
-  "name": "@local/dsh-haxapp",
+  "name": "@local/dsh-haxjobs",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "HaxApp: the HaxJobs app profile, built from the HaxJobs workbench (Plan 017a). Reads the campaign, writes nothing.",
+  "description": "HaxJobs: the HaxJobs app profile, built from the HaxJobs workbench (Plan 017a). Reads the campaign, writes nothing.",
   "files": [
     "cordis.patch.yml",
     "README.md",

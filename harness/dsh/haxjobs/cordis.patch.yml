@@ -1,0 +1,91 @@
+# The HaxJobs bundle: the app, run as the `Haxjobs` profile (owner, 2026-12-07: "the true profile will be ... Haxjobs";
+# not the `HaxJobs` workbench profile). Plans 017a, 017b, 017g, 017h, 017i and 017j add its rows.
+#
+# Rules for this file (root 017 "Data rule", changed by the owner on 2026-12-07; test/bundle.test.mjs checks them):
+# - no row may disable ui-chat or ui-conversation: the chat's plumbing (session log, assembly, input actions) stays
+#   DSH's, and HaxJobs draws over it through seats (017h);
+# - the only shipped window row switched off is ui-sidebar (017b S1): HaxJobs draws the left column itself;
+# - Hax works on the real search through the hj tools and their checks (owner, 2026-12-07: "yes, write the real search
+#   through hj"), so the Hax bundle's own mcp-hj and hax-activity rows stand. The sandbox copy is for rehearsals only:
+#   `dev.patch.yml`, which the HaxjobsDev launch entry passes with --patch;
+# - no browser: nothing run from the app can send, submit or apply. Sending stays where the person rules put it.
+
+# 017b S1: DSH's own sidebar and its Workspaces list leave the window (owner, 2026-11-24: "is that Workspaces section
+# needed? then thats 2 sidebar, looks like an app in a app"). haxjobs-shell registers the column in the `sidebar` seat
+# and declares `sidebar.settings` and `sidebar.panellist`, so Settings, Plugins and Automation tasks stay reachable.
+- id: ui-sidebar
+  name: '@deepseek-ai/dsh-client-ui-sidebar'
+  disabled: true
+
+# No browser, whatever HJ_BROWSER says.
+- id: mcp-browser
+  name: '@deepseek-ai/dsh-mcp-client'
+  disabled: true
+- id: mcp-browser-owner
+  name: '@deepseek-ai/dsh-mcp-client'
+  disabled: true
+
+# The label in the chat header says where the chat runs.
+- id: hax-label
+  name: file://$HAXJOBS_ROOT/harness/dsh/hax/hax-label/index.js
+  config:
+    label: Your search
+
+# A chat in the app may write only inside its workspace (the campaign folder; the sandbox copy in HaxjobsDev) and is
+# never asked to allow more: DSH's own confinement (bwrap on Linux). The campaign's writes go through hj, which checks
+# them; no full-access preset is offered.
+- id: permission
+  name: '@deepseek-ai/dsh-permission-presets'
+  config:
+    presets:
+      campaign:
+        name: Your search
+        description: Writes only inside the campaign folder, through the campaign tools; nothing to approve.
+        sandbox: workspace-write
+        approval: never
+      read-only:
+        name: Read only
+        sandbox: read-only
+        approval: never
+    defaultPreset: campaign
+
+# A new chat starts in Hax mode, as in the HaxJobs profile.
+- id: agent-preset-registry
+  name: '@deepseek-ai/dsh-agent-preset-registry'
+  config:
+    default: hax
+    selectedDefault: hax
+
+- insert:
+    # 017b S4: a Hax chat as a task: its to-do list as steps, its tool calls as the actions under them. A session
+    # projection over the log, so nothing is written; the window reads it with useProjection('haxjobs.task').
+    - id: haxjobs-tasks
+      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-tasks/index.js
+
+    # The page's reads (read-only hj commands behind GET /haxjobs/read), the one answer route, the CV files and the brand.
+    - id: haxjobs-data
+      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-data/index.js
+      config:
+        root: $HAXJOBS_ROOT
+        # 017i slice 3: the chat an answer starts when none is open, in the app's workspace, under the app's permission.
+        workspace: $HAXJOBS_ROOT
+        agentPreset: hax
+        permissionPreset: campaign
+        title: Today
+
+    # The window: the rail in the sidebar seat, one page per place in main, our composer bar and conversation.
+    # held: roles put on hold by the owner's word, by app_id prefix; only a role still to send is held. A stand-in
+    # until holds become timeline events (Plan 014.5). callKey: unset (root decision 15).
+    - id: haxjobs-shell
+      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-shell/index.js
+      config:
+        callKey: null
+        # The name the window shows. Change it here only.
+        appName: HaxJobs
+        # The folder the app's chats run in, which the rail adds as the workspace.
+        workspace: $HAXJOBS_ROOT
+        held:
+          - match: 2026-11-23-mitie-
+            why: the Mitie batch (owner, 2026-11-23, "i already told you to keep these on hold")
+          - match: 2026-11-23-trainline-
+            why: Trainline (owner, 2026-11-23, same words)

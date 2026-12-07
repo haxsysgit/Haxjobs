@@ -1,0 +1,481 @@
+// haxjobs-data: the host half that answers HaxJobs' reads (Plan 017a S3).
+//
+// The page asks `GET /haxjobs/read?q=<name>`; this runs one of four read-only hj commands and returns its JSON:
+//   brief  -> hj brief --json
+//   next   -> hj next --json
+//   status -> hj timeline status --json
+//   people -> hj contact show --json
+//   today  -> hj today --json   (the Today page, 2026-12-01)
+//   role   -> one role's papers by a fixed list of file names (q=role&app=<app_id>; Plan 017g slice 2)
+// Anything else is refused by name before a process starts. No command that writes (timeline add, mail apply,
+// contact stage, bank, log, handoff, pack, fill ...) can be reached: the table below is the whole list.
+//
+// Three guards keep the route to this server's own page:
+// - the webserver answers 405 to any method but GET and HEAD for a resource route, so no body is ever read;
+// - the Host header must be this server's loopback address and port (no DNS rebinding);
+// - a request that says it came from another site (Origin or Sec-Fetch-Site) is refused, and no CORS header is sent.
+// A local process can still read the route, as it can read the campaign files themselves.
+//
+// The repo root is configuration (`config.root`, pinned in cordis.patch.yml), never the working folder: the dsh
+// process runs from wherever it was started.
+import { execFile } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { access as fsAccess, readFile as fsReadFile, readdir as fsReaddir } from 'node:fs/promises'
+import { join } from 'node:path'
+import { promisify } from 'node:util'
+
+export const name = 'haxjobs-data'
+export const inject = ['webServer', 'agents', 'agentPresets', 'permissionPresets', 'sessionTitle', 'workspaceRegistry']
+export const ROUTE = '/haxjobs/read'
+// Plan 017i slice 3: the one write route. A consultation answer is the client's message to Hax, sent to the agent that
+// already owns the home chat. Nothing else writes: the campaign's tools stay the agent's alone.
+export const ANSWER_ROUTE = '/haxjobs/answer'
+export const CV_ROUTE = '/haxjobs/cv'
+const ANSWER_MAX = 4000
+const SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/
+
+export const READS = Object.freeze({
+  brief: Object.freeze(['brief', '--json']),
+  next: Object.freeze(['next', '--json']),
+  status: Object.freeze(['timeline', 'status', '--json']),
+  people: Object.freeze(['contact', 'show', '--json']),
+  today: Object.freeze(['today', '--json']),
+})
+
+// Plan 017g slice 2: one role's papers for the canvas. Only these names, only inside that role's folder.
+export const PAPERS = Object.freeze([
+  Object.freeze({ name: 'SEND.md', label: 'What goes out' }),
+  Object.freeze({ name: 'fit.md', label: 'Why it fits' }),
+  Object.freeze({ name: 'interview.md', label: 'Interview notes' }),
+  Object.freeze({ name: 'cv.md', label: 'Your CV for this' }),
+  Object.freeze({ name: 'cover.md', label: 'Cover note' }),
+  Object.freeze({ name: 'answers.md', label: 'Form answers' }),
+  Object.freeze({ name: 'posting.md', label: 'The advert' }),
+])
+const ROLE_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/
+const PAPER_MAX = 200 * 1024
+
+/** One role's papers that exist, in PAPERS order, each cut at 200 kB. A bad id throws before any file is read. */
+export async function readRole(appId, { root, readFile = (p) => fsReadFile(p, 'utf8') } = {}) {
+  if (typeof appId !== 'string' || !ROLE_ID.test(appId)) throw Object.assign(new Error(`haxjobs-data: "${appId}" is not a role id`), { status: 400 })
+  if (!root) throw new Error('haxjobs-data: config.root (the HaxJobs repo folder) is not set')
+  const dir = join(root, 'campaign', 'applications', appId)
+  const papers = []
+  for (const { name, label } of PAPERS) {
+    let text
+    try { text = await readFile(join(dir, name)) } catch (error) { if (error?.code === 'ENOENT') continue; throw error }
+    const cut = text.length > PAPER_MAX
+    papers.push({ name, label, text: cut ? text.slice(0, PAPER_MAX) : text, ...(cut ? { cut: true } : {}) })
+  }
+  return { app_id: appId, papers, ...(await readStory(appId, { root, readFile })) }
+}
+
+// Plan 017j S5: what a role object in the chat shows, from the role's own timeline lines. Corrections are honoured: a
+// voided line is dropped, a corrected one takes its `set` fields.
+const STORY_MAX = 40
+const STORY_KEEP = ['ts', 'event', 'kind', 'verdict', 'score', 'treatment', 'stage', 'date', 'reason', 'until', 'received_at', 'submitted_at']
+export async function readStory(appId, { root, readFile = (p) => fsReadFile(p, 'utf8') } = {}) {
+  let text = ''
+  try { text = await readFile(join(root, 'campaign', 'timeline.jsonl')) } catch (error) { if (error?.code !== 'ENOENT') throw error }
+  const lines = []
+  for (const line of String(text).split('\n')) {
+    if (!line.trim() || !line.includes(appId)) continue
+    let e
+    try { e = JSON.parse(line) } catch { continue }
+    if (e?.app_id === appId) lines.push(e)
+  }
+  const fixes = lines.filter((e) => e.event === 'timeline/corrected')
+  const role = { company: null, role: null, url: null }
+  const story = []
+  for (const e of lines) {
+    if (e.event === 'timeline/corrected') continue
+    const fix = fixes.filter((f) => f.corrects_ts === e.ts && f.corrects_event === e.event)
+    if (fix.some((f) => f.void)) continue
+    const merged = Object.assign({}, e, ...fix.map((f) => (f.set && typeof f.set === 'object' ? f.set : {})))
+    for (const k of ['company', 'role', 'url']) if (merged[k] && !role[k]) role[k] = merged[k]
+    const kept = {}
+    for (const k of STORY_KEEP) if (merged[k] !== undefined && merged[k] !== null && merged[k] !== '') kept[k] = merged[k]
+    story.push(kept)
+  }
+  return { ...role, story: story.slice(-STORY_MAX) }
+}
+
+const TIMEOUT_MS = 30000
+const MAX_BUFFER = 16 * 1024 * 1024
+const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]'])
+
+/** The hj arguments for one read, or null when the name is not one of the reads. */
+export function planRead(q) {
+  if (typeof q !== 'string' || !Object.hasOwn(READS, q)) return null
+  return [...READS[q]]
+}
+
+/** Runs one read from the repo root and returns its parsed JSON. A name not in the table never starts a process. */
+export async function runRead(q, { root, exec = promisify(execFile), timeout = TIMEOUT_MS } = {}) {
+  const args = planRead(q)
+  if (!args) throw new Error(`haxjobs-data: "${q}" is not a read`)
+  if (!root) throw new Error('haxjobs-data: config.root (the HaxJobs repo folder) is not set')
+  const { stdout } = await exec(process.execPath, [join(root, 'hj', 'bin', 'hj.mjs'), ...args], { cwd: root, timeout, maxBuffer: MAX_BUFFER })
+  return JSON.parse(stdout)
+}
+
+/** Why a request is refused, or null when it comes from this server's own page. */
+export function guard(request, { port }) {
+  const host = (request.headers.get('host') ?? '').toLowerCase()
+  const at = host.lastIndexOf(':')
+  const hostname = at > 0 ? host.slice(0, at) : host
+  const hostPort = at > 0 ? Number(host.slice(at + 1)) : NaN
+  if (!LOOPBACK.has(hostname) || hostPort !== Number(port)) return `host "${host}" is not this server`
+  const origin = request.headers.get('origin')
+  if (origin && origin.toLowerCase() !== `http://${host}`) return `origin "${origin}" is not this server`
+  const site = request.headers.get('sec-fetch-site')
+  if (site && site !== 'same-origin' && site !== 'none') return `a ${site} request`
+  return null
+}
+
+const json = (status, body) => new Response(JSON.stringify(body), {
+  status,
+  headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' },
+})
+
+/** The answer body: { sessionId, text }, text trimmed to something Hax can read. Throws a 400-shaped error. */
+export function parseAnswer(body) {
+  const sessionId = typeof body?.sessionId === 'string' ? body.sessionId.trim() : ''
+  const text = typeof body?.text === 'string' ? body.text.trim() : ''
+  if (sessionId && !SESSION_ID.test(sessionId)) throw Object.assign(new Error('sessionId is not a session id'), { status: 400 })
+  if (!text) throw Object.assign(new Error('the answer is empty'), { status: 400 })
+  if (text.length > ANSWER_MAX) throw Object.assign(new Error(`the answer is longer than ${ANSWER_MAX} characters`), { status: 400 })
+  return { sessionId, text }
+}
+
+// Plan 017i slice 7: the base CVs, and the real PDFs that exist for three of them.
+export const CV_PDFS = Object.freeze({
+  'hands-on': 'send/Sam_Okafor_Cleaning_CV.pdf',
+  analysis: 'send/analysis/Sam_Okafor_CV.pdf',
+  'front-of-house': 'send/front-of-house/Sam_Okafor_CV.pdf',
+})
+const CV_NAME = /^[a-z0-9-]+$/
+const CV_LABEL = {
+  'ai-agents': 'AI engineering', analysis: 'Data analysis', 'data-analysis': 'Data analysis',
+  'front-of-house': 'Front of house', 'hands-on': 'Cleaning and warehouse', software: 'Software', support: 'Technical support',
+}
+const labelOf = (name) => CV_LABEL[name] ?? name.replace(/-/g, ' ')
+
+/** The base CVs as a list: name, label, and whether a real PDF exists for it. */
+export async function readDocuments({ root, readdir = fsReaddir, access = fsAccess } = {}) {
+  const dir = join(root, 'campaign', 'cv')
+  const files = (await readdir(dir)).filter((f) => f.endsWith('.md')).sort()
+  const items = []
+  for (const f of files) {
+    const name = f.replace(/\.md$/, '')
+    const pdf = CV_PDFS[name] ?? null
+    let hasPdf = false
+    if (pdf) { try { await access(join(dir, pdf)); hasPdf = true } catch {} }
+    items.push({ name, label: labelOf(name), pdf: hasPdf })
+  }
+  return { items }
+}
+
+/** One base CV: its markdown, and where its PDF is when there is one. */
+export async function readCv({ root, name, readFile = (p) => fsReadFile(p, 'utf8'), access = fsAccess } = {}) {
+  if (typeof name !== 'string' || !CV_NAME.test(name)) throw Object.assign(new Error('not a CV name'), { status: 400 })
+  const dir = join(root, 'campaign', 'cv')
+  let markdown
+  try { markdown = await readFile(join(dir, `${name}.md`)) } catch { throw Object.assign(new Error('no such CV'), { status: 404 }) }
+  const pdf = CV_PDFS[name] ?? null
+  let hasPdf = false
+  if (pdf) { try { await access(join(dir, pdf)); hasPdf = true } catch {} }
+  return { name, label: labelOf(name), markdown, pdf: hasPdf, pdfUrl: hasPdf ? `${CV_ROUTE}?name=${encodeURIComponent(name)}` : null }
+}
+
+/** One base CV's PDF bytes, for the iframe beside the markdown. */
+export async function readCvPdf({ root, name, readFile = fsReadFile } = {}) {
+  if (typeof name !== 'string' || !CV_NAME.test(name)) throw Object.assign(new Error('not a CV name'), { status: 400 })
+  const rel = CV_PDFS[name]
+  if (!rel) throw Object.assign(new Error('no PDF for this CV'), { status: 404 })
+  const body = await readFile(join(root, 'campaign', 'cv', rel))
+  return { body, file: rel.split('/').pop() }
+}
+
+/** GET /haxjobs/cv?name=<name>: the PDF inline. */
+export function makeCvRoute({ port, pdf }) {
+  return async (request) => {
+    const why = guard(request, { port: typeof port === 'function' ? port() : port })
+    if (why) return json(403, { ok: false, error: why })
+    const name = new URL(request.url).searchParams.get('name') ?? ''
+    try {
+      const out = await pdf(name)
+      return new Response(out.body, {
+        status: 200,
+        headers: { 'content-type': 'application/pdf', 'content-disposition': `inline; filename="${out.file}"`, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' },
+      })
+    } catch (error) {
+      return json(error?.status === 400 ? 400 : 404, { ok: false, error: String(error?.message ?? error) })
+    }
+  }
+}
+
+/**
+ * The role index for titles (Plan 017i): company and role per app id, from the timeline's own lines. Read-only.
+ */
+export async function readRoles({ root, readFile = (p) => fsReadFile(p, 'utf8') } = {}) {
+  if (!root) throw new Error('haxjobs-data: config.root (the HaxJobs repo folder) is not set')
+  const text = await readFile(join(root, 'campaign', 'timeline.jsonl'))
+  const roles = {}
+  for (const line of String(text).split('\n')) {
+    if (!line.trim()) continue
+    let e
+    try { e = JSON.parse(line) } catch { continue }
+    if (!e?.app_id) continue
+    if (e.event === 'role/scored') {
+      roles[e.app_id] = { app_id: e.app_id, company: e.company, role: e.role, url: e.url, verdict: e.verdict, score: e.score, first_seen_at: e.first_seen_at }
+    } else if ((e.event === 'application/staged' || e.event === 'application/submitted') && !roles[e.app_id]) {
+      roles[e.app_id] = { app_id: e.app_id, company: e.company, role: e.role, url: e.url }
+    }
+  }
+  return { roles, count: Object.keys(roles).length }
+}
+
+/**
+ * The person's record for the You page (Plan 017i slice 6): a small, readable set of facts from the built model, each
+ * with where it came from and how sure it is. Read-only; the model itself is never changed here.
+ */
+export async function readModel({ root, readFile = (p) => fsReadFile(p, 'utf8') } = {}) {
+  if (!root) throw new Error('haxjobs-data: config.root (the HaxJobs repo folder) is not set')
+  const person = JSON.parse(await readFile(join(root, 'hax.person.json')))
+  const rel = person?.paths?.applicant_model
+  if (!rel) throw new Error('haxjobs-data: hax.person.json names no applicant model')
+  const model = JSON.parse(await readFile(join(root, rel)))
+  const objects = model.objects ?? {}
+  const sourceLabel = (source, status) => {
+    if (!source) return status === 'derived' ? 'Hax worked it out' : 'Your record'
+    const slug = String(source).replace(/^source\//, '')
+    const day = slug.match(/(\d{4})-(\d{2})-(\d{2})/)
+    const when = day ? new Date(`${day[0]}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''
+    if (/^owner/.test(slug)) return when ? `You told Hax, ${when}` : 'You told Hax'
+    if (/^cv|document|reference|decisions/.test(slug)) return when ? `A document, ${when}` : 'A document'
+    if (/^form/.test(slug)) return when ? `A form, ${when}` : 'A form'
+    return status === 'derived' ? 'Hax worked it out' : 'Your record'
+  }
+  const facts = []
+  const add = (id, field, label, format = (v) => v) => {
+    const object = objects[id]
+    if (!object) return
+    const value = object.values?.[field]
+    if (value === undefined || value === null || value === '') return
+    const meta = object.meta?.[field] ?? object.meta?.default ?? {}
+    const text = Array.isArray(value) ? value.join(', ') : typeof value === 'object' ? JSON.stringify(value) : String(value)
+    if (!text) return
+    facts.push({
+      path: `${id}.${field}`, label, value: format(text), source: sourceLabel(meta.source, meta.status),
+      status: meta.status ?? '', guess: meta.status === 'derived' || meta.usage === 'confirm_first',
+    })
+  }
+  add('person/identity', 'full_name', 'Name')
+  add('person/identity', 'preferred_name', 'Called')
+  add('person/identity', 'pronouns', 'Pronouns')
+  add('person/contact', 'email', 'Email')
+  add('person/contact', 'city', 'City')
+  add('person/right-to-work', 'public_wording', 'Right to work')
+  add('person/availability', 'earliest_start', 'Can start')
+  add('person/availability', 'interview_times', 'Interview times')
+  add('person/background', 'languages', 'Languages')
+  const experiences = Object.keys(objects).filter((id) => id.startsWith('experience/'))
+  for (const id of experiences.slice(0, 3)) {
+    const o = objects[id]
+    const v = o.values ?? {}
+    if (!v.employer) continue
+    const span = [v.start, v.end].filter(Boolean).join(' to ')
+    facts.push({ path: `${id}.title`, label: v.employer, value: [v.title, span].filter(Boolean).join(' · '), source: sourceLabel(o.meta?.employer?.source ?? o.meta?.default?.source, o.meta?.default?.status), status: o.meta?.default?.status ?? '', guess: false })
+  }
+  const education = Object.keys(objects).filter((id) => id.startsWith('education/'))
+  for (const id of education.slice(0, 2)) {
+    const o = objects[id]
+    const v = o.values ?? {}
+    if (!v.institution) continue
+    facts.push({ path: `${id}.qualification`, label: v.institution, value: [v.qualification, v.subject].filter(Boolean).join(', '), source: sourceLabel(o.meta?.qualification?.source ?? o.meta?.default?.source, o.meta?.default?.status), status: o.meta?.default?.status ?? '', guess: false })
+  }
+  add('preference/pay', 'target_min', 'Pay target from')
+  add('preference/pay', 'target_max', 'Pay target to')
+  add('preference/location', 'home', 'Home')
+  add('preference/location', 'commute_ok', 'Will commute')
+  add('preference/contract', 'type', 'Contract')
+  const gaps = Object.keys(objects).filter((id) => id.startsWith('gap/')).map((id) => {
+    const v = objects[id].values ?? {}
+    return { id, what: v.what ?? id.replace(/^gap\//, '').replace(/-/g, ' '), kind: v.kind ?? '', themes: Array.isArray(v.themes) ? v.themes.slice(0, 3) : [] }
+  })
+  return {
+    revision: model.revision, as_of: model.as_of, about: model.about,
+    facts, gaps, counts: { objects: Object.keys(objects).length, facts: facts.length, gaps: gaps.length },
+  }
+}
+/**
+ * Start the home chat for an answer when none is open (Plan 017i). The recipe is DSH's own webhook one: create the
+ * agent in the app's workspace, mount the Hax preset, set the permission, name it, then hand it to the route.
+ * Only the services the profile actually has are used; without them the route answers 409 instead.
+ */
+export function makeCreator(ctx, config = {}) {
+  const agentPresets = ctx.agentPresets ?? ctx.get?.('agentPresets')
+  const workspaceRegistry = ctx.workspaceRegistry ?? ctx.get?.('workspaceRegistry')
+  const permissionPresets = ctx.permissionPresets ?? ctx.get?.('permissionPresets')
+  const sessionTitle = ctx.sessionTitle ?? ctx.get?.('sessionTitle')
+  if (!config.workspace || !agentPresets || !workspaceRegistry || !permissionPresets || !sessionTitle) return null
+  return async () => {
+    const preset = await agentPresets.resolve(config.agentPreset ?? 'hax')
+    const scope = await agentPresets.acquireScope(preset.id)
+    try {
+      const workspace = await workspaceRegistry.create(config.workspace)
+      const sessionId = `haxjobs-${randomUUID()}`
+      const controller = new AbortController()
+      const handle = await ctx.agents.create({
+        sessionId,
+        signal: controller.signal,
+        meta: { cwd: workspace.path, agentPreset: preset.id },
+        setup: async (agentCtx) => { await agentPresets.mount(agentCtx, preset.id) },
+      })
+      await workspace.attachSession(sessionId)
+      permissionPresets.set(handle.agent.session, config.permissionPreset ?? 'campaign')
+      sessionTitle.rename(handle.agent.session, config.title ?? 'Today')
+      return { sessionId, agent: handle.agent }
+    } finally {
+      scope?.[Symbol.dispose]?.()
+    }
+  }
+}
+
+/** Node response helper for the one write route. */
+function sendNode(res, status, body) {
+  res.statusCode = status
+  res.setHeader('content-type', 'application/json; charset=utf-8')
+  res.setHeader('cache-control', 'no-store')
+  res.setHeader('x-content-type-options', 'nosniff')
+  res.end(JSON.stringify(body))
+}
+
+/** Read a request body up to a bound; rejects with status 413 when it is larger. */
+function readBody(req, max) {
+  return new Promise((resolve, reject) => {
+    let size = 0
+    const chunks = []
+    req.on('data', (chunk) => {
+      size += chunk.length
+      if (size > max) { reject(Object.assign(new Error('the body is too large'), { status: 413 })); req.destroy?.(); return }
+      chunks.push(chunk)
+    })
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')))
+    req.on('error', reject)
+  })
+}
+
+/** A Node request's headers through the Fetch-shaped getter the guard uses. */
+function headerGetter(req) {
+  return { get: (name) => { const v = req.headers?.[String(name).toLowerCase()]; return Array.isArray(v) ? v[0] ?? null : v ?? null } }
+}
+
+/** POST /haxjobs/answer, a Node handler: the client's answer to Hax, or the first message of the chat it starts. */
+export function makeAnswer({ port, agents, create }) {
+  return async (req, res) => {
+    const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
+    if (why) return sendNode(res, 403, { ok: false, error: why })
+    if (req.method !== 'POST') return sendNode(res, 405, { ok: false, error: 'POST only' })
+    const length = Number(req.headers?.['content-length'] ?? 0)
+    if (length > 16 * 1024) return sendNode(res, 413, { ok: false, error: 'the body is too large' })
+    let raw
+    try { raw = await readBody(req, 16 * 1024) } catch (error) {
+      return sendNode(res, error?.status === 413 ? 413 : 400, { ok: false, error: String(error?.message ?? error) })
+    }
+    let body
+    try { body = JSON.parse(raw) } catch { return sendNode(res, 400, { ok: false, error: 'the body must be JSON' }) }
+    let parsed
+    try { parsed = parseAnswer(body) } catch (error) { return sendNode(res, 400, { ok: false, error: String(error?.message ?? error) }) }
+    let sessionId = parsed.sessionId
+    let agent = sessionId ? agents?.get?.(sessionId) : undefined
+    if (!agent && create) {
+      try {
+        const made = await create()
+        sessionId = made.sessionId
+        agent = made.agent
+      } catch (error) {
+        return sendNode(res, 500, { ok: false, error: `could not start the chat: ${String(error?.message ?? error).slice(0, 300)}` })
+      }
+    }
+    if (!agent) return sendNode(res, 409, { ok: false, error: 'that chat is not open; open it and the answer will go' })
+    try {
+      agent.followup({ role: 'user', id: randomUUID(), content: [{ type: 'text', text: parsed.text }], source: { kind: 'user' } })
+    } catch (error) {
+      return sendNode(res, 500, { ok: false, error: String(error?.message ?? error).slice(0, 500) })
+    }
+    return sendNode(res, 200, { ok: true, sessionId })
+  }
+}
+
+/** The route's resource: GET /haxjobs/read?q=<name>. */
+export function makeResource({ port, read, role, model, roles, documents, cv }) {
+  return async (request) => {
+    const why = guard(request, { port: typeof port === 'function' ? port() : port })
+    if (why) return json(403, { ok: false, error: why })
+    const params = new URL(request.url).searchParams
+    const q = params.get('q') ?? ''
+    if (q === 'documents') {
+      try {
+        return json(200, { ok: true, q, data: await documents() })
+      } catch (error) {
+        return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
+      }
+    }
+    if (q === 'cv') {
+      try {
+        return json(200, { ok: true, q, data: await cv(params.get('name') ?? '') })
+      } catch (error) {
+        return json(error?.status === 400 ? 400 : 500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
+      }
+    }
+    if (q === 'roles') {
+      try {
+        return json(200, { ok: true, q, data: await roles() })
+      } catch (error) {
+        return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
+      }
+    }
+    if (q === 'role') {
+      try {
+        return json(200, { ok: true, q, data: await role(params.get('app') ?? '') })
+      } catch (error) {
+        return json(error?.status === 400 ? 400 : 500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
+      }
+    }
+    if (q === 'model') {
+      try {
+        return json(200, { ok: true, q, data: await model() })
+      } catch (error) {
+        return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
+      }
+    }
+    if (!planRead(q)) return json(400, { ok: false, error: `"${q}" is not a read; the reads are ${Object.keys(READS).join(', ')}, role, model` })
+    try {
+      return json(200, { ok: true, q, data: await read(q) })
+    } catch (error) {
+      return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
+    }
+  }
+}
+
+export function apply(ctx, config = {}) {
+  try {
+    const root = config.root
+    if (!root) throw new Error('haxjobs-data: config.root is required (the HaxJobs repo folder)')
+    const resource = makeResource({ port: () => ctx.webServer.port, read: (q) => runRead(q, { root }), role: (id) => readRole(id, { root }), model: () => readModel({ root }), roles: () => readRoles({ root }), documents: () => readDocuments({ root }), cv: (name) => readCv({ root, name }) })
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: ROUTE, resource }))
+    // Plan 017i slice 3: the one write, and it is a message to Hax, not a campaign write.
+    const answer = makeAnswer({ port: () => ctx.webServer.port, agents: ctx.agents, create: makeCreator(ctx, config) })
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: ANSWER_ROUTE, handler: answer }))
+    // Plan 017i slice 7: the base CV's PDF, inline beside its markdown.
+    const cvRoute = makeCvRoute({ port: () => ctx.webServer.port, pdf: (name) => readCvPdf({ root, name }) })
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: CV_ROUTE, resource: cvRoute }))
+    ctx.logger?.info?.(`haxjobs-data: GET ${ROUTE}?q=${Object.keys(READS).join('|')} and POST ${ANSWER_ROUTE} from ${root}`)
+  } catch (error) {
+    // Cordis marks a failed apply without printing why (dsh-client-plugin skill, rule 4).
+    console.error('haxjobs-data: apply failed', error)
+    throw error
+  }
+}

@@ -1,10 +1,10 @@
-// Plan 017b S4: haxapp-tasks, the task projection. Written before the code. The events are hand-made in the shapes a
+// Plan 017b S4: haxjobs-tasks, the task projection. Written before the code. The events are hand-made in the shapes a
 // real Hax session log has (plan, "Verified at"); no real session is copied into the repo.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { KEY, init, fold, view, schema, actionOf, itemOf, apply, name, inject } from '../haxapp-tasks/index.js'
+import { KEY, init, fold, view, schema, actionOf, itemOf, apply, name, inject } from '../haxjobs-tasks/index.js'
 
 let seq = 0
 const ev = (type, data) => ({ type, seq: seq++, time: 1795600000000 + seq * 1000, data })
@@ -38,9 +38,9 @@ const EVENTS = [
 const run = (events) => events.reduce((s, e) => fold(s, e), init({ id: 'session-x', cwd: '/sb/ws' }, 0))
 
 test('the plugin names itself and needs only the projection registry', () => {
-  assert.equal(name, 'haxapp-tasks')
+  assert.equal(name, 'haxjobs-tasks')
   assert.deepEqual(inject, ['sessionProjections'])
-  assert.equal(KEY, 'haxapp.task')
+  assert.equal(KEY, 'haxjobs.task')
 })
 
 test('the task: its title, its item, and whether it runs', () => {
@@ -127,11 +127,13 @@ test('the schema accepts the state and refuses what is not one', () => {
   assert.throws(() => schema.parse(null))
 })
 
-test('apply registers the unit with the registry, with a wire view', async () => {
+test('apply registers the task and the receipt with the registry, each with a wire view', async () => {
   const got = []
   await apply({ sessionProjections: { register: async (def) => { got.push(def); return { dispose: async () => {} } } } })
-  assert.equal(got.length, 1)
-  assert.equal(got[0].key, 'haxapp.task')
+  assert.equal(got.length, 2)
+  assert.equal(got[1].key, 'haxjobs.receipt')
+  assert.equal(typeof got[1].wire.view, 'function')
+  assert.equal(got[0].key, 'haxjobs.task')
   assert.equal(got[0].stateVersion, 1)
   assert.equal(typeof got[0].wire.view, 'function')
   assert.equal(got[0].wire.viewSchema, schema)
@@ -139,5 +141,39 @@ test('apply registers the unit with the registry, with a wire view', async () =>
 
 test('the patch mounts it', () => {
   const patch = readFileSync(join(import.meta.dirname, '..', 'cordis.patch.yml'), 'utf8')
-  assert.match(patch, /- id: haxapp-tasks\n\s+name: file:\/\/.*\/harness\/dsh\/haxapp\/haxapp-tasks\/index\.js/)
+  assert.match(patch, /- id: haxjobs-tasks\n\s+name: file:\/\/.*\/harness\/dsh\/haxjobs\/haxjobs-tasks\/index\.js/)
+})
+
+// ---- Plan 017j S4: the receipt ----
+import { receiptInit, receiptFold, receiptView, writeOf, RECEIPT_KEY } from '../haxjobs-tasks/index.js'
+
+test('017j: a receipt keeps each turn\'s successful hj writes, direct or from run_code, and nothing else', () => {
+  const ev = (type, data) => ({ type, data })
+  let s = receiptInit()
+  const steps = [
+    ev('turn/start', { turn: 1 }),
+    ev('tool/call', { callId: 'a', name: 'mcp__hj__timeline_add', arguments: JSON.stringify({ app_id: '2026-12-01-kroo-x', event: 'application/submitted', submitted_time: 'x' }) }),
+    ev('tool/result', { message: { toolCallId: 'a', isError: false } }),
+    ev('tool/call', { callId: 'b', name: 'mcp__hj__timeline_status', arguments: '{}' }),
+    ev('tool/result', { message: { toolCallId: 'b', isError: false } }),
+    ev('tool/ptc-dispatch-start', { subCallId: 'c', name: 'mcp__hj__hold_set', arguments: { app_id: '2026-12-01-acme-y', reason: 'owner said so' } }),
+    ev('tool/ptc-dispatch', { subCallId: 'c', isError: true }),
+    ev('tool/ptc-dispatch-start', { subCallId: 'd', name: 'mcp__hj__model_set', arguments: { path: 'preference/location', set: { home: 'x' } } }),
+    ev('tool/ptc-dispatch', { subCallId: 'd', isError: false }),
+    ev('tool/call', { callId: 'e', name: 'mcp__hj__pack', arguments: { app_id: '2026-12-01-z', dry_run: true } }),
+    ev('tool/result', { message: { toolCallId: 'e', isError: false } }),
+    ev('turn/start', { turn: 2 }),
+    ev('tool/call', { callId: 'f', name: 'bash', arguments: { command: 'node hj/bin/hj.mjs timeline add' } }),
+    ev('tool/result', { message: { toolCallId: 'f', isError: false } }),
+  ]
+  for (const e of steps) s = receiptFold(s, e)
+  const v = receiptView(s)
+  assert.deepEqual(Object.keys(v.turns), ['1'])
+  assert.deepEqual(v.turns['1'].map((w) => w.tool), ['timeline_add', 'model_set'])
+  assert.deepEqual(v.turns['1'][0].args, { app_id: '2026-12-01-kroo-x', event: 'application/submitted' })
+  assert.deepEqual(v.turns['1'][1].args, { path: 'preference/location', fields: ['home'] })
+  assert.equal(receiptView(s), v, 'the same view object while nothing changed')
+  assert.equal(receiptFold(s, ev('assistant/message', {})), s, 'an unrelated event changes nothing')
+  assert.equal(RECEIPT_KEY, 'haxjobs.receipt')
+  assert.equal(writeOf('mcp__other__timeline_add', {}), null, 'only the hj server')
 })

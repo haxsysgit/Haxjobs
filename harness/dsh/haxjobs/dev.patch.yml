@@ -1,0 +1,51 @@
+# HaxjobsDev: the building copy of the app, on the sandbox copy (owner, 2026-12-07: the real search is written through
+# hj in Haxjobs, "so the sandbox copy is only for rehearsals"). Passed by the `haxjobs-dev` launch entry with
+# --patch, after the profile's own patch. Each row restates its whole config, as a patch replaces it; the test checks that
+# the held list and the names match the bundle's.
+#
+# Make or refresh the copy first: `node harness/dsh/haxjobs/sandbox.mjs`. A missing copy stops the session.
+
+- id: mcp-hj
+  name: '@deepseek-ai/dsh-mcp-client'
+  config:
+    serverName: hj
+    transport: stdio
+    command: node
+    args:
+      - /tmp/dsh/haxjobs-sandbox/ws/hj/bin/hj-mcp.mjs
+    env:
+      HJ_ROOT: /tmp/dsh/haxjobs-sandbox/ws
+    cwd: /tmp/dsh/haxjobs-sandbox/ws
+    toolCallTimeoutMs: 180000
+    failOnStartupError: true
+
+- id: hax-activity
+  name: file://$HAXJOBS_ROOT/harness/dsh/hax/hax-activity/index.js
+  config:
+    logDir: /tmp/dsh/haxjobs-sandbox/ws/logs/hax
+
+- id: hax-label
+  name: file://$HAXJOBS_ROOT/harness/dsh/hax/hax-label/index.js
+  config:
+    label: Dev, sandbox copy
+
+- id: haxjobs-data
+  name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-data/index.js
+  config:
+    root: /tmp/dsh/haxjobs-sandbox/ws
+    workspace: /tmp/dsh/haxjobs-sandbox/ws
+    agentPreset: hax
+    permissionPreset: campaign
+    title: Today
+
+- id: haxjobs-shell
+  name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-shell/index.js
+  config:
+    callKey: null
+    appName: HaxJobs
+    workspace: /tmp/dsh/haxjobs-sandbox/ws
+    held:
+      - match: 2026-11-23-mitie-
+        why: the Mitie batch (owner, 2026-11-23, "i already told you to keep these on hold")
+      - match: 2026-11-23-trainline-
+        why: Trainline (owner, 2026-11-23, same words)

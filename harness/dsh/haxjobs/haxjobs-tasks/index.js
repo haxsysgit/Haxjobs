@@ -1,17 +1,17 @@
-// haxapp-tasks: what a Hax task is, read from its session log (Plan 017b S4).
+// haxjobs-tasks: what a Hax task is, read from its session log (Plan 017b S4).
 //
 // A task is one Hax chat. Its steps are Hax's own to-do list (`todo_write`, logged as `todo/write` with the whole list);
 // the actions under a step are the tool calls made while that step was in progress. Nothing is written anywhere: this is
 // a session projection (`dsh-session-projection`), a pure fold over the committed events whose `wire.view` the window
-// reads with `useProjection('haxapp.task')`. DSH's rule: "the session log is the only source of truth".
+// reads with `useProjection('haxjobs.task')`. DSH's rule: "the session log is the only source of truth".
 //
 // Events read (shapes checked in a real Hax session, 2026-11-24): `session/title`, the first `user/message`,
 // `todo/write`, `tool/call`, `tool/result`, `tool/ptc-dispatch-start` and `tool/ptc-dispatch` (Hax works through
 // `run_code`, whose reads, commands and hj calls are dispatched one by one), `turn/start`, `turn/end`. Any other event
 // returns the state unchanged, so the view is not sent again.
-export const name = 'haxapp-tasks'
+export const name = 'haxjobs-tasks'
 export const inject = ['sessionProjections']
-export const KEY = 'haxapp.task'
+export const KEY = 'haxjobs.task'
 
 const MAX_ACTIONS = 40
 const TARGET_LEN = 80
@@ -20,7 +20,7 @@ const TARGET_LEN = 80
 export const schema = {
   parse(value) {
     if (!value || typeof value !== 'object' || !Array.isArray(value.steps) || !value.before || !Array.isArray(value.before.actions)) {
-      throw new Error('haxapp.task: not a task state')
+      throw new Error('haxjobs.task: not a task state')
     }
     return value
   },
@@ -176,6 +176,95 @@ export function fold(state, event) {
 /** The client view is the state itself: the same reference when nothing changed. */
 export const view = (state) => state
 
+// ---- Plan 017j S4: the receipt under a turn, what Hax changed in the search ----
+//
+// Per turn, the hj writes that succeeded, in order. A write is one of WRITES, called directly (`tool/call`, settled by
+// `tool/result`) or from run_code (`tool/ptc-dispatch-start`, settled by `tool/ptc-dispatch`). A rehearsal
+// (`dry_run: true`) changes nothing and is not a write. The client words each line; the projection keeps the tool's bare
+// name and the few arguments that name what changed.
+export const RECEIPT_KEY = 'haxjobs.receipt'
+export const WRITES = new Set(['timeline_add', 'posting_save', 'bank_add', 'bank_set', 'bank_seen', 'model_set', 'model_add', 'cv_edit',
+  'pack', 'fill_record', 'hold_set', 'hold_lift', 'save_role', 'unsave_role', 'contact_add', 'contact_stage', 'mail_decide',
+  'mail_apply', 'handoff', 'log_entry', 'site_set', 'review_record'])
+const RECEIPT_ARGS = ['app_id', 'event', 'kind', 'path', 'key', 'id', 'contact_id', 'name', 'host', 'title', 'reason', 'until', 'site', 'question', 'surface', 'channel']
+const RECEIPT_TURNS = 60
+const ARG_LEN = 120
+
+export const receiptSchema = {
+  parse(value) {
+    if (!value || typeof value !== 'object' || typeof value.turns !== 'object' || typeof value.pending !== 'object') throw new Error('haxjobs.receipt: not a receipt state')
+    return value
+  },
+}
+
+export function receiptInit() { return { v: 1, turn: 0, pending: {}, turns: {} } }
+
+/** The hj write a tool call is, as { tool, args }, or null for anything else. */
+export function writeOf(toolName, args) {
+  const n = String(toolName ?? '').toLowerCase()
+  if (!n.startsWith('mcp__hj__') && !n.startsWith('hj__') && !n.startsWith('hj.')) return null
+  const bare = bareName(n)
+  if (!WRITES.has(bare)) return null
+  const a = parseArgs(args)
+  if (a.dry_run === true || a.dryRun === true) return null
+  const kept = {}
+  for (const k of RECEIPT_ARGS) {
+    const v = a[k]
+    if (typeof v === 'string' && v.trim()) kept[k] = v.trim().slice(0, ARG_LEN)
+    else if (typeof v === 'number' || typeof v === 'boolean') kept[k] = v
+  }
+  if (a.set && typeof a.set === 'object' && !Array.isArray(a.set)) kept.fields = Object.keys(a.set).slice(0, 6)
+  return { tool: bare, args: kept }
+}
+
+function settle(state, id, failed) {
+  const p = state.pending[id]
+  if (!p) return state
+  const pending = { ...state.pending }
+  delete pending[id]
+  if (failed) return { ...state, pending }
+  const key = String(p.turn)
+  const turns = { ...state.turns, [key]: [...(state.turns[key] ?? []), { tool: p.tool, args: p.args }] }
+  const keys = Object.keys(turns).map(Number).sort((a, b) => a - b)
+  for (const old of keys.slice(0, Math.max(0, keys.length - RECEIPT_TURNS))) delete turns[String(old)]
+  return { ...state, pending, turns }
+}
+
+/** The receipt fold: pure, and the same state back for an event that changes no receipt. */
+export function receiptFold(state, event) {
+  const d = event?.data ?? {}
+  switch (event?.type) {
+    case 'turn/start': {
+      const turn = Number(d.turn)
+      return Number.isFinite(turn) && turn !== state.turn ? { ...state, turn } : state
+    }
+    case 'tool/call':
+    case 'tool/ptc-dispatch-start': {
+      const w = writeOf(d.name, d.arguments)
+      const id = event.type === 'tool/call' ? d.callId : d.subCallId
+      if (!w || !id) return state
+      return { ...state, pending: { ...state.pending, [id]: { ...w, turn: state.turn } } }
+    }
+    case 'tool/result': {
+      const m = d.message ?? {}
+      return settle(state, m.toolCallId, Boolean(m.isError))
+    }
+    case 'tool/ptc-dispatch':
+      return settle(state, d.subCallId, Boolean(d.isError))
+    default:
+      return state
+  }
+}
+
+/** What the browser gets: the settled writes by turn; pending calls stay on the host. */
+const VIEWS = new WeakMap()
+export function receiptView(state) {
+  let v = VIEWS.get(state.turns)
+  if (!v) { v = { v: 1, turns: state.turns }; VIEWS.set(state.turns, v) }
+  return v
+}
+export const receiptViewSchema = { parse(value) { if (!value || typeof value.turns !== 'object') throw new Error('haxjobs.receipt: not a receipt view'); return value } }
+
 export async function apply(ctx) {
   try {
     await ctx.sessionProjections.register({
@@ -186,9 +275,17 @@ export async function apply(ctx) {
       apply: fold,
       wire: { viewSchema: schema, view, summary: false },
     })
+    await ctx.sessionProjections.register({
+      key: RECEIPT_KEY,
+      stateSchema: receiptSchema,
+      stateVersion: 1,
+      init: receiptInit,
+      apply: receiptFold,
+      wire: { viewSchema: receiptViewSchema, view: receiptView, summary: false },
+    })
   } catch (error) {
     // Cordis marks a failed apply without printing why (dsh-client-plugin skill, rule 4).
-    console.error('haxapp-tasks: apply failed', error)
+    console.error('haxjobs-tasks: apply failed', error)
     throw error
   }
 }

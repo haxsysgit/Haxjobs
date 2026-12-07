@@ -1,4 +1,4 @@
-// Plan 017b S2: the sandbox Hax works in from HaxApp. Written before sandbox.mjs.
+// Plan 017b S2: the sandbox Hax works in from HaxJobs. Written before sandbox.mjs.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -10,7 +10,7 @@ import { SANDBOX_DIR, WS, shouldCopy, copyTree, assertTarget, localNote, make, s
 const HERE = import.meta.dirname
 
 test('the sandbox lives at one fixed place outside the repo', () => {
-  assert.equal(SANDBOX_DIR, join(homedir(), '.dsh', 'haxapp-sandbox'))
+  assert.equal(SANDBOX_DIR, join(homedir(), '.dsh', 'haxjobs-sandbox'))
   assert.equal(WS, join(SANDBOX_DIR, 'ws'))
   assert.throws(() => assertTarget('/tmp/elsewhere'), /only/)
   assert.throws(() => assertTarget(join(homedir(), 'HJharness')), /only/)
@@ -29,7 +29,7 @@ test('what is copied: never git, node_modules, logs or a secrets file', () => {
 })
 
 test('copyTree copies a tree and leaves the secrets out', () => {
-  const base = mkdtempSync(join(tmpdir(), 'haxapp-sandbox-test-'))
+  const base = mkdtempSync(join(tmpdir(), 'haxjobs-sandbox-test-'))
   try {
     const src = join(base, 'src'), dest = join(base, 'dest')
     for (const f of ['AGENTS.md', 'campaign/timeline.jsonl', 'campaign/mail/.secrets.env', 'campaign/secrets/x.env', 'logs/a.txt', 'hj/node_modules/m/i.js', 'hj/bin/hj.mjs']) {
@@ -58,7 +58,7 @@ test('make refuses any target but the sandbox, before touching anything', () => 
 })
 
 test('make, status and refresh on a throwaway target (the target check is replaced only here)', () => {
-  const base = mkdtempSync(join(tmpdir(), 'haxapp-sandbox-test-'))
+  const base = mkdtempSync(join(tmpdir(), 'haxjobs-sandbox-test-'))
   try {
     const src = join(base, 'src'), ws = join(base, 'sb', 'ws')
     mkdirSync(join(src, 'campaign'), { recursive: true })

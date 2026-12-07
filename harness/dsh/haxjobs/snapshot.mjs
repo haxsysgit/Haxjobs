@@ -1,15 +1,15 @@
-// snapshot.mjs: put the HaxApp profile's own settings into the repo (Plan 017a S2), so every change Creator mode
+// snapshot.mjs: put the Haxjobs profile's own settings into the repo (Plan 017a S2), so every change Creator mode
 // makes to the app's profile is a git diff.
 //
-//   node harness/dsh/haxapp/snapshot.mjs
+//   node harness/dsh/haxjobs/snapshot.mjs
 //
-// It reads `cordis.patch.yml` and `package.json` from the HaxApp profile folder and writes both into
-// `harness/dsh/haxapp/profile/`. The secret check is the HaxJobs bundle's own (`../hax/snapshot.mjs`), so a value
-// that would stop a HaxJobs snapshot stops this one too. A folder not named exactly `HaxApp` is refused before any
+// It reads `cordis.patch.yml` and `package.json` from the Haxjobs profile folder and writes both into
+// `harness/dsh/haxjobs/profile/`. The secret check is the HaxJobs bundle's own (`../hax/snapshot.mjs`), so a value
+// that would stop a HaxJobs snapshot stops this one too. A folder not named exactly `Haxjobs` is refused before any
 // file is read, so the HaxJobs profile the owner builds from can never be copied here.
 //
-// Which profile: `--profile <dir>`, then HAXAPP_PROFILE_DIR, then `$DSH_HOME/profiles/HaxApp` (or
-// `~/.dsh/profiles/HaxApp`). Unlike the HaxJobs snapshot it ignores DSH_PROFILE_DIR: the workbench that runs this
+// Which profile: `--profile <dir>`, then HAXJOBS_PROFILE_DIR, then `$DSH_HOME/profiles/Haxjobs` (or
+// `~/.dsh/profiles/Haxjobs`). Unlike the HaxJobs snapshot it ignores DSH_PROFILE_DIR: the workbench that runs this
 // script is booted in HaxJobs, so the booted profile is the wrong one.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url'
 import { scan, FILES } from '../hax/snapshot.mjs'
 
 export { scan, FILES }
-export const PROFILE = 'HaxApp'
+export const PROFILE = 'Haxjobs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const DEFAULT_OUT = join(here, 'profile')
@@ -51,7 +51,7 @@ export function snapshot({ profileDir, outDir = DEFAULT_OUT } = {}) {
 export function resolveProfileDir({ argv = [], env = process.env, home = homedir() } = {}) {
   const flag = argv.indexOf('--profile')
   if (flag !== -1 && argv[flag + 1]) return resolve(argv[flag + 1])
-  if (env.HAXAPP_PROFILE_DIR) return resolve(env.HAXAPP_PROFILE_DIR)
+  if (env.HAXJOBS_PROFILE_DIR) return resolve(env.HAXJOBS_PROFILE_DIR)
   return resolve(env.DSH_HOME || join(home, '.dsh'), 'profiles', PROFILE)
 }
 
@@ -62,7 +62,7 @@ const outDirFrom = (argv) => {
 
 export function main(argv = process.argv.slice(2), { env = process.env, log = console.log, error = console.error } = {}) {
   const profileDir = resolveProfileDir({ argv, env })
-  // Exact name: "haxjobs" or "HaxAppX" are not HaxApp.
+  // Exact name: "haxjobs" or "HaxjobsX" are not Haxjobs.
   if (basename(profileDir) !== PROFILE) {
     error(`snapshot: ${profileDir} is not the ${PROFILE} profile folder; nothing written.`)
     return 2

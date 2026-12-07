@@ -1,0 +1,1394 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hax · Today</title>
+<style>
+/* OD-LAYOUT-PRIMITIVES v1 — structure only: display, flex/grid, overflow, wrapping, ratio, geometry.
+   Put this @layer first; product CSS outside the layer wins ordinary layout rules.
+   Native hidden and closed-dialog states take precedence over component display rules. */
+@layer od-layout {
+  [hidden]:not([hidden="until-found" i]) { display: none !important; }
+  dialog:not([open]) { display: none !important; }
+  :where(.od-stack,.od-row,.od-row-top,.od-cluster,.od-grid,.od-field,.od-stat,.od-cell,.od-tile) > :where(*) { min-width: 0; }
+  .od-stack   { display: flex; flex-direction: column; gap: var(--od-gap, 8px); }
+  .od-row     { display: flex; align-items: center; gap: var(--od-gap, 8px); }
+  .od-row-top { display: flex; align-items: flex-start; gap: var(--od-gap, 8px); }
+  .od-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--od-gap, 8px); }
+  .od-fill    { flex: 1 1 0; min-width: 0; }
+  .od-fixed   { flex: none; }
+  .od-grid    { display: grid; gap: var(--od-gap, 12px); grid-template-columns: repeat(var(--od-cols, 3), minmax(0, 1fr)); }
+  .od-stat, .od-field, .od-cell { display: grid; gap: var(--od-gap, 2px); }
+  :where(.od-stat,.od-field,.od-cell) > :where(*) { display: block; }
+  .od-tile { display: grid; grid-template-rows: auto 1fr; }
+  :where(.od-tile) > :where(*) { display: block; }
+  .od-media { display: block; width: 100%; height: auto; aspect-ratio: var(--od-ratio, auto); }
+  .od-media-cover { object-fit: cover; }
+  .od-icon { display: inline-block; inline-size: var(--od-icon-size, 1em); block-size: var(--od-icon-size, 1em); flex: none; }
+  .od-truncate { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .od-clamp-2, .od-clamp-3 { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .od-clamp-2 { -webkit-line-clamp: 2; }
+  .od-clamp-3 { -webkit-line-clamp: 3; }
+  .od-lines-2 { min-height: calc(2 * 1.4em); }
+  .od-nowrap  { white-space: nowrap; }
+  .od-keep    { word-break: keep-all; overflow-wrap: anywhere; }
+  .od-screen { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
+  .od-scroll { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+  .od-rail { display: flex; gap: var(--od-gap, 8px); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+             padding-inline: var(--od-rail-pad, 16px); scroll-padding-inline: var(--od-rail-pad, 16px); }
+  .od-rail::-webkit-scrollbar { display: none; }
+  :where(.od-rail) > :where(*) { flex: none; scroll-snap-align: start; }
+  :where(.od-rail) > :where(:last-child) { margin-inline-end: var(--od-rail-pad, 16px); }
+  .od-spacer { flex: none; visibility: hidden; pointer-events: none; }
+  .od-touch  { min-width: 44px; min-height: 44px; }
+}
+:root [hidden]:where(:not([hidden="until-found" i])) { display: none; }
+/* /OD-LAYOUT-PRIMITIVES v1 */
+
+/* ── Tokens: Register, Round 2 ─────────────────────────────── */
+:root{
+  --ground:#0e1311; --raised:#141b18; --sunk:#0a0e0c;
+  --ink:#ebe7da; --muted:#a9b1a5; --faint:#8d968b;
+  --line:rgba(235,231,218,.11); --line-2:rgba(235,231,218,.24);
+  --brass:#cdae5c; --on-brass:#15110a; --brass-soft:rgba(205,174,92,.12);
+  --due:#e9a58c; --ok:#9fcca9; --focus:#cfe5d5;
+  --paper:#f6f5f1; --paper-ink:#1b1f1c; --paper-muted:#4f5751; --paper-mark:rgba(205,174,92,.32);
+
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --sans:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",sans-serif;
+
+  --t-xs:13px; --t-s:14px; --t-b:16px; --t-m:18px; --t-l:22px; --t-xl:28px; --t-2xl:36px;
+  --lh:1.55;
+
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:64px;
+  --r1:4px; --r2:8px;
+
+  --dur-s:160ms; --dur:220ms; --dur-l:320ms; --dur-exit:150ms;
+  --ease-out:cubic-bezier(.2,.7,.2,1); --ease-in:cubic-bezier(.45,0,1,1);
+  --rail-w:224px;
+}
+html[data-theme="light"]{
+  --ground:#f1f2ef; --raised:#ffffff; --sunk:#e5e8e3;
+  --ink:#131815; --muted:#46504a; --faint:#535d56;
+  --line:rgba(19,24,21,.12); --line-2:rgba(19,24,21,.28);
+  --brass:#6b5316; --on-brass:#ffffff; --brass-soft:rgba(107,83,22,.09);
+  --due:#9a3a22; --ok:#1f6b3a; --focus:#1d5340;
+  --paper:#ffffff; --paper-mark:rgba(107,83,22,.16);
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:var(--t-b);line-height:var(--lh);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3,h4,p{margin:0}
+ul,ol{margin:0;padding:0;list-style:none}
+:focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:var(--r1)}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:var(--s4);top:-60px;z-index:50;background:var(--brass);color:var(--on-brass);padding:var(--s2) var(--s4);border-radius:var(--r1)}
+.skip:focus{top:var(--s4)}
+.serif{font-family:var(--serif);font-weight:500}
+.label{font-size:var(--t-xs);letter-spacing:.06em;text-transform:uppercase;color:var(--faint);font-weight:600}
+.muted{color:var(--muted)}
+.faint{color:var(--faint)}
+
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:44px;padding:0 var(--s5);border-radius:var(--r1);border:1px solid var(--line-2);background:transparent;color:var(--ink);font-weight:600;font-size:var(--t-b);white-space:nowrap;transition:background var(--dur-s) var(--ease-out),border-color var(--dur-s) var(--ease-out)}
+.btn.primary{background:var(--brass);border-color:var(--brass);color:var(--on-brass)}
+.btn.quiet{border-color:transparent;color:var(--muted);padding:0 var(--s3)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+@media (hover:hover){
+  .btn:not(.primary):not([disabled]):hover{border-color:var(--ink);background:var(--brass-soft)}
+  .btn.primary:not([disabled]):hover{filter:brightness(1.08)}
+  .btn.quiet:hover{color:var(--ink);background:transparent;border-color:transparent}
+}
+.link{background:none;border:0;padding:0;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px;font-weight:500}
+@media (hover:hover){.link:hover{text-decoration-color:var(--brass)}}
+.wrong{background:none;border:0;padding:var(--s1) 0;color:var(--faint);font-size:var(--t-s);text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px;min-height:32px}
+@media (hover:hover){.wrong:hover{color:var(--ink);text-decoration-color:var(--line-2)}}
+
+/* ── App frame ── */
+.app{display:grid;grid-template-columns:var(--rail-w) minmax(0,1fr);height:100dvh}
+.rail{display:flex;flex-direction:column;border-right:1px solid var(--line);padding:var(--s5) var(--s3);gap:var(--s1)}
+.mark{display:flex;align-items:baseline;gap:var(--s2);padding:0 var(--s3) var(--s6)}
+.mark b{font-family:var(--serif);font-size:var(--t-l);font-weight:600;letter-spacing:.01em}
+.mark span{font-size:var(--t-xs);color:var(--faint)}
+.nav-btn{display:flex;align-items:center;gap:var(--s3);width:100%;min-height:44px;padding:0 var(--s3);border:0;border-radius:var(--r1);background:transparent;color:var(--muted);text-align:left;font-weight:500;position:relative}
+.nav-btn .od-icon{--od-icon-size:20px}
+.nav-btn[aria-current="page"]{color:var(--ink);background:var(--raised)}
+.nav-btn[aria-current="page"]::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:2px;background:var(--brass);border-radius:2px}
+@media (hover:hover){.nav-btn:hover{color:var(--ink)}}
+.nav-count{margin-left:auto;font-size:var(--t-xs);color:var(--faint);font-variant-numeric:tabular-nums}
+.rail-foot{margin-top:auto;padding:var(--s3);font-size:var(--t-xs);color:var(--faint);line-height:1.5}
+.rail-foot b{display:block;color:var(--muted);font-weight:600}
+
+.main{display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0}
+.scroll{overflow-y:auto;overscroll-behavior:contain;min-height:0}
+#content:focus{outline:none}
+
+/* Hax line: the one live thing on screen */
+.haxline{display:flex;align-items:center;gap:var(--s3);min-height:56px;padding:0 var(--s6);border-bottom:1px solid var(--line)}
+.haxline-btn{display:flex;align-items:center;gap:var(--s3);min-height:44px;flex:1 1 auto;min-width:0;background:none;border:0;padding:0;text-align:left}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--brass);flex:none;animation:breathe 2.4s ease-in-out infinite}
+.haxline-who{font-family:var(--serif);font-weight:600;flex:none}
+.haxline-what{color:var(--ink);min-width:0}
+.haxline-step{color:var(--faint);font-size:var(--t-s);flex:none}
+.haxline-watch{flex:none;font-size:var(--t-s);color:var(--muted);display:flex;align-items:center;gap:var(--s1)}
+@media (hover:hover){.haxline-btn:hover .haxline-watch{color:var(--ink)}}
+@keyframes breathe{0%,100%{opacity:1}50%{opacity:.35}}
+.haxline.flash .haxline-what{animation:settle var(--dur-l) var(--ease-out)}
+@keyframes settle{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+.page{padding:var(--s7) var(--s6) var(--s8);max-width:1180px}
+.page-head{display:grid;gap:var(--s2);margin-bottom:var(--s6)}
+.page-date{font-size:var(--t-s);color:var(--faint)}
+.page-title{font-family:var(--serif);font-size:var(--t-2xl);line-height:1.15;font-weight:500;letter-spacing:-.005em}
+.page-sub{color:var(--muted);font-size:var(--t-m);max-width:60ch}
+
+/* ── Today ── */
+.today{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:var(--s7);align-items:start}
+.today-main{display:grid;gap:var(--s6);min-width:0}
+
+/* Consultation: the unit */
+.consult{display:grid;gap:var(--s5);padding:var(--s6) var(--s6) var(--s5);background:var(--raised);border-radius:var(--r2);border:1px solid var(--line)}
+.c-top{display:flex;align-items:baseline;gap:var(--s4);flex-wrap:wrap}
+.c-kind{font-size:var(--t-s);font-weight:700;letter-spacing:.04em;color:var(--brass)}
+.c-due{margin-left:auto;font-size:var(--t-s);color:var(--due);font-weight:600;white-space:nowrap;display:flex;align-items:center;gap:var(--s2)}
+.c-due .od-icon{--od-icon-size:16px}
+.c-head{display:grid;gap:var(--s2)}
+.c-title{font-family:var(--serif);font-size:var(--t-xl);line-height:1.2;font-weight:500}
+.c-line{font-size:var(--t-m);color:var(--ink)}
+.c-why{display:grid;gap:2px;padding-left:var(--s4);border-left:1px solid var(--line-2)}
+.c-why p:first-child{color:var(--ink)}
+.c-why .src{font-size:var(--t-s);color:var(--faint)}
+.c-why .src button{font-size:var(--t-s)}
+.c-prep{display:grid;gap:var(--s4)}
+.c-actions{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:center}
+.c-actions .wrong{margin-left:auto}
+.c-foot{display:flex;gap:var(--s4);align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:var(--s3);font-size:var(--t-s);color:var(--faint)}
+
+.prep-list{display:grid;gap:0;border-top:1px solid var(--line)}
+.prep-list li{display:grid;grid-template-columns:140px minmax(0,1fr);gap:var(--s4);padding:var(--s3) 0;border-bottom:1px solid var(--line)}
+.prep-list dt,.prep-k{color:var(--muted);font-size:var(--t-s);padding-top:2px}
+.prep-v{display:grid;gap:2px}
+.prep-v .src{font-size:var(--t-s);color:var(--faint)}
+.draft{padding:var(--s4) var(--s5);background:var(--sunk);border-radius:var(--r1);font-family:var(--serif);font-size:var(--t-m);line-height:1.6;white-space:pre-line}
+.draft-meta{font-size:var(--t-s);color:var(--faint)}
+
+.choices{display:grid;gap:var(--s2)}
+.choice{display:flex;align-items:center;gap:var(--s3);min-height:48px;padding:0 var(--s4);border:1px solid var(--line-2);border-radius:var(--r1);cursor:pointer}
+.choice input{width:18px;height:18px;accent-color:var(--brass);margin:0}
+.choice:has(input:checked){border-color:var(--brass);background:var(--brass-soft)}
+.choice:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
+
+.answered{display:grid;gap:var(--s4);animation:settle var(--dur) var(--ease-out)}
+.answered-you{display:flex;gap:var(--s3);align-items:baseline;flex-wrap:wrap}
+.answered-you .label{color:var(--ok)}
+.answered-you .od-icon{--od-icon-size:16px;color:var(--ok);align-self:center}
+.answered-hax{font-family:var(--serif);font-size:var(--t-m);line-height:1.5}
+.filed{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap;font-size:var(--t-s);color:var(--muted)}
+
+/* Queue below the open decision */
+.queue-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s4);margin-bottom:var(--s2)}
+.queue{border-top:1px solid var(--line)}
+.q-item{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:var(--s4);align-items:center;width:100%;min-height:56px;padding:var(--s2) var(--s2);border:0;border-bottom:1px solid var(--line);background:none;text-align:left;border-radius:0}
+.q-item[aria-current="true"]{background:var(--brass-soft)}
+.q-kind{font-size:var(--t-s);color:var(--muted);font-weight:600}
+.q-title{min-width:0}
+.q-title b{display:block;font-family:var(--serif);font-weight:500;font-size:var(--t-b)}
+.q-title span{display:block;font-size:var(--t-s);color:var(--faint)}
+.q-due{font-size:var(--t-s);color:var(--due);font-weight:600;white-space:nowrap}
+.q-due.calm{color:var(--faint);font-weight:400}
+.q-item.done .q-kind,.q-item.done .q-title b{color:var(--faint)}
+.q-item.done .q-due{color:var(--ok);font-weight:500}
+@media (hover:hover){.q-item:hover{background:var(--brass-soft)}}
+
+/* Report + next */
+.aside{display:grid;gap:var(--s7);position:sticky;top:0}
+.report{display:grid;gap:var(--s3)}
+.report-text{font-family:var(--serif);font-size:var(--t-l);line-height:1.45}
+.report-text button{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:4px;cursor:pointer}
+@media (hover:hover){.report-text button:hover{text-decoration-color:var(--brass)}}
+.since{font-size:var(--t-s);color:var(--faint)}
+.next-list{display:grid;border-top:1px solid var(--line)}
+.next-list li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:var(--s3);padding:var(--s3) 0;border-bottom:1px solid var(--line)}
+.next-when{font-size:var(--t-s);color:var(--faint)}
+.next-when.now{color:var(--brass);font-weight:600}
+.next-what{font-size:var(--t-b)}
+.empty{padding:var(--s6) 0;display:grid;gap:var(--s2)}
+.empty .serif{font-size:var(--t-xl)}
+
+/* ── Your search ── */
+.tabs{display:flex;gap:var(--s5);border-bottom:1px solid var(--line);margin-bottom:var(--s6)}
+.tab{min-height:44px;background:none;border:0;padding:0;color:var(--muted);font-weight:600;position:relative}
+.tab[aria-selected="true"]{color:var(--ink)}
+.tab[aria-selected="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--brass)}
+.stage{margin-bottom:var(--s6)}
+.stage-head{display:flex;align-items:baseline;gap:var(--s3);padding-bottom:var(--s2);border-bottom:1px solid var(--line-2)}
+.stage-head h2{font-size:var(--t-s);font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.stage-head span{font-size:var(--t-s);color:var(--faint)}
+.role{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,280px) auto;gap:var(--s5);align-items:center;width:100%;min-height:64px;padding:var(--s3) var(--s2);background:none;border:0;border-bottom:1px solid var(--line);text-align:left}
+.role-name b{display:block;font-family:var(--serif);font-weight:500;font-size:var(--t-m);line-height:1.3}
+.role-name span{display:block;font-size:var(--t-s);color:var(--faint)}
+.role-stands{font-size:var(--t-s);color:var(--muted)}
+.role-due{font-size:var(--t-s);color:var(--due);font-weight:600;white-space:nowrap}
+.role-open{font-size:var(--t-s);color:var(--faint);display:flex;align-items:center;gap:var(--s1);white-space:nowrap}
+@media (hover:hover){.role:hover{background:var(--brass-soft)}.role:hover .role-open{color:var(--ink)}}
+.book-row{display:grid;grid-template-columns:minmax(0,1fr) 140px minmax(0,1fr);gap:var(--s5);align-items:center;padding:var(--s3) var(--s2);border-bottom:1px solid var(--line);min-height:60px}
+.book-row b{font-family:var(--serif);font-weight:500;font-size:var(--t-m)}
+.book-row .k{font-size:var(--t-s);color:var(--muted)}
+.book-row .n{font-size:var(--t-s);color:var(--faint)}
+
+/* ── You ── */
+.you{display:grid;grid-template-columns:180px minmax(0,1fr);gap:var(--s7);align-items:start}
+.toc{position:sticky;top:0;display:grid;gap:var(--s1)}
+.toc button{text-align:left;background:none;border:0;padding:0 var(--s2);min-height:40px;color:var(--muted);border-radius:var(--r1)}
+.toc button[aria-current="true"]{color:var(--ink);background:var(--raised)}
+.sect{margin-bottom:var(--s7);scroll-margin-top:var(--s5)}
+.sect-head{display:grid;gap:var(--s1);margin-bottom:var(--s4)}
+.sect-head h2{font-family:var(--serif);font-size:var(--t-l);font-weight:500}
+.sect-head p{color:var(--muted);font-size:var(--t-s)}
+.facts{border-top:1px solid var(--line)}
+.fact{display:grid;grid-template-columns:200px minmax(0,1fr) minmax(0,220px) auto;gap:var(--s4);align-items:baseline;padding:var(--s3) 0;border-bottom:1px solid var(--line)}
+.fact .k{color:var(--muted);font-size:var(--t-s)}
+.fact .v{font-size:var(--t-b)}
+.fact .s{font-size:var(--t-s);color:var(--faint)}
+.fact .new{color:var(--ok)}
+.guess{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s4);align-items:center;padding:var(--s3) 0;border-bottom:1px solid var(--line)}
+.guess .s{font-size:var(--t-s);color:var(--faint)}
+.guess-acts{display:flex;gap:var(--s2)}
+.rule{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s4);align-items:baseline;padding:var(--s3) 0;border-bottom:1px solid var(--line)}
+.rule .s{font-size:var(--t-s);color:var(--faint)}
+.rule.fresh{animation:settle var(--dur) var(--ease-out)}
+.mandate{display:grid;grid-template-columns:1fr 1fr;gap:var(--s5)}
+.mandate h3{font-size:var(--t-s);font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:var(--s2)}
+.mandate li{padding:var(--s2) 0;border-bottom:1px solid var(--line)}
+.doc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s4);align-items:center;padding:var(--s3) 0;border-bottom:1px solid var(--line);min-height:64px}
+.doc b{display:block;font-family:var(--serif);font-weight:500;font-size:var(--t-m)}
+.doc span{display:block;font-size:var(--t-s);color:var(--faint)}
+.seg{display:inline-flex;border:1px solid var(--line-2);border-radius:var(--r1);padding:2px}
+.seg label{display:flex;align-items:center;min-height:40px;padding:0 var(--s4);border-radius:3px;cursor:pointer;font-weight:600;color:var(--muted)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--raised);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line-2)}
+.seg label:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
+
+/* ── Plan ── */
+.goal{font-family:var(--serif);font-size:var(--t-xl);line-height:1.35;max-width:36ch;margin-bottom:var(--s3)}
+.tracks{display:grid;grid-template-columns:1fr 1fr;gap:var(--s6);margin:var(--s6) 0 var(--s7)}
+.track{display:grid;gap:var(--s2);padding-top:var(--s3);border-top:2px solid var(--line-2)}
+.track.a{border-top-color:var(--brass)}
+.track h3{font-size:var(--t-m);font-weight:600}
+.weeks{border-top:1px solid var(--line)}
+.week{display:grid;grid-template-columns:140px minmax(0,1fr) minmax(0,1fr);gap:var(--s5);padding:var(--s4) 0;border-bottom:1px solid var(--line)}
+.week.now .wk{color:var(--brass);font-weight:700}
+.wk{font-size:var(--t-s);color:var(--muted)}
+.week ul{display:grid;gap:var(--s1);font-size:var(--t-b)}
+.week .tr{font-size:var(--t-xs);color:var(--faint);letter-spacing:.04em;text-transform:uppercase;margin-bottom:2px;font-weight:600}
+.gaps{display:grid;grid-template-columns:1fr 1fr;gap:var(--s6)}
+.gap{display:grid;gap:var(--s2);padding:var(--s4) 0;border-bottom:1px solid var(--line)}
+.gap b{font-weight:600}
+.gap .s{font-size:var(--t-s);color:var(--faint)}
+.bar{height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--brass);transform-origin:left}
+
+/* ── Talk ── */
+.talk{display:grid;grid-template-rows:minmax(0,1fr) auto;max-width:760px;min-height:calc(100dvh - 56px - 96px)}
+.turns{display:grid;gap:var(--s5);align-content:start;padding-bottom:var(--s6)}
+.turn{display:grid;gap:var(--s1)}
+.turn .who{font-size:var(--t-xs);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.turn.you{padding-left:var(--s7)}
+.turn.you p{color:var(--muted);font-size:var(--t-m)}
+.turn.hax p.say{font-family:var(--serif);font-size:var(--t-m);line-height:1.55}
+.turn .src{font-size:var(--t-s);color:var(--faint)}
+.turn-acts{display:flex;gap:var(--s4);align-items:center}
+.composer{display:grid;gap:var(--s2);padding-top:var(--s4);border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--ground);padding-bottom:var(--s4)}
+.composer-row{display:flex;gap:var(--s3);align-items:flex-end}
+.composer textarea{flex:1;min-height:52px;max-height:160px;resize:vertical;padding:var(--s3) var(--s4);background:var(--raised);border:1px solid var(--line-2);border-radius:var(--r1);line-height:1.5}
+.composer textarea:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.suggest{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.suggest button{min-height:36px;padding:0 var(--s3);border:1px solid var(--line);border-radius:var(--r1);background:none;color:var(--muted);font-size:var(--t-s)}
+@media (hover:hover){.suggest button:hover{color:var(--ink);border-color:var(--line-2)}}
+
+/* Inline correction ("That's wrong") */
+.correct{display:grid;gap:var(--s3);padding:var(--s4);border:1px solid var(--line-2);border-radius:var(--r1);background:var(--sunk);animation:settle var(--dur) var(--ease-out)}
+.correct label{font-weight:600;font-size:var(--t-s)}
+.correct input{min-height:44px;padding:0 var(--s3);background:var(--raised);border:1px solid var(--line-2);border-radius:var(--r1)}
+.correct .err{color:var(--due);font-size:var(--t-s)}
+
+/* ── Sheets (dossier, trace, CV) ── */
+dialog.sheet{margin:0 0 0 auto;padding:0;border:0;border-left:1px solid var(--line-2);width:min(720px,100vw);max-width:100vw;height:100dvh;max-height:100dvh;background:var(--ground);color:var(--ink)}
+dialog.sheet.wide{width:min(1200px,100vw)}
+dialog.sheet[open]{animation:sheet-in var(--dur) var(--ease-out)}
+dialog.sheet.closing{animation:sheet-out var(--dur-exit) var(--ease-in) forwards}
+dialog.sheet::backdrop{background:rgba(5,8,6,.6)}
+html[data-theme="light"] dialog.sheet::backdrop{background:rgba(19,24,21,.32)}
+@keyframes sheet-in{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes sheet-out{to{opacity:0;transform:translateX(16px)}}
+.sheet-bar{display:flex;align-items:center;gap:var(--s3);min-height:64px;padding:0 var(--s4) 0 var(--s6);border-bottom:1px solid var(--line)}
+.sheet-bar .label{flex:1}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:var(--r1);background:none;color:var(--muted)}
+.icon-btn .od-icon{--od-icon-size:20px}
+@media (hover:hover){.icon-btn:hover{color:var(--ink);background:var(--raised)}}
+.sheet-body{padding:var(--s6) var(--s6) var(--s8)}
+.dos-title{font-family:var(--serif);font-size:var(--t-2xl);line-height:1.15;font-weight:500;margin-bottom:var(--s2)}
+.dos-stands{font-size:var(--t-m);color:var(--muted);margin-bottom:var(--s6)}
+.dos-stands b{color:var(--ink);font-weight:600}
+.dos-sect{margin-bottom:var(--s6)}
+.dos-sect h3{font-size:var(--t-s);font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding-bottom:var(--s2);border-bottom:1px solid var(--line-2);margin-bottom:var(--s1)}
+.story li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:var(--s4);padding:var(--s3) 0;border-bottom:1px solid var(--line)}
+.story .d{font-size:var(--t-s);color:var(--faint);font-variant-numeric:tabular-nums}
+.story .t{display:grid;gap:2px}
+.story .s{font-size:var(--t-s);color:var(--faint)}
+.story li.you .t>span:first-child::before{content:"You · ";color:var(--ok);font-weight:600}
+.fits li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px);gap:var(--s4);padding:var(--s3) 0;border-bottom:1px solid var(--line)}
+.fits .s{font-size:var(--t-s);color:var(--faint)}
+.advert{font-family:var(--serif);font-size:var(--t-b);line-height:1.65;color:var(--muted);padding:var(--s4) 0;max-width:64ch}
+.form-tbl li{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr) minmax(0,190px);gap:var(--s4);padding:var(--s3) 0;border-bottom:1px solid var(--line);align-items:baseline}
+.form-tbl .f{font-size:var(--t-s);color:var(--muted)}
+.form-tbl .s{font-size:var(--t-s);color:var(--faint)}
+.form-tbl .needs{color:var(--due);font-weight:600}
+
+.trace-task{border-bottom:1px solid var(--line)}
+.trace-task summary{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:var(--s3);align-items:center;min-height:60px;cursor:pointer;list-style:none;padding:var(--s2) 0}
+.trace-task summary::-webkit-details-marker{display:none}
+.trace-task summary .od-icon{--od-icon-size:16px;color:var(--faint);transition:transform var(--dur-s) var(--ease-out)}
+.trace-task[open] summary .od-icon{transform:rotate(90deg)}
+.trace-task summary b{font-weight:600}
+.trace-task summary .w{font-size:var(--t-s);color:var(--faint);white-space:nowrap}
+.trace-task summary .w.now{color:var(--brass);font-weight:600}
+.steps{display:grid;padding:0 0 var(--s4) 32px}
+.step{display:grid;grid-template-columns:16px minmax(0,1fr);gap:var(--s3);padding:var(--s2) 0;position:relative}
+.step::before{content:"";position:absolute;left:7px;top:24px;bottom:-6px;width:1px;background:var(--line-2)}
+.step:last-child::before{display:none}
+.step i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--faint);margin:7px 0 0 3px;display:block}
+.step.done i{background:var(--faint);border-color:var(--faint)}
+.step.live i{border-color:var(--brass);background:var(--brass);animation:breathe 2.4s ease-in-out infinite}
+.step .t{display:grid;gap:2px}
+.step .did{font-size:var(--t-s);color:var(--muted)}
+.step .s{font-size:var(--t-s);color:var(--faint)}
+
+.fill{display:grid;gap:var(--s4);padding:0 0 var(--s5) 32px}
+.fill-site{display:flex;justify-content:space-between;flex-wrap:wrap;gap:var(--s1) var(--s3);font-size:var(--t-s);color:var(--muted);padding:var(--s2) var(--s3);background:var(--sunk);border-radius:var(--r1)}
+.fill-site b{font-weight:600;color:var(--ink)}
+.fill-list{display:grid;gap:var(--s2)}
+.fill-pg{font-size:var(--t-xs);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin-top:var(--s3)}
+.fill-pg:first-child{margin-top:0}
+.ff{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,200px);gap:var(--s4);align-items:center}
+.ff-box{display:grid;gap:2px;padding:var(--s2) var(--s3);border:1px solid var(--line-2);border-radius:var(--r1);min-height:60px;background:var(--raised);transition:border-color var(--dur-s) var(--ease-out),box-shadow var(--dur-s) var(--ease-out)}
+.ff-label{display:block;font-size:var(--t-xs);color:var(--muted)}
+.ff-val{display:block;min-height:1.5em}
+.ff-src{display:block;font-size:var(--t-s);color:var(--faint)}
+.ff-wait .ff-box{border-style:dashed;background:transparent}
+.ff-doing .ff-box{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass)}
+.ff-doing .ff-val{color:var(--muted)}
+.ff-doing .ff-val::after{content:"";display:inline-block;width:2px;height:1.05em;margin-left:3px;vertical-align:-2px;background:var(--brass);animation:breathe 1s steps(2) infinite}
+.ff-doing .ff-src{color:var(--brass);font-weight:600}
+.ff-done .ff-val{animation:settle var(--dur) var(--ease-out)}
+.ff-skip .ff-val{color:var(--faint)}
+.ff-needs .ff-box{border-color:var(--due)}
+.ff-needs .ff-val{color:var(--due);font-weight:600}
+.fill-status{font-family:var(--serif);font-size:var(--t-m);line-height:1.5}
+.fill-ctrl{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:center}
+.cv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);gap:var(--s7);align-items:start}
+.cv-lines li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s3);padding:var(--s3) var(--s2);border-bottom:1px solid var(--line);border-radius:0}
+.cv-lines li.hl{background:var(--brass-soft)}
+.cv-lines li .s{font-size:var(--t-s);color:var(--faint)}
+.cv-lines li .out{font-size:var(--t-s);color:var(--due)}
+.cv-lines button.line{all:unset;display:grid;gap:2px;cursor:pointer;border-radius:var(--r1)}
+.cv-lines button.line:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.paper-wrap{position:sticky;top:0;display:grid;gap:var(--s2)}
+.paper{aspect-ratio:210/297;background:var(--paper);color:var(--paper-ink);padding:44px 48px;border-radius:2px;box-shadow:0 1px 0 rgba(0,0,0,.2),0 18px 40px -18px rgba(0,0,0,.6);font-size:11px;line-height:1.55;overflow:hidden}
+.paper h4{font-family:var(--serif);font-size:20px;font-weight:600;margin-bottom:2px}
+.paper .pm{color:var(--paper-muted);margin-bottom:16px}
+.paper h5{font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--paper-muted);margin:14px 0 4px;border-bottom:1px solid rgba(0,0,0,.14);padding-bottom:3px}
+.paper p{margin:0 0 4px;padding:1px 4px;margin-left:-4px;border-radius:2px;transition:background var(--dur-s) var(--ease-out)}
+.paper p.hl{background:var(--paper-mark)}
+.paper-cap{font-size:var(--t-s);color:var(--faint);display:flex;justify-content:space-between}
+
+/* ── Phone layout (also used inside the handset) ── */
+.tabbar{display:none}
+@media (max-width:1239px){
+  .today{grid-template-columns:minmax(0,1fr)}
+  .aside{position:static;grid-template-columns:1fr 1fr;gap:var(--s6)}
+  .fact{grid-template-columns:180px minmax(0,1fr) auto}
+  .fact .s{grid-column:2}
+}
+@media (max-width:959px){
+  :root{--t-2xl:30px;--t-xl:24px}
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  .rail{display:none}
+  .main{grid-row:1}
+  .haxline{padding:0 var(--s4);min-height:52px}
+  .haxline-step{display:none}
+  .page{padding:var(--s5) var(--s4) var(--s7)}
+  .page-head{margin-bottom:var(--s5)}
+  .aside{grid-template-columns:minmax(0,1fr);gap:var(--s6)}
+  .consult{padding:var(--s5) var(--s4) var(--s4);gap:var(--s4)}
+  .c-title{font-size:var(--t-l)}
+  .c-line{font-size:var(--t-b)}
+  .c-due{margin-left:0;width:100%}
+  .c-actions .btn{flex:1 1 auto}
+  .c-actions .wrong{margin-left:0}
+  .prep-list li{grid-template-columns:minmax(0,1fr);gap:2px}
+  .q-item{grid-template-columns:minmax(0,1fr) auto;gap:var(--s3)}
+  .q-kind{grid-column:1/-1;font-size:var(--t-xs);margin-bottom:-6px}
+  .role{grid-template-columns:minmax(0,1fr) auto;gap:var(--s3)}
+  .role-stands{grid-column:1/-1;grid-row:2}
+  .role-open .t{display:none}
+  .book-row{grid-template-columns:minmax(0,1fr) auto}
+  .book-row .n{grid-column:1/-1}
+  .you{grid-template-columns:minmax(0,1fr);gap:var(--s4)}
+  .toc{position:static;display:flex;overflow-x:auto;scrollbar-width:none;gap:var(--s2);margin:0 calc(var(--s4) * -1);padding:0 var(--s4)}
+  .toc button{flex:none;border:1px solid var(--line);min-height:40px;padding:0 var(--s3)}
+  .fact{grid-template-columns:minmax(0,1fr) auto;gap:2px var(--s3)}
+  .fact .k{grid-column:1/-1}
+  .fact .s{grid-column:1}
+  .mandate,.tracks,.gaps{grid-template-columns:minmax(0,1fr)}
+  .week{grid-template-columns:minmax(0,1fr);gap:var(--s2)}
+  .turn.you{padding-left:var(--s5)}
+  .talk{min-height:0}
+  dialog.sheet,dialog.sheet.wide{width:100vw;border-left:0}
+  .sheet-bar{padding-left:var(--s4)}
+  .sheet-body{padding:var(--s5) var(--s4) var(--s8)}
+  .dos-title{font-size:26px}
+  .story li{grid-template-columns:72px minmax(0,1fr);gap:var(--s3)}
+  .fits li,.form-tbl li{grid-template-columns:minmax(0,1fr);gap:2px}
+  .cv{grid-template-columns:minmax(0,1fr);gap:var(--s5)}
+  .fill{padding-left:0}
+  .ff{grid-template-columns:minmax(0,1fr);gap:2px}
+  .ff-src{padding-left:var(--s3)}
+  .paper-wrap{position:static;order:-1}
+  .paper{padding:24px 26px;font-size:9px}
+  .paper h4{font-size:16px}
+  .tabbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line);background:var(--ground);padding:var(--s1) var(--s1) 0}
+  .tab-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;border:0;background:none;color:var(--faint);font-size:12px;font-weight:600;position:relative}
+  .tab-btn .od-icon{--od-icon-size:22px}
+  .tab-btn[aria-current="page"]{color:var(--ink)}
+  .tab-btn[aria-current="page"]::before{content:"";position:absolute;top:0;left:30%;right:30%;height:2px;background:var(--brass);border-radius:2px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+
+<div class="app" id="app">
+  <nav class="rail" aria-label="Places">
+    <div class="mark"><b>Hax</b><span>works for you</span></div>
+    <div id="rail-links"></div>
+    <div class="rail-foot">
+      <b>On this phone only</b>
+      Hax keeps your record on your device. It says nothing about you that you haven't confirmed.
+    </div>
+  </nav>
+
+  <div class="main">
+    <div class="haxline" id="haxline">
+      <button class="haxline-btn" type="button" id="hax-watch" aria-label="Watch Hax work">
+        <span class="pulse" aria-hidden="true"></span>
+        <span class="haxline-who">Hax</span>
+        <span class="haxline-what od-truncate" id="hax-now">Reading OCS's careers site.</span>
+        <span class="haxline-step" id="hax-step">Step 4 of 5</span>
+        <span class="haxline-watch">Watch <svg class="od-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 5l5 5-5 5"/></svg></span>
+      </button>
+    </div>
+    <main class="scroll" id="content" tabindex="-1"></main>
+  </div>
+
+  <nav class="tabbar" aria-label="Places" id="tabbar"></nav>
+</div>
+
+<dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
+  <div class="od-screen">
+    <div class="sheet-bar">
+      <span class="label" id="sheet-kicker">Dossier</span>
+      <button class="icon-btn" type="button" id="sheet-close" aria-label="Close">
+        <svg class="od-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>
+      </button>
+    </div>
+    <div class="od-scroll"><div class="sheet-body" id="sheet-body"></div></div>
+    <div></div>
+  </div>
+</dialog>
+
+<script>
+(function(){
+'use strict';
+
+/* ── Icons: one stroke family, 1.5px, round joins ── */
+const P = {
+  today:'<circle cx="10" cy="10" r="6.5"/><path d="M10 6.5V10l2.5 1.5"/>',
+  search:'<path d="M3.5 6.5V15a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1H10L8.5 5h-4a1 1 0 0 0-1 1.5z"/>',
+  you:'<circle cx="10" cy="7" r="3"/><path d="M4 16.5c.8-3 3.2-4.5 6-4.5s5.2 1.5 6 4.5"/>',
+  plan:'<rect x="3.5" y="4.5" width="13" height="12" rx="1"/><path d="M3.5 8.5h13M7 3v3M13 3v3"/>',
+  talk:'<path d="M4 5.5h12M4 9.5h12M4 13.5h7"/>',
+  chev:'<path d="M7.5 5l5 5-5 5"/>',
+  clock:'<circle cx="10" cy="10" r="6.5"/><path d="M10 6.5V10l2.5 1.5"/>',
+  tick:'<path d="M4.5 10.5l3.5 3.5 7.5-8"/>',
+  doc:'<path d="M6 3.5h6l3 3V16a.5.5 0 0 1-.5.5h-8.5a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5z"/><path d="M12 3.5V7h3"/>'
+};
+const icon = (n) => `<svg class="od-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ── Data ─────────────────────────────────────────────────── */
+const PLACES = [
+  {id:'today', label:'Today', short:'Today', icon:'today'},
+  {id:'search', label:'Your search', short:'Search', icon:'search'},
+  {id:'you', label:'You', short:'You', icon:'you'},
+  {id:'plan', label:'Plan', short:'Plan', icon:'plan'},
+  {id:'talk', label:'Talk to Hax', short:'Talk', icon:'talk'}
+];
+
+const CONSULTS = [
+  { id:'anabas', kind:'Get ready', role:'anabas',
+    title:'Anabas, Evening Cleaning Operative', line:'Interview tomorrow, 12:00.',
+    due:'Tomorrow, 12:00', urgent:true,
+    why:'They asked to meet you after reading your application.',
+    src:'Email from Anabas recruitment, Friday 4 Dec',
+    prep:'anabas',
+    answers:[
+      {label:'Get ready', reveal:true},
+      {label:"Can't make it", you:"Can't make it", hax:"I'll write to Anabas asking for another time this week. You'll see the words before they go.", now:'Writing to Anabas to ask for another time.'}
+    ],
+    after:[
+      {label:"I've read it", primary:true, you:'Ready for tomorrow', hax:"Good. I'll remind you at 10:30 tomorrow, with the route and what to bring.", now:'Setting a reminder for 10:30 tomorrow.'},
+      {label:"Can't make it", you:"Can't make it", hax:"I'll write to Anabas asking for another time this week. You'll see the words before they go.", now:'Writing to Anabas to ask for another time.'}
+    ]
+  },
+  { id:'ocs', kind:'Your turn', role:'ocs',
+    title:'OCS, Dartford', line:'They asked for Wednesday, 1pm. Reply.',
+    due:'Wednesday, 13:00', urgent:true,
+    why:'Only you know if you can be there. I have written the reply.',
+    src:'Email from OCS recruitment, today 06:52',
+    prep:'ocs',
+    answers:[
+      {label:'Send reply', primary:true, you:'Sent: Wednesday 1pm works', hax:"Sent from your email at your word. I've put Wednesday 13:00 in your week and I'll prepare you on Tuesday evening.", now:'Adding Wednesday 13:00 to your week.'},
+      {label:'Ask for another time', you:'Asked for another time', hax:"I'll ask OCS for another time and bring you their answer.", now:'Writing to OCS for another time.'}
+    ]
+  },
+  { id:'mitie', kind:'Go ahead?', role:'mitie',
+    title:'Mitie, Cleaning and Waste Operative', line:'Offer: 14:00 to 22:00, four on two off, fixed term to April. Review the offer.',
+    due:null,
+    why:'An offer is yours to take or leave. I checked it against your rules.',
+    src:'Offer letter from Mitie, Saturday 5 Dec',
+    prep:'mitie',
+    answers:[
+      {label:'Review the offer', reveal:true}
+    ],
+    after:[
+      {label:'Yes, accept it', primary:true, you:'Accepted the Mitie offer', hax:"I'll send your yes to Mitie with the words below, then ask what they need before your first shift.", now:'Sending your yes to Mitie.'},
+      {label:'Not yet', you:'Not yet', hax:"I'll leave the offer open and won't reply for you. I'll bring it back on Thursday.", now:'Holding the Mitie offer until Thursday.'}
+    ]
+  },
+  { id:'travel', kind:'Tell me', role:null,
+    title:'How far will you travel for a shift?', line:'Door to door, one way.',
+    due:null,
+    why:'Two warehouse roles near Dartford depend on it. I don’t know this yet.',
+    src:'Not in your record',
+    prep:'travel',
+    answers:[
+      {label:'Keep this', primary:true, needsChoice:true, hax:"Kept. I'll only bring you roles inside that, and I'll check the two warehouse roles against it this afternoon.", now:'Checking two warehouse roles against your travel.'}
+    ]
+  },
+  { id:'scrubber', kind:'Is this right?', role:null,
+    title:'You have used a ride-on floor scrubber.', line:'It would go on your cleaning CV.',
+    due:null,
+    why:'You wrote "did the floors at the depot with the big machine".',
+    src:'Your note, Saturday 28 Nov',
+    prep:null,
+    answers:[
+      {label:'Yes, that’s right', primary:true, you:'Yes', hax:"Thank you. It's now a fact in your record and goes on your cleaning CV.", now:'Adding the floor scrubber to your cleaning CV.'},
+      {label:'Not quite', you:'Not quite', hax:"Tell me what's right in Talk, or in your record, and I'll keep that instead.", now:'Waiting for your correction.'},
+      {label:'No', you:'No', hax:"Understood. I won't say it anywhere.", now:'Removing that guess.'}
+    ]
+  },
+  { id:'kroo', kind:'News', role:'kroo',
+    title:'Kroo, Junior Data Protection Analyst', line:'Fits: 3 days in the office, £32k, your SQL. Sent 4 days ago. No reply yet.',
+    due:null,
+    why:'No reply is normal at four days. I’ll follow up once, politely.',
+    src:'Your sent applications, Thursday 3 Dec',
+    prep:null,
+    answers:[
+      {label:'Fine', primary:true, you:'Fine', hax:"I'll follow up with Kroo on Thursday if they haven't replied.", now:'Waiting to follow up with Kroo on Thursday.'},
+      {label:"Don't chase", you:"Don't chase", hax:"I won't chase Kroo. I'll tell you if they write.", now:'Leaving Kroo alone.'}
+    ]
+  },
+  { id:'shift', kind:"That's wrong", role:null,
+    title:'You said: I don’t have a 6pm shift any more. I’ve kept that.', line:'It is now one of your rules.',
+    due:null,
+    why:'Evenings are free, so I’ll bring you evening shifts again, like Mitie’s 14:00 to 22:00.',
+    src:'You, in Talk, Sunday 6 Dec 20:14',
+    prep:null,
+    answers:[
+      {label:'That’s right', primary:true, you:'Rule kept', hax:"Good. Your rule stays: evenings are free.", now:'Showing evening shifts again.'},
+      {label:'Undo', you:'Undone', hax:"Undone. I'll treat evenings as busy again until you tell me otherwise.", now:'Hiding evening shifts again.'}
+    ]
+  }
+];
+
+const ROLES = {
+  mitie:{employer:'Mitie', role:'Cleaning and Waste Operative', stage:'offer', where:'Offer: 14:00 to 22:00, four on two off', track:'Steady work',
+    stands:'<b>Offer</b> to review. 14:00 to 22:00, four on two off, fixed term to April.',
+    fits:[['14:00 to 22:00 fits now your evenings are free','Your rule, 6 Dec'],['Cleaning and waste, which you have done','You told me, 26 Nov'],['Fixed term to April','Offer letter, 5 Dec']],
+    story:[['25 Nov','Found on Mitie careers site','Mitie careers'],['26 Nov','Packed: cleaning CV and three answers from your record','Hax'],['26 Nov','Sent through the Mitie form, allowed by your mandate','Your mandate'],['1 Dec','Phone interview with Mitie','You told me',true],['5 Dec','Offer letter received','Email from Mitie']],
+    people:[['Recruitment team, Mitie','Wrote the offer. Replies come from their careers inbox.']],
+    advert:'Cleaning and Waste Operative. Keep facilities clean, safe and presentable. Handle general and recycled waste. Shift pattern four on, two off.'},
+  anabas:{employer:'Anabas', role:'Evening Cleaning Operative', stage:'interview', where:'Interview tomorrow, 12:00', track:'Steady work', due:'Tomorrow, 12:00',
+    stands:'<b>Interview</b> tomorrow at 12:00.',
+    fits:[['Evening hours','The advert'],['Cleaning, which you have done','You told me, 26 Nov']],
+    story:[['27 Nov','Found on Indeed','Indeed'],['27 Nov','Packed: cleaning CV, two answers','Hax'],['28 Nov','Sent through Indeed. You pressed Submit.','Your mandate: Indeed needs you',true],['4 Dec','Invited to interview, Tuesday 12:00','Email from Anabas']],
+    people:[['Recruitment team, Anabas','Sent the invitation. Name not given yet.']],
+    advert:'Evening Cleaning Operative. Cleaning of offices and washrooms to a high standard. Evening hours, Monday to Friday.'},
+  ocs:{employer:'OCS', role:'Cleaning Operative, Dartford', stage:'heard', where:'They asked for Wednesday, 1pm', track:'Steady work', due:'Wednesday, 13:00',
+    stands:'<b>Heard back.</b> They asked for Wednesday, 1pm. The reply is yours.',
+    fits:[['Dartford','The advert'],['Cleaning, which you have done','You told me, 26 Nov']],
+    story:[['29 Nov','Found on OCS careers site','jobs.ocs.com'],['30 Nov','Registered with Google and applied, allowed by your mandate','Your mandate'],['Today','They asked to meet Wednesday at 1pm','Email from OCS, 06:52']],
+    people:[['Recruitment, OCS','Wrote today. Replies go to your email.']],
+    advert:'Cleaning Operative, Dartford. Daily cleaning across the site. Full training given.'},
+  kroo:{employer:'Kroo', role:'Junior Data Protection Analyst', stage:'sent', where:'Sent 4 days ago', track:'AI and data',
+    stands:'<b>Sent</b> 4 days ago. No reply yet. I’ll follow up Thursday.',
+    fits:[['3 days in the office','The advert'],['£32k','The advert'],['Your SQL','Your course record, confirmed 26 Nov']],
+    story:[['1 Dec','Found on Kroo careers page (Ashby)','jobs.ashbyhq.com'],['2 Dec','Packed: data CV and a short note','Hax'],['3 Dec','You said go ahead','You, on Today',true],['3 Dec','Sent through Ashby','Your go-ahead']],
+    people:[['Data protection team, Kroo','Hiring manager not named in the advert.']],
+    advert:'Junior Data Protection Analyst. Support privacy reviews and data requests. Some SQL helpful. Hybrid, three days a week in the office. £32,000.'},
+  bidvest:{employer:'Bidvest Noonan', role:'Cleaning Operative', stage:'sent', where:'Sent today, 07:12', track:'Steady work',
+    stands:'<b>Sent</b> today at 07:12.',
+    fits:[['Cleaning, which you have done','You told me, 26 Nov']],
+    story:[['6 Dec','Found on Bidvest Noonan careers site','Careers site'],['Today','Packed and sent, allowed by your mandate','Your mandate']],
+    people:[], advert:'Cleaning Operative. Part-time and full-time hours available.'},
+  dhl:{employer:'DHL Supply Chain', role:'Warehouse Operative, Dartford', stage:'ready', where:'Packed. Waiting on your travel answer.', track:'Steady work',
+    stands:'<b>Ready</b>. Form filled. I’ll send once I know how far you travel.',
+    fits:[['Day shifts','The advert'],['Near Dartford','The advert']],
+    story:[['Today','Found on Indeed','Indeed'],['Today','Packed: warehouse CV, form filled from your record','Hax']],
+    people:[], advert:'Warehouse Operative. Picking and packing. Day shifts. Full training provided.',
+    form:true},
+  faculty:{employer:'Faculty', role:'Junior Machine Learning Engineer', stage:'ready', where:'Packed. Needs your go-ahead.', track:'AI and data',
+    stands:'<b>Ready</b>. Needs your go-ahead before it goes.',
+    fits:[['Python and SQL','Your course record'],['Junior level','The advert']],
+    story:[['Today','Found on Faculty careers page','Careers page'],['Today','Packed: data CV and a cover note in your words','Hax']],
+    people:[], advert:'Junior Machine Learning Engineer. Build and ship models with a small team.'},
+  amazon:{employer:'Amazon', role:'Warehouse Operative', stage:'fits', where:'Fits your rules. Not packed yet.', track:'Steady work',
+    stands:'<b>Fits</b>. I’ll pack it if it is inside your travel.',
+    fits:[['Day and evening shifts','The advert']], story:[['Today','Found on Indeed','Indeed']], people:[], advert:'Warehouse Operative. Various shifts.'},
+  iss:{employer:'ISS', role:'Cleaning Operative', stage:'found', where:'Found today. Scoring.', track:'Steady work',
+    stands:'<b>Found</b>. Still scoring it.', fits:[], story:[['Today','Found on Indeed','Indeed']], people:[], advert:'Cleaning Operative.'}
+};
+const STAGES = [['offer','Offer'],['interview','Interview'],['heard','Heard back'],['sent','Sent'],['ready','Ready'],['fits','Fits'],['found','Found']];
+
+const BOOK = [
+  ['Mitie','Employer','Offer out. Careers inbox replies within a day.'],
+  ['Anabas','Employer','Interview tomorrow, 12:00.'],
+  ['OCS','Employer','Uses its own careers site. Registered with Google.'],
+  ['Kroo','Employer','Applications through Ashby.'],
+  ['Bidvest Noonan','Employer','Sent today.'],
+  ['Recruitment, OCS','Person','Wrote today about Wednesday.'],
+  ['Recruitment team, Anabas','Person','Sent the invitation.'],
+  ['Indeed','Job board','Hax reads it each morning. You press Submit there.']
+];
+
+const DHL_FORM = [
+  {pg:'Page 1 of 3 \u00b7 About you', f:'Full name', v:'As on your passport', s:'Your record'},
+  {f:'Phone', v:'Your mobile number', s:'Your record'},
+  {f:'Email', v:'Your email address', s:'Your record'},
+  {f:'Where you live', v:'Dartford', s:'You told me, 26 Nov'},
+  {pg:'Page 2 of 3 \u00b7 Work', f:'Right to work in the UK', v:'Yes', s:'Share code checked, 27 Nov'},
+  {f:'Can you work nights?', v:'No', s:'Your rule, 26 Nov'},
+  {f:'Available to start', v:'Straight away', s:'You told me, 26 Nov'},
+  {f:'Do you hold a forklift licence?', kind:'guess'},
+  {f:'How far can you travel to work?', kind:'travel'}
+];
+const TRAVEL_LABEL = {'30':'Up to 30 minutes','45':'Up to 45 minutes','60':'Up to an hour'};
+const TRACE = [
+  {id:'dhl-form', title:"Filling DHL's form", when:'Now', now:true, live:true},
+  {id:'ocs-site', title:"Reading OCS's careers site", when:'Running', now:true, steps:[
+    ['Opened jobs.ocs.com','The careers site OCS uses. You are registered there.','done'],
+    ['Searched within 10 miles of Dartford','6 adverts.','done'],
+    ['Read "Night Cleaning Operative, Dartford"','Nights only. Against your rule. Skipped.','done'],
+    ['Reading "Washroom Operative, Dartford"','Checking hours and start date.','live'],
+    ['Score what is left','Against your rules and record.','todo']
+  ]},
+  {id:'read', title:'Read 42 new adverts', when:'06:10', steps:[
+    ['Indeed, cleaning and warehouse near Dartford','24 new.','done'],
+    ['LinkedIn, junior data and AI','9 new.','done'],
+    ['Careers sites Hax watches','9 new, from 6 employers.','done']
+  ]},
+  {id:'score', title:'Scored 11', when:'06:40', steps:[
+    ['Removed adverts that break your rules','31 removed: nights, too far, or agency-only.','done'],
+    ['Scored 11 against your record','3 strong fits, 8 possible.','done']
+  ]},
+  {id:'pack', title:'Packed 3', when:'06:55', steps:[
+    ['Chose a CV for each','Cleaning CV for two, data CV for one.','done'],
+    ['Filled form answers from your record','Every answer tied to a fact you confirmed.','done'],
+    ['Left out what isn’t confirmed','The floor scrubber waits for your yes.','done']
+  ]},
+  {id:'send', title:'Sent 1', when:'07:12', steps:[
+    ['Bidvest Noonan, Cleaning Operative','Sent through their careers site. Your mandate allows this.','done']
+  ]},
+  {id:'mail', title:'Read your email', when:'07:20', steps:[
+    ['1 reply from OCS','They asked for Wednesday, 1pm. Brought to Today.','done'],
+    ['1 offer still open from Mitie','Brought to Today.','done']
+  ]}
+];
+
+const FACTS = [
+  ['Where you live','Dartford','You told me, 26 Nov'],
+  ['Right to work in the UK','Yes','Share code checked, 27 Nov'],
+  ['Cleaning work','Offices and washrooms, evenings','You told me, 26 Nov'],
+  ['Waste handling','General and recycled waste','You told me, 26 Nov'],
+  ['SQL','Beginner, finished a course','Course certificate, confirmed 26 Nov'],
+  ['Python','Beginner','You told me, 26 Nov'],
+  ['Evenings','Free','You, in Talk, 6 Dec']
+];
+const GUESSES = [
+  ['scrubber','You have used a ride-on floor scrubber.','From your note, 28 Nov'],
+  ['forklift','You don’t hold a forklift licence.','No licence in your documents']
+];
+const RULES_BASE = [
+  ['No night shifts.','You told me, 26 Nov'],
+  ['No agency-only roles unless you say so.','You told me, 26 Nov']
+];
+
+/* ── State ── */
+const store = (() => { try { const k='__hax'; localStorage.setItem(k,'1'); localStorage.removeItem(k); return localStorage; } catch(e) { return null; } })();
+const qs = new URLSearchParams(location.search);
+const S = {
+  view: PLACES.some(p => p.id === qs.get('view')) ? qs.get('view') : 'today',
+  current: 'anabas',
+  answered: {},
+  revealed: {},
+  choice: {},
+  correcting: null,
+  searchTab: 'roles',
+  guessDone: {},
+  rules: [['Evenings are free. You no longer have a 6pm shift.','You, in Talk, 6 Dec']],
+  freshRule: null,
+  talk: [
+    {who:'you', text:'Can I still do evening shifts?'},
+    {who:'hax', text:'Yes. You told me on Sunday you don’t have a 6pm shift any more, so I count your evenings as free. That is why Mitie’s 14:00 to 22:00 is back in your search.', src:'Your correction, 6 Dec'},
+    {who:'you', text:'What do I bring to Anabas?'},
+    {who:'hax', text:'Your share code for right to work and a photo ID. Their email doesn’t ask for anything else. It’s all on Today under Get ready.', src:'Email from Anabas recruitment, 4 Dec'}
+  ],
+  hax: {now:"Reading OCS's careers site.", step:'Step 4 of 5'},
+  fill: {i:0, running:false, blocked:false, done:false, held:false, timer:null},
+  theme: (qs.get('theme') === 'light' || qs.get('theme') === 'dark') ? qs.get('theme') : ((store && store.getItem('hax-theme')) || 'dark')
+};
+if (qs.get('open') && CONSULTS.some(c => c.id === qs.get('open'))) S.current = qs.get('open');
+if (qs.get('state') === 'answered') { // deep link for the mid-decision proof
+  const c = CONSULTS.find(x => x.id === S.current);
+  if (c && c.after) { S.revealed[c.id] = true; const a = c.after[0]; S.answered[c.id] = {you:a.you, hax:a.hax}; S.hax.now = a.now; S.hax.step = ''; }
+}
+document.documentElement.dataset.theme = S.theme;
+
+const $ = (s, r=document) => r.querySelector(s);
+const content = $('#content');
+
+/* ── Nav ── */
+function renderNav(){
+  const open = CONSULTS.filter(c => !S.answered[c.id]).length;
+  $('#rail-links').innerHTML = PLACES.map(p => `<button class="nav-btn" type="button" data-nav="${p.id}" ${S.view===p.id?'aria-current="page"':''}>${icon(p.icon)}<span>${p.label}</span>${p.id==='today' && open ? `<span class="nav-count" aria-label="${open} need you">${open}</span>`:''}</button>`).join('');
+  $('#tabbar').innerHTML = PLACES.map(p => `<button class="tab-btn" type="button" data-nav="${p.id}" ${S.view===p.id?'aria-current="page"':''}>${icon(p.icon)}<span>${p.short}</span></button>`).join('');
+}
+function setHax(now, step){
+  S.hax.now = now; S.hax.step = step || '';
+  $('#hax-now').textContent = now;
+  $('#hax-step').textContent = S.hax.step;
+  const line = $('#haxline'); line.classList.remove('flash'); void line.offsetWidth; line.classList.add('flash');
+}
+
+/* ── Today ── */
+function prepHTML(c){
+  const sel = S.choice[c.id];
+  if (c.prep === 'anabas') {
+    if (!S.revealed[c.id]) return '';
+    return `<ul class="prep-list" aria-label="What Hax prepared">
+      <li><span class="prep-k">When</span><span class="prep-v"><span>Tuesday 8 December, 12:00. About 20 minutes.</span><span class="src">Their email, 4 Dec</span></span></li>
+      <li><span class="prep-k">Where</span><span class="prep-v"><span>The address in their email. I’ll open the route at 10:30.</span><span class="src">Their email, 4 Dec</span></span></li>
+      <li><span class="prep-k">Bring</span><span class="prep-v"><span>Your share code and a photo ID.</span><span class="src">Their email asks for right to work</span></span></li>
+      <li><span class="prep-k">They may ask</span><span class="prep-v"><span>“What cleaning have you done?” You could say: offices and washrooms, on evenings.</span><span class="src">Your words, 26 Nov</span></span></li>
+      <li><span class="prep-k">You could ask</span><span class="prep-v"><span>“Which site would I work at, and what time does the shift end?”</span><span class="src">Not in the advert</span></span></li>
+    </ul>`;
+  }
+  if (c.prep === 'ocs') {
+    return `<div class="c-prep"><p class="draft" aria-label="Reply Hax wrote">Hello,\n\nThank you. Wednesday at 1pm works for me. Please let me know the address and who to ask for.\n\nKind regards</p><p class="draft-meta">Goes from your email. Every line is yours to change in Talk.</p></div>`;
+  }
+  if (c.prep === 'mitie') {
+    if (!S.revealed[c.id]) return '';
+    return `<ul class="prep-list" aria-label="The offer, checked">
+      <li><span class="prep-k">Hours</span><span class="prep-v"><span>14:00 to 22:00</span><span class="src">Fits: your evenings are free since 6 Dec</span></span></li>
+      <li><span class="prep-k">Pattern</span><span class="prep-v"><span>Four on, two off</span><span class="src">Offer letter</span></span></li>
+      <li><span class="prep-k">Contract</span><span class="prep-v"><span>Fixed term to April</span><span class="src">Offer letter</span></span></li>
+      <li><span class="prep-k">Pay</span><span class="prep-v"><span>Not in the letter. I’ll ask before you start.</span><span class="src">Offer letter</span></span></li>
+    </ul>
+    <p class="draft" aria-label="Words that will go out">Thank you for the offer. I’m pleased to accept. Please tell me what you need from me before my first shift.</p>`;
+  }
+  if (c.prep === 'travel') {
+    const opts = [['30','Up to 30 minutes'],['45','Up to 45 minutes'],['60','Up to an hour']];
+    return `<fieldset class="choices" style="border:0;padding:0;margin:0"><legend class="sr">How far you will travel</legend>${opts.map(([v,l]) => `<label class="choice"><input type="radio" name="travel" value="${v}" ${sel===v?'checked':''} data-choice="${c.id}"><span>${l}</span></label>`).join('')}</fieldset>`;
+  }
+  return '';
+}
+
+function consultHTML(c){
+  const a = S.answered[c.id];
+  const answers = (S.revealed[c.id] && c.after) ? c.after : c.answers;
+  const idx = CONSULTS.indexOf(c);
+  const nextOpen = CONSULTS.find((x,i) => i !== idx && !S.answered[x.id] && x.id !== c.id);
+  const dossier = c.role ? `<button class="link" type="button" data-dossier="${c.role}">Open the ${esc(ROLES[c.role].employer)} dossier</button>` : (c.id==='shift'||c.id==='scrubber'||c.id==='travel' ? `<button class="link" type="button" data-nav="you" data-sect="${c.id==='shift'?'rules':c.id==='scrubber'?'guesses':'record'}">See it in your record</button>`:'');
+  return `<article class="consult" aria-labelledby="c-title-${c.id}" id="consult">
+    <div class="c-top">
+      <span class="c-kind">${esc(c.kind)}</span>
+      ${c.due && !a ? `<span class="c-due">${icon('clock')}<span>${esc(c.due)}</span></span>` : ''}
+    </div>
+    <div class="c-head">
+      <h2 class="c-title" id="c-title-${c.id}">${esc(c.title)}</h2>
+      <p class="c-line">${esc(c.line)}</p>
+    </div>
+    <div class="c-why">
+      <p>${esc(c.why)}</p>
+      <p class="src">Source: ${esc(c.src)}</p>
+    </div>
+    ${a ? `
+      <div class="answered" role="status">
+        <div class="answered-you">${icon('tick')}<span class="label">You answered</span><span>${esc(a.you)}</span></div>
+        <p class="answered-hax">${esc(a.hax)}</p>
+        <div class="filed">${c.role ? `<span>Filed in the ${esc(ROLES[c.role].employer)} dossier.</span>` : `<span>Kept in your record.</span>`}${dossier}</div>
+        <div class="c-actions">
+          ${nextOpen ? `<button class="btn primary" type="button" data-goto="${nextOpen.id}" id="next-btn">Next: ${esc(nextOpen.kind)}</button>` : `<button class="btn primary" type="button" data-nav="search" id="next-btn">That’s everything. See your search</button>`}
+          <button class="btn quiet" type="button" data-undo="${c.id}">Change my answer</button>
+        </div>
+      </div>` : `
+      ${prepHTML(c)}
+      <div class="c-actions">
+        ${answers.map((x,i) => `<button class="btn ${ (x.primary || i===0) ? 'primary':''}" type="button" data-answer="${c.id}" data-i="${i}" ${x.needsChoice && !S.choice[c.id] ? 'disabled aria-describedby="need-'+c.id+'"':''}>${esc(x.label)}</button>`).join('')}
+        <button class="wrong" type="button" data-wrong="${c.id}">That’s wrong</button>
+      </div>
+      ${answers.some(x => x.needsChoice) && !S.choice[c.id] ? `<p class="faint" id="need-${c.id}" style="font-size:var(--t-s)">Pick one first.</p>`:''}
+      ${S.correcting === c.id ? correctHTML(c.id) : ''}
+      <div class="c-foot">${dossier || '<span>Nothing else is waiting on this.</span>'}</div>`}
+  </article>`;
+}
+
+function correctHTML(id){
+  return `<div class="correct" data-correct-box="${id}">
+    <label for="fix-${id}">What’s right? I’ll keep it as a rule.</label>
+    <input id="fix-${id}" type="text" autocomplete="off" placeholder="For example: I can’t do Wednesdays">
+    <p class="err" id="fix-err-${id}" hidden>Write what’s right in a few words, then keep it.</p>
+    <div class="c-actions"><button class="btn primary" type="button" data-keep-fix="${id}">Keep this rule</button><button class="btn quiet" type="button" data-cancel-fix="${id}">Cancel</button></div>
+  </div>`;
+}
+
+function renderToday(){
+  const open = CONSULTS.filter(c => !S.answered[c.id]);
+  const timed = open.filter(c => c.due);
+  const cur = CONSULTS.find(c => c.id === S.current) || CONSULTS[0];
+  const head = open.length
+    ? `${open.length === 1 ? 'One thing needs you.' : `${open.length} things need you.`} ${timed.length ? `${timed.length === 1 ? 'One has' : timed.length === 2 ? 'Two have' : timed.length + ' have'} a time on it.` : 'None has a time on it.'}`
+    : 'Nothing else needs you today.';
+  content.innerHTML = `<div class="page">
+    <header class="page-head">
+      <p class="page-date">Monday 7 December</p>
+      <h1 class="page-title">Good morning.</h1>
+      <p class="page-sub" aria-live="polite">${head}</p>
+    </header>
+    <div class="today">
+      <div class="today-main">
+        ${consultHTML(cur)}
+        <section aria-labelledby="queue-h">
+          <div class="queue-head"><h2 class="label" id="queue-h">Today, by time</h2><span class="faint" style="font-size:var(--t-s)">${CONSULTS.length - open.length} of ${CONSULTS.length} done</span></div>
+          <div class="queue">
+            ${CONSULTS.map(c => `<button class="q-item ${S.answered[c.id]?'done':''}" type="button" data-goto="${c.id}" ${c.id===cur.id?'aria-current="true"':''}>
+              <span class="q-kind">${esc(c.kind)}</span>
+              <span class="q-title"><b class="od-truncate">${esc(c.title)}</b><span class="od-truncate">${esc(c.line)}</span></span>
+              ${S.answered[c.id] ? `<span class="q-due">Done</span>` : c.due ? `<span class="q-due">${esc(c.due)}</span>` : `<span class="q-due calm">No rush</span>`}
+            </button>`).join('')}
+          </div>
+        </section>
+      </div>
+      <aside class="aside" aria-label="What Hax did and will do">
+        <section class="report" aria-labelledby="rep-h">
+          <h2 class="label" id="rep-h">Since you last looked</h2>
+          <p class="report-text">I read <button type="button" data-trace="read">42 new adverts</button>, scored <button type="button" data-trace="score">11</button>, packed <button type="button" data-trace="pack">3</button>, sent <button type="button" data-trace="send">1</button>. ${S.answered.ocs ? 'The reply that needed you is done.' : '<button type="button" data-goto="ocs">One reply needs you.</button>'}</p>
+          <p class="since">Last looked: Sunday 21:40. Every line opens what I did.</p>
+        </section>
+        <section class="report" aria-labelledby="next-h">
+          <h2 class="label" id="next-h">What I’ll do next</h2>
+          <ul class="next-list">
+            <li><span class="next-when now">Now</span><span class="next-what">${esc(S.hax.now)}</span></li>
+            <li><span class="next-when">This afternoon</span><span class="next-what">${S.answered.travel ? 'Check two warehouse roles against your travel.' : 'Two warehouse roles wait on how far you travel.'}</span></li>
+            <li><span class="next-when">Tuesday 10:30</span><span class="next-what">Remind you about Anabas, with the route.</span></li>
+            <li><span class="next-when">Thursday</span><span class="next-what">${S.answered.kroo && S.answered.kroo.you === "Don't chase" ? 'Leave Kroo alone, as you asked.' : 'Follow up with Kroo if they haven’t replied.'}</span></li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+  </div>`;
+}
+
+/* ── Your search ── */
+function renderSearch(){
+  const roles = Object.entries(ROLES);
+  const body = S.searchTab === 'roles'
+    ? STAGES.map(([k,label]) => {
+        const list = roles.filter(([,r]) => r.stage === k);
+        if (!list.length) return '';
+        return `<section class="stage" aria-labelledby="st-${k}">
+          <div class="stage-head"><h2 id="st-${k}">${label}</h2><span>${list.length}</span></div>
+          ${list.map(([id,r]) => `<button class="role" type="button" data-dossier="${id}">
+            <span class="role-name"><b>${esc(r.employer)}, ${esc(r.role)}</b><span>${esc(r.track)}</span></span>
+            <span class="role-stands">${esc(r.where)}</span>
+            ${r.due ? `<span class="role-due">${esc(r.due)}</span>` : `<span class="role-open"><span class="t">Open</span>${icon('chev')}</span>`}
+          </button>`).join('')}
+        </section>`;
+      }).join('') + `<p class="faint" style="font-size:var(--t-s)">Hax read 42 adverts today. 31 broke your rules and aren’t shown. <button class="link" type="button" data-trace="score">See why</button></p>`
+    : `<div style="border-top:1px solid var(--line)">${BOOK.map(([n,k,note]) => `<div class="book-row"><b>${esc(n)}</b><span class="k">${esc(k)}</span><span class="n">${esc(note)}</span></div>`).join('')}</div>`;
+  content.innerHTML = `<div class="page">
+    <header class="page-head">
+      <h1 class="page-title">Your search</h1>
+      <p class="page-sub">Every role by where it stands. Each one opens to its whole story.</p>
+    </header>
+    <div class="tabs" role="tablist" aria-label="Your search">
+      <button class="tab" role="tab" type="button" id="tab-roles" aria-selected="${S.searchTab==='roles'}" data-stab="roles">Roles</button>
+      <button class="tab" role="tab" type="button" id="tab-book" aria-selected="${S.searchTab==='book'}" data-stab="book">Employers, people, agencies</button>
+    </div>
+    <div role="tabpanel" aria-labelledby="tab-${S.searchTab}">${body}</div>
+  </div>`;
+}
+
+/* ── You ── */
+const YOU_SECTS = [['record','Your record'],['guesses','Hax’s guesses'],['rules','Your rules'],['mandate','What Hax may do'],['documents','Documents'],['settings','How it looks']];
+function renderYou(focusSect){
+  const facts = FACTS.slice();
+  if (S.answered.travel && S.choice.travel) facts.splice(1,0,['Travel for a shift', ({'30':'Up to 30 minutes','45':'Up to 45 minutes','60':'Up to an hour'})[S.choice.travel], 'You, on Today, just now', true]);
+  if (S.answered.scrubber && S.answered.scrubber.you === 'Yes') facts.push(['Ride-on floor scrubber','Used it at the depot','You confirmed, just now', true]);
+  const guesses = GUESSES.filter(([id]) => !S.guessDone[id] && !(id==='scrubber' && S.answered.scrubber));
+  const rules = S.rules.concat(RULES_BASE);
+  content.innerHTML = `<div class="page">
+    <header class="page-head">
+      <h1 class="page-title">You</h1>
+      <p class="page-sub">What Hax knows about you, and where each fact came from. Hax never says anything about you that isn’t here.</p>
+    </header>
+    <div class="you">
+      <nav class="toc" aria-label="On this page">${YOU_SECTS.map(([id,l]) => `<button type="button" data-sect="${id}">${l}</button>`).join('')}</nav>
+      <div>
+        <section class="sect" id="sect-record" aria-labelledby="h-record">
+          <div class="sect-head"><h2 id="h-record">Your record</h2><p>Facts you confirmed. Each one shows where it came from.</p></div>
+          <div class="facts">${facts.map(([k,v,s,n]) => `<div class="fact"><span class="k">${esc(k)}</span><span class="v ${n?'new':''}">${esc(v)}</span><span class="s">${esc(s)}</span><button class="wrong" type="button" data-wrong-fact="${esc(k)}">That’s wrong</button></div>`).join('')}</div>
+        </section>
+        <section class="sect" id="sect-guesses" aria-labelledby="h-guesses">
+          <div class="sect-head"><h2 id="h-guesses">Hax’s guesses</h2><p>Not used anywhere until you say yes.</p></div>
+          ${guesses.length ? guesses.map(([id,t,s]) => `<div class="guess"><div><p>${esc(t)}</p><p class="s">${esc(s)}</p></div><div class="guess-acts"><button class="btn" type="button" data-guess="${id}" data-v="yes">Yes</button><button class="btn quiet" type="button" data-guess="${id}" data-v="no">No</button></div></div>`).join('') : `<p class="muted">No guesses waiting. Everything Hax says about you is confirmed.</p>`}
+        </section>
+        <section class="sect" id="sect-rules" aria-labelledby="h-rules">
+          <div class="sect-head"><h2 id="h-rules">Your rules</h2><p>Each time you told Hax it was wrong, it became a rule.</p></div>
+          ${rules.map(([t,s]) => `<div class="rule ${S.freshRule===t?'fresh':''}"><p>${esc(t)}</p><span class="s">${esc(s)}</span></div>`).join('')}
+        </section>
+        <section class="sect" id="sect-mandate" aria-labelledby="h-mandate">
+          <div class="sect-head"><h2 id="h-mandate">What Hax may do</h2><p>Your mandate. Hax keeps to it on every site.</p></div>
+          <div class="mandate">
+            <div><h3>On its own</h3><ul><li>Read adverts and careers sites</li><li>Apply where the site allows it and the role keeps your rules</li><li>Register on careers sites with Google</li><li>Follow up once on applications</li></ul></div>
+            <div><h3>Only after asking you</h3><ul><li>Any new message in your name</li><li>Accepting or turning down an offer</li><li>Applications for data and AI roles</li><li>Pressing Submit on Indeed</li></ul></div>
+          </div>
+        </section>
+        <section class="sect" id="sect-documents" aria-labelledby="h-documents">
+          <div class="sect-head"><h2 id="h-documents">Documents</h2><p>Hax writes them from your record and shows where every line came from.</p></div>
+          <div style="border-top:1px solid var(--line)">
+            <div class="doc"><div><b>CV for cleaning and warehouse</b><span>Updated today. Used for 6 applications.</span></div><button class="btn" type="button" data-cv="clean">Open beside the PDF</button></div>
+            <div class="doc"><div><b>CV for data and AI</b><span>Updated 2 Dec. Used for 2 applications.</span></div><button class="btn" type="button" data-cv="data">Open beside the PDF</button></div>
+            <div class="doc"><div><b>Right to work share code</b><span>Checked 27 Nov. Hax gives it only when a form asks.</span></div><span class="faint" style="font-size:var(--t-s)">Kept on this phone</span></div>
+          </div>
+        </section>
+        <section class="sect" id="sect-settings" aria-labelledby="h-settings">
+          <div class="sect-head"><h2 id="h-settings">How it looks</h2><p>Dark is easier at night. Light is easier outside.</p></div>
+          <div class="seg" role="radiogroup" aria-label="Appearance">
+            <label><input type="radio" name="theme" value="dark" ${S.theme==='dark'?'checked':''}>Dark</label>
+            <label><input type="radio" name="theme" value="light" ${S.theme==='light'?'checked':''}>Light</label>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>`;
+  if (focusSect) { const el = $('#sect-' + focusSect); if (el) { el.scrollIntoView({block:'start'}); markToc(focusSect); } }
+}
+function markToc(id){ document.querySelectorAll('.toc button').forEach(b => b.setAttribute('aria-current', String(b.dataset.sect === id))); }
+
+/* ── Plan ── */
+function renderPlan(){
+  const weeks = [
+    ['This week','7 to 13 Dec',true,['Anabas interview, Tuesday 12:00','OCS, Wednesday 1pm','Decide on the Mitie offer'],['Kroo follow-up Thursday','Send Faculty if you say go ahead']],
+    ['Next week','14 to 20 Dec',false,['Start Mitie, if you accept','Keep two evening roles in play'],['SQL practice: two short tasks','One data application a week']],
+    ['After that','21 Dec to 3 Jan',false,['Fewer adverts over the holidays. Hax keeps reading.'],['Small public project with SQL, started']],
+    ['January','From 4 Jan',false,['Look again at hours once the first job settles'],['Three data applications with the project attached']]
+  ];
+  content.innerHTML = `<div class="page">
+    <header class="page-head">
+      <h1 class="page-title">Plan</h1>
+      <p class="page-sub">What we agreed on 26 November. Hax works to this; you can change it in Talk.</p>
+    </header>
+    <p class="goal">Steady evening or day work near Dartford before Christmas, while building towards a first job in data.</p>
+    <p class="faint" style="font-size:var(--t-s)">Your words, 26 Nov</p>
+    <div class="tracks">
+      <div class="track a"><span class="label">Track one</span><h3>Steady work</h3><p class="muted">Cleaning, waste and warehouse. Evenings or days, no nights, near Dartford.</p></div>
+      <div class="track"><span class="label">Track two</span><h3>Data and AI</h3><p class="muted">Junior roles that use SQL and Python. Hybrid is fine.</p></div>
+    </div>
+    <section class="sect" aria-labelledby="h-weeks">
+      <div class="sect-head"><h2 id="h-weeks">The weeks</h2></div>
+      <div class="weeks">${weeks.map(([w,d,now,a,b]) => `<div class="week ${now?'now':''}"><div><p class="wk">${w}</p><p class="faint" style="font-size:var(--t-s)">${d}</p></div><div><p class="tr">Steady work</p><ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div><p class="tr">Data and AI</p><ul>${b.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>`).join('')}</div>
+    </section>
+    <section class="sect" aria-labelledby="h-gaps">
+      <div class="sect-head"><h2 id="h-gaps">Gaps being filled</h2><p>What would open more roles, and what Hax found to help.</p></div>
+      <div class="gaps">
+        <div class="gap"><b>Travel distance</b><p class="muted">Not known yet. Two warehouse roles wait on it.</p>${S.answered.travel ? `<p class="s">Filled today, by you</p><div class="bar" aria-hidden="true"><i style="transform:scaleX(1)"></i></div>` : `<p class="s">On Today: Tell me</p><div class="bar" aria-hidden="true"><i style="transform:scaleX(0)"></i></div>`}</div>
+        <div class="gap"><b>A public SQL project</b><p class="muted">Data adverts ask to see work. One small project would do.</p><p class="s">Started 1 Dec. 1 of 3 parts.</p><div class="bar" aria-hidden="true"><i style="transform:scaleX(.33)"></i></div></div>
+        <div class="gap"><b>Forklift licence</b><p class="muted">Some warehouse adverts ask for one. Not needed for the roles you have now.</p><p class="s">Parked. Your choice, 26 Nov.</p><div class="bar" aria-hidden="true"><i style="transform:scaleX(0)"></i></div></div>
+        <div class="gap"><b>Interview practice</b><p class="muted">Short spoken answers about cleaning work and about SQL.</p><p class="s">Ready on Today before each interview.</p><div class="bar" aria-hidden="true"><i style="transform:scaleX(.5)"></i></div></div>
+      </div>
+    </section>
+    <section class="sect" aria-labelledby="h-res">
+      <div class="sect-head"><h2 id="h-res">Resources</h2></div>
+      <div style="border-top:1px solid var(--line)">
+        <div class="doc"><div><b>SQL practice set</b><span>Two short tasks a week. Free.</span></div><span class="faint" style="font-size:var(--t-s)">Plan, week two</span></div>
+        <div class="doc"><div><b>Interview answers in your words</b><span>Built from your record. Grows with each interview.</span></div><button class="btn" type="button" data-goto-today="anabas">See Anabas prep</button></div>
+        <div class="doc"><div><b>Bus routes from Dartford</b><span>Used to check travel once you tell Hax how far.</span></div><span class="faint" style="font-size:var(--t-s)">Waiting on you</span></div>
+      </div>
+    </section>
+  </div>`;
+}
+
+/* ── Talk ── */
+function renderTalk(){
+  content.innerHTML = `<div class="page">
+    <header class="page-head">
+      <h1 class="page-title">Talk to Hax</h1>
+      <p class="page-sub">Anything that isn’t on the screens. Hax answers with where it got the answer.</p>
+    </header>
+    <div class="talk">
+      <div class="turns" id="turns" aria-live="polite">
+        ${S.talk.map((t,i) => t.who === 'you'
+          ? `<div class="turn you"><span class="who">You</span><p>${esc(t.text)}</p></div>`
+          : `<div class="turn hax"><span class="who">Hax</span><p class="say">${esc(t.text)}</p><div class="turn-acts">${t.src?`<span class="src">Source: ${esc(t.src)}</span>`:''}<button class="wrong" type="button" data-wrong-talk="${i}">That’s wrong</button></div>${S.correcting==='talk'+i?correctHTML('talk'+i):''}</div>`).join('')}
+      </div>
+      <div class="composer">
+        <div class="suggest" aria-label="Ask about">
+          <button type="button" data-ask="Why did you skip the night cleaning job?">Why skip the night job?</button>
+          <button type="button" data-ask="What happens if I accept Mitie?">If I accept Mitie?</button>
+          <button type="button" data-ask="Stop applying to data roles for now.">Pause data roles</button>
+        </div>
+        <label class="sr" for="ask">Ask Hax</label>
+        <div class="composer-row">
+          <textarea id="ask" rows="1" placeholder="Ask Hax, or tell it something"></textarea>
+          <button class="btn primary" type="button" id="send">Send</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+  const t = $('#turns'); if (t && t.lastElementChild && S._talkScroll) t.lastElementChild.scrollIntoView({block:'end'});
+}
+const REPLIES = [
+  [/night/i,'It only offered nights, and your rule is no night shifts.','Your rule, 26 Nov'],
+  [/mitie/i,'I send your yes, ask what they need before your first shift, and put your shifts in Plan. I won’t accept anything for you without your word.','Your mandate'],
+  [/data|pause|stop/i,'Paused. I won’t pack or send data and AI roles until you tell me to start again. I’ve kept that as a rule.','You, just now'],
+];
+function haxReply(q){
+  const m = REPLIES.find(([r]) => r.test(q));
+  if (m) { if (/pause|stop/i.test(q)) addRule('Data and AI roles are paused until you say.', 'You, in Talk, just now', false); return {who:'hax', text:m[1], src:m[2]}; }
+  return {who:'hax', text:'I’ve kept that. If it changes what I do, I’ll show you on Today first.', src:'You, just now'};
+}
+
+/* ── Sheets ── */
+const sheet = $('#sheet');
+let sheetReturn = null;
+function openSheet(kind, id, trigger){
+  sheetReturn = trigger ? {id:trigger.id, sel: selectorFor(trigger)} : null;
+  sheet.classList.toggle('wide', kind === 'cv');
+  $('#sheet-kicker').textContent = kind === 'dossier' ? 'Dossier' : kind === 'trace' ? 'Watching Hax work' : 'Your CV, line by line';
+  $('#sheet-body').innerHTML = kind === 'dossier' ? dossierHTML(id) : kind === 'trace' ? traceHTML(id) : cvHTML(id);
+  if (!sheet.open) sheet.showModal();
+  requestAnimationFrame(() => { const t = $('#sheet-title'); if (t) t.focus(); });
+  if (kind === 'trace' && (id === 'dhl-form' || !id)) {
+    const F = S.fill;
+    if (id === 'dhl-form') { const d = document.querySelector('details[data-task="dhl-form"]'); if (d) d.scrollIntoView({block:'start'}); }
+    if (!F.running && !F.done && !F.blocked && F.i === 0) { F.running = true; F.timer = setTimeout(fillTick, 500); }
+  }
+}
+function selectorFor(el){
+  for (const a of ['data-dossier','data-trace','data-cv','data-goto']) if (el.hasAttribute(a)) return `[${a}="${el.getAttribute(a)}"]`;
+  if (el.id) return '#' + el.id;
+  return null;
+}
+function closeSheet(){
+  if (!sheet.open) return;
+  sheet.classList.add('closing');
+  const done = () => { sheet.classList.remove('closing'); if (sheet.open) sheet.close(); };
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  reduce ? done() : setTimeout(done, 150);
+}
+sheet.addEventListener('close', () => {
+  const r = sheetReturn; sheetReturn = null;
+  let target = r && r.sel ? document.querySelector(r.sel) : null;
+  (target || $('#hax-watch')).focus();
+});
+sheet.addEventListener('cancel', (e) => { e.preventDefault(); closeSheet(); });
+sheet.addEventListener('click', (e) => { if (e.target === sheet) closeSheet(); });
+$('#sheet-close').addEventListener('click', closeSheet);
+
+function dossierHTML(id){
+  const r = ROLES[id];
+  const formRows = DHL_FORM.map(x => { const r = fieldResult(x); return [x.f, r.v, r.s, r.st]; });
+  return `<h2 class="dos-title" id="sheet-title" tabindex="-1">${esc(r.employer)}, ${esc(r.role)}</h2>
+    <p class="dos-stands">${r.stands}</p>
+    ${r.fits.length ? `<section class="dos-sect"><h3>Why it fits</h3><ul class="fits">${r.fits.map(([t,s]) => `<li><span>${esc(t)}</span><span class="s">${esc(s)}</span></li>`).join('')}</ul></section>` : ''}
+    ${r.form ? `<section class="dos-sect"><h3>The form Hax filled</h3><ul class="form-tbl">${formRows.map(([f,v,s,st]) => `<li><span class="f">${esc(f)}</span><span class="${st==='needs'?'needs':''}">${esc(v)}</span><span class="s">${esc(s)}</span></li>`).join('')}</ul><div class="fill-ctrl" style="margin-top:var(--s4)"><button class="btn" type="button" data-trace="dhl-form">Watch Hax fill it</button><span class="faint" style="font-size:var(--t-s)">Nothing is sent until the gaps are filled.</span></div></section>` : ''}
+    <section class="dos-sect"><h3>The whole story</h3><ul class="story">${r.story.map(([d,t,s,you]) => `<li class="${you?'you':''}"><span class="d">${esc(d)}</span><span class="t"><span>${esc(t)}</span><span class="s">${esc(s)}</span></span></li>`).join('')}</ul></section>
+    ${r.people.length ? `<section class="dos-sect"><h3>People</h3><ul class="story">${r.people.map(([n,t]) => `<li><span class="d">Contact</span><span class="t"><span>${esc(n)}</span><span class="s">${esc(t)}</span></span></li>`).join('')}</ul></section>` : ''}
+    <section class="dos-sect"><h3>The advert</h3><p class="advert">${esc(r.advert)}</p></section>`;
+}
+function traceHTML(openId){
+  return `<h2 class="dos-title" id="sheet-title" tabindex="-1">What Hax did this morning</h2>
+    <p class="dos-stands">Each task opens to its steps, and what Hax found under each.</p>
+    ${TRACE.map(t => `<details class="trace-task" data-task="${t.id}" ${(openId ? t.id===openId : t.now) ? 'open':''}>
+      <summary>${icon('chev')}<b>${t.id==='ocs-site' ? esc(S.hax.now === "Reading OCS's careers site." ? "Reading OCS's careers site" : t.title) : esc(t.title)}</b><span class="w ${t.now?'now':''}">${esc(t.live ? fillWhen() : t.when)}</span></summary>
+      ${t.live ? fillHTML() : `<ol class="steps">${t.steps.map(([a,b,st]) => `<li class="step ${st}"><i aria-hidden="true"></i><span class="t"><span>${esc(a)}</span><span class="did">${esc(b)}</span>${st==='live'?'<span class="s">In progress</span>':st==='todo'?'<span class="s">Next</span>':''}</span></li>`).join('')}</ol>`}
+    </details>`).join('')}`;
+}
+/* ── Live form fill: Hax fills DHL's form one field at a time ── */
+function fieldResult(x){
+  if (x.kind === 'guess') return {st:'skip', v:'Left blank', s:'Only a guess. Hax won’t say it until you confirm.'};
+  if (x.kind === 'travel') return S.answered.travel && S.choice.travel
+    ? {st:'done', v:TRAVEL_LABEL[S.choice.travel], s:'You, on Today'}
+    : {st:'needs', v:'Needs you', s:'Not in your record. Hax asks you on Today.'};
+  return {st:'done', v:x.v, s:x.s};
+}
+function fillWhen(){ const F = S.fill; return F.done ? 'Done' : F.blocked ? 'Waiting on you' : F.running ? 'Now' : F.i ? 'Paused' : 'Next'; }
+function fillListHTML(){
+  const F = S.fill;
+  return DHL_FORM.map((x,i) => {
+    let st = 'wait', v = '', src = '';
+    if (i < F.i) { const r = fieldResult(x); st = r.st; v = r.v; src = r.s; }
+    else if (i === F.i && F.running) { st = 'doing'; v = 'Checking your record'; src = 'Hax is filling this'; }
+    return `${x.pg ? `<li class="fill-pg" aria-hidden="true">${esc(x.pg)}</li>` : ''}<li class="ff ff-${st}"><span class="ff-box"><span class="ff-label">${esc(x.f)}</span><span class="ff-val">${esc(v)}</span></span><span class="ff-src">${src ? esc(src) : (st==='wait' ? 'Not yet' : '')}</span></li>`;
+  }).join('');
+}
+function fillStatusText(){
+  const F = S.fill, n = DHL_FORM.length;
+  if (F.done) return F.held ? 'Every field is filled. Held in Ready: it won’t go until you say.' : 'Every field is filled from your record. Hax sends it at 14:00, as your mandate allows.';
+  if (F.blocked) return S.answered.travel ? 'You answered on Today. Hax can fill the last field now.' : 'Hax stopped at the travel question. Only you know this.';
+  if (F.running) return `Filling field ${F.i + 1} of ${n}: ${DHL_FORM[F.i].f}`;
+  if (F.i) return `Paused after ${F.i} of ${n} fields.`;
+  return `${n} fields to fill. Hax uses only facts you confirmed.`;
+}
+function fillCtrlHTML(){
+  const F = S.fill;
+  if (F.running) return `<button class="btn" type="button" data-fill="pause">Pause</button>`;
+  if (F.done) return F.held
+    ? `<button class="btn primary" type="button" data-fill="send">Send at 14:00 after all</button><button class="btn quiet" type="button" data-fill="restart">Fill it again</button>`
+    : `<button class="btn" type="button" data-fill="hold">Don’t send it</button><button class="btn quiet" type="button" data-fill="restart">Fill it again</button>`;
+  if (F.blocked) return S.answered.travel
+    ? `<button class="btn primary" type="button" data-fill="resume">Fill the last field</button>`
+    : `<button class="btn primary" type="button" data-goto="travel">Answer on Today</button>`;
+  if (F.i) return `<button class="btn primary" type="button" data-fill="resume">Carry on</button><button class="btn quiet" type="button" data-fill="restart">Start again</button>`;
+  return `<button class="btn primary" type="button" data-fill="start">Watch Hax fill it</button>`;
+}
+function fillHTML(){
+  const F = S.fill, cur = DHL_FORM[Math.min(F.i, DHL_FORM.length - 1)];
+  let pg = ''; for (let k = Math.min(F.i, DHL_FORM.length - 1); k >= 0; k--) if (DHL_FORM[k].pg) { pg = DHL_FORM[k].pg; break; }
+  return `<div class="fill">
+    <div class="fill-site"><span><b>DHL Supply Chain</b> careers form · Warehouse Operative, Dartford</span><span id="fill-page">${esc(F.done ? 'Page 3 of 3 · Review' : pg)}</span></div>
+    <ol class="fill-list" id="fill-list" aria-label="Fields on DHL's form">${fillListHTML()}</ol>
+    <p class="fill-status" id="fill-status" role="status">${esc(fillStatusText())}</p>
+    <div class="fill-ctrl" id="fill-ctrl">${fillCtrlHTML()}</div>
+  </div>`;
+}
+function updateFill(){
+  const list = $('#fill-list'); if (!list) return;
+  list.innerHTML = fillListHTML();
+  $('#fill-status').textContent = fillStatusText();
+  const ctrl = $('#fill-ctrl'), had = ctrl.contains(document.activeElement);
+  const html = fillCtrlHTML();
+  if (ctrl.innerHTML !== html) { ctrl.innerHTML = html; if (had) { const b = ctrl.querySelector('button'); if (b) b.focus(); } }
+  let pg = ''; for (let k = Math.min(S.fill.i, DHL_FORM.length - 1); k >= 0; k--) if (DHL_FORM[k].pg) { pg = DHL_FORM[k].pg; break; }
+  $('#fill-page').textContent = S.fill.done ? 'Page 3 of 3 · Review' : pg;
+  const w = document.querySelector('details[data-task="dhl-form"] .w'); if (w) w.textContent = fillWhen();
+  const doing = list.querySelector('.ff-doing'); if (doing && doing.scrollIntoView) doing.scrollIntoView({block:'nearest'});
+}
+function fillTick(){
+  const F = S.fill;
+  if (!F.running) return;
+  if (F.i >= DHL_FORM.length) {
+    F.running = false; F.done = true;
+    ROLES.dhl.where = F.held ? 'Form filled. Held until you say.' : 'Form filled. Sends at 14:00.';
+    ROLES.dhl.stands = '<b>Ready</b>. Form filled from your record. Sends at 14:00 unless you stop it.';
+    setHax("Reading OCS's careers site.", 'Step 4 of 5'); updateFill(); return;
+  }
+  const x = DHL_FORM[F.i];
+  setHax(`Filling DHL's form: ${x.f}`, `Field ${F.i + 1} of ${DHL_FORM.length}`);
+  updateFill();
+  F.timer = setTimeout(() => {
+    if (!F.running) return;
+    const r = fieldResult(x);
+    F.i++;
+    if (r.st === 'needs') { F.running = false; F.blocked = true; setHax('Waiting on you: how far you’ll travel for DHL.', ''); updateFill(); return; }
+    updateFill();
+    F.timer = setTimeout(fillTick, 380);
+  }, 1000);
+}
+function fillAction(a){
+  const F = S.fill; clearTimeout(F.timer);
+  if (a === 'start' || a === 'restart') { Object.assign(F, {i:0, running:true, blocked:false, done:false, held:false}); fillTick(); return; }
+  if (a === 'pause') { F.running = false; setHax('Paused filling DHL’s form.', ''); updateFill(); return; }
+  if (a === 'resume') { if (F.blocked) { F.i = DHL_FORM.findIndex(x => x.kind === 'travel'); F.blocked = false; } F.running = true; fillTick(); return; }
+  if (a === 'hold') { F.held = true; ROLES.dhl.where = 'Form filled. Held until you say.'; setHax('Holding DHL in Ready until you say.', ''); updateFill(); return; }
+  if (a === 'send') { F.held = false; ROLES.dhl.where = 'Form filled. Sends at 14:00.'; setHax("Reading OCS's careers site.", 'Step 4 of 5'); updateFill(); }
+}
+
+function cvHTML(which){
+  const confirmed = S.answered.scrubber && S.answered.scrubber.you === 'Yes';
+  const clean = [
+    ['p1','Cleaning operative, offices and washrooms. Evening shifts.','You told me, 26 Nov'],
+    ['p2','General and recycled waste handling.','You told me, 26 Nov'],
+    ['p3','Ride-on floor scrubber at a depot.', confirmed ? 'You confirmed, today' : 'A guess. Not on the CV until you say yes.', !confirmed],
+    ['p4','Right to work in the UK.','Share code checked, 27 Nov'],
+    ['p5','Available evenings and days. No nights.','Your rules'],
+    ['p6','Lives in Dartford.','You told me, 26 Nov']
+  ];
+  const data = [
+    ['p1','SQL: finished an introductory course.','Course certificate, 26 Nov'],
+    ['p2','Python: beginner.','You told me, 26 Nov'],
+    ['p3','Public SQL project, in progress.','Plan, started 1 Dec'],
+    ['p4','Reliable shift work in cleaning, evenings.','You told me, 26 Nov'],
+    ['p5','Right to work in the UK.','Share code checked, 27 Nov']
+  ];
+  const lines = which === 'data' ? data : clean;
+  const title = which === 'data' ? 'CV for data and AI' : 'CV for cleaning and warehouse';
+  const shown = lines.filter(l => !l[3]);
+  return `<h2 class="dos-title" id="sheet-title" tabindex="-1">${title}</h2>
+    <p class="dos-stands">Every line on the page comes from a fact you confirmed. Move along the lines to see each one on the page.</p>
+    <div class="cv">
+      <ul class="cv-lines" aria-label="Lines and their sources">${lines.map(([id,t,s,out]) => `<li data-l="${id}"><button class="line" type="button" data-cvline="${id}"><span>${esc(t)}</span>${out?`<span class="out">${esc(s)}</span>`:`<span class="s">${esc(s)}</span>`}</button><span></span></li>`).join('')}
+        <li><span class="faint" style="font-size:var(--t-s)">Left out on purpose: “hard-working” and “team player”. Nothing you confirmed backs them.</span><span></span></li>
+      </ul>
+      <div class="paper-wrap">
+        <div class="paper" role="img" aria-label="The CV as it prints">
+          <h4>Your name</h4>
+          <div class="pm">Phone and email from your record · Dartford</div>
+          <h5>${which==='data'?'Skills':'Experience'}</h5>
+          ${shown.slice(0, which==='data'?3:3).map(([id,t]) => `<p data-p="${id}">${esc(t)}</p>`).join('')}
+          <h5>${which==='data'?'Work':'Details'}</h5>
+          ${shown.slice(which==='data'?3:3).map(([id,t]) => `<p data-p="${id}">${esc(t)}</p>`).join('')}
+        </div>
+        <p class="paper-cap"><span>PDF, 1 page</span><span>Updated ${which==='data'?'2 Dec':'today'}</span></p>
+      </div>
+    </div>`;
+}
+
+/* ── Actions ── */
+function addRule(text, src, toYou){
+  S.rules.unshift([text, src]); S.freshRule = text;
+}
+function answer(id, i){
+  const c = CONSULTS.find(x => x.id === id);
+  const set = (S.revealed[id] && c.after) ? c.after : c.answers;
+  const a = set[i];
+  if (!a) return;
+  if (a.reveal) { S.revealed[id] = true; render(); const b = document.querySelector(`[data-answer="${id}"][data-i="0"]`); if (b) b.focus(); return; }
+  if (a.needsChoice && !S.choice[id]) return;
+  let you = a.you;
+  if (id === 'travel') you = ({'30':'Up to 30 minutes','45':'Up to 45 minutes','60':'Up to an hour'})[S.choice[id]];
+  S.answered[id] = {you, hax:a.hax};
+  if (id === 'shift' && a.you === 'Undone') S.rules = S.rules.filter(r => !/6pm/.test(r[0]));
+  if (id === 'scrubber' && a.you !== 'Yes') S.guessDone.scrubber = true;
+  setHax(a.now, '');
+  if (id === 'travel' && S.fill.blocked) { setTimeout(() => { if (S.fill.blocked) fillAction('resume'); }, 1400); }
+  S.correcting = null;
+  render();
+  const n = $('#next-btn'); if (n) n.focus();
+}
+function goto(id){
+  S.current = id; S.correcting = null;
+  if (S.view !== 'today') { S.view = 'today'; }
+  render();
+  const c = $('#consult'); if (c) { c.scrollIntoView({block:'nearest'}); const f = c.querySelector('button.btn:not([disabled])'); if (f) f.focus(); }
+}
+function nav(view, sect){
+  S.view = view; S.correcting = null;
+  render(sect);
+  content.scrollTop = 0;
+  if (!sect) content.focus({preventScroll:true});
+}
+
+function render(sect){
+  renderNav();
+  document.title = 'Hax · ' + PLACES.find(p => p.id === S.view).label;
+  ({today:renderToday, search:renderSearch, you:() => renderYou(sect), plan:renderPlan, talk:renderTalk})[S.view]();
+}
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button, [data-nav]');
+  if (!t) return;
+  if (t.dataset.fill) { fillAction(t.dataset.fill); return; }
+  if (sheet.open && sheet.contains(t) && (t.dataset.goto || t.dataset.nav)) { sheetReturn = null; const g = t.dataset.goto, n = t.dataset.nav; sheet.close(); g ? goto(g) : nav(n); return; }
+  if (t.dataset.nav) { nav(t.dataset.nav, t.dataset.sect); return; }
+  if (t.dataset.answer) { answer(t.dataset.answer, +t.dataset.i); return; }
+  if (t.dataset.goto) { goto(t.dataset.goto); return; }
+  if (t.dataset.gotoToday) { S.revealed[t.dataset.gotoToday] = true; goto(t.dataset.gotoToday); return; }
+  if (t.dataset.undo) { delete S.answered[t.dataset.undo]; if (t.dataset.undo==='shift' && !S.rules.some(r=>/6pm/.test(r[0]))) S.rules.unshift(['Evenings are free. You no longer have a 6pm shift.','You, in Talk, 6 Dec']); render(); const f = $('#consult .btn.primary'); if (f) f.focus(); return; }
+  if (t.dataset.dossier) { openSheet('dossier', t.dataset.dossier, t); return; }
+  if (t.dataset.trace) { openSheet('trace', t.dataset.trace, t); return; }
+  if (t.dataset.cv) { openSheet('cv', t.dataset.cv, t); return; }
+  if (t.id === 'hax-watch') { openSheet('trace', null, t); return; }
+  if (t.dataset.stab) { S.searchTab = t.dataset.stab; renderSearch(); $(`[data-stab="${t.dataset.stab}"]`).focus(); return; }
+  if (t.dataset.sect) { const el = $('#sect-' + t.dataset.sect); if (el) { el.scrollIntoView({block:'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); markToc(t.dataset.sect); } return; }
+  if (t.dataset.guess) { const id = t.dataset.guess; S.guessDone[id] = true; if (id==='scrubber') { S.answered.scrubber = {you: t.dataset.v==='yes'?'Yes':'No', hax:''}; } renderYou('guesses'); return; }
+  if (t.dataset.wrong) { S.correcting = t.dataset.wrong; render(); const i = $('#fix-' + t.dataset.wrong); if (i) i.focus(); return; }
+  if (t.dataset.wrongTalk) { S.correcting = 'talk' + t.dataset.wrongTalk; renderTalk(); const i = $('#fix-talk' + t.dataset.wrongTalk); if (i) i.focus(); return; }
+  if (t.dataset.wrongFact) { S._factFix = t.dataset.wrongFact; nav('talk'); const ta = $('#ask'); if (ta) { ta.value = `About "${t.dataset.wrongFact}": `; ta.focus(); } return; }
+  if (t.dataset.cancelFix) { const id = S.correcting; S.correcting = null; render(); const b = document.querySelector(`[data-wrong="${id}"], [data-wrong-talk="${String(id).replace('talk','')}"]`); if (b) b.focus(); return; }
+  if (t.dataset.keepFix) { keepFix(t.dataset.keepFix); return; }
+  if (t.dataset.ask) { const ta = $('#ask'); ta.value = t.dataset.ask; send(); return; }
+  if (t.id === 'send') { send(); return; }
+  if (t.dataset.cvline) { highlightCV(t.dataset.cvline); return; }
+});
+document.addEventListener('focusin', (e) => { const b = e.target.closest && e.target.closest('[data-cvline]'); if (b) highlightCV(b.dataset.cvline); });
+document.addEventListener('mouseover', (e) => { const b = e.target.closest && e.target.closest('[data-cvline]'); if (b) highlightCV(b.dataset.cvline); });
+function highlightCV(id){
+  document.querySelectorAll('.cv-lines li').forEach(li => li.classList.toggle('hl', li.dataset.l === id));
+  document.querySelectorAll('.paper p').forEach(p => p.classList.toggle('hl', p.dataset.p === id));
+}
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.dataset && t.dataset.choice) { S.choice[t.dataset.choice] = t.value; const b = document.querySelector(`[data-answer="${t.dataset.choice}"]`); if (b) { b.disabled = false; b.removeAttribute('aria-describedby'); } const n = $('#need-' + t.dataset.choice); if (n) n.hidden = true; return; }
+  if (t.name === 'theme') { S.theme = t.value; document.documentElement.dataset.theme = t.value; if (store) store.setItem('hax-theme', t.value); try { parent.postMessage({hax:'theme', theme:t.value}, '*'); } catch(_){} }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.id && e.target.id.startsWith('fix-')) { e.preventDefault(); keepFix(e.target.id.slice(4)); }
+  if (e.key === 'Enter' && e.target.id === 'ask' && !e.shiftKey) { e.preventDefault(); send(); }
+});
+function keepFix(id){
+  const inp = $('#fix-' + id); const err = $('#fix-err-' + id);
+  const v = inp ? inp.value.trim() : '';
+  if (v.length < 3) { if (err) err.hidden = false; if (inp) { inp.setAttribute('aria-invalid','true'); inp.setAttribute('aria-describedby','fix-err-' + id); inp.focus(); } return; }
+  addRule(v.charAt(0).toUpperCase() + v.slice(1) + (/[.!?]$/.test(v) ? '' : '.'), 'You said it was wrong, just now');
+  S.correcting = null;
+  setHax('Keeping your new rule and checking roles against it.', '');
+  if (String(id).startsWith('talk')) { S.talk.push({who:'you', text:'That’s wrong: ' + v}); S.talk.push({who:'hax', text:'You said: ' + v + ' I’ve kept that.', src:'You, just now'}); S._talkScroll = true; renderTalk(); S._talkScroll = false; $('#ask').focus(); return; }
+  render();
+  const box = $('#consult'); if (box) { const st = document.createElement('p'); st.className = 'muted'; st.setAttribute('role','status'); st.textContent = 'You said: ' + v + ' I’ve kept that. It’s now one of your rules.'; box.querySelector('.c-why').after(st); const f = box.querySelector('.btn.primary'); if (f) f.focus(); }
+}
+function send(){
+  const ta = $('#ask'); if (!ta) return;
+  const q = ta.value.trim(); if (!q) { ta.focus(); return; }
+  S.talk.push({who:'you', text:q}); S.talk.push(haxReply(q));
+  S._talkScroll = true; renderTalk(); S._talkScroll = false;
+  $('#ask').focus();
+}
+
+window.addEventListener('message', (e) => { if (e.data && e.data.hax === 'theme' && (e.data.theme==='light'||e.data.theme==='dark')) { S.theme = e.data.theme; document.documentElement.dataset.theme = e.data.theme; if (S.view==='you') renderYou(); } });
+
+render();
+if (qs.get('open') && S.view === 'today') { const c = $('#consult'); if (c) c.scrollIntoView({block:'nearest'}); }
+})();
+</script>
+</body>
+</html>

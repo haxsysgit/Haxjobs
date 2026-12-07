@@ -1,4 +1,4 @@
-// Plan 017a S5 and 017b: haxapp-shell, the front door and, from 017b S1, the window's left column. Written before the
+// Plan 017a S5 and 017b: haxjobs-shell, the front door and, from 017b S1, the window's left column. Written before the
 // code. The client is a classic ModuleLoader module, so it is loaded here in a VM with a stand-in loader and a stand-in
 // React; the shaping helpers it returns are tested as plain functions, and apply() is run against a recording ctx.
 import assert from 'node:assert/strict'
@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import vm from 'node:vm'
 
-const DIR = join(import.meta.dirname, '..', 'haxapp-shell')
+const DIR = join(import.meta.dirname, '..', 'haxjobs-shell')
 const SRC = readFileSync(join(DIR, 'client.js'), 'utf8')
 // Objects made inside the VM have the VM's own prototypes, so compare them as plain data.
 const plain = (v) => JSON.parse(JSON.stringify(v))
@@ -17,7 +17,7 @@ function loadClient(extra = {}) {
   const window = { __ModuleLoader__: { load: (m) => { mod = m } }, ...extra }
   const React = { createElement: (...a) => a, useState: (v) => [v, () => {}], useEffect: () => {}, useRef: (v) => ({ current: v }), useMemo: (f) => f(), useCallback: (f) => f, Fragment: 'F' }
   vm.runInNewContext(SRC, { window, globalThis: window, setTimeout, clearTimeout, console })
-  assert.equal(mod.id, '@local/dsh-haxapp-shell')
+  assert.equal(mod.id, '@local/dsh-haxjobs-shell')
   return mod.factory((name) => { assert.equal(name, 'react'); return React })
 }
 
@@ -114,7 +114,7 @@ test('counts for the column come from the reads', () => {
 
 // ---- 017b S1: the window's left column ----
 
-test('S1: the column takes the sidebar seat and declares Settings and the panel list for the plugins that fill them', () => {
+test('017i: the rail takes the sidebar seat, keeps the shipped Settings seat, and gets the theme store', () => {
   const plugin = loadClient()
   const { ctx, calls } = recordingCtx()
   plugin.apply(ctx)
@@ -122,31 +122,28 @@ test('S1: the column takes the sidebar seat and declares Settings and the panel 
   assert.ok(side, 'a registration in the sidebar seat')
   assert.equal(side.opts.priority, -1, 'below the shipped sidebar, in case it is still mounted')
   assert.deepEqual(plain(side.opts.children['sidebar.settings']), { kind: 'single', scope: 'root' })
-  assert.deepEqual(plain(side.opts.children['sidebar.panellist']), { kind: 'list', scope: 'root' })
-  assert.equal(side.opts.children['sidebar.workspaces'], undefined, 'the folder-and-sessions list is not drawn')
-  assert.equal(typeof side.opts.inject, 'function')
+  assert.equal(side.opts.children['sidebar.panellist'], undefined, 'the raw plugin icons are not drawn in the rail')
+  const face = side.opts.inject()
+  assert.equal(typeof face.hooks.theme.getSnapshot, 'function')
 })
 
-test('S1: one main page per view, and no entry of its own in the panel list any more', () => {
+test('017i: four pages of our own and Running, one page per view', () => {
   const plugin = loadClient()
   const { ctx, calls } = recordingCtx()
   plugin.apply(ctx)
   const keys = calls.register.filter((c) => c.opts.name === 'main').map((c) => c.opts.key)
-  for (const id of ['running', 'roles', 'replies', 'sent', 'people', 'held', 'record', 'cvs', 'plan']) {
-    assert.ok(keys.includes(`haxapp-${id}`), `main key haxapp-${id}`)
-  }
-  assert.ok(!keys.includes('haxapp-today'), '017g: Today is the home chat, not a page')
+  for (const id of ['running', 'today', 'search', 'you', 'plan']) assert.ok(keys.includes(`haxjobs-${id}`), `main key haxjobs-${id}`)
+  assert.deepEqual(plain(plugin.shape.viewKeys()).sort(), ['haxjobs-plan', 'haxjobs-running', 'haxjobs-search', 'haxjobs-today', 'haxjobs-you'])
   assert.equal(calls.register.filter((c) => c.opts.name === 'sidebar.panellist').length, 0)
-  assert.deepEqual(plain(plugin.shape.viewKeys()).sort(), keys.slice().sort())
 })
 
 test('017g: at start the home chat opens (the stored one, or a new Hax chat in the sandbox), and Chat hands main back', async () => {
-  const store = new Map([['haxapp.home.v1', 'a']])
+  const store = new Map([['haxjobs.home.v1', 'a']])
   const localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }
   const ws = { phase: 'ready', items: [{ workspaceId: 'w', path: '/sb', sessionIds: ['a'] }], archivedSessionIds: [] }
   const run = async (stored) => {
-    if (stored === null) store.delete('haxapp.home.v1'); else store.set('haxapp.home.v1', stored)
-    const plugin = loadClient({ localStorage, __HAXAPP_CONFIG__: { appName: 'X', held: [], callKey: null, sandbox: '/sb' } })
+    if (stored === null) store.delete('haxjobs.home.v1'); else store.set('haxjobs.home.v1', stored)
+    const plugin = loadClient({ localStorage, __HAXJOBS_CONFIG__: { appName: 'X', held: [], callKey: null, workspace: '/sb' } })
     const opened = []
     const started = []
     const uiWorkspace = { mainReference: undefined, openSession: (id) => opened.push(id), startSession: (id, o) => { started.push({ id, o }); uiWorkspace.mainReference = { sessionId: 'new1' } } }
@@ -162,11 +159,12 @@ test('017g: at start the home chat opens (the stored one, or a new Hax chat in t
   const kept = await run('a')
   assert.deepEqual(kept.opened, ['a'])
   assert.deepEqual(kept.started, [])
-  assert.ok(!kept.select.includes('haxapp-today'))
-  assert.deepEqual(kept.select.at(-1), null)
+  assert.ok(kept.select.includes('haxjobs-today'), 'the app opens on Today once the home chat exists')
+  assert.deepEqual(kept.select.at(-1), null, 'Chat hands main back')
   const fresh = await run(null)
   assert.deepEqual(fresh.started, [{ id: 'w', o: { agentPreset: 'hax' } }])
-  assert.equal(store.get('haxapp.home.v1'), 'new1')
+  assert.ok(fresh.select.includes('haxjobs-today'))
+  assert.equal(store.get('haxjobs.home.v1'), 'new1')
 })
 
 test('S1: the column passes select, chat, system pages and the campaign store to its component', () => {
@@ -178,8 +176,8 @@ test('S1: the column passes select, chat, system pages and the campaign store to
   plugin.apply(ctx)
   const side = calls.register.find((c) => c.opts.name === 'sidebar')
   const face = side.opts.inject()
-  face.select('haxapp-roles')
-  assert.deepEqual(plain(calls.select), ['haxapp-roles'])
+  face.select('haxjobs-roles')
+  assert.deepEqual(plain(calls.select), ['haxjobs-roles'])
   assert.equal(typeof face.toChat, 'function')
   assert.equal(typeof face.hooks.campaign.getSnapshot, 'function')
   assert.equal(typeof face.hooks.system.subscribe, 'function')
@@ -191,65 +189,72 @@ test('S1: in the narrow drawer, choosing a view closes the drawer', () => {
   const { ctx, calls } = recordingCtx()
   plugin.apply(ctx)
   const face = calls.register.find((c) => c.opts.name === 'sidebar').opts.inject()
-  face.select('haxapp-people', { drawer: true })
+  face.select('haxjobs-people', { drawer: true })
   assert.equal(calls.toggles, 1)
-  face.select('haxapp-people', { drawer: false })
+  face.select('haxjobs-people', { drawer: false })
   assert.equal(calls.toggles, 1)
 })
 
 test('S1: the visible name comes from the config, never from the code (owner, 2026-11-24, the rename)', () => {
   const code = SRC.split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n')
-  assert.doesNotMatch(code, /HaxApp/)
-  const plugin = loadClient({ __HAXAPP_CONFIG__: { appName: 'Something', held: [], callKey: null } })
+  assert.doesNotMatch(code, /HaxJobs/)
+  const plugin = loadClient({ __HAXJOBS_CONFIG__: { appName: 'Something', held: [], callKey: null } })
   assert.equal(plugin.shape.config().appName, 'Something')
   assert.equal(loadClient().shape.config().appName, 'App')
 })
 
-test('the look is dark by default, every colour named once in TOKENS and used through var() (owner, 2026-12-01)', () => {
+test('017i: the look is the Register palette, named once in TOKENS and used through var()', () => {
   const tokens = SRC.slice(SRC.indexOf('const TOKENS = `'), SRC.indexOf('`', SRC.indexOf('const TOKENS = `') + 17))
-  assert.match(tokens, /--bg:#0C131A/, 'night navy background')
-  assert.match(tokens, /--text:#E6ECF2/, 'light ink')
+  assert.match(tokens, /--bg:#0e1311/, 'ink ground')
+  assert.match(tokens, /--text:#ebe7da/, 'warm ink')
+  assert.match(tokens, /--accent:#cdae5c/, 'brass')
   const css = SRC.slice(SRC.indexOf('const CSS = `'), SRC.indexOf('// 24px line icons'))
   assert.ok(css.length > 500, 'the stylesheet was found')
   const literal = [...css.matchAll(/#[0-9a-fA-F]{3,8}\b/g)].map((m) => m[0])
   assert.deepEqual(literal, [], 'no literal colour outside TOKENS')
 })
 
-test('the client reads only the 017a route, and never with a method that writes', () => {
-  for (const m of SRC.matchAll(/fetch\(([^)]*)\)/g)) assert.match(m[1], /\/haxapp\/read/)
-  assert.doesNotMatch(SRC, /method\s*:/)
+test('017i: the client reads the 017a route and posts only the one answer route', () => {
+  const fetches = [...SRC.matchAll(/fetch\(([^)]*)\)/g)].map((m) => m[1])
+  for (const f of fetches) assert.match(f, /\/haxjobs\/(read|answer)/)
+  const posts = [...SRC.matchAll(/method:\s*'([A-Z]+)'/g)].map((m) => m[1])
+  assert.deepEqual(posts, ['POST'], 'one write, the answer')
 })
 
 test('the host half publishes the held list, the call key, the name and the sandbox to the page', async () => {
-  const host = await import('../haxapp-shell/index.js')
+  const host = await import('../haxjobs-shell/index.js')
   const table = []
   const on = {}
-  host.apply({ on: (ev, fn) => { on[ev] = fn } }, { held: HELD, callKey: null, appName: 'HaxApp', sandbox: '/sb/ws' })
+  host.apply({ on: (ev, fn) => { on[ev] = fn } }, { held: HELD, callKey: null, appName: 'Haxjobs', workspace: '/sb/ws' })
   on['webserver/index-inject'](table)
-  assert.deepEqual(table, [{ kind: 'global', name: '__HAXAPP_CONFIG__', value: { held: HELD, callKey: null, appName: 'HaxApp', sandbox: '/sb/ws' } }])
+  assert.equal(table.length, 1)
+  const { brand, ...rest } = table[0].value
+  assert.deepEqual({ ...table[0], value: rest }, { kind: 'global', name: '__HAXJOBS_CONFIG__', value: { held: HELD, callKey: null, appName: 'Haxjobs', workspace: '/sb/ws' } })
+  assert.deepEqual(Object.keys(brand).sort(), ['logo', 'logoDark', 'mark'], 'the three brand files are sent')
+  for (const svg of Object.values(brand)) assert.match(svg, /^\s*<svg[\s>]/)
 })
 
 test('the package and the patch row are in place', () => {
   const pkg = JSON.parse(readFileSync(join(DIR, 'package.json'), 'utf8'))
-  assert.equal(pkg.name, '@local/dsh-haxapp-shell')
+  assert.equal(pkg.name, '@local/dsh-haxjobs-shell')
   assert.match(pkg.version, /^\d+\.\d+\.\d+/)
   assert.equal(pkg.exports['./client'], './client.js')
   for (const p of ['@deepseek-ai/dsh-client-ui-slots', '@deepseek-ai/dsh-client-ui-layout', '@deepseek-ai/dsh-client-locale']) assert.ok(pkg.dsh.client.inject.includes(p), p)
   assert.ok(!pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-sidebar'), 'the shipped sidebar is switched off, so it is not waited for')
   const patch = readFileSync(join(import.meta.dirname, '..', 'cordis.patch.yml'), 'utf8')
-  assert.match(patch, /- id: haxapp-shell\n\s+name: file:\/\/.*\/harness\/dsh\/haxapp\/haxapp-shell\/index\.js/)
+  assert.match(patch, /- id: haxjobs-shell\n\s+name: file:\/\/.*\/harness\/dsh\/haxjobs\/haxjobs-shell\/index\.js/)
   assert.match(patch, /match: 2026-11-23-mitie-/)
-  assert.match(patch, /appName: HaxApp/)
+  assert.match(patch, /appName: HaxJobs/)
 })
 
-// ---- 017b S2: the sandbox as HaxApp's workspace ----
+// ---- 017b S2: the sandbox as HaxJobs' workspace ----
 
 test('S2: the sandbox workspace is found by its path, and added once when missing', async () => {
-  const plugin = loadClient({ __HAXAPP_CONFIG__: { appName: 'X', held: [], callKey: null, sandbox: '/sb/ws' } })
-  const { sandboxWorkspace } = plugin.shape
-  assert.equal(sandboxWorkspace([{ workspaceId: 'a', path: '/home/x' }, { workspaceId: 'b', path: '/sb/ws' }], '/sb/ws').workspaceId, 'b')
-  assert.equal(sandboxWorkspace([{ workspaceId: 'a', path: '/home/x' }], '/sb/ws'), null)
-  assert.equal(plugin.shape.config().sandbox, '/sb/ws')
+  const plugin = loadClient({ __HAXJOBS_CONFIG__: { appName: 'X', held: [], callKey: null, workspace: '/sb/ws' } })
+  const { appWorkspace } = plugin.shape
+  assert.equal(appWorkspace([{ workspaceId: 'a', path: '/home/x' }, { workspaceId: 'b', path: '/sb/ws' }], '/sb/ws').workspaceId, 'b')
+  assert.equal(appWorkspace([{ workspaceId: 'a', path: '/home/x' }], '/sb/ws'), null)
+  assert.equal(plugin.shape.config().workspace, '/sb/ws')
 
   const created = []
   let items = []
@@ -283,12 +288,12 @@ const STATUSES = new Map([['s1', { running: true }], ['s2', { pendingInteraction
 
 test('S3: chats are the sandbox workspace\'s sessions, newest first, without blank or archived ones', () => {
   const { chatRows } = loadClient().shape
-  const rows = chatRows({ list: LIST, workspaces: WORKSPACES, statuses: STATUSES, sandbox: '/sb/ws' })
+  const rows = chatRows({ list: LIST, workspaces: WORKSPACES, statuses: STATUSES, workspace: '/sb/ws' })
   assert.deepEqual(plain(rows.map((r) => r.id)), ['s2', 's1'])
   assert.equal(rows[0].state, 'waiting', 'a pending question is waiting for you')
   assert.equal(rows[1].state, 'running')
   assert.equal(rows[0].current, true, 'the chat shown in main')
-  assert.deepEqual(plain(chatRows({ list: LIST, workspaces: WORKSPACES, statuses: STATUSES, sandbox: null })), [])
+  assert.deepEqual(plain(chatRows({ list: LIST, workspaces: WORKSPACES, statuses: STATUSES, workspace: null })), [])
 })
 
 test('S3: the task prompt names the item, what hj next says, and asks for the steps first', () => {
@@ -308,34 +313,13 @@ test('S3: the task prompt names the item, what hj next says, and asks for the st
   assert.equal(taskPrompt({ kind: 'nothing' }), '')
 })
 
-test('S3: Ask Hax starts a chat in the sandbox, in Hax mode, with the prompt as a draft the owner sends', async () => {
-  const plugin = loadClient({ __HAXAPP_CONFIG__: { appName: 'X', held: [], callKey: null, sandbox: '/sb/ws' } })
-  const started = []
-  const opened = []
-  const uiWorkspace = { startSession: (id, opts) => { started.push({ id, opts }) }, openSession: (id) => opened.push(id) }
-  const workspaces = { list: { getSnapshot: () => WORKSPACES, subscribe: () => () => {} }, create: async () => ({}) }
-  const { ctx, calls } = recordingCtx()
-  ctx.inject = (deps, fn) => { fn({ ...ctx, workspaces, uiWorkspace }); return () => {} }
-  plugin.apply(ctx)
-  const face = calls.register.find((c) => c.opts.name === 'sidebar').opts.inject()
-  face.newTask()
-  face.openChat('s1')
-  const page = calls.register.find((c) => c.opts.name === 'main' && c.opts.key === 'haxapp-roles').opts.inject()
-  page.ask({ kind: 'step', s: NEXT.steps[1] })
-  assert.equal(started.length, 2)
-  assert.deepEqual(plain(started[0]), { id: 'w1', opts: { agentPreset: 'hax' } })
-  assert.equal(started[1].id, 'w1')
-  assert.equal(started[1].opts.agentPreset, 'hax')
-  assert.equal(started[1].opts.whenDraftExists, 'replace')
-  assert.match(started[1].opts.prompt, /69155/)
-  assert.deepEqual(opened, ['s1'])
-})
-
-test("S3 and 017g: the client sends only a pin's answer, on the person's press, into the home chat; no other send", () => {
+test("S3, 017g and 017h: the client sends only on the person's press: a pin's answer, or their own words in the composer", () => {
   // 017g (owner approved 2026-12-02): answering a consultation sends it into the home chat as the person's message.
+  // 017h S1: the composer sends what they typed, when they press Send or Enter. No send happens on its own.
   const sends = SRC.match(/\.(submit|send|prompt|sendSession|beginSubmission)\(/g) ?? []
-  assert.deepEqual(sends, ['.submit('])
+  assert.deepEqual(sends, ['.submit(', '.submit('])
   assert.match(SRC, /function answerPin\([^)]*\)\s*\{[^}]*input\.submit\(\)/)
+  assert.match(SRC, /function Composer\([^)]*\)[\s\S]*?inputActions\.submit\(\)/)
 })
 
 // ---- 017b S5: the Running lanes ----
@@ -380,11 +364,11 @@ test('S5: Running is a page with a lane seat per session, and the lane reads the
   const plugin = loadClient()
   const { ctx, calls } = recordingCtx()
   plugin.apply(ctx)
-  const running = calls.register.find((c) => c.opts.name === 'main' && c.opts.key === 'haxapp-running')
-  assert.deepEqual(plain(running.opts.children['haxapp.lane']), { kind: 'single', scope: 'session' })
-  const lane = calls.register.find((c) => c.opts.name === 'haxapp.lane')
+  const running = calls.register.find((c) => c.opts.name === 'main' && c.opts.key === 'haxjobs-running')
+  assert.deepEqual(plain(running.opts.children['haxjobs.lane']), { kind: 'single', scope: 'session' })
+  const lane = calls.register.find((c) => c.opts.name === 'haxjobs.lane')
   assert.ok(lane, 'a lane registered in its seat')
-  assert.match(SRC, /useProjection\('haxapp\.task'\)/)
+  assert.match(SRC, /useProjection\('haxjobs\.task'\)/)
 })
 
 test('S5: a lane session is retained for the lanes and released after', () => {
@@ -394,10 +378,10 @@ test('S5: a lane session is retained for the lanes and released after', () => {
   const sessions = { retain: (id, opts) => { const r = { id, source: opts.source, released: false, release() { this.released = true } }; retained.push(r); return r } }
   ctx.inject = (deps, fn) => { fn({ ...ctx, sessions }); return () => {} }
   plugin.apply(ctx)
-  const face = calls.register.find((c) => c.opts.name === 'main' && c.opts.key === 'haxapp-running').opts.inject()
+  const face = calls.register.find((c) => c.opts.name === 'main' && c.opts.key === 'haxjobs-running').opts.inject()
   const ref = face.retain('s1')
   assert.equal(ref.id, 's1')
-  assert.equal(ref.source, 'haxappLane')
+  assert.equal(ref.source, 'haxjobsLane')
   ref.release()
   assert.equal(retained[0].released, true)
 })
@@ -462,7 +446,7 @@ test('S6: a proposal is kept per chat outside the lane, so it survives leaving R
   const plugin = loadClient()
   const { ctx, calls } = recordingCtx()
   plugin.apply(ctx)
-  const lane = calls.register.find((c) => c.opts.name === 'haxapp.lane')
+  const lane = calls.register.find((c) => c.opts.name === 'haxjobs.lane')
   const face = lane.opts.inject()
   assert.equal(typeof face.propose, 'function')
   assert.ok(face.hooks?.proposals, 'the lane reads proposals through a hook')
@@ -501,16 +485,16 @@ test('017g: homeSession is the stored session when it is in the sandbox and not 
   const { homeSession } = loadClient().shape
   const ws = { items: [{ workspaceId: 'w', path: '/sb', sessionIds: ['a', 'b'] }], archivedSessionIds: ['b'] }
   const list = { byId: { a: { id: 'a' }, b: { id: 'b' } } }
-  assert.deepEqual(plain(homeSession({ list, workspaces: ws, sandbox: '/sb', stored: 'a' })), { id: 'a', make: false })
-  assert.deepEqual(plain(homeSession({ list, workspaces: ws, sandbox: '/sb', stored: 'b' })), { id: null, make: true })
-  assert.deepEqual(plain(homeSession({ list, workspaces: ws, sandbox: '/sb', stored: 'gone' })), { id: null, make: true })
-  assert.deepEqual(plain(homeSession({ list, workspaces: ws, sandbox: '/sb', stored: null })), { id: null, make: true })
+  assert.deepEqual(plain(homeSession({ list, workspaces: ws, workspace: '/sb', stored: 'a' })), { id: 'a', make: false })
+  assert.deepEqual(plain(homeSession({ list, workspaces: ws, workspace: '/sb', stored: 'b' })), { id: null, make: true })
+  assert.deepEqual(plain(homeSession({ list, workspaces: ws, workspace: '/sb', stored: 'gone' })), { id: null, make: true })
+  assert.deepEqual(plain(homeSession({ list, workspaces: ws, workspace: '/sb', stored: null })), { id: null, make: true })
 })
 
 test('017g: the home chat is renamed Today once, after its first turn, and never again', async () => {
-  const store = new Map([['haxapp.home.v1', 'a']])
+  const store = new Map([['haxjobs.home.v1', 'a']])
   const localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }
-  const plugin = loadClient({ localStorage, __HAXAPP_CONFIG__: { appName: 'X', held: [], callKey: null, sandbox: '/sb' } })
+  const plugin = loadClient({ localStorage, __HAXJOBS_CONFIG__: { appName: 'X', held: [], callKey: null, workspace: '/sb' } })
   const ws = { phase: 'ready', items: [{ workspaceId: 'w', path: '/sb', sessionIds: ['a'] }], archivedSessionIds: [] }
   let snap = { phase: 'ready', byId: { a: { id: 'a', blank: true, title: '' } } }
   const subs = new Set()
@@ -554,23 +538,6 @@ test('017g: pinsView: greeting by part of day and first name, the lead counts ev
   assert.equal(pinsView({ person: null, consultations: [{ id: 'z', due: null }], more: [], more_total: 0 }, new Date('2026-12-02T20:00:00')).greeting, 'Evening.')
 })
 
-test('017g: the pins sit above the composer, in the home chat only, and send an answer at most once', () => {
-  const store = new Map([['haxapp.home.v1', 'home']])
-  const plugin = loadClient({ localStorage: { getItem: (k) => store.get(k) ?? null, setItem: () => {} } })
-  const { ctx, calls } = recordingCtx()
-  plugin.apply(ctx)
-  const reg = calls.register.find((c) => c.opts.name === 'conversation.input.dock' && c.opts.id === 'haxapp-pins')
-  assert.ok(reg, 'registered in the input dock, above the input')
-  const face = reg.opts.inject()
-  assert.equal(face.isHome('home'), true)
-  assert.equal(face.isHome('other'), false)
-  const sent = []
-  const input = { setDraft: (t) => sent.push(['draft', t]), submit: () => sent.push(['submit']) }
-  assert.equal(face.answer(input, 'c1', 'Send it'), true)
-  assert.equal(face.answer(input, 'c1', 'Send it'), false, 'a second press does nothing')
-  assert.deepEqual(sent, [['draft', 'Send it'], ['submit']])
-})
-
 test('017g: liveStrip names the newest running chat, counts the rest, and is null when nothing runs', () => {
   const { liveStrip } = loadClient().shape
   assert.equal(liveStrip([{ id: 'a', state: 'idle', title: 'x' }]), null)
@@ -594,12 +561,12 @@ test('017g: the pins leave room for the composer, so at 200% zoom they stay on s
 })
 
 test('017g: at start the home waits for the session list to be ready, and a new home is stored only once the view has switched to it', async () => {
-  const store = new Map([['haxapp.home.v1', 'a']])
+  const store = new Map([['haxjobs.home.v1', 'a']])
   const localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }
   const ws = { phase: 'ready', items: [{ workspaceId: 'w', path: '/sb', sessionIds: ['a'] }], archivedSessionIds: [] }
   const wait = (ms) => new Promise((r) => setTimeout(r, ms))
   const boot = (snap, uiWorkspace) => {
-    const plugin = loadClient({ localStorage, __HAXAPP_CONFIG__: { appName: 'X', held: [], callKey: null, sandbox: '/sb' } })
+    const plugin = loadClient({ localStorage, __HAXJOBS_CONFIG__: { appName: 'X', held: [], callKey: null, workspace: '/sb' } })
     const workspaces = { list: { getSnapshot: () => ws, subscribe: () => () => {} }, create: async () => ({}) }
     const sessions = { list: { getSnapshot: () => snap.v, subscribe: () => () => {} } }
     const { ctx } = recordingCtx()
@@ -618,13 +585,13 @@ test('017g: at start the home waits for the session list to be ready, and a new 
   assert.deepEqual(opened, ['a'])
   assert.deepEqual(started, [])
   // A new home: the view still shows the old chat for a moment; that id is not stored as the home.
-  store.set('haxapp.home.v1', 'gone')
+  store.set('haxjobs.home.v1', 'gone')
   const ui = { mainReference: { sessionId: 'old' }, openSession: () => {}, startSession: () => { setTimeout(() => { ui.mainReference = { sessionId: 'new2' } }, 150) } }
   boot({ v: { phase: 'ready', byId: { a: { id: 'a' } } } }, ui)
   await wait(80)
-  assert.equal(store.get('haxapp.home.v1'), 'gone')
+  assert.equal(store.get('haxjobs.home.v1'), 'gone')
   await wait(400)
-  assert.equal(store.get('haxapp.home.v1'), 'new2')
+  assert.equal(store.get('haxjobs.home.v1'), 'new2')
 })
 
 // Plan 017g slice 2: the canvas.
@@ -663,35 +630,6 @@ test('017g S2: paperOrder leads with what the pin is asking about', () => {
   assert.deepEqual(plain(paperOrder('other', papers).map((p) => p.name)), papers.map((p) => p.name))
 })
 
-test('017g S2: the canvas is a tab type in the right panel, and opening an item reveals it', () => {
-  const plugin = loadClient()
-  const { ctx, calls } = recordingCtx()
-  const types = []; const opened = []
-  const sidebarRightTabs = { register: (d) => { types.push(d); return () => {} } }
-  const sidebarRight = { openTab: (kind, o) => opened.push({ kind, o }) }
-  ctx.inject = (deps, fn) => { fn({ ...ctx, sidebarRight, sidebarRightTabs }); return () => {} }
-  plugin.apply(ctx)
-  const t = types.find((d) => d.id === 'haxapp-canvas')
-  assert.ok(t, 'tab type registered')
-  assert.equal(t.kind, 'haxapp-canvas')
-  assert.equal(t.multiple, false)
-  assert.equal(typeof t.title(), 'string')
-  const body = calls.register.find((c) => c.opts.name === 'sidebar.right.pane.tab' && c.opts.key === 'haxapp-canvas')
-  assert.ok(body, 'tab body registered')
-  assert.equal(plugin.openCanvas({ app_id: '2026-11-30-a', title: 'A', kind: 'go_ahead' }), true)
-  assert.deepEqual(plain(opened), [{ kind: 'haxapp-canvas', o: { revealIfOpened: true } }])
-  const pins = calls.register.find((c) => c.opts.name === 'conversation.input.dock').opts.inject()
-  assert.equal(typeof pins.show, 'function')
-})
-
-test('017g S2: without the right panel service, opening the canvas says false and the pins still register', () => {
-  const plugin = loadClient()
-  const { ctx, calls } = recordingCtx()
-  plugin.apply(ctx)
-  assert.equal(plugin.openCanvas({ app_id: '2026-11-30-a' }), false)
-  assert.ok(calls.register.some((c) => c.opts.name === 'conversation.input.dock'))
-})
-
 test('017g S2: mdBlocks reads a table into rows, header first, without the rule line', () => {
   const { mdBlocks } = loadClient().shape
   const text = 'Fields:\n\n| Field | Answer |\n| --- | --- |\n| Name | from the model |\n| Pay | Open to discussion |\n\nAfter.'
@@ -715,7 +653,7 @@ test('017g S2: what the canvas shows survives a reload, as DSH keeps the tab ope
   again.apply(r2.ctx)
   const hooks = r2.calls.register.find((c) => c.opts.name === 'sidebar.right.pane.tab').opts.inject().hooks
   assert.deepEqual(plain(hooks.canvas.getSnapshot()), [{ app_id: '2026-11-30-a', title: 'A', kind: 'go_ahead' }])
-  localStorage.setItem('haxapp.canvas.v1', 'not json')
+  localStorage.setItem('haxjobs.canvas.v1', 'not json')
   const third = loadClient({ localStorage })
   const r3 = recordingCtx()
   third.apply(r3.ctx)
@@ -764,32 +702,131 @@ test('017g S3: roleCards finds roles by id or exact title, once each, at most th
   assert.deepEqual(plain(roleCards('2026-11-30-a', {})), [])
 })
 
-test('017g S3: cards sit at the end of a turn, draw only for a closed turn that names a known role, and never throw', () => {
-  const plugin = loadClient()
-  const { ctx, calls } = recordingCtx()
-  plugin.apply(ctx)
-  const entry = calls.register.find((c) => c.opts.name === 'conversation.chat.turnTail' && c.opts.id === 'haxapp-cards')
-  assert.ok(entry, 'registered in the turn tail')
-  const inj = entry.opts.inject()
-  assert.equal(typeof inj.answer, 'function')
-  assert.equal(typeof inj.show, 'function')
-  assert.equal(typeof inj.hooks.campaign.getSnapshot, 'function')
-  const Cards = entry.comp
-  const nodes = [{ kind: 'assistant', turn: 1, blocks: [{ kind: 'text', text: 'Do 2026-12-01-monzo-anaplan-support-analyst next.' }] }]
-  const useChat = (sel) => sel({ legacy: { nodes } })
-  const useCampaign = (sel) => sel(S3_CAMPAIGN)
-  const base = { useChat, useCampaign, inputActions: {}, answer: () => true, show: () => true }
-  assert.equal(Cards({ ...base, turn: { turn: 1, status: 'running' } }), null, 'nothing while the turn runs')
-  assert.equal(Cards({ ...base, useChat: undefined, turn: { turn: 1, status: 'closed' } }), null, 'no useChat, nothing')
-  assert.equal(Cards({ ...base, useChat: () => { throw new Error('shape changed') }, turn: { turn: 1, status: 'closed' } }), null, 'a changed shape, nothing')
-  assert.equal(Cards({ ...base, useChat: (sel) => sel({ legacy: { nodes: [{ kind: 'assistant', turn: 1, blocks: [{ kind: 'text', text: 'nothing named' }] }] } }), turn: { turn: 1, status: 'closed' } }), null)
-  assert.notEqual(Cards({ ...base, turn: { turn: 1, status: 'closed' } }), null, 'a closed turn naming a role draws')
-})
-
 test('017g S3: humanStep drops the system prefix from a next step', () => {
   const { humanStep } = loadClient().shape
   assert.equal(humanStep('APPLY: draft and pack it'), 'Draft and pack it')
   assert.equal(humanStep('reply: an interview. Prepare it'), 'An interview. Prepare it')
   assert.equal(humanStep('sent 2026-11-19, no reply'), 'Sent 2026-11-19, no reply')
   assert.equal(humanStep(''), '')
+})
+
+// Owner, 2026-12-03: "always fold the pins". They open folded to one line; the person opens them.
+test('017g: pinsFolded says how many and the first one, in one line', () => {
+  const { pinsView, pinsFolded } = loadClient().shape
+  const now = new Date('2026-12-03T15:00:00Z')
+  const v = pinsView({ person: 'Sam', consultations: [{ id: 'a', title: 'incident.io, Founders Associate (Product)', when: 'By midnight', due: '2026-12-04T00:00:00Z' }], more: [], more_total: 3 }, now)
+  assert.equal(pinsFolded(v), 'Next: incident.io, Founders Associate (Product), by midnight')
+  assert.equal(pinsFolded(pinsView({ consultations: [{ id: 'b', title: 'Call back' }], more: [], more_total: 0 }, now)), 'Next: Call back')
+  assert.equal(pinsFolded(pinsView({ consultations: [], more: [], more_total: 0 }, now)), null)
+})
+
+test('017h: the composer bar takes the shipped single seat below the default InputBar', () => {
+  const plugin = loadClient()
+  const { ctx, calls } = recordingCtx()
+  plugin.apply(ctx)
+  const reg = calls.register.find((c) => c.opts.name === 'conversation.composer.bar')
+  assert.ok(reg, 'a registration in the composer bar seat')
+  assert.equal(reg.opts.priority, -1, 'below the shipped InputBar, so this one draws')
+  assert.equal(typeof reg.comp, 'function')
+})
+
+test('017h: a draft sends only when it has words and the bar is neither disabled nor blocked', () => {
+  const { composerReady } = loadClient().shape
+  assert.equal(composerReady(''), false)
+  assert.equal(composerReady('   '), false)
+  assert.equal(composerReady('hello'), true)
+  assert.equal(composerReady('hello', { disabled: true }), false)
+  assert.equal(composerReady('hello', { blocked: { reason: 'Wait' } }), false)
+})
+
+
+// ---- 017i: the window's own helpers ----
+
+test('017i: openCount counts every open consultation once, and roleName reads the timeline index', () => {
+  const { openCount, roleName } = loadClient().shape
+  assert.equal(openCount(null), 0)
+  assert.equal(openCount({ consultations: [{}, {}], more: [{}], more_total: 9 }), 9)
+  assert.equal(openCount({ consultations: [{}], more: [{}, {}] }), 3)
+  assert.equal(roleName('2026-11-23-anabas-evening-cleaning-operative-va2895', { '2026-11-23-anabas-evening-cleaning-operative-va2895': { company: 'Anabas', role: 'Evening Cleaning Operative' } }), 'Anabas, Evening Cleaning Operative')
+  assert.equal(roleName('2026-11-23-anabas-evening-cleaning-operative-va2895'), 'Anabas evening cleaning operative')
+})
+
+test('017i: reportText is a sentence, and shortStep leaves one short line', () => {
+  const { reportText, shortStep } = loadClient().shape
+  assert.equal(reportText({ roles: { found: 0 }, replies: { total: 7, interviews: ['OCS'], rejections: [] } }), '7 replies came in (1 interview).')
+  assert.equal(reportText({ roles: { found: 3 }, replies: { total: 0 } }), 'I read 3 new adverts.')
+  assert.equal(shortStep('reply: an interview, by 2026-12-07T12:00. Prepare it with the owner (the mail has it)'), 'An interview')
+  assert.equal(shortStep('past the 72-hour deadline (2026-11-29 00:00 UTC): send it if the owner names it'), 'Past the 72-hour deadline')
+})
+
+// ---- Plan 017j: the conversation is the app's own ----
+
+test('017j: every hj tool the MCP server offers has words, and writes are told from reads', () => {
+  const { hjSay, hjTools } = loadClient().shape
+  const mcp = readFileSync(join(import.meta.dirname, '..', '..', '..', '..', 'hj', 'bin', 'hj-mcp.mjs'), 'utf8')
+  const offered = [...new Set([...mcp.matchAll(/name: '([a-z_]+)'/g)].map((m) => m[1]))]
+  assert.ok(offered.length > 40, 'the server lists its tools')
+  const words = new Set(hjTools())
+  for (const t of offered) assert.ok(words.has(t), `${t} has words`)
+  assert.deepEqual(plain(hjSay('mcp__hj__timeline_add', { app_id: '2026-12-01-kroo-backend-engineer', event: 'application/submitted' })),
+    { say: 'Wrote to your timeline: sent: Kroo backend engineer', write: true })
+  assert.deepEqual(plain(hjSay('mcp__hj__timeline_add', { event: 'response/received', kind: 'interview' })), { say: 'Wrote to your timeline: an interview invitation', write: true })
+  assert.deepEqual(plain(hjSay('mcp__hj__model_get', { path: 'preference/location' })), { say: 'Read your record: location', write: false })
+  assert.deepEqual(plain(hjSay('mcp__hj__brand_new_tool', {})), { say: 'brand new tool', write: false }, 'an unknown tool keeps its own name, never invented words')
+  for (const t of hjTools()) assert.equal(typeof hjSay(`mcp__hj__${t}`, {}).say, 'string', t)
+})
+
+test('017j: the receipt folds repeated writes into one line and keeps the role for its dossier', () => {
+  const { receiptLines } = loadClient().shape
+  const lines = plain(receiptLines([
+    { tool: 'timeline_add', args: { app_id: '2026-12-01-kroo-x', event: 'application/submitted' } },
+    { tool: 'timeline_add', args: { app_id: '2026-12-01-kroo-x', event: 'application/submitted' } },
+    { tool: 'model_set', args: { path: 'person/contact' } },
+  ]))
+  assert.deepEqual(lines, [{ say: 'Wrote to your timeline: sent: Kroo x', app_id: '2026-12-01-kroo-x' }, { say: 'Changed your record: contact', app_id: null }])
+  assert.deepEqual(plain(receiptLines(undefined)), [])
+})
+
+test('017j: a role fence takes ids one per line, comma-separated or as JSON, and drops anything that is not a role', () => {
+  const { parseRoleIds } = loadClient().shape
+  assert.deepEqual(plain(parseRoleIds('2026-12-01-kroo-x\n2026-12-02-acme-y\n2026-12-01-kroo-x')), ['2026-12-01-kroo-x', '2026-12-02-acme-y'])
+  assert.deepEqual(plain(parseRoleIds('["2026-12-01-kroo-x", "../etc"]')), ['2026-12-01-kroo-x'])
+  assert.deepEqual(plain(parseRoleIds('{"app_id": "2026-12-01-kroo-x"}')), ['2026-12-01-kroo-x'])
+  assert.deepEqual(plain(parseRoleIds('rm -rf /')), [])
+})
+
+test('017j: a choice fence needs two to five answers, from JSON or "- " lines', () => {
+  const { parseChoice } = loadClient().shape
+  assert.deepEqual(plain(parseChoice('{"question":"Send Kroo today?","options":["Send it","Hold it","Not for me"]}')), { question: 'Send Kroo today?', options: ['Send it', 'Hold it', 'Not for me'] })
+  assert.deepEqual(plain(parseChoice('Which CV goes to Plaid?\n- Analysis\n- Support\n- Support')), { question: 'Which CV goes to Plaid?', options: ['Analysis', 'Support'] })
+  assert.equal(parseChoice('Just a question?\n- only one'), null)
+  assert.equal(plain(parseChoice(JSON.stringify({ question: 'q', options: ['a', 'b', 'c', 'd', 'e', 'f'] }))).options.length, 5)
+})
+
+test('017j: where a role stands is its last event that says something, in words', () => {
+  const { standsLine } = loadClient().shape
+  const s = plain(standsLine([
+    { ts: '2026-12-01T09:00:00Z', event: 'role/scored', verdict: 'APPLY', score: 7 },
+    { ts: '2026-12-02T10:00:00Z', event: 'application/submitted' },
+    { ts: '2026-12-03T10:00:00Z', event: 'strategy/observed' },
+  ]))
+  assert.equal(s.words, 'Sent')
+  assert.equal(s.event, 'application/submitted')
+  assert.equal(plain(standsLine([{ ts: '2026-12-01T09:00:00Z', event: 'role/scored', verdict: 'APPLY', score: 7 }])).words, 'Scored apply, 7')
+  assert.equal(standsLine([]), null)
+})
+
+test('017j: apply fills the tool rows, the receipt, the two fences and the empty chat', () => {
+  const plugin = loadClient({ __HAXJOBS_CONFIG__: { appName: 'X', held: [], callKey: null, workspace: '/sb' } })
+  const { ctx, calls } = recordingCtx()
+  plugin.apply(ctx)
+  const names = calls.register.map((r) => r.opts?.name)
+  const reg = (name, pick) => calls.register.filter((r) => r.opts?.name === name).map((r) => pick(r.opts))
+  assert.ok(reg('tool.call.toolview', (d) => d.key).includes('mcp__hj__timeline_add'))
+  assert.ok(reg('tool.call.toolview', (d) => d.key).every((k) => k.startsWith('mcp__hj__')))
+  assert.deepEqual(plain(reg('conversation.chat.turnTail', (d) => d.id)), ['haxjobs-receipt'])
+  assert.deepEqual(plain(reg('conversation.chat.markdown.fence', (d) => `${d.key}:${d.id}`)), ['role:haxjobs-role', 'choice:haxjobs-choice'])
+  assert.deepEqual(plain(reg('conversation.hero.frame', (d) => `${d.id}:${d.priority}`)), ['pixel-whale:-1'])
+  assert.deepEqual(plain(reg('conversation.hero.brand.mark', (d) => d.priority)), [-1])
+  assert.ok(names.length > 0)
 })
