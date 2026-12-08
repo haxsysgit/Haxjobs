@@ -14,6 +14,7 @@ import { nextSteps, urgentSteps, forAgent } from './next.mjs'
 import { checkMap } from './repomap.mjs'
 import { loadAccounts, readCursor, listRecords } from './mail/store.mjs'
 import { mailPropose } from './mail/index.mjs'
+import { where as onboardingWhere, asText as onboardingText } from './onboard.mjs'
 
 export const HANDOFF_SCHEMA = 'hax.handoff/1'
 export const CAP = { urgent: 8, questions: 5, outcomes: 3 }
@@ -210,6 +211,8 @@ export function brief(root, { now = new Date() } = {}) {
     campaign: { ...person.campaign },
     model_revision: model.revision,
     usable_values: model.items.length,
+    // Plan 021: a person folder in its first session says where it stands; the repo's pack has no file and reads null.
+    onboarding: onboardingWhere(root),
     roles: roleCounts(roleStates(readTimeline(person.timeline).events, now)),
     urgent: urgentSteps(queue, now).slice(0, CAP.urgent),
     steps_waiting: acting.length,
@@ -244,6 +247,7 @@ export function asBriefText(r) {
     `Hax briefing, ${r.at}`,
     `Person: ${r.person.full_name} (${r.person.id}), campaign ${r.campaign.id}. Model revision ${r.model_revision}, ${plural(r.usable_values, 'usable value', 'usable values')}.`,
   ]
+  if (r.onboarding) lines.push(onboardingText(r.onboarding))
   if (r.urgent.length) {
     // First, because a task or an invitation missed costs the role (Plan 011).
     lines.push('Due in the next 48 hours:', ...r.urgent.map((u) => `  !! ${u.app_id}: ${u.step}`))

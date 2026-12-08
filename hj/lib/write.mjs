@@ -12,6 +12,7 @@ import { paths, display } from './root.mjs'
 import { loadModel } from './model.mjs'
 import { checkRegistry, checkEmployers } from '../../campaign/bin/lib/sources.mjs'
 import { checkBank, QUESTION_ID, AUTONOMY } from '../../model/lib/bank.mjs'
+import { commitAll } from './git.mjs'
 
 const readJson = (f) => JSON.parse(readFileSync(f, 'utf8').replace(/^﻿/, ''))
 const writeJson = (f, v) => writeFileSync(f, JSON.stringify(v, null, 2) + '\n')
@@ -293,5 +294,12 @@ export function recordWrite(root, { tool, args = {}, result = null, client = 'un
     const text = existsSync(index) ? readFileSync(index, 'utf8') : '# Work log\n'
     if (!text.includes(line)) writeFileSync(index, `${text.replace(/\n*$/, '\n')}${line}\n`)
   })
+  // Plan 021: one commit per tool write in a person folder, so every change has an undo. The
+  // message names the tool and the path, never the person's own words.
+  try {
+    commitAll(root, tool, [args.app_id, args.path, args.id, args.name, args.event].filter(Boolean).join(' '))
+  } catch {
+    // a history failure never fails the write
+  }
   return { file: display(root, dayFile) }
 }

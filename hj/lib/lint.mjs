@@ -7,9 +7,15 @@
 // never point a pack at a linter that always says yes.
 import { existsSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { SOURCES, lintOutgoing } from './pack.mjs'
 import { display, paths } from './root.mjs'
+
+// Plan 021: the linter is code, at the checkout's fixed place, and the person folder is an argument. It used to be
+// read from the campaign folder, which only worked while code and one person's data were the same folder.
+export const CODE_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
+export const LINTER = join(CODE_ROOT, 'campaign', 'bin', 'lint.mjs')
 
 export function lint(root, args) {
   const person = paths(root)
@@ -20,6 +26,6 @@ export function lint(root, args) {
     if (!sources.length) return { ok: false, report: `no outgoing files (${SOURCES.join(', ')}) in ${display(root, dir)}` }
     return lintOutgoing(person.root, dir, sources)
   }
-  const r = spawnSync(process.execPath, [join(person.root, 'campaign', 'bin', 'lint.mjs'), ...args.map((a) => resolve(a))], { cwd: person.root, encoding: 'utf8' })
+  const r = spawnSync(process.execPath, [LINTER, '--root', person.root, ...args.map((a) => resolve(a))], { cwd: person.root, encoding: 'utf8' })
   return { ok: r.status === 0, report: `${r.stdout ?? ''}${r.stderr ?? ''}`.trim() }
 }

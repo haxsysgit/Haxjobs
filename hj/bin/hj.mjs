@@ -41,7 +41,9 @@
 //                 read the role's fill.json, check the role and the page, and print the field
 //                 list to type back, in order, stopping on the review page. Never types, writes
 //                 or submits (Plan 008)
-//   hj brief [--json]              one short briefing: person, model revision, roles in flight,
+//   hj init <full name> [--dry-run] [--home <dir>]   one person's folder under HAXJOBS_HOME (Plan 021): manifest,
+//                                  model at revision 0, documents, bank, rules, campaign, its own git history
+//   hj brief [--json]              one short briefing: person, model revision, onboarding state, roles in flight,
 //                                  today's inbox, questions waiting, recent outcomes, last handoff
 //   hj handoff --doing <text> --next <text> [--question <text> ...] [--file <path> ...] [--dry-run]
 //                                  write state/handoff.json for the next session
@@ -102,6 +104,8 @@ import { saveRoles, unsaveRoles, listSaved, asSavedList } from '../lib/save.mjs'
 import { recordReview, checkReview } from '../lib/review.mjs'
 import { checkLive, liveChecksDue, asCheckText } from '../lib/surface.mjs'
 import { writeMap, checkMap, where, asWhereText } from '../lib/repomap.mjs'
+import { initPerson } from '../lib/init.mjs'
+import { status as repoStatus, commitSince } from '../lib/git.mjs'
 import { profileList, showProfile, loadProfiles, route, asRouteText, gate, asGateText, profileOf, withProfiles, profileIds, asListText as asProfileList, asShowText as asProfileShow } from '../lib/profile.mjs'
 
 const USAGE = `usage:
@@ -148,6 +152,7 @@ const USAGE = `usage:
   hj fill record <app_id> --url <apply url> [--title <page title>] [--site <site>] [--skill <skill>] [--skill-version <v>] [--field <label=value> ...] [--fields-file <json list>] [--json] [--dry-run]
   hj bank seen <app_id> [--fields-file <json list> [--site <site>]] [--json] [--dry-run]
   hj refill <app_id> [--at <current url>] [--title <current title>] [--json]
+  hj init <full name> [--dry-run] [--home <dir>]
   hj brief [--json]
   hj handoff --doing <text> --next <text> [--question <text> ...] [--file <path> ...] [--dry-run] [--json]
   hj try <url> [--hax] [--keep] [--keep-copy] [--peak-ok]
@@ -951,10 +956,50 @@ async function sourceCmd(sub, { pos, opt }) {
   process.exit(r.verdict === 'fail' ? 1 : 0)
 }
 
+function initCmd({ pos, opt }) {
+  const name = pos.join(' ').trim() || opt.name || ''
+  const home = opt.home ? resolve(opt.home) : undefined
+  try {
+    const r = initPerson(name, { ...(home ? { home } : {}), dryRun: dry(opt) })
+    if (r.dry_run) {
+      console.log(`dry run: would make ${r.dir} for ${r.name} (id ${r.id}), ${r.files.length} files and a local history. Nothing written.`)
+      return
+    }
+    console.log(`Made ${r.dir}`)
+    console.log(`  ${r.files.length} files, and its own history (first commit: ${r.git})`)
+    console.log(`  ${r.settings} names ${r.id} as the open person`)
+    console.log(`Next: cd ${r.dir} && hj brief, or open it in the app (HAXJOBS_HOME=${r.home}).`)
+  } catch (err) {
+    console.error(err.message)
+    process.exit(1)
+  }
+}
+
+// Plan 021: a write made with the command line is committed in the person folder at once, one commit per command, so
+// every change has an undo like the tools' writes. Only folders under HAXJOBS_HOME have a history of their own; the
+// campaign repo's commits stay the owner's. A history failure never fails the command.
+const CLI_HISTORY = (() => {
+  try {
+    const root = findRoot()
+    return { root, before: repoStatus(root) }
+  } catch {
+    return null
+  }
+})()
+process.on('exit', (code) => {
+  if (code !== 0 || !CLI_HISTORY) return
+  try {
+    commitSince(CLI_HISTORY.root, CLI_HISTORY.before, process.argv.slice(2, 4).join(' '))
+  } catch {
+    // say nothing: the command's own result matters more than its history
+  }
+})
+
 const [cmd, sub, ...rest] = process.argv.slice(2)
 const all = [sub, ...rest].filter((x) => x !== undefined)
 if (cmd === 'ledger') { console.error('hj ledger was renamed hj timeline (Plan 011, 2026-11-15); run: node hj/bin/hj.mjs timeline ' + [sub, ...rest].filter(Boolean).join(' ')); process.exit(1) }
-if (cmd === 'timeline') timeline(sub, parse(rest))
+if (cmd === 'init') initCmd(parse(all, ['dry-run']))
+else if (cmd === 'timeline') timeline(sub, parse(rest))
 else if (cmd === 'pack') packCmd(parse(all))
 else if (cmd === 'answer') answerCmd(parse(all))
 else if (cmd === 'lint') lintCmd(parse(all))
