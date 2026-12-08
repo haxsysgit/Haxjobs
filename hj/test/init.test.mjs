@@ -13,6 +13,7 @@ import { findRoot, modelRevision, paths } from '../lib/root.mjs'
 import { loadModel } from '../lib/model.mjs'
 import { read as readOnboarding } from '../lib/onboard.mjs'
 import { initPerson, personId, fileStem } from '../lib/init.mjs'
+import { agentRules, agentRulesSource } from '../lib/instructions.mjs'
 import { readSettings } from '../lib/home.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -54,7 +55,7 @@ test('initPerson: a whole person folder, its manifest and its model at revision 
     const model = loadModel(r.dir)
     assert.equal(model.revision, 0)
     assert.deepEqual(Object.keys(model.objects), [])
-    for (const rel of ['hax.person.json', 'PERSON.md', 'onboarding.json', 'bank.json', 'rules.md', 'WORKLOG.md', '.gitignore',
+    for (const rel of ['hax.person.json', 'PERSON.md', 'AGENTS.md', 'onboarding.json', 'bank.json', 'rules.md', 'WORKLOG.md', '.gitignore',
       'model/model.json', 'model/build.json', 'model/CHANGES.jsonl', 'campaign/timeline.jsonl', 'campaign/targeting.md',
       'campaign/decisions.md', 'campaign/owner-actions.md', 'campaign/surfaces/policy.json', 'documents/README.md']) {
       assert.ok(existsSync(join(r.dir, rel)), `${rel} should exist`)
@@ -62,6 +63,10 @@ test('initPerson: a whole person folder, its manifest and its model at revision 
     for (const type of ['person', 'experience', 'education', 'project', 'skill', 'achievement', 'preference', 'gap', 'source']) {
       assert.ok(existsSync(join(r.dir, 'model', type)), `model/${type}/ should exist`)
     }
+    // Plan 021: the person's rules file is the code's person-facing rules, because DSH reads the instruction chain
+    // from the folder holding .git, which is this folder.
+    assert.equal(agentRules(r.dir).current, true)
+    assert.equal(readFileSync(join(r.dir, 'AGENTS.md'), 'utf8'), readFileSync(agentRulesSource(), 'utf8'))
     const onboarding = readOnboarding(r.dir)
     assert.equal(onboarding.state, 'material')
     assert.equal(onboarding.questions_asked, 0)

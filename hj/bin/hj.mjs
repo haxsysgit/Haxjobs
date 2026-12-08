@@ -42,6 +42,7 @@
 //                 read the role's fill.json, check the role and the page, and print the field
 //                 list to type back, in order, stopping on the review page. Never types, writes
 //                 or submits (Plan 008)
+//   hj where code|person|campaign|home   the absolute folder for a script or a reader (Plan 021)
 //   hj init <full name> [--dry-run] [--home <dir>]   one person's folder under HAXJOBS_HOME (Plan 021): manifest,
 //                                  model at revision 0, documents, bank, rules, campaign, its own git history
 //   hj brief [--json]              one short briefing: person, model revision, onboarding state, roles in flight,
@@ -72,6 +73,7 @@
 import { instructions } from '../lib/instructions.mjs'
 import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { findRoot, paths, modelRevision } from '../lib/root.mjs'
+import { homeDir } from '../lib/home.mjs'
 import { append, readTimeline, check, roleStatus, STATES } from '../lib/timeline.mjs'
 import { pack, packCv } from '../lib/pack.mjs'
 import { loadBank, answer } from '../lib/answer.mjs'
@@ -158,6 +160,7 @@ const USAGE = `usage:
   hj fill record <app_id> --url <apply url> [--title <page title>] [--site <site>] [--skill <skill>] [--skill-version <v>] [--field <label=value> ...] [--fields-file <json list>] [--json] [--dry-run]
   hj bank seen <app_id> [--fields-file <json list> [--site <site>]] [--json] [--dry-run]
   hj refill <app_id> [--at <current url>] [--title <current title>] [--json]
+  hj where code|person|campaign|home
   hj init <full name> [--dry-run] [--home <dir>]
   hj brief [--json]
   hj handoff --doing <text> --next <text> [--question <text> ...] [--file <path> ...] [--dry-run] [--json]
@@ -980,6 +983,18 @@ async function sourceCmd(sub, { pos, opt }) {
   process.exit(r.verdict === 'fail' ? 1 : 0)
 }
 
+function whereCmd({ pos }) {
+  const what = pos[0]
+  if (!what) usage('where needs code, person, campaign or home')
+  let value
+  if (what === 'code') value = CODE_ROOT
+  else if (what === 'person') value = findRoot()
+  else if (what === 'campaign') value = dirname(paths(findRoot()).timeline)
+  else if (what === 'home') value = homeDir()
+  else usage(`unknown place "${what}": code, person, campaign or home`)
+  console.log(value)
+}
+
 function initCmd({ pos, opt }) {
   const name = pos.join(' ').trim() || opt.name || ''
   const home = opt.home ? resolve(opt.home) : undefined
@@ -1022,7 +1037,8 @@ process.on('exit', (code) => {
 const [cmd, sub, ...rest] = process.argv.slice(2)
 const all = [sub, ...rest].filter((x) => x !== undefined)
 if (cmd === 'ledger') { console.error('hj ledger was renamed hj timeline (Plan 011, 2026-11-15); run: node hj/bin/hj.mjs timeline ' + [sub, ...rest].filter(Boolean).join(' ')); process.exit(1) }
-if (cmd === 'init') initCmd(parse(all, ['dry-run']))
+if (cmd === 'where') whereCmd(parse(all))
+else if (cmd === 'init') initCmd(parse(all, ['dry-run']))
 else if (cmd === 'timeline') timeline(sub, parse(rest))
 else if (cmd === 'pack') packCmd(parse(all))
 else if (cmd === 'answer') answerCmd(parse(all))

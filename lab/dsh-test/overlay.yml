@@ -24,12 +24,13 @@
   disabled: false
   config:
     desktopPlatform: null
-# Read AGENTS.md (rules for every agent) and not CLAUDE.md (Claude Code notes). Plan 003.
+# Read AGENTS.md (rules for every agent) and PERSON.md (the person's pack, Plan 020), not CLAUDE.md (Claude Code
+# notes). Plan 003; PERSON.md added with Plan 021, when the workspace became one person's folder.
 - id: agent-instructions
   name: '@deepseek-ai/dsh-agent-instructions'
   config:
     maxBytes: 65536
-    instructionFileCandidates: [AGENTS.md]
+    instructionFileCandidates: [AGENTS.md, PERSON.md]
     localInstructionFileCandidates: [AGENTS.local.md]
 # hj-policy (Plan 004) used to be inserted here. Not mounted since 2026-11-14 (owner: "remove it
 # entirely ... for now it's in development, sandbox and policy is a blocker"); its code stays in

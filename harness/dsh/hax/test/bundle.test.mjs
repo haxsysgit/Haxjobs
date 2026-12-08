@@ -77,8 +77,9 @@ test('the activity and campaign rows are kept, hax-activity first', () => {
     assert.ok(at > last, `${id} is present and after the previous row`)
     last = at
   }
-  assert.match(PATCH, /logDir: <ROOT>\/logs\/hax/)
-  assert.match(PATCH, /cwd: <ROOT>/)
+  // Plan 021: the rows follow the open person's folder, with this checkout as the fallback.
+  assert.match(PATCH, /logDir: !!js "\(process\.env\.HAXJOBS_WORKSPACE \|\| '<ROOT>'\) \+ '\/logs\/hax'"/)
+  assert.match(PATCH, /cwd: !!js "process\.env\.HAXJOBS_WORKSPACE \|\| '<ROOT>'"/)
 })
 
 test('hj-policy is not mounted, in the bundle or the headless overlay (owner, 2026-11-14)', () => {
@@ -141,7 +142,7 @@ test('the browser row points at the lasting tools folder, visible and isolated',
   assert.match(PATCH, /- --isolated\n/)
   assert.match(PATCH, /- --blockedUrlPattern=https:\/\/jobs\.ashbyhq\.com\/api\/\*\?op=\*ubmit\*\n/)
   assert.match(PATCH, /- --blockedUrlPattern=https:\/\/jobs\.ashbyhq\.com\/api\/\*\?op=\*pply\*\n/)
-  assert.match(PATCH, /- id: mcp-browser\n[\s\S]*?cwd: <ROOT>\n[\s\S]*?failOnStartupError: true\n/)
+  assert.match(PATCH, /- id: mcp-browser\n[\s\S]*?cwd: !!js "process\.env\.HAXJOBS_WORKSPACE \|\| '<ROOT>'"\n[\s\S]*?failOnStartupError: true\n/)
 })
 
 // Plan 009 slice 5: the owner's own Chrome through the HaxJobs extension, behind a flag. Written
@@ -162,7 +163,7 @@ test('the owner-browser row runs the HaxJobs browser server as `browser`, off un
   assert.match(row, /- <ROOT>\/harness\/browser\/bin\/hax-browser-mcp\.mjs\n/)
   assert.match(row, /- --driver=hax\n/)
   assert.match(row, /- '--label=Hax, HaxJobs profile'\n/)
-  assert.match(row, /cwd: <ROOT>\n/)
+  assert.match(row, /cwd: !!js "process\.env\.HAXJOBS_WORKSPACE \|\| '<ROOT>'"\n/)
   assert.match(row, /failOnStartupError: true\n/)
   assert.doesNotMatch(row, /chrome-devtools-mcp|--autoConnect/)
 })

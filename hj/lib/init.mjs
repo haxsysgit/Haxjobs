@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path'
 import { buildModel, TYPE_NAMES } from '../model/lib/objects.mjs'
 import { ensureHome, homeDir, personDir, readSettings, ABOUT, SCHEMA as HOME_SCHEMA, writeSettings } from './home.mjs'
 import { initRepo } from './git.mjs'
-import { instructions } from './instructions.mjs'
+import { agentRules, instructions } from './instructions.mjs'
 import { create as createOnboarding } from './onboard.mjs'
 
 /** The folder name for a full name: the first name, lower case, safe for a path. */
@@ -150,11 +150,13 @@ export function initPerson(fullName, { home = homeDir(), now = new Date(), dryRu
   }
   createOnboarding(dir, { person: id, now })
 
-  // PERSON.md from the files the manifest names, as `hj instructions` would write it.
+  // PERSON.md from the files the manifest names, and AGENTS.md from the code's person-facing rules: DSH reads the
+  // instruction chain from the folder holding .git, so the person's own folder must hold it (Plan 021).
   try {
     instructions(dir, { write: true })
+    agentRules(dir, { write: true })
   } catch (err) {
-    throw new Error(`init: ${dir} was made, but PERSON.md could not be written: ${err.message}`)
+    throw new Error(`init: ${dir} was made, but its instruction files could not be written: ${err.message}`)
   }
 
   const settings = readSettings(home) ?? { schema: HOME_SCHEMA, about: ABOUT, people: [], open: null }

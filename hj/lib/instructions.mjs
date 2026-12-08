@@ -60,3 +60,21 @@ export function instructions(root, { write = false } = {}) {
   if (write && have !== want) writeFileSync(path, want)
   return { path: FILE, current: have === want, written: write && have !== want, bytes: Buffer.byteLength(want) }
 }
+
+// Plan 021: the rules a person's Hax reads. DSH's agent-instructions loads the project chain from the folder holding
+// .git down to the session's folder, so a person folder (its own git) reads its own AGENTS.md; a file above it in the
+// app's home is not in the chain. The source is the code's person-facing rules, never this repo's own AGENTS.md.
+import { CODE_ROOT } from './code.mjs'
+
+export const AGENTS = 'AGENTS.md'
+/** The code's person-facing rules, written as a person folder's AGENTS.md. */
+export const agentRulesSource = () => join(CODE_ROOT, 'hj', 'data', 'agent-rules.md')
+
+/** Whether a person's AGENTS.md matches the code's rules; with write, bring it up to date. */
+export function agentRules(root, { write = false } = {}) {
+  const want = readFileSync(agentRulesSource(), 'utf8')
+  const path = join(root, AGENTS)
+  const have = existsSync(path) ? readFileSync(path, 'utf8') : null
+  if (write && have !== want) writeFileSync(path, want)
+  return { path, current: have === want, written: write && have !== want, bytes: Buffer.byteLength(want) }
+}

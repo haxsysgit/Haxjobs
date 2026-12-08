@@ -38,11 +38,12 @@ test('Plan 018: no window row is switched off here; DSH\'s sidebar is not in the
   assert.doesNotMatch(web, /- id: ui-sidebar\n/)
 })
 
-// ---- 2026-12-07: the app works on the real search through hj; HaxjobsDev rehearses on the sandbox copy ----
+// ---- 2026-12-07: the app works on the real search through hj; since Plan 021 it works in the open person's folder --
 
 // The checkout this test runs in: the bundle names its own checkout (live's is HJharness, dev's HJharness-dev).
 const REPO = join(HERE, '..', '..', '..', '..')
-const SANDBOX_WS = '/tmp/dsh/haxjobs-sandbox/ws'
+// Plan 021: the data rows follow the open person under the profile's home; code stays this checkout.
+const workspaceOf = (root) => new RegExp(`process\\.env\\.HAXJOBS_WORKSPACE \\|\\| '${root}'`)
 const DEV = readFileSync(join(HERE, '..', 'dev.patch.yml'), 'utf8').split('\n').filter((l) => !/^\s*#/.test(l)).join('\n')
 function rows(text) {
   const out = {}
@@ -57,11 +58,11 @@ test('the app keeps the Hax bundle\'s own hj and activity rows, so Hax writes th
   assert.doesNotMatch(PATCH, /haxjobs-sandbox/, 'the product names no sandbox')
 })
 
-test('the app reads and works in the campaign folder', () => {
+test('the app reads and works in the open person folder, with the code kept apart', () => {
   const r = rows(PATCH)
-  assert.match(r['haxjobs-data'], new RegExp(`root: ${REPO}\\n`))
-  assert.match(r['haxjobs-data'], new RegExp(`workspace: ${REPO}\\n`))
-  assert.match(r['haxjobs-shell'], new RegExp(`workspace: ${REPO}\\n`))
+  assert.match(r['haxjobs-data'], workspaceOf(REPO))
+  assert.match(r['haxjobs-data'], new RegExp(`code: ${REPO}\\n`))
+  assert.match(r['haxjobs-shell'], workspaceOf(REPO))
 })
 
 test('Plan 020 slice 2: Hax has the owner\'s Chrome in the app, never the headless browser, and none in the sandbox', () => {
@@ -88,25 +89,29 @@ test('a chat in the app may write only inside its workspace and is never asked t
   assert.doesNotMatch(row, /danger-full-access/, 'no full-access preset to switch to')
 })
 
-test('HaxjobsDev: every tool, log, read and chat points at the sandbox copy', () => {
+test('HaxjobsDev: every tool, log, read and chat points at the open person folder, and its own code', () => {
   const r = rows(DEV)
-  assert.ok(r['mcp-hj'].includes(`- ${SANDBOX_WS}/hj/bin/hj-mcp.mjs`), 'the copy\'s own hj-mcp')
-  assert.ok(r['mcp-hj'].includes(`cwd: ${SANDBOX_WS}\n`))
-  assert.ok(r['mcp-hj'].includes(`HJ_ROOT: ${SANDBOX_WS}\n`))
+  assert.ok(r['mcp-hj'].includes(`- ${REPO}/hj/bin/hj-mcp.mjs`), 'the dev checkout\'s own hj-mcp')
+  assert.match(r['mcp-hj'], workspaceOf(REPO))
+  assert.doesNotMatch(r['mcp-hj'], /HJ_ROOT/, 'no pinned root: the manifest in the cwd names the person')
   assert.match(r['mcp-hj'], /failOnStartupError: true/)
-  assert.ok(r['hax-activity'].includes(`logDir: ${SANDBOX_WS}/logs/hax`))
-  assert.ok(r['haxjobs-data'].includes(`root: ${SANDBOX_WS}\n`))
-  assert.ok(r['haxjobs-data'].includes(`workspace: ${SANDBOX_WS}\n`))
-  assert.ok(r['haxjobs-shell'].includes(`workspace: ${SANDBOX_WS}\n`))
+  assert.match(r['hax-activity'], workspaceOf(REPO))
+  assert.match(r['hax-activity'], /\/logs\/hax/)
+  assert.match(r['haxjobs-data'], workspaceOf(REPO))
+  assert.match(r['haxjobs-data'], new RegExp(`code: ${REPO}\\n`))
+  assert.match(r['haxjobs-shell'], workspaceOf(REPO))
   assert.doesNotMatch(DEV, /\/home\/haxsys\/HJharness\/hj\/bin\/hj-mcp\.mjs/)
   assert.doesNotMatch(DEV, /\/home\/haxsys\/HJharness\/logs\//)
+  assert.doesNotMatch(DEV, /haxjobs-sandbox/, 'Dev no longer works in the sandbox copy')
 })
 
 test('HaxjobsDev restates the shell and data rows exactly, apart from the folders', () => {
   const r = rows(PATCH), d = rows(DEV)
-  // Plan 020: Dev's rows name the dev worktree's code and the sandbox's data; the bundle's name the live checkout for both.
+  // Plan 021: both name the open person's folder for data and their own checkout for code.
   const norm = (s) => s.replace(/^\s+/gm, '').replace(/^#.*$/gm, '').replace(/\n+/g, '\n')
-    .replace(/file:\/\/\S+?\/harness\//g, 'file://<CODE>/harness/').replace(/^(root|workspace): \S+$/gm, '$1: <DATA>').trim()
+    .replace(/file:\/\/\S+?\/harness\//g, 'file://<CODE>/harness/')
+    .replace(/!!js "process\.env\.HAXJOBS_WORKSPACE \|\| '[^']*'"/g, '<DATA>')
+    .replace(/^(code): \S+$/gm, '$1: <CODE>').trim()
   assert.equal(norm(d['haxjobs-shell']), norm(r['haxjobs-shell']))
   assert.equal(norm(d['haxjobs-data']), norm(r['haxjobs-data']))
 })

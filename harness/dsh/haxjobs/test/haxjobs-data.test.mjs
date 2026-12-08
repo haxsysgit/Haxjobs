@@ -76,11 +76,12 @@ test('live: hj next --json from the real campaign parses and leaves the timeline
   assert.equal(readFileSync(timeline, 'utf8'), before)
 })
 
-test('the bundle mounts haxjobs-data by file path with the repo root pinned, and injects webServer and agents', async () => {
+test('the bundle mounts haxjobs-data by file path with the person folder and the code pinned, and injects webServer and agents', async () => {
   const mod = await import('../haxjobs-data/index.js')
   assert.deepEqual(mod.inject, ['webServer', 'agents', 'agentPresets', 'permissionPresets', 'sessionTitle', 'workspaceRegistry', 'agentDefaultModel'])
   const patch = readFileSync(join(import.meta.dirname, '..', 'cordis.patch.yml'), 'utf8')
-  assert.match(patch, /- id: haxjobs-data\n\s+name: file:\/\/.*\/harness\/dsh\/haxjobs\/haxjobs-data\/index\.js\n\s+config:\n\s+root: \//)
+  assert.match(patch, /- id: haxjobs-data\n\s+name: file:\/\/.*\/harness\/dsh\/haxjobs\/haxjobs-data\/index\.js\n\s+config:\n(?:\s*#[^\n]*\n)*\s+root: !!js /)
+  assert.match(patch, /- id: haxjobs-data\n(?:[\s\S]*?)\n\s+code: \//)
 })
 
 // Plan 017g slice 2: one role's papers for the canvas, by a fixed list of names.
