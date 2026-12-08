@@ -5,6 +5,29 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 
 export const FILE = 'PERSON.md'
+// Plan 020 slice 5: sections left out of PERSON.md because a turn rarely needs them and every model call re-reads it.
+// Each is named by the start of its heading; Hax reads the file itself when a task needs one.
+export const REFERENCE = {
+  targeting: ['2. Salary bands', '7. Event vocabulary', '8. Success metrics', '9. Open decisions', 'Sources'],
+  decisions: ['5. First tailoring targets'],
+}
+
+/** The text with its `## ` sections named in `drop` removed, and the names of those removed. */
+export function leaveOut(text, drop = []) {
+  const kept = []
+  const gone = []
+  let skipping = false
+  for (const line of text.split('\n')) {
+    const h = line.match(/^## (.+)$/)
+    if (h) {
+      skipping = drop.some((d) => h[1].startsWith(d))
+      if (skipping) gone.push(h[1])
+    } else if (/^# /.test(line)) skipping = false
+    if (!skipping) kept.push(line)
+  }
+  return { text: kept.join('\n'), gone }
+}
+
 const PARTS = [['targeting', 'The targeting contract'], ['decisions', 'What public text may say'], ['person_rules', "The person's own decisions"]]
 
 /** PERSON.md's text for the repo at `root`, from the files its hax.person.json names. */
@@ -17,12 +40,14 @@ export function personInstructions(root) {
     '',
     `# The person's pack, read with AGENTS.md`,
     '',
-    'AGENTS.md says to read these before acting. They are here whole, so every turn has them.',
+    'AGENTS.md says to read these before acting. They are here, so every turn has them; a few reference sections are left out and named where they were.',
   ]
   for (const [key, title] of PARTS) {
     const rel = paths[key]
     if (!rel || !existsSync(join(root, rel))) continue
-    out.push('', `---`, '', `<!-- ${title}: ${rel} -->`, '', readFileSync(join(root, rel), 'utf8').trimEnd())
+    const { text, gone } = leaveOut(readFileSync(join(root, rel), 'utf8').trimEnd(), REFERENCE[key])
+    out.push('', `---`, '', `<!-- ${title}: ${rel} -->`, '', text.trimEnd())
+    if (gone.length) out.push('', `Left out here, read ${rel} when a task needs them: ${gone.join('; ')}.`)
   }
   return out.join('\n') + '\n'
 }

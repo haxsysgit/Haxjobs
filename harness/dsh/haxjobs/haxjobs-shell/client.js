@@ -569,6 +569,12 @@ window.__ModuleLoader__.load({
       return true
     }
     const isHome = (sessionId) => Boolean(sessionId) && sessionId === homeId()
+    /** Plan 020 slice 5: a fresh home chat. The old one stays in DSH's history; pins and answers go to the new one. */
+    function newHome() {
+      if (!homeReady()) return false
+      stash.set(null)
+      return openHome()
+    }
 
     // 017g S1: answering a pin sends the answer into the home chat as the person's own message (owner approved the
     // design 2026-12-02). Each pin sends once, so a second press does nothing.
@@ -892,6 +898,8 @@ window.__ModuleLoader__.load({
 .hx-nav[aria-current="page"]{color:var(--ink);background:var(--raised)}
 .hx-nav[aria-current="page"]::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:2px;background:var(--brass);border-radius:2px}
 .hx-nav:hover{color:var(--ink)}
+.hx-nav-sub{min-height:36px;padding-left:calc(var(--s3) + 28px);font-size:var(--t-s, 13px);font-weight:400}
+.hx-nav-sub svg{width:16px;height:16px}
 .hx-count{margin-left:auto;font-size:var(--t-xs);color:var(--faint);font-variant-numeric:tabular-nums}
 .hx-foot{margin-top:auto;padding:var(--s3);font-size:var(--t-xs);color:var(--faint);line-height:1.5}
 .hx-account{margin:0 0 var(--s3) -4px}
@@ -1556,6 +1564,7 @@ window.__ModuleLoader__.load({
       you: [['circle', { cx: 10, cy: 7, r: 3 }], ['path', { d: 'M4 16.5c.8-3 3.2-4.5 6-4.5s5.2 1.5 6 4.5' }]],
       plan: [['rect', { x: 3.5, y: 4.5, width: 13, height: 12, rx: 1 }], ['path', { d: 'M3.5 8.5h13M7 3v3M13 3v3' }]],
       talk: [['path', { d: 'M4 5.5h12M4 9.5h12M4 13.5h7' }]],
+      plus: [['path', { d: 'M10 5v10M5 10h10' }]],
       chev: [['path', { d: 'M7.5 5l5 5-5 5' }]],
       clock: [['circle', { cx: 10, cy: 10, r: 6.5 }], ['path', { d: 'M10 6.5V10l2.5 1.5' }]],
       tick: [['path', { d: 'M4.5 10.5l3.5 3.5 7.5-8' }]],
@@ -1774,14 +1783,17 @@ window.__ModuleLoader__.load({
               b.mark ? h(BrandSvg, { svg: b.mark, className: 'hx-box hx-brand-box', label: config().appName }) : null)
             : h('div', { className: 'hx-mark' }, h('b', null, 'Hax'), h('span', null, 'works for you'))
         })(),
-        PLACES.map((p) => h('button', {
+        PLACES.flatMap((p) => [h('button', {
           key: p.id, type: 'button', className: 'hx-nav', title: p.label,
           'aria-current': (p.id === 'talk' ? active === null : active === KEY(p.id)) ? 'page' : undefined,
           // Talk opens the home chat, making it in the app's workspace when there is none (never a blank DSH chat).
           onClick: () => { if (p.id === 'talk') { openHome(); select(null) } else select(KEY(p.id)) },
         },
           h(Icon, { name: p.icon }), h('span', null, p.label),
-          p.id === 'today' && open ? h('span', { className: 'hx-count', 'aria-label': `${open} need you` }, String(open)) : null)),
+          p.id === 'today' && open ? h('span', { className: 'hx-count', 'aria-label': `${open} need you` }, String(open)) : null),
+          // Plan 020 slice 5: a fresh chat, so a quick question does not re-read a long day's conversation.
+          p.id === 'talk' ? h('button', { key: 'new-chat', type: 'button', className: 'hx-nav hx-nav-sub', title: 'Start a new chat with Hax', onClick: () => { newHome(); select(null) } },
+            h(Icon, { name: 'plus' }), h('span', null, 'New chat')) : null].filter(Boolean)),
         h('div', { className: 'hx-foot' },
           renderSlot ? h('div', { className: 'hx-account' }, renderSlot('sidebar.settings', {})) : null,
           h('div', { className: 'hx-foot-text' },
@@ -2888,7 +2900,7 @@ window.__ModuleLoader__.load({
             children: {
               'sidebar.settings': { kind: 'single', scope: 'root' },
             },
-            inject: () => ({ select, toChat, toggle: () => ctx.layout.toggleSidebar(), newTask, openChat, openHome, hooks: { campaign, system, theme: themeStore } }),
+            inject: () => ({ select, toChat, toggle: () => ctx.layout.toggleSidebar(), newTask, openChat, openHome, newHome, hooks: { campaign, system, theme: themeStore } }),
           }, Rail)))
 
           // 017b S5: Running is its own page, with a session-scoped seat each lane renders in.

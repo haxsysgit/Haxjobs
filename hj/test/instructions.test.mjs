@@ -35,3 +35,21 @@ test('it holds each named file whole, says where it came from, and fits Hax\'s i
   assert.ok(both < max, `AGENTS.md and PERSON.md (${both} bytes) fit maxBytes ${max}`)
   assert.equal((row.match(/instructionFileCandidates: \[AGENTS\.md, PERSON\.md\]/g) ?? []).length, 2)
 })
+
+// Plan 020 slice 5: every model call re-reads the instructions, so reference sections a turn rarely needs (tables,
+// sources, the event list the tools already check) are left out with a pointer to where they are.
+test('reference sections are left out with a pointer, and the rules stay', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'hj-instr-'))
+  try {
+    mkdirSync(join(dir, 'c'))
+    writeFileSync(join(dir, 'hax.person.json'), JSON.stringify({ paths: { targeting: 'c/t.md', decisions: 'c/d.md', person_rules: 'c/p.md' } }))
+    writeFileSync(join(dir, 'c/t.md'), '# T\n## 1. Right to work\nkeep-rtw\n## 2. Salary bands (sourced x)\ndrop-table\n## 3. Titles\nkeep-titles\n## Sources\ndrop-src\n')
+    writeFileSync(join(dir, 'c/d.md'), '# D\n## 5. First tailoring targets\ndrop-first\n## 6. Voice samples\nkeep-voice\n')
+    writeFileSync(join(dir, 'c/p.md'), '# P\ngamma\n')
+    const text = personInstructions(dir)
+    for (const w of ['keep-rtw', 'keep-titles', 'keep-voice', 'gamma']) assert.match(text, new RegExp(w))
+    for (const w of ['drop-table', 'drop-src', 'drop-first']) assert.doesNotMatch(text, new RegExp(w))
+    assert.match(text, /Left out here.*c\/t\.md.*Salary bands/s)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+  assert.ok(Buffer.byteLength(readFileSync(join(REPO, 'PERSON.md'))) < 45_000, 'PERSON.md stays under 45 KB')
+})

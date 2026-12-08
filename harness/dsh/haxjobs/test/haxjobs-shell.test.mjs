@@ -845,3 +845,26 @@ test('the app says bin, never hold, to the person (person rules 27)', () => {
   assert.deepEqual(shown.filter((s) => /\bon hold\b|\bOn hold\b|Nothing is on hold/.test(s)), [])
   assert.match(SRC, /label: 'Bin'/)
 })
+
+// Plan 020 slice 5: every reply re-reads its whole conversation, so a question asked in a day-long home chat cost about
+// 1M tokens (Usage 999K on 8 December). "New chat" under Talk to Hax starts a fresh home; the old one stays in history.
+test('020: New chat forgets the stored home and makes a fresh one in the app\'s workspace', async () => {
+  const store = new Map([['haxjobs.home.v1', 'a']])
+  const localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) }
+  const ws = { phase: 'ready', items: [{ workspaceId: 'w', path: '/sb', sessionIds: ['a'] }], archivedSessionIds: [] }
+  const plugin = loadClient({ localStorage, __HAXJOBS_CONFIG__: { appName: 'X', held: [], callKey: null, workspace: '/sb' } })
+  const workspaces = { list: { getSnapshot: () => ws, subscribe: () => () => {} }, create: async () => ({}) }
+  const sessions = { list: { getSnapshot: () => ({ phase: 'ready', byId: { a: { id: 'a' } } }), subscribe: () => () => {} } }
+  const cleared = []
+  const ui = { mainReference: { sessionId: 'a' }, openSession: () => {}, startSession: () => {}, clearMain: () => cleared.push(1) }
+  const { ctx, calls } = recordingCtx()
+  ctx.inject = (deps, fn) => { fn({ ...ctx, workspaces, uiWorkspace: ui, sessions }); return () => {} }
+  plugin.apply(ctx)
+  await new Promise((r) => setTimeout(r, 250))
+  const face = calls.register.find((c) => c.opts.name === 'sidebar').opts.inject()
+  assert.equal(typeof face.newHome, 'function')
+  assert.equal(face.newHome(), true)
+  assert.equal(store.get('haxjobs.home.v1') ?? null, null)
+  assert.ok(cleared.length >= 1)
+  assert.match(SRC, /'New chat'/)
+})
