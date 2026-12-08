@@ -13,7 +13,7 @@ profile will be ... Haxjobs".
 | `cordis.patch.yml` | The bundle's rows: DSH's sidebar off, no browser, the permission preset, the three plugins below |
 | `dev.patch.yml` | HaxjobsDev's overrides: every tool, log, read and chat on the sandbox copy |
 | `haxjobs-shell/` | The window: the rail, one page per place, our composer bar, and the conversation seats (017j) |
-| `haxjobs-data/` | Host half: `GET /haxjobs/read` (read-only `hj --json` commands, a role's papers and story), `POST /haxjobs/answer`, the CV PDFs |
+| `haxjobs-data/` | Host half: `GET /haxjobs/read` (read-only `hj --json` commands, a role's papers and story), `POST /haxjobs/answer`, `POST /haxjobs/op` (017k: an `hj` operation, or Hax started on one), the CV PDFs |
 | `haxjobs-tasks/` | Session projections: `haxjobs.task` (a chat as steps) and `haxjobs.receipt` (each turn's hj writes) |
 | `brand/` | The Hax box and the HaxJobs logo, from the summit video's end card; sent to the page inline |
 | `sandbox.mjs` | Makes and refreshes the sandbox copy, `~/.dsh/haxjobs-sandbox/ws` |
@@ -51,6 +51,14 @@ Bundle order: dsh-base, dsh-web-app, @local/dsh-hax, @local/dsh-haxjobs, then ds
 | The receipt under a turn | `conversation.chat.turnTail`, list | reads `useProjection('haxjobs.receipt')`; the owner's `turn` is a location object, its number is `turn.turn` |
 | Hax in the empty chat | `conversation.hero.brand.mark` (single, priority -1) and `conversation.hero.frame` (the `pixel-whale` layer shadowed) | |
 | The composer bar | `conversation.composer.bar`, single, priority -1 | 017h |
+
+## Operations (017k)
+
+A button on a card runs an `hj` operation (`hj/lib/ops.mjs`), the same one Hax's `op_run` tool runs. `POST /haxjobs/op`
+reads `hj op plan`: an instant operation then runs as `hj op run`, written as the owner with the app as caller and logged
+in the day's work log; a task operation starts Hax in a chat of its own (`makeCreator`, with the model DSH gives its own
+chats from `agentDefaultModel`), and the card shows that chat's steps through the session-scoped seat `haxjobs.oplane`.
+`{ stop: sessionId }` cancels a task the app started.
 
 Styles for the parts drawn inside DSH's chat go into the page once (`#haxjobs-017j`) with a class pair
 (`.hx-theme.hj-…`), because the rail's own copy of the Register sheet loads later and would win a tie.

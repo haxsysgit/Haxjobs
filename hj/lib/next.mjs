@@ -166,7 +166,7 @@ export function asNextText(r) {
     if (r.agencies.length > CAP) lines.push(`  (+${r.agencies.length - CAP} more; --json lists them all)`)
   }
   if (r.agency_error) lines.push(`- agency calls not read: ${r.agency_error}`)
-  if (r.counts.held) lines.push(`- ${r.counts.held} on hold, left out (hj hold list)`)
+  if (r.counts.held) lines.push(`- ${r.counts.held} in the bin, left out (hj bin list)`)
   for (const x of r.surfaces ?? []) lines.push(`- check the live ${x.surface} profile against its last pack (${x.last_checked ? `last checked ${x.days_since} days ago` : 'never checked'}): hj surface due`)
   if (lines.length === 1) lines.push('- nothing waits: run the watch tower for new roles')
   return lines.join('\n')

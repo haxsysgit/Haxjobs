@@ -177,3 +177,12 @@ test('017j: a receipt keeps each turn\'s successful hj writes, direct or from ru
   assert.equal(RECEIPT_KEY, 'haxjobs.receipt')
   assert.equal(writeOf('mcp__other__timeline_add', {}), null, 'only the hj server')
 })
+
+// 017k: Hax's op_run is a write in the receipt when the op is instant; a task op writes nothing itself.
+test('017k: an instant op_run is a receipt write, a task one is not, and the task list matches hj', async () => {
+  const { TASK_OPS, writeOf } = await import('../haxjobs-tasks/index.js')
+  const { listOps } = await import('../../../../hj/lib/ops.mjs')
+  assert.deepEqual([...TASK_OPS].sort(), listOps().filter((o) => o.kind === 'task').map((o) => o.name).sort())
+  assert.deepEqual(writeOf('mcp__hj__op_run', JSON.stringify({ name: 'not_for_me', app_id: '2026-12-05-acme-analyst' })), { tool: 'op_run', args: { name: 'not_for_me', app_id: '2026-12-05-acme-analyst' } })
+  assert.equal(writeOf('mcp__hj__op_run', { name: 'prepare_interview', app_id: '2026-12-05-acme-analyst' }), null)
+})

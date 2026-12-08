@@ -40,7 +40,7 @@ export function setHold(root, { ids = [], company = null, reason, until, by, mod
   const already = heldIds(events, now)
   const held = [], skipped = [], lines = []
   for (const { id, state } of pick(root, events, { ids, company }, now)) {
-    if (already.has(id)) { skipped.push({ id, why: 'already on hold' }); continue }
+    if (already.has(id)) { skipped.push({ id, why: 'already in the bin' }); continue }
     if (company && state !== 'to_send' && state !== 'other') { skipped.push({ id, why: state === 'skipped' ? 'scored SKIP' : state === 'waiting' || state === 'replied' || state === 'closed' ? 'already sent' : state }); continue }
     lines.push(write(root, 'hold/set', id, { reason, ...(until ? { until } : {}) }, { by, model, dryRun }))
     held.push(id)
@@ -53,8 +53,8 @@ export function liftHold(root, { ids = [], company = null, reason, by, model, dr
   const { events } = readTimeline(paths(root).timeline)
   const held = heldIds(events, now)
   const targets = company ? pick(root, events, { company }, now).map((x) => x.id).filter((id) => held.has(id)) : ids
-  if (!targets.length) throw new Error(`hj hold: nothing of ${company ?? ids.join(', ')} is on hold`)
-  for (const id of targets) if (!held.has(id)) throw new Error(`hj hold: ${id} is not on hold`)
+  if (!targets.length) throw new Error(`hj hold: nothing of ${company ?? ids.join(', ')} is in the bin`)
+  for (const id of targets) if (!held.has(id)) throw new Error(`hj hold: ${id} is not in the bin`)
   for (const id of targets) write(root, 'hold/lifted', id, { reason }, { by, model, dryRun })
   return { lifted: targets, dry_run: dryRun }
 }
@@ -69,5 +69,5 @@ export function listHolds(root, { now = new Date() } = {}) {
 }
 
 export const asHoldList = (list) => (list.length
-  ? [`${list.length} on hold:`, ...list.map((h) => `  ${h.id}  since ${h.since.slice(0, 10)}${h.until ? `, until ${h.until}` : ''}: ${h.reason}`)].join('\n')
-  : 'nothing on hold')
+  ? [`${list.length} in the bin:`, ...list.map((h) => `  ${h.id}  since ${h.since.slice(0, 10)}${h.until ? `, until ${h.until}` : ''}: ${h.reason}`)].join('\n')
+  : 'the bin is empty')

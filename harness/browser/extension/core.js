@@ -21,7 +21,15 @@ export const GROUP_COLOR = 'blue' // Chrome's named colour nearest the HaxJobs S
 export const DAY_GROUP = /^Hax: \d{2}\/\d{2}\/\d{4}$/
 // How many fields hold something on the page: text, a picked option, a ticked box, a chosen file. A page's own
 // prefill counts too, so the bar is two fields. Hidden fields and passwords do not count.
-export const FILLED_FIELDS = `(() => [...document.querySelectorAll('input, textarea, select')].filter((e) => {
+// A page that says the form was sent counts as none (owner, 2026-12-07, of the summit entry that stayed open after
+// its Submit: "make the extension close submitted form tabs"), so a sent form's tab closes on a new day and can be
+// left without leaveForm. Only plain statements of a sending count, never instructions about pressing Submit.
+export const SUBMITTED = [
+  /^\s*(submitted|(application|entry|form) (submitted|sent|received))\s*[.!]?\s*$/im, // a bare "Sent" is a mail folder
+  /\b(application|entry|form|submission)\s+(has been|was)\s+(successfully\s+)?(submitted|received|sent)\b/i,
+  /\bthank(s| you) for (applying|your application|submitting)\b/i,
+]
+export const FILLED_FIELDS = `(() => [${SUBMITTED.map(String).join(', ')}].some((re) => re.test(document.body?.innerText ?? '')) ? 0 : [...document.querySelectorAll('input, textarea, select')].filter((e) => {
   if (e.disabled || ['hidden', 'password', 'search', 'submit', 'button'].includes(e.type)) return false
   if (e.type === 'file') return e.files && e.files.length > 0
   const r = e.getBoundingClientRect()

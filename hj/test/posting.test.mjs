@@ -91,3 +91,15 @@ test('a dry run says what it would save and writes nothing', async () => withRoo
   assert.equal(r.dry_run, true)
   assert.ok(!existsSync(join(root, m.paths.applications, app)))
 }))
+
+test('save names any other role already holding the same posting, so it is not applied for twice', async () => withRoot(async (root, m) => {
+  const html = `<html><body><h1>Warehouse Operative</h1><ul>${DUTIES}</ul></body></html>`
+  const url = 'https://www.staffline.co.uk/job/76669'
+  const routes = { 'https://www.staffline.co.uk/': html }
+  const first = await savePosting(root, '2026-11-28-staffline-warehouse-operative-london', { url, fetchImpl: fakeFetch(routes) })
+  assert.deepEqual(first.seen_as, [])
+  const again = await savePosting(root, '2026-12-08-staffline-warehouse-operative-sw8', { url: `${url}/`, fetchImpl: fakeFetch(routes) })
+  assert.deepEqual(again.seen_as, ['2026-11-28-staffline-warehouse-operative-london'])
+  const other = await savePosting(root, '2026-12-08-staffline-hygiene-operative-sw8', { url: 'https://www.staffline.co.uk/job/76679', fetchImpl: fakeFetch(routes) })
+  assert.deepEqual(other.seen_as, [])
+}))

@@ -18,7 +18,7 @@ import { recordSeen } from '../lib/bank.mjs'
 import { lint } from '../lib/lint.mjs'
 import { usableView, get, findDetails, loadModel } from '../lib/model.mjs'
 import { nextSteps, forAgent } from '../lib/next.mjs'
-import { postingGates } from '../lib/gates.mjs'
+import { rightToWorkDates, postingGates } from '../lib/gates.mjs'
 import { seniorityCheck, postingTitle } from '../lib/seniority.mjs'
 import { savePosting } from '../lib/posting.mjs'
 import { modelSet, modelAdd } from '../lib/modelset.mjs'
@@ -26,6 +26,7 @@ import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds } from '../lib/hold.mjs'
 import { loadAgencies, addBranch, recordCall, setRegistration, dueCalls, branchScript } from '../lib/agency.mjs'
 import { saveRoles, unsaveRoles, listSaved } from '../lib/save.mjs'
+import { listOps, runOp } from '../lib/ops.mjs'
 import { profileList, showProfile, loadProfiles, route, gate, withProfiles, profileIds } from '../lib/profile.mjs'
 import { scriptsReport } from '../lib/scripts.mjs'
 import { existsSync } from 'node:fs'
@@ -272,18 +273,18 @@ const TOOLS = [
   },
   {
     name: 'hold_set',
-    description: "Put roles or contacts aside: a hold/set line each, with the reason in the owner's words and an optional until date. Held ids leave brief, next and the follow-ups until the date, hold_lift, or a reply from the employer. With company, every role of that employer still to send is held in one call, no ids needed; the reply lists what was held and what was left with why (saved, sent, skipped, already held). Hold a saved role by its id. Nothing is held twice; dry_run writes nothing.",
+    description: "Put roles or contacts in the bin (the owner's word; never say hold to him, person rules 27): a hold/set line each, with the reason in the owner's words and an optional until date. Held ids leave brief, next and the follow-ups until the date, hold_lift, or a reply from the employer. With company, every role of that employer still to send is held in one call, no ids needed; the reply lists what was held and what was left with why (saved, sent, skipped, already held). Hold a saved role by its id. Nothing is held twice; dry_run writes nothing.",
     inputSchema: { type: 'object', required: ['reason', 'by', 'model'], properties: {
       ids: { type: 'array', items: { type: 'string' }, description: 'app_ids or contact ids' },
-      company: { type: 'string', description: 'Hold every role of this employer that is still to send' },
+      company: { type: 'string', description: 'Bin every role of this employer that is still to send' },
       reason: { type: 'string', description: "The owner's words" },
-      until: { type: 'string', description: 'YYYY-MM-DD: the hold ends by itself on this day' },
+      until: { type: 'string', description: 'YYYY-MM-DD: the role comes out of the bin by itself on this day' },
       by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: { type: 'boolean' },
     } },
   },
   {
     name: 'hold_lift',
-    description: 'Bring held roles or contacts back (Plan 013.5 E): a hold/lifted line each, with the reason.',
+    description: 'Take roles or contacts out of the bin (Plan 013.5 E): a hold/lifted line each, with the reason.',
     inputSchema: { type: 'object', required: ['reason', 'by', 'model'], properties: {
       ids: { type: 'array', items: { type: 'string' } }, company: { type: 'string' }, reason: { type: 'string' },
       by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: { type: 'boolean' },
@@ -291,7 +292,7 @@ const TOOLS = [
   },
   {
     name: 'hold_list',
-    description: 'What is on hold now, each with since when, until when and why (Plan 013.5 E).',
+    description: 'What is in the bin now, each with since when, until when and why (Plan 013.5 E).',
     inputSchema: { type: 'object', properties: {} },
   },
   {
@@ -337,6 +338,20 @@ const TOOLS = [
     name: 'saved_list',
     description: 'The roles saved now (Plan 013.5 G), each with its kind, since when, the reason, the come-back date and its next step (a half-filled one names hj refill).',
     inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'op_list',
+    description: "The operations (Plan 017k): each thing the person can ask for from the HaxJobs app, which the app's buttons and this server's op_run both call. instant ones are a checked write with an undo; task ones are a brief for Hax with a result file. Read-only.",
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'op_run',
+    description: "Run one operation (op_list names them) on a role, exactly as the app's button does. An instant op (not_for_me, bring_back, later, not_later) writes its checked timeline line and says what it did and its undo. A task op (prepare_interview) writes nothing and returns its brief in prompt and its result file: carry the brief out in this chat. Use when the person asks for the thing the operation does; dry_run writes nothing.",
+    inputSchema: { type: 'object', required: ['name', 'app_id', 'by', 'model'], properties: {
+      name: { type: 'string', description: 'The operation, from op_list' }, app_id: { type: 'string' },
+      reason: { type: 'string', description: "The owner's words, when he gave any" }, by_date: { type: 'string', description: 'YYYY-MM-DD, for later' },
+      by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: { type: 'boolean' },
+    } },
   },
   {
     name: 'model_set',
@@ -615,6 +630,8 @@ async function run(name, a = {}) {
     case 'save_role': try { return saveRoles(root, { ids: a.ids ?? [], reason: a.reason, kind: a.kind ?? null, by_date: a.by_date ?? null, url: a.url ?? null, company: a.company ?? null, role: a.role ?? null, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'unsave_role': try { return unsaveRoles(root, { ids: a.ids ?? [], reason: a.reason, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'saved_list': return { saved: listSaved(root) }
+    case 'op_list': return { ops: listOps() }
+    case 'op_run': try { return runOp(root, a.name, { app_id: a.app_id, ...(a.reason ? { reason: a.reason } : {}), ...(a.by_date ? { by_date: a.by_date } : {}) }, { by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'model_set': return modelSet(root, { path: a.path, value: a.value, expect: a.expect, source: a.source ?? null, sourceId: a.source_id ?? null, sourceName: a.source_name ?? null, why: a.why, status: a.status ?? null, usage: a.usage ?? null, usageNote: a.usage_note ?? null, dryRun: ENV_DRY || a.dry_run === true })
     case 'model_add': try { return modelAdd(root, { id: a.id, values: a.values, source: a.source ?? null, sourceId: a.source_id ?? null, sourceName: a.source_name ?? null, why: a.why, status: a.status, usage: a.usage, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'cv_edit': return cvEdit(root, a.file, a.replace ?? [], { dryRun: ENV_DRY || a.dry_run === true })
@@ -627,7 +644,7 @@ async function run(name, a = {}) {
         if (!existsSync(f)) fail(`no saved posting for ${a.app_id}`)
         text = readFileSync(f, 'utf8')
       }
-      const r = postingGates(text)
+      const r = postingGates(text, rightToWorkDates((path) => get(root, path)))
       if (!a.profile) return r
       try {
         const profiles = loadProfiles(root)
@@ -704,7 +721,7 @@ async function handle(m) {
         const args = m.params?.arguments ?? {}
         const result = await run(name, args)
         // A checked write records itself in the day's work log (2026-12-01); a dry run or a refusal does not.
-        const dry = ENV_DRY || args.dry_run === true || result?.dry_run === true
+        const dry = ENV_DRY || args.dry_run === true || result?.dry_run === true || result?.wrote === false
         if (!dry) { try { recordWrite(findRoot(), { tool: name, args, result, client: CLIENT.name }) } catch (err) { process.stderr.write(`haxjobs-mcp: work-log record for ${name} failed: ${err.message}\n`) } }
         return reply(m.id, { content: [{ type: 'text', text: JSON.stringify(result, null, 1) }], isError: false })
       } catch (err) {

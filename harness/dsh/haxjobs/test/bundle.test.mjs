@@ -28,13 +28,14 @@ test('the chat stays on (017a S1 gate (b), owner 2026-11-24): no row disables it
   for (const id of ['ui-chat', 'ui-conversation']) assert.doesNotMatch(o[id] ?? '', /disabled:\s*true/, id)
 })
 
-test('017b S1: DSH\'s sidebar is switched off, and nothing else of the window is', () => {
+test('Plan 018: no window row is switched off here; DSH\'s sidebar is not in the web bundle at all', () => {
   const o = overrides()
-  assert.match(o['ui-sidebar'] ?? '', /disabled:\s*true/)
   for (const [id, body] of Object.entries(o)) {
-    if (id === 'ui-sidebar' || !id.startsWith('ui-')) continue
+    if (!id.startsWith('ui-')) continue
     assert.doesNotMatch(body, /disabled:\s*true/, `${id} stays on`)
   }
+  const web = readFileSync(join(import.meta.dirname, '..', '..', 'haxjobs-web', 'cordis.patch.yml'), 'utf8')
+  assert.doesNotMatch(web, /- id: ui-sidebar\n/)
 })
 
 // ---- 2026-12-07: the app works on the real search through hj; HaxjobsDev rehearses on the sandbox copy ----
@@ -62,9 +63,12 @@ test('the app reads and works in the campaign folder', () => {
   assert.match(r['haxjobs-shell'], new RegExp(`workspace: ${REPO}\\n`))
 })
 
-test('no browser in the app: both browser rows are switched off for good', () => {
+test('Plan 020 slice 2: Hax has the owner\'s Chrome in the app, never the headless browser, and none in the sandbox', () => {
   const o = overrides()
-  for (const id of ['mcp-browser', 'mcp-browser-owner']) assert.match(o[id] ?? '', /^\s+disabled: true\s*$/m, id)
+  assert.match(o['mcp-browser'] ?? '', /^\s+disabled: true\s*$/m)
+  assert.match(o['mcp-browser-owner'] ?? '', /^\s+disabled: false\s*$/m)
+  const dev = rows(readFileSync(join(HERE, '..', 'dev.patch.yml'), 'utf8'))
+  assert.match(dev['mcp-browser-owner'] ?? '', /^\s+disabled: true\s*$/m)
 })
 
 test('a new chat in the app starts in Hax mode', () => {

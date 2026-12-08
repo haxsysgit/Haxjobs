@@ -90,7 +90,7 @@ test('a sent role, a held role and a role already saved are refused, and nothing
   const root = campaign()
   const before = events(root).length
   assert.throws(() => saveRoles(root, { ids: [S], reason: 'x', ...WHO, now: NOW }), /already sent/)
-  assert.throws(() => saveRoles(root, { ids: [H], reason: 'x', ...WHO, now: NOW }), /on hold.*hj hold lift/)
+  assert.throws(() => saveRoles(root, { ids: [H], reason: 'x', ...WHO, now: NOW }), /in the bin.*hj bin lift/)
   assert.equal(events(root).length, before)
   saveRoles(root, { ids: [A], reason: 'x', ...WHO, now: NOW })
   assert.throws(() => saveRoles(root, { ids: [A], reason: 'again', ...WHO, now: NOW }), /already saved/)

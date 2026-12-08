@@ -114,7 +114,8 @@ export function status({ ws = WS, check = assertTarget } = {}) {
 /** A fresh copy. Refused while the copy has changes, unless discard is set. */
 export function refresh({ root = REPO, ws = WS, now = new Date(), check = assertTarget, discard = false } = {}) {
   check(ws)
-  const st = status({ ws, check })
+  // With discard, a copy left half-made (no .git after a refresh that stopped) is replaced, not read.
+  const st = discard ? { exists: false, changed: [] } : status({ ws, check })
   if (st.exists && st.changed.length && !discard) {
     throw new Error(`sandbox: the copy has ${st.changed.length} changes (see status); refresh --discard drops them`)
   }

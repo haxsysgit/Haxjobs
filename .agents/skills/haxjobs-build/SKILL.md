@@ -17,11 +17,13 @@ plugin, and the app replaces or adds plugins. It does not ask the user to go int
   (`ctx.agents.create` with a preset mount, as `haxjobs-data`'s `makeCreator` does), session projections
   (`ctx.sessionProjections.register`). **Client half** (the browser): React through `window.__ModuleLoader__`, slots only.
 - **Profile**: `~/.dsh/profiles/<name>/` with `package.json` (`dsh.profile.bundles`, in order) and `cordis.patch.yml`.
-  The plugin list is built in layers: dsh-base, dsh-web-app, `@local/dsh-hax`, `@local/dsh-haxjobs`, the profile's
+  The plugin list is built in layers: our forks of dsh-base and dsh-web-app (`harness/dsh/haxjobs-base`, `haxjobs-web`,
+  Plan 018), `@local/dsh-hax`, `@local/dsh-haxjobs`, the profile's
   patch, then `--patch`. A patch row switches a row off (`disabled: true`), replaces its whole `config`, or `insert`s
   rows. `dsh --profile Haxjobs --dump-config` prints the result, with which layer changed each row.
 - **Slots**: the window is a tree of seats. `single`: the lowest `priority` wins, so `priority: -1` replaces DSH's
-  occupant. `keyed`: one entry per key, and an occupied key is a replacement point. `list`: additive, by `id` and
+  occupant; since Plan 018 a part the app does not want is cut from our bundles or changed in a fork
+  (`harness/dsh/haxjobs-*`, built by `harness/dsh/bin/fork-build.mjs`), never outranked or hidden. `keyed`: one entry per key, and an occupied key is a replacement point. `list`: additive, by `id` and
   `order`. `hoc`: layers by `id` and optional `key`; a layer that renders no `children` replaces the content. `chain`: the
   first `select` that matches draws. `ctx.slots.inject(name, () => ctx.slots.register({...}, Component))` waits for the
   seat's owner.
@@ -30,18 +32,22 @@ plugin, and the app replaces or adds plugins. It does not ask the user to go int
 
 | You want | Seat or service | Notes |
 |---|---|---|
-| The left column | `sidebar` (single) with `ui-sidebar` off | declare `sidebar.settings` so Settings stays |
+| The left column | `sidebar` (single), the rail as its only occupant; `ui-sidebar` is not in `haxjobs-web` | declare `sidebar.settings` so Settings stays |
+| The theme of DSH's chrome | `harness/dsh/haxjobs-conversation/src/client/haxjobs-theme.css` | the Register palette on DSH's colour aliases, dark and light |
+| The window title | `harness/dsh/haxjobs-layout` (fork of `dsh-client-ui-layout`), built with `DSH_CLIENT_TITLE` | |
 | A page | `main`, keyed `haxjobs-<place>`; `ctx.layout.selectPanel(key)` | `selectPanel(null)` is the chat |
-| The input bar | `conversation.composer.bar` (single, priority -1) | |
+| The input bar | the fork's own `HaxComposer` (`harness/dsh/haxjobs-conversation/src/client/skeleton/`), registered by the fork in `conversation.composer.bar` | Plan 018 slice 4: no override from the shell; the empty chat's first message goes out as a `haxjobs:start-chat` window event that `haxjobs-shell` answers |
 | A message kind drawn your way | `conversation.chat.node`, keyed by node kind (`user`, `assistant-step`, `tool-call`, `turn-tail`...) | replacing `assistant-step` loses streaming, reasoning folding, images and file mentions; prefer the seats below |
 | An hj call as a line in words | `tool.call.toolview`, keyed by wire name `mcp__hj__<tool>` | props `phase`, `block` (`'kind' in block` means settled; `call.argsRaw`, `isError`), `inspect` |
 | A live object in Hax's reply | `conversation.chat.markdown.fence`, hoc keyed by fence language | owner props `lang`, `code`, `streaming`, `meta`; the session-scoped `inject(sessionId)` gives the chat |
 | Something under a turn | `conversation.chat.turnTail` (list) | owner `turn` is a location object: its number is `turn.turn` |
-| Empty chat | `conversation.hero.brand.mark` (single), `conversation.hero.frame` (hoc; shadow `pixel-whale`) | |
+| Empty chat | `conversation.hero.brand.mark` (single) | the fork's hero draws only the mark and Hax's question; DSH's whale frame left with `ui-brand-official`, cut from the web bundle (Plan 018 slice 4) |
 | Above the input | `conversation.input.dock` (list, session) | the to-do dock and queue live there |
 | A right-hand tab | `sidebarRightTabs.register` plus `sidebar.right.pane.tab` keyed | |
 | State from the chat log | a session projection, read with `useProjection(key)` | pure fold over events (`turn/start` has `data.turn`; `tool/call` and `tool/ptc-dispatch-start` carry `name` and `arguments`; hj tools are `mcp__hj__<tool>`) |
 | The campaign's data | `haxjobs-data` reads behind `GET /haxjobs/read` | run `hj --json` from the workspace root |
+| A button that does something | an operation in `hj/lib/ops.mjs`, run through `POST /haxjobs/op` | instant: a checked hj write with an undo; task: Hax in a background chat, its steps in the card's `haxjobs.oplane` seat. Never a sentence typed into a chat |
+| A chat the app starts | `makeCreator` in `haxjobs-data` | pass `agentOptions` from `agentDefaultModel`, as DSH's session controller does, or the first turn fails with no model |
 
 The full seat tree is in DSH's `docs/subsystems/slots.md`, inside `/opt/DSH NEXT/resources/app.asar`. Read it with
 `ELECTRON_RUN_AS_NODE=1 "/opt/DSH NEXT/dsh-desktop-next" -e '...fs.readFileSync(...)'`; the archive is the authority, and
@@ -60,7 +66,11 @@ the online guides are older.
    the Register sheet wins a tie. Match DSH's row metrics (13px, 24px lines) when sitting beside its rows.
 5. **Words.** Every hj tool has a line in `HJ_WORDS` (the test checks it against `hj-mcp.mjs`). A new hj tool needs its
    words in the same change. Unknown tools keep their own name; never invent words for them.
-6. **Client contract** (the `dsh-client-plugin` skill): name and version in every package, `dsh.client.inject` lists
+6. **The DSH NEXT desktop app** opens only profiles whose bundles name `@deepseek-ai/dsh-base` and
+   `@deepseek-ai/dsh-web-app`; Haxjobs and HaxjobsDev, on our forks (Plan 018), open in the browser only. Renaming or removing a
+   profile while the desktop app is open leaves its menu stale, and choosing the old name sends it to Recovery Mode:
+   restart the desktop app after any profile rename.
+7. **Client contract** (the `dsh-client-plugin` skill): name and version in every package, `dsh.client.inject` lists
    packages, `ctx.locale.register(ns, { en: {...} })`, `apply` wrapped in try/catch that logs and rethrows.
 
 ## How to work

@@ -79,6 +79,11 @@ export function lint(text, { formAnswers = false } = {}) {
     (formAnswers ? warnings : errors).push('right-to-work end date: write "full right to work in the UK"; the date goes only into a field that asks for it (person rules, Right to work)')
   }
   for (const e of openerProblems(body)) errors.push(e)
+  // "a, not b" (owner, 2026-11-07: "this kind of sentences is the kind that should be banned. it's a prime giveaway of ai
+  // speak"). Say the positive thing and stop; a needed contrast gets its own sentence (Plan 020: Hax wrote one that passed).
+  for (const m of body.matchAll(/[^.!?\n]*,\s+not\s+(?:a|an|the|just|only|some)?\s*[A-Za-z][^.!?,;:\n]{0,60}[.!?]/g)) {
+    errors.push(`"a, not b" contrast ("${m[0].trim().slice(-70)}"): say the positive thing and stop (person rules, Voice)`)
+  }
   if (/£\s?\d/.test(body)) errors.push('salary figure: never state a number (targeting §2)')
   for (const m of body.matchAll(/\+?\d[\d ()-]{8,}\d/g)) {
     if (m[0].replace(/\D/g, '').length >= 10) errors.push(`looks like a phone number: ${m[0]}`)
@@ -137,6 +142,9 @@ function selfTest() {
   assert.ok(lint('Hi Sam, I was going through my connections and saw your work.').errors.some((e) => e.includes('how they were found')))
   assert.ok(lint('Hi Sam, are you hiring for the agents team?\n\nHi Jo, are you hiring for the data team?').errors.some((e) => e.includes('open the same way')))
   assert.ok(!lint('Hi Sam, how do you test your review agents?\n\nHi Jo, is Seccl hiring engineers?').errors.some((e) => /opener|open the same/.test(e)))
+  assert.ok(lint('A bad turn is broken code someone has to live with, not a poor sentence.').errors.some((e) => e.includes('"a, not b"')))
+  assert.ok(lint('I build AI systems that do a job, not demos.').errors.some((e) => e.includes('"a, not b"')))
+  assert.ok(!lint('I did not stop there. Whether or not it ships, I test it.').errors.some((e) => e.includes('"a, not b"')))
   console.log('lint self-test ok')
 }
 

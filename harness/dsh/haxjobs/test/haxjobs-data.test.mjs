@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { Readable } from 'node:stream'
 import { test } from 'node:test'
-import { READS, ROUTE, PAPERS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, makeCvRoute } from '../haxjobs-data/index.js'
+import { READS, ROUTE, PAPERS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, makeCvRoute, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, agentOptionsFrom } from '../haxjobs-data/index.js'
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..')
 
@@ -78,7 +78,7 @@ test('live: hj next --json from the real campaign parses and leaves the timeline
 
 test('the bundle mounts haxjobs-data by file path with the repo root pinned, and injects webServer and agents', async () => {
   const mod = await import('../haxjobs-data/index.js')
-  assert.deepEqual(mod.inject, ['webServer', 'agents', 'agentPresets', 'permissionPresets', 'sessionTitle', 'workspaceRegistry'])
+  assert.deepEqual(mod.inject, ['webServer', 'agents', 'agentPresets', 'permissionPresets', 'sessionTitle', 'workspaceRegistry', 'agentDefaultModel'])
   const patch = readFileSync(join(import.meta.dirname, '..', 'cordis.patch.yml'), 'utf8')
   assert.match(patch, /- id: haxjobs-data\n\s+name: file:\/\/.*\/harness\/dsh\/haxjobs\/haxjobs-data\/index\.js\n\s+config:\n\s+root: \//)
 })
@@ -222,4 +222,105 @@ test('017i: the CV route serves a PDF inline and refuses a name it does not have
   assert.match(ok.headers.get('content-disposition'), /inline/)
   const missing = await route(req('software'))
   assert.equal(missing.status, 404)
+})
+
+// ---- 017k: operations, which live in hj ----
+
+test('017k: an op body names an operation and a role, or a session to stop; anything else is refused', () => {
+  assert.deepEqual(parseOp({ op: 'later', app_id: '2026-12-05-acme-analyst', by_date: '2026-12-10' }), { op: 'later', app_id: '2026-12-05-acme-analyst', by_date: '2026-12-10' })
+  assert.deepEqual(parseOp({ stop: 'haxjobs-1' }), { stop: 'haxjobs-1' })
+  assert.throws(() => parseOp({ op: 'later; rm -rf', app_id: '2026-12-05-acme-analyst' }), /operation name/)
+  assert.throws(() => parseOp({ op: 'later', app_id: '../x' }), /role id/)
+  assert.throws(() => parseOp({ op: 'later', app_id: '2026-12-05-acme-analyst', by_date: 'Friday' }), /YYYY-MM-DD/)
+  assert.throws(() => parseOp({ stop: 'not a session!' }), /session/)
+})
+
+test('017k: plan reads, run writes as the owner through the app, and the arguments are a list, never a shell line', () => {
+  assert.deepEqual(opArgs('plan', { op: 'later', app_id: 'a' }), ['op', 'plan', 'later', '--app', 'a', '--json'])
+  const run = opArgs('run', { op: 'later', app_id: 'a', by_date: '2026-12-10' })
+  assert.deepEqual(run.slice(0, 6), ['op', 'run', 'later', '--app', 'a', '--json'])
+  assert.equal(run[run.indexOf('--by') + 1], OP_CALLER.by)
+  assert.equal(run[run.indexOf('--model') + 1], 'haxjobs-app')
+  assert.equal(run[run.indexOf('--client') + 1], 'HaxJobs app')
+  assert.equal(run[run.indexOf('--by-date') + 1], '2026-12-10')
+})
+
+test('017k: the op route runs an instant op through hj, starts Hax on a task op, and stops only what it started', async () => {
+  const hjCalls = [], sent = [], cancelled = []
+  const hj = async (args) => {
+    hjCalls.push(args)
+    if (args[2] === 'not_for_me') return args[1] === 'plan' ? { kind: 'instant' } : { said: 'Put Acme, Analyst aside', undo: 'bring_back', wrote: true }
+    if (args[2] === 'prepare_interview') return { kind: 'task', title: 'Prep: Kroo, Analyst', prompt: 'Prepare Test for the interview', result: 'campaign/applications/x/interview.md' }
+    throw Object.assign(new Error('hj op: "nope" is not an operation'), { status: 422 })
+  }
+  const titles = []
+  const made = { sessionId: 'haxjobs-9', agent: { followup: (m) => sent.push(m), cancel: (c) => cancelled.push(c) } }
+  const agents = { get: (id) => (id === 'haxjobs-9' ? made.agent : id === 'other' ? { cancel: () => cancelled.push('other') } : undefined) }
+  const handler = makeOp({ port: 3199, hj, agents, create: async ({ title }) => { titles.push(title); return made } })
+  const call = async (body) => {
+    const req = Readable.from([Buffer.from(JSON.stringify(body))])
+    req.method = 'POST'
+    req.headers = { host: '127.0.0.1:3199', origin: 'http://127.0.0.1:3199', 'sec-fetch-site': 'same-origin' }
+    let resolve
+    const done = new Promise((r) => { resolve = r })
+    const res = { statusCode: 0, headers: {}, setHeader(k, v) { this.headers[k] = v }, end(text) { this.body = text; resolve() } }
+    await handler(req, res)
+    await done
+    return { status: res.statusCode, body: JSON.parse(res.body) }
+  }
+  const instant = await call({ op: 'not_for_me', app_id: '2026-12-05-acme-analyst' })
+  assert.equal(instant.status, 200)
+  assert.deepEqual(instant.body, { ok: true, kind: 'instant', op: 'not_for_me', app_id: '2026-12-05-acme-analyst', said: 'Put Acme, Analyst aside', undo: 'bring_back' })
+  assert.deepEqual(hjCalls.map((a) => a[1]), ['plan', 'run'])
+  assert.equal(sent.length, 0, 'an instant op calls no model')
+  const task = await call({ op: 'prepare_interview', app_id: '2026-12-01-kroo-analyst' })
+  assert.equal(task.body.kind, 'task')
+  assert.equal(task.body.sessionId, 'haxjobs-9')
+  assert.deepEqual(titles, ['Prep: Kroo, Analyst'])
+  assert.equal(sent.length, 1)
+  assert.deepEqual(sent[0].content, [{ type: 'text', text: 'Prepare Test for the interview' }])
+  assert.equal(hjCalls.filter((a) => a[1] === 'run').length, 1, 'a task is never run through hj; Hax carries it out')
+  const refused = await call({ op: 'nope', app_id: '2026-12-01-kroo-analyst' })
+  assert.equal(refused.status, 422)
+  assert.match(refused.body.error, /not an operation/)
+  assert.equal((await call({ stop: 'other' })).status, 404, 'a chat the app did not start is not stopped from here')
+  const stopped = await call({ stop: 'haxjobs-9' })
+  assert.equal(stopped.status, 200)
+  assert.deepEqual(cancelled, [{ kind: 'user' }])
+})
+
+test('017k: runHj carries hj\'s own refusal back in its words', async () => {
+  const exec = async () => { throw Object.assign(new Error('Command failed'), { stderr: 'hj op: 2026-12-05-x is not in the timeline\n' }) }
+  await assert.rejects(runHj(['op', 'plan', 'later'], { root: '/r', exec }), (e) => e.status === 422 && /not in the timeline/.test(e.message))
+})
+
+test('017k: a chat the app starts gets the model DSH gives its own chats, the title it asks for, and the app\'s permission', async () => {
+  let selection = { provider: 'deepseek-api-key', model: 'deepseek-flash' }
+  const opts = agentOptionsFrom({ currentSelection: () => selection })
+  assert.equal(opts.model, 'deepseek-flash')
+  selection = { provider: 'deepseek-api-key', model: 'other' }
+  assert.equal(opts.model, 'other', 'read live, as the session controller does')
+  assert.equal(agentOptionsFrom(undefined), null)
+  const seen = {}
+  const session = { id: 's' }
+  const ctx = {
+    agents: { create: async (o) => { seen.create = o; return { agent: { session } } } },
+    agentPresets: { resolve: async () => ({ id: 'hax' }), acquireScope: async () => ({ [Symbol.dispose]: () => { seen.disposed = true } }), mount: async () => {} },
+    workspaceRegistry: { create: async (p) => ({ path: p, attachSession: async (id) => { seen.attached = id } }) },
+    permissionPresets: { set: (s, p) => { seen.permission = p } },
+    sessionTitle: { rename: (s, t) => { seen.title = t } },
+    agentDefaultModel: { currentSelection: () => ({ provider: 'deepseek-api-key', model: 'deepseek-flash' }) },
+  }
+  const create = makeCreator(ctx, { workspace: '/sb/ws', permissionPreset: 'campaign', title: 'Today' })
+  const made = await create({ title: 'Prep: Kroo, Analyst' })
+  assert.match(made.sessionId, /^haxjobs-/)
+  assert.equal(seen.create.agentOptions.provider, 'deepseek-api-key')
+  assert.equal(seen.create.agentOptions.model, 'deepseek-flash')
+  assert.equal(seen.create.meta.cwd, '/sb/ws')
+  assert.equal(seen.title, 'Prep: Kroo, Analyst')
+  assert.equal(seen.permission, 'campaign')
+  assert.equal(seen.attached, made.sessionId)
+  assert.ok(seen.disposed)
+  await create()
+  assert.equal(seen.title, 'Today', 'an answer with no title starts the home chat')
 })

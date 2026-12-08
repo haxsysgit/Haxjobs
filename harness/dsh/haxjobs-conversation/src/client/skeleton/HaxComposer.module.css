@@ -1,0 +1,40 @@
+/* HaxJobs' composer bar (Plan 018 slice 4), moved from haxjobs-shell's COMPOSER_CSS. Its colours are the page's theme
+   aliases (haxjobs-theme.css sets them to the Register palette, dark and light), with the dark values as fallbacks. */
+.composer {
+  --bg: var(--dsw-alias-bg-base, #0e1311); --panel: var(--dsw-alias-bg-layer-1, #141b18);
+  --line: var(--dsw-alias-border-l1, rgba(235, 231, 218, .11)); --text: var(--dsw-alias-label-primary, #ebe7da);
+  --text-2: var(--dsw-alias-label-secondary, #a9b1a5); --text-3: var(--dsw-alias-label-tertiary, #8d968b);
+  --accent: #cdae5c; --on-accent: #15110a;
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px 10px;
+  background: var(--bg);
+}
+.composer * { box-sizing: border-box; }
+.hero { background: transparent; }
+.row {
+  display: flex; align-items: flex-end; gap: 8px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 8px;
+}
+.row:focus-within { border-color: var(--accent); }
+.box {
+  flex: 1; min-width: 0; min-height: 28px; max-height: 180px; resize: none; border: 0; outline: none;
+  background: none; color: var(--text); font: inherit; padding: 6px 8px;
+}
+.box::placeholder { color: var(--text-3); }
+.send {
+  all: unset; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 64px; min-height: 44px; padding: 0 16px; border-radius: 10px;
+  background: var(--accent); color: var(--on-accent); font-weight: 700;
+}
+.send[disabled] { opacity: .45; cursor: default; }
+.send:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hint { margin: 6px 2px 0; font-size: 12.5px; color: var(--text-3); }
+.note {
+  margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--panel); color: var(--text-2);
+}

@@ -4,26 +4,23 @@
 # Rules for this file (root 017 "Data rule", changed by the owner on 2026-12-07; test/bundle.test.mjs checks them):
 # - no row may disable ui-chat or ui-conversation: the chat's plumbing (session log, assembly, input actions) stays
 #   DSH's, and HaxJobs draws over it through seats (017h);
-# - the only shipped window row switched off is ui-sidebar (017b S1): HaxJobs draws the left column itself;
+# - no shipped window row is switched off here: what the app does not use is not in its own bundles (harness/dsh/haxjobs-base
+#   and haxjobs-web, Plan 018), DSH's sidebar among them, since HaxJobs draws the left column itself (017b S1);
 # - Hax works on the real search through the hj tools and their checks (owner, 2026-12-07: "yes, write the real search
 #   through hj"), so the Hax bundle's own mcp-hj and hax-activity rows stand. The sandbox copy is for rehearsals only:
 #   `dev.patch.yml`, which the HaxjobsDev launch entry passes with --patch;
-# - no browser: nothing run from the app can send, submit or apply. Sending stays where the person rules put it.
+# - the browser is the owner's own Chrome through the HaxJobs extension (Plan 020 slice 2, owner 2026-12-08: "I NEED TO HAVE
+#   A FULLY FUNCTIONAL AGENT"): the day's tab group only, human mode on bot-sensitive sites, his Stop ends the task.
+#   Hax submits and sends only what the person rules let it; the sandbox (dev.patch.yml) has no browser.
 
-# 017b S1: DSH's own sidebar and its Workspaces list leave the window (owner, 2026-11-24: "is that Workspaces section
-# needed? then thats 2 sidebar, looks like an app in a app"). haxjobs-shell registers the column in the `sidebar` seat
-# and declares `sidebar.settings` and `sidebar.panellist`, so Settings, Plugins and Automation tasks stay reachable.
-- id: ui-sidebar
-  name: '@deepseek-ai/dsh-client-ui-sidebar'
-  disabled: true
-
-# No browser, whatever HJ_BROWSER says.
+# Plan 020 slice 2: Hax uses the owner's Chrome (the HaxJobs extension), whatever HJ_BROWSER says; the headless harness
+# browser stays off.
 - id: mcp-browser
   name: '@deepseek-ai/dsh-mcp-client'
   disabled: true
 - id: mcp-browser-owner
   name: '@deepseek-ai/dsh-mcp-client'
-  disabled: true
+  disabled: false
 
 # The label in the chat header says where the chat runs.
 - id: hax-label

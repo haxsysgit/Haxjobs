@@ -3,9 +3,8 @@
 // A classic module for window.__ModuleLoader__, like harness/dsh/hax/hax-label/client.js.
 //
 // Plan 017a S5 made the front door: a page in the window's `main` seat. Plan 017b S1 makes the app own the window: the
-// shipped sidebar (`ui-sidebar`) is switched off in the bundle's patch, and this module registers the left column itself
-// in the frame's `sidebar` seat (a `single` seat: the lowest `priority` shows, so -1 also wins if the shipped one is ever
-// mounted). The column declares two of the seats the shipped sidebar declared, so the plugins that fill them still do:
+// shipped sidebar (`ui-sidebar`) is not in the bundle (switched off in 017b S1, cut from haxjobs-web in Plan 018), and this
+// module registers the left column itself, as the only occupant of the frame's `sidebar` seat. The column declares two of the seats the shipped sidebar declared, so the plugins that fill them still do:
 // - `sidebar.settings`: ui-settings-general draws its Settings row there;
 // - `sidebar.panellist`: the Plugins page and Automation tasks register their entries; the column lists them, folded,
 //   under System.
@@ -136,7 +135,7 @@ window.__ModuleLoader__.load({
       { id: 'replies', label: 'Replies and interviews', in: 'search', icon: 'replies' },
       { id: 'sent', label: 'Sent, no reply', in: 'search', icon: 'sent' },
       { id: 'people', label: 'People', in: 'search', icon: 'people' },
-      { id: 'held', label: 'On hold', in: 'search', icon: 'held' },
+      { id: 'held', label: 'Bin', in: 'search', icon: 'held' },
       { group: 'You', fold: 'you', icon: 'writing' },
       { id: 'record', label: 'Your record', later: '017f', in: 'you', icon: 'writing' },
       { id: 'cvs', label: 'CVs', later: '017d', in: 'you', icon: 'cvs' },
@@ -299,7 +298,9 @@ window.__ModuleLoader__.load({
     function homeSession({ list, workspaces, workspace, stored }) {
       const ws = appWorkspace(workspaces?.items, workspace)
       const archived = new Set(workspaces?.archivedSessionIds ?? [])
-      const ok = stored && ws && (ws.sessionIds ?? []).includes(stored) && !archived.has(stored) && list?.byId?.[stored]
+      // 2026-12-07: a stored home that never had a message is an empty draft, not a home. One left from the HaxApp days
+      // (its permission preset gone) could not be opened, and DSH's own new chat reused it, so Talk stayed blank.
+      const ok = stored && ws && (ws.sessionIds ?? []).includes(stored) && !archived.has(stored) && list?.byId?.[stored] && !list.byId[stored].blank
       return ok ? { id: stored, make: false } : { id: null, make: true }
     }
 
@@ -357,8 +358,11 @@ window.__ModuleLoader__.load({
         }
         const h = /^(#{1,6})\s+(.*)$/.exec(line)
         const li = /^(?:[-*+]|\d+[.)])\s+(.*)$/.exec(line)
+        // 017k: an indented line under a list item is that item wrapped, not a new paragraph.
+        const last = out.at(-1)
         if (h) { flush(); out.push({ t: 'h', level: h[1].length, text: h[2].trim() }) }
         else if (li) { flush(); out.push({ t: 'li', text: li[1].trim() }) }
+        else if (!para.length && last?.t === 'li' && /^\s+/.test(raw)) last.text = `${last.text} ${line}`
         else para.push(line)
       }
       flush()
@@ -433,12 +437,7 @@ window.__ModuleLoader__.load({
       return t ? t[0].toUpperCase() + t.slice(1) : ''
     }
 
-    /** 017h S1: a draft can be sent when it has words and the bar is neither disabled nor blocked. */
-    function composerReady(text, { disabled, blocked } = {}) {
-      return Boolean(String(text ?? '').trim()) && !disabled && !blocked
-    }
-
-    const shape = { pinsFolded, humanStep, turnText, roleCards, mdBlocks, canvasStack, paperOrder, humanise, inboxRole, isHeld, waiting, counts, when, config, viewKeys, systemEntries, appWorkspace, chatRows, taskPrompt, laneIds, stepState, taskState, pendingOf, editSteps, openPart, steerText, proposalMatches, homeSession, urgency, pinsView, liveStrip, places, composerReady, openCount, roleName, reportText, shortStep, hjSay, eventWords, receiptLines, parseRoleIds, parseChoice, standsLine, pathWords, hjTools: () => Object.keys(HJ_WORDS) }
+    const shape = { pinsFolded, humanStep, turnText, roleCards, mdBlocks, canvasStack, paperOrder, humanise, inboxRole, isHeld, waiting, counts, when, config, viewKeys, systemEntries, appWorkspace, chatRows, taskPrompt, laneIds, stepState, taskState, pendingOf, editSteps, openPart, steerText, proposalMatches, homeSession, urgency, pinsView, liveStrip, places, openCount, roleName, reportText, shortStep, hjSay, eventWords, receiptLines, parseRoleIds, parseChoice, standsLine, pathWords, hjTools: () => Object.keys(HJ_WORDS) }
 
     // ---- stores: getSnapshot / subscribe sources, turned into hooks by the slot renderer ----
 
@@ -536,7 +535,7 @@ window.__ModuleLoader__.load({
     // 017g S1: the home chat's id lives in this browser's storage; lost storage only means a new home chat.
     const stash = {
       get: () => { try { return globalThis.localStorage?.getItem(HOME_KEY) ?? null } catch { return null } },
-      set: (id) => { try { globalThis.localStorage?.setItem(HOME_KEY, id) } catch {} homeStore.set(id) },
+      set: (id) => { try { if (id) globalThis.localStorage?.setItem(HOME_KEY, id); else globalThis.localStorage?.removeItem(HOME_KEY) } catch {} homeStore.set(id ?? null) },
     }
     // The pins listen to this, so a home made at start shows them at once, not after a reload (2026-12-03).
     const homeStore = createStore(stash.get())
@@ -552,6 +551,10 @@ window.__ModuleLoader__.load({
       if (!homeReady()) return false
       const r = homeSession({ list: sessionList.getSnapshot(), workspaces: workspaceService.list.getSnapshot(), workspace: config().workspace, stored: stash.get() })
       if (!r.make) { navigation.openSession(r.id); return true }
+      // No home yet: the empty chat with our composer, whose first message makes the home through /haxjobs/answer (in
+      // the app's workspace, under its permission, with the model). No DSH blank draft, which it would reuse.
+      if (stash.get()) stash.set(null)
+      if (typeof navigation.clearMain === 'function') { navigation.clearMain(); return true }
       const before = navigation.mainReference?.sessionId
       navigation.startSession(appWorkspaceId(), { agentPreset: 'hax' })
       // startSession returns nothing; the new chat is the main view's session once it has switched away from the
@@ -855,20 +858,6 @@ window.__ModuleLoader__.load({
 .hxa-cards{max-height:none;overflow:visible;padding:2px 0 6px;margin:6px 0 0;display:flex;flex-direction:column;gap:8px;max-width:44em}
 `
     // 017h S1: the composer bar, ours. A quiet box in the panel colour, one accent Send.
-    const COMPOSER_CSS = `
-.hxa-composer{${TOKENS}color:var(--text);font-family:var(--font);font-size:15px;line-height:1.45;box-sizing:border-box;width:100%;padding:8px 10px 10px;background:var(--bg)}
-.hxa-composer *{box-sizing:border-box}
-.hxa-composer .row{display:flex;align-items:flex-end;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px}
-.hxa-composer .row:focus-within{border-color:var(--accent)}
-.hxa-composer .box{flex:1;min-width:0;min-height:28px;max-height:180px;resize:none;border:0;outline:none;background:none;color:var(--text);font:inherit;padding:6px 8px}
-.hxa-composer .box::placeholder{color:var(--text-3)}
-.hxa-composer .send{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-width:64px;min-height:44px;padding:0 16px;border-radius:10px;background:var(--accent);color:var(--on-accent);font-weight:700}
-.hxa-composer .send[disabled]{opacity:.45;cursor:default}
-.hxa-composer .send:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.hxa-composer .hint{margin:6px 2px 0;font-size:12.5px;color:var(--text-3)}
-.hxa-composer .note{margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text-2)}
-.hxa-composer.empty{padding:12px;color:var(--text-3)}
-`
 
     // 017i S1: the Register window, scoped to the rail and the page root. Dark first, light from the store.
     const HX_CSS = `
@@ -1045,6 +1034,11 @@ window.__ModuleLoader__.load({
 .hx-story .d{color:var(--faint);white-space:nowrap}
 .hx-story .s{display:block;color:var(--faint);font-size:var(--t-xs)}
 .hx-story li.you .t>span:first-child{color:var(--ink);font-weight:600}
+.hx-dos-paper{font-size:var(--t-s);color:var(--ink);line-height:1.6;max-width:44em}
+.hx-dos-paper h3,.hx-dos-paper h4,.hx-dos-paper h5,.hx-dos-paper h6{text-transform:none;letter-spacing:0;color:var(--ink);font-weight:600}
+.hx-dos-paper h3{font-size:var(--t-b);font-family:var(--serif);margin:var(--s4) 0 var(--s1)}.hx-dos-paper h4,.hx-dos-paper h5,.hx-dos-paper h6{font-size:var(--t-s);margin:var(--s3) 0 var(--s1)}
+.hx-dos-paper p{margin:0 0 var(--s2)}.hx-dos-paper ul{margin:0 0 var(--s2);padding-left:20px;list-style:disc}.hx-dos-paper li{margin:2px 0}
+.hx-dos-paper table{border-collapse:collapse;font-size:var(--t-xs)}.hx-dos-paper td,.hx-dos-paper th{border:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top}
 .hx-advert{background:var(--paper);color:var(--paper-ink);padding:var(--s5);border-radius:var(--r1);font-family:var(--serif);font-size:var(--t-b);line-height:1.6;white-space:pre-line}
 .hx-paper-block{background:var(--paper);color:var(--paper-ink);padding:var(--s5);border-radius:var(--r1);font-family:var(--serif);font-size:var(--t-b);line-height:1.6;max-height:420px;overflow:auto;white-space:pre-wrap}
 .hx-paper-block h4,.hx-paper-block h5{color:var(--paper-ink)}
@@ -1077,6 +1071,14 @@ window.__ModuleLoader__.load({
 .hx-step.live .dot{background:var(--brass);border-color:var(--brass);animation:hx-breathe 2s ease-in-out infinite}
 .hx-step .did{display:block;color:var(--faint);font-size:var(--t-xs)}
 .hx-step .hx-step-w{color:var(--faint);font-size:var(--t-xs);display:block;margin-top:2px}
+.hx-op{display:grid;gap:var(--s3);animation:hx-settle var(--dur) var(--ease-out)}
+.hx-op-head{display:flex;gap:var(--s3);align-items:center;flex-wrap:wrap}
+.hx-op-head svg{width:16px;height:16px;flex:none;color:var(--ok)}
+.hx-op-head .hx-label{color:var(--ok)}
+.hx-op-head.live .hx-label{color:var(--brass)}
+.hx-op-head.failed .hx-label{color:var(--bad,#c0392b)}
+.hx-op .hx-steps{padding:0;border:1px solid var(--line);border-radius:var(--r,8px);padding:0 var(--s3)}
+.hx-op .hx-steps .hx-step:first-child{border-top:0}
 .hx-talk-head{display:grid;grid-template-rows:auto auto;background:var(--ground);color:var(--ink)}
 .hx-talk-headbar{display:flex;align-items:center;gap:var(--s3);min-height:48px;padding:0 var(--s6);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .hx-talk-headbar > *{min-width:0}
@@ -1086,7 +1088,7 @@ window.__ModuleLoader__.load({
 @media (prefers-reduced-motion:reduce){.hx-theme *{animation:none!important;transition:none!important}}
 `
 
-    function Style() { return h('style', null, CSS + LANE_CSS + TODAY_CSS + PINS_CSS + CANVAS_CSS + CARDS_CSS + COMPOSER_CSS) }
+    function Style() { return h('style', null, CSS + LANE_CSS + TODAY_CSS + PINS_CSS + CANVAS_CSS + CARDS_CSS) }
     function HxStyle() { return h('style', null, HX_CSS) }
 
     // ---- the column (the frame's `sidebar` seat) ----
@@ -1231,7 +1233,7 @@ window.__ModuleLoader__.load({
             h(Ask, { ask, item: { kind: 'question', q } }))))
       }
       if (w.held.length) out.push(h('div', { className: 'held', key: 'held' },
-        h('span', null, h('b', null, `On hold, ${w.held.length}: `), cfg.held.map((r) => r.why).join('; '), '. Kept out of this list.')))
+        h('span', null, h('b', null, `In the bin, ${w.held.length}: `), cfg.held.map((r) => r.why).join('; '), '. Kept out of this list.')))
       return out
     }
 
@@ -1472,7 +1474,7 @@ window.__ModuleLoader__.load({
     }
 
     // 017g S3: the roles a reply names, drawn under it from the search's own data.
-    const STATE_LABEL = { to_send: 'Ready to go', waiting: 'Sent, waiting', replied: 'They replied', saved: 'Kept for later', held: 'On hold' }
+    const STATE_LABEL = { to_send: 'Ready to go', waiting: 'Sent, waiting', replied: 'They replied', saved: 'Kept for later', held: 'In the bin' }
     function Cards({ turn, useChat, useCampaign, inputActions, answer, show }) {
       let nodes
       try { nodes = typeof useChat === 'function' ? useChat((x) => x?.legacy?.nodes) : undefined } catch { nodes = undefined }
@@ -1494,66 +1496,6 @@ window.__ModuleLoader__.load({
         }))
     }
 
-    // 017h S1: our composer bar. It fills the shipped `conversation.composer.bar` seat (a `single` seat: the lower
-    // priority wins), so the shell keeps the transcript, the pins above it, the queue and the approval takeovers, and
-    // the input is ours. Enter sends, Shift+Enter starts a new line; a blocked or disabled bar says so and sends nothing.
-    function Composer({ sessionId, inputActions, variant, disabled, blocked, placeholder }) {
-      const [text, setText] = React.useState('')
-      const box = React.useRef(null)
-      React.useEffect(() => {
-        if (typeof document === 'undefined') return undefined
-        const onKey = (e) => {
-          if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return
-          const t = e.target
-          if (/^(INPUT|TEXTAREA|SELECT)$/.test(t?.tagName ?? '') || t?.isContentEditable) return
-          if (box.current) { e.preventDefault(); box.current.focus() }
-        }
-        document.addEventListener('keydown', onKey)
-        return () => document.removeEventListener('keydown', onKey)
-      }, [])
-      const [starting, setStarting] = React.useState(false)
-      const [startError, setStartError] = React.useState(null)
-      // 017j: with no chat open (the empty chat), the first message starts the home chat in the app's workspace, through
-      // the answer route, and opens it. The person never has to pick a workspace or a mode.
-      const start = async () => {
-        const t = text.trim()
-        if (!t || starting) return
-        setStarting(true); setStartError(null)
-        try {
-          const body = await postAnswer(homeId() ?? null, t)
-          setText('')
-          if (body?.sessionId) openChat(body.sessionId)
-        } catch (error) { setStartError(String(error?.message ?? error)) } finally { setStarting(false) }
-      }
-      const ready = sessionId ? composerReady(text, { disabled, blocked }) : Boolean(text.trim()) && !starting
-      const send = () => {
-        if (!sessionId) { start(); return }
-        if (!ready || !inputActions) return
-        try {
-          inputActions.setDraft(text.trim())
-          inputActions.submit()
-          setText('')
-        } catch (error) { console.warn('haxjobs-shell: could not send from the composer', error) }
-      }
-      return h('div', { className: `hxa-composer${variant === 'hero' ? ' hero' : ''}` },
-        h(Style),
-        blocked
-          ? h('p', { className: 'note' }, blocked.reason ?? 'Wait a moment.')
-          : h('div', { className: 'row' },
-            h('textarea', {
-              ref: box, className: 'box', rows: 1, value: text,
-              // DSH's own placeholder speaks to a coding agent ("Describe what you want to build"); the app's speaks to Hax.
-              placeholder: 'Tell Hax what you need',
-              'aria-label': 'Message Hax',
-              disabled: Boolean(disabled) || starting,
-              onChange: (e) => setText(e.target.value),
-              onKeyDown: (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } },
-            }),
-            h('button', { type: 'button', className: 'send', disabled: !ready, onClick: send }, 'Send')),
-        startError ? h('p', { className: 'note', role: 'alert' }, startError) : null,
-        h('p', { className: 'hint' }, starting ? 'Starting the chat with Hax…' : 'Enter sends, Shift+Enter starts a new line.'))
-    }
-
     function Body({ view, data, cfg, ask, draft }) {
       if (view.id === 'today') return h(Today, { t: data.today, draft: draft ?? (() => false), name: data.today?.person ?? null })
       const steps = data.next?.steps ?? []
@@ -1562,7 +1504,7 @@ window.__ModuleLoader__.load({
       if (view.id === 'people') return h(People, { people: data.people, ask })
       if (view.id === 'replies') return h(StepList, { steps: steps.filter((s) => s.state === 'replied'), empty: 'No replies waiting.', ask })
       if (view.id === 'sent') return h(StepList, { steps: steps.filter((s) => s.state === 'waiting'), empty: 'Nothing sent is waiting for a reply.', ask })
-      if (view.id === 'held') return h(StepList, { steps: steps.filter((s) => isHeld(s, cfg.held)), empty: 'Nothing is on hold.', ask })
+      if (view.id === 'held') return h(StepList, { steps: steps.filter((s) => isHeld(s, cfg.held)), empty: 'The bin is empty.', ask })
       if (view.id === 'roles') return h(StepList, { steps: steps.filter((s) => !isHeld(s, cfg.held)), empty: 'No roles in flight.', ask })
       return null
     }
@@ -1627,9 +1569,12 @@ window.__ModuleLoader__.load({
     }
 
     /** Open consultations today, including the ones `hj today` folded into `more`. */
-    function openCount(today) {
+    /** What needs the person: every consultation (more_total counts the ones past the first four, shown or not), less what they answered today. */
+    function openCount(today, sent = loadSent()) {
       if (!today) return 0
-      return today.more_total ?? ((today.consultations?.length ?? 0) + (today.more?.length ?? 0))
+      const shown = [...(today.consultations ?? []), ...(today.more ?? [])]
+      const total = (today.consultations?.length ?? 0) + (today.more_total ?? today.more?.length ?? 0)
+      return Math.max(0, total - shown.filter((c) => sent?.[c.id]).length)
     }
 
     /** A role id as a title: the date dropped, the trailing code or number dropped, the first letter capital. */
@@ -1673,6 +1618,41 @@ window.__ModuleLoader__.load({
       try { globalThis.localStorage?.setItem(SENT_KEY, JSON.stringify(next)) } catch {}
       return next
     }
+    function unmarkSent(id) {
+      const next = { ...loadSent() }
+      delete next[id]
+      try { globalThis.localStorage?.setItem(SENT_KEY, JSON.stringify(next)) } catch {}
+      return next
+    }
+
+    // 017k: what an operation run from a card did, kept for the day like the sent marks: an instant one's words and
+    // undo, a task's chat. The operation itself is hj's; this only remembers what the card shows.
+    const OPS_KEY = 'haxjobs.ops.v1'
+    function loadOps() {
+      try {
+        const raw = JSON.parse(globalThis.localStorage?.getItem(OPS_KEY) ?? '{}')
+        const day = todayKey()
+        return Object.fromEntries(Object.entries(raw).filter(([, o]) => String(o?.at ?? '').startsWith(day)))
+      } catch { return {} }
+    }
+    function keepOp(id, value) {
+      const next = { ...loadOps() }
+      if (value) next[id] = { ...value, at: new Date().toISOString() }
+      else delete next[id]
+      try { globalThis.localStorage?.setItem(OPS_KEY, JSON.stringify(next)) } catch {}
+      return next
+    }
+    /** POST /haxjobs/op: run an operation ({ op, app_id }) or stop a task ({ stop }). */
+    async function callOp(body) {
+      const res = await globalThis.fetch('/haxjobs/op', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify(body),
+      })
+      const out = await res.json().catch(() => ({}))
+      if (!res.ok || out.ok === false) throw Object.assign(new Error(out.error || `the operation did not run (${res.status})`), { status: res.status })
+      return out
+    }
 
     /** The one write: the answer is the client's message to the agent that owns the home chat. */
     async function sendToHax(sessionId, text) {
@@ -1684,6 +1664,17 @@ window.__ModuleLoader__.load({
       const body = await res.json().catch(() => ({}))
       if (!res.ok || body.ok === false) throw Object.assign(new Error(body.error || `the answer did not send (${res.status})`), { status: res.status })
       return body
+    }
+    /** Plan 018 slice 4: the empty chat's first message, from the fork's composer, starts the home chat and opens it. */
+    function listenStartChat() {
+      if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return () => {}
+      const onStart = (e) => {
+        const text = String(e?.detail?.text ?? '').trim()
+        if (!text || typeof e.detail.respond !== 'function') return
+        e.detail.respond(postAnswer(homeId() ?? null, text).then((body) => { if (body?.sessionId) openChat(body.sessionId); return body }))
+      }
+      window.addEventListener('haxjobs:start-chat', onStart)
+      return () => window.removeEventListener('haxjobs:start-chat', onStart)
     }
     async function postAnswer(sessionId, text) {
       const body = await sendToHax(sessionId, text)
@@ -1726,20 +1717,7 @@ window.__ModuleLoader__.load({
       return `I ${bits.join(', ')}${replyText ? `, and ${replyText}` : ''}.`
     }
 
-    // 017i S6: the DSH chrome (the chat, its header, menus) follows the app's Register theme. The DSH aliases are
-    // forced on the page root; the app's light switch moves them too.
-    const DSH_CSS = `
-body{--dsw-alias-bg-base:#0e1311!important;--dsw-alias-bg-layer-1:#141b18!important;--dsw-alias-bg-layer-2:#1b2420!important;--dsw-alias-bg-layer-3:#1b2420!important;--dsw-alias-bg-layer-4:#1b2420!important;--dsw-alias-bg-module-platform:#141b18!important;--dsw-alias-label-primary:#ebe7da!important;--dsw-alias-label-secondary:#a9b1a5!important;--dsw-alias-label-tertiary:#8d968b!important;--dsw-alias-label-caption:#8d968b!important;--dsw-alias-label-dimmed:#8d968b!important;--dsw-alias-border-l1:rgba(235,231,218,.11)!important;--dsw-alias-border-l2:rgba(235,231,218,.18)!important;--dsw-alias-border-l3:rgba(235,231,218,.24)!important;--dsw-alias-border-l4:rgba(235,231,218,.3)!important;--dsw-alias-brand-primary:#cdae5c!important;--dsw-alias-link:#cdae5c!important;--dsw-alias-button-primary-fill:#cdae5c!important;--dsw-alias-button-primary-hover:#d8bd72!important;--dsw-alias-interactive-bg-hover:rgba(205,174,92,.12)!important;--dsw-alias-interactive-bg-active:rgba(205,174,92,.18)!important;--dsw-font-family:"Segoe UI",system-ui,-apple-system,sans-serif!important;--hx-chat-serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}
-html[data-hx-theme="light"] body{--dsw-alias-bg-base:#f1f2ef!important;--dsw-alias-bg-layer-1:#ffffff!important;--dsw-alias-bg-layer-2:#ffffff!important;--dsw-alias-bg-layer-3:#ffffff!important;--dsw-alias-bg-module-platform:#ffffff!important;--dsw-alias-label-primary:#131815!important;--dsw-alias-label-secondary:#46504a!important;--dsw-alias-label-tertiary:#535d56!important;--dsw-alias-label-caption:#535d56!important;--dsw-alias-border-l1:rgba(19,24,21,.12)!important;--dsw-alias-border-l2:rgba(19,24,21,.2)!important;--dsw-alias-border-l3:rgba(19,24,21,.28)!important;--dsw-alias-brand-primary:#6b5316!important;--dsw-alias-link:#6b5316!important;--dsw-alias-button-primary-fill:#6b5316!important}
-/* Hax's messages read like a letter; the person's stay plain UI. */
-[data-chat-flow-kind="assistant"] :where(p,li,h1,h2,h3,h4,h5,blockquote,td){font-family:var(--hx-chat-serif)}
-[data-chat-flow-kind="assistant"] :where(p,li){font-size:16.5px;line-height:1.6}
-[data-chat-flow-kind="user"] [data-message-bubble]{background:var(--dsw-alias-bg-layer-2)!important;color:var(--dsw-alias-label-primary)!important;border:1px solid var(--dsw-alias-border-l1)!important;border-radius:8px!important}
-[data-chat-flow-kind="user"] [data-message-bubble] :where(span,p){font-family:var(--dsw-font-family)}
-[data-chat-flow-kind="turn-process"] button{color:var(--dsw-alias-label-secondary)}
-`
-
-    function HxStyleTag() { return h('style', null, HX_CSS + DSH_CSS) }
+    function HxStyleTag() { return h('style', null, HX_CSS) }
 
     /** The page frame every page we own shares: the Hax line, then the page in a scroll area. */
     function HxPage({ id, useTheme, useSessions, useWorkspaces, useSessionStatus, select, children }) {
@@ -1797,10 +1775,10 @@ html[data-hx-theme="light"] body{--dsw-alias-bg-base:#f1f2ef!important;--dsw-ali
             : h('div', { className: 'hx-mark' }, h('b', null, 'Hax'), h('span', null, 'works for you'))
         })(),
         PLACES.map((p) => h('button', {
-          key: p.id, type: 'button', className: 'hx-nav',
+          key: p.id, type: 'button', className: 'hx-nav', title: p.label,
           'aria-current': (p.id === 'talk' ? active === null : active === KEY(p.id)) ? 'page' : undefined,
           // Talk opens the home chat, making it in the app's workspace when there is none (never a blank DSH chat).
-          onClick: () => { if (p.id === 'talk') { if (!openHome()) { const id = homeId(); if (id) openChat(id) } select(null) } else select(KEY(p.id)) },
+          onClick: () => { if (p.id === 'talk') { openHome(); select(null) } else select(KEY(p.id)) },
         },
           h(Icon, { name: p.icon }), h('span', null, p.label),
           p.id === 'today' && open ? h('span', { className: 'hx-count', 'aria-label': `${open} need you` }, String(open)) : null)),
@@ -1811,23 +1789,61 @@ html[data-hx-theme="light"] body{--dsw-alias-bg-base:#f1f2ef!important;--dsw-ali
             'Hax keeps your record on your device. It says nothing about you that you haven’t confirmed.')))
     }
 
-    function TodayView({ useCampaign, useTheme, useSessions, useWorkspaces, useSessionStatus, select, reload }) {
+    function TodayView({ useCampaign, useTheme, useSessions, useWorkspaces, useSessionStatus, SessionProvider, renderSlot, retain, openChat: openChatProp, select, reload }) {
       const data = useCampaign((s) => s)
       const today = data.today
-      const all = today ? [...(today.consultations ?? []), ...(today.more ?? [])] : []
       const [currentId, setCurrentId] = React.useState(null)
       const [sent, setSent] = React.useState(loadSent())
       const [busy, setBusy] = React.useState(null)
       const [error, setError] = React.useState(null)
       const [dossier, setDossier] = React.useState(null)
+      const [ops, setOps] = React.useState(loadOps())
+      // 017k: a card an operation took off Today stays for the day, done, so its Undo and its task stay in reach.
+      const listed = today ? [...(today.consultations ?? []), ...(today.more ?? [])] : []
+      const kept = Object.entries(ops).filter(([id, o]) => o?.card && !listed.some((c) => c.id === id)).map(([, o]) => o.card)
+      const all = [...listed, ...kept]
       const open = all.filter((c) => !sent[c.id])
-      const current = all.find((c) => c.id === currentId) ?? open[0] ?? all[0] ?? null
+      const needs = openCount(today, sent)
+      // 017k: with nothing chosen, a card whose task Hax is running now comes first, so a refresh lands back on it.
+      const running = all.find((c) => ops[c.id]?.kind === 'task' && Date.now() - Date.parse(ops[c.id].at ?? '') < 30 * 60000)
+      const current = all.find((c) => c.id === currentId) ?? running ?? open[0] ?? all[0] ?? null
       const due = open.filter((c) => c.due).length
       const hour = new Date().getHours()
       const hello = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
       const date = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
       const nextSteps = (data.next?.steps ?? []).filter((s) => s.state === 'replied' || s.due).slice(0, 4)
+      // 017k: an answer that is an operation runs in hj through the route; one that opens a paper opens it.
+      const runOp = async (c, name, appId) => {
+        setBusy(c.id); setError(null)
+        try {
+          const out = await callOp({ op: name, app_id: appId })
+          const card = { id: c.id, app_id: c.app_id, kind: c.kind, kind_label: c.kind_label, title: c.title, why: c.why ?? null }
+          if (out.kind === 'task') setOps(keepOp(c.id, { kind: 'task', op: name, app_id: appId, sessionId: out.sessionId, title: out.title, result: out.result, card }))
+          else setOps(keepOp(c.id, { kind: 'instant', op: name, app_id: appId, said: out.said, undo: out.undo, card }))
+          setCurrentId(c.id)
+          setSent(markSent(c.id))
+          reload?.()
+        } catch (err) { setError({ id: c.id, message: String(err.message ?? err) }) } finally { setBusy(null) }
+      }
+      const undo = async (c) => {
+        const o = ops[c.id]
+        if (!o?.undo) return
+        setBusy(c.id); setError(null)
+        try {
+          await callOp({ op: o.undo, app_id: o.app_id })
+          setOps(keepOp(c.id, null)); setSent(unmarkSent(c.id)); reload?.()
+        } catch (err) { setError({ id: c.id, message: String(err.message ?? err) }) } finally { setBusy(null) }
+      }
+      const stop = async (c) => {
+        const o = ops[c.id]
+        if (!o?.sessionId) return
+        try { await callOp({ stop: o.sessionId }) } catch (err) { setError({ id: c.id, message: String(err.message ?? err) }) }
+      }
+      const forget = (c) => { setOps(keepOp(c.id, null)); setSent(unmarkSent(c.id)) }
+      const nextCard = (c) => { const after = all.find((x) => x.id !== c.id && !sent[x.id]); setCurrentId(after?.id ?? null) }
       const send = async (c, a) => {
+        if (a?.open) { setDossier({ id: c.app_id, title: c.title, focus: a.open }); return }
+        if (a?.op?.name) return runOp(c, a.op.name, a.op.app_id ?? c.app_id)
         if (!a?.reply) return
         setBusy(c.id); setError(null)
         try {
@@ -1846,8 +1862,8 @@ html[data-hx-theme="light"] body{--dsw-alias-bg-base:#f1f2ef!important;--dsw-ali
       }
       const wrong = (c) => { startTask(`That’s wrong about ${c.title}: `); select(null) }
       const talk = () => { const id = homeId(); if (id) openChat(id); select(null) }
-      const head = open.length
-        ? `${open.length === 1 ? 'One thing needs you' : `${open.length} things need you`}. ${due ? (due === 1 ? 'One has a time on it.' : `${due} have a time on them.`) : 'None has a time on it.'}`
+      const head = needs
+        ? `${needs === 1 ? 'One thing needs you' : `${needs} things need you`}. ${due ? (due === 1 ? 'One has a time on it.' : `${due} have a time on them.`) : 'None has a time on it.'}`
         : 'Nothing else needs you today.'
       return h(HxPage, { id: 'today', useTheme, useSessions, useWorkspaces, useSessionStatus, select },
         h('header', { className: 'hx-head' },
@@ -1856,7 +1872,11 @@ html[data-hx-theme="light"] body{--dsw-alias-bg-base:#f1f2ef!important;--dsw-ali
           h('p', { className: 'hx-sub', 'aria-live': 'polite' }, head)),
         h('div', { className: 'hx-today' },
           h('div', { className: 'hx-today-main' },
-            current ? h(ConsultCard, { c: current, name: roleName(current.app_id, data.roles?.roles), sent: sent[current.id], busy: busy === current.id, error: error?.id === current.id ? error.message : null, onAnswer: (a) => send(current, a), onWrong: () => wrong(current), onTalk: talk, onDossier: () => setDossier({ id: current.app_id, title: current.title }), onLink: () => { const url = current.link; if (url) globalThis.open?.(url, '_blank', 'noopener') }, canDossier: isRoleId(current.app_id) })
+            current ? h(ConsultCard, { c: current, name: roleName(current.app_id, data.roles?.roles), sent: sent[current.id], busy: busy === current.id,
+              op: ops[current.id] ?? null, onUndo: () => undo(current), onStop: () => stop(current), onForget: () => forget(current), onNext: () => nextCard(current),
+              onRetry: () => { const o = ops[current.id]; if (o?.op) runOp(current, o.op, o.app_id) },
+              onOpenPaper: (file) => setDossier({ id: current.app_id, title: current.title, focus: file }), onOpenChat: (id) => { (openChatProp ?? openChat)(id); select(null) },
+              lane: { useSessions, useWorkspaces, useSessionStatus, SessionProvider, renderSlot, retain, reload }, error: error?.id === current.id ? error.message : null, onAnswer: (a) => send(current, a), onWrong: () => wrong(current), onTalk: talk, onDossier: () => setDossier({ id: current.app_id, title: current.title }), onLink: () => { const url = current.link; if (url) globalThis.open?.(url, '_blank', 'noopener') }, canDossier: isRoleId(current.app_id) })
               : h('div', { className: 'hx-consult' }, h('p', { className: 'hx-muted' }, data.loading || !today ? 'Reading your search…' : 'Nothing is waiting. I’ll bring you the next thing that needs you.')),
             h('section', { 'aria-labelledby': 'hx-queue' },
               h('div', { className: 'hx-queue-head' },
@@ -1883,11 +1903,99 @@ html[data-hx-theme="light"] body{--dsw-alias-bg-base:#f1f2ef!important;--dsw-ali
                   h('span', { className: `hx-next-when${s.due ? ' now' : ''}` }, s.due ? when(s.due) : 'Next'),
                   h('span', { className: 'hx-next-what' }, `${roleName(s.app_id, data.roles?.roles)} · ${shortStep(s.step)}`)))
                 : h('li', null, h('span', { className: 'hx-next-when' }, 'Now'), h('span', { className: 'hx-next-what' }, 'Keep reading your search.')))))),
-        dossier ? h(DossierSheet, { id: dossier.id, title: dossier.title, onClose: () => setDossier(null) }) : null)
+        dossier ? h(DossierSheet, { id: dossier.id, title: dossier.title, focus: dossier.focus, onClose: () => setDossier(null) }) : null)
     }
 
-    function ConsultCard({ c, name, sent, busy, error, onAnswer, onWrong, onTalk, onDossier, onLink, canDossier }) {
-      const answers = (c.answers ?? []).filter((a) => a.reply || a.primary)
+    /** 017k: the card after an instant operation: what hj did, in words, with its undo. */
+    function OpDone({ op, busy, onUndo, onNext }) {
+      return h('div', { className: 'hx-op', role: 'status' },
+        h('div', { className: 'hx-op-head' }, h(Icon, { name: 'tick' }), h('span', { className: 'hx-label' }, 'Done'), h('span', null, op.said ?? 'Done')),
+        h('p', { className: 'hx-src' }, 'Written to your search now, by you. No chat was needed.'),
+        h('div', { className: 'hx-actions' },
+          h('button', { type: 'button', className: 'hx-btn hx-primary', onClick: onNext }, 'Next'),
+          op.undo ? h('button', { type: 'button', className: 'hx-btn hx-quiet', disabled: busy, onClick: onUndo }, busy ? 'Undoing…' : 'Undo') : null))
+    }
+
+    /**
+     * 017k: the card while a task runs: Hax works in a chat of its own, in the background. Its steps show here from the
+     * chat's own to-do list (the haxjobs.task projection); Stop ends it, and the chat is one click away as the trace.
+     * When it ends, the result file is looked for in the role's papers.
+     */
+    function OpTask({ op, lane, onStop, onForget, onRetry, onOpenPaper, onOpenChat }) {
+      const { useSessions, useWorkspaces, useSessionStatus, SessionProvider, renderSlot, retain, reload } = lane ?? {}
+      const list = useSessions ? useSessions((s) => s) : null
+      const statuses = useSessionStatus ? useSessionStatus((s) => s) : null
+      const workspaces = useWorkspaces ? useWorkspaces((s) => s) : null
+      const row = chatRows({ list, workspaces, statuses, workspace: config().workspace }).find((r) => r.id === op.sessionId) ?? null
+      const [ref, setRef] = React.useState(null)
+      React.useEffect(() => {
+        if (!retain || !op.sessionId) return undefined
+        let held = null
+        try { held = retain(op.sessionId); setRef(held) } catch { setRef(null) }
+        return () => { held?.release?.() }
+      }, [op.sessionId])
+      const seen = React.useRef(false)
+      if (row?.state === 'running' || row?.state === 'waiting') seen.current = true
+      const age = Date.now() - Date.parse(op.at ?? '')
+      const ended = Boolean(row) && row.state !== 'running' && row.state !== 'waiting' && (seen.current || age > 20000)
+      const [found, setFound] = React.useState(null)
+      const file = String(op.result ?? '').split('/').pop()
+      React.useEffect(() => {
+        if (!ended || !op.app_id) return undefined
+        let live = true
+        globalThis.fetch(`/haxjobs/read?q=role&app=${encodeURIComponent(op.app_id)}`, { headers: { accept: 'application/json' } })
+          .then((r) => r.json())
+          .then((b) => { if (live) setFound(Boolean(b?.data?.papers?.some((p) => p.name === file))) })
+          .catch(() => { if (live) setFound(false) })
+        reload?.()
+        return () => { live = false }
+      }, [ended, op.app_id, file])
+      const state = !ended ? (row?.state === 'waiting' ? 'waiting' : 'live') : found === null ? 'checking' : found ? 'done' : 'failed'
+      const words = {
+        live: ['Hax is on it', 'Working in the background. You can leave this page; the steps keep going.'],
+        waiting: ['Hax needs you', 'It stopped to ask something in its chat.'],
+        checking: ['Finished', 'Looking for the result…'],
+        done: ['Ready', `${file} is written, in this role's papers.`],
+        failed: ['Not written', `Hax ended without writing ${file}. The chat says why.`],
+      }[state]
+      return h('div', { className: 'hx-op', role: 'status', 'aria-live': 'polite' },
+        h('div', { className: `hx-op-head${state === 'live' || state === 'waiting' ? ' live' : state === 'failed' ? ' failed' : ''}` },
+          state === 'done' ? h(Icon, { name: 'tick' }) : null,
+          h('span', { className: 'hx-label' }, words[0]), h('span', null, op.title ?? 'Hax task')),
+        h('p', { className: 'hx-src' }, words[1]),
+        ref && SessionProvider && renderSlot ? h(SessionProvider, { session: ref }, renderSlot('haxjobs.oplane', { row })) : null,
+        h('div', { className: 'hx-actions' },
+          state === 'done' ? h('button', { type: 'button', className: 'hx-btn hx-primary', onClick: () => onOpenPaper(file) }, 'Open it') : null,
+          state === 'live' ? h('button', { type: 'button', className: 'hx-btn', onClick: onStop }, 'Stop') : null,
+          h('button', { type: 'button', className: `hx-btn${state === 'waiting' || state === 'failed' ? ' hx-primary' : ' hx-quiet'}`, onClick: () => onOpenChat(op.sessionId) }, 'Open the chat'),
+          ended ? h('button', { type: 'button', className: 'hx-btn hx-quiet', onClick: state === 'failed' ? onRetry : onForget }, state === 'failed' ? 'Try again' : 'Clear') : null))
+    }
+
+    /** 017k: a task's steps on its card, from the chat's own projection (rendered inside that chat's SessionProvider). */
+    function OpSteps({ useProjection, row }) {
+      const task = taskOf(useProjection ? useProjection('haxjobs.task') : undefined)
+      const steps = task?.steps ?? []
+      const running = row?.state === 'running' || Boolean(task?.running)
+      const acts = (list) => (list ?? []).slice(-3).map((a, i) => h('span', { className: 'did', key: i }, `${a.verb} ${a.target}${a.failed ? ' (failed)' : ''}`))
+      if (!steps.length) return h('div', { className: 'hx-steps' }, h('div', { className: `hx-step${running ? ' live' : ''}` }, h('span', { className: 'dot' }), h('span', null, running ? 'Reading and planning…' : 'No steps were listed.', acts(task?.before?.actions))))
+      return h('div', { className: 'hx-steps' }, steps.map((st, i) => {
+        const live = st.status === 'in_progress'
+        const cls = st.status === 'completed' ? 'done' : live ? 'live' : st.status === 'failed' ? 'failed' : 'todo'
+        return h('div', { className: `hx-step ${cls}`, key: i }, h('span', { className: 'dot' }), h('span', null, h('span', null, st.text), live ? acts(st.actions) : null))
+      }))
+    }
+
+    function ConsultCard({ c, name, sent, busy, error, onAnswer, onWrong, onTalk, onDossier, onLink, canDossier, op, onUndo, onStop, onForget, onRetry, onNext, onOpenPaper, onOpenChat, lane }) {
+      const answers = (c.answers ?? []).filter((a) => a.reply || a.op || a.open || a.primary)
+      if (sent && op) {
+        return h('article', { className: 'hx-consult', 'aria-labelledby': 'hx-c-title' },
+          h('div', { className: 'hx-c-top' }, h('span', { className: 'hx-kind' }, c.kind_label ?? 'Hax')),
+          h('div', { className: 'hx-c-head' }, h('h2', { className: 'hx-c-title', id: 'hx-c-title' }, c.title), c.why ? h('p', { className: 'hx-c-line' }, c.why) : null),
+          op.kind === 'task'
+            ? h(OpTask, { op, lane, onStop, onForget, onRetry, onOpenPaper, onOpenChat })
+            : h(OpDone, { op, busy, onUndo, onNext }),
+          error ? h('p', { className: 'hx-src', role: 'alert' }, error) : null)
+      }
       if (sent) {
         return h('article', { className: 'hx-consult', 'aria-labelledby': 'hx-c-title' },
           h('div', { className: 'hx-c-top' }, h('span', { className: 'hx-kind' }, c.kind_label ?? 'Hax')),
@@ -1912,7 +2020,7 @@ html[data-hx-theme="light"] body{--dsw-alias-bg-base:#f1f2ef!important;--dsw-ali
         h('div', { className: 'hx-actions' },
           answers.map((a, i) => h('button', {
             key: i, type: 'button', className: `hx-btn${a.primary || i === 0 ? ' hx-primary' : ''}`,
-            disabled: busy || !a.reply, onClick: () => onAnswer(a),
+            disabled: busy || !(a.reply || a.op || a.open), onClick: () => onAnswer(a),
           }, a.label)),
           h('button', { type: 'button', className: 'hx-wrong', onClick: onWrong }, 'That’s wrong')),
         error ? h('p', { className: 'hx-src', role: 'alert' }, error) : null,
@@ -1922,7 +2030,8 @@ html[data-hx-theme="light"] body{--dsw-alias-bg-base:#f1f2ef!important;--dsw-ali
           h('span', null, busy ? 'Sending…' : 'Nothing else is waiting on this.')))
     }
 
-    function DossierSheet({ id, title, onClose }) {
+    const PAPER_LABELS = { 'interview.md': 'Interview notes', 'fit.md': 'Why it fits', 'SEND.md': 'What goes out' }
+    function DossierSheet({ id, title, focus, onClose }) {
       const ref = React.useRef(null)
       const [papers, setPapers] = React.useState(null)
       const [error, setError] = React.useState(null)
@@ -1939,7 +2048,9 @@ html[data-hx-theme="light"] body{--dsw-alias-bg-base:#f1f2ef!important;--dsw-ali
       }, [id])
       const by = Object.fromEntries((papers ?? []).map((p) => [p.name, p.text]))
       const block = (name, label, paper = false) => by[name]
-        ? h('section', { className: 'hx-dos-sect', key: name }, h('h3', null, label), h('div', { className: paper ? 'hx-advert' : undefined, style: paper ? undefined : { whiteSpace: 'pre-wrap', fontSize: 'var(--t-s)', color: 'var(--muted)', lineHeight: 1.6 } }, by[name]))
+        ? h('section', { className: 'hx-dos-sect', key: name }, h('h3', null, label),
+          // 017k: the papers read as documents (the canvas's own markdown reader), not as raw text.
+          paper ? h('div', { className: 'hx-advert' }, by[name]) : h('div', { className: 'hx-dos-paper' }, h(Paper, { text: by[name] })))
         : null
       return h('dialog', { className: 'hx-sheet', ref, onClose, onCancel: (e) => { e.preventDefault(); onClose() }, onClick: (e) => { if (e.target === ref.current) onClose() } },
         h('div', { className: 'hx-sheet-bar' },
@@ -1951,10 +2062,12 @@ html[data-hx-theme="light"] body{--dsw-alias-bg-base:#f1f2ef!important;--dsw-ali
           error ? h('p', { className: 'hx-src', role: 'alert' }, error) : null,
           !papers ? h('p', { className: 'hx-muted' }, 'Reading the papers…') : null,
           papers && !papers.length ? h('p', { className: 'hx-muted' }, 'No papers yet for this one. Hax writes them when it packs the application.') : null,
-          block('fit.md', 'Why it fits'),
+          // 017k: a paper an operation just wrote, or a card asked for, comes first.
+          focus ? block(focus, (PAPER_LABELS[focus] ?? focus)) : null,
+          focus !== 'fit.md' ? block('fit.md', 'Why it fits') : null,
           block('SEND.md', 'What goes out'),
           block('answers.md', 'Form answers'),
-          block('interview.md', 'Interview notes'),
+          focus !== 'interview.md' ? block('interview.md', 'Interview notes') : null,
           block('cover.md', 'Cover note'),
           block('cv.md', 'Your CV for this'),
           block('posting.md', 'The advert', true)))
@@ -1983,7 +2096,7 @@ html[data-hx-theme="light"] body{--dsw-alias-bg-base:#f1f2ef!important;--dsw-ali
               h('span', { className: 'hx-role-stands' }, shortStep(s.step)),
               h('span', { className: 'hx-role-when' }, s.due ? when(s.due) : 'Open'))))) : h('p', { className: 'hx-muted' }, data.loading ? 'Reading your search…' : 'Nothing in flight yet.'),
           h('p', { className: 'hx-faint', style: { fontSize: 'var(--t-s)', marginTop: 'var(--s5)' } },
-            `${roles.skipped ?? 0} skipped, ${roles.closed ?? 0} closed, ${roles.saved ?? 0} saved, ${roles.held ?? 0} on hold.`))
+            `${roles.skipped ?? 0} skipped, ${roles.closed ?? 0} closed, ${roles.saved ?? 0} saved, ${roles.held ?? 0} in the bin.`))
           : h('div', null,
             contacts.length ? contacts.map((c) => h('div', { className: 'hx-book-row', key: c.id },
               h('b', null, c.name ?? c.id), h('span', { className: 'k' }, c.stage ?? ''), h('span', { className: 'n' }, [c.role, c.company].filter(Boolean).join(', '), c.next?.action ? ` · ${c.next.action}` : '')))
@@ -2101,7 +2214,7 @@ html[data-hx-theme="light"] body{--dsw-alias-bg-base:#f1f2ef!important;--dsw-ali
           h('p', { className: 'hx-sub' }, 'What is in front of you, and what Hax is doing about it.')),
         h('div', { className: 'hx-tracks' },
           h('div', { className: 'hx-track' }, h('span', { className: 'hx-label' }, 'In flight'), h('h3', null, `${(roles.replied ?? 0) + (roles.waiting ?? 0)} roles`), h('p', null, `${roles.replied ?? 0} need you, ${roles.waiting ?? 0} out, ${roles.to_send ?? 0} ready to send.`)),
-          h('div', { className: 'hx-track' }, h('span', { className: 'hx-label' }, 'Saved for later'), h('h3', null, `${roles.saved ?? 0} saved`), h('p', null, `${roles.held ?? 0} on hold. Hax keeps them out of Today until you lift the hold.`))),
+          h('div', { className: 'hx-track' }, h('span', { className: 'hx-label' }, 'Saved for later'), h('h3', null, `${roles.saved ?? 0} saved`), h('p', null, `${roles.held ?? 0} in the bin. Hax keeps them out of Today until you take one out.`))),
         h('section', { className: 'hx-sect' },
           h('div', { className: 'hx-sect-head' }, h('h2', null, 'The next moves'), h('p', null, 'The steps `hj next` puts first, with their dates.')),
           steps.length ? h('div', { className: 'hx-facts' }, steps.map((s) => h('div', { className: 'hx-fact', key: s.app_id + s.step },
@@ -2397,9 +2510,9 @@ html[data-hx-theme="light"] body{--dsw-alias-bg-base:#f1f2ef!important;--dsw-ali
       lint: { read: true, say: () => 'Checked the wording against your rules' },
       fill_record: { say: (a) => joinBits('Recorded the form as filled', role$(a)) },
       refill_plan: { read: true, say: (a) => joinBits('Planned a refill', role$(a)) },
-      hold_set: { say: (a) => joinBits('Put aside', role$(a) || a?.contact_id || '') },
-      hold_lift: { say: (a) => joinBits('Brought back', role$(a) || a?.contact_id || '') },
-      hold_list: { read: true, say: () => 'Listed what is put aside' },
+      hold_set: { say: (a) => joinBits('Binned', role$(a) || a?.contact_id || '') },
+      hold_lift: { say: (a) => joinBits('Taken out of the bin', role$(a) || a?.contact_id || '') },
+      hold_list: { read: true, say: () => 'Looked in the bin' },
       save_role: { say: (a) => joinBits('Kept for later', role$(a)) },
       unsave_role: { say: (a) => joinBits('Took off the later list', role$(a)) },
       saved_list: { read: true, say: () => 'Listed the roles kept for later' },
@@ -2423,7 +2536,11 @@ html[data-hx-theme="light"] body{--dsw-alias-bg-base:#f1f2ef!important;--dsw-ali
       map_where: { read: true, say: () => 'Looked up where something lives' },
       map_check: { read: true, say: () => 'Checked the repo map' },
       scripts: { read: true, say: () => 'Listed the scripts' },
+      // 017k: an operation, said the way its button is.
+      op_list: { read: true, say: () => 'Looked up what you can ask for' },
+      op_run: { say: (a) => joinBits(OP_WORDS[a?.name] ?? (a?.name ? String(a.name).replace(/_/g, ' ') : 'Ran an operation'), role$(a)) },
     }
+    const OP_WORDS = { not_for_me: 'Put aside', bring_back: 'Brought back', later: 'Kept for later', not_later: 'Took off the later list', prepare_interview: 'Took up the interview prep' }
     const HJ_TOOLS = Object.keys(HJ_WORDS)
 
     function joinBits(head, tail) { return tail ? `${head}: ${tail}` : head }
@@ -2670,7 +2787,6 @@ html[data-hx-theme="light"] body{--dsw-alias-bg-base:#f1f2ef!important;--dsw-ali
         h(BrandSvg, { svg, className: `hx-box ${className ?? ''}`, label: 'Hax', style: { width: size, height: size, display: 'inline-block', flex: 'none' } }),
         h('span', { className: 'hx-hero-title' }, 'What should Hax do next?'))
     }
-    function PassThrough({ children }) { return children ?? null }
 
     /** One stylesheet for the parts the app draws inside DSH's conversation, put in the page once. */
     function ensureConversationStyle() {
@@ -2679,18 +2795,6 @@ html[data-hx-theme="light"] body{--dsw-alias-bg-base:#f1f2ef!important;--dsw-ali
       el.id = 'haxjobs-017j'
       el.textContent = HX_CSS + J_CSS
       document.head.appendChild(el)
-    }
-    /** The window's name is the app's: DSH writes its own into the title, so the app's replaces it whenever it does. */
-    function keepTitle() {
-      if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return () => {}
-      const name = config().appName
-      const fix = () => { const t = document.title; if (/DeepSeek Harness/.test(t)) document.title = t.replace(/DeepSeek Harness/g, name) }
-      fix()
-      const head = document.querySelector('head')
-      if (!head) return () => {}
-      const mo = new MutationObserver(fix)
-      mo.observe(head, { subtree: true, childList: true, characterData: true })
-      return () => mo.disconnect()
     }
     /** The window's icon: the Hax box. */
     function setFavicon() {
@@ -2708,15 +2812,11 @@ html[data-hx-theme="light"] body{--dsw-alias-bg-base:#f1f2ef!important;--dsw-ali
 .hx-box svg,.hx-logo svg{display:block;width:100%;height:100%}
 .hx-logo svg{height:32px;width:auto}
 .hx-line-box{width:22px;height:22px;flex:none;display:inline-block}
-/* 017j: the empty chat is the app's. DSH's headline and Preview badge, and its workspace and mode pickers, go: the app has
-   one workspace and one agent. Matched by the CSS-module name, which keeps its readable part across builds. */
-[class*="_titleGroup"],[class*="_heroWorkspaceRow"]{display:none!important}
-[class*="_fishHitbox"]{display:contents}
 .hx-hero-head{display:inline-flex;align-items:center;gap:14px}
 .hx-hero-title{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:30px;font-weight:600;letter-spacing:.005em;color:var(--dsw-alias-label-primary,#ebe7da)}
 .hx-rail{container-type:inline-size}
 .hx-brand-box{display:none;flex:none;width:26px;height:26px}
-@container (max-width:150px){.hx-rail .hx-logo{display:none}.hx-rail .hx-brand-box{display:inline-block}.hx-rail .hx-brand{justify-content:center;padding:0 0 var(--s6);margin:0 calc(-1 * var(--s3))}.hx-rail .hx-foot-text{display:none}}
+@container (max-width:150px){.hx-rail .hx-nav{justify-content:center;padding:0;gap:0}.hx-rail .hx-nav > span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.hx-rail .hx-account{margin:0 0 var(--s3);display:flex;justify-content:center}.hx-rail .hx-foot{padding:var(--s3) 0}.hx-rail .hx-logo{display:none}.hx-rail .hx-brand-box{display:inline-block}.hx-rail .hx-brand{justify-content:center;padding:0 0 var(--s6);margin:0 calc(-1 * var(--s3))}.hx-rail .hx-foot-text{display:none}}
 @media (prefers-reduced-motion:no-preference){
 .hx-box[data-live] svg circle[fill="#fff"]{animation:hx-scan 1.8s ease-in-out infinite}
 .hj-tool[data-state="running"] .hj-dot{animation:hj-pulse 1s ease-in-out infinite}
@@ -2783,8 +2883,8 @@ html[data-hx-theme="light"] body{--dsw-alias-bg-base:#f1f2ef!important;--dsw-ali
 
           ctx.effect(() => ctx.slots.inject('sidebar', () => ctx.slots.register({
             name: 'sidebar',
-            priority: -1,
             locale: NS,
+            // The only occupant of the frame's sidebar seat (DSH's sidebar is not in the bundle, Plan 018), so no priority.
             children: {
               'sidebar.settings': { kind: 'single', scope: 'root' },
             },
@@ -2827,17 +2927,14 @@ html[data-hx-theme="light"] body{--dsw-alias-bg-base:#f1f2ef!important;--dsw-ali
             inject: () => ({ propose, hooks: { proposals } }),
           }, WatchTask)))
 
-          // 017h S1: our composer bar. The shipped InputBar is the default occupant of this single seat; the lower
-          // priority wins, so this one draws instead. The transcript, the pins, the queue and the approval takeovers
-          // stay the shell's.
-          ctx.effect(() => ctx.slots.inject('conversation.composer.bar', () => ctx.slots.register({
-            name: 'conversation.composer.bar', priority: -1, locale: NS,
-          }, Composer)))
+          // Plan 018 slice 4: the composer bar lives in HaxJobs' own conversation plugin (haxjobs-conversation). With no
+          // chat open, its first message comes here as one haxjobs:start-chat event; the app starts the home chat
+          // through /haxjobs/answer (its workspace, its permission, the model) and opens it.
+          ctx.effect(() => listenStartChat())
 
           // 017j: the conversation is the app's own. Styles once, the window's icon, then the seats.
           ensureConversationStyle()
           setFavicon()
-          ctx.effect(() => keepTitle())
           // S3: every hj tool in a chat reads as one line in the person's words (DSH keeps the call tree and Inspect).
           for (const tool of Object.keys(HJ_WORDS)) {
             ctx.effect(() => ctx.slots.inject('tool.call.toolview', () => ctx.slots.register({
@@ -2859,13 +2956,10 @@ html[data-hx-theme="light"] body{--dsw-alias-bg-base:#f1f2ef!important;--dsw-ali
             name: 'conversation.chat.markdown.fence', id: 'haxjobs-choice', key: 'choice', locale: NS,
             inject: (sessionId) => ({ sessionId, hooks: { theme: themeStore } }),
           }, ChoiceFence)))
-          // S2: Hax in the empty chat, in place of DSH's fish and whale.
+          // S2: Hax in the empty chat. The fork's hero draws this seat as its whole headline (Plan 018 slice 4).
           ctx.effect(() => ctx.slots.inject('conversation.hero.brand.mark', () => ctx.slots.register({
-            name: 'conversation.hero.brand.mark', priority: -1, locale: NS,
+            name: 'conversation.hero.brand.mark', locale: NS,
           }, HeroMark)))
-          ctx.effect(() => ctx.slots.inject('conversation.hero.frame', () => ctx.slots.register({
-            name: 'conversation.hero.frame', id: 'pixel-whale', priority: -1, locale: NS,
-          }, PassThrough)))
 
           // 017g S2: the canvas, a tab type of DSH's right panel; Files, Browser and the rest stay beside it.
           if (typeof ctx.inject === 'function') {
@@ -2881,9 +2975,12 @@ html[data-hx-theme="light"] body{--dsw-alias-bg-base:#f1f2ef!important;--dsw-ali
           for (const [id, ViewPage] of [['today', TodayView], ['search', SearchView], ['you', YouView], ['plan', PlanView]]) {
             ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
               name: 'main', key: KEY(id), locale: NS,
-              inject: () => ({ select, reload: refresh, openChat, hooks: { campaign, theme: themeStore } }),
+              // 017k: Today shows a running operation's steps in a session-scoped seat of its own.
+              ...(id === 'today' ? { children: { 'haxjobs.oplane': { kind: 'single', scope: 'session' } } } : {}),
+              inject: () => ({ select, reload: refresh, openChat, ...(id === 'today' ? { retain } : {}), hooks: { campaign, theme: themeStore } }),
             }, ViewPage)))
           }
+          ctx.effect(() => ctx.slots.inject('haxjobs.oplane', () => ctx.slots.register({ name: 'haxjobs.oplane', locale: NS }, OpSteps)))
 
           // The app's workspace (the campaign folder; the sandbox copy in HaxjobsDev), so a chat started here runs in it. Added once, after the
           // workspace list has loaded (an empty list may only mean not loaded yet; after 3 s it is taken as empty).

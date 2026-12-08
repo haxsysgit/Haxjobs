@@ -90,7 +90,14 @@ export function whenLabel(due, now = new Date()) {
   return days < 7 ? `${name}${midnight ? '' : ` ${hhmm}`}` : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 }
 
-const answer = (label, reply, primary = false) => ({ label, reply, primary })
+// Plan 017k: an answer is an operation (`op`, run by hj op through the app's route), a paper to open (`open`), or, until
+// an operation exists for it, a sentence for Hax (`reply`).
+const answer = (label, reply, primary = false, extra = {}) => ({ label, reply, primary, ...extra })
+const op = (name, app_id) => ({ op: { name, app_id } })
+const PREP = 'interview.md'
+const hasPaper = (root, appId, file) => existsSync(join(paths(root).applications, appId, file))
+/** Send it stays a message to Hax (sending needs a browser); Later and Not this one are operations. */
+const goAhead = (appId) => [answer('Send it', `I name ${appId} for sending.`, true), answer('Later', null, false, op('later', appId)), answer('Not this one', null, false, op('not_for_me', appId))]
 
 /** The consultations, most pressing first: meetings, then roles to name, then the client's own actions, then questions. */
 export function consultations(root, { now = new Date(), steps = null, roles = null } = {}) {
@@ -105,7 +112,11 @@ export function consultations(root, { now = new Date(), steps = null, roles = nu
       const k = r?.reply?.kind ?? null
       if (MEETING[k]) {
         out.push({ id: s.app_id, app_id: s.app_id, kind: 'get_ready', title: `${MEETING[k]} with ${r?.company ?? name}`, why: r?.role ?? null, due: s.due,
-          answers: [answer('Open your prep', `Prepare me for the ${MEETING[k].toLowerCase()} with ${r?.company ?? name} (${s.app_id}).`, true), answer("I can't make it", `I can't make the ${MEETING[k].toLowerCase()} for ${s.app_id}. Ask them for another slot, and check with me first.`)] })
+          answers: [
+            ...(hasPaper(root, s.app_id, PREP)
+              ? [answer('Open your prep', null, true, { open: PREP }), answer('Prepare again', null, false, op('prepare_interview', s.app_id))]
+              : [answer('Prepare me', null, true, op('prepare_interview', s.app_id))]),
+            answer("I can't make it", `I can't make the ${MEETING[k].toLowerCase()} for ${s.app_id}. Ask them for another slot, and check with me first.`)] })
       } else if (k === 'task' || k === 'offer') {
         out.push({ id: s.app_id, app_id: s.app_id, kind: 'your_turn', title: k === 'offer' ? `An offer from ${r?.company ?? name}` : `A task from ${r?.company ?? name}`, why: r?.role ?? null, due: s.due,
           answers: [answer('Show me', `Show me the ${k} from ${r?.company ?? name} (${s.app_id}) and what it needs.`, true)] })
@@ -113,18 +124,21 @@ export function consultations(root, { now = new Date(), steps = null, roles = nu
       seen.add(s.app_id)
     } else if (s.state === 'to_send' && /waiting for the owner to name it/.test(s.step)) {
       out.push({ id: s.app_id, app_id: s.app_id, kind: 'go_ahead', title: name, why: fitWhy(root, s.app_id), due: s.due,
-        answers: [answer('Send it', `I name ${s.app_id} for sending.`, true), answer('Not this one', `Leave ${s.app_id}; I don't want it.`)] })
+        answers: goAhead(s.app_id) })
       seen.add(s.app_id)
     }
   }
   for (const a of ownerActions(root)) {
     if (a.app_id && seen.has(a.app_id)) continue
     const ready = /^Ready to send/i.test(a.what)
+    // 017k: a role put aside or kept for later leaves Today with its actions; a send for a role no longer to send too.
+    const st = a.app_id ? byId.get(a.app_id)?.state : null
+    if (st === 'held' || st === 'saved' || (ready && st && st !== 'to_send')) continue
     const title = shortTitle(a.what.replace(/^Ready to send:\s*/i, ''))
     const rest = a.what.slice(a.what.indexOf('. ') + 2)
     out.push({ id: `action:${a.app_id || title}`, app_id: a.app_id || null, kind: ready ? 'go_ahead' : 'your_turn', title,
       why: ready ? null : oneLine(toClient(rest)), due: a.deadline ? `${a.deadline.replace(' ', 'T')}:00Z` : null, link: a.link || null,
-      answers: ready ? [answer('Send it', `I name ${a.app_id} for sending.`, true), answer('Not this one', `Leave ${a.app_id}; I don't want it.`)]
+      answers: ready ? goAhead(a.app_id)
         : [answer("I've done it", `Done: ${title}.`, true), answer('Tomorrow', null)] })
   }
   for (const q of readHandoff(root)?.questions ?? []) {

@@ -66,7 +66,12 @@ let checked = 0, failed = []
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null
 const companies = only ? sources.companies.filter((c) => c.slug === only) : sources.companies
 if (only && !companies.length) { console.error(`no source with slug ${only}`); process.exit(1) }
-await mapLimit(companies, 12, async (c) => {
+// Plan 020: progress on stderr every 20 boards, so a sweep run as a background job shows it is alive (Hax took a quiet
+// three-minute sweep for a dead one and restarted it, 2026-12-08). stdout keeps only the summary and the roles.
+let done = 0
+const progress = () => { done++; if (done % 20 === 0 || done === companies.length) console.error(`watch: ${done}/${companies.length} boards read, ${Math.round((Date.now() - now) / 1000)}s`) }
+await mapLimit(companies, 12, async (c) => { try { await readBoard(c) } finally { progress() } })
+async function readBoard(c) {
   const known = c.ats === 'eploy' ? Object.fromEntries(Object.keys(seen).filter((k) => k.startsWith(`eploy:${c.slug}:`)).map((k) => [k, 1])) : undefined
   const jobs = ATS[c.ats] ? await ATS[c.ats](c.slug, { known }) : null
   if (!jobs) { failed.push(c.slug); return }
@@ -82,7 +87,7 @@ await mapLimit(companies, 12, async (c) => {
     const ageH = j.published ? (now - j.published) / 36e5 : null
     if (firstSeen && (!seed || (ageH !== null && ageH <= (f.seed_max_age_hours || 72)))) fresh.push({ ...j, company: c.name, ats: c.ats, slug: c.slug, ageH })
   }
-})
+}
 
 for (const j of fresh) if (j.ats === 'ashby') j.knockouts = await ashbyForm(j.slug, j.jobId)
 // Plan 012: a verdict per role from what the feed says (the employer's check and the age); fit reads the full posting.

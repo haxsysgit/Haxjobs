@@ -25,12 +25,19 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 
 export const name = 'haxjobs-data'
-export const inject = ['webServer', 'agents', 'agentPresets', 'permissionPresets', 'sessionTitle', 'workspaceRegistry']
+export const inject = ['webServer', 'agents', 'agentPresets', 'permissionPresets', 'sessionTitle', 'workspaceRegistry', 'agentDefaultModel']
 export const ROUTE = '/haxjobs/read'
 // Plan 017i slice 3: the one write route. A consultation answer is the client's message to Hax, sent to the agent that
 // already owns the home chat. Nothing else writes: the campaign's tools stay the agent's alone.
 export const ANSWER_ROUTE = '/haxjobs/answer'
 export const CV_ROUTE = '/haxjobs/cv'
+// Plan 017k: the operations route. The app's buttons run hj operations here: an instant one is `hj op run` (a checked
+// write, logged with the app as caller); a task one is Hax, started in the background on the brief `hj op plan` gives,
+// in a chat of its own that the card shows and the person can open. The operation itself lives in hj, never here.
+export const OP_ROUTE = '/haxjobs/op'
+export const OP_CALLER = Object.freeze({ by: 'owner', model: 'haxjobs-app', client: 'HaxJobs app' })
+const OP_NAME = /^[a-z][a-z_]{0,39}$/
+const OP_DATE = /^\d{4}-\d{2}-\d{2}$/
 const ANSWER_MAX = 4000
 const SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/
 
@@ -319,8 +326,9 @@ export function makeCreator(ctx, config = {}) {
   const workspaceRegistry = ctx.workspaceRegistry ?? ctx.get?.('workspaceRegistry')
   const permissionPresets = ctx.permissionPresets ?? ctx.get?.('permissionPresets')
   const sessionTitle = ctx.sessionTitle ?? ctx.get?.('sessionTitle')
+  const defaults = ctx.agentDefaultModel ?? ctx.get?.('agentDefaultModel')
   if (!config.workspace || !agentPresets || !workspaceRegistry || !permissionPresets || !sessionTitle) return null
-  return async () => {
+  return async ({ title } = {}) => {
     const preset = await agentPresets.resolve(config.agentPreset ?? 'hax')
     const scope = await agentPresets.acquireScope(preset.id)
     try {
@@ -330,16 +338,99 @@ export function makeCreator(ctx, config = {}) {
       const handle = await ctx.agents.create({
         sessionId,
         signal: controller.signal,
+        // 017k: the model DSH's own chats get (the session controller's recipe): the person's saved default, read at
+        // each call. Without it the agent has no provider and its first turn ends in an error.
+        ...(agentOptionsFrom(defaults) ? { agentOptions: agentOptionsFrom(defaults) } : {}),
         meta: { cwd: workspace.path, agentPreset: preset.id },
         setup: async (agentCtx) => { await agentPresets.mount(agentCtx, preset.id) },
       })
       await workspace.attachSession(sessionId)
       permissionPresets.set(handle.agent.session, config.permissionPreset ?? 'campaign')
-      sessionTitle.rename(handle.agent.session, config.title ?? 'Today')
+      sessionTitle.rename(handle.agent.session, title ?? config.title ?? 'Today')
       return { sessionId, agent: handle.agent }
     } finally {
       scope?.[Symbol.dispose]?.()
     }
+  }
+}
+
+/** The op body: { op, app_id, by_date? } to run one, or { stop: sessionId } to stop a task. Throws a 400-shaped error. */
+export function parseOp(body) {
+  const bad = (m) => Object.assign(new Error(m), { status: 400 })
+  if (body?.stop !== undefined) {
+    if (typeof body.stop !== 'string' || !SESSION_ID.test(body.stop)) throw bad('stop names no session')
+    return { stop: body.stop }
+  }
+  if (typeof body?.op !== 'string' || !OP_NAME.test(body.op)) throw bad('op is not an operation name')
+  if (typeof body?.app_id !== 'string' || !ROLE_ID.test(body.app_id)) throw bad('app_id is not a role id')
+  if (body.by_date !== undefined && (typeof body.by_date !== 'string' || !OP_DATE.test(body.by_date))) throw bad('by_date must be YYYY-MM-DD')
+  return { op: body.op, app_id: body.app_id, ...(body.by_date ? { by_date: body.by_date } : {}) }
+}
+
+/** The hj arguments for an op: plan (read-only) or run (as the app, the owner's caller). */
+export function opArgs(kind, { op, app_id, by_date }) {
+  const base = ['op', kind, op, '--app', app_id, '--json']
+  if (kind === 'plan') return base
+  return [...base, '--by', OP_CALLER.by, '--model', OP_CALLER.model, '--client', OP_CALLER.client, ...(by_date ? ['--by-date', by_date] : [])]
+}
+
+/** Run hj from the root and parse its JSON; a refusal comes back as an error carrying hj's own words. */
+export async function runHj(args, { root, exec = promisify(execFile), timeout = TIMEOUT_MS } = {}) {
+  if (!root) throw new Error('haxjobs-data: config.root (the HaxJobs repo folder) is not set')
+  try {
+    const { stdout } = await exec(process.execPath, [join(root, 'hj', 'bin', 'hj.mjs'), ...args], { cwd: root, timeout, maxBuffer: MAX_BUFFER, env: { ...process.env, HJ_ROOT: root } })
+    return JSON.parse(stdout)
+  } catch (error) {
+    const said = String(error?.stderr ?? '').trim().split('\n').filter(Boolean).at(-1)
+    throw Object.assign(new Error(said || String(error?.message ?? error)), { status: said ? 422 : 500 })
+  }
+}
+
+/** POST /haxjobs/op, a Node handler: run an operation, or stop a task the app started. */
+export function makeOp({ port, hj, create, agents, started = new Map() }) {
+  return async (req, res) => {
+    const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
+    if (why) return sendNode(res, 403, { ok: false, error: why })
+    if (req.method !== 'POST') return sendNode(res, 405, { ok: false, error: 'POST only' })
+    let parsed
+    try { parsed = parseOp(JSON.parse(await readBody(req, 4 * 1024))) } catch (error) {
+      return sendNode(res, error?.status === 413 ? 413 : 400, { ok: false, error: error instanceof SyntaxError ? 'the body must be JSON' : String(error?.message ?? error) })
+    }
+    if (parsed.stop) {
+      const agent = agents?.get?.(parsed.stop)
+      if (!agent || !started.has(parsed.stop)) return sendNode(res, 404, { ok: false, error: 'that task is not one the app started, or it has ended' })
+      try { agent.cancel({ kind: 'user' }) } catch (error) { return sendNode(res, 500, { ok: false, error: String(error?.message ?? error).slice(0, 300) }) }
+      return sendNode(res, 200, { ok: true, stopped: parsed.stop })
+    }
+    let plan
+    try { plan = await hj(opArgs('plan', parsed)) } catch (error) { return sendNode(res, error?.status ?? 500, { ok: false, error: String(error?.message ?? error).slice(0, 500) }) }
+    if (plan.kind === 'instant') {
+      try {
+        const done = await hj(opArgs('run', parsed))
+        return sendNode(res, 200, { ok: true, kind: 'instant', op: parsed.op, app_id: parsed.app_id, said: done.said, undo: done.undo ?? null })
+      } catch (error) { return sendNode(res, error?.status ?? 500, { ok: false, error: String(error?.message ?? error).slice(0, 500) }) }
+    }
+    if (plan.kind !== 'task' || !plan.prompt) return sendNode(res, 500, { ok: false, error: `hj gave no brief for ${parsed.op}` })
+    if (!create) return sendNode(res, 409, { ok: false, error: 'this profile cannot start Hax in the background' })
+    let made
+    try { made = await create({ title: plan.title }) } catch (error) {
+      return sendNode(res, 500, { ok: false, error: `could not start Hax: ${String(error?.message ?? error).slice(0, 300)}` })
+    }
+    try {
+      made.agent.followup({ role: 'user', id: randomUUID(), content: [{ type: 'text', text: plan.prompt }], source: { kind: 'user' } })
+    } catch (error) { return sendNode(res, 500, { ok: false, error: String(error?.message ?? error).slice(0, 500) }) }
+    started.set(made.sessionId, { op: parsed.op, app_id: parsed.app_id, at: Date.now() })
+    return sendNode(res, 200, { ok: true, kind: 'task', op: parsed.op, app_id: parsed.app_id, sessionId: made.sessionId, title: plan.title, result: plan.result })
+  }
+}
+
+/** The agent options DSH's session controller gives a new chat: the saved default model, read live. */
+export function agentOptionsFrom(defaults) {
+  if (typeof defaults?.currentSelection !== 'function') return null
+  return {
+    get provider() { return defaults.currentSelection().provider },
+    get model() { return defaults.currentSelection().model },
+    get reasoningEffort() { return defaults.currentSelection().reasoningEffort },
   }
 }
 
@@ -467,12 +558,16 @@ export function apply(ctx, config = {}) {
     const resource = makeResource({ port: () => ctx.webServer.port, read: (q) => runRead(q, { root }), role: (id) => readRole(id, { root }), model: () => readModel({ root }), roles: () => readRoles({ root }), documents: () => readDocuments({ root }), cv: (name) => readCv({ root, name }) })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: ROUTE, resource }))
     // Plan 017i slice 3: the one write, and it is a message to Hax, not a campaign write.
-    const answer = makeAnswer({ port: () => ctx.webServer.port, agents: ctx.agents, create: makeCreator(ctx, config) })
+    const create = makeCreator(ctx, config)
+    const answer = makeAnswer({ port: () => ctx.webServer.port, agents: ctx.agents, create })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: ANSWER_ROUTE, handler: answer }))
+    // Plan 017k: the operations, which live in hj.
+    const op = makeOp({ port: () => ctx.webServer.port, agents: ctx.agents, create, hj: (args) => runHj(args, { root }) })
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: OP_ROUTE, handler: op }))
     // Plan 017i slice 7: the base CV's PDF, inline beside its markdown.
     const cvRoute = makeCvRoute({ port: () => ctx.webServer.port, pdf: (name) => readCvPdf({ root, name }) })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: CV_ROUTE, resource: cvRoute }))
-    ctx.logger?.info?.(`haxjobs-data: GET ${ROUTE}?q=${Object.keys(READS).join('|')} and POST ${ANSWER_ROUTE} from ${root}`)
+    ctx.logger?.info?.(`haxjobs-data: GET ${ROUTE}?q=${Object.keys(READS).join('|')} POST ${ANSWER_ROUTE} and POST ${OP_ROUTE} from ${root}`)
   } catch (error) {
     // Cordis marks a failed apply without printing why (dsh-client-plugin skill, rule 4).
     console.error('haxjobs-data: apply failed', error)

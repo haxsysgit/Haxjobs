@@ -449,3 +449,27 @@ test('on a new day a tab holding a filled form moves into the new day\'s group i
   assert.equal((await second.evaluate(form, { fn: "() => document.getElementById('name').value" })).value, 'Sam', 'with what was typed')
   await second.detachAll()
 })
+
+// 2026-12-07 (owner, of the summit entry left open after its Submit): "make the extension close submitted form tabs".
+test('a filled form whose page says it was submitted closes on a new day and can be left without leaveForm', async (t) => {
+  if (needsChrome(t)) return
+  const day1 = new Date(Date.now() + 4 * 86400e3), day2 = new Date(Date.now() + 5 * 86400e3)
+  const first = createCore({ browser: chrome.browser, now: () => day1 })
+  const { pageId: sent } = await first.newPage({ url: FORM })
+  const { pageId: draft } = await first.newPage({ url: FORM })
+  const fill = "() => { document.getElementById('name').value = 'Sam'; document.getElementById('email').value = 'a@b.test' }"
+  await first.evaluate(sent, { fn: fill })
+  await first.evaluate(draft, { fn: fill })
+  // An instruction about pressing Submit is not a sending; a status line saying Submitted is.
+  await first.evaluate(draft, { fn: "() => { document.body.append(Object.assign(document.createElement('p'), { textContent: 'Nothing is sent for review until you press Submit application.' })) }" })
+  await first.evaluate(sent, { fn: "() => { document.body.prepend(Object.assign(document.createElement('p'), { textContent: 'Submitted' })) }" })
+  await first.detachAll()
+  const second = createCore({ browser: chrome.browser, now: () => day2 })
+  const listed = (await second.pages()).map((p) => p.pageId).filter((id) => id === sent || id === draft) // an earlier test's form rides along
+  assert.deepEqual(listed, [draft], 'the unsent form is kept')
+  assert.equal(chrome.tabs.has(sent), false, 'the submitted one is closed')
+  await second.evaluate(draft, { fn: "() => { document.body.append(Object.assign(document.createElement('h1'), { textContent: 'Thank you for applying' })) }" })
+  await second.navigate(draft, { type: 'url', url: NEXT })
+  assert.match((await second.evaluate(draft, { fn: '() => location.href' })).value, /next\.html/, 'a sent form is left without leaveForm')
+  await second.detachAll()
+})

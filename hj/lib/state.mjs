@@ -235,7 +235,7 @@ function roleCounts(rows) {
   for (const r of rows) { c[r.state]++; if (r.overdue) c.overdue++ }
   return c
 }
-const rolesLine = (c) => `Roles: ${c.total} in the timeline: ${c.to_send} to send${c.overdue ? ` (${c.overdue} past the 72-hour deadline)` : ''}, ${c.waiting} sent and waiting for a reply, ${c.replied} with a reply, ${c.skipped} skipped, ${c.closed} closed${c.held ? `, ${c.held} on hold` : ''}${c.saved ? `, ${c.saved} saved` : ''}${c.other ? `, ${c.other} leads or outreach with no score` : ''}.`
+const rolesLine = (c) => `Roles: ${c.total} in the timeline: ${c.to_send} to send${c.overdue ? ` (${c.overdue} past the 72-hour deadline)` : ''}, ${c.waiting} sent and waiting for a reply, ${c.replied} with a reply, ${c.skipped} skipped, ${c.closed} closed${c.held ? `, ${c.held} in the bin` : ''}${c.saved ? `, ${c.saved} saved` : ''}${c.other ? `, ${c.other} leads or outreach with no score` : ''}.`
 const capLine = (shown, total, what) => (total > shown ? `    (+${total - shown} more ${what})` : null)
 
 /** The briefing as short plain text: who, the next 48 hours, counts, then what only the start of a session needs. */

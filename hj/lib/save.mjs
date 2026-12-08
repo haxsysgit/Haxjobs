@@ -43,7 +43,7 @@ export function saveRoles(root, { ids = [], reason, kind = null, by_date = null,
       Object.assign(extra, { company, role, url, first_seen_at: stamp(now).slice(0, 10) })
     } else {
       if (r.state === 'saved') throw new Error(`hj save: ${id} is already saved (hj save list)`)
-      if (r.state === 'held') throw new Error(`hj save: ${id} is on hold; lift it first (hj hold lift ${id})`)
+      if (r.state === 'held') throw new Error(`hj save: ${id} is in the bin; take it out first (hj bin lift ${id})`)
       if (WHY[r.state]) throw new Error(`hj save: ${id} is ${WHY[r.state]}; a save is for a role still to send`)
     }
     let fill = null

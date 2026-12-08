@@ -59,3 +59,44 @@ test('report counts the last day: roles scored by verdict, replies by kind, with
 test('every kind has a label a person reads', () => {
   for (const [k, label] of Object.entries(KINDS)) assert.ok(label && !/_/.test(label), k)
 })
+
+// Plan 017k: an answer is an operation the app runs through hj, not a sentence typed into a chat.
+test('answers carry operations: Later and Not this one on a go-ahead, Prepare me on a meeting, Open your prep once it exists', async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const { writePerson } = await import('./helpers.mjs')
+  const { consultations } = await import('../lib/today.mjs')
+  const root = mkdtempSync(join(tmpdir(), 'hj-today-'))
+  try {
+    writePerson(root)
+    const GO = '2026-12-05-acme-analyst', MEET = '2026-12-01-kroo-analyst'
+    const steps = [
+      { app_id: GO, state: 'to_send', step: 'packed; waiting for the owner to name it for sending. Due x', due: null },
+      { app_id: MEET, state: 'replied', step: 'interview', due: '2026-12-09T14:00:00Z' },
+    ]
+    const roles = new Map([[GO, { company: 'Acme', role: 'Analyst' }], [MEET, { company: 'Kroo', role: 'Analyst', reply: { kind: 'interview' } }]])
+    const by = (list, id) => Object.fromEntries(list.find((c) => c.app_id === id).answers.map((a) => [a.label, a]))
+    let list = consultations(root, { now: NOW, steps, roles })
+    const go = by(list, GO)
+    assert.equal(go['Send it'].reply, `I name ${GO} for sending.`)
+    assert.deepEqual(go['Later'].op, { name: 'later', app_id: GO })
+    assert.deepEqual(go['Not this one'].op, { name: 'not_for_me', app_id: GO })
+    assert.equal(go['Not this one'].reply, null, 'no sentence for Hax: the app runs the operation')
+    assert.deepEqual(by(list, MEET)['Prepare me'].op, { name: 'prepare_interview', app_id: MEET })
+    mkdirSync(join(root, 'campaign', 'applications', MEET), { recursive: true })
+    writeFileSync(join(root, 'campaign', 'applications', MEET, 'interview.md'), '# Prep\n')
+    list = consultations(root, { now: NOW, steps, roles })
+    const met = by(list, MEET)
+    assert.equal(met['Open your prep'].open, 'interview.md')
+    assert.ok(met['Open your prep'].primary)
+    assert.deepEqual(met['Prepare again'].op, { name: 'prepare_interview', app_id: MEET })
+    // A role put aside or kept for later leaves Today with its owner actions.
+    writeFileSync(join(root, 'campaign', 'owner-actions.md'), `- [ ] 2026-12-02 09:00 | ${GO} | Ready to send: Acme, Analyst. Packed.\n- [ ] 2026-12-02 10:00 | 2026-12-05-held-thing | Call them back. Soon.\n`)
+    const held = new Map([...roles, ['2026-12-05-held-thing', { company: 'Held', state: 'held' }], [GO, { company: 'Acme', role: 'Analyst', state: 'held' }]])
+    list = consultations(root, { now: NOW, steps: steps.slice(1), roles: held })
+    assert.deepEqual(list.map((c) => c.app_id), [MEET])
+    list = consultations(root, { now: NOW, steps: steps.slice(1), roles: new Map([...roles, [GO, { company: 'Acme', state: 'to_send' }]]) })
+    assert.ok(list.some((c) => c.app_id === GO && c.kind === 'go_ahead'), 'a ready role still to send stays')
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})

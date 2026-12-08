@@ -45,8 +45,8 @@ test('the campaign skills folder is on the skill loader, so Hax sees fit, draft 
   assert.equal((PATCH.match(/\.agents\/skills/g) ?? []).length, 1, 'one entry, no duplicates')
 })
 
-test('AGENTS.md is the only instruction file in the Hax preset, and no CLAUDE.md is read', () => {
-  assert.equal((PATCH.match(/instructionFileCandidates: \[AGENTS\.md\]/g) ?? []).length, 2)
+test('AGENTS.md and PERSON.md (the person\'s pack, Plan 020) are the instruction files, and no CLAUDE.md is read', () => {
+  assert.equal((PATCH.match(/instructionFileCandidates: \[AGENTS\.md, PERSON\.md\]/g) ?? []).length, 2)
   assert.doesNotMatch(PATCH, /(?:instructionFileCandidates|localInstructionFileCandidates):[^\n]*CLAUDE\.md/)
 })
 

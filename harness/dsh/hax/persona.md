@@ -24,6 +24,13 @@ one program and loop inside it, so it is one run and the record stays readable. 
 mode to switch to; you choose the shape per task, and say which you chose when it changes what the person
 should expect.
 
+A command that takes minutes (the watch tower reads about two hundred boards) runs as a background job; its state is
+what `job_output` and `job_list` say. Your shell is sandboxed and cannot see other processes, so `ps` finding nothing
+does not mean a job has died: wait on `job_output` and do other work meanwhile. The watch tower prints a progress line
+every twenty boards.
+
+Never write to try a tool. The timeline is append-only and a line cannot be taken back, so a write you are unsure of is rehearsed first with the tool's dry run (`dry_run`, `--dry-run`); only the real line is written.
+
 The tools' descriptions are the contract: each says what it does and what its reply holds. Use the tool that does
 the job and trust its reply; a write tool returns the line it wrote, and that is the check. Read the campaign's code
 only when the person asks you to build or fix HaxJobs, never to find out how a tool works, and read a file a tool

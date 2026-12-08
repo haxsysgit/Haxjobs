@@ -16,6 +16,7 @@
 //                                  list for one type or theme, or --all (Plan 012.6: the full list is 39,000 characters)
 //   hj hold set|lift <id ...>|--company <c> --reason --by --model; hj hold list   put roles or contacts aside (013.5 E)
 //   hj save <app_id ...> --reason --by --model; hj save list; hj unsave <app_id ...>   saved roles (013.5 G)
+//   hj op list | plan <name> --app <id> | run <name> --app <id> --by --model   operations, the app's and Hax's (017k)
 //   hj profile list|show <id> [--json]   the person's employment profiles: kind, what each sets in motion, gates (Plan 013.5)
 //   hj profile route --title <t> [--file <posting>] [--json]   the profiles ranked for one posting by its own words (A2)
 //   hj profile gate <id> --hours --rate|--salary --contract [--licence]   a hands-on profile's gates for one posting (A3)
@@ -63,6 +64,7 @@
 //                 [--check <how>] [--undo <how>] [--not-done <text>] [--replication <text>] [--date YYYY-MM-DD]
 //                 the work-log entry, its WORKLOG.md index line, and a replication line (Plan 012.6)
 // Exit codes: 0 ok, 1 refused or problems found, 2 usage.
+import { instructions } from '../lib/instructions.mjs'
 import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { findRoot, paths, modelRevision } from '../lib/root.mjs'
 import { append, readTimeline, check, roleStatus, STATES } from '../lib/timeline.mjs'
@@ -86,9 +88,10 @@ import { report, asReportText, inboxIndex } from '../lib/report.mjs'
 import { checkSource, asSourceText, checkSavedPosting, asPostingText, traceSavedPosting } from '../lib/source.mjs'
 import { asTraceText } from '../lib/trace.mjs'
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
-import { siteSet, bankAdd, bankSet, logEntry } from '../lib/write.mjs'
+import { siteSet, bankAdd, bankSet, logEntry, recordWrite } from '../lib/write.mjs'
+import { listOps, planOp, runOp } from '../lib/ops.mjs'
 import { addContact, stageContact, showContacts, dueContacts, importContacts, hiringManagerRoute } from '../lib/contact.mjs'
-import { postingGates, asGatesText } from '../lib/gates.mjs'
+import { rightToWorkDates, postingGates, asGatesText } from '../lib/gates.mjs'
 import { seniorityCheck, asSeniorityText, postingTitle } from '../lib/seniority.mjs'
 import { savePosting } from '../lib/posting.mjs'
 import { modelSet, modelAdd } from '../lib/modelset.mjs'
@@ -121,8 +124,12 @@ const USAGE = `usage:
   hj hold set <id ...> | --company <name>  --reason <the owner's words> --by agent|owner --model <id> [--until YYYY-MM-DD] [--dry-run]
   hj hold lift <id ...> | --company <name>  --reason <words> --by --model [--dry-run]
   hj hold list [--json]
+  hj bin set|lift|list ...    the same as hj hold, in the owner's word (person rules 27)
   hj save <app_id ...> --reason <words> --by agent|owner --model <id> [--kind apply_later|mid_fill] [--by-date YYYY-MM-DD] [--url <u> --company <c> --role <r>] [--dry-run]
   hj save list [--json]
+  hj op list [--json]   the operations: one thing the person asks for, with the app's button and Hax's tool as callers
+  hj op plan <name> --app <app_id> [--json]   what it would do; a task gives Hax's brief and its result file
+  hj op run <name> --app <app_id> --by owner|agent --model <id> [--client <who>] [--reason <words>] [--by-date YYYY-MM-DD] [--dry-run] [--json]
   hj unsave <app_id ...> --reason <words> --by agent|owner --model <id> [--dry-run]
   hj posting gates <app_id>|--file <posting> [--profile <profile>] [--json]
   hj posting save <app_id> --url <posting url> [--file <text read in the browser>] [--force] [--dry-run] [--json]
@@ -171,7 +178,8 @@ const USAGE = `usage:
   hj surface due [--json]
   hj map check [--json]                 what has drifted between the repo, repo-map.json and REPO-MAP.md
   hj map --write                        write REPO-MAP.md from repo-map.json and the code
-  hj map where <path> [--json]          what a path is for and how it may change`
+  hj map where <path> [--json]          what a path is for and how it may change
+  hj instructions [--write] [--json]    PERSON.md, the person's pack as one file for Hax, current or rewritten`
 
 const dry = (opt) => opt['dry-run'] === true || process.env.HJ_DRY_RUN === '1'
 const NUMERIC = new Set(['score', 'model_revision'])
@@ -244,14 +252,14 @@ function timeline(sub, { pos, opt }) {
   if (sub === 'status') {
     // Tidy (2026-12-01): the state of the roles named; with none, counts by state.
     const { events, bad } = readTimeline(file)
-    const r = refused(() => roleStatus(events, { app_id: opt.app ?? pos[0] ?? null, url: opt.url ?? null, company: opt.company ?? null, state: opt.state ?? null }))
+    const r = refused(() => roleStatus(events, { app_id: opt.app ?? pos[0] ?? null, url: opt.url ?? null, company: opt.company ?? null, state: opt.state === 'bin' ? 'held' : (opt.state ?? null) }))
     if (bad.length) r.unreadable_lines = bad.map((b) => b.line)
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     const c = r.counts
-    console.log(`${Object.entries(c).filter(([k, n]) => n && k !== 'overdue').map(([k, n]) => `${n} ${k.replace('_', ' ')}`).join(', ')}${c.overdue ? ` (${c.overdue} to send past the 72-hour deadline)` : ''}.`)
+    console.log(`${Object.entries(c).filter(([k, n]) => n && k !== 'overdue').map(([k, n]) => `${n} ${k === 'held' ? 'in the bin' : k.replace('_', ' ')}`).join(', ')}${c.overdue ? ` (${c.overdue} to send past the 72-hour deadline)` : ''}.`)
     if (!r.roles) { console.log(`Name an app_id, --url, --company or --state (${STATES.join(', ')}) to see those roles.`); return }
     if (!r.roles.length) { console.log('No role matches.'); return }
-    for (const x of r.roles) console.log(`  ${x.app_id}  ${x.state}${x.verdict ? ` ${x.verdict} ${x.score ?? ''}` : ''}${x.profile ? ` [${x.profile}]` : ''}${x.due ? `  due ${x.due.slice(0, 16).replace('T', ' ')} UTC` : ''}  latest ${x.latest.event} ${x.latest.ts.slice(0, 10)}`)
+    for (const x of r.roles) console.log(`  ${x.app_id}  ${x.state === 'held' ? 'in the bin' : x.state}${x.verdict ? ` ${x.verdict} ${x.score ?? ''}` : ''}${x.profile ? ` [${x.profile}]` : ''}${x.due ? `  due ${x.due.slice(0, 16).replace('T', ' ')} UTC` : ''}  latest ${x.latest.event} ${x.latest.ts.slice(0, 10)}`)
     for (const e of r.roles[0].events ?? []) console.log(`    ${e.ts}  ${e.event}${e.kind ? ` ${e.kind}` : ''}`)
     if (r.more) console.log(`  (+${r.more} more; ${r.hint})`)
     if (bad.length) console.log(`Unreadable lines: ${bad.map((b) => b.line).join(', ')}`)
@@ -428,13 +436,13 @@ function holdCmd(sub, { pos, opt }) {
     console.log(opt.json ? JSON.stringify(l, null, 1) : asHoldList(l))
     return
   }
-  if (sub !== 'set' && sub !== 'lift') usage(`unknown hold command "${sub ?? ''}"`)
+  if (sub !== 'set' && sub !== 'lift') usage(`unknown bin (hold) command "${sub ?? ''}"`)
   if (!opt.reason || !opt.by || !opt.model) usage('hold set|lift needs --reason (the owner\'s words), --by and --model')
   const args = { ids: pos, company: opt.company ?? null, reason: opt.reason, by: opt.by, model: opt.model, dryRun: dry(opt) }
   try {
     if (sub === 'set') {
       const r = setHold(root, { ...args, until: opt.until })
-      console.log(`${r.dry_run ? 'dry run: would hold' : 'held'} ${r.held.length}${r.held.length ? `: ${r.held.join(', ')}` : ''}`)
+      console.log(`${r.dry_run ? 'dry run: would bin' : 'binned'} ${r.held.length}${r.held.length ? `: ${r.held.join(', ')}` : ''}`)
       for (const x of r.skipped) console.log(`  left as it is: ${x.id} (${x.why})`)
     } else {
       const r = liftHold(root, args)
@@ -486,6 +494,25 @@ function agencyCmd(sub, { pos, opt }) {
       return
     }
     usage(`unknown agency command "${sub ?? ''}"`)
+  } catch (err) { console.error(err.message); process.exit(1) }
+}
+
+// Plan 017k: operations. A run that writes records itself in the day's work log as op_run, with its caller.
+function opCmd(sub, { pos, opt }) {
+  const root = findRoot()
+  const say = (r, text) => console.log(opt.json ? JSON.stringify(r, null, 1) : text)
+  try {
+    if (sub === 'list') { const ops = listOps(); say({ ops }, ops.map((o) => `${o.name.padEnd(18)} ${o.kind.padEnd(8)} ${o.label}: ${o.does}`).join('\n')); return }
+    const name = pos[0]
+    const args = { app_id: opt.app, ...(opt.reason ? { reason: opt.reason } : {}), ...(opt['by-date'] ? { by_date: opt['by-date'] } : {}) }
+    if (sub === 'plan') { const r = planOp(root, name, args); say(r, r.kind === 'task' ? `${r.title}\nresult: ${r.result}${r.exists ? ' (exists)' : ''}\n\n${r.prompt}` : r.says); return }
+    if (sub === 'run') {
+      const r = runOp(root, name, args, { by: opt.by, model: opt.model, dryRun: dry(opt) })
+      if (r.wrote) recordWrite(root, { tool: 'op_run', args: { name, ...args, by: opt.by, model: opt.model }, result: r, client: opt.client ?? 'hj op (command line)' })
+      say(r, r.kind === 'task' ? `${r.title}: a task for Hax, nothing written.\n\n${r.prompt}` : `${r.dry_run ? 'dry run: would do: ' : ''}${r.said}${r.undo ? ` (undo: hj op run ${r.undo} --app ${r.app_id})` : ''}`)
+      return
+    }
+    usage(`unknown op command "${sub ?? ''}"`)
   } catch (err) { console.error(err.message); process.exit(1) }
 }
 
@@ -546,6 +573,13 @@ function surfaceCmd(sub, { pos, opt }) {
 
 // The repo map that keeps itself true (owner, 2026-12-01: "it will drift very quickly unless we set up a proper manager
 // in the haxjobs system"). Intent in repo-map.json, the rest read from the code; REPO-MAP.md is written, never typed.
+function instructionsCmd({ opt }) {
+  const r = instructions(findRoot(), { write: Boolean(opt.write) })
+  if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
+  console.log(r.written ? `Wrote ${r.path} (${r.bytes} bytes).` : r.current ? `${r.path} is current.` : `${r.path} is out of date: run hj instructions --write.`)
+  if (!r.current && !r.written) process.exitCode = 1
+}
+
 function mapCmd({ pos, opt }) {
   const root = findRoot()
   try {
@@ -575,6 +609,7 @@ async function postingCmd(sub, { pos, opt }) {
     try {
       const r = await savePosting(findRoot(), pos[0], { url: opt.url, text: opt.file ? readFileSync(opt.file, 'utf8') : null, force: opt.force === true, dryRun: dry(opt) })
       console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'Would save' : 'Saved'} ${r.file} (${r.chars} characters, from ${r.how}).\n  ${r.first_lines.join('\n  ')}`)
+      if (!opt.json && r.seen_as?.length) console.log(`WARNING: the same posting is already saved as ${r.seen_as.join(', ')}; check hj timeline status ${r.seen_as[0]} before applying again.`)
     } catch (err) { console.error(err.message); process.exit(1) }
     return
   }
@@ -587,7 +622,7 @@ async function postingCmd(sub, { pos, opt }) {
   }
   if (!existsSync(file)) { console.error(`hj posting gates: no ${file}`); process.exit(1) }
   const text = readFileSync(file, 'utf8')
-  const r = postingGates(text)
+  const r = postingGates(text, rightToWorkDates((path) => get(root, path)))
   if (opt.profile) {
     try {
       const profiles = loadProfiles(root)
@@ -940,12 +975,15 @@ else if (cmd === 'try') tryCmd(parse(all, ['keep', 'hax']))
 else if (cmd === 'source') sourceCmd(sub, parse(rest, ['write'])).catch((err) => { console.error(err.message); process.exit(1) })
 else if (cmd === 'profile') profileCmd(sub, parse(rest))
 else if (cmd === 'posting') postingCmd(sub, parse(rest, ['force'])).catch((err) => { console.error(err.message); process.exit(1) })
-else if (cmd === 'hold') holdCmd(sub, parse(rest, [], ['id']))
+else if (cmd === 'hold' || cmd === 'bin') holdCmd(sub, parse(rest, [], ['id']))
 else if (cmd === 'agency') agencyCmd(sub, parse(rest))
 else if (cmd === 'save' || cmd === 'unsave') saveCmd(cmd, parse(all))
+else if (cmd === 'op') opCmd(sub, parse(rest))
 else if (cmd === 'review') reviewCmd(sub, parse(rest, ['fresh-context'], ['read-before', 'research']))
 else if (cmd === 'surface') surfaceCmd(sub, parse(rest, [], ['live']))
 else if (cmd === 'map') mapCmd(parse(all, ['write', 'json']))
+else if (cmd === 'instructions') instructionsCmd(parse(all, ['write', 'json']))
 else if (cmd === 'contact') contactCmd(sub, parse(rest, ['connected', 'note'], ['app']))
 else if (cmd === 'mail') mailCmd(sub, parse(rest, ['list', 'all'])).catch((err) => { console.error(err.message); process.exit(1) })
+else if (cmd === 'help' || cmd === '--help' || cmd === '-h') { console.log(USAGE); process.exit(0) }
 else usage(cmd ? `unknown command "${cmd}"` : '')

@@ -49,7 +49,7 @@ test('initialize and tools/list: the hj tools with schemas (the old ledger names
     assert.ok(r.result.capabilities.tools)
     const t = await s.send('tools/list', {})
     const names = t.result.tools.map((x) => x.name).sort()
-    assert.deepEqual(names, ['agency', 'answer', 'bank_add', 'bank_seen', 'bank_set', 'brief', 'contact_add', 'contact_due', 'contact_route', 'contact_show', 'contact_stage', 'cv_edit', 'fill_record', 'handoff', 'hold_lift', 'hold_list', 'hold_set', 'lint', 'log_entry', 'mail_apply', 'mail_decide', 'mail_live', 'mail_propose', 'mail_review', 'map_check', 'map_where', 'model_add', 'model_find', 'model_get', 'model_set', 'next', 'pack', 'posting_gates', 'posting_save', 'profile_gate', 'profile_list', 'profile_route', 'refill_plan', 'review_check', 'review_record', 'save_role', 'saved_list', 'scripts', 'site_set', 'source_check', 'source_posting', 'surface_check', 'surface_due', 'timeline_add', 'timeline_check', 'timeline_status', 'unsave_role'])
+    assert.deepEqual(names, ['agency', 'answer', 'bank_add', 'bank_seen', 'bank_set', 'brief', 'contact_add', 'contact_due', 'contact_route', 'contact_show', 'contact_stage', 'cv_edit', 'fill_record', 'handoff', 'hold_lift', 'hold_list', 'hold_set', 'lint', 'log_entry', 'mail_apply', 'mail_decide', 'mail_live', 'mail_propose', 'mail_review', 'map_check', 'map_where', 'model_add', 'model_find', 'model_get', 'model_set', 'next', 'op_list', 'op_run', 'pack', 'posting_gates', 'posting_save', 'profile_gate', 'profile_list', 'profile_route', 'refill_plan', 'review_check', 'review_record', 'save_role', 'saved_list', 'scripts', 'site_set', 'source_check', 'source_posting', 'surface_check', 'surface_due', 'timeline_add', 'timeline_check', 'timeline_status', 'unsave_role'])
     for (const x of t.result.tools) { assert.equal(x.inputSchema.type, 'object'); assert.ok(x.description.length > 20) }
     assert.deepEqual((await s.send('ping', {})).result, {})
     assert.deepEqual(s.stray, []) // nothing but JSON-RPC on stdout
@@ -319,4 +319,31 @@ test('Plan 014 S2: agency add, register, due and list over MCP, and a dry run wr
     assert.equal(body(dry).dry_run, true)
     assert.equal(body(await call(s, 'agency', { action: 'show', id: 'blue-arrow-lewisham' })).branch.calls.length, 0)
   } finally { s.stop() }
+})
+
+// Plan 017k: Hax's op_run is the same operation as the app's button. An instant op writes and records itself; a task op
+// returns its brief and leaves the work log alone.
+test('op_run: an instant op writes and is logged with its caller; a task op returns the brief and logs nothing', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'hj-mcp-op-'))
+  writePerson(root)
+  const line = (event, app_id, ts, extra) => JSON.stringify({ ts, event, app_id, campaign_id: 'c1', model_revision: 18, by: 'agent', model: 'm', ...extra })
+  writeFileSync(join(root, 'campaign', 'timeline.jsonl'), [
+    line('role/scored', '2026-12-05-acme-analyst', '2026-12-05T10:00:00Z', { company: 'Acme', role: 'Analyst', url: 'https://x.test/a', first_seen_at: '2026-12-05', verdict: 'APPLY', score: 70, track: 't_operations' }),
+    line('role/scored', '2026-12-01-kroo-analyst', '2026-12-01T10:00:00Z', { company: 'Kroo', role: 'Analyst', url: 'https://x.test/k', first_seen_at: '2026-12-01', verdict: 'APPLY', score: 70, track: 't_operations' }),
+  ].join('\n') + '\n')
+  const s = start({ HJ_ROOT: root })
+  try {
+    await init(s)
+    assert.ok(body(await call(s, 'op_list')).ops.some((o) => o.name === 'not_for_me'))
+    const task = body(await call(s, 'op_run', { name: 'prepare_interview', app_id: '2026-12-01-kroo-analyst', by: 'agent', model: 'deepseek-flash' }))
+    assert.equal(task.wrote, false)
+    assert.match(task.prompt, /^Prepare Test for the interview with Kroo/)
+    const day = new Date().toISOString().slice(0, 10)
+    assert.equal(existsSync(join(root, 'worklog', `${day}.md`)), false)
+    const done = body(await call(s, 'op_run', { name: 'not_for_me', app_id: '2026-12-05-acme-analyst', by: 'owner', model: 'deepseek-flash' }))
+    assert.equal(done.wrote, true)
+    assert.match(readFileSync(join(root, 'worklog', `${day}.md`), 'utf8'), /tool write: op_run[\s\S]*operation not_for_me/)
+    const bad = await call(s, 'op_run', { name: 'send_it', app_id: '2026-12-05-acme-analyst', by: 'agent', model: 'm' })
+    assert.equal(bad.result.isError, true)
+  } finally { s.stop(); rmSync(root, { recursive: true, force: true }) }
 })

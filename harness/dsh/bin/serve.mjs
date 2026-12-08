@@ -1,0 +1,63 @@
+#!/usr/bin/env node
+// serve.mjs: runs a HaxJobs profile's web server and keeps its current sign-in link, so `haxjobs-open` can open the
+// app in its own window in one click (owner, 2026-12-08: "why thursday?"). DSH prints a new token on every start and
+// has no option to fix it, so the link is read from DSH's own "dsh web: <url>" line.
+//
+//   node harness/dsh/bin/serve.mjs <dsh arguments...>     (the launch entries `haxjobs` and `haxjobs-dev` use this)
+//
+// The link is written to ~/.dsh/haxjobs-open/<profile>.url, readable by the owner only, and removed when the server
+// stops. It is never printed anywhere else or logged by HaxJobs. Everything DSH prints is passed through unchanged.
+import { spawn } from 'node:child_process'
+import { mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+
+const APP = process.env.DSH_APP || '/opt/DSH NEXT'
+const args = process.argv.slice(2)
+const at = args.indexOf('--profile')
+const profile = at >= 0 ? args[at + 1] : null
+if (!profile || !/^[A-Za-z0-9_-]+$/.test(profile)) {
+  console.error('serve: pass --profile <name>')
+  process.exit(2)
+}
+
+export const DIR = join(homedir(), '.dsh', 'haxjobs-open')
+const file = join(DIR, `${profile}.url`)
+
+// Plan 020: Hax reads the person's pack from PERSON.md every turn; bring it up to date with its sources before the
+// server starts, so a rule changed in the pack is in the next session. A failure is said, not fatal.
+const REPO = join(import.meta.dirname, '..', '..', '..')
+try {
+  const { instructions } = await import(join(REPO, 'hj', 'lib', 'instructions.mjs'))
+  const r = instructions(REPO, { write: true })
+  if (r.written) console.error(`serve: ${r.path} rewritten from the person's pack (${r.bytes} bytes)`)
+} catch (error) {
+  console.error(`serve: PERSON.md not refreshed: ${error.message}`)
+}
+
+const child = spawn(join(APP, 'dsh-desktop-next'), [join(APP, 'resources/app.asar/node_modules/@deepseek-ai/dsh/lib/bin.js'), ...args], {
+  env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+  stdio: ['inherit', 'pipe', 'pipe'],
+})
+
+let carry = ''
+function watch(chunk, out) {
+  out.write(chunk)
+  carry = (carry + chunk.toString('utf8')).slice(-4096)
+  const m = carry.match(/dsh web: (http:\/\/[^\s]+\?token=[A-Za-z0-9_-]+)/)
+  if (m) {
+    mkdirSync(DIR, { recursive: true, mode: 0o700 })
+    writeFileSync(file, `${m[1]}\n`, { mode: 0o600 })
+    carry = ''
+  }
+}
+child.stdout.on('data', (c) => watch(c, process.stdout))
+child.stderr.on('data', (c) => watch(c, process.stderr))
+
+const stop = (sig) => () => child.kill(sig)
+process.on('SIGINT', stop('SIGINT'))
+process.on('SIGTERM', stop('SIGTERM'))
+child.on('exit', (code, signal) => {
+  rmSync(file, { force: true })
+  process.exit(code ?? (signal ? 1 : 0))
+})

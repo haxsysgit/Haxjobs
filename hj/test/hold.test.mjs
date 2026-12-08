@@ -11,7 +11,7 @@ import { writePerson } from './helpers.mjs'
 import { validate, heldIds, status, readTimeline } from '../lib/timeline.mjs'
 import { setHold, liftHold, listHolds } from '../lib/hold.mjs'
 import { nextSteps } from '../lib/next.mjs'
-import { brief } from '../lib/state.mjs'
+import { brief, asBriefText } from '../lib/state.mjs'
 
 const HJ = join(import.meta.dirname, '..', 'bin', 'hj.mjs')
 const made = []
@@ -82,7 +82,7 @@ test('E: a dry run writes nothing, and a lift brings the role back', () => {
   const l = liftHold(root, { ids: ['2026-11-23-ocs-cleaner-4'], reason: 'owner: go ahead', by: 'owner', model: 'owner' })
   assert.deepEqual(l.lifted, ['2026-11-23-ocs-cleaner-4'])
   assert.equal(listHolds(root).length, 0)
-  assert.throws(() => liftHold(root, { ids: ['2026-11-23-ocs-cleaner-4'], reason: 'r', by: 'agent', model: 'm' }), /not on hold/)
+  assert.throws(() => liftHold(root, { ids: ['2026-11-23-ocs-cleaner-4'], reason: 'r', by: 'agent', model: 'm' }), /not in the bin/)
 })
 
 test('E: held roles leave hj next, status and the brief, and are counted once', () => {
@@ -98,14 +98,28 @@ test('E: held roles leave hj next, status and the brief, and are counted once', 
   assert.ok(![...s.overdue, ...s.open].some((r) => r.app_id.startsWith('2026-11-23-mitie-cleaner')))
   assert.equal(s.held.length, 2)
   assert.equal(brief(root, { now: NOW }).roles.held, 2)
+  assert.match(asBriefText(brief(root, { now: NOW })), /2 in the bin/)
 })
 
 test('E: hj hold set, list and lift on the command line', () => {
   const root = campaign(LINES)
   const env = { ...process.env, HJ_ROOT: root }
   const run = (...a) => execFileSync('node', [HJ, 'hold', ...a], { env, encoding: 'utf8' })
-  assert.match(run('set', '--company', 'Mitie', '--reason', 'owner: keep these on hold', '--by', 'agent', '--model', 'claude-opus-5-5'), /held 2/)
+  assert.match(run('set', '--company', 'Mitie', '--reason', 'owner: keep these on hold', '--by', 'agent', '--model', 'claude-opus-5-5'), /binned 2/)
   assert.match(run('list'), /2026-11-23-mitie-cleaner-1 .*keep these on hold/)
   assert.match(run('lift', '2026-11-23-mitie-cleaner-1', '--reason', 'owner: go', '--by', 'owner', '--model', 'owner'), /lifted 1/)
   assert.equal(JSON.parse(run('list', '--json')).length, 1)
+  assert.match(run('list'), /^1 in the bin:/)
+})
+
+test('hj bin is the same command as hj hold, in the owner\'s word (person rules 27)', () => {
+  const root = campaign(LINES)
+  const env = { ...process.env, HJ_ROOT: root }
+  const bin = (...a) => execFileSync('node', [HJ, 'bin', ...a], { env, encoding: 'utf8' })
+  assert.match(bin('list'), /the bin is empty/)
+  assert.match(bin('set', '--company', 'Mitie', '--reason', 'owner: bin these', '--by', 'owner', '--model', 'owner'), /binned 2/)
+  const status = (...a) => execFileSync('node', [HJ, 'timeline', 'status', ...a], { env, encoding: 'utf8' })
+  assert.match(status(), /2 in the bin/)
+  assert.match(status('--state', 'bin'), /2026-11-23-mitie-cleaner-1  in the bin/)
+  assert.match(bin('lift', '2026-11-23-mitie-cleaner-1', '--reason', 'owner: back', '--by', 'owner', '--model', 'owner'), /lifted 1/)
 })

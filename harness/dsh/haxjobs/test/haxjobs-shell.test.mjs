@@ -120,7 +120,7 @@ test('017i: the rail takes the sidebar seat, keeps the shipped Settings seat, an
   plugin.apply(ctx)
   const side = calls.register.find((c) => c.opts.name === 'sidebar')
   assert.ok(side, 'a registration in the sidebar seat')
-  assert.equal(side.opts.priority, -1, 'below the shipped sidebar, in case it is still mounted')
+  assert.equal(side.opts.priority, undefined, 'the only occupant: DSH\'s sidebar is not in the bundle (Plan 018), so no priority')
   assert.deepEqual(plain(side.opts.children['sidebar.settings']), { kind: 'single', scope: 'root' })
   assert.equal(side.opts.children['sidebar.panellist'], undefined, 'the raw plugin icons are not drawn in the rail')
   const face = side.opts.inject()
@@ -214,11 +214,11 @@ test('017i: the look is the Register palette, named once in TOKENS and used thro
   assert.deepEqual(literal, [], 'no literal colour outside TOKENS')
 })
 
-test('017i: the client reads the 017a route and posts only the one answer route', () => {
+test('017i, 017k: the client reads the 017a route and posts only to the answer and operations routes', () => {
   const fetches = [...SRC.matchAll(/fetch\(([^)]*)\)/g)].map((m) => m[1])
-  for (const f of fetches) assert.match(f, /\/haxjobs\/(read|answer)/)
+  for (const f of fetches) assert.match(f, /\/haxjobs\/(read|answer|op)\b/)
   const posts = [...SRC.matchAll(/method:\s*'([A-Z]+)'/g)].map((m) => m[1])
-  assert.deepEqual(posts, ['POST'], 'one write, the answer')
+  assert.deepEqual(posts, ['POST', 'POST'], 'two writes: the answer to Hax, and an operation, which hj runs and checks')
 })
 
 test('the host half publishes the held list, the call key, the name and the sandbox to the page', async () => {
@@ -317,9 +317,11 @@ test("S3, 017g and 017h: the client sends only on the person's press: a pin's an
   // 017g (owner approved 2026-12-02): answering a consultation sends it into the home chat as the person's message.
   // 017h S1: the composer sends what they typed, when they press Send or Enter. No send happens on its own.
   const sends = SRC.match(/\.(submit|send|prompt|sendSession|beginSubmission)\(/g) ?? []
-  assert.deepEqual(sends, ['.submit(', '.submit('])
+  assert.deepEqual(sends, ['.submit('])
   assert.match(SRC, /function answerPin\([^)]*\)\s*\{[^}]*input\.submit\(\)/)
-  assert.match(SRC, /function Composer\([^)]*\)[\s\S]*?inputActions\.submit\(\)/)
+  // Plan 018 slice 4: the composer lives in haxjobs-conversation; the shell only starts the home chat with the words
+  // the composer hands it on the person's press (haxjobs:start-chat).
+  assert.match(SRC, /function listenStartChat\(\)[\s\S]*?postAnswer\(homeId\(\) \?\? null, text\)/)
 })
 
 // ---- 017b S5: the Running lanes ----
@@ -489,6 +491,9 @@ test('017g: homeSession is the stored session when it is in the sandbox and not 
   assert.deepEqual(plain(homeSession({ list, workspaces: ws, workspace: '/sb', stored: 'b' })), { id: null, make: true })
   assert.deepEqual(plain(homeSession({ list, workspaces: ws, workspace: '/sb', stored: 'gone' })), { id: null, make: true })
   assert.deepEqual(plain(homeSession({ list, workspaces: ws, workspace: '/sb', stored: null })), { id: null, make: true })
+  // 2026-12-07: an empty draft is not a home (one left from HaxApp could not be opened, and Talk stayed blank).
+  const draft = { byId: { a: { id: 'a', blank: true } } }
+  assert.deepEqual(plain(homeSession({ list: draft, workspaces: ws, workspace: '/sb', stored: 'a' })), { id: null, make: true })
 })
 
 test('017g: the home chat is renamed Today once, after its first turn, and never again', async () => {
@@ -720,23 +725,13 @@ test('017g: pinsFolded says how many and the first one, in one line', () => {
   assert.equal(pinsFolded(pinsView({ consultations: [], more: [], more_total: 0 }, now)), null)
 })
 
-test('017h: the composer bar takes the shipped single seat below the default InputBar', () => {
+test('Plan 018 slice 4: the shell no longer takes the composer seat; it answers the fork composer\'s start-chat event', () => {
   const plugin = loadClient()
   const { ctx, calls } = recordingCtx()
   plugin.apply(ctx)
-  const reg = calls.register.find((c) => c.opts.name === 'conversation.composer.bar')
-  assert.ok(reg, 'a registration in the composer bar seat')
-  assert.equal(reg.opts.priority, -1, 'below the shipped InputBar, so this one draws')
-  assert.equal(typeof reg.comp, 'function')
-})
-
-test('017h: a draft sends only when it has words and the bar is neither disabled nor blocked', () => {
-  const { composerReady } = loadClient().shape
-  assert.equal(composerReady(''), false)
-  assert.equal(composerReady('   '), false)
-  assert.equal(composerReady('hello'), true)
-  assert.equal(composerReady('hello', { disabled: true }), false)
-  assert.equal(composerReady('hello', { blocked: { reason: 'Wait' } }), false)
+  assert.equal(calls.register.find((c) => c.opts.name === 'conversation.composer.bar'), undefined)
+  assert.match(SRC, /window\.addEventListener\('haxjobs:start-chat', onStart\)/)
+  assert.doesNotMatch(SRC, /function Composer\(/)
 })
 
 
@@ -745,8 +740,10 @@ test('017h: a draft sends only when it has words and the bar is neither disabled
 test('017i: openCount counts every open consultation once, and roleName reads the timeline index', () => {
   const { openCount, roleName } = loadClient().shape
   assert.equal(openCount(null), 0)
-  assert.equal(openCount({ consultations: [{}, {}], more: [{}], more_total: 9 }), 9)
-  assert.equal(openCount({ consultations: [{}], more: [{}, {}] }), 3)
+  // more_total is what lies past the first four (hj today), shown or not; 017k: what was answered today is not open.
+  assert.equal(openCount({ consultations: [{}, {}], more: [{}], more_total: 9 }, {}), 11)
+  assert.equal(openCount({ consultations: [{}], more: [{}, {}] }, {}), 3)
+  assert.equal(openCount({ consultations: [{ id: 'a' }, { id: 'b' }], more: [{ id: 'c' }], more_total: 1 }, { b: '2026-12-07T10:00:00Z' }), 2)
   assert.equal(roleName('2026-11-23-anabas-evening-cleaning-operative-va2895', { '2026-11-23-anabas-evening-cleaning-operative-va2895': { company: 'Anabas', role: 'Evening Cleaning Operative' } }), 'Anabas, Evening Cleaning Operative')
   assert.equal(roleName('2026-11-23-anabas-evening-cleaning-operative-va2895'), 'Anabas evening cleaning operative')
 })
@@ -826,7 +823,25 @@ test('017j: apply fills the tool rows, the receipt, the two fences and the empty
   assert.ok(reg('tool.call.toolview', (d) => d.key).every((k) => k.startsWith('mcp__hj__')))
   assert.deepEqual(plain(reg('conversation.chat.turnTail', (d) => d.id)), ['haxjobs-receipt'])
   assert.deepEqual(plain(reg('conversation.chat.markdown.fence', (d) => `${d.key}:${d.id}`)), ['role:haxjobs-role', 'choice:haxjobs-choice'])
-  assert.deepEqual(plain(reg('conversation.hero.frame', (d) => `${d.id}:${d.priority}`)), ['pixel-whale:-1'])
-  assert.deepEqual(plain(reg('conversation.hero.brand.mark', (d) => d.priority)), [-1])
+  // Plan 018 slice 4: no shadow of DSH's whale (its brand plugin is cut) and no priority trick for the mark.
+  assert.deepEqual(plain(reg('conversation.hero.frame', (d) => d.id)), [])
+  assert.deepEqual(plain(reg('conversation.hero.brand.mark', (d) => d.priority ?? null)), [null])
+  assert.doesNotMatch(SRC, /_titleGroup|_heroWorkspaceRow|_fishHitbox/)
   assert.ok(names.length > 0)
+})
+
+test('017k: mdBlocks joins a list item wrapped onto indented lines, and keeps an unindented line after it a paragraph', () => {
+  const { mdBlocks } = loadClient().shape
+  const plain = (x) => JSON.parse(JSON.stringify(x))
+  assert.deepEqual(plain(mdBlocks('- OCS is a facilities company. It sells cleaning and\n  maintenance, security and catering.\n- Second item\n\nA paragraph\nthat wraps.')), [
+    { t: 'li', text: 'OCS is a facilities company. It sells cleaning and maintenance, security and catering.' },
+    { t: 'li', text: 'Second item' },
+    { t: 'p', text: 'A paragraph that wraps.' },
+  ])
+})
+
+test('the app says bin, never hold, to the person (person rules 27)', () => {
+  const shown = [...SRC.matchAll(/(['`])((?:(?!\1).)*)\1/g)].map((m) => m[2])
+  assert.deepEqual(shown.filter((s) => /\bon hold\b|\bOn hold\b|Nothing is on hold/.test(s)), [])
+  assert.match(SRC, /label: 'Bin'/)
 })

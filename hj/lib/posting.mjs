@@ -4,7 +4,7 @@
 // Greenhouse, Lever, SmartRecruiters) is read through it; any other page by its job data (JSON-LD JobPosting) or its
 // text. A page drawn by script gives too little text: the command refuses and the agent reads it in the browser and
 // passes the text with --file.
-import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 import { paths } from './root.mjs'
 
@@ -198,5 +198,23 @@ export async function savePosting(root, appId, { url, text = null, how = null, f
     if (existsSync(file)) renameSync(file, join(dir, `posting.${now.toISOString().replace(/[:.]/g, '-')}.md`))
     writeFileSync(file, body)
   }
-  return { file, app_id: appId, how: read.how, chars: read.text.length, dry_run: dryRun, first_lines: read.text.split('\n').filter(Boolean).slice(0, 3) }
+  return { file, app_id: appId, how: read.how, chars: read.text.length, dry_run: dryRun, first_lines: read.text.split('\n').filter(Boolean).slice(0, 3), seen_as: seenAs(root, url, appId) }
+}
+
+/** Other role folders whose saved posting has the same URL (case, a trailing slash and the query ignored): the role may
+ * already be applied for under another id (2026-12-08, Staffline 76669 offered twice). */
+export function seenAs(root, url, appId) {
+  const key = (u) => String(u ?? '').trim().toLowerCase().replace(/[?#].*$/, '').replace(/\/+$/, '')
+  const want = key(url)
+  const apps = paths(root).applications
+  if (!existsSync(apps)) return []
+  const out = []
+  for (const id of readdirSync(apps).sort()) {
+    if (id === appId) continue
+    const f = join(apps, id, 'posting.md')
+    if (!existsSync(f)) continue
+    const m = readFileSync(f, 'utf8').match(/^Source: (\S+)/m)
+    if (m && key(m[1]) === want) out.push(id)
+  }
+  return out
 }

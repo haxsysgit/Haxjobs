@@ -185,7 +185,9 @@ export const view = (state) => state
 export const RECEIPT_KEY = 'haxjobs.receipt'
 export const WRITES = new Set(['timeline_add', 'posting_save', 'bank_add', 'bank_set', 'bank_seen', 'model_set', 'model_add', 'cv_edit',
   'pack', 'fill_record', 'hold_set', 'hold_lift', 'save_role', 'unsave_role', 'contact_add', 'contact_stage', 'mail_decide',
-  'mail_apply', 'handoff', 'log_entry', 'site_set', 'review_record'])
+  'mail_apply', 'handoff', 'log_entry', 'site_set', 'review_record', 'op_run'])
+// 017k: an op_run for a task writes nothing itself (Hax does the work after it), so it is not a write.
+export const TASK_OPS = new Set(['prepare_interview'])
 const RECEIPT_ARGS = ['app_id', 'event', 'kind', 'path', 'key', 'id', 'contact_id', 'name', 'host', 'title', 'reason', 'until', 'site', 'question', 'surface', 'channel']
 const RECEIPT_TURNS = 60
 const ARG_LEN = 120
@@ -207,6 +209,7 @@ export function writeOf(toolName, args) {
   if (!WRITES.has(bare)) return null
   const a = parseArgs(args)
   if (a.dry_run === true || a.dryRun === true) return null
+  if (bare === 'op_run' && TASK_OPS.has(a.name)) return null
   const kept = {}
   for (const k of RECEIPT_ARGS) {
     const v = a[k]

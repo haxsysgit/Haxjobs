@@ -19,6 +19,12 @@
     toolCallTimeoutMs: 180000
     failOnStartupError: true
 
+# No browser in the sandbox: its copy of the search cannot hold the web, and a form filled from it would be real
+# (Plan 020 slice 2).
+- id: mcp-browser-owner
+  name: '@deepseek-ai/dsh-mcp-client'
+  disabled: true
+
 - id: hax-activity
   name: file://$HAXJOBS_ROOT/harness/dsh/hax/hax-activity/index.js
   config:

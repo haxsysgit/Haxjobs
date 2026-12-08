@@ -236,7 +236,7 @@ const FILE_OF = {
   source_check: 'campaign/sites/employers.json', posting_save: 'campaign/applications/', fill_record: 'campaign/applications/',
   pack: 'campaign/applications/', cv_edit: 'campaign/cv/', contact_add: 'campaign/network/people/',
   agency: 'campaign/network/agencies.json', mail_decide: 'campaign/mail/', review_record: 'campaign/surfaces/reviews/',
-  surface_check: 'campaign/surfaces/',
+  surface_check: 'campaign/surfaces/', op_run: 'campaign/timeline.jsonl',
 }
 const UNDO = {
   timeline_add: 'a timeline/corrected line that answers it (the timeline is never edited)',
@@ -249,11 +249,13 @@ const UNDO = {
   fill_record: 'delete fill.json in the role folder', pack: 'git checkout of the role folder', cv_edit: 'cv_edit back (the old text is in git)',
   contact_add: 'contact_stage closed, with the reason', agency: 'git checkout of agencies.json', mail_decide: 'mail_decide again',
   review_record: 'record a new review', surface_check: 'git checkout of the surface record',
+  op_run: 'op_run with the operation named in the reply\'s undo (Plan 017k)',
 }
 export const SELF_RECORDING = new Set(Object.keys(FILE_OF))
 
 const said = (a) => {
   const bits = []
+  if (a.name) bits.push(`operation ${a.name}`)
   if (a.event) bits.push(`${a.event}${a.app_id ? ` for ${a.app_id}` : ''}`)
   else if (a.app_id) bits.push(a.app_id)
   if (a.action) bits.push(`action ${a.action}`)
