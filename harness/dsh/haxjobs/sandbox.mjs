@@ -112,6 +112,9 @@ export function make({ root = REPO, dataRoot = root, ws = WS, now = new Date(), 
       rmSync(join(ws, c), { recursive: true, force: true })
       if (existsSync(join(root, c))) copyTree(join(root, c), join(ws, c))
     }
+    // PERSON.md is generated: rebuild it with the code laid over, from the pack copied with the data (Plan 020).
+    const lib = join(ws, 'hj', 'lib', 'instructions.mjs')
+    if (existsSync(lib)) execFileSync(process.execPath, ['--input-type=module', '-e', `import { instructions } from ${JSON.stringify(lib)}; instructions(${JSON.stringify(ws)}, { write: true })`])
   }
   if (existsSync(join(root, 'hj', 'node_modules')) && !existsSync(join(ws, 'hj', 'node_modules'))) symlinkSync(join(root, 'hj', 'node_modules'), join(ws, 'hj', 'node_modules'), 'dir')
   writeFileSync(join(ws, 'AGENTS.local.md'), localNote({ ws, madeAt, commit }))
