@@ -1828,10 +1828,31 @@ window.__ModuleLoader__.load({
      *  so a write Hax makes appears without a reload. */
     function OnboardingPane({ data, reload, select }) {
       const view = onboardingScreen(data?.onboarding)
+      // Plan 021: the owner adds a document from here, through the app's one upload route; nothing is typed into a chat.
+      const [upload, setUpload] = React.useState({ busy: false, error: null, added: null })
       React.useEffect(() => {
         const t = setInterval(() => reload?.(), 5000)
         return () => clearInterval(t)
       }, [reload])
+      const addFile = (file) => {
+        if (!file) return
+        setUpload({ busy: true, error: null, added: null })
+        const reader = new FileReader()
+        reader.onerror = () => setUpload({ busy: false, error: 'That file could not be read.', added: null })
+        reader.onload = async () => {
+          try {
+            const base64 = String(reader.result).split(',')[1] ?? ''
+            const response = await fetch('/haxjobs/document', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: file.name, base64 }) })
+            const out = await response.json().catch(() => ({}))
+            if (!response.ok || !out.ok) throw new Error(out.error ?? `the app answered ${response.status}`)
+            setUpload({ busy: false, error: null, added: out.document?.stored ?? file.name })
+            reload?.()
+          } catch (error) {
+            setUpload({ busy: false, error: String(error?.message ?? error), added: null })
+          }
+        }
+        reader.readAsDataURL(file)
+      }
       if (!view) return null
       const cut = (text, max = 150) => {
         const t = String(text ?? '').replace(/\s+/g, ' ').trim()
@@ -1856,7 +1877,13 @@ window.__ModuleLoader__.load({
               h('h2', null, 'Your material'),
               view.documents.length
                 ? h('ul', { className: 'ob-docs' }, view.documents.map((d) => h('li', { key: d.stored }, h('span', null, d.stored), h('em', null, d.read ? 'read' : 'not read yet'))))
-                : h('p', { className: 'ob-empty' }, 'No document yet. Add one in the chat.'),
+                : h('p', { className: 'ob-empty' }, 'No document yet: a CV, a letter, anything you have.'),
+              h('div', { className: 'ob-add' },
+                h('label', { className: `ob-add-btn${upload.busy ? ' busy' : ''}` },
+                  upload.busy ? 'Adding...' : 'Add a document',
+                  h('input', { type: 'file', accept: '.pdf,.doc,.docx,.txt,.md,.html,.htm,.zip', disabled: upload.busy, onChange: (e) => { const f = e.target.files?.[0]; addFile(f); e.target.value = '' } })),
+                upload.error ? h('p', { className: 'ob-add-err' }, upload.error) : null,
+                upload.added ? h('p', { className: 'ob-add-ok' }, `${upload.added} is kept. Talk to Hax when you are ready.`) : null),
               h('h2', null, 'Questions'),
               view.questions.length
                 ? h('ol', { className: 'ob-qs' }, view.questions.map((q) => h('li', { key: q.n, className: q.answered ? 'answered' : 'open' },

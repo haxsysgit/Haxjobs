@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { Readable } from 'node:stream'
 import { test } from 'node:test'
-import { READS, ROUTE, PAPERS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, makeCvRoute, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, agentOptionsFrom } from '../haxjobs-data/index.js'
+import { READS, ROUTE, PAPERS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, makeCvRoute, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, agentOptionsFrom, parseDocument, makeDocument, DOCUMENT_ROUTE } from '../haxjobs-data/index.js'
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..')
 
@@ -346,4 +346,55 @@ test('021: onboarding is one read, and it answers from a fresh person folder', a
   } finally {
     rmSync(home, { recursive: true, force: true })
   }
+})
+
+
+// ---- Plan 021: the first-session document upload ----
+
+test('021: an uploaded document is checked before anything is written', () => {
+  const ok = parseDocument({ name: 'cv.pdf', base64: Buffer.from('hello').toString('base64'), what: '  The CV  ' })
+  assert.equal(ok.name, 'cv.pdf')
+  assert.equal(ok.bytes, 5)
+  assert.equal(ok.what, 'The CV')
+  assert.throws(() => parseDocument({ name: '../cv.pdf', base64: 'aGk=' }), /folder|control/)
+  assert.throws(() => parseDocument({ name: 'cv.pdf', base64: '' }), /base64/)
+  assert.throws(() => parseDocument({ name: 'cv.pdf', base64: 'not base64!' }), /not base64/)
+  assert.throws(() => parseDocument({ name: '', base64: 'aGk=' }), /name/)
+})
+
+test('021: POST /haxjobs/document adds the file through hj document add, then reads it', async () => {
+  const calls = []
+  const handler = makeDocument({
+    port: 3199,
+    hj: async (args) => {
+      calls.push(args)
+      if (args[0] === 'document' && args[1] === 'add') return { stored: 'cv.pdf', source: 'source/document-2026-12-08-cv', onboarding: 'reading' }
+      if (args[0] === 'document' && args[1] === 'text') return { stored: 'cv.pdf', characters: 5 }
+      throw new Error('unexpected ' + args.join(' '))
+    },
+  })
+  const call = async (body, headers = {}) => {
+    const req = Readable.from([Buffer.from(JSON.stringify(body))])
+    req.method = 'POST'
+    req.headers = { host: '127.0.0.1:3199', origin: 'http://127.0.0.1:3199', 'content-type': 'application/json', 'sec-fetch-site': 'same-origin', ...headers }
+    let resolve
+    const done = new Promise((r) => { resolve = r })
+    const res = { statusCode: 0, headers: {}, setHeader(k, v) { this.headers[k] = v }, end(text) { this.body = text; resolve() } }
+    await handler(req, res)
+    await done
+    return { status: res.statusCode, body: JSON.parse(res.body) }
+  }
+  const out = await call({ name: 'cv.pdf', base64: Buffer.from('hello').toString('base64') })
+  assert.equal(out.status, 200)
+  assert.equal(out.body.ok, true)
+  assert.equal(out.body.document.stored, 'cv.pdf')
+  assert.equal(out.body.text.characters, 5)
+  assert.equal(calls.length, 2)
+  assert.equal(calls[0][0], 'document')
+  assert.equal(calls[0][1], 'add')
+  assert.match(calls[0][2], /cv\.pdf$/)
+  assert.ok(calls[0].includes('--json'))
+  assert.deepEqual(calls[1].slice(0, 4), ['document', 'text', 'cv.pdf', '--json'])
+  assert.equal(DOCUMENT_ROUTE, '/haxjobs/document')
+  assert.match((await call({ name: 'x', base64: 'aGk=' }, { origin: 'http://evil.test' })).body.error, /origin/)
 })
