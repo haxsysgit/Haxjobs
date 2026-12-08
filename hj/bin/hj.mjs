@@ -46,7 +46,10 @@
 //   hj document add <file> [--what "<what it is>"] [--dry-run]   keep the file byte for byte in documents/ and record
 //                                  its source (Plan 021); hj document text <name> reads it into documents/text/
 //   hj document list               the documents kept, and whether each has its text
-//   hj onboard show|notes          where the first session stands, and the notes Hax kept of what it did not ask
+//   hj onboard show|notes|gaps     where the first session stands, the notes Hax kept, and the gaps still open
+//   hj onboard set <state>          move one step forward: material, reading, questions, direction, first_score
+//   hj onboard ask --about <path> --line "<their line>" [--question "<as you will ask it>"] [--dry-run]
+//                                  record one question before asking it; the seventh closes the budget
 //   hj onboard note --kind thin|unmeasured|unclear|conflict|passing|reach|transferable --about <path>
 //                 --line "<the person's line>" --note "<what Hax noticed>" [--dry-run]
 //   hj init <full name> [--dry-run] [--home <dir>]   one person's folder under HAXJOBS_HOME (Plan 021): manifest,
@@ -110,7 +113,7 @@ import { seniorityCheck, asSeniorityText, postingTitle } from '../lib/seniority.
 import { savePosting } from '../lib/posting.mjs'
 import { findSite, asSiteText } from '../lib/sites.mjs'
 import { add as documentAdd, text as documentText, list as documentList, asText as asDocumentText } from '../lib/document.mjs'
-import { where as onboardingWhere, note as addNote, notes as listNotes, asNotesText } from '../lib/onboard.mjs'
+import { where as onboardingWhere, note as addNote, notes as listNotes, asNotesText, set as setOnboarding, ask as askOnboard, gaps as onboardGaps, asGapsText } from '../lib/onboard.mjs'
 import { modelSet, modelAdd } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds, asHoldList } from '../lib/hold.mjs'
@@ -174,6 +177,9 @@ const USAGE = `usage:
   hj document list [--json]
   hj onboard show [--json]
   hj onboard notes [--json]
+  hj onboard gaps [--theme <theme>] [--json]
+  hj onboard set <state> [--dry-run]
+  hj onboard ask --about <path> --line "<their line>" [--question "<wording>"] [--dry-run]
   hj onboard note --kind <kind> --about <path> --line "<their line>" --note "<what Hax noticed>" [--dry-run]
   hj init <full name> [--dry-run] [--home <dir>]
   hj brief [--json]
@@ -1047,6 +1053,26 @@ function onboardCmd(sub, { opt }) {
   if (sub === 'notes') {
     const rows = listNotes(root)
     console.log(opt.json ? JSON.stringify(rows, null, 1) : asNotesText(rows))
+    return
+  }
+  if (sub === 'gaps') {
+    const rows = onboardGaps(root, { theme: opt.theme ?? null })
+    console.log(opt.json ? JSON.stringify(rows, null, 1) : asGapsText(rows))
+    return
+  }
+  if (sub === 'set') {
+    if (!pos[0]) usage('onboard set needs a state: material, reading, questions, direction or first_score')
+    try {
+      const r = setOnboarding(root, { state: pos[0], dryRun: dry(opt) })
+      console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: would move' : 'moved'} onboarding from ${r.from} to ${r.state}`)
+    } catch (err) { console.error(err.message); process.exit(1) }
+    return
+  }
+  if (sub === 'ask') {
+    try {
+      const r = askOnboard(root, { about: opt.about, line: opt.line, question: opt.question ?? null, dryRun: dry(opt) })
+      console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: would record' : 'recorded'} question ${r.n} of about ${r.of_about} (${r.about}); the state is ${r.state}`)
+    } catch (err) { console.error(err.message); process.exit(1) }
     return
   }
   usage(`unknown onboard command "${sub}"`)

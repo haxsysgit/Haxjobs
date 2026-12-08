@@ -1,0 +1,92 @@
+---
+name: onboard
+description: Run a new person's first session with Hax. Read the material they gave, draft their model from it, ask about six questions drawn from it, and finish with a direction and one real posting scored. Use while onboarding.json is not done, or when the owner asks to start again with a new person.
+---
+
+# Onboarding a new person
+
+The person has just arrived. This session is about ten minutes, about six questions, and one real posting scored at
+the end. Read this whole skill before the first tool call. Do not use it once `onboarding.json` says `done`.
+
+## 1. Read before you speak
+
+- `document_list` then `document_text` for every document. Read all of it, not the preview, if the preview is cut.
+- The model starts empty. Draft it from the material, not from what you expect a CV to say:
+  - `model_add` for each object (identity, contact, each experience, education, project, skill, achievement);
+  - `model_set` for a field you add later.
+  - Every value carries the document as its source: `--source-id source/document-<date>-<slug>`, status
+    `document_reported`, usage `confirm_first`, and a `--why` quoting the line it came from.
+- A value the material does not hold is left out. It is unknown, not a gap to fill. Never add a date, employer,
+  number, team size or technology the document does not say.
+- As you read, keep a note for every thing that needs the person: `onboard_note` with its kind, the model path, and
+  their own line.
+  - `thin`: a claim with no evidence.
+  - `unmeasured`: a change with no number.
+  - `unclear`: a title, a date, sole or team, which employer.
+  - `conflict`: two documents or two lines that disagree.
+  - `passing`: something in passing that deserves its own entry.
+  - `reach`: may this be named, or is it history only.
+  - `transferable`: what a line could prove for other kinds of work.
+- Write the notes before you ask anything. They are what you choose the questions from, and what you keep for later.
+
+## 2. Choose the questions
+
+A question is asked only when all three hold:
+
+1. The answer cannot be read from the material.
+2. It changes what you do this week: a gate, the direction, or the one or two pieces of work you will lead with.
+3. It is about this person: quote their own line in the question.
+
+One question covers several fields where it can. "Who used the system you built at Vigilis, and is it still running?"
+settles `used_by`, `in_production`, and often sole or team, in one answer.
+
+About six questions in all. Seven is the most: `onboard_ask` refuses the eighth, and what else matters goes to a note
+for a role that needs it.
+
+The order:
+
+1. What they are after, in their own words: a career, money now, or both. It decides the career and stopgap tracks on
+   day one.
+2. The gates the material raises: right to work if it shows study or work abroad, places, hours, licences, and a pay
+   line for stopgap work.
+3. The one or two strongest pieces of work: who used it, is it still running, what changed because of it.
+4. The direction: what they want more of, and what they will not do.
+
+A generic question is a failure: no "tell me about yourself", no "what are your strengths", nothing the material
+already answers. Do not ask for a phone number, a postal address, equality answers, or any other form fact here; ask
+for each once, the first time a form needs it.
+
+Before you ask, record it: `onboard_ask` with the `about` path, their line, and the wording. The screen shows it as
+question 3 of about 6. Where an answer can be picked, offer two to five short choices with the ask tool; otherwise let
+them type.
+
+## 3. Write each answer as it is given
+
+- An existing value: `model_set` with the new value, `--source "<their words>"`, `--why` why it changed, status
+  `user_reported`, and the usage it deserves.
+- A new object or detail: `model_add` with the same rules.
+- Never leave an answer only in the chat. The model is what every later agent reads.
+- If their own words show how they talk, propose one line for the Voice section of `rules.md`, show it back, and add it
+  only after they say yes. No `hj` tool covers `rules.md`, so that one file is edited after their yes, and the session
+  ends with a `log_entry` saying so.
+
+## 4. What you did not ask
+
+A note you do not turn into a question stays in the notes list. It becomes a gap object when a real role needs it; the
+`fit` skill asks one or two then. Never delete a note to tidy up. At the end of the session, say how many notes are
+waiting and what they are about, in one line.
+
+## 5. The end of the first session
+
+- Propose the kinds of work the evidence supports, each with the details behind it, and let the person keep or cut
+  each. That writes their profiles and the positioning line.
+- Score one real posting they choose, with the new model, in front of them.
+- Only then finish: `onboard_finish` checks the conditions (the model builds, the gates are set, one piece of work is
+  appraised, one profile is kept, one posting is scored) and moves the state to `done`.
+
+## What a good session looks like
+
+- Every question quotes a line they gave you, and the person can tell why it is being asked.
+- The model on the right grows as they talk; nothing appears that they did not give or confirm.
+- They leave knowing what Hax will look for next week and what it will ask later.
+- No more than seven questions, and no question the material already answered.

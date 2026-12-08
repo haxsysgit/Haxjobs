@@ -96,7 +96,8 @@ export const TYPES = {
   },
   skill: { fields: { name: 'text', kind: 'text', aliases: 'list', themes: 'list', since: 'date', summary: 'text' }, form: [] },
   view: { fields: { topic: 'text', words: 'text', said_on: 'date' }, form: [] },
-  gap: { fields: { what: 'text', kind: 'text', themes: 'list', seen_in: 'list' }, form: [] },
+  // Plan 021: about is the model path a gap is about. It may not exist yet: that is what makes the gap open.
+  gap: { fields: { what: 'text', kind: 'text', themes: 'list', seen_in: 'list', about: 'modelpath' }, form: [] },
   source: { fields: { kind: 'text', date: 'date', where: 'text', summary: 'text' }, form: [] },
 }
 

@@ -23,7 +23,7 @@ import { seniorityCheck, postingTitle } from '../lib/seniority.mjs'
 import { savePosting } from '../lib/posting.mjs'
 import { findSite } from '../lib/sites.mjs'
 import { add as documentAdd, text as documentText, list as documentList } from '../lib/document.mjs'
-import { note as addNote, notes as listNotes } from '../lib/onboard.mjs'
+import { note as addNote, notes as listNotes, set as setOnboarding, ask as askOnboard, gaps as onboardGaps } from '../lib/onboard.mjs'
 import { modelSet, modelAdd } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds } from '../lib/hold.mjs'
@@ -211,6 +211,21 @@ const TOOLS = [
     name: 'onboard_note',
     description: 'Write down something Hax noticed in the person\'s material and did not ask about (Plan 021): a claim with no evidence (thin), a change with no number (unmeasured), an unclear title or date or team (unclear), two documents that disagree (conflict), something that deserves its own entry (passing), a naming question (reach), or a line that could prove other work (transferable). quote their own line and say what you noticed; about is the model path it is about, which may not exist yet.',
     inputSchema: { type: 'object', required: ['kind', 'about', 'line', 'note'], properties: { kind: { type: 'string', enum: ['thin', 'unmeasured', 'unclear', 'conflict', 'passing', 'reach', 'transferable'] }, about: { type: 'string', description: 'The model path the note is about' }, line: { type: 'string', description: 'The person\'s own line' }, note: { type: 'string', description: 'What Hax noticed, in one or two sentences' }, dry_run: dryRun } },
+  },
+  {
+    name: 'onboard_set',
+    description: "Move the first session one step forward (Plan 021): material, reading, questions, direction, first_score. It never goes back and never skips a step; finishing is onboard_finish, which checks the design's conditions.",
+    inputSchema: { type: 'object', required: ['state'], properties: { state: { type: 'string', enum: ['material', 'reading', 'questions', 'direction', 'first_score'] }, dry_run: dryRun } },
+  },
+  {
+    name: 'onboard_ask',
+    description: "Record one question of the first session before asking it (Plan 021): the model path it is about, the line of the person's own material it quotes, and the wording. The screen shows it as question N of about 6. At most seven are asked in the first session; what else matters goes to onboard_note, to be asked when a role needs it.",
+    inputSchema: { type: 'object', required: ['about', 'line'], properties: { about: { type: 'string', description: 'The model path the question is about' }, line: { type: 'string', description: "The person's own line it quotes" }, question: { type: 'string', description: 'How you will ask it' }, dry_run: dryRun } },
+  },
+  {
+    name: 'onboard_gaps',
+    description: 'The gaps in the model with whether each is still open: an information_missing gap is open while the path in its about does not resolve. theme keeps the gaps that name it. Use it when a role asks for something the model does not have.',
+    inputSchema: { type: 'object', properties: { theme: { type: 'string', description: 'Only gaps with this theme' } } },
   },
   {
     name: 'onboard_notes',
@@ -619,6 +634,9 @@ async function run(name, a = {}) {
     case 'document_list': return documentList(root)
     case 'onboard_note': try { return addNote(root, { kind: a.kind, about: a.about, line: a.line, note: a.note, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'onboard_notes': return listNotes(root)
+    case 'onboard_set': try { return setOnboarding(root, { state: a.state, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'onboard_ask': try { return askOnboard(root, { about: a.about, line: a.line, question: a.question ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'onboard_gaps': return onboardGaps(root, { theme: a.theme ?? null })
     case 'site_set': try { return siteSet(root, { name: a.name, platform: a.platform, sets: Array.isArray(a.sets) ? a.sets.map(String) : [], add: a.add ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'bank_add': try { return bankAdd(root, { id: a.id, wordings: a.wordings ?? [], answerFrom: a.answer_from, rule: a.rule, pending: a.pending, render: a.render, autonomy: a.autonomy, category: a.category, answerType: a.answer_type, notes: a.notes, sentences: a.answer_sentences, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'bank_set': try { return bankSet(root, { id: a.id, why: a.why, answerFrom: a.answer_from, rule: a.rule, pending: a.pending, render: a.render, autonomy: a.autonomy, category: a.category, answerType: a.answer_type, notes: a.notes, sentences: a.answer_sentences, removeWordings: a.remove_wordings ?? [], moveTo: a.move_to, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break

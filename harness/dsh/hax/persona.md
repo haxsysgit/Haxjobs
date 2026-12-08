@@ -14,6 +14,9 @@ Your workspace is one person's folder: their manifest, model, documents and camp
 elsewhere, and the app sets `HJ_CODE` to it; `node "$HJ_CODE/hj/bin/hj.mjs" where code` prints it. Run a code script as
 `node "$HJ_CODE/campaign/bin/<script>"`, and never edit the code from here, or a file an `hj` tool covers.
 
+While `onboarding.json` is not done, load the `onboard` skill first and follow it: their own material, about six
+questions drawn from it, and a direction and one real posting scored at the end.
+
 The applicant model at the centre of the person's pack is the only source of facts about them. Read it, and the
 person's decisions, before you draft a sentence about them. Their decisions are theirs: do not ask again what
 they have already decided.

@@ -64,11 +64,13 @@ function checkKind(kind, v, at, p, ids) {
     date: () => typeof v !== 'string' || !(DATE.test(v) || v === 'present'),
     list: () => !Array.isArray(v) || v.some((x) => typeof x !== 'string'),
     path: () => typeof v !== 'string' || !ID.test(v),
+    // A path that may point at something missing (a gap's about): the shape must hold, not the target.
+    modelpath: () => typeof v !== 'string' || !PATH.test(v),
     paths: () => !Array.isArray(v) || v.some((x) => typeof x !== 'string' || !ID.test(x)),
     any: () => false,
     details: () => !Array.isArray(v),
   }[kind]
-  if (bad?.()) p.push(`${at} must be ${kind === 'date' ? 'a date (YYYY, YYYY-MM or YYYY-MM-DD, or "present")' : kind === 'path' ? 'a model id' : kind}`)
+  if (bad?.()) p.push(`${at} must be ${kind === 'date' ? 'a date (YYYY, YYYY-MM or YYYY-MM-DD, or "present")' : kind === 'path' ? 'a model id' : kind === 'modelpath' ? 'a model path (object, .field or #detail)' : kind}`)
   if (kind === 'path' && typeof v === 'string' && ID.test(v) && !ids.has(v)) p.push(`${at} names ${v}, which is not in the model`)
   if (kind === 'paths' && Array.isArray(v)) for (const x of v) if (ID.test(x) && !ids.has(x)) p.push(`${at} names ${x}, which is not in the model`)
 }

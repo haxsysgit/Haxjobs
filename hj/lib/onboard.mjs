@@ -6,6 +6,9 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { withLock } from './lock.mjs'
+import { PATH } from '../model/schema/types.mjs'
+import { loadModel } from './model.mjs'
+import { resolve } from '../model/lib/objects.mjs'
 
 export const FILE = 'onboarding.json'
 export const SCHEMA = 'haxjobs.onboarding/1'
@@ -144,4 +147,81 @@ export function note(root, { kind, about, line, note: text, now = new Date(), dr
 export function asNotesText(rows) {
   if (!rows.length) return 'No notes yet: Hax has not written down anything it noticed and left unasked.'
   return rows.map((r) => `${r.id} (${r.kind}, ${r.about}): ${r.note}\n    their line: ${r.line}`).join('\n')
+}
+
+// ---- the questions of the first session (Plan 021) ----
+
+/** The question budget: about six, and never more than seven. */
+export const BUDGET = 7
+
+/** The states the first session moves through, in order. */
+export const ORDER = ['material', 'reading', 'questions', 'direction', 'first_score', 'done']
+
+/** Moves the state forward by one step. Returns { from, state, file }. `done` is refused here: finish checks the conditions. */
+export function set(root, { state: next, now = new Date(), dryRun = false } = {}) {
+  const before = read(root)
+  if (!before) throw new Error('onboard set: this folder is not onboarding (no onboarding.json)')
+  if (!STATES.includes(next)) throw new Error(`onboard set: state must be one of ${STATES.join(', ')}, got ${JSON.stringify(next)}`)
+  if (next === 'done') throw new Error('onboard set: onboarding is finished by hj onboard finish, which checks the design\'s conditions (direction, one scored posting)')
+  const at = ORDER.indexOf(before.state)
+  const to = ORDER.indexOf(next)
+  if (to < at) throw new Error(`onboard set: ${before.state} does not go back to ${next}`)
+  if (to > at + 1) throw new Error(`onboard set: ${before.state} moves to ${ORDER[at + 1]} next, not ${next}`)
+  const date = now.toISOString().slice(0, 10)
+  const out = { ...before, state: next, updated: date }
+  if (!dryRun) {
+    const path = file(root)
+    withLock(path, () => writeFileSync(path, `${JSON.stringify(out, null, 2)}\n`))
+  }
+  return { from: before.state, state: next, file: FILE, dry_run: dryRun || undefined }
+}
+
+/**
+ * Records one question of the first session, before it is asked: the model path it is about, the line of the person's
+ * material it quotes, and the wording. The seventh question closes the budget: what else matters goes to the notes.
+ */
+export function ask(root, { about, line, question = null, now = new Date(), dryRun = false } = {}) {
+  const before = read(root)
+  if (!before) throw new Error('onboard ask: this folder is not onboarding (no onboarding.json)')
+  if (before.state === 'done') throw new Error('onboard ask: onboarding is finished; a gap is asked when a real role needs it')
+  if (before.state === 'material') throw new Error('onboard ask: read the material first (hj document add and hj document text), so every question can quote it')
+  if (typeof about !== 'string' || !PATH.test(about)) throw new Error(`onboard ask: --about must be a model path such as experience/excellerate-services or experience/x.summary, got ${JSON.stringify(about)}`)
+  if (typeof line !== 'string' || !line.trim()) throw new Error('onboard ask: --line is the person\'s own line this question is about')
+  const asked = Number(before.questions_asked ?? 0)
+  if (asked >= BUDGET) throw new Error(`onboard ask: the first session asks at most ${BUDGET} questions, and ${asked} are asked; what else matters goes to hj onboard note, to be asked when a role needs it`)
+  const date = now.toISOString().slice(0, 10)
+  const questions = Array.isArray(before.questions) ? before.questions : []
+  const row = { n: asked + 1, about: about.trim(), line: line.trim(), ...(question && String(question).trim() ? { question: String(question).trim() } : {}), asked_at: now.toISOString().slice(0, 19) + 'Z' }
+  const out = { ...before, state: before.state === 'reading' ? 'questions' : before.state, updated: date, questions_asked: asked + 1, questions: [...questions, row] }
+  if (!dryRun) {
+    const path = file(root)
+    withLock(path, () => writeFileSync(path, `${JSON.stringify(out, null, 2)}\n`))
+  }
+  return { n: row.n, about: row.about, questions_asked: out.questions_asked, of_about: APPROX_QUESTIONS, state: out.state, file: FILE, dry_run: dryRun || undefined }
+}
+
+/**
+ * The gaps in the model, with whether each is still open: an `information_missing` gap is open while the path in its
+ * `about` does not resolve. `theme` keeps the gaps that name it.
+ */
+export function gaps(root, { theme = null } = {}) {
+  const model = loadModel(root)
+  const rows = []
+  for (const [id, o] of Object.entries(model.objects ?? {})) {
+    if (!id.startsWith('gap/')) continue
+    const themes = o.values?.themes ?? []
+    if (theme && !themes.includes(theme)) continue
+    const about = o.values?.about ?? null
+    const open = about ? !resolve(model, about).ok : true
+    rows.push({ id, what: o.values?.what ?? null, kind: o.values?.kind ?? null, themes, about, open, seen_in: o.values?.seen_in ?? [] })
+  }
+  return rows
+}
+
+/** The gaps as short text: open first. */
+export function asGapsText(rows) {
+  if (!rows.length) return 'No gaps in the model yet.'
+  return [...rows].sort((a, b) => Number(b.open) - Number(a.open) || a.id.localeCompare(b.id))
+    .map((r) => `${r.open ? 'open' : 'closed'} ${r.id}: ${r.what}${r.themes.length ? ` (${r.themes.join(', ')})` : ''}${r.about ? `, about ${r.about}` : ''}`)
+    .join('\n')
 }
