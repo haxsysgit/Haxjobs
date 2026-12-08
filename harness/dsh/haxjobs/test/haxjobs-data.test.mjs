@@ -398,3 +398,41 @@ test('021: POST /haxjobs/document adds the file through hj document add, then re
   assert.equal(DOCUMENT_ROUTE, '/haxjobs/document')
   assert.match((await call({ name: 'x', base64: 'aGk=' }, { origin: 'http://evil.test' })).body.error, /origin/)
 })
+
+
+test('021: the upload route keeps and reads a real document, through hj on a person folder', async () => {
+  const { initPerson } = await import(join(import.meta.dirname, '..', '..', '..', '..', 'hj', 'lib', 'init.mjs'))
+  const { existsSync, readFileSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const home = mkdtempSync(join(tmpdir(), 'hj-upload-'))
+  try {
+    const person = initPerson('Ada Example', { home })
+    const handler = makeDocument({ port: 3199, hj: (args) => runHj(args, { root: person.dir, code: ROOT }) })
+    const call = async (body) => {
+      const req = Readable.from([Buffer.from(JSON.stringify(body))])
+      req.method = 'POST'
+      req.headers = { host: '127.0.0.1:3199', origin: 'http://127.0.0.1:3199', 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' }
+      let resolve
+      const done = new Promise((r) => { resolve = r })
+      const res = { statusCode: 0, headers: {}, setHeader(k, v) { this.headers[k] = v }, end(text) { this.body = text; resolve() } }
+      await handler(req, res)
+      await done
+      return { status: res.statusCode, body: JSON.parse(res.body) }
+    }
+    const text = 'Ada Example\nBusiness analyst\n'
+    const out = await call({ name: 'cv.txt', base64: Buffer.from(text).toString('base64'), what: 'The CV' })
+    assert.equal(out.status, 200, JSON.stringify(out.body))
+    assert.equal(out.body.document.stored, 'cv.txt')
+    assert.ok(out.body.text.characters > 0)
+    assert.equal(readFileSync(join(person.dir, 'documents', 'cv.txt'), 'utf8'), text)
+    assert.ok(existsSync(join(person.dir, 'documents', 'text', 'cv.txt')), 'the extracted text is beside the original')
+    const state = JSON.parse(readFileSync(join(person.dir, 'onboarding.json'), 'utf8'))
+    assert.equal(state.state, 'reading')
+    const model = JSON.parse(readFileSync(join(person.dir, 'model', 'build.json'), 'utf8'))
+    const source = Object.values(model.objects).find((o) => o.id.startsWith('source/document-'))
+    assert.ok(source, 'the document has its source object')
+    assert.equal(source.values.kind, 'document')
+  } finally {
+    rmSync(home, { recursive: true, force: true })
+  }
+})

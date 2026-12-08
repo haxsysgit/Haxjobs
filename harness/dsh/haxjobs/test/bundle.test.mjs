@@ -89,7 +89,8 @@ test('a chat in the app may write only inside its workspace and is never asked t
   assert.doesNotMatch(row, /danger-full-access/, 'no full-access preset to switch to')
 })
 
-test('HaxjobsDev: every tool, log, read and chat points at the open person folder, and its own code', () => {
+const DEV_WORKTREE = REPO.endsWith('-dev')
+test('HaxjobsDev: every tool, log, read and chat points at the open person folder, and its own code', { skip: DEV_WORKTREE ? false : 'this checkout is live; the dev rows belong to the worktree' }, () => {
   const r = rows(DEV)
   assert.ok(r['mcp-hj'].includes(`- ${REPO}/hj/bin/hj-mcp.mjs`), 'the dev checkout\'s own hj-mcp')
   assert.match(r['mcp-hj'], workspaceOf(REPO))
