@@ -66,11 +66,15 @@ the online guides are older.
    the Register sheet wins a tie. Match DSH's row metrics (13px, 24px lines) when sitting beside its rows.
 5. **Words.** Every hj tool has a line in `HJ_WORDS` (the test checks it against `hj-mcp.mjs`). A new hj tool needs its
    words in the same change. Unknown tools keep their own name; never invent words for them.
-6. **The DSH NEXT desktop app** opens only profiles whose bundles name `@deepseek-ai/dsh-base` and
+6. **Dev and live** (Plan 020). Code is written in the dev worktree `$HAXJOBS_ROOT-dev` (branch `dev`), run in
+   HaxjobsDev on the sandbox copy, committed there, and moved to the live checkout only by
+   `node harness/dsh/bin/promote.mjs`, then a restart of `haxjobs`. Never edit code in `$HAXJOBS_ROOT`, and never
+   prove on the owner's real search what HaxjobsDev can prove.
+7. **The DSH NEXT desktop app** opens only profiles whose bundles name `@deepseek-ai/dsh-base` and
    `@deepseek-ai/dsh-web-app`; Haxjobs and HaxjobsDev, on our forks (Plan 018), open in the browser only. Renaming or removing a
    profile while the desktop app is open leaves its menu stale, and choosing the old name sends it to Recovery Mode:
    restart the desktop app after any profile rename.
-7. **Client contract** (the `dsh-client-plugin` skill): name and version in every package, `dsh.client.inject` lists
+8. **Client contract** (the `dsh-client-plugin` skill): name and version in every package, `dsh.client.inject` lists
    packages, `ctx.locale.register(ns, { en: {...} })`, `apply` wrapped in try/catch that logs and rethrows.
 
 ## How to work

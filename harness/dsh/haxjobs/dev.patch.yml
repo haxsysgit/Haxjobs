@@ -4,6 +4,11 @@
 # the held list and the names match the bundle's.
 #
 # Make or refresh the copy first: `node harness/dsh/haxjobs/sandbox.mjs`. A missing copy stops the session.
+#
+# Dev and live (Plan 020, owner 2026-12-08: "yes set it up"): HaxjobsDev runs the code of the dev worktree,
+# $HAXJOBS_ROOT-dev (branch dev), on the sandbox copy; Haxjobs runs the live checkout, $HAXJOBS_ROOT
+# (branch campaign), on the real search. Every plugin row here names the dev worktree, so nothing in Dev loads live code;
+# a change reaches Haxjobs only through `node harness/dsh/bin/promote.mjs` and a restart.
 
 - id: mcp-hj
   name: '@deepseek-ai/dsh-mcp-client'
@@ -26,17 +31,20 @@
   disabled: true
 
 - id: hax-activity
-  name: file://$HAXJOBS_ROOT/harness/dsh/hax/hax-activity/index.js
+  name: file://$HAXJOBS_ROOT-dev/harness/dsh/hax/hax-activity/index.js
   config:
     logDir: /tmp/dsh/haxjobs-sandbox/ws/logs/hax
 
 - id: hax-label
-  name: file://$HAXJOBS_ROOT/harness/dsh/hax/hax-label/index.js
+  name: file://$HAXJOBS_ROOT-dev/harness/dsh/hax/hax-label/index.js
   config:
     label: Dev, sandbox copy
 
+- id: haxjobs-tasks
+  name: file://$HAXJOBS_ROOT-dev/harness/dsh/haxjobs/haxjobs-tasks/index.js
+
 - id: haxjobs-data
-  name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-data/index.js
+  name: file://$HAXJOBS_ROOT-dev/harness/dsh/haxjobs/haxjobs-data/index.js
   config:
     root: /tmp/dsh/haxjobs-sandbox/ws
     workspace: /tmp/dsh/haxjobs-sandbox/ws
@@ -45,7 +53,7 @@
     title: Today
 
 - id: haxjobs-shell
-  name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-shell/index.js
+  name: file://$HAXJOBS_ROOT-dev/harness/dsh/haxjobs/haxjobs-shell/index.js
   config:
     callKey: null
     appName: HaxJobs
