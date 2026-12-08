@@ -101,9 +101,18 @@ test('HaxjobsDev: every tool, log, read and chat points at the sandbox copy', ()
   assert.doesNotMatch(DEV, /\/home\/haxsys\/HJharness\/logs\//)
 })
 
-test('HaxjobsDev restates the shell and data rows exactly, apart from the folder', () => {
+test('HaxjobsDev restates the shell and data rows exactly, apart from the folders', () => {
   const r = rows(PATCH), d = rows(DEV)
-  const norm = (s) => s.replace(/^\s+/gm, '').replace(/^#.*$/gm, '').replace(/\n+/g, '\n').replaceAll(SANDBOX_WS, REPO).trim()
+  // Plan 020: Dev's rows name the dev worktree's code and the sandbox's data; the bundle's name the live checkout for both.
+  const norm = (s) => s.replace(/^\s+/gm, '').replace(/^#.*$/gm, '').replace(/\n+/g, '\n')
+    .replace(/file:\/\/\S+?\/harness\//g, 'file://<CODE>/harness/').replace(/^(root|workspace): \S+$/gm, '$1: <DATA>').trim()
   assert.equal(norm(d['haxjobs-shell']), norm(r['haxjobs-shell']))
   assert.equal(norm(d['haxjobs-data']), norm(r['haxjobs-data']))
+})
+
+test('Plan 020: every plugin row HaxjobsDev loads by path comes from the dev worktree, never the live checkout', () => {
+  const names = [...DEV.matchAll(/name: file:\/\/(\S+)/g)].map((m) => m[1])
+  assert.ok(names.length >= 5)
+  for (const n of names) assert.match(n, /^\/home\/haxsys\/HJharness-dev\//, n)
+  assert.match(rows(DEV)['haxjobs-tasks'] ?? '', /HJharness-dev\/harness\/dsh\/haxjobs\/haxjobs-tasks/)
 })
