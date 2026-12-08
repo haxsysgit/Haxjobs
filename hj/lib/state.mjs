@@ -14,7 +14,7 @@ import { nextSteps, urgentSteps, forAgent } from './next.mjs'
 import { checkMap } from './repomap.mjs'
 import { loadAccounts, readCursor, listRecords } from './mail/store.mjs'
 import { mailPropose } from './mail/index.mjs'
-import { where as onboardingWhere, asText as onboardingText } from './onboard.mjs'
+import { where as onboardingWhere, asText as onboardingText, gaps as onboardingGaps } from './onboard.mjs'
 
 export const HANDOFF_SCHEMA = 'hax.handoff/1'
 export const CAP = { urgent: 8, questions: 5, outcomes: 3 }
@@ -202,6 +202,9 @@ export function brief(root, { now = new Date() } = {}) {
   const outcomes = [...latestOutcome.values()].slice(-CAP.outcomes).reverse()
 
   // Tidy (2026-12-01): the steps are hj next's; the brief shows only the next 48 hours of them and the count.
+  // Plan 021: how many gaps still wait on the person; a role that needs one asks it, one or two at a time.
+  let gapsOpen = 0
+  try { gapsOpen = onboardingGaps(root).filter((g) => g.open).length } catch { /* an unreadable model has no gaps */ }
   const queue = nextSteps(root, { now })
   const acting = forAgent(queue).steps.filter((x) => x.state !== 'saved')
   const fills = midFillFor(root, events)
@@ -213,6 +216,7 @@ export function brief(root, { now = new Date() } = {}) {
     usable_values: model.items.length,
     // Plan 021: a person folder in its first session says where it stands; the repo's pack has no file and reads null.
     onboarding: onboardingWhere(root),
+    gaps_open: gapsOpen,
     roles: roleCounts(roleStates(readTimeline(person.timeline).events, now)),
     urgent: urgentSteps(queue, now).slice(0, CAP.urgent),
     steps_waiting: acting.length,
@@ -248,6 +252,7 @@ export function asBriefText(r) {
     `Person: ${r.person.full_name} (${r.person.id}), campaign ${r.campaign.id}. Model revision ${r.model_revision}, ${plural(r.usable_values, 'usable value', 'usable values')}.`,
   ]
   if (r.onboarding) lines.push(onboardingText(r.onboarding))
+  if (r.gaps_open) lines.push(`Open gaps: ${r.gaps_open} (Hax asks one or two when a role needs them).`)
   if (r.urgent.length) {
     // First, because a task or an invitation missed costs the role (Plan 011).
     lines.push('Due in the next 48 hours:', ...r.urgent.map((u) => `  !! ${u.app_id}: ${u.step}`))

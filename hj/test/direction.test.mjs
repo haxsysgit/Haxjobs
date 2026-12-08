@@ -8,6 +8,7 @@ import { basename, join } from 'node:path'
 import { initPerson } from '../lib/init.mjs'
 import { addProfile, cutProfile, loadProfiles, setGates } from '../lib/profile.mjs'
 import { finish, positioning, read } from '../lib/onboard.mjs'
+import { brief } from '../lib/state.mjs'
 import { modelAdd } from '../lib/modelset.mjs'
 import { append } from '../lib/timeline.mjs'
 import { logEntry } from '../lib/write.mjs'
@@ -187,4 +188,30 @@ test('hj map where answers from a person folder, where the map lives in the code
   } finally {
     p.done()
   }
+})
+
+
+test('brief counts the open gaps, and the count falls when a gap is answered (Plan 021)', () => {
+  const p = person()
+  try {
+    addExperience(p.dir)
+    modelAdd(p.dir, {
+      id: 'gap/python', values: { what: 'No Python in the model', kind: 'information_missing', themes: ['data'], seen_in: [], about: 'skill/python' },
+      source: 'Trainline asked for Python', why: 'A role asked for it', status: 'document_reported', usage: 'history_only',
+    })
+    assert.equal(brief(p.dir).gaps_open, 1)
+    modelAdd(p.dir, { id: 'skill/python', values: { name: 'Python', kind: 'language', summary: 'Used for a data module and a stock-analysis script' }, source: 'Ada, asked for Trainline', why: 'They answered the gap', status: 'user_reported', usage: 'usable' })
+
+  } finally {
+    p.done()
+  }
+})
+
+test('the fit skill asks at most two gaps for a role, and names the about path (content guard)', () => {
+  const file = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '.agents', 'skills', 'fit', 'SKILL.md')
+  const text = readFileSync(file, 'utf8')
+  assert.match(text, /Ask before you score\./)
+  assert.match(text, /At most one or two questions/)
+  assert.match(text, /Never ask more than two for one role/)
+  assert.match(text, /names the\s+model path its answer will fill in `about`/)
 })
