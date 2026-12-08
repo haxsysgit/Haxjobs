@@ -6,7 +6,7 @@ description: Fill and, on the owner's instruction, submit a Mitie quick apply (c
 # Mitie: quick apply
 
 Mitie runs its own careers system (eArcu, kind `company_careers`, platform `mitie_careers` in
-`campaign/sites/registry.json`). One modal form per role. `bot_sensitivity: medium`: fill the text fields in one call,
+the site registry). One modal form per role. `bot_sensitivity: medium`: fill the text fields in one call,
 upload and tick deliberately, read back, submit.
 
 ## Before the browser

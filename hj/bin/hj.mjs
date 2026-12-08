@@ -12,6 +12,7 @@
 //   hj answer "<question>" [--option "<choice>" ...] [--json]
 //                 the matching answer-bank entry, what to do with it, and the option to pick
 //   hj lint --text "<text>" | <app_id> | <files...>   a role's outgoing text, or the named files
+//   hj model build [--check] [--force] [--usable]   rebuild the person's model from the objects under model/ (Plan 021)
 //   hj model usable [--type t] [--theme t] [--all] [--json]   a summary of the values outgoing text may use; the
 //                                  list for one type or theme, or --all (Plan 012.6: the full list is 39,000 characters)
 //   hj hold set|lift <id ...>|--company <c> --reason --by --model; hj hold list   put roles or contacts aside (013.5 E)
@@ -51,6 +52,8 @@
 //                 rehearse a role on DeepSeek in a throwaway copy, narrated; --hax runs it through
 //                 the hax bundle's rows and starts from the brief; one line kept in logs/tries.jsonl
 //   hj tidy [--yes] [--all]         list the temp folders hj left behind; --yes removes them
+//   hj site find <host|url> | --platform <platform> [--json]   the shared site registry's record: kind, watch, apply,
+//                                  bot sensitivity, skills, and the employers this person records on it (Plan 021)
 //   hj site set "<employer>" [--add employer|agency|job_board] key=value key+=value ... [--dry-run]
 //   hj site set --platform <platform> key=value key+=value ... [--dry-run]
 //                 change one site record, checked by the source check before it is written (Plan 012.6)
@@ -72,12 +75,13 @@ import { findRoot, paths, modelRevision } from '../lib/root.mjs'
 import { append, readTimeline, check, roleStatus, STATES } from '../lib/timeline.mjs'
 import { pack, packCv } from '../lib/pack.mjs'
 import { loadBank, answer } from '../lib/answer.mjs'
-import { lint } from '../lib/lint.mjs'
+import { lint, CODE_ROOT } from '../lib/lint.mjs'
 import { usable, usableView, asText, get, findDetails, cited, loadModel } from '../lib/model.mjs'
 import { nextSteps, asNextText, forAgent } from '../lib/next.mjs'
 import { today, asTodayText } from '../lib/today.mjs'
 import { scriptsReport, asScriptsText } from '../lib/scripts.mjs'
 import { existsSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
 import { join, dirname } from 'node:path'
 import { tryRun, screen } from '../lib/try.mjs'
 import { tidy, PREFIXES } from '../lib/tidy.mjs'
@@ -96,6 +100,7 @@ import { addContact, stageContact, showContacts, dueContacts, importContacts, hi
 import { rightToWorkDates, postingGates, asGatesText } from '../lib/gates.mjs'
 import { seniorityCheck, asSeniorityText, postingTitle } from '../lib/seniority.mjs'
 import { savePosting } from '../lib/posting.mjs'
+import { findSite, asSiteText } from '../lib/sites.mjs'
 import { modelSet, modelAdd } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds, asHoldList } from '../lib/hold.mjs'
@@ -116,6 +121,7 @@ const USAGE = `usage:
   hj pack <app_id> [--out <dir>] [--no-pdf] [--json] [--dry-run [--keep <dir>]]
   hj answer "<question>" [--option "<choice>" ...] [--json]
   hj lint <app_id> | <files...>
+  hj model build [--check] [--force] [--usable]
   hj model usable [--type <type>] [--theme <theme>] [--all] [--json]
   hj next [--json]
   hj today [--json]
@@ -159,6 +165,7 @@ const USAGE = `usage:
   hj tidy [--yes] [--all]
   hj source check "<company name>" [--website <url>] [--add employer|agency] [--why <text>] [--write] [--json]
   hj source posting <app_id> [--company <name>] [--url <url>] [--source-kind <kind>] [--posted YYYY-MM-DD] [--traced-to <url>] [--write] [--model <id>] [--dry-run] [--json]
+  hj site find <host|url> | --platform <platform> [--json]
   hj site set "<employer>" [--add employer|agency|job_board] key=value key+=value ... [--dry-run] [--json]
   hj site set --platform <platform> key=value key+=value ... [--dry-run] [--json]
   hj bank add question/<slug> --wording "<text>" ... [--answer-from <path|rule|draft>] [--rule <text>] [--render <text>] [--autonomy <level>] [--category <c>] [--answer-type <t>] [--notes <text>] [--pending <text>] [--sentences-file <json>] [--dry-run] [--json]
@@ -344,7 +351,15 @@ function lintCmd({ pos, opt }) {
 
 function modelCmd(sub, { pos, opt }) {
   const root = findRoot()
-  if (sub === 'usable') {
+  if (sub === 'build') {
+    // Plan 021: the builder is code at the checkout; the person folder is its argument.
+    const args = [join(CODE_ROOT, 'hj', 'model', 'build.mjs'), root]
+    for (const flag of ['--check', '--force', '--usable']) if (opt[flag.slice(2)]) args.push(flag)
+    const r = spawnSync(process.execPath, args, { encoding: 'utf8' })
+    if (r.stdout) process.stdout.write(r.stdout)
+    if (r.stderr) process.stderr.write(r.stderr)
+    process.exitCode = r.status ?? 1
+  } else if (sub === 'usable') {
     const u = usableView(root, { all: opt.all === true, type: opt.type ?? null, theme: opt.theme ?? null })
     if (opt.json) console.log(JSON.stringify(u, null, 1))
     else if (u.items) console.log(asText(u))
@@ -421,6 +436,15 @@ function fieldList(opt) {
 const refused = (fn) => { try { return fn() } catch (err) { console.error(err.message); process.exit(1) } }
 
 function siteCmd(sub, { pos, opt }) {
+  if (sub === 'find') {
+    // Plan 021: the registry is shared code, so a skill asks for a site by name instead of reading a file.
+    const root = findRoot()
+    const host = pos[0] ?? null
+    if (!host && !opt.platform) usage('site find needs a host or URL, or --platform <platform>')
+    const r = findSite(root, { host, platform: opt.platform ?? null })
+    console.log(opt.json ? JSON.stringify(r, null, 1) : asSiteText(r))
+    return
+  }
   if (sub !== 'set') usage(`unknown site command "${sub ?? ''}"`)
   const name = opt.platform ? null : pos[0]
   const sets = opt.platform ? pos : pos.slice(1)
@@ -1003,7 +1027,7 @@ else if (cmd === 'timeline') timeline(sub, parse(rest))
 else if (cmd === 'pack') packCmd(parse(all))
 else if (cmd === 'answer') answerCmd(parse(all))
 else if (cmd === 'lint') lintCmd(parse(all))
-else if (cmd === 'model') modelCmd(sub, parse(rest, ['all']))
+else if (cmd === 'model') modelCmd(sub, parse(rest, ['all', 'check', 'force', 'usable']))
 else if (cmd === 'cv') cvCmd(sub, rest)
 else if (cmd === 'fill') fillCmd(sub, parse(rest))
 else if (cmd === 'bank') bankCmd(sub, parse(rest, [], ['wording', 'remove-wording']))

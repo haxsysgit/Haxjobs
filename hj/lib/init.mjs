@@ -6,7 +6,7 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
-import { buildModel, TYPE_NAMES } from '../../model/lib/objects.mjs'
+import { buildModel, TYPE_NAMES } from '../model/lib/objects.mjs'
 import { ensureHome, homeDir, personDir, readSettings, ABOUT, SCHEMA as HOME_SCHEMA, writeSettings } from './home.mjs'
 import { initRepo } from './git.mjs'
 import { instructions } from './instructions.mjs'

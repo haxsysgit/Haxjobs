@@ -1,5 +1,5 @@
 // Plan 012.5 (human mode), the server's half. On a site marked bot_sensitivity high in
-// campaign/sites/registry.json the browser tools act at a person's pace and in a person's way:
+// the shared site registry (hj/data/sites/registry.json, Plan 021), the browser tools act at a person's pace:
 //   - S2 the pace profile: gaps between actions, reading time, the hours, a break after a run of actions, and caps
 //     per hour and per day, counted on disk (logs/browser/human-YYYY-MM-DD.json) so they hold across sessions,
 //     agents and restarts;
@@ -13,7 +13,7 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-export const DEFAULT_REGISTRY = join(HERE, '..', '..', '..', 'campaign', 'sites', 'registry.json')
+export const DEFAULT_REGISTRY = join(HERE, '..', '..', '..', 'hj', 'data', 'sites', 'registry.json')
 export const DEFAULT_DIR = join(HERE, '..', '..', '..', 'logs', 'browser')
 
 export class HumanRefusal extends Error {}

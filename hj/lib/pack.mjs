@@ -143,7 +143,7 @@ async function build(app, opts) {
 /**
  * Plan 013.5 D: builds a base CV from the CV folder (`hj pack --cv hands-on.md`), with no role folder: the same
  * lint, send copy, docx, html and one-page PDF, into <cv folder>/send/<cv name>/ unless out names another folder.
- * label puts a word in the file names (Sam_Okafor_Cleaning_CV.pdf).
+ * label puts a word in the file names (<file_stem>_Cleaning_CV.pdf).
  */
 export async function packCv(name, opts = {}) {
   const root = opts.root

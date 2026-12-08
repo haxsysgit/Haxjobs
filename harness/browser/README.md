@@ -77,7 +77,7 @@ Sharing and keeping it current (slice 8, 2026-11-14):
 - **Drills.** `node compare/drive.mjs serve` holds a session as "Claude Code" from a fresh process (the same
   server code), and `drive.mjs call <tool> '<json>'` makes one call; `quit` ends it.
 
-Human mode (Plan 012.5, 2026-11-17). On the sites marked `bot_sensitivity: high` in `campaign/sites/registry.json`
+Human mode (Plan 012.5, 2026-11-17). On the sites marked `bot_sensitivity: high` in the shared site registry (`hj/data/sites/registry.json`)
 (LinkedIn, Indeed, Glassdoor, Totaljobs) the tools act at a person's pace, from each site's `pace` block:
 
 - no overlay is drawn there (a page could find `<haxjobs-overlay>`); Stop is Cancel on Chrome's debugging bar;

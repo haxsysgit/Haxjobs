@@ -82,7 +82,7 @@ before anything else.
 6. Nothing is applied for from a search result. A search finds an employer or a role to read; the role is fitted from
    its own posting, and the owner names what is sent.
 
-When you add a skill, run `node campaign/bin/sync-skills.mjs`. `campaign/sites/registry.json` lists skills per platform,
+When you add a skill, run `node campaign/bin/sync-skills.mjs`. the site registry lists skills per platform (`hj site find --platform <platform>`),
 not per process, so this skill is not added there.
 
 ## What to do with the records

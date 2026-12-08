@@ -2540,6 +2540,7 @@ window.__ModuleLoader__.load({
       mail_apply: { say: () => 'Wrote the mail into your search' },
       handoff: { say: () => 'Wrote the handoff for next time' },
       log_entry: { say: (a) => joinBits('Wrote the work log', a?.title ?? '') },
+      site_find: { read: true, say: (a) => joinBits('Looked up a site', a?.host ?? a?.platform ?? '') },
       site_set: { say: (a) => joinBits('Updated a site record', a?.host ?? a?.site ?? '') },
       review_record: { say: () => 'Recorded a fresh-eyes review' },
       review_check: { read: true, say: () => 'Checked the review is current' },

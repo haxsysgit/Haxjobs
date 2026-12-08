@@ -55,7 +55,7 @@ test('shell: detours are denied, campaign commands are allowed', () => {
   ]) assert.equal(kind(p, 'pwsh', { command: c }), 'deny', c)
   for (const c of [
     'npm install puppeteer', 'npx playwright install',
-    'node campaign/bin/lint.mjs campaign/applications/x/answers.md', 'node model/build.mjs --usable',
+    'node campaign/bin/lint.mjs campaign/applications/x/answers.md', 'node hj/model/build.mjs --usable',
     'jq -nc -f f.jq --arg a b | Add-Content -Encoding utf8 campaign/ledger.jsonl', 'pandoc -f markdown send/cv.md -o x.docx',
     'git status --short', '"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" --headless --print-to-pdf=x.pdf x.html',
     'Remove-Item scratch.jq -Force', `Remove-Item ${WS}/campaign/x/send/cv.html`, '$PSVersionTable.PSVersion; Write-Output 10.0.26300',

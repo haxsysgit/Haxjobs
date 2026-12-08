@@ -1,0 +1,18 @@
+{
+  "id": "person/equality",
+  "values": {
+    "gender": "Female",
+    "disability": null
+  },
+  "meta": {
+    "default": {
+      "source": "source/owner-2027-01-01",
+      "status": "user_reported",
+      "usage": "usable"
+    },
+    "disability": {
+      "status": "unknown"
+    }
+  },
+  "history": []
+}

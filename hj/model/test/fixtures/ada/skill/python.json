@@ -1,0 +1,21 @@
+{
+  "id": "skill/python",
+  "values": {
+    "name": "Python",
+    "kind": "language",
+    "aliases": [
+      "Python 3"
+    ],
+    "themes": [
+      "backend"
+    ]
+  },
+  "meta": {
+    "default": {
+      "source": "source/owner-2027-01-01",
+      "status": "user_reported",
+      "usage": "usable"
+    }
+  },
+  "history": []
+}

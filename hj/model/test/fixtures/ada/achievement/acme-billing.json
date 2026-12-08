@@ -1,0 +1,53 @@
+{
+  "id": "achievement/acme-billing",
+  "values": {
+    "of": "experience/acme",
+    "title": "Built the billing service",
+    "summary": "Built the service Acme bills customers with.",
+    "details": [
+      {
+        "key": "invoice-api",
+        "text": "Built the invoice API that 3 teams use",
+        "skills": [
+          "skill/python",
+          "skill/fastapi"
+        ],
+        "themes": [
+          "backend",
+          "production"
+        ],
+        "numbers": [
+          "3"
+        ],
+        "used_by": "staff",
+        "in_production": true,
+        "measured": null
+      },
+      {
+        "key": "old-report",
+        "text": "Wrote a report for 7 managers",
+        "skills": [
+          "skill/python"
+        ],
+        "themes": [
+          "communication"
+        ],
+        "numbers": [
+          "7"
+        ]
+      }
+    ]
+  },
+  "meta": {
+    "default": {
+      "source": "source/owner-2027-01-01",
+      "status": "user_reported",
+      "usage": "usable"
+    },
+    "details.old-report": {
+      "usage": "history_only",
+      "usage_note": "Ada says the report was someone else's."
+    }
+  },
+  "history": []
+}

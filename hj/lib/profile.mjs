@@ -13,7 +13,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { paths, display } from './root.mjs'
 import { loadModel } from './model.mjs'
-import { resolve, mayGoOut } from '../../model/lib/objects.mjs'
+import { resolve, mayGoOut } from '../model/lib/objects.mjs'
 
 export const SCHEMA = 'hax.profiles/1'
 

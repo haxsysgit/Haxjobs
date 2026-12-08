@@ -58,7 +58,7 @@ const MODS = { Alt: 1, Control: 2, Ctrl: 2, Meta: 4, Shift: 8 }
 
 export const STOPPED = 'Stopped by the owner. The agent has let go and waits for your next instruction.'
 
-// Plan 012.5 (human mode). The sites marked bot_sensitivity high in campaign/sites/registry.json, by domain;
+// Plan 012.5 (human mode). The sites marked bot_sensitivity high in the shared site registry, by domain;
 // test/human.test.mjs checks this list against the registry. On them no overlay is drawn (owner, 2026-11-17:
 // a page can find <haxjobs-overlay> by name), and the server asks for human input (below).
 export const HUMAN_DOMAINS = ['linkedin.com', 'indeed.com', 'glassdoor.co.uk', 'glassdoor.com', 'totaljobs.com']

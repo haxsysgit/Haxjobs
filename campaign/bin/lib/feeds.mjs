@@ -1,7 +1,7 @@
 // Public job feeds the watch tower reads (2026-11-05). No sign-in, no personal data sent.
 // parse.<system>(raw, board, now) turns one feed's raw answer into
 //   [{ id, title, location, url, published (ms or null) }], or null when the answer is not that feed.
-// ATS.<system>(board) fetches and parses. Board formats are in campaign/sites/registry.json.
+// ATS.<system>(board) fetches and parses. Board formats are in the shared site registry.
 
 const HEADERS = {
   accept: 'application/json, application/rss+xml;q=0.9, */*;q=0.8',

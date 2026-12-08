@@ -6,13 +6,15 @@
 //   bankSet(root, opts)   an existing entry changed on the owner's word: its answer, autonomy, or a wording removed
 //   logEntry(root, opts)  a work-log entry, its WORKLOG.md index line, and an optional replication line
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, appendFileSync } from 'node:fs'
-import { join, dirname } from 'node:path'
+import { join, dirname, relative, sep } from 'node:path'
 import { withLock } from './lock.mjs'
 import { paths, display } from './root.mjs'
 import { loadModel } from './model.mjs'
 import { checkRegistry, checkEmployers } from '../../campaign/bin/lib/sources.mjs'
-import { checkBank, QUESTION_ID, AUTONOMY } from '../../model/lib/bank.mjs'
+import { checkBank, QUESTION_ID, AUTONOMY } from '../model/lib/bank.mjs'
 import { commitAll } from './git.mjs'
+import { CODE_ROOT } from './code.mjs'
+import { registryPath } from './sites.mjs'
 
 const readJson = (f) => JSON.parse(readFileSync(f, 'utf8').replace(/^﻿/, ''))
 const writeJson = (f, v) => writeFileSync(f, JSON.stringify(v, null, 2) + '\n')
@@ -45,14 +47,16 @@ function apply(entry, set) {
  * (["key=value", "key+=value"], dotted keys allowed), add ("employer" | "agency" | "job_board": a new employer),
  * dryRun. Returns { file, entry, changed, dry_run }.
  */
-export function siteSet(root, { name, platform, sets = [], add = null, dryRun = false } = {}) {
+export function siteSet(root, { name, platform, sets = [], add = null, dryRun = false, registryFile = null } = {}) {
   if (!name === !platform) throw new Error('site set: name an employer, or give --platform for a registry entry, not both')
-  const dir = paths(root).sites ?? join(root, 'campaign', 'sites')
-  const regFile = join(dir, 'registry.json'), empFile = join(dir, 'employers.json')
+  const dir = paths(root).sites
+  // Plan 021: the registry is shared, with the code; the employers are this person's.
+  const regFile = registryFile ?? registryPath(), empFile = join(dir, 'employers.json')
   const file = platform ? regFile : empFile
   const run = () => {
-    const registry = readJson(regFile), employers = readJson(empFile)
-    const skillsDir = join(root, '.agents', 'skills')
+    const registry = readJson(regFile)
+    const employers = existsSync(empFile) ? readJson(empFile) : { employers: [] }
+    const skillsDir = join(CODE_ROOT, '.agents', 'skills')
     const skills = existsSync(skillsDir) ? readdirSync(skillsDir) : []
     const check = () => [...checkRegistry(registry, skills).map((e) => `registry.json: ${e}`), ...checkEmployers(employers, registry.sites.map((s) => s.platform)).map((e) => `employers.json: ${e}`)]
     const before = check()
@@ -71,7 +75,9 @@ export function siteSet(root, { name, platform, sets = [], add = null, dryRun = 
     const fresh = newProblems(before, check())
     if (fresh.length) throw new Error(`site set: refused, the change would break the source check:\n  ${fresh.join('\n  ')}`)
     if (!dryRun) writeJson(file, platform ? registry : employers)
-    return { file: display(root, file), entry: entry.name ?? entry.platform, added: !!add, changed, dry_run: dryRun }
+    const rel = relative(root, file)
+    const shown = rel.startsWith('..') ? relative(CODE_ROOT, file).split(sep).join('/') : display(root, file)
+    return { file: shown, entry: entry.name ?? entry.platform, added: !!add, changed, dry_run: dryRun }
   }
   return dryRun ? run() : withLock(file, run)
 }
@@ -232,8 +238,7 @@ export function logEntry(root, { title, agent, asked, done = [], files = [], che
 const FILE_OF = {
   timeline_add: 'campaign/timeline.jsonl', hold_set: 'campaign/timeline.jsonl', hold_lift: 'campaign/timeline.jsonl',
   save_role: 'campaign/timeline.jsonl', unsave_role: 'campaign/timeline.jsonl', contact_stage: 'campaign/timeline.jsonl',
-  mail_apply: 'campaign/timeline.jsonl', model_set: 'model/', model_add: 'model/', bank_add: 'Sam_Answer_Bank.json',
-  bank_set: 'Sam_Answer_Bank.json', bank_seen: 'Sam_Answer_Bank.json', site_set: 'campaign/sites/',
+  mail_apply: 'campaign/timeline.jsonl', model_set: 'model/', model_add: 'model/', site_set: 'campaign/sites/',
   source_check: 'campaign/sites/employers.json', posting_save: 'campaign/applications/', fill_record: 'campaign/applications/',
   pack: 'campaign/applications/', cv_edit: 'campaign/cv/', contact_add: 'campaign/network/people/',
   agency: 'campaign/network/agencies.json', mail_decide: 'campaign/mail/', review_record: 'campaign/surfaces/reviews/',
@@ -244,7 +249,7 @@ const UNDO = {
   hold_set: 'hold_lift with the same ids or company', hold_lift: 'hold_set again',
   save_role: 'unsave_role', unsave_role: 'save_role again', contact_stage: 'a timeline/corrected line',
   mail_apply: 'a timeline/corrected line for each line written', model_set: 'model_set back to the old value (the object keeps it in history)',
-  model_add: 'remove the object file and rebuild with node model/build.mjs', bank_add: 'bank_set on the entry',
+  model_add: 'remove the object file and rebuild with hj model build', bank_add: 'bank_set on the entry',
   bank_set: 'bank_set back, with the owner\'s words', bank_seen: 'git checkout of the answer bank', site_set: 'site_set back to the old value',
   source_check: 'site_set back, or git checkout of employers.json', posting_save: 'the posting file can be deleted; a saved posting is normally kept',
   fill_record: 'delete fill.json in the role folder', pack: 'git checkout of the role folder', cv_edit: 'cv_edit back (the old text is in git)',
@@ -275,6 +280,13 @@ const outcome = (r) => {
 }
 
 /** Append the record of one checked write to the day's work log, and the day's index line once. */
+// The file a tool wrote, relative to the person folder. The bank's name comes from the manifest: it is the person's,
+// never a name in the code (Plan 021).
+function fileOfTool(root, tool) {
+  if (tool.startsWith('bank_')) return display(root, paths(root).bank)
+  return FILE_OF[tool]
+}
+
 export function recordWrite(root, { tool, args = {}, result = null, client = 'unknown client', now = new Date() } = {}) {
   if (!SELF_RECORDING.has(tool)) return null
   const day = now.toISOString().slice(0, 10)
@@ -282,7 +294,7 @@ export function recordWrite(root, { tool, args = {}, result = null, client = 'un
   const who = [args.by ?? 'agent', args.model, `via ${client}`].filter(Boolean).join(', ')
   const entry = [`### ${day} ${time} UTC, tool write: ${tool} (${who})`, '',
     `Did: ${said(args)}.${outcome(result)}`.replace(/—/g, ','),
-    `File: ${FILE_OF[tool]}`, `Undo: ${UNDO[tool]}`].join('\n') + '\n'
+    `File: ${fileOfTool(root, tool)}`, `Undo: ${UNDO[tool]}`].join('\n') + '\n'
   const dayFile = join(root, 'worklog', `${day}.md`), index = join(root, 'WORKLOG.md')
   mkdirSync(dirname(dayFile), { recursive: true })
   withLock(dayFile, () => {

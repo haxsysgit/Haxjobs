@@ -21,6 +21,7 @@ import { nextSteps, forAgent } from '../lib/next.mjs'
 import { rightToWorkDates, postingGates } from '../lib/gates.mjs'
 import { seniorityCheck, postingTitle } from '../lib/seniority.mjs'
 import { savePosting } from '../lib/posting.mjs'
+import { findSite } from '../lib/sites.mjs'
 import { modelSet, modelAdd } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds } from '../lib/hold.mjs'
@@ -140,7 +141,7 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: {
       app_id: appId,
       cv: { type: 'string', description: 'Instead of app_id (Plan 013.5 D): a base CV file in the CV folder, such as hands-on.md, built into <cv folder>/send/<name>/ with no role folder' },
-      label: { type: 'string', description: 'With cv: a word for the file names, such as Cleaning (Sam_Okafor_Cleaning_CV.pdf)' },
+      label: { type: 'string', description: 'With cv: a word for the file names, such as Cleaning (<Full_Name>_Cleaning_CV.pdf)' },
       out: { type: 'string', description: 'Optional output folder inside the campaign folder or the temp folder; default the role\'s send/ folder' },
       pdf: { type: 'boolean', description: 'Make the PDF (default true)' },
       dry_run: { ...dryRun, description: 'Rehearse: build in a temp folder, report the files and PDF pages, then delete it (or leave them in out, if given). The role folder is not touched. Always on when the server runs with HJ_DRY_RUN=1' },
@@ -188,6 +189,11 @@ const TOOLS = [
     name: 'lint',
     description: "Check outgoing text against the style and claim rules: banned words, British spelling, em dashes, emoji, forbidden values, claim ids and numbers. Give text (a sentence or a draft, checked as it stands), app_id (a role's outgoing files), or files (paths inside the campaign or temp folder). The reply names each problem and its line; nothing is written.",
     inputSchema: { type: 'object', properties: { text: { type: 'string', description: 'Text to check, as it would go out' }, app_id: appId, files: { type: 'array', items: { type: 'string' } } } },
+  },
+  {
+    name: 'site_find',
+    description: 'Look a careers site or job board up in the shared site registry (Plan 021): what kind it is, how to watch it, how an application goes in, its bot sensitivity, the skills to load, and the employers this person records on it. Give a host or URL, or a platform. Use this instead of reading the registry file.',
+    inputSchema: { type: 'object', properties: { host: { type: 'string', description: 'A host or a URL' }, platform: { type: 'string', description: 'A registry platform, such as ashby' } } },
   },
   {
     name: 'site_set',
@@ -580,6 +586,7 @@ async function run(name, a = {}) {
       if (!r.ok) fail(r.report)
       return r
     }
+    case 'site_find': if (!a.host && !a.platform) fail('give host or platform'); try { return findSite(root, { host: a.host ?? null, platform: a.platform ?? null }) } catch (err) { fail(err.message) } break
     case 'site_set': try { return siteSet(root, { name: a.name, platform: a.platform, sets: Array.isArray(a.sets) ? a.sets.map(String) : [], add: a.add ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'bank_add': try { return bankAdd(root, { id: a.id, wordings: a.wordings ?? [], answerFrom: a.answer_from, rule: a.rule, pending: a.pending, render: a.render, autonomy: a.autonomy, category: a.category, answerType: a.answer_type, notes: a.notes, sentences: a.answer_sentences, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'bank_set': try { return bankSet(root, { id: a.id, why: a.why, answerFrom: a.answer_from, rule: a.rule, pending: a.pending, render: a.render, autonomy: a.autonomy, category: a.category, answerType: a.answer_type, notes: a.notes, sentences: a.answer_sentences, removeWordings: a.remove_wordings ?? [], moveTo: a.move_to, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
