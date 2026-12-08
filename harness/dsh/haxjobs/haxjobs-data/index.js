@@ -47,6 +47,7 @@ export const READS = Object.freeze({
   status: Object.freeze(['timeline', 'status', '--json']),
   people: Object.freeze(['contact', 'show', '--json']),
   today: Object.freeze(['today', '--json']),
+  onboarding: Object.freeze(['onboard', 'view', '--json']),
 })
 
 // Plan 017g slice 2: one role's papers for the canvas. Only these names, only inside that role's folder.

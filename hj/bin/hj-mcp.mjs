@@ -23,7 +23,7 @@ import { seniorityCheck, postingTitle } from '../lib/seniority.mjs'
 import { savePosting } from '../lib/posting.mjs'
 import { findSite } from '../lib/sites.mjs'
 import { addProfile, cutProfile, setGates } from '../lib/profile.mjs'
-import { positioning as setPositioning, finish as finishOnboarding } from '../lib/onboard.mjs'
+import { positioning as setPositioning, finish as finishOnboarding, view as onboardView } from '../lib/onboard.mjs'
 import { add as documentAdd, text as documentText, list as documentList } from '../lib/document.mjs'
 import { note as addNote, notes as listNotes, set as setOnboarding, ask as askOnboard, gaps as onboardGaps } from '../lib/onboard.mjs'
 import { modelSet, modelAdd } from '../lib/modelset.mjs'
@@ -238,6 +238,11 @@ const TOOLS = [
     name: 'onboard_finish',
     description: "Finish the first session only when the design's conditions hold (Plan 021): the model builds and its built file is current, the gates are set, one piece of work is appraised with used_by and in_production, one profile is kept, and one real posting is scored. It refuses with every missing condition named; then it moves the state to done.",
     inputSchema: { type: 'object', properties: { dry_run: dryRun } },
+  },
+  {
+    name: 'onboard_view',
+    description: 'Everything the app\'s first-session screen draws: the state and stepper, the questions asked and whether each is answered, the documents kept, the model forming with where each piece came from, the notes to ask later, the gaps still open, the profiles kept, and how many postings are scored.',
+    inputSchema: { type: 'object', properties: {} },
   },
   {
     name: 'onboard_set',
@@ -669,6 +674,7 @@ async function run(name, a = {}) {
     case 'onboard_set': try { return setOnboarding(root, { state: a.state, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'onboard_ask': try { return askOnboard(root, { about: a.about, line: a.line, question: a.question ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'onboard_gaps': return onboardGaps(root, { theme: a.theme ?? null })
+    case 'onboard_view': return onboardView(root)
     case 'site_set': try { return siteSet(root, { name: a.name, platform: a.platform, sets: Array.isArray(a.sets) ? a.sets.map(String) : [], add: a.add ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'bank_add': try { return bankAdd(root, { id: a.id, wordings: a.wordings ?? [], answerFrom: a.answer_from, rule: a.rule, pending: a.pending, render: a.render, autonomy: a.autonomy, category: a.category, answerType: a.answer_type, notes: a.notes, sentences: a.answer_sentences, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'bank_set': try { return bankSet(root, { id: a.id, why: a.why, answerFrom: a.answer_from, rule: a.rule, pending: a.pending, render: a.render, autonomy: a.autonomy, category: a.category, answerType: a.answer_type, notes: a.notes, sentences: a.answer_sentences, removeWordings: a.remove_wordings ?? [], moveTo: a.move_to, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break

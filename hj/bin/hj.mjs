@@ -47,6 +47,7 @@
 //                                  its source (Plan 021); hj document text <name> reads it into documents/text/
 //   hj document list               the documents kept, and whether each has its text
 //   hj onboard show|notes|gaps     where the first session stands, the notes Hax kept, and the gaps still open
+//   hj onboard view                everything the app's first-session screen draws, as JSON
 //   hj onboard set <state>          move one step forward: material, reading, questions, direction, first_score
 //   hj onboard positioning --line "<one sentence>"   the line under "What this person is going for"
 //   hj onboard finish               finish when the design's conditions hold (build, gates, an appraised work, a
@@ -118,7 +119,7 @@ import { seniorityCheck, asSeniorityText, postingTitle } from '../lib/seniority.
 import { savePosting } from '../lib/posting.mjs'
 import { findSite, asSiteText } from '../lib/sites.mjs'
 import { add as documentAdd, text as documentText, list as documentList, asText as asDocumentText } from '../lib/document.mjs'
-import { where as onboardingWhere, note as addNote, notes as listNotes, asNotesText, set as setOnboarding, ask as askOnboard, gaps as onboardGaps, asGapsText, positioning as setPositioning, finish as finishOnboarding } from '../lib/onboard.mjs'
+import { where as onboardingWhere, note as addNote, notes as listNotes, asNotesText, set as setOnboarding, ask as askOnboard, gaps as onboardGaps, asGapsText, positioning as setPositioning, finish as finishOnboarding, view as onboardView } from '../lib/onboard.mjs'
 import { modelSet, modelAdd } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds, asHoldList } from '../lib/hold.mjs'
@@ -181,6 +182,7 @@ const USAGE = `usage:
   hj document text <name> [--force] [--print]
   hj document list [--json]
   hj onboard show [--json]
+  hj onboard view
   hj onboard notes [--json]
   hj onboard gaps [--theme <theme>] [--json]
   hj onboard set <state> [--dry-run]
@@ -1082,6 +1084,10 @@ function onboardCmd(sub, { opt }) {
       const r = addNote(root, { kind: opt.kind, about: opt.about, line: opt.line, note: opt.note, dryRun: dry(opt) })
       console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: would note' : 'noted'} ${r.id} (${r.count} notes) in ${r.file}`)
     } catch (err) { console.error(err.message); process.exit(1) }
+    return
+  }
+  if (sub === 'view') {
+    console.log(JSON.stringify(onboardView(root), null, 1))
     return
   }
   if (sub === 'notes') {

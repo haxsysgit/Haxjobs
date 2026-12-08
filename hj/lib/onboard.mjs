@@ -9,6 +9,7 @@ import { withLock } from './lock.mjs'
 import { PATH } from '../model/schema/types.mjs'
 import { loadModel } from './model.mjs'
 import { display, paths } from './root.mjs'
+import { readdirSync, statSync } from 'node:fs'
 import { readTimeline } from './timeline.mjs'
 import { loadProfiles } from './profile.mjs'
 import { build } from '../model/build.mjs'
@@ -309,4 +310,87 @@ export function finish(root, { now = new Date(), dryRun = false } = {}) {
     withLock(path, () => writeFileSync(path, `${JSON.stringify(out, null, 2)}\n`))
   }
   return { state: 'done', file: FILE, model_revision: model?.revision ?? null, profiles: kept, scored, dry_run: dryRun || undefined }
+}
+
+// ---- what the onboarding screen reads (Plan 021) ----
+
+const ORIGIN = (status) => status === 'document_reported' ? 'CV says' : status === 'user_reported' ? 'You said' : status === 'derived' ? 'Hax worked it out' : 'In the model'
+
+/** The documents kept, and whether their text has been read, without loading the document module (which needs this one). */
+function documentsIn(root) {
+  const dir = join(root, 'documents')
+  if (!existsSync(dir)) return []
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((e) => e.isFile() && e.name !== 'README.md')
+    .map((e) => {
+      const stored = e.name
+      const readDone = existsSync(join(dir, 'text', `${stored.replace(/\.[^.]+$/, '')}.txt`))
+      return { stored, read: readDone, bytes: statSync(join(dir, stored)).size }
+    })
+    .sort((a, b) => a.stored.localeCompare(b.stored))
+}
+
+/**
+ * One payload for the app's first-session screen: where the person is, the questions asked (and whether each is
+ * answered), the documents kept, the model forming with where each piece came from, the notes to ask later, the gaps
+ * still open, the profiles kept, and how many postings are scored.
+ */
+export function view(root, { now = new Date() } = {}) {
+  const state = read(root)
+  const first = state?.state ?? 'done'
+  const idx = ORDER.indexOf(first)
+  const stepper = ORDER.map((id, i) => ({ id, label: LABELS[id], current: i === idx, past: i < idx }))
+  const notesRows = notes(root)
+  let model = null
+  try { model = loadModel(root) } catch { /* an empty or unreadable model shows as empty */ }
+  const questions = state?.questions ?? []
+  const isOpen = (q) => {
+    if (!model) return true
+    const r = resolve(model, q.about)
+    if (!r.ok) return true
+    return r.meta?.status !== 'user_reported'
+  }
+  const openOn = (id) => questions.some((q) => isOpen(q) && (q.about === id || String(q.about).startsWith(`${id}.`) || String(q.about).startsWith(`${id}/`) || String(q.about).startsWith(`${id}#`)))
+  const ITEM_TYPES = ['person', 'preference', 'experience', 'education', 'project', 'achievement', 'skill', 'view', 'gap']
+  const items = []
+  for (const type of ITEM_TYPES) {
+    for (const [id, o] of Object.entries(model?.objects ?? {})) {
+      if (!id.startsWith(`${type}/`)) continue
+      const v = o.values ?? {}
+      const title = v.title ?? v.name ?? v.employer ?? v.role ?? id.split('/')[1]
+      const line = v.summary ?? v.outcome_line ?? v.public_wording ?? v.what ?? v.name ?? v.employer ?? null
+      const meta = o.meta?.default ?? {}
+      items.push({ id, type, title, line, origin: meta.status ?? null, origin_label: ORIGIN(meta.status), asking: openOn(id) })
+    }
+  }
+  let profiles = []
+  try { profiles = loadProfiles(root).profiles.map((x) => ({ id: x.id, name: x.name, kind: x.kind })) } catch { /* none kept yet */ }
+  const scored = (() => {
+    try { return readTimeline(paths(root).timeline).events.filter((e) => e.event === 'role/scored').length } catch { return 0 }
+  })()
+  const gaps = (() => {
+    try { return gapsOpen(root) } catch { return [] }
+  })()
+  return {
+    at: now.toISOString().replace(/\.\d{3}Z$/, 'Z'),
+    state: first,
+    label: LABELS[first] ?? null,
+    step: STEPS[first] ?? null,
+    questions_asked: state?.questions_asked ?? 0,
+    of_about: APPROX_QUESTIONS,
+    finished: state?.finished ?? null,
+    stepper,
+    questions: questions.map((q) => ({ ...q, open: isOpen(q) })),
+    documents: documentsIn(root),
+    model: { revision: model?.revision ?? 0, items },
+    notes: notesRows,
+    gaps,
+    profiles,
+    scored,
+  }
+}
+
+/** The open gaps only, for the screen's "Hax will ask later" list. */
+function gapsOpen(root) {
+  return gaps(root).filter((g) => g.open)
 }
