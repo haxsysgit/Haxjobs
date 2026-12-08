@@ -3,8 +3,9 @@
 // onboarding.json at the person root holds one state, written only by `hj` and read by `hj brief`,
 // `hj next` and the app's onboarding view. A folder without the file is not onboarding: the
 // campaign pack in the repo never had one, and it must keep working unchanged.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { withLock } from './lock.mjs'
 
 export const FILE = 'onboarding.json'
 export const SCHEMA = 'haxjobs.onboarding/1'
@@ -96,4 +97,51 @@ export function create(root, { person = null, now = new Date() } = {}) {
   const out = { schema: SCHEMA, person, state: 'material', started: date, updated: date, questions_asked: 0 }
   writeFileSync(file(root), `${JSON.stringify(out, null, 2)}\n`)
   return out
+}
+
+// ---- the notes Hax keeps about what it did not ask (Plan 021) ----
+
+export const NOTES = 'campaign/onboarding/notes.json'
+export const NOTES_SCHEMA = 'haxjobs.onboarding.notes/1'
+// The kinds of thing a note can be: a claim with no evidence, a change with no number, a title or date or team that is
+// unclear, two documents that disagree, something that deserves its own entry, a naming question, a transferable line.
+export const NOTE_KINDS = ['thin', 'unmeasured', 'unclear', 'conflict', 'passing', 'reach', 'transferable']
+
+export const notesPath = (root) => join(root, NOTES)
+
+/** The notes kept, oldest first; [] when none. Throws on a file that cannot be trusted. */
+export function notes(root) {
+  const file = notesPath(root)
+  if (!existsSync(file)) return []
+  let raw
+  try { raw = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')) } catch (err) { throw new Error(`hj: ${NOTES} is not valid JSON (${err.message})`) }
+  if (raw?.schema !== NOTES_SCHEMA || !Array.isArray(raw.notes)) throw new Error(`hj: ${NOTES} must hold { schema: "${NOTES_SCHEMA}", notes: [] }`)
+  return raw.notes
+}
+
+/** Adds one note about what Hax noticed and did not ask. Returns { id, file, count, dry_run }. */
+export function note(root, { kind, about, line, note: text, now = new Date(), dryRun = false } = {}) {
+  if (!NOTE_KINDS.includes(kind)) throw new Error(`onboard note: --kind must be one of ${NOTE_KINDS.join(', ')}, got ${JSON.stringify(kind)}`)
+  if (typeof line !== 'string' || !line.trim()) throw new Error('onboard note: --line is the person\'s own line this note is about')
+  if (typeof text !== 'string' || !text.trim()) throw new Error('onboard note: --note says what Hax noticed, in one or two sentences')
+  if (typeof about !== 'string' || !about.trim()) throw new Error('onboard note: --about is the model path the note is about (it may not exist yet)')
+  const file = notesPath(root)
+  const add = () => {
+    const rows = notes(root)
+    const n = Math.max(0, ...rows.map((r) => Number(String(r.id).replace(/^note-/, '')) || 0)) + 1
+    const row = { id: `note-${n}`, kind, about: about.trim(), line: line.trim(), note: text.trim(), created: now.toISOString().slice(0, 10) }
+    const next = { schema: NOTES_SCHEMA, updated: row.created, notes: [...rows, row] }
+    if (!dryRun) {
+      mkdirSync(dirname(file), { recursive: true })
+      withLock(file, () => writeFileSync(file, `${JSON.stringify(next, null, 2)}\n`))
+    }
+    return { id: row.id, file: NOTES, count: next.notes.length, dry_run: dryRun || undefined }
+  }
+  return dryRun ? add() : add()
+}
+
+/** The notes as short text. */
+export function asNotesText(rows) {
+  if (!rows.length) return 'No notes yet: Hax has not written down anything it noticed and left unasked.'
+  return rows.map((r) => `${r.id} (${r.kind}, ${r.about}): ${r.note}\n    their line: ${r.line}`).join('\n')
 }

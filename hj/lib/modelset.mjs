@@ -148,10 +148,12 @@ export function modelAdd(root, { id, values, source = null, sourceId = null, sou
   const file = join(paths(root).modelSources, m[1], `${m[2]}.json`)
   if (existsSync(file)) throw new Error(`hj model add: ${id} is already in the model; hj model set changes a field of it`)
   return transaction(root, (put) => {
-    const src = sourceFor(root, put, { source, sourceId, sourceName, date })
+    // A source object is its own source: it says where a fact came from, so it cannot come from another source.
+    const selfSource = m[1] === 'source' && !source && !sourceId
+    const src = selfSource ? { id, added: true } : sourceFor(root, put, { source, sourceId, sourceName, date })
     put(file, JSON.stringify({ id, values, meta: { default: { source: src.id, status, usage } }, history: [] }, null, 2) + '\n')
     const lines = []
-    if (src.added) lines.push({ source: src.id, action: 'added', paths: [src.id], why: `The owner's words for ${id}.` })
+    if (src.added && !selfSource) lines.push({ source: src.id, action: 'added', paths: [src.id], why: `The owner's words for ${id}.` })
     lines.push({ source: src.id, action: 'added', paths: [id], why })
     bump(root, put, date, lines)
     return { id, source: src.id, source_written: src.added ? src.id : null }

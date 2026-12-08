@@ -22,6 +22,8 @@ import { rightToWorkDates, postingGates } from '../lib/gates.mjs'
 import { seniorityCheck, postingTitle } from '../lib/seniority.mjs'
 import { savePosting } from '../lib/posting.mjs'
 import { findSite } from '../lib/sites.mjs'
+import { add as documentAdd, text as documentText, list as documentList } from '../lib/document.mjs'
+import { note as addNote, notes as listNotes } from '../lib/onboard.mjs'
 import { modelSet, modelAdd } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds } from '../lib/hold.mjs'
@@ -189,6 +191,31 @@ const TOOLS = [
     name: 'lint',
     description: "Check outgoing text against the style and claim rules: banned words, British spelling, em dashes, emoji, forbidden values, claim ids and numbers. Give text (a sentence or a draft, checked as it stands), app_id (a role's outgoing files), or files (paths inside the campaign or temp folder). The reply names each problem and its line; nothing is written.",
     inputSchema: { type: 'object', properties: { text: { type: 'string', description: 'Text to check, as it would go out' }, app_id: appId, files: { type: 'array', items: { type: 'string' } } } },
+  },
+  {
+    name: 'document_add',
+    description: 'Keep one file the person gave (a CV, a letter, a portfolio, an export) exactly as it is, in documents/, and record where it came from as a source/document object (Plan 021). what says in a few words what it is. It also moves onboarding from the material step to reading. Use it before reading any of their material.',
+    inputSchema: { type: 'object', required: ['file'], properties: { file: { type: 'string', description: 'The path of the file to keep' }, what: { type: 'string', description: 'What it is, in a few words' }, dry_run: dryRun } },
+  },
+  {
+    name: 'document_text',
+    description: 'Read one kept document as text: Word and PDF, plain text, Markdown, HTML, or a zip of CSVs such as a LinkedIn export. Writes documents/text/<name>.txt and returns where it is, how long it is, and a preview. Read the file itself if the preview is cut. Use this to read the person\'s material before drafting their model.',
+    inputSchema: { type: 'object', required: ['name'], properties: { name: { type: 'string', description: 'The document\'s name, as document_list shows it' }, force: { type: 'boolean', description: 'Extract again even if the text is current' } } },
+  },
+  {
+    name: 'document_list',
+    description: 'List the documents kept in this person\'s folder, with their size and whether their text has been extracted yet.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'onboard_note',
+    description: 'Write down something Hax noticed in the person\'s material and did not ask about (Plan 021): a claim with no evidence (thin), a change with no number (unmeasured), an unclear title or date or team (unclear), two documents that disagree (conflict), something that deserves its own entry (passing), a naming question (reach), or a line that could prove other work (transferable). quote their own line and say what you noticed; about is the model path it is about, which may not exist yet.',
+    inputSchema: { type: 'object', required: ['kind', 'about', 'line', 'note'], properties: { kind: { type: 'string', enum: ['thin', 'unmeasured', 'unclear', 'conflict', 'passing', 'reach', 'transferable'] }, about: { type: 'string', description: 'The model path the note is about' }, line: { type: 'string', description: 'The person\'s own line' }, note: { type: 'string', description: 'What Hax noticed, in one or two sentences' }, dry_run: dryRun } },
+  },
+  {
+    name: 'onboard_notes',
+    description: 'The notes Hax kept about what it did not ask, oldest first. Use them to choose the few questions that matter and to ask one or two later when a real role needs them.',
+    inputSchema: { type: 'object', properties: {} },
   },
   {
     name: 'site_find',
@@ -587,6 +614,11 @@ async function run(name, a = {}) {
       return r
     }
     case 'site_find': if (!a.host && !a.platform) fail('give host or platform'); try { return findSite(root, { host: a.host ?? null, platform: a.platform ?? null }) } catch (err) { fail(err.message) } break
+    case 'document_add': try { return documentAdd(root, { file: a.file, what: a.what ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'document_text': if (!a.name) fail('name is required'); try { return documentText(root, { name: a.name, force: a.force === true }) } catch (err) { fail(err.message) } break
+    case 'document_list': return documentList(root)
+    case 'onboard_note': try { return addNote(root, { kind: a.kind, about: a.about, line: a.line, note: a.note, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'onboard_notes': return listNotes(root)
     case 'site_set': try { return siteSet(root, { name: a.name, platform: a.platform, sets: Array.isArray(a.sets) ? a.sets.map(String) : [], add: a.add ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'bank_add': try { return bankAdd(root, { id: a.id, wordings: a.wordings ?? [], answerFrom: a.answer_from, rule: a.rule, pending: a.pending, render: a.render, autonomy: a.autonomy, category: a.category, answerType: a.answer_type, notes: a.notes, sentences: a.answer_sentences, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'bank_set': try { return bankSet(root, { id: a.id, why: a.why, answerFrom: a.answer_from, rule: a.rule, pending: a.pending, render: a.render, autonomy: a.autonomy, category: a.category, answerType: a.answer_type, notes: a.notes, sentences: a.answer_sentences, removeWordings: a.remove_wordings ?? [], moveTo: a.move_to, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break

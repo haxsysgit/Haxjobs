@@ -43,6 +43,12 @@
 //                 list to type back, in order, stopping on the review page. Never types, writes
 //                 or submits (Plan 008)
 //   hj where code|person|campaign|home   the absolute folder for a script or a reader (Plan 021)
+//   hj document add <file> [--what "<what it is>"] [--dry-run]   keep the file byte for byte in documents/ and record
+//                                  its source (Plan 021); hj document text <name> reads it into documents/text/
+//   hj document list               the documents kept, and whether each has its text
+//   hj onboard show|notes          where the first session stands, and the notes Hax kept of what it did not ask
+//   hj onboard note --kind thin|unmeasured|unclear|conflict|passing|reach|transferable --about <path>
+//                 --line "<the person's line>" --note "<what Hax noticed>" [--dry-run]
 //   hj init <full name> [--dry-run] [--home <dir>]   one person's folder under HAXJOBS_HOME (Plan 021): manifest,
 //                                  model at revision 0, documents, bank, rules, campaign, its own git history
 //   hj brief [--json]              one short briefing: person, model revision, onboarding state, roles in flight,
@@ -72,7 +78,7 @@
 // Exit codes: 0 ok, 1 refused or problems found, 2 usage.
 import { instructions } from '../lib/instructions.mjs'
 import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
-import { findRoot, paths, modelRevision } from '../lib/root.mjs'
+import { display, findRoot, paths, modelRevision } from '../lib/root.mjs'
 import { homeDir } from '../lib/home.mjs'
 import { append, readTimeline, check, roleStatus, STATES } from '../lib/timeline.mjs'
 import { pack, packCv } from '../lib/pack.mjs'
@@ -84,7 +90,7 @@ import { today, asTodayText } from '../lib/today.mjs'
 import { scriptsReport, asScriptsText } from '../lib/scripts.mjs'
 import { existsSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
-import { join, dirname } from 'node:path'
+import { join, dirname, resolve } from 'node:path'
 import { tryRun, screen } from '../lib/try.mjs'
 import { tidy, PREFIXES } from '../lib/tidy.mjs'
 import { brief, asBriefText, handoff } from '../lib/state.mjs'
@@ -103,6 +109,8 @@ import { rightToWorkDates, postingGates, asGatesText } from '../lib/gates.mjs'
 import { seniorityCheck, asSeniorityText, postingTitle } from '../lib/seniority.mjs'
 import { savePosting } from '../lib/posting.mjs'
 import { findSite, asSiteText } from '../lib/sites.mjs'
+import { add as documentAdd, text as documentText, list as documentList, asText as asDocumentText } from '../lib/document.mjs'
+import { where as onboardingWhere, note as addNote, notes as listNotes, asNotesText } from '../lib/onboard.mjs'
 import { modelSet, modelAdd } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds, asHoldList } from '../lib/hold.mjs'
@@ -161,6 +169,12 @@ const USAGE = `usage:
   hj bank seen <app_id> [--fields-file <json list> [--site <site>]] [--json] [--dry-run]
   hj refill <app_id> [--at <current url>] [--title <current title>] [--json]
   hj where code|person|campaign|home
+  hj document add <file> [--what <what it is>] [--dry-run]
+  hj document text <name> [--force] [--print]
+  hj document list [--json]
+  hj onboard show [--json]
+  hj onboard notes [--json]
+  hj onboard note --kind <kind> --about <path> --line "<their line>" --note "<what Hax noticed>" [--dry-run]
   hj init <full name> [--dry-run] [--home <dir>]
   hj brief [--json]
   hj handoff --doing <text> --next <text> [--question <text> ...] [--file <path> ...] [--dry-run] [--json]
@@ -983,6 +997,61 @@ async function sourceCmd(sub, { pos, opt }) {
   process.exit(r.verdict === 'fail' ? 1 : 0)
 }
 
+// Plan 021: the material the person gave, kept as given and read as text.
+function documentCmd(sub, { pos, opt }) {
+  const root = findRoot()
+  if (sub === 'add') {
+    if (!pos[0]) usage('document add needs the path of the file to keep')
+    try {
+      const r = documentAdd(root, { file: resolve(pos[0]), what: opt.what ?? null, dryRun: dry(opt) })
+      if (opt.json) { console.log(JSON.stringify({ ...r, file: display(root, r.file) }, null, 1)); return }
+      const said = r.dry_run ? 'dry run: would keep' : r.already ? 'already kept' : 'kept'
+      console.log(`${said} ${display(root, r.file)} as ${r.source}${r.onboarding ? `; onboarding is at ${r.onboarding}` : ''}`)
+    } catch (err) { console.error(err.message); process.exit(1) }
+    return
+  }
+  if (sub === 'text') {
+    if (!pos[0]) usage('document text needs the document\'s name, as hj document list shows it')
+    try {
+      const r = documentText(root, { name: pos[0], force: opt.force === true })
+      if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
+      console.log(`${r.text} (${r.characters} characters)`)
+      if (opt.print) console.log(r.preview + (r.truncated ? '\n[more in the file]' : ''))
+    } catch (err) { console.error(err.message); process.exit(1) }
+    return
+  }
+  if (sub === 'list' || !sub) {
+    const rows = documentList(root)
+    console.log(opt.json ? JSON.stringify(rows, null, 1) : asDocumentText(rows))
+    return
+  }
+  usage(`unknown document command "${sub}"`)
+}
+
+// Plan 021: where the first session stands, and what Hax noticed and did not ask.
+function onboardCmd(sub, { opt }) {
+  const root = findRoot()
+  if (!sub || sub === 'show') {
+    const w = onboardingWhere(root)
+    if (opt.json) { console.log(JSON.stringify(w ?? { state: 'done' }, null, 1)); return }
+    console.log(w ? `Onboarding: ${w.label}. Next: ${w.step} (${w.tool}). Questions asked: ${w.questions_asked} of about ${w.of_about}.` : 'Onboarding is finished, or this folder is not onboarding.')
+    return
+  }
+  if (sub === 'note') {
+    try {
+      const r = addNote(root, { kind: opt.kind, about: opt.about, line: opt.line, note: opt.note, dryRun: dry(opt) })
+      console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: would note' : 'noted'} ${r.id} (${r.count} notes) in ${r.file}`)
+    } catch (err) { console.error(err.message); process.exit(1) }
+    return
+  }
+  if (sub === 'notes') {
+    const rows = listNotes(root)
+    console.log(opt.json ? JSON.stringify(rows, null, 1) : asNotesText(rows))
+    return
+  }
+  usage(`unknown onboard command "${sub}"`)
+}
+
 function whereCmd({ pos }) {
   const what = pos[0]
   if (!what) usage('where needs code, person, campaign or home')
@@ -1038,6 +1107,8 @@ const [cmd, sub, ...rest] = process.argv.slice(2)
 const all = [sub, ...rest].filter((x) => x !== undefined)
 if (cmd === 'ledger') { console.error('hj ledger was renamed hj timeline (Plan 011, 2026-11-15); run: node hj/bin/hj.mjs timeline ' + [sub, ...rest].filter(Boolean).join(' ')); process.exit(1) }
 if (cmd === 'where') whereCmd(parse(all))
+else if (cmd === 'document') documentCmd(sub, parse(rest, ['force', 'print']))
+else if (cmd === 'onboard') onboardCmd(sub, parse(rest))
 else if (cmd === 'init') initCmd(parse(all, ['dry-run']))
 else if (cmd === 'timeline') timeline(sub, parse(rest))
 else if (cmd === 'pack') packCmd(parse(all))

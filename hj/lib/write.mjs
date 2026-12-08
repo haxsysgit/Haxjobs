@@ -242,6 +242,7 @@ const FILE_OF = {
   source_check: 'campaign/sites/employers.json', posting_save: 'campaign/applications/', fill_record: 'campaign/applications/',
   pack: 'campaign/applications/', cv_edit: 'campaign/cv/', contact_add: 'campaign/network/people/',
   agency: 'campaign/network/agencies.json', mail_decide: 'campaign/mail/', review_record: 'campaign/surfaces/reviews/',
+  document_add: 'documents/', onboard_note: 'campaign/onboarding/notes.json',
   surface_check: 'campaign/surfaces/', op_run: 'campaign/timeline.jsonl',
 }
 const UNDO = {
@@ -256,6 +257,8 @@ const UNDO = {
   contact_add: 'contact_stage closed, with the reason', agency: 'git checkout of agencies.json', mail_decide: 'mail_decide again',
   review_record: 'record a new review', surface_check: 'git checkout of the surface record',
   op_run: 'op_run with the operation named in the reply\'s undo (Plan 017k)',
+  document_add: 'delete the kept file and its source object, then hj model build',
+  onboard_note: 'delete the note from campaign/onboarding/notes.json',
 }
 export const SELF_RECORDING = new Set(Object.keys(FILE_OF))
 
