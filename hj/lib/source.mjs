@@ -248,8 +248,9 @@ export async function checkSource(where, query, opts = {}) {
   const fetchImpl = opts.fetchImpl ?? fetch
   const today = opts.today ?? new Date().toISOString().slice(0, 10)
   const file = join(where.sites, 'employers.json')
-  const raw = readFileSync(file, 'utf8')
-  const data = JSON.parse(raw)
+  // Plan 021: a new person has no employers.json yet; the first check makes it with --add.
+  const raw = existsSync(file) ? readFileSync(file, 'utf8') : ''
+  const data = raw.trim() ? JSON.parse(raw) : { employers: [] }
   const want = normaliseName(query), wantHost = hostOf(opts.website)
   const entry = data.employers.find(e => normaliseName(e.name) === want) ?? (wantHost ? data.employers.find(e => hostOf(e.website) === wantHost) : undefined)
   const kind = opts.add ?? opts.kind ?? entry?.kind ?? 'employer'
@@ -293,7 +294,8 @@ export async function checkSource(where, query, opts = {}) {
       const errs = checkEmployers({ employers: [target] })
       if (errs.length) throw new Error(`hj source check: the entry would break employers.json: ${errs.join('; ')}`)
       const indent = (raw.match(/\n( +)"/) ?? [, '  '])[1].length
-      writeFileSync(file, JSON.stringify(data, null, indent) + (raw.endsWith('\n') ? '\n' : ''))
+      mkdirSync(where.sites, { recursive: true })
+      writeFileSync(file, JSON.stringify(data, null, indent) + (raw.endsWith('\n') || !raw ? '\n' : ''))
       written = true
     } else note = `"${query}" is not in employers.json; nothing written (add it with --add employer|agency)`
   }
@@ -335,7 +337,8 @@ export function checkSavedPosting(person, appId, opts = {}) {
   const url = opts.url ?? scored?.url ?? postingUrl(text)
   const company = opts.company ?? scored?.company ?? null
   const reg = loadRegistry()
-  const employers = JSON.parse(readFileSync(join(person.sites, 'employers.json'), 'utf8')).employers
+  const employerFile = join(person.sites, 'employers.json')
+  const employers = existsSync(employerFile) ? JSON.parse(readFileSync(employerFile, 'utf8')).employers : []
   const employer = company ? employers.find(e => normaliseName(e.name) === normaliseName(company)) : undefined
   const host = hostOf(url)
   const site = host ? reg.sites.find(s => s.hosts.some(h => hostMatches(host, h))) : null

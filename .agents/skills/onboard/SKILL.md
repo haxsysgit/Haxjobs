@@ -29,6 +29,9 @@ the end. Read this whole skill before the first tool call. Do not use it once `o
   - `transferable`: what a line could prove for other kinds of work.
 - Write the notes before you ask anything. They are what you choose the questions from, and what you keep for later.
 
+Do not make a base CV in the first session. A profile may name no CV; the CV is made when the first application is
+packed, from the model. The tool descriptions are the contract: read them, not the code, to find what a tool takes.
+
 ## 2. Choose the questions
 
 A question is asked only when all three hold:
@@ -47,8 +50,8 @@ The order:
 
 1. What they are after, in their own words: a career, money now, or both. It decides the career and stopgap tracks on
    day one.
-2. The gates the material raises: right to work if it shows study or work abroad, places, hours, licences, and a pay
-   line for stopgap work.
+2. The gates: right to work always, in one line (it decides every posting, and a UK degree does not settle it), then
+   the places, hours and licences the material raises, and a pay line for stopgap work.
 3. The one or two strongest pieces of work: who used it, is it still running, what changed because of it.
 4. The direction: what they want more of, and what they will not do.
 

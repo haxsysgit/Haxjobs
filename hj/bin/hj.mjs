@@ -48,6 +48,11 @@
 //   hj document list               the documents kept, and whether each has its text
 //   hj onboard show|notes|gaps     where the first session stands, the notes Hax kept, and the gaps still open
 //   hj onboard set <state>          move one step forward: material, reading, questions, direction, first_score
+//   hj onboard positioning --line "<one sentence>"   the line under "What this person is going for"
+//   hj onboard finish               finish when the design's conditions hold (build, gates, an appraised work, a
+//                                  kept profile, a scored posting); it moves the state to done
+//   hj profile add <id> --file <json> | cut <id> --why | gates --min-hours --min-rate --zero-hour --licence --why
+//                                  keep or cut a kind of work, and set a hands-on profile's gates (Plan 021)
 //   hj onboard ask --about <path> --line "<their line>" [--question "<as you will ask it>"] [--dry-run]
 //                                  record one question before asking it; the seventh closes the budget
 //   hj onboard note --kind thin|unmeasured|unclear|conflict|passing|reach|transferable --about <path>
@@ -113,7 +118,7 @@ import { seniorityCheck, asSeniorityText, postingTitle } from '../lib/seniority.
 import { savePosting } from '../lib/posting.mjs'
 import { findSite, asSiteText } from '../lib/sites.mjs'
 import { add as documentAdd, text as documentText, list as documentList, asText as asDocumentText } from '../lib/document.mjs'
-import { where as onboardingWhere, note as addNote, notes as listNotes, asNotesText, set as setOnboarding, ask as askOnboard, gaps as onboardGaps, asGapsText } from '../lib/onboard.mjs'
+import { where as onboardingWhere, note as addNote, notes as listNotes, asNotesText, set as setOnboarding, ask as askOnboard, gaps as onboardGaps, asGapsText, positioning as setPositioning, finish as finishOnboarding } from '../lib/onboard.mjs'
 import { modelSet, modelAdd } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds, asHoldList } from '../lib/hold.mjs'
@@ -124,7 +129,7 @@ import { checkLive, liveChecksDue, asCheckText } from '../lib/surface.mjs'
 import { writeMap, checkMap, where, asWhereText } from '../lib/repomap.mjs'
 import { initPerson } from '../lib/init.mjs'
 import { status as repoStatus, commitSince } from '../lib/git.mjs'
-import { profileList, showProfile, loadProfiles, route, asRouteText, gate, asGateText, profileOf, withProfiles, profileIds, asListText as asProfileList, asShowText as asProfileShow } from '../lib/profile.mjs'
+import { profileList, showProfile, loadProfiles, route, asRouteText, gate, asGateText, profileOf, withProfiles, profileIds, asListText as asProfileList, asShowText as asProfileShow, addProfile, cutProfile, setGates } from '../lib/profile.mjs'
 
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
@@ -179,6 +184,11 @@ const USAGE = `usage:
   hj onboard notes [--json]
   hj onboard gaps [--theme <theme>] [--json]
   hj onboard set <state> [--dry-run]
+  hj onboard positioning --line "<one sentence>" [--dry-run]
+  hj onboard finish [--dry-run]
+  hj profile add <id> --file <json> [--dry-run]
+  hj profile cut <id> --why "<the person's reason>" [--dry-run]
+  hj profile gates --min-hours <n> --min-rate <n> --zero-hour refuse|allow --licence name_missing|skip --why "<words>" [--dry-run]
   hj onboard ask --about <path> --line "<their line>" [--question "<wording>"] [--dry-run]
   hj onboard note --kind <kind> --about <path> --line "<their line>" --note "<what Hax noticed>" [--dry-run]
   hj init <full name> [--dry-run] [--home <dir>]
@@ -634,21 +644,24 @@ function instructionsCmd({ opt }) {
 
 function mapCmd({ pos, opt }) {
   const root = findRoot()
+  // Plan 021: a person folder has no repo map; the map belongs to the code, so reads fall back to the checkout.
+  const at = existsSync(join(root, 'repo-map.json')) ? root : CODE_ROOT
   try {
     if (pos[0] === 'where') {
       if (!pos[1]) usage('map where needs <path>')
-      const r = where(root, pos[1])
+      const r = where(at, pos[1])
       console.log(opt.json ? JSON.stringify(r, null, 1) : asWhereText(r))
       return
     }
     if (opt.write) {
+      if (at !== root) throw new Error(`map --write: ${display(root, join(root, 'repo-map.json'))} does not exist; the repo map is kept in the code checkout (${CODE_ROOT})`)
       const r = writeMap(root)
       console.log(`Wrote ${r.path}.${r.problems.length ? `\nStill to fix:\n- ${r.problems.join('\n- ')}` : ' No drift.'}`)
       if (r.problems.length) process.exitCode = 1
       return
     }
     if (pos[0] && pos[0] !== 'check') usage(`unknown map command "${pos[0]}"`)
-    const r = checkMap(root)
+    const r = checkMap(at)
     console.log(opt.json ? JSON.stringify(r, null, 1) : r.ok ? 'The repo map matches the repo.' : `The repo map has drifted:\n- ${r.problems.join('\n- ')}`)
     if (!r.ok) process.exitCode = 1
   } catch (err) { console.error(err.message); process.exit(1) }
@@ -708,6 +721,27 @@ function profileCmd(sub, { pos, opt }) {
     if (!pos[0]) usage('profile gate needs a profile id, then the facts the posting gives: --hours, --rate or --salary, --contract, --licence')
     const r = gate(root, pos[0], { hours: opt.hours, rate: opt.rate, salary: opt.salary, contract: opt.contract, licence: opt.licence, site: opt.site })
     console.log(opt.json ? JSON.stringify(r, null, 1) : asGateText(r))
+  } else if (sub === 'add') {
+    if (!pos[0]) usage('profile add needs the profile id')
+    if (!opt.file) usage('profile add needs --file <json>, the profile object: id, name, kind, covers, lead_with, cv')
+    try {
+      const r = addProfile(root, { id: pos[0], profile: JSON.parse(readFileSync(opt.file, 'utf8')), dryRun: dry(opt) })
+      console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: would keep' : r.added ? 'kept' : 'changed'} profile ${r.id} in ${r.file} (${r.count} profiles)`)
+    } catch (err) { console.error(err.message); process.exit(1) }
+  } else if (sub === 'cut') {
+    if (!pos[0] || !opt.why) usage('profile cut needs the profile id and --why "<the person\'s reason>"')
+    try {
+      const r = cutProfile(root, { id: pos[0], why: opt.why, dryRun: dry(opt) })
+      console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: would cut' : 'cut'} profile ${r.id} (${r.count} left): ${r.why}`)
+    } catch (err) { console.error(err.message); process.exit(1) }
+  } else if (sub === 'gates') {
+    try {
+      const r = setGates(root, {
+        minHours: Number(opt['min-hours']), minRate: Number(opt['min-rate']), zeroHour: opt['zero-hour'], licence: opt.licence,
+        officeRate: opt['office-rate'] === undefined ? null : Number(opt['office-rate']), why: opt.why, dryRun: dry(opt),
+      })
+      console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: would set' : 'set'} the hands-on gates in ${r.file}: ${r.gates.min_hours_per_week} hours a week, ${r.gates.min_hourly_rate_gbp} an hour, zero hours ${r.gates.zero_hour_contract}, a licence ${r.gates.licence}`)
+    } catch (err) { console.error(err.message); process.exit(1) }
   } else usage(`unknown profile command "${sub ?? ''}"`)
 }
 
@@ -1072,6 +1106,20 @@ function onboardCmd(sub, { opt }) {
     try {
       const r = askOnboard(root, { about: opt.about, line: opt.line, question: opt.question ?? null, dryRun: dry(opt) })
       console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: would record' : 'recorded'} question ${r.n} of about ${r.of_about} (${r.about}); the state is ${r.state}`)
+    } catch (err) { console.error(err.message); process.exit(1) }
+    return
+  }
+  if (sub === 'positioning') {
+    try {
+      const r = setPositioning(root, { line: opt.line, dryRun: dry(opt) })
+      console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: would write' : 'wrote'} the positioning line in ${r.file}: ${r.line}`)
+    } catch (err) { console.error(err.message); process.exit(1) }
+    return
+  }
+  if (sub === 'finish') {
+    try {
+      const r = finishOnboarding(root, { dryRun: dry(opt) })
+      console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: the first session passes' : 'the first session is finished'}: model revision ${r.model_revision}, ${r.profiles} profile(s), ${r.scored} posting(s) scored`)
     } catch (err) { console.error(err.message); process.exit(1) }
     return
   }

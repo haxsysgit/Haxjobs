@@ -15,6 +15,7 @@ import { checkBank, QUESTION_ID, AUTONOMY } from '../model/lib/bank.mjs'
 import { commitAll } from './git.mjs'
 import { CODE_ROOT } from './code.mjs'
 import { registryPath } from './sites.mjs'
+import { isUnderHome } from './home.mjs'
 
 const readJson = (f) => JSON.parse(readFileSync(f, 'utf8').replace(/^﻿/, ''))
 const writeJson = (f, v) => writeFileSync(f, JSON.stringify(v, null, 2) + '\n')
@@ -213,9 +214,14 @@ export function logEntry(root, { title, agent, asked, done = [], files = [], che
   if (undo) lines.push(`Undo: ${undo}`)
   if (notDone) lines.push(`Not done: ${notDone}`)
   const entry = lines.join('\n') + '\n'
-  const dayFile = join(root, 'worklog', `${day}.md`), index = join(root, 'WORKLOG.md'), repl = join(root, 'lab', 'REPLICATION.md')
+  const dayFile = join(root, 'worklog', `${day}.md`), index = join(root, 'WORKLOG.md')
+  // Plan 021: a person folder has no lab/; its replication notes live under worklog/ instead.
+  let repl = join(root, 'lab', 'REPLICATION.md')
+  if (replication && !existsSync(repl)) {
+    if (!isUnderHome(root)) throw new Error(`log: ${display(root, repl)} does not exist, so the replication line has nowhere to go`)
+    repl = join(root, 'worklog', 'REPLICATION.md')
+  }
   const touched = [dayFile, index, ...(replication ? [repl] : [])]
-  if (replication && !existsSync(repl)) throw new Error(`log: ${display(root, repl)} does not exist, so the replication line has nowhere to go`)
   if (!dryRun) {
     mkdirSync(dirname(dayFile), { recursive: true })
     withLock(dayFile, () => {
@@ -243,6 +249,7 @@ const FILE_OF = {
   pack: 'campaign/applications/', cv_edit: 'campaign/cv/', contact_add: 'campaign/network/people/',
   agency: 'campaign/network/agencies.json', mail_decide: 'campaign/mail/', review_record: 'campaign/surfaces/reviews/',
   document_add: 'documents/', onboard_note: 'campaign/onboarding/notes.json', onboard_ask: 'onboarding.json', onboard_set: 'onboarding.json',
+  onboard_finish: 'onboarding.json', onboard_positioning: 'campaign/targeting.md', profile_add: 'campaign/profiles.json', profile_cut: 'campaign/profiles.json', profile_gates: 'campaign/profiles.json',
   surface_check: 'campaign/surfaces/', op_run: 'campaign/timeline.jsonl',
 }
 const UNDO = {
@@ -261,6 +268,11 @@ const UNDO = {
   onboard_note: 'delete the note from campaign/onboarding/notes.json',
   onboard_ask: 'remove the question and lower questions_asked by one',
   onboard_set: 'move the state back one step',
+  onboard_finish: 'move the state back to first_score',
+  onboard_positioning: 'targeting back to the line before it',
+  profile_add: 'profile cut, or the profile object back as it was',
+  profile_cut: 'profile add it back from its object',
+  profile_gates: 'profile gates with the old numbers',
 }
 export const SELF_RECORDING = new Set(Object.keys(FILE_OF))
 

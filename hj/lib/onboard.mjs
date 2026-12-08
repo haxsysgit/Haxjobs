@@ -8,6 +8,10 @@ import { dirname, join } from 'node:path'
 import { withLock } from './lock.mjs'
 import { PATH } from '../model/schema/types.mjs'
 import { loadModel } from './model.mjs'
+import { display, paths } from './root.mjs'
+import { readTimeline } from './timeline.mjs'
+import { loadProfiles } from './profile.mjs'
+import { build } from '../model/build.mjs'
 import { resolve } from '../model/lib/objects.mjs'
 
 export const FILE = 'onboarding.json'
@@ -224,4 +228,85 @@ export function asGapsText(rows) {
   return [...rows].sort((a, b) => Number(b.open) - Number(a.open) || a.id.localeCompare(b.id))
     .map((r) => `${r.open ? 'open' : 'closed'} ${r.id}: ${r.what}${r.themes.length ? ` (${r.themes.join(', ')})` : ''}${r.about ? `, about ${r.about}` : ''}`)
     .join('\n')
+}
+
+// ---- the direction and the end of the first session (Plan 021) ----
+
+/** The line under "What this person is going for" in the targeting contract, on the person's word. */
+export function positioning(root, { line, now = new Date(), dryRun = false } = {}) {
+  const text = String(line ?? '').trim()
+  if (!text) throw new Error('onboard positioning: --line is the one sentence the person is going for')
+  if (text.includes('\n')) throw new Error('onboard positioning: the line is one sentence, not a paragraph')
+  if (text.includes('\u2014')) throw new Error('onboard positioning: no em dashes (house style)')
+  if (/[\u{1F300}-\u{1FAFF}]/u.test(text)) throw new Error('onboard positioning: no emoji')
+  const file = paths(root).targeting
+  if (!existsSync(file)) throw new Error(`onboard positioning: ${display(root, file)} does not exist`)
+  const before = readFileSync(file, 'utf8')
+  const head = '## 1. What this person is going for'
+  const at = before.indexOf(head)
+  if (at < 0) throw new Error(`onboard positioning: ${display(root, file)} has no "${head}" section`)
+  const start = at + head.length
+  const next = before.slice(start).search(/\n## /)
+  const end = next < 0 ? before.length : start + next
+  const after = `${before.slice(0, start)}\n\n${text}\n${before.slice(end)}`
+  if (!dryRun) withLock(file, () => writeFileSync(file, after))
+  return { file: display(root, file), line: text, dry_run: dryRun || undefined }
+}
+
+/**
+ * The end of the first session: the model builds and its built file is current, the gates are set, one piece of work is
+ * appraised, one profile is kept, and one real posting has been scored. Only then the state becomes done.
+ */
+export function finish(root, { now = new Date(), dryRun = false } = {}) {
+  const problems = []
+  let model = null
+  // 1. the model builds, and the built file is what the objects build now
+  try {
+    const r = build({ root })
+    if (r.problems?.length) for (const p of r.problems) problems.push(`model: ${p}`)
+    else {
+      const current = existsSync(paths(root).model) ? readFileSync(paths(root).model, 'utf8') : null
+      if (current !== r.text) problems.push('the built model is out of date; run hj model build')
+    }
+  } catch (err) {
+    problems.push(`the model cannot be built: ${err.message}`)
+  }
+  try { model = loadModel(root) } catch (err) { problems.push(`the model cannot be read: ${err.message}`) }
+  if (model) {
+    // 2. the gates: right to work is known, one way or another
+    const rtw = resolve(model, 'person/right-to-work')
+    const v = rtw.ok ? (rtw.value ?? rtw.object?.values ?? null) : null
+    const known = v && ['public_wording', 'route', 'sponsorship_now', 'sponsorship_later', 'uk_residence'].some((k) => v[k] !== undefined && v[k] !== null && v[k] !== '')
+    if (!known) problems.push('the gates are not set: person/right-to-work holds no answer; ask the right-to-work question first')
+    // 3. one piece of work appraised: who used it, and whether it is still running
+    const appraised = Object.entries(model.objects ?? {})
+      .filter(([id]) => /^(achievement|project)\//.test(id))
+      .some(([, o]) => (o.values?.details ?? []).some((d) => d.used_by && d.in_production !== undefined && d.in_production !== null))
+    if (!appraised) problems.push('no piece of work is appraised yet: one detail needs used_by and in_production (who used it, and whether it still runs)')
+  }
+  // 4. one profile kept
+  let kept = 0
+  try {
+    kept = loadProfiles(root).profiles.length
+    if (!kept) problems.push('no profile is kept yet: propose the kinds of work and let the person keep one')
+  } catch (err) {
+    problems.push(`the profiles cannot be read: ${err.message}`)
+  }
+  // 5. one real posting scored
+  const scored = readTimeline(paths(root).timeline).events.filter((e) => e.event === 'role/scored').length
+  if (!scored) problems.push('no posting is scored yet: score one real posting with the model (the fit skill)')
+  if (problems.length) {
+    const err = new Error(`onboard finish: the first session is not finished yet:\n- ${problems.join('\n- ')}`)
+    err.problems = problems
+    throw err
+  }
+  const before = read(root)
+  if (!before) throw new Error('onboard finish: this folder is not onboarding (no onboarding.json)')
+  const date = now.toISOString().slice(0, 10)
+  const out = { ...before, state: 'done', updated: date, finished: now.toISOString().slice(0, 19) + 'Z' }
+  if (!dryRun) {
+    const path = file(root)
+    withLock(path, () => writeFileSync(path, `${JSON.stringify(out, null, 2)}\n`))
+  }
+  return { state: 'done', file: FILE, model_revision: model?.revision ?? null, profiles: kept, scored, dry_run: dryRun || undefined }
 }

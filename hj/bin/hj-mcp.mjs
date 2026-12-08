@@ -22,6 +22,8 @@ import { rightToWorkDates, postingGates } from '../lib/gates.mjs'
 import { seniorityCheck, postingTitle } from '../lib/seniority.mjs'
 import { savePosting } from '../lib/posting.mjs'
 import { findSite } from '../lib/sites.mjs'
+import { addProfile, cutProfile, setGates } from '../lib/profile.mjs'
+import { positioning as setPositioning, finish as finishOnboarding } from '../lib/onboard.mjs'
 import { add as documentAdd, text as documentText, list as documentList } from '../lib/document.mjs'
 import { note as addNote, notes as listNotes, set as setOnboarding, ask as askOnboard, gaps as onboardGaps } from '../lib/onboard.mjs'
 import { modelSet, modelAdd } from '../lib/modelset.mjs'
@@ -211,6 +213,31 @@ const TOOLS = [
     name: 'onboard_note',
     description: 'Write down something Hax noticed in the person\'s material and did not ask about (Plan 021): a claim with no evidence (thin), a change with no number (unmeasured), an unclear title or date or team (unclear), two documents that disagree (conflict), something that deserves its own entry (passing), a naming question (reach), or a line that could prove other work (transferable). quote their own line and say what you noticed; about is the model path it is about, which may not exist yet.',
     inputSchema: { type: 'object', required: ['kind', 'about', 'line', 'note'], properties: { kind: { type: 'string', enum: ['thin', 'unmeasured', 'unclear', 'conflict', 'passing', 'reach', 'transferable'] }, about: { type: 'string', description: 'The model path the note is about' }, line: { type: 'string', description: 'The person\'s own line' }, note: { type: 'string', description: 'What Hax noticed, in one or two sentences' }, dry_run: dryRun } },
+  },
+  {
+    name: 'profile_add',
+    description: "Keep one kind of work for the person (Plan 021): the profile object as campaign/profiles.json holds it (id, name, kind office or hands_on, covers the job titles, lead_with the model paths, cv the base CV files, why). It is checked by the same reader the rest of the campaign uses. Use it when the person keeps a direction during onboarding.",
+    inputSchema: { type: 'object', required: ['id', 'profile'], properties: { id: { type: 'string', description: 'The profile id, lower case words joined by hyphens' }, profile: { type: 'object', description: 'The profile object, with the same id' }, dry_run: dryRun } },
+  },
+  {
+    name: 'profile_cut',
+    description: "Cut a kind of work the person will not go for (Plan 021), with their reason. The last profile is never cut: the search always has something to aim at.",
+    inputSchema: { type: 'object', required: ['id', 'why'], properties: { id: { type: 'string' }, why: { type: 'string', description: "The person's reason, in their words" }, dry_run: dryRun } },
+  },
+  {
+    name: 'profile_gates',
+    description: "Set the gates a hands-on profile needs (Plan 021), on the person's word: the fewest hours a week, the lowest hourly rate, whether a zero-hour contract is refused or allowed, and whether a licence the model lacks is named or skipped.",
+    inputSchema: { type: 'object', required: ['min_hours', 'min_rate', 'zero_hour', 'licence', 'why'], properties: { min_hours: { type: 'number' }, min_rate: { type: 'number', description: 'Pounds an hour' }, zero_hour: { type: 'string', enum: ['refuse', 'allow'] }, licence: { type: 'string', enum: ['name_missing', 'skip'] }, office_rate: { type: 'number' }, why: { type: 'string', description: "The person's own words" }, dry_run: dryRun } },
+  },
+  {
+    name: 'onboard_positioning',
+    description: 'Write the one sentence under "What this person is going for" in the targeting contract, on the person\'s word (Plan 021).',
+    inputSchema: { type: 'object', required: ['line'], properties: { line: { type: 'string' }, dry_run: dryRun } },
+  },
+  {
+    name: 'onboard_finish',
+    description: "Finish the first session only when the design's conditions hold (Plan 021): the model builds and its built file is current, the gates are set, one piece of work is appraised with used_by and in_production, one profile is kept, and one real posting is scored. It refuses with every missing condition named; then it moves the state to done.",
+    inputSchema: { type: 'object', properties: { dry_run: dryRun } },
   },
   {
     name: 'onboard_set',
@@ -634,6 +661,11 @@ async function run(name, a = {}) {
     case 'document_list': return documentList(root)
     case 'onboard_note': try { return addNote(root, { kind: a.kind, about: a.about, line: a.line, note: a.note, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'onboard_notes': return listNotes(root)
+    case 'profile_add': try { return addProfile(root, { id: a.id, profile: a.profile, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'profile_cut': try { return cutProfile(root, { id: a.id, why: a.why, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'profile_gates': try { return setGates(root, { minHours: a.min_hours, minRate: a.min_rate, zeroHour: a.zero_hour, licence: a.licence, officeRate: a.office_rate ?? null, why: a.why, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'onboard_positioning': try { return setPositioning(root, { line: a.line, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'onboard_finish': try { return finishOnboarding(root, { dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'onboard_set': try { return setOnboarding(root, { state: a.state, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'onboard_ask': try { return askOnboard(root, { about: a.about, line: a.line, question: a.question ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'onboard_gaps': return onboardGaps(root, { theme: a.theme ?? null })
