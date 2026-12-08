@@ -40,7 +40,8 @@ test('Plan 018: no window row is switched off here; DSH\'s sidebar is not in the
 
 // ---- 2026-12-07: the app works on the real search through hj; HaxjobsDev rehearses on the sandbox copy ----
 
-const REPO = '$HAXJOBS_ROOT'
+// The checkout this test runs in: the bundle names its own checkout (live's is HJharness, dev's HJharness-dev).
+const REPO = join(HERE, '..', '..', '..', '..')
 const SANDBOX_WS = '/tmp/dsh/haxjobs-sandbox/ws'
 const DEV = readFileSync(join(HERE, '..', 'dev.patch.yml'), 'utf8').split('\n').filter((l) => !/^\s*#/.test(l)).join('\n')
 function rows(text) {
@@ -115,4 +116,25 @@ test('Plan 020: every plugin row HaxjobsDev loads by path comes from the dev wor
   assert.ok(names.length >= 5)
   for (const n of names) assert.match(n, /^\/home\/haxsys\/HJharness-dev\//, n)
   assert.match(rows(DEV)['haxjobs-tasks'] ?? '', /HJharness-dev\/harness\/dsh\/haxjobs\/haxjobs-tasks/)
+})
+
+// Plan 020, dev and live: a profile loads only its own checkout's code. DSH refuses a patch row whose name differs from
+// the row it overrides ("name mismatch"), and then quietly keeps the other checkout's plugin; found 2026-12-08, when
+// HaxJobs Dev still ran live's haxjobs-tasks, haxjobs-data and haxjobs-shell.
+test('the resolved config of this checkout\'s profile names no other checkout and has no name mismatch', async (t) => {
+  const { existsSync } = await import('node:fs')
+  const { execFileSync } = await import('node:child_process')
+  const APP = process.env.DSH_APP || '/opt/DSH NEXT'
+  const bin = join(APP, 'resources/app.asar/node_modules/@deepseek-ai/dsh/lib/bin.js')
+  if (!existsSync(join(APP, 'dsh-desktop-next'))) return t.skip('DSH is not installed here')
+  const root = join(HERE, '..', '..', '..', '..')
+  const dev = root.endsWith('-dev')
+  const args = dev ? ['--profile', 'HaxjobsDev', '--patch', join(HERE, '..', 'dev.patch.yml')] : ['--profile', 'Haxjobs']
+  let out
+  try {
+    out = execFileSync(join(APP, 'dsh-desktop-next'), [bin, ...args, '--dump-config'], { env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 60_000 })
+  } catch (error) { out = `${error.stdout ?? ''}${error.stderr ?? ''}` }
+  assert.doesNotMatch(out, /name mismatch/)
+  const other = dev ? root.replace(/-dev$/, '') : `${root}-dev`
+  assert.ok(!out.includes(`${other}/`), `the config names ${other}`)
 })
