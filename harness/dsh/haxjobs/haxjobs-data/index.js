@@ -21,16 +21,22 @@
 import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { access as fsAccess, readFile as fsReadFile, readdir as fsReaddir } from 'node:fs/promises'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 
 export const name = 'haxjobs-data'
 export const inject = ['webServer', 'agents', 'agentPresets', 'permissionPresets', 'sessionTitle', 'workspaceRegistry', 'agentDefaultModel']
 export const ROUTE = '/haxjobs/read'
-// Plan 017i slice 3: the one write route. A consultation answer is the client's message to Hax, sent to the agent that
-// already owns the home chat. Nothing else writes: the campaign's tools stay the agent's alone.
+// Plan 017i slice 3: the answer route. A consultation answer is the client's message to Hax, sent to the agent that
+// already owns the home chat. Plan 021 adds one more: the owner's own document upload, which runs hj document add (the
+// checked tool). Everything else the app writes stays the agent's alone.
 export const ANSWER_ROUTE = '/haxjobs/answer'
 export const CV_ROUTE = '/haxjobs/cv'
+// Plan 021: the owner adds a document from the first-session screen, without typing a path into the chat.
+export const DOCUMENT_ROUTE = '/haxjobs/document'
+export const DOCUMENT_MAX = 25 * 1024 * 1024
 // Plan 017k: the operations route. The app's buttons run hj operations here: an instant one is `hj op run` (a checked
 // write, logged with the app as caller); a task one is Hax, started in the background on the brief `hj op plan` gives,
 // in a chat of its own that the card shows and the person can open. The operation itself lives in hj, never here.
@@ -501,6 +507,60 @@ export function makeAnswer({ port, agents, create }) {
   }
 }
 
+/** One uploaded document, checked before anything is written: a name with no folder, base64 of at most 25 MB. */
+export function parseDocument(body) {
+  const bad = (msg, status = 400) => {
+    const e = new Error(msg)
+    e.status = status
+    throw e
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) bad('the body must be a JSON object')
+  const name = typeof body.name === 'string' ? body.name.trim() : ''
+  if (!name) bad('name is required')
+  if (name.length > 160) bad('the name is too long')
+  if (/[\\/]|[\u0000-\u001f]/.test(name) || name === '.' || name === '..') bad('the name may not hold a folder or control characters')
+  const base64 = typeof body.base64 === 'string' ? body.base64.trim() : ''
+  if (!base64) bad('base64 is required')
+  if (!/^[A-Za-z0-9+/=]+$/.test(base64)) bad('base64 is not base64')
+  const bytes = Math.floor((base64.length * 3) / 4) - (base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0)
+  if (bytes > DOCUMENT_MAX) bad(`the file is ${(bytes / 1048576).toFixed(1)} MB, over the 25 MB limit`, 413)
+  const what = typeof body.what === 'string' && body.what.trim() ? body.what.trim().slice(0, 300) : null
+  return { name, base64, bytes, what }
+}
+
+/** POST /haxjobs/document, a Node handler: the owner's document goes through hj document add, then its text is read. */
+export function makeDocument({ port, hj }) {
+  return async (req, res) => {
+    const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
+    if (why) return sendNode(res, 403, { ok: false, error: why })
+    if (req.method !== 'POST') return sendNode(res, 405, { ok: false, error: 'POST only' })
+    const max = DOCUMENT_MAX * 1.4 + 4096
+    const length = Number(req.headers?.['content-length'] ?? 0)
+    if (length > max) return sendNode(res, 413, { ok: false, error: 'the body is too large' })
+    let parsed
+    try {
+      parsed = parseDocument(JSON.parse(await readBody(req, max)))
+    } catch (error) {
+      return sendNode(res, error?.status === 413 ? 413 : 400, { ok: false, error: error instanceof SyntaxError ? 'the body must be JSON' : String(error?.message ?? error) })
+    }
+    if (!hj) return sendNode(res, 500, { ok: false, error: 'the app cannot run hj here' })
+    const dir = mkdtempSync(join(tmpdir(), 'haxjobs-doc-'))
+    const file = join(dir, parsed.name)
+    try {
+      writeFileSync(file, Buffer.from(parsed.base64, 'base64'))
+      const added = await hj(['document', 'add', file, '--json', ...(parsed.what ? ['--what', parsed.what] : [])])
+      let text = null
+      let text_error = null
+      try { text = await hj(['document', 'text', added.stored, '--json']) } catch (error) { text_error = String(error?.message ?? error).slice(0, 300) }
+      return sendNode(res, 200, { ok: true, document: added, text, ...(text_error ? { text_error } : {}) })
+    } catch (error) {
+      return sendNode(res, error?.status === 422 ? 422 : 500, { ok: false, error: String(error?.message ?? error).slice(0, 500) })
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  }
+}
+
 /** The route's resource: GET /haxjobs/read?q=<name>. */
 export function makeResource({ port, read, role, model, roles, documents, cv }) {
   return async (request) => {
@@ -563,6 +623,9 @@ export function apply(ctx, config = {}) {
     const create = makeCreator(ctx, config)
     const answer = makeAnswer({ port: () => ctx.webServer.port, agents: ctx.agents, create })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: ANSWER_ROUTE, handler: answer }))
+    // Plan 021: the owner's own document, added from the first-session screen through the checked tool.
+    const document = makeDocument({ port: () => ctx.webServer.port, hj: (args) => runHj(args, { root, code }) })
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: DOCUMENT_ROUTE, handler: document }))
     // Plan 017k: the operations, which live in hj.
     const op = makeOp({ port: () => ctx.webServer.port, agents: ctx.agents, create, hj: (args) => runHj(args, { root, code }) })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: OP_ROUTE, handler: op }))

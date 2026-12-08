@@ -214,11 +214,11 @@ test('017i: the look is the Register palette, named once in TOKENS and used thro
   assert.deepEqual(literal, [], 'no literal colour outside TOKENS')
 })
 
-test('017i, 017k: the client reads the 017a route and posts only to the answer and operations routes', () => {
+test('017i, 017k, 021: the client reads the 017a route and posts only to the answer, operations and document routes', () => {
   const fetches = [...SRC.matchAll(/fetch\(([^)]*)\)/g)].map((m) => m[1])
-  for (const f of fetches) assert.match(f, /\/haxjobs\/(read|answer|op)\b/)
+  for (const f of fetches) assert.match(f, /\/haxjobs\/(read|answer|op|document)\b/)
   const posts = [...SRC.matchAll(/method:\s*'([A-Z]+)'/g)].map((m) => m[1])
-  assert.deepEqual(posts, ['POST', 'POST'], 'two writes: the answer to Hax, and an operation, which hj runs and checks')
+  assert.deepEqual(posts, ['POST', 'POST', 'POST'], 'three writes: an answer, an operation, and the owner\'s own document')
 })
 
 test('the host half publishes the held list, the call key, the name and the sandbox to the page', async () => {
@@ -934,7 +934,7 @@ test('021: the pane draws the stepper, the quoted lines, the model labels and th
   // The stand-in React returns [type, props, ...children]; join every string it holds.
   const text = (node) => Array.isArray(node) ? node.map(text).join(' ') : (typeof node === 'string' ? node : '')
   const said = text(tree)
-  for (const part of ['Your first session', 'Questions', 'I want a career in data and analysis.', 'What are you after now?', 'Business analyst', 'CV says', 'Hax will ask later', 'No number behind the stock records.', 'Talk to Hax']) {
+  for (const part of ['Your first session', 'Questions', 'I want a career in data and analysis.', 'What are you after now?', 'Business analyst', 'CV says', 'Hax will ask later', 'No number behind the stock records.', 'Add a document', 'Talk to Hax']) {
     assert.ok(said.includes(part), `the pane draws "${part}"`)
   }
 })
