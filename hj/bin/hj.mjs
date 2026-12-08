@@ -12,6 +12,7 @@
 //   hj answer "<question>" [--option "<choice>" ...] [--json]
 //                 the matching answer-bank entry, what to do with it, and the option to pick
 //   hj lint --text "<text>" | <app_id> | <files...>   a role's outgoing text, or the named files
+//   hj model build [--check] [--force] [--usable]   rebuild the person's model from the objects under model/ (Plan 021)
 //   hj model usable [--type t] [--theme t] [--all] [--json]   a summary of the values outgoing text may use; the
 //                                  list for one type or theme, or --all (Plan 012.6: the full list is 39,000 characters)
 //   hj hold set|lift <id ...>|--company <c> --reason --by --model; hj hold list   put roles or contacts aside (013.5 E)
@@ -41,7 +42,25 @@
 //                 read the role's fill.json, check the role and the page, and print the field
 //                 list to type back, in order, stopping on the review page. Never types, writes
 //                 or submits (Plan 008)
-//   hj brief [--json]              one short briefing: person, model revision, roles in flight,
+//   hj where code|person|campaign|home   the absolute folder for a script or a reader (Plan 021)
+//   hj document add <file> [--what "<what it is>"] [--dry-run]   keep the file byte for byte in documents/ and record
+//                                  its source (Plan 021); hj document text <name> reads it into documents/text/
+//   hj document list               the documents kept, and whether each has its text
+//   hj onboard show|notes|gaps     where the first session stands, the notes Hax kept, and the gaps still open
+//   hj onboard view                everything the app's first-session screen draws, as JSON
+//   hj onboard set <state>          move one step forward: material, reading, questions, direction, first_score
+//   hj onboard positioning --line "<one sentence>"   the line under "What this person is going for"
+//   hj onboard finish               finish when the design's conditions hold (build, gates, an appraised work, a
+//                                  kept profile, a scored posting); it moves the state to done
+//   hj profile add <id> --file <json> | cut <id> --why | gates --min-hours --min-rate --zero-hour --licence --why
+//                                  keep or cut a kind of work, and set a hands-on profile's gates (Plan 021)
+//   hj onboard ask --about <path> --line "<their line>" [--question "<as you will ask it>"] [--dry-run]
+//                                  record one question before asking it; the seventh closes the budget
+//   hj onboard note --kind thin|unmeasured|unclear|conflict|passing|reach|transferable --about <path>
+//                 --line "<the person's line>" --note "<what Hax noticed>" [--dry-run]
+//   hj init <full name> [--dry-run] [--home <dir>]   one person's folder under HAXJOBS_HOME (Plan 021): manifest,
+//                                  model at revision 0, documents, bank, rules, campaign, its own git history
+//   hj brief [--json]              one short briefing: person, model revision, onboarding state, roles in flight,
 //                                  today's inbox, questions waiting, recent outcomes, last handoff
 //   hj handoff --doing <text> --next <text> [--question <text> ...] [--file <path> ...] [--dry-run]
 //                                  write state/handoff.json for the next session
@@ -49,6 +68,8 @@
 //                 rehearse a role on DeepSeek in a throwaway copy, narrated; --hax runs it through
 //                 the hax bundle's rows and starts from the brief; one line kept in logs/tries.jsonl
 //   hj tidy [--yes] [--all]         list the temp folders hj left behind; --yes removes them
+//   hj site find <host|url> | --platform <platform> [--json]   the shared site registry's record: kind, watch, apply,
+//                                  bot sensitivity, skills, and the employers this person records on it (Plan 021)
 //   hj site set "<employer>" [--add employer|agency|job_board] key=value key+=value ... [--dry-run]
 //   hj site set --platform <platform> key=value key+=value ... [--dry-run]
 //                 change one site record, checked by the source check before it is written (Plan 012.6)
@@ -66,17 +87,19 @@
 // Exit codes: 0 ok, 1 refused or problems found, 2 usage.
 import { instructions } from '../lib/instructions.mjs'
 import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
-import { findRoot, paths, modelRevision } from '../lib/root.mjs'
+import { display, findRoot, paths, modelRevision } from '../lib/root.mjs'
+import { homeDir } from '../lib/home.mjs'
 import { append, readTimeline, check, roleStatus, STATES } from '../lib/timeline.mjs'
 import { pack, packCv } from '../lib/pack.mjs'
 import { loadBank, answer } from '../lib/answer.mjs'
-import { lint } from '../lib/lint.mjs'
+import { lint, CODE_ROOT } from '../lib/lint.mjs'
 import { usable, usableView, asText, get, findDetails, cited, loadModel } from '../lib/model.mjs'
 import { nextSteps, asNextText, forAgent } from '../lib/next.mjs'
 import { today, asTodayText } from '../lib/today.mjs'
 import { scriptsReport, asScriptsText } from '../lib/scripts.mjs'
 import { existsSync } from 'node:fs'
-import { join, dirname } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { join, dirname, resolve } from 'node:path'
 import { tryRun, screen } from '../lib/try.mjs'
 import { tidy, PREFIXES } from '../lib/tidy.mjs'
 import { brief, asBriefText, handoff } from '../lib/state.mjs'
@@ -94,6 +117,9 @@ import { addContact, stageContact, showContacts, dueContacts, importContacts, hi
 import { rightToWorkDates, postingGates, asGatesText } from '../lib/gates.mjs'
 import { seniorityCheck, asSeniorityText, postingTitle } from '../lib/seniority.mjs'
 import { savePosting } from '../lib/posting.mjs'
+import { findSite, asSiteText } from '../lib/sites.mjs'
+import { add as documentAdd, text as documentText, list as documentList, asText as asDocumentText } from '../lib/document.mjs'
+import { where as onboardingWhere, note as addNote, notes as listNotes, asNotesText, set as setOnboarding, ask as askOnboard, gaps as onboardGaps, asGapsText, positioning as setPositioning, finish as finishOnboarding, view as onboardView } from '../lib/onboard.mjs'
 import { modelSet, modelAdd } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds, asHoldList } from '../lib/hold.mjs'
@@ -102,7 +128,9 @@ import { saveRoles, unsaveRoles, listSaved, asSavedList } from '../lib/save.mjs'
 import { recordReview, checkReview } from '../lib/review.mjs'
 import { checkLive, liveChecksDue, asCheckText } from '../lib/surface.mjs'
 import { writeMap, checkMap, where, asWhereText } from '../lib/repomap.mjs'
-import { profileList, showProfile, loadProfiles, route, asRouteText, gate, asGateText, profileOf, withProfiles, profileIds, asListText as asProfileList, asShowText as asProfileShow } from '../lib/profile.mjs'
+import { initPerson } from '../lib/init.mjs'
+import { status as repoStatus, commitSince } from '../lib/git.mjs'
+import { profileList, showProfile, loadProfiles, route, asRouteText, gate, asGateText, profileOf, withProfiles, profileIds, asListText as asProfileList, asShowText as asProfileShow, addProfile, cutProfile, setGates } from '../lib/profile.mjs'
 
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
@@ -112,6 +140,7 @@ const USAGE = `usage:
   hj pack <app_id> [--out <dir>] [--no-pdf] [--json] [--dry-run [--keep <dir>]]
   hj answer "<question>" [--option "<choice>" ...] [--json]
   hj lint <app_id> | <files...>
+  hj model build [--check] [--force] [--usable]
   hj model usable [--type <type>] [--theme <theme>] [--all] [--json]
   hj next [--json]
   hj today [--json]
@@ -148,12 +177,30 @@ const USAGE = `usage:
   hj fill record <app_id> --url <apply url> [--title <page title>] [--site <site>] [--skill <skill>] [--skill-version <v>] [--field <label=value> ...] [--fields-file <json list>] [--json] [--dry-run]
   hj bank seen <app_id> [--fields-file <json list> [--site <site>]] [--json] [--dry-run]
   hj refill <app_id> [--at <current url>] [--title <current title>] [--json]
+  hj where code|person|campaign|home
+  hj document add <file> [--what <what it is>] [--dry-run]
+  hj document text <name> [--force] [--print]
+  hj document list [--json]
+  hj onboard show [--json]
+  hj onboard view
+  hj onboard notes [--json]
+  hj onboard gaps [--theme <theme>] [--json]
+  hj onboard set <state> [--dry-run]
+  hj onboard positioning --line "<one sentence>" [--dry-run]
+  hj onboard finish [--dry-run]
+  hj profile add <id> --file <json> [--dry-run]
+  hj profile cut <id> --why "<the person's reason>" [--dry-run]
+  hj profile gates --min-hours <n> --min-rate <n> --zero-hour refuse|allow --licence name_missing|skip --why "<words>" [--dry-run]
+  hj onboard ask --about <path> --line "<their line>" [--question "<wording>"] [--dry-run]
+  hj onboard note --kind <kind> --about <path> --line "<their line>" --note "<what Hax noticed>" [--dry-run]
+  hj init <full name> [--dry-run] [--home <dir>]
   hj brief [--json]
   hj handoff --doing <text> --next <text> [--question <text> ...] [--file <path> ...] [--dry-run] [--json]
   hj try <url> [--hax] [--keep] [--keep-copy] [--peak-ok]
   hj tidy [--yes] [--all]
   hj source check "<company name>" [--website <url>] [--add employer|agency] [--why <text>] [--write] [--json]
   hj source posting <app_id> [--company <name>] [--url <url>] [--source-kind <kind>] [--posted YYYY-MM-DD] [--traced-to <url>] [--write] [--model <id>] [--dry-run] [--json]
+  hj site find <host|url> | --platform <platform> [--json]
   hj site set "<employer>" [--add employer|agency|job_board] key=value key+=value ... [--dry-run] [--json]
   hj site set --platform <platform> key=value key+=value ... [--dry-run] [--json]
   hj bank add question/<slug> --wording "<text>" ... [--answer-from <path|rule|draft>] [--rule <text>] [--render <text>] [--autonomy <level>] [--category <c>] [--answer-type <t>] [--notes <text>] [--pending <text>] [--sentences-file <json>] [--dry-run] [--json]
@@ -339,7 +386,15 @@ function lintCmd({ pos, opt }) {
 
 function modelCmd(sub, { pos, opt }) {
   const root = findRoot()
-  if (sub === 'usable') {
+  if (sub === 'build') {
+    // Plan 021: the builder is code at the checkout; the person folder is its argument.
+    const args = [join(CODE_ROOT, 'hj', 'model', 'build.mjs'), root]
+    for (const flag of ['--check', '--force', '--usable']) if (opt[flag.slice(2)]) args.push(flag)
+    const r = spawnSync(process.execPath, args, { encoding: 'utf8' })
+    if (r.stdout) process.stdout.write(r.stdout)
+    if (r.stderr) process.stderr.write(r.stderr)
+    process.exitCode = r.status ?? 1
+  } else if (sub === 'usable') {
     const u = usableView(root, { all: opt.all === true, type: opt.type ?? null, theme: opt.theme ?? null })
     if (opt.json) console.log(JSON.stringify(u, null, 1))
     else if (u.items) console.log(asText(u))
@@ -416,6 +471,15 @@ function fieldList(opt) {
 const refused = (fn) => { try { return fn() } catch (err) { console.error(err.message); process.exit(1) } }
 
 function siteCmd(sub, { pos, opt }) {
+  if (sub === 'find') {
+    // Plan 021: the registry is shared code, so a skill asks for a site by name instead of reading a file.
+    const root = findRoot()
+    const host = pos[0] ?? null
+    if (!host && !opt.platform) usage('site find needs a host or URL, or --platform <platform>')
+    const r = findSite(root, { host, platform: opt.platform ?? null })
+    console.log(opt.json ? JSON.stringify(r, null, 1) : asSiteText(r))
+    return
+  }
   if (sub !== 'set') usage(`unknown site command "${sub ?? ''}"`)
   const name = opt.platform ? null : pos[0]
   const sets = opt.platform ? pos : pos.slice(1)
@@ -582,21 +646,24 @@ function instructionsCmd({ opt }) {
 
 function mapCmd({ pos, opt }) {
   const root = findRoot()
+  // Plan 021: a person folder has no repo map; the map belongs to the code, so reads fall back to the checkout.
+  const at = existsSync(join(root, 'repo-map.json')) ? root : CODE_ROOT
   try {
     if (pos[0] === 'where') {
       if (!pos[1]) usage('map where needs <path>')
-      const r = where(root, pos[1])
+      const r = where(at, pos[1])
       console.log(opt.json ? JSON.stringify(r, null, 1) : asWhereText(r))
       return
     }
     if (opt.write) {
+      if (at !== root) throw new Error(`map --write: ${display(root, join(root, 'repo-map.json'))} does not exist; the repo map is kept in the code checkout (${CODE_ROOT})`)
       const r = writeMap(root)
       console.log(`Wrote ${r.path}.${r.problems.length ? `\nStill to fix:\n- ${r.problems.join('\n- ')}` : ' No drift.'}`)
       if (r.problems.length) process.exitCode = 1
       return
     }
     if (pos[0] && pos[0] !== 'check') usage(`unknown map command "${pos[0]}"`)
-    const r = checkMap(root)
+    const r = checkMap(at)
     console.log(opt.json ? JSON.stringify(r, null, 1) : r.ok ? 'The repo map matches the repo.' : `The repo map has drifted:\n- ${r.problems.join('\n- ')}`)
     if (!r.ok) process.exitCode = 1
   } catch (err) { console.error(err.message); process.exit(1) }
@@ -656,6 +723,27 @@ function profileCmd(sub, { pos, opt }) {
     if (!pos[0]) usage('profile gate needs a profile id, then the facts the posting gives: --hours, --rate or --salary, --contract, --licence')
     const r = gate(root, pos[0], { hours: opt.hours, rate: opt.rate, salary: opt.salary, contract: opt.contract, licence: opt.licence, site: opt.site })
     console.log(opt.json ? JSON.stringify(r, null, 1) : asGateText(r))
+  } else if (sub === 'add') {
+    if (!pos[0]) usage('profile add needs the profile id')
+    if (!opt.file) usage('profile add needs --file <json>, the profile object: id, name, kind, covers, lead_with, cv')
+    try {
+      const r = addProfile(root, { id: pos[0], profile: JSON.parse(readFileSync(opt.file, 'utf8')), dryRun: dry(opt) })
+      console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: would keep' : r.added ? 'kept' : 'changed'} profile ${r.id} in ${r.file} (${r.count} profiles)`)
+    } catch (err) { console.error(err.message); process.exit(1) }
+  } else if (sub === 'cut') {
+    if (!pos[0] || !opt.why) usage('profile cut needs the profile id and --why "<the person\'s reason>"')
+    try {
+      const r = cutProfile(root, { id: pos[0], why: opt.why, dryRun: dry(opt) })
+      console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: would cut' : 'cut'} profile ${r.id} (${r.count} left): ${r.why}`)
+    } catch (err) { console.error(err.message); process.exit(1) }
+  } else if (sub === 'gates') {
+    try {
+      const r = setGates(root, {
+        minHours: Number(opt['min-hours']), minRate: Number(opt['min-rate']), zeroHour: opt['zero-hour'], licence: opt.licence,
+        officeRate: opt['office-rate'] === undefined ? null : Number(opt['office-rate']), why: opt.why, dryRun: dry(opt),
+      })
+      console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: would set' : 'set'} the hands-on gates in ${r.file}: ${r.gates.min_hours_per_week} hours a week, ${r.gates.min_hourly_rate_gbp} an hour, zero hours ${r.gates.zero_hour_contract}, a licence ${r.gates.licence}`)
+    } catch (err) { console.error(err.message); process.exit(1) }
   } else usage(`unknown profile command "${sub ?? ''}"`)
 }
 
@@ -951,14 +1039,162 @@ async function sourceCmd(sub, { pos, opt }) {
   process.exit(r.verdict === 'fail' ? 1 : 0)
 }
 
+// Plan 021: the material the person gave, kept as given and read as text.
+function documentCmd(sub, { pos, opt }) {
+  const root = findRoot()
+  if (sub === 'add') {
+    if (!pos[0]) usage('document add needs the path of the file to keep')
+    try {
+      const r = documentAdd(root, { file: resolve(pos[0]), what: opt.what ?? null, dryRun: dry(opt) })
+      if (opt.json) { console.log(JSON.stringify({ ...r, file: display(root, r.file) }, null, 1)); return }
+      const said = r.dry_run ? 'dry run: would keep' : r.already ? 'already kept' : 'kept'
+      console.log(`${said} ${display(root, r.file)} as ${r.source}${r.onboarding ? `; onboarding is at ${r.onboarding}` : ''}`)
+    } catch (err) { console.error(err.message); process.exit(1) }
+    return
+  }
+  if (sub === 'text') {
+    if (!pos[0]) usage('document text needs the document\'s name, as hj document list shows it')
+    try {
+      const r = documentText(root, { name: pos[0], force: opt.force === true })
+      if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
+      console.log(`${r.text} (${r.characters} characters)`)
+      if (opt.print) console.log(r.preview + (r.truncated ? '\n[more in the file]' : ''))
+    } catch (err) { console.error(err.message); process.exit(1) }
+    return
+  }
+  if (sub === 'list' || !sub) {
+    const rows = documentList(root)
+    console.log(opt.json ? JSON.stringify(rows, null, 1) : asDocumentText(rows))
+    return
+  }
+  usage(`unknown document command "${sub}"`)
+}
+
+// Plan 021: where the first session stands, and what Hax noticed and did not ask.
+function onboardCmd(sub, { opt }) {
+  const root = findRoot()
+  if (!sub || sub === 'show') {
+    const w = onboardingWhere(root)
+    if (opt.json) { console.log(JSON.stringify(w ?? { state: 'done' }, null, 1)); return }
+    console.log(w ? `Onboarding: ${w.label}. Next: ${w.step} (${w.tool}). Questions asked: ${w.questions_asked} of about ${w.of_about}.` : 'Onboarding is finished, or this folder is not onboarding.')
+    return
+  }
+  if (sub === 'note') {
+    try {
+      const r = addNote(root, { kind: opt.kind, about: opt.about, line: opt.line, note: opt.note, dryRun: dry(opt) })
+      console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: would note' : 'noted'} ${r.id} (${r.count} notes) in ${r.file}`)
+    } catch (err) { console.error(err.message); process.exit(1) }
+    return
+  }
+  if (sub === 'view') {
+    console.log(JSON.stringify(onboardView(root), null, 1))
+    return
+  }
+  if (sub === 'notes') {
+    const rows = listNotes(root)
+    console.log(opt.json ? JSON.stringify(rows, null, 1) : asNotesText(rows))
+    return
+  }
+  if (sub === 'gaps') {
+    const rows = onboardGaps(root, { theme: opt.theme ?? null })
+    console.log(opt.json ? JSON.stringify(rows, null, 1) : asGapsText(rows))
+    return
+  }
+  if (sub === 'set') {
+    if (!pos[0]) usage('onboard set needs a state: material, reading, questions, direction or first_score')
+    try {
+      const r = setOnboarding(root, { state: pos[0], dryRun: dry(opt) })
+      console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: would move' : 'moved'} onboarding from ${r.from} to ${r.state}`)
+    } catch (err) { console.error(err.message); process.exit(1) }
+    return
+  }
+  if (sub === 'ask') {
+    try {
+      const r = askOnboard(root, { about: opt.about, line: opt.line, question: opt.question ?? null, dryRun: dry(opt) })
+      console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: would record' : 'recorded'} question ${r.n} of about ${r.of_about} (${r.about}); the state is ${r.state}`)
+    } catch (err) { console.error(err.message); process.exit(1) }
+    return
+  }
+  if (sub === 'positioning') {
+    try {
+      const r = setPositioning(root, { line: opt.line, dryRun: dry(opt) })
+      console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: would write' : 'wrote'} the positioning line in ${r.file}: ${r.line}`)
+    } catch (err) { console.error(err.message); process.exit(1) }
+    return
+  }
+  if (sub === 'finish') {
+    try {
+      const r = finishOnboarding(root, { dryRun: dry(opt) })
+      console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: the first session passes' : 'the first session is finished'}: model revision ${r.model_revision}, ${r.profiles} profile(s), ${r.scored} posting(s) scored`)
+    } catch (err) { console.error(err.message); process.exit(1) }
+    return
+  }
+  usage(`unknown onboard command "${sub}"`)
+}
+
+function whereCmd({ pos }) {
+  const what = pos[0]
+  if (!what) usage('where needs code, person, campaign or home')
+  let value
+  if (what === 'code') value = CODE_ROOT
+  else if (what === 'person') value = findRoot()
+  else if (what === 'campaign') value = dirname(paths(findRoot()).timeline)
+  else if (what === 'home') value = homeDir()
+  else usage(`unknown place "${what}": code, person, campaign or home`)
+  console.log(value)
+}
+
+function initCmd({ pos, opt }) {
+  const name = pos.join(' ').trim() || opt.name || ''
+  const home = opt.home ? resolve(opt.home) : undefined
+  try {
+    const r = initPerson(name, { ...(home ? { home } : {}), dryRun: dry(opt) })
+    if (r.dry_run) {
+      console.log(`dry run: would make ${r.dir} for ${r.name} (id ${r.id}), ${r.files.length} files and a local history. Nothing written.`)
+      return
+    }
+    console.log(`Made ${r.dir}`)
+    console.log(`  ${r.files.length} files, and its own history (first commit: ${r.git})`)
+    console.log(`  ${r.settings} names ${r.id} as the open person`)
+    console.log(`Next: cd ${r.dir} && hj brief, or open it in the app (HAXJOBS_HOME=${r.home}).`)
+  } catch (err) {
+    console.error(err.message)
+    process.exit(1)
+  }
+}
+
+// Plan 021: a write made with the command line is committed in the person folder at once, one commit per command, so
+// every change has an undo like the tools' writes. Only folders under HAXJOBS_HOME have a history of their own; the
+// campaign repo's commits stay the owner's. A history failure never fails the command.
+const CLI_HISTORY = (() => {
+  try {
+    const root = findRoot()
+    return { root, before: repoStatus(root) }
+  } catch {
+    return null
+  }
+})()
+process.on('exit', (code) => {
+  if (code !== 0 || !CLI_HISTORY) return
+  try {
+    commitSince(CLI_HISTORY.root, CLI_HISTORY.before, process.argv.slice(2, 4).join(' '))
+  } catch {
+    // say nothing: the command's own result matters more than its history
+  }
+})
+
 const [cmd, sub, ...rest] = process.argv.slice(2)
 const all = [sub, ...rest].filter((x) => x !== undefined)
 if (cmd === 'ledger') { console.error('hj ledger was renamed hj timeline (Plan 011, 2026-11-15); run: node hj/bin/hj.mjs timeline ' + [sub, ...rest].filter(Boolean).join(' ')); process.exit(1) }
-if (cmd === 'timeline') timeline(sub, parse(rest))
+if (cmd === 'where') whereCmd(parse(all))
+else if (cmd === 'document') documentCmd(sub, parse(rest, ['force', 'print']))
+else if (cmd === 'onboard') onboardCmd(sub, parse(rest))
+else if (cmd === 'init') initCmd(parse(all, ['dry-run']))
+else if (cmd === 'timeline') timeline(sub, parse(rest))
 else if (cmd === 'pack') packCmd(parse(all))
 else if (cmd === 'answer') answerCmd(parse(all))
 else if (cmd === 'lint') lintCmd(parse(all))
-else if (cmd === 'model') modelCmd(sub, parse(rest, ['all']))
+else if (cmd === 'model') modelCmd(sub, parse(rest, ['all', 'check', 'force', 'usable']))
 else if (cmd === 'cv') cvCmd(sub, rest)
 else if (cmd === 'fill') fillCmd(sub, parse(rest))
 else if (cmd === 'bank') bankCmd(sub, parse(rest, [], ['wording', 'remove-wording']))

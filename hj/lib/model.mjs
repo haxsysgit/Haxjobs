@@ -6,12 +6,12 @@
 //   cited(root, path)            files that cite a path, marking roles already sent
 import { readFileSync } from 'node:fs'
 import { paths } from './root.mjs'
-import { resolve, find, usableValues } from '../../model/lib/objects.mjs'
-import { citedBy } from '../../model/lib/cited.mjs'
+import { resolve, find, usableValues } from '../model/lib/objects.mjs'
+import { citedBy } from '../model/lib/cited.mjs'
 
 export function loadModel(root) {
   const m = JSON.parse(readFileSync(paths(root).model, 'utf8').replace(/^﻿/, ''))
-  if (m.schema !== 'hax.model/2') throw new Error(`${paths(root).model} is not a built model (hax.model/2): run node model/build.mjs`)
+  if (m.schema !== 'hax.model/2') throw new Error(`${paths(root).model} is not a built model (hax.model/2): run hj model build`)
   return m
 }
 

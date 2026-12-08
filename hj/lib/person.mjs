@@ -26,8 +26,9 @@ export const PATH_KEYS = [
 ]
 
 // Paths a pack may leave out; the default is used then (Plan 011: the mail store; Plan 012: the site records and
-// the owner's key files, which agents never open; Plan 013.5: the employment profiles).
-export const OPTIONAL_PATHS = { mail: 'campaign/mail', sites: 'campaign/sites', secrets: 'campaign/secrets', network: 'campaign/network', profiles: 'campaign/profiles.json' }
+// the owner's work files; Plan 013.5: the employment profiles). Secrets are not one of them: since Plan 021 they live
+// in the app's home folder, outside every person folder, and `hj/lib/root.mjs` resolves them there.
+export const OPTIONAL_PATHS = { mail: 'campaign/mail', sites: 'campaign/sites', network: 'campaign/network', profiles: 'campaign/profiles.json' }
 
 const isText = (v) => typeof v === 'string' && v.trim() !== ''
 const bad = (msg) => { throw new Error(`hj: ${MANIFEST} ${msg}`) }

@@ -85,8 +85,8 @@ test('answer with options: the five-way right-to-work choice picks "temporary, w
   assert.equal(pickOption(bank.entries.find((e) => e.id === 'question/sponsorship-now-or-future'), ['Yes', 'No']), null) // plain yes/no: use the answer
 })
 
-test('model usable: same claims as model/build.mjs --usable', () => {
-  const ref = JSON.parse(execFileSync(process.execPath, [join(ROOT, 'model', 'build.mjs'), '--usable'], { cwd: ROOT, encoding: 'utf8' }))
+test('model usable: same claims as hj/model/build.mjs --usable', () => {
+  const ref = JSON.parse(execFileSync(process.execPath, [join(ROOT, 'hj', 'model', 'build.mjs'), '--usable'], { cwd: ROOT, encoding: 'utf8' }))
   const mine = usable(ROOT)
   assert.equal(mine.revision, ref.revision)
   assert.deepEqual(mine.claims, ref.claims)

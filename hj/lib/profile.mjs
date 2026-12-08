@@ -9,11 +9,12 @@
 //     "profiles": [ { "id": "cleaning", "name": "Cleaning", "kind": "hands_on", "covers": ["Cleaner", ...],
 //                     "themes": [...], "lead_with": ["experience/wework", ...], "cv": ["hands-on.md"],
 //                     "from_tracks": ["t_operations"], "why": "..." } ] }
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { paths, display } from './root.mjs'
 import { loadModel } from './model.mjs'
-import { resolve, mayGoOut } from '../../model/lib/objects.mjs'
+import { resolve, mayGoOut } from '../model/lib/objects.mjs'
+import { withLock } from './lock.mjs'
 
 export const SCHEMA = 'hax.profiles/1'
 
@@ -28,11 +29,12 @@ const isText = (v) => typeof v === 'string' && v.trim() !== ''
 const textList = (v) => Array.isArray(v) && v.every(isText)
 
 /** Every problem with a profiles file, as sentences; an empty list means it can be trusted. */
-export function checkProfiles(root, data) {
+export function checkProfiles(root, data, { allowEmpty = false } = {}) {
   const out = []
   if (!data || typeof data !== 'object') return ['is not a JSON object']
   if (data.schema !== SCHEMA) out.push(`schema must be "${SCHEMA}", got ${JSON.stringify(data.schema)}`)
-  if (!Array.isArray(data.profiles) || data.profiles.length === 0) return [...out, 'profiles must be a non-empty list']
+  if (!Array.isArray(data.profiles)) return [...out, 'profiles must be a list']
+  if (data.profiles.length === 0) return allowEmpty ? out : [...out, 'profiles must be a non-empty list']
   const p = paths(root)
   let model = null
   try { model = loadModel(root) } catch (err) { out.push(`the model cannot be read: ${err.message}`) }
@@ -56,8 +58,9 @@ export function checkProfiles(root, data) {
         if (no) out.push(`${at}: ${path} ${no}, so it cannot lead an application`)
       }
     }
-    if (!textList(x?.cv) || x.cv.length === 0) out.push(`${at}: cv must name at least one base CV file`)
-    else for (const f of x.cv) if (!existsSync(join(p.cvDir, f))) out.push(`${at}: the CV ${display(root, join(p.cvDir, f))} does not exist`)
+    // Plan 021: the first session may name the profile before a base CV exists; a file it does name must exist.
+    if (x?.cv !== undefined && !textList(x.cv)) out.push(`${at}: cv must be a list of base CV file names`)
+    else for (const f of x.cv ?? []) if (!existsSync(join(p.cvDir, f))) out.push(`${at}: the CV ${display(root, join(p.cvDir, f))} does not exist`)
     if (x?.from_tracks !== undefined && !textList(x.from_tracks)) out.push(`${at}: from_tracks must be a list of old track ids`)
     for (const k of ['signals', 'strong_signals']) if (x?.[k] !== undefined && !textList(x[k])) out.push(`${at}: ${k} must be a list of words or phrases`)
     for (const t of x?.from_tracks ?? []) {
@@ -342,4 +345,68 @@ export const withProfiles = (loaded, rows) => rows.map((r) => {
 export function profileIds(root) {
   if (!existsSync(paths(root).profiles)) return null
   return loadProfiles(root).profiles.map((p) => p.id)
+}
+
+// ---- the first session writes the direction (Plan 021) ----
+// The person keeps a profile, cuts one, or gives the numbers a hands-on profile's gates need. Nothing here is kept
+// without passing the same checks the reader uses.
+
+const PROFILE_BASE = () => ({
+  schema: SCHEMA,
+  about: 'The kinds of work this person is going for, and what each one sets in motion. Written during onboarding and after.',
+  gates: {},
+  out_of_scope: [],
+  profiles: [],
+})
+
+const readProfilesFile = (root) => {
+  const file = paths(root).profiles
+  return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')) : PROFILE_BASE()
+}
+
+const writeProfilesFile = (root, data, { dryRun = false, allowEmpty = false } = {}) => {
+  const problems = checkProfiles(root, data, { allowEmpty })
+  if (problems.length) throw new Error(`hj profile: the change would break ${display(root, paths(root).profiles)}:\n- ${problems.join('\n- ')}`)
+  if (!dryRun) {
+    const file = paths(root).profiles
+    withLock(file, () => writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`))
+  }
+  return dryRun || undefined
+}
+
+/** A profile the person kept. `profile` is the object as the profiles file holds it (id, name, kind, covers, lead_with...). */
+export function addProfile(root, { id, profile, dryRun = false } = {}) {
+  if (!id || !profile || profile.id !== id) throw new Error('profile add: the profile object must name the same id it is added under')
+  const data = readProfilesFile(root)
+  const at = data.profiles.findIndex((x) => x.id === id)
+  if (at >= 0) data.profiles[at] = profile
+  else data.profiles.push(profile)
+  const dry_run = writeProfilesFile(root, data, { dryRun })
+  return { file: display(root, paths(root).profiles), id, added: at < 0, changed: at >= 0, count: data.profiles.length, dry_run }
+}
+
+/** A profile the person cut. The last one is never cut: the search always has something to aim at. */
+export function cutProfile(root, { id, why, dryRun = false } = {}) {
+  if (!id) throw new Error('profile cut: name the profile to cut')
+  if (typeof why !== 'string' || !why.trim()) throw new Error('profile cut: --why is the person\'s reason')
+  const data = readProfilesFile(root)
+  const at = data.profiles.findIndex((x) => x.id === id)
+  if (at < 0) throw new Error(`profile cut: no profile "${id}"; the profiles are ${data.profiles.map((x) => x.id).join(', ') || 'none'}`)
+  if (data.profiles.length <= 1) throw new Error('profile cut: the last profile is not cut; keep one kind of work to aim the search at')
+  data.profiles.splice(at, 1)
+  const dry_run = writeProfilesFile(root, data, { dryRun })
+  return { file: display(root, paths(root).profiles), id, why, count: data.profiles.length, dry_run }
+}
+
+/** The numbers a hands-on profile's gates need, on the person's word. */
+export function setGates(root, { minHours, minRate, zeroHour, licence, officeRate = null, why, dryRun = false } = {}) {
+  if (!Number.isFinite(minHours) || minHours < 0) throw new Error('profile gates: --min-hours is the fewest hours a week the person will take')
+  if (!Number.isFinite(minRate) || minRate < 0) throw new Error('profile gates: --min-rate is the lowest hourly rate, in pounds')
+  if (!['refuse', 'allow'].includes(zeroHour)) throw new Error('profile gates: --zero-hour must be refuse or allow')
+  if (!['name_missing', 'skip'].includes(licence)) throw new Error('profile gates: --licence must be name_missing or skip')
+  if (typeof why !== 'string' || !why.trim()) throw new Error('profile gates: --why is the person\'s own words')
+  const data = readProfilesFile(root)
+  data.gates = { ...(data.gates ?? {}), hands_on: { min_hours_per_week: minHours, min_hourly_rate_gbp: minRate, ...(Number.isFinite(officeRate) ? { office_min_hourly_rate_gbp: officeRate } : {}), zero_hour_contract: zeroHour, licence, why: why.trim() } }
+  const dry_run = writeProfilesFile(root, data, { dryRun, allowEmpty: true })
+  return { file: display(root, paths(root).profiles), gates: data.gates.hands_on, dry_run }
 }

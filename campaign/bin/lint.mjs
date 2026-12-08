@@ -4,27 +4,35 @@
 // Text gates in ./lib/text.ts; contact values and banned entities in campaign/surfaces/policy.json.
 // Citations are checked against the applicant model (Plan 010): every `<!-- claims: path ... -->` names model
 // paths that exist and may go out, never a form-only value, and every technology a cited sentence names is a skill
-// of a path it cites (model/lib/cites.mjs). Self-contained since 2026-11-03 (Plan 003).
+// of a path it cites (hj/model/lib/cites.mjs). Self-contained since 2026-11-03 (Plan 003).
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   countEmDash, findAmericanisms, findBannedWords, hasEmoji, isYearToken,
 } from './lib/text.ts'
-import { allowedNumbers } from '../../model/lib/objects.mjs'
-import { checkCitations } from '../../model/lib/cites.mjs'
-import { checkBank } from '../../model/lib/bank.mjs'
+import { allowedNumbers } from '../../hj/model/lib/objects.mjs'
+import { checkCitations } from '../../hj/model/lib/cites.mjs'
+import { checkBank } from '../../hj/model/lib/bank.mjs'
 import { reviewProblems } from './lib/review.mjs'
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
+// Plan 021: the linter is code and stays at the checkout's fixed place; the person folder it lints is an argument
+// (`--root <person folder>`), because code and one person's data are no longer the same folder. Without it the repo's
+// own pack is linted, as before.
+const CODE = join(dirname(fileURLToPath(import.meta.url)), '../..')
+const ARGS = process.argv.slice(2)
+const AT_ROOT = ARGS.indexOf('--root')
+const FILES = AT_ROOT < 0 ? ARGS : [...ARGS.slice(0, AT_ROOT), ...ARGS.slice(AT_ROOT + 2)]
+const root = ARGS.includes('--test') || AT_ROOT < 0 ? CODE : resolve(ARGS[AT_ROOT + 1])
 const manifest = JSON.parse(readFileSync(join(root, 'hax.person.json'), 'utf8'))
 const model = JSON.parse(readFileSync(join(root, manifest.paths.applicant_model), 'utf8'))
-if (model.schema !== 'hax.model/2') throw new Error(`${manifest.paths.applicant_model} is not a built model (hax.model/2); run node model/build.mjs`)
-const policy = JSON.parse(readFileSync(join(root, 'campaign/surfaces/policy.json'), 'utf8'))
+if (model.schema !== 'hax.model/2') throw new Error(`${manifest.paths.applicant_model} is not a built model (hax.model/2); run hj model build`)
+const policy = JSON.parse(readFileSync(join(root, manifest.paths.policy ?? 'campaign/surfaces/policy.json'), 'utf8'))
 const RETIRED_EMAILS = policy.retired_emails
 const NEVER_REINTRODUCE = policy.never_reintroduce
-const TECHNOLOGIES = JSON.parse(readFileSync(join(root, 'model/schema/technologies.json'), 'utf8')).names
+// Shared knowledge stays with the code: the technology names are the same for every person.
+const TECHNOLOGIES = JSON.parse(readFileSync(join(CODE, 'hj/model/schema/technologies.json'), 'utf8')).names
 // Old claim ids (before Plan 010, 2026-11-15) are named with their paths, so a stale draft says what to write.
 const RENAMES = join(root, 'model/renames.json')
 const renames = existsSync(RENAMES) ? JSON.parse(readFileSync(RENAMES, 'utf8')) : {}
@@ -151,9 +159,9 @@ function selfTest() {
 if (process.argv[2] === '--test') {
   selfTest()
 } else {
-  const files = process.argv.slice(2)
+  const files = FILES
   if (!files.length) {
-    console.error('usage: node campaign/bin/lint.mjs <file>... | --test')
+    console.error('usage: node campaign/bin/lint.mjs [--root <person folder>] <file>... | --test')
     process.exit(2)
   }
   // A bank that holds a value of the person's, or cites a path that is not there, stops every lint, because a

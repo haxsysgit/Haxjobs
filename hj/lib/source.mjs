@@ -14,6 +14,7 @@ import { readdirSync } from 'node:fs'
 import { append, readTimeline } from './timeline.mjs'
 import { modelRevision } from './root.mjs'
 import { tracePosting } from './trace.mjs'
+import { hostMatches, loadRegistry } from './sites.mjs'
 
 const CH_WEB = 'https://find-and-update.company-information.service.gov.uk'
 const CH_API = 'https://api.company-information.service.gov.uk'
@@ -247,8 +248,9 @@ export async function checkSource(where, query, opts = {}) {
   const fetchImpl = opts.fetchImpl ?? fetch
   const today = opts.today ?? new Date().toISOString().slice(0, 10)
   const file = join(where.sites, 'employers.json')
-  const raw = readFileSync(file, 'utf8')
-  const data = JSON.parse(raw)
+  // Plan 021: a new person has no employers.json yet; the first check makes it with --add.
+  const raw = existsSync(file) ? readFileSync(file, 'utf8') : ''
+  const data = raw.trim() ? JSON.parse(raw) : { employers: [] }
   const want = normaliseName(query), wantHost = hostOf(opts.website)
   const entry = data.employers.find(e => normaliseName(e.name) === want) ?? (wantHost ? data.employers.find(e => hostOf(e.website) === wantHost) : undefined)
   const kind = opts.add ?? opts.kind ?? entry?.kind ?? 'employer'
@@ -292,7 +294,8 @@ export async function checkSource(where, query, opts = {}) {
       const errs = checkEmployers({ employers: [target] })
       if (errs.length) throw new Error(`hj source check: the entry would break employers.json: ${errs.join('; ')}`)
       const indent = (raw.match(/\n( +)"/) ?? [, '  '])[1].length
-      writeFileSync(file, JSON.stringify(data, null, indent) + (raw.endsWith('\n') ? '\n' : ''))
+      mkdirSync(where.sites, { recursive: true })
+      writeFileSync(file, JSON.stringify(data, null, indent) + (raw.endsWith('\n') || !raw ? '\n' : ''))
       written = true
     } else note = `"${query}" is not in employers.json; nothing written (add it with --add employer|agency)`
   }
@@ -318,20 +321,8 @@ export function postingUrl(text) { return String(text).match(/^[-*\s]*\**Source:
 /** The date a posting.md says the posting went up or was updated, if it says one. */
 export function postingDate(text) { return String(text).match(/\b(?:Updated|Published|Posted)(?: on)?:?\s*(\d{4}-\d{2}-\d{2})/i)?.[1] ?? null }
 
-/**
- * Does a host match one of the registry's host entries? An entry is a plain host (its subdomains match too), a pattern
- * where `<board>`, `*` or a label part like `wd<N>` stands for one label, or several of those joined by " / ". Prose and
- * an entry whose host is one placeholder (`<employer careers host>/...`) match nothing: the host alone cannot tell.
- */
-export function hostMatches(host, entry) {
-  return String(entry).split(' / ').some((e) => {
-    const h = e.trim().split('/')[0].replace(/^www\./, '')
-    if (!h || /\s/.test(h.replace(/<[^>]*>/g, 'x')) || /^<[^>]*>$/.test(h)) return false
-    if (!/[<*]/.test(h)) return host === h || host.endsWith('.' + h)
-    const re = h.split('.').map((l) => l.replace(/<[^>]*>|\*/g, '\u0000').replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\u0000/g, '[^.]+')).join('\\.')
-    return new RegExp(`^${re}$`).test(host)
-  })
-}
+// The host matcher lives with the shared registry now (Plan 021).
+export { hostMatches }
 
 /**
  * hj source posting <app_id>: the posting check on a saved posting.md (Plan 012 slice 3). The company and URL come
@@ -345,8 +336,9 @@ export function checkSavedPosting(person, appId, opts = {}) {
   const scored = existsSync(person.timeline) ? readTimeline(person.timeline).events.filter(e => e.app_id === appId && e.event === 'role/scored').at(-1) : null
   const url = opts.url ?? scored?.url ?? postingUrl(text)
   const company = opts.company ?? scored?.company ?? null
-  const reg = JSON.parse(readFileSync(join(person.sites, 'registry.json'), 'utf8'))
-  const employers = JSON.parse(readFileSync(join(person.sites, 'employers.json'), 'utf8')).employers
+  const reg = loadRegistry()
+  const employerFile = join(person.sites, 'employers.json')
+  const employers = existsSync(employerFile) ? JSON.parse(readFileSync(employerFile, 'utf8')).employers : []
   const employer = company ? employers.find(e => normaliseName(e.name) === normaliseName(company)) : undefined
   const host = hostOf(url)
   const site = host ? reg.sites.find(s => s.hosts.some(h => hostMatches(host, h))) : null

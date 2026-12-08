@@ -1,14 +1,17 @@
-# HaxjobsDev: the building copy of the app, on the sandbox copy (owner, 2026-12-07: the real search is written through
-# hj in Haxjobs, "so the sandbox copy is only for rehearsals"). Passed by the `haxjobs-dev` launch entry with
-# --patch, after the profile's own patch. Each row restates its whole config, as a patch replaces it; the test checks that
-# the held list and the names match the bundle's.
+# HaxjobsDev: the building copy of the app, on a person folder under ~/.haxjobs-dev (Plan 021).
 #
-# Make or refresh the copy first: `node harness/dsh/haxjobs/sandbox.mjs`. A missing copy stops the session.
+# Passed by the `haxjobs-dev` launch entry with --patch, after the profile's own patch. Each row restates its whole
+# config, as a patch replaces it; the test checks that the held list and the names match the bundle's.
+#
+# Plan 021: the app works in the open person's folder, not the sandbox copy. `harness/dsh/bin/serve.mjs` sets
+# HAXJOBS_HOME=~/.haxjobs-dev, HAXJOBS_WORKSPACE to the open person and HJ_CODE to this checkout before DSH starts; the
+# rows read those variables. To make a person: `HAXJOBS_HOME=~/.haxjobs-dev node hj/bin/hj.mjs init "<name>"`. The
+# sandbox copy (~/.dsh/haxjobs-sandbox/ws) stays for rehearsals of the owner's existing campaign (`hj try`), not here.
 #
 # Dev and live (Plan 020, owner 2026-12-08: "yes set it up"): HaxjobsDev runs the code of the dev worktree,
-# $HAXJOBS_ROOT-dev (branch dev), on the sandbox copy; Haxjobs runs the live checkout, $HAXJOBS_ROOT
-# (branch campaign), on the real search. Every plugin row here names the dev worktree, so nothing in Dev loads live code;
-# a change reaches Haxjobs only through `node harness/dsh/bin/promote.mjs` and a restart.
+# $HAXJOBS_ROOT-dev (branch dev); Haxjobs runs the live checkout, $HAXJOBS_ROOT (branch campaign), on
+# the real search. Every plugin row here names the dev worktree, so nothing in Dev loads live code; a change reaches
+# Haxjobs only through `node harness/dsh/bin/promote.mjs` and a restart.
 
 - id: mcp-hj
   name: '@deepseek-ai/dsh-mcp-client'
@@ -17,15 +20,14 @@
     transport: stdio
     command: node
     args:
-      - /tmp/dsh/haxjobs-sandbox/ws/hj/bin/hj-mcp.mjs
-    env:
-      HJ_ROOT: /tmp/dsh/haxjobs-sandbox/ws
-    cwd: /tmp/dsh/haxjobs-sandbox/ws
+      - $HAXJOBS_ROOT-dev/hj/bin/hj-mcp.mjs
+    env: {}
+    cwd: !!js "process.env.HAXJOBS_WORKSPACE || '$HAXJOBS_ROOT-dev'"
     toolCallTimeoutMs: 180000
     failOnStartupError: true
 
-# No browser in the sandbox: its copy of the search cannot hold the web, and a form filled from it would be real
-# (Plan 020 slice 2).
+# No browser in Dev: a person folder has no Chrome session, and the real search's browser is live only (Plan 020
+# slice 2).
 - id: mcp-browser-owner
   name: '@deepseek-ai/dsh-mcp-client'
   disabled: true
@@ -33,12 +35,12 @@
 - id: hax-activity
   name: file://$HAXJOBS_ROOT-dev/harness/dsh/hax/hax-activity/index.js
   config:
-    logDir: /tmp/dsh/haxjobs-sandbox/ws/logs/hax
+    logDir: !!js "(process.env.HAXJOBS_WORKSPACE || '$HAXJOBS_ROOT-dev') + '/logs/hax'"
 
 - id: hax-label
   name: file://$HAXJOBS_ROOT-dev/harness/dsh/hax/hax-label/index.js
   config:
-    label: Dev, sandbox copy
+    label: Dev, a person folder
 
 - id: haxjobs-tasks
   name: file://$HAXJOBS_ROOT-dev/harness/dsh/haxjobs/haxjobs-tasks/index.js
@@ -46,8 +48,9 @@
 - id: haxjobs-data
   name: file://$HAXJOBS_ROOT-dev/harness/dsh/haxjobs/haxjobs-data/index.js
   config:
-    root: /tmp/dsh/haxjobs-sandbox/ws
-    workspace: /tmp/dsh/haxjobs-sandbox/ws
+    root: !!js "process.env.HAXJOBS_WORKSPACE || '$HAXJOBS_ROOT-dev'"
+    code: $HAXJOBS_ROOT-dev
+    workspace: !!js "process.env.HAXJOBS_WORKSPACE || '$HAXJOBS_ROOT-dev'"
     agentPreset: hax
     permissionPreset: campaign
     title: Today
@@ -57,7 +60,7 @@
   config:
     callKey: null
     appName: HaxJobs
-    workspace: /tmp/dsh/haxjobs-sandbox/ws
+    workspace: !!js "process.env.HAXJOBS_WORKSPACE || '$HAXJOBS_ROOT-dev'"
     held:
       - match: 2026-11-23-mitie-
         why: the Mitie batch (owner, 2026-11-23, "i already told you to keep these on hold")

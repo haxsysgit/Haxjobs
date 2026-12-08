@@ -1,9 +1,11 @@
 // Finds the campaign folder: HJ_ROOT, or the nearest folder upwards from the current
-// directory that holds hax.person.json. The manifest names the person and every path the
-// tools use (Plan 007 slice 3); no person's file name appears in this file.
+// directory that holds hax.person.json, or the person the app has open under HAXJOBS_HOME
+// (Plan 021). The manifest names the person and every path the tools use (Plan 007 slice 3);
+// no person's file name appears in this file.
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { MANIFEST, loadPerson } from './person.mjs'
+import { homeDir, openPerson, secretsDir } from './home.mjs'
 
 export function findRoot(start = process.cwd()) {
   if (process.env.HJ_ROOT) return resolve(process.env.HJ_ROOT)
@@ -11,9 +13,21 @@ export function findRoot(start = process.cwd()) {
   for (;;) {
     if (existsSync(join(dir, MANIFEST))) return dir
     const up = dirname(dir)
-    if (up === dir) throw new Error(`hj: no ${MANIFEST} was found in this folder or above; set HJ_ROOT to the folder that holds it`)
+    if (up === dir) break
     dir = up
   }
+  // Plan 021: a shell started outside the person folder (from the app, cwd is usually inside
+  // it) still finds the person the app has open. Without HAXJOBS_HOME there is no app folder
+  // to consult, so the error names both ways in.
+  const env = process.env.HAXJOBS_HOME
+  if (env && env.trim()) {
+    const home = resolve(env)
+    const open = openPerson(home)
+    if (open && existsSync(join(open.dir, MANIFEST))) return open.dir
+    throw new Error(`hj: no ${MANIFEST} was found in this folder or above; HAXJOBS_HOME is ${home}` +
+      (open ? `, and its open person ${open.id} has no ${MANIFEST} at ${open.dir}` : ', and no person is open there'))
+  }
+  throw new Error(`hj: no ${MANIFEST} was found in this folder or above; set HJ_ROOT to the folder that holds it, or HAXJOBS_HOME to the app's home folder`)
 }
 
 /** The manifest's paths, named as the tools use them, with the person and campaign blocks. */
@@ -39,7 +53,9 @@ export function paths(root) {
     watchInbox: manifest.paths.watch_inbox,
     mail: manifest.paths.mail,
     sites: manifest.paths.sites,
-    secrets: manifest.paths.secrets,
+    // Plan 021: secrets live in the app's home folder, never inside a person folder, so a
+    // person folder can be backed up or shared. The old in-folder path is gone on purpose.
+    secrets: secretsDir(manifest.person.id, homeDir()),
     network: manifest.paths.network,
     profiles: manifest.paths.profiles,
   }

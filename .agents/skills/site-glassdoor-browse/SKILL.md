@@ -24,7 +24,7 @@ opened is the next proof, so read carefully and add what you learn here.
 ## Human mode (Plan 012.5)
 
 The HaxJobs extension's tools put human mode on by themselves on glassdoor.co.uk and glassdoor.com: the pace block in
-`campaign/sites/registry.json` (gaps, reading time, caps, 08:00 to 22:00 UK time, a break after 30 minutes), typing
+the site registry (gaps, reading time, caps, 08:00 to 22:00 UK time, a break after 30 minutes), typing
 key by key, a curved pointer path, no overlay, and a stop for the day at any check page.
 
 - Read with `take_snapshot`. A page script may only read; upload and drag are refused.

@@ -9,14 +9,13 @@
 import { existsSync, readFileSync, writeFileSync, rmSync, mkdirSync, readdirSync, statSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { createHash } from 'node:crypto'
-import { fileURLToPath } from 'node:url'
+import { CODE_ROOT } from './code.mjs'
 import { paths } from './root.mjs'
 import { withLock } from './lock.mjs'
-import { loadObjects, checkObjects, checkChanges, buildModel, formOnlyValues, scanForValues } from '../../model/lib/objects.mjs'
-import { checkBank } from '../../model/lib/bank.mjs'
-import { citedBy } from '../../model/lib/cited.mjs'
+import { loadObjects, checkObjects, checkChanges, buildModel, formOnlyValues, scanForValues } from '../model/lib/objects.mjs'
+import { checkBank } from '../model/lib/bank.mjs'
+import { citedBy } from '../model/lib/cited.mjs'
 
-const ENGINE = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const readJson = (f) => JSON.parse(readFileSync(f, 'utf8').replace(/^﻿/, ''))
 const today = () => new Date().toISOString().slice(0, 10)
 const slug = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40).replace(/-$/, '')
@@ -32,7 +31,7 @@ function buildHere(root) {
   const header = readJson(join(dir, 'model.json'))
   const changes = readFileSync(join(dir, 'CHANGES.jsonl'), 'utf8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l))
   const list = loadObjects(dir)
-  const themes = readJson(join(ENGINE, 'model', 'schema', 'themes.json')).themes.map((t) => t.id)
+  const themes = readJson(join(CODE_ROOT, 'hj', 'model', 'schema', 'themes.json')).themes.map((t) => t.id)
   const problems = [...checkObjects(list, { themes }), ...checkChanges(changes, header.revision)]
   if (problems.length) return { problems }
   const model = buildModel({ header, list, changes, themes })
@@ -149,10 +148,12 @@ export function modelAdd(root, { id, values, source = null, sourceId = null, sou
   const file = join(paths(root).modelSources, m[1], `${m[2]}.json`)
   if (existsSync(file)) throw new Error(`hj model add: ${id} is already in the model; hj model set changes a field of it`)
   return transaction(root, (put) => {
-    const src = sourceFor(root, put, { source, sourceId, sourceName, date })
+    // A source object is its own source: it says where a fact came from, so it cannot come from another source.
+    const selfSource = m[1] === 'source' && !source && !sourceId
+    const src = selfSource ? { id, added: true } : sourceFor(root, put, { source, sourceId, sourceName, date })
     put(file, JSON.stringify({ id, values, meta: { default: { source: src.id, status, usage } }, history: [] }, null, 2) + '\n')
     const lines = []
-    if (src.added) lines.push({ source: src.id, action: 'added', paths: [src.id], why: `The owner's words for ${id}.` })
+    if (src.added && !selfSource) lines.push({ source: src.id, action: 'added', paths: [src.id], why: `The owner's words for ${id}.` })
     lines.push({ source: src.id, action: 'added', paths: [id], why })
     bump(root, put, date, lines)
     return { id, source: src.id, source_written: src.added ? src.id : null }

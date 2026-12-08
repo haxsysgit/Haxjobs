@@ -437,7 +437,29 @@ window.__ModuleLoader__.load({
       return t ? t[0].toUpperCase() + t.slice(1) : ''
     }
 
-    const shape = { pinsFolded, humanStep, turnText, roleCards, mdBlocks, canvasStack, paperOrder, humanise, inboxRole, isHeld, waiting, counts, when, config, viewKeys, systemEntries, appWorkspace, chatRows, taskPrompt, laneIds, stepState, taskState, pendingOf, editSteps, openPart, steerText, proposalMatches, homeSession, urgency, pinsView, liveStrip, places, openCount, roleName, reportText, shortStep, hjSay, eventWords, receiptLines, parseRoleIds, parseChoice, standsLine, pathWords, hjTools: () => Object.keys(HJ_WORDS) }
+    // ---- Plan 021: the first session's screen ----
+    const OB_GROUP = { person: 'You', preference: 'What you will take', experience: 'Work', education: 'Education', project: 'Projects', achievement: 'What you did', skill: 'Skills', view: 'Your view', gap: 'Gaps' }
+
+    /** Whether the app should show the first session in place of Today. */
+    const onboardingOpen = (data) => Boolean(data && data.onboarding && data.onboarding.state && data.onboarding.state !== 'done')
+
+    /** The first-session payload as the screen draws it: the stepper, the questions, the model by group, the later list. */
+    function onboardingScreen(v) {
+      if (!v || typeof v !== 'object' || !v.state) return null
+      const steps = (v.stepper ?? []).map((x) => ({ id: x.id, label: x.label, state: x.current ? 'current' : x.past ? 'past' : 'next' }))
+      const questions = (v.questions ?? []).map((q) => ({ n: q.n, about: q.about, line: q.line, question: q.question ?? null, answered: q.open === false }))
+      const items = (v.model?.items ?? []).map((x) => ({ id: x.id, type: x.type, title: x.title, line: x.line ?? null, origin: x.origin_label ?? null, asking: x.asking === true }))
+      const order = ['person', 'preference', 'experience', 'education', 'project', 'achievement', 'skill', 'view', 'gap']
+      const groups = order.map((type) => ({ type, label: OB_GROUP[type] ?? type, items: items.filter((x) => x.type === type) })).filter((g) => g.items.length)
+      return {
+        state: v.state, label: v.label ?? null, step: v.step?.step ?? null, tool: v.step?.tool ?? null,
+        asked: v.questions_asked ?? 0, of: v.of_about ?? 6, revision: v.model?.revision ?? 0,
+        steps, questions, items, groups,
+        notes: v.notes ?? [], gaps: v.gaps ?? [], documents: v.documents ?? [], profiles: v.profiles ?? [], scored: v.scored ?? 0,
+      }
+    }
+
+    const shape = { onboardingOpen, onboardingScreen, onboardingPane: () => OnboardingPane, pinsFolded, humanStep, turnText, roleCards, mdBlocks, canvasStack, paperOrder, humanise, inboxRole, isHeld, waiting, counts, when, config, viewKeys, systemEntries, appWorkspace, chatRows, taskPrompt, laneIds, stepState, taskState, pendingOf, editSteps, openPart, steerText, proposalMatches, homeSession, urgency, pinsView, liveStrip, places, openCount, roleName, reportText, shortStep, hjSay, eventWords, receiptLines, parseRoleIds, parseChoice, standsLine, pathWords, hjTools: () => Object.keys(HJ_WORDS) }
 
     // ---- stores: getSnapshot / subscribe sources, turned into hooks by the slot renderer ----
 
@@ -505,11 +527,11 @@ window.__ModuleLoader__.load({
       const before = campaign.getSnapshot()
       campaign.set({ ...before, loading: true })
       try {
-        const [brief, next, people, today, model, roles, documents] = await Promise.all([
+        const [brief, next, people, today, model, roles, documents, onboarding] = await Promise.all([
           read('brief'), read('next'), read('people'), read('today').catch(() => null), read('model').catch(() => null),
-          read('roles').catch(() => null), read('documents').catch(() => null),
+          read('roles').catch(() => null), read('documents').catch(() => null), read('onboarding').catch(() => null),
         ])
-        campaign.set({ brief, next, people, today, model, roles, documents, at: new Date() })
+        campaign.set({ brief, next, people, today, model, roles, documents, onboarding, at: new Date() })
       } catch (error) {
         campaign.set({ ...before, loading: false, error: String(error?.message || error) })
       }
@@ -1096,7 +1118,7 @@ window.__ModuleLoader__.load({
 @media (prefers-reduced-motion:reduce){.hx-theme *{animation:none!important;transition:none!important}}
 `
 
-    function Style() { return h('style', null, CSS + LANE_CSS + TODAY_CSS + PINS_CSS + CANVAS_CSS + CARDS_CSS) }
+    function Style() { return h('style', null, CSS + LANE_CSS + TODAY_CSS + PINS_CSS + CANVAS_CSS + CARDS_CSS + ONBOARD_CSS) }
     function HxStyle() { return h('style', null, HX_CSS) }
 
     // ---- the column (the frame's `sidebar` seat) ----
@@ -1799,6 +1821,71 @@ window.__ModuleLoader__.load({
           h('div', { className: 'hx-foot-text' },
             h('b', null, 'On this computer only'),
             'Hax keeps your record on your device. It says nothing about you that you haven’t confirmed.')))
+    }
+
+    /** Plan 021: a person's first session, in place of Today: the stepper, their material and Hax's questions, and
+     *  the model forming beside them. It reads the same payload the tools write, and reads it again while it is open,
+     *  so a write Hax makes appears without a reload. */
+    function OnboardingPane({ data, reload, select }) {
+      const view = onboardingScreen(data?.onboarding)
+      React.useEffect(() => {
+        const t = setInterval(() => reload?.(), 5000)
+        return () => clearInterval(t)
+      }, [reload])
+      if (!view) return null
+      const cut = (text, max = 150) => {
+        const t = String(text ?? '').replace(/\s+/g, ' ').trim()
+        return t.length > max ? `${t.slice(0, max - 1)}...` : t
+      }
+      const later = [
+        ...view.notes.map((n) => ({ id: n.id, kind: n.kind, text: n.note })),
+        ...view.gaps.map((g) => ({ id: g.id, kind: 'gap', text: g.what })),
+      ]
+      return h('div', { className: 'hxa', 'data-haxjobs': 'page-onboarding' },
+        h(Style),
+        h('div', { className: 'ob' },
+          h('div', { className: 'ob-top' },
+            h('div', null,
+              h('h1', null, 'Your first session'),
+              h('p', { className: 'ob-lead' }, view.step ?? 'Where the first session stands'),
+              h('p', { className: 'ob-meta' }, `${view.label ?? ''} · question ${Math.min(view.asked, view.of)} of about ${view.of} · model revision ${view.revision}`)),
+            h('button', { type: 'button', className: 'ob-talk', onClick: () => select?.(null) }, 'Talk to Hax')),
+          h('div', { className: 'ob-steps', role: 'list' }, view.steps.map((x) => h('div', { key: x.id, className: `ob-step ${x.state}`, role: 'listitem' }, h('span', { className: 'ob-dot' }), x.label))),
+          h('div', { className: 'ob-cols' },
+            h('section', { className: 'ob-col', 'aria-label': 'Your material and the questions' },
+              h('h2', null, 'Your material'),
+              view.documents.length
+                ? h('ul', { className: 'ob-docs' }, view.documents.map((d) => h('li', { key: d.stored }, h('span', null, d.stored), h('em', null, d.read ? 'read' : 'not read yet'))))
+                : h('p', { className: 'ob-empty' }, 'No document yet. Add one in the chat.'),
+              h('h2', null, 'Questions'),
+              view.questions.length
+                ? h('ol', { className: 'ob-qs' }, view.questions.map((q) => h('li', { key: q.n, className: q.answered ? 'answered' : 'open' },
+                  h('div', { className: 'ob-q-head' }, h('b', null, `Question ${q.n}`), h('span', { className: 'ob-chip' }, q.answered ? 'answered' : 'asking')),
+                  q.line ? h('blockquote', null, cut(q.line, 180)) : null,
+                  q.question ? h('p', { className: 'ob-q-text' }, q.question) : null,
+                  h('span', { className: 'ob-q-path' }, q.about))))
+                : h('p', { className: 'ob-empty' }, view.step ?? 'Hax reads your material first.')),
+            h('section', { className: 'ob-col', 'aria-label': 'The model forming, and what Hax will ask later' },
+              h('h2', null, 'The model, as it forms'),
+              view.groups.length
+                ? view.groups.map((g) => h('div', { key: g.type, className: 'ob-group' },
+                  h('h3', null, g.label),
+                  g.items.map((x) => h('div', { key: x.id, className: `ob-item${x.asking ? ' asking' : ''}` },
+                    h('div', { className: 'ob-item-head' }, h('b', null, x.title), h('span', { className: 'ob-chip' }, x.asking ? 'asking' : (x.origin ?? 'in the model'))),
+                    x.line ? h('p', null, cut(x.line)) : null))))
+                : h('p', { className: 'ob-empty' }, 'Nothing in the model yet.'),
+              h('h2', null, 'Hax will ask later'),
+              later.length
+                ? h('ul', { className: 'ob-later' }, later.map((x) => h('li', { key: x.id }, h('b', null, x.kind), ` ${cut(x.text, 140)}`)))
+                : h('p', { className: 'ob-empty' }, 'Nothing waiting.'),
+              h('h2', null, 'Kept'),
+              h('p', { className: 'ob-kept' }, `${view.profiles.length} kind(s) of work kept · ${view.scored} posting(s) scored`)))))
+    }
+
+    /** Today becomes the first session while onboarding is unfinished. */
+    function TodayPage(props) {
+      const data = props.useCampaign((s) => s)
+      return onboardingOpen(data) ? h(OnboardingPane, { ...props, data }) : h(TodayView, props)
     }
 
     function TodayView({ useCampaign, useTheme, useSessions, useWorkspaces, useSessionStatus, SessionProvider, renderSlot, retain, openChat: openChatProp, select, reload }) {
@@ -2540,6 +2627,21 @@ window.__ModuleLoader__.load({
       mail_apply: { say: () => 'Wrote the mail into your search' },
       handoff: { say: () => 'Wrote the handoff for next time' },
       log_entry: { say: (a) => joinBits('Wrote the work log', a?.title ?? '') },
+      document_add: { say: (a) => joinBits('Kept the document', a?.what ?? a?.file ?? '') },
+      document_text: { read: true, say: (a) => joinBits('Read the document', a?.name ?? '') },
+      document_list: { read: true, say: () => 'Listed the documents' },
+      onboard_notes: { read: true, say: () => 'Read the notes to ask later' },
+      onboard_set: { say: (a) => joinBits('Moved the first session on', a?.state ?? '') },
+      onboard_positioning: { say: () => 'Wrote what you are going for' },
+      onboard_finish: { say: () => 'Finished the first session' },
+      profile_add: { say: (a) => joinBits('Kept a kind of work', a?.id ?? '') },
+      profile_cut: { say: (a) => joinBits('Cut a kind of work', a?.id ?? '') },
+      profile_gates: { say: () => 'Set the hours and pay line' },
+      onboard_ask: { say: (a) => joinBits('Recorded a question', a?.about ?? '') },
+      onboard_gaps: { read: true, say: (a) => joinBits('Read the open gaps', a?.theme ?? '') },
+      onboard_view: { read: true, say: () => 'Read the first session' },
+      onboard_note: { say: (a) => joinBits('Noted something to ask later', a?.kind ?? '') },
+      site_find: { read: true, say: (a) => joinBits('Looked up a site', a?.host ?? a?.platform ?? '') },
       site_set: { say: (a) => joinBits('Updated a site record', a?.host ?? a?.site ?? '') },
       review_record: { say: () => 'Recorded a fresh-eyes review' },
       review_check: { read: true, say: () => 'Checked the review is current' },
@@ -2984,7 +3086,7 @@ window.__ModuleLoader__.load({
           }, Canvas)))
 
           // 017i: the four places the rail opens. Today, Your search, You, Plan.
-          for (const [id, ViewPage] of [['today', TodayView], ['search', SearchView], ['you', YouView], ['plan', PlanView]]) {
+          for (const [id, ViewPage] of [['today', TodayPage], ['search', SearchView], ['you', YouView], ['plan', PlanView]]) {
             ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
               name: 'main', key: KEY(id), locale: NS,
               // 017k: Today shows a running operation's steps in a session-scoped seat of its own.

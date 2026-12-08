@@ -3,7 +3,7 @@
 // Trust follows the kind of source. An employer's own careers system or careers page is trusted by construction:
 // only the employer can post there. An agency, or an employer seen only through someone else, is checked first
 // (Companies House, its own website). A job board or a job list is never trusted alone: its roles are traced to the
-// employer before fit. The per-site records are campaign/sites/registry.json; per-employer results, with the
+// employer before fit. The per-site records are the shared registry (hj/data/sites/registry.json); per-employer results, with the
 // `verified` block the employer check writes, are campaign/sites/employers.json.
 import { checkPace } from '../../../harness/browser/lib/human.mjs'
 

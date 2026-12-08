@@ -17,9 +17,9 @@ const PAGE = /(^|__)(javascript_tool|evaluate_script)$/
 const BATCH = /(^|__)(browser_batch|batch)$/
 const INLINE = /\bpython3?\s+(-I\s+)?-c\b|\bpython3?\s+(-I\s+)?-\s|\bnode\s+(-e|--eval|--input-type)\b|<<\s*-?['"]?EOF|\bsed\s+-i\b|\bperl\s+-p?i\b/
 const WRITES = /open\([^)]*['"][wa]\+?['"]|writeFileSync|appendFileSync|json\.dump\(|\.write_text\(|\bsed\s+-i\b|\bperl\s+-p?i\b|(?:^|[\s;&|])(?:cat|echo|printf)\b[^|;&]*>>?\s*\S|>>\s*\S/
-const COMMAND = /\bhj\/bin\/hj(-mcp)?\.mjs\b|\bcampaign\/bin\/[\w-]+\.mjs\b|\bmodel\/build\.mjs\b|\bnode\s+--test\b|\bharness\/browser\/bin\//
-const DATA = /(?:^|[\s'"(=/])((?:model\/(?!lib\/|schema\/|build\.mjs)[\w./-]+\.json(?:l)?)|Sam_[\w]+\.json|campaign\/(?!bin\/|test\/)[\w./-]+\.(?:json|jsonl|md|html)|worklog\/[\w.-]+\.md|WORKLOG\.md|lab\/REPLICATION\.md|plans\/[\w.-]+\.md|\.agents\/skills\/[\w./-]+|state\/[\w.-]+\.json|hax\.person\.json)/g
-const CODE = /(?:^|[\s'"(=/])((?:hj|harness|campaign\/bin|campaign\/test|model\/lib|model\/schema)\/[\w./-]+\.(?:mjs|js|json|yml))/g
+const COMMAND = /\bhj\/bin\/hj(-mcp)?\.mjs\b|\bcampaign\/bin\/[\w-]+\.mjs\b|\bhj\/model\/build\.mjs\b|\bnode\s+--test\b|\bharness\/browser\/bin\//
+const DATA = /(?:^|[\s'"(=/])((?:model\/(?!lib\/|schema\/|build\.mjs)[\w./-]+\.json(?:l)?)|(?:[A-Z][A-Za-z0-9]*_)+[\w]+\.json|campaign\/(?!bin\/|test\/)[\w./-]+\.(?:json|jsonl|md|html)|worklog\/[\w.-]+\.md|WORKLOG\.md|lab\/REPLICATION\.md|plans\/[\w.-]+\.md|\.agents\/skills\/[\w./-]+|state\/[\w.-]+\.json|hax\.person\.json)/g
+const CODE = /(?:^|[\s'"(=/])((?:hj|harness|campaign\/bin|campaign\/test)\/[\w./-]+\.(?:mjs|js|json|yml))/g
 const COVERED = [
   [/^campaign\/sites\//, 'hj site set'],
   [/Answer_Bank\.json$/, 'hj bank add or hj bank set'],
@@ -39,7 +39,7 @@ export function classify({ tool, input }) {
   if (name !== 'Bash' && name !== 'bash') return null
   const cmd = typeof input === 'string' ? input : String(input?.command ?? '')
   // Staging or committing writes git's index and a temp patch, not the campaign file it names (false positive, 2026-11-22).
-  if (/\bgit\s+(apply\s+--cached|add|commit)\b/.test(cmd) && !/\bopen\([^)]*['"](?:campaign|model|Sam|worklog|WORKLOG|AGENTS|plans)/.test(cmd)) return { kind: 'shell' }
+  if (/\bgit\s+(apply\s+--cached|add|commit)\b/.test(cmd) && !/\bopen\([^)]*['"](?:campaign|model|worklog|WORKLOG|AGENTS|plans|[A-Z][A-Za-z0-9_]*_)/.test(cmd)) return { kind: 'shell' }
   if (!INLINE.test(cmd) && !/>>|\bcat\s*>/.test(cmd)) return { kind: COMMAND.test(cmd) ? 'command' : 'shell' }
   const data = files(cmd, DATA), code = files(cmd, CODE)
   if (!WRITES.test(cmd)) return { kind: 'one_off_read', files: data }

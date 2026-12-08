@@ -163,7 +163,7 @@ Questions 1 to 3, Submit Your Application). Allow for written answers drafted fr
 ## Anabas (careers.anabas.co.uk), proven 2026-11-23
 
 Same Eploy system. Anabas also posts some roles on an Access PeopleHR board (anabas.peoplehr.net, no account; see the
-`peoplehr` entry in `campaign/sites/registry.json`).
+`peoplehr` entry in the site registry).
 
 1. **Registration** (first role only): `https://careers.anabas.co.uk/registration.aspx?vacancyID=<id>&modal=true`,
    `Register with Google`, pick owner@example.test. Fill How did you hear (Our Careers Website), Surname, Personal

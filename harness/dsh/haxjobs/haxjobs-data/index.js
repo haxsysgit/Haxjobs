@@ -47,6 +47,7 @@ export const READS = Object.freeze({
   status: Object.freeze(['timeline', 'status', '--json']),
   people: Object.freeze(['contact', 'show', '--json']),
   today: Object.freeze(['today', '--json']),
+  onboarding: Object.freeze(['onboard', 'view', '--json']),
 })
 
 // Plan 017g slice 2: one role's papers for the canvas. Only these names, only inside that role's folder.
@@ -117,12 +118,12 @@ export function planRead(q) {
   return [...READS[q]]
 }
 
-/** Runs one read from the repo root and returns its parsed JSON. A name not in the table never starts a process. */
-export async function runRead(q, { root, exec = promisify(execFile), timeout = TIMEOUT_MS } = {}) {
+/** Runs one read in the person's folder and returns its parsed JSON. A name not in the table never starts a process. */
+export async function runRead(q, { root, code = root, exec = promisify(execFile), timeout = TIMEOUT_MS } = {}) {
   const args = planRead(q)
   if (!args) throw new Error(`haxjobs-data: "${q}" is not a read`)
-  if (!root) throw new Error('haxjobs-data: config.root (the HaxJobs repo folder) is not set')
-  const { stdout } = await exec(process.execPath, [join(root, 'hj', 'bin', 'hj.mjs'), ...args], { cwd: root, timeout, maxBuffer: MAX_BUFFER })
+  if (!root) throw new Error('haxjobs-data: config.root (the person folder) is not set')
+  const { stdout } = await exec(process.execPath, [join(code, 'hj', 'bin', 'hj.mjs'), ...args], { cwd: root, timeout, maxBuffer: MAX_BUFFER })
   return JSON.parse(stdout)
 }
 
@@ -375,10 +376,10 @@ export function opArgs(kind, { op, app_id, by_date }) {
 }
 
 /** Run hj from the root and parse its JSON; a refusal comes back as an error carrying hj's own words. */
-export async function runHj(args, { root, exec = promisify(execFile), timeout = TIMEOUT_MS } = {}) {
-  if (!root) throw new Error('haxjobs-data: config.root (the HaxJobs repo folder) is not set')
+export async function runHj(args, { root, code = root, exec = promisify(execFile), timeout = TIMEOUT_MS } = {}) {
+  if (!root) throw new Error('haxjobs-data: config.root (the person folder) is not set')
   try {
-    const { stdout } = await exec(process.execPath, [join(root, 'hj', 'bin', 'hj.mjs'), ...args], { cwd: root, timeout, maxBuffer: MAX_BUFFER, env: { ...process.env, HJ_ROOT: root } })
+    const { stdout } = await exec(process.execPath, [join(code, 'hj', 'bin', 'hj.mjs'), ...args], { cwd: root, timeout, maxBuffer: MAX_BUFFER })
     return JSON.parse(stdout)
   } catch (error) {
     const said = String(error?.stderr ?? '').trim().split('\n').filter(Boolean).at(-1)
@@ -554,20 +555,21 @@ export function makeResource({ port, read, role, model, roles, documents, cv }) 
 export function apply(ctx, config = {}) {
   try {
     const root = config.root
-    if (!root) throw new Error('haxjobs-data: config.root is required (the HaxJobs repo folder)')
-    const resource = makeResource({ port: () => ctx.webServer.port, read: (q) => runRead(q, { root }), role: (id) => readRole(id, { root }), model: () => readModel({ root }), roles: () => readRoles({ root }), documents: () => readDocuments({ root }), cv: (name) => readCv({ root, name }) })
+    if (!root) throw new Error('haxjobs-data: config.root is required (the person folder)')
+    const code = config.code ?? root
+    const resource = makeResource({ port: () => ctx.webServer.port, read: (q) => runRead(q, { root, code }), role: (id) => readRole(id, { root }), model: () => readModel({ root }), roles: () => readRoles({ root }), documents: () => readDocuments({ root }), cv: (name) => readCv({ root, name }) })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: ROUTE, resource }))
     // Plan 017i slice 3: the one write, and it is a message to Hax, not a campaign write.
     const create = makeCreator(ctx, config)
     const answer = makeAnswer({ port: () => ctx.webServer.port, agents: ctx.agents, create })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: ANSWER_ROUTE, handler: answer }))
     // Plan 017k: the operations, which live in hj.
-    const op = makeOp({ port: () => ctx.webServer.port, agents: ctx.agents, create, hj: (args) => runHj(args, { root }) })
+    const op = makeOp({ port: () => ctx.webServer.port, agents: ctx.agents, create, hj: (args) => runHj(args, { root, code }) })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: OP_ROUTE, handler: op }))
     // Plan 017i slice 7: the base CV's PDF, inline beside its markdown.
     const cvRoute = makeCvRoute({ port: () => ctx.webServer.port, pdf: (name) => readCvPdf({ root, name }) })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: CV_ROUTE, resource: cvRoute }))
-    ctx.logger?.info?.(`haxjobs-data: GET ${ROUTE}?q=${Object.keys(READS).join('|')} POST ${ANSWER_ROUTE} and POST ${OP_ROUTE} from ${root}`)
+    ctx.logger?.info?.(`haxjobs-data: GET ${ROUTE}?q=${Object.keys(READS).join('|')} POST ${ANSWER_ROUTE} and POST ${OP_ROUTE} from ${root} (code ${code})`)
   } catch (error) {
     // Cordis marks a failed apply without printing why (dsh-client-plugin skill, rule 4).
     console.error('haxjobs-data: apply failed', error)

@@ -1,0 +1,14 @@
+{
+  "id": "person/availability",
+  "values": {
+    "earliest_start": "Four weeks from an offer."
+  },
+  "meta": {
+    "default": {
+      "source": "source/owner-2027-01-01",
+      "status": "user_reported",
+      "usage": "usable"
+    }
+  },
+  "history": []
+}

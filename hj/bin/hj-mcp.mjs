@@ -21,6 +21,11 @@ import { nextSteps, forAgent } from '../lib/next.mjs'
 import { rightToWorkDates, postingGates } from '../lib/gates.mjs'
 import { seniorityCheck, postingTitle } from '../lib/seniority.mjs'
 import { savePosting } from '../lib/posting.mjs'
+import { findSite } from '../lib/sites.mjs'
+import { addProfile, cutProfile, setGates } from '../lib/profile.mjs'
+import { positioning as setPositioning, finish as finishOnboarding, view as onboardView } from '../lib/onboard.mjs'
+import { add as documentAdd, text as documentText, list as documentList } from '../lib/document.mjs'
+import { note as addNote, notes as listNotes, set as setOnboarding, ask as askOnboard, gaps as onboardGaps } from '../lib/onboard.mjs'
 import { modelSet, modelAdd } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds } from '../lib/hold.mjs'
@@ -140,7 +145,7 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: {
       app_id: appId,
       cv: { type: 'string', description: 'Instead of app_id (Plan 013.5 D): a base CV file in the CV folder, such as hands-on.md, built into <cv folder>/send/<name>/ with no role folder' },
-      label: { type: 'string', description: 'With cv: a word for the file names, such as Cleaning (Sam_Okafor_Cleaning_CV.pdf)' },
+      label: { type: 'string', description: 'With cv: a word for the file names, such as Cleaning (<Full_Name>_Cleaning_CV.pdf)' },
       out: { type: 'string', description: 'Optional output folder inside the campaign folder or the temp folder; default the role\'s send/ folder' },
       pdf: { type: 'boolean', description: 'Make the PDF (default true)' },
       dry_run: { ...dryRun, description: 'Rehearse: build in a temp folder, report the files and PDF pages, then delete it (or leave them in out, if given). The role folder is not touched. Always on when the server runs with HJ_DRY_RUN=1' },
@@ -188,6 +193,81 @@ const TOOLS = [
     name: 'lint',
     description: "Check outgoing text against the style and claim rules: banned words, British spelling, em dashes, emoji, forbidden values, claim ids and numbers. Give text (a sentence or a draft, checked as it stands), app_id (a role's outgoing files), or files (paths inside the campaign or temp folder). The reply names each problem and its line; nothing is written.",
     inputSchema: { type: 'object', properties: { text: { type: 'string', description: 'Text to check, as it would go out' }, app_id: appId, files: { type: 'array', items: { type: 'string' } } } },
+  },
+  {
+    name: 'document_add',
+    description: 'Keep one file the person gave (a CV, a letter, a portfolio, an export) exactly as it is, in documents/, and record where it came from as a source/document object (Plan 021). what says in a few words what it is. It also moves onboarding from the material step to reading. Use it before reading any of their material.',
+    inputSchema: { type: 'object', required: ['file'], properties: { file: { type: 'string', description: 'The path of the file to keep' }, what: { type: 'string', description: 'What it is, in a few words' }, dry_run: dryRun } },
+  },
+  {
+    name: 'document_text',
+    description: 'Read one kept document as text: Word and PDF, plain text, Markdown, HTML, or a zip of CSVs such as a LinkedIn export. Writes documents/text/<name>.txt and returns where it is, how long it is, and a preview. Read the file itself if the preview is cut. Use this to read the person\'s material before drafting their model.',
+    inputSchema: { type: 'object', required: ['name'], properties: { name: { type: 'string', description: 'The document\'s name, as document_list shows it' }, force: { type: 'boolean', description: 'Extract again even if the text is current' } } },
+  },
+  {
+    name: 'document_list',
+    description: 'List the documents kept in this person\'s folder, with their size and whether their text has been extracted yet.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'onboard_note',
+    description: 'Write down something Hax noticed in the person\'s material and did not ask about (Plan 021): a claim with no evidence (thin), a change with no number (unmeasured), an unclear title or date or team (unclear), two documents that disagree (conflict), something that deserves its own entry (passing), a naming question (reach), or a line that could prove other work (transferable). quote their own line and say what you noticed; about is the model path it is about, which may not exist yet.',
+    inputSchema: { type: 'object', required: ['kind', 'about', 'line', 'note'], properties: { kind: { type: 'string', enum: ['thin', 'unmeasured', 'unclear', 'conflict', 'passing', 'reach', 'transferable'] }, about: { type: 'string', description: 'The model path the note is about' }, line: { type: 'string', description: 'The person\'s own line' }, note: { type: 'string', description: 'What Hax noticed, in one or two sentences' }, dry_run: dryRun } },
+  },
+  {
+    name: 'profile_add',
+    description: "Keep one kind of work for the person (Plan 021): the profile object as campaign/profiles.json holds it (id, name, kind office or hands_on, covers the job titles, lead_with the model paths, cv the base CV files, why). It is checked by the same reader the rest of the campaign uses. Use it when the person keeps a direction during onboarding.",
+    inputSchema: { type: 'object', required: ['id', 'profile'], properties: { id: { type: 'string', description: 'The profile id, lower case words joined by hyphens' }, profile: { type: 'object', description: 'The profile object, with the same id' }, dry_run: dryRun } },
+  },
+  {
+    name: 'profile_cut',
+    description: "Cut a kind of work the person will not go for (Plan 021), with their reason. The last profile is never cut: the search always has something to aim at.",
+    inputSchema: { type: 'object', required: ['id', 'why'], properties: { id: { type: 'string' }, why: { type: 'string', description: "The person's reason, in their words" }, dry_run: dryRun } },
+  },
+  {
+    name: 'profile_gates',
+    description: "Set the gates a hands-on profile needs (Plan 021), on the person's word: the fewest hours a week, the lowest hourly rate, whether a zero-hour contract is refused or allowed, and whether a licence the model lacks is named or skipped.",
+    inputSchema: { type: 'object', required: ['min_hours', 'min_rate', 'zero_hour', 'licence', 'why'], properties: { min_hours: { type: 'number' }, min_rate: { type: 'number', description: 'Pounds an hour' }, zero_hour: { type: 'string', enum: ['refuse', 'allow'] }, licence: { type: 'string', enum: ['name_missing', 'skip'] }, office_rate: { type: 'number' }, why: { type: 'string', description: "The person's own words" }, dry_run: dryRun } },
+  },
+  {
+    name: 'onboard_positioning',
+    description: 'Write the one sentence under "What this person is going for" in the targeting contract, on the person\'s word (Plan 021).',
+    inputSchema: { type: 'object', required: ['line'], properties: { line: { type: 'string' }, dry_run: dryRun } },
+  },
+  {
+    name: 'onboard_finish',
+    description: "Finish the first session only when the design's conditions hold (Plan 021): the model builds and its built file is current, the gates are set, one piece of work is appraised with used_by and in_production, one profile is kept, and one real posting is scored. It refuses with every missing condition named; then it moves the state to done.",
+    inputSchema: { type: 'object', properties: { dry_run: dryRun } },
+  },
+  {
+    name: 'onboard_view',
+    description: 'Everything the app\'s first-session screen draws: the state and stepper, the questions asked and whether each is answered, the documents kept, the model forming with where each piece came from, the notes to ask later, the gaps still open, the profiles kept, and how many postings are scored.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'onboard_set',
+    description: "Move the first session one step forward (Plan 021): material, reading, questions, direction, first_score. It never goes back and never skips a step; finishing is onboard_finish, which checks the design's conditions.",
+    inputSchema: { type: 'object', required: ['state'], properties: { state: { type: 'string', enum: ['material', 'reading', 'questions', 'direction', 'first_score'] }, dry_run: dryRun } },
+  },
+  {
+    name: 'onboard_ask',
+    description: "Record one question of the first session before asking it (Plan 021): the model path it is about, the line of the person's own material it quotes, and the wording. The screen shows it as question N of about 6. At most seven are asked in the first session; what else matters goes to onboard_note, to be asked when a role needs it.",
+    inputSchema: { type: 'object', required: ['about', 'line'], properties: { about: { type: 'string', description: 'The model path the question is about' }, line: { type: 'string', description: "The person's own line it quotes" }, question: { type: 'string', description: 'How you will ask it' }, dry_run: dryRun } },
+  },
+  {
+    name: 'onboard_gaps',
+    description: 'The gaps in the model with whether each is still open: an information_missing gap is open while the path in its about does not resolve. theme keeps the gaps that name it. Use it when a role asks for something the model does not have.',
+    inputSchema: { type: 'object', properties: { theme: { type: 'string', description: 'Only gaps with this theme' } } },
+  },
+  {
+    name: 'onboard_notes',
+    description: 'The notes Hax kept about what it did not ask, oldest first. Use them to choose the few questions that matter and to ask one or two later when a real role needs them.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'site_find',
+    description: 'Look a careers site or job board up in the shared site registry (Plan 021): what kind it is, how to watch it, how an application goes in, its bot sensitivity, the skills to load, and the employers this person records on it. Give a host or URL, or a platform. Use this instead of reading the registry file.',
+    inputSchema: { type: 'object', properties: { host: { type: 'string', description: 'A host or a URL' }, platform: { type: 'string', description: 'A registry platform, such as ashby' } } },
   },
   {
     name: 'site_set',
@@ -580,6 +660,21 @@ async function run(name, a = {}) {
       if (!r.ok) fail(r.report)
       return r
     }
+    case 'site_find': if (!a.host && !a.platform) fail('give host or platform'); try { return findSite(root, { host: a.host ?? null, platform: a.platform ?? null }) } catch (err) { fail(err.message) } break
+    case 'document_add': try { return documentAdd(root, { file: a.file, what: a.what ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'document_text': if (!a.name) fail('name is required'); try { return documentText(root, { name: a.name, force: a.force === true }) } catch (err) { fail(err.message) } break
+    case 'document_list': return documentList(root)
+    case 'onboard_note': try { return addNote(root, { kind: a.kind, about: a.about, line: a.line, note: a.note, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'onboard_notes': return listNotes(root)
+    case 'profile_add': try { return addProfile(root, { id: a.id, profile: a.profile, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'profile_cut': try { return cutProfile(root, { id: a.id, why: a.why, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'profile_gates': try { return setGates(root, { minHours: a.min_hours, minRate: a.min_rate, zeroHour: a.zero_hour, licence: a.licence, officeRate: a.office_rate ?? null, why: a.why, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'onboard_positioning': try { return setPositioning(root, { line: a.line, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'onboard_finish': try { return finishOnboarding(root, { dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'onboard_set': try { return setOnboarding(root, { state: a.state, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'onboard_ask': try { return askOnboard(root, { about: a.about, line: a.line, question: a.question ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'onboard_gaps': return onboardGaps(root, { theme: a.theme ?? null })
+    case 'onboard_view': return onboardView(root)
     case 'site_set': try { return siteSet(root, { name: a.name, platform: a.platform, sets: Array.isArray(a.sets) ? a.sets.map(String) : [], add: a.add ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'bank_add': try { return bankAdd(root, { id: a.id, wordings: a.wordings ?? [], answerFrom: a.answer_from, rule: a.rule, pending: a.pending, render: a.render, autonomy: a.autonomy, category: a.category, answerType: a.answer_type, notes: a.notes, sentences: a.answer_sentences, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'bank_set': try { return bankSet(root, { id: a.id, why: a.why, answerFrom: a.answer_from, rule: a.rule, pending: a.pending, render: a.render, autonomy: a.autonomy, category: a.category, answerType: a.answer_type, notes: a.notes, sentences: a.answer_sentences, removeWordings: a.remove_wordings ?? [], moveTo: a.move_to, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break

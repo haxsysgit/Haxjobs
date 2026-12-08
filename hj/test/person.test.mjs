@@ -3,9 +3,9 @@
 // person (hj/test/fixtures/person-ada) proves the tools do not fall back to Sam's names.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve, sep } from 'node:path'
+import { join, relative, resolve, sep } from 'node:path'
 import { MANIFEST, PATH_KEYS, SCHEMA, loadPerson } from '../lib/person.mjs'
 import { findRoot } from '../lib/root.mjs'
 
@@ -170,5 +170,18 @@ test('findRoot: with no manifest anywhere the error says so', () => {
   } finally {
     if (saved !== undefined) process.env.HJ_ROOT = saved
     rmSync(lonely, { recursive: true, force: true })
+  }
+})
+
+test('the engine names no person and no person file (Plan 021): a second person needs no code change', () => {
+  const dirs = [join(import.meta.dirname, '..', 'lib'), join(import.meta.dirname, '..', 'bin'), join(import.meta.dirname, '..', 'model')]
+  const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const path = join(dir, e.name)
+    return e.isDirectory() ? walk(path) : /\.(mjs|json|md)$/.test(e.name) ? [path] : []
+  })
+  for (const file of dirs.flatMap(walk)) {
+    if (file.includes(join('model', 'test'))) continue
+    const text = readFileSync(file, 'utf8')
+    assert.ok(!/Sam|Okafor/.test(text), `${relative(join(import.meta.dirname, '..', '..'), file)} names the owner; a second person must need no code change`)
   }
 })

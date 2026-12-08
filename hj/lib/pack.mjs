@@ -7,11 +7,14 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
-import { join, delimiter } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { dirname, join, delimiter } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { display, paths } from './root.mjs'
 import { readTimeline } from './timeline.mjs'
 import { traceGate } from './trace.mjs'
+
+// Plan 021: the linter is code, at the checkout's fixed place; the person folder is passed as --root.
+const LINTER = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'campaign', 'bin', 'lint.mjs')
 
 export const SOURCES = ['cv', 'cover', 'answers', 'outreach'] // the files that go out
 const QUESTIONS = /^## Questions for owner/
@@ -77,7 +80,7 @@ export function lintOutgoing(root, dir, sources) {
       writeFileSync(p, outgoing(readFileSync(join(dir, `${f}.md`), 'utf8')))
       return p
     })
-    const r = spawnSync(process.execPath, [join(root, 'campaign', 'bin', 'lint.mjs'), ...files], { cwd: root, encoding: 'utf8' })
+    const r = spawnSync(process.execPath, [LINTER, '--root', root, ...files], { cwd: root, encoding: 'utf8' })
     const report = `${r.stdout ?? ''}${r.stderr ?? ''}`.split(tmp).join('').replace(/^[\\/]/gm, '').trim()
     return { ok: r.status === 0, report }
   } finally {
@@ -140,7 +143,7 @@ async function build(app, opts) {
 /**
  * Plan 013.5 D: builds a base CV from the CV folder (`hj pack --cv hands-on.md`), with no role folder: the same
  * lint, send copy, docx, html and one-page PDF, into <cv folder>/send/<cv name>/ unless out names another folder.
- * label puts a word in the file names (Sam_Okafor_Cleaning_CV.pdf).
+ * label puts a word in the file names (<file_stem>_Cleaning_CV.pdf).
  */
 export async function packCv(name, opts = {}) {
   const root = opts.root

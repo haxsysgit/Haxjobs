@@ -17,7 +17,7 @@ metadata:
 ## When to use
 
 - The scheduled watch tower run, or the owner asks what is new.
-- An employer's platform is known (`campaign/sites/registry.json`, `employers.json`).
+- An employer's platform is known (the site registry, `hj site find <host>`; `campaign/sites/employers.json`).
 
 ## Procedure
 

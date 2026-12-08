@@ -8,7 +8,7 @@ import { trustOf, checkRegistry, checkEmployers } from './lib/sources.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const read = p => JSON.parse(readFileSync(join(ROOT, p), 'utf8'))
-const registry = read('campaign/sites/registry.json')
+const registry = read('hj/data/sites/registry.json')
 const employers = read('campaign/sites/employers.json')
 const skills = readdirSync(join(ROOT, '.agents', 'skills'))
 

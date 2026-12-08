@@ -7,7 +7,7 @@
 // the built model, answer() returns the value itself, or says to ask the owner when the model does not hold it.
 import { readFileSync } from 'node:fs'
 import { paths } from './root.mjs'
-import { answerOf } from '../../model/lib/bank.mjs'
+import { answerOf } from '../model/lib/bank.mjs'
 
 export const loadBank = (root) => JSON.parse(readFileSync(paths(root).bank, 'utf8'))
 

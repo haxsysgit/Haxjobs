@@ -868,3 +868,73 @@ test('020: New chat forgets the stored home and makes a fresh one in the app\'s 
   assert.ok(cleared.length >= 1)
   assert.match(SRC, /'New chat'/)
 })
+
+
+// ---- Plan 021: the first session in place of Today ----
+
+test('021: the first session opens only while onboarding is unfinished, and closes at done', () => {
+  const { onboardingOpen } = loadClient().shape
+  assert.equal(onboardingOpen({ onboarding: { state: 'questions' } }), true)
+  assert.equal(onboardingOpen({ onboarding: { state: 'done' } }), false)
+  assert.equal(onboardingOpen({ onboarding: null }), false)
+  assert.equal(onboardingOpen({}), false)
+  assert.equal(onboardingOpen(null), false)
+})
+
+test('021: the view payload becomes the screen data: stepper states, answered questions, model groups', () => {
+  const { onboardingScreen } = loadClient().shape
+  const v = {
+    state: 'questions', label: 'Questions', step: { step: 'Hax asks about six questions', tool: 'onboard skill' },
+    questions_asked: 2, of_about: 6,
+    stepper: [
+      { id: 'material', label: 'Your material', current: false, past: true },
+      { id: 'reading', label: 'Hax reads it', current: false, past: true },
+      { id: 'questions', label: 'Questions', current: true, past: false },
+      { id: 'direction', label: 'Direction', current: false, past: false },
+      { id: 'first_score', label: 'First score', current: false, past: false },
+    ],
+    questions: [
+      { n: 1, about: 'view/objective', line: 'I want a career in data.', question: 'What are you after?', open: false },
+      { n: 2, about: 'person/availability', line: 'I am still at Acme.', question: 'Are you still there?', open: true },
+    ],
+    documents: [{ stored: 'cv.txt', read: true, bytes: 300 }],
+    model: { revision: 4, items: [
+      { id: 'person/identity', type: 'person', title: 'Ada Example', line: null, origin_label: 'CV says', asking: false },
+      { id: 'experience/acme', type: 'experience', title: 'Business analyst', line: 'Digitised the stock records.', origin_label: 'You said', asking: true },
+      { id: 'skill/sql', type: 'skill', title: 'SQL', line: null, origin_label: 'CV says', asking: false },
+    ] },
+    notes: [{ id: 'note-1', kind: 'thin', note: 'SQL has no example yet' }], gaps: [], profiles: [{ id: 'data-analysis', name: 'Data analysis' }], scored: 0,
+  }
+  const s = onboardingScreen(v)
+  assert.equal(s.steps.find((x) => x.state === 'current').id, 'questions')
+  assert.deepEqual(plain(s.steps.map((x) => x.state)), ['past', 'past', 'current', 'next', 'next'])
+  assert.deepEqual(plain(s.questions.map((q) => q.answered)), [true, false])
+  assert.deepEqual(plain(s.groups.map((g) => [g.type, g.items.length])), [['person', 1], ['experience', 1], ['skill', 1]])
+  assert.equal(s.groups[1].items[0].asking, true)
+  assert.equal(s.notes.length, 1)
+  assert.equal(s.revision, 4)
+  assert.equal(onboardingScreen(null), null)
+  assert.equal(onboardingScreen({}), null)
+})
+
+
+test('021: the pane draws the stepper, the quoted lines, the model labels and the later list', () => {
+  const { onboardingPane } = loadClient().shape
+  const Pane = onboardingPane()
+  const v = {
+    state: 'questions', label: 'Questions', step: { step: 'Hax asks about six questions', tool: 'onboard skill' },
+    questions_asked: 1, of_about: 6,
+    stepper: [{ id: 'material', label: 'Your material', current: true, past: false }, { id: 'questions', label: 'Questions', current: false, past: false }],
+    questions: [{ n: 1, about: 'view/objective', line: 'I want a career in data and analysis.', question: 'What are you after now?', open: true }],
+    documents: [{ stored: 'cv.txt', read: true }],
+    model: { revision: 3, items: [{ id: 'experience/acme', type: 'experience', title: 'Business analyst', line: 'Digitised the stock records.', origin_label: 'CV says', asking: false }] },
+    notes: [{ id: 'note-1', kind: 'unmeasured', note: 'No number behind the stock records.' }], gaps: [], profiles: [], scored: 0,
+  }
+  const tree = Pane({ data: { onboarding: v }, reload: () => {}, select: () => {} })
+  // The stand-in React returns [type, props, ...children]; join every string it holds.
+  const text = (node) => Array.isArray(node) ? node.map(text).join(' ') : (typeof node === 'string' ? node : '')
+  const said = text(tree)
+  for (const part of ['Your first session', 'Questions', 'I want a career in data and analysis.', 'What are you after now?', 'Business analyst', 'CV says', 'Hax will ask later', 'No number behind the stock records.', 'Talk to Hax']) {
+    assert.ok(said.includes(part), `the pane draws "${part}"`)
+  }
+})

@@ -1,20 +1,22 @@
 // Plan 017a S3: haxjobs-data, the host half that answers the page's reads by running four read-only hj commands.
 // Written before the code. Floor 1: every write command is refused by name, and the four reads run with --json.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { tmpdir } from 'node:os'
 import { Readable } from 'node:stream'
 import { test } from 'node:test'
 import { READS, ROUTE, PAPERS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, makeCvRoute, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, agentOptionsFrom } from '../haxjobs-data/index.js'
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..')
 
-test('exactly five reads (today added 2026-12-01), each an hj command ending in --json', () => {
-  assert.deepEqual(Object.keys(READS).sort(), ['brief', 'next', 'people', 'status', 'today'])
+test('exactly six reads (today 2026-12-01, onboarding Plan 021), each an hj command ending in --json', () => {
+  assert.deepEqual(Object.keys(READS).sort(), ['brief', 'next', 'onboarding', 'people', 'status', 'today'])
   assert.deepEqual(planRead('brief'), ['brief', '--json'])
   assert.deepEqual(planRead('next'), ['next', '--json'])
   assert.deepEqual(planRead('status'), ['timeline', 'status', '--json'])
   assert.deepEqual(planRead('people'), ['contact', 'show', '--json'])
+  assert.deepEqual(planRead('onboarding'), ['onboard', 'view', '--json'])
 })
 
 test('every write command, and anything unknown, is refused by name', () => {
@@ -76,11 +78,12 @@ test('live: hj next --json from the real campaign parses and leaves the timeline
   assert.equal(readFileSync(timeline, 'utf8'), before)
 })
 
-test('the bundle mounts haxjobs-data by file path with the repo root pinned, and injects webServer and agents', async () => {
+test('the bundle mounts haxjobs-data by file path with the person folder and the code pinned, and injects webServer and agents', async () => {
   const mod = await import('../haxjobs-data/index.js')
   assert.deepEqual(mod.inject, ['webServer', 'agents', 'agentPresets', 'permissionPresets', 'sessionTitle', 'workspaceRegistry', 'agentDefaultModel'])
   const patch = readFileSync(join(import.meta.dirname, '..', 'cordis.patch.yml'), 'utf8')
-  assert.match(patch, /- id: haxjobs-data\n\s+name: file:\/\/.*\/harness\/dsh\/haxjobs\/haxjobs-data\/index\.js\n\s+config:\n\s+root: \//)
+  assert.match(patch, /- id: haxjobs-data\n\s+name: file:\/\/.*\/harness\/dsh\/haxjobs\/haxjobs-data\/index\.js\n\s+config:\n(?:\s*#[^\n]*\n)*\s+root: !!js /)
+  assert.match(patch, /- id: haxjobs-data\n(?:[\s\S]*?)\n\s+code: \//)
 })
 
 // Plan 017g slice 2: one role's papers for the canvas, by a fixed list of names.
@@ -323,4 +326,24 @@ test('017k: a chat the app starts gets the model DSH gives its own chats, the ti
   assert.ok(seen.disposed)
   await create()
   assert.equal(seen.title, 'Today', 'an answer with no title starts the home chat')
+})
+
+
+test('021: onboarding is one read, and it answers from a fresh person folder', async () => {
+  const { initPerson } = await import(join(import.meta.dirname, '..', '..', '..', '..', 'hj', 'lib', 'init.mjs'))
+  const root = ROOT
+  const home = mkdtempSync(join(tmpdir(), 'hj-read-onboarding-'))
+  try {
+    const r = initPerson('Ada Example', { home })
+    const out = await runRead('onboarding', { root: r.dir, code: root })
+    assert.equal(out.state, 'material')
+    assert.equal(out.of_about, 6)
+    assert.deepEqual(out.stepper.map((x) => x.id), ['material', 'reading', 'questions', 'direction', 'first_score', 'done'])
+    assert.deepEqual(out.questions, [])
+    assert.deepEqual(out.documents, [])
+    assert.equal(out.model.revision, 0)
+    assert.deepEqual(out.profiles, [])
+  } finally {
+    rmSync(home, { recursive: true, force: true })
+  }
 })

@@ -15,12 +15,12 @@ metadata:
 
 The kind of site decides everything after it: a public careers system is watched through its feed and
 filled at normal pace; a job board needs the owner's sign-in and a human pace; an agency means
-treatment T4. Read `campaign/sites/registry.json` first: if the host is there, load the skills it names
+treatment T4. Run `hj site find <host>` first (the `site_find` tool): if the host is there, load the skills it names
 and stop.
 
 ## Procedure
 
-1. **Host first.** Match the URL's host against `registry.json` `sites[].hosts`. Common ones:
+1. **Host first.** Match the URL's host against the registry entry's `hosts`. Common ones:
    `jobs.ashbyhq.com` Ashby; `boards.greenhouse.io`, `job-boards(.eu).greenhouse.io` Greenhouse;
    `jobs(.eu).lever.co` Lever; `*.wdN.myworkdayjobs.com` Workday; `apply.workable.com` Workable;
    `*.pinpointhq.com`, `*.bamboohr.com`, `*.recruitee.com`, `*.jobs.personio.de`, `*.breezy.hr`,
@@ -45,7 +45,7 @@ and stop.
    browser); `agency` when the business is recruitment (industry "staffing & recruiting"); `job_list`
    for lists like GitHub READMEs; `job_board` for Indeed-like sites; `unknown` when the site does not
    answer a plain request (403, 429, timeout) and nothing else is known.
-6. **Record it.** A new platform gets a `registry.json` entry (hosts, access, bot sensitivity, watch,
+6. **Record it.** A new platform gets a registry entry (`hj site set --platform`) (hosts, access, bot sensitivity, watch,
    apply, skills, evidence). An employer gets a line in `employers.json` with its `kind` (`employer`,
    `agency`, or `job_board` for a job site kept there as a warning). Then run
    `node campaign/bin/sources.mjs`: it must say "no problems" (Plan 012). An agency, or an employer known

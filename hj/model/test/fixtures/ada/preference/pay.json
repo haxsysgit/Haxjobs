@@ -1,0 +1,25 @@
+{
+  "id": "preference/pay",
+  "values": {
+    "currency": "GBP",
+    "floor": 40000,
+    "on_forms": "Open to discussion"
+  },
+  "meta": {
+    "default": {
+      "source": "source/owner-2027-01-01",
+      "status": "user_reported",
+      "usage": "usable"
+    }
+  },
+  "history": [
+    {
+      "on": "2027-01-02",
+      "field": "floor",
+      "was": 45000,
+      "now": 40000,
+      "source": "source/owner-2027-01-01",
+      "why": "Ada lowered her floor"
+    }
+  ]
+}

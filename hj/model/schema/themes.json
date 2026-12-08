@@ -1,0 +1,550 @@
+{
+  "about": "The kinds of work a posting asks for, the same for every person (Plan 010 design sections 7 and 17). Details and skills carry them; fit maps each requirement of a posting to them. Built 2026-11-15 from the 205 distinct requirements in the fit maps (deliverables/010-person-data-cleanup/themes.mjs prints the match counts). A new theme is a schema change: add it here and write a schema_changed line in model/CHANGES.jsonl.",
+  "not_themes": {
+    "years-of-experience": "a gate fit checks against the dates of experience/*, not a kind of work",
+    "degree": "a gate fit checks against education/*",
+    "right-to-work": "a gate fit checks against person/right-to-work",
+    "location": "a gate fit checks against preference/location",
+    "security-clearance": "a gate fit checks against person/right-to-work.uk_resident_since",
+    "academic-record": "a gate fit checks against education/* (the grade is the owner's to give)"
+  },
+  "themes": [
+    {
+      "id": "ai-agents",
+      "means": "agents that plan and act: tool calling, MCP, multi-step workflows, human in the loop",
+      "keywords": [
+        "agent",
+        "agentic",
+        "tool call",
+        "tool use",
+        "mcp",
+        "multi-step",
+        "orchestrat",
+        "human-in-the-loop",
+        "human in the loop",
+        "autonomous",
+        "guardrail",
+        "hitl"
+      ]
+    },
+    {
+      "id": "llm-applications",
+      "means": "products built on language models: prompting, structured output, model APIs, fine-tuning",
+      "keywords": [
+        "llm",
+        "language model",
+        "generative",
+        "genai",
+        "gen ai",
+        "prompt",
+        "openai",
+        "anthropic",
+        "claude",
+        "gpt",
+        "foundation model",
+        "fine-tun",
+        "ai feature",
+        "ai product",
+        "ai system",
+        "ai solution",
+        "ai-powered",
+        "applied ai",
+        "ai tool",
+        "ai model",
+        "\\bai\\b"
+      ]
+    },
+    {
+      "id": "evaluation",
+      "means": "measuring whether model output is right: eval sets, golden sets, LLM-as-judge, benchmarks",
+      "keywords": [
+        "eval",
+        "golden",
+        "benchmark",
+        "judge",
+        "grader",
+        "quality of model",
+        "model quality",
+        "accuracy",
+        "metric",
+        "measur",
+        "failure",
+        "investigat"
+      ]
+    },
+    {
+      "id": "retrieval",
+      "means": "finding the right context: RAG, search, embeddings, vector stores",
+      "keywords": [
+        "rag",
+        "retrieval",
+        "embedding",
+        "vector",
+        "search",
+        "semantic",
+        "knowledge base"
+      ]
+    },
+    {
+      "id": "machine-learning",
+      "means": "training and serving models: classical ML, deep learning, MLOps",
+      "keywords": [
+        "machine learning",
+        "\\bml\\b",
+        "mlops",
+        "deep learning",
+        "pytorch",
+        "tensorflow",
+        "scikit",
+        "model training",
+        "train model",
+        "neural",
+        "computer vision",
+        "nlp",
+        "data science"
+      ]
+    },
+    {
+      "id": "statistics",
+      "means": "statistical judgement: experiments, significance, A/B tests, analysis",
+      "keywords": [
+        "statistic",
+        "experiment",
+        "a/b",
+        "hypothesis",
+        "probabilit",
+        "analytic",
+        "quantitative",
+        "mathemat",
+        "funnel",
+        "pricing"
+      ]
+    },
+    {
+      "id": "production",
+      "means": "systems real users depend on: shipped, running live, reliable",
+      "keywords": [
+        "production",
+        "ship",
+        "live",
+        "deploy",
+        "real user",
+        "real-world",
+        "reliab",
+        "scale",
+        "at scale",
+        "scalab",
+        "commercial",
+        "maintainab",
+        "high-traffic",
+        "complex system"
+      ]
+    },
+    {
+      "id": "end-to-end",
+      "means": "owning a system from requirements to deployment and support",
+      "keywords": [
+        "end-to-end",
+        "end to end",
+        "full lifecycle",
+        "full-stack",
+        "full stack",
+        "fullstack",
+        "from idea",
+        "zero to one",
+        "0 to 1",
+        "0-1",
+        "prototype to production",
+        "lifecycle",
+        "prototyp",
+        "inception",
+        "launch",
+        "harden"
+      ]
+    },
+    {
+      "id": "backend",
+      "means": "server-side software: APIs, services, Python and other backend languages",
+      "keywords": [
+        "backend",
+        "back-end",
+        "back end",
+        "api",
+        "service",
+        "server",
+        "python",
+        "fastapi",
+        "django",
+        "flask",
+        "node",
+        "java\\b",
+        "golang",
+        "\\bgo\\b",
+        "typescript",
+        "c#",
+        "\\.net",
+        "kotlin",
+        "rust",
+        "ruby",
+        "scala",
+        "software engineering",
+        "programming",
+        "coding",
+        "code"
+      ]
+    },
+    {
+      "id": "frontend",
+      "means": "user interfaces: React, TypeScript, web front ends",
+      "keywords": [
+        "frontend",
+        "front-end",
+        "front end",
+        "react",
+        "ui\\b",
+        "user interface",
+        "javascript",
+        "web app",
+        "vue",
+        "angular",
+        "css",
+        "html"
+      ]
+    },
+    {
+      "id": "data",
+      "means": "data stores and pipelines: SQL, modelling, ETL, warehouses",
+      "keywords": [
+        "sql",
+        "data",
+        "database",
+        "postgres",
+        "etl",
+        "pipeline",
+        "warehouse",
+        "schema",
+        "spark",
+        "dbt",
+        "bigquery",
+        "snowflake",
+        "kafka"
+      ]
+    },
+    {
+      "id": "cloud-devops",
+      "means": "running software: cloud platforms, containers, CI/CD, infrastructure",
+      "keywords": [
+        "cloud",
+        "aws",
+        "gcp",
+        "azure",
+        "docker",
+        "kubernetes",
+        "container",
+        "ci/cd",
+        "ci\\b",
+        "devops",
+        "infrastructure",
+        "terraform",
+        "linux",
+        "serverless"
+      ]
+    },
+    {
+      "id": "testing",
+      "means": "automated tests and quality practice",
+      "keywords": [
+        "test",
+        "tdd",
+        "quality",
+        "qa\\b",
+        "regression"
+      ]
+    },
+    {
+      "id": "observability",
+      "means": "seeing what a running system does: logging, monitoring, tracing",
+      "keywords": [
+        "observab",
+        "monitor",
+        "logging",
+        "tracing",
+        "telemetry",
+        "alert",
+        "incident",
+        "on-call",
+        "on call",
+        "debug"
+      ]
+    },
+    {
+      "id": "security",
+      "means": "keeping systems and data safe: auth, access control, privacy, governance, compliance",
+      "keywords": [
+        "secur",
+        "auth",
+        "privacy",
+        "governance",
+        "compliance",
+        "gdpr",
+        "access control",
+        "regulat",
+        "risk",
+        "safety",
+        "responsible ai"
+      ]
+    },
+    {
+      "id": "workflow-automation",
+      "means": "automating how a business works: processes, integrations between systems",
+      "keywords": [
+        "automat",
+        "workflow",
+        "process",
+        "integrat",
+        "webhook",
+        "third-party",
+        "rpa",
+        "operations"
+      ]
+    },
+    {
+      "id": "document-processing",
+      "means": "getting structured data out of documents: OCR, extraction, parsing",
+      "keywords": [
+        "ocr",
+        "document",
+        "extraction",
+        "invoice",
+        "pdf",
+        "parsing",
+        "unstructured"
+      ]
+    },
+    {
+      "id": "developer-tools",
+      "means": "tools for other developers: CLIs, SDKs, libraries, internal platforms",
+      "keywords": [
+        "developer tool",
+        "developer experience",
+        "devex",
+        "dx\\b",
+        "sdk",
+        "cli\\b",
+        "library",
+        "open source",
+        "open-source",
+        "platform",
+        "internal tool",
+        "tooling",
+        "developer portal",
+        "backstage"
+      ]
+    },
+    {
+      "id": "public-work",
+      "means": "work anyone can inspect: public repositories, published packages, demos",
+      "keywords": [
+        "github",
+        "showcase",
+        "something to show",
+        "portfolio",
+        "open source",
+        "open-source",
+        "published",
+        "pypi",
+        "npm"
+      ]
+    },
+    {
+      "id": "system-design",
+      "means": "designing systems: architecture, trade-offs, distributed systems",
+      "keywords": [
+        "architect",
+        "system design",
+        "design system",
+        "distributed",
+        "trade-off",
+        "tradeoff",
+        "microservice",
+        "event-driven",
+        "design and build"
+      ]
+    },
+    {
+      "id": "performance",
+      "means": "making software fast and efficient: latency, concurrency, cost",
+      "keywords": [
+        "performance",
+        "latency",
+        "concurren",
+        "optimi",
+        "efficien",
+        "throughput",
+        "cost",
+        "traffic"
+      ]
+    },
+    {
+      "id": "stakeholders",
+      "means": "working with the people a system serves: customers, users, non-engineers, requirements",
+      "keywords": [
+        "stakeholder",
+        "customer",
+        "client",
+        "user",
+        "business",
+        "non-technical",
+        "cross-functional",
+        "partner",
+        "requirement",
+        "domain expert",
+        "forward deployed",
+        "forward-deployed",
+        "consult"
+      ]
+    },
+    {
+      "id": "communication",
+      "means": "explaining clearly in writing and speech, documentation",
+      "keywords": [
+        "communicat",
+        "written",
+        "writing",
+        "explain",
+        "document",
+        "present",
+        "articulat",
+        "english"
+      ]
+    },
+    {
+      "id": "product",
+      "means": "product judgement: deciding what to build and why, user focus",
+      "keywords": [
+        "product",
+        "user experience",
+        "ux\\b",
+        "user-centric",
+        "user focus",
+        "customer focus",
+        "impact",
+        "enterprise"
+      ]
+    },
+    {
+      "id": "ownership",
+      "means": "working with autonomy: initiative, ambiguity, startup pace, learning fast",
+      "keywords": [
+        "ownership",
+        "own\\b",
+        "autonom",
+        "initiative",
+        "ambigu",
+        "self-starter",
+        "self-directed",
+        "fast-paced",
+        "fast paced",
+        "startup",
+        "proactive",
+        "curious",
+        "curiosity",
+        "learn",
+        "hungry",
+        "bias for action",
+        "drive",
+        "independen",
+        "pragmat",
+        "start-up",
+        "hand-holding",
+        "problem"
+      ]
+    },
+    {
+      "id": "collaboration",
+      "means": "working in a team: code review, pairing, mentoring, being mentored",
+      "keywords": [
+        "team",
+        "collaborat",
+        "code review",
+        "pair",
+        "mentor",
+        "coach",
+        "teach",
+        "agile",
+        "waterfall",
+        "scrum"
+      ]
+    },
+    {
+      "id": "ai-assisted-development",
+      "means": "building software with AI coding assistants and agents",
+      "keywords": [
+        "ai coding",
+        "coding assistant",
+        "copilot",
+        "cursor",
+        "ai-assisted",
+        "ai assisted",
+        "ai tools to",
+        "ai-native",
+        "ai native",
+        "engineer role",
+        "role of the engineer"
+      ]
+    },
+    {
+      "id": "domain-finance",
+      "means": "finance: payments, lending, accounting, accounts payable, banking, insurance",
+      "keywords": [
+        "financ",
+        "fintech",
+        "payment",
+        "lending",
+        "accounting",
+        "accounts payable",
+        "bank",
+        "insur",
+        "trading",
+        "crime"
+      ]
+    },
+    {
+      "id": "domain-healthcare",
+      "means": "health: pharmacy, clinical, NHS, life sciences",
+      "keywords": [
+        "health",
+        "pharma",
+        "clinical",
+        "nhs",
+        "medical",
+        "patient",
+        "life science",
+        "drug"
+      ]
+    },
+    {
+      "id": "domain-other",
+      "means": "a named industry not listed above (legal, retail, logistics, engineering simulation and so on)",
+      "keywords": [
+        "legal",
+        "retail",
+        "logistic",
+        "supply chain",
+        "simulation",
+        "physics",
+        "engineering domain",
+        "e-commerce",
+        "ecommerce",
+        "media",
+        "education",
+        "recruit",
+        "hr\\b",
+        "hris",
+        "payroll",
+        "ats\b",
+        "identity system"
+      ]
+    }
+  ]
+}

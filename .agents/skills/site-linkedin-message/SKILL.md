@@ -85,7 +85,7 @@ Keep messages under about 300 characters: shorter reads as a person and types wi
 
 ## When Send is refused
 
-Human mode reads `owner_presses` from `campaign/sites/registry.json`. Since 2026-11-22 it re-reads the file when it
+Human mode reads `owner_presses` from the site registry. Since 2026-11-22 it re-reads the file when it
 changes, but a hax-browser server started before that change still runs the old code and the old list until it is
 reconnected or a new session starts. A refusal is final for the session: leave the message typed, tell the owner, and
 never press Enter or use another browser to get round it.

@@ -13,7 +13,7 @@ import { display, paths } from './root.mjs'
 import { answer } from './answer.mjs'
 import { readFill, normaliseFields } from './fill.mjs'
 import { loadModel } from './model.mjs'
-import { redact } from '../../model/lib/bank.mjs'
+import { redact } from '../model/lib/bank.mjs'
 
 const APP_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/
 

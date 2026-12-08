@@ -19,7 +19,9 @@ function campaign() {
   const m = writePerson(root)
   mkdirSync(join(root, 'campaign', 'sites'), { recursive: true })
   mkdirSync(join(root, '.agents', 'skills', 'site-eploy-apply'), { recursive: true })
-  writeFileSync(join(root, 'campaign', 'sites', 'registry.json'), JSON.stringify({ sites: [
+  // Plan 021: the site registry is shared code now, so a test gives siteSet its own copy and never edits the repo's.
+  const registry = join(root, 'registry.json')
+  writeFileSync(registry, JSON.stringify({ sites: [
     { platform: 'eploy', kind: 'ats', hosts: ['jobs.ocs.com'], access: 'public', bot_sensitivity: 'low', watch: 'feed', apply: 'account_form', skills: ['site-eploy-apply'], evidence: 'OCS 2026-11-19' },
   ] }, null, 2) + '\n')
   writeFileSync(join(root, 'campaign', 'sites', 'employers.json'), JSON.stringify({ updated: '2026-11-05', employers: [
@@ -28,12 +30,12 @@ function campaign() {
   writeFileSync(join(root, m.paths.answer_bank), JSON.stringify({ revision: 3, as_of: '2026-11-19', entries: [
     { id: 'question/notice-period', category: 'availability', answer_type: 'short_text', wordings: ['What is your notice period?'], answer_from: 'rule', rule: 'owner: immediately', render: 'Immediately', autonomy: 'agent_fills' },
   ], change_log: [] }, null, 2) + '\n')
-  return { root, read: (p) => JSON.parse(readFileSync(join(root, p), 'utf8')), bank: () => JSON.parse(readFileSync(join(root, m.paths.answer_bank), 'utf8')) }
+  return { root, registry, read: (p) => JSON.parse(readFileSync(join(root, p), 'utf8')), bank: () => JSON.parse(readFileSync(join(root, m.paths.answer_bank), 'utf8')) }
 }
 
 test('site set: changes an employer by name, parses JSON values, and appends with +=', () => {
   const c = campaign()
-  const r = siteSet(c.root, { name: 'ocs group', sets: ['watched=true', 'careers_url=https://jobs.ocs.com/', 'evidence+=2 roles 2026-11-20', 'contacts=["careers@ocs.com"]'] })
+  const r = siteSet(c.root, { registryFile: c.registry,  name: 'ocs group', sets: ['watched=true', 'careers_url=https://jobs.ocs.com/', 'evidence+=2 roles 2026-11-20', 'contacts=["careers@ocs.com"]'] })
   assert.equal(r.entry, 'OCS Group')
   const e = c.read('campaign/sites/employers.json').employers[0]
   assert.equal(e.watched, true)
@@ -45,31 +47,31 @@ test('site set: changes an employer by name, parses JSON values, and appends wit
 
 test('site set: += after a finished sentence joins with a space, not "; " (DSH proof run, 2026-11-20: "not).; 2026")', () => {
   const c = campaign()
-  siteSet(c.root, { name: 'OCS Group', sets: ['evidence=Checked (pass, not agency).', 'evidence+=2026-11-20: VA111 is 20 h/wk.'] })
+  siteSet(c.root, { registryFile: c.registry,  name: 'OCS Group', sets: ['evidence=Checked (pass, not agency).', 'evidence+=2026-11-20: VA111 is 20 h/wk.'] })
   assert.equal(c.read('campaign/sites/employers.json').employers[0].evidence, 'Checked (pass, not agency). 2026-11-20: VA111 is 20 h/wk.')
 })
 
 test('site set: adds an employer with --add and a platform entry by --platform, hosts appended once', () => {
   const c = campaign()
-  siteSet(c.root, { name: 'Anabas', add: 'employer', sets: ['platform=eploy', 'website=https://anabas.co.uk'] })
+  siteSet(c.root, { registryFile: c.registry,  name: 'Anabas', add: 'employer', sets: ['platform=eploy', 'website=https://anabas.co.uk'] })
   assert.equal(c.read('campaign/sites/employers.json').employers[1].name, 'Anabas')
-  siteSet(c.root, { platform: 'eploy', sets: ['hosts+=careers.anabas.co.uk', 'hosts+=careers.anabas.co.uk'] })
-  assert.deepEqual(c.read('campaign/sites/registry.json').sites[0].hosts, ['jobs.ocs.com', 'careers.anabas.co.uk'])
+  siteSet(c.root, { registryFile: c.registry,  platform: 'eploy', sets: ['hosts+=careers.anabas.co.uk', 'hosts+=careers.anabas.co.uk'] })
+  assert.deepEqual(JSON.parse(readFileSync(c.registry, 'utf8')).sites[0].hosts, ['jobs.ocs.com', 'careers.anabas.co.uk'])
 })
 
 test('site set: refuses an unknown name, a duplicate add, and a change the source check rejects, writing nothing', () => {
   const c = campaign()
   const before = readFileSync(join(c.root, 'campaign', 'sites', 'employers.json'), 'utf8')
-  assert.throws(() => siteSet(c.root, { name: 'Mitie', sets: ['watched=true'] }), /no employer named "Mitie".*--add/)
-  assert.throws(() => siteSet(c.root, { name: 'OCS Group', add: 'employer', sets: [] }), /already/)
-  assert.throws(() => siteSet(c.root, { name: 'OCS Group', sets: ['platform=nosuchsystem'] }), /not in the registry/)
-  assert.throws(() => siteSet(c.root, { name: 'OCS Group', sets: ['oops'] }), /key=value/)
+  assert.throws(() => siteSet(c.root, { registryFile: c.registry,  name: 'Mitie', sets: ['watched=true'] }), /no employer named "Mitie".*--add/)
+  assert.throws(() => siteSet(c.root, { registryFile: c.registry,  name: 'OCS Group', add: 'employer', sets: [] }), /already/)
+  assert.throws(() => siteSet(c.root, { registryFile: c.registry,  name: 'OCS Group', sets: ['platform=nosuchsystem'] }), /not in the registry/)
+  assert.throws(() => siteSet(c.root, { registryFile: c.registry,  name: 'OCS Group', sets: ['oops'] }), /key=value/)
   assert.equal(readFileSync(join(c.root, 'campaign', 'sites', 'employers.json'), 'utf8'), before)
 })
 
 test('site set --dry-run says what would change and writes nothing', () => {
   const c = campaign()
-  const r = siteSet(c.root, { name: 'OCS Group', sets: ['watched=true'], dryRun: true })
+  const r = siteSet(c.root, { registryFile: c.registry,  name: 'OCS Group', sets: ['watched=true'], dryRun: true })
   assert.equal(r.dry_run, true)
   assert.equal(c.read('campaign/sites/employers.json').employers[0].watched, undefined)
 })
@@ -133,7 +135,7 @@ test('log: refuses a missing title, agent, asked or done, and an em dash, writin
 
 test('site set: += on a list reports the list as it was before, not after (2026-11-22: skills showed the new value both sides)', () => {
   const c = campaign()
-  const r = siteSet(c.root, { platform: 'eploy', sets: ['hosts+=careers.alzheimers.org.uk'], dryRun: true })
+  const r = siteSet(c.root, { registryFile: c.registry,  platform: 'eploy', sets: ['hosts+=careers.alzheimers.org.uk'], dryRun: true })
   assert.deepEqual(r.changed[0].from, ['jobs.ocs.com'])
   assert.deepEqual(r.changed[0].to, ['jobs.ocs.com', 'careers.alzheimers.org.uk'])
 })
