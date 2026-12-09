@@ -5,6 +5,10 @@
       "file": "ashby/juro-ai-engineer.json"
     },
     {
+      "match": "jobs.ashbyhq.com/juro/*",
+      "file": "ashby/juro-browse.json"
+    },
+    {
       "match": "jobs.ocs.com/vacancies/*/*",
       "file": "eploy/ocs-cleaner-dagenham.json"
     },

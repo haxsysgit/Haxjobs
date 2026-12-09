@@ -50,13 +50,14 @@ export function apply(ctx, config = {}) {
     const match = matchUrl(url, { root: workspace, registry: loadRegistry() })
     const state = stateOf(exec.agent.id)
     const decision = decide(state, match, { host, unknownHostsSeen: state.unknown, skills: guidance })
-    if (!decision) return trace({ url, platform: match?.platform ?? null, action: match?.action ?? null, nothing: true })
+    const parent = !!exec.parent
+    if (!decision) return trace({ url, agent: exec.agent.id, parent, platform: match?.platform ?? null, action: match?.action ?? null, nothing: true })
     try {
       exec.agent.inject({ role: 'user', id: randomUUID(), content: [{ type: 'text', text: decision.text }], source: { kind: 'haxjobs-context' } })
     } catch (error) {
-      return trace({ url, key: decision.key, injectFailed: String(error?.message ?? error).slice(0, 300) })
+      return trace({ url, agent: exec.agent.id, parent, key: decision.key, injectFailed: String(error?.message ?? error).slice(0, 300) })
     }
-    trace({ injected: decision.key, url, bytes: decision.text.length })
+    trace({ injected: decision.key, url, agent: exec.agent.id, parent, bytes: decision.text.length })
   }
 
   ctx.on('tools/result', onResult)
