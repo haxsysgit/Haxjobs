@@ -204,7 +204,14 @@ export function checkNames(names, list) {
     if (got.aliases !== undefined && !Array.isArray(got.aliases)) problems.push(`${id}: aliases must be a list`)
     const aliases = Array.isArray(got.aliases) ? got.aliases.map(norm) : []
     for (const alias of want.aliases ?? []) if (!aliases.includes(norm(alias))) problems.push(`${id} has the alias "${alias}" in the objects, and names.json does not list it; run hj model names --write`)
-    if (want.legacy) warnings.push(`${id}: the id does not follow from the key "${want.key}" (it would be ${typeOf(id)}/${slugOf(want.key)}); rename it in slice 2`)
+    if (want.legacy) {
+      // A key taken from the id itself (a short form such as oop or py) already matches the id: the gap is that the
+      // object's own name gives another id, so say that, not "it would be" the id it already has.
+      const fromId = `${typeOf(id)}/${slugOf(want.key)}` === id
+      warnings.push(fromId
+        ? `${id}: the object's own name "${want.canonical}" does not give this id (it would be ${typeOf(id)}/${slugOf(want.canonical)}); rename it with hj model rename, or keep the id`
+        : `${id}: the id does not follow from the key "${want.key}" (it would be ${typeOf(id)}/${slugOf(want.key)}); rename it with hj model rename`)
+    }
     if (id !== `${typeOf(id)}/${slugOf(want.key)}` && !want.legacy) problems.push(`${id}: the id must be ${typeOf(id)}/${slugOf(want.key)}`)
   }
 

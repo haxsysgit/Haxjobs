@@ -65,7 +65,8 @@ voices and the raised items are one object. Compose the plan:
 
 - the blocks and actions from the audit, adjusted with a reason;
 - the voices object from the merge, with the selection and why from `hj modelling plan`;
-- route steps, each with `aim`, `profile`, `from` (model paths, `profile:<id>` or `market: ...`), `why`, a testable
+- route steps, each with `aim`, `profile`, `from` (model paths true of the person now, never a history-only one such as a `gap/`; `profile:<id>` for one of
+  their profiles; `rules:<n>` for one of their numbered decisions; `market: ...` or `timeline: ...`), `why`, a testable
   `expect` (`kind`, `at_least`, `of`, `days`), `review_at` and `status`;
 - `search` (profiles, titles, places), `gaps` (the gap ids), `would_change`;
 - no situation or needs-now narrative.

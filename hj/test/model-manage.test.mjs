@@ -171,6 +171,10 @@ test('028 names: a legacy id is a warning, and --strict refuses it', () => {
     const r = modelCheck(p.dir)
     assert.equal(r.ok, true, r.problems.join('\n'))
     assert.ok(r.warnings.some((w) => w.includes('skill/py')), r.warnings.join('\n'))
+    // The id is already a slug: the warning says the object's own name does not give it, never "it would be skill/py".
+    const w = r.warnings.find((x) => x.includes('skill/py'))
+    assert.doesNotMatch(w, /it would be skill\/py\)/)
+    assert.match(w, /Python language/)
     const strict = modelCheck(p.dir, { strict: true })
     assert.equal(strict.ok, false)
     assert.ok(strict.problems.some((x) => x.includes('skill/py')))

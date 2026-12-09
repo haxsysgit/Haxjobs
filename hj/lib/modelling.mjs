@@ -19,7 +19,7 @@ import { modelAudit } from './modelaudit.mjs'
 import { effective, readTimeline } from './timeline.mjs'
 import { POSITIVE } from './report.mjs'
 import { state as onboardingState } from './onboard.mjs'
-import { resolve } from '../model/lib/objects.mjs'
+import { mayGoOut, resolve } from '../model/lib/objects.mjs'
 import { commitAll } from './git.mjs'
 import { withLock } from './lock.mjs'
 
@@ -75,16 +75,43 @@ function textProblems(plan) {
   return p
 }
 
-function pathOk(model, s) {
-  if (!isText(s)) return false
-  if (s.startsWith('market:') || s.startsWith('timeline:') || s.startsWith('rules:')) return true
-  if (s.startsWith('profile:')) return true
-  return resolve(model, s).ok
+/** The numbered standing decisions in the person's rules file ("26. **...**"), or null when it cannot be read. */
+function rulesOf(root) {
+  try {
+    const p = paths(root).personRules
+    if (!p) return null
+    const f = p.startsWith('/') ? p : join(root, p)
+    if (!existsSync(f)) return null
+    return new Set([...readFileSync(f, 'utf8').matchAll(/^(\d+(?:\.\d+)?)\. \*\*/gm)].map((m) => m[1]))
+  } catch { return null }
+}
+
+/**
+ * Why a route ground cannot be used, or null when it can. A market or timeline fact is the voice's own reading; a
+ * profile must be one of the person's; a rule must be a numbered decision in their rules; a model path must resolve
+ * to a value that is true of the person now (not history only, unresolved or unknown).
+ */
+function groundProblem(model, s, { profiles = null, rules = null } = {}) {
+  if (!isText(s)) return 'is empty'
+  if (s.startsWith('market:') || s.startsWith('timeline:')) return null
+  if (s.startsWith('profile:')) {
+    const id = s.slice(8).trim()
+    return profiles && profiles.profiles.some((x) => x.id === id) ? null : "is not one of the person's profiles"
+  }
+  if (s.startsWith('rules:')) {
+    const n = s.slice(6).trim()
+    return rules && rules.has(n) ? null : "is not a numbered decision in the person's rules"
+  }
+  const r = resolve(model, s)
+  if (!r.ok) return 'is neither a model path nor a market, timeline, rules or profile fact'
+  const no = mayGoOut(r.meta)
+  return no ? `is a value that ${no}, so a route cannot rest on it` : null
 }
 
 /** Every problem with one modelling plan against the model and the audit; an empty list means it may be written. */
 export function checkModelling(root, plan, { model = null, profiles = null, audit = null } = {}) {
   const p = []
+  const rules = rulesOf(root)
   if (!isObj(plan)) return ['the modelling plan must be a JSON object']
   for (const k of Object.keys(plan)) if (!KEYS.includes(k)) p.push(`the plan has "${k}"; it may have ${KEYS.join(', ')}`)
   if (plan.schema !== SCHEMA) p.push(`schema must be "${SCHEMA}"`)
@@ -157,7 +184,7 @@ export function checkModelling(root, plan, { model = null, profiles = null, audi
     if (!isText(r.why)) p.push(`${at}.why must say why this step`)
     if (r.profile !== undefined && r.profile !== null && !(profiles ? profiles.profiles.some((x) => x.id === r.profile) : false)) p.push(`${at}.profile "${r.profile}" is not in the person's profiles`)
     if (!Array.isArray(r.from) || !r.from.length || r.from.some((x) => !isText(x))) p.push(`${at}.from must list the model paths, profiles or market facts it rests on`)
-    else for (const x of r.from) if (!pathOk(model, x)) p.push(`${at}.from names ${x}, which is neither a model path nor a market, timeline, rules or profile fact`)
+    else for (const x of r.from) { const why = groundProblem(model, x, { profiles, rules }); if (why) p.push(`${at}.from names ${x}, which ${why}`) }
     if (!isObj(r.expect)) p.push(`${at}.expect must be an object with kind, at_least, of and days`)
     else {
       for (const k of Object.keys(r.expect)) if (!EXPECT_KEYS.includes(k)) p.push(`${at}.expect has "${k}"; it may have ${EXPECT_KEYS.join(', ')}`)

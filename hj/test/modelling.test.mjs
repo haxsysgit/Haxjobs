@@ -237,3 +237,21 @@ function start(p) {
 }
 
 const body = (r) => JSON.parse(r.result.content[0].text)
+
+test('025 review: a route rests only on grounds that exist and may be used', () => {
+  const o = owner()
+  try {
+    const opts = { by: 'agent', model: 'deepseek-flash' }
+    const withFrom = (from) => { const x = JSON.parse(JSON.stringify(planFor(o.dir))); x.route[0].from = from; return x }
+    // A profile that is not the person's, a rule that is not in the person's rules, a history-only value: refused.
+    assert.throws(() => modellingSet(o.dir, withFrom(['profile:sales']), opts), /profile:sales/)
+    assert.throws(() => modellingSet(o.dir, withFrom(['rules:99']), opts), /rules:99/)
+    assert.throws(() => modellingSet(o.dir, withFrom(['gap/usage-metrics']), opts), /gap\/usage-metrics.*history_only|history_only.*gap\/usage-metrics/)
+    // A real profile, a numbered rule of the person's and a usable model path are accepted.
+    const ok = modellingSet(o.dir, withFrom(['profile:ai-agents', 'rules:26', 'experience/vigilis', 'market: AI roles ask for tenure']), opts)
+    assert.equal(ok.revision, 1)
+  } finally {
+    o.done()
+  }
+})
+
