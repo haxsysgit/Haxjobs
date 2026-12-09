@@ -12,6 +12,7 @@ import { initRepo } from './git.mjs'
 import { agentRules, instructions } from './instructions.mjs'
 import { create as createOnboarding } from './onboard.mjs'
 import { ABOUT as NAMES_ABOUT, SCHEMA as NAMES_SCHEMA } from '../model/lib/names.mjs'
+import { SOURCE_SCHEMA } from '../model/schema/types.mjs'
 
 /** The folder name for a full name: the first name, lower case, safe for a path. */
 export function personId(fullName) {
@@ -86,6 +87,7 @@ function manifestFor({ id, name, stem }) {
 /** The files a new person starts with: empty of facts, and clear about what fills them. */
 function starterFiles({ id, name, stem, today }) {
   const header = {
+    schema: SOURCE_SCHEMA,
     model_id: `${id}-applicant-model`,
     person: name,
     revision: 0,

@@ -12,7 +12,7 @@ import { yearsAsked, titleSeniority, personYears, seniorityCheck } from '../lib/
 
 const HJ = join(import.meta.dirname, '..', 'bin', 'hj.mjs')
 const experience = (start, end) => ({ values: { start, end }, meta: { default: { source: 'source/test', status: 'user_reported', usage: 'usable' } } })
-const modelWith = (objects) => ({ schema: 'hax.model/2', revision: 1, themes: [], objects })
+const modelWith = (objects) => ({ schema: 'hax.model/3', revision: 1, themes: [], objects })
 
 // Two overlapping roles (18 months together), and a project: the project counts for nothing.
 const OVERLAP = modelWith({

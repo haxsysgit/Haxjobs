@@ -18,7 +18,7 @@ const CLI = join(ROOT, 'hj', 'bin', 'hj.mjs')
 const NOW = new Date('2026-12-09T12:00:00Z')
 
 const MODEL = {
-  schema: 'hax.model/2', revision: 3, themes: [], changes: [],
+  schema: 'hax.model/3', revision: 3, themes: [], changes: [],
   objects: { 'person/right-to-work': { id: 'person/right-to-work', values: { public_wording: 'full right to work in the UK' }, meta: { default: { source: 'source/test', status: 'user_reported', usage: 'usable' } }, history: [] } },
 }
 const PROFILES = {

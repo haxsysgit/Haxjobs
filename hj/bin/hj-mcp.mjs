@@ -26,7 +26,7 @@ import { addProfile, cutProfile, setGates } from '../lib/profile.mjs'
 import { positioning as setPositioning, finish as finishOnboarding, view as onboardView } from '../lib/onboard.mjs'
 import { add as documentAdd, text as documentText, list as documentList } from '../lib/document.mjs'
 import { note as addNote, notes as listNotes, set as setOnboarding, ask as askOnboard, gaps as onboardGaps } from '../lib/onboard.mjs'
-import { modelSet, modelAdd, modelRename, modelMerge } from '../lib/modelset.mjs'
+import { modelSet, modelAdd, modelRename, modelMerge, modelMigrate } from '../lib/modelset.mjs'
 import { modelCheck, modelStatus, modelNames } from '../lib/modelmanage.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds } from '../lib/hold.mjs'
@@ -562,6 +562,11 @@ const TOOLS = [
     } },
   },
   {
+    name: 'model_migrate',
+    description: 'Bring a person\'s model source to the current schema (Plan 028 slice 3), rebuild the hax.model/3 file and write the name registry in one transaction, raising the revision and logging the schema change. A model already current is a no-op unless its built file or registry is out of date. With check it writes nothing and says whether a migration is needed. dry_run writes nothing.',
+    inputSchema: { type: 'object', properties: { check: { type: 'boolean', description: 'Only say whether the model needs migration' }, dry_run: dryRun } },
+  },
+  {
     name: 'model_merge',
     description: 'Merge one applicant-model object into another of the same type (Plan 028), keeping the second and adding the first\'s name and aliases, themes, related paths, seen_in and achievement details; every reference moves to the second, the first is removed, and the rename map and change log record it. Fields that disagree stop the merge. dry_run writes nothing.',
     inputSchema: { type: 'object', required: ['from', 'into', 'why'], properties: {
@@ -852,6 +857,7 @@ async function run(name, a = {}) {
     case 'map_check': try { return checkMap(root) } catch (err) { fail(err.message) } break
     case 'model_check': try { return modelCheck(root, { strict: a.strict === true }) } catch (err) { fail(err.message) } break
     case 'model_status': try { return modelStatus(root) } catch (err) { fail(err.message) } break
+    case 'model_migrate': try { return modelMigrate(root, { check: a.check === true, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'model_rename': try { return modelRename(root, { from: a.from, to: a.to, why: a.why, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'model_merge': try { return modelMerge(root, { from: a.from, into: a.into, why: a.why, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'model_names': try { return modelNames(root) } catch (err) { fail(err.message) } break

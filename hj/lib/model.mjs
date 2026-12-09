@@ -1,5 +1,5 @@
 // hj model: read the built applicant model (named by hax.person.json, paths.applicant_model; Plan 010 shape
-// hax.model/2, objects keyed by id).
+// hax.model/3, objects keyed by id).
 //   usable(root)                 the values outgoing text may use, one line per field or detail
 //   get(root, path)              one object, field or detail, with the meta that governs it
 //   findDetails(root, opts)      details by theme and/or skill, the strongest evidence first
@@ -7,11 +7,12 @@
 import { readFileSync } from 'node:fs'
 import { paths } from './root.mjs'
 import { resolve, find, usableValues } from '../model/lib/objects.mjs'
+import { SCHEMA } from '../model/schema/types.mjs'
 import { citedBy } from '../model/lib/cited.mjs'
 
 export function loadModel(root) {
   const m = JSON.parse(readFileSync(paths(root).model, 'utf8').replace(/^﻿/, ''))
-  if (m.schema !== 'hax.model/2') throw new Error(`${paths(root).model} is not a built model (hax.model/2): run hj model build`)
+  if (m.schema !== SCHEMA) throw new Error(`${paths(root).model} is not a built model (${SCHEMA}): run hj model build or hj model migrate`)
   return m
 }
 

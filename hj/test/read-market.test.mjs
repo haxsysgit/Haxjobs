@@ -41,7 +41,7 @@ function campaign() {
   const root = mkdtempSync(join(tmpdir(), 'hj-read-market-'))
   const manifest = writePerson(root, { revision: 7 })
   writeFileSync(join(root, manifest.paths.applicant_model), JSON.stringify({
-    schema: 'hax.model/2', revision: 7, themes: [], changes: [],
+    schema: 'hax.model/3', revision: 7, themes: [], changes: [],
     objects: { 'person/right-to-work': { id: 'person/right-to-work', values: { public_wording: 'full right to work in the UK' }, meta: { default: { source: 'source/test', status: 'user_reported', usage: 'usable' } }, history: [] } },
   }))
   mkdirSync(join(root, 'campaign'), { recursive: true })

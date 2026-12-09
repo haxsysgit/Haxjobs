@@ -12,7 +12,9 @@ import { createHash } from 'node:crypto'
 import { CODE_ROOT } from './code.mjs'
 import { display, paths } from './root.mjs'
 import { withLock } from './lock.mjs'
+import { commitAll } from './git.mjs'
 import { loadObjects, checkObjects, checkChanges, buildModel, formOnlyValues, scanForValues } from '../model/lib/objects.mjs'
+import { SCHEMA, SOURCE_SCHEMA } from '../model/schema/types.mjs'
 import { checkBank } from '../model/lib/bank.mjs'
 import { buildNames, checkNames, mergeAliases, namesPath } from '../model/lib/names.mjs'
 import { citedBy } from '../model/lib/cited.mjs'
@@ -33,7 +35,8 @@ function buildHere(root) {
   const changes = readFileSync(join(dir, 'CHANGES.jsonl'), 'utf8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l))
   const list = loadObjects(dir)
   const themes = readJson(join(CODE_ROOT, 'hj', 'model', 'schema', 'themes.json')).themes.map((t) => t.id)
-  const problems = [...checkObjects(list, { themes }), ...checkChanges(changes, header.revision)]
+  const problems = header.schema === SOURCE_SCHEMA ? [] : [`model/model.json is ${header.schema ? `"${header.schema}"` : 'from before the schema field'}; it needs "${SOURCE_SCHEMA}" (run hj model migrate)`]
+  problems.push(...checkObjects(list, { themes }), ...checkChanges(changes, header.revision))
   if (problems.length) return { problems }
   const model = buildModel({ header, list, changes, themes })
   if (existsSync(p.bank)) for (const x of checkBank(readJson(p.bank), model)) problems.push(`answer bank: ${x}`)
@@ -349,4 +352,43 @@ export function modelMerge(root, { from, into, why, date = today(), dryRun = fal
     const revision = bump(root, put, date, [{ action: 'merged', paths: [from, into], why }])
     return { from, into, citations: files, objects_changed: objects, change_revision: revision }
   }, { dryRun })
+}
+
+
+/**
+ * Migrates a person's model source to the current schema (Plan 028 slice 3). A model without the declared source
+ * schema is brought to `hax.model.sources/3`, the revision is raised and the change logged, and the built file and the
+ * name registry are written by the same transaction. A model already at the current schema is a no-op unless its
+ * built file or registry is out of date. `check` writes nothing and says whether a migration is needed.
+ */
+export function modelMigrate(root, { check = false, dryRun = false, date = today() } = {}) {
+  const p = paths(root)
+  const headerFile = join(p.modelSources, 'model.json')
+  if (!existsSync(headerFile)) throw new Error('hj model migrate: the model has no model.json')
+  const header = readJson(headerFile)
+  const built = existsSync(p.model) ? readJson(p.model) : null
+  const namesOk = existsSync(namesPath(p.modelSources))
+  const needs = header.schema !== SOURCE_SCHEMA || built?.schema !== SCHEMA || !namesOk
+  if (check) return { ok: !needs, check: true, needs_migration: needs, from: header.schema ?? null, to: SOURCE_SCHEMA, built: built?.schema ?? null, revision: header.revision }
+  if (header.schema === SOURCE_SCHEMA) {
+    if (!needs) return { ok: true, migrated: false, revision: header.revision, from_schema: header.schema, to_schema: SCHEMA }
+    const r = transaction(root, () => ({}), { dryRun })
+    if (r.ok && !dryRun) commitAll(root, 'model migrate', `rebuild schema ${SCHEMA}`)
+    return { ...r, migrated: false, from_schema: header.schema, to_schema: SCHEMA }
+  }
+  if (header.schema !== undefined && header.schema !== 'hax.model.sources/2') {
+    throw new Error(`hj model migrate: ${header.schema} is not a schema this code can migrate`)
+  }
+  const r = transaction(root, (put) => {
+    const before = readJson(headerFile)
+    put(headerFile, JSON.stringify({ ...before, schema: SOURCE_SCHEMA }, null, 2) + '\n')
+    const revision = bump(root, put, date, [{
+      action: 'schema_changed',
+      paths: ['model', 'model/names.json'],
+      why: 'the model management schema /3: a declared source schema, the name registry and a deterministic build',
+    }])
+    return { migrated: true, from_schema: before.schema ?? null, revision }
+  }, { dryRun })
+  if (r.ok && !dryRun) commitAll(root, 'model migrate', `schema ${SOURCE_SCHEMA}`)
+  return { ...r, from_schema: r.from_schema ?? null, to_schema: SCHEMA }
 }

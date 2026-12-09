@@ -20,6 +20,7 @@
 //   hj model names [--write] [--json]   the canonical name registry; --write regenerates it from the objects (Plan 028)
 //   hj model rename <old> <new> --why <text> [--dry-run] [--json]   one object id and every reference to it, atomically
 //   hj model merge <from> <into> --why <text> [--dry-run] [--json]   one object into another of its type, every reference rewritten
+//   hj model migrate [--check] [--dry-run] [--json]   bring the model source to hax.model.sources/3 and rebuild the /3 model
 //   hj hold set|lift <id ...>|--company <c> --reason --by --model; hj hold list   put roles or contacts aside (013.5 E)
 //   hj save <app_id ...> --reason --by --model; hj save list; hj unsave <app_id ...>   saved roles (013.5 G)
 //   hj op list | plan <name> --app <id> | run <name> --app <id> --by --model   operations, the app's and Hax's (017k)
@@ -141,7 +142,7 @@ import { savePosting } from '../lib/posting.mjs'
 import { findSite, asSiteText } from '../lib/sites.mjs'
 import { add as documentAdd, text as documentText, list as documentList, asText as asDocumentText } from '../lib/document.mjs'
 import { where as onboardingWhere, note as addNote, notes as listNotes, asNotesText, set as setOnboarding, ask as askOnboard, gaps as onboardGaps, asGapsText, positioning as setPositioning, finish as finishOnboarding, view as onboardView } from '../lib/onboard.mjs'
-import { modelSet, modelAdd, modelRename, modelMerge } from '../lib/modelset.mjs'
+import { modelSet, modelAdd, modelRename, modelMerge, modelMigrate } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds, asHoldList } from '../lib/hold.mjs'
 import { loadAgencies, addBranch, recordCall, setRegistration, dueCalls, asAgencyList, asAgencyShow, asAgencyDue } from '../lib/agency.mjs'
@@ -169,6 +170,7 @@ const USAGE = `usage:
   hj model names [--write] [--json]
   hj model rename <old> <new> --why <text> [--dry-run] [--json]
   hj model merge <from> <into> --why <text> [--dry-run] [--json]
+  hj model migrate [--check] [--dry-run] [--json]
   hj next [--json]
   hj today [--json]
   hj agency list [--json]
@@ -456,6 +458,16 @@ function modelCmd(sub, { pos, opt }) {
     let r
     try { r = modelAdd(root, { id: pos[0], values, source: opt.source ?? null, sourceId: opt['source-id'] ?? null, sourceName: opt['source-name'] ?? null, why: opt.why, status: opt.status, usage: opt.usage, dryRun: dry(opt) }) } catch (err) { r = { ok: false, error: err.message } }
     printModelChange(r, opt)
+  } else if (sub === 'migrate') {
+    const r = refused(() => modelMigrate(root, { check: opt.check === true, dryRun: dry(opt) }))
+    if (opt.json) { console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1) }
+    if (r.check) {
+      console.log(r.needs_migration ? `the model needs migration: ${r.from ?? 'no source schema'} -> ${r.to}${r.built !== r.to.replace('sources/', '') ? ` (built file ${r.built ?? 'missing'})` : ''}; run hj model migrate` : `the model is at ${r.to}; no migration needed`)
+      process.exit(r.ok ? 0 : 1)
+    }
+    if (!r.ok) { console.error(r.error); process.exit(1) }
+    if (r.dry_run) console.log(`dry run: would migrate ${r.from_schema ?? 'no source schema'} to ${r.to_schema}; nothing written`)
+    else console.log(r.migrated ? `migrated the model to ${r.to_schema}, revision ${r.revision}` : `the model is at ${r.to_schema}, revision ${r.revision}`)
   } else if (sub === 'rename' || sub === 'merge') {
     const what = sub === 'rename' ? ['old', 'new'] : ['from', 'into']
     if (!pos[0] || !pos[1] || !opt.why) usage(`model ${sub} needs <${what[0]}> <${what[1]}> --why <text>`)

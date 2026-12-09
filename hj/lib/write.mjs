@@ -244,7 +244,7 @@ export function logEntry(root, { title, agent, asked, done = [], files = [], che
 const FILE_OF = {
   timeline_add: 'campaign/timeline.jsonl', hold_set: 'campaign/timeline.jsonl', hold_lift: 'campaign/timeline.jsonl',
   save_role: 'campaign/timeline.jsonl', unsave_role: 'campaign/timeline.jsonl', contact_stage: 'campaign/timeline.jsonl',
-  mail_apply: 'campaign/timeline.jsonl', model_set: 'model/', model_add: 'model/', model_names_write: 'model/names.json', model_rename: 'model/', model_merge: 'model/', site_set: 'campaign/sites/',
+  mail_apply: 'campaign/timeline.jsonl', model_set: 'model/', model_add: 'model/', model_names_write: 'model/names.json', model_rename: 'model/', model_merge: 'model/', model_migrate: 'model/', site_set: 'campaign/sites/',
   source_check: 'campaign/sites/employers.json', posting_save: 'campaign/applications/', fill_record: 'campaign/applications/',
   pack: 'campaign/applications/', cv_edit: 'campaign/cv/', contact_add: 'campaign/network/people/',
   agency: 'campaign/network/agencies.json', mail_decide: 'campaign/mail/', review_record: 'campaign/surfaces/reviews/',
@@ -262,6 +262,7 @@ const UNDO = {
   model_names_write: 'delete or restore names.json; it is generated from the objects by hj model names --write',
   model_rename: 'model_rename the new id back to the old one (the person folder history keeps both)',
   model_merge: 'split the object again from its history; the removed object is in the person folder git history',
+  model_migrate: 'restore model/model.json and the built file from the person folder history',
   bank_set: 'bank_set back, with the owner\'s words', bank_seen: 'git checkout of the answer bank', site_set: 'site_set back to the old value',
   source_check: 'site_set back, or git checkout of employers.json', posting_save: 'the posting file can be deleted; a saved posting is normally kept',
   fill_record: 'delete fill.json in the role folder', pack: 'git checkout of the role folder', cv_edit: 'cv_edit back (the old text is in git)',

@@ -1,5 +1,5 @@
 {
-  "schema": "hax.model/2",
+  "schema": "hax.model/3",
   "model_id": "ada-example",
   "person": "Ada Example",
   "revision": 2,

@@ -110,6 +110,14 @@ keeps the type. `hj model merge <from> <into> --why <text>` keeps the second obj
 themes, related paths, seen_in and achievement details, moves every reference to it, removes the first, and records the
 merge. Fields that disagree stop it; fix the value with `hj model set` first. Both are in `hj model check` afterwards.
 
+## Schema version and migration (Plan 028)
+
+`model/model.json` declares `"schema": "hax.model.sources/3"`; the built file carries `"schema": "hax.model/3"`. A
+model from before that (no schema, or `hax.model.sources/2`) is refused by `hj model build` and `hj model check` with
+"run hj model migrate". `hj model migrate` writes the source schema, raises the revision, logs `schema_changed`,
+rebuilds the /3 file and the name registry in one transaction, and commits the person folder. A second run changes
+nothing. `--check` says whether a migration is needed and writes nothing; `--dry-run` writes nothing.
+
 ## Corrections and history
 
 A correction replaces the value and moves the old one into the object's `history`

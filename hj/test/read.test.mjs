@@ -17,7 +17,7 @@ const CLI = join(ROOT, 'hj', 'bin', 'hj.mjs')
 const SERVER = join(ROOT, 'hj', 'bin', 'hj-mcp.mjs')
 
 const MODEL = {
-  schema: 'hax.model/2',
+  schema: 'hax.model/3',
   model_id: 'ada-applicant-model',
   person: 'Ada Example',
   revision: 3,

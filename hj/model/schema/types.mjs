@@ -6,6 +6,8 @@
 // id), 'paths', 'object' (with `keys`), 'any'. Every field may also be null (unknown). `form` marks a field whose
 // values default to usage form_only: it goes into a form field that asks for it, never into prose.
 
+export const SCHEMA = 'hax.model/3'
+export const SOURCE_SCHEMA = 'hax.model.sources/3'
 export const STATUS = ['user_reported', 'document_reported', 'derived', 'unresolved', 'unknown']
 /** Statuses whose values may go out at all (usage then says where). */
 export const OUT_STATUS = ['user_reported', 'document_reported', 'derived']
