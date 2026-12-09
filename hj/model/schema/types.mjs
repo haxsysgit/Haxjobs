@@ -45,7 +45,7 @@ export const TYPES = {
       },
       availability: {
         employment_status: obj(['current_employer', 'form_answer', 'since']), notice: 'text', earliest_start: 'text',
-        planned_absences: 'any', interview_times: 'text',
+        planned_absences: 'any', interview_times: 'text', work_schedule: 'text',
       },
       equality: { gender: 'text', ethnic_origin: 'text', disability: 'text', religion: 'text', sexual_orientation: 'text' },
       background: { dbs: 'text', declarations: 'any', languages: 'list', commitments_to_other_employers: 'text', further_qualifications: 'any' },

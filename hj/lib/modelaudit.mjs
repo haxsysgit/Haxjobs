@@ -8,9 +8,10 @@
 //   modelAudit(root, { now })     the whole audit
 //   blockStates(model, list, root)  the seven blocks, their states, missing paths and an action for modelling
 //   asAuditText(audit)            the audit as short text for the CLI
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { build } from '../model/build.mjs'
-import { loadObjects } from '../model/lib/objects.mjs'
+import { loadObjects, metaOf, resolve } from '../model/lib/objects.mjs'
 import { buildNames, ENTITY_TYPES } from '../model/lib/names.mjs'
 import { loadProfiles } from './profile.mjs'
 import { paths } from './root.mjs'
@@ -159,6 +160,64 @@ function staleOf(model, list, now) {
   return out.slice(0, 30)
 }
 
+function sourceDatesOf(model) {
+  const out = new Map()
+  for (const o of Object.values(model.objects ?? {})) if (o.id.startsWith('source/') && isText(o.values?.date)) out.set(o.id, o.values.date)
+  return out
+}
+
+/** Field-level usage and freshness, and the links from campaign rules to model paths. */
+function currentnessOf(root, model, now) {
+  const dates = sourceDatesOf(model)
+  const historical = []
+  const staleFields = []
+  let links = null
+  try {
+    const f = join(root, 'campaign', 'model-links.json')
+    if (existsSync(f)) links = JSON.parse(readFileSync(f, 'utf8'))
+  } catch { links = null }
+  const linkList = Array.isArray(links?.links) ? links.links : []
+  const cross = []
+  for (const o of Object.values(model.objects ?? {})) {
+    const type = typeOf(o.id)
+    for (const [field, value] of Object.entries(o.values ?? {})) {
+      const explicit = o.meta?.[field]
+      if (!explicit) continue
+      const meta = metaOf(o, field)
+      const usage = explicit.usage ?? meta.usage
+      const date = dates.get(meta.source) ?? null
+      if (usage === 'history_only' || usage === 'form_only') {
+        historical.push({ id: o.id, field, path: `${o.id}.${field}`, usage, source: meta.source ?? null, date, note: meta.usage_note ?? null })
+        continue
+      }
+      const after = STALE_DAYS[type]
+      if (after && date) {
+        const days = Math.floor((now.getTime() - Date.parse(`${date}T00:00:00Z`)) / DAY)
+        if (days > after) staleFields.push({ id: o.id, field, path: `${o.id}.${field}`, source: meta.source, date, days, why: `${days} days old; ${type} current facts should be refreshed within ${after}` })
+      }
+    }
+  }
+  for (const link of linkList) {
+    const rule = link?.rule ?? '?'
+    const paths = Array.isArray(link?.paths) ? link.paths : []
+    const linkDate = isText(link?.date) ? link.date : null
+    for (const path of paths) {
+      const r = resolve(model, path)
+      if (!r.ok || r.value === undefined || r.value === null || (typeof r.value === 'string' && !r.value.trim()) || (Array.isArray(r.value) && !r.value.length)) {
+        cross.push({ rule, path, problem: 'missing', message: `rule ${rule} says ${path}, and the model does not hold it` })
+        continue
+      }
+      if (r.meta?.usage === 'history_only' || r.meta?.usage === 'form_only') {
+        cross.push({ rule, path, problem: 'historical', message: `rule ${rule} says ${path}, and the model marks it ${r.meta.usage}` })
+        continue
+      }
+      const date = dates.get(r.meta?.source)
+      if (linkDate && date && date < linkDate) cross.push({ rule, path, problem: 'older', message: `rule ${rule} is dated ${linkDate}, and ${path} rests on ${date}` })
+    }
+  }
+  return { historical, stale_fields: staleFields, cross, links: linkList.length }
+}
+
 function conflictsOf(model) {
   const by = new Map()
   for (const o of Object.values(model.objects ?? {})) {
@@ -209,6 +268,7 @@ export function modelAudit(root, { now = new Date() } = {}) {
   const unused = unusedOf(b.model, root)
   const stale = staleOf(b.model, list, now)
   const conflicts = conflictsOf(b.model)
+  const currentness = currentnessOf(root, b.model, now)
   const coverage = coverageOf(root, b.model)
   let profiles = 0
   try { profiles = loadProfiles(root).profiles.length } catch { profiles = 0 }
@@ -229,8 +289,11 @@ export function modelAudit(root, { now = new Date() } = {}) {
     unused: unused.length,
     stale: stale.length,
     conflicts: conflicts.length,
+    historical: currentness.historical.length,
+    stale_fields: currentness.stale_fields.length,
+    cross: currentness.cross.length,
   }
-  return { ok: true, schema: 'haxjobs.modelaudit/1', at: now.toISOString(), revision: b.model.revision, blocks, duplicates, unused, stale, conflicts, coverage, summary }
+  return { ok: true, schema: 'haxjobs.modelaudit/1', at: now.toISOString(), revision: b.model.revision, blocks, duplicates, unused, stale, conflicts, stale_fields: currentness.stale_fields, historical: currentness.historical, cross: currentness.cross, coverage, summary }
 }
 
 /** The audit as short text for the CLI. */
@@ -242,6 +305,9 @@ export function asAuditText(a) {
   if (a.unused.length) { L.push(`Unused (${a.unused.length}):`); for (const u of a.unused) L.push(`- ${u.id}: ${u.why}`) }
   if (a.stale.length) { L.push(`Stale (${a.stale.length}):`); for (const s of a.stale) L.push(`- ${s.id}: ${s.why}`) }
   if (a.conflicts.length) { L.push(`Conflicts (${a.conflicts.length}):`); for (const c of a.conflicts) L.push(`- ${c.ids.join(' and ')}: ${c.why}`) }
+  if (a.historical.length) { L.push(`Historical fields (${a.historical.length}):`); for (const h of a.historical) L.push(`- ${h.path}: ${h.usage}${h.note ? ` (${h.note})` : ''}${h.date ? `, ${h.date}` : ''}`) }
+  if (a.stale_fields.length) { L.push(`Stale current fields (${a.stale_fields.length}):`); for (const h of a.stale_fields) L.push(`- ${h.path}: ${h.why}`) }
+  if (a.cross.length) { L.push(`Campaign links (${a.cross.length}):`); for (const c of a.cross) L.push(`- ${c.message}`) }
   const c = a.coverage
   L.push(`Citations: ${c.claims} claims over ${c.paths} paths in ${c.files} files; ${c.uncovered.length} evidence object(s) uncited${c.uncovered.length ? ` (${c.uncovered.slice(0, 5).join(', ')})` : ''}.`)
   return L.join('\n')
