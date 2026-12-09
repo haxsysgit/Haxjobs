@@ -2639,6 +2639,7 @@ window.__ModuleLoader__.load({
       model_rename: { say: (a) => joinBits('Renamed a model object', a?.to ?? '') },
       model_merge: { say: (a) => joinBits('Merged two model objects', a?.into ?? '') },
       model_migrate: { say: () => 'Brought the model to the current schema' },
+      model_lease: { say: (a) => `Model lease ${a?.action ?? 'status'}` },
       modelling_show: { read: true, say: () => 'Read the modelling plan' },
       modelling_set: { say: (a) => joinBits('Wrote the modelling plan', a?.plan?.headline ?? '') },
       modelling_agree: { say: () => 'Recorded your agreement to the modelling plan' },

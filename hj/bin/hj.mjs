@@ -22,6 +22,7 @@
 //   hj model merge <from> <into> --why <text> [--dry-run] [--json]   one object into another of its type, every reference rewritten
 //   hj model migrate [--check] [--dry-run] [--json]   bring the model source to hax.model.sources/3 and rebuild the /3 model
 //   hj model audit [--json]   the seven blocks, their state, what is missing, and duplicate, unused, stale, conflict and citation findings
+//   hj model lease status|acquire|release [--by <name>] [--model <id>] [--ttl <minutes>] [--json]   the one writer
 //   hj hold set|lift <id ...>|--company <c> --reason --by --model; hj hold list   put roles or contacts aside (013.5 E)
 //   hj save <app_id ...> --reason --by --model; hj save list; hj unsave <app_id ...>   saved roles (013.5 G)
 //   hj op list | plan <name> --app <id> | run <name> --app <id> --by --model   operations, the app's and Hax's (017k)
@@ -136,6 +137,7 @@ import { siteSet, bankAdd, bankSet, logEntry, recordWrite } from '../lib/write.m
 import { listOps, planOp, runOp } from '../lib/ops.mjs'
 import { modelCheck, modelStatus, modelNames } from '../lib/modelmanage.mjs'
 import { modelAudit, asAuditText } from '../lib/modelaudit.mjs'
+import { leaseAcquire, leaseRelease, leaseShow, asLeaseText } from '../lib/modellease.mjs'
 import { addContact, stageContact, showContacts, dueContacts, importContacts, hiringManagerRoute } from '../lib/contact.mjs'
 import { rightToWorkDates, postingGates, asGatesText } from '../lib/gates.mjs'
 import { seniorityCheck, asSeniorityText, postingTitle } from '../lib/seniority.mjs'
@@ -173,6 +175,7 @@ const USAGE = `usage:
   hj model merge <from> <into> --why <text> [--dry-run] [--json]
   hj model migrate [--check] [--dry-run] [--json]
   hj model audit [--json]
+  hj model lease status|acquire|release
   hj modelling show|set|agree|check|plan|merge|due|market-data
   hj next [--json]
   hj today [--json]
@@ -464,20 +467,43 @@ function modelCmd(sub, { pos, opt }) {
     const r = cited(root, pos[0])
     if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
     console.log(r.files.length ? r.files.map((x) => `${x.file}${x.sent ? ' (sent)' : ''}`).join('\n') : `no file cites ${pos[0]}`)
+  } else if (sub === 'lease') {
+    const action = pos[0] ?? 'status'
+    if (action === 'status') {
+      const lease = leaseShow(root)
+      if (opt.json) { console.log(JSON.stringify({ lease, file: paths(root).modelSources + '/LEASE.json' }, null, 1)); return }
+      console.log(asLeaseText(lease, root))
+      return
+    }
+    if (action === 'acquire') {
+      if (!opt.by) usage('model lease acquire needs --by <name>')
+      const lease = refused(() => leaseAcquire(root, { holder: opt.by, model: opt.model ?? 'unknown', ttlMinutes: opt.ttl ? Number(opt.ttl) : 60 }))
+      if (opt.json) { console.log(JSON.stringify(lease, null, 1)); return }
+      console.log(asLeaseText(lease, root))
+      return
+    }
+    if (action === 'release') {
+      if (!opt.by) usage('model lease release needs --by <name>')
+      const r = refused(() => leaseRelease(root, { holder: opt.by }))
+      if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
+      console.log(r.released ? 'model lease released' : 'no model lease to release')
+      return
+    }
+    usage('model lease takes status, acquire or release')
   } else if (sub === 'set') {
     if (!pos[0] || (pos[1] === undefined && opt['value-json'] === undefined)) usage('model set needs <path> <value> (or --value-json), --source "<the owner\'s words>" or --source-id, and --why')
     const value = opt['value-json'] !== undefined ? JSON.parse(opt['value-json']) : pos[1]
     const expect = opt['expect-json'] !== undefined ? JSON.parse(opt['expect-json']) : opt.expect
-    const r = modelSet(root, { path: pos[0], value, expect, source: opt.source ?? null, sourceId: opt['source-id'] ?? null, sourceName: opt['source-name'] ?? null, why: opt.why, status: opt.status ?? null, usage: opt.usage ?? null, usageNote: opt['usage-note'] ?? null, dryRun: dry(opt) })
+    const r = withLease(root, opt, () => modelSet(root, { path: pos[0], value, expect, source: opt.source ?? null, sourceId: opt['source-id'] ?? null, sourceName: opt['source-name'] ?? null, why: opt.why, status: opt.status ?? null, usage: opt.usage ?? null, usageNote: opt['usage-note'] ?? null, dryRun: dry(opt) }), dry(opt))
     printModelChange(r, opt)
   } else if (sub === 'add') {
     if (!pos[0] || (!opt.values && !opt['values-file'])) usage('model add needs <type/slug>, --values \'<json>\' or --values-file, --source or --source-id, and --why')
     const values = JSON.parse(opt['values-file'] ? readFileSync(opt['values-file'], 'utf8') : opt.values)
     let r
-    try { r = modelAdd(root, { id: pos[0], values, source: opt.source ?? null, sourceId: opt['source-id'] ?? null, sourceName: opt['source-name'] ?? null, why: opt.why, status: opt.status, usage: opt.usage, dryRun: dry(opt) }) } catch (err) { r = { ok: false, error: err.message } }
+    try { r = withLease(root, opt, () => modelAdd(root, { id: pos[0], values, source: opt.source ?? null, sourceId: opt['source-id'] ?? null, sourceName: opt['source-name'] ?? null, why: opt.why, status: opt.status, usage: opt.usage, dryRun: dry(opt) }), dry(opt)) } catch (err) { r = { ok: false, error: err.message } }
     printModelChange(r, opt)
   } else if (sub === 'migrate') {
-    const r = refused(() => modelMigrate(root, { check: opt.check === true, dryRun: dry(opt) }))
+    const r = withLease(root, opt, () => modelMigrate(root, { check: opt.check === true, dryRun: dry(opt) }), opt.check === true || dry(opt))
     if (opt.json) { console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1) }
     if (r.check) {
       console.log(r.needs_migration ? `the model needs migration: ${r.from ?? 'no source schema'} -> ${r.to}${r.built !== r.to.replace('sources/', '') ? ` (built file ${r.built ?? 'missing'})` : ''}; run hj model migrate` : `the model is at ${r.to}; no migration needed`)
@@ -489,9 +515,9 @@ function modelCmd(sub, { pos, opt }) {
   } else if (sub === 'rename' || sub === 'merge') {
     const what = sub === 'rename' ? ['old', 'new'] : ['from', 'into']
     if (!pos[0] || !pos[1] || !opt.why) usage(`model ${sub} needs <${what[0]}> <${what[1]}> --why <text>`)
-    const r = refused(() => sub === 'rename'
+    const r = withLease(root, opt, () => sub === 'rename'
       ? modelRename(root, { from: pos[0], to: pos[1], why: opt.why, dryRun: dry(opt) })
-      : modelMerge(root, { from: pos[0], into: pos[1], why: opt.why, dryRun: dry(opt) }))
+      : modelMerge(root, { from: pos[0], into: pos[1], why: opt.why, dryRun: dry(opt) }), dry(opt))
     if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
     if (!r.ok) { console.error(r.error); process.exit(1) }
     const did = sub === 'rename' ? `renamed ${r.from} to ${r.to}` : `merged ${r.from} into ${r.into}`
@@ -519,14 +545,22 @@ function modelCmd(sub, { pos, opt }) {
     console.log(`model revision ${r.revision}: ${r.objects} objects, ${r.names} names, ${r.legacy} legacy id${r.legacy === 1 ? '' : 's'}`)
     console.log(`  by type: ${Object.entries(r.by_type).map(([k, n]) => `${k} ${n}`).join(', ')}`)
     if (r.blocks) console.log(`  blocks: ${r.blocks.rich} rich, ${r.blocks.thin} thin, ${r.blocks.empty} empty (hj model audit)`)
+    if (r.lease) console.log(`  lease: ${r.lease.holder} (${r.lease.model ?? 'unknown'}) until ${r.lease.expires}`)
     console.log(`  built file: ${r.built_matches ? 'matches the objects' : 'differs; run hj model build'}`)
     if (r.problems?.length) { for (const p of r.problems) console.error(`  ${p}`); process.exit(1) }
   } else if (sub === 'names') {
-    const r = modelNames(root, { write: opt.write === true, dryRun: dry(opt) })
+    const r = withLease(root, opt, () => modelNames(root, { write: opt.write === true, dryRun: dry(opt) }), !opt.write || dry(opt))
     if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
     console.log(`${r.dry_run ? 'dry run: would write' : r.written ? 'wrote' : 'registry'} ${r.file}${r.changed ? ' (changed)' : ' (in step with the objects)'}`)
     for (const [id, e] of Object.entries(r.names.names)) console.log(`  ${id}${e.legacy ? ' (legacy)' : ''}: ${e.key} -> ${e.canonical}${e.aliases?.length ? ` [${e.aliases.join(', ')}]` : ''}`)
   } else usage(`unknown model command "${sub ?? ''}"`)
+}
+
+function withLease(root, opt, fn, skip = false) {
+  if (skip) return fn()
+  const holder = opt.by ?? 'hj CLI'
+  const lease = refused(() => leaseAcquire(root, { holder, model: opt.model ?? 'unknown', ttlMinutes: opt.ttl ? Number(opt.ttl) : 60 }))
+  try { return refused(fn) } finally { try { leaseRelease(root, { holder }) } catch { /* the write already reported */ } }
 }
 
 function printModelChange(r, opt) {

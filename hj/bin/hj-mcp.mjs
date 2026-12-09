@@ -30,6 +30,7 @@ import { modelSet, modelAdd, modelRename, modelMerge, modelMigrate } from '../li
 import { modelCheck, modelStatus, modelNames } from '../lib/modelmanage.mjs'
 import { modelAudit } from '../lib/modelaudit.mjs'
 import { modellingShow, modellingSet, modellingAgree, modellingCheck, proposePlan, mergeVoices, modellingDue } from '../lib/modelling.mjs'
+import { leaseShow, leaseAcquire, leaseRelease } from '../lib/modellease.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds } from '../lib/hold.mjs'
 import { loadAgencies, addBranch, recordCall, setRegistration, dueCalls, branchScript } from '../lib/agency.mjs'
@@ -588,6 +589,17 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { for_action: { type: 'boolean', description: 'Also require the person\'s agreement and a plan written from the current model revision' } } },
   },
   {
+    name: 'model_lease',
+    description: 'The model write lease (Plan 028 slice 5b): status, acquire for this agent, or release. A live lease held by another holder refuses a model write; every model write claims and releases it. Dry run writes nothing.',
+    inputSchema: { type: 'object', required: ['action'], properties: {
+      action: { type: 'string', enum: ['status', 'acquire', 'release'] },
+      by: { type: 'string', description: 'The holder name; defaults to this client' },
+      model: { type: 'string', description: 'The model id (for example deepseek-flash)' },
+      ttl_minutes: { type: 'number', description: 'How long the lease lasts; 60 by default' },
+      dry_run: dryRun,
+    } },
+  },
+  {
     name: 'model_check',
     description: "Whether the applicant model is sound (Plan 028): every object has one canonical name and key, the name registry is in step with the objects, the build is the same twice, and the built file is what the objects build. strict also refuses a legacy id that does not follow its key. Read-only; names each problem.",
     inputSchema: { type: 'object', properties: { strict: { type: 'boolean', description: 'Also fail on a legacy id whose key does not match its slug' } } },
@@ -661,7 +673,11 @@ const RETIRED = {
 async function run(name, a = {}) {
   const root = findRoot()
   const person = paths(root)
-  switch (name) {
+  const leased = new Set(['model_set', 'model_add', 'model_rename', 'model_merge', 'model_migrate', 'model_names_write'])
+  let lease = null
+  if (leased.has(name) && !(ENV_DRY || a.dry_run === true)) lease = leaseAcquire(root, { holder: CLIENT.name, model: a.model ?? 'unknown' })
+  try {
+    switch (name) {
     case 'timeline_add': {
       checkApp(a.app_id)
       const e = { ts: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), event: a.event, app_id: a.app_id, campaign_id: person.campaign.id,
@@ -897,6 +913,14 @@ async function run(name, a = {}) {
     }
     case 'modelling_agree': try { return modellingAgree(root, { corrections: a.corrections ?? [], rules: a.rules ?? [], model: a.model ?? null, reason: a.reason ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'modelling_check': try { return modellingCheck(root, { forAction: a.for_action === true }) } catch (err) { fail(err.message) } break
+    case 'model_lease': {
+      const action = a.action ?? 'status'
+      if (action === 'status') return { lease: leaseShow(root), file: display(root, join(paths(root).modelSources, 'LEASE.json')) }
+      if (action === 'acquire') return leaseAcquire(root, { holder: a.by ?? CLIENT.name, model: a.model ?? 'unknown', ttlMinutes: a.ttl_minutes ?? 60 })
+      if (action === 'release') return leaseRelease(root, { holder: a.by ?? CLIENT.name })
+      fail('model_lease action must be status, acquire or release')
+      break
+    }
     case 'model_check': try { return modelCheck(root, { strict: a.strict === true }) } catch (err) { fail(err.message) } break
     case 'model_status': try { return modelStatus(root) } catch (err) { fail(err.message) } break
     case 'model_migrate': try { return modelMigrate(root, { check: a.check === true, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
@@ -904,8 +928,11 @@ async function run(name, a = {}) {
     case 'model_merge': try { return modelMerge(root, { from: a.from, into: a.into, why: a.why, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'model_names': try { return modelNames(root) } catch (err) { fail(err.message) } break
     case 'model_names_write': try { return modelNames(root, { write: true, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    }
+    return undefined
+  } finally {
+    if (lease) { try { leaseRelease(root, { holder: CLIENT.name }) } catch { /* the write already reported */ } }
   }
-  return undefined
 }
 
 

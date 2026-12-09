@@ -10,6 +10,7 @@ import { build } from '../model/build.mjs'
 import { loadObjects } from '../model/lib/objects.mjs'
 import { buildNames, checkNames, loadNames, mergeAliases, namesPath } from '../model/lib/names.mjs'
 import { blockStates } from './modelaudit.mjs'
+import { leaseShow } from './modellease.mjs'
 import { display, paths } from './root.mjs'
 import { commitAll } from './git.mjs'
 
@@ -64,6 +65,7 @@ export function modelStatus(root) {
     changes: b.model.changes.length,
     names_file: display(root, namesPath(p.modelSources)),
     blocks,
+    lease: leaseShow(root),
     problems: nameProblems,
   }
 }
