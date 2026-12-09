@@ -30,18 +30,20 @@ export function readForm(input) {
     if (label) names.push(label)
     // The snapshot renderer hides the file prop, so a button named for the CV is an upload too.
     const fileButton = ref && (role === 'button' || role === 'link') && (props.file === true || /^(resume|cv|curriculum vitae|upload|attach|document)\b/i.test(label) || /\b(cv|resume)\b/i.test(label))
+    // A field the accessibility tree gives no name cannot be answered or read back; the real pages carry a few hidden
+    // inputs like that. Skip them rather than ask a blank question.
     if (fileButton) {
-      fields.push({ ref, label, kind: 'file', required: props.required === true, value: props.value ?? '' })
+      if (label) fields.push({ ref, label, kind: 'file', required: props.required === true, value: props.value ?? '' })
     } else if (ref && (role === 'textbox' || role === 'searchbox' || role === 'spinbutton')) {
-      fields.push({ ref, label, kind: props.multiline === true ? 'textarea' : 'text', required: props.required === true, value: props.value ?? '' })
+      if (label) fields.push({ ref, label, kind: props.multiline === true ? 'textarea' : 'text', required: props.required === true, value: props.value ?? '' })
     } else if (ref && (role === 'combobox' || role === 'listbox')) {
-      fields.push({ ref, label, kind: 'choice', required: props.required === true, value: props.value ?? '', options: [] })
+      if (label) fields.push({ ref, label, kind: 'choice', required: props.required === true, value: props.value ?? '', options: [] })
     } else if (ref && role === 'checkbox') {
-      fields.push({ ref, label, kind: 'checkbox', required: props.required === true, checked: props.checked === true })
+      if (label) fields.push({ ref, label, kind: 'checkbox', required: props.required === true, checked: props.checked === true })
     } else if (ref && role === 'radiogroup') {
       const options = (node.children ?? []).filter((c) => c?.role === 'radio')
         .map((c) => ({ ref: c.ref ?? c.uid, label: clean(c.name), checked: c.props?.checked === true }))
-      fields.push({ ref, label, kind: 'yes_no', required: props.required === true, options })
+      if (label) fields.push({ ref, label, kind: 'yes_no', required: props.required === true, options })
     }
     for (const child of node.children ?? []) walk(child)
   }

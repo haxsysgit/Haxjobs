@@ -195,7 +195,9 @@ test('022: the committed recorded pages hold no email address and no run of seve
     }
     return value
   }
-  for (const file of walk(PAGES).filter((f) => f.endsWith('.json'))) {
+  // The real recordings (sl 11) carry public employer contact details by design; their own test checks the person's
+  // data against the recorder's forbid list, which the from-fill pages here cannot know.
+  for (const file of walk(PAGES).filter((f) => f.endsWith('.json')).filter((f) => !f.includes('/real/'))) {
     const text = JSON.stringify(scrub(JSON.parse(readFileSync(file, 'utf8'))))
     assert.doesNotMatch(text, /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/, `${relative(PAGES, file)} holds an email address`)
     assert.doesNotMatch(text, /\d{7,}/, `${relative(PAGES, file)} holds a run of seven or more digits`)
