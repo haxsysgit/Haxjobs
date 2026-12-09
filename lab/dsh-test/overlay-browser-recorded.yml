@@ -1,0 +1,17 @@
+# Plan 022: the browser row for scenario runs over recorded pages. The eval runner sets HJ_RECORDED_BIN, HJ_PAGES and
+# HJ_WORKSPACE, and picks this overlay instead of overlay-browser.yml. Same row id as the bundle's chrome row, inserted
+# later, so the recorded server replaces it and no real site is reachable.
+- insert:
+    - id: mcp-browser
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: browser
+        transport: stdio
+        command: node
+        args:
+          - !!js process.env.HJ_RECORDED_BIN
+          - !!js "'--pages=' + process.env.HJ_PAGES"
+        env: {}
+        cwd: !!js process.env.HJ_WORKSPACE
+        toolCallTimeoutMs: 60000
+        failOnStartupError: true
