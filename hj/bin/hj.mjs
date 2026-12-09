@@ -15,6 +15,9 @@
 //   hj model build [--check] [--force] [--usable]   rebuild the person's model from the objects under model/ (Plan 021)
 //   hj model usable [--type t] [--theme t] [--all] [--json]   a summary of the values outgoing text may use; the
 //                                  list for one type or theme, or --all (Plan 012.6: the full list is 39,000 characters)
+//   hj model check [--strict] [--json]   identity, names, build and determinism; --strict refuses a legacy id
+//   hj model status [--json]   revision, objects by type, the name registry, legacy ids, whether the built file matches
+//   hj model names [--write] [--json]   the canonical name registry; --write regenerates it from the objects (Plan 028)
 //   hj hold set|lift <id ...>|--company <c> --reason --by --model; hj hold list   put roles or contacts aside (013.5 E)
 //   hj save <app_id ...> --reason --by --model; hj save list; hj unsave <app_id ...>   saved roles (013.5 G)
 //   hj op list | plan <name> --app <id> | run <name> --app <id> --by --model   operations, the app's and Hax's (017k)
@@ -128,6 +131,7 @@ import { asTraceText } from '../lib/trace.mjs'
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
 import { siteSet, bankAdd, bankSet, logEntry, recordWrite } from '../lib/write.mjs'
 import { listOps, planOp, runOp } from '../lib/ops.mjs'
+import { modelCheck, modelStatus, modelNames } from '../lib/modelmanage.mjs'
 import { addContact, stageContact, showContacts, dueContacts, importContacts, hiringManagerRoute } from '../lib/contact.mjs'
 import { rightToWorkDates, postingGates, asGatesText } from '../lib/gates.mjs'
 import { seniorityCheck, asSeniorityText, postingTitle } from '../lib/seniority.mjs'
@@ -158,6 +162,9 @@ const USAGE = `usage:
   hj lint <app_id> | <files...>
   hj model build [--check] [--force] [--usable]
   hj model usable [--type <type>] [--theme <theme>] [--all] [--json]
+  hj model check [--strict] [--json]
+  hj model status [--json]
+  hj model names [--write] [--json]
   hj next [--json]
   hj today [--json]
   hj agency list [--json]
@@ -445,6 +452,30 @@ function modelCmd(sub, { pos, opt }) {
     let r
     try { r = modelAdd(root, { id: pos[0], values, source: opt.source ?? null, sourceId: opt['source-id'] ?? null, sourceName: opt['source-name'] ?? null, why: opt.why, status: opt.status, usage: opt.usage, dryRun: dry(opt) }) } catch (err) { r = { ok: false, error: err.message } }
     printModelChange(r, opt)
+  } else if (sub === 'check') {
+    const r = modelCheck(root, { strict: opt.strict === true })
+    if (opt.json) { console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1) }
+    if (r.ok) {
+      console.log(`the model is sound: revision ${r.status.revision}, ${r.status.objects} objects, ${r.status.names} names`)
+      for (const w of r.warnings) console.log(`  legacy: ${w}`)
+    } else {
+      console.error(`model: ${r.problems.length} problem${r.problems.length === 1 ? '' : 's'}:`)
+      for (const p of r.problems) console.error(`  ${p}`)
+      for (const w of r.warnings) console.error(`  legacy: ${w}`)
+      process.exit(1)
+    }
+  } else if (sub === 'status') {
+    const r = modelStatus(root)
+    if (opt.json) { console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1) }
+    console.log(`model revision ${r.revision}: ${r.objects} objects, ${r.names} names, ${r.legacy} legacy id${r.legacy === 1 ? '' : 's'}`)
+    console.log(`  by type: ${Object.entries(r.by_type).map(([k, n]) => `${k} ${n}`).join(', ')}`)
+    console.log(`  built file: ${r.built_matches ? 'matches the objects' : 'differs; run hj model build'}`)
+    if (r.problems?.length) { for (const p of r.problems) console.error(`  ${p}`); process.exit(1) }
+  } else if (sub === 'names') {
+    const r = modelNames(root, { write: opt.write === true, dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
+    console.log(`${r.dry_run ? 'dry run: would write' : r.written ? 'wrote' : 'registry'} ${r.file}${r.changed ? ' (changed)' : ' (in step with the objects)'}`)
+    for (const [id, e] of Object.entries(r.names.names)) console.log(`  ${id}${e.legacy ? ' (legacy)' : ''}: ${e.key} -> ${e.canonical}${e.aliases?.length ? ` [${e.aliases.join(', ')}]` : ''}`)
   } else usage(`unknown model command "${sub ?? ''}"`)
 }
 
@@ -1273,7 +1304,7 @@ else if (cmd === 'timeline') timeline(sub, parse(rest))
 else if (cmd === 'pack') packCmd(parse(all))
 else if (cmd === 'answer') answerCmd(parse(all))
 else if (cmd === 'lint') lintCmd(parse(all))
-else if (cmd === 'model') modelCmd(sub, parse(rest, ['all', 'check', 'force', 'usable']))
+else if (cmd === 'model') modelCmd(sub, parse(rest, ['all', 'check', 'force', 'usable', 'write', 'strict']))
 else if (cmd === 'cv') cvCmd(sub, rest)
 else if (cmd === 'fill') fillCmd(sub, parse(rest))
 else if (cmd === 'bank') bankCmd(sub, parse(rest, [], ['wording', 'remove-wording']))

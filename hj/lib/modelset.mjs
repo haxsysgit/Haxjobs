@@ -14,6 +14,7 @@ import { paths } from './root.mjs'
 import { withLock } from './lock.mjs'
 import { loadObjects, checkObjects, checkChanges, buildModel, formOnlyValues, scanForValues } from '../model/lib/objects.mjs'
 import { checkBank } from '../model/lib/bank.mjs'
+import { buildNames, checkNames, mergeAliases, namesPath } from '../model/lib/names.mjs'
 import { citedBy } from '../model/lib/cited.mjs'
 
 const readJson = (f) => JSON.parse(readFileSync(f, 'utf8').replace(/^﻿/, ''))
@@ -60,7 +61,20 @@ function transaction(root, change, { dryRun }) {
     try { info = change(put) } catch (err) { undo(); return { ok: false, error: err.message } }
     const b = buildHere(root)
     if (b.problems.length) { undo(); return { ok: false, error: `the build refused, so nothing was changed:\n- ${b.problems.join('\n- ')}`, ...info } }
+    // Plan 028: a write keeps the name registry in step and refuses a duplicate canonical name or alias. Nothing is
+    // written when the names refuse it, so a model never gains an object with no name or a second object under one name.
+    let names = null
+    let nameProblems = []
+    try {
+      const list = loadObjects(p.modelSources)
+      names = buildNames(list)
+      const before = existsSync(namesPath(p.modelSources)) ? readJson(namesPath(p.modelSources)) : null
+      mergeAliases(names, before)
+      nameProblems = checkNames(names, list).problems
+    } catch (err) { nameProblems = [err.message] }
+    if (nameProblems.length) { undo(); return { ok: false, error: `the names refused it, so nothing was changed:\n- ${nameProblems.join('\n- ')}`, ...info } }
     if (dryRun) { undo(); return { ok: true, dry_run: true, revision: b.model.revision, ...info } }
+    put(namesPath(p.modelSources), JSON.stringify(names, null, 2) + '\n')
     put(p.model, b.text)
     writeFileSync(join(p.modelSources, '.built.sha256'), createHash('sha256').update(b.text).digest('hex') + '\n')
     return { ok: true, revision: b.model.revision, objects: Object.keys(b.model.objects).length, ...info }

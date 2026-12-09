@@ -27,6 +27,7 @@ import { positioning as setPositioning, finish as finishOnboarding, view as onbo
 import { add as documentAdd, text as documentText, list as documentList } from '../lib/document.mjs'
 import { note as addNote, notes as listNotes, set as setOnboarding, ask as askOnboard, gaps as onboardGaps } from '../lib/onboard.mjs'
 import { modelSet, modelAdd } from '../lib/modelset.mjs'
+import { modelCheck, modelStatus, modelNames } from '../lib/modelmanage.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds } from '../lib/hold.mjs'
 import { loadAgencies, addBranch, recordCall, setRegistration, dueCalls, branchScript } from '../lib/agency.mjs'
@@ -531,6 +532,26 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: {} },
   },
   {
+    name: 'model_check',
+    description: "Whether the applicant model is sound (Plan 028): every object has one canonical name and key, the name registry is in step with the objects, the build is the same twice, and the built file is what the objects build. strict also refuses a legacy id that does not follow its key. Read-only; names each problem.",
+    inputSchema: { type: 'object', properties: { strict: { type: 'boolean', description: 'Also fail on a legacy id whose key does not match its slug' } } },
+  },
+  {
+    name: 'model_status',
+    description: 'The applicant model at a glance (Plan 028): its revision, objects by type, how many names the registry holds, how many legacy ids remain, and whether the built file matches the objects. Read-only.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'model_names',
+    description: "The applicant model's canonical name registry (Plan 028): each object's key, the name a person reads, and its aliases. Read-only; use model_names_write to regenerate it from the objects.",
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'model_names_write',
+    description: "Regenerate the applicant model's name registry (Plan 028) from the objects, and commit the person folder. A change of key or name is reported, never hidden; run model_check first to see what is wrong. dry_run writes nothing.",
+    inputSchema: { type: 'object', properties: { dry_run: dryRun } },
+  },
+  {
     name: 'read_show',
     description: "Hax's read of the person and the route it recommends, as it stands (Plan 025), with its revision, the subagents' voices and whether the person has agreed it. Read-only; null when no read has been written yet.",
     inputSchema: { type: 'object', properties: {} },
@@ -809,6 +830,10 @@ async function run(name, a = {}) {
     case 'surface_due': return { surfaces: liveChecksDue(root) }
     case 'map_where': try { return where(root, String(a.path ?? '')) } catch (err) { fail(err.message) } break
     case 'map_check': try { return checkMap(root) } catch (err) { fail(err.message) } break
+    case 'model_check': try { return modelCheck(root, { strict: a.strict === true }) } catch (err) { fail(err.message) } break
+    case 'model_status': try { return modelStatus(root) } catch (err) { fail(err.message) } break
+    case 'model_names': try { return modelNames(root) } catch (err) { fail(err.message) } break
+    case 'model_names_write': try { return modelNames(root, { write: true, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'read_show': {
       const r = readShow(root)
       return { read: r, file: display(root, join(root, 'read.json')), exists: Boolean(r) }
