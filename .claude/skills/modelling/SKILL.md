@@ -20,9 +20,13 @@ agreed and nothing has moved. The read is gone; do not write one.
 
 1. `hj brief` (who and what waits), `hj model audit --json` (the seven blocks, missing paths and actions).
 2. `hj modelling show` (an existing plan) and `hj modelling plan --json` (what the audit and the selection rules
-   propose). Keep the proposed selection, why and skipped reasons.
+   propose). Keep the proposed selection, why and skipped reasons. Read only the model in this person's folder; a
+   code checkout's `model/` is another person's, never a source or an example.
 3. The model itself: `hj model usable`, `hj model find` by theme, `hj model get` for one path; the documents under
-   `documents/text/`; `hj profile list`. The model is the only source of facts about the person.
+   `documents/text/`; `hj profile list`; and `hj modelling market-data --json` for what this person's own search has
+   seen, applied for and heard back. The model is the only source of facts about the person. Do not read another
+   person's model, the lab's eval tasks or checks, or the implementation to decide the plan: the plan from
+   `hj modelling plan` gives the shape.
 
 ## The plan
 

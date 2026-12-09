@@ -73,17 +73,6 @@
 //                                  today's inbox, questions waiting, recent outcomes, last handoff
 //   hj handoff --doing <text> --next <text> [--question <text> ...] [--file <path> ...] [--dry-run]
 //                                  write state/handoff.json for the next session
-//   hj read show [--json]          Hax's read of the person and the route it recommends (Plan 025)
-//   hj read set --file <json> --model <id> [--by agent|owner] [--reason <text>] [--dry-run] [--json]
-//                                  the next revision of the read; every cite is checked against the model, every profile
-//                                  against the person's profiles, and a revision is never agreed until the person agrees it
-//   hj read agree [--correction <text> ...] --model <id> [--reason <text>] [--dry-run] [--json]
-//                                  the person's agreement, and the corrections it keeps, as a new revision
-//   hj read market-data [--json]   what the campaign already knows for each profile and title: seen, scored, applied,
-//                                  replies and rejections, from the timeline and hj report's numbers
-//   hj read merge --file <json> [--json]   the three subagents' drafts as one read, with a failed voice named; writes nothing
-//   hj read due [--json] [--asked]  whether the read is out of date and why: no read after onboarding, 10 applications,
-//                                  5 rejections in one profile, a changed preference, or the person asks
 //   hj modelling show [--json]      Hax's modelling plan: the blocks and their actions, the selected voices and their
 //                                  contributions, the route hypotheses, the search, the gaps and the person's agreement
 //   hj modelling set --file <json> --model <id> [--by agent|owner] [--dry-run] [--json]   the next revision of the plan
@@ -133,7 +122,7 @@ import { join, dirname, resolve } from 'node:path'
 import { tryRun, screen } from '../lib/try.mjs'
 import { tidy, PREFIXES } from '../lib/tidy.mjs'
 import { brief, asBriefText, handoff } from '../lib/state.mjs'
-import { readShow, readSet, readAgree, asReadText, file as readPath, marketData, asMarketText, mergeVoices, asMergedText, readDue, asDueText } from '../lib/read.mjs'
+import { marketData, asMarketText } from '../lib/market.mjs'
 import { modellingShow, modellingSet, modellingAgree, modellingCheck, asModellingText, proposePlan, asPlanText, mergeVoices as mergeModellingVoices, modellingDue, asModellingDueText } from '../lib/modelling.mjs'
 import { recordFill } from '../lib/fill.mjs'
 import { recordSeen } from '../lib/bank.mjs'
@@ -184,7 +173,7 @@ const USAGE = `usage:
   hj model merge <from> <into> --why <text> [--dry-run] [--json]
   hj model migrate [--check] [--dry-run] [--json]
   hj model audit [--json]
-  hj modelling show|set|agree|check|plan|merge|due
+  hj modelling show|set|agree|check|plan|merge|due|market-data
   hj next [--json]
   hj today [--json]
   hj agency list [--json]
@@ -361,12 +350,6 @@ function timeline(sub, { pos, opt }) {
     try { profiles = loadProfiles(root) } catch { /* no profiles: the report without kind and profile */ }
     const r = report(readTimeline(file).events, { profileOf: profiles ? (row) => profileOf(profiles, row) : null, inbox: person.watchInbox ? inboxIndex(person.watchInbox) : null })
     console.log(opt.json ? JSON.stringify(r, null, 2) : asReportText(r))
-    return
-  }
-  if (sub === 'due') {
-    const r = refused(() => modellingDue(root, { asked: opt.asked === true }))
-    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
-    console.log(asModellingDueText(r))
     return
   }
   if (sub === 'plan') {
@@ -684,13 +667,7 @@ function opCmd(sub, { pos, opt }) {
     if (sub === 'list') { const ops = listOps(); say({ ops }, ops.map((o) => `${o.name.padEnd(18)} ${o.kind.padEnd(8)} ${o.label}: ${o.does}`).join('\n')); return }
     const name = pos[0]
     const args = { app_id: opt.app, ...(opt.reason ? { reason: opt.reason } : {}), ...(opt['by-date'] ? { by_date: opt['by-date'] } : {}) }
-    if (sub === 'due') {
-    const r = refused(() => modellingDue(root, { asked: opt.asked === true }))
-    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
-    console.log(asModellingDueText(r))
-    return
-  }
-  if (sub === 'plan') { const r = planOp(root, name, args); say(r, r.kind === 'task' ? `${r.title}\nresult: ${r.result}${r.exists ? ' (exists)' : ''}\n\n${r.prompt}` : r.says); return }
+    if (sub === 'plan') { const r = planOp(root, name, args); say(r, r.kind === 'task' ? `${r.title}\nresult: ${r.result}${r.exists ? ' (exists)' : ''}\n\n${r.prompt}` : r.says); return }
     if (sub === 'run') {
       const r = runOp(root, name, args, { by: opt.by, model: opt.model, dryRun: dry(opt) })
       if (r.wrote) recordWrite(root, { tool: 'op_run', args: { name, ...args, by: opt.by, model: opt.model }, result: r, client: opt.client ?? 'hj op (command line)' })
@@ -726,13 +703,7 @@ function reviewCmd(sub, { pos, opt }) {
   const root = findRoot()
   if (!pos[0]) usage(`review ${sub ?? ''} needs the draft file`)
   try {
-    if (sub === 'due') {
-    const r = refused(() => modellingDue(root, { asked: opt.asked === true }))
-    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
-    console.log(asModellingDueText(r))
-    return
-  }
-  if (sub === 'plan') {
+    if (sub === 'plan') {
     const r = refused(() => proposePlan(root))
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     console.log(asPlanText(r))
@@ -971,6 +942,12 @@ function modellingCmd(sub, { opt }) {
     console.log(asModellingDueText(r))
     return
   }
+  if (sub === 'market-data') {
+    const r = refused(() => marketData(root))
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(asMarketText(r))
+    return
+  }
   if (sub === 'plan') {
     const r = refused(() => proposePlan(root))
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
@@ -994,58 +971,6 @@ function modellingCmd(sub, { opt }) {
     return
   }
   usage(`unknown modelling command "${sub ?? ''}": show, set, agree or check`)
-}
-
-function readCmd(sub, { opt }) {
-  const root = findRoot()
-  const show = (r) => { if (opt.json) { console.log(JSON.stringify(r, null, 2)); return true } return false }
-  if (sub === 'show') {
-    const r = refused(() => readShow(root))
-    if (opt.json) { console.log(JSON.stringify({ read: r, file: display(root, readPath(root)) }, null, 2)); return }
-    console.log(asReadText(r))
-    return
-  }
-  if (sub === 'set') {
-    if (!opt.file) usage('read set needs --file <read.json>')
-    if (!opt.model) usage('read set needs --model <id> (for example deepseek-flash)')
-    const read = JSON.parse(readFileSync(opt.file, 'utf8').replace(/^﻿/, ''))
-    const r = refused(() => readSet(root, read, { by: opt.by ?? 'agent', model: opt.model, reason: opt.reason ?? null, dryRun: dry(opt) }))
-    if (!dry(opt)) recordWrite(root, { tool: 'read_set', args: { by: opt.by ?? 'agent', model: opt.model, reason: opt.reason ?? null, read }, result: r, client: 'hj read (command line)' })
-    if (show(r)) return
-    if (r.dry_run) { console.log(`dry run: would write read revision ${r.revision}; nothing written.`); return }
-    console.log(`read revision ${r.revision}, written ${r.written}${r.changed.length ? `; changed: ${r.changed.join(', ')}` : ''}`)
-    return
-  }
-  if (sub === 'agree') {
-    if (!opt.model) usage('read agree needs --model <id> (for example deepseek-flash)')
-    const r = refused(() => readAgree(root, { corrections: opt.correction, model: opt.model, reason: opt.reason ?? null, dryRun: dry(opt) }))
-    if (!dry(opt)) recordWrite(root, { tool: 'read_agree', args: { corrections: opt.correction, model: opt.model, reason: opt.reason ?? null }, result: r, client: 'hj read (command line)' })
-    if (show(r)) return
-    if (r.dry_run) { console.log(`dry run: would write read revision ${r.revision}; nothing written.`); return }
-    console.log(`read agreed, revision ${r.revision}${r.read.agreed.corrections.length ? `; corrections kept: ${r.read.agreed.corrections.join(' | ')}` : ''}`)
-    return
-  }
-  if (sub === 'market-data') {
-    const r = refused(() => marketData(root))
-    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
-    console.log(asMarketText(r))
-    return
-  }
-  if (sub === 'merge') {
-    if (!opt.file) usage('read merge needs --file <drafts.json>')
-    const drafts = JSON.parse(readFileSync(opt.file, 'utf8').replace(/^﻿/, ''))
-    const r = refused(() => mergeVoices(drafts))
-    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
-    console.log(asMergedText(r))
-    return
-  }
-  if (sub === 'due') {
-    const r = refused(() => readDue(root, { asked: opt.asked === true }))
-    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
-    console.log(asDueText(r))
-    return
-  }
-  usage(`unknown read command "${sub ?? ''}": show, set, agree, market-data, merge or due`)
 }
 
 function logCmd({ opt }) {
@@ -1469,7 +1394,6 @@ else if (cmd === 'log') logCmd(parse(all, [], ['done', 'file']))
 else if (cmd === 'refill') refillCmd(parse(all))
 else if (cmd === 'brief') briefCmd(parse(all))
 else if (cmd === 'handoff') handoffCmd(parse(all, [], ['question', 'file']))
-else if (cmd === 'read') readCmd(sub, parse(rest, ['asked'], ['correction']))
 else if (cmd === 'modelling') modellingCmd(sub, parse(rest, ['for-action', 'asked'], ['correction']))
 else if (cmd === 'tidy') tidyCmd(parse(all, ['yes', 'all']))
 else if (cmd === 'try') tryCmd(parse(all, ['keep', 'hax']))

@@ -1,4 +1,4 @@
-// Plan 025 slice 2: the campaign's own numbers for the market subagent. The read's market voice starts from
+// Plan 025: the campaign's own numbers for the market voice in modelling. It starts from
 // evidence it cannot get from the web: what this person's search has seen, scored, applied for and heard back.
 // Written before the code.
 import assert from 'node:assert/strict'
@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { readTimeline } from '../lib/timeline.mjs'
-import { marketData, asMarketText } from '../lib/read.mjs'
+import { marketData, asMarketText } from '../lib/market.mjs'
 import { makeOwner } from '../../lab/fixtures/make.mjs'
 import { writePerson } from './helpers.mjs'
 
@@ -38,7 +38,7 @@ const replied = (app, kind) => ({
 
 /** A small campaign with two profiles, five scored roles, three applications and two real replies. */
 function campaign() {
-  const root = mkdtempSync(join(tmpdir(), 'hj-read-market-'))
+  const root = mkdtempSync(join(tmpdir(), 'hj-market-'))
   const manifest = writePerson(root, { revision: 7 })
   writeFileSync(join(root, manifest.paths.applicant_model), JSON.stringify({
     schema: 'hax.model/3', revision: 7, themes: [], changes: [],
@@ -73,7 +73,7 @@ test('025 market: the campaign\'s own numbers by profile and title, from the tim
   const root = campaign()
   try {
     const r = marketData(root)
-    assert.equal(r.schema, 'haxjobs.read.market/1')
+    assert.equal(r.schema, 'haxjobs.market/1')
     assert.equal(r.totals.scored, 5)
     assert.equal(r.totals.applied, 3)
     assert.equal(r.totals.replies, 2)
@@ -105,9 +105,9 @@ test('025 market: the campaign\'s own numbers by profile and title, from the tim
     assert.match(text, /1 in the inbox/)
 
     const cli = join(ROOT, 'hj', 'bin', 'hj.mjs')
-    const out = execFileSync(process.execPath, [cli, 'read', 'market-data'], { cwd: root, encoding: 'utf8' })
+    const out = execFileSync(process.execPath, [cli, 'modelling', 'market-data'], { cwd: root, encoding: 'utf8' })
     assert.match(out, /scored 5/)
-    const json = JSON.parse(execFileSync(process.execPath, [cli, 'read', 'market-data', '--json'], { cwd: root, encoding: 'utf8' }))
+    const json = JSON.parse(execFileSync(process.execPath, [cli, 'modelling', 'market-data', '--json'], { cwd: root, encoding: 'utf8' }))
     assert.equal(json.totals.scored, 5)
     assert.equal(json.titles[0].title, 'Support Analyst')
   } finally {
@@ -129,7 +129,7 @@ test('025 market: a person with no profiles file still gets titles and totals, a
 })
 
 test('025 market: the owner fixture\'s real timeline gives the market voice real numbers', () => {
-  const home = mkdtempSync(join(tmpdir(), 'hj-read-market-owner-'))
+  const home = mkdtempSync(join(tmpdir(), 'hj-market-owner-'))
   try {
     const made = makeOwner({ home, from: ROOT })
     const r = marketData(made.folder)
