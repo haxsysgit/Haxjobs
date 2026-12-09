@@ -10,13 +10,14 @@ import { READS, ROUTE, PAPERS, planRead, runRead, readRole, readStory, guard, ma
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..')
 
-test('exactly six reads (today 2026-12-01, onboarding Plan 021), each an hj command ending in --json', () => {
-  assert.deepEqual(Object.keys(READS).sort(), ['brief', 'next', 'onboarding', 'people', 'status', 'today'])
+test('exactly seven reads (today 2026-12-01, onboarding Plan 021, profile Plan 029), each an hj command ending in --json', () => {
+  assert.deepEqual(Object.keys(READS).sort(), ['brief', 'next', 'onboarding', 'people', 'profile', 'status', 'today'])
   assert.deepEqual(planRead('brief'), ['brief', '--json'])
   assert.deepEqual(planRead('next'), ['next', '--json'])
   assert.deepEqual(planRead('status'), ['timeline', 'status', '--json'])
   assert.deepEqual(planRead('people'), ['contact', 'show', '--json'])
   assert.deepEqual(planRead('onboarding'), ['onboard', 'view', '--json'])
+  assert.deepEqual(planRead('profile'), ['model', 'view', '--json'])
 })
 
 test('every write command, and anything unknown, is refused by name', () => {
@@ -435,4 +436,23 @@ test('021: the upload route keeps and reads a real document, through hj on a per
   } finally {
     rmSync(home, { recursive: true, force: true })
   }
+})
+
+// ---- Plan 029 slice 3: the Profile reads and the model ops ----
+import { readFact, planRead as planRead029, opArgs as opArgs029, parseOp as parseOp029 } from '../haxjobs-data/index.js'
+
+test('029: the profile read runs hj model view, and a fact read refuses a path the model does not name', async () => {
+  assert.deepEqual(planRead029('profile'), ['model', 'view', '--json'])
+  const profile = await runRead('profile', { root: ROOT })
+  assert.ok(profile.revision > 0 && Array.isArray(profile.sections))
+  const fact = await readFact('person/availability.employment_status', { root: ROOT })
+  assert.equal(fact.path, 'person/availability.employment_status')
+  await assert.rejects(readFact('person/availability.nope', { root: ROOT }), (e) => e.status === 400)
+})
+
+test('029: an edit_fact op carries the path, value, expected value and words to hj', () => {
+  const parsed = parseOp029({ op: 'edit_fact', path: 'person/availability.work_schedule', value: 'x', expect: 'y', words: 'z' })
+  const args = opArgs029('run', parsed)
+  for (const s of ['op', 'run', 'edit_fact', '--path', 'person/availability.work_schedule', '--value', 'x', '--expect', 'y', '--words', 'z', '--json']) assert.ok(args.includes(s), s)
+  assert.ok(!args.includes('--app'))
 })

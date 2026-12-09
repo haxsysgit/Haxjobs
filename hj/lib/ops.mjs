@@ -16,6 +16,11 @@ import { paths } from './root.mjs'
 import { readTimeline, roleStates } from './timeline.mjs'
 import { setHold, liftHold } from './hold.mjs'
 import { saveRoles, unsaveRoles } from './save.mjs'
+import { get as modelGet, loadModel } from './model.mjs'
+import { modelSet } from './modelset.mjs'
+import { whereFact } from './modelview.mjs'
+import { leaseAcquire, leaseCheck, leaseRelease } from './modellease.mjs'
+import { modellingShow, modellingAgree } from './modelling.mjs'
 
 const ROLE_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -99,6 +104,84 @@ export const OPS = Object.freeze({
       return { said: `Stopped keeping ${nameOf(r)} for later`, unsaved: out.unsaved }
     },
   },
+  edit_fact: {
+    label: 'Edit this fact', kind: 'instant', needs: ['path'],
+    does: 'Changes one fact in the model at the person\'s word, with the value the page showed as its guard.',
+    plan: (root, r, a) => {
+      const got = modelGet(root, a.path)
+      return { says: `Change ${a.path}`, path: a.path, ...(got.ok ? { from: got.value } : {}) }
+    },
+    run: (root, _r, a, w) => {
+      if (!a.path) return { ok: false, error: 'edit_fact: path is required' }
+      if (!a.words) return { ok: false, error: 'edit_fact: the person\'s words are required' }
+      const lease = leaseCheck(root, { holder: 'haxjobs-app', model: 'haxjobs-app' })
+      if (!lease.ok) return { ok: false, busy: true, error: lease.error, lease: lease.lease }
+      let claimed = false
+      try {
+        leaseAcquire(root, { holder: 'haxjobs-app', model: 'haxjobs-app', ttlMinutes: 5 })
+        claimed = true
+      } catch (error) {
+        return { ok: false, busy: true, error: String(error?.message ?? error) }
+      }
+      try {
+        const out = modelSet(root, {
+          path: a.path, value: a.value, expect: a.expect, source: a.words, why: 'edited in the app',
+          dryRun: w.dryRun, date: w.now?.toISOString?.().slice(0, 10),
+        })
+        if (!out.ok) {
+          const now = modelGet(root, a.path)
+          return { ok: false, error: out.error, changed: true, ...(now.ok ? { current: now.value } : {}) }
+        }
+        return { ok: true, said: `Changed ${a.path}`, path: a.path, was: out.was, now: out.now, revision: out.revision, source: out.source }
+      } finally {
+        if (claimed) { try { leaseRelease(root, { holder: 'haxjobs-app' }) } catch { /* a crashed release leaves an expired lease */ } }
+      }
+    },
+  },
+  change_fact: {
+    label: 'Ask Hax to change it', kind: 'task', needs: ['path'], result: 'model/CHANGES.jsonl',
+    does: 'Hax reads the fact, its history and where it went, shows the change as before and after, asks the person, then writes it once they say yes.',
+    plan: (root, r, a) => {
+      const w = whereFact(root, a.path)
+      const went = w.went.length ? w.went.map((x) => `${x.file}${x.sent ? ' (sent)' : ''}`).join(', ') : 'nothing yet'
+      return {
+        says: `Ask Hax to change ${w.label}`,
+        title: `Change ${w.label}`,
+        prompt: [
+          `The person asks about this fact: ${w.path}`,
+          `It is: ${w.display}`,
+          `The person\'s words: ${a.quote ?? '(none)'}${a.ask ? ` Ask: ${a.ask}` : ''}`,
+          `Its history: ${w.history.length ? w.history.map((h) => `${h.at}: ${JSON.stringify(h.from)} -> ${JSON.stringify(h.to)}${h.why ? ` (${h.why})` : ''}`).join('; ') : 'none recorded'}.`,
+          `Where it went: ${went}.`,
+          'Show the person the change as before and after, in their words. Ask yes before writing. Once they say yes, write it with model_set, sourcing their words, and say where the old value went.',
+          'If the fact went into a sent application, say so and never alter the sent copy.',
+        ].join(String.fromCharCode(10)),
+      }
+    },
+  },
+  agree_proposal: {
+    label: 'Agree to a proposal', kind: 'instant', needs: ['id'],
+    does: 'Records the person\'s yes or no to a proposed rule or change in the modelling plan.',
+    plan: (root, r, a) => {
+      const plan = modellingShow(root)
+      const rules = plan?.proposed_rules ?? []
+      const index = Number.isInteger(a.index) ? a.index : rules.findIndex((x) => x.text === a.id)
+      const rule = rules[index]
+      return { says: `${a.agree ? 'Agree to' : 'Refuse'} ${rule?.text ?? a.id}`, rule: rule ?? null, index: index >= 0 ? index : null }
+    },
+    run: (root, _r, a, w) => {
+      const plan = modellingShow(root)
+      if (!plan) return { ok: false, error: 'there is no modelling plan' }
+      const rules = plan.proposed_rules ?? []
+      const index = Number.isInteger(a.index) ? a.index : rules.findIndex((x) => x.text === a.id)
+      if (!rules[index]) return { ok: false, error: 'there is no proposed rule with that id' }
+      const answers = rules.map((x, i) => ({ index: i, answer: i === index ? (a.agree ? 'yes' : 'no') : (x.answer ?? null), words: i === index ? (a.words ?? null) : (x.words ?? null) }))
+      const open = answers.filter((x) => !x.answer)
+      if (open.length) return { ok: false, error: `the person answers each proposed rule; still open: ${open.map((x) => x.index).join(', ')}` }
+      const out = modellingAgree(root, { rules: answers, model: 'haxjobs-app', reason: 'agreed in the app', now: w.now })
+      return { ok: true, said: out.plan?.agreed?.by === 'person' ? 'Recorded' : 'Recorded', revision: out.revision, plan: out.plan }
+    },
+  },
   prepare_interview: {
     label: 'Prepare me', kind: 'task', needs: ['app_id'], result: 'interview.md',
     does: 'Hax prepares the person for an interview or intro call: reads the role\'s papers and the model, and writes interview.md in the role\'s folder.',
@@ -123,11 +206,12 @@ function opOf(name) {
 /** What an operation would do, writing nothing. A task gives its brief and its result file, and whether that exists. */
 export function planOp(root, name, args = {}, { now = new Date() } = {}) {
   const o = opOf(name)
-  const r = roleOf(root, args.app_id, now)
+  const needsApp = (o.needs ?? []).includes('app_id')
+  const r = needsApp ? roleOf(root, args.app_id, now) : null
   const p = o.plan(root, r, args)
-  const out = { op: name, kind: o.kind, label: o.label, app_id: r.app_id, ...p }
+  const out = { op: name, kind: o.kind, label: o.label, ...(r ? { app_id: r.app_id } : {}), ...p }
   if (o.undo) out.undo = o.undo
-  if (o.result) {
+  if (o.result && r) {
     out.result = rel(r.app_id, o.result)
     out.exists = existsSync(join(folder(root, r.app_id), o.result))
   }
@@ -144,7 +228,7 @@ export function runOp(root, name, args = {}, { by, model, dryRun = false, now = 
   if (o.kind === 'task') return { ...planOp(root, name, args, { now }), wrote: false, next: 'Carry out the brief in prompt; the result goes in the file named by result.' }
   if (by !== 'owner' && by !== 'agent') throw new Error('hj op: by must be owner or agent')
   if (typeof model !== 'string' || !model.trim()) throw new Error('hj op: model is required (the caller, for example haxjobs-app)')
-  const r = roleOf(root, args.app_id, now)
+  const r = (o.needs ?? []).includes('app_id') ? roleOf(root, args.app_id, now) : null
   const out = o.run(root, r, args, { by, model, dryRun, now })
-  return { op: name, kind: 'instant', app_id: r.app_id, ...out, ...(o.undo ? { undo: o.undo } : {}), dry_run: dryRun, wrote: !dryRun }
+  return { op: name, kind: 'instant', ...(r ? { app_id: r.app_id } : {}), ...out, ...(o.undo ? { undo: o.undo } : {}), dry_run: dryRun, wrote: !dryRun }
 }

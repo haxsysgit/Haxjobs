@@ -128,3 +128,38 @@ test('hj op on the command line: list, plan, run, and the work log records the w
   assert.match(log, /not_for_me/)
   assert.ok(existsSync(join(root, 'WORKLOG.md')))
 })
+
+// ---- Plan 029 slice 3: the model's ops ----
+import { makeOwner } from '../../lab/fixtures/make.mjs'
+import { leaseAcquire, leaseRelease } from '../lib/modellease.mjs'
+import { get as modelGet } from '../lib/model.mjs'
+
+test('029: edit_fact writes the person\'s words, refuses a stale page value, and waits for a held lease', () => {
+  const root = makeOwner({ home: mkdtempSync(join(tmpdir(), 'hj-op-model-')) }).folder
+  const path = 'person/availability.work_schedule'
+  const before = modelGet(root, path)
+  assert.equal(before.ok, true)
+  const old = before.value
+  const next = 'Mitie, Amazon DHA2, 14:00 to 22:00, four on two off, from the app'
+  const out = runOp(root, 'edit_fact', { path, value: next, expect: old, words: 'The shift is 14:00 to 22:00, four on two off.' }, W)
+  assert.equal(out.ok, true, out.error)
+  assert.equal(modelGet(root, path).value, next)
+  const stale = runOp(root, 'edit_fact', { path, value: 'something else', expect: old, words: 'A stale page.' }, W)
+  assert.equal(stale.ok, false)
+  assert.match(stale.error, /not the expected/)
+  leaseAcquire(root, { holder: 'hax', model: 'deepseek-flash' })
+  const busy = runOp(root, 'edit_fact', { path, value: 'while leased', expect: next, words: 'While Hax writes.' }, W)
+  assert.equal(busy.ok, false)
+  assert.equal(busy.busy, true)
+  leaseRelease(root, { holder: 'hax' })
+  rmSync(join(root, '..'), { recursive: true, force: true })
+})
+
+test('029: change_fact is a task for Hax, with the fact, its history and where it went', () => {
+  const root = makeOwner({ home: mkdtempSync(join(tmpdir(), 'hj-op-change-')) }).folder
+  const out = planOp(root, 'change_fact', { path: 'person/availability.interview_times', quote: 'Weekdays 13:00-18:00', ask: 'Is this still current?' })
+  assert.equal(out.kind, 'task')
+  assert.match(out.prompt, /person\/availability\.interview_times/)
+  assert.match(out.prompt, /history/i)
+  rmSync(join(root, '..'), { recursive: true, force: true })
+})

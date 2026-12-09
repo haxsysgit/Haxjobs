@@ -137,6 +137,7 @@ import { siteSet, bankAdd, bankSet, logEntry, recordWrite } from '../lib/write.m
 import { listOps, planOp, runOp } from '../lib/ops.mjs'
 import { modelCheck, modelStatus, modelNames } from '../lib/modelmanage.mjs'
 import { modelAudit, asAuditText } from '../lib/modelaudit.mjs'
+import { viewModel, whereFact } from '../lib/modelview.mjs'
 import { leaseAcquire, leaseRelease, leaseShow, asLeaseText } from '../lib/modellease.mjs'
 import { addContact, stageContact, showContacts, dueContacts, importContacts, hiringManagerRoute } from '../lib/contact.mjs'
 import { rightToWorkDates, postingGates, asGatesText } from '../lib/gates.mjs'
@@ -175,6 +176,8 @@ const USAGE = `usage:
   hj model merge <from> <into> --why <text> [--dry-run] [--json]
   hj model migrate [--check] [--dry-run] [--json]
   hj model audit [--json]
+  hj model view [--json]
+  hj model where <path> [--json]
   hj model lease status|acquire|release
   hj modelling show|set|agree|check|plan|merge|due|market-data
   hj next [--json]
@@ -192,8 +195,8 @@ const USAGE = `usage:
   hj save <app_id ...> --reason <words> --by agent|owner --model <id> [--kind apply_later|mid_fill] [--by-date YYYY-MM-DD] [--url <u> --company <c> --role <r>] [--dry-run]
   hj save list [--json]
   hj op list [--json]   the operations: one thing the person asks for, with the app's button and Hax's tool as callers
-  hj op plan <name> --app <app_id> [--json]   what it would do; a task gives Hax's brief and its result file
-  hj op run <name> --app <app_id> --by owner|agent --model <id> [--client <who>] [--reason <words>] [--by-date YYYY-MM-DD] [--dry-run] [--json]
+  hj op plan <name> [--app <app_id> | --path <model path>] [--json]   what it would do; a task gives Hax's brief
+  hj op run <name> [--app <app_id> | --path <model path>] [--value <v>|--value-json <json>] [--expect <v>|--expect-json <json>] [--words <w>] --by owner|agent --model <id> [--client <who>] [--reason <words>] [--by-date YYYY-MM-DD] [--dry-run] [--json]
   hj unsave <app_id ...> --reason <words> --by agent|owner --model <id> [--dry-run]
   hj posting gates <app_id>|--file <posting> [--profile <profile>] [--json]
   hj posting save <app_id> --url <posting url> [--file <text read in the browser>] [--force] [--dry-run] [--json]
@@ -522,6 +525,26 @@ function modelCmd(sub, { pos, opt }) {
     if (!r.ok) { console.error(r.error); process.exit(1) }
     const did = sub === 'rename' ? `renamed ${r.from} to ${r.to}` : `merged ${r.from} into ${r.into}`
     console.log(r.dry_run ? `dry run: would have ${did}; nothing written` : `${did}: ${r.citations.length} file${r.citations.length === 1 ? '' : 's'} rewritten, ${r.objects_changed} object${r.objects_changed === 1 ? '' : 's'} changed, model revision ${r.revision}`)
+  } else if (sub === 'view') {
+    const r = refused(() => viewModel(root))
+    if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
+    console.log(`the model at revision ${r.revision}`)
+    for (const s of r.sections) {
+      console.log(`\n${s.title} (${s.state}): ${s.why}`)
+      if (!s.facts.length) console.log('  nothing here yet')
+      for (const f of s.facts) console.log(`  ${f.label}: ${f.display}${f.usage !== 'usable' ? ` [${f.meaning}]` : ''}`)
+    }
+  } else if (sub === 'where') {
+    if (!pos[0]) usage('model where needs a path, for example person/availability.employment_status')
+    const r = refused(() => whereFact(root, pos[0]))
+    if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
+    console.log(`${r.label}: ${r.display}`)
+    console.log('history:')
+    if (!r.history.length) console.log('  no recorded changes')
+    for (const h of r.history) console.log(`  ${h.at} (revision ${h.revision ?? '?'}): ${h.from === null || h.from === undefined ? 'set' : JSON.stringify(h.from)} -> ${JSON.stringify(h.to)}${h.why ? `: ${h.why}` : ''}`)
+    console.log('went:')
+    if (!r.went.length) console.log('  no file cites this yet')
+    for (const w of r.went) console.log(`  ${w.file}${w.sent ? ' (sent)' : ''}${w.app_id ? ` for ${w.app_id}` : ''}`)
   } else if (sub === 'audit') {
     const r = refused(() => modelAudit(root))
     if (opt.json) { console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1) }
@@ -705,7 +728,22 @@ function opCmd(sub, { pos, opt }) {
   try {
     if (sub === 'list') { const ops = listOps(); say({ ops }, ops.map((o) => `${o.name.padEnd(18)} ${o.kind.padEnd(8)} ${o.label}: ${o.does}`).join('\n')); return }
     const name = pos[0]
-    const args = { app_id: opt.app, ...(opt.reason ? { reason: opt.reason } : {}), ...(opt['by-date'] ? { by_date: opt['by-date'] } : {}) }
+    const value = opt['value-json'] !== undefined ? JSON.parse(opt['value-json']) : opt.value
+    const expect = opt['expect-json'] !== undefined ? JSON.parse(opt['expect-json']) : opt.expect
+    const args = {
+      ...(opt.app ? { app_id: opt.app } : {}),
+      ...(opt.path ? { path: opt.path } : {}),
+      ...(value !== undefined ? { value } : {}),
+      ...(expect !== undefined ? { expect } : {}),
+      ...(opt.words ? { words: opt.words } : {}),
+      ...(opt.quote ? { quote: opt.quote } : {}),
+      ...(opt.ask ? { ask: opt.ask } : {}),
+      ...(opt.id ? { id: opt.id } : {}),
+      ...(opt.index !== undefined ? { index: Number(opt.index) } : {}),
+      ...(opt.agree ? { agree: opt.agree === 'yes' || opt.agree === 'true' } : {}),
+      ...(opt.reason ? { reason: opt.reason } : {}),
+      ...(opt['by-date'] ? { by_date: opt['by-date'] } : {}),
+    }
     if (sub === 'plan') { const r = planOp(root, name, args); say(r, r.kind === 'task' ? `${r.title}\nresult: ${r.result}${r.exists ? ' (exists)' : ''}\n\n${r.prompt}` : r.says); return }
     if (sub === 'run') {
       const r = runOp(root, name, args, { by: opt.by, model: opt.model, dryRun: dry(opt) })

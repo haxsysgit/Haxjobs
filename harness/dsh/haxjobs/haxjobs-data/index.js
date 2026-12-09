@@ -54,6 +54,7 @@ export const READS = Object.freeze({
   people: Object.freeze(['contact', 'show', '--json']),
   today: Object.freeze(['today', '--json']),
   onboarding: Object.freeze(['onboard', 'view', '--json']),
+  profile: Object.freeze(['model', 'view', '--json']),
 })
 
 // Plan 017g slice 2: one role's papers for the canvas. Only these names, only inside that role's folder.
@@ -131,6 +132,16 @@ export async function runRead(q, { root, code = root, exec = promisify(execFile)
   if (!root) throw new Error('haxjobs-data: config.root (the person folder) is not set')
   const { stdout } = await exec(process.execPath, [join(code, 'hj', 'bin', 'hj.mjs'), ...args], { cwd: root, timeout, maxBuffer: MAX_BUFFER })
   return JSON.parse(stdout)
+}
+
+/** One fact and where it went (Plan 029): `hj model where`, refusing a path the model does not name. */
+export async function readFact(path, { root, code = root, exec = promisify(execFile), timeout = TIMEOUT_MS } = {}) {
+  if (typeof path !== 'string' || !path.trim()) throw Object.assign(new Error('a fact path is required'), { status: 400 })
+  try {
+    return await runHj(['model', 'where', path, '--json'], { root, code, exec, timeout })
+  } catch (error) {
+    throw Object.assign(error instanceof Error ? error : new Error(String(error)), { status: 400 })
+  }
 }
 
 /** Why a request is refused, or null when it comes from this server's own page. */
@@ -361,7 +372,9 @@ export function makeCreator(ctx, config = {}) {
   }
 }
 
-/** The op body: { op, app_id, by_date? } to run one, or { stop: sessionId } to stop a task. Throws a 400-shaped error. */
+export const MODEL_OPS = Object.freeze(new Set(['edit_fact', 'change_fact', 'agree_proposal']))
+
+/** The op body: { op, app_id } or { op, path, ... } to run one, or { stop: sessionId } to stop a task. */
 export function parseOp(body) {
   const bad = (m) => Object.assign(new Error(m), { status: 400 })
   if (body?.stop !== undefined) {
@@ -369,14 +382,42 @@ export function parseOp(body) {
     return { stop: body.stop }
   }
   if (typeof body?.op !== 'string' || !OP_NAME.test(body.op)) throw bad('op is not an operation name')
+  if (MODEL_OPS.has(body.op)) {
+    if (body.op === 'agree_proposal') {
+      const id = body.id ?? (Number.isInteger(body.index) ? body.index : null)
+      if (typeof id !== 'string' && !Number.isInteger(id)) throw bad('agree_proposal needs an id or an index')
+      if (typeof body.agree !== 'boolean') throw bad('agree must be true or false')
+      return { op: body.op, id: typeof id === 'string' ? id : undefined, ...(Number.isInteger(id) ? { index: id } : {}), agree: body.agree, ...(typeof body.words === 'string' ? { words: body.words } : {}) }
+    }
+    if (typeof body.path !== 'string' || !body.path.includes('/')) throw bad('path is not a model path')
+    return {
+      op: body.op, path: body.path,
+      ...(body.value !== undefined ? { value: body.value } : {}),
+      ...(body.expect !== undefined ? { expect: body.expect } : {}),
+      ...(typeof body.words === 'string' ? { words: body.words } : {}),
+      ...(typeof body.quote === 'string' ? { quote: body.quote } : {}),
+      ...(typeof body.ask === 'string' ? { ask: body.ask } : {}),
+    }
+  }
   if (typeof body?.app_id !== 'string' || !ROLE_ID.test(body.app_id)) throw bad('app_id is not a role id')
   if (body.by_date !== undefined && (typeof body.by_date !== 'string' || !OP_DATE.test(body.by_date))) throw bad('by_date must be YYYY-MM-DD')
   return { op: body.op, app_id: body.app_id, ...(body.by_date ? { by_date: body.by_date } : {}) }
 }
 
 /** The hj arguments for an op: plan (read-only) or run (as the app, the owner's caller). */
-export function opArgs(kind, { op, app_id, by_date }) {
-  const base = ['op', kind, op, '--app', app_id, '--json']
+export function opArgs(kind, opBody) {
+  const { op, app_id, by_date, path, value, expect, words, quote, ask, id, index, agree } = opBody
+  const base = ['op', kind, op, '--json']
+  if (app_id) base.splice(3, 0, '--app', app_id)
+  if (path) base.splice(3, 0, '--path', path)
+  if (value !== undefined) base.splice(base.length - 1, 0, typeof value === 'string' ? '--value' : '--value-json', typeof value === 'string' ? value : JSON.stringify(value))
+  if (expect !== undefined) base.splice(base.length - 1, 0, typeof expect === 'string' ? '--expect' : '--expect-json', typeof expect === 'string' ? expect : JSON.stringify(expect))
+  if (words) base.splice(base.length - 1, 0, '--words', words)
+  if (quote) base.splice(base.length - 1, 0, '--quote', quote)
+  if (ask) base.splice(base.length - 1, 0, '--ask', ask)
+  if (id) base.splice(base.length - 1, 0, '--id', id)
+  if (Number.isInteger(index)) base.splice(base.length - 1, 0, '--index', String(index))
+  if (typeof agree === 'boolean') base.splice(base.length - 1, 0, '--agree', agree ? 'yes' : 'no')
   if (kind === 'plan') return base
   return [...base, '--by', OP_CALLER.by, '--model', OP_CALLER.model, '--client', OP_CALLER.client, ...(by_date ? ['--by-date', by_date] : [])]
 }
@@ -562,7 +603,7 @@ export function makeDocument({ port, hj }) {
 }
 
 /** The route's resource: GET /haxjobs/read?q=<name>. */
-export function makeResource({ port, read, role, model, roles, documents, cv }) {
+export function makeResource({ port, read, role, model, roles, documents, cv, fact }) {
   return async (request) => {
     const why = guard(request, { port: typeof port === 'function' ? port() : port })
     if (why) return json(403, { ok: false, error: why })
@@ -603,7 +644,14 @@ export function makeResource({ port, read, role, model, roles, documents, cv }) 
         return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
       }
     }
-    if (!planRead(q)) return json(400, { ok: false, error: `"${q}" is not a read; the reads are ${Object.keys(READS).join(', ')}, role, model` })
+    if (q === 'fact') {
+      try {
+        return json(200, { ok: true, q, data: await fact(params.get('path') ?? '') })
+      } catch (error) {
+        return json(error?.status === 400 ? 400 : 500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
+      }
+    }
+    if (!planRead(q)) return json(400, { ok: false, error: `"${q}" is not a read; the reads are ${Object.keys(READS).join(', ')}, role, model, fact` })
     try {
       return json(200, { ok: true, q, data: await read(q) })
     } catch (error) {
@@ -617,7 +665,7 @@ export function apply(ctx, config = {}) {
     const root = config.root
     if (!root) throw new Error('haxjobs-data: config.root is required (the person folder)')
     const code = config.code ?? root
-    const resource = makeResource({ port: () => ctx.webServer.port, read: (q) => runRead(q, { root, code }), role: (id) => readRole(id, { root }), model: () => readModel({ root }), roles: () => readRoles({ root }), documents: () => readDocuments({ root }), cv: (name) => readCv({ root, name }) })
+    const resource = makeResource({ port: () => ctx.webServer.port, read: (q) => runRead(q, { root, code }), role: (id) => readRole(id, { root }), model: () => readModel({ root }), fact: (path) => readFact(path, { root, code }), roles: () => readRoles({ root }), documents: () => readDocuments({ root }), cv: (name) => readCv({ root, name }) })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: ROUTE, resource }))
     // Plan 017i slice 3: the one write, and it is a message to Hax, not a campaign write.
     const create = makeCreator(ctx, config)

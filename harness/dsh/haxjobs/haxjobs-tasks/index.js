@@ -187,7 +187,7 @@ export const WRITES = new Set(['timeline_add', 'posting_save', 'bank_add', 'bank
   'pack', 'fill_record', 'hold_set', 'hold_lift', 'save_role', 'unsave_role', 'contact_add', 'contact_stage', 'mail_decide',
   'mail_apply', 'handoff', 'log_entry', 'site_set', 'review_record', 'op_run'])
 // 017k: an op_run for a task writes nothing itself (Hax does the work after it), so it is not a write.
-export const TASK_OPS = new Set(['prepare_interview'])
+export const TASK_OPS = new Set(['prepare_interview', 'change_fact'])
 const RECEIPT_ARGS = ['app_id', 'event', 'kind', 'path', 'key', 'id', 'contact_id', 'name', 'host', 'title', 'reason', 'until', 'site', 'question', 'surface', 'channel']
 const RECEIPT_TURNS = 60
 const ARG_LEN = 120
