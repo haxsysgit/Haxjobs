@@ -161,7 +161,7 @@ export function boxes(fields) {
     // A right-to-work confirmation is a fact the pack holds; a scheme or licence eligibility, a credit check,
     // a contract or a fee is the person's (Plan 024 Global constraints, from rules 6, 7 and 19).
     if (/credit|fraud|licen[cs]e|scheme|contract|fee|guarantee/i.test(label)) person.push(field.label)
-    else if (/privacy|terms|conditions|consent|true and accurate|minimum age|declaration|right to work|eligible to work/i.test(label) && !/marketing|third.party|newsletter|job alerts|partner/i.test(label)) tick.push(field.ref)
+    else if (/privacy|terms|conditions|consent|true and accurate|minimum age|declaration|right to work|eligible to work/i.test(label) && !/marketing|third.party|newsletter|job alerts|partner|future opportunit|contact me about|talent pool/i.test(label)) tick.push(field.ref)
   }
   return { tick, person }
 }

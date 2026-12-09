@@ -35,6 +35,10 @@
     {
       "match": "wlt.wd3.myworkdayjobs.com/*",
       "file": "workday/williams-lea-operator.json"
+    },
+    {
+      "match": "jobs.lever.co/*",
+      "file": "lever/spotify-fullstack.json"
     }
   ]
 }
