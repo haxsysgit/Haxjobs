@@ -6,12 +6,14 @@
 // id), 'paths', 'object' (with `keys`), 'any'. Every field may also be null (unknown). `form` marks a field whose
 // values default to usage form_only: it goes into a form field that asks for it, never into prose.
 
+export const SCHEMA = 'hax.model/3'
+export const SOURCE_SCHEMA = 'hax.model.sources/3'
 export const STATUS = ['user_reported', 'document_reported', 'derived', 'unresolved', 'unknown']
 /** Statuses whose values may go out at all (usage then says where). */
 export const OUT_STATUS = ['user_reported', 'document_reported', 'derived']
 export const USAGE = ['usable', 'qualify_if_used', 'form_only', 'confirm_first', 'history_only']
 export const META_KEYS = ['source', 'status', 'usage', 'usage_note', 'basis', 'recorded_on']
-export const CHANGE_ACTIONS = ['added', 'corrected', 'moved_to_history', 'usage_changed', 'schema_changed']
+export const CHANGE_ACTIONS = ['added', 'corrected', 'moved_to_history', 'usage_changed', 'schema_changed', 'renamed', 'merged']
 export const SKILL_KINDS = ['language', 'framework', 'library', 'database', 'platform', 'tool', 'practice', 'domain']
 /** Skill kinds lint looks for by name in a sentence. Practices and domains are ordinary words ("testing"). */
 export const NAMED_KINDS = ['language', 'framework', 'library', 'database', 'platform', 'tool']
@@ -43,7 +45,7 @@ export const TYPES = {
       },
       availability: {
         employment_status: obj(['current_employer', 'form_answer', 'since']), notice: 'text', earliest_start: 'text',
-        planned_absences: 'any', interview_times: 'text',
+        planned_absences: 'any', interview_times: 'text', work_schedule: 'text',
       },
       equality: { gender: 'text', ethnic_origin: 'text', disability: 'text', religion: 'text', sexual_orientation: 'text' },
       background: { dbs: 'text', declarations: 'any', languages: 'list', commitments_to_other_employers: 'text', further_qualifications: 'any' },

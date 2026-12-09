@@ -13,7 +13,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import {
-  APP_ID, CHANGE_ACTIONS, DATE, DETAIL_KEYS, GAP_KINDS, ID, META_KEYS, OUT_STATUS, PATH, SKILL_KINDS, SLUG,
+  APP_ID, CHANGE_ACTIONS, DATE, DETAIL_KEYS, GAP_KINDS, ID, META_KEYS, OUT_STATUS, PATH, SCHEMA, SKILL_KINDS, SLUG,
   SOURCE_KINDS, STATUS, TYPES, TYPE_NAMES, USAGE, USED_BY, fieldsOf, formFieldsOf, PRIVATE,
 } from '../schema/types.mjs'
 
@@ -238,8 +238,8 @@ export function buildModel({ header, list, changes = [], themes = [] }) {
     }
   }
   return {
-    schema: 'hax.model/2',
     ...header,
+    schema: SCHEMA,
     themes,
     objects,
     changes,

@@ -15,6 +15,14 @@
 //   hj model build [--check] [--force] [--usable]   rebuild the person's model from the objects under model/ (Plan 021)
 //   hj model usable [--type t] [--theme t] [--all] [--json]   a summary of the values outgoing text may use; the
 //                                  list for one type or theme, or --all (Plan 012.6: the full list is 39,000 characters)
+//   hj model check [--strict] [--json]   identity, names, build and determinism; --strict refuses a legacy id
+//   hj model status [--json]   revision, objects by type, the name registry, legacy ids, whether the built file matches
+//   hj model names [--write] [--json]   the canonical name registry; --write regenerates it from the objects (Plan 028)
+//   hj model rename <old> <new> --why <text> [--dry-run] [--json]   one object id and every reference to it, atomically
+//   hj model merge <from> <into> --why <text> [--dry-run] [--json]   one object into another of its type, every reference rewritten
+//   hj model migrate [--check] [--dry-run] [--json]   bring the model source to hax.model.sources/3 and rebuild the /3 model
+//   hj model audit [--json]   the seven blocks, their state, what is missing, and duplicate, unused, stale, conflict and citation findings
+//   hj model lease status|acquire|release [--by <name>] [--model <id>] [--ttl <minutes>] [--json]   the one writer
 //   hj hold set|lift <id ...>|--company <c> --reason --by --model; hj hold list   put roles or contacts aside (013.5 E)
 //   hj save <app_id ...> --reason --by --model; hj save list; hj unsave <app_id ...>   saved roles (013.5 G)
 //   hj op list | plan <name> --app <id> | run <name> --app <id> --by --model   operations, the app's and Hax's (017k)
@@ -66,6 +74,15 @@
 //                                  today's inbox, questions waiting, recent outcomes, last handoff
 //   hj handoff --doing <text> --next <text> [--question <text> ...] [--file <path> ...] [--dry-run]
 //                                  write state/handoff.json for the next session
+//   hj modelling show [--json]      Hax's modelling plan: the blocks and their actions, the selected voices and their
+//                                  contributions, the route hypotheses, the search, the gaps and the person's agreement
+//   hj modelling set --file <json> --model <id> [--by agent|owner] [--dry-run] [--json]   the next revision of the plan
+//   hj modelling agree [--correction <text> ...] [--rule <n>=yes|no[:words] ...] --model <id> [--dry-run] [--json]   the person's agreement
+//   hj modelling check [--for-action] [--json]   the plan against the model and the audit; --for-action needs agreement
+//   hj modelling plan [--json]      the plan the audit and the selection rules propose, before the voices run; writes nothing
+//   hj modelling merge --file <json> [--selection <json>] [--json]   the voice contributions as one voices object
+//   hj modelling due [--json] [--asked]   why the plan needs work: no plan after onboarding, a model change, a route
+//                                  expectation failed or a review date passed, a step marked failed, or the person asks
 //   hj try <url> [--hax] [--keep] [--keep-copy] [--peak-ok]
 //                 rehearse a role on DeepSeek in a throwaway copy, narrated; --hax runs it through
 //                 the hax bundle's rows and starts from the brief; one line kept in logs/tries.jsonl
@@ -106,6 +123,8 @@ import { join, dirname, resolve } from 'node:path'
 import { tryRun, screen } from '../lib/try.mjs'
 import { tidy, PREFIXES } from '../lib/tidy.mjs'
 import { brief, asBriefText, handoff } from '../lib/state.mjs'
+import { marketData, asMarketText } from '../lib/market.mjs'
+import { modellingShow, modellingSet, modellingAgree, modellingCheck, asModellingText, proposePlan, asPlanText, mergeVoices as mergeModellingVoices, modellingDue, asModellingDueText } from '../lib/modelling.mjs'
 import { recordFill } from '../lib/fill.mjs'
 import { recordSeen } from '../lib/bank.mjs'
 import { planRefill, verifyPage } from '../lib/refill.mjs'
@@ -116,6 +135,9 @@ import { asTraceText } from '../lib/trace.mjs'
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
 import { siteSet, bankAdd, bankSet, logEntry, recordWrite } from '../lib/write.mjs'
 import { listOps, planOp, runOp } from '../lib/ops.mjs'
+import { modelCheck, modelStatus, modelNames } from '../lib/modelmanage.mjs'
+import { modelAudit, asAuditText } from '../lib/modelaudit.mjs'
+import { leaseAcquire, leaseRelease, leaseShow, asLeaseText } from '../lib/modellease.mjs'
 import { addContact, stageContact, showContacts, dueContacts, importContacts, hiringManagerRoute } from '../lib/contact.mjs'
 import { rightToWorkDates, postingGates, asGatesText } from '../lib/gates.mjs'
 import { seniorityCheck, asSeniorityText, postingTitle } from '../lib/seniority.mjs'
@@ -123,7 +145,7 @@ import { savePosting } from '../lib/posting.mjs'
 import { findSite, asSiteText } from '../lib/sites.mjs'
 import { add as documentAdd, text as documentText, list as documentList, asText as asDocumentText } from '../lib/document.mjs'
 import { where as onboardingWhere, note as addNote, notes as listNotes, asNotesText, set as setOnboarding, ask as askOnboard, gaps as onboardGaps, asGapsText, positioning as setPositioning, finish as finishOnboarding, view as onboardView } from '../lib/onboard.mjs'
-import { modelSet, modelAdd } from '../lib/modelset.mjs'
+import { modelSet, modelAdd, modelRename, modelMerge, modelMigrate } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds, asHoldList } from '../lib/hold.mjs'
 import { loadAgencies, addBranch, recordCall, setRegistration, dueCalls, asAgencyList, asAgencyShow, asAgencyDue } from '../lib/agency.mjs'
@@ -146,6 +168,15 @@ const USAGE = `usage:
   hj lint <app_id> | <files...>
   hj model build [--check] [--force] [--usable]
   hj model usable [--type <type>] [--theme <theme>] [--all] [--json]
+  hj model check [--strict] [--json]
+  hj model status [--json]
+  hj model names [--write] [--json]
+  hj model rename <old> <new> --why <text> [--dry-run] [--json]
+  hj model merge <from> <into> --why <text> [--dry-run] [--json]
+  hj model migrate [--check] [--dry-run] [--json]
+  hj model audit [--json]
+  hj model lease status|acquire|release
+  hj modelling show|set|agree|check|plan|merge|due|market-data
   hj next [--json]
   hj today [--json]
   hj agency list [--json]
@@ -324,6 +355,21 @@ function timeline(sub, { pos, opt }) {
     console.log(opt.json ? JSON.stringify(r, null, 2) : asReportText(r))
     return
   }
+  if (sub === 'plan') {
+    const r = refused(() => proposePlan(root))
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(asPlanText(r))
+    return
+  }
+  if (sub === 'merge') {
+    if (!opt.file) usage('modelling merge needs --file <drafts.json>')
+    const drafts = JSON.parse(readFileSync(opt.file, 'utf8').replace(/^﻿/, ''))
+    const selection = opt.selection ? JSON.parse(readFileSync(opt.selection, 'utf8').replace(/^﻿/, '')) : null
+    const r = refused(() => mergeModellingVoices(drafts, selection))
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(JSON.stringify(r, null, 2))
+    return
+  }
   if (sub === 'check') {
     const r = check(file, campaignId)
     if (opt.json) console.log(JSON.stringify(r, null, 2))
@@ -421,19 +467,105 @@ function modelCmd(sub, { pos, opt }) {
     const r = cited(root, pos[0])
     if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
     console.log(r.files.length ? r.files.map((x) => `${x.file}${x.sent ? ' (sent)' : ''}`).join('\n') : `no file cites ${pos[0]}`)
+  } else if (sub === 'lease') {
+    const action = pos[0] ?? 'status'
+    if (action === 'status') {
+      const lease = leaseShow(root)
+      if (opt.json) { console.log(JSON.stringify({ lease, file: paths(root).modelSources + '/LEASE.json' }, null, 1)); return }
+      console.log(asLeaseText(lease, root))
+      return
+    }
+    if (action === 'acquire') {
+      if (!opt.by) usage('model lease acquire needs --by <name>')
+      const lease = refused(() => leaseAcquire(root, { holder: opt.by, model: opt.model ?? 'unknown', ttlMinutes: opt.ttl ? Number(opt.ttl) : 60 }))
+      if (opt.json) { console.log(JSON.stringify(lease, null, 1)); return }
+      console.log(asLeaseText(lease, root))
+      return
+    }
+    if (action === 'release') {
+      if (!opt.by) usage('model lease release needs --by <name>')
+      const r = refused(() => leaseRelease(root, { holder: opt.by }))
+      if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
+      console.log(r.released ? 'model lease released' : 'no model lease to release')
+      return
+    }
+    usage('model lease takes status, acquire or release')
   } else if (sub === 'set') {
     if (!pos[0] || (pos[1] === undefined && opt['value-json'] === undefined)) usage('model set needs <path> <value> (or --value-json), --source "<the owner\'s words>" or --source-id, and --why')
     const value = opt['value-json'] !== undefined ? JSON.parse(opt['value-json']) : pos[1]
     const expect = opt['expect-json'] !== undefined ? JSON.parse(opt['expect-json']) : opt.expect
-    const r = modelSet(root, { path: pos[0], value, expect, source: opt.source ?? null, sourceId: opt['source-id'] ?? null, sourceName: opt['source-name'] ?? null, why: opt.why, status: opt.status ?? null, usage: opt.usage ?? null, usageNote: opt['usage-note'] ?? null, dryRun: dry(opt) })
+    const r = withLease(root, opt, () => modelSet(root, { path: pos[0], value, expect, source: opt.source ?? null, sourceId: opt['source-id'] ?? null, sourceName: opt['source-name'] ?? null, why: opt.why, status: opt.status ?? null, usage: opt.usage ?? null, usageNote: opt['usage-note'] ?? null, dryRun: dry(opt) }), dry(opt))
     printModelChange(r, opt)
   } else if (sub === 'add') {
     if (!pos[0] || (!opt.values && !opt['values-file'])) usage('model add needs <type/slug>, --values \'<json>\' or --values-file, --source or --source-id, and --why')
     const values = JSON.parse(opt['values-file'] ? readFileSync(opt['values-file'], 'utf8') : opt.values)
     let r
-    try { r = modelAdd(root, { id: pos[0], values, source: opt.source ?? null, sourceId: opt['source-id'] ?? null, sourceName: opt['source-name'] ?? null, why: opt.why, status: opt.status, usage: opt.usage, dryRun: dry(opt) }) } catch (err) { r = { ok: false, error: err.message } }
+    try { r = withLease(root, opt, () => modelAdd(root, { id: pos[0], values, source: opt.source ?? null, sourceId: opt['source-id'] ?? null, sourceName: opt['source-name'] ?? null, why: opt.why, status: opt.status, usage: opt.usage, dryRun: dry(opt) }), dry(opt)) } catch (err) { r = { ok: false, error: err.message } }
     printModelChange(r, opt)
+  } else if (sub === 'migrate') {
+    const r = withLease(root, opt, () => modelMigrate(root, { check: opt.check === true, dryRun: dry(opt) }), opt.check === true || dry(opt))
+    if (opt.json) { console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1) }
+    if (r.check) {
+      console.log(r.needs_migration ? `the model needs migration: ${r.from ?? 'no source schema'} -> ${r.to}${r.built !== r.to.replace('sources/', '') ? ` (built file ${r.built ?? 'missing'})` : ''}; run hj model migrate` : `the model is at ${r.to}; no migration needed`)
+      process.exit(r.ok ? 0 : 1)
+    }
+    if (!r.ok) { console.error(r.error); process.exit(1) }
+    if (r.dry_run) console.log(`dry run: would migrate ${r.from_schema ?? 'no source schema'} to ${r.to_schema}; nothing written`)
+    else console.log(r.migrated ? `migrated the model to ${r.to_schema}, revision ${r.revision}` : `the model is at ${r.to_schema}, revision ${r.revision}`)
+  } else if (sub === 'rename' || sub === 'merge') {
+    const what = sub === 'rename' ? ['old', 'new'] : ['from', 'into']
+    if (!pos[0] || !pos[1] || !opt.why) usage(`model ${sub} needs <${what[0]}> <${what[1]}> --why <text>`)
+    const r = withLease(root, opt, () => sub === 'rename'
+      ? modelRename(root, { from: pos[0], to: pos[1], why: opt.why, dryRun: dry(opt) })
+      : modelMerge(root, { from: pos[0], into: pos[1], why: opt.why, dryRun: dry(opt) }), dry(opt))
+    if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
+    if (!r.ok) { console.error(r.error); process.exit(1) }
+    const did = sub === 'rename' ? `renamed ${r.from} to ${r.to}` : `merged ${r.from} into ${r.into}`
+    console.log(r.dry_run ? `dry run: would have ${did}; nothing written` : `${did}: ${r.citations.length} file${r.citations.length === 1 ? '' : 's'} rewritten, ${r.objects_changed} object${r.objects_changed === 1 ? '' : 's'} changed, model revision ${r.revision}`)
+  } else if (sub === 'audit') {
+    const r = refused(() => modelAudit(root))
+    if (opt.json) { console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1) }
+    console.log(asAuditText(r))
+    if (!r.ok) process.exit(1)
+  } else if (sub === 'check') {
+    const r = modelCheck(root, { strict: opt.strict === true })
+    if (opt.json) { console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1) }
+    if (r.ok) {
+      console.log(`the model is sound: revision ${r.status.revision}, ${r.status.objects} objects, ${r.status.names} names`)
+      for (const w of r.warnings) console.log(`  legacy: ${w}`)
+    } else {
+      console.error(`model: ${r.problems.length} problem${r.problems.length === 1 ? '' : 's'}:`)
+      for (const p of r.problems) console.error(`  ${p}`)
+      for (const w of r.warnings) console.error(`  legacy: ${w}`)
+      process.exit(1)
+    }
+  } else if (sub === 'status') {
+    const r = modelStatus(root)
+    if (opt.json) { console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1) }
+    console.log(`model revision ${r.revision}: ${r.objects} objects, ${r.names} names, ${r.legacy} legacy id${r.legacy === 1 ? '' : 's'}`)
+    console.log(`  by type: ${Object.entries(r.by_type).map(([k, n]) => `${k} ${n}`).join(', ')}`)
+    if (r.blocks) console.log(`  blocks: ${r.blocks.rich} rich, ${r.blocks.thin} thin, ${r.blocks.empty} empty (hj model audit)`)
+    if (r.lease) console.log(`  lease: ${r.lease.holder} (${r.lease.model ?? 'unknown'}) until ${r.lease.expires}`)
+    console.log(`  built file: ${r.built_matches ? 'matches the objects' : 'differs; run hj model build'}`)
+    if (r.problems?.length) { for (const p of r.problems) console.error(`  ${p}`); process.exit(1) }
+  } else if (sub === 'names') {
+    const r = withLease(root, opt, () => modelNames(root, { write: opt.write === true, dryRun: dry(opt) }), !opt.write || dry(opt))
+    if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
+    console.log(`${r.dry_run ? 'dry run: would write' : r.written ? 'wrote' : 'registry'} ${r.file}${r.changed ? ' (changed)' : ' (in step with the objects)'}`)
+    for (const [id, e] of Object.entries(r.names.names)) console.log(`  ${id}${e.legacy ? ' (legacy)' : ''}: ${e.key} -> ${e.canonical}${e.aliases?.length ? ` [${e.aliases.join(', ')}]` : ''}`)
   } else usage(`unknown model command "${sub ?? ''}"`)
+}
+
+function withLease(root, opt, fn, skip = false) {
+  if (skip) return fn()
+  const holder = opt.by ?? 'hj CLI'
+  const lease = refused(() => leaseAcquire(root, { holder, model: opt.model ?? 'unknown', ttlMinutes: opt.ttl ? Number(opt.ttl) : 60 }))
+  const release = () => { try { leaseRelease(root, { holder }) } catch { /* the write already reported */ } }
+  // refused() exits the process, and process.exit skips finally: release before any exit (028 review B1).
+  let r
+  try { r = fn() } catch (err) { release(); console.error(err.message); process.exit(1) }
+  release()
+  return r
 }
 
 function printModelChange(r, opt) {
@@ -610,7 +742,22 @@ function reviewCmd(sub, { pos, opt }) {
   const root = findRoot()
   if (!pos[0]) usage(`review ${sub ?? ''} needs the draft file`)
   try {
-    if (sub === 'check') {
+    if (sub === 'plan') {
+    const r = refused(() => proposePlan(root))
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(asPlanText(r))
+    return
+  }
+  if (sub === 'merge') {
+    if (!opt.file) usage('modelling merge needs --file <drafts.json>')
+    const drafts = JSON.parse(readFileSync(opt.file, 'utf8').replace(/^﻿/, ''))
+    const selection = opt.selection ? JSON.parse(readFileSync(opt.selection, 'utf8').replace(/^﻿/, '')) : null
+    const r = refused(() => mergeModellingVoices(drafts, selection))
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(JSON.stringify(r, null, 2))
+    return
+  }
+  if (sub === 'check') {
       const r = checkReview(root, pos[0])
       console.log(opt.json ? JSON.stringify(r, null, 1) : !r.public ? `${r.draft} is not a public piece; no review is needed.` : r.ready_for_owner ? `${r.draft}: reviewed and unchanged since; it may go to the owner.` : [`${r.draft}: not ready for the owner.`, ...r.problems.map((p) => `  - ${p}`)].join('\n'))
       if (!r.ready_for_owner) process.exitCode = 1
@@ -798,6 +945,77 @@ function contactCmd(sub, { pos, opt }) {
     return
   }
   usage(`unknown contact command "${sub ?? ''}"`)
+}
+
+function modellingCmd(sub, { opt }) {
+  const root = findRoot()
+  if (sub === 'show') {
+    const plan = refused(() => modellingShow(root))
+    if (opt.json) { console.log(JSON.stringify({ plan, file: display(root, join(paths(root).modelSources, 'modelling.json')) }, null, 2)); return }
+    console.log(asModellingText(plan))
+    return
+  }
+  if (sub === 'set') {
+    if (!opt.file) usage('modelling set needs --file <plan.json>')
+    if (!opt.model) usage('modelling set needs --model <id> (for example deepseek-flash)')
+    const plan = JSON.parse(readFileSync(opt.file, 'utf8').replace(/^﻿/, ''))
+    const r = refused(() => modellingSet(root, plan, { by: opt.by ?? 'agent', model: opt.model, reason: opt.reason ?? null, dryRun: dry(opt) }))
+    if (!dry(opt)) recordWrite(root, { tool: 'modelling_set', args: { by: opt.by ?? 'agent', model: opt.model, reason: opt.reason ?? null }, result: r, client: 'hj modelling (command line)' })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    if (r.dry_run) { console.log(`dry run: would write modelling plan revision ${r.revision}; nothing written.`); return }
+    console.log(`modelling plan revision ${r.revision}, written ${r.written}`)
+    return
+  }
+  if (sub === 'agree') {
+    if (!opt.model) usage('modelling agree needs --model <id> (for example deepseek-flash)')
+    // --rule <n>=yes|no[:the person's words], once per proposed rule.
+    const rules = (opt.rule ?? []).map((s) => {
+      const m = /^(\d+)=(yes|no)(?::(.*))?$/.exec(String(s).trim())
+      if (!m) usage('modelling agree --rule takes <n>=yes or <n>=no, with the person\'s words after a colon')
+      return { index: Number(m[1]), answer: m[2], words: m[3]?.trim() || null }
+    })
+    const r = refused(() => modellingAgree(root, { corrections: opt.correction, rules, model: opt.model, reason: opt.reason ?? null, dryRun: dry(opt) }))
+    if (!dry(opt)) recordWrite(root, { tool: 'modelling_agree', args: { corrections: opt.correction, rules, model: opt.model, reason: opt.reason ?? null }, result: r, client: 'hj modelling (command line)' })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    if (r.dry_run) { console.log(`dry run: would write modelling plan revision ${r.revision}; nothing written.`); return }
+    console.log(`modelling plan agreed, revision ${r.revision}${r.plan.agreed.corrections.length ? `; corrections kept: ${r.plan.agreed.corrections.join(' | ')}` : ''}`)
+    return
+  }
+  if (sub === 'due') {
+    const r = refused(() => modellingDue(root, { asked: opt.asked === true }))
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(asModellingDueText(r))
+    return
+  }
+  if (sub === 'market-data') {
+    const r = refused(() => marketData(root))
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(asMarketText(r))
+    return
+  }
+  if (sub === 'plan') {
+    const r = refused(() => proposePlan(root))
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(asPlanText(r))
+    return
+  }
+  if (sub === 'merge') {
+    if (!opt.file) usage('modelling merge needs --file <drafts.json>')
+    const drafts = JSON.parse(readFileSync(opt.file, 'utf8').replace(/^﻿/, ''))
+    const selection = opt.selection ? JSON.parse(readFileSync(opt.selection, 'utf8').replace(/^﻿/, '')) : null
+    const r = refused(() => mergeModellingVoices(drafts, selection))
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(JSON.stringify(r, null, 2))
+    return
+  }
+  if (sub === 'check') {
+    const r = refused(() => modellingCheck(root, { forAction: opt['for-action'] === true }))
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); process.exit(r.ok ? 0 : 1) }
+    if (r.ok) console.log(`the modelling plan is sound${opt['for-action'] ? ' and agreed for action' : ''}`)
+    else { console.error(`modelling: ${r.problems.length} problem${r.problems.length === 1 ? '' : 's'}:`); for (const p of r.problems) console.error(`  ${p}`); process.exit(1) }
+    return
+  }
+  usage(`unknown modelling command "${sub ?? ''}": show, set, agree or check`)
 }
 
 function logCmd({ opt }) {
@@ -1209,7 +1427,7 @@ else if (cmd === 'timeline') timeline(sub, parse(rest))
 else if (cmd === 'pack') packCmd(parse(all))
 else if (cmd === 'answer') answerCmd(parse(all))
 else if (cmd === 'lint') lintCmd(parse(all))
-else if (cmd === 'model') modelCmd(sub, parse(rest, ['all', 'check', 'force', 'usable']))
+else if (cmd === 'model') modelCmd(sub, parse(rest, ['all', 'check', 'force', 'usable', 'write', 'strict']))
 else if (cmd === 'cv') cvCmd(sub, rest)
 else if (cmd === 'fill') fillCmd(sub, parse(rest))
 else if (cmd === 'bank') bankCmd(sub, parse(rest, [], ['wording', 'remove-wording']))
@@ -1221,6 +1439,7 @@ else if (cmd === 'log') logCmd(parse(all, [], ['done', 'file']))
 else if (cmd === 'refill') refillCmd(parse(all))
 else if (cmd === 'brief') briefCmd(parse(all))
 else if (cmd === 'handoff') handoffCmd(parse(all, [], ['question', 'file']))
+else if (cmd === 'modelling') modellingCmd(sub, parse(rest, ['for-action', 'asked'], ['correction', 'rule']))
 else if (cmd === 'tidy') tidyCmd(parse(all, ['yes', 'all']))
 else if (cmd === 'try') tryCmd(parse(all, ['keep', 'hax']))
 else if (cmd === 'source') sourceCmd(sub, parse(rest, ['write'])).catch((err) => { console.error(err.message); process.exit(1) })
