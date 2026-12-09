@@ -17,6 +17,12 @@ agent (Hax or Claude Code)
        extension/core.js          each tool as CDP calls, on HaxJobs group tabs only
 ```
 
+For tests and scenarios there is a second bin over recorded pages, `bin/hax-browser-recorded-mcp.mjs
+--pages=lab/fixtures/pages`: the same 28 tools and JSON-RPC (both bins share `lib/stdio.mjs`), reading a page index and
+its accessibility trees from files instead of Chrome, with a URL that has no recording answered by a page titled "Not
+recorded". `lab/fixtures/pages/from-fill.mjs` makes a page from a fill record, taking the labels and kinds only and
+never a value.
+
 | Folder | What |
 |---|---|
 | `extension/` | load unpacked in `chrome://extensions`; its id is fixed by the manifest key |

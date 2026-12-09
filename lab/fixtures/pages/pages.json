@@ -1,0 +1,12 @@
+{
+  "pages": [
+    {
+      "match": "jobs.ashbyhq.com/juro/*/application",
+      "file": "ashby/juro-ai-engineer.json"
+    },
+    {
+      "match": "jobs.ocs.com/vacancies/*/*",
+      "file": "eploy/ocs-cleaner-dagenham.json"
+    }
+  ]
+}
