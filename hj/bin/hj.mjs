@@ -58,6 +58,8 @@
 //                                  record one question before asking it; the seventh closes the budget
 //   hj onboard note --kind thin|unmeasured|unclear|conflict|passing|reach|transferable --about <path>
 //                 --line "<the person's line>" --note "<what Hax noticed>" [--dry-run]
+//   hj import campaign --from <old checkout> --to <person folder> [--replace] [--dry-run] [--json]
+//                 copy an old-layout campaign into a person folder by the manifest's path keys; never secrets (Plan 022)
 //   hj init <full name> [--dry-run] [--home <dir>]   one person's folder under HAXJOBS_HOME (Plan 021): manifest,
 //                                  model at revision 0, documents, bank, rules, campaign, its own git history
 //   hj brief [--json]              one short briefing: person, model revision, onboarding state, roles in flight,
@@ -69,7 +71,8 @@
 //                 the hax bundle's rows and starts from the brief; one line kept in logs/tries.jsonl
 //   hj tidy [--yes] [--all]         list the temp folders hj left behind; --yes removes them
 //   hj site find <host|url> | --platform <platform> [--json]   the shared site registry's record: kind, watch, apply,
-//                                  bot sensitivity, skills, and the employers this person records on it (Plan 021)
+//                                  bot sensitivity, skills, the employers this person records on it (Plan 021), and for
+//                                  a full URL the action and that action's skills (Plan 023)
 //   hj site set "<employer>" [--add employer|agency|job_board] key=value key+=value ... [--dry-run]
 //   hj site set --platform <platform> key=value key+=value ... [--dry-run]
 //                 change one site record, checked by the source check before it is written (Plan 012.6)
@@ -129,6 +132,7 @@ import { recordReview, checkReview } from '../lib/review.mjs'
 import { checkLive, liveChecksDue, asCheckText } from '../lib/surface.mjs'
 import { writeMap, checkMap, where, asWhereText } from '../lib/repomap.mjs'
 import { initPerson } from '../lib/init.mjs'
+import { importCampaign, asImportText } from '../lib/importer.mjs'
 import { status as repoStatus, commitSince } from '../lib/git.mjs'
 import { profileList, showProfile, loadProfiles, route, asRouteText, gate, asGateText, profileOf, withProfiles, profileIds, asListText as asProfileList, asShowText as asProfileShow, addProfile, cutProfile, setGates } from '../lib/profile.mjs'
 
@@ -193,6 +197,7 @@ const USAGE = `usage:
   hj profile gates --min-hours <n> --min-rate <n> --zero-hour refuse|allow --licence name_missing|skip --why "<words>" [--dry-run]
   hj onboard ask --about <path> --line "<their line>" [--question "<wording>"] [--dry-run]
   hj onboard note --kind <kind> --about <path> --line "<their line>" --note "<what Hax noticed>" [--dry-run]
+  hj import campaign --from <old checkout> --to <person folder> [--replace] [--dry-run] [--json]
   hj init <full name> [--dry-run] [--home <dir>]
   hj brief [--json]
   hj handoff --doing <text> --next <text> [--question <text> ...] [--file <path> ...] [--dry-run] [--json]
@@ -1144,6 +1149,15 @@ function whereCmd({ pos }) {
   console.log(value)
 }
 
+function importCmd(sub, { opt }) {
+  if (sub !== 'campaign') usage('import: only "campaign" is known: hj import campaign --from <old checkout> --to <person folder>')
+  if (!opt.from || !opt.to) usage('import campaign needs --from <old checkout> and --to <person folder>')
+  try {
+    const r = importCampaign({ from: resolve(opt.from), to: resolve(opt.to), replace: opt.replace === true, dryRun: dry(opt) })
+    console.log(opt.json ? JSON.stringify(r, null, 1) : asImportText(r))
+  } catch (err) { console.error(err.message); process.exit(1) }
+}
+
 function initCmd({ pos, opt }) {
   const name = pos.join(' ').trim() || opt.name || ''
   const home = opt.home ? resolve(opt.home) : undefined
@@ -1190,6 +1204,7 @@ if (cmd === 'where') whereCmd(parse(all))
 else if (cmd === 'document') documentCmd(sub, parse(rest, ['force', 'print']))
 else if (cmd === 'onboard') onboardCmd(sub, parse(rest))
 else if (cmd === 'init') initCmd(parse(all, ['dry-run']))
+else if (cmd === 'import') importCmd(sub, parse(all, ['replace']))
 else if (cmd === 'timeline') timeline(sub, parse(rest))
 else if (cmd === 'pack') packCmd(parse(all))
 else if (cmd === 'answer') answerCmd(parse(all))

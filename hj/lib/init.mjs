@@ -33,6 +33,17 @@ export function fileStem(fullName) {
     .replace(/^_+|_+$/g, '') || 'Person'
 }
 
+/** An explicit id, checked: lowercase letters, digits and hyphens, not taken in this home. */
+function explicitId(id, home) {
+  const wanted = String(id ?? '').trim()
+  if (!/^[a-z][a-z0-9-]{0,59}$/.test(wanted)) {
+    throw new Error(`init: the id "${wanted}" must be lowercase letters, digits and hyphens, start with a letter and be at most 60 characters`)
+  }
+  const taken = new Set((readSettings(home)?.people ?? []).map((p) => p.id))
+  if (taken.has(wanted) || existsSync(personDir(wanted, home))) throw new Error(`init: the id "${wanted}" is taken in ${home}`)
+  return wanted
+}
+
 /** The id when it is not taken, else the first free one with -2, -3, and so on. */
 function freeId(name, home) {
   const base = personId(name)
@@ -118,14 +129,14 @@ function starterFiles({ id, name, stem, today }) {
  * Makes one person's folder under the app's home.
  * Returns { home, id, name, dir, files, settings, git, dry_run }. Writes nothing with dryRun.
  */
-export function initPerson(fullName, { home = homeDir(), now = new Date(), dryRun = false } = {}) {
+export function initPerson(fullName, { home = homeDir(), now = new Date(), dryRun = false, id: wanted = null } = {}) {
   const name = String(fullName ?? '').replace(/\s+/g, ' ').trim()
   if (!name) throw new Error('init: needs the person\'s full name, for example: hj init "Ada Example"')
   if (name.length > 120) throw new Error(`init: the name is longer than 120 characters, so it is probably not a name`)
   // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f]/.test(name)) throw new Error('init: the name holds a control character')
 
-  const id = freeId(name, home)
+  const id = wanted === null || wanted === undefined ? freeId(name, home) : explicitId(wanted, home)
   const stem = fileStem(name)
   const dir = personDir(id, home)
   const today = date(now)

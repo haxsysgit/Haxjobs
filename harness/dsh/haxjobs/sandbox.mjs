@@ -32,9 +32,9 @@ export const WS = join(SANDBOX_DIR, 'ws')
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 
 // Left out by name anywhere in the tree.
-const NEVER_NAMED = new Set(['.git', 'node_modules'])
+export const NEVER_NAMED = new Set(['.git', 'node_modules'])
 // Left out by path from the repo root (a folder takes everything under it).
-const NEVER_AT = [
+export const NEVER_AT = [
   'logs',
   'campaign/secrets',
   'campaign/mail/.secrets.env',
