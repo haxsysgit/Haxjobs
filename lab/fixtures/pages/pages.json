@@ -19,6 +19,10 @@
     {
       "match": "jobs.ocs.com/registration.aspx",
       "file": "eploy/registration.json"
+    },
+    {
+      "match": "careers.mitie.com/jobs/vacancy/*/*/description",
+      "file": "mitie/cleaner-107831.json"
     }
   ]
 }

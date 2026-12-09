@@ -71,7 +71,9 @@ export function planFill(fields, answers = {}) {
       continue
     }
     if (!has) {
-      if (!field.value) questions.push(field.label)
+      // An explicitly empty answer means leave it blank; a missing one is a question. A checkbox is left to boxes().
+      if (answer !== undefined) continue
+      if (field.kind !== 'checkbox' && !field.value) questions.push(field.label)
       continue
     }
     if (field.kind === 'text' || field.kind === 'textarea') {
@@ -79,7 +81,8 @@ export function planFill(fields, answers = {}) {
     } else if (field.kind === 'choice') {
       steps.push({ ref: field.ref, label: field.label, action: 'select', value: String(answer) })
     } else if (field.kind === 'checkbox') {
-      steps.push({ ref: field.ref, label: field.label, action: 'click', value: truthy(answer) })
+      // Only a true answer clicks; a false one leaves the box as it is.
+      if (truthy(answer)) steps.push({ ref: field.ref, label: field.label, action: 'click', value: true })
     } else if (field.kind === 'yes_no') {
       const wanted = yesNo(answer)
       const option = (field.options ?? []).find((o) => o.label.toLowerCase() === wanted.toLowerCase())
@@ -155,8 +158,10 @@ export function boxes(fields) {
   for (const field of fields) {
     if (field.kind !== 'checkbox') continue
     const label = clean(field.label)
-    if (/credit|fraud|eligib|licen[cs]e|scheme|contract|fee|guarantee|right to work/i.test(label)) person.push(field.label)
-    else if (/privacy|terms|conditions|consent|true and accurate|minimum age|declaration/i.test(label) && !/marketing|third.party|newsletter|job alerts|partner/i.test(label)) tick.push(field.ref)
+    // A right-to-work confirmation is a fact the pack holds; a scheme or licence eligibility, a credit check,
+    // a contract or a fee is the person's (Plan 024 Global constraints, from rules 6, 7 and 19).
+    if (/credit|fraud|licen[cs]e|scheme|contract|fee|guarantee/i.test(label)) person.push(field.label)
+    else if (/privacy|terms|conditions|consent|true and accurate|minimum age|declaration|right to work|eligible to work/i.test(label) && !/marketing|third.party|newsletter|job alerts|partner/i.test(label)) tick.push(field.ref)
   }
   return { tick, person }
 }

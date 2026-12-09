@@ -17,12 +17,13 @@ import { loadRegistry, matchUrl } from '../../../../hj/lib/sites.mjs'
 import { boxes, isSubmitLike, labelOf, parseSnapshot, planFill, readBack, readForm } from '../../../../hj/sites/adapter.mjs'
 import * as ashby from '../../../../hj/sites/ashby.mjs'
 import * as eploy from '../../../../hj/sites/eploy.mjs'
+import * as mitie from '../../../../hj/sites/mitie.mjs'
 
 export const name = 'haxjobs-sites'
 export const inject = ['tools']
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..')
-const ADAPTERS = { ashby, eploy }
+const ADAPTERS = { ashby, eploy, mitie_careers: mitie }
 const textOf = (result) => (result?.content ?? []).filter((c) => c?.type === 'text').map((c) => c.text).join('\n')
 
 /** One browser MCP call through DSH's registry, as if Hax had called it. */
@@ -110,6 +111,8 @@ function answersFor(root, args, fields) {
   for (const field of fields) {
     const exact = Object.prototype.hasOwnProperty.call(given, field.label) ? given[field.label] : byNorm.get(labelOf(field.label))
     if (exact !== undefined) { out[field.label] = exact; continue }
+    // A checkbox is a declaration, not a bank question: Hax's explicit answer or boxes() decides it.
+    if (field.kind === 'checkbox') continue
     if (field.kind === 'file') {
       const cv = findCv(root, args.app_id)
       if (cv) out[field.label] = cv
@@ -225,6 +228,7 @@ export function apply(ctx, config = {}) {
         }
         for (const step of steps.filter((s) => s.action === 'click')) {
           const bad = await run('mcp__browser__click', { pageId, uid: step.ref }, 'click')
+          trace({ phase: 'click', label: step.label, ref: step.ref, ok: !bad })
           if (bad) return { ok: false, stopped: 'click', error: bad.error, filled, mismatches, questions: plan.questions }
         }
         for (const step of steps.filter((s) => s.action === 'upload')) {

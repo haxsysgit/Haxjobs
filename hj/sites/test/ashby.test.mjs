@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { render } from '../../../harness/browser/lib/snapshot.mjs'
 import * as ashby from '../ashby.mjs'
-import { boxes, isSubmitLike, parseSnapshot } from '../adapter.mjs'
+import { boxes, isSubmitLike, parseSnapshot, planFill } from '../adapter.mjs'
 
 const PAGES = join(import.meta.dirname, '..', '..', '..', 'lab', 'fixtures', 'pages')
 const load = (name) => JSON.parse(readFileSync(join(PAGES, name), 'utf8'))
@@ -144,11 +144,12 @@ test('024: the privacy and terms boxes are ticked, binding consents go to the pe
       checkbox('c', 'Send me marketing emails from time to time'),
       checkbox('d', 'I consent to a credit check'),
       checkbox('e', 'I confirm I am eligible for this scheme'),
+      checkbox('f', 'I confirm that I am eligible to work in the UK'),
     ],
   }
   const { fields } = ashby.readForm(root)
   const out = boxes(fields)
-  assert.deepEqual(out.tick.sort(), ['a', 'b'])
+  assert.deepEqual(out.tick.sort(), ['a', 'b', 'f'])
   assert.deepEqual(out.person.sort(), ['I confirm I am eligible for this scheme', 'I consent to a credit check'])
   assert.ok(!out.tick.includes('c') && !out.person.includes('c'))
 })
@@ -164,4 +165,14 @@ test('024: a snapshot parsed back from the browser text reads the same fields', 
   assert.equal(byLabel.get('Resume').kind, 'file')
   assert.equal(byLabel.get('Tell us about an AI or agent system you built and shipped at a company.').kind, 'textarea')
   assert.equal(byLabel.get('Are you based in the UK?').kind, 'yes_no')
+})
+
+test('024: a checkbox clicks only when its answer is true, and a false one leaves it alone', () => {
+  const fields = [
+    { ref: 'a', label: 'Send me marketing emails', kind: 'checkbox' },
+    { ref: 'b', label: 'I agree to the terms', kind: 'checkbox' },
+  ]
+  const plan = planFill(fields, { 'Send me marketing emails': false, 'I agree to the terms': true })
+  assert.deepEqual(plan.steps.map((s) => [s.ref, s.value]), [['b', true]])
+  assert.deepEqual(plan.questions, [])
 })
