@@ -82,3 +82,36 @@ test('read-back finds a field by its question, and an option the page does not m
   assert.equal(back[1].unverified, true)
   assert.equal(back[2].ok, true, JSON.stringify(back[2]))
 })
+
+test('live run fixes: same-meaning options, yes/no words, booleans in text, ordered choices, and read-back past a same-named label', async () => {
+  const { readBack } = await import('../adapter.mjs')
+  assert.equal(pickOption([{ ref: 'i', label: 'Immediately available' }, { ref: 'm', label: '1 month' }], 'Available to start immediately.')?.ref, 'i')
+  assert.equal(pickOption([{ ref: 'y', label: 'Yes' }, { ref: 'n', label: 'No' }, { ref: 'p', label: 'Prefer not to say' }], 'None')?.ref, 'n')
+  const text = [{ ref: 'a', label: 'Do you need any reasonable adjustments?', kind: 'textarea', required: false, value: '' }]
+  assert.equal(planFill(text, { 'Do you need any reasonable adjustments?': false }).steps[0]?.value, 'No')
+  const radios = [{ ref: 'g', label: 'Do you have a disability?', kind: 'yes_no', options: [{ ref: 'r1', label: 'Yes' }, { ref: 'r2', label: 'No' }, { ref: 'r3', label: 'Prefer not to say' }] }]
+  assert.equal(planFill(radios, { 'Do you have a disability?': 'None' }).steps[0]?.ref, 'r2')
+  assert.equal(planFill(radios, { 'Do you have a disability?': ['Prefer not to say', 'No'] }).steps[0]?.ref, 'r3')
+  const choice = [{ ref: 'c', label: 'Describe your ethnic background', kind: 'choice', options: [] }]
+  assert.deepEqual(planFill(choice, { 'Describe your ethnic background': ['Prefer not to say', 'Black / African'] }).steps[0]?.value, ['Prefer not to say', 'Black / African'])
+  const tree = { role: 'RootWebArea', children: [
+    { role: 'StaticText', name: 'LinkedIn Profile' },
+    { role: 'textbox', ref: 'n2', name: 'LinkedIn Profile', props: { value: 'https://linkedin.com/in/x' } },
+  ] }
+  assert.equal(readBack(tree, [{ ref: 'old', label: 'LinkedIn Profile', action: 'fill', value: 'https://linkedin.com/in/x' }])[0].ok, true)
+})
+
+test('an optional field with no answer stays blank and is listed as left blank, not asked', () => {
+  const fields = [
+    { ref: 'a', label: 'Anything else you would like to share?', kind: 'textarea', required: false, value: '' },
+    { ref: 'b', label: 'Where are you currently located?', kind: 'choice', required: true, value: '', options: [] },
+  ]
+  const plan = planFill(fields, {})
+  assert.deepEqual(plan.questions, ['Where are you currently located?'])
+  assert.deepEqual(plan.blank, ['Anything else you would like to share?'])
+})
+
+test('a shorter form of a word is the same option ("Christian" for "Christianity - Protestant")', () => {
+  assert.equal(pickOption([{ ref: 'c', label: 'Christian' }, { ref: 'm', label: 'Muslim' }], 'Christianity - Protestant')?.ref, 'c')
+  assert.equal(pickOption([{ ref: 'c', label: 'Chris' }], 'Christianity'), null, 'too short to be a word of its own')
+})

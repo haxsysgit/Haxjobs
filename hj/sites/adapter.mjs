@@ -13,7 +13,7 @@ const yesNo = (v) => {
   if (v === true) return 'Yes'
   if (v === false) return 'No'
   const s = clean(v)
-  return /^(yes|y|true)$/i.test(s) ? 'Yes' : /^(no|n|false)$/i.test(s) ? 'No' : s
+  return /^(yes|y|true)$/i.test(s) ? 'Yes' : /^(no|n|false|none|nothing|not applicable|n\/a)$/i.test(s) ? 'No' : s
 }
 
 // A control whose own name is a placeholder takes its question from the text above it (Ashby names every dropdown
@@ -107,6 +107,7 @@ export function readForm(input) {
   return { page, fields }
 }
 
+const STOP = new Set(['a', 'an', 'the', 'to', 'of', 'in', 'for', 'and', 'or', 'i', 'am', 'is', 'be'])
 const plain = (s) => clean(s).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim()
 
 /** The option an answer means: the same words, an option holding the answer, or the longest option the answer holds. */
@@ -119,7 +120,17 @@ export function pickOption(options = [], wanted) {
   const holds = list.find((o) => new RegExp(`\\b${w}\\b`).test(plain(o.label)))
   if (holds) return holds
   const held = list.filter((o) => new RegExp(`\\b${plain(o.label)}\\b`).test(w)).sort((a, b) => plain(b.label).length - plain(a.label).length)
-  return held[0] ?? null
+  if (held[0]) return held[0]
+  // The same meaning in other words: every word of the option is in the answer ("Immediately available" for
+  // "Available to start immediately.").
+  const words = new Set(w.split(' '))
+  // A word counts when it is in the answer, or is the start (six letters or more) of a word there: Christian, Christianity.
+  const has = (x) => words.has(x) || (x.length >= 6 && [...words].some((y) => y.startsWith(x)))
+  const same = list.filter((o) => { const ow = plain(o.label).split(' ').filter((x) => !STOP.has(x)); return ow.length && ow.every(has) })
+    .sort((a, b) => plain(b.label).length - plain(a.label).length)
+  if (same[0]) return same[0]
+  if (/^(none|nothing|false|n a|not applicable)$/.test(w)) return list.find((o) => plain(o.label) === 'no') ?? null
+  return null
 }
 
 /** On a posting page, the control that opens its application form; never a Submit. */
@@ -143,9 +154,10 @@ export function planFill(fields, answers = {}) {
   const answerFor = (label) => (Object.prototype.hasOwnProperty.call(answers ?? {}, label) ? answers[label] : byNormal.get(norm(label)))
   const steps = []
   const questions = []
+  const blank = []
   for (const field of fields) {
     const answer = answerFor(field.label)
-    const has = answer !== undefined && answer !== null && String(answer).trim() !== ''
+    const has = Array.isArray(answer) ? answer.some((x) => String(x ?? '').trim() !== '') : answer !== undefined && answer !== null && String(answer).trim() !== ''
     if (field.kind === 'file') {
       if (has && typeof answer === 'string') steps.push({ ref: field.ref, label: field.label, action: 'upload', value: answer })
       else questions.push(field.label)
@@ -154,7 +166,8 @@ export function planFill(fields, answers = {}) {
     if (!has) {
       // An explicitly empty answer means leave it blank; a missing one is a question. A checkbox is left to boxes().
       if (answer !== undefined) continue
-      if (field.kind !== 'checkbox' && !field.value) questions.push(field.label)
+      // A required field with no answer is a question; an optional one stays blank and is listed, never guessed.
+      if (field.kind !== 'checkbox' && !field.value) (field.required ? questions : blank).push(field.label)
       continue
     }
     if (field.kind === 'number') {
@@ -162,22 +175,29 @@ export function planFill(fields, answers = {}) {
       if (/^-?\d[\d,]*(\.\d+)?$/.test(String(answer).trim())) steps.push({ ref: field.ref, label: field.label, action: 'fill', value: String(answer).replace(/,/g, '') })
       else questions.push(field.label)
     } else if (field.kind === 'text' || field.kind === 'textarea') {
-      steps.push({ ref: field.ref, label: field.label, action: 'fill', value: String(answer) })
+      // A yes/no fact asked as text ("Do you need any adjustments?") is written as a word, never "false".
+      const value = Array.isArray(answer) ? answer.find((x) => String(x ?? '').trim()) : typeof answer === 'boolean' ? (answer ? 'Yes' : 'No') : answer
+      steps.push({ ref: field.ref, label: field.label, action: 'fill', value: String(value) })
     } else if (field.kind === 'choice') {
-      steps.push({ ref: field.ref, label: field.label, action: 'select', value: String(answer) })
+      // An ordered list ("Prefer not to say" first, then the fact) is tried in order against the options shown.
+      steps.push({ ref: field.ref, label: field.label, action: 'select', value: Array.isArray(answer) ? answer.filter((x) => String(x ?? '').trim()).map(String) : String(answer) })
     } else if (field.kind === 'checkbox') {
       // Only a true answer clicks; a false one leaves the box as it is.
       if (truthy(answer)) steps.push({ ref: field.ref, label: field.label, action: 'click', value: true })
     } else if (field.kind === 'yes_no') {
-      const wanted = yesNo(answer)
-      const option = (field.options ?? []).find((o) => o.label.toLowerCase() === wanted.toLowerCase()) ?? pickOption(field.options ?? [], wanted)
+      let option = null
+      for (const each of Array.isArray(answer) ? answer : [answer]) {
+        const wanted = yesNo(each)
+        option = (field.options ?? []).find((o) => o.label.toLowerCase() === String(wanted).toLowerCase()) ?? pickOption(field.options ?? [], wanted)
+        if (option) break
+      }
       if (option) steps.push({ ref: option.ref, label: field.label, action: 'click', value: option.label })
       else questions.push(field.label)
     } else {
       questions.push(field.label)
     }
   }
-  return { steps, questions }
+  return { steps, questions, blank }
 }
 
 /** What each step typed against what the page shows now. */
@@ -226,7 +246,7 @@ export function readBack(input, steps = []) {
       if (!group && !refNode) return { ref: step.ref, label, typed, shown: null, ok: false }
       if (group?.children?.some((c) => c?.role === 'radio')) return { ref: step.ref, label, typed, shown, ok: checked && want }
     }
-    const node = refNode ?? byName
+    const node = refNode ?? (field ? byRef.get(field.ref) : null) ?? byName
     if (step.action === 'upload') {
       const shown = String(node?.props?.value ?? '')
       const base = String(typed).split(/[\\/]/).pop()
@@ -300,7 +320,7 @@ export function parseSnapshot(text) {
       const [, key, raw] = m
       if (raw.startsWith('"')) { try { props[key] = JSON.parse(raw) } catch { props[key] = raw.slice(1, -1) } } else props[key] = raw
     }
-    for (const flag of ['required', 'multiline', 'file', 'checked', 'disabled', 'readonly']) {
+    for (const flag of ['required', 'multiline', 'file', 'checked', 'disabled', 'readonly', 'focused', 'expanded', 'selected', 'pressed']) {
       if (new RegExp(`(^|\\s)${flag}(\\s|$)`).test(tail) && props[flag] === undefined) props[flag] = true
     }
     nodes.push({ ref: uid, role, name: name ?? '', props, depth, children: [] })

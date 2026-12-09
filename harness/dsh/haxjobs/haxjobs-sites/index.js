@@ -11,6 +11,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { answer, loadBank } from '../../../../hj/lib/answer.mjs'
 import { loadModel } from '../../../../hj/lib/model.mjs'
+import { resolve as resolvePath } from '../../../../hj/model/lib/objects.mjs'
 import { recordFill } from '../../../../hj/lib/fill.mjs'
 import { findRoot, paths } from '../../../../hj/lib/root.mjs'
 import { loadRegistry, matchUrl } from '../../../../hj/lib/sites.mjs'
@@ -118,7 +119,28 @@ function bankValue(bank, model, field) {
   if (!best || best.autonomy === 'owner_only' || /ask the owner/i.test(String(best.todo ?? ''))) return null
   if (best.pick) return best.pick
   const vals = Object.values(best.answer ?? {}).filter((v) => ['string', 'number', 'boolean'].includes(typeof v) && String(v).trim() !== '')
-  return vals.length ? vals[0] : null
+  if (vals.length) return vals[0]
+  return orderedAnswer(best, model)
+}
+
+/**
+ * An answer kept as an order of preference, as the equality answers are: the first choices ("Prefer not to say"), then
+ * the fact the model holds. The set may cover several questions; the one whose key the bank question's id names is
+ * used (question/ethnic-origin takes ethnic_origin).
+ */
+export function orderedAnswer(best, model) {
+  for (const v of Object.values(best?.answer ?? {})) {
+    if (!v || typeof v !== 'object') continue
+    const entries = Object.entries(v).filter(([, x]) => x && typeof x === 'object' && (x.first_choice || x.then))
+    const id = String(best.id ?? '')
+    const mine = entries.find(([k]) => id.includes(k.replace(/_/g, '-'))) ?? (entries.length === 1 ? entries[0] : null)
+    if (!mine) continue
+    const [, rule] = mine
+    const out = [...(Array.isArray(rule.first_choice) ? rule.first_choice : [])]
+    if (rule.then && model) { try { const r = resolvePath(model, rule.then); if (r.ok && r.value !== undefined && r.value !== null && String(r.value).trim()) out.push(String(r.value)) } catch { /* an unknown path adds nothing */ } }
+    if (out.length) return out
+  }
+  return null
 }
 
 /** Answers by label: Hax's first, the bank next, the role's CV for a file field. */
@@ -282,7 +304,8 @@ export function apply(ctx, config = {}) {
         for (const step of steps.filter((s) => s.action === 'select')) {
           const native = form.fields.find((f) => f.ref === step.ref)?.options ?? []
           if (native.length) {
-            const pick = pickOption(native, step.value)
+            let pick = null
+            for (const want of [].concat(step.value)) { pick = pickOption(native, want); if (pick) break }
             if (!pick) { plan.questions.push(step.label); step.skip = true; continue }
             const bad = await run('mcp__browser__fill', { pageId, uid: step.ref, value: pick.label }, 'select')
             if (bad) return { ok: false, stopped: 'select', error: bad.error, filled, mismatches, questions: plan.questions }
@@ -293,28 +316,53 @@ export function apply(ctx, config = {}) {
           const field = now.form?.fields?.find((f) => labelOf(f.label) === labelOf(step.label))
           if (now.error || !field) { plan.questions.push(step.label); step.skip = true; continue }
           const opened = await run('mcp__browser__click', { pageId, uid: field.ref }, 'open')
-          if (opened) return { ok: false, stopped: 'select', error: opened.error, filled, mismatches, questions: plan.questions }
+          // One dropdown that will not open is a question for the person; the rest of the form still fills.
+          if (opened) { plan.questions.push(step.label); step.skip = true; continue }
+          const wants = [].concat(step.value).map(String).filter((x) => x.trim())
           let list = await snapshotOf(ctx, exec, pageId)
           let options = (list.nodes ?? []).filter((n) => n.role === 'option').map((n) => ({ ref: n.ref, label: n.name }))
-          if (!options.length) {
-            // A search box with no list until something is typed (a location): type the answer, then read the list.
-            const typed = await run('mcp__browser__fill', { pageId, uid: list.form?.fields?.find((f) => labelOf(f.label) === labelOf(step.label))?.ref ?? field.ref, value: String(step.value) }, 'search')
-            if (typed) return { ok: false, stopped: 'select', error: typed.error, filled, mismatches, questions: plan.questions }
-            list = await snapshotOf(ctx, exec, pageId)
-            options = (list.nodes ?? []).filter((n) => n.role === 'option').map((n) => ({ ref: n.ref, label: n.name }))
+          let listShown = options.length > 0
+          let pick = null
+          for (const want of wants) { pick = pickOption(options, want); if (pick) break }
+          if (!pick && !options.length) {
+            // A search box with no list until something is typed (Ashby): type each answer, then its longest words, and
+            // read the list each time. Typed text that no list follows is a plain type-in box.
+            const tries = []
+            // The list searches for the typed text inside each option, so a long word can hide a shorter option
+            // ("Christianity" finds nothing, "Chris" finds "Christian"): try each word, then its first five letters.
+            for (const want of wants) {
+              tries.push(want)
+              const words = want.split(/[^A-Za-z0-9]+/).filter((x) => x.length >= 4).sort((a, b) => b.length - a.length)
+              for (const w of words) tries.push(w)
+              for (const w of words) if (w.length > 5) tries.push(w.slice(0, 5))
+            }
+            for (const query of [...new Set(tries)].slice(0, 8)) {
+              // An open Ashby list shows only the focused box and its list, so the box is the focused or expanded one.
+              const box = (list.nodes ?? []).find((n) => n.role === 'combobox' && (n.props?.focused || n.props?.expanded))?.ref ?? list.form?.fields?.find((f) => labelOf(f.label) === labelOf(step.label))?.ref
+              const typed = box ? await run('mcp__browser__fill', { pageId, uid: box, value: query }, 'search') : { error: 'the box is not on the page' }
+              if (typed) { trace({ phase: 'search_failed', label: step.label, error: String(typed.error).slice(0, 200) }); break }
+              list = await snapshotOf(ctx, exec, pageId)
+              options = (list.nodes ?? []).filter((n) => n.role === 'option').map((n) => ({ ref: n.ref, label: n.name }))
+              listShown = listShown || options.length > 0 || (list.nodes ?? []).some((n) => n.role === 'listbox' || /^no results/i.test(String(n.name ?? '')))
+              for (const want of wants) { pick = pickOption(options, want); if (pick) break }
+              if (pick) break
+              // No list at all after the full answer: a plain type-in box, which keeps the full answer as typed.
+              if (!listShown) break
+            }
           }
           // A box that shows no list at all, even after typing, is a plain type-in field: what was typed is the answer,
           // and the read-back checks it. A list that shows no matching option (or "No results") is a question.
-          const listShown = options.length || (list.nodes ?? []).some((n) => n.role === 'listbox' || /^no results/i.test(String(n.name ?? '')))
-          if (!listShown) { trace({ phase: 'typed', label: step.label, value: step.value }); continue }
-          const pick = pickOption(options, step.value)
+          if (!pick && !listShown) { step.value = wants[0]; trace({ phase: 'typed', label: step.label, value: step.value }); continue }
           if (!pick) {
+            // Leave nothing typed behind: a half-typed box looks answered to the person.
+            const open = (list.nodes ?? []).find((n) => n.role === 'combobox' && (n.props?.focused || n.props?.expanded))?.ref
+            if (open) await callTool(ctx, exec, 'mcp__browser__fill', { pageId, uid: open, value: '' })
             await callTool(ctx, exec, 'mcp__browser__press_key', { pageId, key: 'Escape' })
-            trace({ phase: 'no_option', label: step.label, wanted: step.value, options: options.map((o) => o.label).slice(0, 12) })
+            trace({ phase: 'no_option', label: step.label, wanted: wants, options: options.map((o) => o.label).slice(0, 12) })
             plan.questions.push(step.label); step.skip = true; continue
           }
           const chose = await run('mcp__browser__click', { pageId, uid: pick.ref }, 'option')
-          if (chose) return { ok: false, stopped: 'select', error: chose.error, filled, mismatches, questions: plan.questions }
+          if (chose) { plan.questions.push(step.label); step.skip = true; continue }
           trace({ phase: 'option', label: step.label, picked: pick.label })
           step.value = pick.label
         }
@@ -328,7 +376,7 @@ export function apply(ctx, config = {}) {
         filled += done.length
         trace({ phase: 'readback', hop, filled: steps.length, mismatches: mismatches.map((m) => ({ label: m.label, typed: m.typed, shown: m.shown })) })
         if (mismatches.length) return { ok: false, page: 'form', filled, mismatches, unverified, questions: plan.questions }
-        if (plan.questions.length) { trace({ phase: 'question', questions: plan.questions }); return { ok: true, page: 'form', filled, mismatches, unverified, stopped: 'question', questions: plan.questions } }
+        if (plan.questions.length) { trace({ phase: 'question', questions: plan.questions }); return { ok: true, page: 'form', filled, mismatches, unverified, blank: plan.blank ?? [], stopped: 'question', questions: plan.questions } }
         // The read-back took a new snapshot, so the Next control must come from that one. Every snapshot renumbers uids.
         const afterForm = adapter.readForm(after.root)
         const nextRef = afterForm?.next ?? form.next
@@ -351,7 +399,7 @@ export function apply(ctx, config = {}) {
         }
         if (!args.submit) {
           trace({ phase: 'filled', filled, record: record.file })
-          return { ok: true, page: 'form', filled, mismatches, unverified, submitted: false, record: record.file }
+          return { ok: true, page: 'form', filled, mismatches, unverified, blank: plan.blank ?? [], submitted: false, record: record.file }
         }
         if (!args.reason || !String(args.reason).trim()) return { ok: false, stopped: 'reason', filled, mismatches, error: 'submit needs the person\'s words naming the role for sending' }
         if (site.site?.owner_presses?.some((p) => /submit/i.test(String(p)))) {

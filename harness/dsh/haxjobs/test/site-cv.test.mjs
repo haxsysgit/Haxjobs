@@ -33,3 +33,12 @@ test('the CV for a role is its profile\'s, copied into the role\'s folder, never
     rmSync(home, { recursive: true, force: true })
   }
 })
+
+test('an answer kept as an order of preference becomes its choices in order, for the question the bank matched', async () => {
+  const { orderedAnswer } = await import('../haxjobs-sites/index.js')
+  const model = { objects: { 'person/equality': { id: 'person/equality', values: { ethnic_origin: 'Black / African', gender: 'Male' }, meta: { default: { usage: 'form_only' } } } } }
+  const set = { 'preference/equality-answers.set': { ethnic_origin: { first_choice: ['Prefer not to say', 'Prefer not to share'], then: 'person/equality.ethnic_origin' }, gender: { then: 'person/equality.gender' } } }
+  assert.deepEqual(orderedAnswer({ id: 'question/ethnic-origin', answer: set }, model), ['Prefer not to say', 'Prefer not to share', 'Black / African'])
+  assert.deepEqual(orderedAnswer({ id: 'question/gender-identity', answer: set }, model), ['Male'])
+  assert.equal(orderedAnswer({ id: 'question/other', answer: { x: 'plain' } }, model), null)
+})

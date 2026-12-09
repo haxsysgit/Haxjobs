@@ -99,7 +99,9 @@ test('024: a plan with an answer for every field has no questions and no submit 
 })
 
 test('024: a required question the bank cannot answer comes back, and the rest is filled', () => {
-  const root = tree(JURO)
+  // The page generated from a fill record has no required flags; the real form marks this one, so the test does too.
+  const root = structuredClone(tree(JURO))
+  find(root, 'f10').props.required = true
   const answers = { ...JURO_ANSWERS }
   delete answers['Link we can look at:']
   const plan = ashby.planFill(ashby.readForm(root).fields, answers)
