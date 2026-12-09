@@ -134,22 +134,6 @@ test('025 due: a preference changed after the read, and not one the read already
   }
 })
 
-test('025 due: hj brief and hj next name an out-of-date read', () => {
-  const p = person()
-  try {
-    setRead(p)
-    for (let i = 0; i < 10; i++) writeEvents(p, [submitted(`2026-12-01-acme-support-${i}`, `2026-12-02T09:00:00Z`)])
-    const b = brief(p.dir, { now: NOW })
-    assert.equal(b.read.due, true)
-    assert.match(asBriefText(b), /Read: out of date.*10 applications sent/)
-    const n = nextSteps(p.dir, { now: NOW })
-    assert.equal(n.read.due, true)
-    assert.match(asNextText(n), /read is out of date.*10 applications sent/)
-  } finally {
-    p.done()
-  }
-})
-
 test('025 due: the CLI says why, in text and JSON, and takes --asked', () => {
   const p = person({ done: false })
   try {

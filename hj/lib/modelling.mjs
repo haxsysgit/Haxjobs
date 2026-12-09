@@ -14,8 +14,11 @@ import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path'
 import { display, paths } from './root.mjs'
 import { loadModel } from './model.mjs'
-import { loadProfiles } from './profile.mjs'
+import { loadProfiles, profileOf } from './profile.mjs'
 import { modelAudit } from './modelaudit.mjs'
+import { effective, readTimeline } from './timeline.mjs'
+import { POSITIVE } from './report.mjs'
+import { state as onboardingState } from './onboard.mjs'
 import { resolve } from '../model/lib/objects.mjs'
 import { commitAll } from './git.mjs'
 import { withLock } from './lock.mjs'
@@ -379,6 +382,73 @@ export function asPlanText({ plan, audit }) {
   if (plan.gaps.length) L.push(`Open gaps: ${plan.gaps.join(', ')}`)
   L.push('Run the selected voices, merge their contributions, fill the route and the contributions, then hj modelling set. The person agrees it afterwards.')
   return L.join('\n')
+}
+
+
+/**
+ * Whether the plan needs work (Plan 025 reworked slice 3): no plan after the first session, a model revision the plan
+ * does not rest on, a route step whose expectation failed (applications counted for its profile since the plan was
+ * written), a review date that passed, a step marked failed, or the person asking. Read-only.
+ */
+export function modellingDue(root, { now = new Date(), asked = false } = {}) {
+  const plan = modellingShow(root)
+  const onboard = onboardingState(root)
+  const reasons = []
+  if (!plan && onboard === 'done') reasons.push({ kind: 'no_plan', message: 'the first session is done and there is no modelling plan' })
+  if (plan) {
+    let current = null
+    try { current = loadModel(root).revision } catch { current = null }
+    if (current !== null && plan.model_revision !== current) reasons.push({ kind: 'model_changed', message: `the plan rests on model revision ${plan.model_revision}; the model is at ${current}` })
+    const p = paths(root)
+    const events = effective(readTimeline(p.timeline).events)
+    let profiles = null
+    try { profiles = loadProfiles(root) } catch { profiles = null }
+    const lineByApp = new Map()
+    for (const e of events) if (e.event === 'role/scored' || e.event === 'application/staged') lineByApp.set(e.app_id, e)
+    const profileOfApp = (app) => {
+      const line = lineByApp.get(app)
+      if (!line) return null
+      if (!profiles) return line.profile ?? null
+      return profileOf(profiles, { profile: line.profile ?? null, track: line.track ?? null, role: line.role ?? '' }).profile ?? null
+    }
+    const since = Date.parse(plan.written)
+    const submitted = events.filter((e) => e.event === 'application/submitted' && Date.parse(e.ts) > since)
+    const positive = new Set()
+    for (const e of events) {
+      if (!(Date.parse(e.ts) > since)) continue
+      if ((e.event === 'response/received' && POSITIVE.has(e.kind)) || e.event === 'interview/scheduled' || (e.event === 'outcome/recorded' && e.outcome === 'offer')) positive.add(e.app_id)
+    }
+    const today = new Date(now).toISOString().slice(0, 10)
+    for (const step of plan.route ?? []) {
+      if (step.status === 'failed') { reasons.push({ kind: 'step_failed', step: step.step, message: `route step ${step.step} is marked failed` }); continue }
+      if (step.status !== 'testing') continue
+      const mine = (app) => !step.profile || profileOfApp(app) === step.profile
+      const applied = submitted.filter((e) => mine(e.app_id))
+      const positives = [...positive].filter(mine)
+      if (applied.length >= step.expect.of && positives.length < step.expect.at_least) {
+        reasons.push({ kind: 'expectation_failed', step: step.step, message: `route step ${step.step}: ${applied.length} applied and ${positives.length} ${step.expect.kind}, against ${step.expect.at_least} from ${step.expect.of}` })
+      } else if (typeof step.review_at === 'string' && step.review_at < today) {
+        reasons.push({ kind: 'review_due', step: step.step, message: `route step ${step.step}: its review was due ${step.review_at}, with ${applied.length} of ${step.expect.of} applied` })
+      }
+    }
+  }
+  if (asked) reasons.push({ kind: 'asked', message: 'the person asked for the plan' })
+  return {
+    due: reasons.length > 0,
+    at: new Date(now).toISOString(),
+    plan: plan ? { revision: plan.revision, written: plan.written, model_revision: plan.model_revision, agreed: plan.agreed?.by ?? null } : null,
+    onboarding: onboard,
+    reasons,
+  }
+}
+
+/** The due answer as short text. */
+export function asModellingDueText(r) {
+  if (!r.due) {
+    if (!r.plan) return 'The modelling plan is not due: there is no plan yet, and the first session is not finished.'
+    return `The modelling plan is not due. Revision ${r.plan.revision}, written ${r.plan.written}${r.plan.agreed === 'person' ? ', agreed by the person' : ', not agreed yet'}.`
+  }
+  return ['The modelling plan is due:', ...r.reasons.map((x) => `- ${x.message}`)].join('\n')
 }
 
 /** The plan as short text. */

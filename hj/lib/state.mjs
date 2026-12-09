@@ -15,7 +15,7 @@ import { checkMap } from './repomap.mjs'
 import { loadAccounts, readCursor, listRecords } from './mail/store.mjs'
 import { mailPropose } from './mail/index.mjs'
 import { where as onboardingWhere, asText as onboardingText, gaps as onboardingGaps } from './onboard.mjs'
-import { readDue } from './read.mjs'
+import { modellingDue } from './modelling.mjs'
 
 export const HANDOFF_SCHEMA = 'hax.handoff/1'
 export const CAP = { urgent: 8, questions: 5, outcomes: 3 }
@@ -209,8 +209,8 @@ export function brief(root, { now = new Date() } = {}) {
   const queue = nextSteps(root, { now })
   const acting = forAgent(queue).steps.filter((x) => x.state !== 'saved')
   const fills = midFillFor(root, events)
-  let read = null, readError = null
-  try { read = readDue(root, { now }) } catch (err) { readError = err.message }
+  let modelling = null, modellingError = null
+  try { modelling = modellingDue(root, { now }) } catch (err) { modellingError = err.message }
   return {
     at: now.toISOString().replace(/\.\d{3}Z$/, 'Z'),
     person: { ...person.person },
@@ -235,8 +235,8 @@ export function brief(root, { now = new Date() } = {}) {
     handoff_error: handoffError,
     // The repo map that keeps itself true (2026-12-01): drift is named at the start of a session, not found by a reader.
     repo_map: (() => { try { const c = checkMap(root); return c.ok ? null : { problems: c.problems.length, first: c.problems[0] } } catch { return null } })(),
-    read,
-    read_error: readError,
+    modelling,
+    modelling_error: modellingError,
   }
 }
 
@@ -257,8 +257,9 @@ export function asBriefText(r) {
     `Person: ${r.person.full_name} (${r.person.id}), campaign ${r.campaign.id}. Model revision ${r.model_revision}, ${plural(r.usable_values, 'usable value', 'usable values')}.`,
   ]
   if (r.onboarding) lines.push(onboardingText(r.onboarding))
-  if (r.read_error) lines.push(`Read: unreadable (${r.read_error}).`)
-  else if (r.read?.due) lines.push(`Read: out of date (${r.read.reasons[0].message}); run the understand skill, then hj read show.`)
+  if (r.modelling_error) lines.push(`Modelling: unreadable (${r.modelling_error}).`)
+  else if (r.modelling?.due) lines.push(`Modelling: due (${r.modelling.reasons[0].message}); run the modelling skill, then hj modelling show.`)
+  else if (r.modelling?.plan && r.modelling.plan.agreed !== 'person') lines.push('Modelling: not agreed yet; ask the person before acting unwatched.')
   if (r.gaps_open) lines.push(`Open gaps: ${r.gaps_open} (Hax asks one or two when a role needs them).`)
   if (r.urgent.length) {
     // First, because a task or an invitation missed costs the role (Plan 011).

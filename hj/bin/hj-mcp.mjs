@@ -29,7 +29,7 @@ import { note as addNote, notes as listNotes, set as setOnboarding, ask as askOn
 import { modelSet, modelAdd, modelRename, modelMerge, modelMigrate } from '../lib/modelset.mjs'
 import { modelCheck, modelStatus, modelNames } from '../lib/modelmanage.mjs'
 import { modelAudit } from '../lib/modelaudit.mjs'
-import { modellingShow, modellingSet, modellingAgree, modellingCheck, proposePlan, mergeVoices } from '../lib/modelling.mjs'
+import { modellingShow, modellingSet, modellingAgree, modellingCheck, proposePlan, mergeVoices, modellingDue } from '../lib/modelling.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds } from '../lib/hold.mjs'
 import { loadAgencies, addBranch, recordCall, setRegistration, dueCalls, branchScript } from '../lib/agency.mjs'
@@ -544,6 +544,11 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: {} },
   },
   {
+    name: 'modelling_due',
+    description: 'Whether the modelling plan needs work (Plan 025 reworked): no plan after the first session, a model revision the plan does not rest on, a route step whose expectation failed (applications counted for its profile since the plan was written), a review date that passed, a step marked failed, or the person asking. Read-only.',
+    inputSchema: { type: 'object', properties: { asked: { type: 'boolean', description: 'The person asked for the plan' } } },
+  },
+  {
     name: 'modelling_merge',
     description: 'Merge the voices\' contributions into the voices object of a modelling plan (Plan 025 reworked): the selected voices and why, each contribution, the voices that failed or gave nothing in missing, and anything raised outside a role, prefixed with its voice. Read-only; pass the selection from modelling_plan when you have it.',
     inputSchema: { type: 'object', required: ['drafts'], properties: {
@@ -907,6 +912,7 @@ async function run(name, a = {}) {
     case 'map_where': try { return where(root, String(a.path ?? '')) } catch (err) { fail(err.message) } break
     case 'map_check': try { return checkMap(root) } catch (err) { fail(err.message) } break
     case 'model_audit': try { return modelAudit(root) } catch (err) { fail(err.message) } break
+    case 'modelling_due': try { return modellingDue(root, { asked: a.asked === true }) } catch (err) { fail(err.message) } break
     case 'modelling_plan': try { return proposePlan(root) } catch (err) { fail(err.message) } break
     case 'modelling_merge': try { return mergeVoices(a.drafts ?? {}, a.selection ?? null) } catch (err) { fail(err.message) } break
     case 'modelling_show': try { return { plan: modellingShow(root), file: display(root, join(paths(root).modelSources, 'modelling.json')) } } catch (err) { fail(err.message) } break
