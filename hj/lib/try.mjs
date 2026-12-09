@@ -144,6 +144,9 @@ export function haxOverridePatch(ws, root) {
     cwd: ${fwd(ws)}
     toolCallTimeoutMs: 180000
     failOnStartupError: true
+- insert:
+    - id: haxjobs-context
+      name: file://${fwd(join(root, 'harness', 'dsh', 'haxjobs', 'haxjobs-context', 'index.js'))}
 `
 }
 

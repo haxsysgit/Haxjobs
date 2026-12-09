@@ -10,7 +10,8 @@ import { loadRegistry, matchUrl } from '../../../../hj/lib/sites.mjs'
 import { decide, urlFromCall } from './lib.mjs'
 
 export const name = 'haxjobs-context'
-export const inject = ['skills']
+// The skills service is present in the app; a test profile may lack it, and the injection must still work.
+export const inject = []
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..')
 const descriptionOf = (text) => (String(text).match(/^description:\s*(.+)$/m)?.[1] ?? '').trim()
@@ -30,7 +31,8 @@ export function apply(ctx, config = {}) {
       if (!existsSync(file)) { trace({ missingSkill: skill }); continue }
       const text = readFileSync(file, 'utf8')
       guidance.set(skill, text)
-      ctx.effect(() => ctx.skills.register({ name: skill, description: descriptionOf(text) || `${skill} guidance`, content: text, source: 'custom' }))
+      const skills = ctx.get('skills')
+      if (skills) ctx.effect(() => skills.register({ name: skill, description: descriptionOf(text) || `${skill} guidance`, content: text, source: 'custom' }))
     }
   }
 
