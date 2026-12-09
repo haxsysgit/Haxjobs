@@ -39,6 +39,10 @@
     {
       "match": "jobs.lever.co/*",
       "file": "lever/spotify-fullstack.json"
+    },
+    {
+      "match": "jobs.smartrecruiters.com/*",
+      "file": "smartrecruiters/version1-business-analyst.json"
     }
   ]
 }
