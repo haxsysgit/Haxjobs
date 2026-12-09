@@ -1,0 +1,1097 @@
+{
+  "url": "https://jobs.ashbyhq.com/trainline/caa3dcda-39ef-4b38-9a37-412790708c3e/application",
+  "title": "Engineer - .NET Backend (London) @ Trainline",
+  "root": {
+    "ref": "1_0",
+    "role": "RootWebArea",
+    "name": "Engineer - .NET Backend (London) @ Trainline",
+    "props": {
+      "url": "https://jobs.ashbyhq.com/trainline/caa3dcda-39ef-4b38-9a37-412790708c3e/application"
+    },
+    "depth": 0,
+    "children": [
+      {
+        "ref": "1_1",
+        "role": "link",
+        "name": "Trainline",
+        "props": {
+          "url": "https://www.trainlinegroup.com/careers"
+        },
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_2",
+            "role": "image",
+            "name": "Trainline",
+            "props": {
+              "url": "https://app.ashbyhq.com/api/images/org-theme-wordmark/5569bbdf-002b-42ce-bec7-270a179a0cd9/8cd03a90-dc2e-4258-8d5f-8d92deb42461/bf86fddb-c55b-4fff-9c8b-2a352f31a901.png"
+            },
+            "depth": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "ref": "1_3",
+        "role": "link",
+        "name": "Back to Trainline’s Job Listings",
+        "props": {
+          "url": "https://jobs.ashbyhq.com/trainline"
+        },
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_4",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "ref": "1_5",
+        "role": "heading",
+        "name": "Engineer - .NET Backend (London)",
+        "props": {
+          "level": "1"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_6",
+        "role": "heading",
+        "name": "Location",
+        "props": {
+          "level": "2"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_7",
+        "role": "heading",
+        "name": "Employment Type",
+        "props": {
+          "level": "2"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_8",
+        "role": "StaticText",
+        "name": "Full time",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_9",
+        "role": "heading",
+        "name": "Location Type",
+        "props": {
+          "level": "2"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_10",
+        "role": "StaticText",
+        "name": "Hybrid",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_11",
+        "role": "heading",
+        "name": "Department",
+        "props": {
+          "level": "2"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_12",
+        "role": "StaticText",
+        "name": "Technology",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_13",
+        "role": "StaticText",
+        "name": "›",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_14",
+        "role": "StaticText",
+        "name": "Development",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_15",
+        "role": "tablist",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_16",
+            "role": "tab",
+            "name": "Overview",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_17",
+            "role": "tab",
+            "name": "Application",
+            "props": {},
+            "depth": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "ref": "1_18",
+        "role": "tabpanel",
+        "name": "Application",
+        "props": {},
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_19",
+            "role": "button",
+            "name": "Choose file",
+            "props": {
+              "value": "",
+              "file": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_20",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_21",
+            "role": "heading",
+            "name": "Autofill from resume",
+            "props": {
+              "level": "3"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_22",
+            "role": "StaticText",
+            "name": "Upload your resume here to autofill key",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_23",
+            "role": "StaticText",
+            "name": "application",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_24",
+            "role": "StaticText",
+            "name": "fields.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_25",
+            "role": "button",
+            "name": "Upload file",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_26",
+            "role": "StaticText",
+            "name": "Name",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_27",
+            "role": "StaticText",
+            "name": "*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_28",
+            "role": "textbox",
+            "name": "Name*",
+            "props": {
+              "required": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_29",
+            "role": "StaticText",
+            "name": "Email",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_30",
+            "role": "StaticText",
+            "name": "*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_31",
+            "role": "textbox",
+            "name": "Email*",
+            "props": {
+              "required": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_32",
+            "role": "StaticText",
+            "name": "LinkedIn Profile",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_33",
+            "role": "textbox",
+            "name": "LinkedIn Profile",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_34",
+            "role": "StaticText",
+            "name": "Resume",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_35",
+            "role": "StaticText",
+            "name": "*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_36",
+            "role": "button",
+            "name": "Resume*",
+            "props": {
+              "value": "",
+              "file": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_37",
+            "role": "button",
+            "name": "Upload File",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_38",
+                "role": "image",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_39",
+            "role": "StaticText",
+            "name": "or drag and drop here",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_40",
+            "role": "StaticText",
+            "name": "What is your current notice period?",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_41",
+            "role": "StaticText",
+            "name": "*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_42",
+            "role": "combobox",
+            "name": "Start typing...",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_43",
+            "role": "button",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_44",
+                "role": "image",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_45",
+            "role": "StaticText",
+            "name": "If you selected other to the above, please specify:",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_46",
+            "role": "textbox",
+            "name": "If you selected other to the above, please specify:",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_47",
+            "role": "StaticText",
+            "name": "What are your salary expectations?",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_48",
+            "role": "StaticText",
+            "name": "*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_49",
+            "role": "spinbutton",
+            "name": "What are your salary expectations?*",
+            "props": {
+              "required": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_50",
+            "role": "StaticText",
+            "name": "What are your preferred pronouns?",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_51",
+            "role": "radio",
+            "name": "she/her/hers",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_52",
+            "role": "radio",
+            "name": "he/him/his",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_53",
+            "role": "radio",
+            "name": "they/them/theirs",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_54",
+            "role": "radio",
+            "name": "other",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_55",
+            "role": "radio",
+            "name": "Prefer not to say",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_56",
+            "role": "StaticText",
+            "name": "Do you require sponsorship now or in the future to work in the job's location?",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_57",
+            "role": "StaticText",
+            "name": "*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_58",
+            "role": "StaticText",
+            "name": "We may provide sponsorship support to candidates on a role by role basis.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_59",
+            "role": "button",
+            "name": "Yes",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_60",
+            "role": "button",
+            "name": "No",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_61",
+            "role": "StaticText",
+            "name": "If  you answered yes to the above, can you please confirm your current visa type and status? ",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_62",
+            "role": "textbox",
+            "name": "If  you answered yes to the above, can you please confirm your current visa type and status? ",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_63",
+            "role": "StaticText",
+            "name": "Where are you currently located?",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_64",
+            "role": "StaticText",
+            "name": "*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_65",
+            "role": "combobox",
+            "name": "Start typing...",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_66",
+            "role": "button",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_67",
+                "role": "image",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_68",
+            "role": "StaticText",
+            "name": "Are you able to commit to our hybrid working policy? ",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_69",
+            "role": "StaticText",
+            "name": "*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_70",
+            "role": "StaticText",
+            "name": "Trainliners are expected to attend the office a minimum of 60% over a 12 week period.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_71",
+            "role": "button",
+            "name": "Yes",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_72",
+            "role": "button",
+            "name": "No",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_73",
+            "role": "StaticText",
+            "name": "Do you need any reasonable adjustments for our recruitment process?",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_74",
+            "role": "StaticText",
+            "name": "We’re committed to making our recruitment process accessible. If there’s anything we can do to support you, please let us know here. You do not need to share medical details - only what would help.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_75",
+            "role": "textbox",
+            "name": "Do you need any reasonable adjustments for our recruitment process?",
+            "props": {
+              "multiline": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_76",
+            "role": "StaticText",
+            "name": "How are you currently using AI (or thinking about using it) to improve your day-to-day work?",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_77",
+            "role": "StaticText",
+            "name": "We’re interested in how you apply AI to drive efficiency, improve experiences, or raise the bar in your work. Whether you’re experimenting with tools, building automations, or shaping your team’s approach — we’d love to hear how AI fits into your thinking",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_78",
+            "role": "textbox",
+            "name": "How are you currently using AI (or thinking about using it) to improve your day-to-day work?",
+            "props": {
+              "multiline": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_79",
+            "role": "StaticText",
+            "name": "Anything else you'd like to share?",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_80",
+            "role": "StaticText",
+            "name": "Such as your motivation to apply or additional context for your application?",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_81",
+            "role": "StaticText",
+            "name": "This part is optional. If you choose to fill it in, please speak authentically (you can use AI to help you, but don't rely purely on it!).",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_82",
+            "role": "textbox",
+            "name": "Anything else you'd like to share?",
+            "props": {
+              "multiline": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_83",
+            "role": "heading",
+            "name": "Diversity Survey",
+            "props": {
+              "level": "2"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_84",
+            "role": "StaticText",
+            "name": "At Trainline we want to bring rail to the world and the world to rail and as part of our commitment to creating a diverse workplace, we'd love for you to take a moment to complete our diversity survey. Please note that this is completely anonymised and not attributable to your profile.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_85",
+            "role": "StaticText",
+            "name": "Describe your gender",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_86",
+            "role": "combobox",
+            "name": "Start typing...",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_87",
+            "role": "button",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_88",
+                "role": "image",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_89",
+            "role": "StaticText",
+            "name": "Describe your sexual orientation",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_90",
+            "role": "combobox",
+            "name": "Start typing...",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_91",
+            "role": "button",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_92",
+                "role": "image",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_93",
+            "role": "StaticText",
+            "name": "Describe your ethnic background",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_94",
+            "role": "combobox",
+            "name": "Start typing...",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_95",
+            "role": "button",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_96",
+                "role": "image",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_97",
+            "role": "StaticText",
+            "name": "Describe your religion or belief",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_98",
+            "role": "combobox",
+            "name": "Start typing...",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_99",
+            "role": "button",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_100",
+                "role": "image",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_101",
+            "role": "StaticText",
+            "name": "Do you have a mental health condition?",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_102",
+            "role": "radio",
+            "name": "Yes",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_103",
+            "role": "radio",
+            "name": "No",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_104",
+            "role": "radio",
+            "name": "Prefer not to say",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_105",
+            "role": "StaticText",
+            "name": "Are you neurodivergent?",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_106",
+            "role": "radio",
+            "name": "Yes",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_107",
+            "role": "radio",
+            "name": "No",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_108",
+            "role": "radio",
+            "name": "Prefer not to say",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_109",
+            "role": "StaticText",
+            "name": "Do you have a disability?",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_110",
+            "role": "radio",
+            "name": "Yes",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_111",
+            "role": "radio",
+            "name": "No",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_112",
+            "role": "radio",
+            "name": "Prefer not to say",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_113",
+            "role": "StaticText",
+            "name": "Do you agree to allow Trainline to contact you about job opportunities for up to 2 years?",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_114",
+            "role": "link",
+            "name": "Recruiting Privacy Policy",
+            "props": {
+              "url": "https://www.trainlinegroup.com/privacy-notice/"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_115",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_116",
+            "role": "checkbox",
+            "name": "I agree",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_117",
+            "role": "link",
+            "name": "Recruiting Privacy Policy",
+            "props": {
+              "url": "https://www.trainlinegroup.com/privacy-notice/"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_118",
+            "role": "button",
+            "name": "Submit Application",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_119",
+                "role": "image",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "ref": "1_120",
+        "role": "contentinfo",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_121",
+            "role": "link",
+            "name": "Learn more about Ashby",
+            "props": {
+              "url": "https://www.ashbyhq.com/"
+            },
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_122",
+                "role": "StaticText",
+                "name": "Powered by ",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_123",
+                "role": "image",
+                "name": "Ashby",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_124",
+            "role": "link",
+            "name": "Privacy Policy",
+            "props": {
+              "url": "https://www.ashbyhq.com/privacy"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_125",
+            "role": "link",
+            "name": "Security",
+            "props": {
+              "url": "https://www.ashbyhq.com/security"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_126",
+            "role": "link",
+            "name": "Vulnerability Disclosure",
+            "props": {
+              "url": "https://www.ashbyhq.com/disclosure"
+            },
+            "depth": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "ref": "1_127",
+        "role": "RootWebArea",
+        "name": "",
+        "props": {
+          "url": "about:blank"
+        },
+        "depth": 1,
+        "children": []
+      }
+    ]
+  }
+}

@@ -6,7 +6,7 @@
 // file-URL plugin's bare imports, and defineTool only normalises a schema into the same JSON Schema this declares.
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { appendFileSync, existsSync, readdirSync } from 'node:fs'
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { answer, loadBank } from '../../../../hj/lib/answer.mjs'
@@ -14,7 +14,7 @@ import { loadModel } from '../../../../hj/lib/model.mjs'
 import { recordFill } from '../../../../hj/lib/fill.mjs'
 import { findRoot, paths } from '../../../../hj/lib/root.mjs'
 import { loadRegistry, matchUrl } from '../../../../hj/lib/sites.mjs'
-import { boxes, isSubmitLike, labelOf, parseSnapshot, planFill, readBack, readForm } from '../../../../hj/sites/adapter.mjs'
+import { boxes, entryOf, isSubmitLike, labelOf, parseSnapshot, pickOption, planFill, readBack, readForm } from '../../../../hj/sites/adapter.mjs'
 import * as ashby from '../../../../hj/sites/ashby.mjs'
 import * as eploy from '../../../../hj/sites/eploy.mjs'
 import * as mitie from '../../../../hj/sites/mitie.mjs'
@@ -79,20 +79,34 @@ async function snapshotOf(ctx, exec, pageId) {
   return { text: r.text, root: parsed.root, nodes: parsed.nodes, form: readForm(parsed.root), title: parsed.root?.name ?? null }
 }
 
-/** The CV the role's pack already has: its send copy first, then the person's base CV. */
-function findCv(root, appId) {
+/** The role's employment profile, from its role/scored line in the timeline. */
+function profileOf(root, appId) {
+  try {
+    const lines = readFileSync(join(root, 'campaign', 'timeline.jsonl'), 'utf8').split('\n').filter((l) => l.includes(`"${appId}"`))
+    for (const line of lines.reverse()) { const e = JSON.parse(line); if (e.app_id === appId && e.profile) return e.profile }
+  } catch { /* no timeline answers nothing */ }
+  return null
+}
+
+/**
+ * The CV for this role, inside the role's own folder, where the browser may upload from: the role's send copy first;
+ * else the base CV built for the role's profile (campaign/cv/send/<profile>/), copied into the role's send folder. Never
+ * whichever PDF comes first (that was the cleaning CV for an engineering role, 9 December).
+ */
+export function findCv(root, appId) {
   try {
     const p = paths(root)
     const send = join(p.applications, appId, 'send')
-    if (existsSync(send)) {
-      const files = readdirSync(send)
-      const pick = files.find((f) => /\.pdf$/i.test(f)) ?? files.find((f) => /\.docx$/i.test(f))
-      if (pick) return join(send, pick)
-    }
-    if (existsSync(p.cvDir)) {
-      const pick = readdirSync(p.cvDir).find((f) => /\.pdf$/i.test(f)) ?? readdirSync(p.cvDir).find((f) => /\.docx$/i.test(f))
-      if (pick) return join(p.cvDir, pick)
-    }
+    const pdfIn = (dir) => (existsSync(dir) ? readdirSync(dir).find((f) => /\.pdf$/i.test(f)) ?? readdirSync(dir).find((f) => /\.docx$/i.test(f)) : null)
+    const own = pdfIn(send)
+    if (own) return join(send, own)
+    const profile = profileOf(root, appId)
+    const base = profile ? join(p.cvDir, 'send', profile) : null
+    const pick = base ? pdfIn(base) : null
+    if (!pick) return null
+    mkdirSync(send, { recursive: true })
+    copyFileSync(join(base, pick), join(send, pick))
+    return join(send, pick)
   } catch { /* no CV is a question, not a crash */ }
   return null
 }
@@ -157,7 +171,7 @@ export function apply(ctx, config = {}) {
 
   const siteFill = {
     name: 'site_fill',
-    description: 'Fill one job application on a known site (Ashby today) from the person\'s answer bank, then read every field back and stop at the review page (Plan 024). It reads the page through the browser itself. Hax gives the role\'s app_id, may pass answers for questions the bank does not hold, and with submit: true and the person\'s reason presses Submit once.',
+    description: 'Fill one job application on a known site (Ashby today) from the person\'s answer bank, then read every field back and stop at the review page (Plan 024). It reads the page through the browser itself. Hax gives the role\'s app_id, may pass answers for questions the bank does not hold, and with submit: true and the person\'s reason presses Submit once. When it stops, tell the person what it returned (the questions, mismatches or the stop) and carry on from there; never debug the tool or its code in the middle of an application.',
     parameters: {
       type: 'object',
       properties: {
@@ -186,6 +200,7 @@ export function apply(ctx, config = {}) {
       let filled = 0
       let mismatches = []
       let submitRefused = false
+      let unverified = []
       const run = async (tool, toolArgs, what) => {
         const r = await callTool(ctx, exec, tool, toolArgs)
         if (r.isError) { trace({ phase: 'stop', what, error: r.text.slice(0, 300) }); return { error: r.text, what } }
@@ -207,7 +222,15 @@ export function apply(ctx, config = {}) {
         // On a site where Submit is the person's press, a submit request fills to review and is then refused.
         if (args.submit && site.site?.owner_presses?.some((p) => /submit/i.test(String(p)))) submitRefused = true
         const form = adapter.readForm(snap.root)
-        if (form.page === 'unknown') { trace({ phase: 'unknown_page', url }); return { ok: false, stopped: 'unknown_page', page: 'unknown', filled, mismatches, step: 'read' } }
+        if (form.page === 'unknown') {
+          // A posting page: open its form once (Ashby's Application tab, an Apply link), then read again.
+          const entry = hop === 0 ? entryOf(snap.root) : null
+          if (entry) {
+            const bad = await run('mcp__browser__click', { pageId, uid: entry }, 'entry')
+            if (!bad) { trace({ phase: 'entry', ref: entry }); await pages(); continue }
+          }
+          trace({ phase: 'unknown_page', url }); return { ok: false, stopped: 'unknown_page', page: 'unknown', filled, mismatches, step: 'read' }
+        }
         if (form.page === 'success') {
           if (submitRefused) {
             trace({ phase: 'owner_presses', page: 'success' })
@@ -244,10 +267,6 @@ export function apply(ctx, config = {}) {
           const bad = await run('mcp__browser__fill_form', { pageId, elements: fills.map((s) => ({ uid: s.ref, value: String(s.value) })) }, 'fill')
           if (bad) return { ok: false, stopped: 'fill', error: bad.error, filled, mismatches, questions: plan.questions }
         }
-        for (const step of steps.filter((s) => s.action === 'select')) {
-          const bad = await run('mcp__browser__fill', { pageId, uid: step.ref, value: String(step.value) }, 'select')
-          if (bad) return { ok: false, stopped: 'select', error: bad.error, filled, mismatches, questions: plan.questions }
-        }
         for (const step of steps.filter((s) => s.action === 'click')) {
           const bad = await run('mcp__browser__click', { pageId, uid: step.ref }, 'click')
           trace({ phase: 'click', label: step.label, ref: step.ref, ok: !bad })
@@ -258,14 +277,58 @@ export function apply(ctx, config = {}) {
           if (bad) return { ok: false, stopped: 'upload', error: bad.error, filled, mismatches, questions: plan.questions }
         }
 
+        // Dropdowns last: each is opened and its option picked from the list it shows, never typed (9 December, Ashby
+        // "Start typing..."). Opening one takes a new snapshot, so each finds its control again by its question.
+        for (const step of steps.filter((s) => s.action === 'select')) {
+          const native = form.fields.find((f) => f.ref === step.ref)?.options ?? []
+          if (native.length) {
+            const pick = pickOption(native, step.value)
+            if (!pick) { plan.questions.push(step.label); step.skip = true; continue }
+            const bad = await run('mcp__browser__fill', { pageId, uid: step.ref, value: pick.label }, 'select')
+            if (bad) return { ok: false, stopped: 'select', error: bad.error, filled, mismatches, questions: plan.questions }
+            step.value = pick.label
+            continue
+          }
+          const now = await snapshotOf(ctx, exec, pageId)
+          const field = now.form?.fields?.find((f) => labelOf(f.label) === labelOf(step.label))
+          if (now.error || !field) { plan.questions.push(step.label); step.skip = true; continue }
+          const opened = await run('mcp__browser__click', { pageId, uid: field.ref }, 'open')
+          if (opened) return { ok: false, stopped: 'select', error: opened.error, filled, mismatches, questions: plan.questions }
+          let list = await snapshotOf(ctx, exec, pageId)
+          let options = (list.nodes ?? []).filter((n) => n.role === 'option').map((n) => ({ ref: n.ref, label: n.name }))
+          if (!options.length) {
+            // A search box with no list until something is typed (a location): type the answer, then read the list.
+            const typed = await run('mcp__browser__fill', { pageId, uid: list.form?.fields?.find((f) => labelOf(f.label) === labelOf(step.label))?.ref ?? field.ref, value: String(step.value) }, 'search')
+            if (typed) return { ok: false, stopped: 'select', error: typed.error, filled, mismatches, questions: plan.questions }
+            list = await snapshotOf(ctx, exec, pageId)
+            options = (list.nodes ?? []).filter((n) => n.role === 'option').map((n) => ({ ref: n.ref, label: n.name }))
+          }
+          // A box that shows no list at all, even after typing, is a plain type-in field: what was typed is the answer,
+          // and the read-back checks it. A list that shows no matching option (or "No results") is a question.
+          const listShown = options.length || (list.nodes ?? []).some((n) => n.role === 'listbox' || /^no results/i.test(String(n.name ?? '')))
+          if (!listShown) { trace({ phase: 'typed', label: step.label, value: step.value }); continue }
+          const pick = pickOption(options, step.value)
+          if (!pick) {
+            await callTool(ctx, exec, 'mcp__browser__press_key', { pageId, key: 'Escape' })
+            trace({ phase: 'no_option', label: step.label, wanted: step.value, options: options.map((o) => o.label).slice(0, 12) })
+            plan.questions.push(step.label); step.skip = true; continue
+          }
+          const chose = await run('mcp__browser__click', { pageId, uid: pick.ref }, 'option')
+          if (chose) return { ok: false, stopped: 'select', error: chose.error, filled, mismatches, questions: plan.questions }
+          trace({ phase: 'option', label: step.label, picked: pick.label })
+          step.value = pick.label
+        }
+
         const after = await snapshotOf(ctx, exec, pageId)
         if (after.error) return { ok: false, stopped: 'browser', error: after.error, filled, mismatches, questions: plan.questions }
-        const back = readBack(after.root, steps)
-        mismatches = back.filter((r) => !r.ok)
-        filled += steps.length
+        const done = steps.filter((s) => !s.skip)
+        const back = readBack(after.root, done)
+        mismatches = back.filter((r) => r.ok === false)
+        unverified = back.filter((r) => r.unverified).map((r) => r.label)
+        filled += done.length
         trace({ phase: 'readback', hop, filled: steps.length, mismatches: mismatches.map((m) => ({ label: m.label, typed: m.typed, shown: m.shown })) })
-        if (mismatches.length) return { ok: false, page: 'form', filled, mismatches, questions: plan.questions }
-        if (plan.questions.length) { trace({ phase: 'question', questions: plan.questions }); return { ok: true, page: 'form', filled, mismatches, stopped: 'question', questions: plan.questions } }
+        if (mismatches.length) return { ok: false, page: 'form', filled, mismatches, unverified, questions: plan.questions }
+        if (plan.questions.length) { trace({ phase: 'question', questions: plan.questions }); return { ok: true, page: 'form', filled, mismatches, unverified, stopped: 'question', questions: plan.questions } }
         // The read-back took a new snapshot, so the Next control must come from that one. Every snapshot renumbers uids.
         const afterForm = adapter.readForm(after.root)
         const nextRef = afterForm?.next ?? form.next
@@ -281,14 +344,14 @@ export function apply(ctx, config = {}) {
         try {
           record = recordFill(root, {
             appId: args.app_id, url, pageTitle: after.title, site: site.match.platform, skill: `site-${site.match.platform}-apply`,
-            fields: steps.map((s) => ({ label: s.label, value: String(s.value) })),
+            fields: done.map((s) => ({ label: s.label, value: String(s.value) })),
           })
         } catch (err) {
           return { ok: false, stopped: 'record', error: err.message, filled, mismatches }
         }
         if (!args.submit) {
           trace({ phase: 'filled', filled, record: record.file })
-          return { ok: true, page: 'form', filled, mismatches, submitted: false, record: record.file }
+          return { ok: true, page: 'form', filled, mismatches, unverified, submitted: false, record: record.file }
         }
         if (!args.reason || !String(args.reason).trim()) return { ok: false, stopped: 'reason', filled, mismatches, error: 'submit needs the person\'s words naming the role for sending' }
         if (site.site?.owner_presses?.some((p) => /submit/i.test(String(p)))) {

@@ -16,38 +16,87 @@ const yesNo = (v) => {
   return /^(yes|y|true)$/i.test(s) ? 'Yes' : /^(no|n|false)$/i.test(s) ? 'No' : s
 }
 
+// A control whose own name is a placeholder takes its question from the text above it (Ashby names every dropdown
+// "Start typing...", 9 December). A Yes or No button, or a radio outside a radiogroup, is an option of that question.
+const PLACEHOLDER = /^(start typing|type to search|search|select|choose|please select|select an option|select\.\.\.)?\.*$/i
+const OPTION_BUTTON = /^(yes|no|prefer not to say|i prefer not to answer)$/i
+const CV_NAME = /\b(resume|cv|curriculum vitae)\b/i
+const isText = (role) => role === 'StaticText' || role === 'text' || role === 'paragraph' || role === 'LabelText'
+
 /** Every field on the page, in tree order, and which kind of page it is. */
 export function readForm(input) {
   const root = input?.root ?? input
-  const fields = []
+  let fields = []
   const names = []
-  const walk = (node) => {
+  // The texts since the last control. The question is the text just before a required star, else the last one that
+  // asks something, else the last short one (help text and section introductions are longer).
+  let texts = []
+  let group = null
+  const questionOf = () => {
+    const star = texts.findIndex((x, i) => i > 0 && x === '*')
+    const body = texts.filter((x) => x !== '*')
+    const q = star > 0 ? texts[star - 1] : [...body].reverse().find((x) => /\?$/.test(x)) ?? [...body].reverse().find((x) => x.length <= 120) ?? body[0] ?? null
+    return { question: q ? clean(q) : null, required: star > 0 }
+  }
+  const control = () => { texts = []; group = null }
+  const optionOf = (node, ref, label, role) => {
+    const checked = node.props?.checked === true || node.props?.pressed === true || node.props?.selected === true
+    if (!texts.length && group && group.role === role) { group.options.push({ ref, label, checked }); return }
+    const { question, required } = questionOf()
+    texts = []
+    if (!question) { group = null; return }
+    group = { ref, label: question, kind: 'yes_no', role, required, options: [{ ref, label, checked }] }
+    fields.push(group)
+  }
+  const walk = (node, inGroup = false) => {
     if (!node || typeof node !== 'object') return
     const role = String(node.role ?? '')
     const props = node.props ?? {}
     const ref = node.ref ?? node.uid
     const label = clean(node.name)
     if (label) names.push(label)
+    if (isText(role) && label) texts.push(label)
+    const asked = PLACEHOLDER.test(label) || !label ? questionOf() : { question: null, required: false }
+    const question = asked.question
+    const questionRequired = asked.required
+    const named = label && !PLACEHOLDER.test(label) ? label : (question ?? '')
     // The snapshot renderer hides the file prop, so a button named for the CV is an upload too.
-    const fileButton = ref && (role === 'button' || role === 'link') && (props.file === true || /^(resume|cv|curriculum vitae|upload|attach|document)\b/i.test(label) || /\b(cv|resume)\b/i.test(label))
+    const fileButton = ref && (role === 'button' || role === 'link') && (props.file === true || /^(resume|cv|curriculum vitae|upload|attach|document|choose file)\b/i.test(label) || CV_NAME.test(label))
     // A field the accessibility tree gives no name cannot be answered or read back; the real pages carry a few hidden
     // inputs like that. Skip them rather than ask a blank question.
-    if (fileButton) {
+    if (ref && role === 'button' && OPTION_BUTTON.test(label) && !fileButton) {
+      optionOf(node, ref, label, 'button')
+    } else if (ref && role === 'radio' && !inGroup) {
+      optionOf(node, ref, label, 'radio')
+    } else if (fileButton) {
       if (label) fields.push({ ref, label, kind: 'file', required: props.required === true, value: props.value ?? '' })
-    } else if (ref && (role === 'textbox' || role === 'searchbox' || role === 'spinbutton')) {
-      if (label) fields.push({ ref, label, kind: props.multiline === true ? 'textarea' : 'text', required: props.required === true, value: props.value ?? '' })
+      control()
+    } else if (ref && role === 'spinbutton') {
+      if (named) fields.push({ ref, label: named, kind: 'number', required: props.required === true || (named !== label && questionRequired), value: props.value ?? '' })
+      control()
+    } else if (ref && (role === 'textbox' || role === 'searchbox')) {
+      if (named) fields.push({ ref, label: named, kind: props.multiline === true ? 'textarea' : 'text', required: props.required === true, value: props.value ?? '' })
+      control()
     } else if (ref && (role === 'combobox' || role === 'listbox')) {
-      if (label) fields.push({ ref, label, kind: 'choice', required: props.required === true, value: props.value ?? '', options: [] })
+      const options = (node.children ?? []).filter((c) => c?.role === 'option').map((c) => ({ ref: c.ref ?? c.uid, label: clean(c.name) }))
+      if (named) fields.push({ ref, label: named, kind: 'choice', required: props.required === true || (named !== label && questionRequired), value: props.value ?? '', options })
+      control()
     } else if (ref && role === 'checkbox') {
       if (label) fields.push({ ref, label, kind: 'checkbox', required: props.required === true, checked: props.checked === true })
+      control()
     } else if (ref && role === 'radiogroup') {
       const options = (node.children ?? []).filter((c) => c?.role === 'radio')
         .map((c) => ({ ref: c.ref ?? c.uid, label: clean(c.name), checked: c.props?.checked === true }))
       if (label) fields.push({ ref, label, kind: 'yes_no', required: props.required === true, options })
+      control()
+      return
     }
-    for (const child of node.children ?? []) walk(child)
+    for (const child of node.children ?? []) walk(child, inGroup || role === 'radiogroup')
   }
   walk(root)
+  // Several upload controls (an autofill box beside the real one): the one named for the CV is the CV field.
+  const files = fields.filter((f) => f.kind === 'file')
+  if (files.some((f) => CV_NAME.test(f.label))) fields = fields.filter((f) => f.kind !== 'file' || CV_NAME.test(f.label))
   let page = 'unknown'
   if (fields.length) page = 'form'
   else {
@@ -56,6 +105,36 @@ export function readForm(input) {
     else if (/review|check your (answers|application)/i.test(text)) page = 'review'
   }
   return { page, fields }
+}
+
+const plain = (s) => clean(s).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim()
+
+/** The option an answer means: the same words, an option holding the answer, or the longest option the answer holds. */
+export function pickOption(options = [], wanted) {
+  const w = plain(wanted)
+  if (!w) return null
+  const list = options.filter((o) => plain(o.label))
+  const exact = list.find((o) => plain(o.label) === w)
+  if (exact) return exact
+  const holds = list.find((o) => new RegExp(`\\b${w}\\b`).test(plain(o.label)))
+  if (holds) return holds
+  const held = list.filter((o) => new RegExp(`\\b${plain(o.label)}\\b`).test(w)).sort((a, b) => plain(b.label).length - plain(a.label).length)
+  return held[0] ?? null
+}
+
+/** On a posting page, the control that opens its application form; never a Submit. */
+export function entryOf(input) {
+  const root = input?.root ?? input
+  let found = null
+  const walk = (node) => {
+    if (found || !node || typeof node !== 'object') return
+    const role = String(node.role ?? '')
+    const name = clean(node.name)
+    if ((role === 'tab' || role === 'link' || role === 'button') && (node.ref ?? node.uid) && /^(application|apply|apply now|apply for this (job|role|position)|i'?m interested)$/i.test(name) && !/submit/i.test(name)) found = node.ref ?? node.uid
+    for (const child of node.children ?? []) walk(child)
+  }
+  walk(root)
+  return found
 }
 
 /** What to do for each field: fill, select, click or upload, plus the questions no answer covered. */
@@ -78,7 +157,11 @@ export function planFill(fields, answers = {}) {
       if (field.kind !== 'checkbox' && !field.value) questions.push(field.label)
       continue
     }
-    if (field.kind === 'text' || field.kind === 'textarea') {
+    if (field.kind === 'number') {
+      // A number field takes a number; a sentence for it is the person's to answer (rule 1, salary).
+      if (/^-?\d[\d,]*(\.\d+)?$/.test(String(answer).trim())) steps.push({ ref: field.ref, label: field.label, action: 'fill', value: String(answer).replace(/,/g, '') })
+      else questions.push(field.label)
+    } else if (field.kind === 'text' || field.kind === 'textarea') {
       steps.push({ ref: field.ref, label: field.label, action: 'fill', value: String(answer) })
     } else if (field.kind === 'choice') {
       steps.push({ ref: field.ref, label: field.label, action: 'select', value: String(answer) })
@@ -87,7 +170,7 @@ export function planFill(fields, answers = {}) {
       if (truthy(answer)) steps.push({ ref: field.ref, label: field.label, action: 'click', value: true })
     } else if (field.kind === 'yes_no') {
       const wanted = yesNo(answer)
-      const option = (field.options ?? []).find((o) => o.label.toLowerCase() === wanted.toLowerCase())
+      const option = (field.options ?? []).find((o) => o.label.toLowerCase() === wanted.toLowerCase()) ?? pickOption(field.options ?? [], wanted)
       if (option) steps.push({ ref: option.ref, label: field.label, action: 'click', value: option.label })
       else questions.push(field.label)
     } else {
@@ -110,7 +193,25 @@ export function readBack(input, steps = []) {
     for (const child of node.children ?? []) walk(child)
   }
   walk(root)
+  // A control named by the question above it ("Start typing...") is found through the form's own reading.
+  const fields = readForm(root).fields
+  const fieldOf = (label) => fields.find((f) => clean(f.label) === clean(label) || norm(f.label) === norm(label))
   return steps.map((step) => {
+    const field = fieldOf(step.label)
+    if (field?.kind === 'yes_no' && field.role === 'button') {
+      // Option buttons: chosen when the page marks one; when it marks none, the click cannot be proved either way.
+      const marked = field.options.find((o) => o.checked)
+      if (!marked) return { ref: step.ref, label: step.label, typed: step.value, shown: null, ok: null, unverified: true }
+      return { ref: step.ref, label: step.label, typed: step.value, shown: marked.label, ok: clean(marked.label) === clean(step.value) }
+    }
+    if (field?.kind === 'yes_no' && field.role === 'radio') {
+      const marked = field.options.find((o) => o.checked)
+      return { ref: step.ref, label: step.label, typed: step.value, shown: marked?.label ?? null, ok: !!marked && clean(marked.label) === clean(step.value) }
+    }
+    if (field && (field.kind === 'choice' || field.kind === 'number') && !byRef.get(step.ref)) {
+      const shown = String(field.value ?? '')
+      return { ref: step.ref, label: step.label, typed: step.value, shown, ok: norm(shown) === norm(step.value) }
+    }
     // A new snapshot renumbers every uid, so a step's old ref may be gone: fall back to the field's label.
     const refNode = byRef.get(step.ref)
     const byName = byLabel.get(clean(step.label))
