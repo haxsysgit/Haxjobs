@@ -14,10 +14,12 @@ import { build } from '../model/build.mjs'
 import { loadObjects, metaOf, resolve } from '../model/lib/objects.mjs'
 import { buildNames, ENTITY_TYPES } from '../model/lib/names.mjs'
 import { loadProfiles } from './profile.mjs'
+import { effective, readTimeline } from './timeline.mjs'
 import { paths } from './root.mjs'
 import { citationFiles } from './modelset.mjs'
 
 const isText = (v) => typeof v === 'string' && v.trim() !== ''
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const typeOf = (id) => String(id).split('/')[0]
 const DAY = 864e5
 const STALE_DAYS = { person: 180, preference: 90 }
@@ -200,7 +202,18 @@ function currentnessOf(root, model, now) {
   for (const link of linkList) {
     const rule = link?.rule ?? '?'
     const paths = Array.isArray(link?.paths) ? link.paths : []
-    const linkDate = isText(link?.date) ? link.date : null
+    let linkDate = isText(link?.date) ? link.date : null
+    if (isObj(link?.timeline)) {
+      let events = []
+      try { events = effective(readTimeline(join(root, 'campaign', 'timeline.jsonl')).events) } catch { events = [] }
+      const want = link.timeline
+      const found = events.find((e) => e.event === want.event && (!isText(want.contains) || JSON.stringify(e).includes(want.contains)) && (!isText(want.since) || String(e.ts ?? '') >= want.since))
+      if (!found) {
+        for (const path of paths) cross.push({ rule, path, problem: 'timeline_missing', message: `rule ${rule} points at a timeline event (${want.event}${want.contains ? ` containing "${want.contains}"` : ''}) that is not there` })
+        continue
+      }
+      if (isText(found.ts)) linkDate = found.ts.slice(0, 10)
+    }
     for (const path of paths) {
       const r = resolve(model, path)
       if (!r.ok || r.value === undefined || r.value === null || (typeof r.value === 'string' && !r.value.trim()) || (Array.isArray(r.value) && !r.value.length)) {
@@ -213,6 +226,16 @@ function currentnessOf(root, model, now) {
       }
       const date = dates.get(r.meta?.source)
       if (linkDate && date && date < linkDate) cross.push({ rule, path, problem: 'older', message: `rule ${rule} is dated ${linkDate}, and ${path} rests on ${date}` })
+    }
+  }
+  let profiles = null
+  try { profiles = loadProfiles(root) } catch { profiles = null }
+  for (const profile of profiles?.profiles ?? []) {
+    for (const path of profile.lead_with ?? []) {
+      const rule = `profile:${profile.id}`
+      const r = resolve(model, path)
+      if (!r.ok) { cross.push({ rule, path, problem: 'missing', message: `${rule} leads with ${path}, which is not in the model` }); continue }
+      if (r.meta?.usage === 'history_only' || r.meta?.usage === 'form_only') cross.push({ rule, path, problem: 'historical', message: `${rule} leads with ${path}, which the model marks ${r.meta.usage}` })
     }
   }
   return { historical, stale_fields: staleFields, cross, links: linkList.length }

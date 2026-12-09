@@ -61,12 +61,19 @@ function stalePerson() {
 test('028 current: a historical field and a rule with no current model fact are reported', () => {
   const p = stalePerson()
   try {
+    writeFileSync(join(p.dir, 'campaign', 'profiles.json'), JSON.stringify({ schema: 'hax.profiles/1', profiles: [{ id: 'support', name: 'IT support', kind: 'office', covers: ['IT Support'], lead_with: ['person/availability'], cv: [] }] }, null, 2))
+    writeFileSync(join(p.dir, 'campaign', 'model-links.json'), JSON.stringify({ schema: 'haxjobs.model-links/1', links: [
+      { rule: '28', date: '2026-12-08', paths: ['person/availability.work_schedule', 'person/availability.employment_status.current_employer'] },
+      { rule: 'timeline:mitie', timeline: { event: 'strategy/observed', contains: 'mitie' }, paths: ['person/availability.work_schedule'] },
+    ] }, null, 2))
     const a = modelAudit(p.dir, { now: NOW })
     assert.ok(a.historical.some((h) => h.path === 'person/availability.interview_times' && h.usage === 'history_only'), JSON.stringify(a.historical.slice(0, 3)))
     const cross = a.cross.map((x) => `${x.rule}:${x.path}:${x.problem}`)
     assert.ok(cross.includes('28:person/availability.work_schedule:missing'), cross.join('\n'))
     assert.ok(cross.includes('28:person/availability.employment_status.current_employer:missing'), cross.join('\n'))
-    assert.equal(a.summary.cross, 2)
+    assert.ok(cross.includes('timeline:mitie:person/availability.work_schedule:timeline_missing'), cross.join('\n'))
+    assert.ok(cross.includes('profile:support:person/availability:historical'), cross.join('\n'))
+    assert.equal(a.summary.cross, 4)
   } finally {
     p.done()
   }
@@ -75,6 +82,11 @@ test('028 current: a historical field and a rule with no current model fact are 
 test('028 current: recording the current work clears the cross-store finding and keeps the history', () => {
   const p = stalePerson()
   try {
+    writeFileSync(join(p.dir, 'campaign', 'timeline.jsonl'), JSON.stringify({ ts: '2026-12-08T12:00:00Z', event: 'strategy/observed', app_id: '2026-11-23-mitie-cleaning-and-waste-operative-106910', observation: 'the owner accepted the mitie offer, 14:00 to 22:00' }) + '\n')
+    writeFileSync(join(p.dir, 'campaign', 'model-links.json'), JSON.stringify({ schema: 'haxjobs.model-links/1', links: [
+      { rule: '28', date: '2026-12-08', paths: ['person/availability.work_schedule', 'person/availability.employment_status.current_employer'] },
+      { rule: 'timeline:mitie', timeline: { event: 'strategy/observed', contains: 'mitie' }, paths: ['person/availability.work_schedule'] },
+    ] }, null, 2))
     const source = 'owner, 2026-12-08: i have accepted the mitie offer but i still need to keep looking for better shifts'
     const first = modelSet(p.dir, { path: 'person/availability.work_schedule', value: 'Mitie, Amazon DHA2, 14:00 to 22:00, four on two off', source, sourceName: 'mitie', why: 'record the current work', usage: 'usable', status: 'user_reported', date: '2026-12-09' })
     assert.equal(first.ok, true, first.error)
