@@ -7,7 +7,7 @@ import { createInterface } from 'node:readline'
 import { tmpdir } from 'node:os'
 import { resolve, relative, isAbsolute, join, dirname } from 'node:path'
 import { realpathSync, readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
-import { findRoot, paths, modelRevision } from '../lib/root.mjs'
+import { findRoot, paths, modelRevision, display } from '../lib/root.mjs'
 import { append, readTimeline, check, roleStatus, STATES } from '../lib/timeline.mjs'
 import { checkSource, checkSavedPosting, traceSavedPosting } from '../lib/source.mjs'
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
@@ -26,7 +26,11 @@ import { addProfile, cutProfile, setGates } from '../lib/profile.mjs'
 import { positioning as setPositioning, finish as finishOnboarding, view as onboardView } from '../lib/onboard.mjs'
 import { add as documentAdd, text as documentText, list as documentList } from '../lib/document.mjs'
 import { note as addNote, notes as listNotes, set as setOnboarding, ask as askOnboard, gaps as onboardGaps } from '../lib/onboard.mjs'
-import { modelSet, modelAdd } from '../lib/modelset.mjs'
+import { modelSet, modelAdd, modelRename, modelMerge, modelMigrate } from '../lib/modelset.mjs'
+import { modelCheck, modelStatus, modelNames } from '../lib/modelmanage.mjs'
+import { modelAudit } from '../lib/modelaudit.mjs'
+import { modellingShow, modellingSet, modellingAgree, modellingCheck, proposePlan, mergeVoices, modellingDue } from '../lib/modelling.mjs'
+import { leaseShow, leaseAcquire, leaseRelease } from '../lib/modellease.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds } from '../lib/hold.mjs'
 import { loadAgencies, addBranch, recordCall, setRegistration, dueCalls, branchScript } from '../lib/agency.mjs'
@@ -529,6 +533,117 @@ const TOOLS = [
     description: 'Whether the repo map has drifted: a path with no line in repo-map.json, a line for a path that is gone, a generated file whose writer no longer names it, a task naming a missing command or path, or a stale REPO-MAP.md. Run it after adding a folder, a command, a tool or a skill.',
     inputSchema: { type: 'object', properties: {} },
   },
+  {
+    name: 'model_audit',
+    description: 'The model audit (Plan 028 slice 4), the input modelling reads: the seven blocks (identity, eligibility, preferences, evidence, direction, gaps, proof) with their state, missing paths and an action; duplicate candidates, unused objects, stale values, conflicting sources and citation coverage. Read-only.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'modelling_plan',
+    description: 'The modelling plan the audit and the voice-selection rules propose (Plan 025 reworked), before the voices run and before anything is written: the seven blocks and actions, the 2 to 5 voices chosen and why, the route draft with its expectation and review date, the search and the open gaps. Read-only.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'modelling_due',
+    description: 'Whether the modelling plan needs work (Plan 025 reworked): no plan after the first session, a model revision the plan does not rest on, a route step whose expectation failed (applications counted for its profile since the plan was written), a review date that passed, a step marked failed, or the person asking. Read-only.',
+    inputSchema: { type: 'object', properties: { asked: { type: 'boolean', description: 'The person asked for the plan' } } },
+  },
+  {
+    name: 'modelling_merge',
+    description: 'Merge the voices\' contributions into the voices object of a modelling plan (Plan 025 reworked): the selected voices and why, each contribution, the voices that failed or gave nothing in missing, and anything raised outside a role, prefixed with its voice. Read-only; pass the selection from modelling_plan when you have it.',
+    inputSchema: { type: 'object', required: ['drafts'], properties: {
+      drafts: { type: 'object', description: 'One entry per voice: {ok, contribution or summary, raised}' },
+      selection: { type: 'object', description: 'The selection from modelling_plan: {selected, why, skipped}' },
+    } },
+  },
+  {
+    name: 'modelling_show',
+    description: 'The modelling plan (Plan 025 reworked): the seven blocks and the action chosen for each, the voices selected and their contributions, the route hypotheses with expectations and review dates, the search, the open gaps and the person\'s agreement. Read-only; null when no plan has been written.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'modelling_set',
+    description: 'Write the next revision of the modelling plan (Plan 025 reworked). It is checked against the current model audit: every block matches its state, a thin block has an action, 2 to 5 voices each contribute, every route step has a testable expectation and a review date, every profile and cited model path resolves, and the text keeps the person\'s limits. A new revision is not agreed. Dry run writes nothing.',
+    inputSchema: { type: 'object', required: ['plan', 'by', 'model'], properties: {
+      plan: { type: 'object', description: 'The plan: headline, blocks, voices, route, search, gaps, would_change. revision, written and agreed are the tool\'s own.' },
+      by: { type: 'string', enum: ['agent', 'owner'] },
+      model: { type: 'string', description: 'Your model id (for example deepseek-flash)' },
+      reason: { type: 'string' },
+      dry_run: dryRun,
+    } },
+  },
+  {
+    name: 'modelling_agree',
+    description: 'Record that the person agrees to the modelling plan as it stands, keeping their corrections in their own words (Plan 025 reworked). A new revision. Every proposed SKIP rule must be answered first, with the person\'s yes or no in rules; a yes is then written into their rules in their words, never applied by the plan itself. Nothing in the plan\'s words changes here; write the corrected plan with modelling_set afterwards. Dry run writes nothing.',
+    inputSchema: { type: 'object', required: ['corrections'], properties: {
+      corrections: { type: 'array', items: { type: 'string' }, description: 'The person\'s corrections, one sentence each; empty when they agree' },
+      rules: { type: 'array', description: 'The person\'s answer to each proposed SKIP rule', items: { type: 'object', required: ['index', 'answer'], properties: { index: { type: 'integer' }, answer: { type: 'string', enum: ['yes', 'no'] }, words: { type: 'string', description: 'What the person said' } } } },
+      model: { type: 'string', description: 'Your model id (for example deepseek-flash)' },
+      reason: { type: 'string' },
+      dry_run: dryRun,
+    } },
+  },
+  {
+    name: 'modelling_check',
+    description: 'Whether the modelling plan is sound against the current model and audit (Plan 025 reworked): block states, actions, voices, route expectations, profiles and citations. With for_action it also refuses an unagreed or stale plan, so unwatched work cannot rest on one. Read-only.',
+    inputSchema: { type: 'object', properties: { for_action: { type: 'boolean', description: 'Also require the person\'s agreement and a plan written from the current model revision' } } },
+  },
+  {
+    name: 'model_lease',
+    description: 'The model write lease (Plan 028 slice 5b): status, acquire for this agent, or release. A live lease held by another holder refuses a model write; every model write claims and releases it. Dry run writes nothing.',
+    inputSchema: { type: 'object', required: ['action'], properties: {
+      action: { type: 'string', enum: ['status', 'acquire', 'release'] },
+      by: { type: 'string', description: 'The holder name; defaults to this client' },
+      model: { type: 'string', description: 'The model id (for example deepseek-flash)' },
+      ttl_minutes: { type: 'number', description: 'How long the lease lasts; 60 by default' },
+      dry_run: dryRun,
+    } },
+  },
+  {
+    name: 'model_check',
+    description: "Whether the applicant model is sound (Plan 028): every object has one canonical name and key, the name registry is in step with the objects, the build is the same twice, and the built file is what the objects build. strict also refuses a legacy id that does not follow its key. Read-only; names each problem.",
+    inputSchema: { type: 'object', properties: { strict: { type: 'boolean', description: 'Also fail on a legacy id whose key does not match its slug' } } },
+  },
+  {
+    name: 'model_status',
+    description: 'The applicant model at a glance (Plan 028): its revision, objects by type, how many names the registry holds, how many legacy ids remain, and whether the built file matches the objects. Read-only.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'model_names',
+    description: "The applicant model's canonical name registry (Plan 028): each object's key, the name a person reads, and its aliases. Read-only; use model_names_write to regenerate it from the objects.",
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'model_names_write',
+    description: "Regenerate the applicant model's name registry (Plan 028) from the objects, and commit the person folder. A change of key or name is reported, never hidden; run model_check first to see what is wrong. dry_run writes nothing.",
+    inputSchema: { type: 'object', properties: { dry_run: dryRun } },
+  },
+  {
+    name: 'model_rename',
+    description: 'Rename one applicant-model object id and every reference to it in the same transaction (Plan 028): the object file, the name registry, the other objects\' paths and meta, the citations in roles, CVs, profiles and the answer bank, model/renames.json and the change log. A reference that cannot be rewritten fails and nothing changes. dry_run writes nothing.',
+    inputSchema: { type: 'object', required: ['from', 'to', 'why'], properties: {
+      from: { type: 'string', description: 'The object id as it is, for example skill/py' },
+      to: { type: 'string', description: 'The object id it becomes, same type, for example skill/python' },
+      why: { type: 'string', description: 'Why the id changes' },
+      dry_run: dryRun,
+    } },
+  },
+  {
+    name: 'model_migrate',
+    description: 'Bring a person\'s model source to the current schema (Plan 028 slice 3), rebuild the hax.model/3 file and write the name registry in one transaction, raising the revision and logging the schema change. A model already current is a no-op unless its built file or registry is out of date. With check it writes nothing and says whether a migration is needed. dry_run writes nothing.',
+    inputSchema: { type: 'object', properties: { check: { type: 'boolean', description: 'Only say whether the model needs migration' }, dry_run: dryRun } },
+  },
+  {
+    name: 'model_merge',
+    description: 'Merge one applicant-model object into another of the same type (Plan 028), keeping the second and adding the first\'s name and aliases, themes, related paths, seen_in and achievement details; every reference moves to the second, the first is removed, and the rename map and change log record it. Fields that disagree stop the merge. dry_run writes nothing.',
+    inputSchema: { type: 'object', required: ['from', 'into', 'why'], properties: {
+      from: { type: 'string', description: 'The object id to remove, for example skill/py3' },
+      into: { type: 'string', description: 'The object id to keep, same type, for example skill/python' },
+      why: { type: 'string', description: 'Why they are one object' },
+      dry_run: dryRun,
+    } },
+  },
 ]
 
 class ToolError extends Error {}
@@ -558,7 +673,11 @@ const RETIRED = {
 async function run(name, a = {}) {
   const root = findRoot()
   const person = paths(root)
-  switch (name) {
+  const leased = new Set(['model_set', 'model_add', 'model_rename', 'model_merge', 'model_migrate', 'model_names_write'])
+  let lease = null
+  if (leased.has(name) && !(ENV_DRY || a.dry_run === true)) lease = leaseAcquire(root, { holder: CLIENT.name, model: a.model ?? 'unknown' })
+  try {
+    switch (name) {
     case 'timeline_add': {
       checkApp(a.app_id)
       const e = { ts: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), event: a.event, app_id: a.app_id, campaign_id: person.campaign.id,
@@ -782,9 +901,40 @@ async function run(name, a = {}) {
     case 'surface_due': return { surfaces: liveChecksDue(root) }
     case 'map_where': try { return where(root, String(a.path ?? '')) } catch (err) { fail(err.message) } break
     case 'map_check': try { return checkMap(root) } catch (err) { fail(err.message) } break
+    case 'model_audit': try { return modelAudit(root) } catch (err) { fail(err.message) } break
+    case 'modelling_due': try { return modellingDue(root, { asked: a.asked === true }) } catch (err) { fail(err.message) } break
+    case 'modelling_plan': try { return proposePlan(root) } catch (err) { fail(err.message) } break
+    case 'modelling_merge': try { return mergeVoices(a.drafts ?? {}, a.selection ?? null) } catch (err) { fail(err.message) } break
+    case 'modelling_show': try { return { plan: modellingShow(root), file: display(root, join(paths(root).modelSources, 'modelling.json')) } } catch (err) { fail(err.message) } break
+    case 'modelling_set': {
+      if (!a.plan || typeof a.plan !== 'object') fail('plan is required: the modelling plan as an object')
+      try { return modellingSet(root, a.plan, { by: a.by, model: a.model, reason: a.reason ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) }
+      break
+    }
+    case 'modelling_agree': try { return modellingAgree(root, { corrections: a.corrections ?? [], rules: a.rules ?? [], model: a.model ?? null, reason: a.reason ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'modelling_check': try { return modellingCheck(root, { forAction: a.for_action === true }) } catch (err) { fail(err.message) } break
+    case 'model_lease': {
+      const action = a.action ?? 'status'
+      if (action === 'status') return { lease: leaseShow(root), file: display(root, join(paths(root).modelSources, 'LEASE.json')) }
+      if (action === 'acquire') return leaseAcquire(root, { holder: a.by ?? CLIENT.name, model: a.model ?? 'unknown', ttlMinutes: a.ttl_minutes ?? 60 })
+      if (action === 'release') return leaseRelease(root, { holder: a.by ?? CLIENT.name })
+      fail('model_lease action must be status, acquire or release')
+      break
+    }
+    case 'model_check': try { return modelCheck(root, { strict: a.strict === true }) } catch (err) { fail(err.message) } break
+    case 'model_status': try { return modelStatus(root) } catch (err) { fail(err.message) } break
+    case 'model_migrate': try { return modelMigrate(root, { check: a.check === true, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'model_rename': try { return modelRename(root, { from: a.from, to: a.to, why: a.why, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'model_merge': try { return modelMerge(root, { from: a.from, into: a.into, why: a.why, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'model_names': try { return modelNames(root) } catch (err) { fail(err.message) } break
+    case 'model_names_write': try { return modelNames(root, { write: true, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    }
+    return undefined
+  } finally {
+    if (lease) { try { leaseRelease(root, { holder: CLIENT.name }) } catch { /* the write already reported */ } }
   }
-  return undefined
 }
+
 
 const out = (m) => process.stdout.write(JSON.stringify(m) + '\n')
 const reply = (id, result) => out({ jsonrpc: '2.0', id, result })

@@ -15,6 +15,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { check as upstreamCheck, formatCheck as formatUpstream } from './upstream.mjs'
 
 const DEV = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const git = (args, cwd) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
@@ -81,7 +82,9 @@ function main() {
   if (arg === '--check') {
     const contract = contractTestsChanged(p.files) ? { changed: true, not_run: CONTRACT_TESTS } : { changed: false, not_run: [] }
     if (contract.not_run.length) console.error(`contract tests not run (they spend a model call): ${contract.not_run.join(', ')}`)
-    console.log(JSON.stringify({ ...p, blockers, contract }, null, 2))
+    const upstream = upstreamCheck()
+    if (upstream.changed) console.error(formatUpstream(upstream))
+    console.log(JSON.stringify({ ...p, blockers, contract, upstream }, null, 2))
     process.exitCode = blockers.length ? 1 : 0
     return
   }

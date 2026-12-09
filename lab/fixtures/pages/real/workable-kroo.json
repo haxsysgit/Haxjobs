@@ -1,0 +1,926 @@
+{
+  "url": "https://apply.workable.com/kroo/j/6C2EFA4D35/apply",
+  "title": "Junior Organisational Resilience Analyst - Kroo Bank Ltd - Application",
+  "root": {
+    "ref": "1_0",
+    "role": "RootWebArea",
+    "name": "Junior Organisational Resilience Analyst - Kroo Bank Ltd - Application",
+    "props": {
+      "url": "https://apply.workable.com/kroo/j/6C2EFA4D35/apply"
+    },
+    "depth": 0,
+    "children": [
+      {
+        "ref": "1_1",
+        "role": "banner",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_2",
+            "role": "link",
+            "name": "Kroo Bank Ltd",
+            "props": {
+              "url": "https://apply.workable.com/kroo/"
+            },
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_3",
+                "role": "image",
+                "name": "Kroo Bank Ltd",
+                "props": {
+                  "url": "https://workablehr.s3.amazonaws.com/uploads/account/logo/439963/logo"
+                },
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_4",
+            "role": "heading",
+            "name": "Junior Organisational Resilience Analyst",
+            "props": {
+              "level": "1"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_5",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_6",
+                "role": "StaticText",
+                "name": "Hybrid",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_7",
+            "role": "StaticText",
+            "name": "·",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_8",
+            "role": "StaticText",
+            "name": "Operations",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_9",
+            "role": "StaticText",
+            "name": "·",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_10",
+            "role": "StaticText",
+            "name": "Full time",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_11",
+            "role": "StaticText",
+            "name": "London",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_12",
+            "role": "StaticText",
+            "name": ", ",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_13",
+            "role": "StaticText",
+            "name": "England",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_14",
+            "role": "StaticText",
+            "name": ", ",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_15",
+            "role": "StaticText",
+            "name": "United Kingdom",
+            "props": {},
+            "depth": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "ref": "1_16",
+        "role": "navigation",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_17",
+            "role": "link",
+            "name": "OVERVIEW",
+            "props": {
+              "url": "https://apply.workable.com/kroo/j/6C2EFA4D35/"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_18",
+            "role": "link",
+            "name": "APPLICATION",
+            "props": {
+              "url": "https://apply.workable.com/kroo/j/6C2EFA4D35/apply/"
+            },
+            "depth": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "ref": "1_19",
+        "role": "progressbar",
+        "name": "Scroll progress",
+        "props": {
+          "value": ""
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_20",
+        "role": "main",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_21",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_22",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_23",
+                "role": "StaticText",
+                "name": "AUTOFILL APPLICATION",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_24",
+            "role": "StaticText",
+            "name": "Save time by importing your resume in one of the following formats: .pdf, .doc, .docx, .odt, or .rtf.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_25",
+            "role": "button",
+            "name": "Import resume from",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_26",
+                "role": "image",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_27",
+            "role": "StaticText",
+            "name": "*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_28",
+            "role": "StaticText",
+            "name": "Required fields",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_29",
+            "role": "heading",
+            "name": "Personal information",
+            "props": {
+              "level": "2"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_30",
+            "role": "button",
+            "name": "Clear Personal information",
+            "props": {
+              "disabled": true
+            },
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_31",
+                "role": "image",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_32",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_33",
+                "role": "StaticText",
+                "name": "*",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_34",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_35",
+                "role": "StaticText",
+                "name": "First name",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_36",
+            "role": "textbox",
+            "name": "First name",
+            "props": {
+              "required": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_37",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_38",
+                "role": "StaticText",
+                "name": "*",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_39",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_40",
+                "role": "StaticText",
+                "name": "Last name",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_41",
+            "role": "textbox",
+            "name": "Last name",
+            "props": {
+              "required": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_42",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_43",
+                "role": "StaticText",
+                "name": "*",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_44",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_45",
+                "role": "StaticText",
+                "name": "Email",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_46",
+            "role": "textbox",
+            "name": "Email",
+            "props": {
+              "required": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_47",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_48",
+                "role": "StaticText",
+                "name": "*",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_49",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_50",
+                "role": "StaticText",
+                "name": "Phone",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_51",
+            "role": "button",
+            "name": "Change country for phone number, currently selected United Kingdom (+44)",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_52",
+            "role": "textbox",
+            "name": "Phone",
+            "props": {
+              "required": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_53",
+            "role": "StaticText",
+            "name": "The hiring team may use this number to contact you about this job.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_54",
+            "role": "heading",
+            "name": "Profile",
+            "props": {
+              "level": "2"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_55",
+            "role": "button",
+            "name": "Clear Profile",
+            "props": {
+              "disabled": true
+            },
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_56",
+                "role": "image",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_57",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_58",
+                "role": "StaticText",
+                "name": "*",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_59",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_60",
+                "role": "StaticText",
+                "name": "Resume",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_61",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_62",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_63",
+            "role": "button",
+            "name": "Choose file",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_64",
+            "role": "StaticText",
+            "name": "or drag and drop here",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_65",
+            "role": "button",
+            "name": "Resume Choose file",
+            "props": {
+              "value": "",
+              "file": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_66",
+            "role": "heading",
+            "name": "Details",
+            "props": {
+              "level": "2"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_67",
+            "role": "button",
+            "name": "Clear Details",
+            "props": {
+              "disabled": true
+            },
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_68",
+                "role": "image",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_69",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_70",
+                "role": "StaticText",
+                "name": "*",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_71",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_72",
+                "role": "StaticText",
+                "name": "What is your current (or most recent) salary?",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_73",
+            "role": "textbox",
+            "name": "What is your current (or most recent) salary?",
+            "props": {
+              "required": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_74",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_75",
+                "role": "StaticText",
+                "name": "*",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_76",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_77",
+                "role": "StaticText",
+                "name": "What are your salary requirements for this role?",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_78",
+            "role": "textbox",
+            "name": "What are your salary requirements for this role?",
+            "props": {
+              "required": true,
+              "multiline": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_79",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_80",
+                "role": "StaticText",
+                "name": "*",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_81",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_82",
+                "role": "StaticText",
+                "name": "What is your current notice period?",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_83",
+            "role": "textbox",
+            "name": "What is your current notice period?",
+            "props": {
+              "required": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_84",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_85",
+                "role": "StaticText",
+                "name": "*",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_86",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_87",
+                "role": "StaticText",
+                "name": "What is your right to work in the UK please? (For example: British Citizenship, Indefinite Leave to Remain, Settlement Status, Student Visa, Tier 1 or 2 visa etc)",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_88",
+            "role": "textbox",
+            "name": "What is your right to work in the UK please? (For example: British Citizenship, Indefinite Leave to Remain, Settlement Status, Student Visa, Tier 1 or 2 visa etc)",
+            "props": {
+              "required": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_89",
+            "role": "button",
+            "name": "Submit application",
+            "props": {},
+            "depth": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "ref": "1_90",
+        "role": "contentinfo",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_91",
+            "role": "StaticText",
+            "name": "Kroo Bank Ltd collects and processes personal data in accordance with applicable data protection laws.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_92",
+            "role": "StaticText",
+            "name": "If you are a European Job Applicant see the ",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_93",
+            "role": "link",
+            "name": "privacy notice",
+            "props": {
+              "url": "https://apply.workable.com/kroo/gdpr_policy?lng=en"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_94",
+            "role": "StaticText",
+            "name": " for further details.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_95",
+            "role": "StaticText",
+            "name": "Kroo Bank Ltd does not discriminate on the basis of race, sex, color, religion, age, national origin, marital status, disability, veteran status, genetic information, sexual orientation, gender identity or any other reason prohibited by law in provision of employment opportunities and benefits.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_96",
+            "role": "link",
+            "name": "View website",
+            "props": {
+              "url": "https://kroo.com/"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_97",
+            "role": "link",
+            "name": "View all jobs",
+            "props": {
+              "url": "https://apply.workable.com/kroo/"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_98",
+            "role": "link",
+            "name": "Help",
+            "props": {
+              "url": "https://jobseekers.workable.com/hc/en"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_99",
+            "role": "link",
+            "name": "Accessibility",
+            "props": {
+              "url": "https://workable.com/web-accessibility-statement"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_100",
+            "role": "button",
+            "name": "Cookie settings",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_101",
+            "role": "StaticText",
+            "name": "Powered by",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_102",
+            "role": "link",
+            "name": "Workable",
+            "props": {
+              "url": "https://jobs.workable.com/?utm_campaign=careers_page&utm_content=careers_page&utm_medium=feature&utm_source=careers_page"
+            },
+            "depth": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "ref": "1_103",
+        "role": "RootWebArea",
+        "name": "",
+        "props": {
+          "url": "about:blank"
+        },
+        "depth": 1,
+        "children": []
+      }
+    ]
+  }
+}

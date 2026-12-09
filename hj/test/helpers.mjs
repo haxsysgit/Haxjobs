@@ -35,7 +35,7 @@ export function writePerson(root, { revision = 18, ...rest } = {}) {
   const manifest = testManifest(rest)
   mkdirSync(root, { recursive: true })
   writeFileSync(join(root, 'hax.person.json'), JSON.stringify(manifest, null, 2))
-  writeFileSync(join(root, manifest.paths.applicant_model), JSON.stringify({ schema: 'hax.model/2', revision, themes: [], objects: {}, changes: [] }))
+  writeFileSync(join(root, manifest.paths.applicant_model), JSON.stringify({ schema: 'hax.model/3', revision, themes: [], objects: {}, changes: [] }))
   mkdirSync(join(root, 'campaign'), { recursive: true })
   writeFileSync(join(root, manifest.paths.timeline), '')
   return manifest

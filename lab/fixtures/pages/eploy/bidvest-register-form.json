@@ -1,0 +1,214 @@
+{
+  "url": "https://careers.bidvestnoonan.com/vacancies/complete-form.aspx?VacancyID=geujmZ8slmpvB7H64AcRqw&PageID=rzBlHr5MWjb1NlE4Q2mDrg",
+  "title": "Register or login to start your application Cleaning - Cleaning Operative - Bidvest Noonan",
+  "root": {
+    "ref": "root",
+    "role": "RootWebArea",
+    "name": "Register or login to start your application Cleaning - Cleaning Operative - Bidvest Noonan",
+    "props": {
+      "url": "https://careers.bidvestnoonan.com/vacancies/complete-form.aspx?VacancyID=geujmZ8slmpvB7H64AcRqw&PageID=rzBlHr5MWjb1NlE4Q2mDrg"
+    },
+    "children": [
+      {
+        "ref": "h1",
+        "role": "heading",
+        "name": "Register or login to start your application Cleaning - Cleaning Operative - Bidvest Noonan",
+        "props": {
+          "level": 1
+        }
+      },
+      {
+        "ref": "f0",
+        "role": "textbox",
+        "name": "Address 1",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f1",
+        "role": "textbox",
+        "name": "Address 2",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f2",
+        "role": "textbox",
+        "name": "Town",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f3",
+        "role": "textbox",
+        "name": "County",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f4",
+        "role": "combobox",
+        "name": "Country",
+        "props": {}
+      },
+      {
+        "ref": "f5",
+        "role": "textbox",
+        "name": "Postcode or Eircode",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f6",
+        "role": "combobox",
+        "name": "Can you tell us how far away you live from this vacancy?",
+        "props": {}
+      },
+      {
+        "ref": "f7",
+        "role": "radiogroup",
+        "name": "Do you have the right to work in the country for the job you are applying for?",
+        "props": {},
+        "children": [
+          {
+            "ref": "f7a",
+            "role": "radio",
+            "name": "Yes",
+            "props": {
+              "checked": false
+            }
+          },
+          {
+            "ref": "f7b",
+            "role": "radio",
+            "name": "No",
+            "props": {
+              "checked": false
+            }
+          }
+        ]
+      },
+      {
+        "ref": "f8",
+        "role": "radiogroup",
+        "name": "Do you need a work permit?",
+        "props": {},
+        "children": [
+          {
+            "ref": "f8a",
+            "role": "radio",
+            "name": "Yes",
+            "props": {
+              "checked": false
+            }
+          },
+          {
+            "ref": "f8b",
+            "role": "radio",
+            "name": "No",
+            "props": {
+              "checked": false
+            }
+          }
+        ]
+      },
+      {
+        "ref": "f9",
+        "role": "radiogroup",
+        "name": "Do you have any unspent criminal convictions?",
+        "props": {},
+        "children": [
+          {
+            "ref": "f9a",
+            "role": "radio",
+            "name": "Yes",
+            "props": {
+              "checked": false
+            }
+          },
+          {
+            "ref": "f9b",
+            "role": "radio",
+            "name": "No",
+            "props": {
+              "checked": false
+            }
+          }
+        ]
+      },
+      {
+        "ref": "f10",
+        "role": "radiogroup",
+        "name": "Do you currently hold an SIA or PSA Licence?",
+        "props": {},
+        "children": [
+          {
+            "ref": "f10a",
+            "role": "radio",
+            "name": "Yes",
+            "props": {
+              "checked": false
+            }
+          },
+          {
+            "ref": "f10b",
+            "role": "radio",
+            "name": "No",
+            "props": {
+              "checked": false
+            }
+          }
+        ]
+      },
+      {
+        "ref": "f11",
+        "role": "radiogroup",
+        "name": "Do you currently hold a UK, ROI, NI, or IOM Driving Licence?",
+        "props": {},
+        "children": [
+          {
+            "ref": "f11a",
+            "role": "radio",
+            "name": "Yes",
+            "props": {
+              "checked": false
+            }
+          },
+          {
+            "ref": "f11b",
+            "role": "radio",
+            "name": "No",
+            "props": {
+              "checked": false
+            }
+          }
+        ]
+      },
+      {
+        "ref": "f12",
+        "role": "combobox",
+        "name": "What is your gender identity?",
+        "props": {}
+      },
+      {
+        "ref": "f13",
+        "role": "button",
+        "name": "Your CV",
+        "props": {
+          "file": true
+        }
+      },
+      {
+        "ref": "submit",
+        "role": "button",
+        "name": "Submit",
+        "props": {}
+      }
+    ]
+  }
+}

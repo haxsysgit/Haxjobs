@@ -155,6 +155,13 @@ export function importCampaign({ from, to, replace = false, dryRun = false } = {
   let built = false
   let rebuilt = false
   if (existsSync(join(target, 'model', 'model.json'))) {
+    // Plan 028: an old model is brought to the current schema before it is built; the migration writes the names.
+    const migrate = spawnSync(process.execPath, [join(CODE_ROOT, 'hj', 'bin', 'hj.mjs'), 'model', 'migrate'], {
+      cwd: target,
+      env: { ...process.env },
+      encoding: 'utf8',
+    })
+    if (migrate.status !== 0) fail(`the model migration failed (status ${migrate.status}${migrate.error ? `: ${migrate.error.message}` : ''}):\n${(migrate.stdout + migrate.stderr).trim()}`)
     const runBuild = (flag) => spawnSync(process.execPath, [join(CODE_ROOT, 'hj', 'bin', 'hj.mjs'), 'model', 'build', ...flag], {
       cwd: target,
       env: { ...process.env },

@@ -1,0 +1,102 @@
+{
+  "url": "https://jobs.ashbyhq.com/lendable/6fbfba0e-1f23-4e6a-baf1-c3d41beabe36/application",
+  "title": "Strategy Analyst @ Lendable",
+  "root": {
+    "ref": "root",
+    "role": "RootWebArea",
+    "name": "Strategy Analyst @ Lendable",
+    "props": {
+      "url": "https://jobs.ashbyhq.com/lendable/6fbfba0e-1f23-4e6a-baf1-c3d41beabe36/application"
+    },
+    "children": [
+      {
+        "ref": "h1",
+        "role": "heading",
+        "name": "Strategy Analyst @ Lendable",
+        "props": {
+          "level": 1
+        }
+      },
+      {
+        "ref": "f0",
+        "role": "textbox",
+        "name": "Name",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f1",
+        "role": "textbox",
+        "name": "Email",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f2",
+        "role": "textbox",
+        "name": "LinkedIn",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f3",
+        "role": "button",
+        "name": "Resume",
+        "props": {
+          "file": true
+        }
+      },
+      {
+        "ref": "f4",
+        "role": "combobox",
+        "name": "Please confirm your right to work status",
+        "props": {}
+      },
+      {
+        "ref": "f5",
+        "role": "textbox",
+        "name": "What is your salary expectation?",
+        "props": {
+          "multiline": true,
+          "value": ""
+        }
+      },
+      {
+        "ref": "f6",
+        "role": "textbox",
+        "name": "What is your notice period?",
+        "props": {
+          "multiline": true,
+          "value": ""
+        }
+      },
+      {
+        "ref": "f7",
+        "role": "combobox",
+        "name": "Are you able to be in the office 3 days per week?",
+        "props": {}
+      },
+      {
+        "ref": "f8",
+        "role": "combobox",
+        "name": "Do you have a loan/credit card/auto loan with us? If yes - which product?",
+        "props": {}
+      },
+      {
+        "ref": "f9",
+        "role": "combobox",
+        "name": "By applying for this position, you understand that your data will be processed as per Lendable's privacy policy",
+        "props": {}
+      },
+      {
+        "ref": "submit",
+        "role": "button",
+        "name": "Submit",
+        "props": {}
+      }
+    ]
+  }
+}

@@ -1,0 +1,226 @@
+{
+  "url": "https://wlt.wd3.myworkdayjobs.com/en-US/WL_Careers/job/London/Office-Services-Operator_R261001116/apply/useMyLastApplication",
+  "title": "Office Services Operator - Workday apply",
+  "root": {
+    "ref": "root",
+    "role": "RootWebArea",
+    "name": "Office Services Operator - Workday apply",
+    "props": {
+      "url": "https://wlt.wd3.myworkdayjobs.com/en-US/WL_Careers/job/London/Office-Services-Operator_R261001116/apply/useMyLastApplication"
+    },
+    "children": [
+      {
+        "ref": "h1",
+        "role": "heading",
+        "name": "Office Services Operator - Workday apply",
+        "props": {
+          "level": 1
+        }
+      },
+      {
+        "ref": "f0",
+        "role": "combobox",
+        "name": "How Did You Hear About Us?",
+        "props": {}
+      },
+      {
+        "ref": "f1",
+        "role": "radiogroup",
+        "name": "Have you previously been employed at Williams Lea?",
+        "props": {},
+        "children": [
+          {
+            "ref": "f1a",
+            "role": "radio",
+            "name": "Yes",
+            "props": {
+              "checked": false
+            }
+          },
+          {
+            "ref": "f1b",
+            "role": "radio",
+            "name": "No",
+            "props": {
+              "checked": false
+            }
+          }
+        ]
+      },
+      {
+        "ref": "f2",
+        "role": "combobox",
+        "name": "Country",
+        "props": {}
+      },
+      {
+        "ref": "f3",
+        "role": "textbox",
+        "name": "Given Name(s)",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f4",
+        "role": "textbox",
+        "name": "Family Name",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f5",
+        "role": "textbox",
+        "name": "Address Line 1",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f6",
+        "role": "textbox",
+        "name": "Address Line 2",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f7",
+        "role": "textbox",
+        "name": "City or Town",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f8",
+        "role": "textbox",
+        "name": "Postal Code",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f9",
+        "role": "textbox",
+        "name": "Email Address",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f10",
+        "role": "combobox",
+        "name": "Phone Device Type",
+        "props": {}
+      },
+      {
+        "ref": "f11",
+        "role": "textbox",
+        "name": "Country Phone Code",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f12",
+        "role": "textbox",
+        "name": "Phone Number",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f13",
+        "role": "button",
+        "name": "Resume/CV",
+        "props": {
+          "file": true
+        }
+      },
+      {
+        "ref": "f14",
+        "role": "textbox",
+        "name": "Websites 1 URL",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f15",
+        "role": "textbox",
+        "name": "LinkedIn",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f16",
+        "role": "textbox",
+        "name": "Facebook",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f17",
+        "role": "combobox",
+        "name": "Race/Ethnicity – select one from list",
+        "props": {}
+      },
+      {
+        "ref": "f18",
+        "role": "combobox",
+        "name": "Gender - select from list",
+        "props": {}
+      },
+      {
+        "ref": "f19",
+        "role": "combobox",
+        "name": "Disability Do you consider yourself to have a disability or health condition?",
+        "props": {}
+      },
+      {
+        "ref": "f20",
+        "role": "combobox",
+        "name": "Religion/Belief – selection from",
+        "props": {}
+      },
+      {
+        "ref": "f21",
+        "role": "combobox",
+        "name": "What is your sexual orientation? Select from",
+        "props": {}
+      },
+      {
+        "ref": "f22",
+        "role": "checkbox",
+        "name": "Please select your age",
+        "props": {
+          "checked": false
+        }
+      },
+      {
+        "ref": "f23",
+        "role": "combobox",
+        "name": "Please confirm the basis of your right to work in the UK.",
+        "props": {}
+      },
+      {
+        "ref": "f24",
+        "role": "checkbox",
+        "name": "Yes, I have read and consent to the terms and conditions",
+        "props": {
+          "checked": false
+        }
+      },
+      {
+        "ref": "submit",
+        "role": "button",
+        "name": "Submit",
+        "props": {}
+      }
+    ]
+  }
+}

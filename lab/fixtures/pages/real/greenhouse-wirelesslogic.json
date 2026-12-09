@@ -1,0 +1,1494 @@
+{
+  "url": "https://job-boards.eu.greenhouse.io/wirelesslogic/jobs/5035928101",
+  "title": "Job Application for L1 Service and Support Analyst at Wireless Logic",
+  "root": {
+    "ref": "1_0",
+    "role": "RootWebArea",
+    "name": "Job Application for L1 Service and Support Analyst at Wireless Logic",
+    "props": {
+      "url": "https://job-boards.eu.greenhouse.io/wirelesslogic/jobs/5035928101"
+    },
+    "depth": 0,
+    "children": [
+      {
+        "ref": "1_1",
+        "role": "image",
+        "name": "Banner",
+        "props": {
+          "url": "https://s101-recruiting.cdn.greenhouse.io/job_board_renderer/job_board_configurations/banners/400/210/510/original/Gradient_Photo_1.jpg?1746632836"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_2",
+        "role": "main",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_3",
+            "role": "link",
+            "name": "Back to jobs",
+            "props": {
+              "url": "https://job-boards.eu.greenhouse.io/wirelesslogic"
+            },
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_4",
+                "role": "image",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_5",
+            "role": "heading",
+            "name": "L1 Service and Support Analyst",
+            "props": {
+              "level": "1"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_6",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_7",
+            "role": "StaticText",
+            "name": "Reading, England, United Kingdom",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_8",
+            "role": "button",
+            "name": "Apply",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_9",
+            "role": "heading",
+            "name": "What we’re all about:",
+            "props": {
+              "level": "3"
+            },
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_10",
+                "role": "strong",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_11",
+            "role": "StaticText",
+            "name": "Any company can tell you about how they are a multi award winning, market leading business and yes, we are both of those things in the world of IoT connectivity!  But we’re more than that. 🌍✨ Our mission? To make IoT management a breeze for any device, anywhere. With over ",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_12",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_13",
+                "role": "StaticText",
+                "name": "10 million IoT subscriptions",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_14",
+            "role": "StaticText",
+            "name": " active in ",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_15",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_16",
+                "role": "StaticText",
+                "name": "165 countries",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_17",
+            "role": "StaticText",
+            "name": " and direct partnerships with ",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_18",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_19",
+                "role": "StaticText",
+                "name": "50 mobile networks",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_20",
+            "role": "StaticText",
+            "name": ", we connect you to more than ",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_21",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_22",
+                "role": "StaticText",
+                "name": "750 networks",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_23",
+            "role": "StaticText",
+            "name": " worldwide, delivering unmatched value across the IoT connectivity chain.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_24",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_25",
+                "role": "StaticText",
+                "name": "Innovation is in our DNA",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_26",
+            "role": "StaticText",
+            "name": ", and we have an insatiable hunger to ‘wow’! 🚀 While we may not always get it right, our drive to collaborate, innovate, and achieve top-notch customer satisfaction never wavers. We offer industry expertise, stellar service support, and the most flexible, resilient, and secure connectivity solutions on the market. Our expertise spans across various sectors, including industry, agriculture, healthcare, security, transport, utilities, and smart cities.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_27",
+            "role": "heading",
+            "name": "IoT… a fancy acronym or a secret code?",
+            "props": {
+              "level": "3"
+            },
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_28",
+                "role": "strong",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_29",
+            "role": "StaticText",
+            "name": "The ",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_30",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_31",
+                "role": "StaticText",
+                "name": "Internet of Things (IoT)",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_32",
+            "role": "StaticText",
+            "name": " is like the magical glue that keeps the world connected! 🌐✨ From ordering your favourite takeaway to the ANPR technology that helps you find a parking spot, IoT is everywhere—even if you don’t realize it. At ",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_33",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_34",
+            "role": "StaticText",
+            "name": ", we provide cutting-edge connectivity solutions and technologies to ensure a vast array of devices stay seamlessly connected.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_35",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_36",
+                "role": "StaticText",
+                "name": "The Role",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_37",
+            "role": "StaticText",
+            "name": "Love helping people and solving problems? 💬",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_38",
+            "role": "StaticText",
+            "name": "As an L1 Service & Support Analyst, you’ll be the first point of contact for our customers. You’ll help them fix SIM and connectivity issues, keep them updated, and make sure they get great service every time.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_39",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_40",
+                "role": "StaticText",
+                "name": "What You’ll Do",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_41",
+            "role": "StaticText",
+            "name": "Help customers by phone, chat and Zendesk 🎧",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_42",
+            "role": "StaticText",
+            "name": "Diagnose SIM and connectivity issues 🔧",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_43",
+            "role": "StaticText",
+            "name": "Escalate tickets to the right teams",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_44",
+            "role": "StaticText",
+            "name": "Point customers to our SIMPro self-serve portal",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_45",
+            "role": "StaticText",
+            "name": "Keep an eye on SLAs and prioritise what’s urgent",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_46",
+            "role": "StaticText",
+            "name": "Keep customers updated during maintenance and incidents",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_47",
+            "role": "StaticText",
+            "name": "Share feedback and ideas to help us improve",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_48",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_49",
+                "role": "StaticText",
+                "name": "What You’ll Bring",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_50",
+            "role": "StaticText",
+            "name": "1+ year in customer service or support",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_51",
+            "role": "StaticText",
+            "name": "Great communication and attention to detail",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_52",
+            "role": "StaticText",
+            "name": "A problem solving mindset",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_53",
+            "role": "StaticText",
+            "name": "Confidence working on your own initiative",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_54",
+            "role": "StaticText",
+            "name": "Bonus points for telecoms experience or knowing Zendesk and Excel.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_55",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_56",
+                "role": "StaticText",
+                "name": "Why Join Us?",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_57",
+            "role": "StaticText",
+            "name": "🚀 A creative, entrepreneurial company where bold ideas are celebrated",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_58",
+            "role": "StaticText",
+            "name": "🎓 Full training and ongoing support to help you grow",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_59",
+            "role": "StaticText",
+            "name": "❤️ A company with heart where everyone feels valued",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_60",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_61",
+                "role": "StaticText",
+                "name": "Benefits (UK)",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_62",
+            "role": "StaticText",
+            "name": "25 days holiday, plus buy up to 5 more",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_63",
+            "role": "StaticText",
+            "name": "Birthday day off",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_64",
+            "role": "StaticText",
+            "name": "Pension scheme",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_65",
+            "role": "StaticText",
+            "name": "Private medical, dental and optical cover",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_66",
+            "role": "StaticText",
+            "name": "Enhanced maternity and paternity leave",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_67",
+            "role": "StaticText",
+            "name": "Cycle to work scheme",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_68",
+            "role": "StaticText",
+            "name": "Discounted gym membership",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_69",
+            "role": "StaticText",
+            "name": "Employee assistance programme",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_70",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_71",
+                "role": "StaticText",
+                "name": "What’s Next?",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_72",
+            "role": "StaticText",
+            "name": "We review all applications within five working days and will contact you if you’re shortlisted. Due to volume, we can’t reply to everyone individually.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_73",
+            "role": "StaticText",
+            "name": "Our interview process:",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_74",
+            "role": "StaticText",
+            "name": "Tele interview: meet the Talent Team 😊",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_75",
+            "role": "StaticText",
+            "name": "1st interview (virtual): meet your Manager 😀",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_76",
+            "role": "StaticText",
+            "name": "2nd stage (face to face): meet your peers 😁",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_77",
+            "role": "StaticText",
+            "name": "Need reasonable accommodation during the process? Just let us know.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_78",
+            "role": "emphasis",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_79",
+                "role": "StaticText",
+                "name": "We know the world has changed, and we want to offer our employees the chance to collaborate at our unique office spaces, whilst enjoying the convenience of working from home. We've adopted a hybrid working approach to give more flexibility on where and how we work. You'll find out more about what this means for this role during the recruitment process, but we are currently excited to have our employees experience our office culture as much as possible.",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_80",
+            "role": "emphasis",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_81",
+                "role": "StaticText",
+                "name": "Wireless Logic Group unites and brings people together. We accomplish this when we lead with a lens of diversity, equity, and inclusion in everything we do. As a global company that drives culture we aim to reflect the world’s diverse voices both internally and externally to ensure success in our mission.",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_82",
+            "role": "emphasis",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_83",
+                "role": "StaticText",
+                "name": "By applying for this role, you are consenting for us to hold and process your data in compliance with the General Data Protection Regulations. If you have any questions or wish to exercise your right to access, erase or restrict the holding or processing of your data please contact us (",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_84",
+                "role": "link",
+                "name": "recruitment@wirelesslogic.com",
+                "props": {
+                  "url": "mailto:recruitment@wirelesslogic.com"
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_85",
+                "role": "StaticText",
+                "name": ") and we will respond to your query as soon as possible.",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_86",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_87",
+            "role": "StaticText",
+            "name": "Create a Job Alert",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_88",
+            "role": "StaticText",
+            "name": "Interested in building your career at Wireless Logic? Get future opportunities sent straight to your email.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_89",
+            "role": "link",
+            "name": "Create alert",
+            "props": {
+              "url": "https://my.greenhouse.io/users/sign_in?job_board=wirelesslogic&source=job_alert_post"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_90",
+            "role": "separator",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_91",
+            "role": "heading",
+            "name": "Apply for this job",
+            "props": {
+              "level": "2"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_92",
+            "role": "StaticText",
+            "name": "*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_93",
+            "role": "StaticText",
+            "name": "indicates a required field",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_94",
+            "role": "button",
+            "name": "Autofill my application",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_95",
+            "role": "StaticText",
+            "name": "First Name",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_96",
+            "role": "textbox",
+            "name": "First Name",
+            "props": {
+              "required": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_97",
+            "role": "StaticText",
+            "name": "Last Name",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_98",
+            "role": "textbox",
+            "name": "Last Name",
+            "props": {
+              "required": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_99",
+            "role": "StaticText",
+            "name": "Preferred First Name",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_100",
+            "role": "textbox",
+            "name": "Preferred First Name",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_101",
+            "role": "StaticText",
+            "name": "Email",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_102",
+            "role": "textbox",
+            "name": "Email",
+            "props": {
+              "required": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_103",
+            "role": "group",
+            "name": "Phone",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_104",
+                "role": "Legend",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_105",
+                "role": "StaticText",
+                "name": "Country",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_106",
+                "role": "log",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_107",
+                "role": "combobox",
+                "name": "Country",
+                "props": {
+                  "required": true
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_108",
+                "role": "button",
+                "name": "Toggle flyout",
+                "props": {},
+                "depth": 3,
+                "children": [
+                  {
+                    "ref": "1_109",
+                    "role": "image",
+                    "name": "",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "ref": "1_110",
+                "role": "textbox",
+                "name": "Phone",
+                "props": {
+                  "required": true
+                },
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_111",
+            "role": "StaticText",
+            "name": "Location (City)",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_112",
+            "role": "log",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_113",
+            "role": "combobox",
+            "name": "Location (City)",
+            "props": {
+              "required": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_114",
+            "role": "button",
+            "name": "Locate me",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_115",
+            "role": "group",
+            "name": "Resume/CV*",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_116",
+                "role": "button",
+                "name": "Attach",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_117",
+                "role": "StaticText",
+                "name": "Attach",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_118",
+                "role": "button",
+                "name": "Attach",
+                "props": {
+                  "value": "",
+                  "file": true
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_119",
+                "role": "button",
+                "name": "Dropbox",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_120",
+                "role": "button",
+                "name": "Google Drive",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_121",
+                "role": "button",
+                "name": "Enter manually",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_122",
+                "role": "StaticText",
+                "name": "Enter manually",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_123",
+                "role": "StaticText",
+                "name": "Accepted file types: pdf, doc, docx, txt, rtf",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_124",
+            "role": "group",
+            "name": "Cover Letter",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_125",
+                "role": "button",
+                "name": "Attach",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_126",
+                "role": "StaticText",
+                "name": "Attach",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_127",
+                "role": "button",
+                "name": "Attach",
+                "props": {
+                  "value": "",
+                  "file": true
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_128",
+                "role": "button",
+                "name": "Dropbox",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_129",
+                "role": "button",
+                "name": "Google Drive",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_130",
+                "role": "button",
+                "name": "Enter manually",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_131",
+                "role": "StaticText",
+                "name": "Enter manually",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_132",
+                "role": "StaticText",
+                "name": "Accepted file types: pdf, doc, docx, txt, rtf",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_133",
+            "role": "separator",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_134",
+            "role": "StaticText",
+            "name": "Do you have experience in Customer Service?",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_135",
+            "role": "log",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_136",
+            "role": "StaticText",
+            "name": "Select...",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_137",
+            "role": "combobox",
+            "name": "Do you have experience in Customer Service?",
+            "props": {
+              "required": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_138",
+            "role": "button",
+            "name": "Toggle flyout",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_139",
+                "role": "image",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_140",
+            "role": "StaticText",
+            "name": "Are you happy to come to the Reading office 3 days a week?",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_141",
+            "role": "log",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_142",
+            "role": "StaticText",
+            "name": "Select...",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_143",
+            "role": "combobox",
+            "name": "Are you happy to come to the Reading office 3 days a week?",
+            "props": {
+              "required": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_144",
+            "role": "button",
+            "name": "Toggle flyout",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_145",
+                "role": "image",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_146",
+            "role": "group",
+            "name": "Do you currently have, or will you require in the future, visa sponsorship to work in the United Kingdom? *",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_147",
+                "role": "Legend",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_148",
+                "role": "checkbox",
+                "name": "No, I do not require sponsorship now or in the future",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_149",
+                "role": "checkbox",
+                "name": "Yes, I require sponsorship now",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_150",
+                "role": "checkbox",
+                "name": "I do not require sponsorship now, but will in the future",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_151",
+            "role": "StaticText",
+            "name": "What are your salary expectations?",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_152",
+            "role": "textbox",
+            "name": "What are your salary expectations?",
+            "props": {
+              "required": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_153",
+            "role": "StaticText",
+            "name": "What is your notice period/availability to start?",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_154",
+            "role": "textbox",
+            "name": "What is your notice period/availability to start?",
+            "props": {
+              "required": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_155",
+            "role": "StaticText",
+            "name": "LinkedIn Profile",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_156",
+            "role": "textbox",
+            "name": "LinkedIn Profile",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_157",
+            "role": "StaticText",
+            "name": "By selecting YES, I consent to receive recruiting SMS messages from Wireless Logic at the phone number provided on my job application.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_158",
+            "role": "log",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_159",
+            "role": "StaticText",
+            "name": "Select...",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_160",
+            "role": "combobox",
+            "name": "By selecting YES, I consent to receive recruiting SMS messages from Wireless Logic at the phone number provided on my job application.",
+            "props": {
+              "required": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_161",
+            "role": "button",
+            "name": "Toggle flyout",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_162",
+                "role": "image",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_163",
+            "role": "strong",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_164",
+                "role": "emphasis",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": [
+                  {
+                    "ref": "1_165",
+                    "role": "StaticText",
+                    "name": "Note",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "ref": "1_166",
+                "role": "StaticText",
+                "name": ":",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_167",
+            "role": "StaticText",
+            "name": " Selecting “no” will not eliminate you from consideration for this role.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_168",
+            "role": "StaticText",
+            "name": "Message and data rates may apply, depending on your mobile phone service plan. At any time you can get more help by replying HELP to these texts, or you can opt out completely by replying STOP.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_169",
+            "role": "button",
+            "name": "Submit application",
+            "props": {},
+            "depth": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "ref": "1_170",
+        "role": "contentinfo",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_171",
+            "role": "StaticText",
+            "name": "Powered by",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_172",
+            "role": "link",
+            "name": "Greenhouse logo",
+            "props": {
+              "url": "https://www.greenhouse.com/"
+            },
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_173",
+                "role": "image",
+                "name": "Greenhouse logo",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "ref": "1_174",
+        "role": "IframePresentational",
+        "name": "reCAPTCHA",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_175",
+        "role": "RootWebArea",
+        "name": "",
+        "props": {
+          "url": "about:blank"
+        },
+        "depth": 1,
+        "children": []
+      }
+    ]
+  }
+}

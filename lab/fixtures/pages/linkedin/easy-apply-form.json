@@ -1,0 +1,63 @@
+{
+  "url": "https://www.linkedin.com/jobs/",
+  "title": "Easy Apply - Agentic AI Platform Engineer",
+  "next": {
+    "next": "linkedin/easy-apply-review.json"
+  },
+  "root": {
+    "ref": "root",
+    "role": "RootWebArea",
+    "name": "Easy Apply - Agentic AI Platform Engineer",
+    "props": {
+      "url": "https://www.linkedin.com/jobs/"
+    },
+    "children": [
+      {
+        "ref": "h1",
+        "role": "heading",
+        "name": "Easy Apply",
+        "props": {
+          "level": 2
+        }
+      },
+      {
+        "ref": "email",
+        "role": "textbox",
+        "name": "Email address",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "phone",
+        "role": "textbox",
+        "name": "Mobile phone number",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "years",
+        "role": "textbox",
+        "name": "Years of experience in Python",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "resume",
+        "role": "button",
+        "name": "Upload resume",
+        "props": {
+          "file": true
+        }
+      },
+      {
+        "ref": "next",
+        "role": "button",
+        "name": "Next",
+        "props": {}
+      }
+    ]
+  }
+}

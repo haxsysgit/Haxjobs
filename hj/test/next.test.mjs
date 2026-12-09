@@ -190,7 +190,7 @@ test('013 S3b: a sent career APPLY role with no linked contact names the hiring-
   // Plan 013.5 A4: the step follows the profile's kind, so the campaign needs its profiles (t_ai office, t_operations
   // hands-on). The no-track role's title, "Y", routes nowhere, so it gets no step either.
   const meta = { default: { source: 'source/x', status: 'user_reported', usage: 'usable' } }
-  writeFileSync(join(c.root, TEST_MODEL), JSON.stringify({ schema: 'hax.model/2', revision: 18, themes: [], objects: { 'experience/w': { id: 'experience/w', values: { title: 'W' }, meta, history: [] } }, changes: [] }))
+  writeFileSync(join(c.root, TEST_MODEL), JSON.stringify({ schema: 'hax.model/3', revision: 18, themes: [], objects: { 'experience/w': { id: 'experience/w', values: { title: 'W' }, meta, history: [] } }, changes: [] }))
   mkdirSync(join(c.root, 'campaign', 'cv'), { recursive: true })
   writeFileSync(join(c.root, 'campaign', 'cv', 'a.md'), '# CV\n')
   writeFileSync(join(c.root, 'campaign', 'profiles.json'), JSON.stringify({ schema: 'hax.profiles/1',
@@ -223,7 +223,7 @@ test('013.5 I: a to-send career APPLY role names the hiring-manager step too, wi
   ]
   const c = campaign(ev)
   const meta = { default: { source: 'source/x', status: 'user_reported', usage: 'usable' } }
-  writeFileSync(join(c.root, TEST_MODEL), JSON.stringify({ schema: 'hax.model/2', revision: 18, themes: [], objects: { 'experience/w': { id: 'experience/w', values: { title: 'W' }, meta, history: [] } }, changes: [] }))
+  writeFileSync(join(c.root, TEST_MODEL), JSON.stringify({ schema: 'hax.model/3', revision: 18, themes: [], objects: { 'experience/w': { id: 'experience/w', values: { title: 'W' }, meta, history: [] } }, changes: [] }))
   mkdirSync(join(c.root, 'campaign', 'cv'), { recursive: true })
   writeFileSync(join(c.root, 'campaign', 'cv', 'a.md'), '# CV\n')
   writeFileSync(join(c.root, 'campaign', 'profiles.json'), JSON.stringify({ schema: 'hax.profiles/1',

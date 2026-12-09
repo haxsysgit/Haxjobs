@@ -1,0 +1,12 @@
+{
+  "pages": [
+    { "match": "jobs.ashbyhq.com/masabi/*/application", "file": "ashby-masabi.json" },
+    { "match": "job-boards.eu.greenhouse.io/wirelesslogic/jobs/5035928101", "file": "greenhouse-wirelesslogic.json" },
+    { "match": "jobs.lever.co/spotify/ac7b1bb0-2300-47a4-8d9d-f80e9392bd19/apply", "file": "lever-spotify.json" },
+    { "match": "apply.workable.com/kroo/j/6C2EFA4D35/apply", "file": "workable-kroo.json" },
+    { "match": "jobs.smartrecruiters.com/oneclick-ui/company/Version1/publication/e429ed70-9cc2-4966-90b5-dd7316c893f7", "file": "smartrecruiters-version1.json" },
+    { "match": "careers.mitie.com/jobs/vacancy/cleaner-109307/109326/description/", "file": "mitie-quick-apply.json" },
+    { "match": "jobs.ocs.com/registration.aspx", "file": "eploy-ocs.json" },
+    { "match": "clarionhg.wd3.myworkdayjobs.com/en-US/Clarion_External_Careers/login", "file": "workday-clarion-signin.json" }
+  ]
+}

@@ -1,0 +1,2377 @@
+{
+  "url": "https://careers.mitie.com/jobs/vacancy/cleaner-109307/109326/description/",
+  "title": "Cleaner | Mitie",
+  "root": {
+    "ref": "1_0",
+    "role": "RootWebArea",
+    "name": "Cleaner | Mitie",
+    "props": {
+      "url": "https://careers.mitie.com/jobs/vacancy/cleaner-109307/109326/description/"
+    },
+    "depth": 0,
+    "children": [
+      {
+        "ref": "1_1",
+        "role": "banner",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_2",
+            "role": "StaticText",
+            "name": "Mitie Careers",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_3",
+            "role": "link",
+            "name": "Login",
+            "props": {
+              "url": "https://careers.mitie.com/jobs/login/"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_4",
+            "role": "link",
+            "name": "Click to return to the Mitie homepage",
+            "props": {
+              "url": "https://www.mitie.com/"
+            },
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_5",
+                "role": "image",
+                "name": "The Mitie Logo",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/custom/Mitie_02/Assets/images/custom/logo.svg"
+                },
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_6",
+            "role": "navigation",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_7",
+                "role": "link",
+                "name": "HOME",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/home/"
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_8",
+                "role": "link",
+                "name": "LIFE AT MITIE",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/life-at-mitie/"
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_9",
+                "role": "link",
+                "name": "ABOUT US ",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/about-us/"
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_10",
+                "role": "link",
+                "name": "Technical Services",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/technical/"
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_11",
+                "role": "link",
+                "name": "Mitie Group",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/mitie-group/"
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_12",
+                "role": "link",
+                "name": "Care & Custody",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/care/"
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_13",
+                "role": "link",
+                "name": "Business Services",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/business-services/"
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_14",
+                "role": "link",
+                "name": "SEARCH AND APPLY ",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/vacancy/find/results/action/posbrowser_resetto/?pagestamp=5c88a4f9-0113-47f9-835a-bdac70a89c63"
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_15",
+                "role": "link",
+                "name": "Search Jobs",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/vacancy/find/results/action/posbrowser_resetto/?pagestamp=5c88a4f9-0113-47f9-835a-bdac70a89c63"
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_16",
+                "role": "link",
+                "name": "FAQs",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/faqs/"
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_17",
+                "role": "link",
+                "name": "Job Alerts",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/alertregister/"
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_18",
+                "role": "link",
+                "name": "Existing Candidate?",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/login/"
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_19",
+                "role": "link",
+                "name": "Register your interest",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/talentpool/list/"
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_20",
+                "role": "link",
+                "name": "ASK MITIEBOT",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/ask-mitiebot/"
+                },
+                "depth": 3,
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "ref": "1_21",
+        "role": "image",
+        "name": "",
+        "props": {
+          "url": "https://careers.mitie.com/jobs/custom/Mitie_02/Assets/images/banners/bannerDescription_8.jpg"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_22",
+        "role": "heading",
+        "name": "CLEANER",
+        "props": {
+          "level": "3"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_23",
+        "role": "StaticText",
+        "name": "Ref:",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_24",
+        "role": "StaticText",
+        "name": "109307",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_25",
+        "role": "StaticText",
+        "name": "Location:",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_26",
+        "role": "StaticText",
+        "name": "London",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_27",
+        "role": "StaticText",
+        "name": "Employment:",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_28",
+        "role": "StaticText",
+        "name": "Part time",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_29",
+        "role": "link",
+        "name": "Apply Now",
+        "props": {
+          "url": "https://careers.mitie.com/jobs/vacancy/cleaner-109307/109326/description/action/apply/?pagestamp=5c88a4f9-0113-47f9-835a-bdac70a89c63"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_30",
+        "role": "link",
+        "name": "Enlarge Map",
+        "props": {
+          "url": "https://careers.mitie.com/jobs/vacancy/cleaner-109307/109326/description/#"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_31",
+        "role": "StaticText",
+        "name": "Share this page",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_32",
+        "role": "link",
+        "name": "Share with linkedin",
+        "props": {
+          "url": "https://www.linkedin.com/shareArticle?mini=true&url=https%3a%2f%2fcareers.mitie.com%2fjobs%2fvacancy%2fcleaner-109307%2f109326%2fdescription%2f%3f_channelid%3d9"
+        },
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_33",
+            "role": "image",
+            "name": "Share with linkedin",
+            "props": {
+              "url": "https://careers.mitie.com/ApplicantPortalIncludes/sso/linkedin32x32.jpg?eav=3.80"
+            },
+            "depth": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "ref": "1_34",
+        "role": "link",
+        "name": "Share with facebook",
+        "props": {
+          "url": "https://www.facebook.com/sharer/sharer.php?u=https://careers.mitie.com/jobs/vacancy/cleaner-109307/109326/description/?_channelid=6"
+        },
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_35",
+            "role": "image",
+            "name": "Share with facebook",
+            "props": {
+              "url": "https://careers.mitie.com/ApplicantPortalIncludes/sso/facebook32x32.jpg?eav=3.80"
+            },
+            "depth": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "ref": "1_36",
+        "role": "link",
+        "name": "Share with twitter",
+        "props": {
+          "url": "https://twitter.com/intent/tweet?text=Apply+as+a+Cleaner+at+Hourly+Recruitment&url=https://careers.mitie.com/jobs/vacancy/cleaner-109307/109326/description/?_channelid=7"
+        },
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_37",
+            "role": "image",
+            "name": "Share with twitter",
+            "props": {
+              "url": "https://careers.mitie.com/ApplicantPortalIncludes/sso/twitter32x32.jpg?eav=3.80"
+            },
+            "depth": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "ref": "1_38",
+        "role": "link",
+        "name": "Share with email",
+        "props": {
+          "url": "mailto:?Subject=Cleaner%20at%20Hourly%20Recruitment&body=Look%20at%20this%20great%20new%20vacancy%20on%20https://careers.mitie.com/jobs/vacancy/cleaner-109307/109326/description/?_channelid=10"
+        },
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_39",
+            "role": "image",
+            "name": "Share with email",
+            "props": {
+              "url": "https://careers.mitie.com/ApplicantPortalIncludes/sso/email32x32.jpg?eav=3.80"
+            },
+            "depth": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "ref": "1_40",
+        "role": "StaticText",
+        "name": "Vacancy Alerts",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_41",
+        "role": "StaticText",
+        "name": "Create an alert subscription based on this vacancy",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_42",
+        "role": "link",
+        "name": "Create Alert Subscription",
+        "props": {
+          "url": "https://careers.mitie.com/jobs/vacancy/109326/alerts/"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_43",
+        "role": "emphasis",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_44",
+            "role": "StaticText",
+            "name": "Better places, thriving communities.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "ref": "1_45",
+        "role": "StaticText",
+        "name": "Job Title: Cleaner",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_46",
+        "role": "StaticText",
+        "name": "Hourly Rate of Pay: £14.83",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_47",
+        "role": "StaticText",
+        "name": "Position Type: Permanent",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_48",
+        "role": "StaticText",
+        "name": "Employment Type: Part time",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_49",
+        "role": "StaticText",
+        "name": "Total Weekly Contractual Hours: 20 hours ",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_50",
+        "role": "StaticText",
+        "name": "Shift Pattern: Monday to Friday; 17:30 to 21:30 ",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_51",
+        "role": "StaticText",
+        "name": "Location:",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_52",
+        "role": "StaticText",
+        "name": "Aviva, Riverbank House, London, Greater London, England EC4R 3AD",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_53",
+        "role": "StaticText",
+        "name": "In your new role as a Cleaner, you will ensure equipment is kept clean, well maintained and in safe working order and meeting all agreed SLAs. Build your knowledge and understanding of the designated cleaning area, when the work needs to be carried out and all cleaning equipment and chemicals used on the premises while following Health and Safety requirements. You will need to undertake successfully all training required to deliver the cleaning role. You will be required to work within a team and can work under their own initiative. You will need to build positive and productive working relationships with all customers, delivery excellent customer service and seeking ways to continuously improve and exceed expectations.   ",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_54",
+        "role": "StaticText",
+        "name": "In order to be successful in this role you will need have the ability to communicate and read basic English, previous cleaning experience is desirable but not essential and have a flexible approach to the role. You will need to be open, honest, self-driven and determined. You'll need to be reliable and hardworking with a professional attitude.  ",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_55",
+        "role": "StaticText",
+        "name": "Our market-leading flexible benefits scheme provides you with benefits that suit your lifestyle.",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_56",
+        "role": "StaticText",
+        "name": "We have a virtual GP on hand for you and members of your household. So you can get expert advice by video or phone without having to leave your home. We offer financial wellbeing assistance through our Salary Finance scheme. For example, you could access 50% of your earned pay before payday for a small fee. Salary Finance also offers competitive loans.",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_57",
+        "role": "StaticText",
+        "name": "When you join us, we'll give you a link to our flexible benefits platform, Choices. This gives you the chance to customise your benefits to best suit your lifestyle. You can choose from dental insurance, dining cards, coffee clubs, buying technology products at an affordable cost and much more!",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_58",
+        "role": "StaticText",
+        "name": "We give you access to high street discounts from thousands of well-known retailers, gyms and more through our MiDeals platform. And we have a cycle-to-work scheme.",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_59",
+        "role": "StaticText",
+        "name": "Life cover is the greater of your equivalent annual salary or a minimum of £10,000 - giving peace of mind for your dependants. We also offer a save-as-you-earn scheme, and a Mitie Matching Share Plan (you could even be awarded free shares in Mitie).",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_60",
+        "role": "StaticText",
+        "name": "We award our employees with Mitie Stars as recognition for their hard work. There are cash prizes up for grabs each month and at the end of the year there's a chance to scoop a top prize of £10,000!",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_61",
+        "role": "StaticText",
+        "name": "Our success is a direct result of the experience and quality of our people. Progressing your career is therefore a top priority for us. We offer a diverse variety of training and development avenues via a wide selection of learning resources to suit you.",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_62",
+        "role": "strong",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_63",
+            "role": "StaticText",
+            "name": "Since 1987, Mitie’s 84,000 employees have been maintaining companies globally. We are the UK’s leading facilities management and professional services company, and our clients range from household names in banking, critical government sites as well as hospitals and schools.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "ref": "1_64",
+        "role": "strong",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_65",
+            "role": "StaticText",
+            "name": "Join our Mitie Team.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "ref": "1_66",
+        "role": "strong",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_67",
+            "role": "emphasis",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_68",
+                "role": "StaticText",
+                "name": "Together our diversity makes us stronger.",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "ref": "1_69",
+        "role": "link",
+        "name": "Apply Now",
+        "props": {
+          "url": "https://careers.mitie.com/jobs/vacancy/cleaner-109307/109326/description/action/apply/?pagestamp=5c88a4f9-0113-47f9-835a-bdac70a89c63"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_70",
+        "role": "heading",
+        "name": "BENEFITS",
+        "props": {
+          "level": "2"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_71",
+        "role": "StaticText",
+        "name": "Pension",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_72",
+        "role": "image",
+        "name": "pension",
+        "props": {
+          "url": "https://careers.mitie.com/jobs/custom/mitie_02/assets/images/icons/pension.png"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_73",
+        "role": "StaticText",
+        "name": "Life Assurance",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_74",
+        "role": "image",
+        "name": "life-assurance",
+        "props": {
+          "url": "https://careers.mitie.com/jobs/custom/mitie_02/assets/images/icons/health-insurance.png"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_75",
+        "role": "StaticText",
+        "name": "Cycle to Work Scheme",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_76",
+        "role": "image",
+        "name": "cycle",
+        "props": {
+          "url": "https://careers.mitie.com/jobs/custom/mitie_02/assets/images/icons/cycle.png"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_77",
+        "role": "StaticText",
+        "name": "Employee Shares Schemes",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_78",
+        "role": "image",
+        "name": "shares",
+        "props": {
+          "url": "https://careers.mitie.com/jobs/custom/mitie_02/assets/images/icons/flight.png"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_79",
+        "role": "StaticText",
+        "name": "Salary Finance Options",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_80",
+        "role": "image",
+        "name": "finance",
+        "props": {
+          "url": "https://careers.mitie.com/jobs/custom/mitie_02/assets/images/icons/money.png"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_81",
+        "role": "StaticText",
+        "name": "Holiday",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_82",
+        "role": "image",
+        "name": "holiday",
+        "props": {
+          "url": "https://careers.mitie.com/jobs/custom/mitie_02/assets/images/icons/sunbed.png"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_83",
+        "role": "dialog",
+        "name": " ",
+        "props": {},
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_84",
+            "role": "button",
+            "name": "Closex",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_85",
+            "role": "image",
+            "name": "",
+            "props": {
+              "url": "https://careers.mitie.com/ApplicantPortalIncludes/PosDescription/quickapply.png?eav=3.80"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_86",
+            "role": "StaticText",
+            "name": "Your application for Cleaner",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_87",
+            "role": "StaticText",
+            "name": "Email address",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_88",
+            "role": "StaticText",
+            "name": "*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_89",
+            "role": "textbox",
+            "name": "Email address*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_90",
+            "role": "StaticText",
+            "name": "Please enter your legal name exactly as it appears on your passport or ID card as this helps us to link any forms and documents through the application and onboarding process. If you are successful in a role you will be able to specify any preferred names during our onboarding process.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_91",
+            "role": "StaticText",
+            "name": "First Name",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_92",
+            "role": "StaticText",
+            "name": "*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_93",
+            "role": "textbox",
+            "name": "First Name*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_94",
+            "role": "StaticText",
+            "name": "Last Name",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_95",
+            "role": "StaticText",
+            "name": "*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_96",
+            "role": "textbox",
+            "name": "Last Name*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_97",
+            "role": "StaticText",
+            "name": "Mobile number",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_98",
+            "role": "StaticText",
+            "name": "*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_99",
+            "role": "button",
+            "name": "Change country, selected United Kingdom (+44)",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_100",
+            "role": "textbox",
+            "name": "Mobile number*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_101",
+            "role": "StaticText",
+            "name": "Find Address",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_102",
+            "role": "textbox",
+            "name": "Find Address ",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_103",
+            "role": "link",
+            "name": "Enter address manually",
+            "props": {
+              "url": "https://careers.mitie.com/jobs/vacancy/cleaner-109307/109326/description/#"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_104",
+            "role": "StaticText",
+            "name": "Do you have a current (Valid and In date) British or Irish Passport, or a valid digital Share Code issued by the UK Home Office?",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_105",
+            "role": "StaticText",
+            "name": "*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_106",
+            "role": "combobox",
+            "name": "Do you have a current (Valid and In date) British or Irish Passport, or a valid digital Share Code issued by the UK Home Office?*",
+            "props": {
+              "value": ""
+            },
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_107",
+                "role": "MenuListPopup",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": [
+                  {
+                    "ref": "1_108",
+                    "role": "option",
+                    "name": "Please Select",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_109",
+                    "role": "option",
+                    "name": "Yes",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_110",
+                    "role": "option",
+                    "name": "No",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "ref": "1_111",
+            "role": "StaticText",
+            "name": "If you are successfully offered a position with us, as part of new right to work legislation, holders of valid British or Irish passports and Share Codes will supply and validate their right to work in the UK online using secure software.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_112",
+            "role": "StaticText",
+            "name": "Holders of other type of documents such as Birth Certificates or physical UK Visas will need to have their right to work checked by their hiring manager to start work with Mitie.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_113",
+            "role": "StaticText",
+            "name": "Click 'Choose File' to add a CV",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_114",
+            "role": "StaticText",
+            "name": "*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_115",
+            "role": "button",
+            "name": "Choose file",
+            "props": {
+              "value": "",
+              "file": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_116",
+            "role": "StaticText",
+            "name": "Where did you hear about this job?",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_117",
+            "role": "StaticText",
+            "name": "*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_118",
+            "role": "combobox",
+            "name": "Where did you hear about this job?*",
+            "props": {
+              "value": ""
+            },
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_119",
+                "role": "MenuListPopup",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": [
+                  {
+                    "ref": "1_120",
+                    "role": "option",
+                    "name": "Please select",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_121",
+                    "role": "option",
+                    "name": "Already work with Mitie through an agency",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_122",
+                    "role": "option",
+                    "name": "EU Rise Scheme",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_123",
+                    "role": "option",
+                    "name": "Job Site - Marlowe Environmental Services Careers",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_124",
+                    "role": "option",
+                    "name": "Mitie Careers LinkedIn",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_125",
+                    "role": "option",
+                    "name": "Mitie Engineering Careers",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_126",
+                    "role": "option",
+                    "name": "Mitie Projects Website",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_127",
+                    "role": "option",
+                    "name": "The Mitie Vacancy Newsletter",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_128",
+                    "role": "option",
+                    "name": "Referral - by ex-employee",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_129",
+                    "role": "option",
+                    "name": "Referral - by existing employee",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_130",
+                    "role": "option",
+                    "name": "Referral - friend/family",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_131",
+                    "role": "option",
+                    "name": "Search Engine (eg. Google search)",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_132",
+                    "role": "option",
+                    "name": "Careers Event or Jobs Fair",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_133",
+                    "role": "option",
+                    "name": "Job Alert email",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_134",
+                    "role": "option",
+                    "name": "Job Centre",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_135",
+                    "role": "option",
+                    "name": "Job Site - AboutJobs",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_136",
+                    "role": "option",
+                    "name": "Job Site - Adzuna",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_137",
+                    "role": "option",
+                    "name": "Job Site - AsbecruitJobs",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_138",
+                    "role": "option",
+                    "name": "Job Site - Bridge of Hope",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_139",
+                    "role": "option",
+                    "name": "Job Site - British Psychological Society",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_140",
+                    "role": "option",
+                    "name": "Job Site - Care & Custody Careers",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_141",
+                    "role": "option",
+                    "name": "Job Site - CV Library",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_142",
+                    "role": "option",
+                    "name": "Job Site - Facebook Jobs",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_143",
+                    "role": "option",
+                    "name": "Job Site - Find a Job",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_144",
+                    "role": "option",
+                    "name": "Job Site - Glassdoor",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_145",
+                    "role": "option",
+                    "name": "Job Site - Handshake",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_146",
+                    "role": "option",
+                    "name": "Job Site - Indeed.co.uk",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_147",
+                    "role": "option",
+                    "name": "Job Site - Linkedin",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_148",
+                    "role": "option",
+                    "name": "Job Site - Monster",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_149",
+                    "role": "option",
+                    "name": "Job Site - NHS Jobs",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_150",
+                    "role": "option",
+                    "name": "Job Site - Reed",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_151",
+                    "role": "option",
+                    "name": "Job Site - REME - Royal Electrical Mechanical Engineers",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_152",
+                    "role": "option",
+                    "name": "Job Site - Security Cleared Jobs",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_153",
+                    "role": "option",
+                    "name": "Job Site - SonicJobs",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_154",
+                    "role": "option",
+                    "name": "Job Site - Totaljobs",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_155",
+                    "role": "option",
+                    "name": "Local - Advert",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_156",
+                    "role": "option",
+                    "name": "Local - Press",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_157",
+                    "role": "option",
+                    "name": "Press - Industry publication",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_158",
+                    "role": "option",
+                    "name": "Press - National",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_159",
+                    "role": "option",
+                    "name": "Mitie Foundation - Barnardo's",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_160",
+                    "role": "option",
+                    "name": "Mitie Foundation - Beam",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_161",
+                    "role": "option",
+                    "name": "Mitie Foundation - Career Ready",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_162",
+                    "role": "option",
+                    "name": "Mitie Foundation - Career Transition Partnership",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_163",
+                    "role": "option",
+                    "name": "Mitie Foundation - CastleView",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_164",
+                    "role": "option",
+                    "name": "Mitie Foundation - Catch22",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_165",
+                    "role": "option",
+                    "name": "Mitie Foundation - CentrePoint",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_166",
+                    "role": "option",
+                    "name": "Mitie Foundation - CFO Evolution",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_167",
+                    "role": "option",
+                    "name": "Mitie Foundation - Change Please",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_168",
+                    "role": "option",
+                    "name": "Mitie Foundation - Chaos",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_169",
+                    "role": "option",
+                    "name": "Mitie Foundation - Cleanslate Solutions",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_170",
+                    "role": "option",
+                    "name": "Mitie Foundation - Crisis Care",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_171",
+                    "role": "option",
+                    "name": "Mitie Foundation - DudleyCol",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_172",
+                    "role": "option",
+                    "name": "Mitie Foundation - DWP",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_173",
+                    "role": "option",
+                    "name": "Mitie Foundation - Employment4All",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_174",
+                    "role": "option",
+                    "name": "Mitie Foundation - Essex Care Ltd",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_175",
+                    "role": "option",
+                    "name": "Mitie Foundation - Fedcap",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_176",
+                    "role": "option",
+                    "name": "Mitie Foundation - Forces Employment Charity",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_177",
+                    "role": "option",
+                    "name": "Mitie Foundation - Good People",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_178",
+                    "role": "option",
+                    "name": "Mitie Foundation - Goodwill Solutions",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_179",
+                    "role": "option",
+                    "name": "Mitie Foundation - Growth Company (GC Employment Company)",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_180",
+                    "role": "option",
+                    "name": "Mitie Foundation – Hackney Council",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_181",
+                    "role": "option",
+                    "name": "Mitie Foundation - HLGE Social Value",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_182",
+                    "role": "option",
+                    "name": "Mitie Foundation - Hopes and Dreams",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_183",
+                    "role": "option",
+                    "name": "Mitie Foundation - Ingeus",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_184",
+                    "role": "option",
+                    "name": "Mitie Foundation - Inspiring Leadership",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_185",
+                    "role": "option",
+                    "name": "Mitie Foundation - Job Centre Plus",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_186",
+                    "role": "option",
+                    "name": "Mitie Foundation - Jobs 22",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_187",
+                    "role": "option",
+                    "name": "Mitie Foundation - Maximus",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_188",
+                    "role": "option",
+                    "name": "Mitie Foundation - Mencap",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_189",
+                    "role": "option",
+                    "name": "Mitie Foundation - MJ Skills4Careers",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_190",
+                    "role": "option",
+                    "name": "Mitie Foundation - Movement2Work",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_191",
+                    "role": "option",
+                    "name": "Mitie Foundation - NCL Careers Hub",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_192",
+                    "role": "option",
+                    "name": "Mitie Foundation - New Future Network",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_193",
+                    "role": "option",
+                    "name": "Mitie Foundation - Novus Works",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_194",
+                    "role": "option",
+                    "name": "Mitie Foundation - Op Nova",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_195",
+                    "role": "option",
+                    "name": "Mitie Foundation - Pecan",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_196",
+                    "role": "option",
+                    "name": "Mitie Foundation - People Plus",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_197",
+                    "role": "option",
+                    "name": "Mitie Foundation - Poppy Factory",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_198",
+                    "role": "option",
+                    "name": "Mitie Foundation - Pure Innovations",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_199",
+                    "role": "option",
+                    "name": "Mitie Foundation - Radical Recruitment",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_200",
+                    "role": "option",
+                    "name": "Mitie Foundation - Reed in Partnership",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_201",
+                    "role": "option",
+                    "name": "Mitie Foundation - Refuaid",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_202",
+                    "role": "option",
+                    "name": "Mitie Foundation - Remploy",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_203",
+                    "role": "option",
+                    "name": "Mitie Foundation - RFEA(CTP/RFEA)",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_204",
+                    "role": "option",
+                    "name": "Mitie Foundation - Salute My Job",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_205",
+                    "role": "option",
+                    "name": "Mitie Foundation - Seetec Plus",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_206",
+                    "role": "option",
+                    "name": "Mitie Foundation - Serious Tissues",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_207",
+                    "role": "option",
+                    "name": "Mitie Foundation - Shaw Trust",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_208",
+                    "role": "option",
+                    "name": "Mitie Foundation - SLAM NHS",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_209",
+                    "role": "option",
+                    "name": "Mitie Foundation - Smart Works",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_210",
+                    "role": "option",
+                    "name": "Mitie Foundation - Spear",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_211",
+                    "role": "option",
+                    "name": "Mitie Foundation - St Mungo's",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_212",
+                    "role": "option",
+                    "name": "Mitie Foundation - Standguide",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_213",
+                    "role": "option",
+                    "name": "Mitie Foundation - Standing Tall",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_214",
+                    "role": "option",
+                    "name": "Mitie Foundation - Steps2Work",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_215",
+                    "role": "option",
+                    "name": "Mitie Foundation - Thames Reach",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_216",
+                    "role": "option",
+                    "name": "Mitie Foundation - The Recruitment Junction",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_217",
+                    "role": "option",
+                    "name": "Mitie Foundation - Think Forward",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_218",
+                    "role": "option",
+                    "name": "Mitie Foundation - Twining Enterprise",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_219",
+                    "role": "option",
+                    "name": "Mitie Foundation - Walking with the Wounded (WWTW)",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_220",
+                    "role": "option",
+                    "name": "Mitie Foundation - Working Chance",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_221",
+                    "role": "option",
+                    "name": "Mitie Foundation - Works4U/B2W Group",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_222",
+                    "role": "option",
+                    "name": "AGENCY: Penguin Recruitment",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_223",
+                    "role": "option",
+                    "name": "AGENCY: The Facility Connect Partners Limited",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_224",
+                    "role": "option",
+                    "name": "AGENCY: Unify",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_225",
+                    "role": "option",
+                    "name": "Internal Careers Site",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_226",
+                    "role": "option",
+                    "name": "Redeployment Careers Site",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_227",
+                    "role": "option",
+                    "name": "Other",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "ref": "1_228",
+            "role": "StaticText",
+            "name": "Referred",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_229",
+            "role": "StaticText",
+            "name": "*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_230",
+            "role": "combobox",
+            "name": "Referred*",
+            "props": {
+              "value": ""
+            },
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_231",
+                "role": "MenuListPopup",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": [
+                  {
+                    "ref": "1_232",
+                    "role": "option",
+                    "name": "Please Select",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_233",
+                    "role": "option",
+                    "name": "Yes",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_234",
+                    "role": "option",
+                    "name": "No",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "ref": "1_235",
+            "role": "separator",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_236",
+            "role": "StaticText",
+            "name": "You must have the required legal capacity to enter into and be bound by these terms and conditions.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_237",
+            "role": "StaticText",
+            "name": "In filling in this application you agree to the following rules (terms and conditions of application): Your application will be considered on the information that you provide to us on the application form. All information provided must be accurate and correct.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_238",
+            "role": "StaticText",
+            "name": "The information in this section is true and complete. I agree that any deliberate omission, falsification or misrepresentation in the application form will be grounds for rejecting this application or subsequent dismissal if employed by the organisation. Where applicable, I consent that the organisation can seek clarification regarding professional registration details.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_239",
+            "role": "StaticText",
+            "name": "If you are a Mitie employee you must inform your manager of your application prior to formally applying.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_240",
+            "role": "StaticText",
+            "name": "I agree with the statement above",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_241",
+            "role": "StaticText",
+            "name": "*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_242",
+            "role": "checkbox",
+            "name": "I agree with the statement above*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_243",
+            "role": "StaticText",
+            "name": "I am happy to be considered for other vacancies",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_244",
+            "role": "checkbox",
+            "name": "I am happy to be considered for other vacancies ",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_245",
+            "role": "StaticText",
+            "name": "I confirm that I am eligible to work in the UK",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_246",
+            "role": "StaticText",
+            "name": "*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_247",
+            "role": "checkbox",
+            "name": "I confirm that I am eligible to work in the UK*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_248",
+            "role": "StaticText",
+            "name": "I hereby consent to Mitie collecting, storing and processing my data in accordance with the ",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_249",
+            "role": "link",
+            "name": "privacy policy",
+            "props": {
+              "url": "https://www.mitie.com/legal/privacy/"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_250",
+            "role": "StaticText",
+            "name": ".",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_251",
+            "role": "StaticText",
+            "name": "I understand that I may withdraw my consent or update my details at any time.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_252",
+            "role": "StaticText",
+            "name": "I agree",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_253",
+            "role": "StaticText",
+            "name": "*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_254",
+            "role": "checkbox",
+            "name": "I agree*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_255",
+            "role": "button",
+            "name": "Apply Now",
+            "props": {},
+            "depth": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "ref": "1_256",
+        "role": "link",
+        "name": "Cookie Settings",
+        "props": {
+          "url": "https://careers.mitie.com/jobs/vacancy/cleaner-109307/109326/description/#"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_257",
+        "role": "contentinfo",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_258",
+            "role": "navigation",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_259",
+                "role": "link",
+                "name": "",
+                "props": {
+                  "url": "https://www.mitie.com/"
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_260",
+                "role": "StaticText",
+                "name": "©2026 Mitie Group plc. All Rights Reserved.",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_261",
+                "role": "link",
+                "name": "Home",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/home/"
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_262",
+                "role": "link",
+                "name": "Life at Mitie",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/life-at-mitie/"
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_263",
+                "role": "link",
+                "name": "About us",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/about-us/"
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_264",
+                "role": "link",
+                "name": "Technical Services",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/technical/"
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_265",
+                "role": "link",
+                "name": "Mitie Group",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/mitie-group/"
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_266",
+                "role": "link",
+                "name": "Care & Custody",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/care/"
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_267",
+                "role": "link",
+                "name": "Business Services",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/business-services/"
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_268",
+                "role": "link",
+                "name": "Search and Apply",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/home/"
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_269",
+                "role": "link",
+                "name": "Search Jobs",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/vacancy/find/results/action/posbrowser_resetto/?pagestamp=5c88a4f9-0113-47f9-835a-bdac70a89c63"
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_270",
+                "role": "link",
+                "name": "FAQs",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/faqs/"
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_271",
+                "role": "link",
+                "name": "Job Alerts",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/alertregister/"
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_272",
+                "role": "link",
+                "name": "Existing Candidate?",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/login/"
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_273",
+                "role": "link",
+                "name": "Register your interest",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/talentpool/list/"
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_274",
+                "role": "StaticText",
+                "name": "Change cookie settings",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_275",
+                "role": "link",
+                "name": "Ask MitieBot ",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/ask-mitiebot/"
+                },
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_276",
+                "role": "link",
+                "name": "Click to return to the top of the page",
+                "props": {
+                  "url": "https://careers.mitie.com/jobs/vacancy/cleaner-109307/109326/description/#body"
+                },
+                "depth": 3,
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "ref": "1_277",
+        "role": "status",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": []
+      }
+    ]
+  }
+}
