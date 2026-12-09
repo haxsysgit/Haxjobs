@@ -72,6 +72,8 @@
 //                                  against the person's profiles, and a revision is never agreed until the person agrees it
 //   hj read agree [--correction <text> ...] --model <id> [--reason <text>] [--dry-run] [--json]
 //                                  the person's agreement, and the corrections it keeps, as a new revision
+//   hj read market-data [--json]   what the campaign already knows for each profile and title: seen, scored, applied,
+//                                  replies and rejections, from the timeline and hj report's numbers
 //   hj try <url> [--hax] [--keep] [--keep-copy] [--peak-ok]
 //                 rehearse a role on DeepSeek in a throwaway copy, narrated; --hax runs it through
 //                 the hax bundle's rows and starts from the brief; one line kept in logs/tries.jsonl
@@ -112,7 +114,7 @@ import { join, dirname, resolve } from 'node:path'
 import { tryRun, screen } from '../lib/try.mjs'
 import { tidy, PREFIXES } from '../lib/tidy.mjs'
 import { brief, asBriefText, handoff } from '../lib/state.mjs'
-import { readShow, readSet, readAgree, asReadText, file as readPath } from '../lib/read.mjs'
+import { readShow, readSet, readAgree, asReadText, file as readPath, marketData, asMarketText } from '../lib/read.mjs'
 import { recordFill } from '../lib/fill.mjs'
 import { recordSeen } from '../lib/bank.mjs'
 import { planRefill, verifyPage } from '../lib/refill.mjs'
@@ -836,7 +838,13 @@ function readCmd(sub, { opt }) {
     console.log(`read agreed, revision ${r.revision}${r.read.agreed.corrections.length ? `; corrections kept: ${r.read.agreed.corrections.join(' | ')}` : ''}`)
     return
   }
-  usage(`unknown read command "${sub ?? ''}": show, set or agree`)
+  if (sub === 'market-data') {
+    const r = refused(() => marketData(root))
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(asMarketText(r))
+    return
+  }
+  usage(`unknown read command "${sub ?? ''}": show, set, agree or market-data`)
 }
 
 function logCmd({ opt }) {
