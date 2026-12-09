@@ -29,6 +29,7 @@ import { note as addNote, notes as listNotes, set as setOnboarding, ask as askOn
 import { modelSet, modelAdd, modelRename, modelMerge, modelMigrate } from '../lib/modelset.mjs'
 import { modelCheck, modelStatus, modelNames } from '../lib/modelmanage.mjs'
 import { modelAudit } from '../lib/modelaudit.mjs'
+import { modellingShow, modellingSet, modellingAgree, modellingCheck } from '../lib/modelling.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds } from '../lib/hold.mjs'
 import { loadAgencies, addBranch, recordCall, setRegistration, dueCalls, branchScript } from '../lib/agency.mjs'
@@ -538,6 +539,37 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: {} },
   },
   {
+    name: 'modelling_show',
+    description: 'The modelling plan (Plan 025 reworked): the seven blocks and the action chosen for each, the voices selected and their contributions, the route hypotheses with expectations and review dates, the search, the open gaps and the person\'s agreement. Read-only; null when no plan has been written.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'modelling_set',
+    description: 'Write the next revision of the modelling plan (Plan 025 reworked). It is checked against the current model audit: every block matches its state, a thin block has an action, 2 to 5 voices each contribute, every route step has a testable expectation and a review date, every profile and cited model path resolves, and the text keeps the person\'s limits. A new revision is not agreed. Dry run writes nothing.',
+    inputSchema: { type: 'object', required: ['plan', 'by', 'model'], properties: {
+      plan: { type: 'object', description: 'The plan: headline, blocks, voices, route, search, gaps, would_change. revision, written and agreed are the tool\'s own.' },
+      by: { type: 'string', enum: ['agent', 'owner'] },
+      model: { type: 'string', description: 'Your model id (for example deepseek-flash)' },
+      reason: { type: 'string' },
+      dry_run: dryRun,
+    } },
+  },
+  {
+    name: 'modelling_agree',
+    description: 'Record that the person agrees to the modelling plan as it stands, keeping their corrections in their own words (Plan 025 reworked). A new revision. Nothing in the plan\'s words changes here; write the corrected plan with modelling_set afterwards. Dry run writes nothing.',
+    inputSchema: { type: 'object', required: ['corrections'], properties: {
+      corrections: { type: 'array', items: { type: 'string' }, description: 'The person\'s corrections, one sentence each; empty when they agree' },
+      model: { type: 'string', description: 'Your model id (for example deepseek-flash)' },
+      reason: { type: 'string' },
+      dry_run: dryRun,
+    } },
+  },
+  {
+    name: 'modelling_check',
+    description: 'Whether the modelling plan is sound against the current model and audit (Plan 025 reworked): block states, actions, voices, route expectations, profiles and citations. With for_action it also refuses an unagreed or stale plan, so unwatched work cannot rest on one. Read-only.',
+    inputSchema: { type: 'object', properties: { for_action: { type: 'boolean', description: 'Also require the person\'s agreement and a plan written from the current model revision' } } },
+  },
+  {
     name: 'model_check',
     description: "Whether the applicant model is sound (Plan 028): every object has one canonical name and key, the name registry is in step with the objects, the build is the same twice, and the built file is what the objects build. strict also refuses a legacy id that does not follow its key. Read-only; names each problem.",
     inputSchema: { type: 'object', properties: { strict: { type: 'boolean', description: 'Also fail on a legacy id whose key does not match its slug' } } },
@@ -862,6 +894,14 @@ async function run(name, a = {}) {
     case 'map_where': try { return where(root, String(a.path ?? '')) } catch (err) { fail(err.message) } break
     case 'map_check': try { return checkMap(root) } catch (err) { fail(err.message) } break
     case 'model_audit': try { return modelAudit(root) } catch (err) { fail(err.message) } break
+    case 'modelling_show': try { return { plan: modellingShow(root), file: display(root, join(paths(root).modelSources, 'modelling.json')) } } catch (err) { fail(err.message) } break
+    case 'modelling_set': {
+      if (!a.plan || typeof a.plan !== 'object') fail('plan is required: the modelling plan as an object')
+      try { return modellingSet(root, a.plan, { by: a.by, model: a.model, reason: a.reason ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) }
+      break
+    }
+    case 'modelling_agree': try { return modellingAgree(root, { corrections: a.corrections ?? [], model: a.model ?? null, reason: a.reason ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'modelling_check': try { return modellingCheck(root, { forAction: a.for_action === true }) } catch (err) { fail(err.message) } break
     case 'model_check': try { return modelCheck(root, { strict: a.strict === true }) } catch (err) { fail(err.message) } break
     case 'model_status': try { return modelStatus(root) } catch (err) { fail(err.message) } break
     case 'model_migrate': try { return modelMigrate(root, { check: a.check === true, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break

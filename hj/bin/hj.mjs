@@ -84,6 +84,11 @@
 //   hj read merge --file <json> [--json]   the three subagents' drafts as one read, with a failed voice named; writes nothing
 //   hj read due [--json] [--asked]  whether the read is out of date and why: no read after onboarding, 10 applications,
 //                                  5 rejections in one profile, a changed preference, or the person asks
+//   hj modelling show [--json]      Hax's modelling plan: the blocks and their actions, the selected voices and their
+//                                  contributions, the route hypotheses, the search, the gaps and the person's agreement
+//   hj modelling set --file <json> --model <id> [--by agent|owner] [--dry-run] [--json]   the next revision of the plan
+//   hj modelling agree [--correction <text> ...] --model <id> [--dry-run] [--json]   the person's agreement
+//   hj modelling check [--for-action] [--json]   the plan against the model and the audit; --for-action needs agreement
 //   hj try <url> [--hax] [--keep] [--keep-copy] [--peak-ok]
 //                 rehearse a role on DeepSeek in a throwaway copy, narrated; --hax runs it through
 //                 the hax bundle's rows and starts from the brief; one line kept in logs/tries.jsonl
@@ -125,6 +130,7 @@ import { tryRun, screen } from '../lib/try.mjs'
 import { tidy, PREFIXES } from '../lib/tidy.mjs'
 import { brief, asBriefText, handoff } from '../lib/state.mjs'
 import { readShow, readSet, readAgree, asReadText, file as readPath, marketData, asMarketText, mergeVoices, asMergedText, readDue, asDueText } from '../lib/read.mjs'
+import { modellingShow, modellingSet, modellingAgree, modellingCheck, asModellingText } from '../lib/modelling.mjs'
 import { recordFill } from '../lib/fill.mjs'
 import { recordSeen } from '../lib/bank.mjs'
 import { planRefill, verifyPage } from '../lib/refill.mjs'
@@ -174,6 +180,7 @@ const USAGE = `usage:
   hj model merge <from> <into> --why <text> [--dry-run] [--json]
   hj model migrate [--check] [--dry-run] [--json]
   hj model audit [--json]
+  hj modelling show|set|agree|check
   hj next [--json]
   hj today [--json]
   hj agency list [--json]
@@ -878,6 +885,44 @@ function contactCmd(sub, { pos, opt }) {
   usage(`unknown contact command "${sub ?? ''}"`)
 }
 
+function modellingCmd(sub, { opt }) {
+  const root = findRoot()
+  if (sub === 'show') {
+    const plan = refused(() => modellingShow(root))
+    if (opt.json) { console.log(JSON.stringify({ plan, file: display(root, join(paths(root).modelSources, 'modelling.json')) }, null, 2)); return }
+    console.log(asModellingText(plan))
+    return
+  }
+  if (sub === 'set') {
+    if (!opt.file) usage('modelling set needs --file <plan.json>')
+    if (!opt.model) usage('modelling set needs --model <id> (for example deepseek-flash)')
+    const plan = JSON.parse(readFileSync(opt.file, 'utf8').replace(/^﻿/, ''))
+    const r = refused(() => modellingSet(root, plan, { by: opt.by ?? 'agent', model: opt.model, reason: opt.reason ?? null, dryRun: dry(opt) }))
+    if (!dry(opt)) recordWrite(root, { tool: 'modelling_set', args: { by: opt.by ?? 'agent', model: opt.model, reason: opt.reason ?? null }, result: r, client: 'hj modelling (command line)' })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    if (r.dry_run) { console.log(`dry run: would write modelling plan revision ${r.revision}; nothing written.`); return }
+    console.log(`modelling plan revision ${r.revision}, written ${r.written}`)
+    return
+  }
+  if (sub === 'agree') {
+    if (!opt.model) usage('modelling agree needs --model <id> (for example deepseek-flash)')
+    const r = refused(() => modellingAgree(root, { corrections: opt.correction, model: opt.model, reason: opt.reason ?? null, dryRun: dry(opt) }))
+    if (!dry(opt)) recordWrite(root, { tool: 'modelling_agree', args: { corrections: opt.correction, model: opt.model, reason: opt.reason ?? null }, result: r, client: 'hj modelling (command line)' })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    if (r.dry_run) { console.log(`dry run: would write modelling plan revision ${r.revision}; nothing written.`); return }
+    console.log(`modelling plan agreed, revision ${r.revision}${r.plan.agreed.corrections.length ? `; corrections kept: ${r.plan.agreed.corrections.join(' | ')}` : ''}`)
+    return
+  }
+  if (sub === 'check') {
+    const r = refused(() => modellingCheck(root, { forAction: opt['for-action'] === true }))
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); process.exit(r.ok ? 0 : 1) }
+    if (r.ok) console.log(`the modelling plan is sound${opt['for-action'] ? ' and agreed for action' : ''}`)
+    else { console.error(`modelling: ${r.problems.length} problem${r.problems.length === 1 ? '' : 's'}:`); for (const p of r.problems) console.error(`  ${p}`); process.exit(1) }
+    return
+  }
+  usage(`unknown modelling command "${sub ?? ''}": show, set, agree or check`)
+}
+
 function readCmd(sub, { opt }) {
   const root = findRoot()
   const show = (r) => { if (opt.json) { console.log(JSON.stringify(r, null, 2)); return true } return false }
@@ -1352,6 +1397,7 @@ else if (cmd === 'refill') refillCmd(parse(all))
 else if (cmd === 'brief') briefCmd(parse(all))
 else if (cmd === 'handoff') handoffCmd(parse(all, [], ['question', 'file']))
 else if (cmd === 'read') readCmd(sub, parse(rest, ['asked'], ['correction']))
+else if (cmd === 'modelling') modellingCmd(sub, parse(rest, ['for-action'], ['correction']))
 else if (cmd === 'tidy') tidyCmd(parse(all, ['yes', 'all']))
 else if (cmd === 'try') tryCmd(parse(all, ['keep', 'hax']))
 else if (cmd === 'source') sourceCmd(sub, parse(rest, ['write'])).catch((err) => { console.error(err.message); process.exit(1) })
