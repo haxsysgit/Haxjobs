@@ -11,6 +11,7 @@ import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { commitAll } from '../../hj/lib/git.mjs'
 import { initPerson } from '../../hj/lib/init.mjs'
+import { importCampaign } from '../../hj/lib/importer.mjs'
 
 const FIXTURES = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(FIXTURES, '..', '..')
@@ -52,20 +53,35 @@ export function makeNewPerson({ home } = {}) {
   return { home: target, person: made.id, folder: made.dir }
 }
 
+/** The owner's campaign as a fixture person: a copy made at run time, never committed. */
+export function makeOwner({ home, from = '$HAXJOBS_ROOT' } = {}) {
+  const target = assertFixtureHome(home)
+  const made = initPerson('Sam Okafor', { home: target, id: 'sam-campaign' })
+  const imported = importCampaign({ from, to: made.dir })
+  return { home: target, person: made.id, folder: made.dir, imported }
+}
+
 function main(argv) {
   const [what, ...rest] = argv
   const homeAt = rest.indexOf('--home')
   const home = homeAt >= 0 ? rest[homeAt + 1] : null
+  if (homeAt < 0 || !home) {
+    console.error('usage: node lab/fixtures/make.mjs new-person|owner --home <dir> [--from <old checkout>]')
+    process.exit(2)
+  }
+  const fromAt = rest.indexOf('--from')
+  const from = fromAt >= 0 ? rest[fromAt + 1] : undefined
   if (what === 'new-person') {
-    if (homeAt < 0 || !home) {
-      console.error('usage: node lab/fixtures/make.mjs new-person --home <dir>')
-      process.exit(2)
-    }
     const made = makeNewPerson({ home })
     console.log(made.folder)
     return
   }
-  console.error(`unknown fixture "${what ?? ''}"; today: new-person (slice 1), owner (slice 2)`)
+  if (what === 'owner') {
+    const made = makeOwner({ home, ...(from ? { from } : {}) })
+    console.log(made.folder)
+    return
+  }
+  console.error(`unknown fixture "${what ?? ''}"; today: new-person, owner`)
   process.exit(2)
 }
 
