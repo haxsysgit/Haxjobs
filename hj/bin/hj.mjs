@@ -560,7 +560,12 @@ function withLease(root, opt, fn, skip = false) {
   if (skip) return fn()
   const holder = opt.by ?? 'hj CLI'
   const lease = refused(() => leaseAcquire(root, { holder, model: opt.model ?? 'unknown', ttlMinutes: opt.ttl ? Number(opt.ttl) : 60 }))
-  try { return refused(fn) } finally { try { leaseRelease(root, { holder }) } catch { /* the write already reported */ } }
+  const release = () => { try { leaseRelease(root, { holder }) } catch { /* the write already reported */ } }
+  // refused() exits the process, and process.exit skips finally: release before any exit (028 review B1).
+  let r
+  try { r = fn() } catch (err) { release(); console.error(err.message); process.exit(1) }
+  release()
+  return r
 }
 
 function printModelChange(r, opt) {

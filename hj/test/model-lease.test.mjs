@@ -115,3 +115,22 @@ function start(p) {
 }
 
 const body = (r) => JSON.parse(r.result.content[0].text)
+
+test('028 review: a write that fails leaves no lease behind', () => {
+  const p = person()
+  try {
+    const fails = [
+      ['model', 'set', 'person/identity.full_name', 'Ada', '--expect', '"wrong"', '--source', 'a test note', '--why', 'a test'],
+      ['model', 'rename', 'person/nothing', 'person/other', '--why', 'a test'],
+      ['model', 'merge', 'person/identity', 'person/identity', '--why', 'a test'],
+    ]
+    for (const args of fails) {
+      let failed = null
+      try { execFileSync(process.execPath, [CLI, ...args], { cwd: p.dir, env: envFor(p), encoding: 'utf8', stdio: 'pipe' }) } catch (err) { failed = err }
+      assert.ok(failed, `${args.slice(0, 2).join(' ')} should fail`)
+      assert.equal(leaseShow(p.dir), null, `${args.slice(0, 2).join(' ')} left a lease behind`)
+    }
+  } finally {
+    p.done()
+  }
+})

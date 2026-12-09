@@ -102,12 +102,26 @@ test('028 current: recording the current work clears the cross-store finding and
   }
 })
 
-test('028 current: the owner fixture has the Mitie current work and its historical interview window', () => {
+test('028 current: the owner fixture, with the Mitie work recorded in its copy, has no cross-store finding and keeps its interview window historical', () => {
+  // Independent of which model the repository holds (028 review M1): the Mitie state is built here, in the copy, the
+  // way the owner will record it on live, and never read from the committed model.
   const home = mkdtempSync(join(tmpdir(), 'hj-model-current-owner-'))
   const previous = process.env.HAXJOBS_HOME
   process.env.HAXJOBS_HOME = home
   try {
     const made = makeOwner({ home, from: ROOT })
+    writeFileSync(join(made.folder, 'campaign', 'model-links.json'), JSON.stringify({ schema: 'haxjobs.model-links/1', links: [{ rule: '28', date: '2026-12-08', paths: ['person/availability.work_schedule', 'person/availability.employment_status.current_employer'] }] }, null, 2))
+    const before = modelAudit(made.folder, { now: NOW })
+    assert.ok(before.historical.some((h) => h.path === 'person/availability.interview_times' && h.usage === 'history_only'))
+    const values = loadModel(made.folder).objects['person/availability'].values
+    if (values.employment_status?.current_employer !== 'Mitie') {
+      assert.ok(before.cross.some((x) => x.rule === '28' && x.problem === 'missing'), JSON.stringify(before.cross))
+      const source = 'owner, 2026-12-08: i have accepted the mitie offer but i still need to keep looking for better shifts cos the mitie shift isnt optimal for me 2pm to 10pm'
+      const first = modelSet(made.folder, { path: 'person/availability.work_schedule', value: 'Mitie, Amazon DHA2, 14:00 to 22:00, four on two off', source, sourceName: 'mitie', why: 'record the current work; person-rules rule 28', usage: 'usable', status: 'user_reported', date: '2026-12-09' })
+      assert.equal(first.ok, true, first.error)
+      const second = modelSet(made.folder, { path: 'person/availability.employment_status', value: { current_employer: 'Mitie', form_answer: 'Mitie', since: '2026-12-08' }, sourceId: first.source, why: 'record the current employer; person-rules rule 28', usage: 'usable', status: 'user_reported', date: '2026-12-09' })
+      assert.equal(second.ok, true, second.error)
+    }
     const a = modelAudit(made.folder, { now: NOW })
     assert.equal(a.cross.length, 0, JSON.stringify(a.cross))
     assert.ok(a.historical.some((h) => h.path === 'person/availability.interview_times' && h.usage === 'history_only'))
