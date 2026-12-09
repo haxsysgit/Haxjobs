@@ -27,26 +27,19 @@ profile will be ... Haxjobs".
 | Profile | Port | Launch entry | For |
 |---|---|---|---|
 | `Haxjobs` | 3181 | `haxjobs` | The owner's app: the live checkout's code on the real search. Restarted only after a promotion. |
-| `HaxjobsDev` | 3182 | `haxjobs-dev` | Building: the dev worktree's code on the sandbox copy (`--patch dev.patch.yml`). Restart it as often as needed. |
+| `HaxjobsDev` | 3182 | `haxjobs-dev` | Building: this checkout's code on the sandbox copy (`--patch dev.patch.yml`). Restart it as often as needed. |
 
-### Dev and live (Plan 020, owner 2026-12-08: "yes set it up")
+### The two profiles (one working copy since 2026-12-09)
 
 | | Code | Data | Browser | Mail |
 |---|---|---|---|---|
 | Haxjobs (live) | `$HAXJOBS_ROOT`, branch `campaign` | the real search | the owner's Chrome | his inbox |
 | HaxjobsDev | `$HAXJOBS_ROOT` (one working copy since 2026-12-09) | a person folder under `~/.haxjobs-dev`, never the real search | none | none |
 
-- Build in the dev worktree only. Every plugin row Dev loads names it (`dev.patch.yml`, the profile's links), so nothing in
-  Dev runs live code and no edit reaches the owner's app by a restart.
-- `node harness/dsh/haxjobs/sandbox.mjs refresh --discard` (run in dev) copies the live campaign and lays dev's `hj`,
-  `harness`, `campaign/bin`, `.agents` and `AGENTS.md` over it.
-- A finished slice is committed on `dev`, then `node harness/dsh/bin/promote.mjs` (run in dev): every suite in dev, a
-  merge into `campaign` titled `Repo: promote dev to live (...)`, the machine-path files git skips copied with their
-  paths turned back, PERSON.md rewritten. Then restart `haxjobs` and log the promotion. `--check` shows what would go and
-  what blocks it; `--sync` brings live's commits into dev.
-- The live checkout keeps the campaign's data (timeline, applications, mail, logs); code is not edited there.
-- Machine-path files (`git ls-files -v` marks them `S`) hold each checkout's own absolute paths and are never committed
-  with them; promote copies them across.
+- One working copy (owner, 2026-12-09): code is built, tested and committed in `$HAXJOBS_ROOT`. Tests use
+  fixtures and temporary folders; HaxjobsDev tries the app on the sandbox under `~/.haxjobs-dev`. A change reaches the
+  owner's app when he restarts `haxjobs`. `promote.mjs` and the dev worktree are retired.
+- `node harness/dsh/haxjobs/sandbox.mjs refresh --discard` gives HaxjobsDev a fresh sandbox copy.
 
 `HaxJobs` (capital J) is a different profile: the workbench the DSH desktop app runs the campaign in. The app is never
 installed there.

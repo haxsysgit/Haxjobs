@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Plan 018 slice 11, built in Plan 024 slice 9: the DSH drift check. Compares the installed DSH with the versions HaxJobs'
 // hooks were last proven on and, on a difference, names every hook package with its version before and after and says to
-// run the contract tests. `promote.mjs --check` includes it.
+// run the contract tests.
 //
 //   node harness/dsh/bin/upstream.mjs            the check (exit 1 when the installed DSH differs)
 //   node harness/dsh/bin/upstream.mjs --json     the check as JSON
