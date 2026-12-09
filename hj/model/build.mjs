@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url'
 import { loadPerson } from '../lib/person.mjs'
 import { findRoot } from '../lib/root.mjs'
 import { loadObjects, checkObjects, checkChanges, buildModel, formOnlyValues, scanForValues, usableValues } from './lib/objects.mjs'
+import { SOURCE_SCHEMA } from './schema/types.mjs'
 import { checkBank } from './lib/bank.mjs'
 import { citedBy } from './lib/cited.mjs'
 
@@ -48,7 +49,8 @@ export function build({ root, modelDir = null, bank = undefined, skillsDir = joi
   const changes = readFileSync(join(sourceDir, 'CHANGES.jsonl'), 'utf8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l))
   const list = loadObjects(sourceDir)
   const t = themes()
-  const problems = [...checkObjects(list, { themes: t }), ...checkChanges(changes, header.revision)]
+  const problems = header.schema === SOURCE_SCHEMA ? [] : [`model/model.json is ${header.schema ? `"${header.schema}"` : 'from before the schema field'}; it needs "${SOURCE_SCHEMA}" (run hj model migrate)`]
+  problems.push(...checkObjects(list, { themes: t }), ...checkChanges(changes, header.revision))
   if (problems.length) return { problems }
   const model = buildModel({ header, list, changes, themes: t })
   const bankData = bank !== undefined ? bank : (existsSync(person.paths.answer_bank) ? readJson(person.paths.answer_bank) : null)

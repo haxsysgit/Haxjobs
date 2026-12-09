@@ -244,7 +244,8 @@ export function logEntry(root, { title, agent, asked, done = [], files = [], che
 const FILE_OF = {
   timeline_add: 'campaign/timeline.jsonl', hold_set: 'campaign/timeline.jsonl', hold_lift: 'campaign/timeline.jsonl',
   save_role: 'campaign/timeline.jsonl', unsave_role: 'campaign/timeline.jsonl', contact_stage: 'campaign/timeline.jsonl',
-  mail_apply: 'campaign/timeline.jsonl', model_set: 'model/', model_add: 'model/', site_set: 'campaign/sites/',
+  mail_apply: 'campaign/timeline.jsonl', model_set: 'model/', model_add: 'model/', model_names_write: 'model/names.json', model_rename: 'model/', model_merge: 'model/', model_migrate: 'model/',
+  modelling_set: 'model/modelling.json', modelling_agree: 'model/modelling.json', model_lease: 'model/LEASE.json', site_set: 'campaign/sites/',
   source_check: 'campaign/sites/employers.json', posting_save: 'campaign/applications/', fill_record: 'campaign/applications/',
   pack: 'campaign/applications/', cv_edit: 'campaign/cv/', contact_add: 'campaign/network/people/',
   agency: 'campaign/network/agencies.json', mail_decide: 'campaign/mail/', review_record: 'campaign/surfaces/reviews/',
@@ -258,6 +259,13 @@ const UNDO = {
   save_role: 'unsave_role', unsave_role: 'save_role again', contact_stage: 'a timeline/corrected line',
   mail_apply: 'a timeline/corrected line for each line written', model_set: 'model_set back to the old value (the object keeps it in history)',
   model_add: 'remove the object file and rebuild with hj model build', bank_add: 'bank_set on the entry',
+  model_names_write: 'delete or restore names.json; it is generated from the objects by hj model names --write',
+  model_rename: 'model_rename the new id back to the old one (the person folder history keeps both)',
+  model_merge: 'split the object again from its history; the removed object is in the person folder git history',
+  model_migrate: 'restore model/model.json and the built file from the person folder history',
+  modelling_set: 'modelling set the earlier revision back (the person folder keeps every revision in git)',
+  modelling_agree: 'modelling set the plan again; the agreement is its own revision in the folder history',
+  model_lease: 'release the lease with hj model lease release --by <holder>; an expired lease frees itself',
   bank_set: 'bank_set back, with the owner\'s words', bank_seen: 'git checkout of the answer bank', site_set: 'site_set back to the old value',
   source_check: 'site_set back, or git checkout of employers.json', posting_save: 'the posting file can be deleted; a saved posting is normally kept',
   fill_record: 'delete fill.json in the role folder', pack: 'git checkout of the role folder', cv_edit: 'cv_edit back (the old text is in git)',
@@ -286,6 +294,7 @@ const said = (a) => {
   if (a.company) bits.push(`company ${a.company}`)
   if (a.path) bits.push(a.path)
   if (a.id) bits.push(a.id)
+  if (a.read?.headline) bits.push(`read "${String(a.read.headline).slice(0, 100)}"`)
   if (a.until) bits.push(`until ${a.until}`)
   if (a.reason) bits.push(`reason: ${String(a.reason).slice(0, 160)}`)
   return bits.join('; ') || 'see the reply'

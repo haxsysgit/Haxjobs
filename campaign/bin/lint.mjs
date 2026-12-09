@@ -27,7 +27,7 @@ const FILES = AT_ROOT < 0 ? ARGS : [...ARGS.slice(0, AT_ROOT), ...ARGS.slice(AT_
 const root = ARGS.includes('--test') || AT_ROOT < 0 ? CODE : resolve(ARGS[AT_ROOT + 1])
 const manifest = JSON.parse(readFileSync(join(root, 'hax.person.json'), 'utf8'))
 const model = JSON.parse(readFileSync(join(root, manifest.paths.applicant_model), 'utf8'))
-if (model.schema !== 'hax.model/2') throw new Error(`${manifest.paths.applicant_model} is not a built model (hax.model/2); run hj model build`)
+if (model.schema !== 'hax.model/3') throw new Error(`${manifest.paths.applicant_model} is not a built model (hax.model/3); run hj model build or hj model migrate`)
 const policy = JSON.parse(readFileSync(join(root, manifest.paths.policy ?? 'campaign/surfaces/policy.json'), 'utf8'))
 const RETIRED_EMAILS = policy.retired_emails
 const NEVER_REINTRODUCE = policy.never_reintroduce

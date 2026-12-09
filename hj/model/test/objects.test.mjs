@@ -83,7 +83,7 @@ test('changes: the last line carries the revision in model.json, and every actio
 
 test('build: objects keyed by id with reverse links', () => {
   const m = built()
-  assert.equal(m.schema, 'hax.model/2')
+  assert.equal(m.schema, 'hax.model/3')
   assert.equal(m.revision, 2)
   assert.deepEqual(m.objects['experience/acme'].linked.achievements, ['achievement/acme-billing'])
   assert.deepEqual(m.objects['experience/acme'].linked.skills, ['skill/python', 'skill/fastapi'])

@@ -26,7 +26,7 @@ function campaign(profiles) {
     'experience/cleaning': obj('experience/cleaning', 'Cleaner'),
     'experience/old': { ...obj('experience/old', 'Old job'), meta: { default: { source: 'source/x', status: 'user_reported', usage: 'history_only' } } },
   }
-  writeFileSync(join(root, TEST_MODEL), JSON.stringify({ schema: 'hax.model/2', revision: 18, themes: [], objects, changes: [] }))
+  writeFileSync(join(root, TEST_MODEL), JSON.stringify({ schema: 'hax.model/3', revision: 18, themes: [], objects, changes: [] }))
   mkdirSync(join(root, 'campaign', 'cv'), { recursive: true })
   writeFileSync(join(root, 'campaign', 'cv', 'office.md'), '# CV\n')
   writeFileSync(join(root, 'campaign', 'cv', 'hands.md'), '# CV\n')

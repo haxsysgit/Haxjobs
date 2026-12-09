@@ -25,7 +25,7 @@ function campaign(lines = []) {
   const root = mkdtempSync(join(tmpdir(), 'hj-a4-'))
   made.push(root)
   writePerson(root)
-  writeFileSync(join(root, TEST_MODEL), JSON.stringify({ schema: 'hax.model/2', revision: 18, themes: [], objects: { 'experience/dev': obj('experience/dev', 'Developer'), 'experience/clean': obj('experience/clean', 'Cleaner') }, changes: [] }))
+  writeFileSync(join(root, TEST_MODEL), JSON.stringify({ schema: 'hax.model/3', revision: 18, themes: [], objects: { 'experience/dev': obj('experience/dev', 'Developer'), 'experience/clean': obj('experience/clean', 'Cleaner') }, changes: [] }))
   mkdirSync(join(root, 'campaign', 'cv'), { recursive: true })
   writeFileSync(join(root, 'campaign', 'cv', 'a.md'), '# CV\n')
   writeFileSync(join(root, 'campaign', 'profiles.json'), JSON.stringify({
