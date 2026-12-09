@@ -50,6 +50,15 @@ function pageFor(index, url) {
   return NOT_RECORDED(url)
 }
 
+const findParent = (node, target, parent = null) => {
+  if (node === target) return parent
+  for (const child of node.children ?? []) {
+    const hit = findParent(child, target, node)
+    if (hit) return hit
+  }
+  return null
+}
+
 const findNode = (node, ref) => {
   if (node.ref === ref) return node
   for (const child of node.children ?? []) {
@@ -106,9 +115,15 @@ export function recordedBackend({ pagesDir } = {}) {
     },
     async snapshot(pageId) { const p = page(pageId); return { url: p.url, title: p.title, root: clone(p.root) } },
     async click(pageId, ref) {
+      const p = page(pageId)
       const node = el(pageId, ref)
       if (node.role === 'checkbox') node.props = { ...node.props, checked: !node.props?.checked }
-      page(pageId).focused = ref
+      if (node.role === 'radio') {
+        // A radio click selects it and clears its siblings, as a real page does.
+        const group = findParent(p.root, node)
+        for (const child of group?.children ?? []) if (child.role === 'radio') child.props = { ...child.props, checked: child.ref === ref }
+      }
+      p.focused = ref
       log.push(['click', pageId, ref])
     },
     async hover(pageId, ref) { el(pageId, ref); log.push(['hover', pageId, ref]) },

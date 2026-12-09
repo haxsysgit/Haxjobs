@@ -29,6 +29,10 @@ function recording() {
         { ref: 'h1', role: 'heading', name: 'Apply now', props: { level: 1 } },
         { ref: 'f0', role: 'textbox', name: 'Name*', props: { required: true, value: '' } },
         { ref: 'f1', role: 'textbox', name: 'Email*', props: { required: true, value: '' } },
+        { ref: 'f2', role: 'radiogroup', name: 'Right to work?', props: {}, children: [
+          { ref: 'f2a', role: 'radio', name: 'Yes', props: { checked: false } },
+          { ref: 'f2b', role: 'radio', name: 'No', props: { checked: false } },
+        ] },
         { ref: 'submit', role: 'button', name: 'Submit', props: {} },
       ],
     },
@@ -115,6 +119,20 @@ test('022: a new page from the same recording starts empty', async () => {
     const fresh = await s.call('take_snapshot', { pageId: second })
     assert.doesNotMatch(fresh, /Ada Example/)
     assert.match(fresh, /"Name\*"/)
+  } finally { s.close(); rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('022: clicking a radio checks it, as a real page does', async () => {
+  const dir = recording()
+  const s = await start(dir)
+  try {
+    const pageId = await s.pageId(URL_ASHBY)
+    const before = await s.call('take_snapshot', { pageId })
+    const yes = uidOf(before, 'Yes')
+    await s.call('click', { pageId, uid: yes })
+    const after = await s.call('take_snapshot', { pageId })
+    const line = after.split('\n').find((l) => l.includes('"Yes"'))
+    assert.match(line, /checked/, after)
   } finally { s.close(); rmSync(dir, { recursive: true, force: true }) }
 })
 

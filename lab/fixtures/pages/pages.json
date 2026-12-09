@@ -7,6 +7,10 @@
     {
       "match": "jobs.ocs.com/vacancies/*/*",
       "file": "eploy/ocs-cleaner-dagenham.json"
+    },
+    {
+      "match": "jobs.ashbyhq.com/lendable/*/application",
+      "file": "ashby/lendable-strategy-analyst.json"
     }
   ]
 }
