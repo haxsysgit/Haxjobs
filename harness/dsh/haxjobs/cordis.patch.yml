@@ -63,9 +63,11 @@
     - id: haxjobs-data
       name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-data/index.js
       config:
-        root: $HAXJOBS_ROOT
+        # Plan 021: the person's folder is the data; the code is separate, so the reads run the checkout's hj.
+        root: !!js "process.env.HAXJOBS_WORKSPACE || '$HAXJOBS_ROOT'"
+        code: $HAXJOBS_ROOT
         # 017i slice 3: the chat an answer starts when none is open, in the app's workspace, under the app's permission.
-        workspace: $HAXJOBS_ROOT
+        workspace: !!js "process.env.HAXJOBS_WORKSPACE || '$HAXJOBS_ROOT'"
         agentPreset: hax
         permissionPreset: campaign
         title: Today
@@ -79,10 +81,19 @@
         callKey: null
         # The name the window shows. Change it here only.
         appName: HaxJobs
-        # The folder the app's chats run in, which the rail adds as the workspace.
-        workspace: $HAXJOBS_ROOT
+        # The folder the app's chats run in, which the rail adds as the workspace (Plan 021: the open person).
+        workspace: !!js "process.env.HAXJOBS_WORKSPACE || '$HAXJOBS_ROOT'"
         held:
           - match: 2026-11-23-mitie-
             why: the Mitie batch (owner, 2026-11-23, "i already told you to keep these on hold")
           - match: 2026-11-23-trainline-
             why: Trainline (owner, 2026-11-23, same words)
+
+# Plan 024: site_fill, the site adapters as one HaxJobs tool, driving the owner's Chrome through mcp-browser-owner, and
+# the context engine, which gives Hax the site guidance for the action in hand. Missing from the app until 2026-12-09
+# (only the contract tests inserted them); test/plugins-loaded.test.mjs holds them.
+- insert:
+    - id: haxjobs-sites
+      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-sites/index.js
+    - id: haxjobs-context
+      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-context/index.js

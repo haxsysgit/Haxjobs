@@ -34,7 +34,7 @@ profile will be ... Haxjobs".
 | | Code | Data | Browser | Mail |
 |---|---|---|---|---|
 | Haxjobs (live) | `$HAXJOBS_ROOT`, branch `campaign` | the real search | the owner's Chrome | his inbox |
-| HaxjobsDev | `$HAXJOBS_ROOT-dev`, branch `dev` (a git worktree) | the sandbox copy: today's real campaign with dev's code laid over it | none | none |
+| HaxjobsDev | `$HAXJOBS_ROOT` (one working copy since 2026-12-09) | a person folder under `~/.haxjobs-dev`, never the real search | none | none |
 
 - Build in the dev worktree only. Every plugin row Dev loads names it (`dev.patch.yml`, the profile's links), so nothing in
   Dev runs live code and no edit reaches the owner's app by a restart.

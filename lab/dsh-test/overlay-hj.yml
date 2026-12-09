@@ -19,4 +19,4 @@
         failOnStartupError: true
     # Plan 024: the context engine, so a test run gets the site guidance as the app does.
     - id: haxjobs-context
-      name: file://$HAXJOBS_ROOT-dev/harness/dsh/haxjobs/haxjobs-context/index.js
+      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-context/index.js

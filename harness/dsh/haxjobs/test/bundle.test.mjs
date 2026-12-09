@@ -89,20 +89,20 @@ test('a chat in the app may write only inside its workspace and is never asked t
   assert.doesNotMatch(row, /danger-full-access/, 'no full-access preset to switch to')
 })
 
-const DEV_WORKTREE = REPO.endsWith('-dev')
-test('HaxjobsDev: every tool, log, read and chat points at the open person folder, and its own code', { skip: DEV_WORKTREE ? false : 'this checkout is live; the dev rows belong to the worktree' }, () => {
+const DEV_HOME = '/tmp/haxjobs-dev'
+test('HaxjobsDev: every tool, log, read and chat points at the open person folder, and never falls back to the real search', () => {
   const r = rows(DEV)
   assert.ok(r['mcp-hj'].includes(`- ${REPO}/hj/bin/hj-mcp.mjs`), 'the dev checkout\'s own hj-mcp')
-  assert.match(r['mcp-hj'], workspaceOf(REPO))
+  assert.match(r['mcp-hj'], workspaceOf(DEV_HOME))
   assert.doesNotMatch(r['mcp-hj'], /HJ_ROOT/, 'no pinned root: the manifest in the cwd names the person')
   assert.match(r['mcp-hj'], /failOnStartupError: true/)
-  assert.match(r['hax-activity'], workspaceOf(REPO))
+  assert.match(r['hax-activity'], workspaceOf(DEV_HOME))
   assert.match(r['hax-activity'], /\/logs\/hax/)
-  assert.match(r['haxjobs-data'], workspaceOf(REPO))
+  assert.match(r['haxjobs-data'], workspaceOf(DEV_HOME))
   assert.match(r['haxjobs-data'], new RegExp(`code: ${REPO}\\n`))
-  assert.match(r['haxjobs-shell'], workspaceOf(REPO))
-  assert.doesNotMatch(DEV, /\/home\/haxsys\/HJharness\/hj\/bin\/hj-mcp\.mjs/)
-  assert.doesNotMatch(DEV, /\/home\/haxsys\/HJharness\/logs\//)
+  assert.match(r['haxjobs-shell'], workspaceOf(DEV_HOME))
+  // One working copy (2026-12-09): this checkout holds the real search, so no Dev data row may fall back to it.
+  assert.doesNotMatch(DEV, new RegExp(`HAXJOBS_WORKSPACE \\|\\| '${REPO}'`))
   assert.doesNotMatch(DEV, /haxjobs-sandbox/, 'Dev no longer works in the sandbox copy')
 })
 
@@ -117,11 +117,10 @@ test('HaxjobsDev restates the shell and data rows exactly, apart from the folder
   assert.equal(norm(d['haxjobs-data']), norm(r['haxjobs-data']))
 })
 
-test('Plan 020: every plugin row HaxjobsDev loads by path comes from the dev worktree, never the live checkout', () => {
+test('one working copy (owner, 2026-12-09): every plugin row HaxjobsDev loads by path comes from this checkout', () => {
   const names = [...DEV.matchAll(/name: file:\/\/(\S+)/g)].map((m) => m[1])
   assert.ok(names.length >= 5)
-  for (const n of names) assert.match(n, /^\/home\/haxsys\/HJharness-dev\//, n)
-  assert.match(rows(DEV)['haxjobs-tasks'] ?? '', /HJharness-dev\/harness\/dsh\/haxjobs\/haxjobs-tasks/)
+  for (const n of names) assert.ok(n.startsWith(REPO + '/'), n)
 })
 
 // Plan 020, dev and live: a profile loads only its own checkout's code. DSH refuses a patch row whose name differs from

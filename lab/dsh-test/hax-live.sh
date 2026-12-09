@@ -24,7 +24,7 @@ echo "=================================================================="
 cd "$ROOT"
 start=$(date +%s)
 # Windows: the dsh-next.cmd shim; Linux (2026-11-26): harness/dsh/bin/dsh-next, the desktop app's own packaged CLI.
-DSH_ARGS=(--profile headless --patch harness/dsh/hax/cordis.patch.yml --patch lab/dsh-test/overlay.yml --json -)
+DSH_ARGS=(--profile headless --patch harness/dsh/hax/cordis.patch.yml --patch lab/dsh-test/overlay.yml --patch lab/dsh-test/overlay-sites.yml --json -)
 run_dsh() { if command -v cmd >/dev/null 2>&1; then cmd //c "dsh-next.cmd ${DSH_ARGS[*]}"; else "$ROOT/harness/dsh/bin/dsh-next" "${DSH_ARGS[@]}"; fi; }
 run_dsh < "$BRIEF" 2> "$OUT/$NAME.err" \
   | node "$LAB/narrate.mjs" --save "$STORY"
