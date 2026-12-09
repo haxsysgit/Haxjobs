@@ -1,43 +1,35 @@
 ---
 name: site-workable-apply
-description: Fill and submit an application on Workable (apply.workable.com/<account>/j/<shortcode>/apply). Use when a packed role's apply URL is on Workable. Version 1, proven 2026-11-19 (Ultimate Performance, submitted).
+description: Apply on Workable where site_fill fills the form; this is the judgement around the adapter. Use when a role's apply URL is on Workable.
+adapter: hj/sites/workable.mjs
 ---
 
-# Workable: apply
+# Workable: what the adapter leaves to you
 
-Workable is a careers system (kind `ats`), one form per role, no candidate account. `bot_sensitivity: low`: batch the
-text fields, upload, read back, submit.
+Call `site_fill` with the role's `app_id` and your answers. One form per role, no candidate account; it fills the fields,
+the CV and the questions and reads them back. This is for when it stops.
 
-## Before the browser
+## When the adapter stops
 
-1. The posting is public (`https://apply.workable.com/api/v2/accounts/<account>/jobs/<shortcode>`); the form is
-   **not** (`/api/v1/.../form` answered 404 on 2026-11-19). Read the form on the page before deciding anything.
-2. The short URL `apply.workable.com/j/<shortcode>/apply` redirects to `/<account>/j/<shortcode>/apply`.
+- `question`: answer from the model, the pack and the bank; only a fact only the person holds, or a binding declaration,
+  goes to them. Record it with `bank_add`, then call again.
+- `unknown_page`: the form or board changed; read it, use the rules, and tell the owner.
+- `mismatch`: a styled yes/no button shows one value while its radio is another; read both, fix or ask. Never submit
+  through it.
+- `declaration`: a credit or fraud check, an eligibility or licence declaration, a contract or a fee. Stop and ask.
+- `owner_presses`: Submit is the person's press. Never click it.
+- `upload`: the CV path was refused; fix it or ask; never send without the CV.
 
-## Procedure (Claude in Chrome, 2026-11-19)
+## What this site never allows
 
-Before Submit: if `hj next` says "trace again" for this role, run `node hj/bin/hj.mjs source posting <app_id> --traced-to "<the employer's posting>" --write`; a gone or changed role goes back to fit.
+- A password (there is no account), a CAPTCHA or a security check worked around (AGENTS.md, Sending: signed-in sites).
+- A role the person has not named for sending; a marketing or third-party box ticked.
+- An equality answer other than "prefer not to say" unless the person said otherwise (rules 9).
 
-1. Open `.../apply`. A cookie banner sits over the foot of the page: press **Decline all**.
-2. `find` lists the fields; `read_page` interactive misses most of them until they are scrolled into view.
-3. Upload the CV first (`file_upload` on the file input labelled "Resume"): Workable did not parse it into the
-   other fields on 2026-11-19, but uploading first means any parse is typed over.
-4. Text fields with `form_input`: First name, Last name, Email, **Headline** (required; bank question/headline),
-   Phone (the number only; the country picker already shows United Kingdom +44), **Summary** (required; the
-   CV's Profile lines, bank question/profile-summary). Address may come pre-filled with "London, United Kingdom":
-   leave it. Cover letter is optional: leave it unless the pack has one.
-5. Yes/No questions are styled buttons over hidden radios. Click YES by ref, then **check the hidden input**: on
-   2026-11-19 the second question showed YES highlighted while its `input[type=radio]` stayed unchecked; a second
-   click by coordinate set it. Read back with
-   `[...document.querySelectorAll('fieldset')].map(g=>[...g.querySelectorAll('input[type=radio]')].map(r=>r.value+':'+r.checked))`.
-6. Read back every input's value and `input[type=file].files[0].name`.
-7. Record the fill (`hj fill record ... --site workable --skill site-workable-apply --skill-version 1`).
-8. Submit (named roles only): the button "Submit application". Success: the URL gains `?success` and the page
-   says "Your application has been submitted successfully" and that a copy goes to the email given.
+## What a strange page means
 
-## Questions seen
-
-| Question | Answer | Bank |
-|---|---|---|
-| Are you legally authorised to work in the United Kingdom without sponsorship? | YES (about now) | question/right-to-work |
-| Are you willing to commute to <city> 3 days a week? | YES unless impossible | question/commute-days |
+- The cookie banner over the foot: decline all cookies before reading the form.
+- The form is long and lazy: fields appear as they are scrolled; the adapter reads the whole page, Hax reads the
+  interactive view.
+- Success is the same URL with `?success` and "Your application has been submitted successfully"; a validation message
+  is not success.

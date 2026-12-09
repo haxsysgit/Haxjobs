@@ -27,6 +27,10 @@
     {
       "match": "job-boards.eu.greenhouse.io/wirelesslogic/jobs/*",
       "file": "greenhouse/wireless-logic-l1.json"
+    },
+    {
+      "match": "jobs.workable.com/view/*",
+      "file": "workable/stalis-graduate.json"
     }
   ]
 }
