@@ -108,8 +108,11 @@ export function matchUrl(url, { root = null, registry = loadRegistry() } = {}) {
   let u
   try { u = new URL(String(url)) } catch { return null }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return null
-  const employer = employerSite(root, u.hostname, registry)
-  const site = employer ?? sharedSite(u.hostname, u.pathname, registry)
+  // The shared registry first: a person's employers.json only names a platform for a host the registry does not know,
+  // so an employer record can never take a shared site (and its human mode) away.
+  const shared = sharedSite(u.hostname, u.pathname, registry)
+  const employer = shared ? null : employerSite(root, u.hostname, registry)
+  const site = shared ?? employer
   if (!site) return null
   const { action, skills } = actionFor(site, u.pathname)
   return {

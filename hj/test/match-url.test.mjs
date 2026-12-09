@@ -90,6 +90,34 @@ test('023: an employer careers host finds its platform through the person\'s emp
   }
 })
 
+test('023: an employer record never takes a shared site away (human mode holds on LinkedIn)', () => {
+  const home = mkdtempSync(join(tmpdir(), 'hj-match-employer-shared-'))
+  try {
+    const person = initPerson('Ada Example', { home })
+    mkdirSync(join(person.dir, 'campaign', 'sites'), { recursive: true })
+    writeFileSync(join(person.dir, 'campaign', 'sites', 'employers.json'), JSON.stringify({
+      employers: [
+        { name: 'Gap Ltd', kind: 'employer', platform: 'teamtailor', careers_url: 'https://www.linkedin.com/company/gap/jobs/' },
+        { name: 'Intellect', kind: 'agency', platform: 'recruiterflow', careers_url: 'https://jobs.ocs.com/vacancies/' },
+      ],
+    }))
+    const li = matchUrl('https://www.linkedin.com/in/someone/', { root: person.dir })
+    assert.equal(li?.platform, 'linkedin')
+    assert.equal(li?.bot_sensitivity, 'high')
+    assert.equal(li?.via, 'registry')
+    assert.equal(matchUrl('https://jobs.ocs.com/vacancies/70972/cleaner.html', { root: person.dir })?.platform, 'eploy')
+  } finally {
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('023: a page called /vacancies/ on any site is not Eploy unless it has Eploy\'s shape', () => {
+  assert.equal(matchUrl('https://www.gov.uk/vacancies/x'), null)
+  assert.equal(matchUrl('https://www.nhsjobs.com/vacancies/123'), null)
+  assert.equal(matchUrl('https://careers.someemployer.co.uk/vacancies/70972/cleaner.html')?.platform, 'eploy')
+  assert.equal(matchUrl('https://careers.someemployer.co.uk/vacancies/vacancy-search-results.aspx')?.platform, 'eploy')
+})
+
 test('023: a query or fragment never changes the match, and a malformed or non-http URL is null', () => {
   assert.equal(matchUrl('https://www.linkedin.com/in/someone/?utm_source=x#top')?.action, 'connect')
   assert.equal(matchUrl('https://job-boards.greenhouse.io/acme/jobs/123#app')?.action, 'apply')
