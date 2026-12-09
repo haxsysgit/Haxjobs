@@ -34,3 +34,24 @@ test('024: the Eploy guidance declares its adapter and is short', () => {
   assert.ok(text.length < 2000)
   for (const section of SECTIONS) assert.ok(text.includes(section))
 })
+
+const HUMAN = [
+  'site-indeed-apply', 'site-linkedin-apply', 'site-indeed-browse', 'site-linkedin-browse',
+  'site-linkedin-connect', 'site-linkedin-message', 'site-linkedin-people', 'site-glassdoor-browse',
+]
+
+test('024: the human-mode skills are guidance under 2,000 characters', () => {
+  const apply = new Set(['site-indeed-apply', 'site-linkedin-apply'])
+  for (const name of HUMAN) {
+    const text = readFileSync(join(SKILLS, name, 'SKILL.md'), 'utf8')
+    assert.ok(text.length < 2000, `${name}: ${text.length} characters, over 2,000`)
+    assert.match(text, /^## What this site never allows$/m, `${name} is missing the never-allows section`)
+    assert.match(text, /^## What a strange page means$/m, `${name} is missing the strange-page section`)
+    if (apply.has(name)) {
+      assert.match(text, /^## When the adapter stops$/m, `${name} is missing the adapter-stops section`)
+      assert.match(text, /^adapter: hj\/sites\/(indeed|linkedin)\.mjs$/m, `${name} has no adapter line`)
+    } else {
+      assert.match(text, /^## When the run stops$/m, `${name} is missing the run-stops section`)
+    }
+  }
+})

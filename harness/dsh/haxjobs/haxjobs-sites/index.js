@@ -23,12 +23,14 @@ import * as workable from '../../../../hj/sites/workable.mjs'
 import * as workday from '../../../../hj/sites/workday.mjs'
 import * as lever from '../../../../hj/sites/lever.mjs'
 import * as smartrecruiters from '../../../../hj/sites/smartrecruiters.mjs'
+import * as indeed from '../../../../hj/sites/indeed.mjs'
+import * as linkedin from '../../../../hj/sites/linkedin.mjs'
 
 export const name = 'haxjobs-sites'
 export const inject = ['tools']
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..')
-const ADAPTERS = { ashby, eploy, mitie_careers: mitie, greenhouse, workable, workday, lever, smartrecruiters }
+const ADAPTERS = { ashby, eploy, mitie_careers: mitie, greenhouse, workable, workday, lever, smartrecruiters, indeed, linkedin }
 const textOf = (result) => (result?.content ?? []).filter((c) => c?.type === 'text').map((c) => c.text).join('\n')
 
 /** One browser MCP call through DSH's registry, as if Hax had called it. */
@@ -183,6 +185,7 @@ export function apply(ctx, config = {}) {
       let url = ensured.url
       let filled = 0
       let mismatches = []
+      let submitRefused = false
       const run = async (tool, toolArgs, what) => {
         const r = await callTool(ctx, exec, tool, toolArgs)
         if (r.isError) { trace({ phase: 'stop', what, error: r.text.slice(0, 300) }); return { error: r.text, what } }
@@ -201,10 +204,24 @@ export function apply(ctx, config = {}) {
         const site = siteOf(root, url)
         const adapter = site ? ADAPTERS[site.match.platform] : null
         if (!adapter) return { ok: false, stopped: 'unknown_page', page: 'unknown', filled, mismatches, error: `no adapter for ${site?.match.platform ?? 'this site'}`, step: 'read' }
+        // On a site where Submit is the person's press, a submit request fills to review and is then refused.
+        if (args.submit && site.site?.owner_presses?.some((p) => /submit/i.test(String(p)))) submitRefused = true
         const form = adapter.readForm(snap.root)
         if (form.page === 'unknown') { trace({ phase: 'unknown_page', url }); return { ok: false, stopped: 'unknown_page', page: 'unknown', filled, mismatches, step: 'read' } }
-        if (form.page === 'success') return { ok: true, page: 'success', filled, mismatches }
-        if (form.page === 'review') return { ok: true, page: 'review', filled, mismatches }
+        if (form.page === 'success') {
+          if (submitRefused) {
+            trace({ phase: 'owner_presses', page: 'success' })
+            return { ok: false, page: 'success', stopped: 'owner_presses', filled, mismatches, error: 'Submit is the person\'s press on this site' }
+          }
+          return { ok: true, page: 'success', filled, mismatches }
+        }
+        if (form.page === 'review') {
+          if (submitRefused) {
+            trace({ phase: 'owner_presses', page: 'review' })
+            return { ok: false, page: 'review', stopped: 'owner_presses', filled, mismatches, error: 'Submit is the person\'s press on this site; the form is at review' }
+          }
+          return { ok: true, page: 'review', filled, mismatches }
+        }
         if (form.page === 'register') {
           if (!form.google) { trace({ phase: 'sign_in', url }); return { ok: false, stopped: 'sign_in', error: 'a password-only sign-in is the person\'s; sign in, then call site_fill again', filled, mismatches } }
           const clicked = await run('mcp__browser__click', { pageId, uid: form.google }, 'google')
@@ -249,10 +266,13 @@ export function apply(ctx, config = {}) {
         trace({ phase: 'readback', hop, filled: steps.length, mismatches: mismatches.map((m) => ({ label: m.label, typed: m.typed, shown: m.shown })) })
         if (mismatches.length) return { ok: false, page: 'form', filled, mismatches, questions: plan.questions }
         if (plan.questions.length) { trace({ phase: 'question', questions: plan.questions }); return { ok: true, page: 'form', filled, mismatches, stopped: 'question', questions: plan.questions } }
-        if (form.next) {
-          const bad = await run('mcp__browser__click', { pageId, uid: form.next }, 'next')
+        // The read-back took a new snapshot, so the Next control must come from that one. Every snapshot renumbers uids.
+        const afterForm = adapter.readForm(after.root)
+        const nextRef = afterForm?.next ?? form.next
+        if (nextRef) {
+          const bad = await run('mcp__browser__click', { pageId, uid: nextRef }, 'next')
           if (bad) return { ok: false, stopped: 'next', error: bad.error, filled, mismatches }
-          trace({ phase: 'next', ref: form.next })
+          trace({ phase: 'next', ref: nextRef })
           await pages()
           continue
         }

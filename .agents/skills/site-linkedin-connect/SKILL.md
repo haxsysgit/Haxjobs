@@ -1,57 +1,29 @@
 ---
 name: site-linkedin-connect
-description: Find a recruiter or hiring lead for AI and software roles at an agency or company on LinkedIn, and prepare a connection request with a note in the owner's signed-in Chrome, in human mode. The owner presses Send. Use when the owner asks to reach a recruiter, an agency's AI team or a company's engineering lead on LinkedIn.
-metadata:
-  site: www.linkedin.com
-  platform: linkedin
-  kind: job_board
-  process: connect
-  bot_sensitivity: high
-  browser: HaxJobs extension in human mode (Plan 012.5)
-  version: 1
-  proven:
-    - date: 2026-11-17
-      run: live, owner watching; Harnham, then People, then Kiran Ramasamy (Business Manager, Data Science and AI, UK); note typed in 76 s; the owner edited it and pressed Send; no check
+description: Prepare a LinkedIn connection request to a recruiter or hiring lead at a human pace; this is the judgement around the human-mode tools. Use when the owner asks to reach a recruiter or lead.
 ---
 
-# LinkedIn: find the right person and connect with a note
+# LinkedIn connect: prepare, the owner sends
 
-The sprint in small (owner, 2026-11-17): an agency or company, its recruiter or engineering lead, a connection with a
-note. The agent finds the person, drafts and lints the note, and types it. **The owner presses Send** (first week,
-owner 2026-11-16; human mode refuses Send-like buttons). Where LinkedIn asks for Premium to message, leave it.
+Find the person and prepare a short note in human mode. The owner presses Send; Hax never does. Record who was reached
+with `hj contact` after the request is sent.
 
-## Procedure
+## When the run stops
 
-1. `node harness/browser/bin/human.mjs status`: check the counts, the hours and any stop.
-2. Open a search page directly (the one kind of URL allowed), or type into LinkedIn's search box with `fill`, then
-   press Enter. A company search: `https://www.linkedin.com/search/results/companies/?keywords=<name>`. Long phrases
-   find nothing ("AI recruitment agency London" gave 0 results); search the name.
-3. Click the company, then its **People** tab. Wait for "associated members", then type a keyword into "Search
-   associated members by keyword" ("Machine Learning" found Harnham's AI recruiters). Press Enter.
-4. Pick the person whose current title covers the owner's target roles, based where the owner works (UK), with a
-   Connect button and mutual connections if possible. Prefer the team's lead over a junior consultant. Open the
-   profile and read the About: it says which team they run.
-5. Draft the note in `campaign/applications/<app_id>/outreach.md` (app_id `YYYY-MM-DD-<company>-<role>`), at most 200
-   characters, claims tagged, `node campaign/bin/lint.mjs` exit 0. Follow person rules: no single language and no
-   single city (owner, 2026-11-17: "dont constrain my abilities to python and dont constrain me eto london"). Say what
-   he builds and the kind of role, and ask for a chat.
-6. Click "Invite <name> to connect", then **Add a note**, then `fill` the note box (it types key by key). Read it back
-   from the snapshot, including the counter ("178/200").
-7. Stop. Tell the owner the dialog is ready and how many personalised invitations are left this month (LinkedIn
-   shows it; on 2026-11-17 a free account had 3 left). The owner may edit the note before Send.
-8. When the owner says it was sent, record the note exactly as sent in `outreach.md`, then
-   `hj timeline add outreach/sent --by owner --model owner` with channel `linkedin_connection_note`, recipient_role,
-   referenced_project, message_id and treatment T4 (agency) or T2 (company).
+- The Send button is the owner's press: stop there and hand over the note and the person's profile.
+- A CAPTCHA, security check or warning (AGENTS.md, Sending: signed-in sites): stop for the day and tell the owner;
+  never solve or get round it.
+- The pace block or caps refuse an action: wait until they say, or stop; do not hurry.
+- The note field is missing or the profile needs Premium: say so; the owner decides.
 
-## Page behaviour that trips an agent up
+## What this site never allows
 
-- `wait_for` did not see the invite dialog's text ("Add a note") although the snapshot showed it. Read the snapshot.
-- The profile has two Connect links (header and sticky bar); either opens the same dialog.
-- Snapshots carry long ad and tracking URLs; filter out `tscp`, `licdn.com/dms` and `premium/redeem` when reading.
-- A second tab (the company's Jobs page) appeared during the 2026-11-17 run without an agent command; check
-  `list_pages` and work only in the tab you opened.
+- Pressing Send, a message beyond the connection note, or a follow-up without the owner's say.
+- Mass invites, the same note to many people, or a note that flatters without a fact.
+- A password, a check solved, or a page script beyond what human mode permits.
 
-## Stop signs
+## What a strange page means
 
-Any check, CAPTCHA, "unusual activity", restriction or invitation-limit notice (AGENTS.md, Sending): human mode stops LinkedIn for the
-day. Tell the owner in one line; only the owner clears it.
+- "Connect" hidden or only "Follow": report it; a follow is not a connection and is not pressed.
+- A note box that eats the note or counts characters wrong: paste nothing; tell the owner.
+- A profile that redirects to a hiring team page: use the named person; do not guess an address.

@@ -43,6 +43,18 @@
     {
       "match": "jobs.smartrecruiters.com/*",
       "file": "smartrecruiters/version1-business-analyst.json"
+    },
+    {
+      "match": "uk.indeed.com/jobs",
+      "file": "indeed/muji-form.json"
+    },
+    {
+      "match": "www.linkedin.com/jobs",
+      "file": "linkedin/easy-apply-form.json"
+    },
+    {
+      "match": "smartapply.indeed.com/beta/indeedapply/form/review",
+      "file": "indeed/muji-review.json"
     }
   ]
 }
