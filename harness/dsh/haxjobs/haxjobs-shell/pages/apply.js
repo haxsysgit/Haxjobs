@@ -118,15 +118,6 @@
               inject: () => ({ select, reload: refresh, openChat, ...(id === 'today' ? { retain } : {}), hooks: { campaign, theme: themeStore } }),
             }, ViewPage)))
           }
-          // Plan 029: every area the map names has a page. The built ones are the pages above; the rest say what will
-          // be there and still offer Ask Hax.
-          for (const area of (config().screens?.areas ?? []).filter((a) => a && a.built !== true)) {
-            const Comp = (props) => h(AreaView, { ...props, area })
-            ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
-              name: 'main', key: KEY(area.id), locale: NS,
-              inject: () => ({ select, openChat }),
-            }, Comp)))
-          }
           ctx.effect(() => ctx.slots.inject('haxjobs.oplane', () => ctx.slots.register({ name: 'haxjobs.oplane', locale: NS }, OpSteps)))
 
           // The app's workspace (the campaign folder; the sandbox copy in HaxjobsDev), so a chat started here runs in it. Added once, after the

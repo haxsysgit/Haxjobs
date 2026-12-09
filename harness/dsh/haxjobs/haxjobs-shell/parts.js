@@ -116,7 +116,6 @@ window.__ModuleLoader__.load({
         appName: typeof c?.appName === 'string' && c.appName !== '' ? c.appName : 'App',
         workspace: typeof c?.workspace === 'string' && c.workspace !== '' ? c.workspace : null,
         brand: c?.brand && typeof c.brand === 'object' ? c.brand : {},
-        screens: c?.screens && typeof c.screens === 'object' ? c.screens : null,
       }
     }
 
@@ -136,17 +135,11 @@ window.__ModuleLoader__.load({
       { id: 'replies', label: 'Replies and interviews', in: 'search', icon: 'replies' },
       { id: 'sent', label: 'Sent, no reply', in: 'search', icon: 'sent' },
       { id: 'people', label: 'People', in: 'search', icon: 'people' },
-      { id: 'events', label: 'Events', later: '031', in: 'search', icon: 'sent' },
-      { id: 'held', label: 'Saved and Bin', in: 'search', icon: 'held' },
+      { id: 'held', label: 'Bin', in: 'search', icon: 'held' },
       { group: 'You', fold: 'you', icon: 'writing' },
-      { id: 'record', label: 'Profile', in: 'you', icon: 'writing' },
-      { id: 'looking_for', label: "What you're looking for", later: '029', in: 'you', icon: 'search' },
-      { id: 'answers', label: 'Your answers', later: '029', in: 'you', icon: 'writing' },
-      { id: 'cvs', label: 'CVs and documents', in: 'you', icon: 'cvs' },
-      { id: 'public_text', label: 'Public text', later: '032', in: 'you', icon: 'writing' },
-      { id: 'work', label: 'Hax at work', later: '030', icon: 'running' },
-      { id: 'setup', label: 'Setup', later: '032', icon: 'system' },
-      { id: 'plan', label: 'Plan', hidden: true, icon: 'sprint' },
+      { id: 'record', label: 'Your record', later: '017f', in: 'you', icon: 'writing' },
+      { id: 'cvs', label: 'CVs', later: '017d', in: 'you', icon: 'cvs' },
+      { id: 'plan', label: 'Plan', later: '017f', icon: 'sprint' },
     ]
     /** The places in the column, in order. */
     const places = () => ['Today', ...VIEWS.filter((v) => v.group || (v.id && !v.hidden && !v.in)).map((v) => v.group ?? v.label)]
@@ -466,9 +459,7 @@ window.__ModuleLoader__.load({
       }
     }
 
-    const screenIds = () => [...new Set(['today', 'search', 'you', 'plan', 'running', ...VIEWS.filter((v) => v.id).map((v) => v.id)])]
-    const unbuiltArea = (area) => `  ${area?.label ?? 'This screen'}\n\n  This screen is not built yet. Plan ${area?.built ?? 'later'} builds it.\n\n  Ask Hax`
-    const shape = { onboardingOpen, onboardingScreen, onboardingPane: () => OnboardingPane, pinsFolded, humanStep, turnText, roleCards, mdBlocks, canvasStack, paperOrder, humanise, inboxRole, isHeld, waiting, counts, when, config, viewKeys, screenIds, unbuiltArea, systemEntries, appWorkspace, chatRows, taskPrompt, laneIds, stepState, taskState, pendingOf, editSteps, openPart, steerText, proposalMatches, homeSession, urgency, pinsView, liveStrip, places, openCount, roleName, reportText, shortStep, hjSay, eventWords, receiptLines, parseRoleIds, parseChoice, standsLine, pathWords, hjTools: () => Object.keys(HJ_WORDS) }
+    const shape = { onboardingOpen, onboardingScreen, onboardingPane: () => OnboardingPane, pinsFolded, humanStep, turnText, roleCards, mdBlocks, canvasStack, paperOrder, humanise, inboxRole, isHeld, waiting, counts, when, config, viewKeys, systemEntries, appWorkspace, chatRows, taskPrompt, laneIds, stepState, taskState, pendingOf, editSteps, openPart, steerText, proposalMatches, homeSession, urgency, pinsView, liveStrip, places, openCount, roleName, reportText, shortStep, hjSay, eventWords, receiptLines, parseRoleIds, parseChoice, standsLine, pathWords, hjTools: () => Object.keys(HJ_WORDS) }
 
     // ---- stores: getSnapshot / subscribe sources, turned into hooks by the slot renderer ----
 

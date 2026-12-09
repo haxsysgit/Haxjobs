@@ -31,24 +31,13 @@ export function readBrand(dir = BRAND_DIR) {
   return out
 }
 export const GLOBAL_NAME = '__HAXJOBS_CONFIG__'
-export const SCREENS_FILE = join(dirname(fileURLToPath(import.meta.url)), '..', 'screens.json')
-
-/** The app's map: every area and every hj command's home. Read from the bundle; a missing map is empty, not fatal. */
-export function readScreens(file = SCREENS_FILE) {
-  try {
-    const raw = JSON.parse(readFileSync(file, 'utf8'))
-    return { areas: Array.isArray(raw?.areas) ? raw.areas : [], commands: raw?.commands && typeof raw.commands === 'object' ? raw.commands : {} }
-  } catch { return { areas: [], commands: {} } }
-}
-
 export function apply(ctx, config = {}) {
   const held = Array.isArray(config.held) ? config.held.filter((h) => h && typeof h.match === 'string' && h.match !== '') : []
   const callKey = typeof config.callKey === 'string' && config.callKey !== '' ? config.callKey : null
   const appName = typeof config.appName === 'string' && config.appName !== '' ? config.appName : null
   const workspace = typeof config.workspace === 'string' && config.workspace !== '' ? config.workspace : null
   const brand = readBrand()
-  const screens = readScreens()
   ctx.on('webserver/index-inject', (table) => {
-    table.push({ kind: 'global', name: GLOBAL_NAME, value: { held, callKey, appName, workspace, brand, screens } })
+    table.push({ kind: 'global', name: GLOBAL_NAME, value: { held, callKey, appName, workspace, brand } })
   })
 }

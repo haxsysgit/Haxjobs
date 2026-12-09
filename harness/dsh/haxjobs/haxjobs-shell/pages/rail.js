@@ -1,15 +1,4 @@
     /** The rail (the frame's `sidebar` seat): five places, the open count, and the privacy foot. */
-    /** Plan 029: a page for an area the map names but the app has not built yet. It still offers Ask Hax. */
-    function AreaView({ area, select }) {
-      const plan = area?.built ?? 'later'
-      return h('div', { className: 'hx-theme hx-root', 'data-page': area?.id ?? 'area' },
-        h('div', { className: 'hx-scroll' }, h('div', { className: 'hx-page' },
-          h('h1', { className: 'hx-title' }, area?.label ?? 'This screen'),
-          h('p', { className: 'hx-sub' }, `This screen is not built yet. Plan ${plan} builds it.`),
-          h('p', { className: 'hx-muted' }, 'You can still ask Hax to do the job now.'),
-          h('button', { type: 'button', className: 'hx-btn', onClick: () => { try { startTask(`Help me with ${area?.label ?? 'this'}: `) } finally { select?.(null) } } }, 'Ask Hax'))))
-    }
-
     function Rail({ useCampaign, useTheme, usePanelInfo, renderSlot, select, openChat }) {
       const data = useCampaign((s) => s)
       const theme = useTheme ? useTheme((t) => t) : 'dark'

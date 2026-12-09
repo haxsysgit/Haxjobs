@@ -137,7 +137,7 @@ import { siteSet, bankAdd, bankSet, logEntry, recordWrite } from '../lib/write.m
 import { listOps, planOp, runOp } from '../lib/ops.mjs'
 import { modelCheck, modelStatus, modelNames } from '../lib/modelmanage.mjs'
 import { modelAudit, asAuditText } from '../lib/modelaudit.mjs'
-import { viewModel, whereFact } from '../lib/modelview.mjs'
+import { viewModel } from '../lib/modelview.mjs'
 import { leaseAcquire, leaseRelease, leaseShow, asLeaseText } from '../lib/modellease.mjs'
 import { addContact, stageContact, showContacts, dueContacts, importContacts, hiringManagerRoute } from '../lib/contact.mjs'
 import { rightToWorkDates, postingGates, asGatesText } from '../lib/gates.mjs'
@@ -177,7 +177,6 @@ const USAGE = `usage:
   hj model migrate [--check] [--dry-run] [--json]
   hj model audit [--json]
   hj model view [--json]
-  hj model where <path> [--json]
   hj model lease status|acquire|release
   hj modelling show|set|agree|check|plan|merge|due|market-data
   hj next [--json]
@@ -534,17 +533,6 @@ function modelCmd(sub, { pos, opt }) {
       if (!s.facts.length) console.log('  nothing here yet')
       for (const f of s.facts) console.log(`  ${f.label}: ${f.display}${f.usage !== 'usable' ? ` [${f.meaning}]` : ''}`)
     }
-  } else if (sub === 'where') {
-    if (!pos[0]) usage('model where needs a path, for example person/availability.employment_status')
-    const r = refused(() => whereFact(root, pos[0]))
-    if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
-    console.log(`${r.label}: ${r.display}`)
-    console.log('history:')
-    if (!r.history.length) console.log('  no recorded changes')
-    for (const h of r.history) console.log(`  ${h.at} (revision ${h.revision ?? '?'}): ${h.from === null || h.from === undefined ? 'set' : JSON.stringify(h.from)} -> ${JSON.stringify(h.to)}${h.why ? `: ${h.why}` : ''}`)
-    console.log('went:')
-    if (!r.went.length) console.log('  no file cites this yet')
-    for (const w of r.went) console.log(`  ${w.file}${w.sent ? ' (sent)' : ''}${w.app_id ? ` for ${w.app_id}` : ''}`)
   } else if (sub === 'audit') {
     const r = refused(() => modelAudit(root))
     if (opt.json) { console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1) }

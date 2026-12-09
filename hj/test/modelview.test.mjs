@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { test } from 'node:test'
 import { makeOwner } from '../../lab/fixtures/make.mjs'
 import { modelAudit } from '../lib/modelaudit.mjs'
-import { viewModel, whereFact } from '../lib/modelview.mjs'
+import { viewModel, factOf } from '../lib/modelview.mjs'
 
 const made = makeOwner({ home: mkdtempSync(join(tmpdir(), 'hj-modelview-')) })
 const ROOT = made.folder
@@ -47,21 +47,12 @@ test('029: a list or an object displays as text, never JSON', () => {
   assert.match(object.display, /:/)
 })
 
-test('029: where a fact went lists its history and the sent files that rested on it', () => {
+test('029: a fact reads with its label, its value in words and its history', () => {
   const path = 'person/availability.employment_status'
-  const w = whereFact(ROOT, path)
-  assert.equal(w.path, path)
-  assert.ok(w.label && w.label !== path)
-  assert.ok(Array.isArray(w.history) && w.history.length > 0)
-  assert.ok(w.history.every((h) => h.why && h.at))
-  assert.ok(Array.isArray(w.went))
-  const app = '2026-12-09-model-view-test'
-  mkdirSync(join(ROOT, 'campaign', 'applications', app), { recursive: true })
-  writeFileSync(join(ROOT, 'campaign', 'applications', app, 'SEND.md'), `<!-- claims: ${path} -->\n\nA draft.\n`)
-  writeFileSync(join(ROOT, 'campaign', 'timeline.jsonl'), `${JSON.stringify({ ts: '2026-12-09T12:00:00Z', event: 'application/submitted', app_id: app, campaign_id: 'c1', model_revision: 1, by: 'owner', model: 'test', submitted_at: '2026-12-09' })}\n`, { flag: 'a' })
-  const after = whereFact(ROOT, path)
-  const hit = after.went.find((x) => x.app_id === app)
-  assert.ok(hit, 'the sent draft is listed')
-  assert.equal(hit.sent, true)
-  assert.match(hit.file, /SEND\.md$/)
+  const f = factOf(ROOT, path)
+  assert.equal(f.path, path)
+  assert.ok(f.label && f.label !== path)
+  assert.ok(Array.isArray(f.history) && f.history.length > 0)
+  assert.ok(f.history.every((h) => h.why && h.at))
+  assert.equal(f.went, undefined)
 })

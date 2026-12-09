@@ -439,15 +439,12 @@ test('021: the upload route keeps and reads a real document, through hj on a per
 })
 
 // ---- Plan 029 slice 3: the Profile reads and the model ops ----
-import { readFact, planRead as planRead029, opArgs as opArgs029, parseOp as parseOp029 } from '../haxjobs-data/index.js'
+import { planRead as planRead029, opArgs as opArgs029, parseOp as parseOp029 } from '../haxjobs-data/index.js'
 
-test('029: the profile read runs hj model view, and a fact read refuses a path the model does not name', async () => {
+test('029: the profile read runs hj model view', async () => {
   assert.deepEqual(planRead029('profile'), ['model', 'view', '--json'])
   const profile = await runRead('profile', { root: ROOT })
   assert.ok(profile.revision > 0 && Array.isArray(profile.sections))
-  const fact = await readFact('person/availability.employment_status', { root: ROOT })
-  assert.equal(fact.path, 'person/availability.employment_status')
-  await assert.rejects(readFact('person/availability.nope', { root: ROOT }), (e) => e.status === 400)
 })
 
 test('029: an edit_fact op carries the path, value, expected value and words to hj', () => {

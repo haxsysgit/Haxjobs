@@ -1,14 +1,12 @@
-// Plan 029 slice 3: the model as the Profile will draw it, and where a fact went. Read-only.
+// Plan 029 slice 3: the model as the Profile will draw it, and one fact with its history. Read-only.
 //
 // viewModel(root)  the seven audit blocks, each as a section of facts in the person's words
-// whereFact(root, path)  one fact's history, and the files and sent applications that rested on it
+// factOf(root, path)     one fact, its value in words and its history
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { loadModel } from './model.mjs'
 import { modelAudit } from './modelaudit.mjs'
 import { metaOf, resolve } from '../model/lib/objects.mjs'
-import { citedBy } from '../model/lib/cited.mjs'
-import { paths } from './root.mjs'
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const isText = (v) => typeof v === 'string' && v.trim() !== ''
@@ -145,10 +143,10 @@ function changes(root) {
   return out
 }
 
-export function whereFact(root, path) {
+export function factOf(root, path) {
   const model = loadModel(root)
   const r = resolve(model, path)
-  if (!r.ok) throw new Error(`hj model where: ${r.error}`)
+  if (!r.ok) throw new Error(`hj model: ${r.error}`)
   const o = r.object
   const label = r.kind === 'object' ? objectLabel(o) : words(r.field ?? last(path))
   const value = r.value
@@ -169,17 +167,5 @@ export function whereFact(root, path) {
     hist.push({ revision: c.revision ?? null, at: c.date, by: c.source ?? 'model', from: null, to: r.kind === 'object' ? undefined : value, why: c.why ?? null })
   }
   hist.sort((a, b) => String(a.at).localeCompare(String(b.at)) || (a.revision ?? 0) - (b.revision ?? 0))
-  const sentAt = new Map()
-  const timeline = paths(root).timeline
-  if (existsSync(timeline)) {
-    for (const line of readFileSync(timeline, 'utf8').split('\n')) {
-      if (!line.trim()) continue
-      try { const e = JSON.parse(line); if (e.event === 'application/submitted' && e.app_id) sentAt.set(e.app_id, e.submitted_at ?? e.ts ?? null) } catch { /* timeline check names bad lines */ }
-    }
-  }
-  const went = citedBy(root, path).map((h) => {
-    const kind = h.file.endsWith('fill.json') ? 'form' : /\/cv\//.test(h.file) ? 'cv' : /outreach/.test(h.file) ? 'message' : /surfaces/.test(h.file) ? 'public' : 'paper'
-    return { file: h.file, app_id: h.app_id, kind, label: h.app_id ? h.app_id.replace(/^\d{4}-\d{2}-\d{2}-/, '').replace(/-/g, ' ') : last(h.file), sent: Boolean(h.sent), at: h.app_id ? sentAt.get(h.app_id) ?? null : null }
-  })
-  return { path, label, value, display: show(value), history: hist, went }
+  return { path, label, value, display: show(value), history: hist }
 }

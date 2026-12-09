@@ -228,10 +228,8 @@ test('the host half publishes the held list, the call key, the name and the sand
   host.apply({ on: (ev, fn) => { on[ev] = fn } }, { held: HELD, callKey: null, appName: 'Haxjobs', workspace: '/sb/ws' })
   on['webserver/index-inject'](table)
   assert.equal(table.length, 1)
-  const { brand, screens, ...rest } = table[0].value
+  const { brand, ...rest } = table[0].value
   assert.deepEqual({ ...table[0], value: rest }, { kind: 'global', name: '__HAXJOBS_CONFIG__', value: { held: HELD, callKey: null, appName: 'Haxjobs', workspace: '/sb/ws' } })
-  assert.ok(Array.isArray(screens.areas) && screens.areas.length > 0, 'the app map is sent')
-  assert.ok(Object.keys(screens.commands).length > 0, 'the command homes are sent')
   assert.deepEqual(Object.keys(brand).sort(), ['logo', 'logoDark', 'mark'], 'the three brand files are sent')
   for (const svg of Object.values(brand)) assert.match(svg, /^\s*<svg[\s>]/)
 })
@@ -559,7 +557,7 @@ test('017g: the column offers the home chat and no numbers wall; the places are 
   plugin.apply(ctx)
   const face = calls.register.find((c) => c.opts.name === 'sidebar').opts.inject()
   assert.equal(typeof face.openHome, 'function')
-  assert.deepEqual(plain(plugin.shape.places()), ['Today', 'Your search', 'You', 'Hax at work', 'Setup'])
+  assert.deepEqual(plain(plugin.shape.places()), ['Today', 'Your search', 'You', 'Plan'])
 })
 
 test('017g: the pins leave room for the composer, so at 200% zoom they stay on screen', () => {
@@ -845,7 +843,7 @@ test('017k: mdBlocks joins a list item wrapped onto indented lines, and keeps an
 test('the app says bin, never hold, to the person (person rules 27)', () => {
   const shown = [...SRC.matchAll(/(['`])((?:(?!\1).)*)\1/g)].map((m) => m[2])
   assert.deepEqual(shown.filter((s) => /\bon hold\b|\bOn hold\b|Nothing is on hold/.test(s)), [])
-  assert.match(SRC, /label: 'Saved and Bin'/)
+  assert.match(SRC, /label: 'Bin'/)
 })
 
 // Plan 020 slice 5: every reply re-reads its whole conversation, so a question asked in a day-long home chat cost about

@@ -134,16 +134,6 @@ export async function runRead(q, { root, code = root, exec = promisify(execFile)
   return JSON.parse(stdout)
 }
 
-/** One fact and where it went (Plan 029): `hj model where`, refusing a path the model does not name. */
-export async function readFact(path, { root, code = root, exec = promisify(execFile), timeout = TIMEOUT_MS } = {}) {
-  if (typeof path !== 'string' || !path.trim()) throw Object.assign(new Error('a fact path is required'), { status: 400 })
-  try {
-    return await runHj(['model', 'where', path, '--json'], { root, code, exec, timeout })
-  } catch (error) {
-    throw Object.assign(error instanceof Error ? error : new Error(String(error)), { status: 400 })
-  }
-}
-
 /** Why a request is refused, or null when it comes from this server's own page. */
 export function guard(request, { port }) {
   const host = (request.headers.get('host') ?? '').toLowerCase()
@@ -603,7 +593,7 @@ export function makeDocument({ port, hj }) {
 }
 
 /** The route's resource: GET /haxjobs/read?q=<name>. */
-export function makeResource({ port, read, role, model, roles, documents, cv, fact }) {
+export function makeResource({ port, read, role, model, roles, documents, cv }) {
   return async (request) => {
     const why = guard(request, { port: typeof port === 'function' ? port() : port })
     if (why) return json(403, { ok: false, error: why })
@@ -644,14 +634,7 @@ export function makeResource({ port, read, role, model, roles, documents, cv, fa
         return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
       }
     }
-    if (q === 'fact') {
-      try {
-        return json(200, { ok: true, q, data: await fact(params.get('path') ?? '') })
-      } catch (error) {
-        return json(error?.status === 400 ? 400 : 500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
-      }
-    }
-    if (!planRead(q)) return json(400, { ok: false, error: `"${q}" is not a read; the reads are ${Object.keys(READS).join(', ')}, role, model, fact` })
+    if (!planRead(q)) return json(400, { ok: false, error: `"${q}" is not a read; the reads are ${Object.keys(READS).join(', ')}, role, model` })
     try {
       return json(200, { ok: true, q, data: await read(q) })
     } catch (error) {
@@ -665,7 +648,7 @@ export function apply(ctx, config = {}) {
     const root = config.root
     if (!root) throw new Error('haxjobs-data: config.root is required (the person folder)')
     const code = config.code ?? root
-    const resource = makeResource({ port: () => ctx.webServer.port, read: (q) => runRead(q, { root, code }), role: (id) => readRole(id, { root }), model: () => readModel({ root }), fact: (path) => readFact(path, { root, code }), roles: () => readRoles({ root }), documents: () => readDocuments({ root }), cv: (name) => readCv({ root, name }) })
+    const resource = makeResource({ port: () => ctx.webServer.port, read: (q) => runRead(q, { root, code }), role: (id) => readRole(id, { root }), model: () => readModel({ root }), roles: () => readRoles({ root }), documents: () => readDocuments({ root }), cv: (name) => readCv({ root, name }) })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: ROUTE, resource }))
     // Plan 017i slice 3: the one write, and it is a message to Hax, not a campaign write.
     const create = makeCreator(ctx, config)

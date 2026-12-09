@@ -155,7 +155,7 @@ test('029: edit_fact writes the person\'s words, refuses a stale page value, and
   rmSync(join(root, '..'), { recursive: true, force: true })
 })
 
-test('029: change_fact is a task for Hax, with the fact, its history and where it went', () => {
+test('029: change_fact is a task for Hax, with the fact and its history', () => {
   const root = makeOwner({ home: mkdtempSync(join(tmpdir(), 'hj-op-change-')) }).folder
   const out = planOp(root, 'change_fact', { path: 'person/availability.interview_times', quote: 'Weekdays 13:00-18:00', ask: 'Is this still current?' })
   assert.equal(out.kind, 'task')

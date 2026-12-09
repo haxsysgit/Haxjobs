@@ -18,7 +18,7 @@ import { setHold, liftHold } from './hold.mjs'
 import { saveRoles, unsaveRoles } from './save.mjs'
 import { get as modelGet, loadModel } from './model.mjs'
 import { modelSet } from './modelset.mjs'
-import { whereFact } from './modelview.mjs'
+import { factOf } from './modelview.mjs'
 import { leaseAcquire, leaseCheck, leaseRelease } from './modellease.mjs'
 import { modellingShow, modellingAgree } from './modelling.mjs'
 
@@ -140,10 +140,9 @@ export const OPS = Object.freeze({
   },
   change_fact: {
     label: 'Ask Hax to change it', kind: 'task', needs: ['path'], result: 'model/CHANGES.jsonl',
-    does: 'Hax reads the fact, its history and where it went, shows the change as before and after, asks the person, then writes it once they say yes.',
+    does: 'Hax reads the fact and its history, shows the change as before and after, asks the person, then writes it once they say yes.',
     plan: (root, r, a) => {
-      const w = whereFact(root, a.path)
-      const went = w.went.length ? w.went.map((x) => `${x.file}${x.sent ? ' (sent)' : ''}`).join(', ') : 'nothing yet'
+      const w = factOf(root, a.path)
       return {
         says: `Ask Hax to change ${w.label}`,
         title: `Change ${w.label}`,
@@ -152,9 +151,7 @@ export const OPS = Object.freeze({
           `It is: ${w.display}`,
           `The person\'s words: ${a.quote ?? '(none)'}${a.ask ? ` Ask: ${a.ask}` : ''}`,
           `Its history: ${w.history.length ? w.history.map((h) => `${h.at}: ${JSON.stringify(h.from)} -> ${JSON.stringify(h.to)}${h.why ? ` (${h.why})` : ''}`).join('; ') : 'none recorded'}.`,
-          `Where it went: ${went}.`,
-          'Show the person the change as before and after, in their words. Ask yes before writing. Once they say yes, write it with model_set, sourcing their words, and say where the old value went.',
-          'If the fact went into a sent application, say so and never alter the sent copy.',
+          'Show the person the change as before and after, in their words. Ask yes before writing. Once they say yes, write it with model_set, sourcing their words.',
         ].join(String.fromCharCode(10)),
       }
     },
