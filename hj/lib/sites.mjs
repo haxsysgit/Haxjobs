@@ -31,6 +31,97 @@ export function hostMatches(host, entry) {
   })
 }
 
+/** Plan 023: one host glob against a host: a star is one DNS label, a lone star is any host, a bare host also matches www. */
+export function hostGlobMatches(host, glob) {
+  const h = String(host ?? '').trim().toLowerCase()
+  const g = String(glob ?? '').trim().toLowerCase()
+  if (!h || !g) return false
+  if (g === '*') return true
+  const escape = (label) => label.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^.]+')
+  const re = new RegExp(`^${g.split('.').map(escape).join('\\.')}$`)
+  return re.test(h) || (!g.startsWith('www.') && re.test(h.replace(/^www\./, '')))
+}
+
+/** Plan 023: a URL path against a prefix, a star standing for one segment. */
+export function pathPrefixMatches(pathname, prefix) {
+  const p = String(prefix ?? '')
+  if (!p.startsWith('/')) return false
+  const escape = (seg) => seg.replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+  const re = new RegExp(`^${p.split('/').map((seg) => (seg === '*' ? '[^/]+' : escape(seg))).join('/')}`)
+  return re.test(String(pathname ?? '/'))
+}
+
+/** The action and skills a URL's path picks: the longest matching prefix, else default_action. watch is never by URL. */
+function actionFor(site, pathname) {
+  const actions = site.actions ?? {}
+  let best = null
+  for (const [name, a] of Object.entries(actions)) {
+    if (name === 'watch') continue
+    for (const prefix of a?.paths ?? []) {
+      if (!pathPrefixMatches(pathname, prefix)) continue
+      if (!best || prefix.length > best.length) best = { name, length: prefix.length, skills: a.skills ?? [] }
+    }
+  }
+  if (best) return { action: best.name, skills: best.skills }
+  const name = site.default_action ?? 'browse'
+  return { action: name, skills: actions[name]?.skills ?? [] }
+}
+
+/** The person's own employers.json naming a platform for a careers host, if one does. */
+function employerSite(root, hostname, registry) {
+  if (!root) return null
+  try {
+    const file = join(paths(root).sites, 'employers.json')
+    if (!existsSync(file)) return null
+    const doc = JSON.parse(readFileSync(file, 'utf8'))
+    for (const employer of doc.employers ?? []) {
+      if (!employer?.platform) continue
+      const own = [employer.careers_url, employer.website].map(hostOf).filter(Boolean)
+      if (!own.some((h) => hostname === h || hostname.endsWith(`.${h}`))) continue
+      const site = (registry.sites ?? []).find((s) => s.platform === employer.platform)
+      if (site) return site
+    }
+  } catch { /* an unreadable employers file is no match, not an error */ }
+  return null
+}
+
+/** The shared site whose match entry fits best: a path beats a bare host, then the longer host glob. */
+function sharedSite(hostname, pathname, registry) {
+  let best = null
+  for (const site of registry.sites ?? []) {
+    for (const m of site.match ?? []) {
+      if (!hostGlobMatches(hostname, m.host)) continue
+      if (m.path !== undefined && !pathPrefixMatches(pathname, m.path)) continue
+      const score = (m.path !== undefined ? 1000 : 0) + String(m.host).length
+      if (!best || score > best.score) best = { site, score }
+    }
+  }
+  return best?.site ?? null
+}
+
+/**
+ * Plan 023: what a URL is, for code. Returns null for anything but an http(s) URL with a known site, never throws.
+ *   { platform, kind, bot_sensitivity, action, skills, via }
+ * via is 'registry' for the shared registry, 'employer' when the person's own employers.json named the platform.
+ */
+export function matchUrl(url, { root = null, registry = loadRegistry() } = {}) {
+  let u
+  try { u = new URL(String(url)) } catch { return null }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return null
+  const employer = employerSite(root, u.hostname, registry)
+  const site = employer ?? sharedSite(u.hostname, u.pathname, registry)
+  if (!site) return null
+  const { action, skills } = actionFor(site, u.pathname)
+  return {
+    platform: site.platform,
+    kind: site.kind,
+    bot_sensitivity: site.bot_sensitivity ?? null,
+    action,
+    skills,
+    via: employer ? 'employer' : 'registry',
+  }
+}
+
 /** The host of a URL or host as typed; null for anything that is not one. */
 export function hostOf(value) {
   const text = String(value ?? '').trim()
@@ -72,7 +163,9 @@ export function findSite(root, { host = null, platform = null } = {}) {
     : platform
       ? `no platform "${platform}" in the site registry (${registry.sites.map((s) => s.platform).join(', ')})`
       : `no registry entry matches ${wanted ?? host}: classify it with the site-classify skill before watching or applying`
-  return { query: wanted ?? platform, sites, employers: employers.map(({ name, kind, platform: p, website, careers_url }) => ({ name, kind, platform: p, website, careers_url })), skills, message }
+  // Plan 023: a full URL also names the action and its skills, for Hax and the screen.
+  const match = /^[a-z]+:\/\//i.test(String(host ?? '')) ? matchUrl(host, { root, registry }) : null
+  return { query: wanted ?? platform, sites, employers: employers.map(({ name, kind, platform: p, website, careers_url }) => ({ name, kind, platform: p, website, careers_url })), skills, message, ...(match ? { match } : {}) }
 }
 
 /** The lookup as short text: the site, how to watch and apply to it, and the employers recorded on it. */
