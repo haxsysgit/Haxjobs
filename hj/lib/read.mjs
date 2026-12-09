@@ -415,6 +415,75 @@ export function marketData(root, { now = new Date() } = {}) {
   }
 }
 
+/**
+ * Merge the three subagents' drafts into one read (Plan 025 slice 3). Pure: it reads the drafts and writes nothing.
+ * Each draft is { role, ok, summary, raised, ... }; the person adds headline, situation, needs_now and would_change,
+ * the market adds evidence, and the route adds route, search and would_change. A draft that failed, timed out or was
+ * never supplied is named in `missing`, and the read is made from the others. A route step with no evidence of its
+ * own takes the market's, marked as such. Returns { read, raised, missing }.
+ */
+export function mergeVoices(drafts = {}) {
+  const input = isObj(drafts) ? drafts : {}
+  const missing = ROLES.filter((role) => !isObj(input[role]) || input[role].ok === false || Boolean(input[role].error))
+  const draft = (role) => (missing.includes(role) ? {} : input[role])
+  const person = draft('person'), market = draft('market'), route = draft('route')
+
+  const raised = []
+  for (const role of ROLES) for (const x of draft(role).raised ?? []) if (isText(x)) raised.push(`${role}: ${x}`)
+
+  const would = []
+  for (const role of ROLES) for (const x of draft(role).would_change ?? []) if (isText(x)) would.push(x)
+
+  const marketEvidence = [...(market.evidence ?? [])].filter(isText)
+    .map((x) => (/^(?:market|person|timeline|model|source):/.test(x) ? x : `market: ${x}`))
+  const steps = (Array.isArray(route.route) ? route.route : []).map((step, i) => {
+    const evidence = Array.isArray(step?.evidence) ? step.evidence.filter(isText) : []
+    return { ...step, step: i + 1, evidence: evidence.length ? evidence : marketEvidence.slice(0, 3) }
+  })
+
+  const summary = (role) => {
+    const x = draft(role)
+    if (isText(x.summary)) return x.summary.trim()
+    if (isText(x.headline)) return x.headline.trim()
+    return null
+  }
+  const voices = {
+    person: summary('person'),
+    market: summary('market'),
+    route: summary('route'),
+    raised,
+    ...(missing.length ? { missing } : {}),
+  }
+  const read = {
+    schema: SCHEMA,
+    headline: String(person.headline ?? route.headline ?? market.headline ?? '').trim(),
+    situation: Array.isArray(person.situation) ? person.situation : [],
+    needs_now: Array.isArray(person.needs_now) ? person.needs_now : [],
+    route: steps,
+    search: isObj(route.search) ? { profiles: route.search.profiles ?? [], titles: route.search.titles ?? [], places: route.search.places ?? [] } : { profiles: [], titles: [], places: [] },
+    would_change: [...new Set(would)],
+    voices,
+    agreed: { by: null, at: null, corrections: [] },
+  }
+  return { read, raised, missing }
+}
+
+/** The merged read as short text: the three voices, the route, what was raised, and what is missing. */
+export function asMergedText({ read, raised = [], missing = [] }) {
+  const L = ['Merged read from the three voices; nothing written.', `Headline: ${read.headline || '(none yet)'}`, 'Route:']
+  if (!read.route.length) L.push('  (no route yet: the route voice is missing or gave none)')
+  for (const s of read.route) {
+    L.push(`${s.step}. ${s.aim}${s.until ? ` (until ${s.until})` : ''}`)
+    L.push(`   why: ${s.why}`)
+    if (s.evidence?.length) L.push(`   evidence: ${s.evidence.join('; ')}`)
+  }
+  for (const role of ROLES) L.push(`${role}: ${read.voices[role] ?? 'missing'}`)
+  if (missing.length) L.push(`Missing voices: ${missing.join(', ')}`)
+  if (raised.length) { L.push('Raised outside their roles:'); for (const x of raised) L.push(`- ${x}`) }
+  L.push('Review it, settle any disagreement, then write it: hj read set --file <read.json> --model <id>.')
+  return L.join('\n')
+}
+
 /** The market data as short text: the totals first, then each profile, then the titles seen most. */
 export function asMarketText(r) {
   const t = r.totals

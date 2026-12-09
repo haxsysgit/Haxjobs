@@ -74,6 +74,7 @@
 //                                  the person's agreement, and the corrections it keeps, as a new revision
 //   hj read market-data [--json]   what the campaign already knows for each profile and title: seen, scored, applied,
 //                                  replies and rejections, from the timeline and hj report's numbers
+//   hj read merge --file <json> [--json]   the three subagents' drafts as one read, with a failed voice named; writes nothing
 //   hj try <url> [--hax] [--keep] [--keep-copy] [--peak-ok]
 //                 rehearse a role on DeepSeek in a throwaway copy, narrated; --hax runs it through
 //                 the hax bundle's rows and starts from the brief; one line kept in logs/tries.jsonl
@@ -114,7 +115,7 @@ import { join, dirname, resolve } from 'node:path'
 import { tryRun, screen } from '../lib/try.mjs'
 import { tidy, PREFIXES } from '../lib/tidy.mjs'
 import { brief, asBriefText, handoff } from '../lib/state.mjs'
-import { readShow, readSet, readAgree, asReadText, file as readPath, marketData, asMarketText } from '../lib/read.mjs'
+import { readShow, readSet, readAgree, asReadText, file as readPath, marketData, asMarketText, mergeVoices, asMergedText } from '../lib/read.mjs'
 import { recordFill } from '../lib/fill.mjs'
 import { recordSeen } from '../lib/bank.mjs'
 import { planRefill, verifyPage } from '../lib/refill.mjs'
@@ -844,7 +845,15 @@ function readCmd(sub, { opt }) {
     console.log(asMarketText(r))
     return
   }
-  usage(`unknown read command "${sub ?? ''}": show, set, agree or market-data`)
+  if (sub === 'merge') {
+    if (!opt.file) usage('read merge needs --file <drafts.json>')
+    const drafts = JSON.parse(readFileSync(opt.file, 'utf8').replace(/^﻿/, ''))
+    const r = refused(() => mergeVoices(drafts))
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(asMergedText(r))
+    return
+  }
+  usage(`unknown read command "${sub ?? ''}": show, set, agree, market-data or merge`)
 }
 
 function logCmd({ opt }) {
