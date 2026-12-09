@@ -4,9 +4,11 @@ import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { loadRegistry } from '../../../hj/lib/sites.mjs'
 
 const ROOT = join(import.meta.dirname, '..', '..', '..')
 const SKILLS = join(ROOT, '.agents', 'skills')
+const registry = loadRegistry()
 const SECTIONS = ['## When the adapter stops', '## What this site never allows', '## What a strange page means']
 
 test('024: guidance skills are under 2,000 characters, keep the three sections, and have no proven history', () => {
@@ -54,4 +56,25 @@ test('024: the human-mode skills are guidance under 2,000 characters', () => {
       assert.match(text, /^## When the run stops$/m, `${name} is missing the run-stops section`)
     }
   }
+})
+
+test('024: every registry guidance skill is under 2,000 with its three sections', () => {
+  const seen = new Set()
+  for (const site of registry.sites ?? []) {
+    for (const [action, a] of Object.entries(site.actions ?? {})) {
+      if (action === 'watch') continue
+      for (const name of a.skills ?? []) {
+        if (seen.has(name)) continue
+        seen.add(name)
+        const text = readFileSync(join(SKILLS, name, 'SKILL.md'), 'utf8')
+        assert.ok(text.length < 2000, `${name}: ${text.length} characters, over 2,000`)
+        assert.match(text, /^## When the (adapter|run) stops$/m, `${name} is missing its stops section`)
+        assert.match(text, /^## What this site never allows$/m, `${name} is missing the never-allows section`)
+        assert.match(text, /^## What a strange page means$/m, `${name} is missing the strange-page section`)
+        const front = text.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? ''
+        assert.doesNotMatch(front, /^proven:/m, `${name} still carries proven`)
+      }
+    }
+  }
+  assert.ok(seen.size >= 15, `${seen.size} registry guidance skills checked`)
 })
