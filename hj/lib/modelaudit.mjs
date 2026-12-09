@@ -210,6 +210,11 @@ export function modelAudit(root, { now = new Date() } = {}) {
   const stale = staleOf(b.model, list, now)
   const conflicts = conflictsOf(b.model)
   const coverage = coverageOf(root, b.model)
+  let profiles = 0
+  try { profiles = loadProfiles(root).profiles.length } catch { profiles = 0 }
+  const views = Object.keys(b.model.objects ?? {}).filter((id) => id.startsWith('view/')).length
+  const gapIds = Object.keys(b.model.objects ?? {}).filter((id) => id.startsWith('gap/'))
+  const gapKinds = [...new Set(gapIds.map((id) => b.model.objects[id]?.values?.kind).filter(Boolean))].sort()
   const summary = {
     rich: blocks.filter((x) => x.state === 'rich').length,
     thin: blocks.filter((x) => x.state === 'thin').length,
@@ -217,6 +222,9 @@ export function modelAudit(root, { now = new Date() } = {}) {
     gaps: Object.keys(b.model.objects ?? {}).filter((id) => id.startsWith('gap/')).length,
     sources: Object.keys(b.model.objects ?? {}).filter((id) => id.startsWith('source/')).length,
     objects: Object.keys(b.model.objects ?? {}).length,
+    profiles,
+    views,
+    gap_kinds: gapKinds,
     duplicates: duplicates.length,
     unused: unused.length,
     stale: stale.length,

@@ -29,7 +29,7 @@ import { note as addNote, notes as listNotes, set as setOnboarding, ask as askOn
 import { modelSet, modelAdd, modelRename, modelMerge, modelMigrate } from '../lib/modelset.mjs'
 import { modelCheck, modelStatus, modelNames } from '../lib/modelmanage.mjs'
 import { modelAudit } from '../lib/modelaudit.mjs'
-import { modellingShow, modellingSet, modellingAgree, modellingCheck } from '../lib/modelling.mjs'
+import { modellingShow, modellingSet, modellingAgree, modellingCheck, proposePlan, mergeVoices } from '../lib/modelling.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds } from '../lib/hold.mjs'
 import { loadAgencies, addBranch, recordCall, setRegistration, dueCalls, branchScript } from '../lib/agency.mjs'
@@ -539,6 +539,19 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: {} },
   },
   {
+    name: 'modelling_plan',
+    description: 'The modelling plan the audit and the voice-selection rules propose (Plan 025 reworked), before the voices run and before anything is written: the seven blocks and actions, the 2 to 5 voices chosen and why, the route draft with its expectation and review date, the search and the open gaps. Read-only.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'modelling_merge',
+    description: 'Merge the voices\' contributions into the voices object of a modelling plan (Plan 025 reworked): the selected voices and why, each contribution, the voices that failed or gave nothing in missing, and anything raised outside a role, prefixed with its voice. Read-only; pass the selection from modelling_plan when you have it.',
+    inputSchema: { type: 'object', required: ['drafts'], properties: {
+      drafts: { type: 'object', description: 'One entry per voice: {ok, contribution or summary, raised}' },
+      selection: { type: 'object', description: 'The selection from modelling_plan: {selected, why, skipped}' },
+    } },
+  },
+  {
     name: 'modelling_show',
     description: 'The modelling plan (Plan 025 reworked): the seven blocks and the action chosen for each, the voices selected and their contributions, the route hypotheses with expectations and review dates, the search, the open gaps and the person\'s agreement. Read-only; null when no plan has been written.',
     inputSchema: { type: 'object', properties: {} },
@@ -894,6 +907,8 @@ async function run(name, a = {}) {
     case 'map_where': try { return where(root, String(a.path ?? '')) } catch (err) { fail(err.message) } break
     case 'map_check': try { return checkMap(root) } catch (err) { fail(err.message) } break
     case 'model_audit': try { return modelAudit(root) } catch (err) { fail(err.message) } break
+    case 'modelling_plan': try { return proposePlan(root) } catch (err) { fail(err.message) } break
+    case 'modelling_merge': try { return mergeVoices(a.drafts ?? {}, a.selection ?? null) } catch (err) { fail(err.message) } break
     case 'modelling_show': try { return { plan: modellingShow(root), file: display(root, join(paths(root).modelSources, 'modelling.json')) } } catch (err) { fail(err.message) } break
     case 'modelling_set': {
       if (!a.plan || typeof a.plan !== 'object') fail('plan is required: the modelling plan as an object')

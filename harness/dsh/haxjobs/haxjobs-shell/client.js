@@ -2646,6 +2646,8 @@ window.__ModuleLoader__.load({
       modelling_set: { say: (a) => joinBits('Wrote the modelling plan', a?.plan?.headline ?? '') },
       modelling_agree: { say: () => 'Recorded your agreement to the modelling plan' },
       modelling_check: { read: true, say: () => 'Checked the modelling plan' },
+      modelling_plan: { read: true, say: () => 'Proposed a modelling plan' },
+      modelling_merge: { read: true, say: () => 'Merged the voices' },
       cv_edit: { say: (a) => joinBits('Edited a CV', a?.name ?? '') },
       pack: { say: (a) => joinBits('Packed the application', role$(a)) },
       lint: { read: true, say: () => 'Checked the wording against your rules' },

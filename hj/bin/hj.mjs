@@ -89,6 +89,8 @@
 //   hj modelling set --file <json> --model <id> [--by agent|owner] [--dry-run] [--json]   the next revision of the plan
 //   hj modelling agree [--correction <text> ...] --model <id> [--dry-run] [--json]   the person's agreement
 //   hj modelling check [--for-action] [--json]   the plan against the model and the audit; --for-action needs agreement
+//   hj modelling plan [--json]      the plan the audit and the selection rules propose, before the voices run; writes nothing
+//   hj modelling merge --file <json> [--selection <json>] [--json]   the voice contributions as one voices object
 //   hj try <url> [--hax] [--keep] [--keep-copy] [--peak-ok]
 //                 rehearse a role on DeepSeek in a throwaway copy, narrated; --hax runs it through
 //                 the hax bundle's rows and starts from the brief; one line kept in logs/tries.jsonl
@@ -130,7 +132,7 @@ import { tryRun, screen } from '../lib/try.mjs'
 import { tidy, PREFIXES } from '../lib/tidy.mjs'
 import { brief, asBriefText, handoff } from '../lib/state.mjs'
 import { readShow, readSet, readAgree, asReadText, file as readPath, marketData, asMarketText, mergeVoices, asMergedText, readDue, asDueText } from '../lib/read.mjs'
-import { modellingShow, modellingSet, modellingAgree, modellingCheck, asModellingText } from '../lib/modelling.mjs'
+import { modellingShow, modellingSet, modellingAgree, modellingCheck, asModellingText, proposePlan, asPlanText, mergeVoices as mergeModellingVoices } from '../lib/modelling.mjs'
 import { recordFill } from '../lib/fill.mjs'
 import { recordSeen } from '../lib/bank.mjs'
 import { planRefill, verifyPage } from '../lib/refill.mjs'
@@ -180,7 +182,7 @@ const USAGE = `usage:
   hj model merge <from> <into> --why <text> [--dry-run] [--json]
   hj model migrate [--check] [--dry-run] [--json]
   hj model audit [--json]
-  hj modelling show|set|agree|check
+  hj modelling show|set|agree|check|plan|merge
   hj next [--json]
   hj today [--json]
   hj agency list [--json]
@@ -357,6 +359,21 @@ function timeline(sub, { pos, opt }) {
     try { profiles = loadProfiles(root) } catch { /* no profiles: the report without kind and profile */ }
     const r = report(readTimeline(file).events, { profileOf: profiles ? (row) => profileOf(profiles, row) : null, inbox: person.watchInbox ? inboxIndex(person.watchInbox) : null })
     console.log(opt.json ? JSON.stringify(r, null, 2) : asReportText(r))
+    return
+  }
+  if (sub === 'plan') {
+    const r = refused(() => proposePlan(root))
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(asPlanText(r))
+    return
+  }
+  if (sub === 'merge') {
+    if (!opt.file) usage('modelling merge needs --file <drafts.json>')
+    const drafts = JSON.parse(readFileSync(opt.file, 'utf8').replace(/^﻿/, ''))
+    const selection = opt.selection ? JSON.parse(readFileSync(opt.selection, 'utf8').replace(/^﻿/, '')) : null
+    const r = refused(() => mergeModellingVoices(drafts, selection))
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(JSON.stringify(r, null, 2))
     return
   }
   if (sub === 'check') {
@@ -695,7 +712,22 @@ function reviewCmd(sub, { pos, opt }) {
   const root = findRoot()
   if (!pos[0]) usage(`review ${sub ?? ''} needs the draft file`)
   try {
-    if (sub === 'check') {
+    if (sub === 'plan') {
+    const r = refused(() => proposePlan(root))
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(asPlanText(r))
+    return
+  }
+  if (sub === 'merge') {
+    if (!opt.file) usage('modelling merge needs --file <drafts.json>')
+    const drafts = JSON.parse(readFileSync(opt.file, 'utf8').replace(/^﻿/, ''))
+    const selection = opt.selection ? JSON.parse(readFileSync(opt.selection, 'utf8').replace(/^﻿/, '')) : null
+    const r = refused(() => mergeModellingVoices(drafts, selection))
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(JSON.stringify(r, null, 2))
+    return
+  }
+  if (sub === 'check') {
       const r = checkReview(root, pos[0])
       console.log(opt.json ? JSON.stringify(r, null, 1) : !r.public ? `${r.draft} is not a public piece; no review is needed.` : r.ready_for_owner ? `${r.draft}: reviewed and unchanged since; it may go to the owner.` : [`${r.draft}: not ready for the owner.`, ...r.problems.map((p) => `  - ${p}`)].join('\n'))
       if (!r.ready_for_owner) process.exitCode = 1
@@ -911,6 +943,21 @@ function modellingCmd(sub, { opt }) {
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     if (r.dry_run) { console.log(`dry run: would write modelling plan revision ${r.revision}; nothing written.`); return }
     console.log(`modelling plan agreed, revision ${r.revision}${r.plan.agreed.corrections.length ? `; corrections kept: ${r.plan.agreed.corrections.join(' | ')}` : ''}`)
+    return
+  }
+  if (sub === 'plan') {
+    const r = refused(() => proposePlan(root))
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(asPlanText(r))
+    return
+  }
+  if (sub === 'merge') {
+    if (!opt.file) usage('modelling merge needs --file <drafts.json>')
+    const drafts = JSON.parse(readFileSync(opt.file, 'utf8').replace(/^﻿/, ''))
+    const selection = opt.selection ? JSON.parse(readFileSync(opt.selection, 'utf8').replace(/^﻿/, '')) : null
+    const r = refused(() => mergeModellingVoices(drafts, selection))
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(JSON.stringify(r, null, 2))
     return
   }
   if (sub === 'check') {

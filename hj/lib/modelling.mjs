@@ -29,7 +29,7 @@ export const STATUS = ['testing', 'kept', 'failed', 'done']
 export const EXPECT_KINDS = ['positive', 'interview', 'offer']
 const KEYS = ['schema', 'revision', 'written', 'model_revision', 'headline', 'blocks', 'voices', 'route', 'search', 'gaps', 'would_change', 'agreed']
 const BLOCK_KEYS = ['block', 'state', 'action', 'target', 'why']
-const VOICE_KEYS = ['selected', 'why', 'contributions', 'missing', 'raised']
+const VOICE_KEYS = ['selected', 'why', 'contributions', 'missing', 'raised', 'skipped']
 const ROUTE_KEYS = ['step', 'aim', 'profile', 'from', 'why', 'expect', 'review_at', 'status']
 const EXPECT_KEYS = ['kind', 'at_least', 'of', 'days']
 const SEARCH_KEYS = ['profiles', 'titles', 'places']
@@ -132,6 +132,14 @@ export function checkModelling(root, plan, { model = null, profiles = null, audi
     for (const role of selected) {
       if (missing.includes(role)) continue
       if (!isText(voices.contributions?.[role])) p.push(`voices.contributions.${role} is empty; a selected voice must contribute`)
+    }
+    if (voices.skipped !== undefined) {
+      if (!isObj(voices.skipped)) p.push('voices.skipped must be an object of roles and reasons')
+      else for (const [role, reason] of Object.entries(voices.skipped)) {
+        if (!VOICES.includes(role)) p.push(`voices.skipped names "${role}", which is not one of ${VOICES.join(', ')}`)
+        if (selected.includes(role)) p.push(`voices.skipped names ${role}, which was selected`)
+        if (!isText(reason)) p.push(`voices.skipped.${role} must say why`)
+      }
     }
     if (!textList(voices.raised ?? [])) p.push('voices.raised must be a list of sentences')
   }
@@ -252,6 +260,125 @@ export function modellingCheck(root, { forAction = false } = {}) {
     if (plan.model_revision !== model.revision) problems.push('the plan is stale against the current model')
   }
   return { ok: problems.length === 0, problems, warnings: [], plan, audit }
+}
+
+
+/** Which voices this audit needs: two to five, chosen from the block states, never a fixed team. */
+export function selectVoices(audit) {
+  if (!audit?.ok) throw new Error('modelling: the audit must be sound before voices are chosen')
+  const state = Object.fromEntries(audit.blocks.map((b) => [b.block, b.state]))
+  const profiles = audit.summary?.profiles ?? 0
+  const gapKinds = audit.summary?.gap_kinds ?? []
+  const selected = []
+  const why = {}
+  const add = (role, reason) => { if (!selected.includes(role)) { selected.push(role); why[role] = reason } }
+  if (state.identity !== 'rich' || state.evidence !== 'rich') {
+    add('evidence', `the ${state.identity !== 'rich' ? 'identity' : 'evidence'} block is ${state.identity !== 'rich' ? state.identity : state.evidence}`)
+  }
+  add('market', 'the model holds no market evidence, and the route needs it')
+  if (profiles >= 2 || (state.direction === 'rich' && state.evidence === 'rich')) {
+    add('route', profiles >= 2 ? `the person has ${profiles} employment profiles to order` : 'the aim needs a bridge from the evidence')
+  }
+  if (profiles >= 1 && gapKinds.includes('capability_to_develop')) add('credentials', 'the gaps name a capability or qualification to develop')
+  if (selected.length < 2) {
+    if (!selected.includes('route')) add('route', 'a second voice to test the direction')
+    else if (!selected.includes('evidence')) add('evidence', 'a second voice to check the facts')
+    else add('market', 'a second voice for the market')
+  }
+  const skipped = {}
+  for (const role of VOICES) {
+    if (selected.includes(role)) continue
+    skipped[role] = role === 'constraints' ? 'constraints are questions to the person, not a subagent'
+      : role === 'credentials' ? 'no capability gap and a profile'
+        : role === 'route' ? 'the direction is not ready for a route'
+          : role === 'evidence' ? 'the evidence block is rich'
+            : 'not selected by the rules'
+  }
+  return { selected, why, skipped }
+}
+
+/** The plan the audit and the selection rules propose, before Hax fills the contributions and the route. */
+export function proposePlan(root, { now = new Date() } = {}) {
+  const audit = modelAudit(root, { now })
+  if (!audit.ok) throw new Error(`modelling plan: the model cannot be audited:\n- ${audit.problems.join('\n- ')}`)
+  const model = loadModel(root)
+  let profiles = []
+  try { profiles = loadProfiles(root).profiles } catch { profiles = [] }
+  const selection = selectVoices(audit)
+  const blocks = audit.blocks.map((b) => ({
+    block: b.block,
+    state: b.state,
+    action: b.state === 'rich' ? 'none' : b.action,
+    ...(b.state === 'rich' ? {} : { why: `fill the ${b.block} block from the material` }),
+  }))
+  const places = model.objects?.['preference/location']?.values?.places ?? []
+  const gapIds = Object.keys(model.objects ?? {}).filter((id) => id.startsWith('gap/')).slice(0, 10)
+  const route = []
+  const review = new Date(now.getTime() + 42 * 864e5).toISOString().slice(0, 10)
+  if (profiles.length) {
+    const p = profiles[0]
+    const from = [`profile:${p.id}`]
+    if (places.length) from.push('preference/location.places')
+    route.push({
+      step: 1,
+      aim: p.covers?.[0] ?? p.name,
+      profile: p.id,
+      from,
+      why: `The first profile is ${p.name}, and its evidence is what a route can start from.`,
+      expect: { kind: 'positive', at_least: 1, of: 10, days: 42 },
+      review_at: review,
+      status: 'testing',
+    })
+  }
+  const titles = [...new Set(profiles.flatMap((p) => p.covers ?? []))].slice(0, 8)
+  return {
+    plan: {
+      schema: SCHEMA,
+      headline: profiles.length ? `A plan that starts with ${profiles[0].name}` : 'A first plan while the model is built',
+      blocks,
+      voices: { ...selection, contributions: {}, missing: [], raised: [] },
+      route,
+      search: { profiles: profiles.map((p) => p.id), titles, places },
+      gaps: gapIds,
+      would_change: [],
+    },
+    audit,
+  }
+}
+
+/** The voice contributions, merged for the plan: selected voices, their texts, the failed ones and anything raised. */
+export function mergeVoices(drafts = {}, selection = null) {
+  const selected = Array.isArray(selection?.selected) ? selection.selected : VOICES.filter((role) => drafts?.[role])
+  const why = selection?.why ?? {}
+  const contributions = {}
+  const missing = []
+  const raised = []
+  for (const role of selected) {
+    const d = drafts?.[role]
+    if (!isObj(d) || d.ok === false || d.error) { missing.push(role); continue }
+    const text = isText(d.contribution) ? d.contribution : isText(d.summary) ? d.summary : ''
+    if (text) contributions[role] = text.trim()
+    else missing.push(role)
+    for (const x of d.raised ?? []) if (isText(x)) raised.push(`${role}: ${x}`)
+  }
+  return { selected, why, contributions, missing, raised, ...(selection?.skipped ? { skipped: selection.skipped } : {}) }
+}
+
+/** The proposal as short text, before the voices run. */
+export function asPlanText({ plan, audit }) {
+  const L = [`Modelling plan proposed from the audit (revision ${audit.revision}); nothing written.`, `Headline: ${plan.headline}`, 'Blocks:']
+  for (const b of plan.blocks) L.push(`- ${b.block}: ${b.state}; ${b.action}${b.why ? ` (${b.why})` : ''}`)
+  L.push(`Voices (${plan.voices.selected.join(', ')}):`)
+  for (const role of plan.voices.selected) L.push(`- ${role}: ${plan.voices.why[role] ?? 'chosen by the rules'}`)
+  for (const [role, reason] of Object.entries(plan.voices.skipped ?? {})) L.push(`- ${role}: not this run, ${reason}`)
+  if (plan.route.length) {
+    L.push('Route:')
+    for (const s of plan.route) L.push(`${s.step}. ${s.aim} (${s.profile}) expect ${s.expect.at_least} ${s.expect.kind} from ${s.expect.of} in ${s.expect.days} days; review ${s.review_at}`)
+  } else L.push('Route: none yet; the direction is empty.')
+  L.push(`Search: profiles ${plan.search.profiles.join(', ') || 'none'}; titles ${plan.search.titles.join(', ') || 'none'}; places ${plan.search.places.join(', ') || 'none'}`)
+  if (plan.gaps.length) L.push(`Open gaps: ${plan.gaps.join(', ')}`)
+  L.push('Run the selected voices, merge their contributions, fill the route and the contributions, then hj modelling set. The person agrees it afterwards.')
+  return L.join('\n')
 }
 
 /** The plan as short text. */

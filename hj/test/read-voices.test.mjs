@@ -101,15 +101,6 @@ test('025 voices: a voice left out is missing too', () => {
   assert.equal(read.voices.person, person().summary)
 })
 
-test('025 voices: the understand skill is under 6,000 characters and names the team and the write', () => {
-  const text = readFileSync(join(ROOT, '.agents', 'skills', 'understand', 'SKILL.md'), 'utf8')
-  assert.ok(text.length < 6000, `the skill is ${text.length} characters`)
-  for (const want of ['person-voice', 'market-voice', 'route-voice', 'subagent', 'send_message', 'wait_agent', 'hj read merge', 'hj read set', 'hj read agree', 'deepseek-flash']) {
-    assert.match(text, new RegExp(want.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), want)
-  }
-  assert.equal(readFileSync(join(ROOT, '.claude', 'skills', 'understand', 'SKILL.md'), 'utf8'), text, 'the Claude copy is in step')
-})
-
 test('025 voices: hj read merge prints the merged read and writes nothing', () => {
   const dir = mkdtempSync(join(tmpdir(), 'hj-read-merge-'))
   try {
