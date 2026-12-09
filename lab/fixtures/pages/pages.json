@@ -23,6 +23,10 @@
     {
       "match": "careers.mitie.com/jobs/vacancy/*/*/description",
       "file": "mitie/cleaner-107831.json"
+    },
+    {
+      "match": "job-boards.eu.greenhouse.io/wirelesslogic/jobs/*",
+      "file": "greenhouse/wireless-logic-l1.json"
     }
   ]
 }

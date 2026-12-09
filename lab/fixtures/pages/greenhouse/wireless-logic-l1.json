@@ -1,0 +1,176 @@
+{
+  "url": "https://job-boards.eu.greenhouse.io/wirelesslogic/jobs/5035928101",
+  "title": "Job Application for L1 Service and Support Analyst at Wireless Logic",
+  "root": {
+    "ref": "root",
+    "role": "RootWebArea",
+    "name": "Job Application for L1 Service and Support Analyst at Wireless Logic",
+    "props": {
+      "url": "https://job-boards.eu.greenhouse.io/wirelesslogic/jobs/5035928101"
+    },
+    "children": [
+      {
+        "ref": "h1",
+        "role": "heading",
+        "name": "Job Application for L1 Service and Support Analyst at Wireless Logic",
+        "props": {
+          "level": 1
+        }
+      },
+      {
+        "ref": "f0",
+        "role": "textbox",
+        "name": "First Name",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f1",
+        "role": "textbox",
+        "name": "Last Name",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f2",
+        "role": "textbox",
+        "name": "Email",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f3",
+        "role": "textbox",
+        "name": "Phone",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f4",
+        "role": "combobox",
+        "name": "Location (City)",
+        "props": {}
+      },
+      {
+        "ref": "f5",
+        "role": "button",
+        "name": "Resume/CV",
+        "props": {
+          "file": true
+        }
+      },
+      {
+        "ref": "f6",
+        "role": "radiogroup",
+        "name": "Do you have experience in Customer Service?",
+        "props": {},
+        "children": [
+          {
+            "ref": "f6a",
+            "role": "radio",
+            "name": "Yes",
+            "props": {
+              "checked": false
+            }
+          },
+          {
+            "ref": "f6b",
+            "role": "radio",
+            "name": "No",
+            "props": {
+              "checked": false
+            }
+          }
+        ]
+      },
+      {
+        "ref": "f7",
+        "role": "radiogroup",
+        "name": "Are you happy to come to the Reading office 3 days a week?",
+        "props": {},
+        "children": [
+          {
+            "ref": "f7a",
+            "role": "radio",
+            "name": "Yes",
+            "props": {
+              "checked": false
+            }
+          },
+          {
+            "ref": "f7b",
+            "role": "radio",
+            "name": "No",
+            "props": {
+              "checked": false
+            }
+          }
+        ]
+      },
+      {
+        "ref": "f8",
+        "role": "combobox",
+        "name": "Do you currently have, or will you require in the future, visa sponsorship to work in the United Kingdom?",
+        "props": {}
+      },
+      {
+        "ref": "f9",
+        "role": "textbox",
+        "name": "What are your salary expectations?",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f10",
+        "role": "textbox",
+        "name": "What is your notice period/availability to start?",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f11",
+        "role": "textbox",
+        "name": "LinkedIn Profile",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f12",
+        "role": "radiogroup",
+        "name": "By selecting YES, I consent to receive recruiting SMS messages from Wireless Logic at the phone number provided on my job application.",
+        "props": {},
+        "children": [
+          {
+            "ref": "f12a",
+            "role": "radio",
+            "name": "Yes",
+            "props": {
+              "checked": false
+            }
+          },
+          {
+            "ref": "f12b",
+            "role": "radio",
+            "name": "No",
+            "props": {
+              "checked": false
+            }
+          }
+        ]
+      },
+      {
+        "ref": "submit",
+        "role": "button",
+        "name": "Submit",
+        "props": {}
+      }
+    ]
+  }
+}

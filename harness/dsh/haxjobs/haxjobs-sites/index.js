@@ -18,12 +18,13 @@ import { boxes, isSubmitLike, labelOf, parseSnapshot, planFill, readBack, readFo
 import * as ashby from '../../../../hj/sites/ashby.mjs'
 import * as eploy from '../../../../hj/sites/eploy.mjs'
 import * as mitie from '../../../../hj/sites/mitie.mjs'
+import * as greenhouse from '../../../../hj/sites/greenhouse.mjs'
 
 export const name = 'haxjobs-sites'
 export const inject = ['tools']
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..')
-const ADAPTERS = { ashby, eploy, mitie_careers: mitie }
+const ADAPTERS = { ashby, eploy, mitie_careers: mitie, greenhouse }
 const textOf = (result) => (result?.content ?? []).filter((c) => c?.type === 'text').map((c) => c.text).join('\n')
 
 /** One browser MCP call through DSH's registry, as if Hax had called it. */
