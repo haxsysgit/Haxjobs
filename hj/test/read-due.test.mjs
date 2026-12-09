@@ -29,7 +29,7 @@ const READ = {
   schema: 'haxjobs.read/1',
   headline: 'Ada is ready for a first IT support role',
   situation: [{ text: 'Ada has full right to work in the UK.', cites: ['person/right-to-work.public_wording'] }],
-  needs_now: [{ text: 'A first paid role on a service desk.', cites: [] }],
+  needs_now: [{ text: 'A first paid role on a service desk.', cites: [], inferred: true }],
   route: [{ step: 1, aim: 'IT support or service desk in Manchester', why: 'It is reachable now.', evidence: ['person: experience/helpdesk'], until: 'first offer or 6 weeks' }],
   search: { profiles: ['support'], titles: ['IT Support'], places: ['Manchester'] },
   would_change: ['A software offer would move the route on'],

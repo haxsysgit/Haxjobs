@@ -56,7 +56,7 @@ export function readShow(root) {
 }
 
 /** Every problem with one read, each naming the item to fix; an empty list means it may be written. */
-export function checkRead(read, { model, profiles = null } = {}) {
+export function checkRead(read, { model, profiles = null, rules = null } = {}) {
   const p = []
   if (!isObj(read)) return ['the read must be a JSON object']
   for (const k of Object.keys(read)) if (!KEYS.includes(k)) p.push(`the read has "${k}"; it may have ${KEYS.join(', ')}`)
@@ -78,9 +78,15 @@ export function checkRead(read, { model, profiles = null } = {}) {
       if (x.inferred !== undefined && typeof x.inferred !== 'boolean') p.push(`${at}.inferred must be true or false`)
       if (!Array.isArray(x.cites) || x.cites.some((c) => !isText(c))) { p.push(`${at}.cites must be a list of model paths`); continue }
       // Claim rules (AGENTS.md): a statement about the person names the model path it rests on; an inference says so.
-      // needs_now may say what the person needs now without a model path (Plan 025's own shape, cites: []).
       if (needsCite && !x.cites.length && x.inferred !== true) p.push(`${at}.cites is empty: a statement about the person names its model path, or is marked inferred`)
       for (const cite of x.cites) {
+        // A decision in the person's own pack (rules.md) is cited by its number: rules/28.
+        const rule = /^rules\/(\d+(?:\.\d+)?)$/.exec(cite)
+        if (rule) {
+          if (!rules) p.push(`${at}.cites names ${cite}, and the person's rules cannot be read`)
+          else if (!rules.has(rule[1])) p.push(`${at}.cites names ${cite}, which is not a numbered decision in the person's rules`)
+          continue
+        }
         if (!model) { p.push(`${at}.cites named ${cite}, and the model cannot be read`); continue }
         const r = resolve(model, cite)
         if (!r.ok) { p.push(`${at}.cites names ${cite}: ${r.error}`); continue }
@@ -91,7 +97,7 @@ export function checkRead(read, { model, profiles = null } = {}) {
     }
   }
   claims('situation')
-  claims('needs_now', { needsCite: false })
+  claims('needs_now')
 
   if (!Array.isArray(read.route) || read.route.length === 0) p.push('route must be a list of at least one step')
   else for (const [i, x] of read.route.entries()) {
@@ -200,6 +206,17 @@ function writeRead(root, read) {
   return f
 }
 
+/** The numbered standing decisions in the person's rules file ("28. **...**"), as a set of their numbers. */
+export function rulesFor(root) {
+  try {
+    const p = paths(root).personRules
+    if (!p) return null
+    const file = p.startsWith('/') ? p : join(root, p)
+    if (!existsSync(file)) return null
+    return new Set([...readFileSync(file, 'utf8').matchAll(/^(\d+(?:\.\d+)?)\. \*\*/gm)].map((m) => m[1]))
+  } catch { return null }
+}
+
 /**
  * Writes the next revision of the read. The caller supplies what the person sees; `revision`, `written`
  * and `agreed` are the read's own (a new revision is never agreed until the person says so).
@@ -237,7 +254,7 @@ export function readSet(root, read, { by = null, model = null, reason = null, dr
     // Only a mismatch in the past is a mistake; a caller that echoes the next revision is fine.
     if (!(Number.isInteger(read.revision) && read.revision <= out.revision)) throw new Error(`read: revision is the read's own; the next one is ${out.revision}`)
   }
-  const problems = checkRead(out, { model: modelData, profiles })
+  const problems = checkRead(out, { model: modelData, profiles, rules: rulesFor(root) })
   if (problems.length) throw new Error(`read: ${problems.length} problem(s):\n- ${problems.join('\n- ')}`)
   const changed = diffRead(before, out)
   if (dryRun) return { ok: true, dry_run: true, revision: out.revision, written: out.written, read: out, changed, file: display(root, file(root)), commit: null, reason }

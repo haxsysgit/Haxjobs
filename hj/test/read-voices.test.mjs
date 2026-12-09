@@ -17,7 +17,7 @@ const person = (over = {}) => ({
   ok: true,
   headline: 'Sam is ready for a first IT support role',
   situation: [{ text: 'Sam has full right to work in the UK.', cites: ['person/right-to-work.public_wording'] }],
-  needs_now: [{ text: 'A paid first role where he learns on real systems.', cites: [] }],
+  needs_now: [{ text: 'A paid first role where he learns on real systems.', cites: [], inferred: true }],
   would_change: ['A software engineering offer would move the route on'],
   summary: 'Sam wants a first role on real systems and will take a stepping stone.',
   raised: ['The community centre laptop work is evidence nobody named.'],

@@ -75,7 +75,7 @@ const base = (over = {}) => ({
   schema: 'haxjobs.read/1',
   headline: 'Ada is ready for a first IT support role',
   situation: [{ text: 'Ada has full right to work in the UK.', cites: ['person/right-to-work.public_wording'] }],
-  needs_now: [{ text: 'A first paid role on a service desk.', cites: [] }],
+  needs_now: [{ text: 'A first paid role on a service desk.', cites: [], inferred: true }],
   route: [{
     step: 1,
     aim: 'IT support or service desk in Manchester',
@@ -281,3 +281,24 @@ function start(p) {
 }
 
 const body = (r) => JSON.parse(r.result.content[0].text)
+
+test('025 review: needs_now names its ground too, and may cite a numbered rule in the person\'s pack', () => {
+  const p = person()
+  try {
+    writeFileSync(join(p.dir, 'rules.md'), '# Ada\n\n## Standing owner decisions\n\n1. **Pay is delegated** (owner).\n2. **Shifts: early or overnight** (owner).\n')
+    // A need with nothing under it and not marked inferred is refused: the claim rules hold in every part of the read.
+    const bare = base({ needs_now: [{ text: 'Her interview window is weekday afternoons.', cites: [] }] })
+    assert.throws(() => readSet(p.dir, bare, opts), /needs_now\[0\]\.cites is empty/)
+    // A need resting on the pack cites the rule's number; one that does not exist is refused.
+    const fromRules = base({ needs_now: [{ text: 'Look for an early or overnight shift.', cites: ['rules/2'] }] })
+    assert.equal(readSet(p.dir, fromRules, opts).revision, 1)
+    const noRule = base({ needs_now: [{ text: 'Something the pack never said.', cites: ['rules/9'] }] })
+    assert.throws(() => readSet(p.dir, noRule, opts), /rules\/9/)
+    // A plain recommendation is marked inferred and passes.
+    const advice = base({ needs_now: [{ text: 'Apply to ten support roles this week.', cites: [], inferred: true }] })
+    assert.equal(readSet(p.dir, advice, opts).revision, 2)
+  } finally {
+    p.done()
+  }
+})
+
