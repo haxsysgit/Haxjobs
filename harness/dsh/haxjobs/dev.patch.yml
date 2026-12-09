@@ -72,3 +72,8 @@
 - insert:
     - id: haxjobs-sites
       name: file://$HAXJOBS_ROOT-dev/harness/dsh/haxjobs/haxjobs-sites/index.js
+
+# Plan 024: the context engine, which gives Hax the site guidance for the action in hand.
+- insert:
+    - id: haxjobs-context
+      name: file://$HAXJOBS_ROOT-dev/harness/dsh/haxjobs/haxjobs-context/index.js
