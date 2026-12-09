@@ -31,8 +31,6 @@ the CV and the questions and reads them back. This is for when it stops.
 - The cookie banner over the foot: decline all cookies before reading the form.
 - The form is long and lazy: fields appear as they are scrolled; the adapter reads the whole page, Hax reads the
   interactive view.
-- The form varies by employer: Kroo (2026-12-08) had no Headline or Summary but a required "Details" block of
-  `QA_<id>` questions; ask `answer` for each like any other question. A free-text "what is your right to work" gets the
-  public wording, with no visa word and no date.
+- Forms vary: Kroo had a "Details" block of `QA_<id>` questions; ask `answer` for each.
 - Success is the same URL with `?success` and "Your application has been submitted successfully"; a validation message
   is not success.
