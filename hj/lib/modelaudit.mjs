@@ -172,6 +172,7 @@ function sourceDatesOf(model) {
 function currentnessOf(root, model, now) {
   const dates = sourceDatesOf(model)
   const historical = []
+  const formOnly = []
   const staleFields = []
   let links = null
   try {
@@ -188,9 +189,10 @@ function currentnessOf(root, model, now) {
       const meta = metaOf(o, field)
       const usage = explicit.usage ?? meta.usage
       const date = dates.get(meta.source) ?? null
+      // A form-only field is current, only restricted to forms (028 review N1); history is history_only.
       if (usage === 'history_only' || usage === 'form_only') {
-        historical.push({ id: o.id, field, path: `${o.id}.${field}`, usage, source: meta.source ?? null, date, note: meta.usage_note ?? null })
-        continue
+        (usage === 'form_only' ? formOnly : historical).push({ id: o.id, field, path: `${o.id}.${field}`, usage, source: meta.source ?? null, date, note: meta.usage_note ?? null })
+        if (usage === 'history_only') continue
       }
       const after = STALE_DAYS[type]
       if (after && date) {
@@ -220,7 +222,7 @@ function currentnessOf(root, model, now) {
         cross.push({ rule, path, problem: 'missing', message: `rule ${rule} says ${path}, and the model does not hold it` })
         continue
       }
-      if (r.meta?.usage === 'history_only' || r.meta?.usage === 'form_only') {
+      if (r.meta?.usage === 'history_only') {
         cross.push({ rule, path, problem: 'historical', message: `rule ${rule} says ${path}, and the model marks it ${r.meta.usage}` })
         continue
       }
@@ -238,7 +240,7 @@ function currentnessOf(root, model, now) {
       if (r.meta?.usage === 'history_only' || r.meta?.usage === 'form_only') cross.push({ rule, path, problem: 'historical', message: `${rule} leads with ${path}, which the model marks ${r.meta.usage}` })
     }
   }
-  return { historical, stale_fields: staleFields, cross, links: linkList.length }
+  return { historical, form_only: formOnly, stale_fields: staleFields, cross, links: linkList.length }
 }
 
 function conflictsOf(model) {
@@ -313,10 +315,11 @@ export function modelAudit(root, { now = new Date() } = {}) {
     stale: stale.length,
     conflicts: conflicts.length,
     historical: currentness.historical.length,
+    form_only: currentness.form_only.length,
     stale_fields: currentness.stale_fields.length,
     cross: currentness.cross.length,
   }
-  return { ok: true, schema: 'haxjobs.modelaudit/1', at: now.toISOString(), revision: b.model.revision, blocks, duplicates, unused, stale, conflicts, stale_fields: currentness.stale_fields, historical: currentness.historical, cross: currentness.cross, coverage, summary }
+  return { ok: true, schema: 'haxjobs.modelaudit/1', at: now.toISOString(), revision: b.model.revision, blocks, duplicates, unused, stale, conflicts, stale_fields: currentness.stale_fields, historical: currentness.historical, form_only: currentness.form_only, cross: currentness.cross, coverage, summary }
 }
 
 /** The audit as short text for the CLI. */
@@ -329,6 +332,7 @@ export function asAuditText(a) {
   if (a.stale.length) { L.push(`Stale (${a.stale.length}):`); for (const s of a.stale) L.push(`- ${s.id}: ${s.why}`) }
   if (a.conflicts.length) { L.push(`Conflicts (${a.conflicts.length}):`); for (const c of a.conflicts) L.push(`- ${c.ids.join(' and ')}: ${c.why}`) }
   if (a.historical.length) { L.push(`Historical fields (${a.historical.length}):`); for (const h of a.historical) L.push(`- ${h.path}: ${h.usage}${h.note ? ` (${h.note})` : ''}${h.date ? `, ${h.date}` : ''}`) }
+  if (a.form_only?.length) L.push(`Form-only fields (${a.form_only.length}): current, for form fields only.`)
   if (a.stale_fields.length) { L.push(`Stale current fields (${a.stale_fields.length}):`); for (const h of a.stale_fields) L.push(`- ${h.path}: ${h.why}`) }
   if (a.cross.length) { L.push(`Campaign links (${a.cross.length}):`); for (const c of a.cross) L.push(`- ${c.message}`) }
   const c = a.coverage

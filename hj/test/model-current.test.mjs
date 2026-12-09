@@ -160,3 +160,19 @@ test('028 current: a route cannot rest on a history_only field', () => {
     rmSync(home, { recursive: true, force: true })
   }
 })
+
+test('028 review N1: a form-only field is current, listed apart from history, and a rule may rest on it', () => {
+  const p = stalePerson()
+  try {
+    const set = modelSet(p.dir, { path: 'person/availability.work_schedule', value: 'Mitie, 14:00 to 22:00', source: 'owner, 2026-12-08: the mitie shift', sourceName: 'mitie', why: 'a test', usage: 'form_only', status: 'user_reported', date: '2026-12-09' })
+    assert.equal(set.ok, true, set.error)
+    const emp = modelSet(p.dir, { path: 'person/availability.employment_status', value: { current_employer: 'Mitie', form_answer: 'Mitie', since: '2026-12-08' }, sourceId: set.source, why: 'a test', usage: 'usable', status: 'user_reported', date: '2026-12-09' })
+    assert.equal(emp.ok, true, emp.error)
+    const a = modelAudit(p.dir, { now: NOW })
+    assert.equal(a.cross.length, 0, JSON.stringify(a.cross))
+    assert.ok(a.historical.every((h) => h.usage !== 'form_only'), JSON.stringify(a.historical))
+    assert.ok(a.form_only.some((h) => h.path === 'person/availability.work_schedule'))
+  } finally {
+    p.done()
+  }
+})
