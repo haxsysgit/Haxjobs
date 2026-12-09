@@ -31,6 +31,10 @@
     {
       "match": "jobs.workable.com/view/*",
       "file": "workable/stalis-graduate.json"
+    },
+    {
+      "match": "wlt.wd3.myworkdayjobs.com/*",
+      "file": "workday/williams-lea-operator.json"
     }
   ]
 }
