@@ -11,7 +11,10 @@
   },
   "files": [
     "index.js",
-    "client.js"
+    "client.js",
+    "parts.js",
+    "pages",
+    "build.mjs"
   ],
   "dsh": {
     "client": {
@@ -26,5 +29,8 @@
         "@deepseek-ai/dsh-api-session-controller"
       ]
     }
+  },
+  "scripts": {
+    "build": "node build.mjs"
   }
 }
