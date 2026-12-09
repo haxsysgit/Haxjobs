@@ -50,6 +50,35 @@ export function answersIn(tree, out = []) {
   return out
 }
 
+export const BLANKS = { name: 'Candidate', email: 'candidate@example.com', phone: '07000000000' }
+
+/**
+ * Blank the person out of the tree's text, in place, before the check: every part of their name becomes "Candidate",
+ * their email "candidate@example.com" and their phone "07000000000". Only node names, the text a page shows, are
+ * blanked; a name hidden in an attribute is left for the check to refuse.
+ */
+export function redactPage(tree, { names = [], emails = [], phones = [] } = {}) {
+  const parts = new Set()
+  for (const raw of names) for (const part of String(raw ?? '').trim().split(/\s+/)) if (part) parts.add(part)
+  const phoneRes = phones.map((p) => String(p).replace(/\D/g, '')).filter((d) => d.length >= 7).map((d) => new RegExp(d.split('').join('[\\s-]?'), 'g'))
+  const emailRes = emails.filter(Boolean).map((e) => new RegExp(escape(e), 'gi'))
+  const nameRes = [...parts].sort((a, b) => b.length - a.length).map((p) => new RegExp(`\\b${escape(p)}\\b`, 'gi'))
+  const blank = (text) => {
+    let out = String(text)
+    for (const re of emailRes) out = out.replace(re, BLANKS.email)
+    for (const re of phoneRes) out = out.replace(re, BLANKS.phone)
+    for (const re of nameRes) out = out.replace(re, BLANKS.name)
+    return out
+  }
+  const walk = (node) => {
+    if (!node || typeof node !== 'object') return
+    if (typeof node.name === 'string') node.name = blank(node.name)
+    for (const child of node.children ?? []) walk(child)
+  }
+  walk(tree)
+  return tree
+}
+
 /** The recorded-page check: no person's email, phone or name anywhere, and no answer. */
 export function pageHits(page, { names = [], emails = [], phones = [] } = {}) {
   return [...personalData(JSON.stringify(page ?? {}), { names, emails, phones }), ...answersIn(page?.root ?? page)]
@@ -65,6 +94,7 @@ export function snapshotToPage(snapshot, { url, title = null, names = [], emails
   if (!parsed.root) throw new Error('record-page: the snapshot has no page tree')
   const root = parsed.root
   emptyValues(root)
+  redactPage(root, { names, emails, phones })
   const page = { url, title: title ?? (typeof root.name === 'string' && root.name ? root.name : url), root }
   const hits = pageHits(page, { names, emails, phones })
   if (hits.length) throw new Error(`record-page: refusing to record, the page holds the person's data: ${hits.join(', ')}`)

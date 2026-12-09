@@ -37,10 +37,35 @@ test('024: a snapshot becomes a page with every value emptied', () => {
   assert.deepEqual(pageHits(page, PERSON), [])
 })
 
-test('024: the person\'s name in the page text is refused', () => {
-  const named = { ref: 'root', role: 'RootWebArea', name: 'Application', children: [{ ref: 't', role: 'StaticText', name: 'Sam Okafor' }] }
-  const { text } = render(2, named)
-  assert.throws(() => snapshotToPage(text, { url: 'https://jobs.example.test/apply', ...PERSON }), /personal|person's data/)
+test('024: a signed-in header and account menu are recorded with the person blanked out', () => {
+  const signedIn = { ref: 'root', role: 'RootWebArea', name: 'Application', children: [
+    { ref: 'h', role: 'StaticText', name: 'Signed in as Sam Okafor' },
+    { ref: 'm', role: 'link', name: 'sam.okafor@example.test' },
+    { ref: 'p', role: 'StaticText', name: 'Call 07700 900000' },
+  ] }
+  const { text } = render(2, signedIn)
+  const recorded = snapshotToPage(text, { url: 'https://jobs.example.test/apply', ...PERSON })
+  const json = JSON.stringify(recorded)
+  assert.doesNotMatch(json, /Sam|Okafor|sam\.okafor|07700/i)
+  assert.match(json, /Candidate/)
+  assert.match(json, /candidate@example\.com/)
+  assert.match(json, /07000000000/)
+  assert.deepEqual(pageHits(recorded, PERSON), [])
+})
+
+test('024: the name is blanked whole and in parts, in any case', () => {
+  const named = { ref: 'root', role: 'RootWebArea', name: 'SAM okafor', children: [{ ref: 't', role: 'StaticText', name: 'sAm oKAfor' }] }
+  const { text } = render(3, named)
+  const recorded = snapshotToPage(text, { url: 'https://jobs.example.test/apply', ...PERSON })
+  const json = JSON.stringify(recorded)
+  assert.doesNotMatch(json, /sam|okafor|sam|okafor/i)
+  assert.match(json, /Candidate/)
+})
+
+test('024: a name in an attribute redact does not look at is still refused', () => {
+  const hidden = { ref: 'root', role: 'RootWebArea', name: 'Application', children: [{ ref: 't', role: 'StaticText', name: 'Apply', props: { title: 'Sam Okafor' } }] }
+  const { text } = render(4, hidden)
+  assert.throws(() => snapshotToPage(text, { url: 'https://jobs.example.test/apply', ...PERSON }), /person's data/)
 })
 
 test('024: a saved page holding the person\'s email, phone, name or an answer is refused, a public contact is not', () => {
