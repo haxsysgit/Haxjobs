@@ -115,10 +115,14 @@ test('025 due: five rejections in the same profile are a pattern; four are not',
   }
 })
 
-test('025 due: a preference changed after the read, and the person asking', () => {
+test('025 due: a preference changed after the read, and not one the read already rests on', () => {
   const p = person()
   try {
     setRead(p)
+    // A change at the model revision the read was written from is not after it (the 2026-12-09 new-person run's
+    // false "preference changed" minutes after the read).
+    writeFileSync(join(p.dir, 'model', 'CHANGES.jsonl'), `${JSON.stringify({ revision: 3, date: '2026-12-02', action: 'corrected', paths: ['preference/location.home'], why: 'the same revision' })}\n`)
+    assert.equal(readDue(p.dir, { now: NOW }).due, false)
     writeFileSync(join(p.dir, 'model', 'CHANGES.jsonl'), `${JSON.stringify({ revision: 4, date: '2026-12-02', action: 'corrected', paths: ['preference/location.home'], why: 'the person moved to Leeds' })}\n`)
     const r = readDue(p.dir, { now: NOW })
     assert.equal(r.due, true)

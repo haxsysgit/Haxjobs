@@ -26,7 +26,7 @@ import { state as onboardingState } from './onboard.mjs'
 export const FILE = 'read.json'
 export const SCHEMA = 'haxjobs.read/1'
 export const ROLES = ['person', 'market', 'route']
-export const KEYS = ['schema', 'revision', 'written', 'headline', 'situation', 'needs_now', 'route', 'search', 'would_change', 'voices', 'agreed']
+export const KEYS = ['schema', 'revision', 'written', 'model_revision', 'headline', 'situation', 'needs_now', 'route', 'search', 'would_change', 'voices', 'agreed']
 const CLAIM_KEYS = ['text', 'cites', 'inferred']
 const ROUTE_KEYS = ['step', 'aim', 'why', 'evidence', 'until', 'inferred']
 const SEARCH_KEYS = ['profiles', 'titles', 'places']
@@ -63,6 +63,7 @@ export function checkRead(read, { model, profiles = null } = {}) {
   if (read.schema !== SCHEMA) p.push(`schema must be "${SCHEMA}", got ${JSON.stringify(read.schema)}`)
   if (!Number.isInteger(read.revision) || read.revision < 1) p.push('revision must be a whole number from 1')
   if (typeof read.written !== 'string' || !ISO.test(read.written)) p.push('written must be a UTC time like 2026-12-12T09:00:00.000Z')
+  if (read.model_revision !== undefined && !Number.isInteger(read.model_revision)) p.push('model_revision must be the model revision the read rests on, a whole number')
   if (!isText(read.headline)) p.push('headline must be one sentence, never empty')
   else if (read.headline.length > 400) p.push('headline is longer than 400 characters; it is one sentence')
   else if (read.headline.includes('\n')) p.push('headline must be one line')
@@ -217,6 +218,7 @@ export function readSet(root, read, { by = null, model = null, reason = null, dr
     schema: SCHEMA,
     revision: (before?.revision ?? 0) + 1,
     written: iso(now),
+    model_revision: modelData.revision,
     headline: typeof read?.headline === 'string' ? read.headline.trim() : read?.headline,
     situation: read?.situation ?? [],
     needs_now: read?.needs_now ?? [],
@@ -529,7 +531,8 @@ export function readDue(root, { now = new Date(), asked = false } = {}) {
       if (apps.size >= DUE_REJECTIONS) reasons.push({ kind: 'rejections', profile, count: apps.size, message: `${apps.size} rejections in ${profile} since the last read` })
     }
 
-    // A preference the person changed after the read (the model's own change log; dates are whole days).
+    // A preference the person changed after the read. The read names the model revision it rests on; a read written
+    // before that field existed falls back to a change dated after its day (the model's own log is whole days).
     const changes = join(p.modelSources, 'CHANGES.jsonl')
     if (existsSync(changes)) {
       const day = read.written.slice(0, 10)
@@ -538,7 +541,9 @@ export function readDue(root, { now = new Date(), asked = false } = {}) {
         if (!line.trim()) continue
         let c
         try { c = JSON.parse(line) } catch { continue }
-        if (typeof c.date !== 'string' || c.date < day || !Array.isArray(c.paths)) continue
+        if (!Array.isArray(c.paths)) continue
+        const after = Number.isInteger(read.model_revision) ? Number.isInteger(c.revision) && c.revision > read.model_revision : typeof c.date === 'string' && c.date > day
+        if (!after) continue
         for (const path of c.paths) if (String(path).startsWith('preference/')) changed.push(path)
       }
       if (changed.length) {
@@ -580,7 +585,7 @@ export function asMarketText(r) {
 
 /** The read as short text, for a person to read on screen and for the CLI. */
 export function asReadText(r) {  if (!r) return 'No read yet: Hax writes one with the understand skill, then hj read set.'
-  const L = [`Read r${r.revision}, written ${r.written}`, `Headline: ${r.headline}`]
+  const L = [`Read r${r.revision}, written ${r.written}${r.model_revision !== undefined ? `, from model revision ${r.model_revision}` : ''}`, `Headline: ${r.headline}`]
   if (r.situation.length) { L.push('Situation:'); for (const x of r.situation) L.push(`- ${x.text}${x.cites.length ? ` [${x.cites.join(', ')}]` : x.inferred ? ' [inferred]' : ''}`) }
   if (r.needs_now.length) { L.push('Needs now:'); for (const x of r.needs_now) L.push(`- ${x.text}${x.inferred ? ' [inferred]' : ''}`) }
   L.push('Route:')
