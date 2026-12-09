@@ -11,6 +11,14 @@
     {
       "match": "jobs.ashbyhq.com/lendable/*/application",
       "file": "ashby/lendable-strategy-analyst.json"
+    },
+    {
+      "match": "careers.bidvestnoonan.com/vacancies/complete-form.aspx",
+      "file": "eploy/bidvest-register-form.json"
+    },
+    {
+      "match": "jobs.ocs.com/registration.aspx",
+      "file": "eploy/registration.json"
     }
   ]
 }

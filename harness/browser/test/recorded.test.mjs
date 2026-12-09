@@ -122,6 +122,29 @@ test('022: a new page from the same recording starts empty', async () => {
   } finally { s.close(); rmSync(dir, { recursive: true, force: true }) }
 })
 
+test('022: a recorded click can lead to the next recorded page', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'hj-pages-next-'))
+  try {
+    writeFileSync(join(dir, 'pages.json'), JSON.stringify({ pages: [{ match: 'example.test/one', file: 'one.json' }] }))
+    writeFileSync(join(dir, 'one.json'), JSON.stringify({
+      url: 'https://example.test/one', title: 'One',
+      next: { go: 'two.json' },
+      root: { ref: 'root', role: 'RootWebArea', name: 'One', props: { url: 'https://example.test/one' }, children: [{ ref: 'go', role: 'button', name: 'Continue', props: {} }] },
+    }))
+    writeFileSync(join(dir, 'two.json'), JSON.stringify({
+      url: 'https://example.test/two', title: 'Two',
+      root: { ref: 'root', role: 'RootWebArea', name: 'Two', props: { url: 'https://example.test/two' }, children: [{ ref: 'h', role: 'heading', name: 'Second page', props: { level: 1 } }] },
+    }))
+    const s = await start(dir)
+    try {
+      const pageId = await s.pageId('https://example.test/one')
+      const before = await s.call('take_snapshot', { pageId })
+      await s.call('click', { pageId, uid: uidOf(before, 'Continue') })
+      assert.match(await s.call('take_snapshot', { pageId }), /Second page/)
+    } finally { s.close() }
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
 test('022: clicking a radio checks it, as a real page does', async () => {
   const dir = recording()
   const s = await start(dir)

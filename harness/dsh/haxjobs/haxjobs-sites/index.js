@@ -16,12 +16,13 @@ import { findRoot, paths } from '../../../../hj/lib/root.mjs'
 import { loadRegistry, matchUrl } from '../../../../hj/lib/sites.mjs'
 import { boxes, isSubmitLike, labelOf, parseSnapshot, planFill, readBack, readForm } from '../../../../hj/sites/adapter.mjs'
 import * as ashby from '../../../../hj/sites/ashby.mjs'
+import * as eploy from '../../../../hj/sites/eploy.mjs'
 
 export const name = 'haxjobs-sites'
 export const inject = ['tools']
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..')
-const ADAPTERS = { ashby }
+const ADAPTERS = { ashby, eploy }
 const textOf = (result) => (result?.content ?? []).filter((c) => c?.type === 'text').map((c) => c.text).join('\n')
 
 /** One browser MCP call through DSH's registry, as if Hax had called it. */
@@ -170,91 +171,115 @@ export function apply(ctx, config = {}) {
       trace({ phase: 'enter', app_id: args.app_id, url: args.url ?? null })
       const ensured = await ensurePage(ctx, exec, args.url)
       if (ensured.error) { trace({ phase: 'no_page', error: ensured.error }); return { ok: false, stopped: 'no_page', error: ensured.error, questions: [] } }
-      const first = await snapshotOf(ctx, exec, ensured.pageId)
-      if (first.error) { trace({ phase: 'snapshot_failed', error: first.error }); return { ok: false, stopped: 'browser', error: first.error, questions: [] } }
-
-      const site = siteOf(root, ensured.url)
-      const adapter = site ? ADAPTERS[site.match.platform] : null
-      const form = adapter ? adapter.readForm(first.root) : first.form
-      if (!adapter) return { ok: false, stopped: 'unknown_page', page: 'unknown', error: `no adapter for ${site?.match.platform ?? 'this site'}`, step: 'read' }
-      if (form.page === 'unknown') { trace({ phase: 'unknown_page', url: ensured.url }); return { ok: false, stopped: 'unknown_page', page: 'unknown', step: 'read' } }
-      if (form.page === 'success') return { ok: true, page: 'success', filled: 0, mismatches: [] }
-      if (form.page === 'review') return { ok: true, page: 'review', filled: 0, mismatches: [] }
-
-      const declaration = boxes(form.fields)
-      if (declaration.person.length) { trace({ phase: 'declaration', person: declaration.person }); return { ok: false, stopped: 'declaration', page: 'form', declarations: declaration.person, questions: [] } }
-      const answers = answersFor(root, args, form.fields)
-      const plan = adapter.planFill(form.fields, answers)
-      const byRef = new Map(form.fields.map((f) => [f.ref, f.label]))
-      const steps = [...plan.steps, ...declaration.tick.map((ref) => ({ ref, label: byRef.get(ref) ?? 'terms', action: 'click', value: true }))]
-      trace({ phase: 'plan', fields: form.fields.length, steps: steps.length, questions: plan.questions.length, tick: declaration.tick.length })
-
+      const pageId = ensured.pageId
+      let url = ensured.url
+      let filled = 0
+      let mismatches = []
       const run = async (tool, toolArgs, what) => {
         const r = await callTool(ctx, exec, tool, toolArgs)
         if (r.isError) { trace({ phase: 'stop', what, error: r.text.slice(0, 300) }); return { error: r.text, what } }
         return null
       }
-      const fills = steps.filter((s) => s.action === 'fill')
-      if (fills.length) {
-        const bad = await run('mcp__browser__fill_form', { pageId: ensured.pageId, elements: fills.map((s) => ({ uid: s.ref, value: String(s.value) })) }, 'fill')
-        if (bad) return { ok: false, stopped: 'fill', error: bad.error, questions: plan.questions }
-      }
-      for (const step of steps.filter((s) => s.action === 'select')) {
-        const bad = await run('mcp__browser__fill', { pageId: ensured.pageId, uid: step.ref, value: String(step.value) }, 'select')
-        if (bad) return { ok: false, stopped: 'select', error: bad.error, questions: plan.questions }
-      }
-      for (const step of steps.filter((s) => s.action === 'click')) {
-        const bad = await run('mcp__browser__click', { pageId: ensured.pageId, uid: step.ref }, 'click')
-        if (bad) return { ok: false, stopped: 'click', error: bad.error, questions: plan.questions }
-      }
-      for (const step of steps.filter((s) => s.action === 'upload')) {
-        const bad = await run('mcp__browser__upload_file', { pageId: ensured.pageId, uid: step.ref, filePaths: [step.value] }, 'upload')
-        if (bad) return { ok: false, stopped: 'upload', error: bad.error, questions: plan.questions }
+      const pages = async () => {
+        const listed = await callTool(ctx, exec, 'mcp__browser__list_pages', {})
+        const page = selectedPageId(listed.text)
+        if (page) url = page.url
+        return page
       }
 
-      const after = await snapshotOf(ctx, exec, ensured.pageId)
-      if (after.error) return { ok: false, stopped: 'browser', error: after.error, questions: plan.questions }
-      const back = readBack(after.root, steps)
-      const mismatches = back.filter((r) => !r.ok)
-      trace({ phase: 'readback', filled: steps.length, mismatches: mismatches.map((m) => ({ label: m.label, typed: m.typed, shown: m.shown })) })
-      if (mismatches.length) return { ok: false, page: 'form', filled: steps.length, mismatches, questions: plan.questions }
-      if (plan.questions.length) {
-        trace({ phase: 'question', questions: plan.questions })
-        return { ok: true, page: 'form', filled: steps.length, mismatches: [], stopped: 'question', questions: plan.questions }
-      }
+      for (let hop = 0; hop < 6; hop++) {
+        const snap = await snapshotOf(ctx, exec, pageId)
+        if (snap.error) { trace({ phase: 'snapshot_failed', error: snap.error }); return { ok: false, stopped: 'browser', error: snap.error, filled, mismatches } }
+        const site = siteOf(root, url)
+        const adapter = site ? ADAPTERS[site.match.platform] : null
+        if (!adapter) return { ok: false, stopped: 'unknown_page', page: 'unknown', filled, mismatches, error: `no adapter for ${site?.match.platform ?? 'this site'}`, step: 'read' }
+        const form = adapter.readForm(snap.root)
+        if (form.page === 'unknown') { trace({ phase: 'unknown_page', url }); return { ok: false, stopped: 'unknown_page', page: 'unknown', filled, mismatches, step: 'read' } }
+        if (form.page === 'success') return { ok: true, page: 'success', filled, mismatches }
+        if (form.page === 'review') return { ok: true, page: 'review', filled, mismatches }
+        if (form.page === 'register') {
+          if (!form.google) { trace({ phase: 'sign_in', url }); return { ok: false, stopped: 'sign_in', error: 'a password-only sign-in is the person\'s; sign in, then call site_fill again', filled, mismatches } }
+          const clicked = await run('mcp__browser__click', { pageId, uid: form.google }, 'google')
+          if (clicked) return { ok: false, stopped: 'google', error: clicked.error, filled, mismatches }
+          trace({ phase: 'google', url })
+          await pages()
+          continue
+        }
 
-      // The form is filled cleanly: keep the record, then submit only when Hax says so with the person's reason.
-      let record
-      try {
-        record = recordFill(root, {
-          appId: args.app_id, url: ensured.url, pageTitle: after.title, site: site.match.platform, skill: `site-${site.match.platform}-apply`,
-          fields: steps.map((s) => ({ label: s.label, value: String(s.value) })),
-        })
-      } catch (err) {
-        return { ok: false, stopped: 'record', error: err.message, filled: steps.length, mismatches: [] }
+        const declaration = boxes(form.fields)
+        if (declaration.person.length) { trace({ phase: 'declaration', person: declaration.person }); return { ok: false, stopped: 'declaration', page: 'form', declarations: declaration.person, filled, mismatches, questions: [] } }
+        const answers = answersFor(root, args, form.fields)
+        const plan = adapter.planFill(form.fields, answers)
+        const byRef = new Map(form.fields.map((f) => [f.ref, f.label]))
+        const steps = [...plan.steps, ...declaration.tick.map((ref) => ({ ref, label: byRef.get(ref) ?? 'terms', action: 'click', value: true }))]
+        trace({ phase: 'plan', hop, fields: form.fields.length, steps: steps.length, questions: plan.questions.length, tick: declaration.tick.length })
+
+        const fills = steps.filter((s) => s.action === 'fill')
+        if (fills.length) {
+          const bad = await run('mcp__browser__fill_form', { pageId, elements: fills.map((s) => ({ uid: s.ref, value: String(s.value) })) }, 'fill')
+          if (bad) return { ok: false, stopped: 'fill', error: bad.error, filled, mismatches, questions: plan.questions }
+        }
+        for (const step of steps.filter((s) => s.action === 'select')) {
+          const bad = await run('mcp__browser__fill', { pageId, uid: step.ref, value: String(step.value) }, 'select')
+          if (bad) return { ok: false, stopped: 'select', error: bad.error, filled, mismatches, questions: plan.questions }
+        }
+        for (const step of steps.filter((s) => s.action === 'click')) {
+          const bad = await run('mcp__browser__click', { pageId, uid: step.ref }, 'click')
+          if (bad) return { ok: false, stopped: 'click', error: bad.error, filled, mismatches, questions: plan.questions }
+        }
+        for (const step of steps.filter((s) => s.action === 'upload')) {
+          const bad = await run('mcp__browser__upload_file', { pageId, uid: step.ref, filePaths: [step.value] }, 'upload')
+          if (bad) return { ok: false, stopped: 'upload', error: bad.error, filled, mismatches, questions: plan.questions }
+        }
+
+        const after = await snapshotOf(ctx, exec, pageId)
+        if (after.error) return { ok: false, stopped: 'browser', error: after.error, filled, mismatches, questions: plan.questions }
+        const back = readBack(after.root, steps)
+        mismatches = back.filter((r) => !r.ok)
+        filled += steps.length
+        trace({ phase: 'readback', hop, filled: steps.length, mismatches: mismatches.map((m) => ({ label: m.label, typed: m.typed, shown: m.shown })) })
+        if (mismatches.length) return { ok: false, page: 'form', filled, mismatches, questions: plan.questions }
+        if (plan.questions.length) { trace({ phase: 'question', questions: plan.questions }); return { ok: true, page: 'form', filled, mismatches, stopped: 'question', questions: plan.questions } }
+        if (form.next) {
+          const bad = await run('mcp__browser__click', { pageId, uid: form.next }, 'next')
+          if (bad) return { ok: false, stopped: 'next', error: bad.error, filled, mismatches }
+          trace({ phase: 'next', ref: form.next })
+          await pages()
+          continue
+        }
+
+        let record
+        try {
+          record = recordFill(root, {
+            appId: args.app_id, url, pageTitle: after.title, site: site.match.platform, skill: `site-${site.match.platform}-apply`,
+            fields: steps.map((s) => ({ label: s.label, value: String(s.value) })),
+          })
+        } catch (err) {
+          return { ok: false, stopped: 'record', error: err.message, filled, mismatches }
+        }
+        if (!args.submit) {
+          trace({ phase: 'filled', filled, record: record.file })
+          return { ok: true, page: 'form', filled, mismatches, submitted: false, record: record.file }
+        }
+        if (!args.reason || !String(args.reason).trim()) return { ok: false, stopped: 'reason', filled, mismatches, error: 'submit needs the person\'s words naming the role for sending' }
+        if (site.site?.owner_presses?.some((p) => /submit/i.test(String(p)))) {
+          return { ok: false, stopped: 'owner_presses', filled, mismatches, error: `Submit is the person's press on ${site.match.platform}` }
+        }
+        const submitNode = after.nodes.find((node) => isSubmitLike(node))
+        if (!submitNode) return { ok: false, stopped: 'no_submit', filled, mismatches, error: 'no Submit control on the page' }
+        const click = await callTool(ctx, exec, 'mcp__browser__click', { pageId, uid: submitNode.ref })
+        if (click.isError) return { ok: false, stopped: 'submit_click', error: click.text, filled, mismatches }
+        trace({ phase: 'submit', ref: submitNode.ref, app_id: args.app_id })
+        try {
+          writeSubmitted(root, args, url, site.match.platform)
+        } catch (err) {
+          return { ok: false, stopped: 'timeline', error: err.message, filled, mismatches, submitted: false }
+        }
+        const afterSubmit = await snapshotOf(ctx, exec, pageId)
+        const confirmed = afterSubmit.form?.page === 'success'
+        return { ok: true, page: confirmed ? 'success' : 'form', filled, mismatches, submitted: true, confirmed, record: record.file }
       }
-      if (!args.submit) {
-        trace({ phase: 'filled', filled: steps.length, record: record.file })
-        return { ok: true, page: 'form', filled: steps.length, mismatches: [], submitted: false, record: record.file }
-      }
-      if (!args.reason || !String(args.reason).trim()) return { ok: false, stopped: 'reason', filled: steps.length, mismatches: [], error: 'submit needs the person\'s words naming the role for sending' }
-      const siteRecord = site.site
-      if (siteRecord?.owner_presses?.some((p) => /submit/i.test(String(p)))) {
-        return { ok: false, stopped: 'owner_presses', filled: steps.length, mismatches: [], error: `Submit is the person's press on ${site.match.platform}` }
-      }
-      const submitNode = after.nodes.find((node) => isSubmitLike(node))
-      if (!submitNode) return { ok: false, stopped: 'no_submit', filled: steps.length, mismatches: [], error: 'no Submit control on the page' }
-      const click = await callTool(ctx, exec, 'mcp__browser__click', { pageId: ensured.pageId, uid: submitNode.ref })
-      if (click.isError) return { ok: false, stopped: 'submit_click', error: click.text, filled: steps.length, mismatches: [] }
-      trace({ phase: 'submit', ref: submitNode.ref, app_id: args.app_id })
-      try {
-        writeSubmitted(root, args, ensured.url, site.match.platform)
-      } catch (err) {
-        return { ok: false, stopped: 'timeline', error: err.message, filled: steps.length, mismatches: [], submitted: false }
-      }
-      const afterSubmit = await snapshotOf(ctx, exec, ensured.pageId)
-      const confirmed = afterSubmit.form?.page === 'success'
-      return { ok: true, page: confirmed ? 'success' : 'form', filled: steps.length, mismatches: [], submitted: true, confirmed, record: record.file }
+      return { ok: false, stopped: 'too_many_pages', filled, mismatches, error: 'the form did not reach its review page in six steps' }
     },
   }
 

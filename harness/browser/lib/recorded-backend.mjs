@@ -45,7 +45,7 @@ function pageFor(index, url) {
       if (!entry.loaded?.root) throw new Error(`recorded: ${entry.file} has no root tree`)
     }
     const page = entry.loaded
-    return { url: page.url ?? url, title: page.title ?? 'Recorded page', root: clone(page.root) }
+    return { url: page.url ?? url, title: page.title ?? 'Recorded page', root: clone(page.root), next: page.next ? { ...page.next } : null }
   }
   return NOT_RECORDED(url)
 }
@@ -79,7 +79,7 @@ export function recordedBackend({ pagesDir } = {}) {
   const open = (url) => {
     const pageId = next++
     const recorded = pageFor(index, url)
-    pages.set(pageId, { url: recorded.url, title: recorded.title, root: recorded.root, dialog: null, focused: null, console: [{ msgid: 1, type: 'log', text: 'recorded page' }] })
+    pages.set(pageId, { url: recorded.url, title: recorded.title, root: recorded.root, next: recorded.next ?? null, dialog: null, focused: null, console: [{ msgid: 1, type: 'log', text: 'recorded page' }] })
     selected = pageId
     return pageId
   }
@@ -108,6 +108,7 @@ export function recordedBackend({ pagesDir } = {}) {
         p.url = recorded.url
         p.title = recorded.title
         p.root = recorded.root
+        p.next = recorded.next ?? null
         p.focused = null
       }
       log.push(['navigate', pageId, type, url])
@@ -122,6 +123,26 @@ export function recordedBackend({ pagesDir } = {}) {
         // A radio click selects it and clears its siblings, as a real page does.
         const group = findParent(p.root, node)
         for (const child of group?.children ?? []) if (child.role === 'radio') child.props = { ...child.props, checked: child.ref === ref }
+      }
+      // A recorded page may say where a click leads: { next: { <ref>: <file> } }.
+      const target = p.next?.[ref]
+      if (target) {
+        const file = join(pagesDir, target)
+        const entry = index.find((e) => e.file === file)
+        let recorded = null
+        if (entry) {
+          if (!entry.loaded) entry.loaded = JSON.parse(readFileSync(entry.file, 'utf8'))
+          recorded = entry.loaded
+        } else if (existsSync(file)) {
+          recorded = JSON.parse(readFileSync(file, 'utf8'))
+        }
+        if (recorded) {
+          p.url = recorded.url ?? p.url
+          p.title = recorded.title ?? p.title
+          p.root = clone(recorded.root)
+          p.next = recorded.next ? { ...recorded.next } : null
+          log.push(['navigated', pageId, p.url])
+        }
       }
       p.focused = ref
       log.push(['click', pageId, ref])
