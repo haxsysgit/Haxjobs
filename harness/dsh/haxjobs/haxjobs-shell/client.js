@@ -2635,6 +2635,7 @@ window.__ModuleLoader__.load({
       model_set: { say: (a) => joinBits('Changed your record', pathWords(a?.path)) },
       model_add: { say: (a) => joinBits('Added to your record', pathWords(a?.path)) },
       model_check: { read: true, say: () => 'Checked the model is sound' },
+      model_audit: { read: true, say: () => 'Audited the model blocks' },
       model_status: { read: true, say: () => 'Read the model at a glance' },
       model_names: { read: true, say: () => 'Read the model names' },
       model_names_write: { say: () => 'Wrote the model name registry' },

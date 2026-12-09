@@ -9,6 +9,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { build } from '../model/build.mjs'
 import { loadObjects } from '../model/lib/objects.mjs'
 import { buildNames, checkNames, loadNames, mergeAliases, namesPath } from '../model/lib/names.mjs'
+import { blockStates } from './modelaudit.mjs'
 import { display, paths } from './root.mjs'
 import { commitAll } from './git.mjs'
 
@@ -47,6 +48,11 @@ export function modelStatus(root) {
     nameProblems = [err.message]
   }
   const built = existsSync(p.model) ? read(p.model) : null
+  let blocks = null
+  try {
+    const bs = blockStates(b.model, list, root)
+    blocks = { rich: bs.filter((x) => x.state === 'rich').length, thin: bs.filter((x) => x.state === 'thin').length, empty: bs.filter((x) => x.state === 'empty').length }
+  } catch { blocks = null }
   return {
     ok: b.problems.length === 0 && nameProblems.length === 0,
     revision: b.model.revision,
@@ -57,6 +63,7 @@ export function modelStatus(root) {
     built_matches: built === b.text,
     changes: b.model.changes.length,
     names_file: display(root, namesPath(p.modelSources)),
+    blocks,
     problems: nameProblems,
   }
 }

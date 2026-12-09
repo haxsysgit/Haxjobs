@@ -118,6 +118,15 @@ model from before that (no schema, or `hax.model.sources/2`) is refused by `hj m
 rebuilds the /3 file and the name registry in one transaction, and commits the person folder. A second run changes
 nothing. `--check` says whether a migration is needed and writes nothing; `--dry-run` writes nothing.
 
+## The audit (Plan 028)
+
+`hj model audit` is the model's report to modelling. It gives the seven blocks (identity, eligibility, preferences,
+evidence, direction, gaps, proof) a state of empty, thin or rich, names the paths or facts still missing and an action
+modelling can take (`ask`, `fill`, `gap`, `skip`). It also lists duplicate candidates by folded name and alias,
+unused objects, stale values (person facts older than 180 days, preference facts older than 90), sources of one day
+and place that disagree, and citation coverage: the claims in the person's files and the evidence objects nothing
+cites. `hj model status` carries the block counts. It is read-only.
+
 ## Corrections and history
 
 A correction replaces the value and moves the old one into the object's `history`

@@ -21,6 +21,7 @@
 //   hj model rename <old> <new> --why <text> [--dry-run] [--json]   one object id and every reference to it, atomically
 //   hj model merge <from> <into> --why <text> [--dry-run] [--json]   one object into another of its type, every reference rewritten
 //   hj model migrate [--check] [--dry-run] [--json]   bring the model source to hax.model.sources/3 and rebuild the /3 model
+//   hj model audit [--json]   the seven blocks, their state, what is missing, and duplicate, unused, stale, conflict and citation findings
 //   hj hold set|lift <id ...>|--company <c> --reason --by --model; hj hold list   put roles or contacts aside (013.5 E)
 //   hj save <app_id ...> --reason --by --model; hj save list; hj unsave <app_id ...>   saved roles (013.5 G)
 //   hj op list | plan <name> --app <id> | run <name> --app <id> --by --model   operations, the app's and Hax's (017k)
@@ -135,6 +136,7 @@ import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply,
 import { siteSet, bankAdd, bankSet, logEntry, recordWrite } from '../lib/write.mjs'
 import { listOps, planOp, runOp } from '../lib/ops.mjs'
 import { modelCheck, modelStatus, modelNames } from '../lib/modelmanage.mjs'
+import { modelAudit, asAuditText } from '../lib/modelaudit.mjs'
 import { addContact, stageContact, showContacts, dueContacts, importContacts, hiringManagerRoute } from '../lib/contact.mjs'
 import { rightToWorkDates, postingGates, asGatesText } from '../lib/gates.mjs'
 import { seniorityCheck, asSeniorityText, postingTitle } from '../lib/seniority.mjs'
@@ -171,6 +173,7 @@ const USAGE = `usage:
   hj model rename <old> <new> --why <text> [--dry-run] [--json]
   hj model merge <from> <into> --why <text> [--dry-run] [--json]
   hj model migrate [--check] [--dry-run] [--json]
+  hj model audit [--json]
   hj next [--json]
   hj today [--json]
   hj agency list [--json]
@@ -478,6 +481,11 @@ function modelCmd(sub, { pos, opt }) {
     if (!r.ok) { console.error(r.error); process.exit(1) }
     const did = sub === 'rename' ? `renamed ${r.from} to ${r.to}` : `merged ${r.from} into ${r.into}`
     console.log(r.dry_run ? `dry run: would have ${did}; nothing written` : `${did}: ${r.citations.length} file${r.citations.length === 1 ? '' : 's'} rewritten, ${r.objects_changed} object${r.objects_changed === 1 ? '' : 's'} changed, model revision ${r.revision}`)
+  } else if (sub === 'audit') {
+    const r = refused(() => modelAudit(root))
+    if (opt.json) { console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1) }
+    console.log(asAuditText(r))
+    if (!r.ok) process.exit(1)
   } else if (sub === 'check') {
     const r = modelCheck(root, { strict: opt.strict === true })
     if (opt.json) { console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1) }
@@ -495,6 +503,7 @@ function modelCmd(sub, { pos, opt }) {
     if (opt.json) { console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1) }
     console.log(`model revision ${r.revision}: ${r.objects} objects, ${r.names} names, ${r.legacy} legacy id${r.legacy === 1 ? '' : 's'}`)
     console.log(`  by type: ${Object.entries(r.by_type).map(([k, n]) => `${k} ${n}`).join(', ')}`)
+    if (r.blocks) console.log(`  blocks: ${r.blocks.rich} rich, ${r.blocks.thin} thin, ${r.blocks.empty} empty (hj model audit)`)
     console.log(`  built file: ${r.built_matches ? 'matches the objects' : 'differs; run hj model build'}`)
     if (r.problems?.length) { for (const p of r.problems) console.error(`  ${p}`); process.exit(1) }
   } else if (sub === 'names') {

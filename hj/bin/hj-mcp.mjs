@@ -28,6 +28,7 @@ import { add as documentAdd, text as documentText, list as documentList } from '
 import { note as addNote, notes as listNotes, set as setOnboarding, ask as askOnboard, gaps as onboardGaps } from '../lib/onboard.mjs'
 import { modelSet, modelAdd, modelRename, modelMerge, modelMigrate } from '../lib/modelset.mjs'
 import { modelCheck, modelStatus, modelNames } from '../lib/modelmanage.mjs'
+import { modelAudit } from '../lib/modelaudit.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds } from '../lib/hold.mjs'
 import { loadAgencies, addBranch, recordCall, setRegistration, dueCalls, branchScript } from '../lib/agency.mjs'
@@ -532,6 +533,11 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: {} },
   },
   {
+    name: 'model_audit',
+    description: 'The model audit (Plan 028 slice 4), the input modelling reads: the seven blocks (identity, eligibility, preferences, evidence, direction, gaps, proof) with their state, missing paths and an action; duplicate candidates, unused objects, stale values, conflicting sources and citation coverage. Read-only.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
     name: 'model_check',
     description: "Whether the applicant model is sound (Plan 028): every object has one canonical name and key, the name registry is in step with the objects, the build is the same twice, and the built file is what the objects build. strict also refuses a legacy id that does not follow its key. Read-only; names each problem.",
     inputSchema: { type: 'object', properties: { strict: { type: 'boolean', description: 'Also fail on a legacy id whose key does not match its slug' } } },
@@ -855,6 +861,7 @@ async function run(name, a = {}) {
     case 'surface_due': return { surfaces: liveChecksDue(root) }
     case 'map_where': try { return where(root, String(a.path ?? '')) } catch (err) { fail(err.message) } break
     case 'map_check': try { return checkMap(root) } catch (err) { fail(err.message) } break
+    case 'model_audit': try { return modelAudit(root) } catch (err) { fail(err.message) } break
     case 'model_check': try { return modelCheck(root, { strict: a.strict === true }) } catch (err) { fail(err.message) } break
     case 'model_status': try { return modelStatus(root) } catch (err) { fail(err.message) } break
     case 'model_migrate': try { return modelMigrate(root, { check: a.check === true, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
