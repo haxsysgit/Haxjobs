@@ -66,3 +66,9 @@
         why: the Mitie batch (owner, 2026-11-23, "i already told you to keep these on hold")
       - match: 2026-11-23-trainline-
         why: Trainline (owner, 2026-11-23, same words)
+
+# Plan 024: site_fill, the site adapters as one HaxJobs tool. In Dev it is present, but Dev has no browser row, so it
+# stops with no_page; the recorded-browser contract test is where it drives a page.
+- insert:
+    - id: haxjobs-sites
+      name: file://$HAXJOBS_ROOT-dev/harness/dsh/haxjobs/haxjobs-sites/index.js
