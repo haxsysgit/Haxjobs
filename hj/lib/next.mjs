@@ -15,6 +15,7 @@ import { traceGate } from './trace.mjs'
 import { liveChecksDue } from './surface.mjs'
 import { loadAgencies, dueCalls } from './agency.mjs'
 import { where as onboardingWhere } from './onboard.mjs'
+import { readDue } from './read.mjs'
 
 const DAY = 864e5
 const STALE_DAYS = 7 // a reply with no deadline and nothing since: a loose end
@@ -122,7 +123,10 @@ export function nextSteps(root, { now = new Date() } = {}) {
   if ((inbox.roles ?? []).length > ROLES_CAP) { inbox.roles_more = inbox.roles.length - ROLES_CAP; inbox.roles = inbox.roles.slice(0, ROLES_CAP) }
   surfaces = surfaces.map(({ surface, last_checked, days_since }) => ({ surface, last_checked, days_since }))
   // Plan 021: a person folder in its first session has one step, and it comes before anything else.
-  return { at: now.toISOString().replace(/\.\d{3}Z$/, 'Z'), onboarding: onboardingWhere(root), steps, inbox, counts, surfaces, agencies, agency_error: agencyError }
+  // Plan 025: the read is named when it is out of date, before the role steps.
+  let read = null
+  try { read = readDue(root, { now }) } catch { read = null }
+  return { at: now.toISOString().replace(/\.\d{3}Z$/, 'Z'), onboarding: onboardingWhere(root), read, steps, inbox, counts, surfaces, agencies, agency_error: agencyError }
 }
 
 /**
@@ -151,6 +155,7 @@ const ROLES_CAP = 20
 export function asNextText(r) {
   const lines = [`Next steps, ${r.at}`]
   if (r.onboarding) lines.push(`- onboarding: ${r.onboarding.step} (${r.onboarding.tool}); question ${r.onboarding.questions_asked} of about ${r.onboarding.of_about}`)
+  if (r.read?.due) lines.push(`- the read is out of date: ${r.read.reasons[0].message}; run the understand skill, then hj read show`)
   if (r.inbox.unscored) lines.push(`- ${r.inbox.unscored} role${r.inbox.unscored === 1 ? '' : 's'} in today's inbox not scored yet: fit each one (${r.inbox.path}; hj next --json lists them)`)
   const saved = r.steps.filter((s) => s.state === 'saved')
   const act = r.steps.filter((s) => s.state !== 'saved' && s.rank < 6), wait = r.steps.filter((s) => s.state !== 'saved' && s.rank >= 6)

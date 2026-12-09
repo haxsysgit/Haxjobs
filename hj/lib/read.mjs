@@ -21,6 +21,7 @@ import { commitAll } from './git.mjs'
 import { withLock } from './lock.mjs'
 import { effective, readTimeline } from './timeline.mjs'
 import { POSITIVE, inboxIndex, sentRows } from './report.mjs'
+import { state as onboardingState } from './onboard.mjs'
 
 export const FILE = 'read.json'
 export const SCHEMA = 'haxjobs.read/1'
@@ -482,6 +483,84 @@ export function asMergedText({ read, raised = [], missing = [] }) {
   if (raised.length) { L.push('Raised outside their roles:'); for (const x of raised) L.push(`- ${x}`) }
   L.push('Review it, settle any disagreement, then write it: hj read set --file <read.json> --model <id>.')
   return L.join('\n')
+}
+
+export const DUE_SUBMITTED = 10
+export const DUE_REJECTIONS = 5
+
+/**
+ * Whether the read is out of date, and why (Plan 025 slice 4): after onboarding finishes with no read, after 10 new
+ * applications since the last revision, after 5 rejections in the same employment profile, when the person changes a
+ * preference, or when they ask. Read-only; `hj brief` and `hj next` name it.
+ */
+export function readDue(root, { now = new Date(), asked = false } = {}) {
+  const read = readShow(root)
+  const onboard = onboardingState(root)
+  const reasons = []
+  if (!read && onboard === 'done') reasons.push({ kind: 'no_read', message: 'the first session is done and there is no read yet' })
+  if (read) {
+    const since = Date.parse(read.written)
+    if (!Number.isFinite(since)) throw new Error('read: written is not a time')
+    const p = paths(root)
+    const eff = effective(readTimeline(p.timeline).events)
+    const submitted = eff.filter((e) => e.event === 'application/submitted' && Date.parse(e.ts) > since)
+    if (submitted.length >= DUE_SUBMITTED) {
+      reasons.push({ kind: 'submitted', count: submitted.length, message: `${submitted.length} applications sent since the last read` })
+    }
+
+    // A rejection counted once per role, in the employment profile the role was scored under.
+    const lineByApp = new Map()
+    for (const e of eff) if (e.event === 'role/scored' || e.event === 'application/staged') lineByApp.set(e.app_id, e)
+    let profiles = null
+    try { profiles = profilesFor(root) } catch { profiles = null }
+    const profileOfApp = (app) => {
+      const line = lineByApp.get(app)
+      if (!profiles || !line) return profiles ? 'unknown' : null
+      return profileOf(profiles, { profile: line.profile ?? null, track: line.track ?? null, role: line.role ?? '' }).profile ?? 'unknown'
+    }
+    const rejected = new Map()
+    for (const e of eff) {
+      const isRejection = (e.event === 'response/received' && e.kind === 'rejection') || (e.event === 'outcome/recorded' && e.outcome === 'rejection')
+      if (!isRejection || !(Date.parse(e.ts) > since)) continue
+      const key = profileOfApp(e.app_id) ?? 'unknown'
+      rejected.set(key, (rejected.get(key) ?? new Set()).add(e.app_id))
+    }
+    for (const [profile, apps] of rejected) {
+      if (apps.size >= DUE_REJECTIONS) reasons.push({ kind: 'rejections', profile, count: apps.size, message: `${apps.size} rejections in ${profile} since the last read` })
+    }
+
+    // A preference the person changed after the read (the model's own change log; dates are whole days).
+    const changes = join(p.modelSources, 'CHANGES.jsonl')
+    if (existsSync(changes)) {
+      const day = read.written.slice(0, 10)
+      const changed = []
+      for (const line of readFileSync(changes, 'utf8').split('\n')) {
+        if (!line.trim()) continue
+        let c
+        try { c = JSON.parse(line) } catch { continue }
+        if (typeof c.date !== 'string' || c.date < day || !Array.isArray(c.paths)) continue
+        for (const path of c.paths) if (String(path).startsWith('preference/')) changed.push(path)
+      }
+      if (changed.length) {
+        const unique = [...new Set(changed)]
+        reasons.push({ kind: 'preference', paths: unique, message: `the person changed a preference (${unique.join(', ')}) since the last read` })
+      }
+    }
+  }
+  if (asked) reasons.push({ kind: 'asked', message: 'the person asked for the read' })
+  return {
+    due: reasons.length > 0,
+    at: new Date(now).toISOString(),
+    read: read ? { revision: read.revision, written: read.written, agreed: read.agreed?.by ?? null } : null,
+    onboarding: onboard,
+    reasons,
+  }
+}
+
+/** The due answer as short text, for the CLI and the brief. */
+export function asDueText(r) {
+  if (!r.due) return `The read is not due.${r.read ? ` Revision ${r.read.revision}, written ${r.read.written}${r.read.agreed === 'person' ? ', agreed by the person' : ', not agreed yet'}.` : ''}`
+  return ['The read is due:', ...r.reasons.map((x) => `- ${x.message}`)].join('\n')
 }
 
 /** The market data as short text: the totals first, then each profile, then the titles seen most. */

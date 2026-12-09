@@ -75,6 +75,8 @@
 //   hj read market-data [--json]   what the campaign already knows for each profile and title: seen, scored, applied,
 //                                  replies and rejections, from the timeline and hj report's numbers
 //   hj read merge --file <json> [--json]   the three subagents' drafts as one read, with a failed voice named; writes nothing
+//   hj read due [--json] [--asked]  whether the read is out of date and why: no read after onboarding, 10 applications,
+//                                  5 rejections in one profile, a changed preference, or the person asks
 //   hj try <url> [--hax] [--keep] [--keep-copy] [--peak-ok]
 //                 rehearse a role on DeepSeek in a throwaway copy, narrated; --hax runs it through
 //                 the hax bundle's rows and starts from the brief; one line kept in logs/tries.jsonl
@@ -115,7 +117,7 @@ import { join, dirname, resolve } from 'node:path'
 import { tryRun, screen } from '../lib/try.mjs'
 import { tidy, PREFIXES } from '../lib/tidy.mjs'
 import { brief, asBriefText, handoff } from '../lib/state.mjs'
-import { readShow, readSet, readAgree, asReadText, file as readPath, marketData, asMarketText, mergeVoices, asMergedText } from '../lib/read.mjs'
+import { readShow, readSet, readAgree, asReadText, file as readPath, marketData, asMarketText, mergeVoices, asMergedText, readDue, asDueText } from '../lib/read.mjs'
 import { recordFill } from '../lib/fill.mjs'
 import { recordSeen } from '../lib/bank.mjs'
 import { planRefill, verifyPage } from '../lib/refill.mjs'
@@ -853,7 +855,13 @@ function readCmd(sub, { opt }) {
     console.log(asMergedText(r))
     return
   }
-  usage(`unknown read command "${sub ?? ''}": show, set, agree, market-data or merge`)
+  if (sub === 'due') {
+    const r = refused(() => readDue(root, { asked: opt.asked === true }))
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(asDueText(r))
+    return
+  }
+  usage(`unknown read command "${sub ?? ''}": show, set, agree, market-data, merge or due`)
 }
 
 function logCmd({ opt }) {
@@ -1277,7 +1285,7 @@ else if (cmd === 'log') logCmd(parse(all, [], ['done', 'file']))
 else if (cmd === 'refill') refillCmd(parse(all))
 else if (cmd === 'brief') briefCmd(parse(all))
 else if (cmd === 'handoff') handoffCmd(parse(all, [], ['question', 'file']))
-else if (cmd === 'read') readCmd(sub, parse(rest, [], ['correction']))
+else if (cmd === 'read') readCmd(sub, parse(rest, ['asked'], ['correction']))
 else if (cmd === 'tidy') tidyCmd(parse(all, ['yes', 'all']))
 else if (cmd === 'try') tryCmd(parse(all, ['keep', 'hax']))
 else if (cmd === 'source') sourceCmd(sub, parse(rest, ['write'])).catch((err) => { console.error(err.message); process.exit(1) })
