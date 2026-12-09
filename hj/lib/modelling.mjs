@@ -30,7 +30,7 @@ export const BLOCKS = ['identity', 'eligibility', 'preferences', 'evidence', 'di
 export const ACTIONS = ['fill', 'ask', 'research', 'gap', 'skip', 'none']
 export const STATUS = ['testing', 'kept', 'failed', 'done']
 export const EXPECT_KINDS = ['positive', 'interview', 'offer']
-const KEYS = ['schema', 'revision', 'written', 'model_revision', 'headline', 'blocks', 'voices', 'route', 'search', 'gaps', 'would_change', 'agreed']
+const KEYS = ['schema', 'revision', 'written', 'model_revision', 'headline', 'blocks', 'voices', 'route', 'search', 'gaps', 'would_change', 'proposed_rules', 'agreed']
 const BLOCK_KEYS = ['block', 'state', 'action', 'target', 'why']
 const VOICE_KEYS = ['selected', 'why', 'contributions', 'missing', 'raised', 'skipped']
 const ROUTE_KEYS = ['step', 'aim', 'profile', 'from', 'why', 'expect', 'review_at', 'status']
@@ -65,8 +65,16 @@ function shown(plan) {
   return out
 }
 
+// A sentence that makes a new SKIP rule ("... is a SKIP"). A voice may propose one, but only in proposed_rules, where the
+// person answers it; anywhere else it would read as a rule already in force (owner, 2026-12-09: "they can write skip
+// rules but i have to review them, so they discuss it with me").
+const SKIP_RULE = /\b(?:is|are|becomes?|should be|counts? as)\s+(?:a\s+)?SKIP\b/i
+const RULE_KEYS = ['text', 'why', 'raised_by', 'answer', 'words']
+
 function textProblems(plan) {
   const p = []
+  const places = [...shown(plan), ...(plan.voices?.raised ?? []).map((x, i) => [`voices.raised[${i}]`, x])]
+  for (const [at, text] of places) if (typeof text === 'string' && SKIP_RULE.test(text)) p.push(`${at} makes a SKIP rule; a voice proposes it in proposed_rules, for the person to review`)
   for (const [at, text] of shown(plan)) {
     if (/\bvisa\b/i.test(text)) p.push(`${at} says "visa"; the plan never carries that word`)
     if (/\b(?:19|20)\d{2}\b/.test(text)) p.push(`${at} names a year; no dates in prose`)
@@ -205,6 +213,18 @@ export function checkModelling(root, plan, { model = null, profiles = null, audi
   if (!textList(plan.gaps ?? [])) p.push('gaps must be a list of gap ids')
   else if (model) for (const id of plan.gaps ?? []) if (!model.objects?.[id] || !id.startsWith('gap/')) p.push(`gaps names ${id}, which is not a gap in the model`)
   if (!textList(plan.would_change ?? [])) p.push('would_change must be a list of sentences')
+  if (plan.proposed_rules !== undefined) {
+    if (!Array.isArray(plan.proposed_rules)) p.push('proposed_rules must be a list')
+    else for (const [i, r] of plan.proposed_rules.entries()) {
+      const at = `proposed_rules[${i}]`
+      if (!isObj(r)) { p.push(`${at} must be an object with text, why and raised_by`); continue }
+      for (const k of Object.keys(r)) if (!RULE_KEYS.includes(k)) p.push(`${at} has "${k}"; it may have ${RULE_KEYS.join(', ')}`)
+      if (!isText(r.text)) p.push(`${at}.text must state the rule`)
+      if (!isText(r.why)) p.push(`${at}.why must say why the voice proposes it`)
+      if (!isText(r.raised_by)) p.push(`${at}.raised_by must name the voice, or hax`)
+      if (![null, undefined, 'yes', 'no'].includes(r.answer)) p.push(`${at}.answer must be yes, no or not answered yet`)
+    }
+  }
   if (plan.agreed !== undefined) {
     if (!isObj(plan.agreed)) p.push('agreed must be an object with by, at and corrections')
     else {
@@ -251,6 +271,11 @@ export function modellingSet(root, plan, { by = null, model = null, reason = nul
     search: { profiles: plan.search?.profiles ?? [], titles: plan.search?.titles ?? [], places: plan.search?.places ?? [] },
     gaps: plan.gaps ?? [],
     would_change: plan.would_change ?? [],
+    // A rule the person already answered keeps its answer, so the same rule is never asked twice.
+    proposed_rules: (plan.proposed_rules ?? []).map((r) => {
+      const was = (before?.proposed_rules ?? []).find((x) => isObj(r) && isText(r.text) && x.text.trim().toLowerCase() === r.text.trim().toLowerCase())
+      return isObj(r) ? { text: r.text?.trim?.() ?? r.text, why: r.why, raised_by: r.raised_by, answer: was?.answer ?? null, words: was?.words ?? null } : r
+    }),
     agreed: { by: null, at: null, corrections: [] },
   }
   const problems = checkModelling(root, out, { model: modelData, profiles: profilesFor(root), audit })
@@ -262,12 +287,23 @@ export function modellingSet(root, plan, { by = null, model = null, reason = nul
 }
 
 /** The person's agreement to the plan as it stands, with their corrections. A new revision. */
-export function modellingAgree(root, { corrections = [], model = null, reason = null, dryRun = false, now = new Date() } = {}) {
+export function modellingAgree(root, { corrections = [], rules = [], model = null, reason = null, dryRun = false, now = new Date() } = {}) {
   const before = modellingShow(root)
   if (!before) throw new Error('modelling: there is no plan to agree yet; Hax writes one with hj modelling set')
   if (!Array.isArray(corrections) || corrections.some((c) => !isText(c))) throw new Error('modelling agree: corrections must be the person\'s words, one sentence each')
+  // The person's answer to each proposed SKIP rule: yes puts it to Hax to write into their rules in their words; no drops it.
+  const proposed = (before.proposed_rules ?? []).map((r) => ({ ...r }))
+  for (const a of Array.isArray(rules) ? rules : []) {
+    const r = proposed[a?.index]
+    if (!r) throw new Error(`modelling agree: there is no proposed rule ${a?.index}`)
+    if (!['yes', 'no'].includes(a.answer)) throw new Error('modelling agree: a rule\'s answer is yes or no')
+    r.answer = a.answer
+    r.words = isText(a.words) ? a.words.trim() : null
+  }
+  const open = proposed.map((r, i) => (r.answer ? null : `${i}: ${r.text}`)).filter(Boolean)
+  if (open.length) throw new Error(`modelling agree: the person answers each proposed rule first; still open: ${open.join('; ')}`)
   const at = iso(now)
-  const out = { ...before, revision: before.revision + 1, written: at, agreed: { by: 'person', at, corrections: corrections.map((c) => c.trim()) } }
+  const out = { ...before, revision: before.revision + 1, written: at, proposed_rules: proposed, agreed: { by: 'person', at, corrections: corrections.map((c) => c.trim()) } }
   if (dryRun) return { ok: true, dry_run: true, revision: out.revision, plan: out, file: display(root, file(root)), reason }
   writePlan(root, out)
   const commit = commitAll(root, 'modelling agree', `r${out.revision}`)

@@ -573,9 +573,10 @@ const TOOLS = [
   },
   {
     name: 'modelling_agree',
-    description: 'Record that the person agrees to the modelling plan as it stands, keeping their corrections in their own words (Plan 025 reworked). A new revision. Nothing in the plan\'s words changes here; write the corrected plan with modelling_set afterwards. Dry run writes nothing.',
+    description: 'Record that the person agrees to the modelling plan as it stands, keeping their corrections in their own words (Plan 025 reworked). A new revision. Every proposed SKIP rule must be answered first, with the person\'s yes or no in rules; a yes is then written into their rules in their words, never applied by the plan itself. Nothing in the plan\'s words changes here; write the corrected plan with modelling_set afterwards. Dry run writes nothing.',
     inputSchema: { type: 'object', required: ['corrections'], properties: {
       corrections: { type: 'array', items: { type: 'string' }, description: 'The person\'s corrections, one sentence each; empty when they agree' },
+      rules: { type: 'array', description: 'The person\'s answer to each proposed SKIP rule', items: { type: 'object', required: ['index', 'answer'], properties: { index: { type: 'integer' }, answer: { type: 'string', enum: ['yes', 'no'] }, words: { type: 'string', description: 'What the person said' } } } },
       model: { type: 'string', description: 'Your model id (for example deepseek-flash)' },
       reason: { type: 'string' },
       dry_run: dryRun,
@@ -894,7 +895,7 @@ async function run(name, a = {}) {
       try { return modellingSet(root, a.plan, { by: a.by, model: a.model, reason: a.reason ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) }
       break
     }
-    case 'modelling_agree': try { return modellingAgree(root, { corrections: a.corrections ?? [], model: a.model ?? null, reason: a.reason ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'modelling_agree': try { return modellingAgree(root, { corrections: a.corrections ?? [], rules: a.rules ?? [], model: a.model ?? null, reason: a.reason ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'modelling_check': try { return modellingCheck(root, { forAction: a.for_action === true }) } catch (err) { fail(err.message) } break
     case 'model_check': try { return modelCheck(root, { strict: a.strict === true }) } catch (err) { fail(err.message) } break
     case 'model_status': try { return modelStatus(root) } catch (err) { fail(err.message) } break

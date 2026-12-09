@@ -69,6 +69,8 @@ voices and the raised items are one object. Compose the plan:
   their profiles; `rules:<n>` for one of their numbered decisions; `market: ...` or `timeline: ...`), `why`, a testable
   `expect` (`kind`, `at_least`, `of`, `days`), `review_at` and `status`;
 - `search` (profiles, titles, places), `gaps` (the gap ids), `would_change`;
+- `proposed_rules`: a SKIP rule a voice wants (`text`, `why`, `raised_by`); only the person makes it a rule, so it
+  never goes in `raised` or a route step;
 - no situation or needs-now narrative.
 
 Write it with `hj modelling set --file <plan.json> --model deepseek-flash`, then `hj modelling check`. If a voice
@@ -81,6 +83,9 @@ expects. Ask them to agree or correct it, and say what the plan means for the ne
 `hj modelling agree --correction "<their words>" --model deepseek-flash`. A correction is a model edit (`hj model set`
 or `add`, with its source) or a new plan revision, and Hax says what changed. Never agree for them, and never act
 unwatched on an unagreed or stale plan: `hj modelling check --for-action` decides.
+
+Talk each proposed rule through first: what it would skip, which of their rules it touches. Record the answer with
+`--rule <n>=yes|no:<their words>`; no agreement while one is open. A yes goes into their rules in their words.
 
 ## Cost
 

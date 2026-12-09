@@ -76,7 +76,7 @@
 //   hj modelling show [--json]      Hax's modelling plan: the blocks and their actions, the selected voices and their
 //                                  contributions, the route hypotheses, the search, the gaps and the person's agreement
 //   hj modelling set --file <json> --model <id> [--by agent|owner] [--dry-run] [--json]   the next revision of the plan
-//   hj modelling agree [--correction <text> ...] --model <id> [--dry-run] [--json]   the person's agreement
+//   hj modelling agree [--correction <text> ...] [--rule <n>=yes|no[:words] ...] --model <id> [--dry-run] [--json]   the person's agreement
 //   hj modelling check [--for-action] [--json]   the plan against the model and the audit; --for-action needs agreement
 //   hj modelling plan [--json]      the plan the audit and the selection rules propose, before the voices run; writes nothing
 //   hj modelling merge --file <json> [--selection <json>] [--json]   the voice contributions as one voices object
@@ -929,8 +929,14 @@ function modellingCmd(sub, { opt }) {
   }
   if (sub === 'agree') {
     if (!opt.model) usage('modelling agree needs --model <id> (for example deepseek-flash)')
-    const r = refused(() => modellingAgree(root, { corrections: opt.correction, model: opt.model, reason: opt.reason ?? null, dryRun: dry(opt) }))
-    if (!dry(opt)) recordWrite(root, { tool: 'modelling_agree', args: { corrections: opt.correction, model: opt.model, reason: opt.reason ?? null }, result: r, client: 'hj modelling (command line)' })
+    // --rule <n>=yes|no[:the person's words], once per proposed rule.
+    const rules = (opt.rule ?? []).map((s) => {
+      const m = /^(\d+)=(yes|no)(?::(.*))?$/.exec(String(s).trim())
+      if (!m) usage('modelling agree --rule takes <n>=yes or <n>=no, with the person\'s words after a colon')
+      return { index: Number(m[1]), answer: m[2], words: m[3]?.trim() || null }
+    })
+    const r = refused(() => modellingAgree(root, { corrections: opt.correction, rules, model: opt.model, reason: opt.reason ?? null, dryRun: dry(opt) }))
+    if (!dry(opt)) recordWrite(root, { tool: 'modelling_agree', args: { corrections: opt.correction, rules, model: opt.model, reason: opt.reason ?? null }, result: r, client: 'hj modelling (command line)' })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     if (r.dry_run) { console.log(`dry run: would write modelling plan revision ${r.revision}; nothing written.`); return }
     console.log(`modelling plan agreed, revision ${r.revision}${r.plan.agreed.corrections.length ? `; corrections kept: ${r.plan.agreed.corrections.join(' | ')}` : ''}`)
@@ -1394,7 +1400,7 @@ else if (cmd === 'log') logCmd(parse(all, [], ['done', 'file']))
 else if (cmd === 'refill') refillCmd(parse(all))
 else if (cmd === 'brief') briefCmd(parse(all))
 else if (cmd === 'handoff') handoffCmd(parse(all, [], ['question', 'file']))
-else if (cmd === 'modelling') modellingCmd(sub, parse(rest, ['for-action', 'asked'], ['correction']))
+else if (cmd === 'modelling') modellingCmd(sub, parse(rest, ['for-action', 'asked'], ['correction', 'rule']))
 else if (cmd === 'tidy') tidyCmd(parse(all, ['yes', 'all']))
 else if (cmd === 'try') tryCmd(parse(all, ['keep', 'hax']))
 else if (cmd === 'source') sourceCmd(sub, parse(rest, ['write'])).catch((err) => { console.error(err.message); process.exit(1) })

@@ -255,3 +255,30 @@ test('025 review: a route rests only on grounds that exist and may be used', () 
   }
 })
 
+test('025: a voice may propose a SKIP rule, but only for the person to review, and the plan waits for their answer', () => {
+  const o = owner()
+  try {
+    const opts = { by: 'agent', model: 'deepseek-flash' }
+    const rule = 'A hard upper second with no equivalent clause is a SKIP'
+    // A SKIP rule slipped into the voices' notes is refused: it belongs in proposed_rules.
+    const hidden = JSON.parse(JSON.stringify(planFor(o.dir)))
+    hidden.voices.raised = [`route: ${rule}`]
+    assert.throws(() => modellingSet(o.dir, hidden, opts), /proposed_rules/)
+    // Proposed for review, it is written unanswered.
+    const proposed = planFor(o.dir, { proposed_rules: [{ text: rule, why: 'schemes filter on the class', raised_by: 'route' }] })
+    const w = modellingSet(o.dir, proposed, opts)
+    assert.equal(w.plan.proposed_rules[0].answer, null)
+    // The person cannot agree the plan while a proposed rule is unanswered.
+    assert.throws(() => modellingAgree(o.dir, {}), /proposed rule/)
+    // Answered, the plan is agreed and the answer kept in their words.
+    const a = modellingAgree(o.dir, { rules: [{ index: 0, answer: 'no', words: 'rule 2 covers the 2:1 ask' }] })
+    assert.equal(a.plan.agreed.by, 'person')
+    assert.deepEqual([a.plan.proposed_rules[0].answer, a.plan.proposed_rules[0].words], ['no', 'rule 2 covers the 2:1 ask'])
+    // A later revision keeps the answer for the same rule, so it is not asked twice.
+    const again = modellingSet(o.dir, proposed, opts)
+    assert.equal(again.plan.proposed_rules[0].answer, 'no')
+  } finally {
+    o.done()
+  }
+})
+
