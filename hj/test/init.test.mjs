@@ -204,3 +204,16 @@ test('findRoot: without HAXJOBS_HOME, a folder with no manifest still refuses an
     if (before !== undefined) process.env.HAXJOBS_HOME = before
   }
 })
+
+test('022: an explicit id is used as given, and a taken or badly formed one is refused', () => {
+  const h = home()
+  try {
+    const r = initPerson('Sam Okafor', { home: h, id: 'sam-okafor' })
+    assert.equal(r.id, 'sam-okafor')
+    assert.equal(r.dir, join(h, 'people', 'sam-okafor'))
+    assert.throws(() => initPerson('Sam Okafor', { home: h, id: 'sam-okafor' }), /taken/)
+    assert.throws(() => initPerson('Ada Example', { home: h, id: 'Ada Example' }), /lowercase letters/)
+  } finally {
+    rmSync(h, { recursive: true, force: true })
+  }
+})
