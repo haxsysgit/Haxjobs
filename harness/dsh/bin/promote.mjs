@@ -30,6 +30,12 @@ export const SUITES = [
   ['node', ['campaign/bin/lint.mjs', '--test']],
 ]
 
+/** The plugin contract tests are not run by a promotion (they spend a model call); --check names them when plugin rows changed. */
+export const CONTRACT_TESTS = ['harness/dsh/haxjobs/contract/*.contract.mjs']
+export function contractTestsChanged(files) {
+  return (files ?? []).some((f) => f.startsWith('harness/dsh/haxjobs/') || f.startsWith('harness/dsh/hax/'))
+}
+
 /** Turns the dev worktree's absolute paths into live's, and back. */
 export const toLive = (text, dev = DEV, live = LIVE) => text.replace(new RegExp(`${dev.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=[/'"\\s]|$)`, 'gm'), live)
 
@@ -73,7 +79,9 @@ function main() {
   if (!p.commits.length && !p.machine.length) blockers.push('nothing to promote: dev has no commits campaign lacks')
   if (p.clash.length) blockers.push(`live has its own uncommitted changes to files dev changed: ${p.clash.join(', ')}`)
   if (arg === '--check') {
-    console.log(JSON.stringify({ ...p, blockers }, null, 2))
+    const contract = contractTestsChanged(p.files) ? { changed: true, not_run: CONTRACT_TESTS } : { changed: false, not_run: [] }
+    if (contract.not_run.length) console.error(`contract tests not run (they spend a model call): ${contract.not_run.join(', ')}`)
+    console.log(JSON.stringify({ ...p, blockers, contract }, null, 2))
     process.exitCode = blockers.length ? 1 : 0
     return
   }
