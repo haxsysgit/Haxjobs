@@ -33,6 +33,16 @@ export function trustOf(source) {
 }
 
 /** Problems in registry.json, one line each; [] when it is sound. `skills` names the skill folders that exist. */
+/** Plan 023: the machine-readable registry, version 2: exact matches, and skills by action. */
+export const REGISTRY_SCHEMA = 'hax.sites/2'
+export const SITE_ACTIONS = ['browse', 'apply', 'watch', 'connect', 'people', 'message', 'profile']
+const HOST_GLOB = /^[a-z0-9*]([a-z0-9*-]*[a-z0-9*])?(\.[a-z0-9*]([a-z0-9*-]*[a-z0-9*])?)*$/i
+
+/** A host glob: labels of letters, digits, hyphens and stars; a lone star is any host. */
+export function isHostGlob(host) {
+  return typeof host === 'string' && HOST_GLOB.test(host.trim())
+}
+
 export function checkRegistry(registry, skills = []) {
   const errs = []
   const kinds = Object.keys(registry.kinds ?? {})
@@ -51,6 +61,22 @@ export function checkRegistry(registry, skills = []) {
     if (!SENSITIVITY.includes(s.bot_sensitivity)) errs.push(`${id}: bot_sensitivity "${s.bot_sensitivity}" is not low, medium or high`)
     if (!Array.isArray(s.hosts) || s.hosts.length === 0) errs.push(`${id}: hosts must list at least one host`)
     for (const sk of s.skills ?? []) if (skills.length && !skills.includes(sk)) errs.push(`${id}: skill "${sk}" has no folder in .agents/skills`)
+    // Plan 023: the machine-readable fields, for every site, once the registry declares version 2.
+    if (registry.schema === REGISTRY_SCHEMA) {
+      if (!Array.isArray(s.match) || s.match.length === 0) errs.push(`${id}: no match`)
+      for (const m of s.match ?? []) {
+        if (!isHostGlob(m?.host)) errs.push(`${id}: match "${m?.host}" is not a host glob`)
+        if (m?.path !== undefined && (typeof m.path !== 'string' || !m.path.startsWith('/'))) errs.push(`${id}: match path "${m?.path}" must start with /`)
+      }
+      const actions = s.actions ?? {}
+      for (const a of Object.keys(actions)) if (!SITE_ACTIONS.includes(a)) errs.push(`${id}: action ${a} is not one of ${SITE_ACTIONS.join(', ')}`)
+      if (s.skills?.length) {
+        const inActions = new Set(Object.values(actions).flatMap((a) => a?.skills ?? []))
+        for (const sk of s.skills) if (!inActions.has(sk)) errs.push(`${id}: skill ${sk} is in skills but in no action`)
+        if (!s.default_action) errs.push(`${id}: no default_action`)
+        else if (!actions[s.default_action]) errs.push(`${id}: default_action ${s.default_action} has no entry in actions`)
+      }
+    }
   }
   // Plan 012.5: every high site carries a sound pace block (human mode).
   errs.push(...checkPace(registry))
