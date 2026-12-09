@@ -18,6 +18,8 @@
 //   hj model check [--strict] [--json]   identity, names, build and determinism; --strict refuses a legacy id
 //   hj model status [--json]   revision, objects by type, the name registry, legacy ids, whether the built file matches
 //   hj model names [--write] [--json]   the canonical name registry; --write regenerates it from the objects (Plan 028)
+//   hj model rename <old> <new> --why <text> [--dry-run] [--json]   one object id and every reference to it, atomically
+//   hj model merge <from> <into> --why <text> [--dry-run] [--json]   one object into another of its type, every reference rewritten
 //   hj hold set|lift <id ...>|--company <c> --reason --by --model; hj hold list   put roles or contacts aside (013.5 E)
 //   hj save <app_id ...> --reason --by --model; hj save list; hj unsave <app_id ...>   saved roles (013.5 G)
 //   hj op list | plan <name> --app <id> | run <name> --app <id> --by --model   operations, the app's and Hax's (017k)
@@ -139,7 +141,7 @@ import { savePosting } from '../lib/posting.mjs'
 import { findSite, asSiteText } from '../lib/sites.mjs'
 import { add as documentAdd, text as documentText, list as documentList, asText as asDocumentText } from '../lib/document.mjs'
 import { where as onboardingWhere, note as addNote, notes as listNotes, asNotesText, set as setOnboarding, ask as askOnboard, gaps as onboardGaps, asGapsText, positioning as setPositioning, finish as finishOnboarding, view as onboardView } from '../lib/onboard.mjs'
-import { modelSet, modelAdd } from '../lib/modelset.mjs'
+import { modelSet, modelAdd, modelRename, modelMerge } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds, asHoldList } from '../lib/hold.mjs'
 import { loadAgencies, addBranch, recordCall, setRegistration, dueCalls, asAgencyList, asAgencyShow, asAgencyDue } from '../lib/agency.mjs'
@@ -165,6 +167,8 @@ const USAGE = `usage:
   hj model check [--strict] [--json]
   hj model status [--json]
   hj model names [--write] [--json]
+  hj model rename <old> <new> --why <text> [--dry-run] [--json]
+  hj model merge <from> <into> --why <text> [--dry-run] [--json]
   hj next [--json]
   hj today [--json]
   hj agency list [--json]
@@ -452,6 +456,16 @@ function modelCmd(sub, { pos, opt }) {
     let r
     try { r = modelAdd(root, { id: pos[0], values, source: opt.source ?? null, sourceId: opt['source-id'] ?? null, sourceName: opt['source-name'] ?? null, why: opt.why, status: opt.status, usage: opt.usage, dryRun: dry(opt) }) } catch (err) { r = { ok: false, error: err.message } }
     printModelChange(r, opt)
+  } else if (sub === 'rename' || sub === 'merge') {
+    const what = sub === 'rename' ? ['old', 'new'] : ['from', 'into']
+    if (!pos[0] || !pos[1] || !opt.why) usage(`model ${sub} needs <${what[0]}> <${what[1]}> --why <text>`)
+    const r = refused(() => sub === 'rename'
+      ? modelRename(root, { from: pos[0], to: pos[1], why: opt.why, dryRun: dry(opt) })
+      : modelMerge(root, { from: pos[0], into: pos[1], why: opt.why, dryRun: dry(opt) }))
+    if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
+    if (!r.ok) { console.error(r.error); process.exit(1) }
+    const did = sub === 'rename' ? `renamed ${r.from} to ${r.to}` : `merged ${r.from} into ${r.into}`
+    console.log(r.dry_run ? `dry run: would have ${did}; nothing written` : `${did}: ${r.citations.length} file${r.citations.length === 1 ? '' : 's'} rewritten, ${r.objects_changed} object${r.objects_changed === 1 ? '' : 's'} changed, model revision ${r.revision}`)
   } else if (sub === 'check') {
     const r = modelCheck(root, { strict: opt.strict === true })
     if (opt.json) { console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1) }

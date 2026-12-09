@@ -26,7 +26,7 @@ import { addProfile, cutProfile, setGates } from '../lib/profile.mjs'
 import { positioning as setPositioning, finish as finishOnboarding, view as onboardView } from '../lib/onboard.mjs'
 import { add as documentAdd, text as documentText, list as documentList } from '../lib/document.mjs'
 import { note as addNote, notes as listNotes, set as setOnboarding, ask as askOnboard, gaps as onboardGaps } from '../lib/onboard.mjs'
-import { modelSet, modelAdd } from '../lib/modelset.mjs'
+import { modelSet, modelAdd, modelRename, modelMerge } from '../lib/modelset.mjs'
 import { modelCheck, modelStatus, modelNames } from '../lib/modelmanage.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds } from '../lib/hold.mjs'
@@ -552,6 +552,26 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { dry_run: dryRun } },
   },
   {
+    name: 'model_rename',
+    description: 'Rename one applicant-model object id and every reference to it in the same transaction (Plan 028): the object file, the name registry, the other objects\' paths and meta, the citations in roles, CVs, profiles and the answer bank, model/renames.json and the change log. A reference that cannot be rewritten fails and nothing changes. dry_run writes nothing.',
+    inputSchema: { type: 'object', required: ['from', 'to', 'why'], properties: {
+      from: { type: 'string', description: 'The object id as it is, for example skill/py' },
+      to: { type: 'string', description: 'The object id it becomes, same type, for example skill/python' },
+      why: { type: 'string', description: 'Why the id changes' },
+      dry_run: dryRun,
+    } },
+  },
+  {
+    name: 'model_merge',
+    description: 'Merge one applicant-model object into another of the same type (Plan 028), keeping the second and adding the first\'s name and aliases, themes, related paths, seen_in and achievement details; every reference moves to the second, the first is removed, and the rename map and change log record it. Fields that disagree stop the merge. dry_run writes nothing.',
+    inputSchema: { type: 'object', required: ['from', 'into', 'why'], properties: {
+      from: { type: 'string', description: 'The object id to remove, for example skill/py3' },
+      into: { type: 'string', description: 'The object id to keep, same type, for example skill/python' },
+      why: { type: 'string', description: 'Why they are one object' },
+      dry_run: dryRun,
+    } },
+  },
+  {
     name: 'read_show',
     description: "Hax's read of the person and the route it recommends, as it stands (Plan 025), with its revision, the subagents' voices and whether the person has agreed it. Read-only; null when no read has been written yet.",
     inputSchema: { type: 'object', properties: {} },
@@ -832,6 +852,8 @@ async function run(name, a = {}) {
     case 'map_check': try { return checkMap(root) } catch (err) { fail(err.message) } break
     case 'model_check': try { return modelCheck(root, { strict: a.strict === true }) } catch (err) { fail(err.message) } break
     case 'model_status': try { return modelStatus(root) } catch (err) { fail(err.message) } break
+    case 'model_rename': try { return modelRename(root, { from: a.from, to: a.to, why: a.why, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'model_merge': try { return modelMerge(root, { from: a.from, into: a.into, why: a.why, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'model_names': try { return modelNames(root) } catch (err) { fail(err.message) } break
     case 'model_names_write': try { return modelNames(root, { write: true, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'read_show': {

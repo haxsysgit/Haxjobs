@@ -2638,6 +2638,8 @@ window.__ModuleLoader__.load({
       model_status: { read: true, say: () => 'Read the model at a glance' },
       model_names: { read: true, say: () => 'Read the model names' },
       model_names_write: { say: () => 'Wrote the model name registry' },
+      model_rename: { say: (a) => joinBits('Renamed a model object', a?.to ?? '') },
+      model_merge: { say: (a) => joinBits('Merged two model objects', a?.into ?? '') },
       cv_edit: { say: (a) => joinBits('Edited a CV', a?.name ?? '') },
       pack: { say: (a) => joinBits('Packed the application', role$(a)) },
       lint: { read: true, say: () => 'Checked the wording against your rules' },

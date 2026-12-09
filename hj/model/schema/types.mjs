@@ -11,7 +11,7 @@ export const STATUS = ['user_reported', 'document_reported', 'derived', 'unresol
 export const OUT_STATUS = ['user_reported', 'document_reported', 'derived']
 export const USAGE = ['usable', 'qualify_if_used', 'form_only', 'confirm_first', 'history_only']
 export const META_KEYS = ['source', 'status', 'usage', 'usage_note', 'basis', 'recorded_on']
-export const CHANGE_ACTIONS = ['added', 'corrected', 'moved_to_history', 'usage_changed', 'schema_changed']
+export const CHANGE_ACTIONS = ['added', 'corrected', 'moved_to_history', 'usage_changed', 'schema_changed', 'renamed', 'merged']
 export const SKILL_KINDS = ['language', 'framework', 'library', 'database', 'platform', 'tool', 'practice', 'domain']
 /** Skill kinds lint looks for by name in a sentence. Practices and domains are ordinary words ("testing"). */
 export const NAMED_KINDS = ['language', 'framework', 'library', 'database', 'platform', 'tool']

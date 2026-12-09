@@ -10,7 +10,7 @@ import { existsSync, readFileSync, writeFileSync, rmSync, mkdirSync, readdirSync
 import { join, dirname } from 'node:path'
 import { createHash } from 'node:crypto'
 import { CODE_ROOT } from './code.mjs'
-import { paths } from './root.mjs'
+import { display, paths } from './root.mjs'
 import { withLock } from './lock.mjs'
 import { loadObjects, checkObjects, checkChanges, buildModel, formOnlyValues, scanForValues } from '../model/lib/objects.mjs'
 import { checkBank } from '../model/lib/bank.mjs'
@@ -55,10 +55,14 @@ function transaction(root, change, { dryRun }) {
     mkdirSync(dirname(file), { recursive: true })
     writeFileSync(file, text)
   }
+  const remove = (file) => {
+    if (!touched.has(file)) touched.set(file, existsSync(file) ? readFileSync(file, 'utf8') : null)
+    rmSync(file, { force: true })
+  }
   const undo = () => { for (const [f, was] of touched) { if (was === null) rmSync(f, { force: true }); else writeFileSync(f, was) } }
   return withLock(join(p.modelSources, 'model.json'), () => {
     let info
-    try { info = change(put) } catch (err) { undo(); return { ok: false, error: err.message } }
+    try { info = change(put, remove) } catch (err) { undo(); return { ok: false, error: err.message } }
     const b = buildHere(root)
     if (b.problems.length) { undo(); return { ok: false, error: `the build refused, so nothing was changed:\n- ${b.problems.join('\n- ')}`, ...info } }
     // Plan 028: a write keeps the name registry in step and refuses a duplicate canonical name or alias. Nothing is
@@ -171,5 +175,178 @@ export function modelAdd(root, { id, values, source = null, sourceId = null, sou
     lines.push({ source: src.id, action: 'added', paths: [id], why })
     bump(root, put, date, lines)
     return { id, source: src.id, source_written: src.added ? src.id : null }
+  }, { dryRun })
+}
+
+
+// ---- Plan 028 slice 2: rename and merge, atomically ----
+//
+// A rename or a merge changes an object id, and every reference to it in the same transaction: the objects' path
+// fields and meta, the citations in role files, the CVs, profiles and the answer bank, the rename map and the change
+// log. A reference that cannot be rewritten fails the transaction and every byte goes back. `hj model check` then
+// verifies the names and the build.
+
+const TEXT_FILE = /\.(md|json|html|txt|ya?ml)$/i
+const escapeRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const tokenRe = (id) => new RegExp(`(?<![A-Za-z0-9_-])${escapeRe(id)}(?![A-Za-z0-9_-])`, 'g')
+
+function replaceToken(text, from, to) {
+  if (typeof text !== 'string' || !text.includes(from)) return text
+  return text.replace(tokenRe(from), to)
+}
+
+function replaceDeep(value, from, to) {
+  if (typeof value === 'string') return replaceToken(value, from, to)
+  if (Array.isArray(value)) return value.map((x) => replaceDeep(x, from, to))
+  if (value && typeof value === 'object') {
+    const out = {}
+    for (const [k, v] of Object.entries(value)) out[k] = k === 'id' ? v : replaceDeep(v, from, to)
+    return out
+  }
+  return value
+}
+
+function rewriteModelObjects(modelSources, from, to, put) {
+  let changed = 0
+  for (const { file, obj, error } of loadObjects(modelSources)) {
+    if (error || !obj) continue
+    const before = JSON.stringify(obj)
+    const next = {
+      ...obj,
+      values: replaceDeep(obj.values, from, to),
+      meta: replaceDeep(obj.meta, from, to),
+      history: replaceDeep(obj.history ?? [], from, to),
+    }
+    if (JSON.stringify(next) !== before) {
+      put(join(modelSources, file), JSON.stringify(next, null, 2) + '\n')
+      changed++
+    }
+  }
+  return changed
+}
+
+const textFile = (f) => Boolean(f) && existsSync(f) && statSync(f).isFile() && TEXT_FILE.test(f)
+function walkText(dir, out) {
+  if (!existsSync(dir)) return
+  for (const name of readdirSync(dir)) {
+    if (name === 'secrets' || name === 'mail' || name === 'documents') continue
+    const f = join(dir, name)
+    if (statSync(f).isDirectory()) walkText(f, out)
+    else if (textFile(f)) out.add(f)
+  }
+}
+
+/** The files that may cite a model path: roles, CVs, profiles, the bank, the targeting and the surfaces. */
+export function citationFiles(root) {
+  const p = paths(root)
+  const out = new Set()
+  for (const f of [p.bank, p.profiles, p.targeting, p.personRules, p.decisions, p.policy,
+    join(p.root, 'campaign', 'owner-actions.md'), join(p.root, 'campaign', 'companies.md')]) if (textFile(f)) out.add(f)
+  for (const d of [p.applications, p.cvDir, join(p.root, 'campaign', 'surfaces'), join(p.root, 'campaign', 'network'),
+    join(p.root, 'campaign', 'events'), join(p.root, 'campaign', 'outreach')]) walkText(d, out)
+  return [...out].sort()
+}
+
+function rewriteCitations(root, from, to, put) {
+  const changed = []
+  for (const f of citationFiles(root)) {
+    const text = readFileSync(f, 'utf8')
+    const next = replaceToken(text, from, to)
+    if (next !== text) { put(f, next); changed.push(display(root, f)) }
+  }
+  // A reference the rewrite could not read or convert must fail the whole transaction, never leave a dangling one.
+  for (const f of citationFiles(root)) {
+    if (tokenRe(from).test(readFileSync(f, 'utf8'))) throw new Error(`hj model: ${display(root, f)} still holds ${from} after the rewrite; nothing was changed`)
+  }
+  return changed
+}
+
+function addRename(modelSources, from, to, put) {
+  const file = join(modelSources, 'renames.json')
+  const before = existsSync(file) ? readJson(file) : { note: 'Old id to new id, kept for good: old work logs and the timeline still say the old ids.' }
+  const objects = { ...(before.objects ?? {}), [from]: to }
+  put(file, JSON.stringify({ ...before, objects }, null, 2) + '\n')
+}
+
+function mergeValues(into, from) {
+  const a = JSON.parse(JSON.stringify(into.values ?? {}))
+  const b = from.values ?? {}
+  const aliases = new Set(Array.isArray(a.aliases) ? a.aliases : [])
+  for (const [field, val] of Object.entries(b)) {
+    if (val === null || val === undefined) continue
+    if (a[field] === undefined || a[field] === null) { a[field] = JSON.parse(JSON.stringify(val)); continue }
+    if (JSON.stringify(a[field]) === JSON.stringify(val)) continue
+    if (['aliases', 'themes', 'related', 'seen_in'].includes(field) && Array.isArray(a[field]) && Array.isArray(val)) {
+      a[field] = [...new Set([...a[field], ...val])]
+      continue
+    }
+    if (field === 'details' && Array.isArray(a.details) && Array.isArray(val)) {
+      const byKey = new Map(a.details.map((d) => [d?.key, d]))
+      for (const d of val) {
+        if (!d || typeof d.key !== 'string') throw new Error(`hj model merge: ${from.id} has a detail with no key`)
+        if (!byKey.has(d.key)) { a.details.push(JSON.parse(JSON.stringify(d))); byKey.set(d.key, d) }
+        else if (JSON.stringify(byKey.get(d.key)) !== JSON.stringify(d)) throw new Error(`hj model merge: ${from.id} and ${into.id} disagree on detail #${d.key}; fix it with hj model set first`)
+      }
+      continue
+    }
+    if ((field === 'name' || field === 'title') && typeof val === 'string') { aliases.add(val); continue }
+    throw new Error(`hj model merge: ${from.id} and ${into.id} disagree on ${field}; set the right value with hj model set first, then merge`)
+  }
+  const mergedAliases = [...new Set([...(Array.isArray(a.aliases) ? a.aliases : []), ...aliases])].sort()
+  if (mergedAliases.length) a.aliases = mergedAliases
+  return a
+}
+
+/** Renames one object id and every reference to it, or changes nothing. */
+export function modelRename(root, { from, to, why, date = today(), dryRun = false } = {}) {
+  const a = OBJ_ID.exec(String(from ?? ''))
+  const b = OBJ_ID.exec(String(to ?? ''))
+  if (!a || !b) throw new Error('hj model rename: from and to must be object ids such as skill/py and skill/python')
+  if (a[1] !== b[1]) throw new Error(`hj model rename: a rename keeps the type, so ${from} can only become ${a[1]}/<slug>`)
+  if (from === to) throw new Error(`hj model rename: ${from} is already its own name`)
+  if (!why) throw new Error('hj model rename: --why is required')
+  const p = paths(root)
+  const oldFile = join(p.modelSources, a[1], `${a[2]}.json`)
+  const newFile = join(p.modelSources, b[1], `${b[2]}.json`)
+  if (!existsSync(oldFile)) throw new Error(`hj model rename: ${from} is not in the model`)
+  if (existsSync(newFile)) throw new Error(`hj model rename: ${to} is already in the model; use hj model merge to combine them`)
+  return transaction(root, (put, remove) => {
+    const obj = readJson(oldFile)
+    obj.id = to
+    remove(oldFile)
+    put(newFile, JSON.stringify(obj, null, 2) + '\n')
+    const objects = rewriteModelObjects(p.modelSources, from, to, put)
+    const files = rewriteCitations(root, from, to, put)
+    addRename(p.modelSources, from, to, put)
+    const revision = bump(root, put, date, [{ action: 'renamed', paths: [from, to], why }])
+    return { from, to, citations: files, objects_changed: objects, change_revision: revision }
+  }, { dryRun })
+}
+
+/** Merges one object into another of the same type and rewrites every reference, or changes nothing. */
+export function modelMerge(root, { from, into, why, date = today(), dryRun = false } = {}) {
+  const a = OBJ_ID.exec(String(from ?? ''))
+  const b = OBJ_ID.exec(String(into ?? ''))
+  if (!a || !b) throw new Error('hj model merge: from and into must be object ids such as skill/py3 and skill/python')
+  if (a[1] !== b[1]) throw new Error(`hj model merge: ${from} and ${into} are different types; merge keeps the type`)
+  if (from === into) throw new Error('hj model merge: from and into are the same object')
+  if (!why) throw new Error('hj model merge: --why is required')
+  const p = paths(root)
+  const fromFile = join(p.modelSources, a[1], `${a[2]}.json`)
+  const intoFile = join(p.modelSources, b[1], `${b[2]}.json`)
+  if (!existsSync(fromFile)) throw new Error(`hj model merge: ${from} is not in the model`)
+  if (!existsSync(intoFile)) throw new Error(`hj model merge: ${into} is not in the model`)
+  const fromObj = readJson(fromFile)
+  const intoObj = readJson(intoFile)
+  const values = mergeValues(intoObj, fromObj)
+  return transaction(root, (put, remove) => {
+    const next = { ...intoObj, values, history: [...(intoObj.history ?? []), ...(fromObj.history ?? [])] }
+    put(intoFile, JSON.stringify(next, null, 2) + '\n')
+    remove(fromFile)
+    const objects = rewriteModelObjects(p.modelSources, from, into, put)
+    const files = rewriteCitations(root, from, into, put)
+    addRename(p.modelSources, from, into, put)
+    const revision = bump(root, put, date, [{ action: 'merged', paths: [from, into], why }])
+    return { from, into, citations: files, objects_changed: objects, change_revision: revision }
   }, { dryRun })
 }
