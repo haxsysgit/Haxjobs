@@ -266,8 +266,8 @@ const TOOLS = [
   },
   {
     name: 'site_find',
-    description: 'Look a careers site or job board up in the shared site registry (Plan 021): what kind it is, how to watch it, how an application goes in, its bot sensitivity, the skills to load, and the employers this person records on it. Give a host or URL, or a platform. Use this instead of reading the registry file.',
-    inputSchema: { type: 'object', properties: { host: { type: 'string', description: 'A host or a URL' }, platform: { type: 'string', description: 'A registry platform, such as ashby' } } },
+    description: 'Look a careers site or job board up in the shared site registry (Plan 021, Plan 023): what kind it is, how to watch it, how an application goes in, its bot sensitivity, the skills to load, the employers this person records on it, and for a full URL the action and that action\'s skills. Give a full url, a host or URL, or a platform. Use this instead of reading the registry file.',
+    inputSchema: { type: 'object', properties: { url: { type: 'string', description: 'A full URL; the reply names its action and skills' }, host: { type: 'string', description: 'A host or a URL' }, platform: { type: 'string', description: 'A registry platform, such as ashby' } } },
   },
   {
     name: 'site_set',
@@ -660,7 +660,12 @@ async function run(name, a = {}) {
       if (!r.ok) fail(r.report)
       return r
     }
-    case 'site_find': if (!a.host && !a.platform) fail('give host or platform'); try { return findSite(root, { host: a.host ?? null, platform: a.platform ?? null }) } catch (err) { fail(err.message) } break
+    case 'site_find': {
+      const host = a.url ?? a.host
+      if (!host && !a.platform) fail('give url, host or platform')
+      try { return findSite(root, { host: host ?? null, platform: a.platform ?? null }) } catch (err) { fail(err.message) }
+      break
+    }
     case 'document_add': try { return documentAdd(root, { file: a.file, what: a.what ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'document_text': if (!a.name) fail('name is required'); try { return documentText(root, { name: a.name, force: a.force === true }) } catch (err) { fail(err.message) } break
     case 'document_list': return documentList(root)

@@ -71,7 +71,8 @@
 //                 the hax bundle's rows and starts from the brief; one line kept in logs/tries.jsonl
 //   hj tidy [--yes] [--all]         list the temp folders hj left behind; --yes removes them
 //   hj site find <host|url> | --platform <platform> [--json]   the shared site registry's record: kind, watch, apply,
-//                                  bot sensitivity, skills, and the employers this person records on it (Plan 021)
+//                                  bot sensitivity, skills, the employers this person records on it (Plan 021), and for
+//                                  a full URL the action and that action's skills (Plan 023)
 //   hj site set "<employer>" [--add employer|agency|job_board] key=value key+=value ... [--dry-run]
 //   hj site set --platform <platform> key=value key+=value ... [--dry-run]
 //                 change one site record, checked by the source check before it is written (Plan 012.6)

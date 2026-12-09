@@ -46,7 +46,11 @@ and stop.
    for lists like GitHub READMEs; `job_board` for Indeed-like sites; `unknown` when the site does not
    answer a plain request (403, 429, timeout) and nothing else is known.
 6. **Record it.** A new platform gets a registry entry (`hj site set --platform`) (hosts, access, bot sensitivity, watch,
-   apply, skills, evidence). An employer gets a line in `employers.json` with its `kind` (`employer`,
+   apply, skills, evidence) and the fields code reads (Plan 023): `match`, a list of `{ host, path? }` globs (a star is
+   one label or one path segment), `default_action`, and `actions` (browse, apply, watch, connect, people, message,
+   profile), each with its `skills` and the URL path prefixes that mean it. Every skill the site lists must be in one of
+   its actions. `node campaign/bin/sources.mjs` refuses a registry without them (`no match`, `match ... is not a host
+   glob`, `skill ... is in skills but in no action`, `default_action ... has no entry in actions`). An employer gets a line in `employers.json` with its `kind` (`employer`,
    `agency`, or `job_board` for a job site kept there as a warning). Then run
    `node campaign/bin/sources.mjs`: it must say "no problems" (Plan 012). An agency, or an employer known
    only through someone else, is checked before anything is sent to it:

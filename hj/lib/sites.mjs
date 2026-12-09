@@ -180,6 +180,11 @@ export function asSiteText(r) {
     if (s.skills?.length) lines.push(`  skills: ${s.skills.join(', ')}`)
     if (s.notes) lines.push(`  notes: ${s.notes}`)
   }
+  // Plan 023: a full URL also says the action and the skills for it.
+  if (r.match) {
+    lines.push(`  action: ${r.match.action}`)
+    lines.push(`  action skills: ${r.match.skills?.length ? r.match.skills.join(', ') : '(none)'}`)
+  }
   if (r.employers.length) {
     lines.push(`Employers recorded here (${r.employers.length}):`)
     for (const e of r.employers.slice(0, 12)) lines.push(`  - ${e.name}${e.kind ? ` (${e.kind})` : ''}${e.careers_url ? `, ${e.careers_url}` : ''}`)
