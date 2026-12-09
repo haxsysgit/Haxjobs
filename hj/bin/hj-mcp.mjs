@@ -7,7 +7,7 @@ import { createInterface } from 'node:readline'
 import { tmpdir } from 'node:os'
 import { resolve, relative, isAbsolute, join, dirname } from 'node:path'
 import { realpathSync, readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
-import { findRoot, paths, modelRevision } from '../lib/root.mjs'
+import { findRoot, paths, modelRevision, display } from '../lib/root.mjs'
 import { append, readTimeline, check, roleStatus, STATES } from '../lib/timeline.mjs'
 import { checkSource, checkSavedPosting, traceSavedPosting } from '../lib/source.mjs'
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
@@ -36,6 +36,7 @@ import { profileList, showProfile, loadProfiles, route, gate, withProfiles, prof
 import { scriptsReport } from '../lib/scripts.mjs'
 import { existsSync } from 'node:fs'
 import { brief, handoff } from '../lib/state.mjs'
+import { readShow, readSet, readAgree } from '../lib/read.mjs'
 import { recordFill } from '../lib/fill.mjs'
 import { planRefill } from '../lib/refill.mjs'
 import { siteSet, bankAdd, bankSet, logEntry, recordWrite } from '../lib/write.mjs'
@@ -529,6 +530,32 @@ const TOOLS = [
     description: 'Whether the repo map has drifted: a path with no line in repo-map.json, a line for a path that is gone, a generated file whose writer no longer names it, a task naming a missing command or path, or a stale REPO-MAP.md. Run it after adding a folder, a command, a tool or a skill.',
     inputSchema: { type: 'object', properties: {} },
   },
+  {
+    name: 'read_show',
+    description: "Hax's read of the person and the route it recommends, as it stands (Plan 025), with its revision, the subagents' voices and whether the person has agreed it. Read-only; null when no read has been written yet.",
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'read_set',
+    description: "Write the next revision of Hax's read (Plan 025): the headline, situation, needs now, route, the roles to search for, what would change it and the three voices. Every cite names a model path and is checked; search.profiles names the person's own profiles; the read may not carry the word visa, a year or an em dash. A new revision is never agreed until the person agrees it. Dry run writes nothing.",
+    inputSchema: { type: 'object', required: ['read', 'by', 'model'], properties: {
+      read: { type: 'object', description: 'The read: schema, headline, situation, needs_now, route, search, would_change, voices. revision, written and agreed are the read\'s own.' },
+      by: { type: 'string', enum: ['agent', 'owner'], description: 'Who wrote it: the agent, or owner when the person dictated it' },
+      model: { type: 'string', description: 'Your model id (for example deepseek-flash)' },
+      reason: { type: 'string', description: 'Why it was written again, when that helps the work log' },
+      dry_run: dryRun,
+    } },
+  },
+  {
+    name: 'read_agree',
+    description: "Record that the person agrees to the read as it stands, with any corrections in their own words (Plan 025). A new revision: everything Hax does afterwards follows an agreed read. Nothing is changed in the read's words here; write the corrected read with read_set afterwards. Dry run writes nothing.",
+    inputSchema: { type: 'object', required: ['corrections'], properties: {
+      corrections: { type: 'array', items: { type: 'string' }, description: "The person's corrections, one sentence each; empty when they agree as it stands" },
+      model: { type: 'string', description: 'Your model id (for example deepseek-flash), for the work log' },
+      reason: { type: 'string', description: 'Why, when that helps the work log' },
+      dry_run: dryRun,
+    } },
+  },
 ]
 
 class ToolError extends Error {}
@@ -782,6 +809,19 @@ async function run(name, a = {}) {
     case 'surface_due': return { surfaces: liveChecksDue(root) }
     case 'map_where': try { return where(root, String(a.path ?? '')) } catch (err) { fail(err.message) } break
     case 'map_check': try { return checkMap(root) } catch (err) { fail(err.message) } break
+    case 'read_show': {
+      const r = readShow(root)
+      return { read: r, file: display(root, join(root, 'read.json')), exists: Boolean(r) }
+    }
+    case 'read_set': {
+      if (a.read === undefined || a.read === null || typeof a.read !== 'object') fail('read is required: the read as an object')
+      try { return readSet(root, a.read, { by: a.by, model: a.model, reason: a.reason ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) }
+      break
+    }
+    case 'read_agree': {
+      try { return readAgree(root, { corrections: a.corrections ?? [], model: a.model ?? null, reason: a.reason ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) }
+      break
+    }
   }
   return undefined
 }

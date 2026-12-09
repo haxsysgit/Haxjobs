@@ -66,6 +66,12 @@
 //                                  today's inbox, questions waiting, recent outcomes, last handoff
 //   hj handoff --doing <text> --next <text> [--question <text> ...] [--file <path> ...] [--dry-run]
 //                                  write state/handoff.json for the next session
+//   hj read show [--json]          Hax's read of the person and the route it recommends (Plan 025)
+//   hj read set --file <json> --model <id> [--by agent|owner] [--reason <text>] [--dry-run] [--json]
+//                                  the next revision of the read; every cite is checked against the model, every profile
+//                                  against the person's profiles, and a revision is never agreed until the person agrees it
+//   hj read agree [--correction <text> ...] --model <id> [--reason <text>] [--dry-run] [--json]
+//                                  the person's agreement, and the corrections it keeps, as a new revision
 //   hj try <url> [--hax] [--keep] [--keep-copy] [--peak-ok]
 //                 rehearse a role on DeepSeek in a throwaway copy, narrated; --hax runs it through
 //                 the hax bundle's rows and starts from the brief; one line kept in logs/tries.jsonl
@@ -106,6 +112,7 @@ import { join, dirname, resolve } from 'node:path'
 import { tryRun, screen } from '../lib/try.mjs'
 import { tidy, PREFIXES } from '../lib/tidy.mjs'
 import { brief, asBriefText, handoff } from '../lib/state.mjs'
+import { readShow, readSet, readAgree, asReadText, file as readPath } from '../lib/read.mjs'
 import { recordFill } from '../lib/fill.mjs'
 import { recordSeen } from '../lib/bank.mjs'
 import { planRefill, verifyPage } from '../lib/refill.mjs'
@@ -800,6 +807,38 @@ function contactCmd(sub, { pos, opt }) {
   usage(`unknown contact command "${sub ?? ''}"`)
 }
 
+function readCmd(sub, { opt }) {
+  const root = findRoot()
+  const show = (r) => { if (opt.json) { console.log(JSON.stringify(r, null, 2)); return true } return false }
+  if (sub === 'show') {
+    const r = refused(() => readShow(root))
+    if (opt.json) { console.log(JSON.stringify({ read: r, file: display(root, readPath(root)) }, null, 2)); return }
+    console.log(asReadText(r))
+    return
+  }
+  if (sub === 'set') {
+    if (!opt.file) usage('read set needs --file <read.json>')
+    if (!opt.model) usage('read set needs --model <id> (for example deepseek-flash)')
+    const read = JSON.parse(readFileSync(opt.file, 'utf8').replace(/^﻿/, ''))
+    const r = refused(() => readSet(root, read, { by: opt.by ?? 'agent', model: opt.model, reason: opt.reason ?? null, dryRun: dry(opt) }))
+    if (!dry(opt)) recordWrite(root, { tool: 'read_set', args: { by: opt.by ?? 'agent', model: opt.model, reason: opt.reason ?? null, read }, result: r, client: 'hj read (command line)' })
+    if (show(r)) return
+    if (r.dry_run) { console.log(`dry run: would write read revision ${r.revision}; nothing written.`); return }
+    console.log(`read revision ${r.revision}, written ${r.written}${r.changed.length ? `; changed: ${r.changed.join(', ')}` : ''}`)
+    return
+  }
+  if (sub === 'agree') {
+    if (!opt.model) usage('read agree needs --model <id> (for example deepseek-flash)')
+    const r = refused(() => readAgree(root, { corrections: opt.correction, model: opt.model, reason: opt.reason ?? null, dryRun: dry(opt) }))
+    if (!dry(opt)) recordWrite(root, { tool: 'read_agree', args: { corrections: opt.correction, model: opt.model, reason: opt.reason ?? null }, result: r, client: 'hj read (command line)' })
+    if (show(r)) return
+    if (r.dry_run) { console.log(`dry run: would write read revision ${r.revision}; nothing written.`); return }
+    console.log(`read agreed, revision ${r.revision}${r.read.agreed.corrections.length ? `; corrections kept: ${r.read.agreed.corrections.join(' | ')}` : ''}`)
+    return
+  }
+  usage(`unknown read command "${sub ?? ''}": show, set or agree`)
+}
+
 function logCmd({ opt }) {
   const r = refused(() => logEntry(findRoot(), { title: opt.title, agent: opt.agent, asked: opt.asked, done: opt.done, files: opt.file, check: opt.check, undo: opt.undo, notDone: opt['not-done'], replication: opt.replication, date: opt.date, dryRun: dry(opt) }))
   if (r.dry_run) { console.log(`dry run: would append to ${r.files.join(', ')}; nothing written.\n${r.entry}`); return }
@@ -1221,6 +1260,7 @@ else if (cmd === 'log') logCmd(parse(all, [], ['done', 'file']))
 else if (cmd === 'refill') refillCmd(parse(all))
 else if (cmd === 'brief') briefCmd(parse(all))
 else if (cmd === 'handoff') handoffCmd(parse(all, [], ['question', 'file']))
+else if (cmd === 'read') readCmd(sub, parse(rest, [], ['correction']))
 else if (cmd === 'tidy') tidyCmd(parse(all, ['yes', 'all']))
 else if (cmd === 'try') tryCmd(parse(all, ['keep', 'hax']))
 else if (cmd === 'source') sourceCmd(sub, parse(rest, ['write'])).catch((err) => { console.error(err.message); process.exit(1) })

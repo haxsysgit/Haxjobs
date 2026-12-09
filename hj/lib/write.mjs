@@ -251,6 +251,7 @@ const FILE_OF = {
   document_add: 'documents/', onboard_note: 'campaign/onboarding/notes.json', onboard_ask: 'onboarding.json', onboard_set: 'onboarding.json',
   onboard_finish: 'onboarding.json', onboard_positioning: 'campaign/targeting.md', profile_add: 'campaign/profiles.json', profile_cut: 'campaign/profiles.json', profile_gates: 'campaign/profiles.json',
   surface_check: 'campaign/surfaces/', op_run: 'campaign/timeline.jsonl',
+  read_set: 'read.json', read_agree: 'read.json',
 }
 const UNDO = {
   timeline_add: 'a timeline/corrected line that answers it (the timeline is never edited)',
@@ -273,6 +274,8 @@ const UNDO = {
   profile_add: 'profile cut, or the profile object back as it was',
   profile_cut: 'profile add it back from its object',
   profile_gates: 'profile gates with the old numbers',
+  read_set: 'read set the earlier revision back (the person folder keeps every revision in git)',
+  read_agree: 'read set the read again; the agreement is its own revision in the folder history',
 }
 export const SELF_RECORDING = new Set(Object.keys(FILE_OF))
 
@@ -286,6 +289,7 @@ const said = (a) => {
   if (a.company) bits.push(`company ${a.company}`)
   if (a.path) bits.push(a.path)
   if (a.id) bits.push(a.id)
+  if (a.read?.headline) bits.push(`read "${String(a.read.headline).slice(0, 100)}"`)
   if (a.until) bits.push(`until ${a.until}`)
   if (a.reason) bits.push(`reason: ${String(a.reason).slice(0, 160)}`)
   return bits.join('; ') || 'see the reply'
