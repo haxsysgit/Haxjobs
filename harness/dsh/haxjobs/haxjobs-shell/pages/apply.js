@@ -26,7 +26,7 @@
             children: {
               'sidebar.settings': { kind: 'single', scope: 'root' },
             },
-            inject: () => ({ select, toChat, toggle: () => ctx.layout.toggleSidebar(), newTask, openChat, openHome, newHome, hooks: { campaign, system, theme: themeStore } }),
+            inject: () => ({ select, toChat, toggle: () => ctx.layout.toggleSidebar(), newTask, openChat, openHome, newHome, hooks: { campaign, system, theme: themeStore, motion: motionStore, skin: skinStore } }),
           }, Rail)))
 
           // 017b S5: Running is its own page, with a session-scoped seat each lane renders in.
@@ -172,5 +172,3 @@
         }
       },
     }
-  },
-})

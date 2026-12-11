@@ -1,4 +1,51 @@
      *  so a write Hax makes appears without a reload. */
+    // Plan 029 B1: the first-session screen's own sheet. Style() has always joined it, but the block was never defined,
+    // so any person mid-onboarding crashed the page with "ONBOARD_CSS is not defined". Calm rows, the shared tokens.
+    const ONBOARD_CSS = `
+.hxa .ob{flex:1;min-height:0;overflow-y:auto;padding:30px clamp(20px,5vw,56px) 64px;width:100%;max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+.hxa .ob-top{display:flex;align-items:flex-start;gap:20px}
+.hxa .ob-top h1{font-size:24px;font-weight:600;letter-spacing:-.01em}
+.hxa .ob-lead{color:var(--text-2);margin-top:6px}
+.hxa .ob-meta{color:var(--text-3);font-size:12px;margin-top:4px}
+.hxa .ob-talk{margin-left:auto;flex:none;border:1px solid var(--line-2);background:transparent;color:var(--text);border-radius:8px;padding:7px 14px;font-size:13px}
+.hxa .ob-talk:hover{background:var(--hover)}
+.hxa .ob-steps{display:flex;flex-wrap:wrap;gap:6px 16px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.hxa .ob-step{display:flex;align-items:center;gap:7px;color:var(--text-3);font-size:12.5px}
+.hxa .ob-dot{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--text-3);display:inline-block;flex:none}
+.hxa .ob-now .ob-dot{border-color:var(--accent);background:var(--accent-soft)}
+.hxa .ob-done{color:var(--text-2)}
+.hxa .ob-done .ob-dot{border-color:var(--ok);background:var(--ok)}
+.hxa .ob-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:34px;align-items:start}
+.hxa .ob-col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.hxa .ob-col h2{font-size:13px;font-weight:600;color:var(--text-2);margin-top:8px}
+.hxa .ob-empty{color:var(--text-3);font-size:13px}
+.hxa .ob-docs,.hxa .ob-later{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.hxa .ob-docs li{display:flex;gap:10px;justify-content:space-between;padding:7px 10px;border:1px solid var(--line);border-radius:7px;color:var(--text-2)}
+.hxa .ob-docs em{color:var(--text-3);font-style:normal;font-size:12px}
+.hxa .ob-add-btn{position:relative;display:inline-flex;width:max-content;border:1px dashed var(--line-2);border-radius:8px;padding:7px 12px;font-size:13px;color:var(--text-2);cursor:pointer}
+.hxa .ob-add-btn:hover{color:var(--text);border-color:var(--text-3)}
+.hxa .ob-add-btn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.hxa .ob-add-err{color:var(--err);font-size:12.5px}
+.hxa .ob-add-ok{color:var(--ok);font-size:12.5px}
+.hxa .ob-qs{display:flex;flex-direction:column;gap:8px}
+.hxa .ob-qs li{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--text-2)}
+.hxa .ob-qs li.answered{opacity:.62}
+.hxa .ob-q-head{display:flex;align-items:center;gap:8px}
+.hxa .ob-q-head b{font-weight:600;color:var(--text)}
+.hxa .ob-chip{margin-left:auto;font-size:11px;color:var(--text-3);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+.hxa .ob-qs blockquote{margin:0;padding-left:10px;border-left:2px solid var(--line-2);color:var(--text-3)}
+.hxa .ob-q-text{color:var(--text)}
+.hxa .ob-q-path{font-size:11.5px;color:var(--text-3)}
+.hxa .ob-group{display:flex;flex-direction:column;gap:5px;margin-bottom:8px}
+.hxa .ob-group h3{font-size:12.5px;color:var(--text-3);font-weight:600}
+.hxa .ob-item{border:1px solid var(--line);border-radius:7px;padding:8px 10px;font-size:13px;color:var(--text-2)}
+.hxa .ob-item.asking{border-color:var(--accent)}
+.hxa .ob-item-head{display:flex;gap:8px;align-items:baseline}
+.hxa .ob-item-head b{color:var(--text);font-weight:500}
+.hxa .ob-later li{font-size:13px;color:var(--text-2)}
+.hxa .ob-kept{color:var(--text-3);font-size:12.5px}
+@media (max-width:900px){.hxa .ob-cols{grid-template-columns:1fr}}
+`
     function OnboardingPane({ data, reload, select }) {
       const view = onboardingScreen(data?.onboarding)
       // Plan 021: the owner adds a document from here, through the app's one upload route; nothing is typed into a chat.

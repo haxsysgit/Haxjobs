@@ -401,7 +401,7 @@
       if (typeof document === 'undefined' || document.getElementById('haxjobs-017j')) return
       const el = document.createElement('style')
       el.id = 'haxjobs-017j'
-      el.textContent = HX_CSS + J_CSS
+      el.textContent = THEME_CSS + HX_CSS + J_CSS
       document.head.appendChild(el)
     }
     /** The window's icon: the Hax box. */

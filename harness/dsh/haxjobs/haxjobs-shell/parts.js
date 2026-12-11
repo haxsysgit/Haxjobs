@@ -20,13 +20,62 @@
 //
 // The look: DSH's theme tokens (`--dsw-alias-*`, read from the running page 2026-11-25), so light and dark follow the
 // host, with the reference mockup's density (plans/017-running-view-mockup.html): 32px rows, 13px type, one accent.
-window.__ModuleLoader__.load({
-  id: '@local/dsh-haxjobs-shell',
-  factory(require) {
     const React = require('react')
     const h = React.createElement
     const NS = 'haxjobs'
     const KEY = (id) => `haxjobs-${id}`
+
+    // ---- Plan 029 Part D: motion, and the themes' names ----
+    //
+    // One motion vocabulary for everything the app draws (B.2's list from the prototype), and the five themes from the
+    // prototype's themes.css. The colours live in THEME_CSS below as --hj-* tokens; SKINS is what Appearance shows.
+    const MOTION_KEY = 'haxjobs.motion.v1'
+    const SKIN_KEY = 'haxjobs.skin.v1'
+    const pref = (key, allowed, fallback) => {
+      try { const v = globalThis.localStorage?.getItem(key); return allowed.includes(v) ? v : fallback } catch { return fallback }
+    }
+    const MOTION = Object.freeze({
+      ease: [0.2, 0.7, 0.2, 1],
+      enter: { duration: 0.22, ease: [0.2, 0.7, 0.2, 1] },
+      fast: { duration: 0.15, ease: [0.2, 0.7, 0.2, 1] },
+      spring: { type: 'spring', stiffness: 500, damping: 40 },
+      springSoft: { type: 'spring', stiffness: 500, damping: 32 },
+      press: { scale: 0.96 },
+      rise: 8,
+      stagger: 0.03,
+    })
+    /** The props of an item rising 8 px and fading in, staggered by its place in a list. */
+    const riseIn = (i = 0) => ({ initial: { opacity: 0, y: MOTION.rise }, animate: { opacity: 1, y: 0 }, transition: { ...MOTION.enter, delay: Math.min(i, 12) * MOTION.stagger } })
+    const motionStore = createStore(pref(MOTION_KEY, ['Full', 'Off'], 'Full'))
+    function setMotion(next) {
+      if (next !== 'Full' && next !== 'Off') return
+      motionStore.set(next)
+      try { globalThis.localStorage?.setItem(MOTION_KEY, next) } catch {}
+    }
+    const SKINS = Object.freeze([
+      { id: 'hax', name: 'Hax', note: 'The default' },
+      { id: 'paper', name: 'Paper', note: 'Warm and editorial' },
+      { id: 'slate', name: 'Slate', note: 'Cool and precise' },
+      { id: 'moss', name: 'Moss', note: 'Soft and quiet' },
+      { id: 'contrast', name: 'Contrast', note: 'Easiest to read' },
+    ])
+    const skinIds = SKINS.map((s) => s.id)
+    const skinStore = createStore(pref(SKIN_KEY, skinIds, 'hax'))
+    function setSkin(next) {
+      if (!skinIds.includes(next)) return
+      skinStore.set(next)
+      try { globalThis.localStorage?.setItem(SKIN_KEY, next) } catch {}
+      try { globalThis.document?.documentElement?.setAttribute('data-hj-skin', next) } catch {}
+    }
+    try { globalThis.document?.documentElement?.setAttribute('data-hj-skin', pref(SKIN_KEY, skinIds, 'hax')) } catch {}
+    /**
+     * Plan 029 B1: every motion component the app draws sits under DSH's page, so each of the app's roots wraps its
+     * content in this. `reducedMotion` is the person's Motion setting; "user" keeps the computer's own setting honoured.
+     */
+    function MotionRoot({ pref: mode = 'Full', children }) {
+      const { MotionConfig } = motionLib()
+      return h(MotionConfig, { reducedMotion: mode === 'Off' ? 'always' : 'user' }, children)
+    }
     // The rename of 2026-12-07 (HaxApp to Haxjobs): the theme, the sent marks and the open papers carry over once. The
     // home chat does not: it lived in the sandbox copy, and the app's home chat now runs in the real search.
     try {
@@ -613,7 +662,7 @@ window.__ModuleLoader__.load({
     // Dark by default (owner, 2026-12-01), the palette of plans/017-today-sample.html: ink on night navy, brass only for real deadlines.
     // 017i S1: the Register palette, shared by the app's own screens and the chat surfaces the old pieces draw. The old
     // names (--bg, --text ...) stay so the composer, the lanes and the sheets take the same colours in one change.
-    const TOKENS = `--bg:#0e1311;--side:#141b18;--panel:#141b18;--panel-2:#1b2420;--hover:#ffffff0d;--active:#1b2420;--line:rgba(235,231,218,.11);--line-2:rgba(235,231,218,.24);--text:#ebe7da;--text-2:#a9b1a5;--text-3:#8d968b;--accent:#cdae5c;--on-accent:#15110a;--wait:#e9a58c;--wait-soft:#2a1f16;--done:#b9a6f2;--ok:#9fcca9;--err:#f28b82;--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--font:'Segoe UI',system-ui,-apple-system,sans-serif;--serif:'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif;--paper:#f6f5f1;--paper-ink:#1b1f1c;--paper-muted:#4f5751;--brass-soft:rgba(205,174,92,.12);--focus:#cfe5d5;`
+    const TOKENS = `--bg:var(--hj-bg);--side:var(--hj-sunk);--panel:var(--hj-paper);--panel-2:var(--hj-sunk);--hover:var(--hj-accent-soft);--active:var(--hj-paper);--line:var(--hj-line);--line-2:var(--hj-line2);--text:var(--hj-ink);--text-2:var(--hj-ink2);--text-3:var(--hj-ink3);--accent:var(--hj-accent);--on-accent:var(--hj-on-accent);--wait:var(--hj-due);--wait-soft:var(--hj-accent-soft);--done:var(--hj-ok);--ok:var(--hj-ok);--err:var(--hj-err);--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--font:'Segoe UI',system-ui,-apple-system,sans-serif;--serif:'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif;--paper:var(--hj-paper-solid);--paper-ink:var(--hj-ink);--paper-muted:var(--hj-ink2);--brass-soft:var(--hj-accent-soft);--focus:var(--hj-focus);`
 
     const CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700&display=swap');
@@ -887,10 +936,27 @@ window.__ModuleLoader__.load({
 `
     // 017h S1: the composer bar, ours. A quiet box in the panel colour, one accent Send.
 
+
+    // Plan 029 Part D: the five themes, from the prototype's themes.css, as --hj-* tokens for both light and dark, and
+    // the same values mapped onto DSH's --dsw-alias-* tokens so the chat, composer and menus follow the theme too.
+    const THEME_CSS = `
+:root{--hj-bg:#111111;--hj-paper:#1b1b1b;--hj-sunk:#161616;--hj-ink:#edebe5;--hj-ink2:#c4c1b9;--hj-ink3:#8a8780;--hj-line:#2c2c2c;--hj-line2:#3a3a3a;--hj-accent:#1c9ce5;--hj-accent-text:#6cc0f0;--hj-on-accent:#08131a;--hj-accent-soft:rgba(28,156,229,.14);--hj-focus:#6cc0f0;--hj-due:#e9a58c;--hj-ok:#9fcca9;--hj-err:#f28b82;--hj-paper-solid:#1b1b1b;--hj-mark:#1b1b1b;--hj-mark-edge:#000;--hj-mark-dots:#3a3a3a;--hj-shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35)}
+:root[data-hx-theme='light']{--hj-bg:#f6f5f1;--hj-paper:#ffffff;--hj-sunk:#efede8;--hj-ink:#111111;--hj-ink2:#3a3a3a;--hj-ink3:#74726d;--hj-line:#e4e2dc;--hj-line2:#d2d0ca;--hj-accent:#1c9ce5;--hj-accent-text:#0b6ea8;--hj-on-accent:#0b0b0b;--hj-accent-soft:rgba(28,156,229,.12);--hj-focus:#0b6ea8;--hj-due:#9a3a22;--hj-ok:#1f6b3a;--hj-err:#b3261e;--hj-paper-solid:#ffffff;--hj-mark:#1b1b1b;--hj-mark-edge:#000;--hj-mark-dots:#3a3a3a;--hj-shadow:0 1px 2px rgba(17,17,17,.04),0 8px 24px rgba(17,17,17,.06)}
+:root[data-hj-skin='paper']{--hj-bg:#1a1714;--hj-paper:#221e1a;--hj-sunk:#1d1a16;--hj-ink:#efe7da;--hj-ink2:#cbbfae;--hj-ink3:#8f8475;--hj-line:#332d27;--hj-line2:#443c34;--hj-accent:#e07a50;--hj-accent-text:#f0a07e;--hj-on-accent:#1a0e08;--hj-accent-soft:rgba(224,122,80,.14);--hj-focus:#f0a07e;--hj-mark:#2a241d;--hj-mark-dots:#6b6156}
+:root[data-hj-skin='paper'][data-hx-theme='light']{--hj-bg:#f4efe6;--hj-paper:#fbf8f2;--hj-sunk:#ece5d8;--hj-ink:#1f1b16;--hj-ink2:#4a433a;--hj-ink3:#8a8073;--hj-line:#e4dccd;--hj-line2:#d6cbb8;--hj-accent:#c2603a;--hj-accent-text:#9c4524;--hj-on-accent:#fff8f2;--hj-accent-soft:rgba(194,96,58,.12);--hj-focus:#9c4524;--hj-mark:#2a241d;--hj-mark-dots:#6b6156}
+:root[data-hj-skin='slate']{--hj-bg:#0f1115;--hj-paper:#161920;--hj-sunk:#12141a;--hj-ink:#e6e8ee;--hj-ink2:#b4b9c6;--hj-ink3:#7c8293;--hj-line:#242833;--hj-line2:#333949;--hj-accent:#7c7cf0;--hj-accent-text:#a5a5f7;--hj-on-accent:#0b0b16;--hj-accent-soft:rgba(124,124,240,.14);--hj-focus:#a5a5f7;--hj-mark:#1a1c24;--hj-mark-dots:#444a5c}
+:root[data-hj-skin='slate'][data-hx-theme='light']{--hj-bg:#f3f4f7;--hj-paper:#ffffff;--hj-sunk:#eceef3;--hj-ink:#14161c;--hj-ink2:#3b4150;--hj-ink3:#737a8c;--hj-line:#e1e4ea;--hj-line2:#d2d7e0;--hj-accent:#5b5bd6;--hj-accent-text:#4343b8;--hj-on-accent:#ffffff;--hj-accent-soft:rgba(91,91,214,.12);--hj-focus:#4343b8;--hj-mark:#1a1c24;--hj-mark-dots:#444a5c}
+:root[data-hj-skin='moss']{--hj-bg:#121411;--hj-paper:#191c18;--hj-sunk:#151714;--hj-ink:#e5e9e1;--hj-ink2:#b7beb0;--hj-ink3:#7f8878;--hj-line:#272b25;--hj-line2:#353b32;--hj-accent:#74b383;--hj-accent-text:#9ccfa8;--hj-on-accent:#0b120d;--hj-accent-soft:rgba(116,179,131,.14);--hj-focus:#9ccfa8;--hj-mark:#1c201b;--hj-mark-dots:#4a5346}
+:root[data-hj-skin='moss'][data-hx-theme='light']{--hj-bg:#f2f3ef;--hj-paper:#fbfbf8;--hj-sunk:#e9ebe4;--hj-ink:#171a16;--hj-ink2:#3d4439;--hj-ink3:#7b8475;--hj-line:#e0e3da;--hj-line2:#d2d6ca;--hj-accent:#4f8a5b;--hj-accent-text:#376b42;--hj-on-accent:#ffffff;--hj-accent-soft:rgba(79,138,91,.12);--hj-focus:#376b42;--hj-mark:#1c201b;--hj-mark-dots:#4a5346}
+:root[data-hj-skin='contrast']{--hj-bg:#000;--hj-paper:#0a0a0a;--hj-sunk:#000;--hj-ink:#fff;--hj-ink2:#ededed;--hj-ink3:#bdbdbd;--hj-line:#6b6b6b;--hj-line2:#8a8a8a;--hj-accent:#4da3ff;--hj-accent-text:#8cc4ff;--hj-on-accent:#00121f;--hj-accent-soft:rgba(77,163,255,.16);--hj-focus:#8cc4ff;--hj-mark:#000;--hj-mark-edge:#fff;--hj-mark-dots:#bdbdbd}
+:root[data-hj-skin='contrast'][data-hx-theme='light']{--hj-bg:#fff;--hj-paper:#fff;--hj-sunk:#f0f0f0;--hj-ink:#000;--hj-ink2:#1a1a1a;--hj-ink3:#4a4a4a;--hj-line:#8a8a8a;--hj-line2:#6b6b6b;--hj-accent:#0057d9;--hj-accent-text:#0047b3;--hj-on-accent:#ffffff;--hj-accent-soft:rgba(0,87,217,.12);--hj-focus:#0047b3;--hj-mark:#000;--hj-mark-edge:#000;--hj-mark-dots:#4a4a4a}
+/* DSH's own chrome follows the same theme (the chat, composer, menus and tool rows). */
+html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(--hj-paper)!important;--dsw-alias-bg-layer-2:var(--hj-paper)!important;--dsw-alias-bg-layer-3:var(--hj-paper)!important;--dsw-alias-bg-layer-4:var(--hj-paper)!important;--dsw-alias-bg-module-platform:var(--hj-sunk)!important;--dsw-alias-bg-overlay:var(--hj-paper)!important;--dsw-alias-card-fill:var(--hj-paper)!important;--dsw-alias-card-fill-hover:var(--hj-sunk)!important;--dsw-alias-label-primary:var(--hj-ink)!important;--dsw-alias-label-secondary:var(--hj-ink2)!important;--dsw-alias-label-tertiary:var(--hj-ink3)!important;--dsw-alias-label-caption:var(--hj-ink3)!important;--dsw-alias-label-dimmed:var(--hj-ink3)!important;--dsw-alias-label-on-color:var(--hj-on-accent)!important;--dsw-alias-border-l1:var(--hj-line)!important;--dsw-alias-border-l2:var(--hj-line)!important;--dsw-alias-border-l3:var(--hj-line2)!important;--dsw-alias-border-l4:var(--hj-line2)!important;--dsw-alias-border-selected:var(--hj-accent)!important;--dsw-alias-brand-primary:var(--hj-accent)!important;--dsw-alias-link:var(--hj-accent-text)!important;--dsw-alias-button-primary-fill:var(--hj-accent)!important;--dsw-alias-button-primary-hover:var(--hj-accent-text)!important;--dsw-alias-button-floating-fill:var(--hj-paper)!important;--dsw-alias-button-floating-hover:var(--hj-sunk)!important;--dsw-alias-interactive-bg-hover:var(--hj-accent-soft)!important;--dsw-alias-interactive-bg-active:var(--hj-accent-soft)!important;--dsw-alias-markdown-code-block:var(--hj-sunk)!important;--dsw-alias-markdown-code-block-banner:var(--hj-sunk)!important;--dsw-alias-markdown-inline-code:var(--hj-sunk)!important;--dsw-alias-state-business-primary:var(--hj-accent)!important;--dsw-alias-hovercard-bg:var(--hj-paper)!important}
+`
+
     // 017i S1: the Register window, scoped to the rail and the page root. Dark first, light from the store.
     const HX_CSS = `
-.hx-theme{--ground:#0e1311;--raised:#141b18;--sunk:#0a0e0c;--ink:#ebe7da;--muted:#a9b1a5;--faint:#8d968b;--line:rgba(235,231,218,.11);--line-2:rgba(235,231,218,.24);--brass:#cdae5c;--on-brass:#15110a;--brass-soft:rgba(205,174,92,.12);--due:#e9a58c;--ok:#9fcca9;--focus:#cfe5d5;--paper:#f6f5f1;--paper-ink:#1b1f1c;--paper-muted:#4f5751;--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--sans:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",sans-serif;--t-xs:13px;--t-s:14px;--t-b:16px;--t-m:18px;--t-l:22px;--t-xl:28px;--t-2xl:36px;--lh:1.55;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--s8:64px;--r1:4px;--r2:8px;--dur-s:160ms;--dur:220ms;--dur-l:320ms;--ease-out:cubic-bezier(.2,.7,.2,1);--rail-w:224px;background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:var(--t-b);line-height:var(--lh);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-.hx-theme[data-theme="light"]{--ground:#f1f2ef;--raised:#ffffff;--sunk:#e5e8e3;--ink:#131815;--muted:#46504a;--faint:#535d56;--line:rgba(19,24,21,.12);--line-2:rgba(19,24,21,.28);--brass:#6b5316;--on-brass:#ffffff;--brass-soft:rgba(107,83,22,.09);--due:#9a3a22;--ok:#1f6b3a;--focus:#1d5340;--paper:#ffffff;--paper-ink:#1b1f1c;--paper-muted:#4f5751}
+.hx-theme{--ground:var(--hj-bg);--raised:var(--hj-paper);--sunk:var(--hj-sunk);--ink:var(--hj-ink);--muted:var(--hj-ink2);--faint:var(--hj-ink3);--line:var(--hj-line);--line-2:var(--hj-line2);--brass:var(--hj-accent);--on-brass:var(--hj-on-accent);--brass-soft:var(--hj-accent-soft);--due:var(--hj-due);--ok:var(--hj-ok);--focus:var(--hj-focus);--paper:var(--hj-paper-solid);--paper-ink:var(--hj-ink);--paper-muted:var(--hj-ink2);--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--sans:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",sans-serif;--t-xs:13px;--t-s:14px;--t-b:16px;--t-m:18px;--t-l:22px;--t-xl:28px;--t-2xl:36px;--lh:1.55;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--s8:64px;--r1:4px;--r2:8px;--dur-s:160ms;--dur:220ms;--dur-l:320ms;--ease-out:cubic-bezier(.2,.7,.2,1);--rail-w:224px;background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:var(--t-b);line-height:var(--lh);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 .hx-theme *{box-sizing:border-box}
 .hx-theme button,.hx-theme input,.hx-theme textarea,.hx-theme select{font:inherit;color:inherit}
 .hx-theme button{cursor:pointer}

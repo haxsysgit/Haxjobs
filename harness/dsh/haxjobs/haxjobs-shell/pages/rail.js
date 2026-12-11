@@ -1,19 +1,25 @@
     /** The rail (the frame's `sidebar` seat): five places, the open count, and the privacy foot. */
-    function Rail({ useCampaign, useTheme, usePanelInfo, renderSlot, select, openChat }) {
+    function Rail({ useCampaign, useTheme, useMotion, useSkin, usePanelInfo, renderSlot, select, openChat }) {
       const data = useCampaign((s) => s)
       const theme = useTheme ? useTheme((t) => t) : 'dark'
+      const motionPref = useMotion ? useMotion((m) => m) : 'Full'
+      const skin = useSkin ? useSkin((k) => k) : 'hax'
+      // Plan 029 B1: framer-motion, made here on first render and never in a test.
+      const { motion } = motionLib()
       const active = usePanelInfo ? usePanelInfo((info) => info.activePanelId) : null
       const open = openCount(data.today)
-      return h('nav', { className: 'hx-theme hx-rail', 'data-theme': theme, 'aria-label': 'Places' },
+      return h(MotionRoot, { pref: motionPref },
+        h('nav', { className: 'hx-theme hx-rail', 'data-theme': theme, 'data-skin': skin, 'aria-label': 'Places' },
         h(HxStyleTag),
         (() => {
           const b = config().brand ?? {}
           const logo = theme === 'light' ? b.logo : (b.logoDark ?? b.logo)
-          return logo
+          const brand = logo
             ? h('div', { className: 'hx-brand' },
               h(BrandSvg, { svg: logo, className: 'hx-logo', label: config().appName }),
               b.mark ? h(BrandSvg, { svg: b.mark, className: 'hx-box hx-brand-box', label: config().appName }) : null)
             : h('div', { className: 'hx-mark' }, h('b', null, 'Hax'), h('span', null, 'works for you'))
+          return h(motion.div, { key: 'brand', initial: { opacity: 0, y: MOTION.rise }, animate: { opacity: 1, y: 0 }, transition: MOTION.enter }, brand)
         })(),
         PLACES.flatMap((p) => [h('button', {
           key: p.id, type: 'button', className: 'hx-nav', title: p.label,
@@ -30,7 +36,7 @@
           renderSlot ? h('div', { className: 'hx-account' }, renderSlot('sidebar.settings', {})) : null,
           h('div', { className: 'hx-foot-text' },
             h('b', null, 'On this computer only'),
-            'Hax keeps your record on your device. It says nothing about you that you haven’t confirmed.')))
+            'Hax keeps your record on your device. It says nothing about you that you haven’t confirmed.'))))
     }
 
     /** Plan 021: a person's first session, in place of Today: the stepper, their material and Hax's questions, and

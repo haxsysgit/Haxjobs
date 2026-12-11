@@ -86,15 +86,19 @@ test('slice 4: the fork registers the composer, keeps the box usable in the empt
   assert.doesNotMatch(web, /name: '@deepseek-ai\/dsh-client-ui-brand-official'/)
 })
 
-// Plan 018, the last overrides: the theme lives in the fork, the window title in a fork of DSH's layout, and the shell
-// neither watches the title nor outranks a sidebar.
-test('the theme for DSH\'s chrome is the conversation fork\'s stylesheet, not the shell\'s', () => {
+// Plan 018, the last overrides; Plan 029 B1 moved the colours: the fork keeps the reading feel and the shell owns the
+// theme layer (five skins mapped onto DSH's aliases), so a registered theme cannot be overridden by a fork stylesheet.
+test('the fork keeps the reading chrome, and the shell owns the colours for DSH\'s chrome', () => {
   const css = readFileSync(join(FORK, 'src', 'client', 'haxjobs-theme.css'), 'utf8')
-  assert.match(css, /--dsw-alias-bg-base:#0e1311/)
+  assert.doesNotMatch(css, /--dsw-alias-bg-base:#/, 'the fork no longer hardcodes the palette')
+  assert.match(css, /data-chat-flow-kind="assistant"/, 'Hax\'s messages still read like a letter')
   assert.match(readFileSync(join(FORK, 'src', 'client', 'index.ts'), 'utf8'), /^import '\.\/haxjobs-theme\.css'/)
-  assert.match(readFileSync(join(FORK, 'lib', 'client.js'), 'utf8'), /dsw-alias-bg-base:#0e1311/)
+  assert.match(readFileSync(join(FORK, 'lib', 'client.js'), 'utf8'), /data-chat-flow-kind.assistant/)
+  const composer = readFileSync(join(FORK, 'src', 'client', 'skeleton', 'HaxComposer.module.css'), 'utf8')
+  assert.match(composer, /--accent: var\(--dsw-alias-brand-primary/, 'the composer takes the theme accent')
   const shell = readFileSync(join(DSH, 'haxjobs', 'haxjobs-shell', 'client.js'), 'utf8')
-  assert.doesNotMatch(shell, /DSH_CSS|dsw-alias-bg-base:#0e1311/)
+  assert.match(shell, /--dsw-alias-bg-base:var\(--hj-bg\)!important/, 'the shell maps the theme onto DSH\'s aliases')
+  assert.match(shell, /--dsw-alias-brand-primary:var\(--hj-accent\)!important/)
 })
 
 test('the layout fork titles the window HaxJobs and the shell keeps no title watcher or sidebar priority', () => {

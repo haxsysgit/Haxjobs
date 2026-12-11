@@ -203,15 +203,31 @@ test('S1: the visible name comes from the config, never from the code (owner, 20
   assert.equal(loadClient().shape.config().appName, 'App')
 })
 
-test('017i: the look is the Register palette, named once in TOKENS and used through var()', () => {
+test('B1: the look is the Hax theme, five skins, mapped onto DSH\'s aliases, with no literal colour in the pages', () => {
   const tokens = SRC.slice(SRC.indexOf('const TOKENS = `'), SRC.indexOf('`', SRC.indexOf('const TOKENS = `') + 17))
-  assert.match(tokens, /--bg:#0e1311/, 'ink ground')
-  assert.match(tokens, /--text:#ebe7da/, 'warm ink')
-  assert.match(tokens, /--accent:#cdae5c/, 'brass')
+  assert.match(tokens, /--bg:var\(--hj-bg\)/, 'the page ground is the theme ground')
+  assert.match(tokens, /--text:var\(--hj-ink\)/, 'the page ink is the theme ink')
+  assert.match(tokens, /--accent:var\(--hj-accent\)/, 'the accent is the theme accent')
+  const themeStart = SRC.indexOf('const THEME_CSS = `')
+  const theme = SRC.slice(themeStart, SRC.indexOf('`', themeStart + 'const THEME_CSS = `'.length))
+  assert.match(theme, /:root\{--hj-bg:#111111;--hj-paper:#1b1b1b;--hj-sunk:#161616;--hj-ink:#edebe5/, 'Hax is the default, near-black and warm off-white')
+  assert.match(theme, /--hj-accent:#1c9ce5/, 'the logo blue')
+  assert.match(theme, /:root\[data-hx-theme='light'\]/, 'light follows the person\'s switch')
+  for (const skin of ['paper', 'slate', 'moss', 'contrast']) assert.match(theme, new RegExp(`data-hj-skin='${skin}'`), skin)
+  assert.match(theme, /--dsw-alias-bg-base:var\(--hj-bg\)!important/, 'DSH\'s own chrome takes the theme')
   const css = SRC.slice(SRC.indexOf('const CSS = `'), SRC.indexOf('// 24px line icons'))
   assert.ok(css.length > 500, 'the stylesheet was found')
   const literal = [...css.matchAll(/#[0-9a-fA-F]{3,8}\b/g)].map((m) => m[0])
-  assert.deepEqual(literal, [], 'no literal colour outside TOKENS')
+  assert.deepEqual(literal, [], 'no literal colour outside the theme layer')
+})
+
+test('B1: the built client is one module, bundles framer-motion, and never a second React', () => {
+  assert.equal([...SRC.matchAll(/window\.__ModuleLoader__\.load\(/g)].length, 1, 'one module registration')
+  assert.equal([...SRC.matchAll(/function motionLib\(\)/g)].length, 1, 'the motion runtime is made once')
+  assert.match(SRC, /framer-motion/, 'the motion library is inside the module')
+  assert.ok(SRC.includes('require("react")') || SRC.includes("require('react')"), 'React is taken from the page')
+  assert.doesNotMatch(SRC, /__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED/, 'React is not bundled a second time')
+  assert.doesNotMatch(SRC, /react-dom\/cjs\/react-dom/, 'ReactDOM is not bundled a second time')
 })
 
 test('017i, 017k, 021: the client reads the 017a route and posts only to the answer, operations and document routes', () => {

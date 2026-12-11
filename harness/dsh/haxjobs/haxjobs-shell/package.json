@@ -32,5 +32,9 @@
   },
   "scripts": {
     "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "framer-motion": "11.18.2"
   }
 }
