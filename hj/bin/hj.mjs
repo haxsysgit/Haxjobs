@@ -182,6 +182,7 @@ import { commitDraft, asCommitText } from '../lib/draft/commit.mjs'
 import { saveCvPlan } from '../lib/pack/cv-plan.mjs'
 import { saveRewords, asRewordText } from '../lib/pack/reword.mjs'
 import { commitPack, verifyPack } from '../lib/pack/commit.mjs'
+import { replayDraft } from '../lib/draft/replay.mjs'
 
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
@@ -276,6 +277,7 @@ const USAGE = `usage:
   hj draft write <app_id> --piece answers|cover|outreach --file <draft.md> --model <id> [--dry-run] [--json]   the agent's sentences, checked against the plan and the voice rules
   hj draft read <app_id> [--file <reading.json> --reader "<model>, fresh context" --model <id>] [--dry-run]   the recruiter's blind brief, or its recorded reading
   hj draft commit <app_id> --model <id> [--dry-run] [--json]   the chain current, the bank proposals and draft/commit.json
+  hj draft replay [--dry-run] [--json]   read-only: the new voice rules over every answers, cover and message, and every CV line not in a base CV
   hj profile gates --min-hours <n> --min-rate <n> --zero-hour refuse|allow --licence name_missing|skip --why "<words>" [--dry-run]
   hj onboard ask --about <path> --line "<their line>" [--question "<wording>"] [--dry-run]
   hj onboard note --kind <kind> --about <path> --line "<their line>" --note "<what Hax noticed>" [--dry-run]
@@ -1187,6 +1189,17 @@ function draftCmd(sub, { pos, opt }) {
     const r = saveDraftPlan(root, pos[0], { cover: opt.cover === true, outreach: opt.outreach === true, by: opt.by ?? 'agent', model: opt.model, dryRun: dry(opt) })
     if (opt.json) { console.log(JSON.stringify(r.data, null, 1)); return }
     console.log(asDraftPlanText(r))
+    return
+  }
+  if (sub === 'replay') {
+    const r = replayDraft(root)
+    if (!dry(opt)) {
+      const dir = join(root, 'deliverables', '015-assess')
+      if (!existsSync(dir)) mkdirSync(dir, { recursive: true })
+      writeFileSync(join(dir, 'replay-draft.md'), r.text)
+    }
+    if (opt.json) { console.log(JSON.stringify({ roles: r.apps, hits: r.hits.length, cv_lines: r.cv.length }, null, 1)); return }
+    console.log(`${dry(opt) ? 'dry run: ' : ''}${r.apps} roles, ${r.hits.length} voice hit(s), ${r.cv.length} CV line(s) not in a base${dry(opt) ? '; nothing written' : ': deliverables/015-assess/replay-draft.md'}`)
     return
   }
   if (sub === 'read') {
