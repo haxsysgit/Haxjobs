@@ -159,6 +159,7 @@ import { initPackAt, initPerson } from '../lib/init.mjs'
 import { importCampaign, asImportText } from '../lib/importer.mjs'
 import { status as repoStatus, commitSince } from '../lib/git.mjs'
 import { profileList, showProfile, loadProfiles, route, asRouteText, gate, asGateText, profileOf, withProfiles, profileIds, asListText as asProfileList, asShowText as asProfileShow, addProfile, cutProfile, setGates, setAssess, setCovers } from '../lib/profile.mjs'
+import { readChain, asChainText } from '../lib/assess/records.mjs'
 
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
@@ -231,6 +232,7 @@ const USAGE = `usage:
   hj profile cut <id> --why "<the person's reason>" [--dry-run]
   hj profile covers <id> --remove <title> [--remove <title> ...] --why "<the person's reason>" [--dry-run]
   hj assess config --file <json> [--why <text>] [--dry-run]   the person's assess key (thresholds, pay bands, target titles)
+  hj assess status <app_id> [--json]   every step of the assess chain, its state and hash, and the next step
   hj profile gates --min-hours <n> --min-rate <n> --zero-hour refuse|allow --licence name_missing|skip --why "<words>" [--dry-run]
   hj onboard ask --about <path> --line "<their line>" [--question "<wording>"] [--dry-run]
   hj onboard note --kind <kind> --about <path> --line "<their line>" --note "<what Hax noticed>" [--dry-run]
@@ -938,6 +940,12 @@ function profileCmd(sub, { pos, opt }) {
 
 function assessCmd(sub, { pos, opt }) {
   const root = findRoot()
+  if (sub === 'status') {
+    if (!pos[0]) usage('assess status needs an app_id (the role folder)')
+    const chain = refused(() => readChain(root, pos[0]))
+    console.log(opt.json ? JSON.stringify(chain, null, 1) : asChainText(chain))
+    return
+  }
   if (sub === 'config') {
     if (!opt.file) usage('assess config needs --file <json>, the assess object')
     let assess
