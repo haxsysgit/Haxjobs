@@ -306,22 +306,24 @@ export function gate(root, id, facts = {}) {
 
   const rateRule = `${money(g.min_hourly_rate_gbp)} or more an hour`
   let hourly = rate?.lo ?? null
+  let appliedLine = null
   let detail = rate ? `${rate.lo === rate.hi ? money(rate.lo) : `${money(rate.lo)} to ${money(rate.hi)}, counted from ${money(rate.lo)}`} an hour` : null
   if (hourly === null && salary) {
     if (hours) { hourly = salary.lo / (hours.hi * WEEKS_A_YEAR); detail = `${money(salary.lo)} a year over ${hours.hi} hours a week is ${money(hourly)} an hour` }
     else detail = `${money(salary.lo)} a year, but with no hours a week there is no hourly rate`
   }
+  const hourlyOut = hourly === null ? null : Math.round(hourly * 100) / 100
   if (hourly === null) out.push({ gate: 'rate', result: 'unknown', detail: detail ?? 'the posting gives no pay', rule: rateRule, why })
   else {
-    const r = Math.round(hourly * 100) / 100
+    const r = hourlyOut
     const officeLine = site === 'office' ? g.office_min_hourly_rate_gbp : undefined
     const longHours = g.long_hours_min_hours_per_week
     const longRate = g.long_hours_min_hourly_rate_gbp
     const longPass = longHours !== undefined && longRate !== undefined && hours && hours.hi >= longHours && r >= longRate
-    if (r >= g.min_hourly_rate_gbp) out.push({ gate: 'rate', result: 'pass', detail, rule: rateRule, why })
-    else if (longPass) out.push({ gate: 'rate', result: 'pass', detail: `${detail}, and ${hours.hi} hours a week clears ${money(longRate)} from ${longHours} hours (person rules 16)`, rule: `${rateRule}, or ${money(longRate)} from ${longHours} hours a week`, why })
-    else if (officeLine !== undefined && r >= officeLine) out.push({ gate: 'rate', result: 'pass', detail: `${detail}, under the line but an office site passes from ${money(officeLine)} (person rules 23)`, rule: `${rateRule}, or ${money(officeLine)} or more at an office`, why })
-    else out.push({ gate: 'rate', result: 'fail', detail, rule: officeLine !== undefined ? `${rateRule}, or ${money(officeLine)} or more at an office` : rateRule, why })
+    if (r >= g.min_hourly_rate_gbp) { appliedLine = g.min_hourly_rate_gbp; out.push({ gate: 'rate', result: 'pass', detail, rule: rateRule, why }) }
+    else if (longPass) { appliedLine = longRate; out.push({ gate: 'rate', result: 'pass', detail: `${detail}, and ${hours.hi} hours a week clears ${money(longRate)} from ${longHours} hours (person rules 16)`, rule: `${rateRule}, or ${money(longRate)} from ${longHours} hours a week`, why }) }
+    else if (officeLine !== undefined && r >= officeLine) { appliedLine = officeLine; out.push({ gate: 'rate', result: 'pass', detail: `${detail}, under the line but an office site passes from ${money(officeLine)} (person rules 23)`, rule: `${rateRule}, or ${money(officeLine)} or more at an office`, why }) }
+    else { appliedLine = officeLine ?? g.min_hourly_rate_gbp; out.push({ gate: 'rate', result: 'fail', detail, rule: officeLine !== undefined ? `${rateRule}, or ${money(officeLine)} or more at an office` : rateRule, why }) }
   }
 
   const contractRule = g.zero_hour_contract === 'refuse' ? 'never a zero-hour contract' : 'zero-hour contracts allowed'
@@ -337,7 +339,7 @@ export function gate(root, id, facts = {}) {
   const has = (r) => out.some((o) => o.result === r)
   const missing = has('missing')
   const verdict = has('fail') || (missing && g.licence === 'skip') ? 'fail' : missing ? 'missing_licence' : has('unknown') ? 'unknown' : 'pass'
-  return { profile: id, kind: x.kind, verdict, gates: out }
+  return { profile: id, kind: x.kind, verdict, gates: out, hourly: hourlyOut, line: appliedLine }
 }
 
 const VERDICT_WORD = {

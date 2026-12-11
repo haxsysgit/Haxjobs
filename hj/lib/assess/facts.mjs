@@ -64,7 +64,7 @@ function payParse(quote) {
   let s = String(quote).replace(/[\u00a3,]/g, '').replace(/(\d+(?:\.\d+)?)\s*[kK]\b/g, (m, n) => String(Number(n) * 1000))
   s = s.replace(/\b(per|a|an)\s+(year|hour|day|week)\b/gi, ' ').replace(/\b(year|annual|annum|salary|hourly|hour|hr|ph|day|week|pw)\b/gi, ' ')
   const { lo, hi } = amount(s)
-  return { min: lo, max: hi, unit }
+  return { min: lo, max: hi, unit: unit ?? (lo >= 1000 ? 'year' : null) }
 }
 
 function hoursParse(quote) {

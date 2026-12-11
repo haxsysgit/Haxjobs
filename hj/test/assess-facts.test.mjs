@@ -47,7 +47,7 @@ test('slice 4: pay numbers are parsed from the quote, never taken from the input
   assert.deepEqual(r.problems, [])
   assert.equal(r.data.pay.min, 26000)
   assert.equal(r.data.pay.max, 32000)
-  assert.equal(r.data.pay.unit, null)
+  assert.equal(r.data.pay.unit, 'year', 'a four-figure band with no unit is a yearly salary')
   assert.equal(r.data.hours.per_week, null, 'shifts are not a week')
   assert.equal(r.data.entry_bar.lexicon, 'none')
 })
