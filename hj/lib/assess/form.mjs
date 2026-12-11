@@ -73,14 +73,17 @@ export async function readForm(url, { fetchImpl = fetch } = {}) {
   throw new Error('form: ' + b.system + ' has no public form API; read the form in the browser and pass --file')
 }
 
-/** The form as assess/form.md: one numbered question a line, its options on the same line. */
+/** The form as assess/form.md: one numbered question a line, each option on its own line under it. */
 export function formText(fields, { url = null, how = 'the application form', day = new Date().toISOString().slice(0, 10) } = {}) {
   const head = ['# Application form', '', 'Source: ' + (url ?? 'not given'), 'Read: ' + day + ' (' + how + '; wording unchanged)', '', '---', '']
   if (!fields.length) return [...head, 'No readable application form: ' + how + ' gives none.'].join('\n') + '\n'
   const body = [fields.length + ' questions', '']
   fields.forEach((f, i) => {
-    const options = f.selectableValues?.length ? ' options: ' + f.selectableValues.join(' | ') : ''
-    body.push((i + 1) + '. ' + f.title + ' (' + f.type + (f.isRequired ? ', required' : ', optional') + ')' + options)
+    body.push((i + 1) + '. ' + f.title + ' (' + f.type + (f.isRequired ? ', required' : ', optional') + ')')
+    if (f.selectableValues?.length) {
+      body.push('   options:')
+      for (const o of f.selectableValues) body.push('   - ' + o)
+    }
   })
   return [...head, ...body].join('\n') + '\n'
 }

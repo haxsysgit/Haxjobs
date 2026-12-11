@@ -72,6 +72,19 @@ function campaign() {
   return root
 }
 
+test("slice 11: a cover is written for the employer, never fixed to the bank's render instruction", () => {
+  const root = campaign()
+  const bankFile = join(root, 'Test_Person_Answer_Bank.json')
+  const bank = JSON.parse(readFileSync(bankFile, 'utf8'))
+  bank.entries.push({ id: 'question/cover-letter', autonomy: 'agent_drafts', render: 'Paste send/cover.md as plain paragraphs (claim tags stripped)', wordings: ['Cover letter'] })
+  writeFileSync(bankFile, JSON.stringify(bank))
+  const plan = draftPlan(root, APP, { cover: true })
+  const cover = plan.pieces.find((p) => p.kind === 'cover')
+  assert.equal(cover.route, 'new')
+  assert.equal(cover.bank, null)
+  assert.equal(cover.text, undefined)
+})
+
 test('slice 11: a role with no assess commit cannot be planned', () => {
   const root = campaign()
   const root2 = mkdtempSync(join(tmpdir(), 'hj-draft-none-'))

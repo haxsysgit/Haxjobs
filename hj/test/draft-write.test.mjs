@@ -59,7 +59,7 @@ test('slice 13: a requirement left uncovered is refused, and a sentence with non
   const missing = check(text().replace('I wrote SQL reports for the pharmacy. <!-- claims: achievement/acme#sql -->', ''))
   assert.ok(missing.errors.some((e) => /leaves "Experience with SQL" uncovered/.test(e)), missing.errors.join('\n'))
   const terms = check(text().replace('I wrote SQL reports for the pharmacy.', 'I like robots.'))
-  assert.ok(terms.errors.some((e) => /shares none of its terms/.test(e)), terms.errors.join('\n'))
+  assert.ok(terms.errors.some((e) => /shares (none|any) of its terms/.test(e)), terms.errors.join('\n'))
 })
 
 test('slice 13: a why-us with no company tag, or the tag on an unrelated sentence, is refused', () => {

@@ -64,13 +64,20 @@ function headerPaths(info, model) {
 /** The questions on a form.md: title, type, required, options and any max N words or characters. */
 export function formQuestions(form) {
   const out = []
+  let current = null
   for (const line of String(form ?? '').split(/\r?\n/)) {
     const m = /^(\d+)\.\s+(.*?)\s+\(([^()]*)\)(.*)$/.exec(line.trim())
-    if (!m) continue
-    const [type, req] = m[3].split(',').map((x) => x.trim())
-    const limit = /max\s+(\d+)\s*(words|characters)/i.exec(line)
-    const options = /options:\s*(.+)$/.exec(m[4] ?? '')?.[1]
-    out.push({ question: m[2].trim(), type, required: req === 'required', options: options ? options.split(' | ').map((x) => x.trim()) : [], max: limit ? { n: Number(limit[1]), unit: limit[2].toLowerCase() } : null })
+    if (m) {
+      const [type, req] = m[3].split(',').map((x) => x.trim())
+      const limit = /max\s+(\d+)\s*(words|characters)/i.exec(line)
+      const options = /options:\s*(.+)$/.exec(m[4] ?? '')?.[1]
+      current = { question: m[2].trim(), type, required: req === 'required', options: options ? options.split(' | ').map((x) => x.trim()) : [], max: limit ? { n: Number(limit[1]), unit: limit[2].toLowerCase() } : null }
+      out.push(current)
+      continue
+    }
+    // A form written since Plan 015 puts each option on its own indented line under the question.
+    const o = /^\s+(?:[-*]|options:)\s*(.*)$/.exec(line)
+    if (current && o && o[1].trim()) current.options.push(o[1].trim())
   }
   if (!out.length) for (const line of String(form ?? '').split(/\r?\n/)) if (line.trim() && !/^#|^Source:|^Read:|^---/.test(line.trim())) out.push({ question: line.trim(), type: 'text', required: false, options: [], max: null })
   return out
@@ -152,7 +159,9 @@ export function draftPlan(root, appId, { cover = false, outreach = false } = {})
   let leadUsed = false
   const addPiece = (q, kind) => {
     const matched = answer(bank, q.question, q.options ?? [], model)
-    const route = kind === 'cover' && !matched.best ? 'new' : kind === 'message' && !matched.best ? 'new' : routeOf(matched.best)
+    // A cover and a message are written for this employer, never a fixed answer or a render instruction from the bank.
+    const base = routeOf(matched.best)
+    const route = (kind === 'cover' || kind === 'message') && base !== 'owner' ? 'new' : base
     const limit = limitOf(q, kind)
     const general = kind === 'cover' || MOTIVATION.test(q.question)
     let use = requirements.filter((r) => overlapCount(q.question, r.text) >= 2).map((r) => r.text)
@@ -176,7 +185,7 @@ export function draftPlan(root, appId, { cover = false, outreach = false } = {})
     const allowed = [...new Set([...picked.flatMap((d) => headerPaths(d, model)), ...bankPaths])]
     const terms = [...new Set(use.flatMap((text) => evidenceWords(text)).filter((w) => !common.has(w)))]
     pieces.push({
-      id: 'p' + (pieces.length + 1), question: q.question, kind, route, bank: matched.best?.id ?? null,
+      id: 'p' + (pieces.length + 1), question: q.question, kind, route, bank: route === 'fixed' || route === 'bank' ? matched.best?.id ?? null : null,
       limit, budget, requirements: use, details: picked.map((d) => d.path), lead: !leadUsed && lead ? null : picked.some((d) => d.path === lead) ? lead : null,
       allowed, terms, needs_company: kind === 'cover' || general,
       ...(route === 'fixed' ? { text: fixedText(matched.best), answer: matched.best?.answer ?? null } : {}),

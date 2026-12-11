@@ -93,7 +93,7 @@ export function lint(text, { formAnswers = false, voice = false, cover = false }
     errors.push(`"a, not b" contrast ("${m[0].trim().slice(-70)}"): say the positive thing and stop (person rules, Voice)`)
   }
   if (/£\s?\d/.test(body)) errors.push('salary figure: never state a number (targeting §2)')
-  if (voice) for (const e of voiceProblems(body, { cover })) errors.push(e)
+  if (voice) for (const e of voiceProblems(body, { cover })) { if (/\(warning\)/.test(e)) warnings.push(e); else errors.push(e) }
   for (const m of body.matchAll(/\+?\d[\d ()-]{8,}\d/g)) {
     if (m[0].replace(/\D/g, '').length >= 10) errors.push(`looks like a phone number: ${m[0]}`)
   }

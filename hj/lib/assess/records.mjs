@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import { paths } from '../root.mjs'
 import { withLock } from '../lock.mjs'
+import { readTimeline } from '../timeline.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const HJ_ROOT = join(HERE, '..', '..')
@@ -172,6 +173,12 @@ function required(step, roots) {
  * Every step and its state. Each step: { step, state, sha, file, needs, reason }. States: ok, missing, stale, unlogged,
  * optional, not-asked, broken. next is the first required step that is not ok, or null.
  */
+/** SHA-256 of the ledger's lines in order, so a line names the exact chain it came from. */
+export function assessSha(root, appId) {
+  // The assess chain only: draft and pack records share the ledger but do not change the assessment the line came from.
+  return createHash('sha256').update(ledger(root, appId).filter((l) => RECORD_STEPS.includes(l.step)).map((l) => JSON.stringify(l)).join('\n')).digest('hex')
+}
+
 export function readChain(root, appId) {
   const roots = info(root, appId)
   const led = ledger(root, appId)
@@ -188,7 +195,24 @@ export function readChain(root, appId) {
       continue
     }
     if (s.step === 'commit') {
-      steps.push({ step: s.step, state: 'missing', sha: null, file: null, needs, reason: 'no role/scored line has been written from the chain' })
+      // The line is the record. A line from the chain names the ledger it came from; the owner's own line is his word.
+      let lines = []
+      try { lines = readTimeline(paths(root).timeline).events.filter((e) => e.app_id === appId && e.event === 'role/scored') } catch { /* no timeline yet */ }
+      const line = lines.at(-1)
+      if (!line) {
+        steps.push({ step: s.step, state: 'missing', sha: null, file: paths(root).timeline, needs, reason: 'no role/scored line has been written from the chain' })
+        continue
+      }
+      if (line.by === 'owner' || line.override === true) {
+        steps.push({ step: s.step, state: 'ok', sha: line.assess_sha ?? null, file: paths(root).timeline, needs, reason: null })
+        continue
+      }
+      const sha = assessSha(root, appId)
+      if (line.assess_sha === sha) {
+        steps.push({ step: s.step, state: 'ok', sha, file: paths(root).timeline, needs, reason: null })
+      } else {
+        steps.push({ step: s.step, state: 'stale', sha: line.assess_sha ?? null, file: paths(root).timeline, needs, reason: 'the chain changed since the role/scored line; run hj assess commit again' })
+      }
       continue
     }
     const x = roots.recs[s.step]

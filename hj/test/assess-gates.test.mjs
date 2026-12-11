@@ -107,6 +107,15 @@ test('slice 7: a Dublin role fails place and a Glasgow role passes it', () => {
   assert.equal(g.stopped_at, null)
 })
 
+test('slice 7: an inline option list is read as choices, not as a type label', () => {
+  const text = 'What is your work authorization status? (ValueSelect, required) options: Authorized to work without employer sponsorship | Authorized to work now, but will require employer sponsorship in the future | Not currently authorized to work'
+  const g = postingGates(text, { validUntil: '2028-10-01', ukResidence: 1, today: '2026-12-11' })
+  const flag = g.gates.find((x) => x.gate === 'future_sponsorship')
+  assert.ok(flag, JSON.stringify(g.gates))
+  assert.ok(!flag.sentence.includes('ValueSelect'), flag.sentence)
+  assert.match(flag.sentence, /^Authorized to work now, but will require/)
+})
+
 test('slice 7: Humanoid\'s rate gate is unknown because the advert gives no hours a week', async () => {
   const root = campaign()
   const id = '2026-12-09-humanoid-ai-data-collector'

@@ -42,7 +42,9 @@ export function commitDraft(root, appId, { by = 'agent', model = null, dryRun = 
     }
   }
   for (const w of written) {
-    const body = strip(readFileSync(join(paths(root).applications, appId, FILE[w.key]), 'utf8'))
+    const raw = readFileSync(join(paths(root).applications, appId, FILE[w.key]), 'utf8')
+    // A cover is checked without its section heading; the greeting and sign-off are not body paragraphs.
+    const body = w.key === 'cover' ? strip(raw.replace(/^##\s+.*$/gm, '')) : strip(raw)
     const errors = voiceProblems(body, { cover: w.key === 'cover' }).filter((x) => !/\(warning\)/.test(x))
     if (errors.length) throw new Error('draft commit: ' + w.key + ' fails the voice rules:\n- ' + errors.join('\n- '))
   }

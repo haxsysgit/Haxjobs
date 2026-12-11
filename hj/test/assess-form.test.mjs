@@ -67,7 +67,7 @@ test('slice 3: form.md lists one question a line with its options, then the Huma
   assert.match(text, /^# Application form/m)
   assert.match(text, /Source: https:\/\/jobs\.ashbyhq\.com\/humanoid\//)
   assert.match(text, /Read: 2026-12-11 \(Ashby application form; wording unchanged\)/)
-  assert.match(text, /^4\. What is your work authorization status.*options: Authorized to work without employer sponsorship \| /m)
+  assert.match(text, /^4\. What is your work authorization status[^\n]*\n   options:\n   - Authorized to work without employer sponsorship\n   - Authorized to work now/m)
   assert.equal(text.split('\n').filter((l) => /^\d+\. /.test(l)).length, 5)
   const fixture = readFileSync(join(HERE, 'fixtures', 'assess', APP, 'assess', 'form.md'), 'utf8')
   assert.equal(fixture, text)

@@ -91,6 +91,13 @@ test('slice 9: a complete chain commits a role/scored line and writes assess.md'
   assert.match(readFileSync(join(root, 'campaign', 'applications', ID, 'assess.md'), 'utf8'), /# Assessment/)
   assert.equal(readTimeline(join(root, 'campaign', 'timeline.jsonl')).events.length, 1)
   assert.equal(verifyAssess(root, r.line), true)
+  const after = readChain(root, ID)
+  assert.equal(after.steps.find((s) => s.step === 'commit').state, 'ok')
+  assert.equal(after.next, null)
+  assert.equal(after.ok, true)
+  // A later draft record shares the ledger; the commit line still names the assessment it came from.
+  writeRecord(root, ID, 'draft-plan', { pieces: [] }, { model: 'deepseek-flash' })
+  assert.equal(readChain(root, ID).steps.find((s) => s.step === 'commit').state, 'ok')
 })
 
 test('slice 9: a hand-typed role/scored after the cutover is refused, and a correction by an agent too', () => {

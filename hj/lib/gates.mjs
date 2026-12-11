@@ -130,7 +130,12 @@ const sentences = (text) => String(text ?? '').replace(/<[^>]+>/g, ' ').replace(
 export function postingGates(text, rtw = {}) {
   const out = []
   const seen = new Set()
-  const list = sentences(text)
+  // Options on one line are separate choices, not one long sentence, and the type/options label is not the posting's words.
+  const list = sentences(text).flatMap((s) => {
+    const m = /^\(([^)]*)\)\s*options:\s*(.+)$/i.exec(s)
+    if (m) return m[2].split(/\s+\|\s+/).map((x) => x.trim()).filter((x) => x.length > 3)
+    return [s.replace(/^\(([^)]*)\)\s*options:\s*/i, '').trim()]
+  })
   const ctx = { ...postingContext(list, rtw), today: rtw.today }
   const push = (gate, result, s, rule) => {
     const key = `${gate}|${s}`

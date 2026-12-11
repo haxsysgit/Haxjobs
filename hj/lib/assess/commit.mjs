@@ -5,22 +5,17 @@
 // runs verifyAssess itself, so a hand-typed line fails even when it comes through timeline add or timeline_add.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { createHash } from 'node:crypto'
 import { paths, modelRevision } from '../root.mjs'
 import { append, readTimeline, FOUND_VIA } from '../timeline.mjs'
 import { postingUrl } from '../source.mjs'
 import { loadProfiles } from '../profile.mjs'
-import { readChain, ledger } from './records.mjs'
+import { readChain, assessSha } from './records.mjs'
+export { assessSha }
 import { scoreOf } from './score.mjs'
 import { writePage } from './page.mjs'
 
 const read = (root, appId, f) => JSON.parse(readFileSync(join(paths(root).applications, appId, 'assess', f), 'utf8')).data
 const points = (score) => Object.fromEntries(Object.entries(score.parts).map(([k, v]) => [k, v.points]))
-
-/** SHA-256 of the ledger's lines in order, so the line names the exact chain it came from. */
-export function assessSha(root, appId) {
-  return createHash('sha256').update(ledger(root, appId).map((l) => JSON.stringify(l)).join('\n')).digest('hex')
-}
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 

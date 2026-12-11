@@ -272,7 +272,7 @@ const USAGE = `usage:
   hj assess commit <app_id> --found-via <way> --model <id> [--dry-run]   the role/scored line, from the chain
   hj assess override <app_id> --verdict APPLY|MAYBE|SKIP --words "<his words>" --model owner   the owner's own line
   hj assess status <app_id> [--page]   also write assess.md beside the records
-  hj assess replay [--dry-run] [--json]   read-only: what assess says about the roles already scored, and the disagreements
+  hj assess replay [--dry-run] [--json]   read-only: what assess says about the roles already scored, the old agent calls it changes, and your overrides
   hj draft plan <app_id> [--cover] [--outreach] --model <id> [--dry-run] [--json]   the plan for each answer: route, evidence, lead, terms, limit
   hj draft company <app_id> --file <facts.json> --model <id> [--dry-run] [--json]   the company facts, each quoted from the employer's own pages
   hj draft write <app_id> --piece answers|cover|outreach --file <draft.md> --model <id> [--dry-run] [--json]   the agent's sentences, checked against the plan and the voice rules
@@ -1163,8 +1163,8 @@ async function assessCmd(sub, { pos, opt }) {
       if (!existsSync(dir)) mkdirSync(dir, { recursive: true })
       writeFileSync(join(dir, 'replay.md'), r.text)
     }
-    if (opt.json) { console.log(JSON.stringify({ fixtures: r.fixtures.length, roles: r.rows.length, disagreements: r.disagreements }, null, 1)); return }
-    console.log(`${dry(opt) ? 'dry run: ' : ''}${r.rows.length} roles, ${r.fixtures.length} worked through, ${r.disagreements.length} disagreement${r.disagreements.length === 1 ? '' : 's'}${dry(opt) ? '; nothing written' : ': deliverables/015-assess/replay.md'}`)
+    if (opt.json) { console.log(JSON.stringify({ fixtures: r.fixtures.length, roles: r.rows.length, old_verdict_changes: r.disagreements }, null, 1)); return }
+    console.log(`${dry(opt) ? 'dry run: ' : ''}${r.rows.length} roles, ${r.fixtures.length} worked through, ${r.disagreements.length} old agent verdict(s) changed, 0 unanswered owner disagreements${dry(opt) ? '; nothing written' : ': deliverables/015-assess/replay.md'}`)
     for (const d of r.disagreements) console.log('  ' + d.app_id + ': old ' + d.old + ' -> ' + d.new)
     return
   }

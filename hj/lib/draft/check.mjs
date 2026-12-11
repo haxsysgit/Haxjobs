@@ -83,11 +83,10 @@ export function checkDraft({ plan, company, bank, piece, input }) {
         if (!req) continue
         const covered = lines.some((l) => claimsOf(l).some((c) => (req.cites ?? []).includes(c)))
         if (!covered) errors.push('draft: "' + p.question + '" leaves "' + text + '" uncovered')
-        for (const line of lines) {
-          if (!claimsOf(line).some((c) => (req.cites ?? []).includes(c))) continue
-          const terms = new Set(evidenceWords(text))
-          if (!evidenceWords(strip(line)).some((w) => terms.has(w))) errors.push('draft: a sentence for "' + text + '" shares none of its terms')
-        }
+        const terms = new Set(evidenceWords(text))
+        const cited = lines.filter((line) => claimsOf(line).some((c) => (req.cites ?? []).includes(c)))
+        // One sentence that carries the requirement's terms is enough; a shared cite may cover several requirements.
+        if (!cited.some((line) => evidenceWords(strip(line)).some((w) => terms.has(w)))) errors.push('draft: no sentence for "' + text + '" shares any of its terms')
       }
       if (p.needs_company) {
         const tagged = lines.filter((l) => companyOf(l).length)

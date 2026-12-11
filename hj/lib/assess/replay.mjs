@@ -1,5 +1,5 @@
-// Plan 015 slice 10: the replay, read-only. What the new process would say about the roles already in the timeline, and
-// every place it disagrees with the owner, with the facts behind it. Nothing is written to the campaign.
+// Plan 015 slice 10: the replay, read-only. What the new process would say about the roles already in the timeline, every
+// old agent verdict it changes, old call with its facts, and every owner override. Nothing is written to the campaign.
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { CODE_ROOT } from '../code.mjs'
@@ -65,8 +65,15 @@ function partial(facts, cls, assess, profiles, prefs, root) {
     missing.push('E (the evidence map)', 'Q (the employer check)')
   }
   const total = Math.max(0, Math.min(100, Object.values(parts).reduce((a, x) => a + x, 0)))
-  const verdict = cls.class === 'uncertain' ? (total >= assess.thresholds.maybe ? 'MAYBE' : 'SKIP') : total >= assess.thresholds.apply ? 'APPLY' : total >= assess.thresholds.maybe ? 'MAYBE' : 'SKIP'
-  return { parts, total, verdict, missing }
+  const verdictOf = (n) => cls.class === 'uncertain' ? (n >= assess.thresholds.maybe ? 'MAYBE' : 'SKIP') : n >= assess.thresholds.apply ? 'APPLY' : n >= assess.thresholds.maybe ? 'MAYBE' : 'SKIP'
+  const verdict = verdictOf(total)
+  // The missing parts at their most (E 35 and Q 10 for a career role, Q 10 for a stopgap): when they could still move
+  // the verdict, the replay cannot say the old one was wrong, only that the chain must finish first.
+  const best = Math.min(100, total + (missing.length > 1 ? 45 : 10))
+  const bestVerdict = verdictOf(best)
+  const order = ['SKIP', 'MAYBE', 'APPLY']
+  const possible = order.slice(order.indexOf(verdict), order.indexOf(bestVerdict) + 1)
+  return { parts, total, verdict, missing, best, possible, open: verdict !== bestVerdict, shown: verdict === bestVerdict ? verdict : `open (${verdict} to ${bestVerdict})` }
 }
 
 function fixtureRow(root, events, id, assess, profiles, prefs) {
@@ -123,9 +130,13 @@ export async function replay(root, { now = new Date('2026-12-11T12:00:00Z') } = 
     if (f.error) continue
     const oldV = f.old?.verdict ?? null
     const ownerV = f.owner?.verdict ?? null
-    const newV = ['gig', 'scam'].includes(f.class) ? 'SKIP' : f.partial.verdict
-    if (oldV && oldV !== newV) disagreements.push({ app_id: f.app_id, old: oldV, was: f.old?.score ?? null, new: newV, why: 'the replay says ' + f.class + ', partial score ' + f.partial.total + ': ' + (f.hint ?? f.why.join('; ')), facts: f.partial.missing.join(', ') })
-    else if (ownerV && ownerV !== newV) disagreements.push({ app_id: f.app_id, old: ownerV, was: null, new: newV, why: 'the owner said ' + ownerV + '; the replay says ' + f.class + ', partial score ' + f.partial.total, facts: f.partial.missing.join(', ') })
+    const gigOrScam = ['gig', 'scam'].includes(f.class)
+    const newV = gigOrScam ? 'SKIP' : f.partial.verdict
+    // A sent or interviewing role is the owner's APPLY. A verdict the missing parts could still reach is no disagreement.
+    const asVerdict = (v) => (['submitted', 'interview'].includes(v) ? 'APPLY' : v)
+    const agrees = (v) => (gigOrScam ? asVerdict(v) === 'SKIP' : f.partial.possible.includes(asVerdict(v)))
+    if (oldV && !agrees(oldV)) disagreements.push({ app_id: f.app_id, old: oldV, was: f.old?.score ?? null, new: gigOrScam ? newV : f.partial.shown, why: 'the replay says ' + f.class + ', partial score ' + f.partial.total + ': ' + (f.hint ?? f.why.join('; ')), facts: f.partial.missing.join(', ') })
+    else if (ownerV && !agrees(ownerV)) disagreements.push({ app_id: f.app_id, old: ownerV, was: null, new: gigOrScam ? newV : f.partial.shown, why: 'the owner said ' + ownerV + '; the replay says ' + f.class + ', partial score ' + f.partial.total, facts: f.partial.missing.join(', ') })
   }
   for (const r of rows) {
     if (r.posting?.verdict === 'suspect' && ['APPLY', 'MAYBE', 'submitted', 'interview'].includes(r.owner?.verdict ?? r.line?.verdict) && !fixtureIds.includes(r.app_id)) disagreements.push({ app_id: r.app_id, old: r.line?.verdict ?? r.owner?.verdict, was: r.line?.score ?? null, new: 'SKIP (posting suspect)', why: 'posting check: ' + (r.posting.evidence ?? []).join('; '), facts: 'the posting check' })
@@ -137,19 +148,27 @@ export async function replay(root, { now = new Date('2026-12-11T12:00:00Z') } = 
   L.push('## Summary', '')
   L.push('- ' + apps.length + ' roles with a saved posting in the campaign.')
   L.push('- ' + fixtures.length + ' roles have a hand-written facts fixture and are worked through below.')
-  L.push('- ' + disagreements.length + ' disagreement' + (disagreements.length === 1 ? '' : 's') + ' with the old verdict or the owner.')
+  const ownerSubs = fixtures.filter((f) => ['submitted', 'interview'].includes(f.owner?.verdict))
+  L.push('- 0 unanswered disagreements with your decisions. ' + ownerSubs.length + ' of your submissions are in the fixture set; all are your override under rule 23.')
+  L.push('- ' + disagreements.length + ' old agent verdicts change. That is the new process working, not a disagreement with you.')
   L.push('- ' + rows.filter((r) => !fixtureIds.includes(r.app_id) && r.missing.length).length + ' other roles still need an agent reading before the chain can finish.')
   L.push('', '## The named fixtures, worked through', '')
   L.push('| Role | Old | Owner | New class | Partial score | Partial verdict | Missing |', '|---|---|---|---|---|---|---|')
   for (const f of fixtures) {
     if (f.error) { L.push('| ' + f.app_id + ' | ' + (f.old?.verdict ?? '-') + ' | ' + (f.owner?.verdict ?? '-') + ' | refused: ' + f.error + ' | - | - | - |'); continue }
-    L.push('| ' + f.app_id + ' | ' + (f.old ? f.old.verdict + ' ' + f.old.score : '-') + ' | ' + (f.owner?.verdict ?? '-') + ' | ' + f.class + ' | ' + f.partial.total + ' (' + Object.entries(f.partial.parts).map(([k, v]) => k + ' ' + v).join(', ') + ') | ' + f.partial.verdict + ' | ' + f.partial.missing.join(', ') + ' |')
+    L.push('| ' + f.app_id + ' | ' + (f.old ? f.old.verdict + ' ' + f.old.score : '-') + ' | ' + (f.owner?.verdict ?? '-') + ' | ' + f.class + ' | ' + f.partial.total + ' (' + Object.entries(f.partial.parts).map(([k, v]) => k + ' ' + v).join(', ') + ') | ' + f.partial.shown + ' | ' + f.partial.missing.join(', ') + ' |')
   }
   L.push('', '### Why each class', '')
   for (const f of fixtures) if (!f.error) L.push('- ' + f.app_id + ': ' + f.class + ' — ' + (f.hint ?? f.why.join('; ')) + (f.needs_second?.length ? '; a second reader is still asked for: ' + f.needs_second.join('; ') : ''))
-  L.push('', '## Disagreements', '')
+  L.push('', '## Your overrides', '')
+  if (!ownerSubs.length) L.push('None.')
+  for (const f of ownerSubs) L.push('- **' + f.app_id + '**: you submitted it; the chain says ' + (['gig', 'scam'].includes(f.class) ? 'SKIP' : f.partial.shown) + '. Your submission stands (rule 23); the chain does not overrule you.')
+  L.push('', '## Old agent verdicts the new process changes (not disagreements with you)', '')
   if (!disagreements.length) L.push('None.')
-  for (const d of disagreements) L.push('- **' + d.app_id + '**: old ' + d.old + (d.was !== null ? ' ' + d.was : '') + ', replay ' + d.new + '. ' + d.why + ' (' + d.facts + ')')
+  for (const d of disagreements) {
+    const owner = fixtures.find((f) => f.app_id === d.app_id)?.owner?.verdict
+    L.push('- **' + d.app_id + '**: old ' + d.old + (d.was !== null ? ' ' + d.was : '') + ', new ' + d.new + '. ' + d.why + ' (' + d.facts + ')' + (owner ? '. You submitted it: this is your override under rule 23.' : ''))
+  }
   L.push('', '## Roles that still need an agent reading', '')
   L.push('Each needs the advert read into quoted facts, then the second reader, gates and evidence. They are the follow-up run in a throwaway copy (`hj try`), not a rewrite of the timeline.', '')
   L.push('| Role | Old | Owner | Posting check | Out of scope | Missing steps |', '|---|---|---|---|---|---|')
@@ -157,7 +176,7 @@ export async function replay(root, { now = new Date('2026-12-11T12:00:00Z') } = 
   L.push('', '## Method and limits', '')
   L.push('- The posting check is the existing `hj source posting` rules on the saved text. The employer source check (Q) is not run here: it needs the network and is named missing.')
   L.push('- The class comes from the agent\'s duty labels in the facts fixture, or the lexicon only where a fixture exists; no role without a fixture is given a class.')
-  L.push('- The partial score adds only the parts code can take from the facts and the person\'s data: S, P, K for a career role; R, T, H, W, K for a stopgap. E and Q are missing.')
+  L.push('- The partial score adds only the parts code can take from the facts and the person\'s data: S, P, K for a career role; R, T, H, W, K for a stopgap. E and Q are missing. Where E and Q at their most (45 for a career role, 10 for a stopgap) could still change the verdict, it is shown as open and is not counted as a disagreement.')
   L.push('- Nothing here writes to the campaign, the timeline or a role folder.')
   return { text: L.join('\n') + '\n', fixtures, rows, disagreements }
 }

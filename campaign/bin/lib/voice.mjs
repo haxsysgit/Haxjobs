@@ -27,10 +27,15 @@ export function voiceProblems(body, { cover = false } = {}) {
     if (/\b(right to work|authorised to work|eligible to work|sponsorship|visa)\b/i.test(rest.join('\n')) && !/\b(right to work|sponsorship|visa|work authorisation|authorised to work)\b/i.test(heading)) out.push('right to work: said in a section that does not ask for it (person rules, Right to work)')
   }
   if (cover) {
-    const words = text.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length
-    const paras = String(body).trim().split(/\n\s*\n/).filter((p) => p.trim())
+    const letter = String(body).replace(/^\s*##\s+.*$/gm, '').trim()
+    const words = letter.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length
+    const paras = letter.split(/\n\s*\n/).filter((p) => p.trim())
+    // The three paragraphs are the letter's body: a greeting and a sign-off do not count as one of them.
+    const bodyParas = paras
+      .filter((p, i) => !(i === 0 && /^(dear|hi|hello)\b/i.test(p) && p.split(/\s+/).length <= 8))
+      .filter((p, i, all) => !(i === all.length - 1 && p.split(/\s+/).length <= 6 && !/[.!?]/.test(p)))
     if (words < 120 || words > 230) out.push('cover shape: ' + words + ' words, outside 120 to 230 (person rules 3)')
-    if (paras.length !== 3) out.push('cover shape: ' + paras.length + ' paragraphs, not three (person rules 3)')
+    if (bodyParas.length !== 3) out.push('cover shape: ' + bodyParas.length + ' paragraphs, not three (person rules 3)')
   }
   for (const s of text.split(/(?<=[.!?])\s+/)) if (s.split(/\s+/).filter(Boolean).length > 35) out.push('long sentence (warning): over 35 words')
   const firsts = text.split(/(?<=[.!?])\s+/).map((s) => s.trim().split(/\s+/)[0]?.toLowerCase()).filter(Boolean)
