@@ -292,3 +292,15 @@ test('Plan 029: I sent it records the application, and a second press is refused
   assert.equal(line.source, 'x.test')
   assert.throws(() => runOp(root, 'mark_sent', { app_id: TO_SEND }, W), /already marked sent/)
 })
+
+test('Plan 029: the walkthrough prepares the role, opens the form, asks for what is missing and stops before Submit', () => {
+  const root = campaign()
+  const plan = planOp(root, 'walk_application', { app_id: TO_SEND }, { now: NOW })
+  assert.equal(plan.kind, 'task')
+  assert.equal(plan.title, 'Walking through Acme, Analyst')
+  assert.match(plan.prompt, /Prepare the role exactly as the prepare_role brief says/)
+  assert.match(plan.prompt, /open the application URL with the HaxJobs browser/)
+  assert.match(plan.prompt, /ask .* one short question in the thread/)
+  assert.match(plan.prompt, /Never solve a CAPTCHA/)
+  assert.match(plan.prompt, /never click Submit/)
+})
