@@ -700,7 +700,7 @@ export function makeBrowserView({ port, tools, root }) {
       if (!page) return sendNode(res, 200, { ok: false, error: 'No page is open in the HaxJobs tab group.' })
       // The MCP client hands the model text, not binary image content. The browser's own screenshot file is the
       // carrier: it writes inside the applications folder it was given, and the route reads it once and removes it.
-      const file = join(root, 'campaign', 'applications', '.haxjobs-browser.png')
+      const file = join(root, 'campaign', 'applications', `.haxjobs-browser-${randomUUID()}.png`)
       const shot = await call('mcp__browser__take_screenshot', { pageId: page.pageId, filePath: file })
       let data
       try { data = readFileSync(file).toString('base64') } catch { return sendNode(res, 200, { ok: false, error: textOf(shot) || 'The browser did not return a screenshot.' }) }
