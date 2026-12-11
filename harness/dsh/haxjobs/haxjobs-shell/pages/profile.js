@@ -61,11 +61,11 @@
     /** A gap as a question, not the gap's own words: the first clause, asked plainly. */
     function gapQuestion(f) {
       const text = String(f?.label ?? '').replace(/\s*\(.*$/, '').split(/[;.]/)[0].trim()
-      const bare = text.replace(/^No\s+/i, '').replace(/^the model has no\s+/i, '').trim()
+      const bare = text.replace(/^No\s+/i, '').replace(/\s+in the model.*$/i, '').trim()
       if (!bare) return 'What can you tell Hax?'
       const firstWord = bare.split(' ')[0]
       const lead = firstWord.length > 1 && firstWord === firstWord.toUpperCase() ? bare : `${bare.charAt(0).toLowerCase()}${bare.slice(1)}`
-      const q = /^(no|none)\b/i.test(text) ? `Do you have ${lead}?` : `Can you tell Hax about ${lead}?`
+      const q = `What can you tell Hax about ${lead}?`
       return q.length > 120 ? `${q.slice(0, 117)}…` : q
     }
     /** The value the bank would give for a question: the first model fact it names, in the person's words. */
@@ -77,6 +77,18 @@
       }
       return 'Hax writes it for each form'
     }
+    /** The modelling plan's proposed rules, open or answered, with their index in the plan. */
+    function proposalsOf(modelling) {
+      const plan = modelling && typeof modelling === 'object' && 'plan' in modelling ? modelling.plan : modelling
+      const safe = plan ?? null
+      const list = Array.isArray(safe?.proposed_rules) ? safe.proposed_rules : []
+      return {
+        plan: safe,
+        rules: list.map((r, index) => ({ index, text: String(r?.text ?? ''), why: String(r?.why ?? ''), by: String(r?.raised_by ?? ''), answer: r?.answer ?? null, words: r?.words ?? null })).filter((r) => r.text),
+      }
+    }
+    shape.proposalsOf = proposalsOf
+
     shape.gapQuestion = gapQuestion
     shape.bankAnswer = bankAnswer
 
@@ -183,6 +195,31 @@
             h('button', { type: 'button', className: 'st-btn primary', disabled: !text.trim(), onClick: () => { onTell(f, text.trim()); setSent(true) } }, 'Send')))
     }
 
+    /** One proposed rule: what it would do, why Hax raises it, and Agree or Not agree, with the person's words. */
+    function ProposalCard({ rule }) {
+      const [words, setWords] = React.useState(rule.words ?? '')
+      const [busy, setBusy] = React.useState(false)
+      const [error, setError] = React.useState(null)
+      const answer = async (agree) => {
+        setBusy(true); setError(null)
+        try {
+          await callOp({ op: 'agree_proposal', index: rule.index, agree, ...(words.trim() ? { words: words.trim() } : {}) })
+          refresh()
+        } catch (e) { setError(String(e?.message ?? e)); setBusy(false) }
+      }
+      return h('div', { className: 'st-card' },
+        h('div', { className: 'st-row-title' }, rule.text),
+        h('div', { className: 'st-row-note' }, rule.why),
+        rule.answer
+          ? h('div', { className: 'st-row-ctl' }, h('span', { className: 'st-tick' }, rule.answer === 'yes' ? 'You agreed' : 'You said no'))
+          : h('div', { className: 'st-row-ctl st-q-answer' },
+            h('textarea', { rows: 2, value: words, placeholder: 'Why, if you want to say', onChange: (e) => setWords(e.target.value), 'aria-label': `Why: ${rule.text}` }),
+            h('div', { className: 'st-proposal-actions' },
+              h('button', { type: 'button', className: 'st-btn quiet', disabled: busy, onClick: () => answer(false) }, 'Not agree'),
+              h('button', { type: 'button', className: 'st-btn primary', disabled: busy, onClick: () => answer(true) }, busy ? 'Saving…' : 'Agree'))),
+        error ? h('p', { className: 'st-note', role: 'alert' }, error) : null)
+    }
+
     /** Appearance: the five themes as live previews, light or dark, and motion. */
     function AppearanceSection({ skin, theme, motionPref }) {
       const mode = theme === 'light' ? 'light' : 'dark'
@@ -260,7 +297,14 @@
             lines.length
               ? lines.map((l) => h(YouRow, { key: l.id, title: l.name, note: `${l.roles.length} open roles Hax thinks you fit`, onAsk: null },
                 h('button', { type: 'button', className: 'st-btn', onClick: () => select(KEY('roles')) }, 'See roles')))
-              : empty('lines'))
+              : empty('lines'),
+            h('h2', { className: 'st-h' }, 'Hax’s proposals'),
+            (() => {
+              const P = proposalsOf(data?.modelling)
+              if (!P.plan) return h('p', { className: 'st-intro' }, 'Hax has no proposals right now. Ask Hax to build a modelling plan and they will appear here.')
+              if (!P.rules.length) return h('p', { className: 'st-intro' }, 'The plan has no proposed rules to answer.')
+              return h('div', { className: 'st-cards' }, P.rules.map((r) => h(ProposalCard, { key: r.index, rule: r })))
+            })())
         }
         if (section === 'work') return h(React.Fragment, null, h('h2', { className: 'st-h' }, 'Jobs'), items('experience/').length ? items('experience/') : empty('work'))
         if (section === 'projects') return h(React.Fragment, null, h('h2', { className: 'st-h' }, 'What you have built'), items('project/').length ? items('project/') : empty('projects'))
@@ -287,7 +331,14 @@
           h('p', { className: 'st-intro' }, 'Hax asks you first for anything outside your rules.'),
           h('h2', { className: 'st-h' }, 'Always yours'),
           h('p', { className: 'st-intro' }, 'Signing anything, fees, accepting an offer, your passwords, and anything on a site that asks for a person. No switch changes that.'))
-        if (section === 'accounts') return h(React.Fragment, null, h('p', { className: 'st-intro' }, 'No accounts are recorded yet. Hax never stores a password here.'))
+        if (section === 'accounts') {
+          const list = Array.isArray(data?.accounts?.accounts) ? data.accounts.accounts : []
+          if (!list.length) return h(React.Fragment, null, h('p', { className: 'st-intro' }, 'No accounts are recorded yet. Hax never stores a password here.'))
+          return h(React.Fragment, null,
+            h('p', { className: 'st-intro' }, 'Sites where you have an account, and how to sign in. No password is kept here.'),
+            list.map((a) => h(YouRow, { key: `${a.host}:${a.site}`, title: a.site || a.host, note: `${a.host}${a.method ? ` · sign in with ${a.method}` : ''}${a.created ? ` · made ${roleDate({ first_seen_at: a.created })}` : ''}`, onAsk: null },
+              a.host ? h('a', { className: 'st-btn', href: `https://${a.host}`, target: '_blank', rel: 'noreferrer' }, 'Open') : null)))
+        }
         if (section === 'notify') return h(React.Fragment, null, h('p', { className: 'st-intro' }, 'Notifications are not set up yet. Hax tells you in the app when something needs you.'))
         if (section === 'appearance') return h(AppearanceSection, { skin, theme, motionPref })
         if (section === 'lines') return h(React.Fragment, null, h('p', { className: 'st-intro' }, 'The kinds of work Hax looks for you, from your profiles.'), lines.map((l) => h(YouRow, { key: l.id, title: l.name, note: `${l.roles.length} open roles`, onAsk: null }, h('button', { type: 'button', className: 'st-btn', onClick: () => select(KEY('roles')) }, 'See roles'))))

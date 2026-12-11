@@ -55,6 +55,24 @@ export async function readBank({ root, readFile = (p) => fsReadFile(p, 'utf8') }
   return { revision: bank.revision ?? 0, entries }
 }
 
+/**
+ * C4: the accounts Hax made, for You > Accounts. The site, how to sign in, the day; never a password (the file holds
+ * none, and this read returns only these fields).
+ */
+export async function readAccounts({ root, readFile = (p) => fsReadFile(p, 'utf8') } = {}) {
+  if (!root) throw new Error('haxjobs-data: config.root (the person folder) is not set')
+  let data
+  try { data = JSON.parse(await readFile(join(root, 'campaign', 'sites', 'accounts.json'))) } catch (error) {
+    if (error?.code === 'ENOENT') return { accounts: [] }
+    throw error
+  }
+  const accounts = (Array.isArray(data.accounts) ? data.accounts : []).map((a) => ({
+    site: String(a.site ?? a.host ?? ''), host: String(a.host ?? ''), kind: String(a.kind ?? ''), platform: String(a.platform ?? ''),
+    method: String(a.method ?? ''), created: String(a.created ?? ''),
+  })).filter((a) => a.site || a.host)
+  return { accounts }
+}
+
 // Plan 017k: the operations route. The app's buttons run hj operations here: an instant one is `hj op run` (a checked
 // write, logged with the app as caller); a task one is Hax, started in the background on the brief `hj op plan` gives,
 // in a chat of its own that the card shows and the person can open. The operation itself lives in hj, never here.
@@ -76,6 +94,7 @@ export const READS = Object.freeze({
   profiles: Object.freeze(['profile', 'list', '--json']),
   saves: Object.freeze(['save', 'list', '--json']),
   holds: Object.freeze(['hold', 'list', '--json']),
+  modelling: Object.freeze(['modelling', 'show', '--json']),
 })
 
 // Plan 017g slice 2: one role's papers for the canvas. Only these names, only inside that role's folder.
@@ -636,7 +655,7 @@ export function makeDocument({ port, hj }) {
 }
 
 /** The route's resource: GET /haxjobs/read?q=<name>. */
-export function makeResource({ port, read, role, model, roles, documents, cv, bank }) {
+export function makeResource({ port, read, role, model, roles, documents, cv, bank, accounts }) {
   return async (request) => {
     const why = guard(request, { port: typeof port === 'function' ? port() : port })
     if (why) return json(403, { ok: false, error: why })
@@ -654,6 +673,13 @@ export function makeResource({ port, read, role, model, roles, documents, cv, ba
         return json(200, { ok: true, q, data: await cv(params.get('name') ?? '') })
       } catch (error) {
         return json(error?.status === 400 ? 400 : 500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
+      }
+    }
+    if (q === 'accounts') {
+      try {
+        return json(200, { ok: true, q, data: await accounts() })
+      } catch (error) {
+        return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
       }
     }
     if (q === 'bank') {
@@ -698,7 +724,7 @@ export function apply(ctx, config = {}) {
     const root = config.root
     if (!root) throw new Error('haxjobs-data: config.root is required (the person folder)')
     const code = config.code ?? root
-    const resource = makeResource({ port: () => ctx.webServer.port, read: (q) => runRead(q, { root, code }), role: (id) => readRole(id, { root }), model: () => readModel({ root }), roles: () => readRoles({ root }), documents: () => readDocuments({ root }), cv: (name) => readCv({ root, name }), bank: () => readBank({ root }) })
+    const resource = makeResource({ port: () => ctx.webServer.port, read: (q) => runRead(q, { root, code }), role: (id) => readRole(id, { root }), model: () => readModel({ root }), roles: () => readRoles({ root }), documents: () => readDocuments({ root }), cv: (name) => readCv({ root, name }), bank: () => readBank({ root }), accounts: () => readAccounts({ root }) })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: ROUTE, resource }))
     // Plan 017i slice 3: the one write, and it is a message to Hax, not a campaign write.
     const create = makeCreator(ctx, config)

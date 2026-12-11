@@ -282,3 +282,25 @@ test('025: a voice may propose a SKIP rule, but only for the person to review, a
   }
 })
 
+test('029 C4: agreement is per rule; a partial answer is written and the plan waits for the rest', () => {
+  const o = owner()
+  try {
+    const opts = { by: 'agent', model: 'deepseek-flash' }
+    const proposed = planFor(o.dir, { proposed_rules: [
+      { text: 'A hard upper second with no equivalent clause is a SKIP', why: 'schemes filter on the class', raised_by: 'route' },
+      { text: 'A role below the pay floor is a SKIP', why: 'the floor', raised_by: 'route' },
+    ] })
+    modellingSet(o.dir, proposed, opts)
+    const first = modellingAgree(o.dir, { rules: [{ index: 0, answer: 'yes', words: 'yes, the class matters' }], partial: true })
+    assert.equal(first.plan.agreed.by, null, 'not agreed while one rule is open')
+    assert.equal(first.plan.proposed_rules[0].answer, 'yes')
+    assert.equal(first.plan.proposed_rules[1].answer, null)
+    const second = modellingAgree(o.dir, { rules: [{ index: 1, answer: 'no' }], partial: true })
+    assert.equal(second.plan.agreed.by, 'person', 'agreed once every rule is answered')
+    assert.equal(second.plan.proposed_rules[0].answer, 'yes', 'the first answer is kept')
+    assert.equal(second.plan.proposed_rules[1].answer, 'no')
+  } finally {
+    o.done()
+  }
+})
+

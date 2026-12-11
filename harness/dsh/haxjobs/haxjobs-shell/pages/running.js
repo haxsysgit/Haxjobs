@@ -71,6 +71,8 @@
       profile_gate: { read: true, say: (a) => joinBits('Checked hours, pay and contract', role$(a)) },
       profile_route: { read: true, say: (a) => joinBits('Matched the role to one of your profiles', role$(a)) },
       profile_list: { read: true, say: () => 'Read your employment profiles' },
+      draft_plan: { say: (a) => joinBits('Drafted the plan', a?.company ?? '') },
+      draft_company: { say: (a) => joinBits('Drafted the company brief', a?.company ?? a?.name ?? '') },
       assess_status: { read: true, say: (a) => joinBits('Checked where the assessment stands', role$(a)) },
       assess_form: { say: (a) => joinBits('Saved the application form', role$(a)) },
       assess_source: { say: (a) => joinBits('Saved a source for the assessment', role$(a)) },

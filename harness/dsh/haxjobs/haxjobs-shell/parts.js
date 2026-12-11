@@ -606,15 +606,15 @@
       const before = campaign.getSnapshot()
       campaign.set({ ...before, loading: true })
       try {
-        const [brief, next, people, today, model, roles, documents, profiles, saves, holds, profileView, bank] = await Promise.all([
+        const [brief, next, people, today, model, roles, documents, profiles, saves, holds, profileView, bank, accounts, modelling] = await Promise.all([
           read('brief'), read('next'), read('people'), read('today').catch(() => null), read('model').catch(() => null),
           read('roles').catch(() => null), read('documents').catch(() => null),
-          read('profiles').catch(() => null), read('saves').catch(() => null), read('holds').catch(() => null), read('profile').catch(() => null), read('bank').catch(() => null),
+          read('profiles').catch(() => null), read('saves').catch(() => null), read('holds').catch(() => null), read('profile').catch(() => null), read('bank').catch(() => null), read('accounts').catch(() => null), read('modelling').catch(() => null),
         ])
         // Plan 029 C3: only a person still being onboarded needs the first-session read; asking for it when it is done
         // is a 500 on the sandbox and a red line in the console for nothing.
         const onboarding = brief?.onboarding && brief.onboarding.state !== 'done' ? await read('onboarding').catch(() => null) : null
-        campaign.set({ brief, next, people, today, model, roles, documents, onboarding, profiles, saves, holds, profileView, bank, at: new Date() })
+        campaign.set({ brief, next, people, today, model, roles, documents, onboarding, profiles, saves, holds, profileView, bank, accounts, modelling, at: new Date() })
       } catch (error) {
         campaign.set({ ...before, loading: false, error: String(error?.message || error) })
       }
@@ -1103,6 +1103,7 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
 .st-q-answer textarea{width:100%;min-height:42px;border:1px solid var(--line);background:var(--ground);color:var(--ink);border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;outline:none;resize:vertical}
 .st-q-answer textarea:focus{border-color:var(--brass)}
 .st-q-answer .st-btn{align-self:flex-end}
+.st-proposal-actions{display:flex;gap:6px;justify-content:flex-end}
 .st-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
 .st-chip{border:1px solid var(--line);background:var(--sunk);border-radius:999px;padding:4px 11px;font-size:13px;color:var(--muted)}
 .st-chip.add{background:none;border-style:dashed;color:var(--faint)}

@@ -287,7 +287,7 @@ export function modellingSet(root, plan, { by = null, model = null, reason = nul
 }
 
 /** The person's agreement to the plan as it stands, with their corrections. A new revision. */
-export function modellingAgree(root, { corrections = [], rules = [], model = null, reason = null, dryRun = false, now = new Date() } = {}) {
+export function modellingAgree(root, { corrections = [], rules = [], model = null, reason = null, dryRun = false, now = new Date(), partial = false } = {}) {
   const before = modellingShow(root)
   if (!before) throw new Error('modelling: there is no plan to agree yet; Hax writes one with hj modelling set')
   if (!Array.isArray(corrections) || corrections.some((c) => !isText(c))) throw new Error('modelling agree: corrections must be the person\'s words, one sentence each')
@@ -301,9 +301,12 @@ export function modellingAgree(root, { corrections = [], rules = [], model = nul
     r.words = isText(a.words) ? a.words.trim() : null
   }
   const open = proposed.map((r, i) => (r.answer ? null : `${i}: ${r.text}`)).filter(Boolean)
-  if (open.length) throw new Error(`modelling agree: the person answers each proposed rule first; still open: ${open.join('; ')}`)
+  if (open.length && !partial) throw new Error(`modelling agree: the person answers each proposed rule first; still open: ${open.join('; ')}`)
   const at = iso(now)
-  const out = { ...before, revision: before.revision + 1, written: at, proposed_rules: proposed, agreed: { by: 'person', at, corrections: corrections.map((c) => c.trim()) } }
+  // Plan 029 Part A slice 3: agreement is per rule. A partial answer is written, and the plan is not agreed until every
+  // proposed rule has an answer.
+  const agreed = open.length ? { by: null, at: null, corrections: [] } : { by: 'person', at, corrections: corrections.map((c) => c.trim()) }
+  const out = { ...before, revision: before.revision + 1, written: at, proposed_rules: proposed, agreed }
   if (dryRun) return { ok: true, dry_run: true, revision: out.revision, plan: out, file: display(root, file(root)), reason }
   writePlan(root, out)
   const commit = commitAll(root, 'modelling agree', `r${out.revision}`)

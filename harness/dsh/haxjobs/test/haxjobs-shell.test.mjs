@@ -1023,9 +1023,9 @@ test('C4: the modelling plan\'s proposed rules come with their index and answer'
 
 test('C4: a gap becomes a plain question, and the bank answer is the fact it names', () => {
   const { gapQuestion, bankAnswer } = loadClient().shape
-  assert.equal(gapQuestion({ label: 'No employed analytics role' }), 'Do you have employed analytics role?')
-  assert.match(gapQuestion({ label: 'No BI or warehouse tools (Looker, Tableau); Excel is unknown' }), /^Do you have BI or warehouse tools\?$/)
-  assert.match(gapQuestion({ label: 'No commerce work in the model; other' }), /^Do you have commerce work in the model\?$/)
+  assert.equal(gapQuestion({ label: 'No employed analytics role' }), 'What can you tell Hax about employed analytics role?')
+  assert.match(gapQuestion({ label: 'No BI or warehouse tools (Looker, Tableau); Excel is unknown' }), /^What can you tell Hax about BI or warehouse tools\?$/)
+  assert.match(gapQuestion({ label: 'No commerce work in the model; other' }), /^What can you tell Hax about commerce work\?$/)
   assert.equal(gapQuestion({}), 'What can you tell Hax?')
   const profile = { sections: [{ id: 'identity', facts: [{ path: 'person/identity.full_name', label: 'Name', display: 'Sam Okafor', value: 'Sam Okafor' }] }] }
   assert.equal(bankAnswer({ answer_from: ['person/identity.full_name'] }, profile), 'Sam Okafor')
