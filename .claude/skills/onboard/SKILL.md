@@ -135,4 +135,4 @@ answered and the window shows "Finish setting up" on Today.
 
 A note you did not turn into a question stays in the notes list. On You it becomes a "Hax still needs" card, worded as
 a question, at most one a day: answer it in the card and the answer is written as a view object, so the model grows
-without a chat. A gap object closes the same way when the path in its about is written.
+without a chat. A gap object closes the same way when the path in its about is written. In the chat, raise the same question once, in the same words, and when they answer write it with model_add (a view object) or model_set; never ask it twice, and never repeat a card they answered.

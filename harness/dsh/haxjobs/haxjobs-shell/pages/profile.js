@@ -181,6 +181,50 @@
       return t.length > 96 ? `${t.slice(0, 93)}…` : t
     }
 
+
+    // Plan 016 S6: Hax's one card a day. The daily pick comes from the notes and the open gaps; an answer here is
+    // written to the model without a chat (onboard_needs_answer), so the record grows as the person answers.
+    function NeedCard({ need }) {
+      const [text, setText] = React.useState('')
+      const [busy, setBusy] = React.useState(false)
+      const [sent, setSent] = React.useState(false)
+      const [error, setError] = React.useState(null)
+      if (sent) {
+        return h('div', { className: 'st-card' },
+          h('div', { className: 'st-row-title' }, need.question),
+          h('div', { className: 'st-row-ctl' }, h('span', { className: 'st-tick' }, 'Saved. That is today\'s question.')))
+      }
+      const save = async () => {
+        setBusy(true); setError(null)
+        try { await callOp({ op: 'onboard_needs_answer', id: need.id, value: text.trim() }); setSent(true); refresh() }
+        catch (e) { setError(String(e && e.message ? e.message : e)) } finally { setBusy(false) }
+      }
+      return h('div', { className: 'st-card' },
+        h('div', { className: 'st-row-title' }, need.question),
+        h('div', { className: 'st-row-note' }, 'Hax still needs this. It is the one question for today; your answer goes into your record.'),
+        h('div', { className: 'st-row-ctl st-q-answer' },
+          h('textarea', { rows: 2, value: text, placeholder: 'Your answer', onChange: (e) => setText(e.target.value), 'aria-label': need.question }),
+          h('button', { type: 'button', className: 'st-btn primary', disabled: busy || !text.trim(), onClick: save }, busy ? 'Saving...' : 'Save')),
+        error ? h('div', { className: 'st-row-note' }, error) : null)
+    }
+
+    /** Hax still needs: today's one card, then the open gaps, or a thank you when there is nothing. */
+    function NeedsBlock({ gaps, onTell }) {
+      const [need, setNeed] = React.useState(null)
+      React.useEffect(() => {
+        let live = true
+        fetch('/haxjobs/read?q=needs', { headers: { accept: 'application/json' } })
+          .then((r) => r.json())
+          .then((b) => { if (live && b && b.ok && b.data && b.data.card) setNeed(b.data.card) })
+          .catch(() => {})
+        return () => { live = false }
+      }, [])
+      return h(React.Fragment, null,
+        need ? h(NeedCard, { need }) : null,
+        gaps.length ? h('div', { className: 'st-cards' }, gaps.slice(0, 6).map((f) => h(QuestionCard, { key: f.path, f, onTell }))) : null,
+        !gaps.length && !need ? h('p', { className: 'st-intro' }, 'Nothing right now. Thank you.') : null)
+    }
+
     /** A question from a gap: the question in one line, an answer box, and the answer goes to Hax. */
     function QuestionCard({ f, onTell }) {
       const [text, setText] = React.useState('')
@@ -290,9 +334,7 @@
           return h(React.Fragment, null,
             h('p', { className: 'st-read' }, read || 'Reading your record…'),
             h('h2', { className: 'st-h' }, 'Hax still needs'),
-            gaps.length
-              ? h('div', { className: 'st-cards' }, gaps.slice(0, 6).map((f) => h(QuestionCard, { key: f.path, f, onTell: tell })))
-              : h('p', { className: 'st-intro' }, 'Nothing right now. Thank you.'),
+            h(NeedsBlock, { gaps, onTell: tell }),
             h('h2', { className: 'st-h' }, 'Your lines of work'),
             lines.length
               ? lines.map((l) => h(YouRow, { key: l.id, title: l.name, note: `${l.roles.length} open roles Hax thinks you fit`, onAsk: null },
