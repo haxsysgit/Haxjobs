@@ -7,7 +7,7 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { writePerson, TEST_MODEL } from './helpers.mjs'
 import { writeRecord } from '../lib/assess/records.mjs'
-import { fitOnePage, buildSend, commitPack, verifyPack, sendSha } from '../lib/pack/commit.mjs'
+import { fitOnePage, buildSend, commitPack, verifyPack, sendSha, packShow } from '../lib/pack/commit.mjs'
 import { append, validate } from '../lib/timeline.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -94,4 +94,8 @@ test('slice 16: commitPack fits the CV, writes SEND.md and the staged line with 
   assert.deepEqual(r.line.claim_states_used, ['user_reported'])
   assert.equal(r.line.draft_sha, 'd')
   assert.ok(existsSync(join(dir, 'SEND.md')))
+  const shown = packShow(root, APP)
+  assert.equal(shown.score.verdict, 'APPLY')
+  assert.equal(shown.pieces.length, 2)
+  assert.match(shown.send, /## Form fields/)
 })

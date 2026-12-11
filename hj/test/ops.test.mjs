@@ -109,6 +109,23 @@ test('a task gives Hax its brief and writes nothing', () => {
   assert.equal(planOp(root, 'prepare_interview', { app_id: MET }, { now: NOW }).exists, true)
 })
 
+test('Plan 015: prepare_role is a task for Hax, from assess to pack, and writes nothing', () => {
+  const root = campaign()
+  const before = readFileSync(join(root, 'campaign', 'timeline.jsonl'), 'utf8')
+  const p = planOp(root, 'prepare_role', { app_id: TO_SEND }, { now: NOW })
+  assert.equal(p.kind, 'task')
+  assert.equal(p.result, `campaign/applications/${TO_SEND}/SEND.md`)
+  assert.match(p.prompt, /assess_status/)
+  assert.match(p.prompt, /assess_commit/)
+  assert.match(p.prompt, /draft_plan/)
+  assert.match(p.prompt, /draft_commit/)
+  assert.match(p.prompt, /pack_commit/)
+  assert.match(p.prompt, /Stop before anything is sent or applied for/)
+  const r = runOp(root, 'prepare_role', { app_id: TO_SEND }, W)
+  assert.equal(r.wrote, false)
+  assert.equal(readFileSync(join(root, 'campaign', 'timeline.jsonl'), 'utf8'), before)
+})
+
 test('a bad name, a bad id, an unknown role, or a write with no caller is refused before anything is written', () => {
   const root = campaign()
   assert.throws(() => planOp(root, 'send_it', { app_id: TO_SEND }), /not an operation/)
