@@ -747,7 +747,11 @@ export function answer(root, { key, value, by = 'owner', model = 'haxjobs', now 
       start: () => put(root, 'person/availability', { earliest_start: { now: 'Can start now.', 'few-weeks': 'Can start in a few weeks.', 'after-exams': 'Can start after exams.' }[v] ?? OPTION_NAME(found.q, v) }, { w }),
       notice: () => put(root, 'person/availability', { notice: OPTION_NAME(found.q, v) }, { w }),
       soon: () => put(root, 'person/availability', { earliest_start: { 'this-week': 'Can start this week.', 'this-month': 'Can start this month.', 'no-rush': 'In no rush.' }[v] ?? OPTION_NAME(found.q, v) }, { w }),
-      doors: () => put(root, 'person/background', { further_qualifications: v.map((id) => table.doors.find((d) => d.id === id)?.name ?? id) }, { w, addUsage: 'form_only', usage: { further_qualifications: 'form_only' }, defaults: { further_qualifications: 'form_only' } }),
+      doors: () => {
+        // "Skip" is an answer too: it says the person holds none of the doors, so setup does not ask again.
+        if (!v.length) return []
+        return put(root, 'person/background', { further_qualifications: v.map((id) => table.doors.find((d) => d.id === id)?.name ?? id) }, { w, addUsage: 'form_only', usage: { further_qualifications: 'form_only' }, defaults: { further_qualifications: 'form_only' } })
+      },
       last_role: () => {
         const id = 'experience/' + (slugOf(v) || 'last-role')
         const values = { title: v }
@@ -761,6 +765,8 @@ export function answer(root, { key, value, by = 'owner', model = 'haxjobs', now 
         return put(root, 'experience/' + (slugOf(title) || 'last-role'), { summary: v }, { w, usage: { summary: 'confirm_first' }, defaults: { summary: 'confirm_first' } })
       },
       cv: () => {
+        // Plan 029: "I don't have one" is a real answer; it records that the CV waits, and writes no document.
+        if (v === 'later') return []
         const dir = join(root, 'documents')
         const kept = existsSync(dir) ? readdirSync(dir) : []
         if (!kept.includes(v)) throw new Error('onboard answer: ' + v + ' is not one of the documents kept; upload it first, then answer')
@@ -804,7 +810,7 @@ export function nextScreen(state, table = pathTable()) {
   if (!has('cv') && !has('last_role') && !has('linkedin')) return 'done'
   if (!has('want')) return 'want'
   if (!has('when')) return 'when'
-  if (!has('understood')) return has('doors') || has('never') ? 'understood' : 'doors'
+  if (!has('understood')) return a.doors !== undefined || a.never !== undefined ? 'understood' : 'doors'
   if (!has('may')) return 'may'
   return 'deck'
 }

@@ -296,7 +296,7 @@ export async function readRoles({ root, readFile = (p) => fsReadFile(p, 'utf8') 
     try { e = JSON.parse(line) } catch { continue }
     if (!e?.app_id) continue
     if (e.event === 'role/scored') {
-      roles[e.app_id] = { app_id: e.app_id, company: e.company, role: e.role, url: e.url, verdict: e.verdict, score: e.score, first_seen_at: e.first_seen_at, track: e.track ?? null }
+      roles[e.app_id] = { app_id: e.app_id, company: e.company, role: e.role, url: e.url, verdict: e.verdict, score: e.score, first_seen_at: e.first_seen_at, track: e.track ?? null, profile: e.profile ?? null }
     }
     if (e.event === 'application/submitted' && roles[e.app_id]) roles[e.app_id].submitted = true
     else if (e.event === 'application/staged' && !roles[e.app_id]) {

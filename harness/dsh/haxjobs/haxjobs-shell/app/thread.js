@@ -1,0 +1,110 @@
+// Plan 029: Hax's thread from DSH's own session events. The chat surface keeps the event window, the stream and the
+// tool results; this module turns the same nodes into the prototype's short items: the person's line, Hax's say, and
+// one foldable row for each turn's work. No view keeps what the person did only in component state.
+const WORDS = {
+  run_code: 'Ran a check', bash: 'Ran a command', read: 'Read a file', edit: 'Changed a file', write: 'Wrote a file',
+  web_search: 'Searched the web', web_fetch: 'Read a page', job_output: 'Checked a job', todo_write: 'Listed the steps',
+  mcp__hj__model_get: 'Read your record', mcp__hj__model_find: 'Searched your record', mcp__hj__model_add: 'Added to your record',
+  mcp__hj__posting_save: 'Saved the advert', mcp__hj__posting_gates: 'Checked the gates', mcp__hj__profile_route: 'Matched the line',
+  mcp__hj__profile_gate: 'Checked the hours and pay', mcp__hj__assess_facts: 'Read the advert', mcp__hj__assess_gates: 'Checked the gates',
+  mcp__hj__assess_score: 'Scored it', mcp__hj__assess_commit: 'Recorded the score', mcp__hj__timeline_add: 'Wrote the record',
+  mcp__hj__log_entry: 'Wrote the log', mcp__hj__profile_list: 'Read your lines', mcp__hj__onboard_first: 'Found the first three',
+}
+
+const human = (name) => String(name ?? '').replace(/^mcp__hj__/, '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())
+const words = (name) => WORDS[name] ?? human(name) ?? 'Worked'
+
+export const textOf = (content) => (content ?? []).map((b) => (b && b.type === 'text' ? b.text : '')).filter(Boolean).join('\n').trim()
+
+function argsOf(raw) {
+  if (!raw) return {}
+  if (typeof raw === 'object') return raw
+  try { return JSON.parse(String(raw)) } catch { return {} }
+}
+
+function descriptionOf(args) {
+  if (!args || typeof args !== 'object') return ''
+  const d = args.description ?? args.desc ?? args.summary
+  if (typeof d === 'string' && d.trim()) return d.trim()
+  if (typeof args.command === 'string' && args.command.trim()) return args.command.trim().split('\n')[0].slice(0, 90)
+  if (typeof args.path === 'string') return args.path.split('/').pop()
+  if (typeof args.file_path === 'string') return args.file_path.split('/').pop()
+  if (typeof args.query === 'string') return args.query
+  return ''
+}
+
+const resultText = (root) => {
+  if (!root || !('kind' in root)) return ''
+  const t = textOf(root.content)
+  return t.length > 200 ? `${t.slice(0, 197)}…` : t
+}
+
+/** Just enough of a long reply to stay a thread, not a wall; the full text is in the session. */
+const shortSay = (text) => {
+  const clean = String(text ?? '').replace(/\n{3,}/g, '\n\n').trim()
+  if (clean.length <= 420) return clean
+  const cut = clean.slice(0, 420)
+  const at = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('\n'))
+  return `${cut.slice(0, at > 160 ? at + 1 : 419).trim()}…`
+}
+
+/** The prototype's thread items for one Session snapshot. */
+export function threadItems({ order = [], node = () => undefined, running = false, staticThread = null } = {}) {
+  const items = []
+  let turn = null
+  let tools = []
+  let toolTurn = null
+  const flush = () => {
+    if (!tools.length) return
+    items.push({
+      kind: 'action', icon: 'check', text: tools.length === 1 ? tools[0].title : `Did ${tools.length} things`,
+      body: { kind: 'list', rows: tools.map((t, i) => ({ id: `${toolTurn}-${i}`, title: t.title, sub: t.sub })) },
+    })
+    tools = []
+  }
+  for (const key of order) {
+    const n = node(key)
+    if (!n) continue
+    const t = n.location?.turn?.turn ?? n.data?.turn ?? null
+    if (t !== null && t !== turn) { flush(); if (turn !== null) items.push({ kind: 'time', text: timeOf(n) }); turn = t }
+    if (n.kind === 'user' || n.kind === 'steering') {
+      const text = textOf(n.data?.content ?? n.data?.message?.content)
+      // The app starts Hax's task chats with its own brief; that is Hax's instruction, not something the person said.
+      if (text && text.length <= 300 && !/\btodo_write\b/.test(text) && !/^(Pack|Find and check|Prepare|Read the material)\b/.test(text)) items.push({ kind: 'you', text })
+      continue
+    }
+    if (n.kind === 'assistant') {
+      const text = (n.data?.blocks ?? []).filter((b) => b.kind === 'text').map((b) => b.text).join('\n').trim()
+      if (text) items.push({ kind: 'say', text: shortSay(text) })
+      continue
+    }
+    if (n.kind === 'tool-call' || n.kind === 'tool') {
+      const root = n.data?.root
+      if (root) {
+        toolTurn = t
+        tools.push({
+          title: words(root.name),
+          sub: resultText(root) || descriptionOf(argsOf(root.argsRaw ?? root.args)) || (root.phase === 'preparing' ? 'Getting ready' : ''),
+        })
+      }
+    }
+  }
+  flush()
+  if (running) items.push({ kind: 'live', title: 'On it', steps: ['Reading what you said', 'Checking your record', 'Working on it'], done: 'Done. Anything that needs you will be on Today.' })
+  const cards = (staticThread?.items ?? []).filter((it) => it.kind === 'card')
+  if (cards.length) { items.push({ kind: 'time', text: 'Waiting for you' }); items.push(...cards) }
+  if (!items.some((it) => it.kind !== 'time' && it.kind !== 'card') && staticThread?.items?.length) return staticThread.items
+  return items
+}
+
+function timeOf(n) {
+  const ms = n.data?.time ?? n.time
+  if (!ms) return 'Earlier'
+  const d = new Date(ms)
+  const today = new Date()
+  if (d.toDateString() === today.toDateString()) return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+}
+
+/** The composer's line: one short, plain instruction to Hax. */
+export const sendWords = (text) => String(text ?? '').trim()

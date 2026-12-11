@@ -12,9 +12,9 @@
   "files": [
     "index.js",
     "client.js",
-    "parts.js",
-    "pages",
-    "build.mjs"
+    "app",
+    "build.mjs",
+    "package.json"
   ],
   "dsh": {
     "client": {
@@ -36,5 +36,8 @@
   "devDependencies": {
     "esbuild": "0.28.2",
     "framer-motion": "11.18.2"
+  },
+  "dependencies": {
+    "react-router-dom": "6.30.6"
   }
 }

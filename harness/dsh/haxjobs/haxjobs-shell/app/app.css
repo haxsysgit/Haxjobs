@@ -1,0 +1,21 @@
+/* The app fills the frame's centre; the prototype's own layout does the rest. */
+html, body { height: 100%; }
+.hx-app { height: 100vh; width: 100%; background: var(--bg); color: var(--ink); overflow: hidden; }
+.hx-app .hx-shell { height: 100vh; }
+.hx-loading, .hx-boot { height: 100vh; display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--ink-3); font: 15px var(--font); background: var(--bg); }
+.hx-boot { color: #8a8780; }
+.hx-app-error { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 80; margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--ink); color: var(--bg); font-size: 13px; max-width: 80vw; }
+.hx-side-empty { color: var(--ink-3); font-size: 13px; padding: 6px 10px; margin: 0; }
+.hx-side-thread { display: flex; align-items: center; border-radius: 9px; min-width: 0; }
+.hx-side-thread:hover, .hx-side-thread.active { background: var(--line); }
+.hx-side-thread-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: 0; background: none; color: var(--ink); text-align: left; padding: 7px 10px; font-size: 14px; }
+.hx-side-pin { border: 0; background: none; color: var(--ink-3); padding: 4px 8px; opacity: 0; font-size: 14px; }
+.hx-side-thread:hover .hx-side-pin { opacity: 1; }
+.hx-side-state { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); flex: none; animation: pulse 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .hx-side-state { animation: none; } }
+
+/* The prototype's sidebar entries are links; the live ones are buttons, so take the browser's chrome off them. */
+.hx-side button { background: none; border: 0; text-align: left; font: inherit; color: inherit; }
+.hx-side .hx-side-new, .hx-side .hx-side-item { width: 100%; }
+.hx-side .hx-side-item.active { background: var(--line); color: var(--ink); }
+.hx-side .hx-side-new { white-space: nowrap; }

@@ -97,8 +97,9 @@ test('the fork keeps the reading chrome, and the shell owns the colours for DSH\
   const composer = readFileSync(join(FORK, 'src', 'client', 'skeleton', 'HaxComposer.module.css'), 'utf8')
   assert.match(composer, /--accent: var\(--dsw-alias-brand-primary/, 'the composer takes the theme accent')
   const shell = readFileSync(join(DSH, 'haxjobs', 'haxjobs-shell', 'client.js'), 'utf8')
-  assert.match(shell, /--dsw-alias-bg-base:var\(--hj-bg\)!important/, 'the shell maps the theme onto DSH\'s aliases')
-  assert.match(shell, /--dsw-alias-brand-primary:var\(--hj-accent\)!important/)
+  assert.match(shell, /--bg: #f6f5f1/, 'the shell carries the prototype\'s light palette')
+  assert.match(shell, /--accent: #1c9ce5/, 'the shell carries the logo blue as the one accent')
+  assert.match(shell, /data-skin/, 'Appearance\'s skins are wired into the app')
 })
 
 test('the layout fork titles the window HaxJobs and the shell keeps no title watcher or sidebar priority', () => {

@@ -16,6 +16,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const name = 'haxjobs-shell'
+export const inject = ['webServer']
 export const BRAND_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'brand')
 export const BRAND_FILES = Object.freeze({ mark: 'hax-mascot.svg', logo: 'haxjobs-logo.svg', logoDark: 'haxjobs-logo-on-dark.svg' })
 
@@ -32,6 +33,23 @@ export function readBrand(dir = BRAND_DIR) {
 }
 export const GLOBAL_NAME = '__HAXJOBS_CONFIG__'
 export function apply(ctx, config = {}) {
+  // Plan 029: the prototype's own fonts, served from this row so its CSS keeps the same faces without a CDN. Only the
+  // bundled woff2 files answer, by name; no path from the request is joined to the folder.
+  const fonts = join(dirname(fileURLToPath(import.meta.url)), 'app', 'fonts')
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'prefix', path: '/haxjobs/fonts',
+    handler: (req, res) => {
+      const name = String(req.url ?? '').split('?')[0].split('/').pop() ?? ''
+      if (!/^[a-z0-9-]+\.woff2$/.test(name)) { res.statusCode = 404; res.end('not found'); return }
+      try {
+        const body = readFileSync(join(fonts, name))
+        res.statusCode = 200
+        res.setHeader('content-type', 'font/woff2')
+        res.setHeader('cache-control', 'public, max-age=86400')
+        res.end(body)
+      } catch { res.statusCode = 404; res.end('not found') }
+    },
+  }))
   const held = Array.isArray(config.held) ? config.held.filter((h) => h && typeof h.match === 'string' && h.match !== '') : []
   const callKey = typeof config.callKey === 'string' && config.callKey !== '' ? config.callKey : null
   const appName = typeof config.appName === 'string' && config.appName !== '' ? config.appName : null

@@ -1,0 +1,136 @@
+import React, { useEffect, useMemo, useState } from 'react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MotionConfig } from 'framer-motion'
+import { Shell, TodayPage, RolePage, PersonPage } from './proto/Shell.jsx'
+import { ListPage } from './proto/ListPage.jsx'
+import { LinePage } from './proto/LinePage.jsx'
+import { RolesPage } from './proto/RolesPage.jsx'
+import { PeoplePage } from './proto/PeoplePage.jsx'
+import { YouPage } from './proto/YouPage.jsx'
+import { Welcome } from './Welcome.jsx'
+import { ThreadRender } from './proto/thread-context.js'
+import { LiveThread } from './LiveThread.jsx'
+import { fill, decisions } from './data.js'
+import { loadApp, loadOnboarding, op } from './live.js'
+import { chatRows } from './sessions.js'
+
+const THEME_KEY = 'haxjobs.theme.v1'
+const SKIN_KEY = 'haxjobs.skin.v1'
+const PINS_KEY = 'haxjobs.pins.v1'
+const read = (k, d) => { try { return globalThis.localStorage?.getItem(k) ?? d } catch { return d } }
+const write = (k, v) => { try { globalThis.localStorage?.setItem(k, v) } catch {} }
+const pinsOf = () => { try { const v = JSON.parse(read(PINS_KEY, '[]')); return Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 12) : [] } catch { return [] } }
+const queryTheme = () => { try { const t = new URLSearchParams(globalThis.location?.search).get('hjtheme'); return t === 'light' || t === 'dark' ? t : null } catch { return null } }
+const querySkin = () => { try { const s = new URLSearchParams(globalThis.location?.search).get('hjskin'); return s || null } catch { return null } }
+
+/** The app: the prototype's window, its pages and its setup, over the live reads. */
+export function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, useSession, inputActions, currentId, onSelect, onNew, workspace, chats }) {
+  const [theme, setTheme] = useState(() => queryTheme() ?? (read(THEME_KEY, 'dark') === 'light' ? 'light' : 'dark'))
+  const [skin, setSkin] = useState(() => querySkin() ?? read(SKIN_KEY, 'hax'))
+  const [motion, setMotion] = useState(() => read('haxjobs.motion.v1', 'Full'))
+  const [data, setData] = useState(null)
+  const [setup, setSetup] = useState(undefined)
+  const [skipped, setSkipped] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  const [pins, setPins] = useState(pinsOf)
+  const sessList = useSessions ? useSessions((s) => s) : null
+  const workspaces = useWorkspaces ? useWorkspaces((s) => s) : null
+  const statuses = useSessionStatus ? useSessionStatus((s) => s) : null
+
+  useEffect(() => { document.documentElement.setAttribute('data-theme', theme); write(THEME_KEY, theme) }, [theme])
+  useEffect(() => { document.documentElement.setAttribute('data-skin', skin); write(SKIN_KEY, skin) }, [skin])
+  useEffect(() => { write('haxjobs.motion.v1', motion) }, [motion])
+
+  const reload = async () => {
+    const next = await loadApp()
+    fill(next)
+    setData(next)
+    setSetup(next.onboarding)
+    return next
+  }
+  useEffect(() => { reload().catch((e) => setError(String(e?.message ?? e))) }, [])
+
+  const computedRows = useMemo(() => chatRows({ list: sessList, workspaces, statuses, workspace }), [sessList, workspaces, statuses, workspace])
+  const rows = chats?.length ? chats : computedRows
+  const need = (decisions ?? []).length
+
+  const saveAnswer = async (key, value) => {
+    setError(null)
+    try {
+      const out = key === 'path' ? await op({ op: 'onboard_path', path: value }) : await op({ op: 'onboard_answer', key, value })
+      const view = await loadOnboarding()
+      setSetup(view)
+      return out.next ?? view.next
+    } catch (e) { setError(String(e?.message ?? e)); throw e }
+  }
+  const deckAnswer = async (role, how) => {
+    setError(null)
+    try {
+      if (how === 'right') await op({ op: 'onboard_pack', app_id: role.app_id })
+      else if (how === 'left') await op({ op: 'later', app_id: role.app_id, reason: 'Not now (the owner, from the setup deck)' })
+      else await op({ op: 'never_kind', app_id: role.app_id, reason: 'Never this kind (the owner, from the setup deck)' })
+      const view = await loadOnboarding()
+      setSetup(view)
+    } catch (e) { setError(String(e?.message ?? e)) }
+  }
+  const finish = async () => {
+    setBusy(true); setError(null)
+    try {
+      await op({ op: 'onboard_finish' })
+      await reload()
+    } catch (e) { setError(String(e?.message ?? e)) } finally { setBusy(false) }
+  }
+  const pin = (id) => { const next = pins.includes(id) ? pins.filter((x) => x !== id) : [id, ...pins].slice(0, 12); setPins(next); write(PINS_KEY, JSON.stringify(next)) }
+
+  if (setup === undefined) return <Frame theme={theme} skin={skin}><Loading /></Frame>
+  if (setup && setup.state !== 'done' && !skipped) return <Frame theme={theme} skin={skin}><Welcome theme={theme} view={setup} onAnswer={saveAnswer} onDeck={deckAnswer} onFinish={finish} onSkip={() => setSkipped(true)} busy={busy} error={error} /></Frame>
+  if (!data) return <Frame theme={theme} skin={skin}><Loading /></Frame>
+
+  return (
+    <Frame theme={theme} skin={skin} motion={motion}>
+      <ThreadRender.Provider value={(thread) => <LiveThread thread={thread} useChat={useChat} useSession={useSession} inputActions={inputActions} />}>
+        <MemoryRouter initialEntries={['/']}>
+          <Routes>
+            <Route path="/" element={<Shell theme={theme} setTheme={setTheme} chats={rows} currentId={currentId} pinned={pins} onPin={pin} need={need} onSelect={onSelect} onNew={onNew} />}>
+              <Route index element={<TodayPage />} />
+              <Route path="t/:id" element={<RolePage />} />
+              <Route path="p/:id" element={<PersonPage />} />
+              <Route path="list/:id" element={<ListPage />} />
+              <Route path="line/:id" element={<LinePage />} />
+              <Route path="roles" element={<RolesPage />} />
+              <Route path="roles/:tab" element={<RolesPage />} />
+              <Route path="people" element={<PeoplePage />} />
+              <Route path="you" element={<YouPage theme={theme} setTheme={setTheme} skin={skin} setSkin={setSkin} motionPref={motion} setMotionPref={setMotion} />} />
+              <Route path="you/:section" element={<YouPage theme={theme} setTheme={setTheme} skin={skin} setSkin={setSkin} motionPref={motion} setMotionPref={setMotion} />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </ThreadRender.Provider>
+      {error ? <p className="hx-app-error" role="alert">{error}</p> : null}
+    </Frame>
+  )
+}
+
+function Frame({ theme, skin, motion = 'Full', children }) {
+  return (
+    <MotionConfig reducedMotion={motion === 'Off' ? 'always' : 'user'}>
+      <div className="hx-app" data-theme={theme} data-skin={skin}>
+        <Style />
+        {children}
+      </div>
+    </MotionConfig>
+  )
+}
+
+function Loading() {
+  return <div className="hx-loading"><span className="hx-pulse" /><span>Reading your search…</span></div>
+}
+
+import CSS_FONTS from './fonts.css'
+import CSS_APP from './styles.css'
+import CSS_HAX from './hax.css'
+import CSS_THEMES from './themes.css'
+import CSS_OWN from './app.css'
+const CSS = [CSS_FONTS, CSS_APP, CSS_HAX, CSS_THEMES, CSS_OWN].join('\n')
+function Style() { return <style>{CSS}</style> }

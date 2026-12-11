@@ -13,10 +13,10 @@ export const CENTER_MIN = 400
 export const SIDEBAR_MIN = 264
 /** Sidebar drag clamp ceiling. */
 export const SIDEBAR_MAX = 420
-/** Sidebar width before any user drag. */
-export const SIDEBAR_DEFAULT = 280
-/** Closed-sidebar rail: a 24px icon column between 16px horizontal paddings. */
-export const SIDEBAR_COLLAPSED = 56
+/** Sidebar width before any user drag. HaxJobs' window owns its own sidebar, so the frame's is closed. */
+export const SIDEBAR_DEFAULT = 0
+/** Closed-sidebar rail: HaxJobs draws its own sidebar, so the frame keeps no rail. */
+export const SIDEBAR_COLLAPSED = 0
 /** Frame width below which the sidebar overlays the main content without a rail. */
 export const SIDEBAR_DRAWER_BREAKPOINT = 768
 /** Viewport width below which the sidebar auto-collapses to the rail (deepsuite
