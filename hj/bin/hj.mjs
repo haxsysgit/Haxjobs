@@ -111,7 +111,7 @@ import { instructions } from '../lib/instructions.mjs'
 import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { display, findRoot, paths, modelRevision } from '../lib/root.mjs'
 import { homeDir } from '../lib/home.mjs'
-import { append, readTimeline, check, roleStatus, STATES, ASSESS_FROM } from '../lib/timeline.mjs'
+import { append, readTimeline, check, roleStatus, STATES, ASSESS_FROM, PACK_FROM } from '../lib/timeline.mjs'
 import { pack, packCv } from '../lib/pack.mjs'
 import { loadBank, answer } from '../lib/answer.mjs'
 import { lint, CODE_ROOT } from '../lib/lint.mjs'
@@ -181,6 +181,7 @@ import { readBrief, saveRead, asReadText } from '../lib/draft/read.mjs'
 import { commitDraft, asCommitText } from '../lib/draft/commit.mjs'
 import { saveCvPlan } from '../lib/pack/cv-plan.mjs'
 import { saveRewords, asRewordText } from '../lib/pack/reword.mjs'
+import { commitPack, verifyPack } from '../lib/pack/commit.mjs'
 
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
@@ -367,7 +368,7 @@ function timeline(sub, { pos, opt }) {
     }
     let line
     try {
-      line = append(file, e, { dryRun: dry(opt), campaignId, profiles: profileIds(root), verifyAssess: ASSESS_FROM ? (x) => verifyAssess(root, x) : null })
+      line = append(file, e, { dryRun: dry(opt), campaignId, profiles: profileIds(root), verifyAssess: ASSESS_FROM ? (x) => verifyAssess(root, x) : null, verifyPack: PACK_FROM ? (x) => verifyPack(root, x) : null })
     } catch (err) {
       console.error(err.message)
       process.exit(1)
@@ -434,6 +435,14 @@ function timeline(sub, { pos, opt }) {
 
 async function packCmd({ pos, opt }) {
   const root = findRoot()
+  if (pos[0] === 'commit') {
+    if (!pos[1]) usage('pack commit needs an app_id')
+    if (!opt.model) usage('pack commit needs --model <id>')
+    const r = await commitPack(root, pos[1], { treatment: opt.treatment ?? 'T1', by: opt.by ?? 'agent', model: opt.model, dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
+    console.log(`${r.dry_run ? 'dry run: would write SEND.md and the staged line; nothing written' : 'wrote ' + r.send + ' and the application/staged line'}: pack_sha ${r.pack_sha}`)
+    return
+  }
   if (pos[0] === 'cv' || pos[0] === 'reword') {
     if (!pos[1]) usage('pack ' + pos[0] + ' needs an app_id')
     if (!opt.model) usage('pack ' + pos[0] + ' needs --model <id>')

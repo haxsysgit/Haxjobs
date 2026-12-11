@@ -258,7 +258,7 @@ const FILE_OF = {
   assess_against: 'campaign/applications/', assess_review: 'campaign/applications/', assess_commit: 'campaign/timeline.jsonl',
   assess_override: 'campaign/timeline.jsonl', draft_plan: 'campaign/applications/', draft_company: 'campaign/applications/',
   draft_write: 'campaign/applications/', draft_read: 'campaign/applications/', draft_commit: 'campaign/applications/',
-  pack_cv: 'campaign/applications/', pack_reword: 'campaign/applications/',
+  pack_cv: 'campaign/applications/', pack_reword: 'campaign/applications/', pack_commit: 'campaign/timeline.jsonl',
 }
 const UNDO = {
   timeline_add: 'a timeline/corrected line that answers it (the timeline is never edited)',
@@ -308,6 +308,7 @@ const UNDO = {
   draft_commit: 'run hj draft commit again after the pieces change; the old commit stays in git',
   pack_cv: 'run hj pack cv again; the old cv.md and plan stay in git',
   pack_reword: 'run hj pack reword again with the old lines',
+  pack_commit: 'a timeline/corrected line by the owner; the send folder stays',
 }
 export const SELF_RECORDING = new Set(Object.keys(FILE_OF))
 

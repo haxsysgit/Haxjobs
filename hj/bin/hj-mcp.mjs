@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { resolve, relative, isAbsolute, join, dirname } from 'node:path'
 import { realpathSync, readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { findRoot, paths, modelRevision, display } from '../lib/root.mjs'
-import { append, readTimeline, check, roleStatus, STATES, ASSESS_FROM } from '../lib/timeline.mjs'
+import { append, readTimeline, check, roleStatus, STATES, ASSESS_FROM, PACK_FROM } from '../lib/timeline.mjs'
 import { checkSource, checkSavedPosting, traceSavedPosting } from '../lib/source.mjs'
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
 import { KINDS } from '../lib/mail/recognise.mjs'
@@ -66,6 +66,7 @@ import { readBrief, saveRead } from '../lib/draft/read.mjs'
 import { commitDraft } from '../lib/draft/commit.mjs'
 import { saveCvPlan } from '../lib/pack/cv-plan.mjs'
 import { saveRewords } from '../lib/pack/reword.mjs'
+import { commitPack, verifyPack } from '../lib/pack/commit.mjs'
 
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 const APP_ID = '^\\d{4}-\\d{2}-\\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$'
@@ -768,6 +769,11 @@ const TOOLS = [
     description: "Put kept CV lines into the posting's terms within checked limits: the same claims or a subset, no new number, no new technology, at least half the original's content words, at most 20% longer, and at least one of the plan's terms added. The original and the new line are kept in pack/rewords.json. A dry run writes nothing.",
     inputSchema: { type: 'object', required: ['app_id', 'rewords', 'model'], properties: { app_id: appId, rewords: { type: 'array', items: { type: 'object', required: ['unit', 'text'], properties: { unit: { type: 'string' }, text: { type: 'string' } } } }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
   },
+  {
+    name: 'pack_commit',
+    description: "Fit the CV to one page by dropping its lowest-scoring units (never the header, contact, education, lead or a section's only unit), write SEND.md from the form, the drafts, the reader's doubts and the owner's questions, and write application/staged with the draft and pack hashes and the claim states used. A dry run writes nothing.",
+    inputSchema: { type: 'object', required: ['app_id', 'model'], properties: { app_id: appId, treatment: { type: 'string', enum: ['T1', 'T2', 'T3', 'T4'] }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
+  },
 ]
 
 class ToolError extends Error {}
@@ -808,7 +814,7 @@ async function run(name, a = {}) {
         model_revision: modelRevision(root), by: a.by, model: a.model, ...(a.fields ?? {}) }
       const dry = ENV_DRY || a.dry_run === true
       try {
-        const line = JSON.parse(append(person.timeline, e, { dryRun: dry, campaignId: person.campaign.id, profiles: profileIds(root), verifyAssess: ASSESS_FROM ? (x) => verifyAssess(root, x) : null }))
+        const line = JSON.parse(append(person.timeline, e, { dryRun: dry, campaignId: person.campaign.id, profiles: profileIds(root), verifyAssess: ASSESS_FROM ? (x) => verifyAssess(root, x) : null, verifyPack: PACK_FROM ? (x) => verifyPack(root, x) : null }))
         const warning = a.event === 'application/submitted' && !existsSync(join(person.applications, a.app_id, 'fill.json')) ? `${a.app_id} has no fill record (fill.json); if the agent filled the form, record it with bank_seen and its fields` : undefined
         return dry ? { dry_run: true, would_add: line, note: 'passes every check; nothing written', ...(warning ? { warning } : {}) } : { added: line, ...(warning ? { warning } : {}) }
       } catch (err) { fail(err.message) }
@@ -817,6 +823,7 @@ async function run(name, a = {}) {
     case 'draft_plan': if (!a.model) fail('model is required'); try { return saveDraftPlan(root, a.app_id, { cover: a.cover === true, outreach: a.outreach === true, by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'draft_company': if (!a.model) fail('model is required'); try { return saveCompany(root, a.app_id, a.facts, { by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'draft_write': if (!a.model) fail('model is required'); try { return saveDraftWrite(root, a.app_id, a.piece, a.text, { by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'pack_commit': if (!a.model) fail('model is required'); try { return await commitPack(root, a.app_id, { treatment: a.treatment ?? 'T1', by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'pack_cv': if (!a.model) fail('model is required'); try { return saveCvPlan(root, a.app_id, { by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'pack_reword': if (!a.model) fail('model is required'); try { return saveRewords(root, a.app_id, a.rewords, { by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'draft_read': { if (!a.reading) { try { return { brief: readBrief(root, a.app_id) } } catch (err) { fail(err.message) } } if (!a.model) fail('model is required to record the reading'); try { return saveRead(root, a.app_id, a.reading, { reader: a.reader, by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break }
