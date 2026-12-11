@@ -1,0 +1,58 @@
+{
+ "schema": "hax.profiles/1",
+ "about": "Ada Example's employment profiles (Plan 015 fixtures). A made-up person; nothing here is about a real job seeker.",
+ "gates": {},
+ "out_of_scope": [],
+ "profiles": [
+  {
+   "id": "ai",
+   "name": "AI engineering",
+   "kind": "office",
+   "covers": [
+    "AI Engineer",
+    "Applied AI Engineer",
+    "Software Engineer"
+   ],
+   "themes": [
+    "ai-agents",
+    "backend",
+    "production"
+   ],
+   "lead_with": [
+    "experience/acme",
+    "achievement/acme-billing"
+   ],
+   "cv": [
+    "ai.md"
+   ]
+  }
+ ],
+ "assess": {
+  "version": 1,
+  "thresholds": {
+   "apply": 60,
+   "maybe": 45
+  },
+  "pay": {
+   "target_min": 50000,
+   "acceptable_min": 45000,
+   "target_max": 65000,
+   "too_good_hourly": 45
+  },
+  "target_titles": [
+   "AI Engineer",
+   "Applied AI Engineer",
+   "Software Engineer"
+  ],
+  "title_words_ignored": [
+   "ai",
+   "data",
+   "junior",
+   "senior",
+   "lead",
+   "engineer"
+  ],
+  "review_from": 70,
+  "why": "Ada's fixture key for the Plan 015 tests."
+ }
+}

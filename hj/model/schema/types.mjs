@@ -59,7 +59,7 @@ export const TYPES = {
     },
   },
   preference: {
-    fixed: ['pay', 'location', 'contract', 'equality-answers'],
+    fixed: ['pay', 'location', 'contract', 'equality-answers', 'shifts'],
     bySlug: {
       pay: { currency: 'text', floor: 'number', target_min: 'number', target_max: 'number', on_forms: 'text', basis: 'text' },
       location: {
@@ -67,6 +67,9 @@ export const TYPES = {
         training_locations: 'list', relocate_to: 'list',
       },
       contract: { type: 'text', on_forms: 'text', tie_ins: 'text' },
+      // Plan 015: the shifts a hands-on role is weighed against (person rules 26 and 28). Each is a list of [start, end]
+      // clock times, and held is the shift the person already works.
+      shifts: { preferred: 'any', late: 'any', held: 'any' },
       'equality-answers': { set: 'any' },
     },
     form: { pay: ['currency', 'floor', 'target_min', 'target_max', 'basis'], contract: ['on_forms'] },

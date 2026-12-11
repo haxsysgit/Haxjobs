@@ -28,6 +28,35 @@ const ID = /^[a-z][a-z0-9-]*$/
 const isText = (v) => typeof v === 'string' && v.trim() !== ''
 const textList = (v) => Array.isArray(v) && v.every(isText)
 
+const isNum = (v) => typeof v === 'number' && Number.isFinite(v)
+const isWhole = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi
+
+/** Every problem with the person's assess key (Plan 015): weights are theirs, so every value is checked here. */
+export function checkAssess(a) {
+  const out = []
+  if (!a || typeof a !== 'object' || Array.isArray(a)) return ['assess must be an object']
+  if (a.version !== 1) out.push('assess.version must be 1')
+  const t = a.thresholds
+  if (!t || typeof t !== 'object' || Array.isArray(t)) out.push('assess.thresholds must be an object with apply and maybe')
+  else {
+    if (!isWhole(t.apply, 0, 100)) out.push('assess.thresholds.apply must be a whole number from 0 to 100')
+    if (!isWhole(t.maybe, 0, 100)) out.push('assess.thresholds.maybe must be a whole number from 0 to 100')
+    if (isWhole(t.apply, 0, 100) && isWhole(t.maybe, 0, 100) && t.maybe > t.apply) out.push('assess.thresholds.maybe must not be above assess.thresholds.apply')
+  }
+  const p = a.pay
+  if (!p || typeof p !== 'object' || Array.isArray(p)) out.push('assess.pay must be an object with target_min, acceptable_min, target_max and too_good_hourly')
+  else {
+    for (const k of ['target_min', 'acceptable_min', 'target_max', 'too_good_hourly']) if (!isNum(p[k]) || p[k] < 0) out.push(`assess.pay.${k} must be a number of pounds`)
+    if (isNum(p.acceptable_min) && isNum(p.target_min) && p.acceptable_min > p.target_min) out.push('assess.pay.acceptable_min must not be above assess.pay.target_min')
+    if (isNum(p.target_min) && isNum(p.target_max) && p.target_min > p.target_max) out.push('assess.pay.target_max must not be below assess.pay.target_min')
+  }
+  if (!textList(a.target_titles) || a.target_titles.length === 0) out.push('assess.target_titles must be a non-empty list of job titles')
+  if (!textList(a.title_words_ignored)) out.push('assess.title_words_ignored must be a list of words')
+  if (!isWhole(a.review_from, 0, 100)) out.push('assess.review_from must be a whole number from 0 to 100')
+  if (!isText(a.why)) out.push('assess.why must say why the person set these')
+  return out
+}
+
 /** Every problem with a profiles file, as sentences; an empty list means it can be trusted. */
 export function checkProfiles(root, data, { allowEmpty = false } = {}) {
   const out = []
@@ -49,7 +78,9 @@ export function checkProfiles(root, data, { allowEmpty = false } = {}) {
     if (!(x?.kind in KINDS)) out.push(`${at}: kind "${x?.kind}" is not one of ${Object.keys(KINDS).join(', ')}`)
     if (!textList(x?.covers) || x.covers.length === 0) out.push(`${at}: covers must list the job titles it takes`)
     if (x?.themes !== undefined && !textList(x.themes)) out.push(`${at}: themes must be a list of words`)
-    if (!textList(x?.lead_with) || x.lead_with.length === 0) out.push(`${at}: lead_with must list model paths`)
+    // Plan 016: setup turns a line of work on before any CV is read, so its profile may name no evidence yet; it says
+    // setup: true and fit asks for the evidence instead of the profile refusing to exist.
+    if (!textList(x?.lead_with) || (x.lead_with.length === 0 && x?.setup !== true)) out.push(`${at}: lead_with must list model paths`)
     else if (model) {
       for (const path of x.lead_with) {
         const r = resolve(model, path)
@@ -68,6 +99,7 @@ export function checkProfiles(root, data, { allowEmpty = false } = {}) {
       if (x.kind in KINDS) trackKinds.get(t).add(x.kind)
     }
   }
+  if (data.assess !== undefined) out.push(...checkAssess(data.assess).map((x) => x.startsWith('assess') ? x : `assess: ${x}`))
   if (data.out_of_scope !== undefined) {
     if (!Array.isArray(data.out_of_scope)) out.push('out_of_scope must be a list')
     else for (const [i, o] of data.out_of_scope.entries()) {
@@ -98,9 +130,10 @@ export function loadProfiles(root) {
   if (!existsSync(file)) throw new Error(`hj: ${shown} does not exist; the person's employment profiles live there (Plan 013.5)`)
   let data
   try { data = JSON.parse(readFileSync(file, 'utf8').replace(/^﻿/, '')) } catch (err) { throw new Error(`hj: ${shown} is not valid JSON: ${err.message}`) }
-  const problems = checkProfiles(root, data)
+  // Plan 016: a new pack's profiles.json is empty until setup turns a line on, and that is a valid pack.
+  const problems = checkProfiles(root, data, { allowEmpty: true })
   if (problems.length) throw new Error(`hj: ${shown} has ${problems.length} problem(s):\n- ${problems.join('\n- ')}`)
-  return { file, schema: data.schema, gates: data.gates ?? {}, out_of_scope: data.out_of_scope ?? [], profiles: data.profiles }
+  return { file, schema: data.schema, gates: data.gates ?? {}, out_of_scope: data.out_of_scope ?? [], profiles: data.profiles, assess: data.assess ?? null }
 }
 
 /** The profiles an old track reads as (one for an office track; the hands-on track splits by role). */
@@ -396,6 +429,38 @@ export function cutProfile(root, { id, why, dryRun = false } = {}) {
   data.profiles.splice(at, 1)
   const dry_run = writeProfilesFile(root, data, { dryRun })
   return { file: display(root, paths(root).profiles), id, why, count: data.profiles.length, dry_run }
+}
+
+/** The person's assess key (Plan 015): thresholds, pay bands, target titles and review line, on their word. */
+export function setAssess(root, { assess, why = null, dryRun = false } = {}) {
+  if (!assess || typeof assess !== 'object' || Array.isArray(assess)) throw new Error('assess config: --file must hold the assess object (version, thresholds, pay, target_titles, title_words_ignored, review_from, why)')
+  const next = { ...assess, ...(why ? { why: String(why).trim() } : {}) }
+  const problems = checkAssess(next)
+  if (problems.length) throw new Error(`assess config: the key would be refused:\n- ${problems.join('\n- ')}`)
+  const data = readProfilesFile(root)
+  data.assess = next
+  const dry_run = writeProfilesFile(root, data, { dryRun })
+  return { file: display(root, paths(root).profiles), assess: next, dry_run: !!dry_run }
+}
+
+/** A profile's covers, less the titles the person rules out (Plan 015 slice 1). */
+export function setCovers(root, { id, remove = [], why, dryRun = false } = {}) {
+  if (!id) throw new Error('profile covers: name the profile id')
+  if (typeof why !== 'string' || !why.trim()) throw new Error('profile covers: --why is the person\'s reason')
+  const wanted = [remove].flat().map((x) => String(x).trim()).filter(Boolean)
+  if (!wanted.length) throw new Error('profile covers: --remove <title> is the title to take out (repeat it for more)')
+  const data = readProfilesFile(root)
+  const x = data.profiles.find((p) => p.id === id)
+  if (!x) throw new Error(`profile covers: no profile "${id}"; the profiles are ${data.profiles.map((p) => p.id).join(', ') || 'none'}`)
+  const key = (t) => String(t).toLowerCase().replace(/\s+/g, ' ').trim()
+  const have = new Map(x.covers.map((c) => [key(c), c]))
+  const missing = wanted.filter((w) => !have.has(key(w)))
+  if (missing.length) throw new Error(`profile covers: "${missing.join('", "')}" ${missing.length === 1 ? 'is' : 'are'} not in covers for ${id} (it covers ${x.covers.join(', ')})`)
+  const removed = wanted.map((w) => have.get(key(w)))
+  x.covers = x.covers.filter((c) => !removed.includes(c))
+  if (!x.covers.length) throw new Error(`profile covers: removing ${removed.join(', ')} would leave ${id} covering nothing; cut the profile instead (hj profile cut)`)
+  const dry_run = writeProfilesFile(root, data, { dryRun })
+  return { file: display(root, paths(root).profiles), id, removed, covers: x.covers, dry_run: !!dry_run }
 }
 
 /** The numbers a hands-on profile's gates need, on the person's word. */

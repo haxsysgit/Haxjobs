@@ -110,11 +110,11 @@ test('A1: list and show say the kind, the steps and the gates', () => {
 test("A1: the campaign's own profiles pass, and every old track has a home", () => {
   const p = loadProfiles(REAL)
   const kinds = p.profiles.reduce((a, x) => ({ ...a, [x.kind]: (a[x.kind] ?? 0) + 1 }), {})
-  assert.deepEqual(kinds, { office: 4, hands_on: 5 })
+  assert.deepEqual(kinds, { office: 4, hands_on: 6 })
   const tracks = JSON.parse(readFileSync(join(REAL, 'campaign', 'positioning', 'positioning.json'), 'utf8')).history_tracks.map((t) => t.id)
   for (const t of tracks) assert.ok(fromTrack(p, t).length > 0, `${t} has no profile`)
   for (const t of tracks.filter((x) => x !== 't_operations')) assert.equal(fromTrack(p, t).length, 1, `${t} maps to one office profile`)
-  assert.equal(fromTrack(p, 't_operations').length, 5)
+  assert.equal(fromTrack(p, 't_operations').length, 6)
 })
 
 test('A1: hj profile list and show on the command line', () => {
@@ -173,7 +173,7 @@ test('A2: a title the person ruled out routes nowhere, with the reason', () => {
 })
 
 test('A2: nothing to go on is no pick, not a guess', () => {
-  const r = route(loadProfiles(REAL), { title: 'Office Services Operator', text: '' })
+  const r = route(loadProfiles(REAL), { title: 'Marine Biologist', text: '' })
   assert.equal(r.pick, null)
   assert.equal(r.out, null)
 })

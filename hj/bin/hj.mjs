@@ -54,6 +54,7 @@
 //   hj document add <file> [--what "<what it is>"] [--dry-run]   keep the file byte for byte in documents/ and record
 //                                  its source (Plan 021); hj document text <name> reads it into documents/text/
 //   hj document list               the documents kept, and whether each has its text
+//   hj onboard start <folder>     a new person's pack from the template, in an empty folder (Plan 016)
 //   hj onboard show|notes|gaps     where the first session stands, the notes Hax kept, and the gaps still open
 //   hj onboard view                everything the app's first-session screen draws, as JSON
 //   hj onboard set <state>          move one step forward: material, reading, questions, direction, first_score
@@ -154,10 +155,10 @@ import { saveRoles, unsaveRoles, listSaved, asSavedList } from '../lib/save.mjs'
 import { recordReview, checkReview } from '../lib/review.mjs'
 import { checkLive, liveChecksDue, asCheckText } from '../lib/surface.mjs'
 import { writeMap, checkMap, where, asWhereText } from '../lib/repomap.mjs'
-import { initPerson } from '../lib/init.mjs'
+import { initPackAt, initPerson } from '../lib/init.mjs'
 import { importCampaign, asImportText } from '../lib/importer.mjs'
 import { status as repoStatus, commitSince } from '../lib/git.mjs'
-import { profileList, showProfile, loadProfiles, route, asRouteText, gate, asGateText, profileOf, withProfiles, profileIds, asListText as asProfileList, asShowText as asProfileShow, addProfile, cutProfile, setGates } from '../lib/profile.mjs'
+import { profileList, showProfile, loadProfiles, route, asRouteText, gate, asGateText, profileOf, withProfiles, profileIds, asListText as asProfileList, asShowText as asProfileShow, addProfile, cutProfile, setGates, setAssess, setCovers } from '../lib/profile.mjs'
 
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
@@ -219,6 +220,7 @@ const USAGE = `usage:
   hj document text <name> [--force] [--print]
   hj document list [--json]
   hj onboard show [--json]
+  hj onboard start <folder> --name "<full name>" [--json] [--dry-run]   a new pack from the template, in an empty folder
   hj onboard view
   hj onboard notes [--json]
   hj onboard gaps [--theme <theme>] [--json]
@@ -227,6 +229,8 @@ const USAGE = `usage:
   hj onboard finish [--dry-run]
   hj profile add <id> --file <json> [--dry-run]
   hj profile cut <id> --why "<the person's reason>" [--dry-run]
+  hj profile covers <id> --remove <title> [--remove <title> ...] --why "<the person's reason>" [--dry-run]
+  hj assess config --file <json> [--why <text>] [--dry-run]   the person's assess key (thresholds, pay bands, target titles)
   hj profile gates --min-hours <n> --min-rate <n> --zero-hour refuse|allow --licence name_missing|skip --why "<words>" [--dry-run]
   hj onboard ask --about <path> --line "<their line>" [--question "<wording>"] [--dry-run]
   hj onboard note --kind <kind> --about <path> --line "<their line>" --note "<what Hax noticed>" [--dry-run]
@@ -720,6 +724,7 @@ function opCmd(sub, { pos, opt }) {
     const expect = opt['expect-json'] !== undefined ? JSON.parse(opt['expect-json']) : opt.expect
     const args = {
       ...(opt.app ? { app_id: opt.app } : {}),
+      ...(opt.key ? { key: opt.key } : {}),
       ...(opt.path ? { path: opt.path } : {}),
       ...(value !== undefined ? { value } : {}),
       ...(expect !== undefined ? { expect } : {}),
@@ -914,6 +919,12 @@ function profileCmd(sub, { pos, opt }) {
       const r = cutProfile(root, { id: pos[0], why: opt.why, dryRun: dry(opt) })
       console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: would cut' : 'cut'} profile ${r.id} (${r.count} left): ${r.why}`)
     } catch (err) { console.error(err.message); process.exit(1) }
+  } else if (sub === 'covers') {
+    if (!pos[0]) usage('profile covers needs the profile id')
+    try {
+      const r = setCovers(root, { id: pos[0], remove: opt.remove ?? [], why: opt.why, dryRun: dry(opt) })
+      console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: would remove' : 'removed'} ${r.removed.join(', ')} from ${r.id}; it now covers ${r.covers.join(', ')}${r.dry_run ? ' (nothing written)' : ''}`)
+    } catch (err) { console.error(err.message); process.exit(1) }
   } else if (sub === 'gates') {
     try {
       const r = setGates(root, {
@@ -923,6 +934,20 @@ function profileCmd(sub, { pos, opt }) {
       console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: would set' : 'set'} the hands-on gates in ${r.file}: ${r.gates.min_hours_per_week} hours a week, ${r.gates.min_hourly_rate_gbp} an hour, zero hours ${r.gates.zero_hour_contract}, a licence ${r.gates.licence}`)
     } catch (err) { console.error(err.message); process.exit(1) }
   } else usage(`unknown profile command "${sub ?? ''}"`)
+}
+
+function assessCmd(sub, { pos, opt }) {
+  const root = findRoot()
+  if (sub === 'config') {
+    if (!opt.file) usage('assess config needs --file <json>, the assess object')
+    let assess
+    try { assess = JSON.parse(readFileSync(opt.file, 'utf8').replace(/^\uFEFF/, '')) } catch (err) { console.error(`assess config: ${opt.file} is not valid JSON: ${err.message}`); process.exit(1) }
+    const r = refused(() => setAssess(root, { assess, why: opt.why ?? null, dryRun: dry(opt) }))
+    if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
+    console.log(`${r.dry_run ? 'dry run: would write' : 'wrote'} the assess key in ${r.file}: apply ${r.assess.thresholds.apply}, maybe ${r.assess.thresholds.maybe}, review from ${r.assess.review_from}${r.dry_run ? '; nothing written' : ''}`)
+    return
+  }
+  usage(`unknown assess command "${sub ?? ''}"`)
 }
 
 function contactCmd(sub, { pos, opt }) {
@@ -1320,7 +1345,17 @@ function documentCmd(sub, { pos, opt }) {
 }
 
 // Plan 021: where the first session stands, and what Hax noticed and did not ask.
-function onboardCmd(sub, { opt }) {
+function onboardCmd(sub, { pos, opt }) {
+  // Plan 016: a new pack in a folder the caller names, before there is any person to find.
+  if (sub === 'start') {
+    if (!pos[0]) usage('onboard start needs the folder for the new person\'s pack')
+    try {
+      const r = initPackAt(resolve(pos[0]), { name: opt.name, dryRun: dry(opt) })
+      if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
+      console.log((r.dry_run ? 'dry run: would make ' : 'made ') + r.dir + ' for ' + r.name + ': ' + r.files.length + ' files' + (r.git ? ', with its own history' : '') + '. Onboarding is at material.')
+    } catch (err) { console.error(err.message); process.exit(1) }
+    return
+  }
   const root = findRoot()
   if (!sub || sub === 'show') {
     const w = onboardingWhere(root)
@@ -1469,7 +1504,8 @@ else if (cmd === 'modelling') modellingCmd(sub, parse(rest, ['for-action', 'aske
 else if (cmd === 'tidy') tidyCmd(parse(all, ['yes', 'all']))
 else if (cmd === 'try') tryCmd(parse(all, ['keep', 'hax']))
 else if (cmd === 'source') sourceCmd(sub, parse(rest, ['write'])).catch((err) => { console.error(err.message); process.exit(1) })
-else if (cmd === 'profile') profileCmd(sub, parse(rest))
+else if (cmd === 'profile') profileCmd(sub, parse(rest, [], ['remove']))
+else if (cmd === 'assess') assessCmd(sub, parse(rest))
 else if (cmd === 'posting') postingCmd(sub, parse(rest, ['force'])).catch((err) => { console.error(err.message); process.exit(1) })
 else if (cmd === 'hold' || cmd === 'bin') holdCmd(sub, parse(rest, [], ['id']))
 else if (cmd === 'agency') agencyCmd(sub, parse(rest))

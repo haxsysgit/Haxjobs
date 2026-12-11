@@ -281,7 +281,7 @@ test('Plan 013.5: profile_list and profile_route on the campaign, and a posting 
     await init(s)
     const l = await call(s, 'profile_list')
     assert.equal(l.result.isError, false, l.result.content[0].text)
-    assert.equal(body(l).profiles.length, 9)
+    assert.equal(body(l).profiles.length, 10)
     const one = body(await call(s, 'profile_list', { id: 'cleaning' }))
     assert.equal(one.gates.min_hours_per_week, 20)
     const r = await call(s, 'profile_route', { title: 'Cleaning Operative', text: 'Vacuuming and mopping offices.' })

@@ -61,9 +61,9 @@ test('findRoot and paths: the Ada folder is found from a nested role folder', ()
   } finally { rmSync(dirname(dir), { recursive: true, force: true }) }
 })
 
-test('model usable: Ada revision 2, only her usable values', () => {
+test('model usable: Ada revision 3, only her usable values', () => {
   const u = usable(ADA)
-  assert.equal(u.revision, 2)
+  assert.equal(u.revision, 3)
   const paths = u.items.map((c) => c.path)
   assert.ok(paths.includes('achievement/acme-billing#invoice-api'))
   assert.ok(paths.includes('person/contact.email'))
@@ -103,16 +103,16 @@ test('timeline add: campaign t1 from the manifest, dry run first, and the fixtur
   const before = readFileSync(timeline, 'utf8')
   try {
     const fields = ['--field', 'company=Example', '--field', 'role=AI Engineer', '--field', 'url=https://jobs.example.com/ada/1',
-      '--field', 'first_seen_at=2027-01-05', '--field', 'verdict=APPLY', '--field', 'score=70', '--field', 'profile=ai-agents', '--field', 'found_via=feed:ashby']
+      '--field', 'first_seen_at=2027-01-05', '--field', 'verdict=APPLY', '--field', 'score=70', '--field', 'profile=ai', '--field', 'found_via=feed:ashby']
     const dry = run(dir, ['timeline', 'add', 'role/scored', '--app', APP, '--by', 'agent', '--model', 'deepseek-flash', ...fields, '--dry-run'])
     assert.match(dry, /nothing written/)
     assert.match(dry, /"campaign_id":"t1"/)
-    assert.match(dry, /"model_revision":2/)
+    assert.match(dry, /"model_revision":3/)
     assert.equal(readFileSync(timeline, 'utf8'), before)
     run(dir, ['timeline', 'add', 'role/scored', '--app', APP, '--by', 'agent', '--model', 'deepseek-flash', ...fields])
     const [line] = readTimeline(timeline).events
     assert.equal(line.campaign_id, 't1')
-    assert.equal(line.model_revision, 2)
+    assert.equal(line.model_revision, 3)
     assert.equal(line.app_id, APP)
     assert.deepEqual(checkTimeline(timeline, 't1').errors, [])
     assert.equal(readFileSync(join(ADA, 'campaign', 'timeline.jsonl'), 'utf8'), '')
