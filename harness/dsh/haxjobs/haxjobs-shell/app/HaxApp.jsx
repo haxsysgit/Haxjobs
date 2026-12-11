@@ -36,6 +36,7 @@ export function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, 
   const [pins, setPins] = useState(pinsOf)
   const [walk, setWalk] = useState(null)
   const [answer, setAnswer] = useState('')
+  const [sent, setSent] = useState(null)
   const sessList = useSessions ? useSessions((s) => s) : null
   const workspaces = useWorkspaces ? useWorkspaces((s) => s) : null
   const statuses = useSessionStatus ? useSessionStatus((s) => s) : null
@@ -92,7 +93,7 @@ export function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, 
   }
   const markSent = async () => {
     if (!walk?.app_id) return
-    try { await op({ op: 'mark_sent', app_id: walk.app_id }); setWalk(null); await reload() } catch (e) { setError(String(e?.message ?? e)) }
+    try { await op({ op: 'mark_sent', app_id: walk.app_id }); setSent({ company: walk.company, role: walk.role }); setWalk(null); await reload() } catch (e) { setError(String(e?.message ?? e)) }
   }
   const finish = async () => {
     setBusy(true); setError(null)
@@ -140,22 +141,31 @@ export function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, 
           </Routes>
         </MemoryRouter>
       </ThreadRender.Provider>
+      {sent ? (
+        <div className="hx-toast" role="status">
+          <span className="grow">Sent to {sent.company}. Hax is watching for a reply.</span>
+          <button className="link" onClick={() => setSent(null)}>Close</button>
+        </div>
+      ) : null}
       {walk ? (
-        <div className="hx-walk" role="dialog" aria-label="Your application">
-          <div className="hx-walk-head"><span className="hx-walk-kicker">Your application</span><button className="hx-icon-btn" aria-label="Close" onClick={() => setWalk(null)}>✕</button></div>
-          <h2>{walk.company}</h2>
-          <p className="muted">{walk.role}</p>
-          <p>The application is open in a new tab. Hax is getting the CV, answers and note ready; nothing is sent until you submit it.</p>
-          <p className="hx-walk-note">When a field asks something Hax does not know, answer here or in Hax's chat and it fills it in.</p>
-          {(people ?? []).filter((p) => p.company === walk.company).slice(0, 2).map((p) => <p key={p.id} className="hx-walk-note">Contact: {p.name}{p.role ? `, ${p.role}` : ''}</p>)}
-          {needs?.card ? (
-            <div className="hx-walk-ask">
-              <label htmlFor="hx-walk-answer">{needs.card.question}</label>
-              <textarea id="hx-walk-answer" rows={3} value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="In your own words" />
-              <button className="btn" onClick={answerNeed} disabled={!answer.trim()}>Save this answer</button>
-            </div>
-          ) : null}
-          <div className="row" style={{ gap: 8, marginTop: 12, flexWrap: 'wrap' }}><button className="btn primary" onClick={markSent}>I sent it</button><button className="btn" onClick={() => { if (walk.sessionId) onSelect?.(walk.sessionId); setWalk(null) }}>Open Hax's chat</button><button className="btn quiet" onClick={() => setWalk(null)}>Not now</button></div>
+        <div className="hx-walk-scrim" onClick={() => setWalk(null)}>
+          <div className="hx-walk" role="dialog" aria-modal="true" aria-label="Your application" onClick={(e) => e.stopPropagation()}>
+            <div className="hx-walk-head"><span className="hx-walk-kicker">Your application</span><button className="hx-icon-btn" aria-label="Close" onClick={() => setWalk(null)}>✕</button></div>
+            <h2>{walk.company}</h2>
+            <p className="muted">{walk.role}</p>
+            {needs?.card ? (
+              <div className="hx-walk-ask">
+                <label htmlFor="hx-walk-answer">{needs.card.question}</label>
+                <textarea id="hx-walk-answer" rows={3} value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="In your own words" autoFocus />
+                <button className="btn primary" onClick={answerNeed} disabled={!answer.trim()}>Save this answer</button>
+              </div>
+            ) : (
+              <p>Nothing else is missing right now. Hax is filling what your record knows.</p>
+            )}
+            {(people ?? []).filter((p) => p.company === walk.company).slice(0, 2).map((p) => <p key={p.id} className="hx-walk-note">Contact: {p.name}{p.role ? `, ${p.role}` : ''}</p>)}
+            <p className="hx-walk-note">The application is open in a new tab. Hax will stop and ask you here, or in its chat, for every field your record cannot answer. Nothing is sent until you press Submit yourself.</p>
+            <div className="row" style={{ gap: 8, marginTop: 12, flexWrap: 'wrap' }}><button className="btn" onClick={() => { if (walk.sessionId) onSelect?.(walk.sessionId); setWalk(null) }}>Open Hax's chat</button><button className="btn quiet" onClick={() => setWalk(null)}>Close</button><button className="btn primary" onClick={markSent}>I sent it</button></div>
+          </div>
         </div>
       ) : null}
       {error ? <p className="hx-app-error" role="alert">{error}</p> : null}

@@ -20,7 +20,8 @@ html, body { height: 100%; }
 .hx-side .hx-side-item.active { background: var(--line); color: var(--ink); }
 .hx-side .hx-side-new { white-space: nowrap; }
 /* The first application panel: the role Hax is packing and the browser tab it opened. */
-.hx-walk { position: fixed; right: 22px; bottom: 22px; z-index: 70; width: min(380px, calc(100vw - 44px)); padding: 18px 18px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: var(--shadow); }
+.hx-walk-scrim { position: fixed; inset: 0; z-index: 69; background: rgba(0,0,0,.42); display: grid; place-items: center; padding: 18px; }
+.hx-walk { z-index: 70; width: min(440px, calc(100vw - 36px)); max-height: min(620px, calc(100vh - 40px)); overflow-y: auto; padding: 18px 18px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: var(--shadow); }
 .hx-walk-head { display: flex; align-items: center; justify-content: space-between; }
 .hx-walk-kicker { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
 .hx-walk h2 { font-size: 20px; margin: 8px 0 2px; }
@@ -30,3 +31,5 @@ html, body { height: 100%; }
 .hx-walk-ask label { font-size: 14px; color: var(--ink); }
 .hx-walk-ask textarea { width: 100%; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--ink); padding: 8px 10px; font: inherit; font-size: 14px; resize: vertical; }
 .hx-walk-ask button { justify-self: start; }
+.hx-toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 80; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 14px; max-width: min(680px, calc(100vw - 36px)); }
+.hx-toast .link { color: var(--accent); }
