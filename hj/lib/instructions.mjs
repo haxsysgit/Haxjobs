@@ -10,6 +10,8 @@ export const FILE = 'PERSON.md'
 export const REFERENCE = {
   targeting: ['2. Salary bands', '7. Event vocabulary', '8. Success metrics', '9. Open decisions', 'Sources'],
   decisions: ['5. First tailoring targets'],
+  // The voice samples are a reference a writing turn reads when it writes; they are not needed in every turn's pack.
+  person_rules: ['Voice'],
 }
 
 /** The text with its `## ` sections named in `drop` removed, and the names of those removed. */
