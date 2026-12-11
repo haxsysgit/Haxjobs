@@ -160,6 +160,7 @@ import { importCampaign, asImportText } from '../lib/importer.mjs'
 import { status as repoStatus, commitSince } from '../lib/git.mjs'
 import { profileList, showProfile, loadProfiles, route, asRouteText, gate, asGateText, profileOf, withProfiles, profileIds, asListText as asProfileList, asShowText as asProfileShow, addProfile, cutProfile, setGates, setAssess, setCovers } from '../lib/profile.mjs'
 import { readChain, asChainText } from '../lib/assess/records.mjs'
+import { saveForm, saveSource } from '../lib/assess/form.mjs'
 
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
@@ -233,6 +234,8 @@ const USAGE = `usage:
   hj profile covers <id> --remove <title> [--remove <title> ...] --why "<the person's reason>" [--dry-run]
   hj assess config --file <json> [--why <text>] [--dry-run]   the person's assess key (thresholds, pay bands, target titles)
   hj assess status <app_id> [--json]   every step of the assess chain, its state and hash, and the next step
+  hj assess form <app_id> [--url <form URL>] [--file <page text>] [--dry-run]   the application form's questions, saved as assess/form.md
+  hj assess source <app_id> --url <url> | --file <text file> --name <label> [--dry-run]   a pay listing, review page or the employer's pages, saved under assess/sources/
   hj profile gates --min-hours <n> --min-rate <n> --zero-hour refuse|allow --licence name_missing|skip --why "<words>" [--dry-run]
   hj onboard ask --about <path> --line "<their line>" [--question "<wording>"] [--dry-run]
   hj onboard note --kind <kind> --about <path> --line "<their line>" --note "<what Hax noticed>" [--dry-run]
@@ -938,8 +941,24 @@ function profileCmd(sub, { pos, opt }) {
   } else usage(`unknown profile command "${sub ?? ''}"`)
 }
 
-function assessCmd(sub, { pos, opt }) {
+async function assessCmd(sub, { pos, opt }) {
   const root = findRoot()
+  if (sub === 'form') {
+    if (!pos[0]) usage('assess form needs an app_id')
+    const text = opt.file ? readFileSync(opt.file, 'utf8') : null
+    const r = await saveForm(root, pos[0], { url: opt.url ?? null, text, dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
+    const qs = r.fields ? `${r.fields.length} question${r.fields.length === 1 ? '' : 's'}` : 'the form text'
+    console.log(`${r.dry_run ? 'dry run: would write' : 'wrote'} ${r.file} with ${qs} (${r.how})${r.dry_run ? '; nothing written' : ''}`)
+    return
+  }
+  if (sub === 'source') {
+    if (!pos[0]) usage('assess source needs an app_id')
+    const r = await saveSource(root, pos[0], { url: opt.url ?? null, file: opt.file ?? null, name: opt.name ?? null, dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
+    console.log(`${r.dry_run ? 'dry run: would write' : 'wrote'} ${r.file} (${r.chars} characters, ${r.how})${r.dry_run ? '; nothing written' : ''}`)
+    return
+  }
   if (sub === 'status') {
     if (!pos[0]) usage('assess status needs an app_id (the role folder)')
     const chain = refused(() => readChain(root, pos[0]))
@@ -1513,7 +1532,7 @@ else if (cmd === 'tidy') tidyCmd(parse(all, ['yes', 'all']))
 else if (cmd === 'try') tryCmd(parse(all, ['keep', 'hax']))
 else if (cmd === 'source') sourceCmd(sub, parse(rest, ['write'])).catch((err) => { console.error(err.message); process.exit(1) })
 else if (cmd === 'profile') profileCmd(sub, parse(rest, [], ['remove']))
-else if (cmd === 'assess') assessCmd(sub, parse(rest))
+else if (cmd === 'assess') assessCmd(sub, parse(rest)).catch((err) => { console.error(err.message); process.exit(1) })
 else if (cmd === 'posting') postingCmd(sub, parse(rest, ['force'])).catch((err) => { console.error(err.message); process.exit(1) })
 else if (cmd === 'hold' || cmd === 'bin') holdCmd(sub, parse(rest, [], ['id']))
 else if (cmd === 'agency') agencyCmd(sub, parse(rest))

@@ -14,6 +14,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ATS, mapLimit, matcher, keepJob, timelineIndex } from './lib/feeds.mjs'
 import { checkListing } from './lib/posting.mjs'
+import { ashbyForm, isKnockout } from '../../hj/lib/assess/form.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const dir = join(root, 'campaign/watch')
@@ -22,23 +23,11 @@ const seenFile = join(dir, 'seen.json')
 const args = process.argv.slice(2)
 const now = Date.now()
 
-const getJson = async (url, opts = {}) => {
-  try {
-    const r = await fetch(url, { ...opts, signal: AbortSignal.timeout(20000) })
-    return r.ok ? await r.json() : null
-  } catch { return null }
-}
-
-// Knock-out questions on Ashby forms (targeting §1, /fit right-to-work gate).
-const KNOCKOUT = /long[- ]term|permanent(ly)? right|indefinite|settled|unrestricted|without (visa )?sponsorship|5 years|five years|security clearance|currently enrolled|enrolled in/i
-async function ashbyForm(org, jobId) {
-  const query = 'query ApiJobPosting($organizationHostedJobsPageName: String!, $jobPostingId: String!) { jobPosting(organizationHostedJobsPageName: $organizationHostedJobsPageName, jobPostingId: $jobPostingId) { applicationForm { sections { fieldEntries { field } } } } }'
-  const d = await getJson('https://jobs.ashbyhq.com/api/non-user-graphql?op=ApiJobPosting', {
-    method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ operationName: 'ApiJobPosting', variables: { organizationHostedJobsPageName: org, jobPostingId: jobId }, query }),
-  })
-  const fields = d?.data?.jobPosting?.applicationForm?.sections?.flatMap((s) => s.fieldEntries.map((e) => e.field)) || []
-  return fields.map((f) => [f.title, ...(f.selectableValues || []).map((v) => v.label)].join(' ')).filter((t) => KNOCKOUT.test(t))
+// Knock-out questions on Ashby forms (targeting section 1, the fit right-to-work gate). The form itself is read by
+// hj/lib/assess/form.mjs, the same code hj assess form uses, so the watch tower and the assessment see one form.
+async function knockouts(org, jobId) {
+  const fields = await ashbyForm(org, jobId)
+  return fields.filter(isKnockout).map((f) => [f.title, ...(f.selectableValues ?? [])].join(' '))
 }
 
 const load = (f, d) => (existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : d)
@@ -89,7 +78,7 @@ async function readBoard(c) {
   }
 }
 
-for (const j of fresh) if (j.ats === 'ashby') j.knockouts = await ashbyForm(j.slug, j.jobId)
+for (const j of fresh) if (j.ats === 'ashby') j.knockouts = await knockouts(j.slug, j.jobId)
 // Plan 012: a verdict per role from what the feed says (the employer's check and the age); fit reads the full posting.
 const employers = load(join(root, 'campaign/sites/employers.json'), { employers: [] }).employers
 const norm = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '')
