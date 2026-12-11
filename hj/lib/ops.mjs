@@ -13,7 +13,7 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { paths } from './root.mjs'
-import { readTimeline, roleStates } from './timeline.mjs'
+import { append, readTimeline, roleStates } from './timeline.mjs'
 import { setHold, liftHold } from './hold.mjs'
 import { saveRoles, unsaveRoles } from './save.mjs'
 import { get as modelGet, loadModel } from './model.mjs'
@@ -369,6 +369,27 @@ export const OPS = Object.freeze({
     label: 'Walk me through it', kind: 'task', needs: ['app_id'], result: 'SEND.md',
     does: 'Hax prepares one role (assess, draft, pack) and then walks the person through its application in the browser: filling what the record knows, asking them for what it does not, reading every field back, and stopping before Submit. Nothing is sent.',
     plan: (root, r) => ({ says: 'Walk me through ' + nameOf(r), title: 'Walking through ' + nameOf(r), prompt: walkApplicationBrief(root, r) }),
+  },
+  mark_sent: {
+    label: 'I sent it', kind: 'instant', needs: ['app_id'], undo: null,
+    does: 'Records that the person submitted this application themselves: an application/submitted line with the day, the source and the person as caller. It does not send anything.',
+    plan: (root, r) => ({ says: 'Mark ' + nameOf(r) + ' as sent' }),
+    run: (root, r, _a, w) => {
+      const p = paths(root)
+      const events = readTimeline(p.timeline).events
+      if (events.some((e) => e.app_id === r.app_id && e.event === 'application/submitted')) throw new Error('hj op: ' + r.app_id + ' is already marked sent')
+      const source = (() => { try { return new URL(r.url ?? '').hostname.replace(/^www\./, '') || 'the app' } catch { return 'the app' } })()
+      const date = w.date ?? w.now.toISOString().slice(0, 10)
+      let revision = 0
+      try { revision = loadModel(root)?.revision ?? 0 } catch { revision = 0 }
+      const line = {
+        ts: w.now.toISOString(), event: 'application/submitted', app_id: r.app_id, campaign_id: p.campaign?.id ?? null,
+        model_revision: revision, by: w.by, model: w.model, submitted_at: date, treatment: r.treatment ?? 'T1',
+        source, first_seen_at: r.first_seen_at ?? date, owner_words: 'Sent by the person from their application walkthrough.',
+      }
+      if (!w.dryRun) append(p.timeline, line, { campaignId: p.campaign?.id ?? undefined })
+      return { said: 'Marked ' + nameOf(r) + ' as sent', app_id: r.app_id, submitted_at: date, file: 'campaign/timeline.jsonl' }
+    },
   },
   prepare_interview: {
     label: 'Prepare me', kind: 'task', needs: ['app_id'], result: 'interview.md',

@@ -26,3 +26,7 @@ html, body { height: 100%; }
 .hx-walk h2 { font-size: 20px; margin: 8px 0 2px; }
 .hx-walk p { font-size: 14px; color: var(--ink-2); line-height: 1.5; }
 .hx-walk-note { color: var(--ink-3); font-size: 13px; }
+.hx-walk-ask { display: grid; gap: 6px; margin: 10px 0 2px; padding-top: 10px; border-top: 1px solid var(--line); }
+.hx-walk-ask label { font-size: 14px; color: var(--ink); }
+.hx-walk-ask textarea { width: 100%; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--ink); padding: 8px 10px; font: inherit; font-size: 14px; resize: vertical; }
+.hx-walk-ask button { justify-self: start; }

@@ -278,3 +278,17 @@ test('Plan 016: answering the Hax still needs card is an op that writes one view
   assert.equal(out.waiting, 0)
   assert.throws(() => runOp(root, 'onboard_needs_answer', { id: 'note-9', value: 'x' }, W), /not one of the questions waiting/)
 })
+
+test('Plan 029: I sent it records the application, and a second press is refused', () => {
+  const root = campaign()
+  const sent = runOp(root, 'mark_sent', { app_id: TO_SEND }, W)
+  assert.equal(sent.wrote, true)
+  assert.equal(sent.submitted_at, '2026-12-06')
+  const rows = roleStates(readTimeline(join(root, 'campaign', 'timeline.jsonl')).events, NOW)
+  assert.equal(rows.find((r) => r.app_id === TO_SEND).state, 'waiting')
+  assert.match(rows.find((r) => r.app_id === TO_SEND).sent_at, /2026-12-06/)
+  const line = readTimeline(join(root, 'campaign', 'timeline.jsonl')).events.find((e) => e.event === 'application/submitted' && e.app_id === TO_SEND)
+  assert.equal(line.by, 'owner')
+  assert.equal(line.source, 'x.test')
+  assert.throws(() => runOp(root, 'mark_sent', { app_id: TO_SEND }, W), /already marked sent/)
+})

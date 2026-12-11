@@ -10,7 +10,7 @@ import { YouPage } from './proto/YouPage.jsx'
 import { Welcome } from './Welcome.jsx'
 import { ThreadRender } from './proto/thread-context.js'
 import { LiveThread } from './LiveThread.jsx'
-import { fill, decisions } from './data.js'
+import { fill, decisions, people, needs } from './data.js'
 import { loadApp, loadOnboarding, op } from './live.js'
 import { chatRows } from './sessions.js'
 
@@ -35,6 +35,7 @@ export function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, 
   const [error, setError] = useState(null)
   const [pins, setPins] = useState(pinsOf)
   const [walk, setWalk] = useState(null)
+  const [answer, setAnswer] = useState('')
   const sessList = useSessions ? useSessions((s) => s) : null
   const workspaces = useWorkspaces ? useWorkspaces((s) => s) : null
   const statuses = useSessionStatus ? useSessionStatus((s) => s) : null
@@ -83,6 +84,15 @@ export function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, 
   const walkThrough = (role, out) => {
     setWalk({ ...role, sessionId: out?.sessionId ?? null })
     if (role?.url) { try { globalThis.open?.(role.url, '_blank', 'noopener') } catch {} }
+  }
+  const answerNeed = async () => {
+    const card = needs?.card
+    if (!card || !answer.trim()) return
+    try { await op({ op: 'onboard_needs_answer', id: card.id, value: answer.trim() }); setAnswer(''); await reload() } catch (e) { setError(String(e?.message ?? e)) }
+  }
+  const markSent = async () => {
+    if (!walk?.app_id) return
+    try { await op({ op: 'mark_sent', app_id: walk.app_id }); setWalk(null); await reload() } catch (e) { setError(String(e?.message ?? e)) }
   }
   const finish = async () => {
     setBusy(true); setError(null)
@@ -136,8 +146,16 @@ export function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, 
           <h2>{walk.company}</h2>
           <p className="muted">{walk.role}</p>
           <p>The application is open in a new tab. Hax is getting the CV, answers and note ready; nothing is sent until you submit it.</p>
-          <p className="hx-walk-note">When a field asks something Hax does not know, it will ask you in the thread. Answer there and it fills it in.</p>
-          <div className="row" style={{ gap: 8, marginTop: 12 }}><button className="btn primary" onClick={() => { if (walk.sessionId) onSelect?.(walk.sessionId); setWalk(null) }}>Open Hax's chat</button><button className="btn quiet" onClick={() => setWalk(null)}>Not now</button></div>
+          <p className="hx-walk-note">When a field asks something Hax does not know, answer here or in Hax's chat and it fills it in.</p>
+          {(people ?? []).filter((p) => p.company === walk.company).slice(0, 2).map((p) => <p key={p.id} className="hx-walk-note">Contact: {p.name}{p.role ? `, ${p.role}` : ''}</p>)}
+          {needs?.card ? (
+            <div className="hx-walk-ask">
+              <label htmlFor="hx-walk-answer">{needs.card.question}</label>
+              <textarea id="hx-walk-answer" rows={3} value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="In your own words" />
+              <button className="btn" onClick={answerNeed} disabled={!answer.trim()}>Save this answer</button>
+            </div>
+          ) : null}
+          <div className="row" style={{ gap: 8, marginTop: 12, flexWrap: 'wrap' }}><button className="btn primary" onClick={markSent}>I sent it</button><button className="btn" onClick={() => { if (walk.sessionId) onSelect?.(walk.sessionId); setWalk(null) }}>Open Hax's chat</button><button className="btn quiet" onClick={() => setWalk(null)}>Not now</button></div>
         </div>
       ) : null}
       {error ? <p className="hx-app-error" role="alert">{error}</p> : null}
