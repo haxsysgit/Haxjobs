@@ -1,8 +1,9 @@
 // Plan 015 slice 15: rewording, checked against the original line.
 //
-// The agent may put a kept line into the posting's terms. Code checks the same claims or a subset, no number that is not
-// in the original, no technology that is not in the original, at least half the original's content words kept, at most
-// 20% longer, and at least one of the plan's terms added. The original and the new line are both kept.
+// The agent may rewrite a kept line for this role. Code checks that the new line rests on the same claims or a subset,
+// adds no number, technology or proper noun that the original and the plan do not hold, is at most 40% longer, and adds
+// at least one of the plan's terms. Wording may change freely: the claims, not the old words, carry the meaning. The
+// original and the rewritten line are both kept.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { CODE_ROOT } from '../code.mjs'
@@ -15,6 +16,17 @@ const TECH = JSON.parse(readFileSync(join(CODE_ROOT, 'hj', 'model', 'schema', 't
 const claimsOf = (s) => [...String(s).matchAll(/<!--\s*claims:\s*([^>]*?)-->/g)].flatMap((m) => m[1].split(/\s+/).filter(Boolean))
 const strip = (s) => String(s).replace(/<!--[\s\S]*?-->/g, ' ').replace(/\s+/g, ' ').trim()
 const numbers = (s) => [...String(s).matchAll(/(?<![\w.])\d+(?:[.,]\d+)?/g)].map((m) => m[0])
+// A capitalised word mid-sentence is a name; the first word of a sentence is just a capital.
+const proper = (s) => {
+  const text = String(s)
+  const out = []
+  for (const m of text.matchAll(/\b[A-Z][a-z][A-Za-z0-9+#.-]*/g)) {
+    const before = text.slice(0, m.index)
+    if (/(^|[.!?]\s+|:\s+|\n\s*)$/.test(before)) continue
+    out.push(m[0])
+  }
+  return out
+}
 
 /** Checks one reworded line. Returns the problems; empty means it may stand. */
 export function checkReword(unit, text, plan) {
@@ -31,9 +43,11 @@ export function checkReword(unit, text, plan) {
   const newT = new Set(TECH.filter((t) => new RegExp('\\b' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(next)))
   for (const t of newT) if (!oldT.has(t)) problems.push('reword: the new line adds the technology ' + t)
   const oldW = evidenceWords(original), newW = new Set(evidenceWords(next))
-  const kept = oldW.filter((w) => newW.has(w)).length
-  if (oldW.length && kept < Math.ceil(oldW.length / 2)) problems.push('reword: fewer than half the original\'s content words are kept (' + kept + ' of ' + oldW.length + ')')
-  if (next.length > Math.ceil(original.length * 1.2)) problems.push('reword: the new line is more than 20% longer')
+  // A proper noun is a fact too: it may not appear unless the original or the plan already names it.
+  const oldProper = new Set(proper(original))
+  const planProper = new Set(proper((plan.requirements ?? []).map((r) => r.text).join(' ')))
+  for (const w of proper(next)) if (!oldProper.has(w) && !planProper.has(w)) problems.push('reword: the new line adds the name ' + w)
+  if (next.length > Math.ceil(original.length * 1.4)) problems.push('reword: the new line is more than 40% longer')
   const terms = new Set((plan.requirements ?? []).flatMap((r) => evidenceWords(r.text)))
   const added = [...newW].some((w) => terms.has(w) && !oldW.includes(w))
   if (!added) problems.push('reword: the new line adds none of the posting\'s terms, so the change is pointless')
@@ -53,7 +67,7 @@ export function saveRewords(root, appId, list, { by = 'agent', model = null, dry
     if (!unit) { problems.push('reword: no kept unit ' + item?.unit); continue }
     const p = checkReword({ text: unit.text, raw: unit.raw ?? unit.text, claims: unit.claims ?? [] }, item.text, plan)
     if (p.length) problems.push(...p.map((x) => item.unit + ': ' + x))
-    kept.push({ unit: item.unit, original: unit.text, text: strip(item.text) })
+    kept.push({ unit: item.unit, original: unit.text, text: strip(item.text), claims: claimsOf(item.text) })
   }
   if (problems.length) throw new Error('reword: the lines were refused, nothing written:\n- ' + problems.join('\n- '))
   const file = join(paths(root).applications, appId, 'cv.md')
@@ -62,7 +76,9 @@ export function saveRewords(root, appId, list, { by = 'agent', model = null, dry
     const u = units.get(k.unit)
     const at = text.indexOf(u.text)
     if (at < 0) continue
-    const tags = (u.claims ?? []).length ? ' <!-- claims: ' + (u.claims ?? []).join(' ') + ' -->' : ''
+    // Keep the claims the new line actually uses; a subset is allowed, and the original claims only fill an untagged line.
+    const claims = (k.claims ?? []).length ? k.claims : (u.claims ?? [])
+    const tags = claims.length ? ' <!-- claims: ' + claims.join(' ') + ' -->' : ''
     text = text.slice(0, at) + k.text + tags + text.slice(at + u.text.length)
   }
   const rec = writeRecord(root, appId, 'pack-reword', { rewords: kept }, { by, model, dryRun })

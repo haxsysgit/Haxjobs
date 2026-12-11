@@ -7,7 +7,7 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { writePerson, TEST_MODEL } from './helpers.mjs'
 import { writeRecord } from '../lib/assess/records.mjs'
-import { fitOnePage, buildSend, commitPack, verifyPack, sendSha, packShow } from '../lib/pack/commit.mjs'
+import { fitOnePage, buildSend, commitPack, verifyPack, sendSha, packShow, cvProblems } from '../lib/pack/commit.mjs'
 import { append, validate } from '../lib/timeline.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -59,6 +59,18 @@ test('slice 16: the CV loses its lowest units until one page, never the educatio
   assert.deepEqual(r.dropped, ['u5'])
   assert.match(readFileSync(join(root, 'campaign', 'applications', APP, 'cv.md'), 'utf8'), /BSc Something/)
   assert.match(readFileSync(join(root, 'campaign', 'applications', APP, 'cv.md'), 'utf8'), /Built the pharmacy system/)
+})
+
+test('slice 16: a line typed into cv.md that is not in the plan is refused; an approved reword is allowed', async () => {
+  const { root, dir } = campaign()
+  assert.deepEqual(cvProblems(root, APP), [])
+  writeFileSync(join(dir, 'cv.md'), readFileSync(join(dir, 'cv.md'), 'utf8') + 'Invented sentence.\n')
+  assert.deepEqual(cvProblems(root, APP), ['Invented sentence.'])
+  await assert.rejects(commitPack(root, APP, { model: 'deepseek-flash', packImpl: async () => ({ ok: true, pdf: { pages: 1 } }) }), /not in the plan or an approved reword/)
+  writeRecord(root, APP, 'pack-reword', { rewords: [{ unit: 'u3', text: 'Delivered pharmacy systems.' }] }, { model: 'deepseek-flash' })
+  const edited = readFileSync(join(dir, 'cv.md'), 'utf8').replace('Built the pharmacy system.', 'Delivered pharmacy systems.').replace('Invented sentence.\n', '')
+  writeFileSync(join(dir, 'cv.md'), edited)
+  assert.deepEqual(cvProblems(root, APP), [])
 })
 
 test('slice 16: SEND.md lists every form field with its answer and autonomy', () => {

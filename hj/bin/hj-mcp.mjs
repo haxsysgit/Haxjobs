@@ -766,7 +766,7 @@ const TOOLS = [
   },
   {
     name: 'pack_reword',
-    description: "Put kept CV lines into the posting's terms within checked limits: the same claims or a subset, no new number, no new technology, at least half the original's content words, at most 20% longer, and at least one of the plan's terms added. The original and the new line are kept in pack/rewords.json. A dry run writes nothing.",
+    description: "Rewrite kept CV lines for the role within checked limits: the same claims or a subset, no number, technology or proper noun the original and the plan do not hold, at most 40% longer, and at least one of the plan's terms added. The wording may change freely; the claims carry the meaning. The original and the new line are kept in pack/rewords.json. A dry run writes nothing.",
     inputSchema: { type: 'object', required: ['app_id', 'rewords', 'model'], properties: { app_id: appId, rewords: { type: 'array', items: { type: 'object', required: ['unit', 'text'], properties: { unit: { type: 'string' }, text: { type: 'string' } } } }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
   },
   {

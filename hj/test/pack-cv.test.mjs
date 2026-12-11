@@ -77,9 +77,12 @@ test('slice 15: a reword with a new number, a new technology, a lost meaning or 
   const plan = { requirements: [{ text: 'Build reliable systems with Python', cites: ['achievement/acme#built'], weight: 1 }] }
   assert.match(checkReword(unit, 'Built 3 systems for the pharmacy with Python.', plan).join('\n'), /adds the number 3/)
   assert.match(checkReword(unit, 'Built a Docker system for the pharmacy with Python.', plan).join('\n'), /adds the technology Docker/)
-  assert.match(checkReword(unit, 'Did work.', plan).join('\n'), /fewer than half/)
+  assert.match(checkReword(unit, 'Did work.', plan).join('\n'), /adds none of the posting's terms/)
+  assert.match(checkReword(unit, 'Built a Boots system for the pharmacy.', plan).join('\n'), /adds the name Boots/)
   assert.match(checkReword(unit, 'Built a pharmacy system.', plan).join('\n'), /adds none of the posting's terms/)
   assert.deepEqual(checkReword(unit, 'Built reliable systems for pharmacy.', plan), [])
+  // A rewrite may change most of the wording: the claims carry the meaning, not the old words.
+  assert.deepEqual(checkReword(unit, 'Delivered stock systems for pharmacy.', { requirements: [{ text: 'invoicing and stock systems for pharmacy' }] }), [])
 })
 
 test('slice 15: parseCv keeps the claims and the section of every line', () => {

@@ -126,6 +126,27 @@ export function verifyPack(root, e) {
   return true
 }
 
+/** Lines in cv.md that are neither a pack-cv unit nor an approved reword: a hand edit the plan does not hold. */
+export function cvProblems(root, appId) {
+  const plan = readExtra(root, appId, 'pack-cv').record?.data ?? null
+  if (!plan) return ['no pack/cv-plan.json; run hj pack cv first']
+  const allowed = new Set()
+  for (const u of [...(plan.units ?? []), ...(plan.dropped ?? [])]) allowed.add(stripTags(u.text))
+  if (plan.headline) allowed.add(stripTags(plan.headline))
+  if (plan.skills?.length) allowed.add(stripTags('Skills: ' + plan.skills.join(', ')))
+  for (const r of readExtra(root, appId, 'pack-reword').record?.data?.rewords ?? []) allowed.add(stripTags(r.text))
+  const file = join(paths(root).applications, appId, 'cv.md')
+  if (!existsSync(file)) return ['no cv.md; run hj pack cv first']
+  const problems = []
+  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const t = stripTags(line)
+    if (!t || /^##\s+/.test(t)) continue
+    if (allowed.has(t)) continue
+    problems.push(t.slice(0, 120))
+  }
+  return problems
+}
+
 /** The pack as a read: what each line says, the evidence behind it and what is still open. */
 export function packShow(root, appId) {
   const cv = readExtra(root, appId, 'pack-cv')
@@ -149,6 +170,8 @@ export function packShow(root, appId) {
 export async function commitPack(root, appId, { treatment = 'T1', by = 'agent', model = null, dryRun = false, packImpl = pack, chrome = undefined } = {}) {
   const plan = readExtra(root, appId, 'pack-cv')
   if (plan.state !== 'ok') throw new Error('pack commit: pack-cv is ' + plan.state + '; run hj pack cv first')
+  const stray = cvProblems(root, appId)
+  if (stray.length) throw new Error('pack commit: cv.md has line(s) that are not in the plan or an approved reword: ' + stray.join(' | ') + '; run hj pack cv again or approve the reword with hj pack reword')
   const fitted = dryRun ? { ok: true, pdf: { pages: 1 }, dropped: [] } : await fitOnePage(root, appId, { packImpl, chrome })
   const send = buildSend(root, appId, { treatment })
   const sendFile = join(paths(root).applications, appId, 'SEND.md')
