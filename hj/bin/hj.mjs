@@ -176,6 +176,7 @@ import { writePage } from '../lib/assess/page.mjs'
 import { replay } from '../lib/assess/replay.mjs'
 import { saveDraftPlan, asPlanText as asDraftPlanText } from '../lib/draft/plan.mjs'
 import { saveCompany, asCompanyText } from '../lib/draft/company.mjs'
+import { saveDraftWrite, asDraftWriteText } from '../lib/draft/check.mjs'
 
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
@@ -267,6 +268,7 @@ const USAGE = `usage:
   hj assess replay [--dry-run] [--json]   read-only: what assess says about the roles already scored, and the disagreements
   hj draft plan <app_id> [--cover] [--outreach] --model <id> [--dry-run] [--json]   the plan for each answer: route, evidence, lead, terms, limit
   hj draft company <app_id> --file <facts.json> --model <id> [--dry-run] [--json]   the company facts, each quoted from the employer's own pages
+  hj draft write <app_id> --piece answers|cover|outreach --file <draft.md> --model <id> [--dry-run] [--json]   the agent's sentences, checked against the plan and the voice rules
   hj profile gates --min-hours <n> --min-rate <n> --zero-hour refuse|allow --licence name_missing|skip --why "<words>" [--dry-run]
   hj onboard ask --about <path> --line "<their line>" [--question "<wording>"] [--dry-run]
   hj onboard note --kind <kind> --about <path> --line "<their line>" --note "<what Hax noticed>" [--dry-run]
@@ -1152,6 +1154,17 @@ function draftCmd(sub, { pos, opt }) {
     const r = saveDraftPlan(root, pos[0], { cover: opt.cover === true, outreach: opt.outreach === true, by: opt.by ?? 'agent', model: opt.model, dryRun: dry(opt) })
     if (opt.json) { console.log(JSON.stringify(r.data, null, 1)); return }
     console.log(asDraftPlanText(r))
+    return
+  }
+  if (sub === 'write') {
+    if (!pos[0]) usage('draft write needs an app_id')
+    if (!opt.piece) usage('draft write needs --piece answers, cover or outreach')
+    if (!opt.file) usage('draft write needs --file <draft.md>')
+    if (!opt.model) usage('draft write needs --model <id>')
+    const input = readFileSync(opt.file, 'utf8')
+    const r = saveDraftWrite(root, pos[0], opt.piece, input, { by: opt.by ?? 'agent', model: opt.model, dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r.data, null, 1)); return }
+    console.log(asDraftWriteText(r))
     return
   }
   if (sub === 'company') {

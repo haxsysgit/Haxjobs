@@ -7,7 +7,7 @@
 // of a path it cites (hj/model/lib/cites.mjs). Self-contained since 2026-11-03 (Plan 003).
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   countEmDash, findAmericanisms, findBannedWords, hasEmoji, isYearToken,
@@ -66,7 +66,7 @@ export function isRoleFile(path) {
 /** A role's form-answer file holds answers to form fields, where a form-only value is allowed. */
 export const isFormAnswers = (path) => /[\\/]answers\.md$/.test(String(path))
 
-export function lint(text, { formAnswers = false } = {}) {
+export function lint(text, { formAnswers = false, voice = false, cover = false } = {}) {
   const cited = checkCitations(text, model, { technologies: TECHNOLOGIES, renamed })
   const errors = formAnswers ? cited.errors.filter((e) => !/ is form_only: /.test(e)) : [...cited.errors]
   const warnings = [...cited.warnings]
@@ -93,6 +93,7 @@ export function lint(text, { formAnswers = false } = {}) {
     errors.push(`"a, not b" contrast ("${m[0].trim().slice(-70)}"): say the positive thing and stop (person rules, Voice)`)
   }
   if (/£\s?\d/.test(body)) errors.push('salary figure: never state a number (targeting §2)')
+  if (voice) for (const e of voiceProblems(body, { cover })) errors.push(e)
   for (const m of body.matchAll(/\+?\d[\d ()-]{8,}\d/g)) {
     if (m[0].replace(/\D/g, '').length >= 10) errors.push(`looks like a phone number: ${m[0]}`)
   }
@@ -122,6 +123,8 @@ export function openerProblems(body) {
   for (const [o, n] of seen) if (n > 1 && o.split(' ').length >= 3) out.push(`${n} messages open the same way ("${o} ..."): each opener is written for its person`)
   return out
 }
+
+import { voiceProblems } from './lib/voice.mjs'
 
 function selfTest() {
   const bad = lint('I am passionate about optimization — 37% faster. My visa, £50k, +44 7700 900123. Full right to work until October 2028. <!-- claims: zz/99 person/contact.phone -->')
@@ -153,6 +156,18 @@ function selfTest() {
   assert.ok(lint('A bad turn is broken code someone has to live with, not a poor sentence.').errors.some((e) => e.includes('"a, not b"')))
   assert.ok(lint('I build AI systems that do a job, not demos.').errors.some((e) => e.includes('"a, not b"')))
   assert.ok(!lint('I did not stop there. Whether or not it ships, I test it.').errors.some((e) => e.includes('"a, not b"')))
+  const voice = (t, o = {}) => lint(t, { voice: true, ...o }).errors.join('\n')
+  assert.match(voice('I built it from August to November.'), /timing/)
+  assert.match(voice('I built it for three months.'), /timing/)
+  assert.match(voice("I'm excited to apply."), /wind-up/)
+  assert.match(voice('I am a Graduate.'), /age or degree/)
+  assert.match(voice('## Why us\n\nI have full right to work in the UK.'), /right to work/)
+  assert.doesNotMatch(voice('## Do you need sponsorship?\n\nI have full right to work in the UK.'), /right to work/)
+  assert.match(voice('I built it, tested it, and shipped it.'), /three-part ending/)
+  assert.match(voice('I built it with these:\n- one\n- two'), /colon list/)
+  assert.match(voice('word '.repeat(260), { cover: true }), /cover shape/)
+  assert.match(voice('I built ' + 'a very long sentence with many words '.repeat(8) + '.'), /long sentence \(warning\)/)
+  assert.match(voice('I built it. I tested it. I shipped it.'), /same opening \(warning\)/)
   console.log('lint self-test ok')
 }
 
@@ -172,7 +187,7 @@ if (process.argv[2] === '--test') {
   let failed = bankProblems.length > 0
   for (const f of files) {
     const source = readFileSync(f, 'utf8')
-    const { errors, warnings } = lint(isRoleFile(f) ? outgoingText(source) : source, { formAnswers: isFormAnswers(f) })
+    const { errors, warnings } = lint(isRoleFile(f) ? outgoingText(source) : source, { formAnswers: isFormAnswers(f), voice: /(?:answers|cover|outreach)\.md$/.test(basename(f)), cover: /cover\.md$/.test(basename(f)) })
     // Plan 013.5 H: a public piece needs a passing fresh-context review of its current text (person rules 21).
     errors.push(...reviewProblems(f, source))
     for (const w of warnings) console.log(`${f}: warn: ${w}`)
