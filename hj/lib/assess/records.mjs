@@ -33,10 +33,14 @@ export const STEPS = [
 ]
 
 export const RECORD_STEPS = STEPS.filter((s) => s.file && s.step !== 'form').map((s) => s.step)
+// Plan 015 Part B: the draft and pack records are written through the same function and ledger, in their own folder.
+const EXTRA = {
+  'draft-plan': { file: 'plan.json', dir: 'draft', needs: ['score'] },
+}
 const TOOL = {
   facts: 'hj assess facts', legitimacy: 'hj assess legitimacy', second: 'hj assess second', class: 'hj assess class',
   gates: 'hj assess gates', evidence: 'hj assess evidence', score: 'hj assess score', against: 'hj assess against',
-  review: 'hj assess review',
+  review: 'hj assess review', 'draft-plan': 'hj draft plan',
 }
 const NEXT = {
   posting: 'save the posting first: hj posting save <app_id> --url <url>',
@@ -129,6 +133,7 @@ export function sourcesOf(step, roots) {
     case 'against': return ['score']
     case 'review': return ['score', 'against']
     case 'commit': return ['posting', 'facts', 'legitimacy', ...(factsNeedsSecond(r) ? ['second'] : []), 'class', 'gates', 'evidence', 'score', 'against', ...(scoreNeedsReview(r) ? ['review'] : [])]
+    case 'draft-plan': return ['score']
     default: return []
   }
 }
@@ -222,7 +227,7 @@ export function requireStep(chain, step) {
  */
 export function writeRecord(root, appId, step, data, { by = 'agent', model = null, ts = null, dryRun = false } = {}) {
   if (!/^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(appId ?? ''))) throw new Error('hj assess: app_id must look like YYYY-MM-DD-company-role')
-  if (!RECORD_STEPS.includes(step)) throw new Error('hj assess: "' + step + '" is not a step that writes a record (the steps are ' + RECORD_STEPS.join(', ') + ')')
+  if (!RECORD_STEPS.includes(step) && !EXTRA[step]) throw new Error('hj assess: "' + step + '" is not a step that writes a record (the steps are ' + RECORD_STEPS.join(', ') + ')')
   if (!['agent', 'owner'].includes(by)) throw new Error('hj assess: by must be "agent" or "owner"')
   if (!model || !String(model).trim()) throw new Error('hj assess: a model is needed (or "owner")')
   const stamp = ts ?? new Date().toISOString().replace(/\.\d{3}Z$/, 'Z')
@@ -254,8 +259,8 @@ export function writeRecord(root, appId, step, data, { by = 'agent', model = nul
     ts: stamp,
     data,
   }
-  const dir = assessDir(root, appId)
-  const file = stepPath(root, appId, step)
+  const dir = EXTRA[step] ? join(paths(root).applications, appId, EXTRA[step].dir) : assessDir(root, appId)
+  const file = EXTRA[step] ? join(dir, EXTRA[step].file) : stepPath(root, appId, step)
   const text = JSON.stringify(record, null, 2) + '\n'
   const hash = sha(Buffer.from(text, 'utf8'))
   if (dryRun) return { file, sha: hash, record, dry_run: true }

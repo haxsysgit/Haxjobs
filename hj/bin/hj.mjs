@@ -174,6 +174,7 @@ import { reviewBrief, saveReview, asReviewText } from '../lib/assess/review.mjs'
 import { commitAssessment, overrideAssessment, verifyAssess } from '../lib/assess/commit.mjs'
 import { writePage } from '../lib/assess/page.mjs'
 import { replay } from '../lib/assess/replay.mjs'
+import { saveDraftPlan, asPlanText as asDraftPlanText } from '../lib/draft/plan.mjs'
 
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
@@ -263,6 +264,7 @@ const USAGE = `usage:
   hj assess override <app_id> --verdict APPLY|MAYBE|SKIP --words "<his words>" --model owner   the owner's own line
   hj assess status <app_id> [--page]   also write assess.md beside the records
   hj assess replay [--dry-run] [--json]   read-only: what assess says about the roles already scored, and the disagreements
+  hj draft plan <app_id> [--cover] [--outreach] --model <id> [--dry-run] [--json]   the plan for each answer: route, evidence, lead, terms, limit
   hj profile gates --min-hours <n> --min-rate <n> --zero-hour refuse|allow --licence name_missing|skip --why "<words>" [--dry-run]
   hj onboard ask --about <path> --line "<their line>" [--question "<wording>"] [--dry-run]
   hj onboard note --kind <kind> --about <path> --line "<their line>" --note "<what Hax noticed>" [--dry-run]
@@ -1140,6 +1142,19 @@ async function assessCmd(sub, { pos, opt }) {
   usage(`unknown assess command "${sub ?? ''}"`)
 }
 
+function draftCmd(sub, { pos, opt }) {
+  const root = findRoot()
+  if (sub === 'plan') {
+    if (!pos[0]) usage('draft plan needs an app_id')
+    if (!opt.model) usage('draft plan needs --model <id>')
+    const r = saveDraftPlan(root, pos[0], { cover: opt.cover === true, outreach: opt.outreach === true, by: opt.by ?? 'agent', model: opt.model, dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r.data, null, 1)); return }
+    console.log(asDraftPlanText(r))
+    return
+  }
+  usage(`unknown draft command "${sub ?? ''}"`)
+}
+
 function contactCmd(sub, { pos, opt }) {
   const root = findRoot()
   const who = { by: opt.by ?? 'agent', model: opt.model ?? (opt.by === 'owner' ? 'owner' : undefined), dryRun: dry(opt) }
@@ -1703,6 +1718,7 @@ else if (cmd === 'try') tryCmd(parse(all, ['keep', 'hax']))
 else if (cmd === 'source') sourceCmd(sub, parse(rest, ['write'])).catch((err) => { console.error(err.message); process.exit(1) })
 else if (cmd === 'profile') profileCmd(sub, parse(rest, [], ['remove']))
 else if (cmd === 'assess') assessCmd(sub, parse(rest)).catch((err) => { console.error(err.message); process.exit(1) })
+else if (cmd === 'draft') draftCmd(sub, parse(rest, ['cover', 'outreach']))
 else if (cmd === 'posting') postingCmd(sub, parse(rest, ['force'])).catch((err) => { console.error(err.message); process.exit(1) })
 else if (cmd === 'hold' || cmd === 'bin') holdCmd(sub, parse(rest, [], ['id']))
 else if (cmd === 'agency') agencyCmd(sub, parse(rest))
