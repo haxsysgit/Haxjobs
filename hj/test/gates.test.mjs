@@ -179,3 +179,15 @@ test('duration: the saved Lloyds and LSEG postings, with the model\'s dates', ()
   const serco = at('2026-12-03-serco-operational-support-officer')
   if (serco) { assert.equal(serco.verdict, 'fail'); assert.ok(serco.gates.some((x) => x.gate === 'residence' && x.result === 'flag')) }
 })
+
+test('Plan 016: a person who needs sponsorship cannot take a posting that offers none', () => {
+  const needs = { sponsorshipNow: true }
+  assert.equal(postingGates('We are sorry, we cannot offer visa sponsorship for this role.', needs).verdict, 'fail')
+  assert.equal(postingGates('You must have the right to work in the UK without sponsorship.', needs).verdict, 'fail')
+  assert.equal(postingGates('Sponsorship is not available for this role.', needs).verdict, 'fail')
+  // the same posting with a person who has full right to work, or no answer, is not stopped by it
+  assert.equal(postingGates('We are sorry, we cannot offer visa sponsorship for this role.').verdict, 'pass')
+  assert.equal(postingGates('We are sorry, we cannot offer visa sponsorship for this role.', { sponsorshipNow: false }).verdict, 'pass')
+  // a form option is read as a flag, as every other rule reads one
+  assert.equal(postingGates('Will you need sponsorship now or in the future? Yes / No', needs).verdict, 'flag')
+})

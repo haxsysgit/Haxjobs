@@ -73,6 +73,8 @@ const LENGTH = new RegExp(`\\b${N}[- ]?(years?|months?)\\b((?:[- ]+(?:long|rolli
 const LENGTH2 = new RegExp(`\\b(contract|programme|program|scheme)\\s+(length|duration)\\s*:?\\s*(initial\\s+)?${N}[- ]?(years?|months?)\\b`, 'i')
 const GRAD_YEAR = /\bgraduate\s+year\b/i
 const START = /\b(start(?:s|ing)?(?:\s+date)?|commenc\w*|intake|joining)\b\s*:?\s*(?:in|on|from)?\s*(?:early|mid|late)?\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(20\d\d)\b/i
+// "Right to work in the UK without sponsorship" (Plan 016: the same refusal, said from the other side).
+const WITHOUT_SPONSOR = /\bright\s+to\s+work[^.]{0,60}\bwithout\s+(the\s+need\s+for\s+|requiring\s+|needing\s+)?(visa\s+)?sponsorship/i
 const NO_SPONSOR = /\b(cannot|can't|unable to|not able to|do not|don't|won't|will not|are not able to)\s+(offer\s+|provide\s+)?(visa\s+)?sponsor|\bsponsorship\s+(is\s+)?not\s+(offered|available|provided|possible)|\bno\s+(visa\s+)?sponsorship\b|\bnot\s+(be\s+)?offer(ing)?\s+(visa\s+)?sponsorship/i
 const FOR_DURATION = /\b(right\s+to\s+work|able\s+to\s+work|eligible\s+to\s+work|eligibility\s+to\s+work|permission\s+to\s+work|work\s+in\s+the\s+uk)\b[^.]{0,80}?\b(for|throughout)\s+the\s+(full\s+|whole\s+|entire\s+)?(duration|length|term|period|life)\s+of\s+(the|your|this)\s+([\w-]+\s+)?(contract|programme|program|scheme|placement|assignment|employment|role|internship|apprenticeship|engagement)\b/i
 function addMonths(ymd, n) {
@@ -144,6 +146,12 @@ export function postingGates(text, rtw = {}) {
     const fd = forDurationGate(s, ctx)
     if (fd) push('duration', REQUIRE.test(s) || fd.result === 'flag' ? fd.result : 'flag', s, fd.rule)
     if (NATIONALITY.test(s)) push('nationality', OPTION.test(s) ? 'flag' : 'fail', s, 'a British national or citizen only: the person holds a time-limited right to work (person/right-to-work.route)')
+    // Plan 016: someone who needs sponsorship cannot take a posting that says it offers none. A form option that lists
+    // sponsorship is a flag, not a refusal, exactly as the other rules read it.
+    if (rtw.sponsorshipNow === true && (NO_SPONSOR.test(s) || WITHOUT_SPONSOR.test(s))) {
+      push('sponsorship', OPTION.test(s) ? 'flag' : 'fail', s, 'the posting offers no sponsorship, and the person needs sponsorship to work (person/right-to-work.sponsorship_now)')
+      continue
+    }
     if (res) continue
     for (const r of RULES) {
       if (!r.re.test(s)) continue
@@ -158,7 +166,7 @@ export function postingGates(text, rtw = {}) {
   }
   out.sort((a, b) => (a.result === b.result ? 0 : a.result === 'fail' ? -1 : 1))
   const verdict = out.some((x) => x.result === 'fail') ? 'fail' : out.length ? 'flag' : 'pass'
-  return { verdict, gates: out, facts: ['person/right-to-work.valid_until', 'person/right-to-work.uk_residence'] }
+  return { verdict, gates: out, facts: ['person/right-to-work.valid_until', 'person/right-to-work.uk_residence', 'person/right-to-work.sponsorship_now'] }
 }
 
 const WORD = { fail: 'a gate fails: SKIP, naming it', flag: 'read the flagged sentences and decide', pass: 'nothing in the posting asks about right to work, clearance, residence, nationality or a term past the end date' }
@@ -172,6 +180,9 @@ export function rightToWorkDates(getValue, today = new Date().toISOString().slic
   const out = {}
   const validUntil = read('person/right-to-work.valid_until'); if (validUntil) out.validUntil = validUntil
   const ukResidence = read('person/right-to-work.uk_residence'); if (ukResidence) out.ukResidence = ukResidence
+  // Plan 016: sponsorship_now says whether the person needs sponsorship to work at all (true: they do).
+  const now = read('person/right-to-work.sponsorship_now'); if (now !== undefined) out.sponsorshipNow = now
+  const later = read('person/right-to-work.sponsorship_later'); if (later !== undefined) out.sponsorshipLater = later
   out.today = today
   return out
 }

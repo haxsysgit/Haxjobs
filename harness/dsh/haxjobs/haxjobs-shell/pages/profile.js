@@ -190,7 +190,7 @@
             gaps.length
               ? h('div', { className: 'st-cards' }, gaps.slice(0, 6).map((f) => h('div', { className: 'st-card', key: f.path },
                 h('div', { className: 'st-row-title' }, f.label ?? ''),
-                h('div', { className: 'st-row-note' }, factText(f)),
+                h('div', { className: 'st-row-note' }, 'Hax needs this to open more roles.'),
                 h('div', { className: 'st-row-ctl' }, h('button', { type: 'button', className: 'st-btn', onClick: () => ask(f) }, 'Tell Hax')))))
               : h('p', { className: 'st-intro' }, 'Nothing right now. Thank you.'),
             h('h2', { className: 'st-h' }, 'Your lines of work'),

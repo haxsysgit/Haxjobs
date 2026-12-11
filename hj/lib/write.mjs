@@ -308,8 +308,11 @@ const outcome = (r) => {
 /** Append the record of one checked write to the day's work log, and the day's index line once. */
 // The file a tool wrote, relative to the person folder. The bank's name comes from the manifest: it is the person's,
 // never a name in the code (Plan 021).
-function fileOfTool(root, tool) {
+function fileOfTool(root, tool, result = null) {
   if (tool.startsWith('bank_')) return display(root, paths(root).bank)
+  // An operation says which file it wrote (a setup answer writes onboarding.json, a hold writes the timeline), so the
+  // record names the file rather than naming the timeline for every operation (Plan 016).
+  if (tool === 'op_run' && typeof result?.file === 'string' && result.file.trim()) return result.file
   return FILE_OF[tool]
 }
 
@@ -320,7 +323,7 @@ export function recordWrite(root, { tool, args = {}, result = null, client = 'un
   const who = [args.by ?? 'agent', args.model, `via ${client}`].filter(Boolean).join(', ')
   const entry = [`### ${day} ${time} UTC, tool write: ${tool} (${who})`, '',
     `Did: ${said(args)}.${outcome(result)}`.replace(/—/g, ','),
-    `File: ${fileOfTool(root, tool)}`, `Undo: ${UNDO[tool]}`].join('\n') + '\n'
+    `File: ${fileOfTool(root, tool, result)}`, `Undo: ${UNDO[tool]}`].join('\n') + '\n'
   const dayFile = join(root, 'worklog', `${day}.md`), index = join(root, 'WORKLOG.md')
   mkdirSync(dirname(dayFile), { recursive: true })
   withLock(dayFile, () => {

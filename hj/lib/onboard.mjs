@@ -11,9 +11,11 @@ import { loadModel } from './model.mjs'
 import { display, paths } from './root.mjs'
 import { readdirSync, statSync } from 'node:fs'
 import { readTimeline } from './timeline.mjs'
-import { loadProfiles } from './profile.mjs'
+import { checkProfiles, loadProfiles } from './profile.mjs'
 import { build } from '../model/build.mjs'
-import { resolve } from '../model/lib/objects.mjs'
+import { mayGoOut, resolve } from '../model/lib/objects.mjs'
+import { CODE_ROOT } from './code.mjs'
+import { modelAdd, modelSet } from './modelset.mjs'
 
 export const FILE = 'onboarding.json'
 export const SCHEMA = 'haxjobs.onboarding/1'
@@ -102,7 +104,9 @@ export const asText = (w) => (w ? `Onboarding: ${w.label}. Next: ${w.step} (${w.
 /** Makes the file at the start of a person's first session, at "material". */
 export function create(root, { person = null, now = new Date() } = {}) {
   const date = now.toISOString().slice(0, 10)
-  const out = { schema: SCHEMA, person, state: 'material', started: date, updated: date, questions_asked: 0 }
+  // Plan 016: the flow's own fields. The path is chosen first, every answer is kept here as well as where it writes,
+  // and the depth says how far setup goes (quick without a CV, standard with one, deep when the person asks).
+  const out = { schema: SCHEMA, person, state: 'material', started: date, updated: date, questions_asked: 0, path: null, depth: 'quick', answers: {}, questions: [] }
   writeFileSync(file(root), `${JSON.stringify(out, null, 2)}\n`)
   return out
 }
@@ -344,13 +348,16 @@ export function view(root, { now = new Date() } = {}) {
   let model = null
   try { model = loadModel(root) } catch { /* an empty or unreadable model shows as empty */ }
   const questions = state?.questions ?? []
+  // A flow answer is a row with a key; Hax's own question is a row with a model path. Both show, answered or open.
   const isOpen = (q) => {
+    if (q.key) return !(state?.answers?.[q.key]?.value !== undefined)
+    if (!q.about) return true
     if (!model) return true
     const r = resolve(model, q.about)
     if (!r.ok) return true
     return r.meta?.status !== 'user_reported'
   }
-  const openOn = (id) => questions.some((q) => isOpen(q) && (q.about === id || String(q.about).startsWith(`${id}.`) || String(q.about).startsWith(`${id}/`) || String(q.about).startsWith(`${id}#`)))
+  const openOn = (id) => questions.some((q) => q.about && isOpen(q) && (q.about === id || String(q.about).startsWith(id + '.') || String(q.about).startsWith(id + '/') || String(q.about).startsWith(id + '#')))
   const ITEM_TYPES = ['person', 'preference', 'experience', 'education', 'project', 'achievement', 'skill', 'view', 'gap']
   const items = []
   for (const type of ITEM_TYPES) {
@@ -371,9 +378,15 @@ export function view(root, { now = new Date() } = {}) {
   const gaps = (() => {
     try { return gapsOpen(root) } catch { return [] }
   })()
+  const flow = pathTable()
   return {
     at: now.toISOString().replace(/\.\d{3}Z$/, 'Z'),
     state: first,
+    path: state?.path ?? null,
+    depth: state?.depth ?? 'quick',
+    answers: answersOf(state),
+    next: nextScreen(state, flow),
+    flow,
     label: LABELS[first] ?? null,
     step: STEPS[first] ?? null,
     questions_asked: state?.questions_asked ?? 0,
@@ -393,4 +406,393 @@ export function view(root, { now = new Date() } = {}) {
 /** The open gaps only, for the screen's "Hax will ask later" list. */
 function gapsOpen(root) {
   return gaps(root).filter((g) => g.open)
+}
+
+// ---- Plan 016: the flow's paths and answers, and a pack from nothing ----
+//
+// The first question picks one of seven paths; each adds only its own questions, and the six things Hax needs are
+// written where the pack keeps them (the model, or the profiles). The table is a file, hj/lib/onboard-paths.json, so
+// the page and Hax read one copy: no question text lives in the page. Every answer is recorded in answers (key ->
+// { value, at }) and as a row in questions, so a reload lands on the same screen and Hax can re-read what was said.
+
+export const PATHS_SCHEMA = 'haxjobs.onboarding.paths/1'
+export const DEPTHS = ['quick', 'standard', 'deep']
+
+let TABLE = null
+
+/** The one table of paths, questions, lines of work and doors, checked before anything trusts it. */
+export function pathTable() {
+  if (TABLE) return TABLE
+  const file = join(CODE_ROOT, 'hj', 'lib', 'onboard-paths.json')
+  let raw
+  try { raw = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')) } catch (err) {
+    throw new Error('hj: hj/lib/onboard-paths.json cannot be read (' + err.message + ')')
+  }
+  const bad = (m) => { throw new Error('hj: hj/lib/onboard-paths.json ' + m) }
+  if (raw?.schema !== PATHS_SCHEMA) bad('schema must be "' + PATHS_SCHEMA + '"')
+  if (!Array.isArray(raw.paths) || !raw.paths.length) bad('needs the paths')
+  if (!Array.isArray(raw.lines) || !raw.lines.length) bad('needs the lines of work')
+  if (!Array.isArray(raw.questions) || !raw.questions.length) bad('needs the shared questions')
+  const seen = new Set()
+  for (const p of raw.paths) {
+    for (const k of ['id', 'title', 'note']) if (typeof p?.[k] !== 'string' || !p[k].trim()) bad('a path has no ' + k)
+    for (const q of p.questions ?? []) {
+      if (typeof q?.key !== 'string' || !/^[a-z][a-z0-9_]*$/.test(q.key)) bad(p.id + ' has a question with no key')
+      if (typeof q?.question !== 'string' || !q.question.trim()) bad(p.id + '.' + q.key + ' has no question')
+      if (q.kind !== 'date' && (!Array.isArray(q.options) || !q.options.length)) bad(p.id + '.' + q.key + ' has no options')
+    }
+    for (const id of p.first ?? []) if (!raw.lines.some((l) => l.id === id)) bad(p.id + ' points at a line that does not exist: ' + id)
+  }
+  for (const q of raw.questions) {
+    if (typeof q?.key !== 'string' || !/^[a-z][a-z0-9_]*$/.test(q.key)) bad('a shared question has no key')
+    if (seen.has(q.key)) bad('two questions have the key ' + q.key)
+    seen.add(q.key)
+    if (typeof q.question !== 'string' || !q.question.trim()) bad(q.key + ' has no question')
+    if (!['text', 'email', 'date', 'choice', 'multi', 'lines', 'confirm'].includes(q.kind)) bad(q.key + ' has kind ' + q.kind)
+    if (['choice', 'multi'].includes(q.kind) && q.options_from !== 'doors' && (!Array.isArray(q.options) || !q.options.length)) bad(q.key + ' has no options')
+  }
+  for (const l of raw.lines) {
+    for (const k of ['id', 'name', 'note']) if (typeof l?.[k] !== 'string' || !l[k].trim()) bad('a line of work has no ' + k)
+    if (!['office', 'hands_on'].includes(l.kind)) bad('line ' + l.id + ' has kind ' + l.kind)
+    if (!Array.isArray(l.covers) || !l.covers.length) bad('line ' + l.id + ' has no covers')
+  }
+  for (const d of raw.doors ?? []) if (typeof d?.id !== 'string' || typeof d?.name !== 'string') bad('a door has no id or name')
+  TABLE = raw
+  return TABLE
+}
+
+/** Every answer key, shared or a path's. */
+export function answerKeys(table = pathTable()) {
+  return [...table.questions.map((q) => q.key), ...table.paths.flatMap((p) => (p.questions ?? []).map((q) => q.key))]
+}
+
+/** One question by key, with the path it belongs to (null for a shared one). The chosen path wins a shared key. */
+function questionOf(key, table = pathTable(), pathId = null) {
+  const chosen = table.paths.find((p) => p.id === pathId)
+  const own = (chosen?.questions ?? []).find((x) => x.key === key)
+  if (own) return { q: own, path: chosen }
+  const shared = table.questions.find((q) => q.key === key)
+  if (shared) return { q: shared, path: null }
+  for (const p of table.paths) {
+    const q = (p.questions ?? []).find((x) => x.key === key)
+    if (q) return { q, path: p }
+  }
+  return null
+}
+
+const OPTION_IDS = (q) => (q.options ?? []).map((o) => (typeof o === 'string' ? o : o.id))
+/** The options of a question: its own, or the table's doors for "anything that opens doors". */
+const optionsOf = (q, table = pathTable()) => (q.options_from === 'doors' ? (table.doors ?? []).map((d) => d.id) : OPTION_IDS(q))
+const optionName = (q, id, table = pathTable()) => (q.options_from === 'doors' ? ((table.doors ?? []).find((d) => d.id === id)?.name ?? id) : OPTION_NAME(q, id))
+const OPTION_NAME = (q, id) => {
+  const o = (q.options ?? []).find((x) => (typeof x === 'string' ? x : x.id) === id)
+  return o ? (typeof o === 'string' ? o : o.name) : id
+}
+const trim = (v) => String(v ?? '').trim().replace(/\s+/g, ' ')
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+const ANSWER_DATE = /^\d{4}-\d{2}-\d{2}$/
+
+/** The answer as the pack keeps it, or a sentence saying what is wrong with it. */
+export function cleanAnswer(key, value, { q }, state) {
+  const name = q.question
+  if (q.kind === 'confirm') {
+    if (value !== true) throw new Error('onboard answer: "' + name + '" is recorded when the person says yes (send true)')
+    return true
+  }
+  if (q.kind === 'date') {
+    const v = trim(value)
+    if (!v) {
+      if (q.optional) return null
+      throw new Error('onboard answer: "' + name + '" needs a date (YYYY-MM-DD)')
+    }
+    if (!ANSWER_DATE.test(v) || Number.isNaN(Date.parse(v))) throw new Error('onboard answer: "' + name + '" needs a date as YYYY-MM-DD, got ' + JSON.stringify(v))
+    return v
+  }
+  if (q.kind === 'choice') {
+    const v = trim(value)
+    if (!optionsOf(q).includes(v)) throw new Error('onboard answer: "' + name + '" takes one of ' + optionsOf(q).join(', ') + ', got ' + JSON.stringify(v))
+    return v
+  }
+  if (q.kind === 'multi') {
+    if (!Array.isArray(value)) throw new Error('onboard answer: "' + name + '" takes a list of ' + optionsOf(q).join(', '))
+    for (const v of value) if (!optionsOf(q).includes(v)) throw new Error('onboard answer: "' + name + '" does not offer ' + JSON.stringify(v) + '; it offers ' + optionsOf(q).join(', '))
+    return [...new Set(value)]
+  }
+  if (q.kind === 'lines') {
+    if (!Array.isArray(value) || !value.length) throw new Error('onboard answer: "' + name + '" takes at least one kind of work, from ' + pathTable().lines.map((l) => l.id).join(', '))
+    const ids = [...new Set(value)]
+    for (const id of ids) if (!pathTable().lines.some((l) => l.id === id)) throw new Error('onboard answer: "' + name + '" has no line called ' + JSON.stringify(id))
+    return ids
+  }
+  const v = trim(value)
+  if (!v) {
+    if (q.optional || key === 'email' || key === 'never' || key === 'start') return null
+    throw new Error('onboard answer: "' + name + '" needs an answer')
+  }
+  if (v.length > 120) throw new Error('onboard answer: "' + name + '" is longer than 120 characters; keep it to one line')
+  if (/[\u0000-\u001f]/.test(v)) throw new Error('onboard answer: "' + name + '" holds a control character')
+  if (q.kind === 'email' && !EMAIL.test(v)) throw new Error('onboard answer: "' + name + '" needs an email address, got ' + JSON.stringify(v))
+  if (key === 'linkedin' && !/linkedin\.com\//i.test(v)) throw new Error('onboard answer: "' + name + '" needs a LinkedIn link (linkedin.com/...)')
+  return v
+}
+
+const sourceWords = (key) => "The person's answer in setup: " + key
+
+/** Writes fields of a fixed person object, adding the object first when the pack has none. */
+function put(root, id, values, { w, usage = {}, defaults = {}, addUsage = 'usable' }) {
+  const model = loadModel(root)
+  const has = Boolean(model.objects?.[id])
+  const wrote = []
+  if (!has) {
+    modelAdd(root, {
+      id, values,
+      source: sourceWords(Object.keys(values).join('-')),
+      sourceName: 'setup ' + Object.keys(values).join('-'),
+      why: 'They answered the first questions in setup.',
+      status: 'user_reported', usage: addUsage,
+      date: w.date, dryRun: w.dryRun,
+    })
+    return [id + ' added']
+  }
+  for (const [k, v] of Object.entries(values)) {
+    if (JSON.stringify(model.objects[id].values?.[k] ?? null) === JSON.stringify(v)) continue
+    const out = modelSet(root, {
+      path: id + '.' + k, value: v,
+      source: sourceWords(k),
+      sourceName: 'setup ' + k,
+      why: 'They answered the first questions in setup.',
+      status: 'user_reported',
+      usage: usage[k] ?? defaults[k] ?? 'usable',
+      date: w.date, dryRun: w.dryRun,
+    })
+    if (out.ok === false) throw new Error('onboard answer: ' + out.error)
+    wrote.push(id + '.' + k)
+  }
+  return wrote
+}
+
+const DEFAULT_GATES = Object.freeze({
+  min_hours_per_week: 0,
+  min_hourly_rate_gbp: 0,
+  zero_hour_contract: 'allow',
+  licence: 'name_missing',
+  why: 'The starting line for a new person: no hours or pay limit until they set one, and a licence the model lacks is named rather than guessed.',
+})
+const PROFILES_ABOUT = 'The kinds of work Hax looks for this person. Setup turns the lines on; a profile with setup true was chosen before its evidence was drafted.'
+
+/** The profiles file as it stands, or the empty one a new pack starts with. */
+function profilesData(root) {
+  const file = paths(root).profiles
+  if (!existsSync(file)) return { schema: 'hax.profiles/1', about: PROFILES_ABOUT, gates: { hands_on: { ...DEFAULT_GATES } }, out_of_scope: [], profiles: [] }
+  return JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
+}
+
+function saveProfiles(root, data, w) {
+  const problems = checkProfiles(root, data, { allowEmpty: true })
+  if (problems.length) throw new Error('onboard answer: the profiles refused it, so nothing was changed:\n- ' + problems.join('\n- '))
+  if (!w.dryRun) {
+    const file = paths(root).profiles
+    mkdirSync(dirname(file), { recursive: true })
+    withLock(file, () => writeFileSync(file, JSON.stringify(data, null, 2) + '\n'))
+  }
+  return { file: 'campaign/profiles.json', on: data.profiles.map((p) => p.id) }
+}
+
+/** Writes the lines of work the person picked: profiles with those lines on, the others off (absent). */
+function writeWanted(root, ids, w) {
+  const table = pathTable()
+  const data = profilesData(root)
+  let model = null
+  try { model = loadModel(root) } catch { /* an empty model has no evidence yet */ }
+  const evidence = []
+  if (model) {
+    for (const id of Object.keys(model.objects ?? {})) {
+      if (!/^(experience|project|achievement|education)\//.test(id)) continue
+      const r = resolve(model, id)
+      if (r.ok && !mayGoOut(r.meta)) evidence.push(id)
+    }
+  }
+  data.schema = 'hax.profiles/1'
+  data.about = data.about ?? PROFILES_ABOUT
+  data.gates = data.gates ?? { hands_on: { ...DEFAULT_GATES } }
+  data.out_of_scope = data.out_of_scope ?? []
+  data.profiles = ids.map((id) => {
+    const line = table.lines.find((l) => l.id === id)
+    return {
+      id, name: line.name, kind: line.kind, covers: line.covers,
+      lead_with: evidence,
+      ...(evidence.length ? {} : { setup: true }),
+      why: 'Chosen in setup.',
+    }
+  })
+  return saveProfiles(root, data, w)
+}
+
+/** "Never this kind": the line or title the person never wants Hax to apply for. */
+function writeNever(root, text, w) {
+  const data = profilesData(root)
+  data.out_of_scope = data.out_of_scope ?? []
+  const why = 'They said in setup they never want this.'
+  const at = data.out_of_scope.findIndex((x) => x.why === why && (x.covers ?? []).includes(text))
+  if (at < 0) data.out_of_scope.push({ covers: [text], why })
+  return saveProfiles(root, data, w)
+}
+
+/** Records one answer in onboarding.json: the map, the questions row, the state and the depth. */
+function recordAnswer(root, before, key, value, w) {
+  const answers = { ...(before.answers ?? {}) }
+  if (value !== null && value !== undefined) answers[key] = { value, at: w.now.toISOString().replace(/\.\d{3}Z$/, 'Z') }
+  const questions = Array.isArray(before.questions) ? before.questions : []
+  const out = {
+    ...before,
+    state: ['material', 'reading'].includes(before.state) ? 'questions' : before.state,
+    depth: key === 'cv' ? 'standard' : (before.depth ?? 'quick'),
+    answers,
+    questions: [...questions, { n: questions.length + 1, key, answered_at: w.now.toISOString().slice(0, 19) + 'Z' }],
+    updated: w.date,
+  }
+  if (!w.dryRun) {
+    const target = file(root)
+    withLock(target, () => writeFileSync(target, JSON.stringify(out, null, 2) + '\n'))
+  }
+  return out
+}
+
+/**
+ * Records the path the person picked ("Which sounds most like you right now?"), the questions that follow, and what
+ * Hax goes after first. Refuses a path the table does not name.
+ */
+export function setPath(root, { path, by = 'owner', model = 'haxjobs', now = new Date(), dryRun = false } = {}) {
+  const before = read(root)
+  if (!before) throw new Error('onboard path: this folder is not onboarding (no onboarding.json)')
+  if (before.state === 'done') throw new Error('onboard path: onboarding is finished; the path is changed on You')
+  const table = pathTable()
+  const chosen = table.paths.find((p) => p.id === path)
+  if (!chosen) throw new Error('onboard path: ' + JSON.stringify(path ?? '') + ' is not one of the paths; they are ' + table.paths.map((p) => p.id).join(', '))
+  const w = { by, model, now, dryRun, date: now.toISOString().slice(0, 10) }
+  const after = recordAnswer(root, before, 'path', chosen.id, { ...w, pathNow: true })
+  const out = { ...after, path: chosen.id }
+  if (!dryRun) {
+    const target = file(root)
+    withLock(target, () => writeFileSync(target, JSON.stringify(out, null, 2) + '\n'))
+  }
+  return { path: chosen.id, title: chosen.title, first: chosen.first, next: nextScreen(out), file: FILE, dry_run: dryRun || undefined }
+}
+
+/**
+ * Records one answer of the setup flow and writes it where the pack keeps it, through the checked model tools:
+ * name, email, place and travel, right to work (with the visa date form-only), what they have done, the lines of
+ * work (the profiles), when they can work, the doors, and what Hax must never apply for.
+ */
+export function answer(root, { key, value, by = 'owner', model = 'haxjobs', now = new Date(), dryRun = false } = {}) {
+  const before = read(root)
+  if (!before) throw new Error('onboard answer: this folder is not onboarding (no onboarding.json)')
+  if (before.state === 'done') throw new Error('onboard answer: onboarding is finished; a later answer is a card on You')
+  const table = pathTable()
+  const found = questionOf(key, table, before.path)
+  if (!found) throw new Error('onboard answer: ' + JSON.stringify(key ?? '') + ' is not a question in setup; they are ' + answerKeys(table).join(', '))
+  if (found.path && before.path !== found.path.id) throw new Error('onboard answer: "' + key + '" is a question on the ' + found.path.id + ' path, and the path is ' + (before.path ?? 'not chosen yet'))
+  const v = cleanAnswer(key, value, found, before)
+  const w = { by, model, now, dryRun, date: now.toISOString().slice(0, 10) }
+  const wrote = []
+  if (v !== null) {
+    const slugOf = (text) => String(text).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-$/, '')
+    const writers = {
+      name: () => {
+        const words = v.split(' ')
+        const out = { full_name: v, given_name: words[0] }
+        if (words.length > 1) out.family_name = words.slice(1).join(' ')
+        return put(root, 'person/identity', out, { w })
+      },
+      email: () => put(root, 'person/contact', { email: v }, { w }),
+      place: () => put(root, 'preference/location', { home: v, places: [v] }, { w }),
+      travel: () => {
+        const name = OPTION_NAME(found.q, v)
+        const out = { commute_ok: [name === 'Remote only' ? 'Remote only' : 'Up to ' + name] }
+        if (v === 'remote-only') out.places = ['Remote UK']
+        return put(root, 'preference/location', out, { w })
+      },
+      rtw: () => {
+        const values = v === 'no'
+          ? { public_wording: 'Needs sponsorship to work in the UK', sponsorship_now: true, sponsorship_later: true }
+          : v === 'limits'
+            ? { public_wording: 'Right to work in the UK, with limits', sponsorship_now: false }
+            : { public_wording: 'Full right to work in the UK', sponsorship_now: false }
+        // The object is form-only (Plan 016); only the public wording goes into outgoing text.
+        const wording = values.public_wording
+        delete values.public_wording
+        const formOnly = { sponsorship_now: 'form_only', sponsorship_later: 'form_only' }
+        const wrote = put(root, 'person/right-to-work', values, { w, usage: formOnly, defaults: formOnly, addUsage: 'form_only' })
+        wrote.push(...put(root, 'person/right-to-work', { public_wording: wording }, { w, usage: { public_wording: 'usable' }, defaults: { public_wording: 'usable' } }))
+        return wrote
+      },
+      visa_until: () => put(root, 'person/right-to-work', { valid_until: v }, { w, usage: { valid_until: 'form_only' }, defaults: { valid_until: 'form_only' } }),
+      linkedin: () => put(root, 'person/contact', { links: { linkedin: v } }, { w }),
+      when: () => put(root, 'person/availability', { work_schedule: OPTION_NAME(found.q, v) }, { w }),
+      start: () => put(root, 'person/availability', { earliest_start: { now: 'Can start now.', 'few-weeks': 'Can start in a few weeks.', 'after-exams': 'Can start after exams.' }[v] ?? OPTION_NAME(found.q, v) }, { w }),
+      notice: () => put(root, 'person/availability', { notice: OPTION_NAME(found.q, v) }, { w }),
+      soon: () => put(root, 'person/availability', { earliest_start: { 'this-week': 'Can start this week.', 'this-month': 'Can start this month.', 'no-rush': 'In no rush.' }[v] ?? OPTION_NAME(found.q, v) }, { w }),
+      doors: () => put(root, 'person/background', { further_qualifications: v.map((id) => table.doors.find((d) => d.id === id)?.name ?? id) }, { w, addUsage: 'form_only', usage: { further_qualifications: 'form_only' }, defaults: { further_qualifications: 'form_only' } }),
+      last_role: () => {
+        const id = 'experience/' + (slugOf(v) || 'last-role')
+        const values = { title: v }
+        const summary = before.answers?.did_what?.value
+        if (summary) values.summary = summary
+        return put(root, id, values, { w, usage: { summary: 'confirm_first' }, defaults: { summary: 'confirm_first' } })
+      },
+      did_what: () => {
+        const title = before.answers?.last_role?.value
+        if (!title) throw new Error('onboard answer: "What did you do there?" comes after "Your last job or school"')
+        return put(root, 'experience/' + (slugOf(title) || 'last-role'), { summary: v }, { w, usage: { summary: 'confirm_first' }, defaults: { summary: 'confirm_first' } })
+      },
+      cv: () => {
+        const dir = join(root, 'documents')
+        const kept = existsSync(dir) ? readdirSync(dir) : []
+        if (!kept.includes(v)) throw new Error('onboard answer: ' + v + ' is not one of the documents kept; upload it first, then answer')
+        return ['documents/' + v]
+      },
+      want: () => [writeWanted(root, v, w).file],
+      never: () => [writeNever(root, v, w).file],
+    }
+    const writer = writers[key]
+    if (writer) wrote.push(...writer())
+  }
+  const after = recordAnswer(root, before, key, v, w)
+  return {
+    key, value: v, wrote, next: nextScreen(after), state: after.state, depth: after.depth,
+    file: FILE, dry_run: dryRun || undefined,
+  }
+}
+
+/** The first screen whose answer is missing, for a reload and for Hax. */
+export function nextScreen(state, table = pathTable()) {
+  if (!state || state.state === 'done') return null
+  const a = state.answers ?? {}
+  const has = (k) => {
+    const v = a[k]?.value
+    if (v === undefined || v === null) return false
+    if (Array.isArray(v)) return v.length > 0
+    return v !== ''
+  }
+  if (!state.path) return 'path'
+  if (!has('name')) return 'name'
+  if (!has('place')) return 'where'
+  if (!has('rtw')) return 'rtw'
+  const chosen = table.paths.find((p) => p.id === state.path)
+  for (const q of chosen?.questions ?? []) {
+    if (q.optional) continue
+    if (q.when && !(q.when.equals ?? []).includes(a[q.when.key]?.value)) continue
+    if (!has(q.key)) return 'path-questions'
+  }
+  if (!has('cv') && !has('last_role') && !has('linkedin')) return 'done'
+  if (!has('want')) return 'want'
+  if (!has('when')) return 'when'
+  if (!has('understood')) return has('doors') || has('never') ? 'understood' : 'doors'
+  if (!has('may')) return 'may'
+  return 'deck'
+}
+
+/** The answers as { key: value }, for the page. */
+export function answersOf(state) {
+  return Object.fromEntries(Object.entries(state?.answers ?? {}).map(([k, v]) => [k, v.value]))
 }

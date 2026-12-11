@@ -21,6 +21,7 @@ import { modelSet } from './modelset.mjs'
 import { factOf } from './modelview.mjs'
 import { leaseAcquire, leaseCheck, leaseRelease } from './modellease.mjs'
 import { modellingShow, modellingAgree } from './modelling.mjs'
+import { answer as answerOnboarding, setPath as setOnboardingPath } from './onboard.mjs'
 
 const ROLE_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -177,6 +178,24 @@ export const OPS = Object.freeze({
       if (open.length) return { ok: false, error: `the person answers each proposed rule; still open: ${open.map((x) => x.index).join(', ')}` }
       const out = modellingAgree(root, { rules: answers, model: 'haxjobs-app', reason: 'agreed in the app', now: w.now })
       return { ok: true, said: out.plan?.agreed?.by === 'person' ? 'Recorded' : 'Recorded', revision: out.revision, plan: out.plan }
+    },
+  },
+  onboard_path: {
+    label: 'Which sounds most like you', kind: 'instant', needs: ['path'],
+    does: 'Records which of the seven paths the person chose in setup (Plan 016). It picks the questions that follow and what Hax goes after first; the page and Hax read the same table.',
+    plan: (root, r, a) => ({ says: 'Set the path to ' + (a.path ?? '') + '', path: a.path ?? null }),
+    run: (root, _r, a, w) => {
+      const out = setOnboardingPath(root, { path: a.path, by: w.by, model: w.model, now: w.now, dryRun: w.dryRun })
+      return { said: 'The path is ' + out.path + ': ' + out.title, path: out.path, next: out.next, file: out.file }
+    },
+  },
+  onboard_answer: {
+    label: 'Answer a setup question', kind: 'instant', needs: ['key', 'value'],
+    does: 'Records one answer from the setup flow (Plan 016) and writes it where the pack keeps it, through the checked model tools: the model for name, place, right to work, hours and doors, the profiles for the lines of work. A bad key or value is refused with a sentence.',
+    plan: (root, r, a) => ({ says: 'Answer ' + (a.key ?? '') + '', key: a.key ?? null, value: a.value ?? null }),
+    run: (root, _r, a, w) => {
+      const out = answerOnboarding(root, { key: a.key, value: a.value, by: w.by, model: w.model, now: w.now, dryRun: w.dryRun })
+      return { said: 'Answered ' + out.key, key: out.key, value: out.value, paths: out.wrote, next: out.next, state: out.state, file: out.file }
     },
   },
   prepare_interview: {

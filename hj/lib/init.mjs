@@ -3,16 +3,18 @@
 // The folder is the person's workspace: their manifest, model, documents, bank, rules, campaign
 // and history. Code never goes in it. The folder's id is made from the first name and never
 // changes; the full name lives in the manifest.
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { buildModel, TYPE_NAMES } from '../model/lib/objects.mjs'
-import { ensureHome, homeDir, personDir, readSettings, ABOUT, SCHEMA as HOME_SCHEMA, writeSettings } from './home.mjs'
+import { ensureHome, homeDir, isUnderHome, personDir, readSettings, ABOUT, SCHEMA as HOME_SCHEMA, writeSettings } from './home.mjs'
 import { initRepo } from './git.mjs'
 import { agentRules, instructions } from './instructions.mjs'
 import { create as createOnboarding } from './onboard.mjs'
 import { ABOUT as NAMES_ABOUT, SCHEMA as NAMES_SCHEMA } from '../model/lib/names.mjs'
 import { SOURCE_SCHEMA } from '../model/schema/types.mjs'
+import { MANIFEST } from './person.mjs'
+import { CODE_ROOT } from './code.mjs'
 
 /** The folder name for a full name: the first name, lower case, safe for a path. */
 export function personId(fullName) {
@@ -94,7 +96,10 @@ function starterFiles({ id, name, stem, today }) {
     as_of: today,
     about: `Everything an agent needs to know about ${name} to look for work as them. One object per file under model/<type>/; the code's model README explains the types.`,
   }
-  const empty = buildModel({ header, list: [], changes: [], themes: [] })
+  // The built file must be the one hj model build would write, or a new pack's first check says it is stale: the
+  // themes come from the code's schema, never from an empty list.
+  const themes = JSON.parse(readFileSync(join(CODE_ROOT, 'hj', 'model', 'schema', 'themes.json'), 'utf8')).themes.map((t) => t.id)
+  const empty = buildModel({ header, list: [], changes: [], themes })
   return {
     'hax.person.json': `${JSON.stringify(manifestFor({ id, name, stem }), null, 2)}\n`,
     'onboarding.json': null,
@@ -124,9 +129,79 @@ function starterFiles({ id, name, stem, today }) {
       never_reintroduce: [],
     }, null, 2)}\n`,
     'campaign/timeline.jsonl': '',
+    // Plan 016: a new pack starts with no line of work on. Setup turns the person's answers into profiles, so nothing
+    // is searched for until they say what they want, and a hands-on line has the gates it will be judged by.
+    'campaign/profiles.json': JSON.stringify({
+      schema: 'hax.profiles/1',
+      about: 'The kinds of work Hax looks for this person. Setup turns the lines on; a profile with setup true was chosen before its evidence was drafted.',
+      // No hands-on gates yet: setup does not ask for hours or pay, so the pack has no limits to invent. The first
+      // hands-on line brings the starting gates (hj/lib/onboard.mjs), and the person sets them on You.
+      out_of_scope: [],
+      profiles: [],
+    }, null, 2) + '\n',
     'WORKLOG.md': '# Work log\n',
     '.gitignore': '.DS_Store\n*.tmp\n*.swp\n',
   }
+}
+
+/** Writes a new pack's files and folders into its own folder. */
+function writeStarter(dir, files) {
+  mkdirSync(dir, { recursive: true })
+  for (const [rel, text] of Object.entries(files)) {
+    if (text === null) continue
+    const file = join(dir, rel)
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, text)
+  }
+  for (const type of TYPE_NAMES) mkdirSync(join(dir, 'model', type), { recursive: true })
+  for (const folder of ['documents', 'logs', 'worklog', 'campaign/applications', 'campaign/cv', 'campaign/sites', 'campaign/network', 'campaign/mail', 'campaign/surfaces', 'campaign/watch/inbox']) {
+    mkdirSync(join(dir, folder), { recursive: true })
+  }
+}
+
+/** A checked person name: one line, no control characters, not longer than a name. */
+function personName(name, command) {
+  const full = String(name ?? '').replace(/\s+/g, ' ').trim()
+  if (!full) throw new Error(command + ': --name is the person\'s name, for example --name "Ada Example"')
+  if (full.length > 120) throw new Error(command + ': the name is longer than 120 characters, so it is probably not a name')
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f]/.test(full)) throw new Error(command + ': the name holds a control character')
+  return full
+}
+
+/**
+ * Plan 016: \`hj onboard start <folder>\` makes a new person's pack from the template in a folder the caller names, so the
+ * flow can start on a made-up person in a temporary folder or in the app's home. Refuses a folder that already holds a
+ * pack (hax.person.json or onboarding.json) and a folder that is not empty.
+ * Returns { dir, id, name, files, git, dry_run }. Writes nothing with dryRun.
+ */
+export function initPackAt(folder, { name, now = new Date(), dryRun = false } = {}) {
+  const dir = resolve(String(folder ?? ''))
+  const full = personName(name, 'onboard start')
+  if (existsSync(join(dir, MANIFEST))) throw new Error('onboard start: ' + dir + ' already holds a person\'s pack (' + MANIFEST + '); nothing was written')
+  if (existsSync(join(dir, 'onboarding.json'))) throw new Error('onboard start: ' + dir + ' already holds onboarding (onboarding.json); nothing was written')
+  if (existsSync(dir) && readdirSync(dir).length) throw new Error('onboard start: ' + dir + ' is not empty; give an empty folder for the new person')
+  const id = personId(full)
+  const stem = fileStem(full)
+  const today = date(now)
+  const files = starterFiles({ id, name: full, stem, today })
+  const plan = { dir, id, name: full, files: Object.keys(files).filter((f) => files[f] !== null) }
+  if (dryRun) return { ...plan, dry_run: true }
+  if (!hasGit()) throw new Error('onboard start: git is needed for the person folder\'s history, and it is not on this machine')
+  writeStarter(dir, files)
+  createOnboarding(dir, { person: id, now })
+  try {
+    instructions(dir, { write: true })
+    agentRules(dir, { write: true })
+  } catch (err) {
+    throw new Error('onboard start: ' + dir + ' was made, but its instruction files could not be written: ' + err.message)
+  }
+  // A folder under the app's home keeps its own history too, so every setup write has an undo.
+  let git = null
+  if (isUnderHome(dir)) {
+    try { git = initRepo(dir, { subject: 'hj: onboard start ' + full }) } catch { git = null }
+  }
+  return { ...plan, git }
 }
 
 /**
@@ -152,17 +227,7 @@ export function initPerson(fullName, { home = homeDir(), now = new Date(), dryRu
   if (existsSync(dir)) throw new Error(`init: ${dir} is already there; nothing was written`)
 
   ensureHome(home)
-  mkdirSync(dir, { recursive: true })
-  for (const [rel, text] of Object.entries(files)) {
-    if (text === null) continue
-    const file = join(dir, rel)
-    mkdirSync(dirname(file), { recursive: true })
-    writeFileSync(file, text)
-  }
-  for (const type of TYPE_NAMES) mkdirSync(join(dir, 'model', type), { recursive: true })
-  for (const folder of ['documents', 'logs', 'worklog', 'campaign/applications', 'campaign/cv', 'campaign/sites', 'campaign/network', 'campaign/mail', 'campaign/surfaces', 'campaign/watch/inbox']) {
-    mkdirSync(join(dir, folder), { recursive: true })
-  }
+  writeStarter(dir, files)
   createOnboarding(dir, { person: id, now })
 
   // PERSON.md from the files the manifest names, and AGENTS.md from the code's person-facing rules: DSH reads the

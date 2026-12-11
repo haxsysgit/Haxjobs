@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { writePerson } from './helpers.mjs'
+import { initPackAt } from '../lib/init.mjs'
 import { readTimeline, roleStates } from '../lib/timeline.mjs'
 import { OPS, listOps, planOp, runOp } from '../lib/ops.mjs'
 
@@ -162,4 +163,27 @@ test('029: change_fact is a task for Hax, with the fact and its history', () => 
   assert.match(out.prompt, /person\/availability\.interview_times/)
   assert.match(out.prompt, /history/i)
   rmSync(join(root, '..'), { recursive: true, force: true })
+})
+
+test('Plan 016: the setup operations, the same two Hax calls, write the pack they are given', () => {
+  const home = mkdtempSync(join(tmpdir(), 'hj-op-onboard-'))
+  made.push(home)
+  const root = join(home, 'person')
+  initPackAt(root, { name: 'Ada Example' })
+  const out = runOp(root, 'onboard_path', { path: 'uni' }, W)
+  assert.equal(out.wrote, true)
+  assert.equal(out.path, 'uni')
+  assert.equal(out.next, 'name')
+  const a = runOp(root, 'onboard_answer', { key: 'rtw', value: 'limits' }, W)
+  assert.equal(a.key, 'rtw')
+  assert.equal(a.value, 'limits')
+  assert.deepEqual(a.paths, ['person/right-to-work added', 'person/right-to-work.public_wording'])
+  assert.equal(a.next, 'name')
+  assert.throws(() => runOp(root, 'onboard_answer', { key: 'rtw', value: 'maybe' }, W), /takes one of yes, limits, no/)
+  assert.throws(() => runOp(root, 'onboard_path', { path: 'astronaut' }, W), /is not one of the paths/)
+  assert.ok(listOps().some((o) => o.name === 'onboard_answer' && o.kind === 'instant'))
+  assert.ok(listOps().some((o) => o.name === 'onboard_path' && o.kind === 'instant'))
+  const before = readFileSync(join(root, 'onboarding.json'), 'utf8')
+  assert.equal(runOp(root, 'onboard_answer', { key: 'name', value: 'Ada' }, { ...W, dryRun: true }).dry_run, true)
+  assert.equal(readFileSync(join(root, 'onboarding.json'), 'utf8'), before)
 })

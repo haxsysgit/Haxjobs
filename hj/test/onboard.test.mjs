@@ -2,13 +2,17 @@
 // Every test builds its own person folder under a temp home.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { initPerson } from '../lib/init.mjs'
-import { ask, asGapsText, BUDGET, gaps, read, set } from '../lib/onboard.mjs'
+import { initPackAt, initPerson } from '../lib/init.mjs'
+import { answer, answersOf, ask, asGapsText, BUDGET, gaps, nextScreen, pathTable, read, set, setPath, view } from '../lib/onboard.mjs'
 import { modelAdd } from '../lib/modelset.mjs'
+import { get as modelGet, loadModel } from '../lib/model.mjs'
+import { loadProfiles } from '../lib/profile.mjs'
+import { postingGates, rightToWorkDates } from '../lib/gates.mjs'
+import { build } from '../model/build.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 
@@ -140,4 +144,205 @@ test('the onboard skill carries the three tests, the budget and the order (conte
   const description = text.split('\n').find((line) => line.startsWith('description: '))
   assert.ok(description, 'the skill has a description')
   assert.ok(!/: /.test(description.slice('description: '.length)), 'the description may not hold an unquoted colon-space')
+})
+
+// ---- Plan 016: the pack from nothing, the first question's paths, and every answer written where the plan says ----
+
+/** A pack made from the template in a temporary folder, and a way to remove it. */
+function pack(name = 'Ada Example') {
+  const home = mkdtempSync(join(tmpdir(), 'hj-pack-'))
+  const root = join(home, 'person')
+  const r = initPackAt(root, { name })
+  return { home, root, made: r, done: () => rmSync(home, { recursive: true, force: true }) }
+}
+const W016 = { by: 'owner', model: 'haxjobs-app' }
+
+test('onboard start: a whole pack from nothing, in the folder it is given, and never over one', () => {
+  const p = pack()
+  try {
+    for (const f of ['hax.person.json', 'onboarding.json', 'model/build.json', 'model/names.json', 'bank.json', 'campaign/profiles.json', 'rules.md']) {
+      assert.ok(existsSync(join(p.root, f)), f)
+    }
+    const state = read(p.root)
+    assert.equal(state.state, 'material')
+    assert.equal(state.path, null)
+    assert.equal(state.depth, 'quick')
+    assert.deepEqual(state.answers, {})
+    assert.deepEqual(loadProfiles(p.root).profiles, [], 'a new pack has no line of work on')
+    const built = build({ root: p.root })
+    assert.deepEqual(built.problems, [], 'the pack a new person gets has a model that builds')
+    assert.equal(readFileSync(join(p.root, 'model', 'build.json'), 'utf8'), built.text, 'and the built file is what the objects build now')
+    assert.throws(() => initPackAt(p.root, { name: 'Someone Else' }), /already holds a person's pack/)
+    const full = join(p.home, 'not-empty')
+    mkdirSync(full)
+    writeFileSync(join(full, 'x.txt'), 'x')
+    assert.throws(() => initPackAt(full, { name: 'Someone Else' }), /is not empty/)
+    assert.throws(() => initPackAt(join(p.home, 'no-name'), {}), /--name/)
+    const dry = initPackAt(join(p.home, 'dry'), { name: 'Dry Run', dryRun: true })
+    assert.equal(dry.dry_run, true)
+    assert.ok(!existsSync(join(p.home, 'dry')))
+  } finally { p.done() }
+})
+
+test('the path: one of the seven, and its own questions follow', () => {
+  const p = pack()
+  try {
+    assert.equal(read(p.root).path, null)
+    const out = setPath(p.root, { ...W016, path: 'uni' })
+    assert.equal(out.path, 'uni')
+    assert.equal(out.next, 'name')
+    assert.deepEqual(out.first, ['analysis', 'support'])
+    assert.equal(read(p.root).path, 'uni')
+    assert.equal(read(p.root).state, 'questions')
+    assert.deepEqual(read(p.root).questions.at(-1).key, 'path')
+    assert.throws(() => setPath(p.root, { ...W016, path: 'astronaut' }), /is not one of the paths; they are school, uni, grad, better, change, now, back/)
+    // a question of a path the person is not on is refused, not silently written
+    assert.throws(() => answer(p.root, { ...W016, key: 'notice', value: 'none' }), /is a question on the better path/)
+    assert.throws(() => answer(p.root, { ...W016, key: 'nonsense', value: 'x' }), /is not a question in setup/)
+  } finally { p.done() }
+})
+
+test('the six things land where the plan says, and nothing else appears in the model', () => {
+  const p = pack()
+  try {
+    setPath(p.root, { ...W016, path: 'now' })
+    const at = (key, value) => answer(p.root, { ...W016, key, value })
+    assert.equal(at('name', 'Ada Example').next, 'where')
+    at('email', 'ada@example.test')
+    assert.equal(modelGet(p.root, 'person/identity.full_name').value, 'Ada Example')
+    assert.equal(modelGet(p.root, 'person/identity.given_name').value, 'Ada')
+    assert.equal(modelGet(p.root, 'person/identity.family_name').value, 'Example')
+    assert.equal(modelGet(p.root, 'person/contact.email').value, 'ada@example.test')
+    at('place', 'Barking')
+    at('travel', '1-hour')
+    assert.equal(modelGet(p.root, 'preference/location.home').value, 'Barking')
+    assert.deepEqual(modelGet(p.root, 'preference/location.places').value, ['Barking'])
+    assert.deepEqual(modelGet(p.root, 'preference/location.commute_ok').value, ['Up to 1 hour'])
+    assert.equal(at('rtw', 'yes').next, 'path-questions')
+    assert.equal(modelGet(p.root, 'person/right-to-work.sponsorship_now').value, false)
+    assert.equal(modelGet(p.root, 'person/right-to-work.public_wording').meta.usage, 'usable')
+    assert.equal(modelGet(p.root, 'person/right-to-work.route').ok, false, 'nothing is guessed about the route')
+    at('soon', 'this-week')
+    at('jobcentre', 'yes')
+    at('last_role', 'Barista at Costa')
+    at('did_what', 'Served customers and closed the till')
+    assert.equal(modelGet(p.root, 'experience/barista-at-costa.title').value, 'Barista at Costa')
+    assert.equal(modelGet(p.root, 'experience/barista-at-costa.summary').value, 'Served customers and closed the till')
+    assert.equal(modelGet(p.root, 'experience/barista-at-costa.summary').meta.usage, 'confirm_first')
+    assert.equal(at('want', ['customer-service', 'kitchen']).next, 'when')
+    const profiles = loadProfiles(p.root).profiles
+    assert.deepEqual(profiles.map((x) => x.id), ['customer-service', 'kitchen'])
+    assert.deepEqual(profiles[0].lead_with, ['experience/barista-at-costa'])
+    assert.deepEqual(profiles[0].covers.slice(0, 2), ['Customer Service Assistant', 'Retail Assistant'])
+    assert.equal(at('when', 'part-time').next, 'doors')
+    assert.equal(modelGet(p.root, 'person/availability.work_schedule').value, 'Part time')
+    at('start', 'now')
+    assert.equal(modelGet(p.root, 'person/availability.earliest_start').value, 'Can start now.')
+    at('doors', ['food-hygiene'])
+    assert.deepEqual(modelGet(p.root, 'person/background.further_qualifications').value, ['Food hygiene'])
+    assert.equal(modelGet(p.root, 'person/background.further_qualifications').meta.usage, 'form_only')
+    at('never', 'night shifts')
+    assert.deepEqual(loadProfiles(p.root).out_of_scope.map((x) => x.covers), [['night shifts']])
+    assert.equal(at('understood', true).next, 'may')
+    assert.equal(at('may', true).next, 'deck')
+    // Only the objects those answers needed: no employer, no date, no route was invented.
+    assert.deepEqual(Object.keys(loadModel(p.root).objects).filter((id) => !id.startsWith('source/')).sort(),
+      ['experience/barista-at-costa', 'person/availability', 'person/background', 'person/contact', 'person/identity', 'person/right-to-work', 'preference/location'])
+    // every value says where it came from, and that source is a short setup id, not a sentence
+    for (const id of Object.keys(loadModel(p.root).objects).filter((x) => x.startsWith('source/'))) assert.match(id, /^source\/owner-\d{4}-\d{2}-\d{2}-setup-/)
+  } finally { p.done() }
+})
+
+test('a bad answer is refused with a sentence, and a dry run writes nothing', () => {
+  const p = pack()
+  try {
+    setPath(p.root, { ...W016, path: 'uni' })
+    assert.throws(() => answer(p.root, { ...W016, key: 'rtw', value: 'maybe' }), /takes one of yes, limits, no/)
+    assert.throws(() => answer(p.root, { ...W016, key: 'email', value: 'not-an-email' }), /needs an email address/)
+    assert.throws(() => answer(p.root, { ...W016, key: 'want', value: [] }), /at least one kind of work/)
+    assert.throws(() => answer(p.root, { ...W016, key: 'want', value: ['astronaut'] }), /has no line called/)
+    assert.throws(() => answer(p.root, { ...W016, key: 'place', value: '   ' }), /needs an answer/)
+    assert.throws(() => answer(p.root, { ...W016, key: 'year', value: 'sixth' }), /takes one of first, second, penultimate, final, masters/)
+    assert.throws(() => answer(p.root, { ...W016, key: 'visa_until', value: 'next year' }), /needs a date as YYYY-MM-DD/)
+    assert.throws(() => answer(p.root, { ...W016, key: 'cv', value: 'cv.pdf' }), /is not one of the documents kept/)
+    const before = readFileSync(join(p.root, 'onboarding.json'), 'utf8')
+    const dry = answer(p.root, { ...W016, key: 'name', value: 'Ada', dryRun: true })
+    assert.equal(dry.dry_run, true)
+    assert.equal(readFileSync(join(p.root, 'onboarding.json'), 'utf8'), before)
+    assert.equal(read(p.root).answers.name, undefined)
+  } finally { p.done() }
+})
+
+test('right to work: needing sponsorship fails a posting that offers none; a visa end date stays form-only', () => {
+  const p = pack()
+  try {
+    setPath(p.root, { ...W016, path: 'grad' })
+    answer(p.root, { ...W016, key: 'rtw', value: 'no' })
+    answer(p.root, { ...W016, key: 'visa_until', value: '2028-10-16' })
+    const dates = rightToWorkDates((path) => modelGet(p.root, path))
+    assert.equal(dates.sponsorshipNow, true)
+    const posting = 'We are sorry, we cannot offer visa sponsorship for this role.'
+    const gated = postingGates(posting, dates)
+    assert.equal(gated.verdict, 'fail')
+    assert.equal(gated.gates[0].gate, 'sponsorship')
+    assert.match(gated.gates[0].rule, /needs sponsorship/)
+    assert.equal(postingGates(posting, { ...dates, sponsorshipNow: undefined }).verdict, 'pass')
+    assert.equal(modelGet(p.root, 'person/right-to-work.valid_until').value, '2028-10-16')
+    assert.equal(modelGet(p.root, 'person/right-to-work.valid_until').meta.usage, 'form_only')
+    assert.equal(postingGates('You must have the right to work in the UK without sponsorship.', dates).verdict, 'fail')
+  } finally { p.done() }
+})
+
+test('a person with full right to work is not stopped by a posting that offers none', () => {
+  const p = pack()
+  try {
+    setPath(p.root, { ...W016, path: 'grad' })
+    answer(p.root, { ...W016, key: 'rtw', value: 'yes' })
+    const dates = rightToWorkDates((path) => modelGet(p.root, path))
+    assert.equal(dates.sponsorshipNow, false)
+    assert.equal(postingGates('We cannot offer visa sponsorship for this role.', dates).verdict, 'pass')
+  } finally { p.done() }
+})
+
+test('a reload lands on the same screen, and the view carries the table the page draws from', () => {
+  const p = pack()
+  try {
+    assert.equal(view(p.root).next, 'path')
+    setPath(p.root, { ...W016, path: 'school' })
+    answer(p.root, { ...W016, key: 'name', value: 'Ada' })
+    let v = view(p.root)
+    assert.equal(v.next, 'where')
+    assert.equal(v.path, 'school')
+    assert.equal(v.depth, 'quick')
+    assert.equal(v.answers.name, 'Ada')
+    assert.equal(v.flow.paths.length, 7)
+    assert.equal(v.flow.lines.length, 10)
+    assert.ok(v.flow.questions.every((q) => typeof q.question === 'string' && q.question.length > 4))
+    for (const q of v.flow.questions) assert.ok(!q.question.includes('\u2014'), 'no em dashes in question text')
+    answer(p.root, { ...W016, key: 'place', value: 'Barking' })
+    answer(p.root, { ...W016, key: 'rtw', value: 'limits' })
+    assert.equal(view(p.root).next, 'path-questions')
+    answer(p.root, { ...W016, key: 'age18', value: 'no' })
+    assert.equal(view(p.root).next, 'path-questions')
+    answer(p.root, { ...W016, key: 'finish', value: 'next-year' })
+    assert.equal(view(p.root).next, 'done')
+    // A CV makes the depth standard.
+    writeFileSync(join(p.root, 'documents', 'ada-cv.txt'), 'Barista, Costa, 2024 to 2026')
+    answer(p.root, { ...W016, key: 'cv', value: 'ada-cv.txt' })
+    assert.equal(view(p.root).depth, 'standard')
+    assert.equal(view(p.root).next, 'want')
+  } finally { p.done() }
+})
+
+test('the answers of a pack are the page own map, and the questions list keeps the order they came in', () => {
+  const p = pack()
+  try {
+    setPath(p.root, { ...W016, path: 'back' })
+    answer(p.root, { ...W016, key: 'name', value: 'Ada' })
+    const state = read(p.root)
+    assert.deepEqual(state.questions.map((q) => q.key), ['path', 'name'])
+    assert.deepEqual(Object.keys(answersOf(state)), ['path', 'name'])
+    assert.equal(answersOf(state).name, 'Ada')
+    assert.equal(nextScreen(state), 'where')
+  } finally { p.done() }
 })
