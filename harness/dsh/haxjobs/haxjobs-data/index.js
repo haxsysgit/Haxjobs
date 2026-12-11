@@ -368,6 +368,11 @@ export function makeCreator(ctx, config = {}) {
 }
 
 export const MODEL_OPS = Object.freeze(new Set(['edit_fact', 'change_fact', 'agree_proposal']))
+// Plan 016: the setup flow's two operations. They name no role: the path picks the questions, and each answer names
+// the question it answers and the value the person gave (a word, a list of words, a date, or true for a confirmation).
+export const ONBOARD_OPS = Object.freeze(new Set(['onboard_path', 'onboard_answer']))
+const ANSWER_KEY = /^[a-z][a-z0-9_]{0,31}$/
+const PATH_ID = /^[a-z][a-z0-9-]{0,31}$/
 
 /** The op body: { op, app_id } or { op, path, ... } to run one, or { stop: sessionId } to stop a task. */
 export function parseOp(body) {
@@ -377,6 +382,17 @@ export function parseOp(body) {
     return { stop: body.stop }
   }
   if (typeof body?.op !== 'string' || !OP_NAME.test(body.op)) throw bad('op is not an operation name')
+  if (ONBOARD_OPS.has(body.op)) {
+    if (body.op === 'onboard_path') {
+      if (typeof body.path !== 'string' || !PATH_ID.test(body.path)) throw bad('path is not one of the setup paths')
+      return { op: body.op, path: body.path }
+    }
+    if (typeof body.key !== 'string' || !ANSWER_KEY.test(body.key)) throw bad('key is not a setup answer')
+    if (body.value === undefined) throw bad('value is required')
+    const ok = Array.isArray(body.value) ? body.value.every((v) => typeof v === 'string') : ['string', 'boolean', 'number'].includes(typeof body.value)
+    if (!ok) throw bad('value is a word, a list of words, a date or true')
+    return { op: body.op, key: body.key, value: body.value }
+  }
   if (MODEL_OPS.has(body.op)) {
     if (body.op === 'agree_proposal') {
       const id = body.id ?? (Number.isInteger(body.index) ? body.index : null)
@@ -401,10 +417,11 @@ export function parseOp(body) {
 
 /** The hj arguments for an op: plan (read-only) or run (as the app, the owner's caller). */
 export function opArgs(kind, opBody) {
-  const { op, app_id, by_date, path, value, expect, words, quote, ask, id, index, agree } = opBody
+  const { op, app_id, by_date, path, value, expect, words, quote, ask, id, index, agree, key } = opBody
   const base = ['op', kind, op, '--json']
   if (app_id) base.splice(3, 0, '--app', app_id)
   if (path) base.splice(3, 0, '--path', path)
+  if (key) base.splice(3, 0, '--key', key)
   if (value !== undefined) base.splice(base.length - 1, 0, typeof value === 'string' ? '--value' : '--value-json', typeof value === 'string' ? value : JSON.stringify(value))
   if (expect !== undefined) base.splice(base.length - 1, 0, typeof expect === 'string' ? '--expect' : '--expect-json', typeof expect === 'string' ? expect : JSON.stringify(expect))
   if (words) base.splice(base.length - 1, 0, '--words', words)
@@ -450,6 +467,9 @@ export function makeOp({ port, hj, create, agents, started = new Map() }) {
     if (plan.kind === 'instant') {
       try {
         const done = await hj(opArgs('run', parsed))
+        // Plan 029 C3: an operation that refused says so and keeps what it knows (the value changed under the page, or
+        // the model is busy), instead of reporting success for a write that did not happen.
+        if (done.ok === false) return sendNode(res, 409, { ok: false, error: done.error, changed: done.changed === true, current: done.current, busy: done.busy === true })
         return sendNode(res, 200, { ok: true, kind: 'instant', op: parsed.op, app_id: parsed.app_id, said: done.said, undo: done.undo ?? null })
       } catch (error) { return sendNode(res, error?.status ?? 500, { ok: false, error: String(error?.message ?? error).slice(0, 500) }) }
     }

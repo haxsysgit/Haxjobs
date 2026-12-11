@@ -128,7 +128,7 @@
             }, View)))
           }
           // 017i: the four places the rail opens. Today, Your search, You, Plan.
-          for (const [id, ViewPage] of [['today', TodayPage], ['search', SearchView], ['you', YouView], ['plan', PlanView]]) {
+          for (const [id, ViewPage] of [['today', TodayPage], ['search', SearchView], ['you', YouProfilePage], ['plan', PlanView]]) {
             ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
               name: 'main', key: KEY(id), locale: NS,
               // 017k: Today shows a running operation's steps in a session-scoped seat of its own.

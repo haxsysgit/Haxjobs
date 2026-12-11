@@ -606,12 +606,15 @@
       const before = campaign.getSnapshot()
       campaign.set({ ...before, loading: true })
       try {
-        const [brief, next, people, today, model, roles, documents, onboarding, profiles, saves, holds] = await Promise.all([
+        const [brief, next, people, today, model, roles, documents, profiles, saves, holds, profileView] = await Promise.all([
           read('brief'), read('next'), read('people'), read('today').catch(() => null), read('model').catch(() => null),
-          read('roles').catch(() => null), read('documents').catch(() => null), read('onboarding').catch(() => null),
-          read('profiles').catch(() => null), read('saves').catch(() => null), read('holds').catch(() => null),
+          read('roles').catch(() => null), read('documents').catch(() => null),
+          read('profiles').catch(() => null), read('saves').catch(() => null), read('holds').catch(() => null), read('profile').catch(() => null),
         ])
-        campaign.set({ brief, next, people, today, model, roles, documents, onboarding, profiles, saves, holds, at: new Date() })
+        // Plan 029 C3: only a person still being onboarded needs the first-session read; asking for it when it is done
+        // is a 500 on the sandbox and a red line in the console for nothing.
+        const onboarding = brief?.onboarding && brief.onboarding.state !== 'done' ? await read('onboarding').catch(() => null) : null
+        campaign.set({ brief, next, people, today, model, roles, documents, onboarding, profiles, saves, holds, profileView, at: new Date() })
       } catch (error) {
         campaign.set({ ...before, loading: false, error: String(error?.message || error) })
       }
@@ -1845,7 +1848,7 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
         body: JSON.stringify(body),
       })
       const out = await res.json().catch(() => ({}))
-      if (!res.ok || out.ok === false) throw Object.assign(new Error(out.error || `the operation did not run (${res.status})`), { status: res.status })
+      if (!res.ok || out.ok === false) throw Object.assign(new Error(out.error || `the operation did not run (${res.status})`), { status: res.status, ...out })
       return out
     }
 

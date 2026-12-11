@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-export const FILES = ['parts.js', 'pages/rail.js', 'pages/roles.js', 'pages/people.js', 'pages/onboarding.js', 'pages/today.js', 'pages/search.js', 'pages/you.js', 'pages/work.js', 'pages/running.js', 'pages/views.js', 'pages/deck.js', 'pages/apply.js']
+export const FILES = ['parts.js', 'pages/rail.js', 'pages/roles.js', 'pages/people.js', 'pages/onboarding.js', 'pages/today.js', 'pages/search.js', 'pages/you.js', 'pages/work.js', 'pages/running.js', 'pages/profile.js', 'pages/views.js', 'pages/deck.js', 'pages/apply.js']
 export const ID = '@local/dsh-haxjobs-shell'
 /* The page's shared modules: never bundled, taken through the loader's require, exactly as DSH's own build. */
 const SHARED = ['react', 'react/jsx-runtime', 'react-dom', 'react-dom/client']

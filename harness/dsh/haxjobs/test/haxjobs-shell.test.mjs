@@ -1004,6 +1004,39 @@ test('C2: people group by company, the fullest first', () => {
   assert.deepEqual(plain(peopleGroups(undefined)), [])
 })
 
+test('C3: You names every section in the person\'s words and never shows a path', () => {
+  const plugin = loadClient()
+  const ids = plugin.shape.youNav().flatMap((g) => g.items.map(([id]) => id))
+  for (const id of ['overview', 'work', 'projects', 'skills', 'education', 'lines', 'rtw', 'when', 'where', 'pay', 'answers', 'may', 'accounts', 'notify', 'appearance']) assert.ok(ids.includes(id), id)
+  const profile = { sections: [{ id: 'evidence', facts: [
+    { path: 'experience/vigilis', label: 'Vigilis', display: 'Vigilis · Operations lead · 2024 to now', value: { title: 'Operations lead' } },
+    { path: 'person/contact.phone', label: 'Phone', display: 'Number: 123', value: { number: '123' }, usage: 'form_only' },
+    { path: 'skill/python', label: 'Python', display: 'Python', value: { name: 'Python', kind: 'language' } },
+  ] }] }
+  const facts = plain(plugin.shape.youFacts(profile))
+  assert.deepEqual(facts.map((f) => f.section), ['evidence', 'evidence', 'evidence'])
+  assert.equal(plugin.shape.factText(facts[0]), 'Vigilis · Operations lead · 2024 to now')
+  assert.equal(plugin.shape.factText(facts[1]), 'Kept private')
+  assert.equal(plugin.shape.factsUnder(profile, 'skill/').length, 1)
+  assert.ok(!plugin.shape.youNav().some((g) => g.items.some(([, t]) => /[/.]/.test(t) && t.includes('/'))))
+})
+
+test('C3: a list edits as one item per line, and an edit carries the value the page showed', () => {
+  const { factEditText, editPayload, askPayload, editOutcome, sectionEmpty } = loadClient().shape
+  const list = { path: 'preference/location.places', label: 'Places', display: 'London · Croydon', value: ['London', 'Croydon'], meaning: 'Where Hax looks.' }
+  assert.equal(factEditText(list), 'London\nCroydon')
+  assert.deepEqual(plain(editPayload(list, 'London\nCroydon\nWatford')), { op: 'edit_fact', path: 'preference/location.places', value: 'London\nCroydon\nWatford', expect: ['London', 'Croydon'], words: 'Changed by hand in You: London Croydon Watford' })
+  assert.deepEqual(plain(askPayload(list, 'Make it London only')), { op: 'change_fact', path: 'preference/location.places', ask: 'Make it London only' })
+  assert.equal(editOutcome({ ok: true, now: 'Watford' }, 'Watford', 'London').state, 'saved')
+  const changed = plain(editOutcome({ ok: false, changed: true, current: 'Croydon' }, 'Watford', 'London'))
+  assert.equal(changed.state, 'changed'); assert.equal(changed.value, 'Croydon'); assert.equal(changed.keep, 'Watford')
+  const busy = plain(editOutcome({ ok: false, busy: true }, 'Watford', 'London'))
+  assert.equal(busy.state, 'busy'); assert.match(busy.note, /Hax is changing your record/)
+  assert.equal(busy.keep, 'Watford')
+  assert.equal(sectionEmpty('work'), 'Add a job and Hax can use it in your CV and your answers.')
+  assert.ok(sectionEmpty('nonsense'))
+})
+
 test('017j: where a role stands is its last event that says something, in words', () => {
   const { standsLine } = loadClient().shape
   const s = plain(standsLine([
