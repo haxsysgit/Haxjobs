@@ -37,6 +37,24 @@ export const CV_ROUTE = '/haxjobs/cv'
 // Plan 021: the owner adds a document from the first-session screen, without typing a path into the chat.
 export const DOCUMENT_ROUTE = '/haxjobs/document'
 export const DOCUMENT_MAX = 25 * 1024 * 1024
+/**
+ * C4: the answer bank as question rows, for You > Answers. The questions and the model paths an answer comes from;
+ * nothing is answered here, and the bank is read only.
+ */
+export async function readBank({ root, readFile = (p) => fsReadFile(p, 'utf8') } = {}) {
+  if (!root) throw new Error('haxjobs-data: config.root (the person folder) is not set')
+  const person = JSON.parse(await readFile(join(root, 'hax.person.json')))
+  const rel = person?.paths?.answer_bank
+  if (!rel) throw new Error('hax.person.json names no answer bank')
+  let bank
+  try { bank = JSON.parse(await readFile(join(root, rel))) } catch (error) { if (error?.code === 'ENOENT') return { revision: 0, entries: [] }; throw error }
+  const entries = (Array.isArray(bank.entries) ? bank.entries : []).map((e) => ({
+    id: e.id, question: (e.wordings ?? []).find((w) => typeof w === 'string') ?? '', wordings: (e.wordings ?? []).filter((w) => typeof w === 'string').slice(0, 3),
+    answer_from: Array.isArray(e.answer_from) ? e.answer_from.filter((p) => typeof p === 'string') : [], autonomy: e.autonomy ?? null,
+  }))
+  return { revision: bank.revision ?? 0, entries }
+}
+
 // Plan 017k: the operations route. The app's buttons run hj operations here: an instant one is `hj op run` (a checked
 // write, logged with the app as caller); a task one is Hax, started in the background on the brief `hj op plan` gives,
 // in a chat of its own that the card shows and the person can open. The operation itself lives in hj, never here.
@@ -618,7 +636,7 @@ export function makeDocument({ port, hj }) {
 }
 
 /** The route's resource: GET /haxjobs/read?q=<name>. */
-export function makeResource({ port, read, role, model, roles, documents, cv }) {
+export function makeResource({ port, read, role, model, roles, documents, cv, bank }) {
   return async (request) => {
     const why = guard(request, { port: typeof port === 'function' ? port() : port })
     if (why) return json(403, { ok: false, error: why })
@@ -636,6 +654,13 @@ export function makeResource({ port, read, role, model, roles, documents, cv }) 
         return json(200, { ok: true, q, data: await cv(params.get('name') ?? '') })
       } catch (error) {
         return json(error?.status === 400 ? 400 : 500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
+      }
+    }
+    if (q === 'bank') {
+      try {
+        return json(200, { ok: true, q, data: await bank() })
+      } catch (error) {
+        return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
       }
     }
     if (q === 'roles') {
@@ -673,7 +698,7 @@ export function apply(ctx, config = {}) {
     const root = config.root
     if (!root) throw new Error('haxjobs-data: config.root is required (the person folder)')
     const code = config.code ?? root
-    const resource = makeResource({ port: () => ctx.webServer.port, read: (q) => runRead(q, { root, code }), role: (id) => readRole(id, { root }), model: () => readModel({ root }), roles: () => readRoles({ root }), documents: () => readDocuments({ root }), cv: (name) => readCv({ root, name }) })
+    const resource = makeResource({ port: () => ctx.webServer.port, read: (q) => runRead(q, { root, code }), role: (id) => readRole(id, { root }), model: () => readModel({ root }), roles: () => readRoles({ root }), documents: () => readDocuments({ root }), cv: (name) => readCv({ root, name }), bank: () => readBank({ root }) })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: ROUTE, resource }))
     // Plan 017i slice 3: the one write, and it is a message to Hax, not a campaign write.
     const create = makeCreator(ctx, config)

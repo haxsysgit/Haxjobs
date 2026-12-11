@@ -53,11 +53,11 @@
       try { globalThis.localStorage?.setItem(MOTION_KEY, next) } catch {}
     }
     const SKINS = Object.freeze([
-      { id: 'hax', name: 'Hax', note: 'The default' },
-      { id: 'paper', name: 'Paper', note: 'Warm and editorial' },
-      { id: 'slate', name: 'Slate', note: 'Cool and precise' },
-      { id: 'moss', name: 'Moss', note: 'Soft and quiet' },
-      { id: 'contrast', name: 'Contrast', note: 'Easiest to read' },
+      { id: 'hax', name: 'Hax', note: 'The default', dark: { bg: '#111111', paper: '#1b1b1b', ink: '#edebe5', accent: '#1c9ce5' }, light: { bg: '#f6f5f1', paper: '#ffffff', ink: '#111111', accent: '#1c9ce5' } },
+      { id: 'paper', name: 'Paper', note: 'Warm and editorial', dark: { bg: '#1a1714', paper: '#221e1a', ink: '#efe7da', accent: '#e07a50' }, light: { bg: '#f4efe6', paper: '#fbf8f2', ink: '#1f1b16', accent: '#c2603a' } },
+      { id: 'slate', name: 'Slate', note: 'Cool and precise', dark: { bg: '#0f1115', paper: '#161920', ink: '#e6e8ee', accent: '#7c7cf0' }, light: { bg: '#f3f4f7', paper: '#ffffff', ink: '#14161c', accent: '#5b5bd6' } },
+      { id: 'moss', name: 'Moss', note: 'Soft and quiet', dark: { bg: '#121411', paper: '#191c18', ink: '#e5e9e1', accent: '#74b383' }, light: { bg: '#f2f3ef', paper: '#fbfbf8', ink: '#171a16', accent: '#4f8a5b' } },
+      { id: 'contrast', name: 'Contrast', note: 'Easiest to read', dark: { bg: '#000000', paper: '#0a0a0a', ink: '#ffffff', accent: '#4da3ff' }, light: { bg: '#ffffff', paper: '#ffffff', ink: '#000000', accent: '#0057d9' } },
     ])
     const skinIds = SKINS.map((s) => s.id)
     const skinStore = createStore(pref(SKIN_KEY, skinIds, 'hax'))
@@ -606,15 +606,15 @@
       const before = campaign.getSnapshot()
       campaign.set({ ...before, loading: true })
       try {
-        const [brief, next, people, today, model, roles, documents, profiles, saves, holds, profileView] = await Promise.all([
+        const [brief, next, people, today, model, roles, documents, profiles, saves, holds, profileView, bank] = await Promise.all([
           read('brief'), read('next'), read('people'), read('today').catch(() => null), read('model').catch(() => null),
           read('roles').catch(() => null), read('documents').catch(() => null),
-          read('profiles').catch(() => null), read('saves').catch(() => null), read('holds').catch(() => null), read('profile').catch(() => null),
+          read('profiles').catch(() => null), read('saves').catch(() => null), read('holds').catch(() => null), read('profile').catch(() => null), read('bank').catch(() => null),
         ])
         // Plan 029 C3: only a person still being onboarded needs the first-session read; asking for it when it is done
         // is a 500 on the sandbox and a red line in the console for nothing.
         const onboarding = brief?.onboarding && brief.onboarding.state !== 'done' ? await read('onboarding').catch(() => null) : null
-        campaign.set({ brief, next, people, today, model, roles, documents, onboarding, profiles, saves, holds, profileView, at: new Date() })
+        campaign.set({ brief, next, people, today, model, roles, documents, onboarding, profiles, saves, holds, profileView, bank, at: new Date() })
       } catch (error) {
         campaign.set({ ...before, loading: false, error: String(error?.message || error) })
       }
@@ -1054,6 +1054,9 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
 .hx-side-rail-me{margin-top:auto}
 .hx-side.is-rail .hx-side-badge{position:absolute;top:2px;right:1px;min-width:15px;height:15px;font-size:9.5px;padding:0 4px;margin:0}
 .hx-side.is-rail .hx-side-avatar{width:24px;height:24px}
+.st-seg{display:inline-flex;gap:2px;background:var(--sunk);border:1px solid var(--line);padding:3px;border-radius:9px}
+.st-seg button{border:0;background:none;padding:5px 11px;border-radius:6px;font-size:12.5px;color:var(--faint);white-space:nowrap}
+.st-seg button.on{color:var(--ink);background:var(--raised);box-shadow:inset 0 0 0 1px var(--line)}
 /* C3: You, shaped like a settings window */
 .hx-theme.st-frame{display:grid;grid-template-columns:250px minmax(0,1fr);height:calc(100% - 32px);width:calc(100% - 32px);max-width:1040px;margin:16px auto;border:1px solid var(--line);border-radius:14px;background:var(--raised);overflow:hidden;color:var(--ink)}
 .st-nav{display:flex;flex-direction:column;padding:12px;border-right:1px solid var(--line);overflow-y:auto;background:var(--sunk);min-height:0}
@@ -1096,6 +1099,10 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
 .st-para{margin:0 0 10px;font-size:13.5px;color:var(--muted);line-height:1.55;max-width:620px}
 .st-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:6px 0 4px}
 .st-card{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--sunk)}
+.st-q-answer{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin-top:8px;flex-basis:auto;margin-left:0}
+.st-q-answer textarea{width:100%;min-height:42px;border:1px solid var(--line);background:var(--ground);color:var(--ink);border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;outline:none;resize:vertical}
+.st-q-answer textarea:focus{border-color:var(--brass)}
+.st-q-answer .st-btn{align-self:flex-end}
 .st-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
 .st-chip{border:1px solid var(--line);background:var(--sunk);border-radius:999px;padding:4px 11px;font-size:13px;color:var(--muted)}
 .st-chip.add{background:none;border-style:dashed;color:var(--faint)}
@@ -1109,7 +1116,7 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
 .sk-name{padding:8px 10px;font-size:13px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:6px}
 .sk-name small{color:var(--faint);font-size:11.5px;text-align:right}
 .sig-row{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:12px 0}
-.sig-row figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--faint)}
+.sig-row figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--faint);padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--ground)}
 /* C2: Roles and People */
 .hx-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:14px 0 10px}
 .hx-tab{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:6px 12px;border-radius:999px;color:var(--muted);font-size:13px}

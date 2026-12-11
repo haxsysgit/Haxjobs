@@ -58,6 +58,28 @@
         appearance: 'The theme, light or dark, and motion.',
       }[id] ?? 'Nothing here yet.'
     }
+    /** A gap as a question, not the gap's own words: the first clause, asked plainly. */
+    function gapQuestion(f) {
+      const text = String(f?.label ?? '').replace(/\s*\(.*$/, '').split(/[;.]/)[0].trim()
+      const bare = text.replace(/^No\s+/i, '').replace(/^the model has no\s+/i, '').trim()
+      if (!bare) return 'What can you tell Hax?'
+      const firstWord = bare.split(' ')[0]
+      const lead = firstWord.length > 1 && firstWord === firstWord.toUpperCase() ? bare : `${bare.charAt(0).toLowerCase()}${bare.slice(1)}`
+      const q = /^(no|none)\b/i.test(text) ? `Do you have ${lead}?` : `Can you tell Hax about ${lead}?`
+      return q.length > 120 ? `${q.slice(0, 117)}…` : q
+    }
+    /** The value the bank would give for a question: the first model fact it names, in the person's words. */
+    function bankAnswer(entry, profile) {
+      const facts = youFacts(profile)
+      for (const path of entry?.answer_from ?? []) {
+        const f = facts.find((x) => x.path === path || String(x.path ?? '').startsWith(`${path}.`))
+        if (f && f.usage !== 'history_only') return factText(f)
+      }
+      return 'Hax writes it for each form'
+    }
+    shape.gapQuestion = gapQuestion
+    shape.bankAnswer = bankAnswer
+
     shape.youFacts = youFacts
     shape.factsUnder = factsUnder
     shape.factText = factText
@@ -147,10 +169,54 @@
       return t.length > 96 ? `${t.slice(0, 93)}…` : t
     }
 
-    function YouProfilePage({ useCampaign, select }) {
+    /** A question from a gap: the question in one line, an answer box, and the answer goes to Hax. */
+    function QuestionCard({ f, onTell }) {
+      const [text, setText] = React.useState('')
+      const [sent, setSent] = React.useState(false)
+      return h('div', { className: 'st-card' },
+        h('div', { className: 'st-row-title' }, gapQuestion(f)),
+        h('div', { className: 'st-row-note' }, 'Hax needs this to open more roles.'),
+        sent
+          ? h('div', { className: 'st-row-ctl' }, h('span', { className: 'st-tick' }, 'Sent to Hax'))
+          : h('div', { className: 'st-row-ctl st-q-answer' },
+            h('textarea', { rows: 2, value: text, placeholder: 'Your answer', onChange: (e) => setText(e.target.value), 'aria-label': gapQuestion(f) }),
+            h('button', { type: 'button', className: 'st-btn primary', disabled: !text.trim(), onClick: () => { onTell(f, text.trim()); setSent(true) } }, 'Send')))
+    }
+
+    /** Appearance: the five themes as live previews, light or dark, and motion. */
+    function AppearanceSection({ skin, theme, motionPref }) {
+      const mode = theme === 'light' ? 'light' : 'dark'
+      const seg = (options, value, onPick, label) => h('div', { className: 'st-seg', role: 'radiogroup', 'aria-label': label },
+        options.map((o) => h('button', { key: o.value, type: 'button', role: 'radio', 'aria-checked': value === o.value, className: value === o.value ? 'on' : '', onClick: () => onPick(o.value) }, o.label)))
+      return h(React.Fragment, null,
+        h('h2', { className: 'st-h' }, 'Theme'),
+        h('div', { className: 'sk-grid' }, SKINS.map((s2) => {
+          const c = s2[mode]
+          return h('button', {
+            key: s2.id, type: 'button', className: `sk-card${skin === s2.id ? ' on' : ''}`, 'aria-pressed': skin === s2.id, 'aria-label': `${s2.name}: ${s2.note}`, onClick: () => setSkin(s2.id),
+          },
+            h('div', { className: 'sk-prev', style: { background: c.bg } },
+              h('span', { style: { '--hj-accent': c.accent, '--hj-mark': c.ink, '--hj-mark-edge': c.ink, '--hj-mark-dots': c.ink, opacity: 0.95 } }, h(HaxMark, { size: 32, state: skin === s2.id ? 'working' : 'idle' })),
+              h('span', { className: 'lines' }, h('i', { style: { width: '80%', background: c.ink, opacity: 0.85 } }), h('i', { style: { width: '55%', background: c.ink, opacity: 0.35 } }), h('i', { style: { width: '35%', background: c.accent } }))),
+            h('div', { className: 'sk-name' }, h('span', null, s2.name), h('small', null, s2.note)))
+        })),
+        h(YouRow, { title: 'Light or dark', note: 'Each theme has both.', onAsk: null },
+          seg([{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }], mode, setTheme, 'Light or dark')),
+        h(YouRow, { title: 'Motion', note: 'Off also follows your computer’s reduce motion setting.', onAsk: null },
+          seg([{ value: 'Full', label: 'Full' }, { value: 'Off', label: 'Off' }], motionPref, setMotion, 'Motion')),
+        h('h2', { className: 'st-h' }, 'Hax'),
+        h('p', { className: 'st-intro' }, 'Hax’s eye shows what it is doing: it rests when Hax is idle, reads along the visor while it works, hops when a job is done, and glows when something needs you.'),
+        h('div', { className: 'sig-row' }, [['idle', 'Resting'], ['working', 'Working'], ['done', 'Done'], ['needs', 'Needs you']].map(([state, label]) => h('figure', { key: state }, h(HaxMark, { size: 48, state }), h('figcaption', null, label)))))
+    }
+
+    function YouProfilePage({ useCampaign, useTheme, useMotion, useSkin, select }) {
       const data = useCampaign ? useCampaign((s) => s) : campaign.getSnapshot()
       const profile = data?.profileView
       const [section, setSection] = React.useState('overview')
+      const theme = useTheme ? useTheme((t) => t) : 'dark'
+      const motionPref = useMotion ? useMotion((m) => m) : 'Full'
+      const skin = useSkin ? useSkin((k) => k) : 'hax'
+      const tell = (f, answer) => { startTask(`You asked me: ${gapQuestion(f)} My answer is: ${answer}`); select(null) }
       const [q, setQ] = React.useState('')
       const lines = roleLines(data?.roles, data?.profiles)
       const ask = async (f) => {
@@ -188,10 +254,7 @@
             h('p', { className: 'st-read' }, read || 'Reading your record…'),
             h('h2', { className: 'st-h' }, 'Hax still needs'),
             gaps.length
-              ? h('div', { className: 'st-cards' }, gaps.slice(0, 6).map((f) => h('div', { className: 'st-card', key: f.path },
-                h('div', { className: 'st-row-title' }, f.label ?? ''),
-                h('div', { className: 'st-row-note' }, 'Hax needs this to open more roles.'),
-                h('div', { className: 'st-row-ctl' }, h('button', { type: 'button', className: 'st-btn', onClick: () => ask(f) }, 'Tell Hax')))))
+              ? h('div', { className: 'st-cards' }, gaps.slice(0, 6).map((f) => h(QuestionCard, { key: f.path, f, onTell: tell })))
               : h('p', { className: 'st-intro' }, 'Nothing right now. Thank you.'),
             h('h2', { className: 'st-h' }, 'Your lines of work'),
             lines.length
@@ -207,6 +270,26 @@
         if (section === 'when') return h(React.Fragment, null, rowFacts('person/availability.').length ? rowFacts('person/availability.') : empty('when'))
         if (section === 'where') return h(React.Fragment, null, rowFacts('preference/location.').length ? rowFacts('preference/location.') : empty('where'))
         if (section === 'pay') return h(React.Fragment, null, rowFacts('preference/pay.').length ? rowFacts('preference/pay.') : empty('pay'))
+        if (section === 'answers') {
+          const entries = Array.isArray(data?.bank?.entries) ? data.bank.entries : []
+          const known = entries.map((en) => ({ en, value: bankAnswer(en, profile) })).filter((x) => x.value !== 'Hax writes it for each form')
+          const rest = entries.length - known.length
+          if (!entries.length) return empty('answers')
+          return h(React.Fragment, null,
+            h('p', { className: 'st-intro' }, 'How Hax answers questions forms ask again and again.'),
+            known.length
+              ? known.slice(0, 14).map(({ en, value }) => h(YouRow, { key: en.id, title: en.question || en.id, note: '', onAsk: () => { startTask(`Change how you answer "${en.question}": `); select(null) } },
+                h('span', { className: 'st-value' }, value)))
+              : h('p', { className: 'st-intro' }, 'No answer of yours is on the page yet; Hax writes these from your record for each form.'),
+            rest > 0 ? h('p', { className: 'st-intro' }, `${rest} more ${rest === 1 ? 'question is' : 'questions are'} answered from your record when a form asks.`) : null)
+        }
+        if (section === 'may') return h(React.Fragment, null,
+          h('p', { className: 'st-intro' }, 'Hax asks you first for anything outside your rules.'),
+          h('h2', { className: 'st-h' }, 'Always yours'),
+          h('p', { className: 'st-intro' }, 'Signing anything, fees, accepting an offer, your passwords, and anything on a site that asks for a person. No switch changes that.'))
+        if (section === 'accounts') return h(React.Fragment, null, h('p', { className: 'st-intro' }, 'No accounts are recorded yet. Hax never stores a password here.'))
+        if (section === 'notify') return h(React.Fragment, null, h('p', { className: 'st-intro' }, 'Notifications are not set up yet. Hax tells you in the app when something needs you.'))
+        if (section === 'appearance') return h(AppearanceSection, { skin, theme, motionPref })
         if (section === 'lines') return h(React.Fragment, null, h('p', { className: 'st-intro' }, 'The kinds of work Hax looks for you, from your profiles.'), lines.map((l) => h(YouRow, { key: l.id, title: l.name, note: `${l.roles.length} open roles`, onAsk: null }, h('button', { type: 'button', className: 'st-btn', onClick: () => select(KEY('roles')) }, 'See roles'))))
         return empty(section)
       }

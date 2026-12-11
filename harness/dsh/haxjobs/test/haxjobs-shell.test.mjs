@@ -1004,6 +1004,18 @@ test('C2: people group by company, the fullest first', () => {
   assert.deepEqual(plain(peopleGroups(undefined)), [])
 })
 
+test('C4: a gap becomes a plain question, and the bank answer is the fact it names', () => {
+  const { gapQuestion, bankAnswer } = loadClient().shape
+  assert.equal(gapQuestion({ label: 'No employed analytics role' }), 'Do you have employed analytics role?')
+  assert.match(gapQuestion({ label: 'No BI or warehouse tools (Looker, Tableau); Excel is unknown' }), /^Do you have BI or warehouse tools\?$/)
+  assert.match(gapQuestion({ label: 'No commerce work in the model; other' }), /^Do you have commerce work in the model\?$/)
+  assert.equal(gapQuestion({}), 'What can you tell Hax?')
+  const profile = { sections: [{ id: 'identity', facts: [{ path: 'person/identity.full_name', label: 'Name', display: 'Sam Okafor', value: 'Sam Okafor' }] }] }
+  assert.equal(bankAnswer({ answer_from: ['person/identity.full_name'] }, profile), 'Sam Okafor')
+  assert.equal(bankAnswer({ answer_from: ['person/unknown'] }, profile), 'Hax writes it for each form')
+  assert.equal(bankAnswer({ answer_from: ['person/identity.full_name'] }, { sections: [{ id: 'x', facts: [{ path: 'person/identity.full_name', display: 'x', value: 'x', usage: 'history_only' }] }] }), 'Hax writes it for each form')
+})
+
 test('C3: You names every section in the person\'s words and never shows a path', () => {
   const plugin = loadClient()
   const ids = plugin.shape.youNav().flatMap((g) => g.items.map(([id]) => id))

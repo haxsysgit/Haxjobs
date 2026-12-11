@@ -133,7 +133,7 @@
               name: 'main', key: KEY(id), locale: NS,
               // 017k: Today shows a running operation's steps in a session-scoped seat of its own.
               ...(id === 'today' ? { children: { 'haxjobs.oplane': { kind: 'single', scope: 'session' } } } : {}),
-              inject: () => ({ select, reload: refresh, openChat, ...(id === 'today' ? { retain } : {}), hooks: { campaign, theme: themeStore } }),
+              inject: () => ({ select, reload: refresh, openChat, ...(id === 'today' ? { retain } : {}), hooks: { campaign, theme: themeStore, motion: motionStore, skin: skinStore } }),
             }, ViewPage)))
           }
           ctx.effect(() => ctx.slots.inject('haxjobs.oplane', () => ctx.slots.register({ name: 'haxjobs.oplane', locale: NS }, OpSteps)))
