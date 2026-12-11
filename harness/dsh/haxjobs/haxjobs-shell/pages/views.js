@@ -44,6 +44,38 @@
 .hj-receipt-line > span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hj-receipt-tick{color:var(--accent);flex:none}
 .hj-receipt-time{margin-left:auto;color:var(--ink3);font-variant-numeric:tabular-nums;flex:none}
+/* B4: roles, preview, schedule */
+.hj-roles{display:flex;flex-direction:column;gap:1px}
+.hj-roles-title{font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3);font-weight:600;padding:2px 0 6px}
+.hj-roles-row{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:8px;border-radius:9px;text-align:left;color:var(--ink);min-width:0}
+.hj-roles-row:hover{background:var(--sunk)}
+.hj-tile{width:28px;height:28px;flex:none;border-radius:7px;border:1px solid var(--line2);background:var(--paper);display:grid;place-items:center;font-size:12.5px;font-weight:600;color:var(--ink2)}
+.hj-roles-text{display:flex;flex-direction:column;min-width:0;gap:1px}
+.hj-roles-text b{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hj-roles-text span{font-size:12.5px;color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hj-roles-date{margin-left:auto;flex:none;font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.hj-preview{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;background:var(--paper);overflow:hidden}
+.hj-preview-group + .hj-preview-group{border-top:1px solid var(--line)}
+.hj-preview-head{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:10px 12px;text-align:left;color:var(--ink)}
+.hj-preview-head:hover{background:var(--sunk)}
+.hj-preview-title{font-size:13.5px;font-weight:500;flex:none;min-width:64px}
+.hj-preview-count{font-size:11.5px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.hj-preview-head .hj-chev{margin-left:auto;color:var(--ink3);transition:transform .18s var(--ease, ease);display:inline-block}
+.hj-preview-group.open .hj-chev{transform:rotate(90deg)}
+.hj-preview-line{margin:0;padding:0 12px 10px 86px;font-size:13px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hj-preview-body{padding:0 12px 10px 86px;display:grid;gap:4px}
+.hj-preview-body p{margin:0;font-size:13px;color:var(--ink2);line-height:1.45}
+.hj-preview-q{display:block;color:var(--ink3);font-size:12.5px}
+.hj-preview-empty,.hj-schedule-empty{color:var(--ink3);font-size:13.5px;padding:2px 0}
+.hj-schedule{display:flex;flex-direction:column;gap:1px}
+.hj-schedule-row{display:flex;gap:14px;width:100%;border:0;background:none;padding:9px 8px;border-radius:9px;text-align:left;color:var(--ink);min-width:0}
+.hj-schedule-row:hover{background:var(--sunk)}
+.hj-schedule-when{flex:none;width:88px;font-size:12.5px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.hj-schedule-row.is-today .hj-schedule-when{color:var(--accent-text, var(--accent));font-weight:600}
+.hj-schedule-row.is-late .hj-schedule-when{color:var(--due)}
+.hj-schedule-what{display:flex;flex-direction:column;min-width:0;gap:1px}
+.hj-schedule-what b{font-weight:500;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hj-schedule-what span{font-size:12.5px;color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 `
 
     function loadViewChoices() {
@@ -187,6 +219,21 @@
         parse: () => ({}),
         View: DeckView,
       },
+      roles: {
+        waiting: 'Bringing the roles up…',
+        parse: (code) => parseRolesList(code),
+        View: RolesView,
+      },
+      preview: {
+        waiting: 'Reading what would go out…',
+        parse: (code, meta) => parsePreview(code, meta),
+        View: PreviewView,
+      },
+      schedule: {
+        waiting: 'Checking the dates…',
+        parse: (code, meta) => parseSchedule(code, meta),
+        View: ScheduleView,
+      },
     }
 
     /** The one layer every language shares: placeholder, parse, boundary, enter. */
@@ -225,219 +272,163 @@
     shape.dismissAnswer = dismissAnswer
     shape.sendRows = sendRows
     shape.previewRows = previewRows
+    shape.parseRolesList = parseRolesList
+    shape.parsePreview = parsePreview
+    shape.parseSchedule = parseSchedule
+    shape.scheduleRows = scheduleRows
+    shape.previewGroups = previewGroups
+    shape.answerPairs = answerPairs
 
-    // ---- B3: the deck. What needs the person, as a stack you swipe, with the action's effect behind it. ----
+    // ---- B4: a short list of roles, what would go out, and the dates that matter. ----
 
-    /** The primary answer of a consultation: the one marked primary, else the first. */
-    function primaryAnswer(c) { const list = c?.answers ?? []; return list.find((a) => a.primary) ?? list[0] ?? null }
-    /** The dismiss answer, when the card has one: the last answer that acts and is not the primary. */
-    function dismissAnswer(c) {
-      const first = primaryAnswer(c)
-      const list = (c?.answers ?? []).filter((a) => a !== first && (a.reply || a.op?.name || a.open))
-      return list.at(-1) ?? null
+    /** A `roles` fence: an optional "# Title" first line, then app ids one per line, at most eight. */
+    function parseRolesList(code) {
+      const lines = String(code ?? '').split('\n').map((l) => l.trim()).filter(Boolean)
+      let title = ''
+      if (lines[0]?.startsWith('#')) title = lines.shift().replace(/^#+\s*/, '').trim()
+      const ids = lines.map((l) => l.replace(/^[-*]\s*/, '')).filter((x) => isRoleId(x))
+      const unique = [...new Set(ids)].slice(0, 8)
+      return unique.length ? { title, ids: unique } : null
     }
-    /** The cards the deck shows: today's consultations not answered and not put Later today, in their own order. */
-    function deckCards(today, { sent = {}, choices = {}, day = todayKey() } = {}) {
-      const list = Array.isArray(today?.consultations) ? today.consultations : []
-      return list.filter((c) => c && c.id && !sent[c.id] && choices[viewKey('deck', c.id, day)] !== 'Later')
+
+    /** A `preview` fence: one app id, and optionally a meta word naming one group. */
+    function parsePreview(code, meta) {
+      const first = String(code ?? '').trim().split(/\s+/)[0] ?? ''
+      if (!isRoleId(first)) return null
+      const group = ['cv', 'answers', 'message'].includes(String(meta ?? '').trim().toLowerCase()) ? String(meta).trim().toLowerCase() : null
+      return { appId: first, group }
     }
-    /** The rows of a SEND.md fields table: label and value only, no notes. */
-    function sendRows(text) {
-      const rows = []
-      let inFields = false
-      for (const line of String(text ?? '').split('\n')) {
-        if (/^##\s+Fields/i.test(line)) { inFields = true; continue }
-        if (!inFields) continue
-        if (/^##\s/.test(line)) break
-        const m = line.match(/^\|\s*([^|]+?)\s*\|\s*([^|]*?)\s*\|/)
-        if (!m) continue
-        const label = m[1]
-        const value = m[2].replace(/`/g, '').trim()
-        if (!value || /^-+$/.test(label) || /^field$/i.test(label)) continue
-        rows.push({ label, value })
+
+    /** A `schedule` fence: a number of days (body or meta), two by default; junk is not a schedule. */
+    function parseSchedule(code, meta) {
+      const body = String(code ?? '').trim()
+      const m = (body || String(meta ?? '')).match(/^\s*(\d{1,2})\s*$/)
+      if (!m && body !== '') return null
+      const days = m ? Math.min(31, Math.max(1, Number(m[1]))) : 2
+      return { days }
+    }
+
+    /** The dates that matter in the next `days` days: deadlines and interviews, soonest first, overdue kept. */
+    function scheduleRows(next, { days = 2, now = new Date() } = {}) {
+      const end = new Date(now)
+      end.setDate(end.getDate() + days)
+      end.setHours(23, 59, 59, 999)
+      const start = new Date(now)
+      start.setHours(0, 0, 0, 0)
+      const rows = (Array.isArray(next?.steps) ? next.steps : [])
+        .filter((s) => s && s.due)
+        .map((s) => {
+          const at = new Date(s.due)
+          const today = !Number.isNaN(at.getTime()) && at.toDateString() === now.toDateString()
+          return { id: `${s.app_id}:${s.step}`, app_id: s.app_id, at, due: s.due, when: when(s.due), step: shortStep(s.step), today, overdue: at < now && !today }
+        })
+        .filter((r) => !Number.isNaN(r.at.getTime()) && r.at >= start && r.at <= end)
+        .sort((a, b) => a.at - b.at)
+      return rows.slice(0, 8)
+    }
+
+    /** A role's answers.md as question and answer pairs, claims stripped: values only. */
+    function answerPairs(text) {
+      const clean = (line) => String(line ?? '').replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ').trim()
+      const body = String(text ?? '')
+      const headings = /^## /m.test(body)
+      const pairs = []
+      let question = ''
+      let skip = false
+      for (const raw of body.split('\n')) {
+        const line = clean(raw)
+        if (!line) continue
+        if (line.startsWith('#')) {
+          if (line.startsWith('## ')) {
+            question = line.slice(3).trim()
+            skip = /^questions? for (the )?owner/i.test(question)
+          }
+          continue
+        }
+        if (skip) continue
+        if (question) { pairs.push({ q: question, a: line }); question = '' }
+        else if (!headings) pairs.push({ q: '', a: line })
       }
-      return rows
+      return pairs
     }
-    /** What the card's action will do: CV, answers and message, values only, no sources and no reasons. */
-    function previewRows(papers) {
+
+    /** The groups a preview shows: CV, answers and message, values only. */
+    function previewGroups(papers) {
       const by = Object.fromEntries((papers ?? []).map((p) => [p.name, p.text]))
       const fields = sendRows(by['SEND.md'])
       const pick = (re) => fields.find((r) => re.test(r.label))?.value ?? null
-      const rows = []
       const cv = pick(/^cv$/i) ?? pick(/curriculum|resume/i)
-      if (cv) rows.push({ label: 'CV', value: String(cv).split('/').pop() })
-      const rtw = pick(/right to work|sponsor/i)
-      if (rtw) rows.push({ label: 'Right to work', value: rtw })
-      const start = pick(/start|notice/i)
-      if (start) rows.push({ label: 'Start', value: start })
-      const money = pick(/salary|pay|rate/i)
-      if (money) rows.push({ label: 'Pay', value: money })
-      const answers = String(by['answers.md'] ?? '').split('\n').filter((l) => /^\s*[-*]\s+\S/.test(l))
-      if (answers.length) rows.push({ label: 'Answers', value: `${answers.length} ready` })
+      const answers = answerPairs(String(by['answers.md'] ?? '').replace(/^\s*[-*]\s+/gm, ''))
       const message = String(by['cover.md'] ?? '').replace(/^#.*$/gm, '').replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ').trim()
-      if (message) rows.push({ label: 'Message', value: message.length > 90 ? `${message.slice(0, 88)}…` : message })
-      return rows
-    }
-    /** The first line of a paper's text, for the preview's quiet fallback. */
-    function previewNothing() { return [{ label: 'What goes out', value: 'Nothing is prepared yet.' }] }
-
-    /** One card of the stack: kind, title, one line, when. No sources, no reasons. */
-    function DeckCardBody({ c, motion: motionApi, whenStyle }) {
-      const M = motionApi
-      return h('div', { className: 'hj-card-body' },
-        h('div', { className: 'hj-card-head' },
-          h('span', { className: 'hj-dot', 'aria-hidden': 'true' }),
-          h('span', { className: 'hj-card-kind' }, c.kind_label ?? c.kind ?? 'Hax'),
-          c.when || c.due ? (M ? h(M.motion.span, { className: 'hj-card-when', style: whenStyle }, c.when ?? when(c.due)) : h('span', { className: 'hj-card-when' }, c.when ?? when(c.due))) : null),
-        h('h4', { className: 'hj-card-title' }, c.title),
-        c.why ? h('p', { className: 'hj-card-why' }, c.why) : null)
+      const groups = [
+        { id: 'cv', title: 'CV', rows: cv ? [String(cv).split('/').pop()] : [] },
+        { id: 'answers', title: 'Answers', rows: answers.slice(0, 6) },
+        { id: 'message', title: 'Message', rows: message ? [message.length > 220 ? `${message.slice(0, 218)}…` : message] : [] },
+      ]
+      return groups.filter((g) => g.rows.length)
     }
 
-    /** The preview under the stack: three or four rows of what the action sends. */
-    function DeckPreview({ appId }) {
-      const [state, setState] = React.useState({ loading: true, rows: [] })
+    /** The roles view: two-line rows, a first-letter tile, the date on the right; a row opens the dossier. */
+    function RolesView({ value, useCampaign }) {
+      const data = useCampaign ? useCampaign((s) => s) : campaign.getSnapshot()
+      const index = data?.roles?.roles ?? {}
+      const { motion } = motionLib()
+      const [dossier, setDossier] = React.useState(null)
+      return h('div', { className: 'hj-roles' },
+        value.title ? h('div', { className: 'hj-roles-title' }, value.title) : null,
+        value.ids.map((id, i) => {
+          const r = index[id] ?? {}
+          const company = r.company ?? ''
+          const role = r.role ?? roleTitle(id)
+          const date = r.first_seen_at ? new Date(r.first_seen_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''
+          return h(motion.div, { key: id, initial: { opacity: 0, x: -4 }, animate: { opacity: 1, x: 0 }, transition: { delay: Math.min(i, 8) * MOTION.stagger, ...MOTION.fast } },
+            h('button', { type: 'button', className: 'hj-roles-row', onClick: () => setDossier({ id, title: company ? `${company}, ${role}` : role }) },
+              h('span', { className: 'hj-tile', 'aria-hidden': 'true' }, (company || role || '?').slice(0, 1).toUpperCase()),
+              h('span', { className: 'hj-roles-text' }, h('b', null, company || roleTitle(id)), company && role ? h('span', null, role) : null),
+              date ? h('span', { className: 'hj-roles-date' }, date) : null))
+        }),
+        dossier ? h(DossierSheet, { id: dossier.id, title: dossier.title, onClose: () => setDossier(null) }) : null)
+    }
+
+    /** What would go out: CV, answers, message, each a row that opens. Values only. */
+    function PreviewView({ value }) {
+      const { motion, AnimatePresence } = motionLib()
+      const [groups, setGroups] = React.useState(null)
+      const [open, setOpen] = React.useState({})
       React.useEffect(() => {
         let live = true
-        setState({ loading: true, rows: [] })
-        globalThis.fetch(`/haxjobs/read?q=role&app=${encodeURIComponent(appId)}`, { headers: { accept: 'application/json' } })
+        globalThis.fetch(`/haxjobs/read?q=role&app=${encodeURIComponent(value.appId)}`, { headers: { accept: 'application/json' } })
           .then((r) => r.json())
-          .then((b) => { if (!live) return; const rows = b.ok ? previewRows(b.data?.papers) : []; setState({ loading: false, rows: rows.length ? rows : previewNothing() }) })
-          .catch(() => { if (live) setState({ loading: false, rows: previewNothing() }) })
+          .then((b) => { if (live) setGroups(b.ok ? previewGroups(b.data?.papers) : []) })
+          .catch(() => { if (live) setGroups([]) })
         return () => { live = false }
-      }, [appId])
-      return h('div', { className: 'hj-deck-preview', role: 'status', 'aria-live': 'polite' },
-        h('div', { className: 'hj-deck-preview-head' }, 'What this sends'),
-        state.loading
-          ? h(ViewWait, { text: 'Reading what would go out…' })
-          : state.rows.map((r, i) => h('div', { className: 'hj-deck-row', key: i }, h('span', { className: 'hj-deck-k' }, r.label), h('span', { className: 'hj-deck-v' }, r.value))))
+      }, [value.appId])
+      if (groups === null) return h(ViewWait, { text: 'Reading what would go out…' })
+      const shown = value.group ? groups.filter((g) => g.id === value.group) : groups
+      if (!shown.length) return h('p', { className: 'hj-preview-empty' }, 'Nothing is prepared for this one yet.')
+      return h('div', { className: 'hj-preview' }, shown.map((g) => h('div', { key: g.id, className: `hj-preview-group${open[g.id] ? ' open' : ''}` },
+        h('button', { type: 'button', className: 'hj-preview-head', 'aria-expanded': Boolean(open[g.id]), onClick: () => setOpen({ ...open, [g.id]: !open[g.id] }) },
+          h('span', { className: 'hj-preview-title' }, g.title),
+          h('span', { className: 'hj-preview-count' }, g.rows.length === 1 && g.id !== 'answers' ? '' : `${g.rows.length}`),
+          h('span', { className: 'hj-chev', 'aria-hidden': 'true' }, '›')),
+        h(AnimatePresence, { initial: false }, open[g.id]
+          ? h(motion.div, { key: 'body', initial: { height: 0, opacity: 0 }, animate: { height: 'auto', opacity: 1 }, exit: { height: 0, opacity: 0 }, transition: MOTION.enter, style: { overflow: 'hidden' } },
+            h('div', { className: 'hj-preview-body' }, g.rows.map((r, i) => h('p', { key: i }, typeof r === 'object' && r ? [r.q ? h('span', { key: 'q', className: 'hj-preview-q' }, r.q) : null, h('span', { key: 'a' }, r.a)] : r))))
+          : h(motion.p, { key: 'line', className: 'hj-preview-line', initial: { opacity: 0 }, animate: { opacity: 1 }, transition: MOTION.fast }, typeof g.rows[0] === 'object' && g.rows[0] ? g.rows[0].a : g.rows[0])))))
     }
 
-    /** The deck itself. Reads today; Later lives in the one store; the op decides whether anything is sent. */
-    function DeckView({ useCampaign, useViews }) {
+    /** The dates that matter: soonest first, today in blue, a row opens the role's dossier. */
+    function ScheduleView({ value, useCampaign }) {
       const data = useCampaign ? useCampaign((s) => s) : campaign.getSnapshot()
-      const choices = useViews ? useViews((s) => s) : viewChoices.getSnapshot()
-      const { motion, useMotionValue, useTransform, AnimatePresence } = motionLib()
-      const [sent, setSent] = React.useState(() => loadSent())
-      const [ops, setOps] = React.useState(() => loadOps())
-      const [busy, setBusy] = React.useState(null)
-      const [error, setError] = React.useState(null)
       const [dossier, setDossier] = React.useState(null)
-      const [preview, setPreview] = React.useState(null)
-      const [total, setTotal] = React.useState(null)
-      const [left, setLeft] = React.useState(0)
-      const [receipt, setReceipt] = React.useState(null)
-      const [dir, setDir] = React.useState(1)
-      const timer = React.useRef(null)
-      const today = data.today
-      const day = todayKey()
-      const cards = deckCards(today, { sent, choices, day })
-      React.useEffect(() => { if (total === null && today) setTotal(deckCards(today, { sent: {}, choices: {}, day }).length) }, [today])
-      React.useEffect(() => () => clearTimeout(timer.current), [])
-      const x = useMotionValue(0)
-      const rotate = useTransform(x, [-220, 220], [-8, 8])
-      const right = useTransform(x, [20, 110], [0, 1])
-      const leftWord = useTransform(x, [-110, -20], [1, 0])
-      const whenFade = useTransform(x, [-60, -12, 0, 12, 60], [0, 0, 1, 0, 0])
-      const top = cards[0] ?? null
-      const primary = top ? primaryAnswer(top) : null
-      const dismiss = top ? dismissAnswer(top) : null
-      if (!today) return h('div', { className: 'hj-wait' }, h(ViewWait, { text: 'Reading what needs you…' }))
-
-      const finish = (c, a) => {
-        if (a?.open) { setDossier({ id: c.app_id, title: c.title, focus: a.open }); return }
-        setBusy(c.id); setError(null)
-        const done = (undo) => {
-          setSent(markSent(c.id)); setLeft((n) => n + 1)
-          setReceipt({ id: c.id, title: c.title, label: a.label, at: new Date(), undo: undo ?? null })
-          setBusy(null); refresh()
-        }
-        if (a?.op?.name) {
-          callOp({ op: a.op.name, app_id: a.op.app_id ?? c.app_id }).then((out) => {
-            if (out.kind === 'task') setOps(keepOp(c.id, { kind: 'task', op: a.op.name, app_id: a.op.app_id ?? c.app_id, sessionId: out.sessionId, title: out.title, result: out.result, card: c }))
-            else { const next = keepOp(c.id, { kind: 'instant', op: a.op.name, app_id: a.op.app_id ?? c.app_id, said: out.said, undo: out.undo, card: c }); setOps(next) }
-            done(out.undo)
-          }).catch((e) => { setError(`${a.label} did not go through: ${String(e?.message ?? e)}`); setBusy(null); x.set(0) })
-          return
-        }
-        if (!a?.reply) { setBusy(null); x.set(0); return }
-        postAnswer(homeId() || undefined, a.reply).then(() => done(null)).catch((e) => { setError(String(e?.message ?? e)); setBusy(null); x.set(0) })
-      }
-      const doPrimary = () => { if (top && primary && !busy) { setDir(1); finish(top, primary) } }
-      const doLater = () => {
-        if (!top || busy) return
-        setDir(-1)
-        setViewChoice('deck', top.id, 'Later', { day }); setLeft((n) => n + 1)
-        setReceipt({ id: top.id, title: top.title, label: 'Later', at: new Date(), undo: null })
-        x.set(0)
-      }
-      const doDismiss = () => { if (top && dismiss && !busy) { setDir(-1); finish(top, dismiss) } }
-      const undo = async () => {
-        if (!receipt?.undo) return
-        const o = ops[receipt.id]
-        setBusy(receipt.id)
-        try {
-          await callOp({ op: receipt.undo, app_id: o?.app_id })
-          setOps(keepOp(receipt.id, null)); setSent(unmarkSent(receipt.id)); setLeft((n) => Math.max(0, n - 1))
-          setReceipt(null); refresh()
-        } catch (e) { setError(String(e?.message ?? e)) } finally { setBusy(null) }
-      }
-      const startPreview = () => {
-        clearTimeout(timer.current)
-        timer.current = setTimeout(() => setPreview(top?.id ?? null), 400)
-      }
-      const stopPreview = () => { clearTimeout(timer.current); setPreview(null) }
-      const onKey = (e) => {
-        const tag = e.target?.tagName ?? ''
-        if (/^(INPUT|TEXTAREA|BUTTON|A|SELECT)$/.test(tag) || e.target?.isContentEditable) return
-        if (e.key === 'ArrowRight') { e.preventDefault(); doPrimary() }
-        else if (e.key === 'ArrowLeft') { e.preventDefault(); doLater() }
-        else if (e.key === 'ArrowDown') { e.preventDefault(); if (dismiss) doDismiss() }
-        else if (e.key === 'Enter') { e.preventDefault(); if (top) setDossier({ id: top.app_id, title: top.title }) }
-        else return
-      }
-      const shown = total === null ? Math.min(left + 1, 4) : Math.min(left + 1, total)
-      if (!cards.length) {
-        return h('div', { className: 'hj-deck-empty' },
-          receipt ? h('div', { className: 'hj-receipt-line' }, h('span', { className: 'hj-receipt-tick' }, '✓'), h('span', null, receipt.label === 'Later' ? `Later: ${receipt.title}` : `${receipt.label}: ${receipt.title}`), h('span', { className: 'hj-receipt-time' }, receipt.at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })), receipt.undo ? h('button', { type: 'button', className: 'hx-link', onClick: undo, disabled: busy === receipt.id }, 'Undo') : null) : null,
-          h('p', null, 'Nothing needs you.'))
-      }
-      return h('div', { className: 'hj-deck', tabIndex: 0, onKeyDown: onKey, 'aria-label': `${cards.length} things need you`, role: 'group' },
-        receipt ? h('div', { className: 'hj-receipt-line' }, h('span', { className: 'hj-receipt-tick' }, '✓'), h('span', null, receipt.label === 'Later' ? `Later: ${receipt.title}` : `${receipt.label}: ${receipt.title}`), h('span', { className: 'hj-receipt-time' }, receipt.at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })), receipt.undo ? h('button', { type: 'button', className: 'hx-link', onClick: undo, disabled: busy === receipt.id }, 'Undo') : null) : null,
-        h('div', { className: 'hj-deck-stack', onMouseEnter: startPreview, onMouseLeave: stopPreview, onFocus: startPreview, onBlur: stopPreview },
-          h(AnimatePresence, { initial: false },
-            cards.slice(0, 3).map((c, i) => {
-              const isTop = i === 0
-              return h(motion.div, {
-                key: c.id,
-                className: `hj-card${isTop ? ' hj-card-top' : ''}`,
-                style: isTop ? { x, rotate } : undefined,
-                initial: isTop ? false : { opacity: 0, y: 8, scale: 0.97 },
-                animate: { opacity: 1 - i * 0.14, y: i * 10, scale: 1 - i * 0.03 },
-                exit: { x: dir * 420, opacity: 0, transition: { duration: 0.22, ease: MOTION.ease } },
-                transition: MOTION.enter,
-                drag: isTop ? 'x' : false,
-                dragConstraints: { left: 0, right: 0 },
-                dragElastic: 0.6,
-                dragSnapToOrigin: true,
-                onDragEnd: isTop ? (_e, info) => {
-                  const far = Math.abs(info.offset.x) > 100 || Math.abs(info.velocity.x) > 500
-                  if (!far) return
-                  if (info.offset.x > 0) doPrimary(); else doLater()
-                } : undefined,
-                'aria-hidden': isTop ? undefined : 'true',
-              },
-                isTop ? h(motion.span, { className: 'hj-swipe-right', style: { opacity: right }, 'aria-hidden': 'true' }, primary?.label ?? 'Go ahead') : null,
-                isTop ? h(motion.span, { className: 'hj-swipe-left', style: { opacity: leftWord }, 'aria-hidden': 'true' }, 'Later') : null,
-                h(DeckCardBody, { c, motion: isTop ? { motion } : null, whenStyle: isTop ? { opacity: whenFade } : undefined }))
-            }))),
-        h('div', { className: 'hj-deck-actions' },
-          primary ? h('button', { type: 'button', className: 'hx-btn hx-primary', disabled: Boolean(busy), onClick: doPrimary }, primary.label) : null,
-          h('button', { type: 'button', className: 'hx-btn', disabled: Boolean(busy), onClick: doLater }, 'Later'),
-          dismiss ? h('button', { type: 'button', className: 'hx-btn hx-quiet', disabled: Boolean(busy), onClick: doDismiss }, dismiss.label) : (top ? h('button', { type: 'button', className: 'hx-btn hx-quiet', onClick: () => setDossier({ id: top.app_id, title: top.title }) }, 'Open it') : null)),
-        error ? h('p', { className: 'hj-err', role: 'alert' }, error) : null,
-        h('div', { className: 'hj-deck-foot' },
-          h('span', { className: 'hj-deck-count' }, `${shown} of ${total ?? cards.length + left}`),
-          h('span', { className: 'hj-deck-keys' }, '← later · → send · ↓ not this one · Enter opens it')),
-        preview && top && preview === top.id ? h(DeckPreview, { appId: top.app_id }) : null,
-        dossier ? h(DossierSheet, { id: dossier.id, title: dossier.title, focus: dossier.focus, onClose: () => setDossier(null) }) : null)
+      const rows = scheduleRows(data?.next, { days: value.days })
+      if (!rows.length) return h('p', { className: 'hj-schedule-empty' }, 'Nothing has a date in this window.')
+      return h('div', { className: 'hj-schedule' },
+        rows.map((r) => h('button', {
+          key: r.id, type: 'button', className: `hj-schedule-row${r.today ? ' is-today' : ''}${r.overdue ? ' is-late' : ''}`,
+          onClick: () => setDossier({ id: r.app_id, title: roleName(r.app_id, data?.roles?.roles) }),
+        },
+          h('span', { className: 'hj-schedule-when' }, r.when),
+          h('span', { className: 'hj-schedule-what' }, h('b', null, roleName(r.app_id, data?.roles?.roles)), r.step ? h('span', null, r.step) : null))),
+        dossier ? h(DossierSheet, { id: dossier.id, title: dossier.title, onClose: () => setDossier(null) }) : null)
     }

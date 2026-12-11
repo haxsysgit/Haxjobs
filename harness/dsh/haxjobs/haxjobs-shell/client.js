@@ -13391,6 +13391,38 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
 .hj-receipt-line > span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hj-receipt-tick{color:var(--accent);flex:none}
 .hj-receipt-time{margin-left:auto;color:var(--ink3);font-variant-numeric:tabular-nums;flex:none}
+/* B4: roles, preview, schedule */
+.hj-roles{display:flex;flex-direction:column;gap:1px}
+.hj-roles-title{font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3);font-weight:600;padding:2px 0 6px}
+.hj-roles-row{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:8px;border-radius:9px;text-align:left;color:var(--ink);min-width:0}
+.hj-roles-row:hover{background:var(--sunk)}
+.hj-tile{width:28px;height:28px;flex:none;border-radius:7px;border:1px solid var(--line2);background:var(--paper);display:grid;place-items:center;font-size:12.5px;font-weight:600;color:var(--ink2)}
+.hj-roles-text{display:flex;flex-direction:column;min-width:0;gap:1px}
+.hj-roles-text b{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hj-roles-text span{font-size:12.5px;color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hj-roles-date{margin-left:auto;flex:none;font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.hj-preview{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;background:var(--paper);overflow:hidden}
+.hj-preview-group + .hj-preview-group{border-top:1px solid var(--line)}
+.hj-preview-head{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:10px 12px;text-align:left;color:var(--ink)}
+.hj-preview-head:hover{background:var(--sunk)}
+.hj-preview-title{font-size:13.5px;font-weight:500;flex:none;min-width:64px}
+.hj-preview-count{font-size:11.5px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.hj-preview-head .hj-chev{margin-left:auto;color:var(--ink3);transition:transform .18s var(--ease, ease);display:inline-block}
+.hj-preview-group.open .hj-chev{transform:rotate(90deg)}
+.hj-preview-line{margin:0;padding:0 12px 10px 86px;font-size:13px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hj-preview-body{padding:0 12px 10px 86px;display:grid;gap:4px}
+.hj-preview-body p{margin:0;font-size:13px;color:var(--ink2);line-height:1.45}
+.hj-preview-q{display:block;color:var(--ink3);font-size:12.5px}
+.hj-preview-empty,.hj-schedule-empty{color:var(--ink3);font-size:13.5px;padding:2px 0}
+.hj-schedule{display:flex;flex-direction:column;gap:1px}
+.hj-schedule-row{display:flex;gap:14px;width:100%;border:0;background:none;padding:9px 8px;border-radius:9px;text-align:left;color:var(--ink);min-width:0}
+.hj-schedule-row:hover{background:var(--sunk)}
+.hj-schedule-when{flex:none;width:88px;font-size:12.5px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.hj-schedule-row.is-today .hj-schedule-when{color:var(--accent-text, var(--accent));font-weight:600}
+.hj-schedule-row.is-late .hj-schedule-when{color:var(--due)}
+.hj-schedule-what{display:flex;flex-direction:column;min-width:0;gap:1px}
+.hj-schedule-what b{font-weight:500;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hj-schedule-what span{font-size:12.5px;color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 `
 
     function loadViewChoices() {
@@ -13534,6 +13566,21 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
         parse: () => ({}),
         View: DeckView,
       },
+      roles: {
+        waiting: 'Bringing the roles up…',
+        parse: (code) => parseRolesList(code),
+        View: RolesView,
+      },
+      preview: {
+        waiting: 'Reading what would go out…',
+        parse: (code, meta) => parsePreview(code, meta),
+        View: PreviewView,
+      },
+      schedule: {
+        waiting: 'Checking the dates…',
+        parse: (code, meta) => parseSchedule(code, meta),
+        View: ScheduleView,
+      },
     }
 
     /** The one layer every language shares: placeholder, parse, boundary, enter. */
@@ -13572,6 +13619,169 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
     shape.dismissAnswer = dismissAnswer
     shape.sendRows = sendRows
     shape.previewRows = previewRows
+    shape.parseRolesList = parseRolesList
+    shape.parsePreview = parsePreview
+    shape.parseSchedule = parseSchedule
+    shape.scheduleRows = scheduleRows
+    shape.previewGroups = previewGroups
+    shape.answerPairs = answerPairs
+
+    // ---- B4: a short list of roles, what would go out, and the dates that matter. ----
+
+    /** A `roles` fence: an optional "# Title" first line, then app ids one per line, at most eight. */
+    function parseRolesList(code) {
+      const lines = String(code ?? '').split('\n').map((l) => l.trim()).filter(Boolean)
+      let title = ''
+      if (lines[0]?.startsWith('#')) title = lines.shift().replace(/^#+\s*/, '').trim()
+      const ids = lines.map((l) => l.replace(/^[-*]\s*/, '')).filter((x) => isRoleId(x))
+      const unique = [...new Set(ids)].slice(0, 8)
+      return unique.length ? { title, ids: unique } : null
+    }
+
+    /** A `preview` fence: one app id, and optionally a meta word naming one group. */
+    function parsePreview(code, meta) {
+      const first = String(code ?? '').trim().split(/\s+/)[0] ?? ''
+      if (!isRoleId(first)) return null
+      const group = ['cv', 'answers', 'message'].includes(String(meta ?? '').trim().toLowerCase()) ? String(meta).trim().toLowerCase() : null
+      return { appId: first, group }
+    }
+
+    /** A `schedule` fence: a number of days (body or meta), two by default; junk is not a schedule. */
+    function parseSchedule(code, meta) {
+      const body = String(code ?? '').trim()
+      const m = (body || String(meta ?? '')).match(/^\s*(\d{1,2})\s*$/)
+      if (!m && body !== '') return null
+      const days = m ? Math.min(31, Math.max(1, Number(m[1]))) : 2
+      return { days }
+    }
+
+    /** The dates that matter in the next `days` days: deadlines and interviews, soonest first, overdue kept. */
+    function scheduleRows(next, { days = 2, now = new Date() } = {}) {
+      const end = new Date(now)
+      end.setDate(end.getDate() + days)
+      end.setHours(23, 59, 59, 999)
+      const start = new Date(now)
+      start.setHours(0, 0, 0, 0)
+      const rows = (Array.isArray(next?.steps) ? next.steps : [])
+        .filter((s) => s && s.due)
+        .map((s) => {
+          const at = new Date(s.due)
+          const today = !Number.isNaN(at.getTime()) && at.toDateString() === now.toDateString()
+          return { id: `${s.app_id}:${s.step}`, app_id: s.app_id, at, due: s.due, when: when(s.due), step: shortStep(s.step), today, overdue: at < now && !today }
+        })
+        .filter((r) => !Number.isNaN(r.at.getTime()) && r.at >= start && r.at <= end)
+        .sort((a, b) => a.at - b.at)
+      return rows.slice(0, 8)
+    }
+
+    /** A role's answers.md as question and answer pairs, claims stripped: values only. */
+    function answerPairs(text) {
+      const clean = (line) => String(line ?? '').replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ').trim()
+      const body = String(text ?? '')
+      const headings = /^## /m.test(body)
+      const pairs = []
+      let question = ''
+      let skip = false
+      for (const raw of body.split('\n')) {
+        const line = clean(raw)
+        if (!line) continue
+        if (line.startsWith('#')) {
+          if (line.startsWith('## ')) {
+            question = line.slice(3).trim()
+            skip = /^questions? for (the )?owner/i.test(question)
+          }
+          continue
+        }
+        if (skip) continue
+        if (question) { pairs.push({ q: question, a: line }); question = '' }
+        else if (!headings) pairs.push({ q: '', a: line })
+      }
+      return pairs
+    }
+
+    /** The groups a preview shows: CV, answers and message, values only. */
+    function previewGroups(papers) {
+      const by = Object.fromEntries((papers ?? []).map((p) => [p.name, p.text]))
+      const fields = sendRows(by['SEND.md'])
+      const pick = (re) => fields.find((r) => re.test(r.label))?.value ?? null
+      const cv = pick(/^cv$/i) ?? pick(/curriculum|resume/i)
+      const answers = answerPairs(String(by['answers.md'] ?? '').replace(/^\s*[-*]\s+/gm, ''))
+      const message = String(by['cover.md'] ?? '').replace(/^#.*$/gm, '').replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ').trim()
+      const groups = [
+        { id: 'cv', title: 'CV', rows: cv ? [String(cv).split('/').pop()] : [] },
+        { id: 'answers', title: 'Answers', rows: answers.slice(0, 6) },
+        { id: 'message', title: 'Message', rows: message ? [message.length > 220 ? `${message.slice(0, 218)}…` : message] : [] },
+      ]
+      return groups.filter((g) => g.rows.length)
+    }
+
+    /** The roles view: two-line rows, a first-letter tile, the date on the right; a row opens the dossier. */
+    function RolesView({ value, useCampaign }) {
+      const data = useCampaign ? useCampaign((s) => s) : campaign.getSnapshot()
+      const index = data?.roles?.roles ?? {}
+      const { motion } = motionLib()
+      const [dossier, setDossier] = React.useState(null)
+      return h('div', { className: 'hj-roles' },
+        value.title ? h('div', { className: 'hj-roles-title' }, value.title) : null,
+        value.ids.map((id, i) => {
+          const r = index[id] ?? {}
+          const company = r.company ?? ''
+          const role = r.role ?? roleTitle(id)
+          const date = r.first_seen_at ? new Date(r.first_seen_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''
+          return h(motion.div, { key: id, initial: { opacity: 0, x: -4 }, animate: { opacity: 1, x: 0 }, transition: { delay: Math.min(i, 8) * MOTION.stagger, ...MOTION.fast } },
+            h('button', { type: 'button', className: 'hj-roles-row', onClick: () => setDossier({ id, title: company ? `${company}, ${role}` : role }) },
+              h('span', { className: 'hj-tile', 'aria-hidden': 'true' }, (company || role || '?').slice(0, 1).toUpperCase()),
+              h('span', { className: 'hj-roles-text' }, h('b', null, company || roleTitle(id)), company && role ? h('span', null, role) : null),
+              date ? h('span', { className: 'hj-roles-date' }, date) : null))
+        }),
+        dossier ? h(DossierSheet, { id: dossier.id, title: dossier.title, onClose: () => setDossier(null) }) : null)
+    }
+
+    /** What would go out: CV, answers, message, each a row that opens. Values only. */
+    function PreviewView({ value }) {
+      const { motion, AnimatePresence } = motionLib()
+      const [groups, setGroups] = React.useState(null)
+      const [open, setOpen] = React.useState({})
+      React.useEffect(() => {
+        let live = true
+        globalThis.fetch(`/haxjobs/read?q=role&app=${encodeURIComponent(value.appId)}`, { headers: { accept: 'application/json' } })
+          .then((r) => r.json())
+          .then((b) => { if (live) setGroups(b.ok ? previewGroups(b.data?.papers) : []) })
+          .catch(() => { if (live) setGroups([]) })
+        return () => { live = false }
+      }, [value.appId])
+      if (groups === null) return h(ViewWait, { text: 'Reading what would go out…' })
+      const shown = value.group ? groups.filter((g) => g.id === value.group) : groups
+      if (!shown.length) return h('p', { className: 'hj-preview-empty' }, 'Nothing is prepared for this one yet.')
+      return h('div', { className: 'hj-preview' }, shown.map((g) => h('div', { key: g.id, className: `hj-preview-group${open[g.id] ? ' open' : ''}` },
+        h('button', { type: 'button', className: 'hj-preview-head', 'aria-expanded': Boolean(open[g.id]), onClick: () => setOpen({ ...open, [g.id]: !open[g.id] }) },
+          h('span', { className: 'hj-preview-title' }, g.title),
+          h('span', { className: 'hj-preview-count' }, g.rows.length === 1 && g.id !== 'answers' ? '' : `${g.rows.length}`),
+          h('span', { className: 'hj-chev', 'aria-hidden': 'true' }, '›')),
+        h(AnimatePresence, { initial: false }, open[g.id]
+          ? h(motion.div, { key: 'body', initial: { height: 0, opacity: 0 }, animate: { height: 'auto', opacity: 1 }, exit: { height: 0, opacity: 0 }, transition: MOTION.enter, style: { overflow: 'hidden' } },
+            h('div', { className: 'hj-preview-body' }, g.rows.map((r, i) => h('p', { key: i }, typeof r === 'object' && r ? [r.q ? h('span', { key: 'q', className: 'hj-preview-q' }, r.q) : null, h('span', { key: 'a' }, r.a)] : r))))
+          : h(motion.p, { key: 'line', className: 'hj-preview-line', initial: { opacity: 0 }, animate: { opacity: 1 }, transition: MOTION.fast }, typeof g.rows[0] === 'object' && g.rows[0] ? g.rows[0].a : g.rows[0])))))
+    }
+
+    /** The dates that matter: soonest first, today in blue, a row opens the role's dossier. */
+    function ScheduleView({ value, useCampaign }) {
+      const data = useCampaign ? useCampaign((s) => s) : campaign.getSnapshot()
+      const [dossier, setDossier] = React.useState(null)
+      const rows = scheduleRows(data?.next, { days: value.days })
+      if (!rows.length) return h('p', { className: 'hj-schedule-empty' }, 'Nothing has a date in this window.')
+      return h('div', { className: 'hj-schedule' },
+        rows.map((r) => h('button', {
+          key: r.id, type: 'button', className: `hj-schedule-row${r.today ? ' is-today' : ''}${r.overdue ? ' is-late' : ''}`,
+          onClick: () => setDossier({ id: r.app_id, title: roleName(r.app_id, data?.roles?.roles) }),
+        },
+          h('span', { className: 'hj-schedule-when' }, r.when),
+          h('span', { className: 'hj-schedule-what' }, h('b', null, roleName(r.app_id, data?.roles?.roles)), r.step ? h('span', null, r.step) : null))),
+        dossier ? h(DossierSheet, { id: dossier.id, title: dossier.title, onClose: () => setDossier(null) }) : null)
+    }
+// Plan 029 B3: the deck. What needs the person as a stack of cards they can swipe, with the action's effect behind
+// it. The table entry and the local-choice store live in pages/views.js; everything here is a function, so the table can
+// name the deck before this file runs.
 
     // ---- B3: the deck. What needs the person, as a stack you swipe, with the action's effect behind it. ----
 
@@ -13788,6 +13998,7 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
         preview && top && preview === top.id ? h(DeckPreview, { appId: top.app_id }) : null,
         dossier ? h(DossierSheet, { id: dossier.id, title: dossier.title, focus: dossier.focus, onClose: () => setDossier(null) }) : null)
     }
+
 
     return {
       inject: ['slots', 'layout', 'locale'],

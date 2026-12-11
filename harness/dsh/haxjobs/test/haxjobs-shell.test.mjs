@@ -818,7 +818,7 @@ test('017j: a choice fence needs two to five answers, from JSON or "- " lines', 
 
 test('B2: one table names the views, and a body it cannot read stays the code block', () => {
   const { views, parseView } = loadClient().shape
-  assert.deepEqual(plain(views()), ['role', 'choice', 'deck'])
+  assert.deepEqual(plain(views()), ['role', 'choice', 'deck', 'roles', 'preview', 'schedule'])
   assert.deepEqual(plain(parseView('role', '2026-12-01-kroo-x')), { ids: ['2026-12-01-kroo-x'] })
   assert.deepEqual(plain(parseView('role', '["2026-12-01-kroo-x", "../etc"]')), { ids: ['2026-12-01-kroo-x'] })
   assert.equal(parseView('role', 'rm -rf /'), null)
@@ -879,6 +879,63 @@ test('B2: local choices are one store keyed kind:id:day, and null clears one', (
   assert.deepEqual(plain(viewChoices()), {})
 })
 
+test('B4: the roles list takes a title and up to eight ids, and nothing else', () => {
+  const { parseRolesList } = loadClient().shape
+  const code = ['# Worth a look', '2026-12-01-kroo-x', '2026-12-02-acme-y', 'not-an-id'].join('\n')
+  assert.deepEqual(plain(parseRolesList(code)), { title: 'Worth a look', ids: ['2026-12-01-kroo-x', '2026-12-02-acme-y'] })
+  assert.deepEqual(plain(parseRolesList('2026-12-01-kroo-x')), { title: '', ids: ['2026-12-01-kroo-x'] })
+  const many = Array.from({ length: 10 }, (_, i) => `2026-12-0${(i % 9) + 1}-role-${i}`).join('\n')
+  assert.equal(parseRolesList(many).ids.length, 8)
+  assert.equal(parseRolesList('junk'), null)
+})
+
+test('B4: a preview names one role and optionally one group; a schedule names a window in days', () => {
+  const { parsePreview, parseSchedule } = loadClient().shape
+  assert.deepEqual(plain(parsePreview('2026-12-01-kroo-x')), { appId: '2026-12-01-kroo-x', group: null })
+  assert.deepEqual(plain(parsePreview('2026-12-01-kroo-x', 'answers')), { appId: '2026-12-01-kroo-x', group: 'answers' })
+  assert.equal(parsePreview('junk'), null)
+  assert.deepEqual(plain(parseSchedule('3')), { days: 3 })
+  assert.deepEqual(plain(parseSchedule('', '5')), { days: 5 })
+  assert.deepEqual(plain(parseSchedule('')), { days: 2 })
+  assert.equal(parseSchedule('soon'), null)
+  assert.deepEqual(plain(parseSchedule('99')), { days: 31 })
+})
+
+test('B4: the schedule keeps the next days soonest first, from today, with today flagged', () => {
+  const { scheduleRows } = loadClient().shape
+  const now = new Date('2026-12-11T19:00:00Z')
+  const next = { steps: [
+    { app_id: '2026-12-02-acme-y', due: '2026-12-18T00:00:00Z', step: 'outside the window' },
+    { app_id: '2026-12-01-kroo-x', due: '2026-12-12T00:00:00Z', step: 'reply: an interview. Prepare it.' },
+    { app_id: '2026-12-03-beta-z', due: '2026-12-10T17:00:00Z', step: 'yesterday, left out' },
+    { app_id: '2026-12-04-gamma-w', due: '2026-12-11T17:00:00Z', step: 'shift: 17:00 to 22:00' },
+  ] }
+  const rows = plain(scheduleRows(next, { days: 2, now }))
+  assert.deepEqual(rows.map((r) => r.app_id), ['2026-12-04-gamma-w', '2026-12-01-kroo-x'])
+  assert.equal(rows[0].today, true)
+  assert.equal(rows[0].overdue, false, 'today is not late')
+  assert.equal(rows[1].today, false)
+  assert.equal(rows[1].step, 'An interview')
+  assert.deepEqual(plain(scheduleRows({}, { days: 2, now })), [])
+})
+
+test('B4: a preview shows CV, answers and message as groups of values', () => {
+  const { previewGroups } = loadClient().shape
+  const groups = plain(previewGroups([
+    { name: 'SEND.md', text: ['## Fields', '| Field | Value |', '|---|---|', '| CV | `send/CV.pdf` |'].join('\n') },
+    { name: 'answers.md', text: '- Why this role? Because.\n- Notice? Immediately.' },
+    { name: 'cover.md', text: '# Note\n<!-- claims: x -->Two lines about the work.' },
+  ]))
+  assert.deepEqual(groups.map((g) => g.id), ['cv', 'answers', 'message'])
+  assert.deepEqual(groups[0].rows, ['CV.pdf'])
+  assert.equal(groups[1].rows.length, 2)
+  assert.equal(groups[1].rows[0].a, 'Why this role? Because.')
+  assert.equal(groups[2].rows[0], 'Two lines about the work.')
+  assert.deepEqual(plain(previewGroups([])), [])
+  const pairs = plain(loadClient().shape.answerPairs(['## Sponsorship needed now', 'Yes <!-- claims: person/right-to-work -->', '## Notice period', 'Immediately'].join('\n')))
+  assert.deepEqual(pairs, [{ q: 'Sponsorship needed now', a: 'Yes' }, { q: 'Notice period', a: 'Immediately' }])
+})
+
 test('017j: where a role stands is its last event that says something, in words', () => {
   const { standsLine } = loadClient().shape
   const s = plain(standsLine([
@@ -901,7 +958,7 @@ test('017j: apply fills the tool rows, the receipt, the two fences and the empty
   assert.ok(reg('tool.call.toolview', (d) => d.key).includes('mcp__hj__timeline_add'))
   assert.ok(reg('tool.call.toolview', (d) => d.key).every((k) => k.startsWith('mcp__hj__')))
   assert.deepEqual(plain(reg('conversation.chat.turnTail', (d) => d.id)), ['haxjobs-receipt'])
-  assert.deepEqual(plain(reg('conversation.chat.markdown.fence', (d) => `${d.key}:${d.id}`)), ['role:haxjobs-view-role', 'choice:haxjobs-view-choice', 'deck:haxjobs-view-deck'])
+  assert.deepEqual(plain(reg('conversation.chat.markdown.fence', (d) => `${d.key}:${d.id}`)), ['role:haxjobs-view-role', 'choice:haxjobs-view-choice', 'deck:haxjobs-view-deck', 'roles:haxjobs-view-roles', 'preview:haxjobs-view-preview', 'schedule:haxjobs-view-schedule'])
   // Plan 018 slice 4: no shadow of DSH's whale (its brand plugin is cut) and no priority trick for the mark.
   assert.deepEqual(plain(reg('conversation.hero.frame', (d) => d.id)), [])
   assert.deepEqual(plain(reg('conversation.hero.brand.mark', (d) => d.priority ?? null)), [null])
