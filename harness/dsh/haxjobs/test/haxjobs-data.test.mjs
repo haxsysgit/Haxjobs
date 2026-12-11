@@ -10,8 +10,8 @@ import { READS, ROUTE, PAPERS, planRead, runRead, readRole, readStory, guard, ma
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..')
 
-test('exactly ten reads (today 2026-12-01, onboarding Plan 021, profile Plan 029, profiles saves holds C2), each an hj command ending in --json', () => {
-  assert.deepEqual(Object.keys(READS).sort(), ['brief', 'holds', 'next', 'onboarding', 'people', 'profile', 'profiles', 'saves', 'status', 'today'])
+test('exactly eleven reads (today 2026-12-01, onboarding Plan 021, profile Plan 029, profiles saves holds C2, modelling C4), each an hj command ending in --json', () => {
+  assert.deepEqual(Object.keys(READS).sort(), ['brief', 'holds', 'modelling', 'next', 'onboarding', 'people', 'profile', 'profiles', 'saves', 'status', 'today'])
   assert.deepEqual(planRead('brief'), ['brief', '--json'])
   assert.deepEqual(planRead('next'), ['next', '--json'])
   assert.deepEqual(planRead('status'), ['timeline', 'status', '--json'])
@@ -21,6 +21,7 @@ test('exactly ten reads (today 2026-12-01, onboarding Plan 021, profile Plan 029
   assert.deepEqual(planRead('profiles'), ['profile', 'list', '--json'])
   assert.deepEqual(planRead('saves'), ['save', 'list', '--json'])
   assert.deepEqual(planRead('holds'), ['hold', 'list', '--json'])
+  assert.deepEqual(planRead('modelling'), ['modelling', 'show', '--json'])
 })
 
 test('every write command, and anything unknown, is refused by name', () => {

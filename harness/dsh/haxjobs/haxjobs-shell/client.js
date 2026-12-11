@@ -12860,7 +12860,7 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
     }
 
     /** One card's body, drawn from the table's copy and the person's answers. */
-    function OnboardingCard({ view, screen, busy, reading, fileError, onSave, onSaveMany, onJump, onPickFile, onDeckAnswer, onFinish, finding, onFind }) {
+    function OnboardingCard({ view, screen, busy, reading, readState, fileError, onSave, onSaveMany, onJump, onPickFile, onDeckAnswer, onFinish, finding, onFind }) {
       const copy = screen.copy || {}
       const a = view.answers || {}
       const flow = view.flow || {}
@@ -12953,6 +12953,7 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
           has || reading || fileError ? h('div', { className: 'ob-files' },
             a.cv ? h('p', { className: 'ob-read' }, h('span', { className: 'tick' }, String.fromCharCode(10003)), (copy.read || 'Got it.'), ' ', a.cv) : null,
             reading ? h('p', { className: 'ob-read' }, copy.reading || 'Reading your CV...') : null,
+            readState && readState.done ? h('p', { className: 'ob-read' }, h('span', { className: 'tick' }, String.fromCharCode(10003)), 'Hax read your CV: ', String(readState.count), ' things so far.') : null,
             fileError ? h('p', { className: 'ob-error' }, fileError) : null) : null,
           a.cv && !showThree ? h('button', { type: 'button', className: 'ob-next', disabled: busy, onClick: () => onJump(999) }, 'Next') : null)
       }
@@ -13032,6 +13033,10 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
       const [fileError, setFileError] = React.useState(null)
       const [finding, setFinding] = React.useState(false)
       const startedFirst = React.useRef(false)
+      // Plan 016 S3: Hax reads the CV in a chat of its own while the person carries on. The mark reads until the model
+      // the reading drafts appears in the view, so the page never guesses when it is done.
+      const [readState, setReadState] = React.useState(null)
+      const startedRead = React.useRef(false)
       React.useEffect(() => { if (idx === null && screens.length) setIdx(onboardingAt(view)) }, [screens.length, view && view.next])
       const at = Math.min(idx === null ? 0 : idx, Math.max(0, screens.length - 1))
       const screen = screens[at]
@@ -13096,6 +13101,20 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
         const t = setInterval(() => { reloadNow() }, 4000)
         return () => clearInterval(t)
       }, [screen && screen.id])
+      const startRead = async () => {
+        if (startedRead.current) return
+        startedRead.current = true
+        setReading(true)
+        setReadState({ done: false, at: Date.now() })
+        try { await callOp({ op: 'onboard_read' }) } catch (e) { setError(String(e && e.message ? e.message : e)) }
+      }
+      React.useEffect(() => {
+        if (!readState || readState.done) return
+        const items = (view && view.model && view.model.items) || []
+        if (items.length) { setReadState({ ...readState, done: true, count: items.length }); setReading(false); return }
+        const t = setTimeout(() => { reloadNow() }, 3000)
+        return () => clearTimeout(t)
+      }, [readState, view && view.model && view.model.items.length])
       const onPickFile = (file) => {
         setFileError(null); setReading(true)
         const reader = new FileReader()
@@ -13107,7 +13126,7 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
             const out = await res.json().catch(() => ({}))
             if (!res.ok || !out.ok) throw new Error(out.error || 'The file was not kept (' + res.status + ')')
             const stored = out.document && out.document.stored ? out.document.stored : file.name
-            if (await post('cv', stored)) { advance(); await reloadNow() }
+            if (await post('cv', stored)) { advance(); await reloadNow(); await startRead() }
           } catch (e) { setFileError(String(e && e.message ? e.message : e)) } finally { setReading(false) }
         }
         reader.readAsDataURL(file)
@@ -13139,7 +13158,7 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
                 initial: { opacity: 0, x: 40 * dir }, animate: { opacity: 1, x: 0 }, exit: { opacity: 0, x: -40 * dir }, transition: MOTION.enter,
               },
                 error ? h('p', { className: 'ob-error', role: 'alert' }, error) : null,
-                h(OnboardingCard, { view, screen, busy, reading, fileError, onSave, onSaveMany, onJump, onPickFile, onDeckAnswer, onFinish, finding, onFind }))))))
+                h(OnboardingCard, { view, screen, busy, reading, readState, fileError, onSave, onSaveMany, onJump, onPickFile, onDeckAnswer, onFinish, finding, onFind }))))))
     }
 
     // Plan 016: setup is its own page now, opened at start while onboarding.json is not done (pages/apply.js). Today is
@@ -13851,6 +13870,9 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
       profile_gate: { read: true, say: (a) => joinBits('Checked hours, pay and contract', role$(a)) },
       profile_route: { read: true, say: (a) => joinBits('Matched the role to one of your profiles', role$(a)) },
       profile_list: { read: true, say: () => 'Read your employment profiles' },
+      draft_read: { read: true, say: (a) => joinBits('Read the draft', a?.company ?? a?.id ?? '') },
+      draft_commit: { say: (a) => joinBits('Committed the draft', a?.company ?? a?.id ?? '') },
+      draft_write: { say: (a) => joinBits('Wrote the draft', a?.company ?? a?.id ?? '') },
       draft_plan: { say: (a) => joinBits('Drafted the plan', a?.company ?? '') },
       draft_company: { say: (a) => joinBits('Drafted the company brief', a?.company ?? a?.name ?? '') },
       assess_status: { read: true, say: (a) => joinBits('Checked where the assessment stands', role$(a)) },
