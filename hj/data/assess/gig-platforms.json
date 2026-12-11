@@ -1,0 +1,159 @@
+{
+  "schema": "hax.assess.gig-platforms/1",
+  "about": "The AI-training gig platforms: an employer that is one of these is a SKIP (person rules 29, owner 2026-12-11). A name in the text is never enough: the employer's own name, domain or board must be the platform.",
+  "platforms": [
+    {
+      "name": "Outlier",
+      "aliases": [
+        "Outlier AI"
+      ],
+      "domains": [
+        "outlier.ai"
+      ],
+      "boards": [],
+      "sources": "person rules 29; outlier.ai"
+    },
+    {
+      "name": "Scale AI",
+      "aliases": [
+        "Remotasks"
+      ],
+      "domains": [
+        "scale.com",
+        "remotasks.com"
+      ],
+      "boards": [],
+      "sources": "person rules 29; scale.com; remotasks.com"
+    },
+    {
+      "name": "DataAnnotation",
+      "aliases": [
+        "DataAnnotation.tech"
+      ],
+      "domains": [
+        "dataannotation.tech"
+      ],
+      "boards": [],
+      "sources": "person rules 29; dataannotation.tech"
+    },
+    {
+      "name": "micro1",
+      "aliases": [
+        "micro1.ai"
+      ],
+      "domains": [
+        "micro1.ai"
+      ],
+      "boards": [],
+      "sources": "person rules 29; micro1.ai"
+    },
+    {
+      "name": "Mercor",
+      "aliases": [],
+      "domains": [
+        "mercor.com"
+      ],
+      "boards": [],
+      "sources": "person rules 29; mercor.com"
+    },
+    {
+      "name": "Alignerr",
+      "aliases": [],
+      "domains": [
+        "alignerr.com"
+      ],
+      "boards": [],
+      "sources": "person rules 29; alignerr.com"
+    },
+    {
+      "name": "Handshake AI",
+      "aliases": [
+        "Handshake"
+      ],
+      "domains": [
+        "joinhandshake.com",
+        "handshake.ai"
+      ],
+      "boards": [],
+      "sources": "person rules 29; joinhandshake.com"
+    },
+    {
+      "name": "Turing",
+      "aliases": [
+        "Turing AI"
+      ],
+      "domains": [
+        "turing.com"
+      ],
+      "boards": [],
+      "sources": "person rules 29; turing.com"
+    },
+    {
+      "name": "Toloka",
+      "aliases": [],
+      "domains": [
+        "toloka.ai",
+        "toloka.com"
+      ],
+      "boards": [],
+      "sources": "person rules 29; toloka.ai"
+    },
+    {
+      "name": "Appen",
+      "aliases": [],
+      "domains": [
+        "appen.com"
+      ],
+      "boards": [],
+      "sources": "person rules 29; appen.com"
+    },
+    {
+      "name": "TELUS International AI",
+      "aliases": [
+        "TELUS Digital AI",
+        "TELUS International"
+      ],
+      "domains": [
+        "telusinternational.ai",
+        "telusinternational.com"
+      ],
+      "boards": [],
+      "sources": "person rules 29; telusinternational.ai"
+    },
+    {
+      "name": "Clickworker",
+      "aliases": [],
+      "domains": [
+        "clickworker.com"
+      ],
+      "boards": [],
+      "sources": "person rules 29; clickworker.com"
+    },
+    {
+      "name": "LILT contributor work",
+      "aliases": [
+        "LILT"
+      ],
+      "domains": [
+        "lilt.com"
+      ],
+      "boards": [
+        "ashby:lilt-production",
+        "lilt-production"
+      ],
+      "sources": "person rules 29; lilt.com; the LILT contributor advert saved 2026-11-27"
+    }
+  ],
+  "terms": [
+    "independent contractor",
+    "1099",
+    "freelance",
+    "as much or as little",
+    "no fixed hours",
+    "task-based",
+    "project-based",
+    "supplemental income",
+    "work when you want",
+    "contributor work"
+  ]
+}

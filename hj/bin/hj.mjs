@@ -164,6 +164,8 @@ import { readChain, asChainText } from '../lib/assess/records.mjs'
 import { saveForm, saveSource } from '../lib/assess/form.mjs'
 import { saveFacts } from '../lib/assess/facts.mjs'
 import { briefFor, saveSecond, asSecondText } from '../lib/assess/second.mjs'
+import { saveLegitimacy, asLegitimacyText } from '../lib/assess/legitimacy.mjs'
+import { saveClass, asClassText } from '../lib/assess/class.mjs'
 
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
@@ -242,6 +244,8 @@ const USAGE = `usage:
   hj assess source <app_id> --url <url> | --file <text file> --name <label> [--dry-run]   a pay listing, review page or the employer's pages, saved under assess/sources/
   hj assess facts <app_id> --file <input.json> --model <id> [--by agent|owner] [--dry-run] [--json]   the advert read into quoted fields, checked by code
   hj assess second <app_id> [--file <labels.json> --reader "<model>, fresh context" --model <id>] [--dry-run]   the blind second reading, or its recorded answer
+  hj assess legitimacy <app_id> --model <id> [--dry-run]   the posting, gig-platform, gig-term, messaging, pay and employer rules
+  hj assess class <app_id> --model <id> [--dry-run]   career, operator, hands-on, gig, scam or uncertain, from the agreed duties
   hj profile gates --min-hours <n> --min-rate <n> --zero-hour refuse|allow --licence name_missing|skip --why "<words>" [--dry-run]
   hj onboard ask --about <path> --line "<their line>" [--question "<wording>"] [--dry-run]
   hj onboard note --kind <kind> --about <path> --line "<their line>" --note "<what Hax noticed>" [--dry-run]
@@ -963,6 +967,22 @@ async function assessCmd(sub, { pos, opt }) {
     const r = await saveSource(root, pos[0], { url: opt.url ?? null, file: opt.file ?? null, name: opt.name ?? null, dryRun: dry(opt) })
     if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
     console.log(`${r.dry_run ? 'dry run: would write' : 'wrote'} ${r.file} (${r.chars} characters, ${r.how})${r.dry_run ? '; nothing written' : ''}`)
+    return
+  }
+  if (sub === 'legitimacy') {
+    if (!pos[0]) usage('assess legitimacy needs an app_id')
+    if (!opt.model) usage('assess legitimacy needs --model <id>')
+    const r = await saveLegitimacy(root, pos[0], { by: opt.by ?? 'agent', model: opt.model, dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r.data, null, 1)); return }
+    console.log(asLegitimacyText(r))
+    return
+  }
+  if (sub === 'class') {
+    if (!pos[0]) usage('assess class needs an app_id')
+    if (!opt.model) usage('assess class needs --model <id>')
+    const r = saveClass(root, pos[0], { by: opt.by ?? 'agent', model: opt.model, dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r.data, null, 1)); return }
+    console.log(asClassText(r))
     return
   }
   if (sub === 'second') {
