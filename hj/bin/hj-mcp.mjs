@@ -60,6 +60,7 @@ import { saveAgainst } from '../lib/assess/against.mjs'
 import { reviewBrief, saveReview } from '../lib/assess/review.mjs'
 import { commitAssessment, overrideAssessment, verifyAssess } from '../lib/assess/commit.mjs'
 import { saveDraftPlan } from '../lib/draft/plan.mjs'
+import { saveCompany } from '../lib/draft/company.mjs'
 
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 const APP_ID = '^\\d{4}-\\d{2}-\\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$'
@@ -732,6 +733,11 @@ const TOOLS = [
     description: "Plan what each answer says before the agent writes it: every written question's route (fixed from the bank, bank-tailored, the owner's, or new), the requirements and details behind it, the lead detail, the terms it must use, its limit and whether it needs a company fact. Refuses unless the role's last role/scored line came from assess with APPLY or MAYBE. Writes draft/plan.json. A dry run writes nothing.",
     inputSchema: { type: 'object', required: ['app_id', 'model'], properties: { app_id: appId, cover: { type: 'boolean', description: 'Add a cover letter piece even when the form has no cover field' }, outreach: { type: 'boolean', description: 'Add a message to the hiring manager' }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
   },
+  {
+    name: 'draft_company',
+    description: "Record the company facts the agent read from the employer's own pages: each with a quote in a saved source on the employer's domain (not a job board), a kind (product, customer, work, news, people), and no run of eight words copied from the advert. At least one fact must be about the product or the work. Writes draft/company.json. A dry run writes nothing.",
+    inputSchema: { type: 'object', required: ['app_id', 'facts', 'model'], properties: { app_id: appId, facts: { type: 'object', description: 'A facts list: id, kind, text, quote, source' }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
+  },
 ]
 
 class ToolError extends Error {}
@@ -779,6 +785,7 @@ async function run(name, a = {}) {
       break
     }
     case 'draft_plan': if (!a.model) fail('model is required'); try { return saveDraftPlan(root, a.app_id, { cover: a.cover === true, outreach: a.outreach === true, by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'draft_company': if (!a.model) fail('model is required'); try { return saveCompany(root, a.app_id, a.facts, { by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'assess_status': {
       checkApp(a.app_id)
       try { return readChain(root, a.app_id) } catch (err) { fail(err.message) }

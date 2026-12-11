@@ -36,11 +36,12 @@ export const RECORD_STEPS = STEPS.filter((s) => s.file && s.step !== 'form').map
 // Plan 015 Part B: the draft and pack records are written through the same function and ledger, in their own folder.
 const EXTRA = {
   'draft-plan': { file: 'plan.json', dir: 'draft', needs: ['score'] },
+  'draft-company': { file: 'company.json', dir: 'draft', needs: ['draft-plan'] },
 }
 const TOOL = {
   facts: 'hj assess facts', legitimacy: 'hj assess legitimacy', second: 'hj assess second', class: 'hj assess class',
   gates: 'hj assess gates', evidence: 'hj assess evidence', score: 'hj assess score', against: 'hj assess against',
-  review: 'hj assess review', 'draft-plan': 'hj draft plan',
+  review: 'hj assess review', 'draft-plan': 'hj draft plan', 'draft-company': 'hj draft company',
 }
 const NEXT = {
   posting: 'save the posting first: hj posting save <app_id> --url <url>',
@@ -134,6 +135,7 @@ export function sourcesOf(step, roots) {
     case 'review': return ['score', 'against']
     case 'commit': return ['posting', 'facts', 'legitimacy', ...(factsNeedsSecond(r) ? ['second'] : []), 'class', 'gates', 'evidence', 'score', 'against', ...(scoreNeedsReview(r) ? ['review'] : [])]
     case 'draft-plan': return ['score']
+    case 'draft-company': return ['draft-plan']
     default: return []
   }
 }
@@ -237,7 +239,7 @@ export function writeRecord(root, appId, step, data, { by = 'agent', model = nul
   if (step === 'second' && !factsNeedsSecond(roots.recs)) throw new Error('hj assess second: the facts do not ask for a second reader')
   if (step === 'review' && !scoreNeedsReview(roots.recs)) throw new Error('hj assess review: the score does not ask for a review')
   for (const dep of sourcesOf(step, roots)) {
-    const s = chain.steps.find((x) => x.step === dep)
+    const s = EXTRA[dep] ? readExtra(root, appId, dep) : chain.steps.find((x) => x.step === dep)
     if (!s || !['ok', 'optional', 'not-asked'].includes(s.state)) {
       throw new Error('hj assess ' + step + ': ' + dep + ' is ' + (s?.state ?? 'missing') + ': ' + (s?.reason ?? 'write it first') + '; write ' + dep + ' first')
     }
@@ -245,7 +247,7 @@ export function writeRecord(root, appId, step, data, { by = 'agent', model = nul
   const poster = roots.posting
   if (!poster) throw new Error('hj assess: the posting has not been saved; save it first (hj posting save)')
   const after = {}
-  for (const dep of sourcesOf(step, roots)) after[dep] = sourceHash(dep, roots)
+  for (const dep of sourcesOf(step, roots)) after[dep] = EXTRA[dep] ? extraHash(root, appId, dep) : sourceHash(dep, roots)
   const record = {
     schema: SCHEMA,
     app_id: appId,
@@ -265,11 +267,44 @@ export function writeRecord(root, appId, step, data, { by = 'agent', model = nul
   const hash = sha(Buffer.from(text, 'utf8'))
   if (dryRun) return { file, sha: hash, record, dry_run: true }
   mkdirSync(dir, { recursive: true })
-  withLock(join(dir, 'ledger.jsonl'), () => {
+  mkdirSync(assessDir(root, appId), { recursive: true })
+  withLock(join(assessDir(root, appId), 'ledger.jsonl'), () => {
     writeFileSync(file, text)
-    writeFileSync(join(dir, 'ledger.jsonl'), JSON.stringify({ ts: stamp, step, sha: hash, by, model }) + '\n', { flag: 'a' })
+    writeFileSync(join(assessDir(root, appId), 'ledger.jsonl'), JSON.stringify({ ts: stamp, step, sha: hash, by, model }) + '\n', { flag: 'a' })
   })
   return { file, sha: hash, record, dry_run: false }
+}
+
+/** The current hash of a draft or pack record, for the after check of the next one. */
+function extraHash(root, appId, step) {
+  const spec = EXTRA[step]
+  const file = join(paths(root).applications, appId, spec.dir, spec.file)
+  return existsSync(file) ? sha(readFileSync(file)) : null
+}
+
+/** A draft or pack record: { step, state, sha, file, record }. States as in readChain. */
+export function readExtra(root, appId, step) {
+  const spec = EXTRA[step]
+  if (!spec) throw new Error('hj assess: ' + step + ' is not a draft or pack record')
+  const file = join(paths(root).applications, appId, spec.dir, spec.file)
+  if (!existsSync(file)) return { step, state: 'missing', sha: null, file, record: null }
+  const bytes = readFileSync(file)
+  const hash = sha(bytes)
+  let record = null
+  try { record = JSON.parse(bytes) } catch { return { step, state: 'broken', sha: hash, file, record: null } }
+  const chain = readChain(root, appId)
+  for (const dep of spec.needs) {
+    const current = EXTRA[dep] ? extraHash(root, appId, dep) : chain.steps.find((x) => x.step === dep)?.sha ?? null
+    if (record.after?.[dep] !== current) return { step, state: 'stale', sha: hash, file, record }
+  }
+  if (!ledger(root, appId).some((e) => e.sha === hash && e.step === step)) return { step, state: 'unlogged', sha: hash, file, record }
+  return { step, state: 'ok', sha: hash, file, record }
+}
+
+export function requireExtra(root, appId, step) {
+  const s = readExtra(root, appId, step)
+  if (s.state !== 'ok') throw new Error('hj assess: ' + step + ' is ' + s.state + '; run ' + step.replace(/-/g, ' ') + ' again')
+  return s
 }
 
 /** The chain as lines for the command line. */
