@@ -3,7 +3,7 @@ import { NavLink, useNavigate, useParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Icon } from './Icon.jsx'
 import { HaxMark } from './HaxMark.jsx'
-import { groups, read, lines, gaps, readText } from '../data.js'
+import { groups, read, lines, gaps, readText, bank, accounts as liveAccounts, permissions } from '../data.js'
 
 // You, shaped like Claude's Settings (Plan 029 Part C.1): three jobs only. Check Hax has you right, change it (by hand
 // or by asking Hax), and decide what Hax may do. Each row: a title, one plain line of meaning, the control on the right.
@@ -331,30 +331,29 @@ function Pay() {
 }
 
 function Answers() {
-  // mock: a few of the bank's questions, in words.
-  const qs = [['Why do you want this role?', 'Written for each role'], ['Notice period', 'Immediately'], ['Disability or adjustments', 'No'], ['Ethnic origin', 'Prefer not to say'], ['Salary expectations', 'Open to discussion']]
+  const qs = (bank?.entries ?? []).map((e) => [e.question || e.id, (e.wordings ?? [])[0] ?? 'Kept for forms'])
   return (
     <>
       <p className="st-intro">How Hax answers questions forms ask again and again.</p>
-      <Stagger>{qs.map(([qn, a]) => <Row key={qn} title={qn}><Editable value={a} /></Row>)}</Stagger>
+      {qs.length ? <Stagger>{qs.map(([qn, a]) => <Row key={qn} title={qn}><Editable value={a} /></Row>)}</Stagger> : <p className="muted">Nothing in the answer bank yet. Hax adds to it as forms ask.</p>}
     </>
   )
 }
 
 function May() {
+  const ways = permissions?.ways ?? {}
   const ACTS = [
-    ['Apply to roles you have already said yes to', true],
-    ['Apply on the smaller boards without asking', true],
-    ['Send LinkedIn messages it wrote', false],
-    ['Chase employers who went quiet', true],
-    ['Add interviews to your calendar', true],
+    ['apply', 'Apply to roles you have already said yes to'],
+    ['smaller_boards', 'Apply on the smaller boards'],
+    ['message', 'Send messages it wrote'],
+    ['chase', 'Chase employers who went quiet'],
+    ['calendar', 'Add interviews to your calendar'],
   ]
-  const [on, setOn] = useState(Object.fromEntries(ACTS))
   return (
     <>
       <Stagger>
-        {ACTS.map(([t]) => (
-          <Row key={t} title={t} note={on[t] ? 'Do it, tell me after' : 'Ask me first'} ask={false}><Toggle on={on[t]} set={() => setOn({ ...on, [t]: !on[t] })} /></Row>
+        {ACTS.map(([id, t]) => (
+          <Row key={id} title={t} note={ways[id] === 'tell_me_after' ? 'Do it, tell me after' : 'Ask me first'} ask={false}><span className="st-value muted">{ways[id] === 'tell_me_after' ? 'Tells me after' : 'Asks first'}</span></Row>
         ))}
       </Stagger>
       <H>Always yours</H>
@@ -364,13 +363,12 @@ function May() {
 }
 
 function Accounts() {
-  // mock: the kinds of board accounts Hax keeps; the real list is campaign/sites/accounts.json.
   return (
-    <Stagger>
-      {[['OCS careers', 'Signed in with Google'], ['Mitie careers', 'Email and password'], ['Workday (Clarion)', 'Signed in with Google']].map(([s, how]) => (
-        <Row key={s} title={s} note={how} ask={false}><button className="st-btn">Open</button></Row>
-      ))}
-    </Stagger>
+    <>
+      {liveAccounts.length ? <Stagger>{liveAccounts.map((a) => (
+        <Row key={`${a.site}-${a.host}`} title={a.site || a.host} note={a.how ?? a.method ?? 'Signed in'} ask={false}><span className="st-value muted">{a.host}</span></Row>
+      ))}</Stagger> : <p className="muted">No accounts Hax has made for you.</p>}
+    </>
   )
 }
 

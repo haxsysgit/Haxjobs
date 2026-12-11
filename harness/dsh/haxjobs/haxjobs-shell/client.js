@@ -12135,6 +12135,10 @@ var people = [];
 var lines = [];
 var groups = [];
 var gaps = [];
+var bank = { entries: [] };
+var accounts = [];
+var permissions = null;
+var needs = null;
 var read = { text: "" };
 var tracks = [];
 var counts = {};
@@ -12229,6 +12233,10 @@ function fill(reads = {}) {
   ].filter((g) => g.facts.length);
   groups = derived.length ? [...derived, ...sections] : sections;
   gaps = view?.gaps ?? [];
+  bank = reads.bank ?? { entries: [] };
+  accounts = reads.accounts?.accounts ?? [];
+  needs = reads.needs ?? null;
+  permissions = reads.onboarding?.permissions ?? null;
   read = {
     text: view?.read?.text ?? onboarding?.read?.text ?? "",
     ...view?.read ?? {}
@@ -12514,8 +12522,8 @@ function Opening({ title, note, meta, children }) {
   return /* @__PURE__ */ import_react10.default.createElement("div", { className: `st-open ${open ? "is-open" : ""}` }, /* @__PURE__ */ import_react10.default.createElement("button", { className: "st-open-head", onClick: () => setOpen(!open), "aria-expanded": open }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-row-text" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-row-title" }, title), note && /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-row-note" }, note)), meta && /* @__PURE__ */ import_react10.default.createElement("span", { className: "st-meta" }, meta), /* @__PURE__ */ import_react10.default.createElement(import_framer_motion8.motion.span, { animate: { rotate: open ? 90 : 0 }, transition: { duration: 0.18 }, className: "hx-chev" }, /* @__PURE__ */ import_react10.default.createElement(Icon, { name: "chev", size: 16 }))), /* @__PURE__ */ import_react10.default.createElement(import_framer_motion8.AnimatePresence, { initial: false }, open && /* @__PURE__ */ import_react10.default.createElement(import_framer_motion8.motion.div, { initial: { height: 0, opacity: 0 }, animate: { height: "auto", opacity: 1 }, exit: { height: 0, opacity: 0 }, transition: { duration: 0.22, ease }, style: { overflow: "hidden" } }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-open-body" }, children))));
 }
 function Overview() {
-  const needs = (gaps ?? []).slice(0, 3).map((g) => [g.id, `What can you tell Hax about: ${g.what}?`, (g.themes ?? []).join(", ")]);
-  return /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement("p", { className: "st-read" }, readText()), /* @__PURE__ */ import_react10.default.createElement(H, null, "Hax still needs"), /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-cards" }, /* @__PURE__ */ import_react10.default.createElement(import_framer_motion8.AnimatePresence, { initial: false }, needs.map(([id, qn, why]) => /* @__PURE__ */ import_react10.default.createElement(import_framer_motion8.motion.div, { key: id, layout: true, initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, scale: 0.96 }, transition: { duration: 0.2 }, className: "st-card" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-row-title" }, qn), /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-row-note" }, why), /* @__PURE__ */ import_react10.default.createElement("div", { className: "row", style: { gap: 6, marginTop: 10 } }, /* @__PURE__ */ import_react10.default.createElement("button", { className: "st-btn", onClick: () => location.assign("/you") }, "Tell Hax"))))), !needs.length && /* @__PURE__ */ import_react10.default.createElement("p", { className: "muted" }, "Nothing for now. Thank you.")), /* @__PURE__ */ import_react10.default.createElement(H, null, "Your lines of work"), /* @__PURE__ */ import_react10.default.createElement(Stagger, null, lines.filter((l) => l.roles.length).map((l) => /* @__PURE__ */ import_react10.default.createElement(Row, { key: l.id, title: l.name, note: `${l.roles.length} open roles Hax thinks you fit`, ask: false }, /* @__PURE__ */ import_react10.default.createElement(NavLink, { className: "st-btn", to: `/roles/${l.id}` }, "See roles")))));
+  const needs2 = (gaps ?? []).slice(0, 3).map((g) => [g.id, `What can you tell Hax about: ${g.what}?`, (g.themes ?? []).join(", ")]);
+  return /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement("p", { className: "st-read" }, readText()), /* @__PURE__ */ import_react10.default.createElement(H, null, "Hax still needs"), /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-cards" }, /* @__PURE__ */ import_react10.default.createElement(import_framer_motion8.AnimatePresence, { initial: false }, needs2.map(([id, qn, why]) => /* @__PURE__ */ import_react10.default.createElement(import_framer_motion8.motion.div, { key: id, layout: true, initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, scale: 0.96 }, transition: { duration: 0.2 }, className: "st-card" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-row-title" }, qn), /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-row-note" }, why), /* @__PURE__ */ import_react10.default.createElement("div", { className: "row", style: { gap: 6, marginTop: 10 } }, /* @__PURE__ */ import_react10.default.createElement("button", { className: "st-btn", onClick: () => location.assign("/you") }, "Tell Hax"))))), !needs2.length && /* @__PURE__ */ import_react10.default.createElement("p", { className: "muted" }, "Nothing for now. Thank you.")), /* @__PURE__ */ import_react10.default.createElement(H, null, "Your lines of work"), /* @__PURE__ */ import_react10.default.createElement(Stagger, null, lines.filter((l) => l.roles.length).map((l) => /* @__PURE__ */ import_react10.default.createElement(Row, { key: l.id, title: l.name, note: `${l.roles.length} open roles Hax thinks you fit`, ask: false }, /* @__PURE__ */ import_react10.default.createElement(NavLink, { className: "st-btn", to: `/roles/${l.id}` }, "See roles")))));
 }
 function Work() {
   const jobs = factsOf("work").filter((f) => f.value?.title);
@@ -12555,22 +12563,22 @@ function Pay() {
   } })));
 }
 function Answers() {
-  const qs = [["Why do you want this role?", "Written for each role"], ["Notice period", "Immediately"], ["Disability or adjustments", "No"], ["Ethnic origin", "Prefer not to say"], ["Salary expectations", "Open to discussion"]];
-  return /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement("p", { className: "st-intro" }, "How Hax answers questions forms ask again and again."), /* @__PURE__ */ import_react10.default.createElement(Stagger, null, qs.map(([qn, a]) => /* @__PURE__ */ import_react10.default.createElement(Row, { key: qn, title: qn }, /* @__PURE__ */ import_react10.default.createElement(Editable, { value: a })))));
+  const qs = (bank?.entries ?? []).map((e) => [e.question || e.id, (e.wordings ?? [])[0] ?? "Kept for forms"]);
+  return /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement("p", { className: "st-intro" }, "How Hax answers questions forms ask again and again."), qs.length ? /* @__PURE__ */ import_react10.default.createElement(Stagger, null, qs.map(([qn, a]) => /* @__PURE__ */ import_react10.default.createElement(Row, { key: qn, title: qn }, /* @__PURE__ */ import_react10.default.createElement(Editable, { value: a })))) : /* @__PURE__ */ import_react10.default.createElement("p", { className: "muted" }, "Nothing in the answer bank yet. Hax adds to it as forms ask."));
 }
 function May() {
+  const ways = permissions?.ways ?? {};
   const ACTS = [
-    ["Apply to roles you have already said yes to", true],
-    ["Apply on the smaller boards without asking", true],
-    ["Send LinkedIn messages it wrote", false],
-    ["Chase employers who went quiet", true],
-    ["Add interviews to your calendar", true]
+    ["apply", "Apply to roles you have already said yes to"],
+    ["smaller_boards", "Apply on the smaller boards"],
+    ["message", "Send messages it wrote"],
+    ["chase", "Chase employers who went quiet"],
+    ["calendar", "Add interviews to your calendar"]
   ];
-  const [on, setOn] = (0, import_react10.useState)(Object.fromEntries(ACTS));
-  return /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement(Stagger, null, ACTS.map(([t]) => /* @__PURE__ */ import_react10.default.createElement(Row, { key: t, title: t, note: on[t] ? "Do it, tell me after" : "Ask me first", ask: false }, /* @__PURE__ */ import_react10.default.createElement(Toggle, { on: on[t], set: () => setOn({ ...on, [t]: !on[t] }) })))), /* @__PURE__ */ import_react10.default.createElement(H, null, "Always yours"), /* @__PURE__ */ import_react10.default.createElement("p", { className: "st-intro" }, "Signing anything, fees, accepting an offer, Indeed, your passwords."));
+  return /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement(Stagger, null, ACTS.map(([id, t]) => /* @__PURE__ */ import_react10.default.createElement(Row, { key: id, title: t, note: ways[id] === "tell_me_after" ? "Do it, tell me after" : "Ask me first", ask: false }, /* @__PURE__ */ import_react10.default.createElement("span", { className: "st-value muted" }, ways[id] === "tell_me_after" ? "Tells me after" : "Asks first")))), /* @__PURE__ */ import_react10.default.createElement(H, null, "Always yours"), /* @__PURE__ */ import_react10.default.createElement("p", { className: "st-intro" }, "Signing anything, fees, accepting an offer, Indeed, your passwords."));
 }
 function Accounts() {
-  return /* @__PURE__ */ import_react10.default.createElement(Stagger, null, [["OCS careers", "Signed in with Google"], ["Mitie careers", "Email and password"], ["Workday (Clarion)", "Signed in with Google"]].map(([s, how]) => /* @__PURE__ */ import_react10.default.createElement(Row, { key: s, title: s, note: how, ask: false }, /* @__PURE__ */ import_react10.default.createElement("button", { className: "st-btn" }, "Open"))));
+  return /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, accounts.length ? /* @__PURE__ */ import_react10.default.createElement(Stagger, null, accounts.map((a) => /* @__PURE__ */ import_react10.default.createElement(Row, { key: `${a.site}-${a.host}`, title: a.site || a.host, note: a.how ?? a.method ?? "Signed in", ask: false }, /* @__PURE__ */ import_react10.default.createElement("span", { className: "st-value muted" }, a.host)))) : /* @__PURE__ */ import_react10.default.createElement("p", { className: "muted" }, "No accounts Hax has made for you."));
 }
 function Notify() {
   const [n, setN] = (0, import_react10.useState)({ needs: true, reply: true, interview: true, daily: false });
@@ -13030,7 +13038,7 @@ async function op(body) {
 async function loadApp() {
   const brief = await read2("brief");
   const onboarding = await read2("onboarding").catch(() => null);
-  const [today2, roles2, profiles, people2, next, profile, saves, holds] = await Promise.all([
+  const [today2, roles2, profiles, people2, next, profile, saves, holds, bank2, accounts2, needs2] = await Promise.all([
     read2("today").catch(() => null),
     read2("roles").catch(() => null),
     read2("profiles").catch(() => null),
@@ -13038,9 +13046,12 @@ async function loadApp() {
     read2("next").catch(() => null),
     read2("profile").catch(() => null),
     read2("saves").catch(() => null),
-    read2("holds").catch(() => null)
+    read2("holds").catch(() => null),
+    read2("bank").catch(() => null),
+    read2("accounts").catch(() => null),
+    read2("needs").catch(() => null)
   ]);
-  return { brief, onboarding, today: today2, roles: roles2, profiles, people: people2, next, profile, saves, holds };
+  return { brief, onboarding, today: today2, roles: roles2, profiles, people: people2, next, profile, saves, holds, bank: bank2, accounts: accounts2, needs: needs2 };
 }
 async function loadOnboarding() {
   return read2("onboarding");

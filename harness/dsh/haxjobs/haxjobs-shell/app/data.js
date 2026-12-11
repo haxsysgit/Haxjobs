@@ -8,6 +8,10 @@ export let people = []
 export let lines = []
 export let groups = []
 export let gaps = []
+export let bank = { entries: [] }
+export let accounts = []
+export let permissions = null
+export let needs = null
 export let read = { text: '' }
 export let tracks = []
 export let counts = {}
@@ -119,6 +123,10 @@ export function fill(reads = {}) {
   ].filter((g) => g.facts.length)
   groups = derived.length ? [...derived, ...sections] : sections
   gaps = view?.gaps ?? []
+  bank = reads.bank ?? { entries: [] }
+  accounts = reads.accounts?.accounts ?? []
+  needs = reads.needs ?? null
+  permissions = reads.onboarding?.permissions ?? null
   read = {
     text: view?.read?.text ?? onboarding?.read?.text ?? '',
     ...(view?.read ?? {}),

@@ -21,12 +21,13 @@ export async function loadApp() {
   // The setup view also carries the one table of lines and their names; it is read even when setup is done, so Roles
   // and You use the pack's words. A pack without the file simply has none.
   const onboarding = await read('onboarding').catch(() => null)
-  const [today, roles, profiles, people, next, profile, saves, holds] = await Promise.all([
+  const [today, roles, profiles, people, next, profile, saves, holds, bank, accounts, needs] = await Promise.all([
     read('today').catch(() => null), read('roles').catch(() => null), read('profiles').catch(() => null),
     read('people').catch(() => null), read('next').catch(() => null), read('profile').catch(() => null),
-    read('saves').catch(() => null), read('holds').catch(() => null),
+    read('saves').catch(() => null), read('holds').catch(() => null), read('bank').catch(() => null),
+    read('accounts').catch(() => null), read('needs').catch(() => null),
   ])
-  return { brief, onboarding, today, roles, profiles, people, next, profile, saves, holds }
+  return { brief, onboarding, today, roles, profiles, people, next, profile, saves, holds, bank, accounts, needs }
 }
 
 /** The same read of the setup alone, after an answer, so the next card is the pack's own next. */
