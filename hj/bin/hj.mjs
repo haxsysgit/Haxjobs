@@ -163,6 +163,7 @@ import { profileList, showProfile, loadProfiles, route, asRouteText, gate, asGat
 import { readChain, asChainText } from '../lib/assess/records.mjs'
 import { saveForm, saveSource } from '../lib/assess/form.mjs'
 import { saveFacts } from '../lib/assess/facts.mjs'
+import { briefFor, saveSecond, asSecondText } from '../lib/assess/second.mjs'
 
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
@@ -240,6 +241,7 @@ const USAGE = `usage:
   hj assess form <app_id> [--url <form URL>] [--file <page text>] [--dry-run]   the application form's questions, saved as assess/form.md
   hj assess source <app_id> --url <url> | --file <text file> --name <label> [--dry-run]   a pay listing, review page or the employer's pages, saved under assess/sources/
   hj assess facts <app_id> --file <input.json> --model <id> [--by agent|owner] [--dry-run] [--json]   the advert read into quoted fields, checked by code
+  hj assess second <app_id> [--file <labels.json> --reader "<model>, fresh context" --model <id>] [--dry-run]   the blind second reading, or its recorded answer
   hj profile gates --min-hours <n> --min-rate <n> --zero-hour refuse|allow --licence name_missing|skip --why "<words>" [--dry-run]
   hj onboard ask --about <path> --line "<their line>" [--question "<wording>"] [--dry-run]
   hj onboard note --kind <kind> --about <path> --line "<their line>" --note "<what Hax noticed>" [--dry-run]
@@ -961,6 +963,22 @@ async function assessCmd(sub, { pos, opt }) {
     const r = await saveSource(root, pos[0], { url: opt.url ?? null, file: opt.file ?? null, name: opt.name ?? null, dryRun: dry(opt) })
     if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
     console.log(`${r.dry_run ? 'dry run: would write' : 'wrote'} ${r.file} (${r.chars} characters, ${r.how})${r.dry_run ? '; nothing written' : ''}`)
+    return
+  }
+  if (sub === 'second') {
+    if (!pos[0]) usage('assess second needs an app_id')
+    if (!opt.file) {
+      const r = briefFor(root, pos[0])
+      console.log(opt.json ? JSON.stringify({ app_id: pos[0], brief: r.brief }, null, 1) : r.brief)
+      return
+    }
+    if (!opt.reader) usage('assess second --file needs --reader "<model>, fresh context"')
+    if (!opt.model) usage('assess second --file needs --model <id> (the agent model recording it)')
+    let labels
+    try { const parsed = JSON.parse(readFileSync(opt.file, 'utf8').replace(/^\uFEFF/, '')); labels = Array.isArray(parsed) ? parsed : parsed.labels } catch (err) { console.error('assess second: ' + opt.file + ' is not valid JSON: ' + err.message); process.exit(1) }
+    const r = saveSecond(root, pos[0], labels, { reader: opt.reader, by: opt.by ?? 'agent', model: opt.model, dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r.data, null, 1)); return }
+    console.log(asSecondText(r))
     return
   }
   if (sub === 'facts') {
