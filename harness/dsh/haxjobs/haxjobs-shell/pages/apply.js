@@ -127,6 +127,12 @@
               inject: () => ({ select, hooks: { campaign, theme: themeStore } }),
             }, View)))
           }
+          // Plan 016 S2: setup and onboarding, a page of its own while onboarding.json is not done. It is the first thing
+          // a new person sees, and the only thing they need: each answer is an op, and the page re-reads the same view.
+          ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
+            name: 'main', key: KEY('onboarding'), locale: NS,
+            inject: () => ({ select, reload: refresh, openChat, openHome, hooks: { campaign, theme: themeStore, motion: motionStore } }),
+          }, OnboardingPage)))
           // 017i: the four places the rail opens. Today, Your search, You, Plan.
           for (const [id, ViewPage] of [['today', TodayPage], ['search', SearchView], ['you', YouProfilePage], ['plan', PlanView]]) {
             ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
@@ -167,8 +173,18 @@
             ctx.inject(['uiWorkspace'], (c3) => { navigation = c3.uiWorkspace; return () => { navigation = null } })
           }
 
-          refresh()
-          // Plan 029 C1: open the day's chat at start (the old Today page is gone).
+          // Plan 016: a person whose setup is not done opens on the setup page, not in a chat. The read is what decides,
+          // so it comes before either; everything else opens the day's chat as before (Plan 029 C1).
+          const start = async () => {
+            try { await refresh() } catch {}
+            const view = campaign.getSnapshot()?.onboarding
+            if (view && view.state && view.state !== 'done') {
+              try { ctx.layout.selectPanel(KEY('onboarding')) } catch (error) { console.warn('haxjobs-shell: could not open setup', error) }
+              return
+            }
+            open()
+          }
+          // Plan 029 C1: open the day's chat at start (the old Today page is gone, and the home chat with it).
           let tries = 100
           const open = () => {
             let ok = false
@@ -182,7 +198,7 @@
               try { ctx.layout.selectPanel(null) } catch {}
             }
           }
-          setTimeout(open, 0)
+          setTimeout(start, 0)
         } catch (error) {
           console.error('haxjobs-shell: apply failed', error)
           throw error

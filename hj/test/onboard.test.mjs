@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { initPackAt, initPerson } from '../lib/init.mjs'
-import { answer, answersOf, ask, asGapsText, BUDGET, gaps, nextScreen, pathTable, read, set, setPath, view } from '../lib/onboard.mjs'
+import { answer, answersOf, ask, asGapsText, BUDGET, finish, firstThree, gaps, nextScreen, pathTable, read, set, setPath, view } from '../lib/onboard.mjs'
 import { modelAdd } from '../lib/modelset.mjs'
 import { get as modelGet, loadModel } from '../lib/model.mjs'
 import { loadProfiles } from '../lib/profile.mjs'
@@ -218,7 +218,7 @@ test('the six things land where the plan says, and nothing else appears in the m
     assert.equal(modelGet(p.root, 'preference/location.home').value, 'Barking')
     assert.deepEqual(modelGet(p.root, 'preference/location.places').value, ['Barking'])
     assert.deepEqual(modelGet(p.root, 'preference/location.commute_ok').value, ['Up to 1 hour'])
-    assert.equal(at('rtw', 'yes').next, 'path-questions')
+    assert.equal(at('rtw', 'yes').next, 'soon')
     assert.equal(modelGet(p.root, 'person/right-to-work.sponsorship_now').value, false)
     assert.equal(modelGet(p.root, 'person/right-to-work.public_wording').meta.usage, 'usable')
     assert.equal(modelGet(p.root, 'person/right-to-work.route').ok, false, 'nothing is guessed about the route')
@@ -307,8 +307,9 @@ test('a person with full right to work is not stopped by a posting that offers n
 test('a reload lands on the same screen, and the view carries the table the page draws from', () => {
   const p = pack()
   try {
-    assert.equal(view(p.root).next, 'path')
+    assert.equal(view(p.root).next, 'hello')
     setPath(p.root, { ...W016, path: 'school' })
+    assert.equal(view(p.root).next, 'name')
     answer(p.root, { ...W016, key: 'name', value: 'Ada' })
     let v = view(p.root)
     assert.equal(v.next, 'where')
@@ -321,9 +322,9 @@ test('a reload lands on the same screen, and the view carries the table the page
     for (const q of v.flow.questions) assert.ok(!q.question.includes('\u2014'), 'no em dashes in question text')
     answer(p.root, { ...W016, key: 'place', value: 'Barking' })
     answer(p.root, { ...W016, key: 'rtw', value: 'limits' })
-    assert.equal(view(p.root).next, 'path-questions')
+    assert.equal(view(p.root).next, 'age18')
     answer(p.root, { ...W016, key: 'age18', value: 'no' })
-    assert.equal(view(p.root).next, 'path-questions')
+    assert.equal(view(p.root).next, 'finish')
     answer(p.root, { ...W016, key: 'finish', value: 'next-year' })
     assert.equal(view(p.root).next, 'done')
     // A CV makes the depth standard.
@@ -344,5 +345,38 @@ test('the answers of a pack are the page own map, and the questions list keeps t
     assert.deepEqual(Object.keys(answersOf(state)), ['path', 'name'])
     assert.equal(answersOf(state).name, 'Ada')
     assert.equal(nextScreen(state), 'where')
+  } finally { p.done() }
+})
+
+test('the first three: the best roles still to send, and finish accepts them for a person with no CV', () => {
+  const p = pack()
+  try {
+    setPath(p.root, { ...W016, path: 'uni' })
+    answer(p.root, { ...W016, key: 'rtw', value: 'yes' })
+    answer(p.root, { ...W016, key: 'want', value: ['analysis'] })
+    assert.deepEqual(firstThree(p.root).roles, [])
+    const line = (app, verdict, score, company, ts) => JSON.stringify({ ts, event: 'role/scored', app_id: app, campaign_id: 'x', model_revision: 1, by: 'agent', model: 'deepseek-flash', company, role: 'Analyst', url: 'https://example.test/' + app, first_seen_at: ts.slice(0, 10), verdict, score, track: 't1' })
+    writeFileSync(join(p.root, 'campaign', 'timeline.jsonl'), [
+      line('2026-12-11-a', 'APPLY', 80, 'Acme', '2026-12-11T09:00:00Z'),
+      line('2026-12-11-b', 'APPLY', 90, 'Bolt', '2026-12-11T10:00:00Z'),
+      line('2026-12-11-c', 'MAYBE', 60, 'Cyan', '2026-12-11T11:00:00Z'),
+      line('2026-12-11-d', 'SKIP', 10, 'Nope', '2026-12-11T12:00:00Z'),
+      line('2026-12-11-e', 'APPLY', 70, 'Done', '2026-12-11T13:00:00Z'),
+    ].join('\n') + '\n')
+    const first = firstThree(p.root)
+    assert.deepEqual(first.roles.map((r) => r.app_id), ['2026-12-11-b', '2026-12-11-a', '2026-12-11-e'])
+    assert.equal(first.ready, true)
+    assert.equal(first.scored, 5)
+    // a sent role is no longer a card
+    writeFileSync(join(p.root, 'campaign', 'timeline.jsonl'), [
+      line('2026-12-11-a', 'APPLY', 80, 'Acme', '2026-12-11T09:00:00Z'),
+      line('2026-12-11-b', 'APPLY', 90, 'Bolt', '2026-12-11T10:00:00Z'),
+      line('2026-12-11-c', 'MAYBE', 60, 'Cyan', '2026-12-11T11:00:00Z'),
+      JSON.stringify({ ts: '2026-12-11T14:00:00Z', event: 'application/submitted', app_id: '2026-12-11-b', campaign_id: 'x', model_revision: 1, by: 'owner', model: 'haxjobs-app', submitted_at: '2026-12-11', treatment: 'T1', source: 'ashby', first_seen_at: '2026-12-11' }),
+    ].join('\n') + '\n')
+    assert.deepEqual(firstThree(p.root).roles.map((r) => r.app_id), ['2026-12-11-a', '2026-12-11-c'])
+    // finish: the gates are set, one line of work is kept, three roles are scored, so the first session can end
+    const done = finish(p.root, { dryRun: true })
+    assert.equal(done.state, 'done')
   } finally { p.done() }
 })

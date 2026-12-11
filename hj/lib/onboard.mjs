@@ -10,7 +10,7 @@ import { PATH } from '../model/schema/types.mjs'
 import { loadModel } from './model.mjs'
 import { display, paths } from './root.mjs'
 import { readdirSync, statSync } from 'node:fs'
-import { readTimeline } from './timeline.mjs'
+import { readTimeline, roleStates } from './timeline.mjs'
 import { checkProfiles, loadProfiles } from './profile.mjs'
 import { build } from '../model/build.mjs'
 import { mayGoOut, resolve } from '../model/lib/objects.mjs'
@@ -283,11 +283,14 @@ export function finish(root, { now = new Date(), dryRun = false } = {}) {
     const v = rtw.ok ? (rtw.value ?? rtw.object?.values ?? null) : null
     const known = v && ['public_wording', 'route', 'sponsorship_now', 'sponsorship_later', 'uk_residence'].some((k) => v[k] !== undefined && v[k] !== null && v[k] !== '')
     if (!known) problems.push('the gates are not set: person/right-to-work holds no answer; ask the right-to-work question first')
-    // 3. one piece of work appraised: who used it, and whether it is still running
+    // 3. one piece of work appraised (who used it, and whether it is still running), or, for a person who started
+    // with no CV, the three roles setup showed them: the quick depth has no appraised work to point at (Plan 016).
     const appraised = Object.entries(model.objects ?? {})
       .filter(([id]) => /^(achievement|project)\//.test(id))
       .some(([, o]) => (o.values?.details ?? []).some((d) => d.used_by && d.in_production !== undefined && d.in_production !== null))
-    if (!appraised) problems.push('no piece of work is appraised yet: one detail needs used_by and in_production (who used it, and whether it still runs)')
+    let scoredForFirst = 0
+    try { scoredForFirst = readTimeline(paths(root).timeline).events.filter((e) => e.event === 'role/scored').length } catch { scoredForFirst = 0 }
+    if (!appraised && scoredForFirst < 3) problems.push('no piece of work is appraised yet: one detail needs used_by and in_production (who used it, and whether it still runs), or three scored roles from setup')
   }
   // 4. one profile kept
   let kept = 0
@@ -386,6 +389,7 @@ export function view(root, { now = new Date() } = {}) {
     depth: state?.depth ?? 'quick',
     answers: answersOf(state),
     next: nextScreen(state, flow),
+    first: firstThree(root, { now }),
     flow,
     label: LABELS[first] ?? null,
     step: STEPS[first] ?? null,
@@ -774,7 +778,8 @@ export function nextScreen(state, table = pathTable()) {
     if (Array.isArray(v)) return v.length > 0
     return v !== ''
   }
-  if (!state.path) return 'path'
+  // The very first card is Hello; once any answer is in, a reload goes to the next thing to answer.
+  if (!state.path) return Object.keys(a).length ? 'path' : 'hello'
   if (!has('name')) return 'name'
   if (!has('place')) return 'where'
   if (!has('rtw')) return 'rtw'
@@ -782,7 +787,7 @@ export function nextScreen(state, table = pathTable()) {
   for (const q of chosen?.questions ?? []) {
     if (q.optional) continue
     if (q.when && !(q.when.equals ?? []).includes(a[q.when.key]?.value)) continue
-    if (!has(q.key)) return 'path-questions'
+    if (!has(q.key)) return q.key
   }
   if (!has('cv') && !has('last_role') && !has('linkedin')) return 'done'
   if (!has('want')) return 'want'
@@ -795,4 +800,38 @@ export function nextScreen(state, table = pathTable()) {
 /** The answers as { key: value }, for the page. */
 export function answersOf(state) {
   return Object.fromEntries(Object.entries(state?.answers ?? {}).map(([k, v]) => [k, v.value]))
+}
+
+// ---- Plan 016 S5: the first three roles, and the end of the first session ----
+
+/**
+ * The first three roles for the deck: the best scored roles (APPLY first, then MAYBE) that are not submitted, held or
+ * skipped, newest first among equal scores. Each names the line of work its profile covers, so the card can say it.
+ */
+export function firstThree(root, { limit = 3, now = new Date() } = {}) {
+  const p = paths(root)
+  let rows = []
+  try { rows = roleStates(readTimeline(p.timeline).events, now) } catch { rows = [] }
+  let profiles = []
+  try { profiles = loadProfiles(root).profiles } catch { profiles = [] }
+  const lineOf = (r) => {
+    const x = profiles.find((q) => q.id === r.profile) ?? profiles.find((q) => (q.from_tracks ?? []).includes(r.track))
+    return x ? { id: x.id, name: x.name } : null
+  }
+  // Only a role still to send is a card: one already sent, held, saved for later or skipped is not a first pick.
+  const open = rows
+    .filter((r) => (r.verdict === 'APPLY' || r.verdict === 'MAYBE') && r.state === 'to_send' && !r.sent_at)
+    .sort((a, b) => (Number(b.score ?? 0) - Number(a.score ?? 0)) || String(b.first_seen_at ?? '').localeCompare(String(a.first_seen_at ?? '')))
+  const picked = open.slice(0, limit).map((r) => ({
+    app_id: r.app_id, company: r.company ?? null, role: r.role ?? null, url: r.url ?? null,
+    verdict: r.verdict ?? null, score: r.score ?? null, first_seen_at: r.first_seen_at ?? null,
+    line: lineOf(r), why: r.why ?? null,
+  }))
+  return {
+    roles: picked,
+    ready: picked.length > 0,
+    scored: rows.filter((r) => r.verdict === 'APPLY' || r.verdict === 'MAYBE' || r.verdict === 'SKIP').length,
+    open: open.length,
+    state: read(root)?.state ?? 'done',
+  }
 }

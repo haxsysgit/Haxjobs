@@ -1004,6 +1004,23 @@ test('C2: people group by company, the fullest first', () => {
   assert.deepEqual(plain(peopleGroups(undefined)), [])
 })
 
+test('C4: the modelling plan\'s proposed rules come with their index and answer', () => {
+  const { proposalsOf } = loadClient().shape
+  const modelling = { plan: { proposed_rules: [
+    { text: 'A role asking for a degree is a SKIP', why: 'It has never got past that', raised_by: 'hax', answer: null },
+    { text: 'A role below the pay floor is a SKIP', why: 'The floor', raised_by: 'hax', answer: 'yes', words: 'yes, that is right' },
+  ] } }
+  const out = plain(proposalsOf(modelling))
+  assert.equal(out.rules.length, 2)
+  assert.equal(out.rules[0].index, 0)
+  assert.equal(out.rules[0].answer, null)
+  assert.equal(out.rules[1].answer, 'yes')
+  assert.equal(out.rules[1].words, 'yes, that is right')
+  assert.deepEqual(plain(proposalsOf(null)), { plan: null, rules: [] })
+  assert.deepEqual(plain(proposalsOf({ plan: null })), { plan: null, rules: [] })
+  assert.deepEqual(plain(proposalsOf({ plan: { proposed_rules: [] } })), { plan: { proposed_rules: [] }, rules: [] })
+})
+
 test('C4: a gap becomes a plain question, and the bank answer is the fact it names', () => {
   const { gapQuestion, bankAnswer } = loadClient().shape
   assert.equal(gapQuestion({ label: 'No employed analytics role' }), 'Do you have employed analytics role?')
@@ -1168,23 +1185,49 @@ test('021: the view payload becomes the screen data: stepper states, answered qu
 })
 
 
-test('021: the pane draws the stepper, the quoted lines, the model labels and the later list', () => {
-  const { onboardingPane } = loadClient().shape
-  const Pane = onboardingPane()
-  const v = {
-    state: 'questions', label: 'Questions', step: { step: 'Hax asks about six questions', tool: 'onboard skill' },
-    questions_asked: 1, of_about: 6,
-    stepper: [{ id: 'material', label: 'Your material', current: true, past: false }, { id: 'questions', label: 'Questions', current: false, past: false }],
-    questions: [{ n: 1, about: 'view/objective', line: 'I want a career in data and analysis.', question: 'What are you after now?', open: true }],
-    documents: [{ stored: 'cv.txt', read: true }],
-    model: { revision: 3, items: [{ id: 'experience/acme', type: 'experience', title: 'Business analyst', line: 'Digitised the stock records.', origin_label: 'CV says', asking: false }] },
-    notes: [{ id: 'note-1', kind: 'unmeasured', note: 'No number behind the stock records.' }], gaps: [], profiles: [], scored: 0,
+// Plan 016 S2: the setup flow, from the one table of paths and questions.
+const FLOW = JSON.parse(readFileSync(join(DIR, '..', '..', '..', '..', 'hj', 'lib', 'onboard-paths.json'), 'utf8'))
+
+test('016: the setup cards follow the path, and its own questions sit after right to work', () => {
+  const { onboardingScreens, onboardingAt } = loadClient().shape
+  const view = {
+    state: 'questions', path: 'uni', next: 'year',
+    answers: { name: 'Ada', place: 'Barking', travel: '1-hour', rtw: 'yes' },
+    flow: FLOW,
   }
-  const tree = Pane({ data: { onboarding: v }, reload: () => {}, select: () => {} })
-  // The stand-in React returns [type, props, ...children]; join every string it holds.
-  const text = (node) => Array.isArray(node) ? node.map(text).join(' ') : (typeof node === 'string' ? node : '')
-  const said = text(tree)
-  for (const part of ['Your first session', 'Questions', 'I want a career in data and analysis.', 'What are you after now?', 'Business analyst', 'CV says', 'Hax will ask later', 'No number behind the stock records.', 'Add a document', 'Talk to Hax']) {
-    assert.ok(said.includes(part), `the pane draws "${part}"`)
+  const screens = onboardingScreens(view)
+  assert.deepEqual(plain(screens.map((s) => s.id)), ['hello', 'path', 'name', 'where', 'rtw', 'year', 'international', 'done', 'want', 'when', 'doors', 'understood', 'may', 'deck'])
+  assert.equal(onboardingAt(view), 5)
+  // the visa date is asked only of an international student
+  const international = { ...view, answers: { ...view.answers, international: 'yes' } }
+  assert.ok(onboardingScreens(international).some((s) => s.id === 'visa_until'))
+  assert.ok(!screens.some((s) => s.id === 'visa_until'))
+  // a school student is never asked about a visa or a year
+  const school = { ...view, path: 'school', next: 'age18' }
+  assert.deepEqual(plain(onboardingScreens(school).map((s) => s.id)), ['hello', 'path', 'name', 'where', 'rtw', 'age18', 'finish', 'done', 'want', 'when', 'doors', 'understood', 'may', 'deck'])
+})
+
+test('016: the first unanswered card is where a reload lands', () => {
+  const { onboardingAt } = loadClient().shape
+  const base = { state: 'questions', path: 'now', answers: { name: 'Ada', place: 'Barking', rtw: 'yes' }, flow: FLOW }
+  assert.equal(onboardingAt({ ...base, next: 'soon' }), 5)
+  assert.equal(onboardingAt({ ...base, next: 'deck' }), 13)
+  assert.equal(onboardingAt({ ...base, next: 'nowhere' }), 0)
+})
+
+test('016: Here is what I understood says each answer back, with the card to edit it', () => {
+  const { onboardingSummary } = loadClient().shape
+  const view = {
+    state: 'questions', path: 'uni',
+    answers: { name: 'Ada', place: 'Barking', travel: '1-hour', rtw: 'yes', want: ['analysis', 'support'], when: 'part-time', start: 'now', doors: ['food-hygiene'] },
+    flow: FLOW,
   }
+  const rows = plain(onboardingSummary(view))
+  assert.deepEqual(rows.map((r) => r.id), ['path', 'where', 'rtw', 'want', 'when', 'doors'])
+  assert.equal(rows[0].text, 'At university')
+  assert.equal(rows[1].text, 'In Barking, 1 hour away')
+  assert.equal(rows[2].text, 'Yes')
+  assert.match(rows[3].text, /^Looking for Data and analysis, IT and tech support$/)
+  assert.equal(rows[4].text, 'Part time, starting now')
+  assert.equal(rows[5].text, 'Doors open: Food hygiene')
 })

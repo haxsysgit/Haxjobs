@@ -66,6 +66,49 @@ function interviewBrief(root, r, person) {
   ].join('\n')
 }
 
+
+    /** Plan 016 S3: Hax reads what the person gave it, drafts the model, and keeps what it needs to ask. */
+    function onboardReadBrief(root) {
+      const first = String(paths(root).person?.full_name ?? 'the person').split(' ')[0] || 'the person'
+      return [
+        'Read the material ' + first + ' gave Hax and draft the model from it, as the onboard skill\'s reading step says.',
+        '',
+        'First list your steps with todo_write, and keep the list current as you work.',
+        'document_list, then document_text for every document. Read all of it, not the preview, if the preview is cut.',
+        'model_add for each object the document supports: person/identity, person/contact, each experience, education, project, skill and achievement.',
+        'Every value names the document as its source (--source-id source/document-<date>-<slug>), status document_reported, usage confirm_first, and --why quoting the line it came from.',
+        'A value the material does not hold is left out. Never add a date, employer, number, team size or technology the document does not say.',
+        'For each thing that needs the person, onboard_note with its kind, the model path and their own line. At most three of those become questions in the flow: onboard_ask with the wording.',
+        'Then say in one line what you read, for example "3 jobs, 4 projects, 22 skills", and which lines of work it points to.',
+        '',
+        'Nothing is sent, and no base CV is made in setup. End with log_entry: what was read, the objects added, the notes kept.',
+      ].join(String.fromCharCode(10))
+    }
+
+    /** Plan 016 S5: Hax finds, gates and scores the first three roles, so setup can show a real deck. */
+    function onboardFirstBrief(root) {
+      const p = paths(root)
+      const first = String(p.person?.full_name ?? 'the person').split(' ')[0] || 'the person'
+      const person = p.root
+      return [
+        'Find and check ' + first + '\'s first three roles, the ones setup shows them as a deck.',
+        '',
+        'First list your steps with todo_write, and keep the list current as you work.',
+        'What they want and where: model_get person/identity.full_name, preference/location.home and .commute_ok, and person/availability.work_schedule. profile list names the lines they chose.',
+        'Find real roles open now, in those lines, around their place:',
+        '- the pack\'s watch sources are campaign/watch/sources.json. If it lists companies, run: node campaign/bin/watch.mjs --person ' + person + ' (a sweep writes today\'s inbox under campaign/watch/inbox).',
+        '- if it lists none, add the employers who hire in their lines: node campaign/bin/watch.mjs --person ' + person + ' --probe <slug> (Ashby, Greenhouse and Lever boards), then sweep; or find public postings with the web tools and take their URLs.',
+        'For each candidate, at most twelve, the best first:',
+        '1. posting_save <app_id> --url <posting> (app_id is YYYY-MM-DD-company-role, the day it was first seen);',
+        '2. posting_gates for the saved posting: a fail is a SKIP, and you name the gate;',
+        '3. profile route with the posting title, and profile gate for a hands-on line, when it gives you hours or pay;',
+        '4. the fit rules (the fit skill): the gates, then the four tests, then role/scored with verdict, score, url, company, role, first_seen_at and track or profile.',
+        'Stop when three roles are APPLY or MAYBE and pass every gate. A role whose evidence the person does not have is not one of the three.',
+        'Then say in one line which three they are. Never apply, send, open a form or message anyone: nothing is sent during onboarding.',
+        'End with log_entry: the three roles, their scores, the gates read, and what you did not score.',
+      ].join(String.fromCharCode(10))
+    }
+
 export const OPS = Object.freeze({
   not_for_me: {
     label: 'Not this one', kind: 'instant', needs: ['app_id'], undo: 'bring_back',
@@ -174,10 +217,9 @@ export const OPS = Object.freeze({
       const index = Number.isInteger(a.index) ? a.index : rules.findIndex((x) => x.text === a.id)
       if (!rules[index]) return { ok: false, error: 'there is no proposed rule with that id' }
       const answers = rules.map((x, i) => ({ index: i, answer: i === index ? (a.agree ? 'yes' : 'no') : (x.answer ?? null), words: i === index ? (a.words ?? null) : (x.words ?? null) }))
-      const open = answers.filter((x) => !x.answer)
-      if (open.length) return { ok: false, error: `the person answers each proposed rule; still open: ${open.map((x) => x.index).join(', ')}` }
-      const out = modellingAgree(root, { rules: answers, model: 'haxjobs-app', reason: 'agreed in the app', now: w.now })
-      return { ok: true, said: out.plan?.agreed?.by === 'person' ? 'Recorded' : 'Recorded', revision: out.revision, plan: out.plan }
+      // Part A slice 3: one rule's answer is recorded on its own; the plan is agreed only when every rule has one.
+      const out = modellingAgree(root, { rules: answers, model: 'haxjobs-app', reason: 'answered in the app', partial: true, now: w.now })
+      return { ok: true, said: 'Recorded', revision: out.revision, agreed: out.plan?.agreed?.by === 'person', open: answers.filter((x) => !x.answer).map((x) => x.index), plan: out.plan }
     },
   },
   onboard_path: {
@@ -197,6 +239,16 @@ export const OPS = Object.freeze({
       const out = answerOnboarding(root, { key: a.key, value: a.value, by: w.by, model: w.model, now: w.now, dryRun: w.dryRun })
       return { said: 'Answered ' + out.key, key: out.key, value: out.value, paths: out.wrote, next: out.next, state: out.state, file: out.file }
     },
+  },
+  onboard_read: {
+    label: 'Read what I have given you', kind: 'task', needs: [], result: 'model/',
+    does: 'Hax reads the CV or whatever the person gave, drafts the model from it, and keeps the few questions it still needs (Plan 016). Its steps show in the op lane; nothing is sent.',
+    plan: (root) => ({ says: 'Read the material and draft the model', title: 'Reading your CV', prompt: onboardReadBrief(root) }),
+  },
+  onboard_first: {
+    label: 'Find my first three', kind: 'task', needs: [], result: 'campaign/timeline.jsonl',
+    does: 'Hax finds real roles in the person\'s lines and place, gates each one and scores the best three, so setup can show a deck of real roles (Plan 016). Nothing is applied for.',
+    plan: (root) => ({ says: 'Find and check the first three roles', title: 'Finding your first three', prompt: onboardFirstBrief(root) }),
   },
   prepare_interview: {
     label: 'Prepare me', kind: 'task', needs: ['app_id'], result: 'interview.md',

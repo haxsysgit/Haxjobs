@@ -4,19 +4,23 @@
 //   node campaign/bin/watch.mjs --seed     first run: mark everything seen, report only roles under 72h old
 //   node campaign/bin/watch.mjs --probe a b c   try each slug on Ashby, Greenhouse, Lever; add hits to sources
 //   node campaign/bin/watch.mjs --only <slug>   check one source only (e.g. --only jobs.ocs.com)
+//   node campaign/bin/watch.mjs --person <folder>   a person's pack instead of this checkout's campaign (Plan 016)
 // Reads campaign/watch/sources.json, keeps campaign/watch/seen.json, appends to campaign/watch/inbox/<date>.md.
 // Public feeds only (campaign/bin/lib/feeds.mjs: Ashby, Greenhouse, Lever, Workable, Pinpoint, Recruitee,
 // SmartRecruiters, BambooHR, Teamtailor, Workday, Eploy). No sign-in, no personal data sent. 12 boards at a time.
 // A source may carry its own "filters" (merged over the shared ones, plus min_hours and drop_driving_licence): OCS
 // on Eploy watches London cleaning and kitchen porter roles of 20 hours or more (owner, 2026-11-23; 30 from 2026-11-20).
 import { readFileSync, writeFileSync, mkdirSync, existsSync, appendFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ATS, mapLimit, matcher, keepJob, timelineIndex } from './lib/feeds.mjs'
 import { checkListing } from './lib/posting.mjs'
 import { ashbyForm, isKnockout } from '../../hj/lib/assess/form.mjs'
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
+// Plan 016: --person <folder> reads and writes that person's own pack (the app's workspace), so the watch tower can
+// serve a new person as well as the campaign in this checkout. With no --person the campaign here is used, as before.
+const personArg = process.argv.includes('--person') ? process.argv[process.argv.indexOf('--person') + 1] : null
+const root = personArg ? resolve(personArg) : join(dirname(fileURLToPath(import.meta.url)), '../..')
 const dir = join(root, 'campaign/watch')
 const sourcesFile = join(dir, 'sources.json')
 const seenFile = join(dir, 'seen.json')

@@ -1,9 +1,7 @@
 
-    /** Today becomes the first session while onboarding is unfinished. */
-    function TodayPage(props) {
-      const data = props.useCampaign((s) => s)
-      return onboardingOpen(data) ? h(OnboardingPane, { ...props, data }) : h(TodayView, props)
-    }
+    // Plan 016: setup is its own page now, opened at start while onboarding.json is not done (pages/apply.js). Today is
+    // Today, so the rail's Today never turns into a wizard.
+    function TodayPage(props) { return h(TodayView, props) }
 
     function TodayView({ useCampaign, useTheme, useSessions, useWorkspaces, useSessionStatus, SessionProvider, renderSlot, retain, openChat: openChatProp, select, reload }) {
       const data = useCampaign((s) => s)
