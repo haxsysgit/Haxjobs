@@ -9,7 +9,7 @@ import { writePerson } from './helpers.mjs'
 import { initPackAt } from '../lib/init.mjs'
 import { answer, firstThree, needs, note, read, setPath } from '../lib/onboard.mjs'
 import { loadProfiles } from '../lib/profile.mjs'
-import { readTimeline, roleStates } from '../lib/timeline.mjs'
+import { append, readTimeline, roleStates } from '../lib/timeline.mjs'
 import { OPS, listOps, planOp, runOp } from '../lib/ops.mjs'
 
 const HJ = join(import.meta.dirname, '..', 'bin', 'hj.mjs')
@@ -281,6 +281,7 @@ test('Plan 016: answering the Hax still needs card is an op that writes one view
 
 test('Plan 029: I sent it records the application, and a second press is refused', () => {
   const root = campaign()
+  append(join(root, 'campaign', 'timeline.jsonl'), { ts: '2026-12-05T12:00:00Z', event: 'application/staged', app_id: TO_SEND, campaign_id: 'c1', model_revision: 18, by: 'agent', model: 'deepseek-flash', company: 'Acme', role: 'Analyst', url: 'https://x.test/' + TO_SEND, profile: 'analysis', cv_variant: 'analysis', claim_states_used: ['user_reported'], draft_sha: 'd', pack_sha: 'p' }, { campaignId: 'c1', packFrom: null, profiles: ['analysis'] })
   const sent = runOp(root, 'mark_sent', { app_id: TO_SEND }, W)
   assert.equal(sent.wrote, true)
   assert.equal(sent.submitted_at, '2026-12-06')
@@ -293,13 +294,18 @@ test('Plan 029: I sent it records the application, and a second press is refused
   assert.throws(() => runOp(root, 'mark_sent', { app_id: TO_SEND }, W), /already marked sent/)
 })
 
+test('Plan 029: I sent it refuses a role with no staged pack', () => {
+  const root = campaign()
+  assert.throws(() => runOp(root, 'mark_sent', { app_id: TO_SEND }, W), /no staged pack/)
+})
+
 test('Plan 029: the walkthrough prepares the role, opens the form, asks for what is missing and stops before Submit', () => {
   const root = campaign()
   const plan = planOp(root, 'walk_application', { app_id: TO_SEND }, { now: NOW })
   assert.equal(plan.kind, 'task')
   assert.equal(plan.title, 'Walking through Acme, Analyst')
   assert.match(plan.prompt, /Prepare the role exactly as the prepare_role brief says/)
-  assert.match(plan.prompt, /open the application URL with the HaxJobs browser/)
+  assert.match(plan.prompt, /open the application URL with the browser tool that is mounted/)
   assert.match(plan.prompt, /ask .* one short question in the thread/)
   assert.match(plan.prompt, /Never solve a CAPTCHA/)
   assert.match(plan.prompt, /never click Submit/)

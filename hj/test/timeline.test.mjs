@@ -128,7 +128,7 @@ test('status: APPLY or MAYBE roles not yet submitted are due 72 hours after firs
 test('CLI: hj timeline add fills ts, campaign_id and model_revision, and refuses bad input', () => {
   const { root, timeline } = tempRoot()
   const run = (args) => execFileSync(process.execPath, [HJ, ...args], { cwd: root, env: { ...process.env, HJ_ROOT: '' }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
-  const out = run(['timeline', 'add', 'role/scored', '--app', '2026-11-04-acme-ai-engineer', '--by', 'agent', '--model', 'deepseek-flash',
+  const out = run(['timeline', 'add', 'role/scored', '--app', '2026-11-04-acme-ai-engineer', '--by', 'agent', '--model', 'deepseek-flash', '--field', 'ts=2026-11-04T00:00:00Z',
     '--field', 'company=Acme', '--field', 'role=AI Engineer', '--field', 'url=https://jobs.example.com/acme/1',
     '--field', 'first_seen_at=2026-11-04', '--field', 'verdict=APPLY', '--field', 'score=80', '--field', 'profile=ai-agents', '--field', 'found_via=feed:ashby'])
   assert.match(out, /added role\/scored/)

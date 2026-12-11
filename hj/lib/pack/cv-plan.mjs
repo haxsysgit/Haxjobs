@@ -7,6 +7,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { withLock } from '../lock.mjs'
 import { CODE_ROOT } from '../code.mjs'
 import { paths } from '../root.mjs'
@@ -134,7 +135,7 @@ export function buildCvPlan(root, appId, { plan: override = null } = {}) {
   if (skillText.length && !groups.has('skills')) lines.push('', '## Skills', '', 'Skills: ' + skillText.join(', '))
   const text = lines.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n'
   const data = {
-    app_id: appId, profile: plan.profile, skeleton, projects_first: projectsFirst,
+    app_id: appId, profile: plan.profile, skeleton, projects_first: projectsFirst, cv_sha: createHash('sha256').update(text).digest('hex'),
     units: [...kept.values()].map((u) => ({ id: u.id, base: u.base, kind: u.kind, text: u.text, claims: u.claims, score: Math.round(u.score * 1000) / 1000, kept: true, imported: Boolean(u.imported), section: u.section, parent: u.parent })),
     dropped: pool.filter((u) => !kept.has(u.id)).map((u) => ({ id: u.id, base: u.base, text: u.text, score: Math.round(u.score * 1000) / 1000 })),
     order: sectionOrder, skills: skillText, headline, imported: imported.length,

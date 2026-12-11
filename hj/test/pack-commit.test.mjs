@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { writePerson, TEST_MODEL } from './helpers.mjs'
 import { writeRecord } from '../lib/assess/records.mjs'
 import { fitOnePage, buildSend, commitPack, verifyPack, sendSha, packShow, cvProblems } from '../lib/pack/commit.mjs'
+import { checkTailor } from '../lib/pack/tailor.mjs'
 import { append, validate } from '../lib/timeline.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -47,8 +48,18 @@ function campaign() {
   writeRecord(root, APP, 'draft-company', { facts: [] }, at('2026-12-11T18:01:10Z'))
   writeRecord(root, APP, 'draft-commit', { draft_sha: 'd', pieces: [], proposals: 1, read: null }, at('2026-12-11T18:01:20Z'))
   writeRecord(root, APP, 'pack-cv', { app_id: APP, profile: 'analysis', skeleton: 'office.md', units, dropped: [], cv_note: 'experience first', imported: 0 }, at('2026-12-11T18:02:00Z'))
+  writeRecord(root, APP, 'pack-tailor', { cv_sha: 't', text: cv, lines: cv.split('\n').filter((x) => x.trim()).length }, at('2026-12-11T18:02:30Z'))
   return { root, dir }
 }
+
+test('slice 16: the whole CV may be rewritten for the role; a new number or name is refused', () => {
+  const { root, dir } = campaign()
+  const base = readFileSync(join(dir, 'cv.md'), 'utf8')
+  const rewritten = base.replace('A small extra line.', 'Delivered pharmacy systems for the team.')
+  assert.deepEqual(checkTailor(root, APP, rewritten), [])
+  assert.match(checkTailor(root, APP, rewritten + ' 99').join('\n'), /adds the number 99/)
+  assert.match(checkTailor(root, APP, base.replace('A small extra line.', 'Built a Zyxwv systems.')).join('\n'), /adds the name Zyxwv/)
+})
 
 test('slice 16: the CV loses its lowest units until one page, never the education or the lead', async () => {
   const { root } = campaign()
@@ -84,7 +95,7 @@ test('slice 16: SEND.md lists every form field with its answer and autonomy', ()
 
 test('slice 16: staged is refused by hand after PACK_FROM, and a submitted line whose typed answer differs is refused', () => {
   const { root, dir } = campaign()
-  const staged = { ts: '2026-12-11T19:00:00Z', event: 'application/staged', app_id: APP, campaign_id: 'c1', model_revision: 18, by: 'agent', model: 'deepseek-flash', company: 'Acme', role: 'AI Engineer', url: 'https://example.com/job', cv_variant: 'analysis', claim_states_used: ['user_reported'] }
+  const staged = { ts: '2026-12-11T19:00:00Z', event: 'application/staged', app_id: APP, campaign_id: 'c1', model_revision: 18, by: 'agent', model: 'deepseek-flash', company: 'Acme', role: 'AI Engineer', url: 'https://example.com/job', profile: 'analysis', cv_variant: 'analysis', claim_states_used: ['user_reported'] }
   assert.match(validate(staged, 'c1', { packFrom: '2026-12-11T00:00:00Z' }).join('\n'), /pack_sha is required/)
   mkdirSync(join(dir, 'send'), { recursive: true })
   writeFileSync(join(dir, 'send', 'cv.md'), 'cv')
@@ -92,8 +103,10 @@ test('slice 16: staged is refused by hand after PACK_FROM, and a submitted line 
   assert.equal(verifyPack(root, good), true)
   assert.throws(() => verifyPack(root, { ...good, pack_sha: 'nope' }), /pack_sha does not match/)
   assert.equal(verifyPack(root, { ...good, by: 'owner' }), true)
+  append(join(root, 'campaign', 'timeline.jsonl'), good, { campaignId: 'c1', packFrom: null })
   writeFileSync(join(dir, 'fill.json'), JSON.stringify({ fields: [{ label: 'Why us?', value: 'Something else.' }] }))
-  const submitted = { ts: '2026-12-11T19:10:00Z', event: 'application/submitted', app_id: APP, campaign_id: 'c1', model_revision: 18, by: 'agent', model: 'deepseek-flash', submitted_at: '2026-12-11T19:10:00Z', treatment: 'T1', source: 'ashby', first_seen_at: '2026-12-11', pack_sha: 'x' }
+  const submitted = { ts: '2026-12-11T19:10:00Z', event: 'application/submitted', app_id: APP, campaign_id: 'c1', model_revision: 18, by: 'agent', model: 'deepseek-flash', submitted_at: '2026-12-11T19:10:00Z', treatment: 'T1', source: 'ashby', first_seen_at: '2026-12-11', pack_sha: good.pack_sha }
+  assert.throws(() => verifyPack(root, { ...submitted, pack_sha: 'wrong' }), /pack_sha does not match the staged pack/)
   assert.throws(() => verifyPack(root, submitted), /typed answer for "Why us\?" is not what was packed/)
 })
 

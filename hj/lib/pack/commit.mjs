@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { paths, modelRevision } from '../root.mjs'
 import { withLock } from '../lock.mjs'
-import { append } from '../timeline.mjs'
+import { append, readTimeline } from '../timeline.mjs'
 import { pack, strip } from '../pack.mjs'
 import { readExtra, requireExtra, ledger } from '../assess/records.mjs'
 import { formQuestions } from '../draft/plan.mjs'
@@ -23,8 +23,13 @@ const claimsOf = (s) => [...String(s).matchAll(/<!--\s*claims:\s*([^>]*?)-->/g)]
 export function sendSha(root, appId) {
   const dir = join(paths(root).applications, appId, 'send')
   if (!existsSync(dir)) return null
+  const files = readdirSync(dir).sort()
+  if (!files.length) return null
   const h = createHash('sha256')
-  for (const f of readdirSync(dir).sort()) h.update(f).update('\0').update(readFileSync(join(dir, f)))
+  for (const f of files) h.update(f).update('\0').update(readFileSync(join(dir, f)))
+  // SEND.md is part of what the owner acts on, so it is part of the pack hash.
+  const instructions = join(paths(root).applications, appId, 'SEND.md')
+  if (existsSync(instructions)) h.update('SEND.md').update('\0').update(readFileSync(instructions))
   return h.digest('hex')
 }
 
@@ -107,12 +112,17 @@ export function buildSend(root, appId, { treatment = 'T1' } = {}) {
 /** The packed line must be from the pack as it stands; the owner's own Submit is accepted as his. */
 export function verifyPack(root, e) {
   if (!e || !['application/staged', 'application/submitted'].includes(e.event)) return true
-  if (e.by === 'owner') return true
   if (e.event === 'application/staged') {
     const now = sendSha(root, e.app_id)
     if (!now || e.pack_sha !== now) throw new Error('application/staged is written by hj pack commit: pack_sha does not match the send files; nothing written')
     return true
   }
+  const events = readTimeline(paths(root).timeline).events
+  const staged = events.filter((x) => x.app_id === e.app_id && x.event === 'application/staged').at(-1)
+  if (!staged?.pack_sha) throw new Error('application/submitted: ' + e.app_id + ' has no staged pack; nothing written')
+  if (e.pack_sha !== staged.pack_sha) throw new Error('application/submitted: pack_sha does not match the staged pack; nothing written')
+  // The owner is trusted to type his own fields; an agent's submission must match the fill record.
+  if (e.by === 'owner') return true
   const fillFile = join(paths(root).applications, e.app_id, 'fill.json')
   if (!existsSync(fillFile)) throw new Error('application/submitted: no fill record for ' + e.app_id + '; nothing written')
   const fill = JSON.parse(readFileSync(fillFile, 'utf8'))
@@ -135,6 +145,8 @@ export function cvProblems(root, appId) {
   if (plan.headline) allowed.add(stripTags(plan.headline))
   if (plan.skills?.length) allowed.add(stripTags('Skills: ' + plan.skills.join(', ')))
   for (const r of readExtra(root, appId, 'pack-reword').record?.data?.rewords ?? []) allowed.add(stripTags(r.text))
+  const tailor = readExtra(root, appId, 'pack-tailor').record?.data
+  if (tailor?.text) for (const line of String(tailor.text).split(/\r?\n/)) { const t = stripTags(line); if (t && !/^##\s+/.test(t)) allowed.add(t) }
   const file = join(paths(root).applications, appId, 'cv.md')
   if (!existsSync(file)) return ['no cv.md; run hj pack cv first']
   const problems = []
@@ -170,13 +182,17 @@ export function packShow(root, appId) {
 export async function commitPack(root, appId, { treatment = 'T1', by = 'agent', model = null, dryRun = false, packImpl = pack, chrome = undefined } = {}) {
   const plan = readExtra(root, appId, 'pack-cv')
   if (plan.state !== 'ok') throw new Error('pack commit: pack-cv is ' + plan.state + '; run hj pack cv first')
+  const tailor = readExtra(root, appId, 'pack-tailor')
+  if (tailor.state !== 'ok') throw new Error('pack commit: pack-tailor is ' + tailor.state + '; rewrite the CV for this role with hj pack tailor first')
   const stray = cvProblems(root, appId)
   if (stray.length) throw new Error('pack commit: cv.md has line(s) that are not in the plan or an approved reword: ' + stray.join(' | ') + '; run hj pack cv again or approve the reword with hj pack reword')
   const fitted = dryRun ? { ok: true, pdf: { pages: 1 }, dropped: [] } : await fitOnePage(root, appId, { packImpl, chrome })
+  if (Array.isArray(fitted.files) && fitted.files.length && !fitted.files.some((f) => /\.pdf$/i.test(String(f)))) throw new Error('pack commit: the pack wrote no PDF; nothing staged')
   const send = buildSend(root, appId, { treatment })
   const sendFile = join(paths(root).applications, appId, 'SEND.md')
   if (!dryRun) withLock(sendFile, () => writeFileSync(sendFile, send.text))
   const pack_sha = dryRun ? 'dry' : sendSha(root, appId)
+  if (!dryRun && !pack_sha) throw new Error('pack commit: the send folder is empty; nothing staged')
   const draft = readExtra(root, appId, 'draft-commit').record?.data ?? {}
   const facts = read(root, appId, 'facts.json')
   const line = {

@@ -17,10 +17,10 @@ export const LEGACY_BEFORE = '2026-11-03T00:00:00Z'
 export const PROFILE_FROM = '2026-11-26T18:00:00Z'
 // Plan 015: from this moment a role/scored line comes from the assess chain and carries its class, parts, weights and
 // ledger hash; null until the owner settles the replay and the cutover is set (slice 19). Tests pass assessFrom instead.
-export const ASSESS_FROM = null
-// Plan 015 Part C: from this moment application/staged and application/submitted carry the pack hash; null until the
-// owner settles the replay and the cutover is set (slice 19). Tests pass packFrom instead.
-export const PACK_FROM = null
+export const ASSESS_FROM = '2026-12-11T23:45:00Z'
+// Plan 015 Part C: from this moment application/staged and application/submitted carry the pack hash. The owner set the
+// cutover on 2026-12-11; slice 19 remains the skills and names. Tests can pass assessFrom/packFrom instead.
+export const PACK_FROM = '2026-12-11T23:45:00Z'
 const PROFILED = new Set(['role/scored', 'application/staged'])
 
 const oneOf = (...xs) => (v) => xs.includes(v) || `must be one of ${xs.join(', ')}`
@@ -229,8 +229,10 @@ export function append(path, e, { dryRun = false, campaignId, profiles = null, a
   if (e && e.by === 'owner' && e.model !== 'owner') e = { ...e, model: 'owner' }
   const errs = validate(e, campaignId, { profiles, assessFrom, packFrom })
   if (errs.length) throw new Error(`timeline: event refused, nothing written: ${errs.join('; ')}`)
-  if (verifyAssess && e && e.event === 'role/scored') verifyAssess(e)
-  if (verifyPack && e && (e.event === 'application/staged' || e.event === 'application/submitted')) verifyPack(e)
+  // A verifier belongs to the cutover: a line written before it is legacy, not a failure of the new chain.
+  const after = (from) => !from || (typeof e?.ts === 'string' && e.ts >= from)
+  if (verifyAssess && e && e.event === 'role/scored' && after(assessFrom)) verifyAssess(e)
+  if (verifyPack && e && (e.event === 'application/staged' || e.event === 'application/submitted') && after(packFrom)) verifyPack(e)
   const write = () => {
     const { events } = readTimeline(path)
     // Plan 014 S5: a plausible role may be staged only once a trace written after its score says it is open there.

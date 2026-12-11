@@ -62,7 +62,7 @@ test('append dry run: returns the line, writes nothing, still refuses bad or dup
 
 test('hj timeline add --dry-run on the real timeline: byte-identical, same output twice', () => {
   const before = hash(LEDGER)
-  const args = [HJ, 'timeline', 'add', 'role/scored', '--app', '2026-11-04-dryrun-test-role', '--by', 'agent', '--model', 'deepseek-flash',
+  const args = [HJ, 'timeline', 'add', 'role/scored', '--app', '2026-11-04-dryrun-test-role', '--by', 'agent', '--model', 'deepseek-flash', '--field', 'ts=2026-11-04T00:00:00Z',
     '--field', 'company=Dryrun', '--field', 'role=Test role', '--field', 'url=https://jobs.example.com/dryrun/1',
     '--field', 'first_seen_at=2026-11-04', '--field', 'verdict=APPLY', '--field', 'score=80', '--field', 'profile=ai-agents', '--field', 'found_via=feed:ashby', '--dry-run']
   const run = () => execFileSync(process.execPath, args, { cwd: ROOT, encoding: 'utf8' }).replace(/"ts":"[^"]+"/, '"ts":"<now>"')
@@ -125,7 +125,7 @@ test('MCP: HJ_DRY_RUN=1 makes timeline_add a dry run; dry_run:true does too', as
     await s.send('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } })
     const e = event()
     const args = { event: e.event, app_id: e.app_id, by: e.by, model: e.model,
-      fields: { company: e.company, role: e.role, url: e.url, first_seen_at: e.first_seen_at, verdict: e.verdict, score: e.score, profile: 'ai-agents', found_via: 'feed:ashby' } }
+      fields: { ts: e.ts, company: e.company, role: e.role, url: e.url, first_seen_at: e.first_seen_at, verdict: e.verdict, score: e.score, profile: 'ai-agents', found_via: 'feed:ashby' } }
     const r = await s.send('tools/call', { name: 'timeline_add', arguments: args })
     assert.equal(r.result.isError, false, r.result.content[0].text)
     const out = JSON.parse(r.result.content[0].text)
@@ -141,7 +141,7 @@ test('MCP: HJ_DRY_RUN=1 makes timeline_add a dry run; dry_run:true does too', as
     await s2.send('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } })
     const e = event()
     const r = await s2.send('tools/call', { name: 'timeline_add', arguments: { event: e.event, app_id: e.app_id, by: e.by, model: e.model, dry_run: true,
-      fields: { company: e.company, role: e.role, url: e.url, first_seen_at: e.first_seen_at, verdict: e.verdict, score: e.score, profile: 'ai-agents', found_via: 'feed:ashby' } } })
+      fields: { ts: e.ts, company: e.company, role: e.role, url: e.url, first_seen_at: e.first_seen_at, verdict: e.verdict, score: e.score, profile: 'ai-agents', found_via: 'feed:ashby' } } })
     assert.equal(JSON.parse(r.result.content[0].text).dry_run, true)
     assert.equal(readFileSync(timeline, 'utf8'), '')
   } finally { s2.stop() }

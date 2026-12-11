@@ -181,6 +181,7 @@ import { readBrief, saveRead, asReadText } from '../lib/draft/read.mjs'
 import { commitDraft, asCommitText } from '../lib/draft/commit.mjs'
 import { saveCvPlan } from '../lib/pack/cv-plan.mjs'
 import { saveRewords, asRewordText } from '../lib/pack/reword.mjs'
+import { saveTailor, asTailorText } from '../lib/pack/tailor.mjs'
 import { commitPack, verifyPack, packShow } from '../lib/pack/commit.mjs'
 import { replayDraft } from '../lib/draft/replay.mjs'
 
@@ -190,6 +191,10 @@ const USAGE = `usage:
   hj timeline check [--json]
   hj timeline report [--json]
   hj pack <app_id> [--out <dir>] [--no-pdf] [--json] [--dry-run [--keep <dir>]]
+  hj pack cv <app_id> --model <id> [--dry-run]   the plan and a base cv.md
+  hj pack tailor <app_id> --file <cv.md> --model <id> [--dry-run]   the whole CV rewritten for the role, checked against the model
+  hj pack reword <app_id> --file <lines.json> --model <id> [--dry-run]   a further checked line change
+  hj pack commit <app_id> --model <id> [--dry-run]   the tailored CV to one page, SEND.md and application/staged
   hj answer "<question>" [--option "<choice>" ...] [--json]
   hj lint <app_id> | <files...>
   hj model build [--check] [--force] [--usable]
@@ -453,6 +458,15 @@ async function packCmd({ pos, opt }) {
     const r = await commitPack(root, pos[1], { treatment: opt.treatment ?? 'T1', by: opt.by ?? 'agent', model: opt.model, dryRun: dry(opt) })
     if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
     console.log(`${r.dry_run ? 'dry run: would write SEND.md and the staged line; nothing written' : 'wrote ' + r.send + ' and the application/staged line'}: pack_sha ${r.pack_sha}`)
+    return
+  }
+  if (pos[0] === 'tailor') {
+    if (!pos[1]) usage('pack tailor needs an app_id')
+    if (!opt.file) usage('pack tailor needs --file <cv.md>')
+    if (!opt.model) usage('pack tailor needs --model <id>')
+    const r = saveTailor(root, pos[1], readFileSync(opt.file, 'utf8'), { by: opt.by ?? 'agent', model: opt.model, dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r.data, null, 1)); return }
+    console.log(asTailorText(r))
     return
   }
   if (pos[0] === 'cv' || pos[0] === 'reword') {

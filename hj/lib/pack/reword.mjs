@@ -22,7 +22,7 @@ const proper = (s) => {
   const out = []
   for (const m of text.matchAll(/\b[A-Z][a-z][A-Za-z0-9+#.-]*/g)) {
     const before = text.slice(0, m.index)
-    if (/(^|[.!?]\s+|:\s+|\n\s*)$/.test(before)) continue
+    if (/(^|[-*#]\s+|[.!?]\s+|:\s+|\n\s*)$/.test(before)) continue
     out.push(m[0])
   }
   return out
@@ -79,7 +79,14 @@ export function saveRewords(root, appId, list, { by = 'agent', model = null, dry
     // Keep the claims the new line actually uses; a subset is allowed, and the original claims only fill an untagged line.
     const claims = (k.claims ?? []).length ? k.claims : (u.claims ?? [])
     const tags = claims.length ? ' <!-- claims: ' + claims.join(' ') + ' -->' : ''
-    text = text.slice(0, at) + k.text + tags + text.slice(at + u.text.length)
+    // Replace the whole line so the old tags go with it, and keep a bullet marker the new text does not repeat.
+    const start = text.lastIndexOf('\n', at) + 1
+    const end = text.indexOf('\n', at)
+    const line = text.slice(start, end < 0 ? text.length : end)
+    const prefix = /^(\s*[-*]\s+)/.exec(line)?.[1] ?? ''
+    const body = k.text.replace(/^\s*[-*]\s+/, '')
+    const next = prefix + body + tags
+    text = text.slice(0, start) + next + text.slice(end < 0 ? text.length : end)
   }
   const rec = writeRecord(root, appId, 'pack-reword', { rewords: kept }, { by, model, dryRun })
   if (!dryRun) withLock(file, () => writeFileSync(file, text))

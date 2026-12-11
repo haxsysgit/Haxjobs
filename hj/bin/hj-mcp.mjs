@@ -66,6 +66,7 @@ import { readBrief, saveRead } from '../lib/draft/read.mjs'
 import { commitDraft } from '../lib/draft/commit.mjs'
 import { saveCvPlan } from '../lib/pack/cv-plan.mjs'
 import { saveRewords } from '../lib/pack/reword.mjs'
+import { saveTailor } from '../lib/pack/tailor.mjs'
 import { commitPack, verifyPack } from '../lib/pack/commit.mjs'
 
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
@@ -771,8 +772,13 @@ const TOOLS = [
   },
   {
     name: 'pack_commit',
-    description: "Fit the CV to one page by dropping its lowest-scoring units (never the header, contact, education, lead or a section's only unit), write SEND.md from the form, the drafts, the reader's doubts and the owner's questions, and write application/staged with the draft and pack hashes and the claim states used. A dry run writes nothing.",
+    description: "Requires the tailored CV and its approval. Fit the CV to one page by dropping its lowest-scoring units (never the header, contact, education, lead or a section's only unit), write SEND.md from the form, the drafts, the reader's doubts and the owner's questions, and write application/staged with the draft and pack hashes and the claim states used. A dry run writes nothing.",
     inputSchema: { type: 'object', required: ['app_id', 'model'], properties: { app_id: appId, treatment: { type: 'string', enum: ['T1', 'T2', 'T3', 'T4'] }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
+  },
+  {
+    name: 'pack_tailor',
+    description: "Write the tailored CV for this role. The wording and structure may change completely; code checks only the hard facts: a number, technology or proper noun must already be in the model, the base CVs or the posting. A CV identical to the base is refused. A dry run writes nothing.",
+    inputSchema: { type: 'object', required: ['app_id', 'text', 'model'], properties: { app_id: appId, text: { type: 'string' }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
   },
 ]
 
@@ -825,6 +831,7 @@ async function run(name, a = {}) {
     case 'draft_write': if (!a.model) fail('model is required'); try { return saveDraftWrite(root, a.app_id, a.piece, a.text, { by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'pack_commit': if (!a.model) fail('model is required'); try { return await commitPack(root, a.app_id, { treatment: a.treatment ?? 'T1', by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'pack_cv': if (!a.model) fail('model is required'); try { return saveCvPlan(root, a.app_id, { by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'pack_tailor': if (!a.model) fail('model is required'); if (typeof a.text !== 'string' || !a.text.trim()) fail('text is required'); try { return saveTailor(root, a.app_id, a.text, { by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'pack_reword': if (!a.model) fail('model is required'); try { return saveRewords(root, a.app_id, a.rewords, { by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'draft_read': { if (!a.reading) { try { return { brief: readBrief(root, a.app_id) } } catch (err) { fail(err.message) } } if (!a.model) fail('model is required to record the reading'); try { return saveRead(root, a.app_id, a.reading, { reader: a.reader, by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break }
     case 'draft_commit': if (!a.model) fail('model is required'); try { return commitDraft(root, a.app_id, { by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break

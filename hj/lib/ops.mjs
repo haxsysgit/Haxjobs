@@ -22,6 +22,7 @@ import { factOf } from './modelview.mjs'
 import { leaseAcquire, leaseCheck, leaseRelease } from './modellease.mjs'
 import { modellingShow, modellingAgree } from './modelling.mjs'
 import { answer as answerOnboarding, answerNeed, finish as finishOnboarding, neverKind as recordNeverKind, setPath as setOnboardingPath } from './onboard.mjs'
+import { verifyPack } from './pack/commit.mjs'
 
 const ROLE_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -114,7 +115,7 @@ function interviewBrief(root, r, person) {
         'Read the posting and the person: the posting in ' + rel + ' and timeline_status with app_id; model_find by the posting\'s themes.',
         'Assess, in order: assess_status; assess_form; assess_source for the pay listing, reviews or the employer\'s pages you need; assess_facts with every quote checked; assess_second (give the blind brief to a fresh-context subagent, never subagent_fork); assess_legitimacy; assess_class; assess_gates with a resolution for every flagged sentence; assess_evidence; assess_score; assess_against with three reasons; assess_commit.',
         'Draft: draft_plan; draft_company from the employer\'s own pages; draft_write for answers, cover or outreach; draft_read (a fresh-context subagent); draft_commit.',
-        'Pack: pack_cv; pack_reword only where a line needs the posting\'s terms; pack_commit. It fits the CV to one page and writes SEND.md and application/staged.',
+        'Pack: pack_cv; then pack_tailor with the whole CV rewritten for this role (wording and structure may change, the facts are checked); pack_reword only for a further line change; pack_commit. It fits the CV to one page and writes SEND.md and application/staged.',
         'If a check refuses, fix the record it names and run that step again; never type a role/scored, staged or submitted line by hand.',
         'Say in one line what is ready and what the owner still has to decide. Nothing is sent, no form is opened.',
         'End with log_entry: what was assessed, drafted and packed, the files, how to check it.',
@@ -147,8 +148,8 @@ function interviewBrief(root, r, person) {
         'Walk ' + first + ' through the application for ' + nameOf(r) + ' (' + r.app_id + '). Stop before Submit; the person submits.',
         '',
         'First list your steps with todo_write, and keep the list current as you work.',
-        'Prepare the role exactly as the prepare_role brief says: assess (facts, gates, evidence, score, against, commit), draft (plan, company facts, writing, read-back, commit) and pack (CV plan, reword, one page, SEND.md, staged). If a step is already done and current, do not repeat it.',
-        'Then open the application URL with the HaxJobs browser and read the form.',
+        'Prepare the role exactly as the prepare_role brief says: assess (facts, gates, evidence, score, against, commit), draft (plan, company facts, writing, read-back, commit) and pack (CV plan, tailored CV, one page, SEND.md, staged). If a step is already done and current, do not repeat it.',
+        'Then open the application URL with the browser tool that is mounted and read the form.',
         'Fill every field from the model and the answer bank, at the site\'s pace. At each field the record cannot answer, stop and ask ' + first + ' one short question in the thread; when they answer, write it with model_add or bank_add, then continue.',
         'Never solve a CAPTCHA, never work around a refusal, and never click Submit, Send, or a declaration on their behalf. Read every field back after the fill.',
         'If the form has a recruiter or agency contact, write it down with the contact tools and say who it is in one line.',
@@ -378,6 +379,8 @@ export const OPS = Object.freeze({
       const p = paths(root)
       const events = readTimeline(p.timeline).events
       if (events.some((e) => e.app_id === r.app_id && e.event === 'application/submitted')) throw new Error('hj op: ' + r.app_id + ' is already marked sent')
+      const staged = events.filter((e) => e.app_id === r.app_id && e.event === 'application/staged').at(-1)
+      if (!staged?.pack_sha) throw new Error('hj op: ' + r.app_id + ' has no staged pack; run the pack before marking it sent')
       const source = (() => { try { return new URL(r.url ?? '').hostname.replace(/^www\./, '') || 'the app' } catch { return 'the app' } })()
       const date = w.date ?? w.now.toISOString().slice(0, 10)
       let revision = 0
@@ -386,8 +389,9 @@ export const OPS = Object.freeze({
         ts: w.now.toISOString(), event: 'application/submitted', app_id: r.app_id, campaign_id: p.campaign?.id ?? null,
         model_revision: revision, by: w.by, model: w.model, submitted_at: date, treatment: r.treatment ?? 'T1',
         source, first_seen_at: r.first_seen_at ?? date, owner_words: 'Sent by the person from their application walkthrough.',
+        pack_sha: staged.pack_sha,
       }
-      if (!w.dryRun) append(p.timeline, line, { campaignId: p.campaign?.id ?? undefined })
+      if (!w.dryRun) append(p.timeline, line, { campaignId: p.campaign?.id ?? undefined, verifyPack: (x) => verifyPack(root, x) })
       return { said: 'Marked ' + nameOf(r) + ' as sent', app_id: r.app_id, submitted_at: date, file: 'campaign/timeline.jsonl' }
     },
   },
