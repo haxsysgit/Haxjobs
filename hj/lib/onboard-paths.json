@@ -702,7 +702,7 @@
   "copy": {
     "hello": {
       "title": "Hi, I'm Hax.",
-      "lead": "I find jobs that fit you, check them, and get them ready to send. A few questions and I will show you your first three.",
+      "lead": "I find jobs that fit you, check them, and get them ready to send. A few questions, then I start your search.",
       "cta": "Let's start",
       "cv_link": "I have a CV"
     },

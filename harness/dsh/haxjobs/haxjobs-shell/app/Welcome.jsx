@@ -193,7 +193,7 @@ function Screen({ s, a, set, save, saveOnly, saveMany, toggleWant, path, next, e
   if (s === 'hello') return (
     <>
       <h1>{copy.hello?.title ?? "Hi, I'm Hax."}</h1>
-      <p className="ob2-lead">{copy.hello?.lead ?? "I find jobs that fit you, check them, and get them ready to send. A few questions and I'll show you your first three."}</p>
+      <p className="ob2-lead">{copy.hello?.lead ?? "I find jobs that fit you, check them, and get them ready to send. A few questions, then I start your search."}</p>
       <Next onClick={next}>{copy.hello?.cta ?? "Let's start"}</Next>
     </>
   )
