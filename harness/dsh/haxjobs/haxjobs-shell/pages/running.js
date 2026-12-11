@@ -267,34 +267,6 @@
         dossier ? h(DossierSheet, { id: dossier, title: roleLabel(dossier), onClose: () => setDossier(null) }) : null)
     }
 
-    /** The role ids in a `role` fence: one per line, or a JSON list; anything else is dropped. */
-    function parseRoleIds(code) {
-      const text = String(code ?? '').trim()
-      let items = []
-      try { const j = JSON.parse(text); items = Array.isArray(j) ? j : [j?.app_id ?? j] } catch { items = text.split(/[\s,]+/) }
-      return [...new Set(items.map((x) => String(x ?? '').trim()).filter((x) => isRoleId(x)))].slice(0, 6)
-    }
-
-    /** A `choice` fence: a question and two to five answers. JSON, or the question then "- answer" lines. */
-    function parseChoice(code) {
-      const text = String(code ?? '').trim()
-      let question = ''
-      let options = []
-      try {
-        const j = JSON.parse(text)
-        question = typeof j?.question === 'string' ? j.question.trim() : ''
-        options = Array.isArray(j?.options) ? j.options : []
-      } catch {
-        for (const line of text.split('\n')) {
-          const m = line.match(/^\s*[-*]\s+(.+)$/)
-          if (m) options.push(m[1])
-          else if (line.trim() && !options.length) question = question ? `${question} ${line.trim()}` : line.trim()
-        }
-      }
-      options = [...new Set(options.map((o) => String(typeof o === 'object' && o ? (o.label ?? o.text ?? '') : o).trim()).filter(Boolean))].slice(0, 5)
-      return options.length >= 2 ? { question, options } : null
-    }
-
     /** Where a role stands, from its story: the last event that says something, in words, with its day. */
     function standsLine(story) {
       const list = (Array.isArray(story) ? story : []).filter((e) => e.event !== 'strategy/observed' && e.event !== 'timeline/corrected')
@@ -340,49 +312,6 @@
         dossier ? h(DossierSheet, { id, title: company ? `${company}, ${title}` : title, onClose: () => setDossier(false) }) : null)
     }
 
-    function RoleFence({ code, streaming, useTheme, useCampaign }) {
-      const theme = useTheme ? useTheme((t) => t) : 'dark'
-      if (streaming) return h('div', { className: 'hx-theme hj-obj-wait', 'data-theme': theme }, 'Hax is bringing up the role…')
-      const ids = parseRoleIds(code)
-      if (!ids.length) return h('pre', { className: 'hj-raw' }, String(code ?? ''))
-      return h('div', { className: 'hx-theme hj-objects', 'data-theme': theme }, ids.map((id) => h(RoleObject, { key: id, id, useCampaign })))
-    }
-
-    const CHOICE_KEY = 'haxjobs.choice.v1'
-    function choiceId(sessionId, code) {
-      let x = 0
-      for (const ch of `${sessionId}\n${code}`) x = (Math.imul(x, 31) + ch.charCodeAt(0)) | 0
-      return `${sessionId}:${(x >>> 0).toString(36)}`
-    }
-    function loadChoices() { try { const v = JSON.parse(globalThis.localStorage?.getItem(CHOICE_KEY) ?? '{}'); return v && typeof v === 'object' ? v : {} } catch { return {} } }
-    function saveChoice(id, text) { try { const all = loadChoices(); all[id] = text; globalThis.localStorage?.setItem(CHOICE_KEY, JSON.stringify(all)) } catch {} }
-
-    function ChoiceFence({ code, streaming, sessionId, useTheme }) {
-      const theme = useTheme ? useTheme((t) => t) : 'dark'
-      const id = choiceId(sessionId ?? '', String(code ?? ''))
-      const [chosen, setChosen] = React.useState(() => loadChoices()[id] ?? null)
-      const [busy, setBusy] = React.useState(false)
-      const [error, setError] = React.useState(null)
-      if (streaming) return h('div', { className: 'hx-theme hj-obj-wait', 'data-theme': theme }, 'Hax is writing the question…')
-      const c = parseChoice(code)
-      if (!c) return h('pre', { className: 'hj-raw' }, String(code ?? ''))
-      const pick = async (text) => {
-        if (chosen || busy) return
-        setBusy(true); setError(null)
-        try {
-          await sendToHax(sessionId, text)
-          saveChoice(id, text); setChosen(text)
-        } catch (e) { setError(String(e?.message ?? e)) } finally { setBusy(false) }
-      }
-      return h('div', { className: 'hx-theme hj-choice', 'data-theme': theme, role: 'group', 'aria-label': c.question || 'Hax asks' },
-        c.question ? h('p', { className: 'hj-choice-q' }, c.question) : null,
-        h('div', { className: 'hj-actions' }, c.options.map((o) => h('button', {
-          key: o, type: 'button', className: `hx-btn${chosen === o ? ' hx-primary' : ''}`, disabled: Boolean(chosen) || busy, 'aria-pressed': chosen === o, onClick: () => pick(o),
-        }, o))),
-        chosen ? h('p', { className: 'hx-faint' }, 'Sent to Hax.') : null,
-        error ? h('p', { className: 'hj-err', role: 'alert' }, error) : null)
-    }
-
     /** An inline SVG from the repo's brand folder (sent by the host half), or nothing. */
     function BrandSvg({ svg, className, label, style }) {
       if (!svg) return null
@@ -401,7 +330,7 @@
       if (typeof document === 'undefined' || document.getElementById('haxjobs-017j')) return
       const el = document.createElement('style')
       el.id = 'haxjobs-017j'
-      el.textContent = THEME_CSS + HX_CSS + J_CSS
+      el.textContent = THEME_CSS + HX_CSS + J_CSS + VIEW_CSS
       document.head.appendChild(el)
     }
     /** The window's icon: the Hax box. */

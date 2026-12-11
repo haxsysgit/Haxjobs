@@ -85,15 +85,14 @@
             name: 'conversation.chat.turnTail', id: 'haxjobs-receipt', order: 50, locale: NS,
             inject: () => ({ hooks: { theme: themeStore } }),
           }, Receipt)))
-          // S5: live objects in Hax's reply. A layer with no children replaces the code block for its language.
-          ctx.effect(() => ctx.slots.inject('conversation.chat.markdown.fence', () => ctx.slots.register({
-            name: 'conversation.chat.markdown.fence', id: 'haxjobs-role', key: 'role', locale: NS,
-            inject: () => ({ hooks: { theme: themeStore, campaign } }),
-          }, RoleFence)))
-          ctx.effect(() => ctx.slots.inject('conversation.chat.markdown.fence', () => ctx.slots.register({
-            name: 'conversation.chat.markdown.fence', id: 'haxjobs-choice', key: 'choice', locale: NS,
-            inject: (sessionId) => ({ sessionId, hooks: { theme: themeStore } }),
-          }, ChoiceFence)))
+          // B2: live objects in Hax's reply, one loop over the view table. A layer that draws its own node replaces
+          // the code block for its language; one that parses nothing (or throws) returns the code block unchanged.
+          for (const lang of Object.keys(VIEW_TABLE)) {
+            ctx.effect(() => ctx.slots.inject('conversation.chat.markdown.fence', () => ctx.slots.register({
+              name: 'conversation.chat.markdown.fence', id: `haxjobs-view-${lang}`, key: lang, locale: NS,
+              inject: (sessionId) => ({ sessionId, hooks: { theme: themeStore, campaign, motion: motionStore, views: viewChoices } }),
+            }, ViewLayer)))
+          }
           // S2: Hax in the empty chat. The fork's hero draws this seat as its whole headline (Plan 018 slice 4).
           ctx.effect(() => ctx.slots.inject('conversation.hero.brand.mark', () => ctx.slots.register({
             name: 'conversation.hero.brand.mark', locale: NS,

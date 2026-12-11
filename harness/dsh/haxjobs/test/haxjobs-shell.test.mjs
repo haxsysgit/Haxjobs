@@ -816,6 +816,31 @@ test('017j: a choice fence needs two to five answers, from JSON or "- " lines', 
   assert.equal(plain(parseChoice(JSON.stringify({ question: 'q', options: ['a', 'b', 'c', 'd', 'e', 'f'] }))).options.length, 5)
 })
 
+test('B2: one table names the views, and a body it cannot read stays the code block', () => {
+  const { views, parseView } = loadClient().shape
+  assert.deepEqual(plain(views()), ['role', 'choice'])
+  assert.deepEqual(plain(parseView('role', '2026-12-01-kroo-x')), { ids: ['2026-12-01-kroo-x'] })
+  assert.deepEqual(plain(parseView('role', '["2026-12-01-kroo-x", "../etc"]')), { ids: ['2026-12-01-kroo-x'] })
+  assert.equal(parseView('role', 'rm -rf /'), null)
+  assert.equal(parseView('role', ''), null)
+  assert.deepEqual(plain(parseView('choice', '{"question":"q","options":["a","b"]}')), { question: 'q', options: ['a', 'b'] })
+  assert.deepEqual(plain(parseView('choice', 'Which CV?\n- Analysis\n- Support')), { question: 'Which CV?', options: ['Analysis', 'Support'] })
+  assert.equal(parseView('choice', 'junk'), null)
+  assert.equal(parseView('not-a-view', 'x'), undefined)
+})
+
+test('B2: local choices are one store keyed kind:id:day, and null clears one', () => {
+  const plugin = loadClient()
+  const { viewKey, viewChoices, setViewChoice } = plugin.shape
+  assert.equal(viewKey('deck', 'abc', '2026-12-11'), 'deck:abc:2026-12-11')
+  assert.equal(viewKey('choice', 'x', '*'), 'choice:x:*')
+  assert.deepEqual(plain(viewChoices()), {})
+  setViewChoice('deck', 'abc', 'Later', { day: '2026-12-11' })
+  assert.deepEqual(plain(viewChoices()), { 'deck:abc:2026-12-11': 'Later' })
+  setViewChoice('deck', 'abc', null, { day: '2026-12-11' })
+  assert.deepEqual(plain(viewChoices()), {})
+})
+
 test('017j: where a role stands is its last event that says something, in words', () => {
   const { standsLine } = loadClient().shape
   const s = plain(standsLine([
@@ -838,7 +863,7 @@ test('017j: apply fills the tool rows, the receipt, the two fences and the empty
   assert.ok(reg('tool.call.toolview', (d) => d.key).includes('mcp__hj__timeline_add'))
   assert.ok(reg('tool.call.toolview', (d) => d.key).every((k) => k.startsWith('mcp__hj__')))
   assert.deepEqual(plain(reg('conversation.chat.turnTail', (d) => d.id)), ['haxjobs-receipt'])
-  assert.deepEqual(plain(reg('conversation.chat.markdown.fence', (d) => `${d.key}:${d.id}`)), ['role:haxjobs-role', 'choice:haxjobs-choice'])
+  assert.deepEqual(plain(reg('conversation.chat.markdown.fence', (d) => `${d.key}:${d.id}`)), ['role:haxjobs-view-role', 'choice:haxjobs-view-choice'])
   // Plan 018 slice 4: no shadow of DSH's whale (its brand plugin is cut) and no priority trick for the mark.
   assert.deepEqual(plain(reg('conversation.hero.frame', (d) => d.id)), [])
   assert.deepEqual(plain(reg('conversation.hero.brand.mark', (d) => d.priority ?? null)), [null])
