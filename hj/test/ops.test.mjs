@@ -7,6 +7,8 @@ import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { writePerson } from './helpers.mjs'
 import { initPackAt } from '../lib/init.mjs'
+import { answer, firstThree, read, setPath } from '../lib/onboard.mjs'
+import { loadProfiles } from '../lib/profile.mjs'
 import { readTimeline, roleStates } from '../lib/timeline.mjs'
 import { OPS, listOps, planOp, runOp } from '../lib/ops.mjs'
 
@@ -209,4 +211,38 @@ test('Plan 016: reading the CV and finding the first three are tasks for Hax, wi
   assert.match(first.prompt, /Never apply, send, open a form or message anyone/)
   assert.match(first.prompt, new RegExp('--person ' + root.replace(/[.*+?^\${}()|[\]\\]/g, '\\$&')))
   assert.equal(readFileSync(join(root, 'onboarding.json'), 'utf8'), before)
+})
+
+test('Plan 016: the deck operations: get it ready is a task, never this kind bins and records the kind, finish ends setup', () => {
+  const home = mkdtempSync(join(tmpdir(), 'hj-op-deck-'))
+  made.push(home)
+  const root = join(home, 'person')
+  initPackAt(root, { name: 'Ada Example' })
+  setPath(root, { ...W, path: 'grad' })
+  answer(root, { ...W, key: 'rtw', value: 'yes' })
+  answer(root, { ...W, key: 'want', value: ['analysis'] })
+  const line = (app, verdict, score) => JSON.stringify({ ts: '2026-12-11T10:00:00Z', event: 'role/scored', app_id: app, campaign_id: 'x', model_revision: 1, by: 'owner', model: 'haxjobs-app', company: 'ElevenLabs', role: 'Content Operations', url: 'https://example.test/' + app, first_seen_at: '2026-12-11', verdict, score, track: 't1', profile: 'analysis', found_via: 'feed:ashby' })
+  writeFileSync(join(root, 'campaign', 'timeline.jsonl'), [line('2026-12-11-a', 'APPLY', 82), line('2026-12-11-b', 'APPLY', 76), line('2026-12-11-c', 'APPLY', 71)].join('\n') + '\n')
+  // the read the deck uses
+  assert.deepEqual(firstThree(root).roles.map((r) => r.app_id), ['2026-12-11-a', '2026-12-11-b', '2026-12-11-c'])
+  // right: a task for Hax, nothing written
+  const pack = planOp(root, 'onboard_pack', { app_id: '2026-12-11-a' }, { now: NOW })
+  assert.equal(pack.kind, 'task')
+  assert.equal(pack.title, 'Getting it ready: ElevenLabs, Content Operations')
+  assert.match(pack.prompt, /Run the pack skill/)
+  assert.match(pack.prompt, /Nothing is applied for, nothing is sent/)
+  assert.equal(pack.result, 'campaign/applications/2026-12-11-a/SEND.md')
+  // down: binned and the kind kept
+  const never = runOp(root, 'never_kind', { app_id: '2026-12-11-b' }, W)
+  assert.equal(never.wrote, true)
+  assert.match(never.said, /Never this kind: ElevenLabs, Content Operations/)
+  assert.deepEqual(loadProfiles(root).out_of_scope.map((x) => x.covers), [['Content Operations']])
+  assert.deepEqual(firstThree(root).roles.map((r) => r.app_id), ['2026-12-11-a', '2026-12-11-c'])
+  // left: kept for later
+  runOp(root, 'later', { app_id: '2026-12-11-c' }, W)
+  assert.deepEqual(firstThree(root).roles.map((r) => r.app_id), ['2026-12-11-a'])
+  // finish: the conditions hold (a line kept, three scored, the gates set), so setup ends
+  const done = runOp(root, 'onboard_finish', {}, W)
+  assert.equal(done.state, 'done')
+  assert.equal(read(root).state, 'done')
 })

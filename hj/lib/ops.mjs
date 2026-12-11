@@ -21,7 +21,7 @@ import { modelSet } from './modelset.mjs'
 import { factOf } from './modelview.mjs'
 import { leaseAcquire, leaseCheck, leaseRelease } from './modellease.mjs'
 import { modellingShow, modellingAgree } from './modelling.mjs'
-import { answer as answerOnboarding, setPath as setOnboardingPath } from './onboard.mjs'
+import { answer as answerOnboarding, finish as finishOnboarding, neverKind as recordNeverKind, setPath as setOnboardingPath } from './onboard.mjs'
 
 const ROLE_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -82,6 +82,23 @@ function interviewBrief(root, r, person) {
         'Then say in one line what you read, for example "3 jobs, 4 projects, 22 skills", and which lines of work it points to.',
         '',
         'Nothing is sent, and no base CV is made in setup. End with log_entry: what was read, the objects added, the notes kept.',
+      ].join(String.fromCharCode(10))
+    }
+
+
+    /** Plan 016 S5: the deck's right swipe. Hax gets the role ready, and nothing is sent. */
+    function onboardPackBrief(root, r) {
+      const first = String(paths(root).person?.full_name ?? 'the person').split(' ')[0] || 'the person'
+      const rel = 'campaign/applications/' + r.app_id + '/'
+      return [
+        'Pack ' + first + '\'s role ' + nameOf(r) + ' (' + r.app_id + ') so it is ready to send. Do not send it and do not apply.',
+        '',
+        'First list your steps with todo_write, and keep the list current as you work.',
+        'Read the role\'s papers in ' + rel + ' (posting.md, fit.md) and its timeline lines (timeline_status with app_id).',
+        'Read the person through model_find by the posting\'s themes, and model_get for what you use.',
+        'Run the pack skill: the tailored CV as .docx and .pdf, the answers from the bank, a cover note only where the form has one, SEND.md and the checklist for the owner to submit by hand. Lint it, and log it as staged.',
+        'Nothing is applied for, nothing is sent, and no form is opened. Say in one line what is ready.',
+        'End with log_entry: what was packed, the file list, how to check it.',
       ].join(String.fromCharCode(10))
     }
 
@@ -249,6 +266,31 @@ export const OPS = Object.freeze({
     label: 'Find my first three', kind: 'task', needs: [], result: 'campaign/timeline.jsonl',
     does: 'Hax finds real roles in the person\'s lines and place, gates each one and scores the best three, so setup can show a deck of real roles (Plan 016). Nothing is applied for.',
     plan: (root) => ({ says: 'Find and check the first three roles', title: 'Finding your first three', prompt: onboardFirstBrief(root) }),
+  },
+  onboard_pack: {
+    label: 'Get it ready', kind: 'task', needs: ['app_id'], result: 'SEND.md',
+    does: 'Hax gets one role ready to send: the tailored CV, the answers and SEND.md, packed and linted (Plan 016, the deck\'s swipe right). Nothing is applied for or sent.',
+    plan: (root, r) => ({ says: 'Get ' + nameOf(r) + ' ready', title: 'Getting it ready: ' + nameOf(r), prompt: onboardPackBrief(root, r) }),
+  },
+  never_kind: {
+    label: 'Never this kind', kind: 'instant', needs: ['app_id'], undo: 'bring_back',
+    does: 'Bins a role the person never wants and records the kind as one Hax must not apply for (Plan 016, the deck\'s swipe down).',
+    plan: (root, r, a) => ({ says: 'Never show ' + nameOf(r) + ' again', app_id: r?.app_id ?? a.app_id }),
+    run: (root, r, a, w) => {
+      const held = setHold(root, { ids: [r.app_id], reason: a.reason || 'Never this kind (the owner, from setup)', by: w.by, model: w.model, dryRun: w.dryRun, now: w.now })
+      if (!held.held.length) throw new Error('hj op: ' + r.app_id + ' is ' + (held.skipped[0]?.why ?? 'not in the bin'))
+      const never = recordNeverKind(root, { title: r.role ?? r.company ?? r.app_id, appId: r.app_id, by: w.by, model: w.model, now: w.now, dryRun: w.dryRun })
+      return { said: 'Never this kind: ' + nameOf(r), held: held.held, never: never.never, paths: [never.file, 'campaign/timeline.jsonl'] }
+    },
+  },
+  onboard_finish: {
+    label: 'Finish setup', kind: 'instant', needs: [],
+    does: 'Ends setup once its conditions hold (the model builds, the gates are set, a line of work is kept, three roles are scored) and moves onboarding.json to done, so the window opens on Today (Plan 016).',
+    plan: () => ({ says: 'Finish setup' }),
+    run: (root, _r, a, w) => {
+      const out = finishOnboarding(root, { dryRun: w.dryRun, now: w.now })
+      return { said: 'Setup is finished', state: out.state, model_revision: out.model_revision, profiles: out.profiles, scored: out.scored, file: 'onboarding.json' }
+    },
   },
   prepare_interview: {
     label: 'Prepare me', kind: 'task', needs: ['app_id'], result: 'interview.md',

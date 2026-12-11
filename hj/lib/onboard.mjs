@@ -633,13 +633,22 @@ function writeWanted(root, ids, w) {
 }
 
 /** "Never this kind": the line or title the person never wants Hax to apply for. */
-function writeNever(root, text, w) {
+function writeNever(root, text, w, why = 'They said in setup they never want this.') {
   const data = profilesData(root)
   data.out_of_scope = data.out_of_scope ?? []
-  const why = 'They said in setup they never want this.'
   const at = data.out_of_scope.findIndex((x) => x.why === why && (x.covers ?? []).includes(text))
   if (at < 0) data.out_of_scope.push({ covers: [text], why })
   return saveProfiles(root, data, w)
+}
+
+/** Plan 016 S5: the deck's swipe down. The kind of role is kept with the bin line, so Hax does not show it again. */
+export function neverKind(root, { title, appId = null, reason = 'Never this kind (the owner, from setup)', by = 'owner', model = 'haxjobs', now = new Date(), dryRun = false } = {}) {
+  const text = String(title ?? '').trim()
+  if (!text) throw new Error('onboard never: the role or line of work is needed')
+  const w = { by, model, now, dryRun, date: now.toISOString().slice(0, 10) }
+  const why = 'They said in setup this is never their kind' + (appId ? ' (' + appId + ').' : '.')
+  const out = writeNever(root, text, w, why)
+  return { never: text, covers: out.on, file: out.file, reason, dry_run: dryRun || undefined }
 }
 
 /** Records one answer in onboarding.json: the map, the questions row, the state and the depth. */

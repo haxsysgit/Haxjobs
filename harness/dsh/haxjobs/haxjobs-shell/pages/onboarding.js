@@ -54,6 +54,24 @@
 .ob-flow .ob-upload{position:relative;display:inline-flex;align-items:center;justify-content:center;border:1px dashed var(--line-2);border-radius:12px;padding:11px 16px;color:var(--ink);cursor:pointer;min-height:44px}
 .ob-flow .ob-upload input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .ob-flow .ob-upload:hover{border-color:var(--faint)}
+
+.ob-flow .ob-deck{position:relative;height:296px;margin:4px 0 0}
+.ob-flow .ob-dk-slot{position:absolute;inset:0 0 auto 0}
+.ob-flow .ob-dk{position:relative;min-height:230px;background:var(--raised);border:1px solid var(--line);border-radius:20px;padding:20px 20px 16px;box-shadow:0 1px 2px rgba(0,0,0,.2),0 14px 30px rgba(0,0,0,.22);cursor:grab;touch-action:pan-y;user-select:none;display:flex;flex-direction:column;gap:3px}
+.ob-flow .ob-dk:active{cursor:grabbing}
+.ob-flow .ob-dk-line{color:var(--brass);font-size:12.5px}
+.ob-flow .ob-dk-co{font-family:var(--serif);font-size:22px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+.ob-flow .ob-dk-role{color:var(--muted);font-size:15px}
+.ob-flow .ob-dk-facts{display:flex;gap:14px;flex-wrap:wrap;color:var(--faint);font-size:12.5px;margin-top:8px}
+.ob-flow .ob-dk-btns{margin-top:auto;padding-top:16px;display:flex;gap:8px;justify-content:flex-end;align-items:center}
+.ob-flow .ob-dk-go{padding:9px 18px;min-height:40px;font-size:14px;margin:0}
+.ob-flow .ob-tag{position:absolute;top:14px;padding:4px 10px;border-radius:8px;font-size:13px;font-weight:700;letter-spacing:.02em;pointer-events:none}
+.ob-flow .ob-tag.yes{right:14px;color:var(--brass);border:2px solid var(--brass)}
+.ob-flow .ob-tag.no{left:14px;color:var(--faint);border:2px solid var(--faint)}
+.ob-flow .ob-tag.never{left:50%;transform:translateX(-50%);color:var(--faint);border:2px dashed var(--faint)}
+.ob-flow .ob-receipt{margin:6px 0 0;color:var(--muted);font-size:14px;text-align:center;min-height:20px}
+.ob-flow .ob-searching{display:flex;flex-direction:column;gap:8px;color:var(--muted);font-size:15px}
+.ob-flow .ob-searching b{color:var(--ink);font-weight:500}
 @media (max-width:520px){.ob-flow .ob-card h1{font-size:25px}.ob-flow .ob-stage{padding:0 14px 40px}}
 `
 
@@ -124,8 +142,122 @@
     shape.onboardingQuestion = onboardingQuestion
 
 
+
+    // Plan 016 S5: the first three roles as a deck. Right: Hax gets it ready, nothing is sent. Left: saved for later.
+    // Down: never this kind, kept as a preference. The answer is also kept in this browser, so a remount does not bring
+    // a card back before the timeline read catches up.
+    const FIRST_KEY = 'haxjobs.setup.first.v1'
+    function firstChoices() {
+      try { return JSON.parse(globalThis.localStorage?.getItem(FIRST_KEY) ?? '{}') || {} } catch { return {} }
+    }
+    function keepFirstChoice(appId, how) {
+      try { const all = firstChoices(); all[appId] = { how, at: new Date().toISOString() }; globalThis.localStorage?.setItem(FIRST_KEY, JSON.stringify(all)) } catch {}
+    }
+    shape.firstChoices = firstChoices
+
+    /** One role card: drag it right, left or down, or use the buttons or the arrow keys. */
+    function RoleCard({ role, depth, top, onAnswer }) {
+      const { motion, useMotionValue, useTransform, animate } = motionLib()
+      const x = useMotionValue(0)
+      const y = useMotionValue(0)
+      const rotate = useTransform(x, [-220, 220], [-8, 8])
+      const yes = useTransform(x, [30, 120], [0, 1])
+      const no = useTransform(x, [-120, -30], [1, 0])
+      const never = useTransform(y, [30, 120], [0, 1])
+      const [out, setOut] = React.useState(null)
+      const fired = React.useRef(false)
+      const fly = (how) => {
+        if (fired.current) return
+        fired.current = true
+        setOut(how)
+        const to = how === 'right' ? { x: 520 } : how === 'left' ? { x: -520 } : { y: 420 }
+        if (to.x) animate(x, to.x, { duration: 0.26, ease: MOTION.ease })
+        else animate(y, to.y, { duration: 0.26, ease: MOTION.ease })
+        setTimeout(() => onAnswer(how), 200)
+      }
+      React.useEffect(() => {
+        if (!top || out) return
+        const k = (e) => { if (e.key === 'ArrowRight') fly('right'); if (e.key === 'ArrowLeft') fly('left'); if (e.key === 'ArrowDown') fly('down') }
+        window.addEventListener('keydown', k)
+        return () => window.removeEventListener('keydown', k)
+      })
+      return h(motion.div, {
+        className: 'ob-dk-slot',
+        style: { zIndex: 10 - depth, pointerEvents: out ? 'none' : 'auto' },
+        initial: { scale: 0.94, opacity: 0, y: 16 },
+        animate: { scale: 1 - depth * 0.04, opacity: 1 - depth * 0.18, y: depth * 10 },
+        transition: MOTION.springSoft,
+      },
+        h(motion.div, {
+          className: 'ob-dk', style: { x, y, rotate },
+          drag: top && !out ? true : false, dragSnapToOrigin: !out, dragElastic: 0.6,
+          onDragEnd: (e, info) => {
+            if (info.offset.x > 110 || info.velocity.x > 600) fly('right')
+            else if (info.offset.x < -110 || info.velocity.x < -600) fly('left')
+            else if (info.offset.y > 110 || info.velocity.y > 600) fly('down')
+          },
+        },
+          h(motion.span, { className: 'ob-tag yes', style: { opacity: yes } }, 'Go ahead'),
+          h(motion.span, { className: 'ob-tag no', style: { opacity: no } }, 'Not now'),
+          h(motion.span, { className: 'ob-tag never', style: { opacity: never } }, 'Never this kind'),
+          h('span', { className: 'ob-dk-line' }, role.line && role.line.name ? role.line.name : 'A role Hax checked'),
+          h('span', { className: 'ob-dk-co' }, role.company || role.app_id),
+          h('span', { className: 'ob-dk-role' }, role.role || ''),
+          h('div', { className: 'ob-dk-facts' },
+            h('span', null, (role.verdict || 'checked') + (role.score !== null && role.score !== undefined ? ', ' + role.score : '')),
+            h('span', null, 'Right to work and place pass')),
+          top ? h('div', { className: 'ob-dk-btns' },
+            h('button', { type: 'button', className: 'ob-link', onClick: () => fly('left') }, 'Not now'),
+            h('button', { type: 'button', className: 'ob-link', onClick: () => fly('down') }, 'Never'),
+            h('button', { type: 'button', className: 'ob-next ob-dk-go', onClick: () => fly('right') }, 'Go ahead')) : null))
+    }
+
+    /** The deck card of the flow: the three roles, a receipt for the last answer, and the end. */
+    function FirstThree({ view, copy, onDeckAnswer, onFinish, busy, finding, onFind }) {
+      const { motion, AnimatePresence } = motionLib()
+      const [gone, setGone] = React.useState([])
+      const [receipt, setReceipt] = React.useState(null)
+      const choices = firstChoices()
+      const roles = (view.first && view.first.roles) || []
+      const left = roles.filter((r) => !gone.includes(r.app_id) && !choices[r.app_id])
+      const answer = (role, how) => {
+        keepFirstChoice(role.app_id, how)
+        setReceipt({ right: "I'll get it ready. Nothing is sent without you.", left: 'Saved for later.', down: "Got it. I won't show you that kind again." }[how])
+        setGone((g) => [...g, role.app_id])
+        onDeckAnswer(role, how)
+      }
+      if (!roles.length) {
+        return h(React.Fragment, null,
+          h('h1', null, finding ? 'Finding your first three.' : (copy.done || "That's me set up.")),
+          finding
+            ? h('div', { className: 'ob-searching' },
+              h('p', null, 'Searching near ' + ((view.answers && view.answers.place) || 'you') + '.'),
+              h('p', null, 'Checking each one can take you on.'),
+              h('p', null, h('b', null, 'Picking the best fits.')))
+            : h('p', { className: 'ob-lead' }, copy.done_lead),
+          !finding && onFind ? h('button', { type: 'button', className: 'ob-next', disabled: busy, onClick: onFind }, 'Find my first three') : null,
+          !finding ? h('button', { type: 'button', className: 'ob-link', onClick: onFinish, disabled: busy }, 'Go to Today') : null)
+      }
+      if (!left.length) {
+        return h(React.Fragment, null,
+          h('h1', null, copy.done || "That's me set up."),
+          h('p', { className: 'ob-lead' }, copy.done_lead),
+          h('p', { className: 'ob-receipt', role: 'status' }, receipt || ''),
+          h('button', { type: 'button', className: 'ob-next', disabled: busy, onClick: onFinish }, 'Go to Today'))
+      }
+      return h(React.Fragment, null,
+        h('h1', null, roles.length > 1 ? 'Your first three.' : 'One more to look at.'),
+        h('p', { className: 'ob-lead' }, copy.lead),
+        h('div', { className: 'ob-deck' },
+          h(AnimatePresence, null, left.slice(0, 3).reverse().map((r, i, arr) => {
+            const depth = arr.length - 1 - i
+            return h(RoleCard, { key: r.app_id, role: r, depth, top: depth === 0, onAnswer: (how) => answer(r, how) })
+          }))),
+        h('p', { className: 'ob-receipt', role: 'status' }, receipt || ''))
+    }
+
     /** One card's body, drawn from the table's copy and the person's answers. */
-    function OnboardingCard({ view, screen, busy, reading, fileError, onSave, onSaveMany, onJump, onPickFile }) {
+    function OnboardingCard({ view, screen, busy, reading, fileError, onSave, onSaveMany, onJump, onPickFile, onDeckAnswer, onFinish, finding, onFind }) {
       const copy = screen.copy || {}
       const a = view.answers || {}
       const flow = view.flow || {}
@@ -276,17 +408,14 @@
           h('button', { type: 'button', className: 'ob-next', disabled: busy, onClick: () => onSave('may', true) }, copy.cta || 'Next'))
       }
       if (screen.kind === 'deck') {
-        return h(React.Fragment, null,
-          h('h1', null, copy.done || "That's me set up."),
-          h('p', { className: 'ob-lead' }, copy.done_lead),
-          h('button', { type: 'button', className: 'ob-next', onClick: () => onJump(-1) }, 'Go to Today'))
+        return h(FirstThree, { view, copy, busy, finding: finding === true, onFind, onDeckAnswer, onFinish })
       }
       return null
     }
 
 
     // Plan 016 S2: the page. Every answer is one op, then the view is re-read; a reload lands on the same card.
-    function OnboardingPage({ useCampaign, reload, select, hooks }) {
+    function OnboardingPage({ useCampaign, reload, select, hooks, openHome }) {
       const data = useCampaign ? useCampaign((s) => s) : campaign.getSnapshot()
       const motionPref = hooks && hooks.motion ? hooks.motion((m) => m) : 'Full'
       const { motion, AnimatePresence } = motionLib()
@@ -298,6 +427,8 @@
       const [error, setError] = React.useState(null)
       const [reading, setReading] = React.useState(false)
       const [fileError, setFileError] = React.useState(null)
+      const [finding, setFinding] = React.useState(false)
+      const startedFirst = React.useRef(false)
       React.useEffect(() => { if (idx === null && screens.length) setIdx(onboardingAt(view)) }, [screens.length, view && view.next])
       const at = Math.min(idx === null ? 0 : idx, Math.max(0, screens.length - 1))
       const screen = screens[at]
@@ -322,6 +453,46 @@
         setDir(forward ? 1 : -1); setIdx(to)
       }
       const go = (d) => { setDir(d > 0 ? 1 : -1); setIdx(Math.max(0, Math.min(screens.length - 1, at + d))) }
+      // S5: the deck's three answers. Right starts Hax packing the role (a task, nothing is sent), left keeps it for
+      // later, down bins it and records the kind.
+      const onDeckAnswer = async (role, how) => {
+        try {
+          if (how === 'right') await callOp({ op: 'onboard_pack', app_id: role.app_id })
+          else if (how === 'left') await callOp({ op: 'later', app_id: role.app_id, reason: 'Not now (the owner, from the setup deck)' })
+          else await callOp({ op: 'never_kind', app_id: role.app_id, reason: 'Never this kind (the owner, from the setup deck)' })
+          await reloadNow()
+        } catch (e) { setError(String(e && e.message ? e.message : e)) }
+      }
+      const onFinish = async () => {
+        setBusy(true); setError(null)
+        try {
+          await callOp({ op: 'onboard_finish' })
+          await reloadNow()
+          if (typeof openHome === 'function') openHome()
+          else if (select) select(null)
+        } catch (e) { setError(String(e && e.message ? e.message : e)) } finally { setBusy(false) }
+      }
+      const onFind = async () => {
+        setFinding(true); setError(null)
+        try { await callOp({ op: 'onboard_first' }) } catch (e) { setError(String(e && e.message ? e.message : e)) } finally { setFinding(false) }
+      }
+      // While the deck is open, start the first-three task once when there is nothing to show, and re-read every few
+      // seconds so the cards appear without a reload.
+      React.useEffect(() => {
+        if (!screen || screen.id !== 'deck') return
+        const roles = (view && view.first && view.first.roles) || []
+        if (roles.length || startedFirst.current) return
+        startedFirst.current = true
+        setFinding(true)
+        callOp({ op: 'onboard_first' })
+          .catch((e) => setError(String(e && e.message ? e.message : e)))
+          .finally(() => setFinding(false))
+      }, [screen && screen.id, view && view.first && view.first.roles.length])
+      React.useEffect(() => {
+        if (!screen || screen.id !== 'deck') return
+        const t = setInterval(() => { reloadNow() }, 4000)
+        return () => clearInterval(t)
+      }, [screen && screen.id])
       const onPickFile = (file) => {
         setFileError(null); setReading(true)
         const reader = new FileReader()
@@ -365,5 +536,5 @@
                 initial: { opacity: 0, x: 40 * dir }, animate: { opacity: 1, x: 0 }, exit: { opacity: 0, x: -40 * dir }, transition: MOTION.enter,
               },
                 error ? h('p', { className: 'ob-error', role: 'alert' }, error) : null,
-                h(OnboardingCard, { view, screen, busy, reading, fileError, onSave, onSaveMany, onJump, onPickFile }))))))
+                h(OnboardingCard, { view, screen, busy, reading, fileError, onSave, onSaveMany, onJump, onPickFile, onDeckAnswer, onFinish, finding, onFind }))))))
     }
