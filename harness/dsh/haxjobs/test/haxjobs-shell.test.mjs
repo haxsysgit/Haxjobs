@@ -818,7 +818,7 @@ test('017j: a choice fence needs two to five answers, from JSON or "- " lines', 
 
 test('B2: one table names the views, and a body it cannot read stays the code block', () => {
   const { views, parseView } = loadClient().shape
-  assert.deepEqual(plain(views()), ['role', 'choice'])
+  assert.deepEqual(plain(views()), ['role', 'choice', 'deck'])
   assert.deepEqual(plain(parseView('role', '2026-12-01-kroo-x')), { ids: ['2026-12-01-kroo-x'] })
   assert.deepEqual(plain(parseView('role', '["2026-12-01-kroo-x", "../etc"]')), { ids: ['2026-12-01-kroo-x'] })
   assert.equal(parseView('role', 'rm -rf /'), null)
@@ -827,6 +827,44 @@ test('B2: one table names the views, and a body it cannot read stays the code bl
   assert.deepEqual(plain(parseView('choice', 'Which CV?\n- Analysis\n- Support')), { question: 'Which CV?', options: ['Analysis', 'Support'] })
   assert.equal(parseView('choice', 'junk'), null)
   assert.equal(parseView('not-a-view', 'x'), undefined)
+})
+
+test('B3: the deck shows todays consultations in their order, without the answered or the put-Later ones', () => {
+  const { deckCards } = loadClient().shape
+  const a = { id: 'a' }, b = { id: 'b' }, c = { id: 'c' }, d = { id: 'd' }
+  const today = { consultations: [a, b, c], more: [d] }
+  assert.deepEqual(plain(deckCards(today, { day: '2026-12-11' })).map((x) => x.id), ['a', 'b', 'c'])
+  assert.deepEqual(plain(deckCards(today, { sent: { b: true }, day: '2026-12-11' }).map((x) => x.id)), ['a', 'c'])
+  assert.deepEqual(plain(deckCards(today, { choices: { 'deck:c:2026-12-11': 'Later' }, day: '2026-12-11' }).map((x) => x.id)), ['a', 'b'])
+  assert.deepEqual(plain(deckCards(today, { choices: { 'deck:c:2026-12-12': 'Later' }, day: '2026-12-11' }).map((x) => x.id)), ['a', 'b', 'c'], 'Later comes back the next day')
+  assert.deepEqual(plain(deckCards({}, { day: '2026-12-11' })), [])
+})
+
+test('B3: the deck takes the cards own primary and dismiss answers', () => {
+  const { primaryAnswer, dismissAnswer } = loadClient().shape
+  const card = { answers: [{ label: "I've done it", reply: 'done', primary: true }, { label: 'Tomorrow', reply: null }, { label: "Can't make it", reply: 'ask for another slot' }] }
+  assert.equal(plain(primaryAnswer(card)).label, "I've done it")
+  assert.equal(plain(dismissAnswer(card)).label, "Can't make it")
+  assert.equal(dismissAnswer({ answers: [plain(primaryAnswer(card))] }), null, 'no dismiss answer when the card has only one')
+  assert.equal(dismissAnswer({ answers: [{ label: 'Tomorrow', reply: null, primary: false }] }), null)
+  assert.equal(primaryAnswer({ answers: [] }), null)
+})
+
+test('B3: the preview is what the action sends, values only, from the roles papers', () => {
+  const { sendRows, previewRows } = loadClient().shape
+  const send = ['# SEND: OCS, Cleaning Operative', '', '## Fields', '', '| Field | Value | Bank |', '|---|---|---|', '| Name | Sam | p01 |', '| CV | `send/Sam_CV.pdf` | |', '| Right to work | Yes | a03 |', '| What is your notice period? | Immediately | d01 |', '| Salary expectations | Open to discussion | f01 |', ''].join('\n')
+  const rows = plain(sendRows(send))
+  assert.deepEqual(rows.map((r) => r.label), ['Name', 'CV', 'Right to work', 'What is your notice period?', 'Salary expectations'])
+  const preview = plain(previewRows([
+    { name: 'SEND.md', text: send },
+    { name: 'answers.md', text: '- One? Yes\n- Two? No\n- Three? Maybe' },
+    { name: 'cover.md', text: '# A note\n<!-- claims: x -->A short note about the work.' },
+  ]))
+  assert.deepEqual(preview.map((r) => r.label), ['CV', 'Right to work', 'Start', 'Pay', 'Answers', 'Message'])
+  assert.equal(preview[0].value, 'Sam_CV.pdf')
+  assert.equal(preview[4].value, '3 ready')
+  assert.equal(preview[5].value, 'A short note about the work.')
+  assert.deepEqual(plain(previewRows([])), [])
 })
 
 test('B2: local choices are one store keyed kind:id:day, and null clears one', () => {
@@ -863,7 +901,7 @@ test('017j: apply fills the tool rows, the receipt, the two fences and the empty
   assert.ok(reg('tool.call.toolview', (d) => d.key).includes('mcp__hj__timeline_add'))
   assert.ok(reg('tool.call.toolview', (d) => d.key).every((k) => k.startsWith('mcp__hj__')))
   assert.deepEqual(plain(reg('conversation.chat.turnTail', (d) => d.id)), ['haxjobs-receipt'])
-  assert.deepEqual(plain(reg('conversation.chat.markdown.fence', (d) => `${d.key}:${d.id}`)), ['role:haxjobs-view-role', 'choice:haxjobs-view-choice'])
+  assert.deepEqual(plain(reg('conversation.chat.markdown.fence', (d) => `${d.key}:${d.id}`)), ['role:haxjobs-view-role', 'choice:haxjobs-view-choice', 'deck:haxjobs-view-deck'])
   // Plan 018 slice 4: no shadow of DSH's whale (its brand plugin is cut) and no priority trick for the mark.
   assert.deepEqual(plain(reg('conversation.hero.frame', (d) => d.id)), [])
   assert.deepEqual(plain(reg('conversation.hero.brand.mark', (d) => d.priority ?? null)), [null])
