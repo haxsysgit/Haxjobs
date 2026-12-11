@@ -407,7 +407,7 @@ export function makeCreator(ctx, config = {}) {
 export const MODEL_OPS = Object.freeze(new Set(['edit_fact', 'change_fact', 'agree_proposal']))
 // Plan 016: the setup flow's two operations. They name no role: the path picks the questions, and each answer names
 // the question it answers and the value the person gave (a word, a list of words, a date, or true for a confirmation).
-export const ONBOARD_OPS = Object.freeze(new Set(['onboard_path', 'onboard_answer', 'onboard_finish']))
+export const ONBOARD_OPS = Object.freeze(new Set(['onboard_path', 'onboard_answer', 'onboard_finish', 'onboard_read', 'onboard_first']))
 const ANSWER_KEY = /^[a-z][a-z0-9_]{0,31}$/
 const PATH_ID = /^[a-z][a-z0-9-]{0,31}$/
 
@@ -420,8 +420,8 @@ export function parseOp(body) {
   }
   if (typeof body?.op !== 'string' || !OP_NAME.test(body.op)) throw bad('op is not an operation name')
   if (ONBOARD_OPS.has(body.op)) {
-    // The end of setup names no role and no value: the op checks its own conditions and moves onboarding.json to done.
-    if (body.op === 'onboard_finish') return { op: body.op }
+    // Three setup ops name no role and no value: the end of setup, the CV reading, and the first three.
+    if (body.op === 'onboard_finish' || body.op === 'onboard_read' || body.op === 'onboard_first') return { op: body.op }
     if (body.op === 'onboard_path') {
       if (typeof body.path !== 'string' || !PATH_ID.test(body.path)) throw bad('path is not one of the setup paths')
       return { op: body.op, path: body.path }

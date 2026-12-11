@@ -93,3 +93,19 @@ waiting and what they are about, in one line.
 - The model on the right grows as they talk; nothing appears that they did not give or confirm.
 - They leave knowing what Hax will look for next week and what it will ask later.
 - No more than seven questions, and no question the material already answered.
+
+## The reading step on its own
+
+When a document arrives after the first session has started (the app starts this as the task op `onboard_read`), do
+only the reading:
+
+1. `document_list`, then `document_text` for every document. Read all of it, not the preview, if the preview is cut.
+2. Draft the model from it exactly as section 1 says: one object per thing, every value sourced to the document,
+   status `document_reported`, usage `confirm_first`, and `--why` quoting the line it came from. A value the document does not
+   hold is left out.
+3. Write the notes for what needs the person (`onboard_note`), and record at most three questions with
+   `onboard_ask` so the flow can show them next to the lines of work.
+4. Say in one line what you read, for example "3 jobs, 4 projects, 22 skills", and which lines of work it points to.
+
+Do not make a base CV, do not ask anything in the chat, and do not write the profiles: the person keeps or cuts the
+lines of work on the next card. End with `log_entry`: what was read, the objects added, the notes kept.

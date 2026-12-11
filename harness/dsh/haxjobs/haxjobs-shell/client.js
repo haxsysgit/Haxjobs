@@ -12953,7 +12953,7 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
           has || reading || fileError ? h('div', { className: 'ob-files' },
             a.cv ? h('p', { className: 'ob-read' }, h('span', { className: 'tick' }, String.fromCharCode(10003)), (copy.read || 'Got it.'), ' ', a.cv) : null,
             reading ? h('p', { className: 'ob-read' }, copy.reading || 'Reading your CV...') : null,
-            readState && readState.done ? h('p', { className: 'ob-read' }, h('span', { className: 'tick' }, String.fromCharCode(10003)), 'Hax read your CV: ', String(readState.count), ' things so far.') : null,
+            readState && readState.done ? h('p', { className: 'ob-read' }, h('span', { className: 'tick' }, String.fromCharCode(10003)), 'Hax has read your CV.') : null,
             fileError ? h('p', { className: 'ob-error' }, fileError) : null) : null,
           a.cv && !showThree ? h('button', { type: 'button', className: 'ob-next', disabled: busy, onClick: () => onJump(999) }, 'Next') : null)
       }
@@ -13105,16 +13105,16 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
         if (startedRead.current) return
         startedRead.current = true
         setReading(true)
-        setReadState({ done: false, at: Date.now() })
+        setReadState({ done: false, at: Date.now(), revision: (view && view.model && view.model.revision) || 0 })
         try { await callOp({ op: 'onboard_read' }) } catch (e) { setError(String(e && e.message ? e.message : e)) }
       }
       React.useEffect(() => {
         if (!readState || readState.done) return
-        const items = (view && view.model && view.model.items) || []
-        if (items.length) { setReadState({ ...readState, done: true, count: items.length }); setReading(false); return }
+        const revision = (view && view.model && view.model.revision) || 0
+        if (revision > readState.revision) { setReadState({ ...readState, done: true }); setReading(false); return }
         const t = setTimeout(() => { reloadNow() }, 3000)
         return () => clearTimeout(t)
-      }, [readState, view && view.model && view.model.items.length])
+      }, [readState, view && view.model && view.model.revision])
       const onPickFile = (file) => {
         setFileError(null); setReading(true)
         const reader = new FileReader()

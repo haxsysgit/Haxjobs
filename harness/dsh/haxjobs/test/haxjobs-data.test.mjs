@@ -461,6 +461,8 @@ test('029: an edit_fact op carries the path, value, expected value and words to 
 test('016: the setup ops name the question and its answer, and hj gets them as words, never one shell line', () => {
   assert.deepEqual(parseOp({ op: 'onboard_path', path: 'uni' }), { op: 'onboard_path', path: 'uni' })
   assert.deepEqual(parseOp({ op: 'onboard_finish' }), { op: 'onboard_finish' })
+  assert.deepEqual(parseOp({ op: 'onboard_read' }), { op: 'onboard_read' })
+  assert.deepEqual(parseOp({ op: 'onboard_first' }), { op: 'onboard_first' })
   assert.deepEqual(opArgs('run', { op: 'onboard_finish' }).slice(-6), ['--by', 'owner', '--model', 'haxjobs-app', '--client', 'HaxJobs app'])
   assert.deepEqual(parseOp({ op: 'onboard_answer', key: 'rtw', value: 'limits' }), { op: 'onboard_answer', key: 'rtw', value: 'limits' })
   assert.deepEqual(parseOp({ op: 'onboard_answer', key: 'want', value: ['analysis', 'support'] }), { op: 'onboard_answer', key: 'want', value: ['analysis', 'support'] })
