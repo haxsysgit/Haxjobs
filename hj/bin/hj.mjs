@@ -181,7 +181,7 @@ import { readBrief, saveRead, asReadText } from '../lib/draft/read.mjs'
 import { commitDraft, asCommitText } from '../lib/draft/commit.mjs'
 import { saveCvPlan } from '../lib/pack/cv-plan.mjs'
 import { saveRewords, asRewordText } from '../lib/pack/reword.mjs'
-import { commitPack, verifyPack } from '../lib/pack/commit.mjs'
+import { commitPack, verifyPack, packShow } from '../lib/pack/commit.mjs'
 import { replayDraft } from '../lib/draft/replay.mjs'
 
 const USAGE = `usage:
@@ -437,6 +437,15 @@ function timeline(sub, { pos, opt }) {
 
 async function packCmd({ pos, opt }) {
   const root = findRoot()
+  if (pos[0] === 'show') {
+    if (!pos[1]) usage('pack show needs an app_id')
+    const r = packShow(root, pos[1])
+    if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
+    console.log(`${r.app_id}: ${r.score ? r.score.verdict + ' ' + r.score.score + ' (' + r.score.class + ', ' + r.score.profile + ')' : 'not scored'}`)
+    for (const p of r.pieces) console.log('  ' + p.route.padEnd(6) + ' ' + p.question + (p.lead ? ' [lead ' + p.lead + ']' : ''))
+    if (r.send) console.log('  SEND.md: ' + r.send.split('\n').length + ' lines')
+    return
+  }
   if (pos[0] === 'commit') {
     if (!pos[1]) usage('pack commit needs an app_id')
     if (!opt.model) usage('pack commit needs --model <id>')

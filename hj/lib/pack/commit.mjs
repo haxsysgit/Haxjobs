@@ -126,6 +126,25 @@ export function verifyPack(root, e) {
   return true
 }
 
+/** The pack as a read: what each line says, the evidence behind it and what is still open. */
+export function packShow(root, appId) {
+  const cv = readExtra(root, appId, 'pack-cv')
+  const plan = read(root, appId, 'draft-plan')
+  const company = read(root, appId, 'draft-company')
+  const readBack = read(root, appId, 'draft-read')
+  const score = read(root, appId, 'score.json')
+  const sendFile = join(paths(root).applications, appId, 'SEND.md')
+  return {
+    app_id: appId,
+    score: score ? { verdict: score.verdict, score: score.score, class: score.class, profile: score.profile, open_questions: score.open_questions } : null,
+    cv: cv.record?.data ?? null,
+    pieces: (plan?.pieces ?? []).map((p) => ({ id: p.id, question: p.question, route: p.route, requirements: p.requirements ?? [], details: p.details ?? [], lead: p.lead ?? null, needs_company: p.needs_company === true })),
+    company: company?.facts ?? [],
+    read: readBack ? { reader: readBack.reader, doubts: readBack.sections?.filter((s) => s.doubt).map((s) => ({ question: s.question, doubt: s.doubt })), questions: readBack.sections?.filter((s) => s.interview_question).map((s) => ({ question: s.question, questionToAsk: s.interview_question })) } : null,
+    send: existsSync(sendFile) ? readFileSync(sendFile, 'utf8') : null,
+  }
+}
+
 /** Fits the CV, writes SEND.md and the application/staged line, and checks what it wrote. */
 export async function commitPack(root, appId, { treatment = 'T1', by = 'agent', model = null, dryRun = false, packImpl = pack, chrome = undefined } = {}) {
   const plan = readExtra(root, appId, 'pack-cv')

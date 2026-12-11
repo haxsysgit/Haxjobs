@@ -102,6 +102,24 @@ function interviewBrief(root, r, person) {
       ].join(String.fromCharCode(10))
     }
 
+
+    /** Plan 015 slice 17: the whole chain for one role, and nothing sent. */
+    function prepareRoleBrief(root, r) {
+      const first = String(paths(root).person?.full_name ?? 'the person').split(' ')[0] || 'the person'
+      const rel = 'campaign/applications/' + r.app_id + '/'
+      return [
+        'Prepare ' + first + '\'s role ' + nameOf(r) + ' (' + r.app_id + ') through assess, draft and pack. Stop before anything is sent or applied for.',
+        '',
+        'First list your steps with todo_write, and keep the list current as you work.',
+        'Read the posting and the person: the posting in ' + rel + ' and timeline_status with app_id; model_find by the posting\'s themes.',
+        'Assess, in order: assess_status; assess_form; assess_source for the pay listing, reviews or the employer\'s pages you need; assess_facts with every quote checked; assess_second (give the blind brief to a fresh-context subagent, never subagent_fork); assess_legitimacy; assess_class; assess_gates with a resolution for every flagged sentence; assess_evidence; assess_score; assess_against with three reasons; assess_commit.',
+        'Draft: draft_plan; draft_company from the employer\'s own pages; draft_write for answers, cover or outreach; draft_read (a fresh-context subagent); draft_commit.',
+        'Pack: pack_cv; pack_reword only where a line needs the posting\'s terms; pack_commit. It fits the CV to one page and writes SEND.md and application/staged.',
+        'If a check refuses, fix the record it names and run that step again; never type a role/scored, staged or submitted line by hand.',
+        'Say in one line what is ready and what the owner still has to decide. Nothing is sent, no form is opened.',
+        'End with log_entry: what was assessed, drafted and packed, the files, how to check it.',
+      ].join(String.fromCharCode(10))
+    }
     /** Plan 016 S5: Hax finds, gates and scores the first three roles, so setup can show a real deck. */
     function onboardFirstBrief(root) {
       const p = paths(root)
@@ -266,6 +284,11 @@ export const OPS = Object.freeze({
     label: 'Find my first three', kind: 'task', needs: [], result: 'campaign/timeline.jsonl',
     does: 'Hax finds real roles in the person\'s lines and place, gates each one and scores the best three, so setup can show a deck of real roles (Plan 016). Nothing is applied for.',
     plan: (root) => ({ says: 'Find and check the first three roles', title: 'Finding your first three', prompt: onboardFirstBrief(root) }),
+  },
+  prepare_role: {
+    label: 'Prepare this role', kind: 'task', needs: ['app_id'], result: 'SEND.md',
+    does: 'Hax runs the whole chain for one role: assess (the advert read into checked facts, the second reader, legitimacy, class, gates, evidence, score, against, commit), then draft (plan, company facts, writing, the read-back, commit), then pack (CV plan, rewording, one page, SEND.md, staged). It stops before anything is sent or applied for.',
+    plan: (root, r) => ({ says: 'Prepare ' + nameOf(r), title: 'Preparing ' + nameOf(r), prompt: prepareRoleBrief(root, r) }),
   },
   onboard_pack: {
     label: 'Get it ready', kind: 'task', needs: ['app_id'], result: 'SEND.md',
