@@ -11352,6 +11352,7 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
 .st-body{display:flex;flex-direction:column;min-height:0;min-width:0}
 .st-head{display:flex;align-items:center;justify-content:space-between;padding:12px 20px 0 28px;font-size:12px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
 .st-content{flex:1;overflow-y:auto;padding:4px 28px 40px;min-height:0}
+.st-head-who{display:inline-flex;align-items:center;gap:7px}
 .st-h{font-size:15.5px;font-weight:600;margin:24px 0 6px}
 .st-content > .st-h:first-child,.st-content > div:first-child > .st-h{margin-top:8px}
 .st-intro{color:var(--faint);font-size:13.5px;margin:8px 0}
@@ -14203,11 +14204,13 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
       if (!svg) return null
       return h('span', { className, style, role: label ? 'img' : undefined, 'aria-label': label, 'aria-hidden': label ? undefined : 'true', dangerouslySetInnerHTML: { __html: svg } })
     }
-    function HeroMark({ size = 34, className }) {
-      const svg = config().brand?.mark
-      if (!svg) return null
+    // Plan 029 Part D: the empty chat carries Hax's own mark, the same one as the sidebar and Appearance, so the eye is
+    // the app's signature and not a logo box.
+    function HeroMark({ size = 44, useCampaign }) {
+      const data = useCampaign ? useCampaign((s) => s) : null
+      const open = openCount(data?.today)
       return h('span', { className: 'hx-hero-head' },
-        h(BrandSvg, { svg, className: `hx-box ${className ?? ''}`, label: 'Hax', style: { width: size, height: size, display: 'inline-block', flex: 'none' } }),
+        h('span', { style: { display: 'inline-flex', flex: 'none' } }, h(HaxMark, { size, state: open > 0 ? 'needs' : 'idle' })),
         h('span', { className: 'hx-hero-title' }, 'What should Hax do next?'))
     }
 
@@ -14623,7 +14626,7 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
               list.map(([id, t]) => h('button', { key: id, type: 'button', className: `st-item${section === id ? ' on' : ''}`, onClick: () => choose(id) }, h('span', { className: 'st-item-in' }, t))))
           })),
         h('div', { className: 'st-body' },
-          h('header', { className: 'st-head' }, h('span', null, YOU_TITLE[section] ?? 'You')),
+          h('header', { className: 'st-head' }, h('span', { className: 'st-head-who' }, h(HaxMark, { size: 18, state: 'idle' }), h('span', null, YOU_TITLE[section] ?? 'You'))),
           h('section', { className: 'st-content' }, profile ? body() : h('p', { className: 'st-intro' }, data?.loading ? 'Reading your record…' : 'Your record could not be read.'))))
     }
     shape.youNav = () => YOU_NAV
@@ -15391,6 +15394,7 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
           // S2: Hax in the empty chat. The fork's hero draws this seat as its whole headline (Plan 018 slice 4).
           ctx.effect(() => ctx.slots.inject('conversation.hero.brand.mark', () => ctx.slots.register({
             name: 'conversation.hero.brand.mark', locale: NS,
+            inject: () => ({ hooks: { campaign } }),
           }, HeroMark)))
 
           // 017g S2: the canvas, a tab type of DSH's right panel; Files, Browser and the rest stay beside it.

@@ -424,11 +424,13 @@
       if (!svg) return null
       return h('span', { className, style, role: label ? 'img' : undefined, 'aria-label': label, 'aria-hidden': label ? undefined : 'true', dangerouslySetInnerHTML: { __html: svg } })
     }
-    function HeroMark({ size = 34, className }) {
-      const svg = config().brand?.mark
-      if (!svg) return null
+    // Plan 029 Part D: the empty chat carries Hax's own mark, the same one as the sidebar and Appearance, so the eye is
+    // the app's signature and not a logo box.
+    function HeroMark({ size = 44, useCampaign }) {
+      const data = useCampaign ? useCampaign((s) => s) : null
+      const open = openCount(data?.today)
       return h('span', { className: 'hx-hero-head' },
-        h(BrandSvg, { svg, className: `hx-box ${className ?? ''}`, label: 'Hax', style: { width: size, height: size, display: 'inline-block', flex: 'none' } }),
+        h('span', { style: { display: 'inline-flex', flex: 'none' } }, h(HaxMark, { size, state: open > 0 ? 'needs' : 'idle' })),
         h('span', { className: 'hx-hero-title' }, 'What should Hax do next?'))
     }
 

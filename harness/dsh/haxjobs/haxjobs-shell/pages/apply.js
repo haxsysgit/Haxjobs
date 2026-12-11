@@ -108,6 +108,7 @@
           // S2: Hax in the empty chat. The fork's hero draws this seat as its whole headline (Plan 018 slice 4).
           ctx.effect(() => ctx.slots.inject('conversation.hero.brand.mark', () => ctx.slots.register({
             name: 'conversation.hero.brand.mark', locale: NS,
+            inject: () => ({ hooks: { campaign } }),
           }, HeroMark)))
 
           // 017g S2: the canvas, a tab type of DSH's right panel; Files, Browser and the rest stay beside it.

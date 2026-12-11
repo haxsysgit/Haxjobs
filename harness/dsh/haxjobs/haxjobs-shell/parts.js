@@ -1072,6 +1072,7 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
 .st-body{display:flex;flex-direction:column;min-height:0;min-width:0}
 .st-head{display:flex;align-items:center;justify-content:space-between;padding:12px 20px 0 28px;font-size:12px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
 .st-content{flex:1;overflow-y:auto;padding:4px 28px 40px;min-height:0}
+.st-head-who{display:inline-flex;align-items:center;gap:7px}
 .st-h{font-size:15.5px;font-weight:600;margin:24px 0 6px}
 .st-content > .st-h:first-child,.st-content > div:first-child > .st-h{margin-top:8px}
 .st-intro{color:var(--faint);font-size:13.5px;margin:8px 0}

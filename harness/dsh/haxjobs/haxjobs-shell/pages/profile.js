@@ -355,7 +355,7 @@
               list.map(([id, t]) => h('button', { key: id, type: 'button', className: `st-item${section === id ? ' on' : ''}`, onClick: () => choose(id) }, h('span', { className: 'st-item-in' }, t))))
           })),
         h('div', { className: 'st-body' },
-          h('header', { className: 'st-head' }, h('span', null, YOU_TITLE[section] ?? 'You')),
+          h('header', { className: 'st-head' }, h('span', { className: 'st-head-who' }, h(HaxMark, { size: 18, state: 'idle' }), h('span', null, YOU_TITLE[section] ?? 'You'))),
           h('section', { className: 'st-content' }, profile ? body() : h('p', { className: 'st-intro' }, data?.loading ? 'Reading your record…' : 'Your record could not be read.'))))
     }
     shape.youNav = () => YOU_NAV
