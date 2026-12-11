@@ -119,6 +119,9 @@
       modelling_due: { read: true, say: () => 'Checked whether the modelling plan needs work' },
       cv_edit: { say: (a) => joinBits('Edited a CV', a?.name ?? '') },
       pack: { say: (a) => joinBits('Packed the application', role$(a)) },
+      pack_cv: { say: (a) => joinBits('Assembled the CV', role$(a)) },
+      pack_reword: { say: (a) => joinBits('Reworded CV lines', role$(a)) },
+      pack_commit: { say: (a) => joinBits('Staged the application', role$(a)) },
       lint: { read: true, say: () => 'Checked the wording against your rules' },
       fill_record: { say: (a) => joinBits('Recorded the form as filled', role$(a)) },
       refill_plan: { read: true, say: (a) => joinBits('Planned a refill', role$(a)) },
@@ -167,7 +170,7 @@
       op_list: { read: true, say: () => 'Looked up what you can ask for' },
       op_run: { say: (a) => joinBits(OP_WORDS[a?.name] ?? (a?.name ? String(a.name).replace(/_/g, ' ') : 'Ran an operation'), role$(a)) },
     }
-    const OP_WORDS = { not_for_me: 'Put aside', bring_back: 'Brought back', later: 'Kept for later', not_later: 'Took off the later list', prepare_interview: 'Took up the interview prep' }
+    const OP_WORDS = { not_for_me: 'Put aside', bring_back: 'Brought back', later: 'Kept for later', not_later: 'Took off the later list', prepare_interview: 'Took up the interview prep', prepare_role: 'Started preparing the role' }
     const HJ_TOOLS = Object.keys(HJ_WORDS)
 
     function joinBits(head, tail) { return tail ? `${head}: ${tail}` : head }

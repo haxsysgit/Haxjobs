@@ -94,12 +94,14 @@ export const READS = Object.freeze({
   profiles: Object.freeze(['profile', 'list', '--json']),
   saves: Object.freeze(['save', 'list', '--json']),
   holds: Object.freeze(['hold', 'list', '--json']),
+  needs: Object.freeze(['onboard', 'needs', '--json']),
   modelling: Object.freeze(['modelling', 'show', '--json']),
 })
 
 // Plan 017g slice 2: one role's papers for the canvas. Only these names, only inside that role's folder.
 export const PAPERS = Object.freeze([
   Object.freeze({ name: 'SEND.md', label: 'What goes out' }),
+  Object.freeze({ name: 'assess.md', label: 'The assessment' }),
   Object.freeze({ name: 'fit.md', label: 'Why it fits' }),
   Object.freeze({ name: 'interview.md', label: 'Interview notes' }),
   Object.freeze({ name: 'cv.md', label: 'Your CV for this' }),
@@ -122,7 +124,18 @@ export async function readRole(appId, { root, readFile = (p) => fsReadFile(p, 'u
     const cut = text.length > PAPER_MAX
     papers.push({ name, label, text: cut ? text.slice(0, PAPER_MAX) : text, ...(cut ? { cut: true } : {}) })
   }
-  return { app_id: appId, papers, ...(await readStory(appId, { root, readFile })) }
+  // Plan 015: the pack the assess, draft and pack chain wrote: the score, the CV plan, the pieces and their evidence,
+  // the company facts, the reader's doubts and SEND.md. One read, so the view does not run the CLI per field.
+  const readJson = async (rel) => { try { return JSON.parse(await readFile(join(dir, rel))) } catch { return null } }
+  const pack = {
+    score: (await readJson('assess/score.json'))?.data ?? null,
+    cv: (await readJson('pack/cv-plan.json'))?.data ?? null,
+    plan: (await readJson('draft/plan.json'))?.data ?? null,
+    company: (await readJson('draft/company.json'))?.data ?? null,
+    read: (await readJson('draft/read.json'))?.data ?? null,
+    send: papers.find((p) => p.name === 'SEND.md')?.text ?? null,
+  }
+  return { app_id: appId, papers, pack, ...(await readStory(appId, { root, readFile })) }
 }
 
 // Plan 017j S5: what a role object in the chat shows, from the role's own timeline lines. Corrections are honoured: a
@@ -407,7 +420,7 @@ export function makeCreator(ctx, config = {}) {
 export const MODEL_OPS = Object.freeze(new Set(['edit_fact', 'change_fact', 'agree_proposal']))
 // Plan 016: the setup flow's two operations. They name no role: the path picks the questions, and each answer names
 // the question it answers and the value the person gave (a word, a list of words, a date, or true for a confirmation).
-export const ONBOARD_OPS = Object.freeze(new Set(['onboard_path', 'onboard_answer', 'onboard_finish', 'onboard_read', 'onboard_first']))
+export const ONBOARD_OPS = Object.freeze(new Set(['onboard_path', 'onboard_answer', 'onboard_finish', 'onboard_read', 'onboard_first', 'onboard_needs_answer']))
 const ANSWER_KEY = /^[a-z][a-z0-9_]{0,31}$/
 const PATH_ID = /^[a-z][a-z0-9-]{0,31}$/
 
@@ -422,6 +435,11 @@ export function parseOp(body) {
   if (ONBOARD_OPS.has(body.op)) {
     // Three setup ops name no role and no value: the end of setup, the CV reading, and the first three.
     if (body.op === 'onboard_finish' || body.op === 'onboard_read' || body.op === 'onboard_first') return { op: body.op }
+    if (body.op === 'onboard_needs_answer') {
+      if (typeof body.id !== 'string' || !/^(note-\d+|gap\/[a-z0-9-]+)$/.test(body.id)) throw bad('id is not one of the cards waiting')
+      if (typeof body.value !== 'string' || !body.value.trim()) throw bad('value is the person\'s answer')
+      return { op: body.op, id: body.id, value: body.value }
+    }
     if (body.op === 'onboard_path') {
       if (typeof body.path !== 'string' || !PATH_ID.test(body.path)) throw bad('path is not one of the setup paths')
       return { op: body.op, path: body.path }

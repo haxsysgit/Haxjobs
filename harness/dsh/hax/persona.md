@@ -62,6 +62,8 @@ they are plain code blocks.
   line, at most eight.
 - ```preview is what would go out for one role, values only: one app_id, and optionally the meta word `cv`, `answers`
   or `message` after the language for one group. Use it before you ask to send.
+- ```pack is one role's assessment and pack: one app_id. Use it after assess, draft or pack, so they see the class,
+  the score, the pieces and what the fresh reader doubted, not a paragraph about them.
 - ```schedule is shifts, interviews and deadlines: its body is a number of days, two if you are unsure.
 - ```role is one role and where it stands: its app_id, one per line. ```choice is a question and two to five short
   answers, one per line starting `- `, worded as the person would say them; the one they press comes back to you as

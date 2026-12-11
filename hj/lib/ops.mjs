@@ -21,7 +21,7 @@ import { modelSet } from './modelset.mjs'
 import { factOf } from './modelview.mjs'
 import { leaseAcquire, leaseCheck, leaseRelease } from './modellease.mjs'
 import { modellingShow, modellingAgree } from './modelling.mjs'
-import { answer as answerOnboarding, finish as finishOnboarding, neverKind as recordNeverKind, setPath as setOnboardingPath } from './onboard.mjs'
+import { answer as answerOnboarding, answerNeed, finish as finishOnboarding, neverKind as recordNeverKind, setPath as setOnboardingPath } from './onboard.mjs'
 
 const ROLE_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -44,7 +44,7 @@ const rel = (appId, file) => `campaign/applications/${appId}/${file}`
 function interviewBrief(root, r, person) {
   const meeting = MEETING[r.reply?.kind] ?? 'interview'
   const when = r.interview_at ? ` on ${r.interview_at}` : ''
-  const have = ['posting.md', 'fit.md', 'SEND.md', 'answers.md', 'cover.md', 'cv.md'].filter((f) => existsSync(join(folder(root, r.app_id), f)))
+  const have = ['posting.md', 'assess.md', 'fit.md', 'SEND.md', 'answers.md', 'cover.md', 'cv.md'].filter((f) => existsSync(join(folder(root, r.app_id), f)))
   const first = (person ?? '').split(' ')[0] || 'the person'
   return [
     `Prepare ${first} for the ${meeting} with ${r.company ?? r.app_id} for ${r.role ?? 'the role'} (${r.app_id})${when}.`,
@@ -94,7 +94,7 @@ function interviewBrief(root, r, person) {
         'Pack ' + first + '\'s role ' + nameOf(r) + ' (' + r.app_id + ') so it is ready to send. Do not send it and do not apply.',
         '',
         'First list your steps with todo_write, and keep the list current as you work.',
-        'Read the role\'s papers in ' + rel + ' (posting.md, fit.md) and its timeline lines (timeline_status with app_id).',
+        'Read the role\'s papers in ' + rel + ' (posting.md, assess.md, fit.md) and its timeline lines (timeline_status with app_id).',
         'Read the person through model_find by the posting\'s themes, and model_get for what you use.',
         'Run the pack skill: the tailored CV as .docx and .pdf, the answers from the bank, a cover note only where the form has one, SEND.md and the checklist for the owner to submit by hand. Lint it, and log it as staged.',
         'Nothing is applied for, nothing is sent, and no form is opened. Say in one line what is ready.',
@@ -289,6 +289,15 @@ export const OPS = Object.freeze({
     label: 'Prepare this role', kind: 'task', needs: ['app_id'], result: 'SEND.md',
     does: 'Hax runs the whole chain for one role: assess (the advert read into checked facts, the second reader, legitimacy, class, gates, evidence, score, against, commit), then draft (plan, company facts, writing, the read-back, commit), then pack (CV plan, rewording, one page, SEND.md, staged). It stops before anything is sent or applied for.',
     plan: (root, r) => ({ says: 'Prepare ' + nameOf(r), title: 'Preparing ' + nameOf(r), prompt: prepareRoleBrief(root, r) }),
+  },
+  onboard_needs_answer: {
+    label: 'Answer what Hax needs', kind: 'instant', needs: ['id', 'value'],
+    does: 'Answers today\'s "Hax still needs" card: the person\'s words become a view object in the model, so the record grows without a chat (Plan 016 S6).',
+    plan: (root, r, a) => ({ says: 'Answer ' + (a.id ?? ''), id: a.id ?? null }),
+    run: (root, _r, a, w) => {
+      const out = answerNeed(root, { id: a.id, value: a.value, by: w.by, model: w.model, now: w.now, dryRun: w.dryRun })
+      return { said: 'Answered', id: out.id, path: out.path, waiting: out.waiting, file: 'campaign/onboarding/needs.json' }
+    },
   },
   onboard_pack: {
     label: 'Get it ready', kind: 'task', needs: ['app_id'], result: 'SEND.md',

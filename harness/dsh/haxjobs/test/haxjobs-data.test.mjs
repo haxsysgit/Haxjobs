@@ -10,8 +10,8 @@ import { READS, ROUTE, PAPERS, planRead, runRead, readRole, readStory, guard, ma
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..')
 
-test('exactly eleven reads (today 2026-12-01, onboarding Plan 021, profile Plan 029, profiles saves holds C2, modelling C4), each an hj command ending in --json', () => {
-  assert.deepEqual(Object.keys(READS).sort(), ['brief', 'holds', 'modelling', 'next', 'onboarding', 'people', 'profile', 'profiles', 'saves', 'status', 'today'])
+test('exactly twelve reads (today 2026-12-01, onboarding Plan 021, profile Plan 029, profiles saves holds C2, modelling C4, needs Plan 016), each an hj command ending in --json', () => {
+  assert.deepEqual(Object.keys(READS).sort(), ['brief', 'holds', 'modelling', 'needs', 'next', 'onboarding', 'people', 'profile', 'profiles', 'saves', 'status', 'today'])
   assert.deepEqual(planRead('brief'), ['brief', '--json'])
   assert.deepEqual(planRead('next'), ['next', '--json'])
   assert.deepEqual(planRead('status'), ['timeline', 'status', '--json'])
@@ -21,6 +21,7 @@ test('exactly eleven reads (today 2026-12-01, onboarding Plan 021, profile Plan 
   assert.deepEqual(planRead('profiles'), ['profile', 'list', '--json'])
   assert.deepEqual(planRead('saves'), ['save', 'list', '--json'])
   assert.deepEqual(planRead('holds'), ['hold', 'list', '--json'])
+  assert.deepEqual(planRead('needs'), ['onboard', 'needs', '--json'])
   assert.deepEqual(planRead('modelling'), ['modelling', 'show', '--json'])
 })
 
@@ -103,7 +104,8 @@ test('017g: readRole returns the papers that exist, in the fixed order, with wor
   const papers = reads.filter((p) => p !== '/r/campaign/timeline.jsonl')
   assert.equal(reads.length - papers.length, 1, 'the timeline is read once, for the story')
   assert.ok(papers.every((p) => p.startsWith('/r/campaign/applications/2026-11-30-incident-founders-associate-product/')))
-  assert.ok(papers.every((p) => PAPERS.some((x) => p.endsWith('/' + x.name))), 'only the fixed names are read')
+  const packFiles = ['assess/score.json', 'pack/cv-plan.json', 'draft/plan.json', 'draft/company.json', 'draft/read.json']
+  assert.ok(papers.every((p) => PAPERS.some((x) => p.endsWith('/' + x.name)) || packFiles.some((x) => p.endsWith('/' + x))), 'only the fixed names are read')
 })
 
 // Plan 017j S5: a role object shows where the role stands, from its own timeline lines, corrections honoured.
@@ -462,6 +464,9 @@ test('016: the setup ops name the question and its answer, and hj gets them as w
   assert.deepEqual(parseOp({ op: 'onboard_path', path: 'uni' }), { op: 'onboard_path', path: 'uni' })
   assert.deepEqual(parseOp({ op: 'onboard_finish' }), { op: 'onboard_finish' })
   assert.deepEqual(parseOp({ op: 'onboard_read' }), { op: 'onboard_read' })
+  assert.deepEqual(parseOp({ op: 'onboard_needs_answer', id: 'note-1', value: 'It is still running.' }), { op: 'onboard_needs_answer', id: 'note-1', value: 'It is still running.' })
+  assert.throws(() => parseOp({ op: 'onboard_needs_answer', id: 'note-1' }), /value is the person's answer/)
+  assert.throws(() => parseOp({ op: 'onboard_needs_answer', id: 'x', value: 'y' }), /not one of the cards waiting/)
   assert.deepEqual(parseOp({ op: 'onboard_first' }), { op: 'onboard_first' })
   assert.deepEqual(opArgs('run', { op: 'onboard_finish' }).slice(-6), ['--by', 'owner', '--model', 'haxjobs-app', '--client', 'HaxJobs app'])
   assert.deepEqual(parseOp({ op: 'onboard_answer', key: 'rtw', value: 'limits' }), { op: 'onboard_answer', key: 'rtw', value: 'limits' })

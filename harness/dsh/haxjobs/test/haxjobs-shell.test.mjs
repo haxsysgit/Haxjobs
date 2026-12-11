@@ -818,7 +818,7 @@ test('017j: a choice fence needs two to five answers, from JSON or "- " lines', 
 
 test('B2: one table names the views, and a body it cannot read stays the code block', () => {
   const { views, parseView } = loadClient().shape
-  assert.deepEqual(plain(views()), ['role', 'choice', 'deck', 'roles', 'preview', 'schedule'])
+  assert.deepEqual(plain(views()), ['role', 'choice', 'deck', 'roles', 'pack', 'preview', 'schedule'])
   assert.deepEqual(plain(parseView('role', '2026-12-01-kroo-x')), { ids: ['2026-12-01-kroo-x'] })
   assert.deepEqual(plain(parseView('role', '["2026-12-01-kroo-x", "../etc"]')), { ids: ['2026-12-01-kroo-x'] })
   assert.equal(parseView('role', 'rm -rf /'), null)
@@ -1089,7 +1089,7 @@ test('017j: apply fills the tool rows, the receipt, the two fences and the empty
   assert.ok(reg('tool.call.toolview', (d) => d.key).every((k) => k.startsWith('mcp__hj__') || k === 'todo_write'))
   assert.ok(reg('tool.call.toolview', (d) => d.key).includes('todo_write'))
   assert.deepEqual(plain(reg('conversation.chat.turnTail', (d) => d.id)), ['haxjobs-task', 'haxjobs-receipt'])
-  assert.deepEqual(plain(reg('conversation.chat.markdown.fence', (d) => `${d.key}:${d.id}`)), ['role:haxjobs-view-role', 'choice:haxjobs-view-choice', 'deck:haxjobs-view-deck', 'roles:haxjobs-view-roles', 'preview:haxjobs-view-preview', 'schedule:haxjobs-view-schedule'])
+  assert.deepEqual(plain(reg('conversation.chat.markdown.fence', (d) => `${d.key}:${d.id}`)), ['role:haxjobs-view-role', 'choice:haxjobs-view-choice', 'deck:haxjobs-view-deck', 'roles:haxjobs-view-roles', 'pack:haxjobs-view-pack', 'preview:haxjobs-view-preview', 'schedule:haxjobs-view-schedule'])
   // Plan 018 slice 4: no shadow of DSH's whale (its brand plugin is cut) and no priority trick for the mark.
   assert.deepEqual(plain(reg('conversation.hero.frame', (d) => d.id)), [])
   assert.deepEqual(plain(reg('conversation.hero.brand.mark', (d) => d.priority ?? null)), [null])

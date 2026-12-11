@@ -13930,6 +13930,9 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
       modelling_due: { read: true, say: () => 'Checked whether the modelling plan needs work' },
       cv_edit: { say: (a) => joinBits('Edited a CV', a?.name ?? '') },
       pack: { say: (a) => joinBits('Packed the application', role$(a)) },
+      pack_cv: { say: (a) => joinBits('Assembled the CV', role$(a)) },
+      pack_reword: { say: (a) => joinBits('Reworded CV lines', role$(a)) },
+      pack_commit: { say: (a) => joinBits('Staged the application', role$(a)) },
       lint: { read: true, say: () => 'Checked the wording against your rules' },
       fill_record: { say: (a) => joinBits('Recorded the form as filled', role$(a)) },
       refill_plan: { read: true, say: (a) => joinBits('Planned a refill', role$(a)) },
@@ -13978,7 +13981,7 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
       op_list: { read: true, say: () => 'Looked up what you can ask for' },
       op_run: { say: (a) => joinBits(OP_WORDS[a?.name] ?? (a?.name ? String(a.name).replace(/_/g, ' ') : 'Ran an operation'), role$(a)) },
     }
-    const OP_WORDS = { not_for_me: 'Put aside', bring_back: 'Brought back', later: 'Kept for later', not_later: 'Took off the later list', prepare_interview: 'Took up the interview prep' }
+    const OP_WORDS = { not_for_me: 'Put aside', bring_back: 'Brought back', later: 'Kept for later', not_later: 'Took off the later list', prepare_interview: 'Took up the interview prep', prepare_role: 'Started preparing the role' }
     const HJ_TOOLS = Object.keys(HJ_WORDS)
 
     function joinBits(head, tail) { return tail ? `${head}: ${tail}` : head }
@@ -14890,6 +14893,11 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
         parse: (code) => parseRolesList(code),
         View: RolesView,
       },
+      pack: {
+        waiting: 'Reading the pack…',
+        parse: (code) => parsePack(code),
+        View: PackView,
+      },
       preview: {
         waiting: 'Reading what would go out…',
         parse: (code, meta) => parsePreview(code, meta),
@@ -14940,6 +14948,7 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
     shape.previewRows = previewRows
     shape.parseRolesList = parseRolesList
     shape.parsePreview = parsePreview
+    shape.parsePack = parsePack
     shape.parseSchedule = parseSchedule
     shape.scheduleRows = scheduleRows
     shape.previewGroups = previewGroups
@@ -15057,6 +15066,43 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
     }
 
     /** What would go out: CV, answers, message, each a row that opens. Values only. */
+    /** Plan 015: a `pack` fence, one role's score, pieces, company facts and the reader's doubts. */
+    function parsePack(code) {
+      const first = String(code ?? '').trim().split(/\s+/)[0] ?? ''
+      return isRoleId(first) ? { appId: first } : null
+    }
+
+    function PackView({ value }) {
+      const [pack, setPack] = React.useState(null)
+      React.useEffect(() => {
+        let live = true
+        globalThis.fetch(`/haxjobs/read?q=role&app=${encodeURIComponent(value.appId)}`, { headers: { accept: 'application/json' } })
+          .then((r) => r.json())
+          .then((b) => { if (live) setPack(b.ok ? b.data?.pack ?? {} : {}) })
+          .catch(() => { if (live) setPack({}) })
+        return () => { live = false }
+      }, [value.appId])
+      if (pack === null) return h(ViewWait, { text: 'Reading the pack…' })
+      const score = pack.score
+      const cv = pack.cv
+      if (!score && !cv) return h('p', { className: 'hj-preview-empty' }, 'This role has no pack yet.')
+      const pieces = pack.plan?.pieces ?? []
+      const pieceRows = pieces.slice(0, 8).map((p) => h('p', { key: p.id }, h('span', { className: 'hj-preview-q' }, p.route + ': '), p.question))
+      const doubtRows = (pack.read?.sections ?? []).filter((s) => s.doubt || s.interview_question).slice(0, 8)
+        .map((s) => h('p', { key: s.question }, h('span', { className: 'hj-preview-q' }, s.question), h('span', null, [s.doubt, s.interview_question].filter(Boolean).join(' / '))))
+      const scoreHead = h('div', { className: 'hj-preview-head' },
+        h('span', { className: 'hj-preview-title' }, score ? `${score.verdict} ${score.score}, ${score.class}` : 'Packed'),
+        h('span', { className: 'hj-preview-count' }, score?.profile ?? ''))
+      const readerHead = h('div', { className: 'hj-preview-head' },
+        h('span', { className: 'hj-preview-title' }, 'The reader'),
+        h('span', { className: 'hj-preview-count' }, String(pack.read?.sections?.length ?? 0)))
+      return h('div', { className: 'hj-preview' },
+        h('div', { className: 'hj-preview-group open' }, scoreHead,
+          h('div', { className: 'hj-preview-body' }, h('p', null, cv?.cv_note ?? 'The CV is not planned yet.'), ...pieceRows)),
+        h('div', { className: 'hj-preview-group' }, readerHead,
+          h('div', { className: 'hj-preview-body' }, ...doubtRows)))
+    }
+
     function PreviewView({ value }) {
       const { motion, AnimatePresence } = motionLib()
       const [groups, setGroups] = React.useState(null)

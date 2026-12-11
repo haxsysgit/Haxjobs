@@ -123,6 +123,10 @@ export function consultations(root, { now = new Date(), steps = null, roles = nu
           answers: [answer('Show me', `Show me the ${k} from ${r?.company ?? name} (${s.app_id}) and what it needs.`, true)] })
       } else continue
       seen.add(s.app_id)
+    } else if (s.state === 'to_send' && existsSync(join(paths(root).applications, s.app_id, 'assess', 'score.json')) && !hasPaper(root, s.app_id, 'SEND.md')) {
+      out.push({ id: s.app_id, app_id: s.app_id, kind: 'prepare_role', title: name, why: fitWhy(root, s.app_id), due: s.due,
+        answers: [answer('Prepare this role', null, true, op('prepare_role', s.app_id)), answer('Later', null, false, op('later', s.app_id))] })
+      seen.add(s.app_id)
     } else if (s.state === 'to_send' && /waiting for the owner to name it/.test(s.step)) {
       out.push({ id: s.app_id, app_id: s.app_id, kind: 'go_ahead', title: name, why: fitWhy(root, s.app_id), due: s.due,
         answers: goAhead(s.app_id) })
