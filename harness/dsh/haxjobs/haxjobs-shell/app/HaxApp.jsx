@@ -89,7 +89,7 @@ export function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, 
 
   return (
     <Frame theme={theme} skin={skin} motion={motion}>
-      <ThreadRender.Provider value={(thread) => <LiveThread thread={thread} useChat={useChat} useSession={useSession} inputActions={inputActions} />}>
+      <ThreadRender.Provider value={(thread) => <LiveThread thread={thread} useChat={useChat} useSession={useSession} inputActions={inputActions} onRefresh={reload} />}>
         <MemoryRouter initialEntries={['/']}>
           <Routes>
             <Route path="/" element={<Shell theme={theme} setTheme={setTheme} chats={rows} currentId={currentId} pinned={pins} onPin={pin} need={need} onSelect={onSelect} onNew={onNew} />}>
