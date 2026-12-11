@@ -159,11 +159,11 @@ test('017g: at start the home chat opens (the stored one, or a new Hax chat in t
   const kept = await run('a')
   assert.deepEqual(kept.opened, ['a'])
   assert.deepEqual(kept.started, [])
-  assert.ok(kept.select.includes('haxjobs-today'), 'the app opens on Today once the home chat exists')
+  assert.ok(!kept.select.includes('haxjobs-today'), 'Plan 029 C1: the old Today page is not opened; the chat is Today')
   assert.deepEqual(kept.select.at(-1), null, 'Chat hands main back')
   const fresh = await run(null)
   assert.deepEqual(fresh.started, [{ id: 'w', o: { agentPreset: 'hax' } }])
-  assert.ok(fresh.select.includes('haxjobs-today'))
+  assert.equal(fresh.select.at(-1), null, 'Plan 029 C1: a new chat is Today')
   assert.equal(store.get('haxjobs.home.v1'), 'new1')
 })
 
@@ -877,6 +877,20 @@ test('B2: local choices are one store keyed kind:id:day, and null clears one', (
   assert.deepEqual(plain(viewChoices()), { 'deck:abc:2026-12-11': 'Later' })
   setViewChoice('deck', 'abc', null, { day: '2026-12-11' })
   assert.deepEqual(plain(viewChoices()), {})
+})
+
+test('C1: the sidebar pins conversations and keeps the rest newest first', () => {
+  const { sidebarChats, togglePin } = loadClient().shape
+  const rows = [{ id: 'a', title: 'One' }, { id: 'b', title: 'Two' }, { id: 'c', title: 'Three' }]
+  assert.deepEqual(plain(sidebarChats(rows, [])), { pinned: [], recents: rows })
+  assert.deepEqual(plain(sidebarChats(rows, ['c'])).pinned.map((r) => r.id), ['c'])
+  assert.deepEqual(plain(sidebarChats(rows, ['c'])).recents.map((r) => r.id), ['a', 'b'])
+  assert.deepEqual(plain(sidebarChats(rows, ['gone', 'b'])).pinned.map((r) => r.id), ['b'], 'a gone pin is left out')
+  assert.deepEqual(plain(sidebarChats(rows, [], 2)).recents.map((r) => r.id), ['a', 'b'])
+  assert.deepEqual(plain(togglePin([], 'a')), ['a'])
+  assert.deepEqual(plain(togglePin(['a', 'b'], 'a')), ['b'])
+  assert.equal(togglePin(Array.from({ length: 12 }, (_, i) => `s${i}`), 'new').length, 12)
+  assert.equal(plain(togglePin(Array.from({ length: 12 }, (_, i) => `s${i}`), 'new'))[0], 'new')
 })
 
 test('B5: the checklist is only for its own turn, and reads Hax\'s step states', () => {

@@ -68,6 +68,36 @@
       try { globalThis.document?.documentElement?.setAttribute('data-hj-skin', next) } catch {}
     }
     try { globalThis.document?.documentElement?.setAttribute('data-hj-skin', pref(SKIN_KEY, skinIds, 'hax')) } catch {}
+    // ---- Plan 029 Part D: Hax's signature, the box with a visor and one eye. The eye is the only part that moves,
+    // because Hax's work is reading: it rests at the left, sweeps while Hax works, hops when done, and a ring pulses
+    // when something needs the person. Colours come from the theme.
+    const SCAN = { duration: 1.6, ease: [0.45, 0, 0.55, 1] }
+    function HaxMark({ size = 26, state = 'idle' }) {
+      const { motion, useReducedMotion } = motionLib()
+      const still = useReducedMotion()
+      const eye = {
+        idle: { cx: 59, cy: 107 },
+        working: still ? { cx: 109, cy: 107 } : { cx: [59, 159, 59], cy: 107 },
+        done: still ? { cx: 59, cy: 107 } : { cx: 59, cy: [107, 92, 107] },
+        needs: { cx: 59, cy: 107 },
+      }[state] ?? { cx: 59, cy: 107 }
+      const eyeT = state === 'working' && !still ? { ...SCAN, repeat: Infinity } : { duration: 0.35, ease: MOTION.ease }
+      return h('svg', { width: size, height: size, viewBox: '0 0 242 242', className: `hax-mark is-${state}`, 'aria-hidden': 'true' },
+        h('g', { transform: 'translate(10,10)' },
+          h('rect', { x: 12, y: 12, width: 210, height: 210, rx: 34, fill: 'var(--hj-accent, #1c9ce5)' }),
+          h('rect', { x: 3, y: 3, width: 204, height: 204, rx: 31, fill: 'var(--hj-mark, #1b1b1b)', stroke: 'var(--hj-mark-edge, #000)', strokeWidth: 6 }),
+          h('rect', { x: 42, y: 90, width: 134, height: 34, rx: 17, fill: 'var(--hj-accent, #1c9ce5)' }),
+          state === 'needs' && !still
+            ? h(motion.circle, { cx: 59, cy: 107, r: 14, fill: 'var(--hj-accent, #1c9ce5)', initial: { r: 14, opacity: 0.6 }, animate: { r: [14, 30], opacity: [0.6, 0] }, transition: { duration: 1.6, repeat: Infinity, ease: 'easeOut' } })
+            : null,
+          h(motion.circle, { r: 14, fill: '#fff', initial: { cx: 59, cy: 107 }, animate: eye, transition: eyeT }),
+          [71, 111, 151].map((cx, i) => h(motion.circle, {
+            key: cx, cx, cy: 159, r: 9, fill: 'var(--hj-mark-dots, #3a3a3a)',
+            animate: state === 'working' && !still ? { opacity: [0.35, 1, 0.35] } : state === 'done' ? { fill: 'var(--hj-accent, #1c9ce5)' } : { opacity: 1 },
+            transition: state === 'working' ? { duration: 1.2, repeat: Infinity, delay: i * 0.2 } : { duration: 0.3, delay: i * 0.08 },
+          }))))
+    }
+
     /**
      * Plan 029 B1: every motion component the app draws sits under DSH's page, so each of the app's roots wraps its
      * content in this. `reducedMotion` is the person's Motion setting; "user" keeps the computer's own setting honoured.
@@ -976,6 +1006,50 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
 .hx-theme .hx-link:hover{text-decoration-color:var(--brass)}
 .hx-theme .hx-wrong{background:none;border:0;padding:var(--s1) 0;color:var(--faint);font-size:var(--t-s);text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px;min-height:32px}
 .hx-theme .hx-wrong:hover{color:var(--ink);text-decoration-color:var(--line-2)}
+/* C1: the sidebar of places and conversations */
+.hx-side{box-sizing:border-box;display:flex;flex-direction:column;height:100%;min-height:0;background:var(--ground);border-right:1px solid var(--line);padding:12px 10px 18px;gap:2px;overflow:hidden;font-family:var(--sans);height:100vh;max-height:100vh}
+.hx-side-brand{display:flex;align-items:center;gap:9px;padding:3px 8px 13px;flex:none}
+.hx-side-word{font-weight:700;font-size:15.5px;letter-spacing:-.01em;color:var(--ink)}
+.hx-side-word b{color:var(--brass);font-weight:700}
+.hx-side-fold{margin-left:auto;border:0;background:none;color:var(--faint);width:26px;height:26px;border-radius:7px;font-size:17px;line-height:1;display:grid;place-items:center}
+.hx-side-fold:hover{background:var(--raised);color:var(--ink)}
+.hx-side-places{display:flex;flex-direction:column;gap:1px;padding-bottom:6px;flex:none}
+.hx-side-item{display:flex;align-items:center;gap:10px;width:100%;min-height:34px;border:0;background:none;color:var(--muted);padding:0 10px;border-radius:8px;font-size:14px;text-align:left}
+.hx-side-item svg{width:17px;height:17px;color:var(--faint);flex:none}
+.hx-side-item:hover{background:var(--raised);color:var(--ink)}
+.hx-side-item.is-on{background:var(--raised);color:var(--ink)}
+.hx-side-ask{color:var(--ink);font-weight:500}
+.hx-side-badge{margin-left:auto;background:var(--brass);color:var(--on-brass);font-size:11.5px;font-weight:600;min-width:20px;height:20px;border-radius:10px;display:grid;place-items:center;padding:0 6px;font-variant-numeric:tabular-nums}
+.hx-side-scroll{flex:1;min-height:0;overflow-y:auto;margin:0 -4px;padding:0 4px;overscroll-behavior:contain}
+.hx-side-label{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);font-weight:600;padding:13px 8px 5px}
+.hx-side-chat{display:flex;align-items:center;border-radius:8px;min-width:0}
+.hx-side-chat:hover,.hx-side-chat.is-current{background:var(--raised)}
+.hx-side-chat-main{flex:1;min-width:0;display:flex;align-items:center;gap:8px;border:0;background:none;padding:7px 8px;text-align:left;color:var(--muted);font-size:13.5px}
+.hx-side-chat-main .ellipsis{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hx-side-chat.is-current .hx-side-chat-main{color:var(--ink)}
+.hx-side-state{width:6px;height:6px;border-radius:50%;background:var(--brass);flex:none;animation:hx-breathe 1.6s ease-in-out infinite}
+.hx-side-pin{width:34px;height:22px;flex:none;border:0;background:none;border-radius:6px;color:var(--faint);opacity:0;font-size:10.5px;line-height:1;display:grid;place-items:center}
+.hx-side-chat:hover .hx-side-pin,.hx-side-pin:focus,.hx-side-pin[aria-pressed=true]{opacity:1}
+.hx-side-pin[aria-pressed=true]{color:var(--brass)}
+.hx-side-pin:hover{background:var(--line);color:var(--ink)}
+.hx-side-empty{color:var(--faint);font-size:12.5px;padding:4px 8px}
+.hx-side-foot{margin-top:6px;padding-top:6px;position:relative;flex:none}
+.hx-side-me{display:flex;align-items:center;gap:9px;width:100%;border:0;background:none;padding:6px 8px;border-radius:8px;color:var(--ink);text-align:left;font-size:13.5px;min-width:0}
+.hx-side-me:hover{background:var(--raised)}
+.hx-side-avatar{width:24px;height:24px;border-radius:50%;background:var(--brass);color:var(--on-brass);display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
+.hx-side-me-more{margin-left:auto;color:var(--faint);font-size:15px;line-height:1}
+.hx-side-menu{position:absolute;bottom:calc(100% + 6px);left:0;right:0;background:var(--raised);border:1px solid var(--line);border-radius:10px;padding:5px;display:flex;flex-direction:column;gap:1px;box-shadow:var(--shadow);z-index:20}
+.hx-side-menu>button{border:0;background:none;text-align:left;padding:7px 9px;border-radius:6px;color:var(--ink);font-size:13px}
+.hx-side-menu>button:hover{background:var(--line)}
+.hx-side-menu-settings{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+.hx-side.is-rail{align-items:center;padding:12px 6px;gap:5px}
+.hx-side-rail-brand{border:0;background:none;padding:2px 0 12px;display:grid;place-items:center}
+.hx-side-rail-btn{width:40px;height:36px;border:0;background:none;border-radius:8px;display:grid;place-items:center;color:var(--muted);position:relative}
+.hx-side-rail-btn svg{width:18px;height:18px}
+.hx-side-rail-btn:hover{background:var(--raised);color:var(--ink)}
+.hx-side-rail-me{margin-top:auto}
+.hx-side.is-rail .hx-side-badge{position:absolute;top:2px;right:1px;min-width:15px;height:15px;font-size:9.5px;padding:0 4px;margin:0}
+.hx-side.is-rail .hx-side-avatar{width:24px;height:24px}
 /* rail */
 .hx-rail{display:flex;flex-direction:column;height:100%;overflow:hidden;border-right:1px solid var(--line);padding:var(--s5) var(--s3);gap:var(--s1)}
 .hx-rail .hx-mark{display:flex;align-items:baseline;gap:var(--s2);padding:0 var(--s3) var(--s6)}

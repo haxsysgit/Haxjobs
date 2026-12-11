@@ -1,4 +1,4 @@
-     *  so a write Hax makes appears without a reload. */
+    /** Plan 021: a write Hax makes appears without a reload. */
     // Plan 029 B1: the first-session screen's own sheet. Style() has always joined it, but the block was never defined,
     // so any person mid-onboarding crashed the page with "ONBOARD_CSS is not defined". Calm rows, the shared tokens.
     const ONBOARD_CSS = `

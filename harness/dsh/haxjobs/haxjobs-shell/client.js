@@ -10348,6 +10348,36 @@ function steps(numSteps, direction = "end") {
       try { globalThis.document?.documentElement?.setAttribute('data-hj-skin', next) } catch {}
     }
     try { globalThis.document?.documentElement?.setAttribute('data-hj-skin', pref(SKIN_KEY, skinIds, 'hax')) } catch {}
+    // ---- Plan 029 Part D: Hax's signature, the box with a visor and one eye. The eye is the only part that moves,
+    // because Hax's work is reading: it rests at the left, sweeps while Hax works, hops when done, and a ring pulses
+    // when something needs the person. Colours come from the theme.
+    const SCAN = { duration: 1.6, ease: [0.45, 0, 0.55, 1] }
+    function HaxMark({ size = 26, state = 'idle' }) {
+      const { motion, useReducedMotion } = motionLib()
+      const still = useReducedMotion()
+      const eye = {
+        idle: { cx: 59, cy: 107 },
+        working: still ? { cx: 109, cy: 107 } : { cx: [59, 159, 59], cy: 107 },
+        done: still ? { cx: 59, cy: 107 } : { cx: 59, cy: [107, 92, 107] },
+        needs: { cx: 59, cy: 107 },
+      }[state] ?? { cx: 59, cy: 107 }
+      const eyeT = state === 'working' && !still ? { ...SCAN, repeat: Infinity } : { duration: 0.35, ease: MOTION.ease }
+      return h('svg', { width: size, height: size, viewBox: '0 0 242 242', className: `hax-mark is-${state}`, 'aria-hidden': 'true' },
+        h('g', { transform: 'translate(10,10)' },
+          h('rect', { x: 12, y: 12, width: 210, height: 210, rx: 34, fill: 'var(--hj-accent, #1c9ce5)' }),
+          h('rect', { x: 3, y: 3, width: 204, height: 204, rx: 31, fill: 'var(--hj-mark, #1b1b1b)', stroke: 'var(--hj-mark-edge, #000)', strokeWidth: 6 }),
+          h('rect', { x: 42, y: 90, width: 134, height: 34, rx: 17, fill: 'var(--hj-accent, #1c9ce5)' }),
+          state === 'needs' && !still
+            ? h(motion.circle, { cx: 59, cy: 107, r: 14, fill: 'var(--hj-accent, #1c9ce5)', initial: { r: 14, opacity: 0.6 }, animate: { r: [14, 30], opacity: [0.6, 0] }, transition: { duration: 1.6, repeat: Infinity, ease: 'easeOut' } })
+            : null,
+          h(motion.circle, { r: 14, fill: '#fff', initial: { cx: 59, cy: 107 }, animate: eye, transition: eyeT }),
+          [71, 111, 151].map((cx, i) => h(motion.circle, {
+            key: cx, cx, cy: 159, r: 9, fill: 'var(--hj-mark-dots, #3a3a3a)',
+            animate: state === 'working' && !still ? { opacity: [0.35, 1, 0.35] } : state === 'done' ? { fill: 'var(--hj-accent, #1c9ce5)' } : { opacity: 1 },
+            transition: state === 'working' ? { duration: 1.2, repeat: Infinity, delay: i * 0.2 } : { duration: 0.3, delay: i * 0.08 },
+          }))))
+    }
+
     /**
      * Plan 029 B1: every motion component the app draws sits under DSH's page, so each of the app's roots wraps its
      * content in this. `reducedMotion` is the person's Motion setting; "user" keeps the computer's own setting honoured.
@@ -11256,6 +11286,50 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
 .hx-theme .hx-link:hover{text-decoration-color:var(--brass)}
 .hx-theme .hx-wrong{background:none;border:0;padding:var(--s1) 0;color:var(--faint);font-size:var(--t-s);text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px;min-height:32px}
 .hx-theme .hx-wrong:hover{color:var(--ink);text-decoration-color:var(--line-2)}
+/* C1: the sidebar of places and conversations */
+.hx-side{box-sizing:border-box;display:flex;flex-direction:column;height:100%;min-height:0;background:var(--ground);border-right:1px solid var(--line);padding:12px 10px 18px;gap:2px;overflow:hidden;font-family:var(--sans);height:100vh;max-height:100vh}
+.hx-side-brand{display:flex;align-items:center;gap:9px;padding:3px 8px 13px;flex:none}
+.hx-side-word{font-weight:700;font-size:15.5px;letter-spacing:-.01em;color:var(--ink)}
+.hx-side-word b{color:var(--brass);font-weight:700}
+.hx-side-fold{margin-left:auto;border:0;background:none;color:var(--faint);width:26px;height:26px;border-radius:7px;font-size:17px;line-height:1;display:grid;place-items:center}
+.hx-side-fold:hover{background:var(--raised);color:var(--ink)}
+.hx-side-places{display:flex;flex-direction:column;gap:1px;padding-bottom:6px;flex:none}
+.hx-side-item{display:flex;align-items:center;gap:10px;width:100%;min-height:34px;border:0;background:none;color:var(--muted);padding:0 10px;border-radius:8px;font-size:14px;text-align:left}
+.hx-side-item svg{width:17px;height:17px;color:var(--faint);flex:none}
+.hx-side-item:hover{background:var(--raised);color:var(--ink)}
+.hx-side-item.is-on{background:var(--raised);color:var(--ink)}
+.hx-side-ask{color:var(--ink);font-weight:500}
+.hx-side-badge{margin-left:auto;background:var(--brass);color:var(--on-brass);font-size:11.5px;font-weight:600;min-width:20px;height:20px;border-radius:10px;display:grid;place-items:center;padding:0 6px;font-variant-numeric:tabular-nums}
+.hx-side-scroll{flex:1;min-height:0;overflow-y:auto;margin:0 -4px;padding:0 4px;overscroll-behavior:contain}
+.hx-side-label{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);font-weight:600;padding:13px 8px 5px}
+.hx-side-chat{display:flex;align-items:center;border-radius:8px;min-width:0}
+.hx-side-chat:hover,.hx-side-chat.is-current{background:var(--raised)}
+.hx-side-chat-main{flex:1;min-width:0;display:flex;align-items:center;gap:8px;border:0;background:none;padding:7px 8px;text-align:left;color:var(--muted);font-size:13.5px}
+.hx-side-chat-main .ellipsis{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hx-side-chat.is-current .hx-side-chat-main{color:var(--ink)}
+.hx-side-state{width:6px;height:6px;border-radius:50%;background:var(--brass);flex:none;animation:hx-breathe 1.6s ease-in-out infinite}
+.hx-side-pin{width:34px;height:22px;flex:none;border:0;background:none;border-radius:6px;color:var(--faint);opacity:0;font-size:10.5px;line-height:1;display:grid;place-items:center}
+.hx-side-chat:hover .hx-side-pin,.hx-side-pin:focus,.hx-side-pin[aria-pressed=true]{opacity:1}
+.hx-side-pin[aria-pressed=true]{color:var(--brass)}
+.hx-side-pin:hover{background:var(--line);color:var(--ink)}
+.hx-side-empty{color:var(--faint);font-size:12.5px;padding:4px 8px}
+.hx-side-foot{margin-top:6px;padding-top:6px;position:relative;flex:none}
+.hx-side-me{display:flex;align-items:center;gap:9px;width:100%;border:0;background:none;padding:6px 8px;border-radius:8px;color:var(--ink);text-align:left;font-size:13.5px;min-width:0}
+.hx-side-me:hover{background:var(--raised)}
+.hx-side-avatar{width:24px;height:24px;border-radius:50%;background:var(--brass);color:var(--on-brass);display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
+.hx-side-me-more{margin-left:auto;color:var(--faint);font-size:15px;line-height:1}
+.hx-side-menu{position:absolute;bottom:calc(100% + 6px);left:0;right:0;background:var(--raised);border:1px solid var(--line);border-radius:10px;padding:5px;display:flex;flex-direction:column;gap:1px;box-shadow:var(--shadow);z-index:20}
+.hx-side-menu>button{border:0;background:none;text-align:left;padding:7px 9px;border-radius:6px;color:var(--ink);font-size:13px}
+.hx-side-menu>button:hover{background:var(--line)}
+.hx-side-menu-settings{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+.hx-side.is-rail{align-items:center;padding:12px 6px;gap:5px}
+.hx-side-rail-brand{border:0;background:none;padding:2px 0 12px;display:grid;place-items:center}
+.hx-side-rail-btn{width:40px;height:36px;border:0;background:none;border-radius:8px;display:grid;place-items:center;color:var(--muted);position:relative}
+.hx-side-rail-btn svg{width:18px;height:18px}
+.hx-side-rail-btn:hover{background:var(--raised);color:var(--ink)}
+.hx-side-rail-me{margin-top:auto}
+.hx-side.is-rail .hx-side-badge{position:absolute;top:2px;right:1px;min-width:15px;height:15px;font-size:9.5px;padding:0 4px;margin:0}
+.hx-side.is-rail .hx-side-avatar{width:24px;height:24px}
 /* rail */
 .hx-rail{display:flex;flex-direction:column;height:100%;overflow:hidden;border-right:1px solid var(--line);padding:var(--s5) var(--s3);gap:var(--s1)}
 .hx-rail .hx-mark{display:flex;align-items:baseline;gap:var(--s2);padding:0 var(--s3) var(--s6)}
@@ -12188,50 +12262,120 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
 .hx-theme.hj-obj-wait{margin:10px 0;padding:12px 16px;border:1px dashed var(--line-2);border-radius:10px;color:var(--faint);font-size:13px}
 .hj-raw{white-space:pre-wrap}
 `
-    /** The rail (the frame's `sidebar` seat): five places, the open count, and the privacy foot. */
-    function Rail({ useCampaign, useTheme, useMotion, useSkin, usePanelInfo, renderSlot, select, openChat }) {
+    // Plan 029 C1: the window is a sidebar of places and conversations, shaped like Claude's. It holds no roles and
+    // no lines of work (owner, 11 December). The frame's sidebar seat; folded to a narrow rail, it keeps the icons.
+
+    const PINS_KEY = 'haxjobs.pins.v1'
+
+    /** The pinned session ids this browser keeps, newest first, at most twelve. */
+    function loadPins() {
+      try { const v = JSON.parse(globalThis.localStorage?.getItem(PINS_KEY) ?? '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 12) : [] } catch { return [] }
+    }
+    function savePins(next) {
+      try { globalThis.localStorage?.setItem(PINS_KEY, JSON.stringify(next)) } catch {}
+    }
+    /** Pinning adds or removes one session id; the newest pin is first. */
+    function togglePinList(pins, id) {
+      return pins.includes(id) ? pins.filter((x) => x !== id) : [id, ...pins].slice(0, 12)
+    }
+    /** The sidebar's two groups: the pinned chats in pin order, then the rest newest first. */
+    function sidebarChats(rows, pins = [], limit = 12) {
+      const by = new Map((rows ?? []).map((r) => [r.id, r]))
+      const pinned = (pins ?? []).map((id) => by.get(id)).filter(Boolean)
+      const recents = (rows ?? []).filter((r) => !pins.includes(r.id)).slice(0, limit)
+      return { pinned, recents }
+    }
+    shape.sidebarChats = sidebarChats
+    shape.togglePin = togglePinList
+
+    /** A page the window names before its slice fills it. */
+    function Coming({ title, line }) {
+      return h('div', { className: 'hx-theme hx-page', 'data-page': title },
+        h(HxStyleTag),
+        h('div', { className: 'hx-head' }, h('h1', { className: 'hx-title' }, title)),
+        h('p', { className: 'hx-sub' }, line))
+    }
+    function RolesPage() { return h(Coming, { title: 'Roles', line: 'The roles you can act on, by the kind of work.' }) }
+    function PeoplePage() { return h(Coming, { title: 'People', line: 'The people worth knowing at the companies you applied to.' }) }
+
+    /** The rail (the frame's `sidebar` seat): places and conversations, and the person at the foot. */
+    function Rail({ collapsed, drawer, useCampaign, useTheme, useMotion, useSkin, usePanelInfo, useSessions, useSessionStatus, useWorkspaces, renderSlot, select, toggle, openChat, openHome, newHome }) {
       const data = useCampaign((s) => s)
       const theme = useTheme ? useTheme((t) => t) : 'dark'
       const motionPref = useMotion ? useMotion((m) => m) : 'Full'
       const skin = useSkin ? useSkin((k) => k) : 'hax'
-      // Plan 029 B1: framer-motion, made here on first render and never in a test.
       const { motion } = motionLib()
+      const list = useSessions ? useSessions((s) => s) : null
+      const statuses = useSessionStatus ? useSessionStatus((s) => s) : null
+      const workspaces = useWorkspaces ? useWorkspaces((s) => s) : null
       const active = usePanelInfo ? usePanelInfo((info) => info.activePanelId) : null
+      const [pins, setPins] = React.useState(loadPins)
+      const [menu, setMenu] = React.useState(false)
+      const rows = chatRows({ list, workspaces, statuses, workspace: config().workspace })
+      const { pinned, recents } = sidebarChats(rows, pins)
       const open = openCount(data.today)
-      return h(MotionRoot, { pref: motionPref },
-        h('nav', { className: 'hx-theme hx-rail', 'data-theme': theme, 'data-skin': skin, 'aria-label': 'Places' },
-        h(HxStyleTag),
-        (() => {
-          const b = config().brand ?? {}
-          const logo = theme === 'light' ? b.logo : (b.logoDark ?? b.logo)
-          const brand = logo
-            ? h('div', { className: 'hx-brand' },
-              h(BrandSvg, { svg: logo, className: 'hx-logo', label: config().appName }),
-              b.mark ? h(BrandSvg, { svg: b.mark, className: 'hx-box hx-brand-box', label: config().appName }) : null)
-            : h('div', { className: 'hx-mark' }, h('b', null, 'Hax'), h('span', null, 'works for you'))
-          return h(motion.div, { key: 'brand', initial: { opacity: 0, y: MOTION.rise }, animate: { opacity: 1, y: 0 }, transition: MOTION.enter }, brand)
-        })(),
-        PLACES.flatMap((p) => [h('button', {
-          key: p.id, type: 'button', className: 'hx-nav', title: p.label,
-          'aria-current': (p.id === 'talk' ? active === null : active === KEY(p.id)) ? 'page' : undefined,
-          // Talk opens the home chat, making it in the app's workspace when there is none (never a blank DSH chat).
-          onClick: () => { if (p.id === 'talk') { openHome(); select(null) } else select(KEY(p.id)) },
-        },
-          h(Icon, { name: p.icon }), h('span', null, p.label),
-          p.id === 'today' && open ? h('span', { className: 'hx-count', 'aria-label': `${open} need you` }, String(open)) : null),
-          // Plan 020 slice 5: a fresh chat, so a quick question does not re-read a long day's conversation.
-          p.id === 'talk' ? h('button', { key: 'new-chat', type: 'button', className: 'hx-nav hx-nav-sub', title: 'Start a new chat with Hax', onClick: () => { newHome(); select(null) } },
-            h(Icon, { name: 'plus' }), h('span', null, 'New chat')) : null].filter(Boolean)),
-        h('div', { className: 'hx-foot' },
-          renderSlot ? h('div', { className: 'hx-account' }, renderSlot('sidebar.settings', {})) : null,
-          h('div', { className: 'hx-foot-text' },
-            h('b', null, 'On this computer only'),
-            'Hax keeps your record on your device. It says nothing about you that you haven’t confirmed.'))))
-    }
+      const running = rows.some((r) => r.state === 'running' || r.state === 'waiting')
+      const mark = open > 0 ? 'needs' : running ? 'working' : 'idle'
+      const me = String(data?.brief?.person?.full_name ?? '').trim().split(/\s+/)[0] || 'You'
+      const at = (key) => active === key
+      const go = (key) => { select(key); if (drawer) toggle() }
+      const talk = () => { openHome(); select(null); if (drawer) toggle() }
+      const ask = () => { newHome(); select(null); if (drawer) toggle() }
+      const person = () => go(KEY('you'))
+      const pin = (id) => { const next = togglePinList(pins, id); setPins(next); savePins(next) }
+      const stateDot = (r) => r.state === 'running' || r.state === 'waiting' ? h('span', { className: 'hx-side-state', 'aria-hidden': 'true' }) : null
+      const chatRow = (r) => h('div', { className: `hx-side-chat${r.current ? ' is-current' : ''}${r.state === 'running' || r.state === 'waiting' ? ' is-live' : ''}`, key: r.id },
+        h('button', { type: 'button', className: 'hx-side-chat-main', onClick: () => { openChat(r.id); select(null); if (drawer) toggle() } },
+          stateDot(r), h('span', { className: 'ellipsis' }, r.title)),
+        h('button', { type: 'button', className: 'hx-side-pin', title: pins.includes(r.id) ? 'Unpin' : 'Pin', 'aria-label': pins.includes(r.id) ? `Unpin ${r.title}` : `Pin ${r.title}`, 'aria-pressed': pins.includes(r.id), onClick: () => pin(r.id) }, 'Pin'))
+      const wordmark = h('span', { className: 'hx-side-word' }, 'Hax', h('b', null, 'Jobs'))
+      const brand = h('div', { className: 'hx-side-brand' },
+        h(HaxMark, { size: 24, state: mark }),
+        wordmark,
+        h('button', { type: 'button', className: 'hx-side-fold', 'aria-label': 'Hide the sidebar', title: 'Hide the sidebar', onClick: toggle }, '‹'))
 
-    /** Plan 021: a person's first session, in place of Today: the stepper, their material and Hax's questions, and
-     *  the model forming beside them. It reads the same payload the tools write, and reads it again while it is open,
-     *  so a write Hax makes appears without a reload. */
+      if (collapsed && !drawer) {
+        return h(MotionRoot, { pref: motionPref },
+          h('nav', { className: 'hx-theme hx-side is-rail', 'data-theme': theme, 'data-skin': skin, 'aria-label': 'Places' },
+            h(HxStyleTag),
+            h(motion.button, { type: 'button', className: 'hx-side-rail-brand', 'aria-label': 'Show the sidebar', onClick: toggle, initial: { opacity: 0, y: MOTION.rise }, animate: { opacity: 1, y: 0 }, transition: MOTION.enter }, h(HaxMark, { size: 24, state: mark })),
+            h('button', { type: 'button', className: 'hx-side-rail-btn', title: 'Ask Hax', 'aria-label': 'Ask Hax', onClick: ask }, h(Icon, { name: 'plus' })),
+            h('button', { type: 'button', className: 'hx-side-rail-btn', title: 'Today', 'aria-label': `Today${open ? `, ${open} need you` : ''}`, onClick: talk }, h(Icon, { name: 'today' }), open ? h('span', { className: 'hx-side-badge' }, String(open)) : null),
+            h('button', { type: 'button', className: 'hx-side-rail-btn', title: 'Roles', 'aria-label': 'Roles', onClick: () => go(KEY('roles')) }, h(Icon, { name: 'doc' })),
+            h('button', { type: 'button', className: 'hx-side-rail-btn', title: 'People', 'aria-label': 'People', onClick: () => go(KEY('people')) }, h(Icon, { name: 'you' })),
+            h('button', { type: 'button', className: 'hx-side-rail-btn hx-side-rail-me', title: 'You', 'aria-label': 'You', onClick: person }, h('span', { className: 'hx-side-avatar' }, me.slice(0, 1).toUpperCase()))))
+      }
+
+      return h(MotionRoot, { pref: motionPref },
+        h('nav', { className: 'hx-theme hx-side', 'data-theme': theme, 'data-skin': skin, 'aria-label': 'Places and conversations' },
+          h(HxStyleTag),
+          h(motion.div, { initial: { opacity: 0, y: MOTION.rise }, animate: { opacity: 1, y: 0 }, transition: MOTION.enter }, brand),
+          h('div', { className: 'hx-side-places' },
+            h('button', { type: 'button', className: 'hx-side-item hx-side-ask', onClick: ask }, h(Icon, { name: 'plus' }), h('span', null, 'Ask Hax')),
+            h('button', { type: 'button', className: `hx-side-item${at(null) ? ' is-on' : ''}`, 'aria-current': at(null) ? 'page' : undefined, onClick: talk },
+              h(Icon, { name: 'today' }), h('span', null, 'Today'), open ? h('span', { className: 'hx-side-badge', 'aria-label': `${open} need you` }, String(open)) : null),
+            h('button', { type: 'button', className: `hx-side-item${at(KEY('roles')) ? ' is-on' : ''}`, 'aria-current': at(KEY('roles')) ? 'page' : undefined, onClick: () => go(KEY('roles')) }, h(Icon, { name: 'doc' }), h('span', null, 'Roles')),
+            h('button', { type: 'button', className: `hx-side-item${at(KEY('people')) ? ' is-on' : ''}`, 'aria-current': at(KEY('people')) ? 'page' : undefined, onClick: () => go(KEY('people')) }, h(Icon, { name: 'you' }), h('span', null, 'People'))),
+          h('div', { className: 'hx-side-scroll' },
+            pinned.length ? h('div', { key: 'pinned', className: 'hx-side-group' },
+              h('div', { className: 'hx-side-label' }, 'Pinned'),
+              pinned.map(chatRow)) : null,
+            h('div', { key: 'recents', className: 'hx-side-group' },
+              h('div', { className: 'hx-side-label' }, 'Recents'),
+              recents.length ? recents.map(chatRow) : h('p', { className: 'hx-side-empty' }, 'No conversations yet.'))),
+          h('div', { className: 'hx-side-foot' },
+            menu ? h('div', { className: 'hx-side-menu', role: 'menu' },
+              h('button', { type: 'button', role: 'menuitem', onClick: () => { setMenu(false); person() } }, 'You'),
+              h('button', { type: 'button', role: 'menuitem', onClick: () => { setMenu(false); go(KEY('you')) } }, 'Appearance'),
+              h('button', { type: 'button', role: 'menuitem', onClick: () => { setTheme(theme === 'dark' ? 'light' : 'dark'); setMenu(false) } }, theme === 'dark' ? 'Light' : 'Dark'),
+              h('button', { type: 'button', role: 'menuitem', onClick: () => { setMotion(motionPref === 'Full' ? 'Off' : 'Full'); setMenu(false) } }, motionPref === 'Full' ? 'Motion: full' : 'Motion: off'),
+              renderSlot ? h('div', { className: 'hx-side-menu-settings' }, renderSlot('sidebar.settings', {})) : null) : null,
+            h('button', { type: 'button', className: 'hx-side-me', 'aria-expanded': menu, onClick: () => setMenu(!menu) },
+              h('span', { className: 'hx-side-avatar' }, me.slice(0, 1).toUpperCase()),
+              h('span', { className: 'grow' }, me),
+              h('span', { className: 'hx-side-me-more', 'aria-hidden': 'true' }, '⋯')))))
+    }
+    /** Plan 021: a write Hax makes appears without a reload. */
     // Plan 029 B1: the first-session screen's own sheet. Style() has always joined it, but the block was never defined,
     // so any person mid-onboarding crashed the page with "ONBOARD_CSS is not defined". Calm rows, the shared tokens.
     const ONBOARD_CSS = `
@@ -14249,6 +14393,13 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
             inject: () => ({ step: stepCanvas, returnFocus, hooks: { canvas } }),
           }, Canvas)))
 
+          // Plan 029 C1: Roles and People from the new sidebar (their pages fill in C2).
+          for (const [id, View] of [['roles', RolesPage], ['people', PeoplePage]]) {
+            ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
+              name: 'main', key: KEY(id), locale: NS,
+              inject: () => ({ select, hooks: { campaign, theme: themeStore } }),
+            }, View)))
+          }
           // 017i: the four places the rail opens. Today, Your search, You, Plan.
           for (const [id, ViewPage] of [['today', TodayPage], ['search', SearchView], ['you', YouView], ['plan', PlanView]]) {
             ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
@@ -14290,13 +14441,12 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
           }
 
           refresh()
-          // 017g S1: open the home chat once at start, when the services it needs have loaded (up to 10 s); failing
-          // that, the plain chat.
+          // Plan 029 C1: open the day's chat at start (the old Today page is gone).
           let tries = 100
           const open = () => {
             let ok = false
             try { ok = openHome() } catch (error) { console.warn('haxjobs-shell: could not open the home chat', error) }
-            if (ok) { setTimeout(() => { try { ctx.layout.selectPanel(KEY('today')) } catch {} }, 60); return }
+            if (ok) { setTimeout(() => { try { ctx.layout.selectPanel(null) } catch {} }, 60); return }
             if (--tries > 0) setTimeout(open, 100)
             else {
               const missing = { navigation: !navigation, workspace: !appWorkspaceId(), sessions: !sessionList,

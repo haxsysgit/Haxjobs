@@ -120,6 +120,13 @@
             inject: () => ({ step: stepCanvas, returnFocus, hooks: { canvas } }),
           }, Canvas)))
 
+          // Plan 029 C1: Roles and People from the new sidebar (their pages fill in C2).
+          for (const [id, View] of [['roles', RolesPage], ['people', PeoplePage]]) {
+            ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
+              name: 'main', key: KEY(id), locale: NS,
+              inject: () => ({ select, hooks: { campaign, theme: themeStore } }),
+            }, View)))
+          }
           // 017i: the four places the rail opens. Today, Your search, You, Plan.
           for (const [id, ViewPage] of [['today', TodayPage], ['search', SearchView], ['you', YouView], ['plan', PlanView]]) {
             ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
@@ -161,13 +168,12 @@
           }
 
           refresh()
-          // 017g S1: open the home chat once at start, when the services it needs have loaded (up to 10 s); failing
-          // that, the plain chat.
+          // Plan 029 C1: open the day's chat at start (the old Today page is gone).
           let tries = 100
           const open = () => {
             let ok = false
             try { ok = openHome() } catch (error) { console.warn('haxjobs-shell: could not open the home chat', error) }
-            if (ok) { setTimeout(() => { try { ctx.layout.selectPanel(KEY('today')) } catch {} }, 60); return }
+            if (ok) { setTimeout(() => { try { ctx.layout.selectPanel(null) } catch {} }, 60); return }
             if (--tries > 0) setTimeout(open, 100)
             else {
               const missing = { navigation: !navigation, workspace: !appWorkspaceId(), sessions: !sessionList,
