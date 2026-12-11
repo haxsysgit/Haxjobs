@@ -8,8 +8,9 @@ import { today, roleThread, personThread, dayThread, sidebar, lists } from './th
 import { lines } from '../data.js'
 import { person } from '../data.js'
 import { ThreadRender } from './thread-context.js'
+import { BrowserPane } from '../BrowserPane.jsx'
 
-export function Shell({ theme, setTheme, chats = [], currentId = null, pinned = [], onSelect, onNew, onPin, need = 0 }) {
+export function Shell({ theme, setTheme, chats = [], currentId = null, pinned = [], onSelect, onNew, onPin, need = 0, browserOpen = false, onBrowser }) {
   const [folded, setFolded] = useState(false)
   const loc = useLocation()
   return (
@@ -22,12 +23,14 @@ export function Shell({ theme, setTheme, chats = [], currentId = null, pinned = 
           <button className="hx-icon-btn" onClick={() => setFolded(!folded)} aria-label={folded ? 'Show the sidebar' : 'Hide the sidebar'}><Icon name="side" /></button>
           <Title />
           <span className="grow" />
+          <button className="hx-icon-btn" onClick={() => onBrowser?.(!browserOpen)} aria-label="Hax's browser" aria-pressed={browserOpen}><Icon name="aside" /></button>
           <button className="hx-icon-btn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Light or dark"><Icon name={theme === 'dark' ? 'sun' : 'moon'} /></button>
         </header>
         <motion.div key={loc.pathname.startsWith('/you') ? '/you' : loc.pathname} className="hx-page" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }}>
           <Outlet />
         </motion.div>
       </main>
+      {browserOpen ? <BrowserPane onClose={() => onBrowser?.(false)} /> : null}
     </div>
   )
 }

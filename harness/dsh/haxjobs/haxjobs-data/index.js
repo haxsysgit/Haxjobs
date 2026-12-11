@@ -21,13 +21,13 @@
 import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { access as fsAccess, readFile as fsReadFile, readdir as fsReaddir } from 'node:fs/promises'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 
 export const name = 'haxjobs-data'
-export const inject = ['webServer', 'agents', 'agentPresets', 'permissionPresets', 'sessionTitle', 'workspaceRegistry', 'agentDefaultModel']
+export const inject = ['webServer', 'agents', 'agentPresets', 'permissionPresets', 'sessionTitle', 'workspaceRegistry', 'agentDefaultModel', 'tools']
 export const ROUTE = '/haxjobs/read'
 // Plan 017i slice 3: the answer route. A consultation answer is the client's message to Hax, sent to the agent that
 // already owns the home chat. Plan 021 adds one more: the owner's own document upload, which runs hj document add (the
@@ -37,6 +37,8 @@ export const CV_ROUTE = '/haxjobs/cv'
 // Plan 021: the owner adds a document from the first-session screen, without typing a path into the chat.
 export const DOCUMENT_ROUTE = '/haxjobs/document'
 export const DOCUMENT_MAX = 25 * 1024 * 1024
+// Plan 029: the same browser Hax drives, as a picture for the app's browser pane.
+export const BROWSER_ROUTE = '/haxjobs/browser'
 /**
  * C4: the answer bank as question rows, for You > Answers. The questions and the model paths an answer comes from;
  * nothing is answered here, and the bank is read only.
@@ -675,6 +677,41 @@ export function makeDocument({ port, hj }) {
 }
 
 /** The route's resource: GET /haxjobs/read?q=<name>. */
+/**
+ * The browser Hax is driving, for the app's in-built pane: the selected page of the HaxJobs tab group and a screenshot
+ * of it, through the same MCP tool names Hax calls. Read-only; it cannot click, type or change the page.
+ */
+export function makeBrowserView({ port, tools, root }) {
+  const textOf = (result) => (result?.content ?? []).filter((c) => c?.type === 'text').map((c) => c.text).join('\n')
+  const call = async (tool, args) => {
+    const batch = await tools.execute({ calls: [{ type: 'tool-call', id: randomUUID(), name: tool, arguments: JSON.stringify(args) }], signal: new AbortController().signal })
+    return batch?.results?.[0]?.result
+  }
+  return async (req, res) => {
+    const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
+    if (why) return sendNode(res, 403, { ok: false, error: why })
+    if (req.method !== 'GET') return sendNode(res, 405, { ok: false, error: 'GET only' })
+    try {
+      const listed = await call('mcp__browser__list_pages', {})
+      const text = textOf(listed)
+      if (!text) return sendNode(res, 200, { ok: false, error: 'No browser is mounted in this profile.' })
+      const rows = [...text.matchAll(/^(\d+):\s+(\S+)(\s+\[selected\])?/gm)].map((m) => ({ pageId: Number(m[1]), url: m[2], selected: !!m[3] }))
+      const page = rows.find((r) => r.selected) ?? rows.at(-1)
+      if (!page) return sendNode(res, 200, { ok: false, error: 'No page is open in the HaxJobs tab group.' })
+      // The MCP client hands the model text, not binary image content. The browser's own screenshot file is the
+      // carrier: it writes inside the applications folder it was given, and the route reads it once and removes it.
+      const file = join(root, 'campaign', 'applications', '.haxjobs-browser.png')
+      const shot = await call('mcp__browser__take_screenshot', { pageId: page.pageId, filePath: file })
+      let data
+      try { data = readFileSync(file).toString('base64') } catch { return sendNode(res, 200, { ok: false, error: textOf(shot) || 'The browser did not return a screenshot.' }) }
+      try { rmSync(file, { force: true }) } catch {}
+      return sendNode(res, 200, { ok: true, page: { id: page.pageId, url: page.url, host: (() => { try { return new URL(page.url).hostname.replace(/^www\./, '') } catch { return page.url } })() }, image: `data:image/png;base64,${data}` })
+    } catch (error) {
+      return sendNode(res, 200, { ok: false, error: String(error?.message ?? error).slice(0, 400) })
+    }
+  }
+}
+
 export function makeResource({ port, read, role, model, roles, documents, cv, bank, accounts }) {
   return async (request) => {
     const why = guard(request, { port: typeof port === 'function' ? port() : port })
@@ -759,6 +796,8 @@ export function apply(ctx, config = {}) {
     // Plan 017i slice 7: the base CV's PDF, inline beside its markdown.
     const cvRoute = makeCvRoute({ port: () => ctx.webServer.port, pdf: (name) => readCvPdf({ root, name }) })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: CV_ROUTE, resource: cvRoute }))
+    // Plan 029: the app's browser pane reads the selected page and its picture; it never drives it.
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: BROWSER_ROUTE, handler: makeBrowserView({ port: () => ctx.webServer.port, tools: ctx.tools, root }) }))
     ctx.logger?.info?.(`haxjobs-data: GET ${ROUTE}?q=${Object.keys(READS).join('|')} POST ${ANSWER_ROUTE} and POST ${OP_ROUTE} from ${root} (code ${code})`)
   } catch (error) {
     // Cordis marks a failed apply without printing why (dsh-client-plugin skill, rule 4).

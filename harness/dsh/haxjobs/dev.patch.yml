@@ -26,8 +26,13 @@
     toolCallTimeoutMs: 180000
     failOnStartupError: true
 
-# No browser in Dev: a person folder has no Chrome session, and the real search's browser is live only (Plan 020
-# slice 2).
+# Dev has its own browser: the Hax bundle's chrome-devtools-mcp row, in its own throwaway Chrome profile, no sign-ins.
+# The app bundle switches that row off for the owner's Chrome; here it is switched back on, and the owner's Chrome row
+# stays off (Plan 020 slice 2, Plan 029 browser work).
+- id: mcp-browser
+  name: '@deepseek-ai/dsh-mcp-client'
+  disabled: false
+
 - id: mcp-browser-owner
   name: '@deepseek-ai/dsh-mcp-client'
   disabled: true

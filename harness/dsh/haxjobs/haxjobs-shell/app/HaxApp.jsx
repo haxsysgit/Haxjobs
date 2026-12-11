@@ -37,6 +37,7 @@ export function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, 
   const [walk, setWalk] = useState(null)
   const [answer, setAnswer] = useState('')
   const [sent, setSent] = useState(null)
+  const [browserOpen, setBrowserOpen] = useState(false)
   const sessList = useSessions ? useSessions((s) => s) : null
   const workspaces = useWorkspaces ? useWorkspaces((s) => s) : null
   const statuses = useSessionStatus ? useSessionStatus((s) => s) : null
@@ -126,7 +127,7 @@ export function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, 
       <ThreadRender.Provider value={(thread) => <LiveThread thread={thread} useChat={useChat} useSession={useSession} inputActions={inputActions} onRefresh={reload} onWalk={walkThrough} />}>
         <MemoryRouter initialEntries={['/']}>
           <Routes>
-            <Route path="/" element={<Shell theme={theme} setTheme={setTheme} chats={rows} currentId={currentId} pinned={pins} onPin={pin} need={need} onSelect={onSelect} onNew={onNew} />}>
+            <Route path="/" element={<Shell theme={theme} setTheme={setTheme} chats={rows} currentId={currentId} pinned={pins} onPin={pin} need={need} onSelect={onSelect} onNew={onNew} browserOpen={browserOpen} onBrowser={setBrowserOpen} />}>
               <Route index element={<TodayPage />} />
               <Route path="t/:id" element={<RolePage />} />
               <Route path="p/:id" element={<PersonPage />} />
@@ -164,7 +165,7 @@ export function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, 
             )}
             {(people ?? []).filter((p) => p.company === walk.company).slice(0, 2).map((p) => <p key={p.id} className="hx-walk-note">Contact: {p.name}{p.role ? `, ${p.role}` : ''}</p>)}
             <p className="hx-walk-note">The application is open in a new tab. Hax will stop and ask you here, or in its chat, for every field your record cannot answer. Nothing is sent until you press Submit yourself.</p>
-            <div className="row" style={{ gap: 8, marginTop: 12, flexWrap: 'wrap' }}><button className="btn" onClick={() => { if (walk.sessionId) onSelect?.(walk.sessionId); setWalk(null) }}>Open Hax's chat</button><button className="btn quiet" onClick={() => setWalk(null)}>Close</button><button className="btn primary" onClick={markSent}>I sent it</button></div>
+            <div className="row" style={{ gap: 8, marginTop: 12, flexWrap: 'wrap' }}><button className="btn" onClick={() => { setBrowserOpen(true); setWalk(null) }}>Watch Hax's browser</button><button className="btn" onClick={() => { if (walk.sessionId) onSelect?.(walk.sessionId); setWalk(null) }}>Open Hax's chat</button><button className="btn quiet" onClick={() => setWalk(null)}>Close</button><button className="btn primary" onClick={markSent}>I sent it</button></div>
           </div>
         </div>
       ) : null}

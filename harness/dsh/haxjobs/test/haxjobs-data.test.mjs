@@ -1,12 +1,12 @@
 // Plan 017a S3: haxjobs-data, the host half that answers the page's reads by running four read-only hj commands.
 // Written before the code. Floor 1: every write command is refused by name, and the four reads run with --json.
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { Readable } from 'node:stream'
 import { test } from 'node:test'
-import { READS, ROUTE, PAPERS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, makeCvRoute, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, agentOptionsFrom, parseDocument, makeDocument, DOCUMENT_ROUTE } from '../haxjobs-data/index.js'
+import { READS, ROUTE, PAPERS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, makeCvRoute, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, agentOptionsFrom, parseDocument, makeDocument, DOCUMENT_ROUTE, makeBrowserView, BROWSER_ROUTE } from '../haxjobs-data/index.js'
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..')
 
@@ -86,7 +86,7 @@ test('live: hj next --json from the real campaign parses and leaves the timeline
 
 test('the bundle mounts haxjobs-data by file path with the person folder and the code pinned, and injects webServer and agents', async () => {
   const mod = await import('../haxjobs-data/index.js')
-  assert.deepEqual(mod.inject, ['webServer', 'agents', 'agentPresets', 'permissionPresets', 'sessionTitle', 'workspaceRegistry', 'agentDefaultModel'])
+  assert.deepEqual(mod.inject, ['webServer', 'agents', 'agentPresets', 'permissionPresets', 'sessionTitle', 'workspaceRegistry', 'agentDefaultModel', 'tools'])
   const patch = readFileSync(join(import.meta.dirname, '..', 'cordis.patch.yml'), 'utf8')
   assert.match(patch, /- id: haxjobs-data\n\s+name: file:\/\/.*\/harness\/dsh\/haxjobs\/haxjobs-data\/index\.js\n\s+config:\n(?:\s*#[^\n]*\n)*\s+root: !!js /)
   assert.match(patch, /- id: haxjobs-data\n(?:[\s\S]*?)\n\s+code: \//)
@@ -480,4 +480,43 @@ test('016: the setup ops name the question and its answer, and hj gets them as w
   const run = opArgs('run', { op: 'onboard_answer', key: 'want', value: ['analysis'] })
   assert.deepEqual(run.slice(-6), ['--by', 'owner', '--model', 'haxjobs-app', '--client', 'HaxJobs app'])
   assert.ok(run.includes('--value-json'))
+})
+
+
+test('Plan 029: the browser pane gets the selected page and its picture, read only', async () => {
+  const calls = []
+  const tmp = mkdtempSync(join(tmpdir(), 'hj-browser-'))
+  const root = join(tmp, 'person')
+  mkdirSync(join(root, 'campaign', 'applications'), { recursive: true })
+  const tools = { execute: async ({ calls: batch }) => {
+    const name = batch[0].name
+    calls.push(name)
+    if (name === 'mcp__browser__list_pages') return { results: [{ result: { content: [{ type: 'text', text: '## Pages\n1: https://example.com/form [selected]' }] } }] }
+    if (name === 'mcp__browser__take_screenshot') {
+      const args = JSON.parse(batch[0].arguments)
+      writeFileSync(args.filePath, Buffer.from('ABC'))
+      return { results: [{ result: { content: [{ type: 'text', text: 'Saved a screenshot of page 1.' }] } }] }
+    }
+    return { results: [{ result: { content: [] } }] }
+  } }
+  const handler = makeBrowserView({ port: 3182, tools, root })
+  const req = { method: 'GET', headers: { host: '127.0.0.1:3182' } }
+  let out = ''
+  const res = { statusCode: 0, setHeader() {}, end(body) { out = String(body) } }
+  await handler(req, res)
+  const body = JSON.parse(out)
+  assert.equal(res.statusCode, 200)
+  assert.equal(body.ok, true)
+  assert.equal(body.page.host, 'example.com')
+  assert.equal(body.image, 'data:image/png;base64,QUJD')
+  assert.deepEqual(calls, ['mcp__browser__list_pages', 'mcp__browser__take_screenshot'])
+  assert.equal(BROWSER_ROUTE, '/haxjobs/browser')
+
+  const noPage = { execute: async () => ({ results: [{ result: { content: [{ type: 'text', text: '## Pages' }] } }] }) }
+  const empty = makeBrowserView({ port: 3182, tools: noPage, root })
+  out = ''
+  await empty(req, res)
+  assert.equal(JSON.parse(out).ok, false)
+  assert.match(JSON.parse(out).error, /No page is open/)
+  rmSync(tmp, { recursive: true, force: true })
 })
