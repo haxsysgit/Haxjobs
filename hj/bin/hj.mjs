@@ -173,6 +173,7 @@ import { saveAgainst, asAgainstText } from '../lib/assess/against.mjs'
 import { reviewBrief, saveReview, asReviewText } from '../lib/assess/review.mjs'
 import { commitAssessment, overrideAssessment, verifyAssess } from '../lib/assess/commit.mjs'
 import { writePage } from '../lib/assess/page.mjs'
+import { replay } from '../lib/assess/replay.mjs'
 
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
@@ -261,6 +262,7 @@ const USAGE = `usage:
   hj assess commit <app_id> --found-via <way> --model <id> [--dry-run]   the role/scored line, from the chain
   hj assess override <app_id> --verdict APPLY|MAYBE|SKIP --words "<his words>" --model owner   the owner's own line
   hj assess status <app_id> [--page]   also write assess.md beside the records
+  hj assess replay [--dry-run] [--json]   read-only: what assess says about the roles already scored, and the disagreements
   hj profile gates --min-hours <n> --min-rate <n> --zero-hour refuse|allow --licence name_missing|skip --why "<words>" [--dry-run]
   hj onboard ask --about <path> --line "<their line>" [--question "<wording>"] [--dry-run]
   hj onboard note --kind <kind> --about <path> --line "<their line>" --note "<what Hax noticed>" [--dry-run]
@@ -1101,6 +1103,18 @@ async function assessCmd(sub, { pos, opt }) {
     const pay = d.pay.quote ? 'pay ' + (d.pay.min ?? '?') + (d.pay.max !== d.pay.min ? ' to ' + d.pay.max : '') + (d.pay.unit ? ' a ' + d.pay.unit : '') : 'pay unknown'
     console.log(`${r.dry_run ? 'dry run: would write' : 'wrote'} ${r.file}: ${d.duties.length} duties, ${d.requirements.length} requirements, class lexicon ${[...new Set(d.duties.flatMap((x) => x.lexicon))].join(', ') || 'none'}, ${pay}, ${d.needs_second.length} second-reader question(s)${r.dry_run ? '; nothing written' : ''}`)
     if (d.needs_second.length) for (const q of d.needs_second) console.log('  second: ' + q)
+    return
+  }
+  if (sub === 'replay') {
+    const r = await replay(root)
+    if (!dry(opt)) {
+      const dir = join(root, 'deliverables', '015-assess')
+      if (!existsSync(dir)) mkdirSync(dir, { recursive: true })
+      writeFileSync(join(dir, 'replay.md'), r.text)
+    }
+    if (opt.json) { console.log(JSON.stringify({ fixtures: r.fixtures.length, roles: r.rows.length, disagreements: r.disagreements }, null, 1)); return }
+    console.log(`${dry(opt) ? 'dry run: ' : ''}${r.rows.length} roles, ${r.fixtures.length} worked through, ${r.disagreements.length} disagreement${r.disagreements.length === 1 ? '' : 's'}${dry(opt) ? '; nothing written' : ': deliverables/015-assess/replay.md'}`)
+    for (const d of r.disagreements) console.log('  ' + d.app_id + ': old ' + d.old + ' -> ' + d.new)
     return
   }
   if (sub === 'status') {
