@@ -45,3 +45,9 @@ html, body { height: 100%; }
 .hx-browser-empty { margin: auto; max-width: 240px; text-align: center; font-size: 13px; color: var(--ink-3); line-height: 1.5; }
 .hx-browser-foot { padding: 6px 14px; border-top: 1px solid var(--line); font-size: 11px; color: var(--ink-3); }
 @media (max-width: 900px) { .hx-browser { width: 100%; min-width: 0; position: absolute; inset: 0 0 0 auto; z-index: 20; } }
+/* The Waiting for you deck sits where the vertical cards sat, one card at a time. */
+.hx-deck { margin: 2px 0 18px; }
+.hx-deck .dk { height: 306px; }
+.hx-deck-foot { display: flex; align-items: center; gap: 10px; font-size: 12px; margin-top: 4px; }
+.hx-deck-receipt { color: var(--ink-2); }
+.hx-deck-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--ink-3); font-size: 14px; border: 1px dashed var(--line); border-radius: 20px; }

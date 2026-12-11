@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion, useMotionValue, useTransform, animate } from 'framer-motion'
 import { Icon } from './Icon.jsx'
 import { HaxMark } from './HaxMark.jsx'
 
@@ -10,15 +10,16 @@ const enter = { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, tr
 export function Thread({ thread, onSend, onCard }) {
   const [extra, setExtra] = useState([])
   const end = useRef()
+  const col = useRef()
   useEffect(() => { setExtra([]) }, [thread.id])
-  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [extra.length, thread.id, thread.items.length])
+  useEffect(() => { const c = col.current; if (c) c.scrollTop = c.scrollHeight }, [extra.length, thread.id, thread.items.length])
   const send = (text) => {
     if (onSend) { onSend(text); return }
     setExtra((x) => [...x, { kind: 'you', text, key: Date.now() }, { kind: 'live', title: 'Looking into it', steps: ['Reading what you said', 'Checking your record', 'Working on it'], done: 'On it. I will tell you here when it is done.', key: Date.now() + 1 }])
   }
   return (
     <div className="hx-thread">
-      <div className="hx-col">
+      <div className="hx-col" ref={col}>
         {thread.items.map((it, n) => <Item key={`${thread.id}-${n}`} it={it} n={n} onAnswer={onCard} />)}
         {extra.map((it) => <Item key={it.key} it={it} n={0} />)}
         <div ref={end} style={{ height: 1 }} />
@@ -35,6 +36,7 @@ function Item({ it, n, onAnswer }) {
   if (it.kind === 'you') return <motion.div {...enter} className="hx-you"><span>{it.text}</span></motion.div>
   if (it.kind === 'action') return <motion.div {...delay}><Action it={it} /></motion.div>
   if (it.kind === 'live') return <motion.div {...delay}><Live it={it} /></motion.div>
+  if (it.kind === 'deck') return <motion.div {...delay}><Deck cards={it.cards} onAnswer={onAnswer} /></motion.div>
   if (it.kind === 'card') return <motion.div {...delay}><Card it={it} onAnswer={onAnswer} /></motion.div>
   return null
 }
@@ -89,6 +91,100 @@ function Live({ it }) {
       </span>
       <span className="hx-live-bar"><motion.span animate={{ width: `${((i + 1) / it.steps.length) * 100}%` }} transition={{ duration: 0.5 }} /></span>
     </div>
+  )
+}
+
+
+/** Today's Waiting for you cards as the prototype's deck: one card on top, the rest behind, swipe or press. */
+export function Deck({ cards = [], onAnswer }) {
+  const [gone, setGone] = useState({})
+  const [last, setLast] = useState(null)
+  const left = cards.filter((c) => !gone[c.id])
+  const answer = (it, a) => {
+    setGone((g) => ({ ...g, [it.id]: true }))
+    setLast({ it, a })
+    onAnswer?.(it, a)
+  }
+  return (
+    <div className="hx-deck">
+      <div className="dk">
+        <AnimatePresence>
+          {left.slice(0, 4).reverse().map((it, i, arr) => {
+            const depth = arr.length - 1 - i
+            return <DeckCard key={it.id} it={it} depth={depth} top={depth === 0} onAnswer={(a) => answer(it, a)} />
+          })}
+        </AnimatePresence>
+        {!left.length && <div className="hx-deck-empty"><Icon name="check" /><span>That's all for now. I will bring the next one here.</span></div>}
+      </div>
+      <div className="hx-deck-foot">
+        <span className="muted">{left.length ? `${left.length} waiting` : 'Waiting for you'}</span>
+        <span className="grow" />
+        {last ? <span className="hx-deck-receipt">{last.it.company}: {last.a}</span> : <span className="muted">Swipe right to send it, left for later, down for never</span>}
+      </div>
+    </div>
+  )
+}
+
+function DeckCard({ it, depth, top, onAnswer }) {
+  const nav = useNavigate()
+  const x = useMotionValue(0)
+  const y = useMotionValue(0)
+  const rotate = useTransform(x, [-240, 240], [-7, 7])
+  const yes = useTransform(x, [30, 120], [0, 1])
+  const no = useTransform(x, [-120, -30], [1, 0])
+  const never = useTransform(y, [30, 120], [0, 1])
+  const [out, setOut] = useState(false)
+  const [peek, setPeek] = useState(false)
+  const answers = it.answers ?? ['Send it', 'Later', 'Not this one']
+  const fly = (a, how) => {
+    if (out) return
+    setOut(true)
+    const to = how === 'right' ? { x: 540 } : how === 'left' ? { x: -540 } : { y: 430 }
+    if (to.x) animate(x, to.x, { duration: 0.26, ease: [0.2, 0.7, 0.2, 1] })
+    else animate(y, to.y, { duration: 0.26, ease: [0.2, 0.7, 0.2, 1] })
+    setTimeout(() => onAnswer(a), 220)
+  }
+  const pick = (a, n) => fly(a, n === 1 ? 'left' : n === answers.length - 1 ? 'down' : 'right')
+  useEffect(() => {
+    if (!top || out) return undefined
+    const k = (e) => { if (e.key === 'ArrowRight') fly(answers[0], 'right'); if (e.key === 'ArrowLeft') fly(answers[1] ?? 'Later', 'left'); if (e.key === 'ArrowDown') fly(answers.at(-1), 'down') }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  })
+  return (
+    <motion.div className="dk-slot" style={{ zIndex: out ? 0 : 10 - depth, pointerEvents: top && !out ? 'auto' : 'none', opacity: out ? 0 : undefined }}
+      initial={{ scale: 0.94, opacity: 0, y: 16 }}
+      animate={{ scale: 1 - depth * 0.035, opacity: 1 - depth * 0.14, y: depth * 10 }}
+      transition={{ type: 'spring', stiffness: 380, damping: 32 }}>
+      <motion.div className="dk-card" style={{ x, y, rotate }}
+        drag={top && !out} dragSnapToOrigin dragElastic={0.6}
+        onDragEnd={(e, info) => {
+          if (info.offset.x > 110 || info.velocity.x > 600) fly(answers[0], 'right')
+          else if (info.offset.x < -110 || info.velocity.x < -600) fly(answers[1] ?? 'Later', 'left')
+          else if (info.offset.y > 110 || info.velocity.y > 600) fly(answers.at(-1), 'down')
+        }}
+        onHoverStart={() => top && setPeek(true)} onHoverEnd={() => setPeek(false)}>
+        <motion.span className="dk-tag yes" style={{ opacity: yes }}>Send it</motion.span>
+        <motion.span className="dk-tag no" style={{ opacity: no }}>Later</motion.span>
+        <motion.span className="dk-tag never" style={{ opacity: never }}>Not this one</motion.span>
+        <div className="row" style={{ marginBottom: 6 }}><span className="dot" /><span className="label grow">{it.label ?? 'Waiting for you'}</span><span className="muted" style={{ fontSize: 13 }}>{it.when}</span></div>
+        <div className="dk-co">{it.company ?? it.title}</div>
+        <div className="dk-role">{it.role ?? it.sub}</div>
+        <AnimatePresence>
+          {peek && (
+            <motion.div className="dk-peek" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}>
+              <div className="st-mini"><span>Why</span><span>{it.why || 'It matches work you have done'}</span></div>
+              <div className="st-mini"><span>CV</span><span>Your main CV, tailored</span></div>
+              <div className="st-mini"><span>Checks</span><span>Right to work, place and hours pass</span></div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <div className="dk-btns">
+          {answers.map((a, n) => <button key={a} className={`btn small ${n === 0 ? 'primary' : n === answers.length - 1 ? 'quiet' : ''}`} onClick={() => pick(a, n)}>{a}</button>)}
+          <button className="link" onClick={() => it.to && nav(it.to)}>Open</button>
+        </div>
+      </motion.div>
+    </motion.div>
   )
 }
 

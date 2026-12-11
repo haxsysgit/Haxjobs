@@ -15,8 +15,8 @@ function todayItems() {
   return [
     { kind: 'say', text: decisions.length ? `${person.first}, ${decisions.length} ${decisions.length === 1 ? 'thing needs' : 'things need'} you.` : `${person.first}, nothing needs you right now.` },
     { kind: 'time', text: 'Today' },
-    ...goAhead().map((d) => ({ kind: 'card', id: d.id, label: d.kind, title: d.company, sub: d.role, when: d.when, answers: d.answers.map((a) => a.label ?? a), to: d.app_id ? `/t/${d.app_id}` : null })),
-    ...yourTurn().map((d) => ({ kind: 'card', id: d.id, label: d.kind, title: d.title.replace(/\s*\(.*?\)/, '').replace(/ about .*/, ''), sub: (d.title.match(/about (.*)/) ?? [])[1] ?? '', when: d.when, answers: d.answers.map((a) => a.label ?? a), to: d.app_id ? `/t/${d.app_id}` : null })),
+    ...goAhead().map((d) => ({ kind: 'card', id: d.id, label: d.kind, title: d.company, sub: d.role, when: d.when, answers: d.answers.map((a) => a.label ?? a), why: d.why, to: d.app_id ? `/t/${d.app_id}` : null })),
+    ...yourTurn().map((d) => ({ kind: 'card', id: d.id, label: d.kind, title: d.title.replace(/\s*\(.*?\)/, '').replace(/ about .*/, ''), sub: (d.title.match(/about (.*)/) ?? [])[1] ?? '', when: d.when, answers: d.answers.map((a) => a.label ?? a), why: d.why, to: d.app_id ? `/t/${d.app_id}` : null })),
   ]
 }
 export const today = { id: 'today', title: 'Today', get items() { return todayItems() } }

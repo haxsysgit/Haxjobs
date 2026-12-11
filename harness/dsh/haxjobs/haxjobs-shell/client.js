@@ -10445,7 +10445,7 @@ var require_themes = __commonJS({
 // app/app.css
 var require_app = __commonJS({
   "app/app.css"(exports, module2) {
-    module2.exports = "/* The app fills the frame's centre; the prototype's own layout does the rest. */\nhtml, body { height: 100%; }\n.hx-app { height: 100vh; width: 100%; background: var(--bg); color: var(--ink); overflow: hidden; }\n.hx-app .hx-shell { height: 100vh; }\n.hx-loading, .hx-boot { height: 100vh; display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--ink-3); font: 15px var(--font); background: var(--bg); }\n.hx-boot { color: #8a8780; }\n.hx-app-error { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 80; margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--ink); color: var(--bg); font-size: 13px; max-width: 80vw; }\n.hx-side-empty { color: var(--ink-3); font-size: 13px; padding: 6px 10px; margin: 0; }\n.hx-side-thread { display: flex; align-items: center; border-radius: 9px; min-width: 0; }\n.hx-side-thread:hover, .hx-side-thread.active { background: var(--line); }\n.hx-side-thread-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: 0; background: none; color: var(--ink); text-align: left; padding: 7px 10px; font-size: 14px; }\n.hx-side-pin { border: 0; background: none; color: var(--ink-3); padding: 4px 8px; opacity: 0; font-size: 14px; }\n.hx-side-thread:hover .hx-side-pin { opacity: 1; }\n.hx-side-state { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); flex: none; animation: pulse 1.4s ease-in-out infinite; }\n@media (prefers-reduced-motion: reduce) { .hx-side-state { animation: none; } }\n\n/* The prototype's sidebar entries are links; the live ones are buttons, so take the browser's chrome off them. */\n.hx-side button { background: none; border: 0; text-align: left; font: inherit; color: inherit; }\n.hx-side .hx-side-new, .hx-side .hx-side-item { width: 100%; }\n.hx-side .hx-side-item.active { background: var(--line); color: var(--ink); }\n.hx-side .hx-side-new { white-space: nowrap; }\n/* The first application panel: the role Hax is packing and the browser tab it opened. */\n.hx-walk-scrim { position: fixed; inset: 0; z-index: 69; background: rgba(0,0,0,.42); display: grid; place-items: center; padding: 18px; }\n.hx-walk { z-index: 70; width: min(440px, calc(100vw - 36px)); max-height: min(620px, calc(100vh - 40px)); overflow-y: auto; padding: 18px 18px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: var(--shadow); }\n.hx-walk-head { display: flex; align-items: center; justify-content: space-between; }\n.hx-walk-kicker { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }\n.hx-walk h2 { font-size: 20px; margin: 8px 0 2px; }\n.hx-walk p { font-size: 14px; color: var(--ink-2); line-height: 1.5; }\n.hx-walk-note { color: var(--ink-3); font-size: 13px; }\n.hx-walk-ask { display: grid; gap: 6px; margin: 10px 0 2px; padding-top: 10px; border-top: 1px solid var(--line); }\n.hx-walk-ask label { font-size: 14px; color: var(--ink); }\n.hx-walk-ask textarea { width: 100%; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--ink); padding: 8px 10px; font: inherit; font-size: 14px; resize: vertical; }\n.hx-walk-ask button { justify-self: start; }\n.hx-toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 80; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 14px; max-width: min(680px, calc(100vw - 36px)); }\n.hx-toast .link { color: var(--accent); }\n\n/* The browser pane: the page Hax is on, as a refreshed picture, beside the thread. */\n.hx-browser { flex: none; width: min(460px, 38vw); min-width: 320px; display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--paper); color: var(--ink); }\n.hx-browser-head { display: flex; align-items: center; gap: 4px; padding: 10px 10px 6px 14px; }\n.hx-browser-title { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--ink-2); }\n.hx-browser-bar { display: flex; align-items: center; gap: 8px; padding: 6px 14px 10px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--ink-3); }\n.hx-browser-bar .ellipsis { flex: 1; }\n.hx-browser-body { flex: 1; min-height: 0; overflow: auto; background: var(--sunk); display: flex; align-items: flex-start; justify-content: center; padding: 8px; }\n.hx-browser-body img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; }\n.hx-browser-empty { margin: auto; max-width: 240px; text-align: center; font-size: 13px; color: var(--ink-3); line-height: 1.5; }\n.hx-browser-foot { padding: 6px 14px; border-top: 1px solid var(--line); font-size: 11px; color: var(--ink-3); }\n@media (max-width: 900px) { .hx-browser { width: 100%; min-width: 0; position: absolute; inset: 0 0 0 auto; z-index: 20; } }\n";
+    module2.exports = "/* The app fills the frame's centre; the prototype's own layout does the rest. */\nhtml, body { height: 100%; }\n.hx-app { height: 100vh; width: 100%; background: var(--bg); color: var(--ink); overflow: hidden; }\n.hx-app .hx-shell { height: 100vh; }\n.hx-loading, .hx-boot { height: 100vh; display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--ink-3); font: 15px var(--font); background: var(--bg); }\n.hx-boot { color: #8a8780; }\n.hx-app-error { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 80; margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--ink); color: var(--bg); font-size: 13px; max-width: 80vw; }\n.hx-side-empty { color: var(--ink-3); font-size: 13px; padding: 6px 10px; margin: 0; }\n.hx-side-thread { display: flex; align-items: center; border-radius: 9px; min-width: 0; }\n.hx-side-thread:hover, .hx-side-thread.active { background: var(--line); }\n.hx-side-thread-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: 0; background: none; color: var(--ink); text-align: left; padding: 7px 10px; font-size: 14px; }\n.hx-side-pin { border: 0; background: none; color: var(--ink-3); padding: 4px 8px; opacity: 0; font-size: 14px; }\n.hx-side-thread:hover .hx-side-pin { opacity: 1; }\n.hx-side-state { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); flex: none; animation: pulse 1.4s ease-in-out infinite; }\n@media (prefers-reduced-motion: reduce) { .hx-side-state { animation: none; } }\n\n/* The prototype's sidebar entries are links; the live ones are buttons, so take the browser's chrome off them. */\n.hx-side button { background: none; border: 0; text-align: left; font: inherit; color: inherit; }\n.hx-side .hx-side-new, .hx-side .hx-side-item { width: 100%; }\n.hx-side .hx-side-item.active { background: var(--line); color: var(--ink); }\n.hx-side .hx-side-new { white-space: nowrap; }\n/* The first application panel: the role Hax is packing and the browser tab it opened. */\n.hx-walk-scrim { position: fixed; inset: 0; z-index: 69; background: rgba(0,0,0,.42); display: grid; place-items: center; padding: 18px; }\n.hx-walk { z-index: 70; width: min(440px, calc(100vw - 36px)); max-height: min(620px, calc(100vh - 40px)); overflow-y: auto; padding: 18px 18px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: var(--shadow); }\n.hx-walk-head { display: flex; align-items: center; justify-content: space-between; }\n.hx-walk-kicker { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }\n.hx-walk h2 { font-size: 20px; margin: 8px 0 2px; }\n.hx-walk p { font-size: 14px; color: var(--ink-2); line-height: 1.5; }\n.hx-walk-note { color: var(--ink-3); font-size: 13px; }\n.hx-walk-ask { display: grid; gap: 6px; margin: 10px 0 2px; padding-top: 10px; border-top: 1px solid var(--line); }\n.hx-walk-ask label { font-size: 14px; color: var(--ink); }\n.hx-walk-ask textarea { width: 100%; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--ink); padding: 8px 10px; font: inherit; font-size: 14px; resize: vertical; }\n.hx-walk-ask button { justify-self: start; }\n.hx-toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 80; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 14px; max-width: min(680px, calc(100vw - 36px)); }\n.hx-toast .link { color: var(--accent); }\n\n/* The browser pane: the page Hax is on, as a refreshed picture, beside the thread. */\n.hx-browser { flex: none; width: min(460px, 38vw); min-width: 320px; display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--paper); color: var(--ink); }\n.hx-browser-head { display: flex; align-items: center; gap: 4px; padding: 10px 10px 6px 14px; }\n.hx-browser-title { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--ink-2); }\n.hx-browser-bar { display: flex; align-items: center; gap: 8px; padding: 6px 14px 10px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--ink-3); }\n.hx-browser-bar .ellipsis { flex: 1; }\n.hx-browser-body { flex: 1; min-height: 0; overflow: auto; background: var(--sunk); display: flex; align-items: flex-start; justify-content: center; padding: 8px; }\n.hx-browser-body img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; }\n.hx-browser-empty { margin: auto; max-width: 240px; text-align: center; font-size: 13px; color: var(--ink-3); line-height: 1.5; }\n.hx-browser-foot { padding: 6px 14px; border-top: 1px solid var(--line); font-size: 11px; color: var(--ink-3); }\n@media (max-width: 900px) { .hx-browser { width: 100%; min-width: 0; position: absolute; inset: 0 0 0 auto; z-index: 20; } }\n/* The Waiting for you deck sits where the vertical cards sat, one card at a time. */\n.hx-deck { margin: 2px 0 18px; }\n.hx-deck .dk { height: 306px; }\n.hx-deck-foot { display: flex; align-items: center; gap: 10px; font-size: 12px; margin-top: 4px; }\n.hx-deck-receipt { color: var(--ink-2); }\n.hx-deck-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--ink-3); font-size: 14px; border: 1px dashed var(--line); border-radius: 20px; }\n";
   }
 });
 
@@ -12065,11 +12065,13 @@ var enter = { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, tran
 function Thread({ thread, onSend, onCard }) {
   const [extra, setExtra] = (0, import_react3.useState)([]);
   const end = (0, import_react3.useRef)();
+  const col = (0, import_react3.useRef)();
   (0, import_react3.useEffect)(() => {
     setExtra([]);
   }, [thread.id]);
   (0, import_react3.useEffect)(() => {
-    end.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    const c = col.current;
+    if (c) c.scrollTop = c.scrollHeight;
   }, [extra.length, thread.id, thread.items.length]);
   const send = (text) => {
     if (onSend) {
@@ -12078,7 +12080,7 @@ function Thread({ thread, onSend, onCard }) {
     }
     setExtra((x) => [...x, { kind: "you", text, key: Date.now() }, { kind: "live", title: "Looking into it", steps: ["Reading what you said", "Checking your record", "Working on it"], done: "On it. I will tell you here when it is done.", key: Date.now() + 1 }]);
   };
-  return /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-thread" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-col" }, thread.items.map((it, n) => /* @__PURE__ */ import_react3.default.createElement(Item, { key: `${thread.id}-${n}`, it, n, onAnswer: onCard })), extra.map((it) => /* @__PURE__ */ import_react3.default.createElement(Item, { key: it.key, it, n: 0 })), /* @__PURE__ */ import_react3.default.createElement("div", { ref: end, style: { height: 1 } })), /* @__PURE__ */ import_react3.default.createElement(Composer, { onSend: send }));
+  return /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-thread" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-col", ref: col }, thread.items.map((it, n) => /* @__PURE__ */ import_react3.default.createElement(Item, { key: `${thread.id}-${n}`, it, n, onAnswer: onCard })), extra.map((it) => /* @__PURE__ */ import_react3.default.createElement(Item, { key: it.key, it, n: 0 })), /* @__PURE__ */ import_react3.default.createElement("div", { ref: end, style: { height: 1 } })), /* @__PURE__ */ import_react3.default.createElement(Composer, { onSend: send }));
 }
 function Item({ it, n, onAnswer }) {
   const delay = { ...enter, transition: { ...enter.transition, delay: Math.min(n, 12) * 0.03 } };
@@ -12087,6 +12089,7 @@ function Item({ it, n, onAnswer }) {
   if (it.kind === "you") return /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.div, { ...enter, className: "hx-you" }, /* @__PURE__ */ import_react3.default.createElement("span", null, it.text));
   if (it.kind === "action") return /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.div, { ...delay }, /* @__PURE__ */ import_react3.default.createElement(Action2, { it }));
   if (it.kind === "live") return /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.div, { ...delay }, /* @__PURE__ */ import_react3.default.createElement(Live, { it }));
+  if (it.kind === "deck") return /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.div, { ...delay }, /* @__PURE__ */ import_react3.default.createElement(Deck, { cards: it.cards, onAnswer }));
   if (it.kind === "card") return /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.div, { ...delay }, /* @__PURE__ */ import_react3.default.createElement(Card, { it, onAnswer }));
   return null;
 }
@@ -12105,6 +12108,86 @@ function Live({ it }) {
   }, [i, done]);
   if (done) return /* @__PURE__ */ import_react3.default.createElement(Action2, { it: { icon: "check", text: it.done, body: { kind: "fields", rows: it.steps.slice(1).map((s) => [s, "Done"]) } } });
   return /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-live" }, /* @__PURE__ */ import_react3.default.createElement(HaxMark, { size: 22, state: "working" }), /* @__PURE__ */ import_react3.default.createElement("span", { className: "hx-live-title" }, it.title), /* @__PURE__ */ import_react3.default.createElement("span", { className: "hx-live-step" }, /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.AnimatePresence, { mode: "wait" }, /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.span, { className: "hx-scan", key: i, initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -6 }, transition: { duration: 0.16 } }, it.steps[i]))), /* @__PURE__ */ import_react3.default.createElement("span", { className: "hx-live-bar" }, /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.span, { animate: { width: `${(i + 1) / it.steps.length * 100}%` }, transition: { duration: 0.5 } })));
+}
+function Deck({ cards = [], onAnswer }) {
+  const [gone, setGone] = (0, import_react3.useState)({});
+  const [last, setLast] = (0, import_react3.useState)(null);
+  const left = cards.filter((c) => !gone[c.id]);
+  const answer = (it, a) => {
+    setGone((g) => ({ ...g, [it.id]: true }));
+    setLast({ it, a });
+    onAnswer?.(it, a);
+  };
+  return /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-deck" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "dk" }, /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.AnimatePresence, null, left.slice(0, 4).reverse().map((it, i, arr) => {
+    const depth = arr.length - 1 - i;
+    return /* @__PURE__ */ import_react3.default.createElement(DeckCard, { key: it.id, it, depth, top: depth === 0, onAnswer: (a) => answer(it, a) });
+  })), !left.length && /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-deck-empty" }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "check" }), /* @__PURE__ */ import_react3.default.createElement("span", null, "That's all for now. I will bring the next one here."))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-deck-foot" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "muted" }, left.length ? `${left.length} waiting` : "Waiting for you"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "grow" }), last ? /* @__PURE__ */ import_react3.default.createElement("span", { className: "hx-deck-receipt" }, last.it.company, ": ", last.a) : /* @__PURE__ */ import_react3.default.createElement("span", { className: "muted" }, "Swipe right to send it, left for later, down for never")));
+}
+function DeckCard({ it, depth, top, onAnswer }) {
+  const nav = useNavigate();
+  const x = (0, import_framer_motion2.useMotionValue)(0);
+  const y = (0, import_framer_motion2.useMotionValue)(0);
+  const rotate = (0, import_framer_motion2.useTransform)(x, [-240, 240], [-7, 7]);
+  const yes = (0, import_framer_motion2.useTransform)(x, [30, 120], [0, 1]);
+  const no = (0, import_framer_motion2.useTransform)(x, [-120, -30], [1, 0]);
+  const never = (0, import_framer_motion2.useTransform)(y, [30, 120], [0, 1]);
+  const [out, setOut] = (0, import_react3.useState)(false);
+  const [peek, setPeek] = (0, import_react3.useState)(false);
+  const answers = it.answers ?? ["Send it", "Later", "Not this one"];
+  const fly = (a, how) => {
+    if (out) return;
+    setOut(true);
+    const to = how === "right" ? { x: 540 } : how === "left" ? { x: -540 } : { y: 430 };
+    if (to.x) (0, import_framer_motion2.animate)(x, to.x, { duration: 0.26, ease: [0.2, 0.7, 0.2, 1] });
+    else (0, import_framer_motion2.animate)(y, to.y, { duration: 0.26, ease: [0.2, 0.7, 0.2, 1] });
+    setTimeout(() => onAnswer(a), 220);
+  };
+  const pick = (a, n) => fly(a, n === 1 ? "left" : n === answers.length - 1 ? "down" : "right");
+  (0, import_react3.useEffect)(() => {
+    if (!top || out) return void 0;
+    const k = (e) => {
+      if (e.key === "ArrowRight") fly(answers[0], "right");
+      if (e.key === "ArrowLeft") fly(answers[1] ?? "Later", "left");
+      if (e.key === "ArrowDown") fly(answers.at(-1), "down");
+    };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  });
+  return /* @__PURE__ */ import_react3.default.createElement(
+    import_framer_motion2.motion.div,
+    {
+      className: "dk-slot",
+      style: { zIndex: out ? 0 : 10 - depth, pointerEvents: top && !out ? "auto" : "none", opacity: out ? 0 : void 0 },
+      initial: { scale: 0.94, opacity: 0, y: 16 },
+      animate: { scale: 1 - depth * 0.035, opacity: 1 - depth * 0.14, y: depth * 10 },
+      transition: { type: "spring", stiffness: 380, damping: 32 }
+    },
+    /* @__PURE__ */ import_react3.default.createElement(
+      import_framer_motion2.motion.div,
+      {
+        className: "dk-card",
+        style: { x, y, rotate },
+        drag: top && !out,
+        dragSnapToOrigin: true,
+        dragElastic: 0.6,
+        onDragEnd: (e, info) => {
+          if (info.offset.x > 110 || info.velocity.x > 600) fly(answers[0], "right");
+          else if (info.offset.x < -110 || info.velocity.x < -600) fly(answers[1] ?? "Later", "left");
+          else if (info.offset.y > 110 || info.velocity.y > 600) fly(answers.at(-1), "down");
+        },
+        onHoverStart: () => top && setPeek(true),
+        onHoverEnd: () => setPeek(false)
+      },
+      /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.span, { className: "dk-tag yes", style: { opacity: yes } }, "Send it"),
+      /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.span, { className: "dk-tag no", style: { opacity: no } }, "Later"),
+      /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.span, { className: "dk-tag never", style: { opacity: never } }, "Not this one"),
+      /* @__PURE__ */ import_react3.default.createElement("div", { className: "row", style: { marginBottom: 6 } }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "dot" }), /* @__PURE__ */ import_react3.default.createElement("span", { className: "label grow" }, it.label ?? "Waiting for you"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "muted", style: { fontSize: 13 } }, it.when)),
+      /* @__PURE__ */ import_react3.default.createElement("div", { className: "dk-co" }, it.company ?? it.title),
+      /* @__PURE__ */ import_react3.default.createElement("div", { className: "dk-role" }, it.role ?? it.sub),
+      /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.AnimatePresence, null, peek && /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.div, { className: "dk-peek", initial: { height: 0, opacity: 0 }, animate: { height: "auto", opacity: 1 }, exit: { height: 0, opacity: 0 } }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "st-mini" }, /* @__PURE__ */ import_react3.default.createElement("span", null, "Why"), /* @__PURE__ */ import_react3.default.createElement("span", null, it.why || "It matches work you have done")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "st-mini" }, /* @__PURE__ */ import_react3.default.createElement("span", null, "CV"), /* @__PURE__ */ import_react3.default.createElement("span", null, "Your main CV, tailored")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "st-mini" }, /* @__PURE__ */ import_react3.default.createElement("span", null, "Checks"), /* @__PURE__ */ import_react3.default.createElement("span", null, "Right to work, place and hours pass")))),
+      /* @__PURE__ */ import_react3.default.createElement("div", { className: "dk-btns" }, answers.map((a, n) => /* @__PURE__ */ import_react3.default.createElement("button", { key: a, className: `btn small ${n === 0 ? "primary" : n === answers.length - 1 ? "quiet" : ""}`, onClick: () => pick(a, n) }, a)), /* @__PURE__ */ import_react3.default.createElement("button", { className: "link", onClick: () => it.to && nav(it.to) }, "Open"))
+    )
+  );
 }
 function Card({ it, onAnswer }) {
   const [said, setSaid] = (0, import_react3.useState)(null);
@@ -12263,8 +12346,8 @@ function todayItems() {
   return [
     { kind: "say", text: decisions.length ? `${person.first}, ${decisions.length} ${decisions.length === 1 ? "thing needs" : "things need"} you.` : `${person.first}, nothing needs you right now.` },
     { kind: "time", text: "Today" },
-    ...goAhead().map((d) => ({ kind: "card", id: d.id, label: d.kind, title: d.company, sub: d.role, when: d.when, answers: d.answers.map((a) => a.label ?? a), to: d.app_id ? `/t/${d.app_id}` : null })),
-    ...yourTurn().map((d) => ({ kind: "card", id: d.id, label: d.kind, title: d.title.replace(/\s*\(.*?\)/, "").replace(/ about .*/, ""), sub: (d.title.match(/about (.*)/) ?? [])[1] ?? "", when: d.when, answers: d.answers.map((a) => a.label ?? a), to: d.app_id ? `/t/${d.app_id}` : null }))
+    ...goAhead().map((d) => ({ kind: "card", id: d.id, label: d.kind, title: d.company, sub: d.role, when: d.when, answers: d.answers.map((a) => a.label ?? a), why: d.why, to: d.app_id ? `/t/${d.app_id}` : null })),
+    ...yourTurn().map((d) => ({ kind: "card", id: d.id, label: d.kind, title: d.title.replace(/\s*\(.*?\)/, "").replace(/ about .*/, ""), sub: (d.title.match(/about (.*)/) ?? [])[1] ?? "", when: d.when, answers: d.answers.map((a) => a.label ?? a), why: d.why, to: d.app_id ? `/t/${d.app_id}` : null }))
   ];
 }
 var today = { id: "today", title: "Today", get items() {
@@ -12946,7 +13029,7 @@ var shortSay = (text) => {
   const at = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("\n"));
   return `${cut.slice(0, at > 160 ? at + 1 : 419).trim()}\u2026`;
 };
-function threadItems({ order = [], node = () => void 0, running = false, staticThread = null } = {}) {
+function threadItems({ order = [], node = () => void 0, running = false, staticThread = null, deck = false } = {}) {
   const items = [];
   let turn = null;
   let tools = [];
@@ -12996,7 +13079,8 @@ function threadItems({ order = [], node = () => void 0, running = false, staticT
   const cards = (staticThread?.items ?? []).filter((it) => it.kind === "card");
   if (cards.length) {
     items.push({ kind: "time", text: "Waiting for you" });
-    items.push(...cards);
+    if (deck) items.push({ kind: "deck", cards });
+    else items.push(...cards);
   }
   if (!items.some((it) => it.kind !== "time" && it.kind !== "card") && staticThread?.items?.length) return staticThread.items;
   return items;
@@ -13054,7 +13138,7 @@ function LiveThread({ thread, useChat, useSession, inputActions, onRefresh, onWa
   const running = useSession ? useSession((s) => s.running) : false;
   const items = (0, import_react13.useMemo)(() => {
     try {
-      return threadItems({ order, node: (key) => nodes?.get(key), running, staticThread: thread });
+      return threadItems({ order, node: (key) => nodes?.get(key), running, staticThread: thread, deck: thread?.id === "today" });
     } catch {
       return thread?.items ?? [];
     }

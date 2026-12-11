@@ -9,7 +9,7 @@ export function LiveThread({ thread, useChat, useSession, inputActions, onRefres
   const nodes = useChat ? useChat((s) => s.nodes) : null
   const running = useSession ? useSession((s) => s.running) : false
   const items = useMemo(() => {
-    try { return threadItems({ order, node: (key) => nodes?.get(key), running, staticThread: thread }) } catch { return thread?.items ?? [] }
+    try { return threadItems({ order, node: (key) => nodes?.get(key), running, staticThread: thread, deck: thread?.id === 'today' }) } catch { return thread?.items ?? [] }
   }, [order, nodes, running, thread])
   const onSend = (text) => {
     if (!inputActions || !text.trim()) return

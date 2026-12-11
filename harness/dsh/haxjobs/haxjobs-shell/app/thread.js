@@ -49,7 +49,7 @@ const shortSay = (text) => {
 }
 
 /** The prototype's thread items for one Session snapshot. */
-export function threadItems({ order = [], node = () => undefined, running = false, staticThread = null } = {}) {
+export function threadItems({ order = [], node = () => undefined, running = false, staticThread = null, deck = false } = {}) {
   const items = []
   let turn = null
   let tools = []
@@ -92,7 +92,12 @@ export function threadItems({ order = [], node = () => undefined, running = fals
   flush()
   if (running) items.push({ kind: 'live', title: 'On it', steps: ['Reading what you said', 'Checking your record', 'Working on it'], done: 'Done. Anything that needs you will be on Today.' })
   const cards = (staticThread?.items ?? []).filter((it) => it.kind === 'card')
-  if (cards.length) { items.push({ kind: 'time', text: 'Waiting for you' }); items.push(...cards) }
+  if (cards.length) {
+    items.push({ kind: 'time', text: 'Waiting for you' })
+    // Today's waiting cards are a deck: one card at a time, the rest behind it. Other threads keep their rows.
+    if (deck) items.push({ kind: 'deck', cards })
+    else items.push(...cards)
+  }
   if (!items.some((it) => it.kind !== 'time' && it.kind !== 'card') && staticThread?.items?.length) return staticThread.items
   return items
 }
