@@ -64,6 +64,8 @@ import { saveCompany } from '../lib/draft/company.mjs'
 import { saveDraftWrite } from '../lib/draft/check.mjs'
 import { readBrief, saveRead } from '../lib/draft/read.mjs'
 import { commitDraft } from '../lib/draft/commit.mjs'
+import { saveCvPlan } from '../lib/pack/cv-plan.mjs'
+import { saveRewords } from '../lib/pack/reword.mjs'
 
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 const APP_ID = '^\\d{4}-\\d{2}-\\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$'
@@ -756,6 +758,16 @@ const TOOLS = [
     description: 'Commit the draft: the plan, company facts, each piece and the read-back are current, lint passes on the outgoing text, each new answer becomes a bank proposal for the owner, and draft/commit.json records the ledger hash. No timeline line. A dry run writes nothing.',
     inputSchema: { type: 'object', required: ['app_id', 'model'], properties: { app_id: appId, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
   },
+  {
+    name: 'pack_cv',
+    description: "Assemble the CV from the base CVs by score: every unit scored by the requirements it answers and its detail's flags, the assessed profile's base as the skeleton, a unit from another base only when it outscores its neighbours, sections by summed score, the skills line rebuilt with the posting's first, the headline mirroring a target title unless it says Junior or Graduate. Writes cv.md and pack/cv-plan.json. A dry run writes nothing.",
+    inputSchema: { type: 'object', required: ['app_id', 'model'], properties: { app_id: appId, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
+  },
+  {
+    name: 'pack_reword',
+    description: "Put kept CV lines into the posting's terms within checked limits: the same claims or a subset, no new number, no new technology, at least half the original's content words, at most 20% longer, and at least one of the plan's terms added. The original and the new line are kept in pack/rewords.json. A dry run writes nothing.",
+    inputSchema: { type: 'object', required: ['app_id', 'rewords', 'model'], properties: { app_id: appId, rewords: { type: 'array', items: { type: 'object', required: ['unit', 'text'], properties: { unit: { type: 'string' }, text: { type: 'string' } } } }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
+  },
 ]
 
 class ToolError extends Error {}
@@ -805,6 +817,8 @@ async function run(name, a = {}) {
     case 'draft_plan': if (!a.model) fail('model is required'); try { return saveDraftPlan(root, a.app_id, { cover: a.cover === true, outreach: a.outreach === true, by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'draft_company': if (!a.model) fail('model is required'); try { return saveCompany(root, a.app_id, a.facts, { by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'draft_write': if (!a.model) fail('model is required'); try { return saveDraftWrite(root, a.app_id, a.piece, a.text, { by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'pack_cv': if (!a.model) fail('model is required'); try { return saveCvPlan(root, a.app_id, { by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'pack_reword': if (!a.model) fail('model is required'); try { return saveRewords(root, a.app_id, a.rewords, { by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'draft_read': { if (!a.reading) { try { return { brief: readBrief(root, a.app_id) } } catch (err) { fail(err.message) } } if (!a.model) fail('model is required to record the reading'); try { return saveRead(root, a.app_id, a.reading, { reader: a.reader, by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break }
     case 'draft_commit': if (!a.model) fail('model is required'); try { return commitDraft(root, a.app_id, { by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'assess_status': {

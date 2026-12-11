@@ -179,6 +179,8 @@ import { saveCompany, asCompanyText } from '../lib/draft/company.mjs'
 import { saveDraftWrite, asDraftWriteText } from '../lib/draft/check.mjs'
 import { readBrief, saveRead, asReadText } from '../lib/draft/read.mjs'
 import { commitDraft, asCommitText } from '../lib/draft/commit.mjs'
+import { saveCvPlan } from '../lib/pack/cv-plan.mjs'
+import { saveRewords, asRewordText } from '../lib/pack/reword.mjs'
 
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
@@ -431,6 +433,24 @@ function timeline(sub, { pos, opt }) {
 }
 
 async function packCmd({ pos, opt }) {
+  const root = findRoot()
+  if (pos[0] === 'cv' || pos[0] === 'reword') {
+    if (!pos[1]) usage('pack ' + pos[0] + ' needs an app_id')
+    if (!opt.model) usage('pack ' + pos[0] + ' needs --model <id>')
+    if (pos[0] === 'cv') {
+      const r = saveCvPlan(root, pos[1], { by: opt.by ?? 'agent', model: opt.model, dryRun: dry(opt) })
+      if (opt.json) { console.log(JSON.stringify(r.data, null, 1)); return }
+      console.log(`${r.dry_run ? 'dry run: would write cv.md; nothing written' : 'wrote ' + r.record.file + ' and cv.md'}: ${r.data.units.filter((u) => u.kept).length} units, ${r.data.imported} imported, ${r.data.dropped.length} dropped; ${r.data.cv_note}`)
+      return
+    }
+    if (!opt.file) usage('pack reword needs --file <rewords.json>')
+    let list
+    try { list = JSON.parse(readFileSync(opt.file, 'utf8').replace(/^\uFEFF/, '')) } catch (err) { console.error('pack reword: ' + opt.file + ' is not valid JSON: ' + err.message); process.exit(1) }
+    const r = saveRewords(root, pos[1], list, { by: opt.by ?? 'agent', model: opt.model, dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r.data, null, 1)); return }
+    console.log(asRewordText(r))
+    return
+  }
   const app = opt.cv ?? pos[0]
   if (!app) usage('pack needs <app_id>, or --cv <base CV file>')
   const r = opt.cv
