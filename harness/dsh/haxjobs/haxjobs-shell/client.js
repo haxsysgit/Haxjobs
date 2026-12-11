@@ -13197,6 +13197,10 @@ function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, useSess
           reload().catch(() => {
           });
         }, 12e3);
+      } else if (!next.onboarding?.first?.roles?.length) {
+        onNew?.();
+      } else {
+        onNew?.();
       }
     } catch (e) {
       setError(String(e?.message ?? e));

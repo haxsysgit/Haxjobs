@@ -96,6 +96,11 @@ export function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, 
         const out = await op({ op: 'onboard_first' })
         if (out.sessionId) onSelect?.(out.sessionId)
         setTimeout(() => { reload().catch(() => {}) }, 12000)
+      } else if (!next.onboarding?.first?.roles?.length) {
+        // A CV or LinkedIn is reading. Land on a fresh conversation so the old test chats are not what the person sees.
+        onNew?.()
+      } else {
+        onNew?.()
       }
     } catch (e) { setError(String(e?.message ?? e)) } finally { setBusy(false) }
   }
