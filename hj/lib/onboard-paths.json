@@ -698,5 +698,72 @@
       "id": "another-language",
       "name": "Another language"
     }
-  ]
+  ],
+  "copy": {
+    "hello": {
+      "title": "Hi, I'm Hax.",
+      "lead": "I find jobs that fit you, check them, and get them ready to send. A few questions and I will show you your first three.",
+      "cta": "Let's start",
+      "cv_link": "I have a CV"
+    },
+    "path": {
+      "title": "Which sounds most like you right now?"
+    },
+    "name": {
+      "title": "What should I call you?",
+      "email_note": "For forms and your account. Nothing is sent to it in setup."
+    },
+    "where": {
+      "title": "Where are you",
+      "travel": "How far will you travel?"
+    },
+    "done": {
+      "title": "What have you done so far?",
+      "why": "A CV is quickest. I will read it while we carry on.",
+      "upload": "Upload my CV",
+      "upload_note": "PDF or Word",
+      "linkedin": "Use my LinkedIn",
+      "linkedin_note": "Paste the link",
+      "none": "I don't have one",
+      "none_note": "Three quick questions instead",
+      "three_title": "No problem. Three quick ones.",
+      "reading": "Reading your CV...",
+      "read": "Got it. Hax is reading your CV."
+    },
+    "want": {
+      "title": "What kind of work should I look for?",
+      "why": "Pick any. I have marked the ones your answers point to.",
+      "help": "Help me decide"
+    },
+    "when": {
+      "title": "When can you work?",
+      "start": "When could you start?"
+    },
+    "doors": {
+      "title": "Anything that opens doors?",
+      "why": "Optional. Some jobs need one of these.",
+      "never": "Anything I should never apply for?"
+    },
+    "understood": {
+      "title": "Here's what I understood.",
+      "cta": "That's right"
+    },
+    "may": {
+      "title": "I'll ask before I do anything.",
+      "lead": "I won't send or apply for anything without your yes. You can let me do more later, on your profile.",
+      "cta": "Show me my first three",
+      "rows": [
+        "Apply for roles",
+        "Message people",
+        "Chase employers"
+      ],
+      "note": "Ask me first"
+    },
+    "deck": {
+      "title": "Your first three.",
+      "lead": "Swipe right to go ahead, left for not now, down if it is never your kind of thing.",
+      "done": "That's me set up.",
+      "done_lead": "I will keep looking and tell you when something needs you."
+    }
+  }
 }
