@@ -18,7 +18,10 @@ const MAX = {
   stopgap: { R: 30, T: 20, H: 25, W: 10, Q: 10, K: 0 },
 }
 const mins = (t) => { const m = /^(\d{2}):(\d{2})$/.exec(String(t)); return m ? Number(m[1]) * 60 + Number(m[2]) : null }
-const inRange = ([s, e], [rs, re]) => s >= rs && e <= re
+const inRange = ([s, e], [rs, re]) => {
+  if (s <= e) return rs <= re ? s >= rs && e <= re : (s >= rs && e <= 1440) || (s >= 0 && e <= re)
+  return rs > re && s >= rs && e <= re
+}
 const overlaps = ([s, e], [rs, re]) => (rs <= re ? s < re && e > rs : s < re || e > rs || (s >= rs && e <= 1440))
 const late = ([s, e]) => e > 1200 || s < 300 || s >= 1200
 const perWeek = (v) => (typeof v === 'number' ? v : v && typeof v === 'object' ? v.hi : null)
@@ -27,7 +30,7 @@ function titleWords(title, ignored) {
   const skip = new Set(ignored.map((x) => normalise(x)))
   return normalise(title).replace(/[^a-z0-9+#. ]+/g, ' ').split(' ').filter((w) => w && !skip.has(w))
 }
-function stepPoints(facts, assess, profiles) {
+export function stepPoints(facts, assess, profiles) {
   const t = normalise(facts.title)
   const targets = (assess.target_titles ?? []).map(normalise)
   const covers = profiles.profiles.filter((p) => p.kind === 'office').flatMap((p) => p.covers ?? []).map(normalise)
@@ -38,7 +41,7 @@ function stepPoints(facts, assess, profiles) {
   if ([...mine].some((w) => theirs.has(w))) return { points: 8, why: 'the title shares a word with a target title or a cover' }
   return { points: 0, why: 'the title shares nothing with the target titles or the covers' }
 }
-function payPoints(facts, assess) {
+export function payPoints(facts, assess) {
   const pay = facts.pay ?? {}
   if (pay.min === null || pay.min === undefined) return { points: 0, why: 'the pay is unknown', unknown: true }
   let yearly = null
@@ -57,7 +60,7 @@ function employerPoints(facts, legitimacy) {
   if (confirmed && (rating === null || (rating >= 3.0 && rating < 3.8))) return { points: 5, why: confirmed ? 'the employer is confirmed' + (rating === null ? ' with no reviews' : ' with reviews ' + rating) : '' }
   return { points: 2, why: confirmed ? 'reviews are under 3.0' : 'the employer is not confirmed' }
 }
-function costItems(facts, legitimacy, gates, { stopgap = false, prefs = {} } = {}) {
+export function costItems(facts, legitimacy, gates, { stopgap = false, prefs = {} } = {}) {
   const items = []
   if (['open', 'required'].includes(facts.travel_away?.value)) items.push({ id: 'travel', points: -5, why: 'travel away is ' + facts.travel_away.value })
   if (stopgap) {
@@ -75,18 +78,18 @@ function costItems(facts, legitimacy, gates, { stopgap = false, prefs = {} } = {
   const total = Math.max(-15, items.reduce((a, x) => a + x.points, 0))
   return { items, points: total }
 }
-function shiftPoints(facts, prefs = {}) {
+export function shiftPoints(facts, prefs = {}) {
   const shifts = (facts.schedule?.shifts ?? []).map((s) => [mins(s[0]), mins(s[1])]).filter((s) => s[0] !== null && s[1] !== null)
   if (!shifts.length) return { points: 8, why: 'no shift is quoted' }
   const preferred = (prefs.preferred ?? facts.preference?.shifts?.preferred ?? []).map((s) => [mins(s[0]), mins(s[1])])
   const inside = shifts.filter((s) => preferred.some((p) => inRange(s, p)))
   if (inside.length === shifts.length) return { points: 25, why: 'every shift is inside the preferred ones' }
-  if (shifts.every(([s, e]) => s >= 480 && e <= 1080)) return { points: 15, why: 'every shift is a day shift inside 08:00 to 18:00' }
+  if (shifts.every(([s, e]) => s <= e && s >= 480 && e <= 1080)) return { points: 15, why: 'every shift is a day shift inside 08:00 to 18:00' }
   if (inside.length) return { points: 10, why: 'a rota mixes preferred and late shifts' }
   if (shifts.every(late)) return { points: 0, why: 'every shift is late' }
   return { points: 10, why: 'the shifts are neither all preferred nor all late' }
 }
-function hoursPoints(facts) {
+export function hoursPoints(facts) {
   const h = perWeek(facts.hours?.per_week)
   if (h === null) return { points: 4, why: 'the paid hours a week are unknown', unknown: true }
   if (h >= 35) return { points: 10, why: h + ' hours a week' }
