@@ -167,6 +167,7 @@ import { briefFor, saveSecond, asSecondText } from '../lib/assess/second.mjs'
 import { saveLegitimacy, asLegitimacyText } from '../lib/assess/legitimacy.mjs'
 import { saveClass, asClassText } from '../lib/assess/class.mjs'
 import { saveGates, asGatesText as asAssessGatesText } from '../lib/assess/gates.mjs'
+import { saveEvidence, asEvidenceText } from '../lib/assess/evidence.mjs'
 
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
@@ -248,6 +249,7 @@ const USAGE = `usage:
   hj assess legitimacy <app_id> --model <id> [--dry-run]   the posting, gig-platform, gig-term, messaging, pay and employer rules
   hj assess class <app_id> --model <id> [--dry-run]   career, operator, hands-on, gig, scam or uncertain, from the agreed duties
   hj assess gates <app_id> [--file <resolutions.json>] --model <id> [--dry-run]   out of scope, right to work, place, the stopgap gates and seniority
+  hj assess evidence <app_id> --file <input.json> --model <id> [--dry-run]   every requirement and duty matched to the model, and the profile by coverage
   hj profile gates --min-hours <n> --min-rate <n> --zero-hour refuse|allow --licence name_missing|skip --why "<words>" [--dry-run]
   hj onboard ask --about <path> --line "<their line>" [--question "<wording>"] [--dry-run]
   hj onboard note --kind <kind> --about <path> --line "<their line>" --note "<what Hax noticed>" [--dry-run]
@@ -969,6 +971,17 @@ async function assessCmd(sub, { pos, opt }) {
     const r = await saveSource(root, pos[0], { url: opt.url ?? null, file: opt.file ?? null, name: opt.name ?? null, dryRun: dry(opt) })
     if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
     console.log(`${r.dry_run ? 'dry run: would write' : 'wrote'} ${r.file} (${r.chars} characters, ${r.how})${r.dry_run ? '; nothing written' : ''}`)
+    return
+  }
+  if (sub === 'evidence') {
+    if (!pos[0]) usage('assess evidence needs an app_id')
+    if (!opt.file) usage('assess evidence needs --file <input.json>')
+    if (!opt.model) usage('assess evidence needs --model <id>')
+    let input
+    try { input = JSON.parse(readFileSync(opt.file, 'utf8').replace(/^\uFEFF/, '')) } catch (err) { console.error('assess evidence: ' + opt.file + ' is not valid JSON: ' + err.message); process.exit(1) }
+    const r = saveEvidence(root, pos[0], input, { by: opt.by ?? 'agent', model: opt.model, dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r.data, null, 1)); return }
+    console.log(asEvidenceText(r))
     return
   }
   if (sub === 'gates') {
