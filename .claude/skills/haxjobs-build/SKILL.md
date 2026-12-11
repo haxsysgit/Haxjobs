@@ -39,7 +39,7 @@ plugin, and the app replaces or adds plugins. It does not ask the user to go int
 | The input bar | the fork's own `HaxComposer` (`harness/dsh/haxjobs-conversation/src/client/skeleton/`), registered by the fork in `conversation.composer.bar` | Plan 018 slice 4: no override from the shell; the empty chat's first message goes out as a `haxjobs:start-chat` window event that `haxjobs-shell` answers |
 | A message kind drawn your way | `conversation.chat.node`, keyed by node kind (`user`, `assistant-step`, `tool-call`, `turn-tail`...) | replacing `assistant-step` loses streaming, reasoning folding, images and file mentions; prefer the seats below |
 | An hj call as a line in words | `tool.call.toolview`, keyed by wire name `mcp__hj__<tool>` | props `phase`, `block` (`'kind' in block` means settled; `call.argsRaw`, `isError`), `inspect` |
-| A live object in Hax's reply | `conversation.chat.markdown.fence`, hoc keyed by fence language | owner props `lang`, `code`, `streaming`, `meta`; the session-scoped `inject(sessionId)` gives the chat |
+| A live object in Hax's reply | a row in `VIEW_TABLE` (`haxjobs-shell/pages/views.js`), which registers it on `conversation.chat.markdown.fence` keyed by the fence language | owner props `lang`, `code`, `streaming`, `meta`; never register a fence by hand outside the table; taken by DSH: `diff`, `math`, `patch` |
 | Something under a turn | `conversation.chat.turnTail` (list) | owner `turn` is a location object: its number is `turn.turn` |
 | Empty chat | `conversation.hero.brand.mark` (single) | the fork's hero draws only the mark and Hax's question; DSH's whale frame left with `ui-brand-official`, cut from the web bundle (Plan 018 slice 4) |
 | Above the input | `conversation.input.dock` (list, session) | the to-do dock and queue live there |
@@ -47,7 +47,59 @@ plugin, and the app replaces or adds plugins. It does not ask the user to go int
 | State from the chat log | a session projection, read with `useProjection(key)` | pure fold over events (`turn/start` has `data.turn`; `tool/call` and `tool/ptc-dispatch-start` carry `name` and `arguments`; hj tools are `mcp__hj__<tool>`) |
 | The campaign's data | `haxjobs-data` reads behind `GET /haxjobs/read` | run `hj --json` from the workspace root |
 | A button that does something | an operation in `hj/lib/ops.mjs`, run through `POST /haxjobs/op` | instant: a checked hj write with an undo; task: Hax in a background chat, its steps in the card's `haxjobs.oplane` seat. Never a sentence typed into a chat |
+| A full-window flow (onboarding, a wizard) | a `main` page keyed `haxjobs-<place>` with its own source file in `haxjobs-shell/pages/` | the window shows it by `ctx.layout.selectPanel`; `pages/onboarding.js` is the first-session page |
 | A chat the app starts | `makeCreator` in `haxjobs-data` | pass `agentOptions` from `agentDefaultModel`, as DSH's session controller does, or the first turn fails with no model |
+
+## The window's code (since Plan 029, 11 December)
+
+- **Source and build.** `haxjobs-shell` is written as one file per page (`parts.js`, then `pages/*.js`, in the order of
+  `FILES` in `haxjobs-shell/build.mjs`) and built into `client.js` with the forks' pinned esbuild:
+  `node harness/dsh/haxjobs/haxjobs-shell/build.mjs`. Never edit `client.js` by hand; `build.mjs --check` (a test runs
+  it) fails when it is stale. A new page file goes into `FILES`. The files are the body of one `__ModuleLoader__` factory:
+  they share scope, so names must not clash, and `pages/apply.js` closes the plugin object.
+- **Modules.** DSH's page gives `react`, `react/jsx-runtime`, `react-dom`, `zod` and
+  `@deepseek-ai/dsh-client-ui-primitives` (`TextShimmer`, `DisclosureRow`, `AnimatedRows`, `HoverCard`, `StateDot`,
+  `Toast`) through `require`. DSH ships no motion library: `framer-motion@11.18.2` is bundled into `client.js` and
+  reached through `motionLib()` in `parts.js`; never add a second React.
+- **Motion.** One vocabulary in `parts.js`: `MOTION` (durations, springs, stagger), `riseIn(i)`, and `MotionRoot`,
+  which every root the app draws sits under so the Motion setting (Full or Off) and the computer's reduce-motion switch
+  both apply. Animate transform and opacity; keep height animations short. The prototype
+  (`deliverables/029-the-app/prototype-react`, launch entry `haxjobs-layouts`, port 5179) is the reference for how each
+  thing moves.
+- **Themes.** `SKINS` in `parts.js` and the theme sheet map each theme onto DSH's `--dsw-alias-*` tokens; Hax is the
+  default. Use the tokens (`--paper`, `--ink`, `--ink2`, `--ink3`, `--line`, `--accent`, `--sunk`), never a colour.
+- **Views in the chat.** A row in `VIEW_TABLE` gives a fence language its parser (junk returns null, which shows the
+  plain code block) and its view. The shared wrapper already gives the placeholder while `streaming`, the fallback when
+  the view throws, and one enter animation. Hax names things by id; the view reads the rest from `/haxjobs/read`, so it
+  cannot show something Hax made up. Teach Hax the fence in its persona (`harness/dsh/hax/persona.md`) in the same change.
+- **Remounts.** The chat unmounts and remounts views at any time and folds finished turns. Nothing a person did may live
+  only in component state: truth comes from reads, and a local choice (a card put Later, an answer given) goes in the
+  views store `haxjobs.views.v1`, keyed by item id.
+- **Scrolling.** The chat owns the scroll and follows the tail. A sideways drag (the deck) uses `drag="x"` and
+  `touch-action: pan-y`, so vertical scrolling stays the chat's.
+- **The deck** (`pages/deck.js`) is the one swipe component: right is the yes, left is later, buttons and arrow keys do
+  the same. Reuse it for any stack of decisions rather than writing another.
+
+## Hax's side of a change
+
+- **Tools.** Every `hj` MCP tool reaches Hax through the `mcp-hj` row in `harness/dsh/hax/cordis.patch.yml`, so a new
+  tool in `hj/bin/hj-mcp.mjs` needs no DSH change; it needs its words in `HJ_WORDS` (`pages/running.js`) in the same
+  commit, and it is seen in a new chat only.
+- **Behaviour.** Hax's standing instructions are `harness/dsh/hax/persona.md`, and its skills are `.agents/skills/`
+  (copied by `node campaign/bin/sync-skills.mjs`). A change to the bundle is live in a new session only.
+- **Ops.** A button's action is a row in `OPS` (`hj/lib/ops.mjs`): `instant` (a checked hj write with an undo) or `task`
+  (Hax in a background chat). Hax calls the same op through `op_run`, so both callers share one path.
+- **Reads.** A new read is a row in `READS` (`haxjobs-data/index.js`) naming the `hj ... --json` command it runs.
+
+## Building a slice, in order
+
+1. The `hj` command and MCP tool, with tests (`node --test hj/test/`), on fixtures (the Ada person,
+   `hj/test/fixtures/person-ada`) or a temporary folder.
+2. The read or op that exposes it to the window, with a test.
+3. The page or view, its pure parts tested in the VM loader (`harness/dsh/haxjobs/test/`), then `build.mjs`.
+4. The persona and skill lines that teach Hax to use it.
+5. HaxjobsDev: reload for client changes, restart for host changes; used by click at 1440 and 1280 wide, light and
+   dark, no banner, no console error.
 
 The full seat tree is in DSH's `docs/subsystems/slots.md`, inside `/opt/DSH NEXT/resources/app.asar`. Read it with
 `ELECTRON_RUN_AS_NODE=1 "/opt/DSH NEXT/dsh-desktop-next" -e '...fs.readFileSync(...)'`; the archive is the authority, and
