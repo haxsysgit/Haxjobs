@@ -57,6 +57,7 @@
 //   hj onboard start <folder>     a new person's pack from the template, in an empty folder (Plan 016)
 //   hj onboard show|notes|gaps     where the first session stands, the notes Hax kept, and the gaps still open
 //   hj onboard view                everything the app's first-session screen draws, as JSON
+//   hj onboard first               the three roles the setup deck shows, best first (Plan 016)
 //   hj onboard set <state>          move one step forward: material, reading, questions, direction, first_score
 //   hj onboard positioning --line "<one sentence>"   the line under "What this person is going for"
 //   hj onboard finish               finish when the design's conditions hold (build, gates, an appraised work, a
@@ -146,7 +147,7 @@ import { seniorityCheck, asSeniorityText, postingTitle } from '../lib/seniority.
 import { savePosting } from '../lib/posting.mjs'
 import { findSite, asSiteText } from '../lib/sites.mjs'
 import { add as documentAdd, text as documentText, list as documentList, asText as asDocumentText } from '../lib/document.mjs'
-import { where as onboardingWhere, note as addNote, notes as listNotes, asNotesText, set as setOnboarding, ask as askOnboard, gaps as onboardGaps, asGapsText, positioning as setPositioning, finish as finishOnboarding, view as onboardView } from '../lib/onboard.mjs'
+import { where as onboardingWhere, note as addNote, notes as listNotes, asNotesText, set as setOnboarding, ask as askOnboard, gaps as onboardGaps, asGapsText, positioning as setPositioning, finish as finishOnboarding, view as onboardView, firstThree } from '../lib/onboard.mjs'
 import { modelSet, modelAdd, modelRename, modelMerge, modelMigrate } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds, asHoldList } from '../lib/hold.mjs'
@@ -161,6 +162,7 @@ import { status as repoStatus, commitSince } from '../lib/git.mjs'
 import { profileList, showProfile, loadProfiles, route, asRouteText, gate, asGateText, profileOf, withProfiles, profileIds, asListText as asProfileList, asShowText as asProfileShow, addProfile, cutProfile, setGates, setAssess, setCovers } from '../lib/profile.mjs'
 import { readChain, asChainText } from '../lib/assess/records.mjs'
 import { saveForm, saveSource } from '../lib/assess/form.mjs'
+import { saveFacts } from '../lib/assess/facts.mjs'
 
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
@@ -224,6 +226,7 @@ const USAGE = `usage:
   hj onboard show [--json]
   hj onboard start <folder> --name "<full name>" [--json] [--dry-run]   a new pack from the template, in an empty folder
   hj onboard view
+  hj onboard first [--json]   the three roles the setup deck shows, best first
   hj onboard notes [--json]
   hj onboard gaps [--theme <theme>] [--json]
   hj onboard set <state> [--dry-run]
@@ -236,6 +239,7 @@ const USAGE = `usage:
   hj assess status <app_id> [--json]   every step of the assess chain, its state and hash, and the next step
   hj assess form <app_id> [--url <form URL>] [--file <page text>] [--dry-run]   the application form's questions, saved as assess/form.md
   hj assess source <app_id> --url <url> | --file <text file> --name <label> [--dry-run]   a pay listing, review page or the employer's pages, saved under assess/sources/
+  hj assess facts <app_id> --file <input.json> --model <id> [--by agent|owner] [--dry-run] [--json]   the advert read into quoted fields, checked by code
   hj profile gates --min-hours <n> --min-rate <n> --zero-hour refuse|allow --licence name_missing|skip --why "<words>" [--dry-run]
   hj onboard ask --about <path> --line "<their line>" [--question "<wording>"] [--dry-run]
   hj onboard note --kind <kind> --about <path> --line "<their line>" --note "<what Hax noticed>" [--dry-run]
@@ -959,6 +963,20 @@ async function assessCmd(sub, { pos, opt }) {
     console.log(`${r.dry_run ? 'dry run: would write' : 'wrote'} ${r.file} (${r.chars} characters, ${r.how})${r.dry_run ? '; nothing written' : ''}`)
     return
   }
+  if (sub === 'facts') {
+    if (!pos[0]) usage('assess facts needs an app_id')
+    if (!opt.file) usage('assess facts needs --file <input.json>, the agent\'s reading of the posting')
+    if (!opt.model) usage('assess facts needs --model <id> (the agent model that read the posting)')
+    let input
+    try { input = JSON.parse(readFileSync(opt.file, 'utf8').replace(/^\uFEFF/, '')) } catch (err) { console.error('assess facts: ' + opt.file + ' is not valid JSON: ' + err.message); process.exit(1) }
+    const r = await saveFacts(root, pos[0], input, { by: opt.by ?? 'agent', model: opt.model, dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r.data, null, 1)); return }
+    const d = r.data
+    const pay = d.pay.quote ? 'pay ' + (d.pay.min ?? '?') + (d.pay.max !== d.pay.min ? ' to ' + d.pay.max : '') + (d.pay.unit ? ' a ' + d.pay.unit : '') : 'pay unknown'
+    console.log(`${r.dry_run ? 'dry run: would write' : 'wrote'} ${r.file}: ${d.duties.length} duties, ${d.requirements.length} requirements, class lexicon ${[...new Set(d.duties.flatMap((x) => x.lexicon))].join(', ') || 'none'}, ${pay}, ${d.needs_second.length} second-reader question(s)${r.dry_run ? '; nothing written' : ''}`)
+    if (d.needs_second.length) for (const q of d.needs_second) console.log('  second: ' + q)
+    return
+  }
   if (sub === 'status') {
     if (!pos[0]) usage('assess status needs an app_id (the role folder)')
     const chain = refused(() => readChain(root, pos[0]))
@@ -1399,6 +1417,13 @@ function onboardCmd(sub, { pos, opt }) {
   }
   if (sub === 'view') {
     console.log(JSON.stringify(onboardView(root), null, 1))
+    return
+  }
+  if (sub === 'first') {
+    const r = firstThree(root)
+    console.log(opt.json ? JSON.stringify(r, null, 1) : (r.roles.length
+      ? r.roles.map((x, i) => (i + 1) + '. ' + (x.company ?? x.app_id) + (x.role ? ' - ' + x.role : '') + ' (' + (x.verdict ?? '?') + (x.score !== null && x.score !== undefined ? ', ' + x.score : '') + ')').join('\n')
+      : 'No role is scored yet: the first three come after the setup answers.'))
     return
   }
   if (sub === 'notes') {

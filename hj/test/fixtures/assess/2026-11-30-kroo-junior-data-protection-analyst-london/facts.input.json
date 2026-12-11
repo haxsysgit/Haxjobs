@@ -1,0 +1,106 @@
+{
+ "employer": {
+  "name": "Kroo",
+  "domain": "kroo.com",
+  "board": null
+ },
+ "title": "Junior Data Protection Analyst",
+ "duties": [
+  {
+   "text": "Log and acknowledge requests from customers, current and former employees and people acting on their behalf.",
+   "type": "support"
+  },
+  {
+   "text": "Check the requester's identity, confirm their authority where needed and clarify what information they're asking for.",
+   "type": "analyse"
+  },
+  {
+   "text": "Identify which teams and systems hold relevant records. Send clear search instructions, track what comes back and follow up on anything missing.",
+   "type": "analyse"
+  },
+  {
+   "text": "Review records from banking systems, customer communications and internal files. Check that the records cover the request, remove duplicates and organise the material for review.",
+   "type": "analyse"
+  },
+  {
+   "text": "Use approved tools to prepare proposed redactions and record the reason for each one.",
+   "type": "label"
+  },
+  {
+   "text": "Draft response letters and prepare documents for disclosure. Once the DPO has approved the response, send it securely to the verified recipient and record its delivery.",
+   "type": "support"
+  },
+  {
+   "text": "Keep the request register up to date, monitor deadlines and flag complex cases or delays promptly.",
+   "type": "analyse"
+  },
+  {
+   "text": "Work with colleagues to improve search instructions, response templates and guidance for teams that receive requests.",
+   "type": "support"
+  }
+ ],
+ "requirements": [
+  {
+   "text": "A basic understanding of UK GDPR principles, including the right of access, confidentiality and data minimisation."
+  },
+  {
+   "text": "Good attention to detail. You can spot missing information, recognise when a record contains someone else's personal data and check your work carefully."
+  },
+  {
+   "text": "The ability to manage several requests at once, keep accurate notes and follow up with colleagues before a deadline is at risk."
+  },
+  {
+   "text": "Clear written communication. You can explain what you need from a colleague and help a customer understand the information they've received."
+  },
+  {
+   "text": "Discretion when handling sensitive customer or employee information and the judgement to recognise when you need guidance."
+  },
+  {
+   "text": "An understanding of what it means to treat customers fairly and consider their individual needs when responding to a request."
+  }
+ ],
+ "entry_bar": {
+  "quote": "You do not need a specific degree or professional privacy qualification for this junior role.",
+  "value": "none"
+ },
+ "pay": {
+  "quote": null,
+  "source": null
+ },
+ "hours": {
+  "quote": null
+ },
+ "schedule": {
+  "quote": null,
+  "shifts": [],
+  "rota": false
+ },
+ "contract": {
+  "quote": "Type: full",
+  "value": "unknown"
+ },
+ "workplace": {
+  "quote": "Workplace: hybrid",
+  "value": "hybrid",
+  "site": "office"
+ },
+ "place": {
+  "quote": "Location: {'city': 'London', 'country': 'United Kingdom', 'countryCode': 'GB', 'region': 'England'}",
+  "city": "London"
+ },
+ "travel_away": {
+  "quote": null,
+  "value": "none"
+ },
+ "terms_quote": null,
+ "contact_quote": null,
+ "process": {
+  "quote": "A 30 minute introductory conversation with our Talent Acquisition Specialist.",
+  "unpaid_task_hours": null
+ },
+ "reviews": {
+  "source": null,
+  "quote": null,
+  "count_quote": null
+ }
+}

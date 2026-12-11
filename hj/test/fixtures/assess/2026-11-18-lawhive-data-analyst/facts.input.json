@@ -1,0 +1,105 @@
+{
+ "employer": {
+  "name": "Lawhive",
+  "domain": "lawhive.co.uk",
+  "board": "ashby:lawhive"
+ },
+ "title": "Data Analyst",
+ "duties": [
+  {
+   "text": "Work with everyone on the product squads to define success metrics and drive a measurement framework, measuring how a lawyer's workflow is impacted by the product",
+   "type": "analyse"
+  },
+  {
+   "text": "Analyse user behaviour to understand engagement, feature adoption, retention and friction points, and use it to size opportunities and shape the product roadmap.",
+   "type": "analyse"
+  },
+  {
+   "text": "Design and analyse A/B tests with statistical rigour, and help teams build a culture of experimentation.",
+   "type": "analyse"
+  },
+  {
+   "text": "Build dashboards and self-serve reporting, backed by core dbt models that act as a single source of truth for product metrics.",
+   "type": "build"
+  },
+  {
+   "text": "Partner with Engineering on event tracking and data quality, working across tools like PostHog and Google Tag Manager.",
+   "type": "support"
+  },
+  {
+   "text": "Measure how our AI features perform, including LLM-based tools, to understand adoption, identify failure modes and measure impact.",
+   "type": "analyse"
+  },
+  {
+   "text": "Work with the AI team to define evaluation metrics and test AI feature variants, prompts and model changes.",
+   "type": "analyse"
+  }
+ ],
+ "requirements": [
+  {
+   "text": "Experience in a product analytics, data analytics, or data science role, ideally within a product-led organisation."
+  },
+  {
+   "text": "Strong proficiency with SQL for complex data querying and manipulation."
+  },
+  {
+   "text": "Solid understanding of A/B testing methodology, including experiment design, sample size calculations, statistical significance, and common pitfalls."
+  },
+  {
+   "text": "Experience working with event-based product analytics data and familiarity with tools like PostHog, Amplitude, Mixpanel, or similar."
+  },
+  {
+   "text": "Exceptional attention to detail and rigour in how you approach analysis and data validation."
+  },
+  {
+   "text": "Strong communication skills with the ability to distil complex findings into clear, actionable recommendations for both technical and non-technical audiences."
+  },
+  {
+   "text": "Comfort with ambiguity and the ability to structure analytical problems independently."
+  }
+ ],
+ "entry_bar": {
+  "quote": "Experience in a product analytics, data analytics, or data science role, ideally within a product-led organisation.",
+  "value": "low"
+ },
+ "pay": {
+  "quote": "Salary: £80,000-£100,000",
+  "source": null
+ },
+ "hours": {
+  "quote": null
+ },
+ "schedule": {
+  "quote": null,
+  "shifts": [],
+  "rota": false
+ },
+ "contract": {
+  "quote": "FullTime",
+  "value": "permanent"
+ },
+ "workplace": {
+  "quote": "Location: London/Hybrid, 2 days per week onsite",
+  "value": "hybrid",
+  "site": "office"
+ },
+ "place": {
+  "quote": "Location: London/Hybrid",
+  "city": "London"
+ },
+ "travel_away": {
+  "quote": null,
+  "value": "none"
+ },
+ "terms_quote": null,
+ "contact_quote": null,
+ "process": {
+  "quote": "Introductory call with our Talent team",
+  "unpaid_task_hours": null
+ },
+ "reviews": {
+  "source": null,
+  "quote": null,
+  "count_quote": null
+ }
+}

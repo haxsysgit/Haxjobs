@@ -135,15 +135,15 @@ export async function listPostings(url, { fetchImpl = fetch } = {}) {
   if (!b) return null
   if (b.system === 'lever') {
     const data = await getJson(fetchImpl, `https://api${b.eu ? '.eu' : ''}.lever.co/v0/postings/${b.board}?mode=json`)
-    return Array.isArray(data) ? data.map((j) => ({ id: j.id, title: j.text, location: j.categories?.location ?? null, url: j.hostedUrl ?? null })) : []
+    return Array.isArray(data) ? data.map((j) => ({ id: j.id, title: j.text, location: j.categories?.location ?? null, url: j.hostedUrl ?? null, published: j.createdAt ? new Date(j.createdAt).toISOString() : null })) : []
   }
   if (b.system === 'ashby') {
     const data = await getJson(fetchImpl, `https://api.ashbyhq.com/posting-api/job-board/${b.board}`)
-    return Array.isArray(data?.jobs) ? data.jobs.map((j) => ({ id: j.id, title: j.title, location: j.location ?? null, url: j.jobUrl ?? null })) : []
+    return Array.isArray(data?.jobs) ? data.jobs.map((j) => ({ id: j.id, title: j.title, location: j.location ?? null, url: j.jobUrl ?? null, published: j.publishedAt ?? j.publishedDate ?? null })) : []
   }
   if (b.system === 'greenhouse') {
     const data = await getJson(fetchImpl, `https://boards-api.greenhouse.io/v1/boards/${b.board}/jobs`)
-    return Array.isArray(data?.jobs) ? data.jobs.map((j) => ({ id: String(j.id), title: j.title, location: j.location?.name ?? null, url: j.absolute_url ?? null })) : []
+    return Array.isArray(data?.jobs) ? data.jobs.map((j) => ({ id: String(j.id), title: j.title, location: j.location?.name ?? null, url: j.absolute_url ?? null, published: j.first_published ?? j.updated_at ?? null })) : []
   }
   if (b.system === 'smartrecruiters') {
     const data = await getJson(fetchImpl, `https://api.smartrecruiters.com/v1/companies/${b.board}/postings?limit=100`)

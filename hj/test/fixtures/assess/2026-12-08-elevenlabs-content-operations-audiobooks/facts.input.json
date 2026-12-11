@@ -1,0 +1,80 @@
+{
+ "employer": {
+  "name": "ElevenLabs",
+  "domain": "elevenlabs.io",
+  "board": "ashby:ElevenLabs"
+ },
+ "title": "Content Operations - Audiobooks",
+ "duties": [
+  {
+   "text": "Own end-to-end project delivery of our Productions, from content intake to team staffing to timely project delivery",
+   "type": "decide"
+  },
+  {
+   "text": "Own your own book of accounts and be the face of Productions in front of customers, scoping projects before kick off, answering adhoc queries, and growing contracts beyond their original value",
+   "type": "support"
+  },
+  {
+   "text": "Collaborate with Engineering, Operations and Language teams to improve our documentation, process and automation capabilities",
+   "type": "support"
+  }
+ ],
+ "requirements": [
+  {
+   "text": "Project management – you're a ruthless operator and thrive when trusted with many conflicting priorities"
+  },
+  {
+   "text": "Commercial exposure - you have experience in a customer-facing role (e.g. CSM, account manager, Sales)"
+  },
+  {
+   "text": "Pace - you enjoy operating in an early-stage, high-growth environment, including implementing new ideas and iterating quickly"
+  },
+  {
+   "text": "Team collaboration - you're skilled at collaborating across various functions and driving the best possible team outcome"
+  }
+ ],
+ "entry_bar": {
+  "quote": "Commercial exposure - you have experience in a customer-facing role (e.g. CSM, account manager, Sales)",
+  "value": "low"
+ },
+ "pay": {
+  "quote": null,
+  "source": null
+ },
+ "hours": {
+  "quote": null
+ },
+ "schedule": {
+  "quote": null,
+  "shifts": [],
+  "rota": false
+ },
+ "contract": {
+  "quote": "Employment type: FullTime",
+  "value": "permanent"
+ },
+ "workplace": {
+  "quote": "Workplace: Remote",
+  "value": "remote",
+  "site": "unknown"
+ },
+ "place": {
+  "quote": "Location: United States",
+  "city": null
+ },
+ "travel_away": {
+  "quote": null,
+  "value": "none"
+ },
+ "terms_quote": null,
+ "contact_quote": null,
+ "process": {
+  "quote": null,
+  "unpaid_task_hours": null
+ },
+ "reviews": {
+  "source": null,
+  "quote": null,
+  "count_quote": null
+ }
+}

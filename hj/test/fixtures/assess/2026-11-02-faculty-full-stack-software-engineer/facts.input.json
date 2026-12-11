@@ -1,0 +1,93 @@
+{
+ "employer": {
+  "name": "Faculty",
+  "domain": "faculty.ai",
+  "board": "ashby:faculty"
+ },
+ "title": "Full Stack Software Engineer",
+ "duties": [
+  {
+   "text": "Working in cross-functional teams, alongside Data Scientists and Product Managers, to deploy technically sophisticated, high-impact software.",
+   "type": "build"
+  },
+  {
+   "text": "Building reliable, and scalable frontend and backend architectures to enable the seamless delivery of advanced AI systems.",
+   "type": "build"
+  },
+  {
+   "text": "Building data pipelines and cloud infrastructure as part of wider AI systems.",
+   "type": "build"
+  },
+  {
+   "text": "Providing deep technical expertise to customers, helping them navigate complex requirements.",
+   "type": "support"
+  }
+ ],
+ "requirements": [
+  {
+   "text": "You possess solid backend development skills in Python frameworks (such as FastAPI) and are comfortable managing the full application lifecycle."
+  },
+  {
+   "text": "You have full-stack experience and exposure to TypeScript and modern frontend frameworks like React or Vue"
+  },
+  {
+   "text": "You have experience deploying software within cloud environments like AWS, Azure, or GCP, ideally using containerisation tools like Docker."
+  },
+  {
+   "text": "You demonstrate a scientific and pragmatic mindset, testing assumptions and balancing big-picture vision with the technical details required for execution."
+  },
+  {
+   "text": "You know how to maintain a balance between rapid prototyping and long-term maintainability."
+  },
+  {
+   "text": "You thrive in autonomous, fast-paced environments where you can take full ownership of problems."
+  },
+  {
+   "text": "You are a compelling communicator who enjoys working in a team-oriented culture and has a relentless drive to learn and apply novel technologies."
+  }
+ ],
+ "entry_bar": {
+  "quote": "You have full-stack experience and exposure to TypeScript and modern frontend frameworks like React or Vue",
+  "value": "low"
+ },
+ "pay": {
+  "quote": null,
+  "source": null
+ },
+ "hours": {
+  "quote": null
+ },
+ "schedule": {
+  "quote": null,
+  "shifts": [],
+  "rota": false
+ },
+ "contract": {
+  "quote": "FullTime",
+  "value": "permanent"
+ },
+ "workplace": {
+  "quote": "Location: London | Hybrid | FullTime",
+  "value": "hybrid",
+  "site": "office"
+ },
+ "place": {
+  "quote": "Location: London | Hybrid | FullTime",
+  "city": "London"
+ },
+ "travel_away": {
+  "quote": null,
+  "value": "none"
+ },
+ "terms_quote": "you may need to be eligible for UK Security Clearance (SC) and willing to work on site with these clients from time to time",
+ "contact_quote": null,
+ "process": {
+  "quote": "Talent Team Screen (30 minutes)",
+  "unpaid_task_hours": null
+ },
+ "reviews": {
+  "source": null,
+  "quote": null,
+  "count_quote": null
+ }
+}

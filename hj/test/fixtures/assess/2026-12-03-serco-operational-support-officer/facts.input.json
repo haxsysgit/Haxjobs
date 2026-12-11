@@ -1,0 +1,92 @@
+{
+ "employer": {
+  "name": "Serco",
+  "domain": "serco.com",
+  "board": null
+ },
+ "title": "Operational Support Officer",
+ "duties": [
+  {
+   "text": "act as the main point of contact for all staff and visitors",
+   "type": "front"
+  },
+  {
+   "text": "working in the control room, monitoring CCTV and radio systems",
+   "type": "operate"
+  },
+  {
+   "text": "alerting staff when alarms are raised and completing all necessary paperwork",
+   "type": "support"
+  },
+  {
+   "text": "Give access to both visitors and staff, including searching of vehicles and staff when required to do so.",
+   "type": "front"
+  },
+  {
+   "text": "Assist with the escorting of vehicles around the establishment",
+   "type": "front"
+  },
+  {
+   "text": "Allocate BWVC and be responsible for the equipment.",
+   "type": "operate"
+  }
+ ],
+ "requirements": [
+  {
+   "text": "you'll ideally have worked in a secure environment or similar, however this is not essential as full training will be provided"
+  },
+  {
+   "text": "The successful applicant will be computer literate, flexible, organised, efficient and reliable."
+  },
+  {
+   "text": "We are looking for someone that can communicate at all levels, build strong working relationships and be a successful part of an ever-growing team."
+  },
+  {
+   "text": "This role would involve working different shift patterns which will include nights and weekends."
+  }
+ ],
+ "entry_bar": {
+  "quote": "you'll ideally have worked in a secure environment or similar, however this is not essential as full training will be provided",
+  "value": "none"
+ },
+ "pay": {
+  "quote": "Salary: £34,070 per year",
+  "source": null
+ },
+ "hours": {
+  "quote": "Full-Time - 40hrs pw"
+ },
+ "schedule": {
+  "quote": "This role would involve working different shift patterns which will include nights and weekends.",
+  "shifts": [],
+  "rota": true
+ },
+ "contract": {
+  "quote": "Permanent",
+  "value": "permanent"
+ },
+ "workplace": {
+  "quote": "HMP Thameside, London",
+  "value": "on-site",
+  "site": "public"
+ },
+ "place": {
+  "quote": "HMP Thameside, London",
+  "city": "London"
+ },
+ "travel_away": {
+  "quote": null,
+  "value": "none"
+ },
+ "terms_quote": "This role is not eligible for Skilled Worker visa sponsorship under current UK Home Office rules, as it does not meet the required salary or skill level criteria.",
+ "contact_quote": null,
+ "process": {
+  "quote": null,
+  "unpaid_task_hours": null
+ },
+ "reviews": {
+  "source": null,
+  "quote": null,
+  "count_quote": null
+ }
+}

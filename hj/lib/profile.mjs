@@ -254,7 +254,7 @@ const NO_SET_HOURS = /\bno\s+(?:guaranteed|minimum|fixed|set|contracted)\s+hours
 const LICENCE_GENERIC = new Set(['full', 'uk', 'valid', 'clean', 'current', 'licence', 'license', 'licensed', 'ticket', 'card', 'certificate', 'holder', 'required', 'essential', 'a', 'an', 'the', 'with', 'and', 'or', 'of'])
 
 /** A number, or a range "a-b" / "a to b" with £ and commas allowed: { lo, hi }. Throws on anything else. */
-function amount(v, name) {
+export function amount(v, name) {
   if (v === undefined || v === null || v === '') return null
   if (typeof v === 'number' && Number.isFinite(v)) return { lo: v, hi: v }
   const nums = String(v).replace(/[£,]/g, '').match(/\d+(?:\.\d+)?/g)

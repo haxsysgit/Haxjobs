@@ -1,0 +1,120 @@
+{
+ "employer": {
+  "name": "London Ambulance Service NHS Trust",
+  "domain": "londonambulance.nhs.uk",
+  "board": null
+ },
+ "title": "Assistant Digital Support Analyst",
+ "duties": [
+  {
+   "text": "Provide first-line support for Digital & Data incidents and service requests via the Digital Support Desk.",
+   "type": "support"
+  },
+  {
+   "text": "Record, assess, triage and diagnose IT issues using the Trust's IT Service Management tool.",
+   "type": "analyse"
+  },
+  {
+   "text": "Resolve issues at first contact where possible, including password resets, account creation and access management.",
+   "type": "support"
+  },
+  {
+   "text": "Escalate incidents requiring further investigation to Tech Bar or Product Delivery teams and keep users informed of progress.",
+   "type": "support"
+  },
+  {
+   "text": "Support colleagues with Windows, Apple/mobile devices, software, hardware and other approved technologies.",
+   "type": "support"
+  },
+  {
+   "text": "Issue, collect and track IT equipment and maintain accurate asset management records.",
+   "type": "collect"
+  },
+  {
+   "text": "Undertake equipment health checks, technical testing and IT asset audits at Trust locations.",
+   "type": "analyse"
+  },
+  {
+   "text": "Support users during major incidents and communicate planned changes, maintenance and service outages.",
+   "type": "support"
+  },
+  {
+   "text": "Work in accordance with ITIL processes for incident, request, change and asset management.",
+   "type": "support"
+  },
+  {
+   "text": "Provide a professional, customer-focused service to operational and corporate colleagues across the Trust.",
+   "type": "support"
+  }
+ ],
+ "requirements": [
+  {
+   "text": "Educated to A level standard or equivalent technical experience within an IT department"
+  },
+  {
+   "text": "Information Technology Infrastructure Library (ITIL) Foundation level qualified (current version) or obtain qualification within 12 months"
+  },
+  {
+   "text": "Knowledge of using Windows operating systems"
+  },
+  {
+   "text": "Knowledge of using iOS/Apple mobile devices"
+  },
+  {
+   "text": "Excellent written and oral communication skills including the ability to record information accurately and efficiently direct from customers by telephone, and to communicate with users in respect of problem identification and resolution"
+  },
+  {
+   "text": "Ability to deal sensitively with confidential matters"
+  },
+  {
+   "text": "Excellent team working skills"
+  },
+  {
+   "text": "Excellent troubleshooting and analytical skills"
+  }
+ ],
+ "entry_bar": {
+  "quote": "Educated to A level standard or equivalent technical experience within an IT department",
+  "value": "low"
+ },
+ "pay": {
+  "quote": "£34,186 to £37,389 a year",
+  "source": null
+ },
+ "hours": {
+  "quote": "Full-time"
+ },
+ "schedule": {
+  "quote": null,
+  "shifts": [],
+  "rota": false
+ },
+ "contract": {
+  "quote": "Permanent",
+  "value": "permanent"
+ },
+ "workplace": {
+  "quote": "Trust HQ 220 Waterloo Road LONDON Greater London SE1 8SD United Kingdom",
+  "value": "on-site",
+  "site": "public"
+ },
+ "place": {
+  "quote": "LONDON Greater London SE1 8SD",
+  "city": "London"
+ },
+ "travel_away": {
+  "quote": "may provide support from the Tech Bar or pop-up support desks at Trust locations across London",
+  "value": "open"
+ },
+ "terms_quote": "This post is subject to the Rehabilitation of Offenders Act (Exceptions Order) 1975 and as such it will be necessary for a submission for Disclosure to be made to the Disclosure and Barring Service (formerly known as CRB) to check for any previous criminal convictions.",
+ "contact_quote": null,
+ "process": {
+  "quote": null,
+  "unpaid_task_hours": null
+ },
+ "reviews": {
+  "source": null,
+  "quote": null,
+  "count_quote": null
+ }
+}

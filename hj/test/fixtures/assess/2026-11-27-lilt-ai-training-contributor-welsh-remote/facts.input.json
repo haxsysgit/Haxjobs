@@ -1,0 +1,95 @@
+{
+ "employer": {
+  "name": "LILT",
+  "domain": "lilt.com",
+  "board": "ashby:lilt-production"
+ },
+ "title": "AI Training Contributor - Welsh - Remote",
+ "duties": [
+  {
+   "text": "evaluating prompts and AI-generated outputs",
+   "type": "analyse"
+  },
+  {
+   "text": "reviewing and correcting text",
+   "type": "analyse"
+  },
+  {
+   "text": "analyzing multimedia content",
+   "type": "analyse"
+  },
+  {
+   "text": "contributing voice recordings",
+   "type": "collect"
+  },
+  {
+   "text": "Provide concise, structured annotations that can be used directly for model improvement.",
+   "type": "label"
+  },
+  {
+   "text": "Apply evaluation guidelines consistently and participate in calibration and QA processes to ensure aligned scoring and judgment standards",
+   "type": "label"
+  }
+ ],
+ "requirements": [
+  {
+   "text": "Native fluency in the target language"
+  },
+  {
+   "text": "Experience as AI reviewer, annotator, or evaluator preferred"
+  },
+  {
+   "text": "Comfortable working with both textual and audio/video materials"
+  },
+  {
+   "text": "Ability to follow detailed guidelines consistently and provide clear feedback"
+  },
+  {
+   "text": "High attention to detail and ability to thoroughly and accurately categorize content"
+  }
+ ],
+ "entry_bar": {
+  "quote": "Experience as AI reviewer, annotator, or evaluator preferred",
+  "value": "low"
+ },
+ "pay": {
+  "quote": null,
+  "source": null
+ },
+ "hours": {
+  "quote": "Most tasks require a minimum of 2 hours per day or 10 hours per week."
+ },
+ "schedule": {
+  "quote": null,
+  "shifts": [],
+  "rota": false
+ },
+ "contract": {
+  "quote": "Employment type: Contract",
+  "value": "contractor"
+ },
+ "workplace": {
+  "quote": "Workplace: Remote",
+  "value": "remote",
+  "site": "unknown"
+ },
+ "place": {
+  "quote": "Location: Wales",
+  "city": "Wales"
+ },
+ "travel_away": {
+  "quote": null,
+  "value": "none"
+ },
+ "terms_quote": null,
+ "contact_quote": null,
+ "process": {
+  "quote": "Complete a short assessment in SuperAnnotate to evaluate your annotation skills",
+  "unpaid_task_hours": null
+ },
+ "reviews": {
+  "source": null,
+  "quote": null,
+  "count_quote": null
+ }
+}
