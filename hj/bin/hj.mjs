@@ -177,6 +177,8 @@ import { replay } from '../lib/assess/replay.mjs'
 import { saveDraftPlan, asPlanText as asDraftPlanText } from '../lib/draft/plan.mjs'
 import { saveCompany, asCompanyText } from '../lib/draft/company.mjs'
 import { saveDraftWrite, asDraftWriteText } from '../lib/draft/check.mjs'
+import { readBrief, saveRead, asReadText } from '../lib/draft/read.mjs'
+import { commitDraft, asCommitText } from '../lib/draft/commit.mjs'
 
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
@@ -269,6 +271,8 @@ const USAGE = `usage:
   hj draft plan <app_id> [--cover] [--outreach] --model <id> [--dry-run] [--json]   the plan for each answer: route, evidence, lead, terms, limit
   hj draft company <app_id> --file <facts.json> --model <id> [--dry-run] [--json]   the company facts, each quoted from the employer's own pages
   hj draft write <app_id> --piece answers|cover|outreach --file <draft.md> --model <id> [--dry-run] [--json]   the agent's sentences, checked against the plan and the voice rules
+  hj draft read <app_id> [--file <reading.json> --reader "<model>, fresh context" --model <id>] [--dry-run]   the recruiter's blind brief, or its recorded reading
+  hj draft commit <app_id> --model <id> [--dry-run] [--json]   the chain current, the bank proposals and draft/commit.json
   hj profile gates --min-hours <n> --min-rate <n> --zero-hour refuse|allow --licence name_missing|skip --why "<words>" [--dry-run]
   hj onboard ask --about <path> --line "<their line>" [--question "<wording>"] [--dry-run]
   hj onboard note --kind <kind> --about <path> --line "<their line>" --note "<what Hax noticed>" [--dry-run]
@@ -1154,6 +1158,26 @@ function draftCmd(sub, { pos, opt }) {
     const r = saveDraftPlan(root, pos[0], { cover: opt.cover === true, outreach: opt.outreach === true, by: opt.by ?? 'agent', model: opt.model, dryRun: dry(opt) })
     if (opt.json) { console.log(JSON.stringify(r.data, null, 1)); return }
     console.log(asDraftPlanText(r))
+    return
+  }
+  if (sub === 'read') {
+    if (!pos[0]) usage('draft read needs an app_id')
+    if (!opt.file) { console.log(readBrief(root, pos[0])); return }
+    if (!opt.reader) usage('draft read --file needs --reader "<model>, fresh context"')
+    if (!opt.model) usage('draft read --file needs --model <id>')
+    let reading
+    try { reading = JSON.parse(readFileSync(opt.file, 'utf8').replace(/^\uFEFF/, '')) } catch (err) { console.error('draft read: ' + opt.file + ' is not valid JSON: ' + err.message); process.exit(1) }
+    const r = saveRead(root, pos[0], reading, { reader: opt.reader, by: opt.by ?? 'agent', model: opt.model, dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r.data, null, 1)); return }
+    console.log(asReadText(r))
+    return
+  }
+  if (sub === 'commit') {
+    if (!pos[0]) usage('draft commit needs an app_id')
+    if (!opt.model) usage('draft commit needs --model <id>')
+    const r = commitDraft(root, pos[0], { by: opt.by ?? 'agent', model: opt.model, dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r.data, null, 1)); return }
+    console.log(asCommitText(r))
     return
   }
   if (sub === 'write') {

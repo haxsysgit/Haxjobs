@@ -62,6 +62,8 @@ import { commitAssessment, overrideAssessment, verifyAssess } from '../lib/asses
 import { saveDraftPlan } from '../lib/draft/plan.mjs'
 import { saveCompany } from '../lib/draft/company.mjs'
 import { saveDraftWrite } from '../lib/draft/check.mjs'
+import { readBrief, saveRead } from '../lib/draft/read.mjs'
+import { commitDraft } from '../lib/draft/commit.mjs'
 
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 const APP_ID = '^\\d{4}-\\d{2}-\\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$'
@@ -744,6 +746,16 @@ const TOOLS = [
     description: "Check the agent's sentences for one piece against the plan and the voice rules: the sections in the plan's order, only the evidence the plan gave each piece, the lead first, every requirement covered in its terms, a company fact on the why-us, the bank's middle kept, and the limit. Fixed answers are written by code. Writes answers.md, cover.md or outreach.md and draft/<piece>.json only when every check passes. A dry run writes nothing.",
     inputSchema: { type: 'object', required: ['app_id', 'piece', 'text', 'model'], properties: { app_id: appId, piece: { type: 'string', enum: ['answers', 'cover', 'outreach'] }, text: { type: 'string', description: 'The draft, one ## section per planned question, claims tags on every claim-bearing sentence' }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
   },
+  {
+    name: 'draft_read',
+    description: "Print the recruiter's blind brief (the posting and the outgoing text with every tag removed, no model and no plan) for a fresh-context reader, or record the reading: per section, the posting sentence it answers, the line that would make them reply, anything generic, any doubt and the interview question. A generic answer fails; doubts and questions are kept. A rewrite makes the reading stale. A dry run writes nothing.",
+    inputSchema: { type: 'object', required: ['app_id'], properties: { app_id: appId, reading: { type: 'object', description: 'The sections the reader returned' }, reader: { type: 'string', description: 'Who read it, for example "deepseek-flash, fresh context"' }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
+  },
+  {
+    name: 'draft_commit',
+    description: 'Commit the draft: the plan, company facts, each piece and the read-back are current, lint passes on the outgoing text, each new answer becomes a bank proposal for the owner, and draft/commit.json records the ledger hash. No timeline line. A dry run writes nothing.',
+    inputSchema: { type: 'object', required: ['app_id', 'model'], properties: { app_id: appId, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
+  },
 ]
 
 class ToolError extends Error {}
@@ -793,6 +805,8 @@ async function run(name, a = {}) {
     case 'draft_plan': if (!a.model) fail('model is required'); try { return saveDraftPlan(root, a.app_id, { cover: a.cover === true, outreach: a.outreach === true, by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'draft_company': if (!a.model) fail('model is required'); try { return saveCompany(root, a.app_id, a.facts, { by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'draft_write': if (!a.model) fail('model is required'); try { return saveDraftWrite(root, a.app_id, a.piece, a.text, { by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'draft_read': { if (!a.reading) { try { return { brief: readBrief(root, a.app_id) } } catch (err) { fail(err.message) } } if (!a.model) fail('model is required to record the reading'); try { return saveRead(root, a.app_id, a.reading, { reader: a.reader, by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break }
+    case 'draft_commit': if (!a.model) fail('model is required'); try { return commitDraft(root, a.app_id, { by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'assess_status': {
       checkApp(a.app_id)
       try { return readChain(root, a.app_id) } catch (err) { fail(err.message) }

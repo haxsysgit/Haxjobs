@@ -40,12 +40,15 @@ const EXTRA = {
   'draft-answers': { file: 'answers.json', dir: 'draft', needs: ['draft-plan', 'draft-company'] },
   'draft-cover': { file: 'cover.json', dir: 'draft', needs: ['draft-plan', 'draft-company'] },
   'draft-outreach': { file: 'outreach.json', dir: 'draft', needs: ['draft-plan', 'draft-company'] },
+  'draft-read': { file: 'read.json', dir: 'draft', needs: ['draft-plan'] },
+  'draft-commit': { file: 'commit.json', dir: 'draft', needs: ['draft-plan', 'draft-company'] },
 }
 const TOOL = {
   facts: 'hj assess facts', legitimacy: 'hj assess legitimacy', second: 'hj assess second', class: 'hj assess class',
   gates: 'hj assess gates', evidence: 'hj assess evidence', score: 'hj assess score', against: 'hj assess against',
   review: 'hj assess review', 'draft-plan': 'hj draft plan', 'draft-company': 'hj draft company',
   'draft-answers': 'hj draft write', 'draft-cover': 'hj draft write', 'draft-outreach': 'hj draft write',
+  'draft-read': 'hj draft read', 'draft-commit': 'hj draft commit',
 }
 const NEXT = {
   posting: 'save the posting first: hj posting save <app_id> --url <url>',
@@ -141,6 +144,8 @@ export function sourcesOf(step, roots) {
     case 'draft-plan': return ['score']
     case 'draft-company': return ['draft-plan']
     case 'draft-answers': case 'draft-cover': case 'draft-outreach': return ['draft-plan', 'draft-company']
+    case 'draft-read': return ['draft-plan']
+    case 'draft-commit': return ['draft-plan', 'draft-company']
     default: return []
   }
 }

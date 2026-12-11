@@ -257,7 +257,7 @@ const FILE_OF = {
   assess_gates: 'campaign/applications/', assess_evidence: 'campaign/applications/', assess_score: 'campaign/applications/',
   assess_against: 'campaign/applications/', assess_review: 'campaign/applications/', assess_commit: 'campaign/timeline.jsonl',
   assess_override: 'campaign/timeline.jsonl', draft_plan: 'campaign/applications/', draft_company: 'campaign/applications/',
-  draft_write: 'campaign/applications/',
+  draft_write: 'campaign/applications/', draft_read: 'campaign/applications/', draft_commit: 'campaign/applications/',
 }
 const UNDO = {
   timeline_add: 'a timeline/corrected line that answers it (the timeline is never edited)',
@@ -303,6 +303,8 @@ const UNDO = {
   draft_plan: 'run hj draft plan again; the old plan stays in git and the pieces go stale',
   draft_company: 'run hj draft company again; the old facts stay in git',
   draft_write: 'run hj draft write again with the old text, or restore the file from git',
+  draft_read: 'run hj draft read again and record the new reading',
+  draft_commit: 'run hj draft commit again after the pieces change; the old commit stays in git',
 }
 export const SELF_RECORDING = new Set(Object.keys(FILE_OF))
 
