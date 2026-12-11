@@ -10886,11 +10886,12 @@ function steps(numSteps, direction = "end") {
       const before = campaign.getSnapshot()
       campaign.set({ ...before, loading: true })
       try {
-        const [brief, next, people, today, model, roles, documents, onboarding] = await Promise.all([
+        const [brief, next, people, today, model, roles, documents, onboarding, profiles, saves, holds] = await Promise.all([
           read('brief'), read('next'), read('people'), read('today').catch(() => null), read('model').catch(() => null),
           read('roles').catch(() => null), read('documents').catch(() => null), read('onboarding').catch(() => null),
+          read('profiles').catch(() => null), read('saves').catch(() => null), read('holds').catch(() => null),
         ])
-        campaign.set({ brief, next, people, today, model, roles, documents, onboarding, at: new Date() })
+        campaign.set({ brief, next, people, today, model, roles, documents, onboarding, profiles, saves, holds, at: new Date() })
       } catch (error) {
         campaign.set({ ...before, loading: false, error: String(error?.message || error) })
       }
@@ -11330,6 +11331,29 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
 .hx-side-rail-me{margin-top:auto}
 .hx-side.is-rail .hx-side-badge{position:absolute;top:2px;right:1px;min-width:15px;height:15px;font-size:9.5px;padding:0 4px;margin:0}
 .hx-side.is-rail .hx-side-avatar{width:24px;height:24px}
+/* C2: Roles and People */
+.hx-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:14px 0 10px}
+.hx-tab{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:6px 12px;border-radius:999px;color:var(--muted);font-size:13px}
+.hx-tab:hover{color:var(--ink)}
+.hx-tab.on{color:var(--ink);background:var(--raised);box-shadow:inset 0 0 0 1px var(--line)}
+.hx-tab-n{font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+.hx-roles,.hx-people{display:flex;flex-direction:column;gap:1px;margin-top:4px}
+.hx-role-row{display:flex;align-items:center;gap:6px;border-radius:10px;min-width:0}
+.hx-role-row:hover{background:var(--raised)}
+.hx-role-main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:none;padding:9px 8px;text-align:left;color:var(--ink)}
+.hx-role-tile{width:28px;height:28px;flex:none;border-radius:7px;border:1px solid var(--line-2);background:var(--raised);display:grid;place-items:center;font-size:12.5px;font-weight:600;color:var(--muted)}
+.hx-role-text{display:flex;flex-direction:column;gap:1px;min-width:0}
+.hx-role-text b{font-weight:500;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hx-role-text span{font-size:12.5px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hx-role-date{flex:none;font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums;padding:0 4px}
+.hx-role-act{flex:none;min-height:28px;padding:0 10px;font-size:12.5px;margin-right:8px;opacity:0}
+.hx-role-row:hover .hx-role-act,.hx-role-act:focus{opacity:1}
+.hx-role-receipt{display:flex;align-items:center;gap:10px;padding:8px 12px;margin:8px 0;border:1px solid var(--line);border-radius:9px;background:var(--raised);font-size:13px;color:var(--muted)}
+.hx-role-receipt .hx-link{margin-left:auto}
+.hx-empty{color:var(--faint);font-size:13.5px;padding:16px 4px}
+.hx-person-group{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:9px 8px;border-radius:10px;text-align:left;color:var(--ink)}
+.hx-person-group:hover{background:var(--raised)}
+.hx-person-group .hx-role-date{margin-left:auto;color:var(--faint)}
 /* rail */
 .hx-rail{display:flex;flex-direction:column;height:100%;overflow:hidden;border-right:1px solid var(--line);padding:var(--s5) var(--s3);gap:var(--s1)}
 .hx-rail .hx-mark{display:flex;align-items:baseline;gap:var(--s2);padding:0 var(--s3) var(--s6)}
@@ -12288,16 +12312,6 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
     shape.sidebarChats = sidebarChats
     shape.togglePin = togglePinList
 
-    /** A page the window names before its slice fills it. */
-    function Coming({ title, line }) {
-      return h('div', { className: 'hx-theme hx-page', 'data-page': title },
-        h(HxStyleTag),
-        h('div', { className: 'hx-head' }, h('h1', { className: 'hx-title' }, title)),
-        h('p', { className: 'hx-sub' }, line))
-    }
-    function RolesPage() { return h(Coming, { title: 'Roles', line: 'The roles you can act on, by the kind of work.' }) }
-    function PeoplePage() { return h(Coming, { title: 'People', line: 'The people worth knowing at the companies you applied to.' }) }
-
     /** The rail (the frame's `sidebar` seat): places and conversations, and the person at the foot. */
     function Rail({ collapsed, drawer, useCampaign, useTheme, useMotion, useSkin, usePanelInfo, useSessions, useSessionStatus, useWorkspaces, renderSlot, select, toggle, openChat, openHome, newHome }) {
       const data = useCampaign((s) => s)
@@ -12374,6 +12388,150 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
               h('span', { className: 'hx-side-avatar' }, me.slice(0, 1).toUpperCase()),
               h('span', { className: 'grow' }, me),
               h('span', { className: 'hx-side-me-more', 'aria-hidden': 'true' }, '⋯')))))
+    }
+    // Plan 029 C2: Roles, one page whose tabs are the lines of work with open roles, then Saved and Bin. A role's line
+    // is its profile, from `from_tracks` on the person's own profiles, never a guess from its title.
+
+    /** The profile a scored role was routed to, by the track the timeline recorded on its scored line. */
+    function profileOfTrack(profiles, track) {
+      if (!track) return null
+      for (const p of Array.isArray(profiles) ? profiles : []) if ((p.from_tracks ?? []).includes(track)) return p
+      return null
+    }
+    /** The lines of work that have open roles: APPLY or MAYBE, not submitted, grouped by profile, most first. */
+    function roleLines(rolesIndex, profiles) {
+      const lines = new Map()
+      for (const r of Object.values(rolesIndex?.roles ?? {})) {
+        if (r?.verdict !== 'APPLY' && r?.verdict !== 'MAYBE') continue
+        if (r.submitted) continue
+        const p = profileOfTrack(profiles, r.track)
+        if (!p) continue
+        if (!lines.has(p.id)) lines.set(p.id, { id: p.id, name: p.name, roles: [] })
+        lines.get(p.id).roles.push(r)
+      }
+      return [...lines.values()]
+        .map((l) => ({ ...l, roles: l.roles.slice().sort((a, b) => String(b.first_seen_at ?? '').localeCompare(String(a.first_seen_at ?? ''))) }))
+        .sort((a, b) => b.roles.length - a.roles.length)
+    }
+    /** The bin: the roles put aside (holds), with their company and title from the scored line when there is one. */
+    function holdRows(holds, rolesIndex) {
+      const index = rolesIndex?.roles ?? {}
+      return (Array.isArray(holds) ? holds : Array.isArray(holds?.holds) ? holds.holds : [])
+        .map((h) => {
+          const r = index[h.id] ?? {}
+          return { app_id: h.id, id: h.id, company: r.company ?? roleTitle(h.id), role: r.role ?? '', since: h.since, reason: h.reason ?? '', url: r.url ?? null }
+        })
+        .sort((a, b) => String(b.since ?? '').localeCompare(String(a.since ?? '')))
+    }
+    /** The saved list, whatever shape the read gives (an array or {saves}). */
+    function savedList(saves) { return Array.isArray(saves) ? saves : Array.isArray(saves?.saves) ? saves.saves : [] }
+    /** A role row's date, as the person reads dates. */
+    function roleDate(r) {
+      const d = r?.first_seen_at ?? r?.since
+      if (!d) return ''
+      const at = new Date(d)
+      return Number.isNaN(at.getTime()) ? '' : at.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+    }
+    shape.roleLines = roleLines
+    shape.holdRows = holdRows
+    shape.savedList = savedList
+    shape.profileOfTrack = profileOfTrack
+
+    function RoleRow({ r, onClick, children }) {
+      return h('div', { className: 'hx-role-row' },
+        h('button', { type: 'button', className: 'hx-role-main', onClick },
+          h('span', { className: 'hx-role-tile', 'aria-hidden': 'true' }, String(r.company ?? r.role ?? '?').slice(0, 1).toUpperCase()),
+          h('span', { className: 'hx-role-text' }, h('b', null, r.company ?? r.id), r.role ? h('span', null, r.role) : null)),
+        h('span', { className: 'hx-role-date' }, roleDate(r)),
+        children)
+    }
+
+    function RolesPage({ useCampaign, select }) {
+      const data = useCampaign ? useCampaign((s) => s) : campaign.getSnapshot()
+      const lines = roleLines(data?.roles, data?.profiles)
+      const saved = savedList(data?.saves)
+      const bin = holdRows(data?.holds, data?.roles)
+      const [tab, setTab] = React.useState(null)
+      const [dossier, setDossier] = React.useState(null)
+      const [done, setDone] = React.useState(null)
+      const [busy, setBusy] = React.useState(null)
+      const current = tab ?? lines[0]?.id ?? (saved.length ? 'saved' : bin.length ? 'bin' : null)
+      const line = lines.find((l) => l.id === current) ?? null
+      const bringBack = async (r) => {
+        setBusy(r.app_id)
+        try {
+          const out = await callOp({ op: 'bring_back', app_id: r.app_id })
+          setDone({ id: r.app_id, said: out.said ?? 'Brought it back', undo: out.undo ?? 'not_for_me' })
+          refresh()
+        } catch (e) { setDone({ id: r.app_id, error: String(e?.message ?? e) }) } finally { setBusy(null) }
+      }
+      const undo = async () => {
+        if (!done?.undo) return
+        setBusy(done.id)
+        try { await callOp({ op: done.undo, app_id: done.id }); setDone(null); refresh() } catch (e) { setDone({ ...done, error: String(e?.message ?? e) }) } finally { setBusy(null) }
+      }
+      const applyNow = (r) => { startTask(`Apply to ${r.company ?? r.id}${r.role ? `, ${r.role}` : ''} (${r.id ?? r.app_id}). Draft it and show me before anything is sent.`); select(null) }
+      const rows = current === 'saved' ? saved.map((s) => ({ ...s, app_id: s.id })) : current === 'bin' ? bin : line?.roles ?? []
+      const tabs = [
+        ...lines.map((l) => ({ id: l.id, label: l.name, n: l.roles.length })),
+        { id: 'saved', label: 'Saved', n: saved.length },
+        { id: 'bin', label: 'Bin', n: bin.length },
+      ]
+      return h('div', { className: 'hx-theme hx-page', 'data-page': 'roles' },
+        h(HxStyleTag),
+        h('div', { className: 'hx-head' },
+          h('h1', { className: 'hx-title' }, 'Roles'),
+          h('p', { className: 'hx-sub' }, `${lines.reduce((n, l) => n + l.roles.length, 0)} open roles, by the kind of work.`)),
+        h('div', { className: 'hx-tabs', role: 'tablist' }, tabs.map((t) => h('button', {
+          key: t.id, type: 'button', role: 'tab', className: `hx-tab${current === t.id ? ' on' : ''}`, 'aria-selected': current === t.id,
+          onClick: () => setTab(t.id),
+        }, t.label, t.n ? h('span', { className: 'hx-tab-n' }, String(t.n)) : null))),
+        done ? h('div', { className: 'hx-role-receipt', role: 'status' },
+          h('span', null, done.error ?? done.said),
+          !done.error ? h('button', { type: 'button', className: 'hx-link', onClick: undo, disabled: Boolean(busy) }, 'Undo') : null) : null,
+        rows.length
+          ? h('div', { className: 'hx-roles' }, rows.map((r) => h(RoleRow, {
+            key: r.app_id ?? r.id, r,
+            onClick: () => (current === 'saved' ? applyNow(r) : current === 'bin' ? null : setDossier({ id: r.app_id, title: roleName(r.app_id, data?.roles?.roles) })),
+          },
+            current === 'saved' ? h('button', { type: 'button', className: 'hx-btn hx-primary hx-role-act', onClick: () => applyNow(r) }, 'Apply now') : null,
+            current === 'bin' ? h('button', { type: 'button', className: 'hx-btn hx-role-act', disabled: busy === r.app_id, onClick: () => bringBack(r) }, busy === r.app_id ? 'Bringing back…' : 'Bring back') : null)))
+          : h('p', { className: 'hx-empty' }, current === 'saved' ? 'Nothing saved.' : current === 'bin' ? 'The bin is empty.' : 'No open roles in this line yet.'),
+        dossier ? h(DossierSheet, { id: dossier.id, title: dossier.title, onClose: () => setDossier(null) }) : null)
+    }
+    // Plan 029 C2: People, grouped by company. A company opens its thread with Hax.
+
+    /** The contacts grouped by company, the fullest group first, each person's name and what they do. */
+    function peopleGroups(people) {
+      const list = Array.isArray(people?.contacts) ? people.contacts : []
+      const groups = new Map()
+      for (const p of list) {
+        const company = String(p?.company ?? '').trim() || 'No company yet'
+        if (!groups.has(company)) groups.set(company, { company, people: [] })
+        groups.get(company).people.push({ id: p.id, name: p.name ?? '', role: p.role ?? '', kind: p.kind ?? '', url: p.profile_url ?? null })
+      }
+      return [...groups.values()].sort((a, b) => b.people.length - a.people.length || a.company.localeCompare(b.company))
+    }
+    shape.peopleGroups = peopleGroups
+
+    function PeoplePage({ useCampaign, select }) {
+      const data = useCampaign ? useCampaign((s) => s) : campaign.getSnapshot()
+      const groups = peopleGroups(data?.people)
+      const ask = (g) => {
+        startTask(`Who do I know at ${g.company}, and what should I do about them? ${g.people.map((p) => `${p.name} (${p.role})`).join('; ')}`)
+        select(null)
+      }
+      return h('div', { className: 'hx-theme hx-page', 'data-page': 'people' },
+        h(HxStyleTag),
+        h('div', { className: 'hx-head' },
+          h('h1', { className: 'hx-title' }, 'People'),
+          h('p', { className: 'hx-sub' }, groups.length ? `${groups.length} ${groups.length === 1 ? 'company' : 'companies'} with people worth knowing.` : 'No one yet.')),
+        groups.length
+          ? h('div', { className: 'hx-people' }, groups.map((g) => h('button', { key: g.company, type: 'button', className: 'hx-person-group', onClick: () => ask(g) },
+            h('span', { className: 'hx-role-tile', 'aria-hidden': 'true' }, g.company.slice(0, 1).toUpperCase()),
+            h('span', { className: 'hx-role-text' }, h('b', null, g.company), h('span', null, g.people.map((p) => p.name).filter(Boolean).join(', ') || 'No names yet')),
+            h('span', { className: 'hx-role-date' }, `${g.people.length}`))))
+          : h('p', { className: 'hx-empty' }, 'People Hax finds for the companies you applied to will be here.'))
     }
     /** Plan 021: a write Hax makes appears without a reload. */
     // Plan 029 B1: the first-session screen's own sheet. Style() has always joined it, but the block was never defined,

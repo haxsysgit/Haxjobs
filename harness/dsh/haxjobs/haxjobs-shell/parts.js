@@ -606,11 +606,12 @@
       const before = campaign.getSnapshot()
       campaign.set({ ...before, loading: true })
       try {
-        const [brief, next, people, today, model, roles, documents, onboarding] = await Promise.all([
+        const [brief, next, people, today, model, roles, documents, onboarding, profiles, saves, holds] = await Promise.all([
           read('brief'), read('next'), read('people'), read('today').catch(() => null), read('model').catch(() => null),
           read('roles').catch(() => null), read('documents').catch(() => null), read('onboarding').catch(() => null),
+          read('profiles').catch(() => null), read('saves').catch(() => null), read('holds').catch(() => null),
         ])
-        campaign.set({ brief, next, people, today, model, roles, documents, onboarding, at: new Date() })
+        campaign.set({ brief, next, people, today, model, roles, documents, onboarding, profiles, saves, holds, at: new Date() })
       } catch (error) {
         campaign.set({ ...before, loading: false, error: String(error?.message || error) })
       }
@@ -1050,6 +1051,29 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
 .hx-side-rail-me{margin-top:auto}
 .hx-side.is-rail .hx-side-badge{position:absolute;top:2px;right:1px;min-width:15px;height:15px;font-size:9.5px;padding:0 4px;margin:0}
 .hx-side.is-rail .hx-side-avatar{width:24px;height:24px}
+/* C2: Roles and People */
+.hx-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:14px 0 10px}
+.hx-tab{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:6px 12px;border-radius:999px;color:var(--muted);font-size:13px}
+.hx-tab:hover{color:var(--ink)}
+.hx-tab.on{color:var(--ink);background:var(--raised);box-shadow:inset 0 0 0 1px var(--line)}
+.hx-tab-n{font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+.hx-roles,.hx-people{display:flex;flex-direction:column;gap:1px;margin-top:4px}
+.hx-role-row{display:flex;align-items:center;gap:6px;border-radius:10px;min-width:0}
+.hx-role-row:hover{background:var(--raised)}
+.hx-role-main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:none;padding:9px 8px;text-align:left;color:var(--ink)}
+.hx-role-tile{width:28px;height:28px;flex:none;border-radius:7px;border:1px solid var(--line-2);background:var(--raised);display:grid;place-items:center;font-size:12.5px;font-weight:600;color:var(--muted)}
+.hx-role-text{display:flex;flex-direction:column;gap:1px;min-width:0}
+.hx-role-text b{font-weight:500;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hx-role-text span{font-size:12.5px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hx-role-date{flex:none;font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums;padding:0 4px}
+.hx-role-act{flex:none;min-height:28px;padding:0 10px;font-size:12.5px;margin-right:8px;opacity:0}
+.hx-role-row:hover .hx-role-act,.hx-role-act:focus{opacity:1}
+.hx-role-receipt{display:flex;align-items:center;gap:10px;padding:8px 12px;margin:8px 0;border:1px solid var(--line);border-radius:9px;background:var(--raised);font-size:13px;color:var(--muted)}
+.hx-role-receipt .hx-link{margin-left:auto}
+.hx-empty{color:var(--faint);font-size:13.5px;padding:16px 4px}
+.hx-person-group{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:9px 8px;border-radius:10px;text-align:left;color:var(--ink)}
+.hx-person-group:hover{background:var(--raised)}
+.hx-person-group .hx-role-date{margin-left:auto;color:var(--faint)}
 /* rail */
 .hx-rail{display:flex;flex-direction:column;height:100%;overflow:hidden;border-right:1px solid var(--line);padding:var(--s5) var(--s3);gap:var(--s1)}
 .hx-rail .hx-mark{display:flex;align-items:baseline;gap:var(--s2);padding:0 var(--s3) var(--s6)}

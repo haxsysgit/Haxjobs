@@ -107,7 +107,7 @@ export function loadProfiles(root) {
 export const fromTrack = (loaded, track) => (track ? loaded.profiles.filter((x) => (x.from_tracks ?? []).includes(track)).map((x) => x.id) : [])
 
 export function profileList(root) {
-  return loadProfiles(root).profiles.map((x) => ({ id: x.id, name: x.name, kind: x.kind, covers: x.covers, cv: x.cv }))
+  return loadProfiles(root).profiles.map((x) => ({ id: x.id, name: x.name, kind: x.kind, covers: x.covers, cv: x.cv, from_tracks: x.from_tracks ?? [] }))
 }
 
 export function showProfile(root, id) {

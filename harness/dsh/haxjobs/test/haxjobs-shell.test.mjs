@@ -969,6 +969,41 @@ test('B4: a preview shows CV, answers and message as groups of values', () => {
   assert.deepEqual(pairs, [{ q: 'Sponsorship needed now', a: 'Yes' }, { q: 'Notice period', a: 'Immediately' }])
 })
 
+test('C2: roles group by their profile through from_tracks, never a title guess', () => {
+  const { profileOfTrack, roleLines, holdRows, savedList } = loadClient().shape
+  const profiles = [
+    { id: 'ai-agents', name: 'AI and agent engineering', from_tracks: ['t_ai', 't_ai_ops'] },
+    { id: 'software', name: 'Software engineering', from_tracks: ['t_backend'] },
+  ]
+  assert.equal(plain(profileOfTrack(profiles, 't_backend')).id, 'software')
+  assert.equal(profileOfTrack(profiles, 't_unknown'), null)
+  const roles = { roles: {
+    a: { app_id: 'a', company: 'A', role: 'AI', verdict: 'APPLY', track: 't_ai', first_seen_at: '2026-12-01' },
+    b: { app_id: 'b', company: 'B', role: 'Backend', verdict: 'MAYBE', track: 't_backend', first_seen_at: '2026-12-02' },
+    c: { app_id: 'c', company: 'C', role: 'Old', verdict: 'APPLY', track: 't_ai', submitted: true },
+    d: { app_id: 'd', company: 'D', role: 'No', verdict: 'SKIP', track: 't_ai' },
+    e: { app_id: 'e', company: 'E', role: 'Lost', verdict: 'APPLY', track: 'gone' },
+  } }
+  const lines = plain(roleLines(roles, profiles))
+  assert.deepEqual(lines.map((l) => [l.id, l.roles.map((r) => r.app_id)]), [['ai-agents', ['a']], ['software', ['b']]])
+  assert.deepEqual(plain(holdRows([{ id: 'd', since: '2026-12-03' }], roles)).map((r) => [r.app_id, r.company, r.role]), [['d', 'D', 'No']])
+  assert.deepEqual(plain(savedList([{ id: 's1' }])), [{ id: 's1' }])
+  assert.deepEqual(plain(savedList({ saves: [{ id: 's2' }] })), [{ id: 's2' }])
+  assert.deepEqual(plain(savedList(undefined)), [])
+})
+
+test('C2: people group by company, the fullest first', () => {
+  const { peopleGroups } = loadClient().shape
+  const groups = plain(peopleGroups({ contacts: [
+    { id: '1', name: 'Ada', role: 'Engineer', company: 'Kroo' },
+    { id: '2', name: 'Bea', role: 'Recruiter', company: 'Kroo' },
+    { id: '3', name: 'Cal', role: 'Manager', company: 'Acme' },
+  ] }))
+  assert.deepEqual(groups.map((g) => [g.company, g.people.length]), [['Kroo', 2], ['Acme', 1]])
+  assert.deepEqual(groups[0].people.map((p) => p.name), ['Ada', 'Bea'])
+  assert.deepEqual(plain(peopleGroups(undefined)), [])
+})
+
 test('017j: where a role stands is its last event that says something, in words', () => {
   const { standsLine } = loadClient().shape
   const s = plain(standsLine([

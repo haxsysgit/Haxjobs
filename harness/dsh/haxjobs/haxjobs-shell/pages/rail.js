@@ -24,16 +24,6 @@
     shape.sidebarChats = sidebarChats
     shape.togglePin = togglePinList
 
-    /** A page the window names before its slice fills it. */
-    function Coming({ title, line }) {
-      return h('div', { className: 'hx-theme hx-page', 'data-page': title },
-        h(HxStyleTag),
-        h('div', { className: 'hx-head' }, h('h1', { className: 'hx-title' }, title)),
-        h('p', { className: 'hx-sub' }, line))
-    }
-    function RolesPage() { return h(Coming, { title: 'Roles', line: 'The roles you can act on, by the kind of work.' }) }
-    function PeoplePage() { return h(Coming, { title: 'People', line: 'The people worth knowing at the companies you applied to.' }) }
-
     /** The rail (the frame's `sidebar` seat): places and conversations, and the person at the foot. */
     function Rail({ collapsed, drawer, useCampaign, useTheme, useMotion, useSkin, usePanelInfo, useSessions, useSessionStatus, useWorkspaces, renderSlot, select, toggle, openChat, openHome, newHome }) {
       const data = useCampaign((s) => s)

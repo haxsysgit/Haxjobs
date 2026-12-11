@@ -55,6 +55,9 @@ export const READS = Object.freeze({
   today: Object.freeze(['today', '--json']),
   onboarding: Object.freeze(['onboard', 'view', '--json']),
   profile: Object.freeze(['model', 'view', '--json']),
+  profiles: Object.freeze(['profile', 'list', '--json']),
+  saves: Object.freeze(['save', 'list', '--json']),
+  holds: Object.freeze(['hold', 'list', '--json']),
 })
 
 // Plan 017g slice 2: one role's papers for the canvas. Only these names, only inside that role's folder.
@@ -243,9 +246,11 @@ export async function readRoles({ root, readFile = (p) => fsReadFile(p, 'utf8') 
     try { e = JSON.parse(line) } catch { continue }
     if (!e?.app_id) continue
     if (e.event === 'role/scored') {
-      roles[e.app_id] = { app_id: e.app_id, company: e.company, role: e.role, url: e.url, verdict: e.verdict, score: e.score, first_seen_at: e.first_seen_at }
-    } else if ((e.event === 'application/staged' || e.event === 'application/submitted') && !roles[e.app_id]) {
-      roles[e.app_id] = { app_id: e.app_id, company: e.company, role: e.role, url: e.url }
+      roles[e.app_id] = { app_id: e.app_id, company: e.company, role: e.role, url: e.url, verdict: e.verdict, score: e.score, first_seen_at: e.first_seen_at, track: e.track ?? null }
+    }
+    if (e.event === 'application/submitted' && roles[e.app_id]) roles[e.app_id].submitted = true
+    else if (e.event === 'application/staged' && !roles[e.app_id]) {
+      roles[e.app_id] = { app_id: e.app_id, company: e.company, role: e.role, url: e.url, track: e.track ?? null }
     }
   }
   return { roles, count: Object.keys(roles).length }
