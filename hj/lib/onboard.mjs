@@ -390,6 +390,7 @@ export function view(root, { now = new Date() } = {}) {
     answers: answersOf(state),
     next: nextScreen(state, flow),
     first: firstThree(root, { now }),
+    permissions: permissions(root),
     flow,
     label: LABELS[first] ?? null,
     step: STEPS[first] ?? null,
@@ -766,6 +767,7 @@ export function answer(root, { key, value, by = 'owner', model = 'haxjobs', now 
       },
       want: () => [writeWanted(root, v, w).file],
       never: () => [writeNever(root, v, w).file],
+      may: () => [writePermissions(root, w)],
     }
     const writer = writers[key]
     if (writer) wrote.push(...writer())
@@ -843,4 +845,40 @@ export function firstThree(root, { limit = 3, now = new Date() } = {}) {
     open: open.length,
     state: read(root)?.state ?? 'done',
   }
+}
+
+// ---- Plan 016 S4: what Hax may do ----
+
+export const PERMISSIONS = 'campaign/permissions.json'
+export const PERMISSIONS_SCHEMA = 'haxjobs.permissions/1'
+/** The ways Hax can act for a person, and the setting setup starts them all at. */
+export const WAYS = Object.freeze(['apply', 'message', 'chase', 'smaller_boards', 'calendar'])
+export const MODES = Object.freeze(['ask_first', 'tell_me_after'])
+
+/**
+ * Writes the permission set the "What Hax may do" card shows: every way at ask_first, so nothing is applied for, sent
+ * or booked without the person's yes. Plan 029 C4 reads this file from the pack; a later You page may loosen one.
+ */
+export function writePermissions(root, w) {
+  const out = {
+    schema: PERMISSIONS_SCHEMA,
+    about: 'What Hax may do without asking. Setup starts every way at ask_first; the person can loosen one on You.',
+    set_at: w.now.toISOString().replace(/\.\d{3}Z$/, 'Z'),
+    mode: 'ask_first',
+    ways: Object.fromEntries(WAYS.map((k) => [k, 'ask_first'])),
+    note: 'At ask_first, Hax asks before it applies, sends a message, chases an employer, uses a smaller board or books anything.',
+  }
+  if (!w.dryRun) {
+    const file = join(paths(root).root, PERMISSIONS)
+    mkdirSync(dirname(file), { recursive: true })
+    withLock(file, () => writeFileSync(file, JSON.stringify(out, null, 2) + '\n'))
+  }
+  return PERMISSIONS
+}
+
+/** The permission set in the pack, or the ask_first default a new pack has before the card is answered. */
+export function permissions(root) {
+  const file = join(paths(root).root, PERMISSIONS)
+  if (!existsSync(file)) return { schema: PERMISSIONS_SCHEMA, mode: 'ask_first', ways: Object.fromEntries(WAYS.map((k) => [k, 'ask_first'])) }
+  try { return JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')) } catch { return { schema: PERMISSIONS_SCHEMA, mode: 'ask_first', ways: Object.fromEntries(WAYS.map((k) => [k, 'ask_first'])) } }
 }

@@ -1230,4 +1230,9 @@ test('016: Here is what I understood says each answer back, with the card to edi
   assert.match(rows[3].text, /^Looking for Data and analysis, IT and tech support$/)
   assert.equal(rows[4].text, 'Part time, starting now')
   assert.equal(rows[5].text, 'Doors open: Food hygiene')
+  // S4: the summary is built from the drafted model as well as the answers
+  const withModel = { ...view, model: { revision: 20, items: [{ id: 'experience/costa' }, { id: 'education/uel' }, { id: 'skill/python' }] } }
+  const more = plain(onboardingSummary(withModel))
+  assert.equal(more.at(-1).id, 'done')
+  assert.equal(more.at(-1).text, 'From your CV I read 1 job, your course, 1 more things')
 })

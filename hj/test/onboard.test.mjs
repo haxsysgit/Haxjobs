@@ -380,3 +380,21 @@ test('the first three: the best roles still to send, and finish accepts them for
     assert.equal(done.state, 'done')
   } finally { p.done() }
 })
+
+test('the permission set: What Hax may do writes ask me first for every way, and the view carries it', () => {
+  const p = pack()
+  try {
+    setPath(p.root, { ...W016, path: 'grad' })
+    assert.equal(read(p.root).answers.may, undefined)
+    assert.equal(view(p.root).permissions.mode, 'ask_first', 'a new pack starts at ask me first')
+    const said = answer(p.root, { ...W016, key: 'may', value: true })
+    assert.equal(said.key, 'may')
+    assert.deepEqual(said.wrote, ['campaign/permissions.json'])
+    const file = JSON.parse(readFileSync(join(p.root, 'campaign', 'permissions.json'), 'utf8'))
+    assert.equal(file.schema, 'haxjobs.permissions/1')
+    assert.equal(file.mode, 'ask_first')
+    for (const way of ['apply', 'message', 'chase', 'smaller_boards', 'calendar']) assert.equal(file.ways[way], 'ask_first', way)
+    assert.match(file.note, /Hax asks before it applies/)
+    assert.equal(view(p.root).permissions.mode, 'ask_first')
+  } finally { p.done() }
+})

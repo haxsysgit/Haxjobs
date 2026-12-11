@@ -12737,6 +12737,18 @@ html body{--dsw-alias-bg-base:var(--hj-bg)!important;--dsw-alias-bg-layer-1:var(
       }
       if (a.when) rows.push({ id: 'when', text: String(onboardingOption(view, 'when', a.when)) + (a.start ? ', starting ' + String(onboardingOption(view, 'start', a.start)).toLowerCase() : '') })
       if (a.doors && a.doors.length) rows.push({ id: 'doors', text: 'Doors open: ' + a.doors.map((id) => onboardingOption(view, 'doors', id)).join(', ') })
+      // Plan 016 S4: the summary is built from the drafted model as well as the answers.
+      const items = ((view && view.model && view.model.items) || []).filter((x) => /^(experience|education|project|achievement|skill)\//.test(x.id))
+      if (items.length) {
+        const jobs = items.filter((x) => x.id.startsWith('experience/')).length
+        const study = items.filter((x) => x.id.startsWith('education/')).length
+        const rest = items.length - jobs - study
+        const parts = []
+        if (jobs) parts.push(jobs + (jobs === 1 ? ' job' : ' jobs'))
+        if (study) parts.push(study === 1 ? 'your course' : study + ' courses')
+        if (rest) parts.push(rest + ' more things')
+        rows.push({ id: 'done', text: 'From your CV I read ' + parts.join(', ') })
+      }
       return rows
     }
     shape.onboardingScreens = onboardingScreens
