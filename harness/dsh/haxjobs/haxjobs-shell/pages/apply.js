@@ -73,6 +73,14 @@
           // 017j: the conversation is the app's own. Styles once, the window's icon, then the seats.
           ensureConversationStyle()
           setFavicon()
+          // B5: the live strip in the composer dock, and the checklist where the todo_write call is (inside the turn's
+          // process group, so a reader who opens it sees the steps next to the work).
+          ctx.effect(() => ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
+            name: 'conversation.composer.dock', id: 'haxjobs-task', order: 20, locale: NS,
+          }, TaskDock)))
+          ctx.effect(() => ctx.slots.inject('tool.call.toolview', () => ctx.slots.register({
+            name: 'tool.call.toolview', key: 'todo_write', locale: NS,
+          }, TodoToolRow)))
           // S3: every hj tool in a chat reads as one line in the person's words (DSH keeps the call tree and Inspect).
           for (const tool of Object.keys(HJ_WORDS)) {
             ctx.effect(() => ctx.slots.inject('tool.call.toolview', () => ctx.slots.register({
@@ -80,6 +88,10 @@
               inject: () => ({ hooks: { theme: themeStore } }),
             }, HjToolRow)))
           }
+          // B5: Hax's to-do list as a live checklist under the turn it belongs to, and folding when it ends.
+          ctx.effect(() => ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({
+            name: 'conversation.chat.turnTail', id: 'haxjobs-task', order: 40, locale: NS,
+          }, TaskChecklist)))
           // S4: the receipt under each turn that changed the search.
           ctx.effect(() => ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({
             name: 'conversation.chat.turnTail', id: 'haxjobs-receipt', order: 50, locale: NS,

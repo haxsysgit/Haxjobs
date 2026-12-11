@@ -27,7 +27,7 @@ export const schema = {
 }
 
 export function init(_header, _inherited) {
-  return { v: 1, title: '', prompt: '', item: null, startedAt: null, running: false, ended: null, steps: [], before: { actions: [], more: 0 } }
+  return { v: 1, title: '', prompt: '', item: null, startedAt: null, running: false, ended: null, turn: 0, steps: [], before: { actions: [], more: 0 } }
 }
 
 const APP_ID = /\b(\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)+)\b/
@@ -164,8 +164,11 @@ export function fold(state, event) {
     }
     case 'tool/ptc-dispatch':
       return d.isError ? markFailed(state, d.subCallId) : state
-    case 'turn/start':
-      return state.running && state.ended === null ? state : { ...state, running: true, ended: null }
+    case 'turn/start': {
+      const turn = Number(d.turn)
+      const next = Number.isFinite(turn) && turn !== state.turn ? { ...state, turn } : state
+      return next.running && next.ended === null ? next : { ...next, running: true, ended: null }
+    }
     case 'turn/end':
       return { ...state, running: false, ended: { reason: d.reason?.kind ?? 'unknown' } }
     default:

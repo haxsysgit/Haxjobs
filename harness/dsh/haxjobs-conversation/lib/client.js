@@ -23647,7 +23647,7 @@ function startChat(text, target = window) {
   target.dispatchEvent(new CustomEvent(START_CHAT_EVENT, { detail }));
   return answered ?? Promise.reject(new Error("Open a chat with Hax first."));
 }
-function HaxComposer({ sessionId, inputActions, variant, disabled, blocked }) {
+function HaxComposer({ sessionId, inputActions, variant, disabled, blocked, renderSlot }) {
   const [text, setText] = (0, import_react8.useState)("");
   const [starting, setStarting] = (0, import_react8.useState)(false);
   const [startError, setStartError] = (0, import_react8.useState)(null);
@@ -23697,6 +23697,7 @@ function HaxComposer({ sessionId, inputActions, variant, disabled, blocked }) {
   };
   const off = sessionId ? Boolean(disabled) : false;
   return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: variant === "hero" ? `${HaxComposer_default.composer} ${HaxComposer_default.hero}` : HaxComposer_default.composer, "data-haxjobs-composer": "", children: [
+    sessionId && renderSlot ? renderSlot("conversation.composer.dock", {}) : null,
     sessionId && blocked ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: HaxComposer_default.note, children: blocked.reason ?? "Wait a moment." }) : /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: HaxComposer_default.row, children: [
       /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
         "textarea",

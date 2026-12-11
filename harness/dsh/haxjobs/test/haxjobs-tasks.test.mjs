@@ -52,6 +52,8 @@ test('the task: its title, its item, and whether it runs', () => {
   const mid = run(EVENTS.slice(0, 8))
   assert.equal(mid.running, true)
   assert.equal(mid.ended, null)
+  assert.equal(s.turn, 1, 'the turn the steps belong to')
+  assert.equal(mid.turn, 1)
 })
 
 test('the steps are the latest to-do list, in order, with their state', () => {

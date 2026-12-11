@@ -879,6 +879,25 @@ test('B2: local choices are one store keyed kind:id:day, and null clears one', (
   assert.deepEqual(plain(viewChoices()), {})
 })
 
+test('B5: the checklist is only for its own turn, and reads Hax\'s step states', () => {
+  const { taskView } = loadClient().shape
+  const task = { turn: 3, running: true, steps: [
+    { text: 'Read the brief', status: 'completed' },
+    { text: 'Find the roles', status: 'in_progress' },
+    { text: 'Write the shortlist', status: 'pending' },
+    { text: 'Check the board', status: 'failed' },
+  ] }
+  const v = plain(taskView(task, 3))
+  assert.equal(v.running, true)
+  assert.equal(v.done, 1)
+  assert.equal(v.total, 4)
+  assert.deepEqual(v.steps.map((s) => s.status), ['completed', 'in_progress', 'pending', 'failed'])
+  assert.equal(taskView(task, 2), null, 'another turn shows nothing')
+  assert.equal(taskView({ ...task, steps: [] }, 3), null)
+  assert.equal(taskView(undefined, 3), null)
+  assert.equal(plain(taskView({ ...task, turn: '3', running: false }, 3)).running, false)
+})
+
 test('B4: the roles list takes a title and up to eight ids, and nothing else', () => {
   const { parseRolesList } = loadClient().shape
   const code = ['# Worth a look', '2026-12-01-kroo-x', '2026-12-02-acme-y', 'not-an-id'].join('\n')
@@ -956,8 +975,9 @@ test('017j: apply fills the tool rows, the receipt, the two fences and the empty
   const names = calls.register.map((r) => r.opts?.name)
   const reg = (name, pick) => calls.register.filter((r) => r.opts?.name === name).map((r) => pick(r.opts))
   assert.ok(reg('tool.call.toolview', (d) => d.key).includes('mcp__hj__timeline_add'))
-  assert.ok(reg('tool.call.toolview', (d) => d.key).every((k) => k.startsWith('mcp__hj__')))
-  assert.deepEqual(plain(reg('conversation.chat.turnTail', (d) => d.id)), ['haxjobs-receipt'])
+  assert.ok(reg('tool.call.toolview', (d) => d.key).every((k) => k.startsWith('mcp__hj__') || k === 'todo_write'))
+  assert.ok(reg('tool.call.toolview', (d) => d.key).includes('todo_write'))
+  assert.deepEqual(plain(reg('conversation.chat.turnTail', (d) => d.id)), ['haxjobs-task', 'haxjobs-receipt'])
   assert.deepEqual(plain(reg('conversation.chat.markdown.fence', (d) => `${d.key}:${d.id}`)), ['role:haxjobs-view-role', 'choice:haxjobs-view-choice', 'deck:haxjobs-view-deck', 'roles:haxjobs-view-roles', 'preview:haxjobs-view-preview', 'schedule:haxjobs-view-schedule'])
   // Plan 018 slice 4: no shadow of DSH's whale (its brand plugin is cut) and no priority trick for the mark.
   assert.deepEqual(plain(reg('conversation.hero.frame', (d) => d.id)), [])

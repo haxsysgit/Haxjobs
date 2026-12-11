@@ -213,8 +213,13 @@
       return block.isError ? 'error' : 'ok'
     }
 
+    // B5: a running tool row counts its seconds, and a finished one keeps how long it took. Kept by call id, not in
+    // component state, so a remount while it runs does not restart the count.
+    const TOOL_STARTED = new Map()
+    const TOOL_TOOK = new Map()
+
     function HjToolRow(props) {
-      const { phase, block, inspect, useTheme } = props
+      const { phase, block, inspect, useTheme, callId } = props
       const theme = useTheme ? useTheme((t) => t) : 'dark'
       const [open, setOpen] = React.useState(false)
       const settled = block && 'kind' in block
@@ -223,19 +228,105 @@
       const { say, write } = hjSay(name, args)
       const state = blockState(block, phase)
       const out = settled ? blockText(block) : ''
-      const status = state === 'running' ? 'working' : state === 'error' ? `failed: ${out.split('\n').find((l) => l.trim()) ?? 'no reason given'}` : state === 'stopped' ? 'stopped' : ''
+      const running = state === 'running'
+      const [tick, setTick] = React.useState(0)
+      React.useEffect(() => {
+        if (!running) return undefined
+        const t = setInterval(() => setTick((n) => n + 1), 1000)
+        return () => clearInterval(t)
+      }, [running])
+      if (running && callId && !TOOL_STARTED.has(callId)) TOOL_STARTED.set(callId, Date.now())
+      let took = null
+      if (!running && callId) {
+        if (!TOOL_TOOK.has(callId) && TOOL_STARTED.has(callId)) TOOL_TOOK.set(callId, Math.max(0, Math.round((Date.now() - TOOL_STARTED.get(callId)) / 1000)))
+        took = TOOL_TOOK.get(callId) ?? null
+      }
+      const secs = running && callId && TOOL_STARTED.has(callId) ? Math.max(0, Math.round((Date.now() - TOOL_STARTED.get(callId)) / 1000)) : null
+      const failed = state === 'error' ? (out.split('\n').find((l) => l.trim()) ?? 'no reason given') : ''
+      const status = running ? 'working' : state === 'error' ? `failed: ${failed.length > 70 ? `${failed.slice(0, 68)}…` : failed}` : state === 'stopped' ? 'stopped' : ''
       const shown = Object.entries(args).filter(([k, v]) => k !== 'dry_run' && v !== undefined && v !== null && v !== '').slice(0, 8)
       return h('div', { className: 'hx-theme hj-tool', 'data-theme': theme, 'data-state': state, 'data-write': write ? '' : undefined },
         h('button', { type: 'button', className: 'hj-tool-row', 'aria-expanded': open, onClick: () => setOpen(!open) },
           h('span', { className: 'hj-dot', 'aria-hidden': 'true' }),
           h('span', { className: 'hj-say' }, say),
           args.dry_run ? h('span', { className: 'hj-tag' }, 'rehearsal') : null,
+          secs !== null ? h('span', { className: 'hj-took', 'aria-label': `${secs} seconds` }, `${secs}s`) : took !== null && took > 0 ? h('span', { className: 'hj-took' }, `${took}s`) : null,
           status ? h('span', { className: 'hj-state' }, status) : null),
         open ? h('div', { className: 'hj-detail' },
           shown.length ? h('dl', null, shown.flatMap(([k, v]) => [h('dt', { key: `k${k}` }, k.replace(/_/g, ' ')), h('dd', { key: `v${k}` }, typeof v === 'string' ? v : JSON.stringify(v))])) : null,
           out ? h('pre', null, out.length > 4000 ? `${out.slice(0, 4000)}…` : out) : null,
           typeof inspect === 'function' ? h('button', { type: 'button', className: 'hx-link', onClick: () => inspect() }, 'Open the full trace') : null) : null)
     }
+
+    /** The steps of one task, shared by the live tool row and the folded line under the turn. */
+    function TaskSteps({ view }) {
+      return h('ol', { className: 'hj-task-steps' }, view.steps.map((st, i) => h('li', { key: i, className: `hj-task-step is-${st.status}` },
+        h('span', { className: 'hj-step-dot', 'aria-hidden': 'true' }, st.status === 'completed' ? '✓' : null),
+        h('span', { className: 'hj-step-text' }, st.text),
+        st.status === 'failed' ? h('span', { className: 'hj-step-failed' }, 'failed') : null)))
+    }
+
+    /** B5: the live strip above the composer. DSH folds a running turn's process rows, so the one always-visible
+     *  seat is the composer dock: the current step and the count, opening to the whole checklist. */
+    function TaskDock({ useProjection }) {
+      const task = useProjection ? useProjection('haxjobs.task') : undefined
+      const view = taskView(task, task?.turn)
+      const [open, setOpen] = React.useState(false)
+      if (!view || !task?.running) return null
+      const now = view.steps.find((s) => s.status === 'in_progress') ?? view.steps.find((s) => s.status === 'pending')
+      return h('div', { className: 'hx-theme hj-task-dock' },
+        h('button', { type: 'button', className: 'hj-task-pill', 'aria-expanded': open, onClick: () => setOpen(!open) },
+          h('span', { className: 'hj-task-dot', 'aria-hidden': 'true' }),
+          h('span', { className: 'hj-task-who' }, 'Hax is on it'),
+          now ? h('span', { className: 'hj-task-now' }, now.text) : null,
+          h('span', { className: 'hj-task-count' }, `${view.done} of ${view.total}`)),
+        open ? h('div', { className: 'hj-task-panel' }, h(TaskSteps, { view })) : null)
+    }
+
+    /** The todo_write row while Hax works: the live checklist, where the work is, instead of a one-line call. */
+    function TodoToolRow(props) {
+      const task = props.useProjection ? props.useProjection('haxjobs.task') : undefined
+      const view = taskView(task, task?.turn)
+      if (!view || !view.steps.length) return h(HjToolRow, props)
+      return h('div', { className: 'hx-theme hj-task', role: 'status', 'aria-live': 'polite' },
+        h('div', { className: 'hj-task-head' },
+          h('span', { className: 'hj-task-label' }, view.running ? 'Hax is on it' : 'Hax’s steps'),
+          h('span', { className: 'hj-task-count' }, `${view.done} of ${view.total}`)),
+        h(TaskSteps, { view }))
+    }
+
+    /** B5: the checklist for one turn, from Hax's own to-do list; nothing for any other turn. */
+    function taskView(task, turnNo) {
+      if (!task || !Array.isArray(task.steps) || !task.steps.length) return null
+      if (Number(task.turn ?? 0) !== Number(turnNo)) return null
+      const steps = task.steps.map((s) => ({ text: String(s.text ?? ''), status: s.status === 'failed' ? 'failed' : s.status === 'completed' ? 'completed' : s.status === 'in_progress' ? 'in_progress' : 'pending' }))
+      return { running: Boolean(task.running), done: steps.filter((s) => s.status === 'completed').length, total: steps.length, steps }
+    }
+
+    /** The live checklist under Hax's turn: the current step turns, later ones dim, the rest tick; it folds when done. */
+    function TaskChecklist({ turn, useProjection }) {
+      const task = useProjection ? useProjection('haxjobs.task') : undefined
+      const n = turn && typeof turn === 'object' ? turn.turn : turn
+      const view = taskView(task, n)
+      const [open, setOpen] = React.useState(false)
+      if (!view) return null
+      const steps = h(TaskSteps, { view })
+      if (!view.running) {
+        return h('div', { className: 'hx-theme hj-task is-settled', 'data-theme': 'dark' },
+          h('button', { type: 'button', className: 'hj-task-fold', 'aria-expanded': open, onClick: () => setOpen(!open) },
+            h('span', { className: 'hj-step-dot is-completed', 'aria-hidden': 'true' }, '✓'),
+            h('span', null, `Did ${view.done} ${view.done === 1 ? 'step' : 'steps'}`),
+            h('span', { className: 'hj-chev', 'aria-hidden': 'true' }, '›')),
+          open ? steps : null)
+      }
+      return h('div', { className: 'hx-theme hj-task', 'data-theme': 'dark', role: 'status', 'aria-live': 'polite' },
+        h('div', { className: 'hj-task-head' },
+          h('span', { className: 'hj-task-label' }, 'Hax is on it'),
+          h('span', { className: 'hj-task-count' }, `${view.done} of ${view.total}`)),
+        steps)
+    }
+
+    shape.taskView = taskView
 
     /** The receipt's lines for one turn, in words, writes that touch the same thing folded into one. */
     function receiptLines(writes) {
@@ -325,12 +416,49 @@
         h('span', { className: 'hx-hero-title' }, 'What should Hax do next?'))
     }
 
+    const TASK_CSS = `
+/* B5: the live task strip in the composer dock */
+.hx-theme.hj-task-dock{font-family:var(--dsw-font-family,inherit);display:flex;flex-direction:column;gap:6px;width:min(100%,680px);margin:0 auto 6px}
+.hj-task-pill{display:flex;align-items:center;gap:9px;border:1px solid var(--line);background:var(--raised);border-radius:999px;padding:6px 12px;color:var(--ink-2);font-size:12.5px;text-align:left;min-width:0}
+.hj-task-pill:hover{color:var(--ink)}
+.hj-task-dot{width:7px;height:7px;border-radius:50%;background:var(--brass);flex:none;animation:hx-breathe 1.6s ease-in-out infinite}
+.hj-task-who{font-weight:500;color:var(--ink);flex:none}
+.hj-task-now{color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hj-task-count{margin-left:auto;color:var(--faint);font-variant-numeric:tabular-nums;flex:none}
+.hj-task-panel{border:1px solid var(--line);background:var(--raised);border-radius:10px;padding:9px 12px}
+@media (prefers-reduced-motion:reduce){.hj-task-dot{animation:none}}
+
+/* B5: Hax's to-do list as a live checklist */
+.hx-theme.hj-task{font-family:var(--dsw-font-family,inherit);margin:10px 0 4px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--raised);display:grid;gap:8px;color:var(--ink);font-size:13.5px}
+.hx-theme.hj-task.is-settled{padding:4px 8px;background:none;border:0;margin:6px 0 2px}
+.hj-task-head{display:flex;align-items:center;gap:8px}
+.hj-task-label{font-weight:500}
+.hj-task-count{margin-left:auto;color:var(--faint);font-size:12px;font-variant-numeric:tabular-nums}
+.hj-task-steps{display:flex;flex-direction:column;gap:5px;margin:0;padding:0;list-style:none}
+.hj-task-step{display:flex;align-items:baseline;gap:9px;color:var(--faint);line-height:1.4}
+.hj-task-step.is-in_progress{color:var(--ink)}
+.hj-task-step.is-completed{color:var(--muted)}
+.hj-task-step.is-failed{color:var(--err)}
+.hj-step-dot{width:13px;height:13px;flex:none;border-radius:50%;border:1.5px solid var(--line-2);display:inline-grid;place-items:center;font-size:9px;line-height:1;margin-top:2px;color:transparent}
+.hj-task-step.is-in_progress .hj-step-dot{border-color:var(--brass);border-right-color:transparent;animation:hxa-spin 1s linear infinite}
+.hj-task-step.is-completed .hj-step-dot{background:var(--ok);border-color:var(--ok);color:var(--ground)}
+.hj-task-step.is-failed .hj-step-dot{border-color:var(--err)}
+.hj-step-text{min-width:0}
+.hj-step-failed{margin-left:auto;font-size:11.5px;color:var(--err)}
+.hj-task-fold{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:4px 2px;color:var(--muted);text-align:left;font-size:13px}
+.hj-task-fold:hover{color:var(--ink)}
+.hj-task-fold .hj-chev{margin-left:auto;display:inline-block;color:var(--faint);transition:transform .18s var(--ease-out,ease)}
+.hj-task-fold[aria-expanded=true] .hj-chev{transform:rotate(90deg)}
+.hj-task-fold .hj-step-dot{border:0;background:none;color:var(--ok);width:auto;height:auto;font-size:12px}
+@media (prefers-reduced-motion:reduce){.hj-task-step.is-in_progress .hj-step-dot{animation:none;border-right-color:var(--brass)}}
+`
+
     /** One stylesheet for the parts the app draws inside DSH's conversation, put in the page once. */
     function ensureConversationStyle() {
       if (typeof document === 'undefined' || document.getElementById('haxjobs-017j')) return
       const el = document.createElement('style')
       el.id = 'haxjobs-017j'
-      el.textContent = THEME_CSS + HX_CSS + J_CSS + VIEW_CSS
+      el.textContent = THEME_CSS + HX_CSS + J_CSS + VIEW_CSS + TASK_CSS
       document.head.appendChild(el)
     }
     /** The window's icon: the Hax box. */

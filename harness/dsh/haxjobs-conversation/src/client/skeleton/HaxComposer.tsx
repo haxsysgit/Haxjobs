@@ -10,6 +10,7 @@
  * /haxjobs/answer route, in the app's workspace, with the model) and opens the chat. Nothing else crosses over.
  */
 import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import css from './HaxComposer.module.css'
 
 /** Name of the window event the empty chat's first message travels on. */
@@ -46,9 +47,11 @@ export interface HaxComposerProps {
   readonly variant?: 'hero' | 'composer'
   readonly disabled?: boolean
   readonly blocked?: { reason?: string }
+  /** The composer's dock seat (Plan 029 B5): the live task strip draws above the bar. */
+  readonly renderSlot?: (name: 'conversation.composer.dock', props: Record<string, unknown>) => ReactNode
 }
 
-export function HaxComposer({ sessionId, inputActions, variant, disabled, blocked }: HaxComposerProps) {
+export function HaxComposer({ sessionId, inputActions, variant, disabled, blocked, renderSlot }: HaxComposerProps) {
   const [text, setText] = useState('')
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState<string | null>(null)
@@ -98,6 +101,7 @@ export function HaxComposer({ sessionId, inputActions, variant, disabled, blocke
 
   return (
     <div className={variant === 'hero' ? `${css.composer} ${css.hero}` : css.composer} data-haxjobs-composer="">
+      {sessionId && renderSlot ? renderSlot('conversation.composer.dock', {}) : null}
       {sessionId && blocked
         ? <p className={css.note}>{blocked.reason ?? 'Wait a moment.'}</p>
         : (
