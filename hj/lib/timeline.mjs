@@ -15,6 +15,9 @@ export const LEGACY_BEFORE = '2026-11-03T00:00:00Z'
 // profiles.json); an application/staged line no longer needs a track. Lines before it stand as written and are read
 // through their track (hj/lib/profile.mjs profileOf).
 export const PROFILE_FROM = '2026-11-26T18:00:00Z'
+// Plan 015: from this moment a role/scored line comes from the assess chain and carries its class, parts, weights and
+// ledger hash; null until the owner settles the replay and the cutover is set (slice 19). Tests pass assessFrom instead.
+export const ASSESS_FROM = null
 const PROFILED = new Set(['role/scored', 'application/staged'])
 
 const oneOf = (...xs) => (v) => xs.includes(v) || `must be one of ${xs.join(', ')}`
@@ -84,7 +87,7 @@ const APP_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/
  * Returns a list of problems; empty means the event may go in the timeline. `campaignId` comes from the manifest;
  * `profiles`, when given, is the person's profile ids, and a line's profile must be one of them.
  */
-export function validate(e, campaignId, { profiles = null } = {}) {
+export function validate(e, campaignId, { profiles = null, assessFrom = ASSESS_FROM } = {}) {
   const errs = []
   if (!e || typeof e !== 'object' || Array.isArray(e)) return ['not a JSON object']
   if (typeof campaignId !== 'string' || campaignId.trim() === '') errs.push('the campaign id is missing (it comes from hax.person.json)')
@@ -112,11 +115,26 @@ export function validate(e, campaignId, { profiles = null } = {}) {
     errs.push(`changes is required when role/traced is ${e.status}: say what differs or why the posting is gone`)
   }
   if (PROFILED.has(e.event)) {
-    if (e.ts >= PROFILE_FROM) {
+    const ownerOverride = e.event === 'role/scored' && e.override === true && e.by === 'owner'
+    if (e.ts >= PROFILE_FROM && !ownerOverride) {
       if (text(e.profile ?? '') !== true) errs.push(`profile is required for ${e.event} (from ${PROFILE_FROM}): the employment profile, from hj profile route`)
     } else if (e.event === 'application/staged' && text(e.track ?? '') !== true) errs.push('track is required for application/staged written before profiles')
   }
   if (e.profile !== undefined && Array.isArray(profiles) && !profiles.includes(e.profile)) errs.push(`profile "${e.profile}" is not one of ${profiles.join(', ')}`)
+  // Plan 015: after the cutover a role/scored line carries what the chain decided, so a typed verdict and score cannot pass
+  // timeline check. A correction of a verdict or score after it is the owner's alone.
+  if (e.event === 'role/scored' && assessFrom && TS.test(e.ts ?? '') && e.ts >= assessFrom) {
+    const ownerOverride = e.override === true && e.by === 'owner'
+    if (!ownerOverride) {
+      if (!['career', 'operator', 'hands-on', 'gig', 'scam', 'uncertain'].includes(e.class)) errs.push('class is required for role/scored after the assess cutover (career, operator, hands-on, gig, scam or uncertain)')
+      if (!e.parts || typeof e.parts !== 'object' || Array.isArray(e.parts) || Object.keys(e.parts).length === 0) errs.push('parts is required for role/scored after the assess cutover (the points of each part)')
+      if (text(e.weights_version ?? '') !== true) errs.push('weights_version is required for role/scored after the assess cutover')
+    } else if (text(e.owner_words ?? '') !== true) errs.push('owner_words is required for an owner override after the assess cutover')
+    if (text(e.assess_sha ?? '') !== true) errs.push('assess_sha is required for role/scored after the assess cutover (role/scored is written by hj assess commit)')
+  }
+  if (e.event === 'timeline/corrected' && assessFrom && TS.test(e.ts ?? '') && e.ts >= assessFrom && e.set && typeof e.set === 'object' && ('verdict' in e.set || 'score' in e.set) && e.by !== 'owner') {
+    errs.push('a correction of verdict or score after the assess cutover must be by owner')
+  }
   if (e.source === 'mail') {
     for (const [field, ok] of Object.entries(MAIL_FIELDS)) {
       if (e[field] === undefined || e[field] === null) { errs.push(`${field} is required for an event from mail`); continue }
@@ -159,7 +177,7 @@ export function readTimeline(path) {
 }
 
 /** Checks the whole timeline without changing it. */
-export function check(path, campaignId) {
+export function check(path, campaignId, { assessFrom = ASSESS_FROM } = {}) {
   const raw = existsSync(path) ? readFileSync(path, 'utf8') : ''
   const errors = [], legacy = { lines: 0 }
   let lines = 0
@@ -169,7 +187,7 @@ export function check(path, campaignId) {
     lines++
     let e
     try { e = JSON.parse(l.replace(/^﻿/, '')) } catch (err) { errors.push({ line: i + 1, error: `not valid JSON: ${err.message}` }); return }
-    const errs = validate(e, campaignId)
+    const errs = validate(e, campaignId, { assessFrom })
     if (errs.length) errors.push({ line: i + 1, app_id: e.app_id, event: e.event, error: errs.join('; ') })
     else if (e.ts < LEGACY_BEFORE) legacy.lines++
   })
@@ -198,13 +216,14 @@ function endsWithNewline(path) {
  * Returns the line written (without its newline). With { dryRun: true } it runs every check
  * and returns the line it would write, but writes nothing (Plan 005.5).
  */
-export function append(path, e, { dryRun = false, campaignId, profiles = null } = {}) {
+export function append(path, e, { dryRun = false, campaignId, profiles = null, assessFrom = ASSESS_FROM, verifyAssess = null } = {}) {
   if (e && e.event === 'application/submitted' && e.submitted_time === 'now') e = { ...e, submitted_time: e.ts }
   // What the owner reports is the owner's line whichever agent typed it (2026-12-01 eval: hold_set and save_role with
   // by owner were refused for the agent's model name in every run). The rule still holds for lines already written.
   if (e && e.by === 'owner' && e.model !== 'owner') e = { ...e, model: 'owner' }
-  const errs = validate(e, campaignId, { profiles })
+  const errs = validate(e, campaignId, { profiles, assessFrom })
   if (errs.length) throw new Error(`timeline: event refused, nothing written: ${errs.join('; ')}`)
+  if (verifyAssess && e && e.event === 'role/scored') verifyAssess(e)
   const write = () => {
     const { events } = readTimeline(path)
     // Plan 014 S5: a plausible role may be staged only once a trace written after its score says it is open there.

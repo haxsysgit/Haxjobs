@@ -38,7 +38,8 @@ export function oneLine(text, max = WHY_MAX) {
 
 /** The first of a fit's reasons, as one line: why this role fits the client. */
 export function fitWhy(root, appId) {
-  const file = join(paths(root).applications, appId, 'fit.md')
+  const assess = join(paths(root).applications, appId, 'assess.md')
+  const file = existsSync(assess) ? assess : join(paths(root).applications, appId, 'fit.md')
   if (!existsSync(file)) return null
   const text = readFileSync(file, 'utf8')
   const section = text.split(/^## /m).find((s) => /^(The three reasons|Reasons|Why)/i.test(s))

@@ -106,11 +106,11 @@ function midFillFor(root, events) {
 function questionsFromFiles(applications, appIds) {
   const out = []
   for (const app of appIds) {
-    for (const name of ['answers.md', 'cover.md', 'outreach.md', 'fit.md']) {
+    for (const name of ['assess.md', 'answers.md', 'cover.md', 'outreach.md', 'fit.md']) {
       const file = join(applications, app, name)
       if (!existsSync(file)) continue
       const lines = readFileSync(file, 'utf8').split(/\r?\n/)
-      const start = lines.findIndex((l) => /^## Questions for owner/.test(l))
+      const start = lines.findIndex((l) => /^## (Questions for owner|Open questions)/.test(l))
       if (start < 0) continue
       for (const line of lines.slice(start + 1)) {
         if (/^#{1,6} /.test(line)) break

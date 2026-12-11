@@ -252,6 +252,11 @@ const FILE_OF = {
   document_add: 'documents/', onboard_note: 'campaign/onboarding/notes.json', onboard_ask: 'onboarding.json', onboard_set: 'onboarding.json',
   onboard_finish: 'onboarding.json', onboard_positioning: 'campaign/targeting.md', profile_add: 'campaign/profiles.json', profile_cut: 'campaign/profiles.json', profile_gates: 'campaign/profiles.json',
   surface_check: 'campaign/surfaces/', op_run: 'campaign/timeline.jsonl',
+  assess_form: 'campaign/applications/', assess_source: 'campaign/applications/', assess_facts: 'campaign/applications/',
+  assess_second: 'campaign/applications/', assess_legitimacy: 'campaign/applications/', assess_class: 'campaign/applications/',
+  assess_gates: 'campaign/applications/', assess_evidence: 'campaign/applications/', assess_score: 'campaign/applications/',
+  assess_against: 'campaign/applications/', assess_review: 'campaign/applications/', assess_commit: 'campaign/timeline.jsonl',
+  assess_override: 'campaign/timeline.jsonl',
 }
 const UNDO = {
   timeline_add: 'a timeline/corrected line that answers it (the timeline is never edited)',
@@ -281,6 +286,19 @@ const UNDO = {
   profile_add: 'profile cut, or the profile object back as it was',
   profile_cut: 'profile add it back from its object',
   profile_gates: 'profile gates with the old numbers',
+  assess_form: 'run hj assess form again, or restore assess/form.md from git',
+  assess_source: 'remove the source file; facts that quote it then need re-running',
+  assess_facts: 'run hj assess facts again; the old record stays in git and the later steps go stale',
+  assess_second: 'run hj assess second again with the labels',
+  assess_legitimacy: 'run hj assess legitimacy again',
+  assess_class: 'run hj assess class again',
+  assess_gates: 'run hj assess gates again',
+  assess_evidence: 'run hj assess evidence again',
+  assess_score: 'run hj assess score again',
+  assess_against: 'run hj assess against again',
+  assess_review: 'run hj assess review again',
+  assess_commit: 'a timeline/corrected line by the owner',
+  assess_override: 'a timeline/corrected line by the owner',
 }
 export const SELF_RECORDING = new Set(Object.keys(FILE_OF))
 

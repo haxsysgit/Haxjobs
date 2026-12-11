@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { resolve, relative, isAbsolute, join, dirname } from 'node:path'
 import { realpathSync, readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { findRoot, paths, modelRevision, display } from '../lib/root.mjs'
-import { append, readTimeline, check, roleStatus, STATES } from '../lib/timeline.mjs'
+import { append, readTimeline, check, roleStatus, STATES, ASSESS_FROM } from '../lib/timeline.mjs'
 import { checkSource, checkSavedPosting, traceSavedPosting } from '../lib/source.mjs'
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
 import { KINDS } from '../lib/mail/recognise.mjs'
@@ -47,6 +47,18 @@ import { addContact, stageContact, showContacts, dueContacts, hiringManagerRoute
 import { recordReview, checkReview } from '../lib/review.mjs'
 import { checkLive, liveChecksDue } from '../lib/surface.mjs'
 import { checkMap, where } from '../lib/repomap.mjs'
+import { readChain, asChainText } from '../lib/assess/records.mjs'
+import { saveForm, saveSource } from '../lib/assess/form.mjs'
+import { saveFacts } from '../lib/assess/facts.mjs'
+import { briefFor, saveSecond } from '../lib/assess/second.mjs'
+import { saveLegitimacy } from '../lib/assess/legitimacy.mjs'
+import { saveClass } from '../lib/assess/class.mjs'
+import { saveGates } from '../lib/assess/gates.mjs'
+import { saveEvidence } from '../lib/assess/evidence.mjs'
+import { saveScore } from '../lib/assess/score.mjs'
+import { saveAgainst } from '../lib/assess/against.mjs'
+import { reviewBrief, saveReview } from '../lib/assess/review.mjs'
+import { commitAssessment, overrideAssessment, verifyAssess } from '../lib/assess/commit.mjs'
 
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 const APP_ID = '^\\d{4}-\\d{2}-\\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$'
@@ -644,6 +656,76 @@ const TOOLS = [
       dry_run: dryRun,
     } },
   },
+  {
+    name: 'assess_status',
+    description: 'The assess chain for one role: every step (posting, form, facts, legitimacy, second, class, gates, evidence, score, against, review, commit), its state (ok, missing, stale, unlogged), its hash and the next step to run. Read-only.',
+    inputSchema: { type: 'object', required: ['app_id'], properties: { app_id: appId } },
+  },
+  {
+    name: 'assess_form',
+    description: "Read the application form and save its questions as assess/form.md: Ashby through its form API, Greenhouse through its questions API, anything else from the text read in the browser. A dry run writes nothing.",
+    inputSchema: { type: 'object', required: ['app_id'], properties: { app_id: appId, url: { type: 'string', description: 'The form or posting URL; the posting Source line is used when left out' }, text: { type: 'string', description: "The browser's page text, for a form with no public API" }, dry_run: dryRun } },
+  },
+  {
+    name: 'assess_source',
+    description: 'Save one extra source under assess/sources/<n>-<label>.md with its URL, the day and the text unchanged: a pay listing, a review page, the employer\'s own pages. A fact may quote it by file name. A dry run writes nothing.',
+    inputSchema: { type: 'object', required: ['app_id'], properties: { app_id: appId, url: { type: 'string' }, name: { type: 'string', description: 'The file label, for example glassdoor-reviews' }, text: { type: 'string', description: 'The text read in the browser; used with name instead of url' }, dry_run: dryRun } },
+  },
+  {
+    name: 'assess_facts',
+    description: 'Write the agent\'s reading of the posting as facts.json: every quote checked against the posting, the form or the named source, pay and hours parsed from their quotes, a second lexicon over each duty, the operator work the duty list left out, the board volume and the questions a second reader must answer. Refuses the whole input on any problem. A dry run writes nothing.',
+    inputSchema: { type: 'object', required: ['app_id', 'facts'], properties: { app_id: appId, facts: { type: 'object', description: 'The facts object: employer, title, duties, requirements, entry_bar, pay, hours, schedule, contract, workplace, place, travel_away, process, reviews' }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string', description: 'Your model id (for example deepseek-flash)' }, dry_run: dryRun } },
+  },
+  {
+    name: 'assess_second',
+    description: 'When the facts ask for a second reader, print a blind brief (the posting, the numbered duties and the entry-bar quote, no labels and no class) for a fresh-context subagent, or record its answer with labels, reader and model. A label equal to the agent\'s or confirmed by the lexicon stands; anything else is uncertain. A dry run writes nothing.',
+    inputSchema: { type: 'object', required: ['app_id'], properties: { app_id: appId, labels: { type: 'array', description: 'One { duty, type } per duty, 1-based', items: { type: 'object', required: ['duty', 'type'], properties: { duty: { type: 'integer' }, type: { type: 'string' } } } }, reader: { type: 'string', description: 'Who read it, for example "deepseek-flash, fresh context"' }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
+  },
+  {
+    name: 'assess_legitimacy',
+    description: 'Run the legitimacy rules on the facts and the saved posting: the posting rules, gig platform, gig terms, messaging recruit, too-good pay, unpaid work and the unconfirmed employer, each pass, flag or fail with its evidence; a fail names gig or scam. A dry run writes nothing.',
+    inputSchema: { type: 'object', required: ['app_id', 'model'], properties: { app_id: appId, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
+  },
+  {
+    name: 'assess_class',
+    description: 'Decide the class from the agreed duty labels and legitimacy: career, operator, hands-on, gig, scam or uncertain. The title is not read. A dry run writes nothing.',
+    inputSchema: { type: 'object', required: ['app_id', 'model'], properties: { app_id: appId, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
+  },
+  {
+    name: 'assess_gates',
+    description: 'Run the gates in order: out of scope, right to work over the posting and the form with every flag resolved, place against the person\'s places, the shared hands-on gates for a stopgap and seniority for a career role. A fail stops at SKIP and names its sentence. A dry run writes nothing.',
+    inputSchema: { type: 'object', required: ['app_id', 'model'], properties: { app_id: appId, resolutions: { type: 'array', description: 'One resolution per flagged sentence: sentence, decision pass or fail, why, bank', items: { type: 'object', required: ['sentence', 'decision', 'why'], properties: { sentence: { type: 'string' }, decision: { type: 'string', enum: ['pass', 'fail'] }, why: { type: 'string' }, bank: { type: 'string' } } } }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
+  },
+  {
+    name: 'assess_evidence',
+    description: 'Check the evidence map and choose the profile by coverage: every requirement and duty in the input, every cite existing and allowed out, the floor reading, each office or hands-on profile\'s coverage over the non-floor requirements, the route only breaking a tie. Writes evidence.json and fit.json. A dry run writes nothing.',
+    inputSchema: { type: 'object', required: ['app_id', 'evidence', 'model'], properties: { app_id: appId, evidence: { type: 'object', description: 'A requirements list covering every requirement and duty, each with text, state, cites and missing' }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
+  },
+  {
+    name: 'assess_score',
+    description: 'Compute the score from the records and the person\'s own weights: E, S, P, Q, K for a career role or R, T, H, W, Q, K for a stopgap, each with its points, facts and why; the verdict and the questions the score leaves open. A dry run writes nothing.',
+    inputSchema: { type: 'object', required: ['app_id', 'model'], properties: { app_id: appId, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
+  },
+  {
+    name: 'assess_against',
+    description: 'Record the case against: exactly three { text, fact } reasons, each on a negative fact code lists, one of them the largest. Legitimacy flags are added whatever is written. A dry run writes nothing.',
+    inputSchema: { type: 'object', required: ['app_id', 'reasons', 'model'], properties: { app_id: appId, reasons: { type: 'array', items: { type: 'object', required: ['text', 'fact'], properties: { text: { type: 'string' }, fact: { type: 'string' } } } }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
+  },
+  {
+    name: 'assess_review',
+    description: 'When an APPLY reaches the person\'s review_from, print the fresh-context review brief, or record the reviewer\'s verdict (agree or disagree), notes and name. A disagree caps the commit at MAYBE and its notes become open questions. A dry run writes nothing.',
+    inputSchema: { type: 'object', required: ['app_id'], properties: { app_id: appId, verdict: { type: 'string', enum: ['agree', 'disagree'] }, notes: { type: 'string' }, reviewer: { type: 'string', description: 'Who read it, for example "deepseek-flash, fresh context"' }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
+  },
+  {
+    name: 'assess_commit',
+    description: 'Write the role/scored line from the chain, and nothing else: every record ok, the score recomputed from them with the current weights, the review when the score asks, then the line with its class, parts, weights_version and assess_sha. Refuses on any difference and writes assess.md. A dry run writes nothing.',
+    inputSchema: { type: 'object', required: ['app_id', 'found_via', 'model'], properties: { app_id: appId, found_via: { type: 'string', description: 'How the role was found: feed:ashby, owner, traverse:mitie, ...' }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
+  },
+  {
+    name: 'assess_override',
+    description: 'The owner\'s word: a role/scored line by owner, with owner_words and whatever records exist, for a role he names himself (person rules 23). No full chain is needed. Writes the line; run it only on his word.',
+    inputSchema: { type: 'object', required: ['app_id', 'verdict', 'words'], properties: { app_id: appId, verdict: { type: 'string', enum: ['APPLY', 'MAYBE', 'SKIP'] }, words: { type: 'string', description: 'What the owner said' } } },
+  },
 ]
 
 class ToolError extends Error {}
@@ -684,12 +766,40 @@ async function run(name, a = {}) {
         model_revision: modelRevision(root), by: a.by, model: a.model, ...(a.fields ?? {}) }
       const dry = ENV_DRY || a.dry_run === true
       try {
-        const line = JSON.parse(append(person.timeline, e, { dryRun: dry, campaignId: person.campaign.id, profiles: profileIds(root) }))
+        const line = JSON.parse(append(person.timeline, e, { dryRun: dry, campaignId: person.campaign.id, profiles: profileIds(root), verifyAssess: ASSESS_FROM ? (x) => verifyAssess(root, x) : null }))
         const warning = a.event === 'application/submitted' && !existsSync(join(person.applications, a.app_id, 'fill.json')) ? `${a.app_id} has no fill record (fill.json); if the agent filled the form, record it with bank_seen and its fields` : undefined
         return dry ? { dry_run: true, would_add: line, note: 'passes every check; nothing written', ...(warning ? { warning } : {}) } : { added: line, ...(warning ? { warning } : {}) }
       } catch (err) { fail(err.message) }
       break
     }
+    case 'assess_status': {
+      checkApp(a.app_id)
+      try { return readChain(root, a.app_id) } catch (err) { fail(err.message) }
+      break
+    }
+    case 'assess_form': try { return await saveForm(root, a.app_id, { url: a.url ?? null, text: a.text ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'assess_source': try { return await saveSource(root, a.app_id, { url: a.url ?? null, name: a.name ?? null, text: a.text ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'assess_facts': if (!a.model) fail('model is required'); try { return await saveFacts(root, a.app_id, a.facts, { by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'assess_second': {
+      if (!Array.isArray(a.labels)) { try { return { brief: briefFor(root, a.app_id).brief } } catch (err) { fail(err.message) } }
+      if (!a.model) fail('model is required to record the labels')
+      try { return saveSecond(root, a.app_id, a.labels, { reader: a.reader, by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) }
+      break
+    }
+    case 'assess_legitimacy': if (!a.model) fail('model is required'); try { return await saveLegitimacy(root, a.app_id, { by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'assess_class': if (!a.model) fail('model is required'); try { return saveClass(root, a.app_id, { by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'assess_gates': if (!a.model) fail('model is required'); try { return saveGates(root, a.app_id, { resolutions: a.resolutions ?? [], by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'assess_evidence': if (!a.model) fail('model is required'); try { return saveEvidence(root, a.app_id, a.evidence, { by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'assess_score': if (!a.model) fail('model is required'); try { return saveScore(root, a.app_id, { by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'assess_against': if (!a.model) fail('model is required'); try { return saveAgainst(root, a.app_id, { reasons: a.reasons ?? [] }, { by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'assess_review': {
+      if (!a.verdict) { try { return { brief: reviewBrief(root, a.app_id) } } catch (err) { fail(err.message) } }
+      if (!a.model) fail('model is required to record the review')
+      try { return saveReview(root, a.app_id, { verdict: a.verdict, notes: a.notes ?? '', reviewer: a.reviewer ?? '', by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) }
+      break
+    }
+    case 'assess_commit': if (!a.model) fail('model is required'); try { return commitAssessment(root, a.app_id, { foundVia: a.found_via, model: a.model, by: a.by ?? 'agent', dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'assess_override': try { return overrideAssessment(root, a.app_id, { verdict: a.verdict, words: a.words }) } catch (err) { fail(err.message) } break
     case 'timeline_status': {
       const { events } = readTimeline(person.timeline)
       try { return roleStatus(events, { app_id: a.app_id ?? null, url: a.url ?? null, company: a.company ?? null, state: a.state ?? null }) } catch (err) { fail(err.message) }

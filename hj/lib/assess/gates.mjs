@@ -85,6 +85,7 @@ export function gatesOf(root, appId, { resolutions = [], today = new Date().toIS
   }
 
   let seniority = null
+  let stopgap = null
   if (!stopped_at) {
     if (cls === 'operator' || cls === 'hands-on') {
       const profile = profiles.profiles.find((p) => p.kind === 'hands_on')
@@ -97,6 +98,7 @@ export function gatesOf(root, appId, { resolutions = [], today = new Date().toIS
           licence: licenceOf(facts),
           site: facts.workplace?.site ?? undefined,
         })
+        stopgap = { profile: profile.id, hourly: r.hourly ?? null, line: r.line ?? null }
         for (const g of r.gates) {
           add(g.gate, g.result, g.detail, { rule: g.rule, why: g.why })
           if (g.result === 'unknown') open.push(g.gate === 'hours' ? 'how many paid hours a week?' : g.gate === 'rate' ? 'what is the hourly rate?' : g.gate === 'contract' ? 'what contract is it?' : g.gate === 'licence' ? 'what licence or ticket does it ask for?' : 'what does the ' + g.gate + ' gate need?')
@@ -121,6 +123,7 @@ export function gatesOf(root, appId, { resolutions = [], today = new Date().toIS
     gates,
     open_questions: open,
     seniority,
+    stopgap,
     form: form ? 'read' : 'not read',
     places,
   }

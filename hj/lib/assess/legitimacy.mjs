@@ -97,7 +97,7 @@ export async function legitimacyOf(root, appId, { fetchImpl = fetch, sourceCheck
   const failed = rules.filter((r) => r.result === 'fail').map((r) => r.id)
   const flags = rules.filter((r) => r.result === 'flag').map((r) => r.id)
   const class_hint = failed.some((id) => GIG_RULES.has(id)) ? 'gig' : failed.some((id) => SCAM_RULES.has(id)) ? 'scam' : null
-  return { verdict: failed.length ? 'fail' : flags.length ? 'flag' : 'pass', class_hint, rules, failed, flags }
+  return { verdict: failed.length ? 'fail' : flags.length ? 'flag' : 'pass', class_hint, rules, failed, flags, source: { verdict: posting.verdict, rules: posting.rules ?? [] } }
 }
 
 /** Runs the rules and writes legitimacy.json, after facts. */

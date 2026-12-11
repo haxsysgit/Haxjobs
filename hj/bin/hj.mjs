@@ -111,7 +111,7 @@ import { instructions } from '../lib/instructions.mjs'
 import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { display, findRoot, paths, modelRevision } from '../lib/root.mjs'
 import { homeDir } from '../lib/home.mjs'
-import { append, readTimeline, check, roleStatus, STATES } from '../lib/timeline.mjs'
+import { append, readTimeline, check, roleStatus, STATES, ASSESS_FROM } from '../lib/timeline.mjs'
 import { pack, packCv } from '../lib/pack.mjs'
 import { loadBank, answer } from '../lib/answer.mjs'
 import { lint, CODE_ROOT } from '../lib/lint.mjs'
@@ -168,6 +168,11 @@ import { saveLegitimacy, asLegitimacyText } from '../lib/assess/legitimacy.mjs'
 import { saveClass, asClassText } from '../lib/assess/class.mjs'
 import { saveGates, asGatesText as asAssessGatesText } from '../lib/assess/gates.mjs'
 import { saveEvidence, asEvidenceText } from '../lib/assess/evidence.mjs'
+import { saveScore, asScoreText } from '../lib/assess/score.mjs'
+import { saveAgainst, asAgainstText } from '../lib/assess/against.mjs'
+import { reviewBrief, saveReview, asReviewText } from '../lib/assess/review.mjs'
+import { commitAssessment, overrideAssessment, verifyAssess } from '../lib/assess/commit.mjs'
+import { writePage } from '../lib/assess/page.mjs'
 
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
@@ -250,6 +255,12 @@ const USAGE = `usage:
   hj assess class <app_id> --model <id> [--dry-run]   career, operator, hands-on, gig, scam or uncertain, from the agreed duties
   hj assess gates <app_id> [--file <resolutions.json>] --model <id> [--dry-run]   out of scope, right to work, place, the stopgap gates and seniority
   hj assess evidence <app_id> --file <input.json> --model <id> [--dry-run]   every requirement and duty matched to the model, and the profile by coverage
+  hj assess score <app_id> --model <id> [--dry-run]   the score from the records and the person's own weights
+  hj assess against <app_id> --file <input.json> --model <id> [--dry-run]   the three reasons against, checked against the negative facts
+  hj assess review <app_id> [--verdict agree|disagree --notes <text> --reviewer "<model>, fresh context" --model <id>] [--dry-run]   the fresh review brief, or its recorded answer
+  hj assess commit <app_id> --found-via <way> --model <id> [--dry-run]   the role/scored line, from the chain
+  hj assess override <app_id> --verdict APPLY|MAYBE|SKIP --words "<his words>" --model owner   the owner's own line
+  hj assess status <app_id> [--page]   also write assess.md beside the records
   hj profile gates --min-hours <n> --min-rate <n> --zero-hour refuse|allow --licence name_missing|skip --why "<words>" [--dry-run]
   hj onboard ask --about <path> --line "<their line>" [--question "<wording>"] [--dry-run]
   hj onboard note --kind <kind> --about <path> --line "<their line>" --note "<what Hax noticed>" [--dry-run]
@@ -342,7 +353,7 @@ function timeline(sub, { pos, opt }) {
     }
     let line
     try {
-      line = append(file, e, { dryRun: dry(opt), campaignId, profiles: profileIds(root) })
+      line = append(file, e, { dryRun: dry(opt), campaignId, profiles: profileIds(root), verifyAssess: ASSESS_FROM ? (x) => verifyAssess(root, x) : null })
     } catch (err) {
       console.error(err.message)
       process.exit(1)
@@ -973,6 +984,56 @@ async function assessCmd(sub, { pos, opt }) {
     console.log(`${r.dry_run ? 'dry run: would write' : 'wrote'} ${r.file} (${r.chars} characters, ${r.how})${r.dry_run ? '; nothing written' : ''}`)
     return
   }
+  if (sub === 'score') {
+    if (!pos[0]) usage('assess score needs an app_id')
+    if (!opt.model) usage('assess score needs --model <id>')
+    const r = saveScore(root, pos[0], { by: opt.by ?? 'agent', model: opt.model, dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r.data, null, 1)); return }
+    console.log(asScoreText(r))
+    return
+  }
+  if (sub === 'against') {
+    if (!pos[0]) usage('assess against needs an app_id')
+    if (!opt.file) usage('assess against needs --file <input.json>, exactly three { text, fact } reasons')
+    if (!opt.model) usage('assess against needs --model <id>')
+    let input
+    try { input = JSON.parse(readFileSync(opt.file, 'utf8').replace(/^\uFEFF/, '')) } catch (err) { console.error('assess against: ' + opt.file + ' is not valid JSON: ' + err.message); process.exit(1) }
+    const r = saveAgainst(root, pos[0], input, { by: opt.by ?? 'agent', model: opt.model, dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r.data, null, 1)); return }
+    console.log(asAgainstText(r))
+    return
+  }
+  if (sub === 'review') {
+    if (!pos[0]) usage('assess review needs an app_id')
+    if (!opt.verdict) {
+      console.log(opt.json ? JSON.stringify({ brief: reviewBrief(root, pos[0]) }, null, 1) : reviewBrief(root, pos[0]))
+      return
+    }
+    if (!opt.model) usage('assess review --verdict needs --model <id>')
+    const r = saveReview(root, pos[0], { verdict: opt.verdict, notes: opt.notes ?? '', reviewer: opt.reviewer ?? '', by: opt.by ?? 'agent', model: opt.model, dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r.data, null, 1)); return }
+    console.log(asReviewText(r))
+    return
+  }
+  if (sub === 'commit') {
+    if (!pos[0]) usage('assess commit needs an app_id')
+    if (!opt['found-via']) usage('assess commit needs --found-via <way>')
+    if (!opt.model) usage('assess commit needs --model <id>')
+    const r = commitAssessment(root, pos[0], { foundVia: opt['found-via'], model: opt.model, by: opt.by ?? 'agent', dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
+    console.log(`${r.dry_run ? 'dry run: the line passes every check and would be written; nothing written' : 'wrote the role/scored line for ' + r.line.app_id + (r.page ? ', and ' + r.page : '')}`)
+    console.log(JSON.stringify(r.line))
+    return
+  }
+  if (sub === 'override') {
+    if (!pos[0]) usage('assess override needs an app_id')
+    if (!opt.verdict) usage('assess override needs --verdict APPLY|MAYBE|SKIP')
+    if (!opt.words) usage('assess override needs --words "<what the owner said>"')
+    const r = overrideAssessment(root, pos[0], { verdict: opt.verdict, words: opt.words })
+    if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
+    console.log('wrote the owner\'s role/scored line for ' + pos[0] + ': ' + r.line.verdict)
+    return
+  }
   if (sub === 'evidence') {
     if (!pos[0]) usage('assess evidence needs an app_id')
     if (!opt.file) usage('assess evidence needs --file <input.json>')
@@ -1045,6 +1106,11 @@ async function assessCmd(sub, { pos, opt }) {
   if (sub === 'status') {
     if (!pos[0]) usage('assess status needs an app_id (the role folder)')
     const chain = refused(() => readChain(root, pos[0]))
+    if (opt.page) {
+      const page = writePage(root, pos[0])
+      console.log(`${opt.json ? '' : 'wrote ' + page.file + '\n'}${opt.json ? JSON.stringify({ chain, page: page.file }, null, 1) : asChainText(chain)}`)
+      return
+    }
     console.log(opt.json ? JSON.stringify(chain, null, 1) : asChainText(chain))
     return
   }
