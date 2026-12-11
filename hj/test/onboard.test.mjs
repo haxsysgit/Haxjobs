@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { initPackAt, initPerson } from '../lib/init.mjs'
-import { answer, answersOf, ask, asGapsText, BUDGET, finish, firstThree, gaps, nextScreen, pathTable, read, set, setPath, view } from '../lib/onboard.mjs'
+import { answer, answerNeed, answersOf, ask, asGapsText, BUDGET, finish, firstThree, gaps, needs, needsCards, nextScreen, note, notes, pathTable, read, set, setPath, view } from '../lib/onboard.mjs'
 import { modelAdd } from '../lib/modelset.mjs'
 import { get as modelGet, loadModel } from '../lib/model.mjs'
 import { loadProfiles } from '../lib/profile.mjs'
@@ -396,5 +396,52 @@ test('the permission set: What Hax may do writes ask me first for every way, and
     for (const way of ['apply', 'message', 'chase', 'smaller_boards', 'calendar']) assert.equal(file.ways[way], 'ask_first', way)
     assert.match(file.note, /Hax asks before it applies/)
     assert.equal(view(p.root).permissions.mode, 'ask_first')
+  } finally { p.done() }
+})
+
+// ---- Plan 016 S6: one Hax still needs card a day ----
+
+const D1 = new Date('2026-12-11T10:00:00Z')
+const D2 = new Date('2026-12-12T10:00:00Z')
+
+test('one card a day: a note becomes a question today, the same card all day, another tomorrow', () => {
+  const p = pack()
+  try {
+    assert.equal(needs(p.root, { now: D1 }).card, null, 'nothing to ask yet')
+    note(p.root, { kind: 'unclear', about: 'experience/costa-coffee-barista', line: 'Barista, Costa Coffee, 2024 to 2026', note: 'No hours or whether it is still running.' })
+    note(p.root, { kind: 'thin', about: 'project/python-dashboard', line: 'A Python dashboard of London bus delays', note: 'No outcome.' })
+    const a = needs(p.root, { now: D1 })
+    assert.ok(a.card, 'a card today')
+    assert.match(a.card.question, /\?$/)
+    assert.match(a.card.question, /Barista, Costa Coffee|Python dashboard/)
+    assert.equal(a.waiting, 2)
+    assert.equal(needs(p.root, { now: D1 }).card.id, a.card.id, 'the same card all day')
+    const b = needs(p.root, { now: D2 })
+    assert.notEqual(b.card.id, a.card.id, 'another card tomorrow')
+    assert.equal(needs(p.root, { now: D2 }).waiting, 2)
+  } finally { p.done() }
+})
+
+test('answering the card writes the words as a view object, and the note stops being a card', () => {
+  const p = pack()
+  try {
+    note(p.root, { kind: 'unclear', about: 'experience/costa-coffee-barista', line: 'Barista, Costa Coffee, 2024 to 2026', note: 'No hours or whether it is still running.' })
+    const card = needs(p.root, { now: D1 }).card
+    assert.throws(() => answerNeed(p.root, { id: card.id, value: '  ', now: D1 }), /the answer is a sentence/)
+    const words = 'It is still running: about 12 hours a week, weekends.'
+    const out = answerNeed(p.root, { id: card.id, value: words, now: D1 })
+    assert.equal(out.path, 'view/barista-costa-coffee-2024-to-2026-answered')
+    assert.equal(modelGet(p.root, out.path + '.words').value, words)
+    assert.equal(modelGet(p.root, out.path + '.said_on').value, '2026-12-11')
+    assert.equal(modelGet(p.root, out.path + '.topic').value, 'Barista, Costa Coffee, 2024 to 2026')
+    assert.equal(notes(p.root)[0].answered_on, '2026-12-11', 'the note keeps its row and says it was answered')
+    assert.equal(needsCards(p.root).some((c) => c.id === card.id), false)
+    assert.equal(needs(p.root, { now: D2 }).card, null, 'nothing left to ask')
+    assert.throws(() => answerNeed(p.root, { id: 'note-9', value: 'x', now: D1 }), /not one of the questions waiting/)
+    // a dry run writes nothing
+    note(p.root, { kind: 'thin', about: 'project/x', line: 'A dashboard', note: 'No outcome.' })
+    const dry = answerNeed(p.root, { id: needs(p.root, { now: D1 }).card.id, value: 'It found the late buses.', now: D1, dryRun: true })
+    assert.equal(dry.dry_run, true)
+    assert.equal(notes(p.root).filter((n) => n.answered_on).length, 1)
   } finally { p.done() }
 })

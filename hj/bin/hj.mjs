@@ -147,7 +147,7 @@ import { seniorityCheck, asSeniorityText, postingTitle } from '../lib/seniority.
 import { savePosting } from '../lib/posting.mjs'
 import { findSite, asSiteText } from '../lib/sites.mjs'
 import { add as documentAdd, text as documentText, list as documentList, asText as asDocumentText } from '../lib/document.mjs'
-import { where as onboardingWhere, note as addNote, notes as listNotes, asNotesText, set as setOnboarding, ask as askOnboard, gaps as onboardGaps, asGapsText, positioning as setPositioning, finish as finishOnboarding, view as onboardView, firstThree } from '../lib/onboard.mjs'
+import { where as onboardingWhere, note as addNote, notes as listNotes, asNotesText, set as setOnboarding, ask as askOnboard, gaps as onboardGaps, asGapsText, positioning as setPositioning, finish as finishOnboarding, view as onboardView, firstThree, needs as onboardNeeds } from '../lib/onboard.mjs'
 import { modelSet, modelAdd, modelRename, modelMerge, modelMigrate } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds, asHoldList } from '../lib/hold.mjs'
@@ -247,6 +247,7 @@ const USAGE = `usage:
   hj onboard start <folder> --name "<full name>" [--json] [--dry-run]   a new pack from the template, in an empty folder
   hj onboard view
   hj onboard first [--json]   the three roles the setup deck shows, best first
+  hj onboard needs [--json]   the one card Hax still needs to ask today
   hj onboard notes [--json]
   hj onboard gaps [--theme <theme>] [--json]
   hj onboard set <state> [--dry-run]
@@ -1678,6 +1679,12 @@ function onboardCmd(sub, { pos, opt }) {
   }
   if (sub === 'view') {
     console.log(JSON.stringify(onboardView(root), null, 1))
+    return
+  }
+  if (sub === 'needs') {
+    const r = onboardNeeds(root)
+    if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
+    console.log(r.card ? r.card.question + ' (' + r.waiting + ' waiting)' : 'Nothing else Hax needs to ask today.')
     return
   }
   if (sub === 'first') {

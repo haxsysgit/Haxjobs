@@ -109,3 +109,30 @@ only the reading:
 
 Do not make a base CV, do not ask anything in the chat, and do not write the profiles: the person keeps or cuts the
 lines of work on the next card. End with `log_entry`: what was read, the objects added, the notes kept.
+
+## The paths, and how deep setup goes (Plan 016)
+
+The first question is "Which sounds most like you right now?"; the answer picks the path, and each path adds only its
+own questions and sets what Hax goes after first. The page and Hax read the same table, `hj/lib/onboard-paths.json`.
+
+| Path | Its questions | Hax goes after first |
+|---|---|---|
+| At school or college | are you 18 yet; when do you finish | weekend and part-time work, apprenticeships |
+| At university | which year; international student; the visa end date when it applies | years 1 and 2: part-time and summer internships; penultimate: placements; final and masters: graduate schemes and first jobs |
+| Just finished studying | when you finished; money now; the visa end date if international | graduate schemes and first jobs, a stopgap if money is needed now |
+| Working, want something better | notice period; keep it private from the employer | better roles in the same line or the next one over |
+| Changing career | anything done towards it | stepping-stone roles that use what transfers |
+| Out of work, need a job soon | how soon; the Jobcentre list | roles that hire quickly |
+| Coming back after a break | how to word the break; hours around care | returner, part-time and flexible roles |
+
+**Quick** (no CV, or "just get me started"): about three minutes. Hax drafts the profile from the answers and asks
+the rest over the first week as cards. **Standard** (a CV or LinkedIn): about ten minutes. Hax reads it with the
+reading step above, drafts the model and asks about six questions drawn from it. **Deep**: standard, then Hax keeps
+asking in the thread until each line of work has its evidence. The person can stop at any card; Hax keeps what is
+answered and the window shows "Finish setting up" on Today.
+
+## The rest of what Hax needs
+
+A note you did not turn into a question stays in the notes list. On You it becomes a "Hax still needs" card, worded as
+a question, at most one a day: answer it in the card and the answer is written as a view object, so the model grows
+without a chat. A gap object closes the same way when the path in its about is written.

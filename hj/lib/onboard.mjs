@@ -391,6 +391,7 @@ export function view(root, { now = new Date() } = {}) {
     next: nextScreen(state, flow),
     first: firstThree(root, { now }),
     permissions: permissions(root),
+    needs: needs(root, { now }),
     flow,
     label: LABELS[first] ?? null,
     step: STEPS[first] ?? null,
@@ -881,4 +882,86 @@ export function permissions(root) {
   const file = join(paths(root).root, PERMISSIONS)
   if (!existsSync(file)) return { schema: PERMISSIONS_SCHEMA, mode: 'ask_first', ways: Object.fromEntries(WAYS.map((k) => [k, 'ask_first'])) }
   try { return JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')) } catch { return { schema: PERMISSIONS_SCHEMA, mode: 'ask_first', ways: Object.fromEntries(WAYS.map((k) => [k, 'ask_first'])) } }
+}
+
+// ---- Plan 016 S6: one "Hax still needs" card a day ----
+
+export const NEEDS_SCHEMA = 'haxjobs.onboarding.needs/1'
+export const NEEDS = 'campaign/onboarding/needs.json'
+
+/** The question a note's kind asks, in Hax's words. The person's own line is quoted inside it. */
+const NOTE_QUESTIONS = Object.freeze({
+  thin: (line) => 'What happened because of ' + line + '?',
+  unmeasured: (line) => 'Can you put a number on ' + line + '?',
+  unclear: (line) => 'Can you clear up ' + line + '?',
+  conflict: (line) => 'Which is right: ' + line + '?',
+  passing: (line) => 'Shall I add ' + line + ' to your record?',
+  reach: (line) => 'May I name ' + line + '?',
+  transferable: (line) => 'Could ' + line + ' show what you can do in another line of work?',
+})
+
+/** Every card waiting: the unanswered notes first, then the open gaps, each where it was kept. */
+export function needsCards(root) {
+  const out = []
+  for (const n of notes(root)) {
+    if (n.answered_on) continue
+    const line = String(n.line ?? '').trim()
+    out.push({ id: n.id, source: 'note', kind: n.kind, line, note: n.note, about: n.about, question: (NOTE_QUESTIONS[n.kind] ?? ((l) => 'Can you tell me more about ' + l + '?'))(line) })
+  }
+  for (const g of gaps(root)) {
+    if (!g.open) continue
+    const what = String(g.what ?? '').trim()
+    out.push({ id: g.id, source: 'gap', kind: g.kind ?? 'gap', line: what, note: what, about: g.about, question: 'Can you tell me about ' + what.replace(/^No\s+/i, '').replace(/^the model has no\s+/i, '') + '?' })
+  }
+  return out
+}
+
+const dayNumber = (now) => Math.floor(Date.parse(now.toISOString().slice(0, 10) + 'T00:00:00Z') / 86400000)
+
+/**
+ * The one card Hax shows today, and how many are waiting. The pick is the day's number into the list, so it is the
+ * same card all day and the next one tomorrow; a card answered today leaves the list and tomorrow's pick moves on.
+ * Reads nothing else and writes nothing.
+ */
+export function needs(root, { now = new Date() } = {}) {
+  const cards = needsCards(root)
+  const on = now.toISOString().slice(0, 10)
+  if (!cards.length) return { on, card: null, waiting: 0 }
+  return { on, card: cards[dayNumber(now) % cards.length], waiting: cards.length }
+}
+
+/** Marks a note answered, so it stops being a card; the note itself stays in the list. */
+function markNoteAnswered(root, { id, on, dryRun }) {
+  const file = notesPath(root)
+  const raw = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
+  raw.notes = (raw.notes ?? []).map((n) => (n.id === id ? { ...n, answered_on: on } : n))
+  raw.updated = on
+  if (!dryRun) withLock(file, () => writeFileSync(file, JSON.stringify(raw, null, 2) + '\n'))
+}
+
+/**
+ * Answers one card: the person's words become a view object about the thing Hax asked, so the model grows without a
+ * chat, and the note is marked answered. A gap card's gap closes when Hax writes the path in its about, not here.
+ */
+export function answerNeed(root, { id, value, by = 'owner', model = 'haxjobs', now = new Date(), dryRun = false } = {}) {
+  const on = now.toISOString().slice(0, 10)
+  const card = needsCards(root).find((c) => c.id === id)
+  if (!card) throw new Error('onboard needs: ' + JSON.stringify(id ?? '') + ' is not one of the questions waiting; hj onboard needs names today\'s')
+  const words = trim(value)
+  if (!words) throw new Error('onboard needs: the answer is a sentence, in the person\'s words')
+  if (words.length > 600) throw new Error('onboard needs: the answer is longer than 600 characters; keep it to a few lines')
+  const slug = String(card.line || card.id).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-$/, '')
+  const path = 'view/' + (/^[a-z]/.test(slug) ? slug : 'asked-' + (slug || 'answer')) + '-answered'
+  const model_ = (() => { try { return loadModel(root) } catch { return null } })()
+  if (model_ && model_.objects && model_.objects[path]) throw new Error('onboard needs: ' + path + ' is already in the model')
+  modelAdd(root, {
+    id: path,
+    values: { topic: card.line || String(card.id), words, said_on: on },
+    source: 'Their answer to "' + card.question + '"',
+    why: 'They answered a Hax still needs card.',
+    status: 'user_reported', usage: 'usable',
+    date: on, dryRun,
+  })
+  if (card.source === 'note') markNoteAnswered(root, { id: card.id, on, dryRun })
+  return { id: card.id, path, question: card.question, words, waiting: needsCards(root).length, dry_run: dryRun || undefined }
 }

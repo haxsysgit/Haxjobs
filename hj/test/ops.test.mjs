@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { writePerson } from './helpers.mjs'
 import { initPackAt } from '../lib/init.mjs'
-import { answer, firstThree, read, setPath } from '../lib/onboard.mjs'
+import { answer, firstThree, needs, note, read, setPath } from '../lib/onboard.mjs'
 import { loadProfiles } from '../lib/profile.mjs'
 import { readTimeline, roleStates } from '../lib/timeline.mjs'
 import { OPS, listOps, planOp, runOp } from '../lib/ops.mjs'
@@ -262,4 +262,19 @@ test('Plan 016: the deck operations: get it ready is a task, never this kind bin
   const done = runOp(root, 'onboard_finish', {}, W)
   assert.equal(done.state, 'done')
   assert.equal(read(root).state, 'done')
+})
+
+test('Plan 016: answering the Hax still needs card is an op that writes one view object', () => {
+  const home = mkdtempSync(join(tmpdir(), 'hj-op-needs-'))
+  made.push(home)
+  const root = join(home, 'person')
+  initPackAt(root, { name: 'Ada Example' })
+  note(root, { kind: 'unclear', about: 'experience/costa-coffee-barista', line: 'Barista, Costa Coffee, 2024 to 2026', note: 'No hours or whether it is still running.' })
+  const card = needs(root, { now: NOW }).card
+  assert.ok(card, 'a card today')
+  const out = runOp(root, 'onboard_needs_answer', { id: card.id, value: 'It is still running: about 12 hours a week.' }, W)
+  assert.equal(out.wrote, true)
+  assert.equal(out.path, 'view/barista-costa-coffee-2024-to-2026-answered')
+  assert.equal(out.waiting, 0)
+  assert.throws(() => runOp(root, 'onboard_needs_answer', { id: 'note-9', value: 'x' }, W), /not one of the questions waiting/)
 })
