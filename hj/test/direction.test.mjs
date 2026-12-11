@@ -105,11 +105,9 @@ test('finish: refuses every missing condition by name, and writes nothing', () =
   try {
     let problems = []
     try { finish(p.dir) } catch (err) { problems = err.problems }
-    assert.ok(problems.length >= 4, problems.join('; '))
+    assert.ok(problems.length >= 2, problems.join('; '))
     assert.ok(problems.some((x) => /right-to-work/.test(x)), 'the gates')
-    assert.ok(problems.some((x) => /appraised/.test(x)), 'a piece of work')
     assert.ok(problems.some((x) => /profile/.test(x)), 'a profile')
-    assert.ok(problems.some((x) => /scored/.test(x)), 'a posting')
     assert.equal(read(p.dir).state, 'material')
   } finally {
     p.done()

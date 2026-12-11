@@ -445,3 +445,17 @@ test('answering the card writes the words as a view object, and the note stops b
     assert.equal(notes(p.root).filter((n) => n.answered_on).length, 1)
   } finally { p.done() }
 })
+
+test('finish accepts a bare beginner with no CV and no roles: setup ends, Hax finds the first role after it', () => {
+  const p = pack()
+  try {
+    setPath(p.root, { ...W016, path: 'uni' })
+    answer(p.root, { ...W016, key: 'rtw', value: 'yes' })
+    answer(p.root, { ...W016, key: 'want', value: ['analysis'] })
+    answer(p.root, { ...W016, key: 'last_role', value: 'Volunteer at a community centre' })
+    answer(p.root, { ...W016, key: 'did_what', value: 'Ran the front desk and kept the rota' })
+    const done = finish(p.root, { dryRun: true })
+    assert.equal(done.state, 'done')
+    assert.equal(done.scored, 0)
+  } finally { p.done() }
+})

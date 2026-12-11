@@ -10445,7 +10445,7 @@ var require_themes = __commonJS({
 // app/app.css
 var require_app = __commonJS({
   "app/app.css"(exports, module2) {
-    module2.exports = "/* The app fills the frame's centre; the prototype's own layout does the rest. */\nhtml, body { height: 100%; }\n.hx-app { height: 100vh; width: 100%; background: var(--bg); color: var(--ink); overflow: hidden; }\n.hx-app .hx-shell { height: 100vh; }\n.hx-loading, .hx-boot { height: 100vh; display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--ink-3); font: 15px var(--font); background: var(--bg); }\n.hx-boot { color: #8a8780; }\n.hx-app-error { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 80; margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--ink); color: var(--bg); font-size: 13px; max-width: 80vw; }\n.hx-side-empty { color: var(--ink-3); font-size: 13px; padding: 6px 10px; margin: 0; }\n.hx-side-thread { display: flex; align-items: center; border-radius: 9px; min-width: 0; }\n.hx-side-thread:hover, .hx-side-thread.active { background: var(--line); }\n.hx-side-thread-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: 0; background: none; color: var(--ink); text-align: left; padding: 7px 10px; font-size: 14px; }\n.hx-side-pin { border: 0; background: none; color: var(--ink-3); padding: 4px 8px; opacity: 0; font-size: 14px; }\n.hx-side-thread:hover .hx-side-pin { opacity: 1; }\n.hx-side-state { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); flex: none; animation: pulse 1.4s ease-in-out infinite; }\n@media (prefers-reduced-motion: reduce) { .hx-side-state { animation: none; } }\n\n/* The prototype's sidebar entries are links; the live ones are buttons, so take the browser's chrome off them. */\n.hx-side button { background: none; border: 0; text-align: left; font: inherit; color: inherit; }\n.hx-side .hx-side-new, .hx-side .hx-side-item { width: 100%; }\n.hx-side .hx-side-item.active { background: var(--line); color: var(--ink); }\n.hx-side .hx-side-new { white-space: nowrap; }\n";
+    module2.exports = "/* The app fills the frame's centre; the prototype's own layout does the rest. */\nhtml, body { height: 100%; }\n.hx-app { height: 100vh; width: 100%; background: var(--bg); color: var(--ink); overflow: hidden; }\n.hx-app .hx-shell { height: 100vh; }\n.hx-loading, .hx-boot { height: 100vh; display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--ink-3); font: 15px var(--font); background: var(--bg); }\n.hx-boot { color: #8a8780; }\n.hx-app-error { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 80; margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--ink); color: var(--bg); font-size: 13px; max-width: 80vw; }\n.hx-side-empty { color: var(--ink-3); font-size: 13px; padding: 6px 10px; margin: 0; }\n.hx-side-thread { display: flex; align-items: center; border-radius: 9px; min-width: 0; }\n.hx-side-thread:hover, .hx-side-thread.active { background: var(--line); }\n.hx-side-thread-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: 0; background: none; color: var(--ink); text-align: left; padding: 7px 10px; font-size: 14px; }\n.hx-side-pin { border: 0; background: none; color: var(--ink-3); padding: 4px 8px; opacity: 0; font-size: 14px; }\n.hx-side-thread:hover .hx-side-pin { opacity: 1; }\n.hx-side-state { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); flex: none; animation: pulse 1.4s ease-in-out infinite; }\n@media (prefers-reduced-motion: reduce) { .hx-side-state { animation: none; } }\n\n/* The prototype's sidebar entries are links; the live ones are buttons, so take the browser's chrome off them. */\n.hx-side button { background: none; border: 0; text-align: left; font: inherit; color: inherit; }\n.hx-side .hx-side-new, .hx-side .hx-side-item { width: 100%; }\n.hx-side .hx-side-item.active { background: var(--line); color: var(--ink); }\n.hx-side .hx-side-new { white-space: nowrap; }\n/* The first application panel: the role Hax is packing and the browser tab it opened. */\n.hx-walk { position: fixed; right: 22px; bottom: 22px; z-index: 70; width: min(380px, calc(100vw - 44px)); padding: 18px 18px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: var(--shadow); }\n.hx-walk-head { display: flex; align-items: center; justify-content: space-between; }\n.hx-walk-kicker { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }\n.hx-walk h2 { font-size: 20px; margin: 8px 0 2px; }\n.hx-walk p { font-size: 14px; color: var(--ink-2); line-height: 1.5; }\n.hx-walk-note { color: var(--ink-3); font-size: 13px; }\n";
   }
 });
 
@@ -12204,7 +12204,7 @@ function fill(reads = {}) {
         role: r?.role ?? "",
         why: s.step ?? "",
         when: s.due ? "By " + String(s.due).slice(0, 10) : "When you can",
-        answers: go ? ["Go ahead", "Not now"] : ["I have done it", "Remind me"],
+        answers: go ? ["Send it", "Later", "Not this one"] : ["I have done it", "Remind me"],
         app_id: s.app_id,
         track: r?.track ?? "career"
       };
@@ -12618,23 +12618,8 @@ var import_react11 = __toESM(require("react"), 1);
 var import_framer_motion9 = require("framer-motion");
 var ease2 = [0.2, 0.7, 0.2, 1];
 var FIRST_KEY = "haxjobs.setup.first.v1";
-var firstChoices = () => {
-  try {
-    return JSON.parse(globalThis.localStorage?.getItem(FIRST_KEY) ?? "{}") || {};
-  } catch {
-    return {};
-  }
-};
-var keepChoice = (appId, how) => {
-  try {
-    const all = firstChoices();
-    all[appId] = { how, at: (/* @__PURE__ */ new Date()).toISOString() };
-    globalThis.localStorage?.setItem(FIRST_KEY, JSON.stringify(all));
-  } catch {
-  }
-};
 var answersOf = (view) => Object.fromEntries(Object.entries(view?.answers ?? {}).map(([k, v]) => [k, v && typeof v === "object" && "value" in v ? v.value : v]));
-function Welcome({ view, onAnswer, onDeck, onFinish, onSkip, busy, error, theme = "dark" }) {
+function Welcome({ view, onAnswer, onFinish, onSkip, busy, error, theme = "dark", onUpload, onStartRead }) {
   const flow = view && view.flow || {};
   const panels = flow.questions ?? [];
   const PATHS = (flow.paths ?? []).map((p) => ({ id: p.id, title: p.title, note: p.note, first: p.first ?? [], qs: p.questions ?? [] }));
@@ -12645,12 +12630,12 @@ function Welcome({ view, onAnswer, onDeck, onFinish, onSkip, busy, error, theme 
   const path = PATHS.find((p) => p.id === a.path);
   const screens = (0, import_react11.useMemo)(() => {
     const qs = (path?.qs ?? []).filter((q) => !q.when || (q.when.equals ?? []).includes(a[q.when.key]));
-    return ["hello", "path", "name", "where", "rtw", ...qs.map((q) => q.key), "done", "want", "when", "doors", "understood", "may", "deck"];
+    return ["hello", "path", "name", "where", "rtw", ...qs.map((q) => q.key), "done", "want", "when", "doors", "understood", "may"];
   }, [path, a]);
   const at = Math.min(step, screens.length - 1);
   const s = screens[at];
   const pct = Math.round(at / (screens.length - 1) * 100);
-  const markState = s === "deck" ? "needs" : busy ? "working" : "idle";
+  const markState = busy ? "working" : "idle";
   (0, import_react11.useEffect)(() => {
     if (view?.next === "hello" && !(view?.answers && Object.keys(view.answers).length)) {
       try {
@@ -12664,10 +12649,10 @@ function Welcome({ view, onAnswer, onDeck, onFinish, onSkip, busy, error, theme 
     const fromView = answersOf(view);
     const chosen = PATHS.find((p) => p.id === fromView.path);
     const qs = (chosen?.qs ?? []).filter((q) => !q.when || (q.when.equals ?? []).includes(fromView[q.when.key]));
-    const list = ["hello", "path", "name", "where", "rtw", ...qs.map((q) => q.key), "done", "want", "when", "doors", "understood", "may", "deck"];
+    const list = ["hello", "path", "name", "where", "rtw", ...qs.map((q) => q.key), "done", "want", "when", "doors", "understood", "may"];
     const next = view?.next ? list.indexOf(view.next) : -1;
     if (next >= 0) setStep(next);
-    setA((x) => ({ ...fromView, ...x.name ? { name: x.name } : {} }));
+    setA((x) => ({ ...fromView, ...!fromView.want && x.want?.length ? { want: x.want } : {}, ...x.name ? { name: x.name } : {} }));
     booted.current = true;
   }, [view?.next, view?.at]);
   const go = (d = 1) => {
@@ -12677,7 +12662,11 @@ function Welcome({ view, onAnswer, onDeck, onFinish, onSkip, busy, error, theme 
   const set = (k, v) => setA((x) => ({ ...x, [k]: v }));
   const save = async (key, value) => {
     set(key, value);
-    if (key === "path") set("want", (PATHS.find((p) => p.id === value)?.first ?? []).filter((id) => WANT.some((w) => w.id === id)));
+    if (key === "path") {
+      const ids = (PATHS.find((p) => p.id === value)?.first ?? []).filter((id) => WANT.some((w) => w.id === id));
+      set("want", ids);
+      if (ids.length) await onAnswer("want", ids);
+    }
     const next = await onAnswer(key, value);
     if (next) {
       const to = screens.indexOf(next);
@@ -12685,6 +12674,17 @@ function Welcome({ view, onAnswer, onDeck, onFinish, onSkip, busy, error, theme 
         setDir(1);
         setStep(to);
       }
+    }
+  };
+  const saveOnly = async (key, value) => {
+    set(key, value);
+    return onAnswer(key, value);
+  };
+  const finishMay = async () => {
+    try {
+      await save("may", true);
+      await onFinish?.();
+    } catch {
     }
   };
   const saveMany = async (pairs) => {
@@ -12710,7 +12710,7 @@ function Welcome({ view, onAnswer, onDeck, onFinish, onSkip, busy, error, theme 
     }
   };
   const toggleWant = (id) => setA((x) => ({ ...x, want: x.want?.includes(id) ? x.want.filter((v) => v !== id) : [...x.want ?? [], id] }));
-  return /* @__PURE__ */ import_react11.default.createElement("div", { className: "ob2", "data-theme": theme }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "ob2-bar" }, /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.motion.span, { animate: { width: `${pct}%` }, transition: { duration: 0.4, ease: ease2 } })), /* @__PURE__ */ import_react11.default.createElement("header", { className: "ob2-top" }, at > 0 && s !== "deck" ? /* @__PURE__ */ import_react11.default.createElement("button", { className: "hx-icon-btn", onClick: () => go(-1), "aria-label": "Back" }, /* @__PURE__ */ import_react11.default.createElement(Icon, { name: "back" })) : /* @__PURE__ */ import_react11.default.createElement("span", { style: { width: 32 } }), /* @__PURE__ */ import_react11.default.createElement("span", { className: "grow" }), /* @__PURE__ */ import_react11.default.createElement("button", { className: "ob2-skip", onClick: () => onSkip?.() }, "Finish later")), /* @__PURE__ */ import_react11.default.createElement("div", { className: "ob2-stage" }, /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.motion.div, { className: "ob2-mark", layout: true }, /* @__PURE__ */ import_react11.default.createElement(HaxMark, { key: markState, size: s === "hello" ? 72 : 40, state: markState })), /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.AnimatePresence, { mode: "wait", custom: dir }, /* @__PURE__ */ import_react11.default.createElement(
+  return /* @__PURE__ */ import_react11.default.createElement("div", { className: "ob2", "data-theme": theme }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "ob2-bar" }, /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.motion.span, { animate: { width: `${pct}%` }, transition: { duration: 0.4, ease: ease2 } })), /* @__PURE__ */ import_react11.default.createElement("header", { className: "ob2-top" }, at > 0 ? /* @__PURE__ */ import_react11.default.createElement("button", { className: "hx-icon-btn", onClick: () => go(-1), "aria-label": "Back" }, /* @__PURE__ */ import_react11.default.createElement(Icon, { name: "back" })) : /* @__PURE__ */ import_react11.default.createElement("span", { style: { width: 32 } }), /* @__PURE__ */ import_react11.default.createElement("span", { className: "grow" }), /* @__PURE__ */ import_react11.default.createElement("button", { className: "ob2-skip", onClick: () => onSkip?.() }, "Finish later")), /* @__PURE__ */ import_react11.default.createElement("div", { className: "ob2-stage" }, /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.motion.div, { className: "ob2-mark", layout: true }, /* @__PURE__ */ import_react11.default.createElement(HaxMark, { key: markState, size: s === "hello" ? 72 : 40, state: markState })), /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.AnimatePresence, { mode: "wait", custom: dir }, /* @__PURE__ */ import_react11.default.createElement(
     import_framer_motion9.motion.div,
     {
       key: s,
@@ -12721,7 +12721,7 @@ function Welcome({ view, onAnswer, onDeck, onFinish, onSkip, busy, error, theme 
       exit: { opacity: 0, x: -40 * dir },
       transition: { duration: 0.24, ease: ease2 }
     },
-    /* @__PURE__ */ import_react11.default.createElement(Screen, { s, a, set, save, saveMany, toggleWant, path, next: () => go(1), edit, view, flow, panels, paths: PATHS, want: WANT, onDeck, onFinish, busy, error })
+    /* @__PURE__ */ import_react11.default.createElement(Screen, { s, a, set, save, saveOnly, saveMany, toggleWant, path, next: () => go(1), edit, view, flow, panels, paths: PATHS, want: WANT, onFinish: finishMay, onSkip, onUpload, onStartRead, busy, error })
   ))));
 }
 function Choice({ options, value, onPick, big }) {
@@ -12735,7 +12735,65 @@ function Next({ onClick, disabled, children = "Next" }) {
   return /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.motion.button, { whileTap: { scale: 0.97 }, className: "ob2-next", disabled, onClick }, children);
 }
 var optionName = (q, v) => (q?.options ?? []).find((o) => (typeof o === "string" ? o : o.id) === v)?.name ?? (typeof v === "string" ? v : "");
-function Screen({ s, a, set, save, saveMany, toggleWant, path, next, edit, view, flow, panels, paths, want, onDeck, onFinish, busy, error }) {
+function Done({ a, set, save, saveOnly, saveMany, next, onUpload, onStartRead }) {
+  const [mode, setMode] = (0, import_react11.useState)(a.cv && a.cv !== "later" ? "reading" : a.linkedin ? "reading" : a.last_role ? "beginner" : "choose");
+  const [link, setLink] = (0, import_react11.useState)(a.linkedin ?? "");
+  const [job, setJob] = (0, import_react11.useState)(a.last_role ?? "");
+  const [did, setDid] = (0, import_react11.useState)(a.did_what ?? "");
+  const [proud, setProud] = (0, import_react11.useState)(a.proud_of ?? "");
+  const [busy, setBusy] = (0, import_react11.useState)(false);
+  const [error, setError] = (0, import_react11.useState)(null);
+  const upload = async (file) => {
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const stored = await onUpload(file);
+      await saveOnly("cv", stored);
+      await onStartRead?.("onboard_read");
+      setMode("reading");
+    } catch (e) {
+      setError(String(e?.message ?? e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const useLink = async () => {
+    if (!/linkedin\.com\//i.test(link)) {
+      setError("Paste your LinkedIn link, like linkedin.com/in/your-name.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await saveOnly("linkedin", link);
+      await onStartRead?.("onboard_linkedin");
+      setMode("reading");
+    } catch (e) {
+      setError(String(e?.message ?? e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const beginner = async () => {
+    if (!job.trim()) {
+      setError("Your last job, school or project is the one thing Hax needs.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await saveMany([["last_role", job], ["did_what", did], ["proud_of", proud]]);
+      next();
+    } catch (e) {
+      setError(String(e?.message ?? e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("h1", null, "What have you done so far?"), /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-why" }, "A CV or LinkedIn is quickest. I read it and carry on; you can also answer three questions."), mode === "choose" && /* @__PURE__ */ import_react11.default.createElement("div", { className: "ob2-cards" }, /* @__PURE__ */ import_react11.default.createElement("label", { className: "ob2-pick", style: { cursor: "pointer" } }, /* @__PURE__ */ import_react11.default.createElement("span", null, "Upload my CV"), /* @__PURE__ */ import_react11.default.createElement("small", null, "PDF, Word or text"), /* @__PURE__ */ import_react11.default.createElement("input", { type: "file", accept: ".pdf,.doc,.docx,.txt,.md,application/pdf", style: { display: "none" }, onChange: (e) => upload(e.target.files?.[0]) })), /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.motion.button, { whileHover: { y: -2 }, whileTap: { scale: 0.97 }, className: "ob2-pick", onClick: () => setMode("linkedin") }, /* @__PURE__ */ import_react11.default.createElement("span", null, "Use my LinkedIn"), /* @__PURE__ */ import_react11.default.createElement("small", null, "Paste the link")), /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.motion.button, { whileHover: { y: -2 }, whileTap: { scale: 0.97 }, className: "ob2-pick", onClick: () => setMode("beginner") }, /* @__PURE__ */ import_react11.default.createElement("span", null, "I don't have one"), /* @__PURE__ */ import_react11.default.createElement("small", null, "Three quick questions instead"))), mode === "linkedin" && /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("input", { className: "ob2-input", placeholder: "https://www.linkedin.com/in/your-name", value: link, onChange: (e) => setLink(e.target.value), autoFocus: true }), /* @__PURE__ */ import_react11.default.createElement("div", { className: "row", style: { gap: 8 } }, /* @__PURE__ */ import_react11.default.createElement(Next, { onClick: useLink, disabled: busy || !link.trim() }, busy ? "Saving\u2026" : "Read it"), /* @__PURE__ */ import_react11.default.createElement("button", { className: "ob2-skip", onClick: () => setMode("choose") }, "Back"))), mode === "beginner" && /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("input", { className: "ob2-input", placeholder: "Your last job, school or project", value: job, onChange: (e) => setJob(e.target.value), autoFocus: true }), /* @__PURE__ */ import_react11.default.createElement("input", { className: "ob2-input", placeholder: "What did you do there?", value: did, onChange: (e) => setDid(e.target.value) }), /* @__PURE__ */ import_react11.default.createElement("input", { className: "ob2-input", placeholder: "Anything you're proud of? (optional)", value: proud, onChange: (e) => setProud(e.target.value) }), /* @__PURE__ */ import_react11.default.createElement(Next, { onClick: beginner, disabled: busy || !job.trim() }, busy ? "Saving\u2026" : "Next")), mode === "reading" && /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-read" }, /* @__PURE__ */ import_react11.default.createElement(Icon, { name: "check", size: 16 }), " ", a.linkedin ? "I have your LinkedIn" : "I have your CV", ". Hax is reading it now."), /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-why" }, "You can carry on; what I find goes into your record as it reads."), /* @__PURE__ */ import_react11.default.createElement(Next, { onClick: next }, "Next")), error ? /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-why", role: "alert" }, error) : null);
+}
+function Screen({ s, a, set, save, saveOnly, saveMany, toggleWant, path, next, edit, view, flow, panels, paths, want, onDeck, onFinish, onSkip, onUpload, onStartRead, busy, error }) {
   const copy = flow.copy || {};
   const pickThen = (k) => (v) => {
     set(k, v);
@@ -12754,10 +12812,7 @@ function Screen({ s, a, set, save, saveMany, toggleWant, path, next, edit, view,
     if (!q.options || !q.options.length) return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-kicker" }, path.title), /* @__PURE__ */ import_react11.default.createElement("h1", null, q.question), /* @__PURE__ */ import_react11.default.createElement("input", { className: "ob2-input", placeholder: q.placeholder ?? "YYYY-MM-DD", value: a[q.key] ?? "", onChange: (e) => set(q.key, e.target.value), autoFocus: true }), /* @__PURE__ */ import_react11.default.createElement(Next, { onClick: () => save(q.key, a[q.key]), disabled: !a[q.key] }, "Next"));
     return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-kicker" }, path.title), /* @__PURE__ */ import_react11.default.createElement("h1", null, q.question), /* @__PURE__ */ import_react11.default.createElement(Choice, { options: q.options, value: a[q.key], onPick: pickThen(q.key) }));
   }
-  if (s === "done") {
-    const done = a.cv || a.last_role || a.linkedin;
-    return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("h1", null, copy.done?.title ?? "What have you done so far?"), /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-why" }, "A CV is quickest, but you can add it later. I will ask as we go."), done ? /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-read" }, /* @__PURE__ */ import_react11.default.createElement(Icon, { name: "check", size: 16 }), " Noted. I will use it as we go.") : /* @__PURE__ */ import_react11.default.createElement("div", { className: "ob2-cards" }, /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.motion.button, { whileHover: { y: -2 }, whileTap: { scale: 0.97 }, className: "ob2-pick", onClick: () => save("cv", "later") }, /* @__PURE__ */ import_react11.default.createElement("span", null, "I don't have one"), /* @__PURE__ */ import_react11.default.createElement("small", null, "Carry on, and add it later")), /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.motion.button, { whileHover: { y: -2 }, whileTap: { scale: 0.97 }, className: "ob2-pick", onClick: () => save("cv", "later") }, /* @__PURE__ */ import_react11.default.createElement("span", null, "Skip for now"), /* @__PURE__ */ import_react11.default.createElement("small", null, "You can add it on You"))), done ? /* @__PURE__ */ import_react11.default.createElement(Next, { onClick: next }, "Next") : null);
-  }
+  if (s === "done") return /* @__PURE__ */ import_react11.default.createElement(Done, { a, set, save, saveOnly, saveMany, next, onUpload, onStartRead });
   if (s === "want") {
     const toggle = toggleWant;
     return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("h1", null, copy.want?.title ?? "What kind of work should I look for?"), /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-why" }, copy.want?.why ?? "Pick any. I've marked the ones your answers point to."), /* @__PURE__ */ import_react11.default.createElement("div", { className: "ob2-chips wrap" }, want.map((w) => /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.motion.button, { key: w.id, layout: true, whileTap: { scale: 0.96 }, className: `ob2-chip ${a.want?.includes(w.id) ? "on" : ""}`, onClick: () => toggle(w.id) }, a.want?.includes(w.id) && /* @__PURE__ */ import_react11.default.createElement(Icon, { name: "check", size: 14 }), w.name)), /* @__PURE__ */ import_react11.default.createElement("button", { className: "ob2-chip ghost", onClick: () => set("want", (path?.first ?? []).filter((id) => want.some((w) => w.id === id))) }, "Help me decide")), /* @__PURE__ */ import_react11.default.createElement(Next, { onClick: () => save("want", a.want), disabled: !a.want?.length }, "Next"));
@@ -12786,110 +12841,8 @@ function Screen({ s, a, set, save, saveMany, toggleWant, path, next, edit, view,
     if (items.length) rows.push([`From what you told me: ${items.length} things in your record`, "done"]);
     return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("h1", null, copy.understood?.title ?? "Here's what I understood."), /* @__PURE__ */ import_react11.default.createElement("div", { className: "ob2-rows" }, rows.map(([t, id], i) => /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.motion.div, { key: i, className: "ob2-row", initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, transition: { delay: i * 0.06 } }, /* @__PURE__ */ import_react11.default.createElement(Icon, { name: "check", size: 16 }), /* @__PURE__ */ import_react11.default.createElement("span", { className: "grow" }, t), /* @__PURE__ */ import_react11.default.createElement("button", { className: "st-btn", onClick: () => edit(id) }, "Edit")))), /* @__PURE__ */ import_react11.default.createElement(Next, { onClick: () => save("understood", true) }, "That's right"), error ? /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-why", role: "alert" }, error) : null);
   }
-  if (s === "may") return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("h1", null, copy.may?.title ?? "I'll ask before I do anything."), /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-lead" }, copy.may?.lead ?? "I won't send or apply for anything without your yes. You can let me do more later, on your profile."), /* @__PURE__ */ import_react11.default.createElement("div", { className: "ob2-rows" }, ["Apply for roles", "Message people", "Chase employers"].map((t, i) => /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.motion.div, { key: t, className: "ob2-row", initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, transition: { delay: i * 0.06 } }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "grow" }, t), /* @__PURE__ */ import_react11.default.createElement("span", { className: "muted" }, "Ask me first")))), /* @__PURE__ */ import_react11.default.createElement(Next, { onClick: () => save("may", true) }, copy.may?.cta ?? "Show me my first three"), error ? /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-why", role: "alert" }, error) : null);
-  if (s === "deck") return /* @__PURE__ */ import_react11.default.createElement(FirstThree, { view, onDeck, onFinish, busy, error });
+  if (s === "may") return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("h1", null, copy.may?.title ?? "I'll ask before I do anything."), /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-lead" }, copy.may?.lead ?? "I won't send or apply for anything without your yes. You can let me do more later, on your profile."), /* @__PURE__ */ import_react11.default.createElement("div", { className: "ob2-rows" }, ["Apply for roles", "Message people", "Chase employers"].map((t, i) => /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.motion.div, { key: t, className: "ob2-row", initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, transition: { delay: i * 0.06 } }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "grow" }, t), /* @__PURE__ */ import_react11.default.createElement("span", { className: "muted" }, "Ask me first")))), /* @__PURE__ */ import_react11.default.createElement(Next, { onClick: onFinish, disabled: busy }, busy ? "Finishing\u2026" : copy.may?.cta ?? "Finish setup"), error ? /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-why", role: "alert" }, error) : null);
   return null;
-}
-function FirstThree({ view, onDeck, onFinish, busy, error }) {
-  const picks = (view?.first?.roles ?? []).map((r) => ({ ...r, line: r.line?.name ?? r.line ?? lines.find((l) => l.id === lineOf(r.role))?.name ?? "" }));
-  const kept = firstChoices();
-  const [finding, setFinding] = (0, import_react11.useState)(picks.length > 0);
-  const [gone, setGone] = (0, import_react11.useState)(() => picks.filter((p) => kept[p.app_id]).map((p) => p.app_id));
-  const [last, setLast] = (0, import_react11.useState)(null);
-  (0, import_react11.useEffect)(() => {
-    if (!finding) return void 0;
-    const t = setTimeout(() => setFinding(false), 1200);
-    return () => clearTimeout(t);
-  }, [finding]);
-  const left = picks.filter((p) => !gone.includes(p.app_id));
-  const answer = (p, how) => {
-    if (gone.includes(p.app_id)) return;
-    keepChoice(p.app_id, how);
-    setGone((g) => [...g, p.app_id]);
-    setLast({ p, how });
-    onDeck?.(p, how);
-  };
-  if (finding) return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("h1", null, "Finding your first three\u2026"), /* @__PURE__ */ import_react11.default.createElement("div", { className: "ob2-steps" }, ["Searching near " + (view?.answers?.place?.value || "you"), "Checking each one can take you on", "Picking the best fits"].map((t, i) => /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.motion.p, { key: t, initial: { opacity: 0, x: -6 }, animate: { opacity: 1, x: 0 }, transition: { delay: i * 0.3 }, className: i === 2 ? "hx-scan" : "" }, t))));
-  return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("h1", null, left.length ? "Your first three." : "That's me set up."), /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-lead" }, left.length ? "Swipe right to go ahead, left for not now, down if it is never your kind of thing." : "I'll keep looking and tell you when something needs you."), /* @__PURE__ */ import_react11.default.createElement("div", { className: "dk" }, /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.AnimatePresence, null, left.slice(0, 3).reverse().map((p, i, arr) => {
-    const depth = arr.length - 1 - i;
-    return /* @__PURE__ */ import_react11.default.createElement(DeckCard, { key: p.app_id, p, depth, top: depth === 0, onAnswer: (how) => answer(p, how) });
-  }))), /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.AnimatePresence, { mode: "wait" }, last && /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.motion.p, { key: last.p.app_id, className: "ob2-receipt", initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0 } }, last.p.company, ": ", { right: "I'll get it ready. Nothing is sent without you.", left: "Saved for later.", down: "Got it. I won't show you that kind again." }[last.how])), !left.length && /* @__PURE__ */ import_react11.default.createElement(Next, { onClick: onFinish, disabled: busy }, "Go to Today"), error ? /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-why", role: "alert" }, error) : null);
-}
-function DeckCard({ p, depth, top, onAnswer }) {
-  const x = (0, import_framer_motion9.useMotionValue)(0);
-  const y = (0, import_framer_motion9.useMotionValue)(0);
-  const rotate = (0, import_framer_motion9.useTransform)(x, [-220, 220], [-8, 8]);
-  const yes = (0, import_framer_motion9.useTransform)(x, [30, 120], [0, 1]);
-  const no = (0, import_framer_motion9.useTransform)(x, [-120, -30], [1, 0]);
-  const never = (0, import_framer_motion9.useTransform)(y, [30, 120], [0, 1]);
-  const [peek, setPeek] = (0, import_react11.useState)(false);
-  const [out, setOut] = (0, import_react11.useState)(null);
-  const [hidden, setHidden] = (0, import_react11.useState)(false);
-  (0, import_react11.useEffect)(() => {
-    if (!out) return void 0;
-    const t = setTimeout(() => setHidden(true), 450);
-    return () => clearTimeout(t);
-  }, [out]);
-  const fly = (how) => {
-    if (out) return;
-    setOut(how);
-    const to = { right: { x: 520 }, left: { x: -520 }, down: { y: 420 } }[how];
-    if (to.x) (0, import_framer_motion9.animate)(x, to.x, { duration: 0.28, ease: ease2 });
-    else (0, import_framer_motion9.animate)(y, to.y, { duration: 0.28, ease: ease2 });
-    setTimeout(() => onAnswer(how), 220);
-  };
-  (0, import_react11.useEffect)(() => {
-    if (!top || out) return void 0;
-    const k = (e) => {
-      if (e.key === "ArrowRight") fly("right");
-      if (e.key === "ArrowLeft") fly("left");
-      if (e.key === "ArrowDown") fly("down");
-    };
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  });
-  let hover;
-  return /* @__PURE__ */ import_react11.default.createElement(
-    import_framer_motion9.motion.div,
-    {
-      className: "dk-slot",
-      style: { zIndex: out ? 0 : 10 - depth, pointerEvents: out ? "none" : "auto", visibility: hidden ? "hidden" : "visible" },
-      initial: { scale: 0.9, opacity: 0, y: 20 },
-      animate: { scale: 1 - depth * 0.04, opacity: 1 - depth * 0.15, y: depth * 12 },
-      exit: { opacity: 0, transition: { duration: 0.18 } },
-      transition: { type: "spring", stiffness: 380, damping: 32 }
-    },
-    /* @__PURE__ */ import_react11.default.createElement(
-      import_framer_motion9.motion.div,
-      {
-        className: "dk-card",
-        style: { x, y, rotate },
-        drag: top && !out,
-        dragSnapToOrigin: !out,
-        dragElastic: 0.6,
-        onDragEnd: (e, info) => {
-          if (info.offset.x > 110 || info.velocity.x > 600) fly("right");
-          else if (info.offset.x < -110 || info.velocity.x < -600) fly("left");
-          else if (info.offset.y > 110 || info.velocity.y > 600) fly("down");
-        },
-        onHoverStart: () => {
-          if (top) hover = setTimeout(() => setPeek(true), 400);
-        },
-        onHoverEnd: () => {
-          clearTimeout(hover);
-          setPeek(false);
-        }
-      },
-      /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.motion.span, { className: "dk-tag yes", style: { opacity: yes } }, "Go ahead"),
-      /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.motion.span, { className: "dk-tag no", style: { opacity: no } }, "Not now"),
-      /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.motion.span, { className: "dk-tag never", style: { opacity: never } }, "Never this kind"),
-      /* @__PURE__ */ import_react11.default.createElement("div", { className: "dk-line" }, p.line),
-      /* @__PURE__ */ import_react11.default.createElement("div", { className: "dk-co" }, p.company),
-      /* @__PURE__ */ import_react11.default.createElement("div", { className: "dk-role" }, p.role),
-      /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.AnimatePresence, null, peek && /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.motion.div, { className: "dk-peek", initial: { height: 0, opacity: 0 }, animate: { height: "auto", opacity: 1 }, exit: { height: 0, opacity: 0 } }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "st-mini" }, /* @__PURE__ */ import_react11.default.createElement("span", null, "Why"), /* @__PURE__ */ import_react11.default.createElement("span", null, p.why || "It matches work you have done")), /* @__PURE__ */ import_react11.default.createElement("div", { className: "st-mini" }, /* @__PURE__ */ import_react11.default.createElement("span", null, "CV"), /* @__PURE__ */ import_react11.default.createElement("span", null, "Your main CV, tailored")), /* @__PURE__ */ import_react11.default.createElement("div", { className: "st-mini" }, /* @__PURE__ */ import_react11.default.createElement("span", null, "Checks"), /* @__PURE__ */ import_react11.default.createElement("span", null, "Right to work, place and hours pass")))),
-      top && /* @__PURE__ */ import_react11.default.createElement("div", { className: "dk-btns" }, /* @__PURE__ */ import_react11.default.createElement("button", { className: "st-btn", onClick: () => fly("left") }, "Not now"), /* @__PURE__ */ import_react11.default.createElement("button", { className: "st-btn quiet", onClick: () => fly("down") }, "Never"), /* @__PURE__ */ import_react11.default.createElement("button", { className: "st-btn primary", onClick: () => fly("right") }, "Go ahead"))
-    )
-  );
 }
 
 // app/LiveThread.jsx
@@ -13058,7 +13011,7 @@ async function loadOnboarding() {
 }
 
 // app/LiveThread.jsx
-function LiveThread({ thread, useChat, useSession, inputActions, onRefresh }) {
+function LiveThread({ thread, useChat, useSession, inputActions, onRefresh, onWalk }) {
   const order = useChat ? useChat((s) => s.order) : [];
   const nodes = useChat ? useChat((s) => s.nodes) : null;
   const running = useSession ? useSession((s) => s.running) : false;
@@ -13081,7 +13034,7 @@ function LiveThread({ thread, useChat, useSession, inputActions, onRefresh }) {
   const onCard = (it, answer) => {
     if (!it?.app_id) return;
     const a = String(answer).toLowerCase();
-    const call = /send|go ahead|apply/.test(a) ? op({ op: "prepare_role", app_id: it.app_id }).catch((e) => console.warn("haxjobs: could not prepare the role", e)) : /not this|never/.test(a) ? op({ op: "not_for_me", app_id: it.app_id }).catch((e) => console.warn("haxjobs: could not put the role aside", e)) : op({ op: "later", app_id: it.app_id, reason: "From Today" }).catch((e) => console.warn("haxjobs: could not keep the role", e));
+    const call = /send|go ahead|apply/.test(a) ? op({ op: "walk_application", app_id: it.app_id }).then((out) => onWalk?.(it, out)).catch((e) => console.warn("haxjobs: could not prepare the role", e)) : /not this|never/.test(a) ? op({ op: "not_for_me", app_id: it.app_id }).catch((e) => console.warn("haxjobs: could not put the role aside", e)) : /done|remind/.test(a) ? Promise.resolve() : op({ op: "later", app_id: it.app_id, reason: "From Today" }).catch((e) => console.warn("haxjobs: could not keep the role", e));
     void call.then(() => onRefresh?.()).catch(() => {
     });
   };
@@ -13162,6 +13115,7 @@ function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, useSess
   const [busy, setBusy] = (0, import_react13.useState)(false);
   const [error, setError] = (0, import_react13.useState)(null);
   const [pins, setPins] = (0, import_react13.useState)(pinsOf);
+  const [walk, setWalk] = (0, import_react13.useState)(null);
   const sessList = useSessions ? useSessions((s) => s) : null;
   const workspaces = useWorkspaces ? useWorkspaces((s) => s) : null;
   const statuses = useSessionStatus ? useSessionStatus((s) => s) : null;
@@ -13201,24 +13155,49 @@ function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, useSess
       throw e;
     }
   };
-  const deckAnswer = async (role, how) => {
-    setError(null);
+  const uploadDoc = async (file) => {
+    const base64 = await new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result).split(",")[1] ?? "");
+      r.onerror = () => reject(r.error ?? new Error("the file could not be read"));
+      r.readAsDataURL(file);
+    });
+    const res = await fetch("/haxjobs/document", { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ name: file.name, base64, what: "CV" }) });
+    const body = await res.json().catch(() => null);
+    if (!res.ok || body?.ok === false) throw new Error(body?.error || "the CV could not be saved");
+    return body.document?.stored ?? body.document?.name;
+  };
+  const startRead = async (name) => {
     try {
-      if (how === "right") await op({ op: "onboard_pack", app_id: role.app_id });
-      else if (how === "left") await op({ op: "later", app_id: role.app_id, reason: "Not now (the owner, from the setup deck)" });
-      else await op({ op: "never_kind", app_id: role.app_id, reason: "Never this kind (the owner, from the setup deck)" });
-      const view = await loadOnboarding();
-      setSetup(view);
+      await op({ op: name });
     } catch (e) {
       setError(String(e?.message ?? e));
+    }
+  };
+  const walkThrough = (role, out) => {
+    setWalk({ ...role, sessionId: out?.sessionId ?? null });
+    if (role?.url) {
+      try {
+        globalThis.open?.(role.url, "_blank", "noopener");
+      } catch {
+      }
     }
   };
   const finish = async () => {
     setBusy(true);
     setError(null);
     try {
+      const answers = setup?.answers ?? {};
       await op({ op: "onboard_finish" });
-      await reload();
+      const next = await reload();
+      if (!answers.cv && !answers.linkedin && !next.onboarding?.first?.roles?.length) {
+        const out = await op({ op: "onboard_first" });
+        if (out.sessionId) onSelect?.(out.sessionId);
+        setTimeout(() => {
+          reload().catch(() => {
+          });
+        }, 12e3);
+      }
     } catch (e) {
       setError(String(e?.message ?? e));
     } finally {
@@ -13231,9 +13210,12 @@ function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, useSess
     write(PINS_KEY, JSON.stringify(next));
   };
   if (setup === void 0) return /* @__PURE__ */ import_react13.default.createElement(Frame, { theme, skin }, /* @__PURE__ */ import_react13.default.createElement(Loading, null));
-  if (setup && setup.state !== "done" && !skipped) return /* @__PURE__ */ import_react13.default.createElement(Frame, { theme, skin }, /* @__PURE__ */ import_react13.default.createElement(Welcome, { theme, view: setup, onAnswer: saveAnswer, onDeck: deckAnswer, onFinish: finish, onSkip: () => setSkipped(true), busy, error }));
+  if (setup && setup.state !== "done" && !skipped) return /* @__PURE__ */ import_react13.default.createElement(Frame, { theme, skin }, /* @__PURE__ */ import_react13.default.createElement(Welcome, { theme, view: setup, onAnswer: saveAnswer, onFinish: finish, onSkip: () => setSkipped(true), busy, error, onUpload: uploadDoc, onStartRead: startRead }));
   if (!data) return /* @__PURE__ */ import_react13.default.createElement(Frame, { theme, skin }, /* @__PURE__ */ import_react13.default.createElement(Loading, null));
-  return /* @__PURE__ */ import_react13.default.createElement(Frame, { theme, skin, motion: motion10 }, /* @__PURE__ */ import_react13.default.createElement(ThreadRender.Provider, { value: (thread) => /* @__PURE__ */ import_react13.default.createElement(LiveThread, { thread, useChat, useSession, inputActions, onRefresh: reload }) }, /* @__PURE__ */ import_react13.default.createElement(MemoryRouter, { initialEntries: ["/"] }, /* @__PURE__ */ import_react13.default.createElement(Routes, null, /* @__PURE__ */ import_react13.default.createElement(Route, { path: "/", element: /* @__PURE__ */ import_react13.default.createElement(Shell, { theme, setTheme, chats: rows, currentId, pinned: pins, onPin: pin, need, onSelect, onNew }) }, /* @__PURE__ */ import_react13.default.createElement(Route, { index: true, element: /* @__PURE__ */ import_react13.default.createElement(TodayPage, null) }), /* @__PURE__ */ import_react13.default.createElement(Route, { path: "t/:id", element: /* @__PURE__ */ import_react13.default.createElement(RolePage, null) }), /* @__PURE__ */ import_react13.default.createElement(Route, { path: "p/:id", element: /* @__PURE__ */ import_react13.default.createElement(PersonPage, null) }), /* @__PURE__ */ import_react13.default.createElement(Route, { path: "list/:id", element: /* @__PURE__ */ import_react13.default.createElement(ListPage, null) }), /* @__PURE__ */ import_react13.default.createElement(Route, { path: "line/:id", element: /* @__PURE__ */ import_react13.default.createElement(LinePage, null) }), /* @__PURE__ */ import_react13.default.createElement(Route, { path: "roles", element: /* @__PURE__ */ import_react13.default.createElement(RolesPage, null) }), /* @__PURE__ */ import_react13.default.createElement(Route, { path: "roles/:tab", element: /* @__PURE__ */ import_react13.default.createElement(RolesPage, null) }), /* @__PURE__ */ import_react13.default.createElement(Route, { path: "people", element: /* @__PURE__ */ import_react13.default.createElement(PeoplePage, null) }), /* @__PURE__ */ import_react13.default.createElement(Route, { path: "you", element: /* @__PURE__ */ import_react13.default.createElement(YouPage, { theme, setTheme, skin, setSkin, motionPref: motion10, setMotionPref: setMotion }) }), /* @__PURE__ */ import_react13.default.createElement(Route, { path: "you/:section", element: /* @__PURE__ */ import_react13.default.createElement(YouPage, { theme, setTheme, skin, setSkin, motionPref: motion10, setMotionPref: setMotion }) }))))), error ? /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-app-error", role: "alert" }, error) : null);
+  return /* @__PURE__ */ import_react13.default.createElement(Frame, { theme, skin, motion: motion10 }, /* @__PURE__ */ import_react13.default.createElement(ThreadRender.Provider, { value: (thread) => /* @__PURE__ */ import_react13.default.createElement(LiveThread, { thread, useChat, useSession, inputActions, onRefresh: reload, onWalk: walkThrough }) }, /* @__PURE__ */ import_react13.default.createElement(MemoryRouter, { initialEntries: ["/"] }, /* @__PURE__ */ import_react13.default.createElement(Routes, null, /* @__PURE__ */ import_react13.default.createElement(Route, { path: "/", element: /* @__PURE__ */ import_react13.default.createElement(Shell, { theme, setTheme, chats: rows, currentId, pinned: pins, onPin: pin, need, onSelect, onNew }) }, /* @__PURE__ */ import_react13.default.createElement(Route, { index: true, element: /* @__PURE__ */ import_react13.default.createElement(TodayPage, null) }), /* @__PURE__ */ import_react13.default.createElement(Route, { path: "t/:id", element: /* @__PURE__ */ import_react13.default.createElement(RolePage, null) }), /* @__PURE__ */ import_react13.default.createElement(Route, { path: "p/:id", element: /* @__PURE__ */ import_react13.default.createElement(PersonPage, null) }), /* @__PURE__ */ import_react13.default.createElement(Route, { path: "list/:id", element: /* @__PURE__ */ import_react13.default.createElement(ListPage, null) }), /* @__PURE__ */ import_react13.default.createElement(Route, { path: "line/:id", element: /* @__PURE__ */ import_react13.default.createElement(LinePage, null) }), /* @__PURE__ */ import_react13.default.createElement(Route, { path: "roles", element: /* @__PURE__ */ import_react13.default.createElement(RolesPage, null) }), /* @__PURE__ */ import_react13.default.createElement(Route, { path: "roles/:tab", element: /* @__PURE__ */ import_react13.default.createElement(RolesPage, null) }), /* @__PURE__ */ import_react13.default.createElement(Route, { path: "people", element: /* @__PURE__ */ import_react13.default.createElement(PeoplePage, null) }), /* @__PURE__ */ import_react13.default.createElement(Route, { path: "you", element: /* @__PURE__ */ import_react13.default.createElement(YouPage, { theme, setTheme, skin, setSkin, motionPref: motion10, setMotionPref: setMotion }) }), /* @__PURE__ */ import_react13.default.createElement(Route, { path: "you/:section", element: /* @__PURE__ */ import_react13.default.createElement(YouPage, { theme, setTheme, skin, setSkin, motionPref: motion10, setMotionPref: setMotion }) }))))), walk ? /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-walk", role: "dialog", "aria-label": "Your application" }, /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-walk-head" }, /* @__PURE__ */ import_react13.default.createElement("span", { className: "hx-walk-kicker" }, "Your application"), /* @__PURE__ */ import_react13.default.createElement("button", { className: "hx-icon-btn", "aria-label": "Close", onClick: () => setWalk(null) }, "\u2715")), /* @__PURE__ */ import_react13.default.createElement("h2", null, walk.company), /* @__PURE__ */ import_react13.default.createElement("p", { className: "muted" }, walk.role), /* @__PURE__ */ import_react13.default.createElement("p", null, "The application is open in a new tab. Hax is getting the CV, answers and note ready; nothing is sent until you submit it."), /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-walk-note" }, "When a field asks something Hax does not know, it will ask you in the thread. Answer there and it fills it in."), /* @__PURE__ */ import_react13.default.createElement("div", { className: "row", style: { gap: 8, marginTop: 12 } }, /* @__PURE__ */ import_react13.default.createElement("button", { className: "btn primary", onClick: () => {
+    if (walk.sessionId) onSelect?.(walk.sessionId);
+    setWalk(null);
+  } }, "Open Hax's chat"), /* @__PURE__ */ import_react13.default.createElement("button", { className: "btn quiet", onClick: () => setWalk(null) }, "Not now"))) : null, error ? /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-app-error", role: "alert" }, error) : null);
 }
 function Frame({ theme, skin, motion: motion10 = "Full", children }) {
   return /* @__PURE__ */ import_react13.default.createElement(import_framer_motion10.MotionConfig, { reducedMotion: motion10 === "Off" ? "always" : "user" }, /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-app", "data-theme": theme, "data-skin": skin }, /* @__PURE__ */ import_react13.default.createElement(Style, null), children));

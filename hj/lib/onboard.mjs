@@ -283,16 +283,10 @@ export function finish(root, { now = new Date(), dryRun = false } = {}) {
     const v = rtw.ok ? (rtw.value ?? rtw.object?.values ?? null) : null
     const known = v && ['public_wording', 'route', 'sponsorship_now', 'sponsorship_later', 'uk_residence'].some((k) => v[k] !== undefined && v[k] !== null && v[k] !== '')
     if (!known) problems.push('the gates are not set: person/right-to-work holds no answer; ask the right-to-work question first')
-    // 3. one piece of work appraised (who used it, and whether it is still running), or, for a person who started
-    // with no CV, the three roles setup showed them: the quick depth has no appraised work to point at (Plan 016).
-    const appraised = Object.entries(model.objects ?? {})
-      .filter(([id]) => /^(achievement|project)\//.test(id))
-      .some(([, o]) => (o.values?.details ?? []).some((d) => d.used_by && d.in_production !== undefined && d.in_production !== null))
-    let scoredForFirst = 0
-    try { scoredForFirst = readTimeline(paths(root).timeline).events.filter((e) => e.event === 'role/scored').length } catch { scoredForFirst = 0 }
-    if (!appraised && scoredForFirst < 3) problems.push('no piece of work is appraised yet: one detail needs used_by and in_production (who used it, and whether it still runs), or three scored roles from setup')
+    // 3. The quick depth stops at the person's own record. A CV or LinkedIn may still be reading, and Hax may not have
+    // found a role yet; those happen after setup, in the thread, not as a condition for the person to leave it.
   }
-  // 4. one profile kept
+  // 3. one line of work kept: the search needs a direction even when the record is thin.
   let kept = 0
   try {
     kept = loadProfiles(root).profiles.length
@@ -300,9 +294,14 @@ export function finish(root, { now = new Date(), dryRun = false } = {}) {
   } catch (err) {
     problems.push(`the profiles cannot be read: ${err.message}`)
   }
-  // 5. one real posting scored
-  const scored = readTimeline(paths(root).timeline).events.filter((e) => e.event === 'role/scored').length
-  if (!scored) problems.push('no posting is scored yet: score one real posting with the model (the fit skill)')
+  // 4. the person has something for Hax to work with, or has said they are starting from scratch. The CV may still be
+  // being read; the document itself is enough, and the model build follows in the background.
+  const answers = read(root)?.answers ?? {}
+  const evidence = Object.keys(model?.objects ?? {}).some((id) => /^(experience|education|project|achievement|skill)\//.test(id))
+  const hasDocument = Object.keys(answers).some((k) => k === 'cv' && answers[k]?.value && answers[k].value !== 'later') || (() => { try { return readdirSync(join(root, 'documents')).some((f) => !f.startsWith('.')) } catch { return false } })()
+  const fromScratch = Boolean(answers.last_role?.value || answers.did_what?.value || answers.linkedin?.value || answers.cv?.value === 'later')
+  if (!evidence && !hasDocument && !fromScratch) problems.push('the record has nothing for Hax to work with yet: add a CV, a LinkedIn, or the three quick questions')
+  const scored = (() => { try { return readTimeline(paths(root).timeline).events.filter((e) => e.event === 'role/scored').length } catch { return 0 } })()
   if (problems.length) {
     const err = new Error(`onboard finish: the first session is not finished yet:\n- ${problems.join('\n- ')}`)
     err.problems = problems

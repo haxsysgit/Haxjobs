@@ -15,7 +15,7 @@ const firstChoices = () => { try { return JSON.parse(globalThis.localStorage?.ge
 const keepChoice = (appId, how) => { try { const all = firstChoices(); all[appId] = { how, at: new Date().toISOString() }; globalThis.localStorage?.setItem(FIRST_KEY, JSON.stringify(all)) } catch {} }
 const answersOf = (view) => Object.fromEntries(Object.entries(view?.answers ?? {}).map(([k, v]) => [k, v && typeof v === 'object' && 'value' in v ? v.value : v]))
 
-export function Welcome({ view, onAnswer, onDeck, onFinish, onSkip, busy, error, theme = 'dark' }) {
+export function Welcome({ view, onAnswer, onFinish, onSkip, busy, error, theme = 'dark', onUpload, onStartRead }) {
   const flow = (view && view.flow) || {}
   const panels = flow.questions ?? []
   const PATHS = (flow.paths ?? []).map((p) => ({ id: p.id, title: p.title, note: p.note, first: p.first ?? [], qs: p.questions ?? [] }))
@@ -26,12 +26,12 @@ export function Welcome({ view, onAnswer, onDeck, onFinish, onSkip, busy, error,
   const path = PATHS.find((p) => p.id === a.path)
   const screens = useMemo(() => {
     const qs = (path?.qs ?? []).filter((q) => !q.when || (q.when.equals ?? []).includes(a[q.when.key]))
-    return ['hello', 'path', 'name', 'where', 'rtw', ...qs.map((q) => q.key), 'done', 'want', 'when', 'doors', 'understood', 'may', 'deck']
+    return ['hello', 'path', 'name', 'where', 'rtw', ...qs.map((q) => q.key), 'done', 'want', 'when', 'doors', 'understood', 'may']
   }, [path, a])
   const at = Math.min(step, screens.length - 1)
   const s = screens[at]
   const pct = Math.round((at / (screens.length - 1)) * 100)
-  const markState = s === 'deck' ? 'needs' : busy ? 'working' : 'idle'
+  const markState = busy ? 'working' : 'idle'
 
   useEffect(() => {
     // A setup back at Hello is a new run: swipes kept in this browser belong to an earlier run and would hide its cards.
@@ -42,10 +42,10 @@ export function Welcome({ view, onAnswer, onDeck, onFinish, onSkip, busy, error,
     const fromView = answersOf(view)
     const chosen = PATHS.find((p) => p.id === fromView.path)
     const qs = (chosen?.qs ?? []).filter((q) => !q.when || (q.when.equals ?? []).includes(fromView[q.when.key]))
-    const list = ['hello', 'path', 'name', 'where', 'rtw', ...qs.map((q) => q.key), 'done', 'want', 'when', 'doors', 'understood', 'may', 'deck']
+    const list = ['hello', 'path', 'name', 'where', 'rtw', ...qs.map((q) => q.key), 'done', 'want', 'when', 'doors', 'understood', 'may']
     const next = view?.next ? list.indexOf(view.next) : -1
     if (next >= 0) setStep(next)
-    setA((x) => ({ ...fromView, ...(x.name ? { name: x.name } : {}) }))
+    setA((x) => ({ ...fromView, ...(!fromView.want && x.want?.length ? { want: x.want } : {}), ...(x.name ? { name: x.name } : {}) }))
     booted.current = true
     // The pack moves the card. A local edit stays until its own answer is saved.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -55,10 +55,16 @@ export function Welcome({ view, onAnswer, onDeck, onFinish, onSkip, busy, error,
   const set = (k, v) => setA((x) => ({ ...x, [k]: v }))
   const save = async (key, value) => {
     set(key, value)
-    if (key === 'path') set('want', (PATHS.find((p) => p.id === value)?.first ?? []).filter((id) => WANT.some((w) => w.id === id)))
+    if (key === 'path') {
+      const ids = (PATHS.find((p) => p.id === value)?.first ?? []).filter((id) => WANT.some((w) => w.id === id))
+      set('want', ids)
+      if (ids.length) await onAnswer('want', ids)
+    }
     const next = await onAnswer(key, value)
     if (next) { const to = screens.indexOf(next); if (to >= 0) { setDir(1); setStep(to) } }
   }
+  const saveOnly = async (key, value) => { set(key, value); return onAnswer(key, value) }
+  const finishMay = async () => { try { await save('may', true); await onFinish?.() } catch {} }
   const saveMany = async (pairs) => {
     let next = null
     for (const [key, value] of pairs) { if (value === undefined || value === '') continue; set(key, value); next = await onAnswer(key, value) }
@@ -71,7 +77,7 @@ export function Welcome({ view, onAnswer, onDeck, onFinish, onSkip, busy, error,
     <div className="ob2" data-theme={theme}>
       <div className="ob2-bar"><motion.span animate={{ width: `${pct}%` }} transition={{ duration: 0.4, ease }} /></div>
       <header className="ob2-top">
-        {at > 0 && s !== 'deck' ? <button className="hx-icon-btn" onClick={() => go(-1)} aria-label="Back"><Icon name="back" /></button> : <span style={{ width: 32 }} />}
+        {at > 0 ? <button className="hx-icon-btn" onClick={() => go(-1)} aria-label="Back"><Icon name="back" /></button> : <span style={{ width: 32 }} />}
         <span className="grow" />
         <button className="ob2-skip" onClick={() => onSkip?.()}>Finish later</button>
       </header>
@@ -80,7 +86,7 @@ export function Welcome({ view, onAnswer, onDeck, onFinish, onSkip, busy, error,
         <AnimatePresence mode="wait" custom={dir}>
           <motion.div key={s} className="ob2-card" custom={dir}
             initial={{ opacity: 0, x: 40 * dir }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -40 * dir }} transition={{ duration: 0.24, ease }}>
-            <Screen s={s} a={a} set={set} save={save} saveMany={saveMany} toggleWant={toggleWant} path={path} next={() => go(1)} edit={edit} view={view} flow={flow} panels={panels} paths={PATHS} want={WANT} onDeck={onDeck} onFinish={onFinish} busy={busy} error={error} />
+            <Screen s={s} a={a} set={set} save={save} saveOnly={saveOnly} saveMany={saveMany} toggleWant={toggleWant} path={path} next={() => go(1)} edit={edit} view={view} flow={flow} panels={panels} paths={PATHS} want={WANT} onFinish={finishMay} onSkip={onSkip} onUpload={onUpload} onStartRead={onStartRead} busy={busy} error={error} />
           </motion.div>
         </AnimatePresence>
       </div>
@@ -110,7 +116,78 @@ function Next({ onClick, disabled, children = 'Next' }) {
 
 const optionName = (q, v) => (q?.options ?? []).find((o) => (typeof o === 'string' ? o : o.id) === v)?.name ?? (typeof v === 'string' ? v : '')
 
-function Screen({ s, a, set, save, saveMany, toggleWant, path, next, edit, view, flow, panels, paths, want, onDeck, onFinish, busy, error }) {
+function Done({ a, set, save, saveOnly, saveMany, next, onUpload, onStartRead }) {
+  const [mode, setMode] = useState(a.cv && a.cv !== 'later' ? 'reading' : a.linkedin ? 'reading' : a.last_role ? 'beginner' : 'choose')
+  const [link, setLink] = useState(a.linkedin ?? '')
+  const [job, setJob] = useState(a.last_role ?? '')
+  const [did, setDid] = useState(a.did_what ?? '')
+  const [proud, setProud] = useState(a.proud_of ?? '')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  const upload = async (file) => {
+    if (!file) return
+    setBusy(true); setError(null)
+    try {
+      const stored = await onUpload(file)
+      await saveOnly('cv', stored)
+      await onStartRead?.('onboard_read')
+      setMode('reading')
+    } catch (e) { setError(String(e?.message ?? e)) } finally { setBusy(false) }
+  }
+  const useLink = async () => {
+    if (!/linkedin\.com\//i.test(link)) { setError('Paste your LinkedIn link, like linkedin.com/in/your-name.'); return }
+    setBusy(true); setError(null)
+    try { await saveOnly('linkedin', link); await onStartRead?.('onboard_linkedin'); setMode('reading') } catch (e) { setError(String(e?.message ?? e)) } finally { setBusy(false) }
+  }
+  const beginner = async () => {
+    if (!job.trim()) { setError('Your last job, school or project is the one thing Hax needs.'); return }
+    setBusy(true); setError(null)
+    try { await saveMany([['last_role', job], ['did_what', did], ['proud_of', proud]]); next() } catch (e) { setError(String(e?.message ?? e)) } finally { setBusy(false) }
+  }
+  return (
+    <>
+      <h1>What have you done so far?</h1>
+      <p className="ob2-why">A CV or LinkedIn is quickest. I read it and carry on; you can also answer three questions.</p>
+      {mode === 'choose' && (
+        <div className="ob2-cards">
+          <label className="ob2-pick" style={{ cursor: 'pointer' }}>
+            <span>Upload my CV</span><small>PDF, Word or text</small>
+            <input type="file" accept=".pdf,.doc,.docx,.txt,.md,application/pdf" style={{ display: 'none' }} onChange={(e) => upload(e.target.files?.[0])} />
+          </label>
+          <motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }} className="ob2-pick" onClick={() => setMode('linkedin')}><span>Use my LinkedIn</span><small>Paste the link</small></motion.button>
+          <motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }} className="ob2-pick" onClick={() => setMode('beginner')}><span>I don't have one</span><small>Three quick questions instead</small></motion.button>
+        </div>
+      )}
+      {mode === 'linkedin' && (
+        <>
+          <input className="ob2-input" placeholder="https://www.linkedin.com/in/your-name" value={link} onChange={(e) => setLink(e.target.value)} autoFocus />
+          <div className="row" style={{ gap: 8 }}>
+            <Next onClick={useLink} disabled={busy || !link.trim()}>{busy ? 'Saving…' : 'Read it'}</Next>
+            <button className="ob2-skip" onClick={() => setMode('choose')}>Back</button>
+          </div>
+        </>
+      )}
+      {mode === 'beginner' && (
+        <>
+          <input className="ob2-input" placeholder="Your last job, school or project" value={job} onChange={(e) => setJob(e.target.value)} autoFocus />
+          <input className="ob2-input" placeholder="What did you do there?" value={did} onChange={(e) => setDid(e.target.value)} />
+          <input className="ob2-input" placeholder="Anything you're proud of? (optional)" value={proud} onChange={(e) => setProud(e.target.value)} />
+          <Next onClick={beginner} disabled={busy || !job.trim()}>{busy ? 'Saving…' : 'Next'}</Next>
+        </>
+      )}
+      {mode === 'reading' && (
+        <>
+          <p className="ob2-read"><Icon name="check" size={16} /> {a.linkedin ? 'I have your LinkedIn' : 'I have your CV'}. Hax is reading it now.</p>
+          <p className="ob2-why">You can carry on; what I find goes into your record as it reads.</p>
+          <Next onClick={next}>Next</Next>
+        </>
+      )}
+      {error ? <p className="ob2-why" role="alert">{error}</p> : null}
+    </>
+  )
+}
+
+function Screen({ s, a, set, save, saveOnly, saveMany, toggleWant, path, next, edit, view, flow, panels, paths, want, onDeck, onFinish, onSkip, onUpload, onStartRead, busy, error }) {
   const copy = flow.copy || {}
   const pickThen = (k) => (v) => { set(k, v); setTimeout(() => save(k, v), 220) }
   if (s === 'hello') return (
@@ -172,22 +249,7 @@ function Screen({ s, a, set, save, saveMany, toggleWant, path, next, edit, view,
       </>
     )
   }
-  if (s === 'done') {
-    const done = a.cv || a.last_role || a.linkedin
-    return (
-      <>
-        <h1>{copy.done?.title ?? 'What have you done so far?'}</h1>
-        <p className="ob2-why">A CV is quickest, but you can add it later. I will ask as we go.</p>
-        {done ? <p className="ob2-read"><Icon name="check" size={16} /> Noted. I will use it as we go.</p> : (
-          <div className="ob2-cards">
-            <motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }} className="ob2-pick" onClick={() => save('cv', 'later')}><span>I don't have one</span><small>Carry on, and add it later</small></motion.button>
-            <motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }} className="ob2-pick" onClick={() => save('cv', 'later')}><span>Skip for now</span><small>You can add it on You</small></motion.button>
-          </div>
-        )}
-        {done ? <Next onClick={next}>Next</Next> : null}
-      </>
-    )
-  }
+  if (s === 'done') return <Done a={a} set={set} save={save} saveOnly={saveOnly} saveMany={saveMany} next={next} onUpload={onUpload} onStartRead={onStartRead} />
   if (s === 'want') {
     const toggle = toggleWant
     return (
@@ -271,11 +333,10 @@ function Screen({ s, a, set, save, saveMany, toggleWant, path, next, edit, view,
           </motion.div>
         ))}
       </div>
-      <Next onClick={() => save('may', true)}>{copy.may?.cta ?? 'Show me my first three'}</Next>
+      <Next onClick={onFinish} disabled={busy}>{busy ? 'Finishing…' : (copy.may?.cta ?? 'Finish setup')}</Next>
       {error ? <p className="ob2-why" role="alert">{error}</p> : null}
     </>
   )
-  if (s === 'deck') return <FirstThree view={view} onDeck={onDeck} onFinish={onFinish} busy={busy} error={error} />
   return null
 }
 

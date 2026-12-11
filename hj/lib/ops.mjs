@@ -120,6 +120,42 @@ function interviewBrief(root, r, person) {
         'End with log_entry: what was assessed, drafted and packed, the files, how to check it.',
       ].join(String.fromCharCode(10))
     }
+    /** Setup, the LinkedIn path: Hax reads the profile the person pasted and drafts the model from it. */
+    function onboardLinkedinBrief(root) {
+      const p = paths(root)
+      const first = String(p.person?.full_name ?? 'the person').split(' ')[0] || 'the person'
+      let link = ''
+      try { link = JSON.parse(readFileSync(join(root, 'onboarding.json'), 'utf8')).answers?.linkedin?.value ?? '' } catch { link = '' }
+      return [
+        'Read ' + first + '\'s LinkedIn profile at ' + (link || 'the link in onboarding.json') + ' and draft the model from it.',
+        '',
+        'First list your steps with todo_write, and keep the list current as you work.',
+        'Open the link with the browser tool on the public profile. Read the whole profile, not the preview.',
+        'model_add for each object the profile supports: person/identity, person/contact, each experience, education, project, achievement and skill.',
+        'Every value names the LinkedIn page as its source (--source-id source/linkedin-<date>), status document_reported, usage confirm_first, and --why quoting the line it came from.',
+        'A value the profile does not hold is left out. Never add a date, employer, number, team size or technology the profile does not say.',
+        'For each thing that needs the person, onboard_note with its kind, the model path and their own line. At most three become onboard_ask questions.',
+        'Say in one line what you read. Nothing is sent, no form is opened, and no message is written.',
+        'End with log_entry: what was read, the objects added, the notes kept.',
+      ].join('\n')
+    }
+
+    /** The first application, end to end: prepare one role, open it, fill it with the person, stop before Submit. */
+    function walkApplicationBrief(root, r) {
+      const first = String(paths(root).person?.full_name ?? 'the person').split(' ')[0] || 'the person'
+      return [
+        'Walk ' + first + ' through the application for ' + nameOf(r) + ' (' + r.app_id + '). Stop before Submit; the person submits.',
+        '',
+        'First list your steps with todo_write, and keep the list current as you work.',
+        'Prepare the role exactly as the prepare_role brief says: assess (facts, gates, evidence, score, against, commit), draft (plan, company facts, writing, read-back, commit) and pack (CV plan, reword, one page, SEND.md, staged). If a step is already done and current, do not repeat it.',
+        'Then open the application URL with the HaxJobs browser and read the form.',
+        'Fill every field from the model and the answer bank, at the site\'s pace. At each field the record cannot answer, stop and ask ' + first + ' one short question in the thread; when they answer, write it with model_add or bank_add, then continue.',
+        'Never solve a CAPTCHA, never work around a refusal, and never click Submit, Send, or a declaration on their behalf. Read every field back after the fill.',
+        'If the form has a recruiter or agency contact, write it down with the contact tools and say who it is in one line.',
+        'Finish with one short line saying what is filled, what is still open, and that only they can press Submit. End with log_entry.',
+      ].join('\n')
+    }
+
     /** Plan 016 S5: Hax finds, gates and scores the first three roles, so setup can show a real deck. */
     function onboardFirstBrief(root) {
       const p = paths(root)
@@ -280,6 +316,11 @@ export const OPS = Object.freeze({
     does: 'Hax reads the CV or whatever the person gave, drafts the model from it, and keeps the few questions it still needs (Plan 016). Its steps show in the op lane; nothing is sent.',
     plan: (root) => ({ says: 'Read the material and draft the model', title: 'Reading your CV', prompt: onboardReadBrief(root) }),
   },
+  onboard_linkedin: {
+    label: 'Read my LinkedIn', kind: 'task', needs: [], result: 'model/',
+    does: 'Hax reads the LinkedIn profile the person pasted, drafts the model from it, and keeps the few questions it still needs. Nothing is sent.',
+    plan: (root) => ({ says: 'Read the LinkedIn profile', title: 'Reading your LinkedIn', prompt: onboardLinkedinBrief(root) }),
+  },
   onboard_first: {
     label: 'Find my first three', kind: 'task', needs: [], result: 'campaign/timeline.jsonl',
     does: 'Hax finds real roles in the person\'s lines and place, gates each one and scores the best three, so setup can show a deck of real roles (Plan 016). Nothing is applied for.',
@@ -323,6 +364,11 @@ export const OPS = Object.freeze({
       const out = finishOnboarding(root, { dryRun: w.dryRun, now: w.now })
       return { said: 'Setup is finished', state: out.state, model_revision: out.model_revision, profiles: out.profiles, scored: out.scored, file: 'onboarding.json' }
     },
+  },
+  walk_application: {
+    label: 'Walk me through it', kind: 'task', needs: ['app_id'], result: 'SEND.md',
+    does: 'Hax prepares one role (assess, draft, pack) and then walks the person through its application in the browser: filling what the record knows, asking them for what it does not, reading every field back, and stopping before Submit. Nothing is sent.',
+    plan: (root, r) => ({ says: 'Walk me through ' + nameOf(r), title: 'Walking through ' + nameOf(r), prompt: walkApplicationBrief(root, r) }),
   },
   prepare_interview: {
     label: 'Prepare me', kind: 'task', needs: ['app_id'], result: 'interview.md',

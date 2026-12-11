@@ -34,6 +34,7 @@ export function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [pins, setPins] = useState(pinsOf)
+  const [walk, setWalk] = useState(null)
   const sessList = useSessions ? useSessions((s) => s) : null
   const workspaces = useWorkspaces ? useWorkspaces((s) => s) : null
   const statuses = useSessionStatus ? useSessionStatus((s) => s) : null
@@ -64,32 +65,49 @@ export function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, 
       return out.next ?? view.next
     } catch (e) { setError(String(e?.message ?? e)); throw e }
   }
-  const deckAnswer = async (role, how) => {
-    setError(null)
-    try {
-      if (how === 'right') await op({ op: 'onboard_pack', app_id: role.app_id })
-      else if (how === 'left') await op({ op: 'later', app_id: role.app_id, reason: 'Not now (the owner, from the setup deck)' })
-      else await op({ op: 'never_kind', app_id: role.app_id, reason: 'Never this kind (the owner, from the setup deck)' })
-      const view = await loadOnboarding()
-      setSetup(view)
-    } catch (e) { setError(String(e?.message ?? e)) }
+  const uploadDoc = async (file) => {
+    const base64 = await new Promise((resolve, reject) => {
+      const r = new FileReader()
+      r.onload = () => resolve(String(r.result).split(',')[1] ?? '')
+      r.onerror = () => reject(r.error ?? new Error('the file could not be read'))
+      r.readAsDataURL(file)
+    })
+    const res = await fetch('/haxjobs/document', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ name: file.name, base64, what: 'CV' }) })
+    const body = await res.json().catch(() => null)
+    if (!res.ok || body?.ok === false) throw new Error(body?.error || 'the CV could not be saved')
+    return body.document?.stored ?? body.document?.name
+  }
+  const startRead = async (name) => {
+    try { await op({ op: name }) } catch (e) { setError(String(e?.message ?? e)) }
+  }
+  const walkThrough = (role, out) => {
+    setWalk({ ...role, sessionId: out?.sessionId ?? null })
+    if (role?.url) { try { globalThis.open?.(role.url, '_blank', 'noopener') } catch {} }
   }
   const finish = async () => {
     setBusy(true); setError(null)
     try {
+      const answers = setup?.answers ?? {}
       await op({ op: 'onboard_finish' })
-      await reload()
+      const next = await reload()
+      // A CV or LinkedIn is being read by Hax's own task; it will find the first roles when it has the record. A
+      // beginner has no reading to wait for, so Hax starts the first role now, in the thread they are about to see.
+      if (!answers.cv && !answers.linkedin && !next.onboarding?.first?.roles?.length) {
+        const out = await op({ op: 'onboard_first' })
+        if (out.sessionId) onSelect?.(out.sessionId)
+        setTimeout(() => { reload().catch(() => {}) }, 12000)
+      }
     } catch (e) { setError(String(e?.message ?? e)) } finally { setBusy(false) }
   }
   const pin = (id) => { const next = pins.includes(id) ? pins.filter((x) => x !== id) : [id, ...pins].slice(0, 12); setPins(next); write(PINS_KEY, JSON.stringify(next)) }
 
   if (setup === undefined) return <Frame theme={theme} skin={skin}><Loading /></Frame>
-  if (setup && setup.state !== 'done' && !skipped) return <Frame theme={theme} skin={skin}><Welcome theme={theme} view={setup} onAnswer={saveAnswer} onDeck={deckAnswer} onFinish={finish} onSkip={() => setSkipped(true)} busy={busy} error={error} /></Frame>
+  if (setup && setup.state !== 'done' && !skipped) return <Frame theme={theme} skin={skin}><Welcome theme={theme} view={setup} onAnswer={saveAnswer} onFinish={finish} onSkip={() => setSkipped(true)} busy={busy} error={error} onUpload={uploadDoc} onStartRead={startRead} /></Frame>
   if (!data) return <Frame theme={theme} skin={skin}><Loading /></Frame>
 
   return (
     <Frame theme={theme} skin={skin} motion={motion}>
-      <ThreadRender.Provider value={(thread) => <LiveThread thread={thread} useChat={useChat} useSession={useSession} inputActions={inputActions} onRefresh={reload} />}>
+      <ThreadRender.Provider value={(thread) => <LiveThread thread={thread} useChat={useChat} useSession={useSession} inputActions={inputActions} onRefresh={reload} onWalk={walkThrough} />}>
         <MemoryRouter initialEntries={['/']}>
           <Routes>
             <Route path="/" element={<Shell theme={theme} setTheme={setTheme} chats={rows} currentId={currentId} pinned={pins} onPin={pin} need={need} onSelect={onSelect} onNew={onNew} />}>
@@ -107,6 +125,16 @@ export function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, 
           </Routes>
         </MemoryRouter>
       </ThreadRender.Provider>
+      {walk ? (
+        <div className="hx-walk" role="dialog" aria-label="Your application">
+          <div className="hx-walk-head"><span className="hx-walk-kicker">Your application</span><button className="hx-icon-btn" aria-label="Close" onClick={() => setWalk(null)}>✕</button></div>
+          <h2>{walk.company}</h2>
+          <p className="muted">{walk.role}</p>
+          <p>The application is open in a new tab. Hax is getting the CV, answers and note ready; nothing is sent until you submit it.</p>
+          <p className="hx-walk-note">When a field asks something Hax does not know, it will ask you in the thread. Answer there and it fills it in.</p>
+          <div className="row" style={{ gap: 8, marginTop: 12 }}><button className="btn primary" onClick={() => { if (walk.sessionId) onSelect?.(walk.sessionId); setWalk(null) }}>Open Hax's chat</button><button className="btn quiet" onClick={() => setWalk(null)}>Not now</button></div>
+        </div>
+      ) : null}
       {error ? <p className="hx-app-error" role="alert">{error}</p> : null}
     </Frame>
   )

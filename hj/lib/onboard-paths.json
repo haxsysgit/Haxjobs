@@ -751,7 +751,7 @@
     "may": {
       "title": "I'll ask before I do anything.",
       "lead": "I won't send or apply for anything without your yes. You can let me do more later, on your profile.",
-      "cta": "Show me my first three",
+      "cta": "Finish setup",
       "rows": [
         "Apply for roles",
         "Message people",

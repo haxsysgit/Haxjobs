@@ -92,7 +92,7 @@ export function fill(reads = {}) {
         return {
           id: s.app_id, kind: go ? 'Go ahead?' : 'Waiting for you', title: [r?.company, r?.role].filter(Boolean).join(', ') || s.app_id,
           company: r?.company ?? s.app_id, role: r?.role ?? '', why: s.step ?? '', when: s.due ? 'By ' + String(s.due).slice(0, 10) : 'When you can',
-          answers: go ? ['Go ahead', 'Not now'] : ['I have done it', 'Remind me'], app_id: s.app_id, track: r?.track ?? 'career',
+          answers: go ? ['Send it', 'Later', 'Not this one'] : ['I have done it', 'Remind me'], app_id: s.app_id, track: r?.track ?? 'career',
         }
       })
   }

@@ -420,7 +420,7 @@ export function makeCreator(ctx, config = {}) {
 export const MODEL_OPS = Object.freeze(new Set(['edit_fact', 'change_fact', 'agree_proposal']))
 // Plan 016: the setup flow's two operations. They name no role: the path picks the questions, and each answer names
 // the question it answers and the value the person gave (a word, a list of words, a date, or true for a confirmation).
-export const ONBOARD_OPS = Object.freeze(new Set(['onboard_path', 'onboard_answer', 'onboard_finish', 'onboard_read', 'onboard_first', 'onboard_needs_answer']))
+export const ONBOARD_OPS = Object.freeze(new Set(['onboard_path', 'onboard_answer', 'onboard_finish', 'onboard_read', 'onboard_first', 'onboard_linkedin', 'onboard_needs_answer']))
 const ANSWER_KEY = /^[a-z][a-z0-9_]{0,31}$/
 const PATH_ID = /^[a-z][a-z0-9-]{0,31}$/
 
@@ -434,7 +434,7 @@ export function parseOp(body) {
   if (typeof body?.op !== 'string' || !OP_NAME.test(body.op)) throw bad('op is not an operation name')
   if (ONBOARD_OPS.has(body.op)) {
     // Three setup ops name no role and no value: the end of setup, the CV reading, and the first three.
-    if (body.op === 'onboard_finish' || body.op === 'onboard_read' || body.op === 'onboard_first') return { op: body.op }
+    if (body.op === 'onboard_finish' || body.op === 'onboard_read' || body.op === 'onboard_first' || body.op === 'onboard_linkedin') return { op: body.op }
     if (body.op === 'onboard_needs_answer') {
       if (typeof body.id !== 'string' || !/^(note-\d+|gap\/[a-z0-9-]+)$/.test(body.id)) throw bad('id is not one of the cards waiting')
       if (typeof body.value !== 'string' || !body.value.trim()) throw bad('value is the person\'s answer')
