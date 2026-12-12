@@ -137,3 +137,28 @@ html, body { height: 100%; }
 .dk-tag { top: 46%; font-size: 12px; padding: 3px 8px; background: var(--paper); }
 .dk-tag.yes { right: 14px; }
 .dk-tag.no { left: 14px; }
+
+/* Hax at work: a spinning mark, the steps this turn has actually taken, and a timer. */
+.hx-live { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; margin: 6px -4px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
+.hx-live-orbit { position: relative; width: 34px; height: 34px; flex: none; display: grid; place-items: center; }
+.hx-live-orbit::before { content: ''; position: absolute; inset: -4px; border-radius: 12px; border: 1.5px solid transparent; border-top-color: var(--accent); border-right-color: color-mix(in srgb, var(--accent) 35%, transparent); animation: hx-spin 1.3s linear infinite; }
+.hx-live-copy { min-width: 0; flex: 1; display: grid; gap: 7px; }
+.hx-live-head { display: flex; align-items: baseline; gap: 10px; }
+.hx-live-title { font-size: 13px; font-weight: 600; color: var(--ink); }
+.hx-live-time { margin-left: auto; font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.hx-live-steps { display: grid; gap: 4px; }
+.hx-live-step { display: flex; align-items: center; gap: 7px; height: auto; position: static; overflow: visible; font-size: 12px; color: var(--ink-3); }
+.hx-live-step .hx-live-dot { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--line); flex: none; }
+.hx-live-step.done .hx-live-dot { background: var(--ink-3); border-color: var(--ink-3); opacity: .55; }
+.hx-live-step.done .hx-live-word { opacity: .55; }
+.hx-live-step.now .hx-live-dot { border-color: var(--accent); background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent); }
+.hx-live-step.now .hx-live-word { font-weight: 500; color: transparent; background: linear-gradient(90deg, var(--ink-2) 20%, var(--accent) 50%, var(--ink-2) 80%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; animation: hx-shimmer 1.6s linear infinite; }
+.hx-live-step span { position: static; white-space: nowrap; }
+@keyframes hx-spin { to { transform: rotate(360deg); } }
+@keyframes hx-shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .hx-live-orbit::before, .hx-live-step.now .hx-live-word { animation: none; } .hx-live-step.now .hx-live-word { color: var(--ink); background: none; } }
+
+/* Roles fills the window: the list and the advert share the width, no centred 720px column. */
+.hx-roles { padding: 18px clamp(18px, 3.4vw, 64px) 24px; max-width: none; }
+.hx-roles-split { width: 100%; grid-template-columns: minmax(320px, 0.95fr) minmax(420px, 1.2fr); }
+@media (min-width: 1600px) { .hx-roles-split { grid-template-columns: minmax(420px, 0.85fr) minmax(620px, 1.35fr); gap: 24px; } }

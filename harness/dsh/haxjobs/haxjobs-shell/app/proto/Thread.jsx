@@ -17,7 +17,7 @@ export function Thread({ thread, onSend, onCard }) {
   useEffect(() => { const c = col.current; if (c) c.scrollTop = c.scrollHeight }, [extra.length, thread.id, thread.items.length])
   const send = (text) => {
     if (onSend) { onSend(text); return }
-    setExtra((x) => [...x, { kind: 'you', text, key: Date.now() }, { kind: 'live', title: 'Looking into it', steps: ['Reading what you said', 'Checking your record', 'Working on it'], done: 'On it. I will tell you here when it is done.', key: Date.now() + 1 }])
+    setExtra((x) => [...x, { kind: 'you', text, key: Date.now() }, { kind: 'live', title: 'Looking into it', steps: ['Reading your message'], key: Date.now() + 1 }])
   }
   return (
     <div className="hx-thread">
@@ -74,26 +74,29 @@ function Action({ it }) {
   )
 }
 
-/** Hax working right now: the step changes in place; when it finishes the row becomes an ordinary done row. */
+/** Hax working right now: a spinning Hax, a real list of the steps this turn has taken, and a timer. */
 function Live({ it }) {
-  const [i, setI] = useState(0)
-  const done = i >= it.steps.length
+  const [seconds, setSeconds] = useState(0)
   useEffect(() => {
-    if (done) return
-    const t = setTimeout(() => setI(i + 1), 1300)
-    return () => clearTimeout(t)
-  }, [i, done])
-  if (done) return <Action it={{ icon: 'check', text: it.done, body: { kind: 'fields', rows: it.steps.slice(1).map((s) => [s, 'Done']) } }} />
+    const t = setInterval(() => setSeconds((n) => n + 1), 1000)
+    return () => clearInterval(t)
+  }, [])
+  const steps = (it.steps?.length ? it.steps : ['Reading your message']).slice(-6)
   return (
     <div className="hx-live">
-      <HaxMark size={22} state="working" />
-      <span className="hx-live-title">{it.title}</span>
-      <span className="hx-live-step">
-        <AnimatePresence mode="wait">
-          <motion.span className="hx-scan" key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.16 }}>{it.steps[i]}</motion.span>
-        </AnimatePresence>
-      </span>
-      <span className="hx-live-bar"><motion.span animate={{ width: `${((i + 1) / it.steps.length) * 100}%` }} transition={{ duration: 0.5 }} /></span>
+      <div className="hx-live-orbit" aria-hidden="true">
+        <span className="hx-live-ring" />
+        <HaxMark size={26} state="working" />
+      </div>
+      <div className="hx-live-copy">
+        <div className="hx-live-head"><span className="hx-live-title">{it.title || 'Hax is working'}</span><span className="hx-live-time">{seconds}s</span></div>
+        <div className="hx-live-steps">
+          {steps.map((step, i) => {
+            const last = i === steps.length - 1
+            return <div key={`${step}-${i}`} className={`hx-live-step ${last ? 'now' : 'done'}`}><span className="hx-live-dot" /><span className="hx-live-word">{step}</span></div>
+          })}
+        </div>
+      </div>
     </div>
   )
 }

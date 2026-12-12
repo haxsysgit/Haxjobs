@@ -70,6 +70,7 @@ export function threadItems({ order = [], node = () => undefined, running = fals
   const items = []
   let turn = null
   let tools = []
+  let work = []
   let toolTurn = null
   const flush = () => {
     if (!tools.length) return
@@ -101,6 +102,7 @@ export function threadItems({ order = [], node = () => undefined, running = fals
       const root = n.data?.root
       if (root) {
         toolTurn = t
+        work.push(words(root.name))
         tools.push({
           title: words(root.name),
           sub: resultText(root) || descriptionOf(argsOf(root.argsRaw ?? root.args)) || (root.phase === 'preparing' ? 'Getting ready' : ''),
@@ -110,7 +112,12 @@ export function threadItems({ order = [], node = () => undefined, running = fals
   }
   flush()
   if (browser?.active && browser.actions?.length) items.push({ kind: 'browser', browser })
-  if (running) items.push({ kind: 'live', title: 'On it', steps: ['Reading what you said', 'Checking your record', 'Working on it'], done: 'Done. Anything that needs you will be on Today.' })
+  if (running) {
+    const counts = new Map()
+    for (const name of work) counts.set(name, (counts.get(name) ?? 0) + 1)
+    const steps = counts.size ? [...counts].slice(-4).map(([name, n]) => (n > 1 ? `${name} · ${n}` : name)) : ['Reading your message']
+    items.push({ kind: 'live', title: 'Hax is working', steps })
+  }
   if (!items.some((it) => it.kind !== 'time' && it.kind !== 'card') && staticThread?.items?.length) return staticThread.items
   return items
 }
