@@ -90,9 +90,10 @@ export function threadItems({ order = [], node = () => undefined, running = fals
       if (text && text.length <= 300 && !/\btodo_write\b/.test(text) && !/^(Pack|Find and check|Prepare|Read the material)\b/.test(text)) items.push({ kind: 'you', text })
       continue
     }
-    if (n.kind === 'assistant') {
-      const blocks = n.data?.blocks ?? n.data?.message?.content ?? []
-      const text = blocks.map((b) => (b?.kind === 'text' ? b.text : b?.type === 'text' ? b.text : '')).filter(Boolean).join('\n').trim()
+    if (n.kind === 'assistant' || (n.kind === 'message' && n.data?.role === 'assistant')) {
+      const lists = [n.data?.blocks, n.data?.message?.blocks, n.data?.message?.content, n.data?.content]
+      const blocks = lists.find((x) => Array.isArray(x) && x.length) ?? []
+      const text = blocks.map((b) => (b?.kind === 'text' ? b.text : b?.type === 'text' ? b.text : b?.text)).filter(Boolean).join('\n').trim()
       if (text) items.push(...deckParts(text))
       continue
     }
