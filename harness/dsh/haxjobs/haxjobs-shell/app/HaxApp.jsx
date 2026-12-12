@@ -24,7 +24,7 @@ const queryTheme = () => { try { const t = new URLSearchParams(globalThis.locati
 const querySkin = () => { try { const s = new URLSearchParams(globalThis.location?.search).get('hjskin'); return s || null } catch { return null } }
 
 /** The app: the prototype's window, its pages and its setup, over the live reads. */
-export function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, useSession, inputActions, currentId, onSelect, onNew, workspace, chats }) {
+export function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, useSession, inputActions, renderSlot, currentId, onSelect, onNew, workspace, chats }) {
   const [theme, setTheme] = useState(() => queryTheme() ?? (read(THEME_KEY, 'dark') === 'light' ? 'light' : 'dark'))
   const [skin, setSkin] = useState(() => querySkin() ?? read(SKIN_KEY, 'hax'))
   const [motion, setMotion] = useState(() => read('haxjobs.motion.v1', 'Full'))
@@ -139,7 +139,7 @@ export function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, 
 
   return (
     <Frame theme={theme} skin={skin} motion={motion}>
-      <ThreadRender.Provider value={(thread) => <LiveThread thread={thread} browser={browser} useChat={useChat} useSession={useSession} inputActions={inputActions} onRefresh={reload} onWalk={walkThrough} />}>
+      <ThreadRender.Provider value={(thread) => <LiveThread thread={thread} browser={browser} useChat={useChat} useSession={useSession} inputActions={inputActions} renderSlot={renderSlot} onRefresh={reload} onWalk={walkThrough} />}>
         <MemoryRouter initialEntries={['/']}>
           <Routes>
             <Route path="/" element={<Shell theme={theme} setTheme={setTheme} chats={rows} currentId={currentId} pinned={pins} onPin={pin} need={need} onSelect={onSelect} onNew={onNew} browser={browser} />}>

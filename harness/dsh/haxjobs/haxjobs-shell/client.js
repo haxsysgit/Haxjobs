@@ -10431,7 +10431,373 @@ button { font: inherit; color: inherit; cursor: pointer; }
 // app/hax.css
 var require_hax = __commonJS({
   "app/hax.css"(exports, module2) {
-    module2.exports = "/* The thread layout: a foldable sidebar of threads, one narrow column, the composer at the bottom. */\n.hx-shell { display: flex; height: 100vh; background: var(--bg); color: var(--ink); overflow: hidden; }\n.hx-side { flex: none; overflow: hidden; border-right: 1px solid var(--line); background: var(--sunk); }\n.hx-shell.folded .hx-side { border-right: 0; }\n.hx-side-in { width: 268px; height: 100%; display: flex; flex-direction: column; padding: 14px 10px; gap: 1px; overflow-y: auto; }\n.hx-side-new { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; color: var(--ink); text-decoration: none; font-weight: 500; margin-bottom: 10px; }\n.hx-side-new:hover { background: var(--line); }\n.hx-side-item { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px; color: var(--ink-2); text-decoration: none; font-size: 14px; min-width: 0; }\n.hx-side-item:hover { background: var(--line); }\n.hx-side-item.active { background: var(--line); color: var(--ink); }\n.hx-side-label { font-size: 12px; color: var(--ink-3); padding: 16px 10px 6px; }\n.hx-side-me { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: var(--ink); text-decoration: none; }\n.hx-side-me:hover, .hx-side-me.active { background: var(--line); }\n.hx-avatar { width: 26px; height: 26px; border-radius: 50%; background: var(--blue); color: #0b0b0b; display: grid; place-items: center; font-size: 13px; font-weight: 600; }\n\n.hx-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }\n.hx-top { display: flex; align-items: center; gap: 10px; padding: 10px 16px; height: 52px; flex: none; }\n.hx-top-title { font-size: 14px; color: var(--ink-2); }\n.hx-icon-btn { border: 0; background: none; color: var(--ink-3); width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; }\n.hx-icon-btn:hover { background: var(--sunk); color: var(--ink); }\n.hx-page { flex: 1; min-height: 0; display: flex; flex-direction: column; }\n\n.hx-thread { flex: 1; min-height: 0; display: flex; flex-direction: column; }\n.hx-thread .hx-col { flex: 1; overflow-y: auto; padding: 24px max(24px, calc((100% - 680px) / 2)) 40px; }\n.hx-col { width: 100%; }\n.hx-say { font-size: 17px; margin: 8px 0 18px; }\n.hx-time { font-size: 12px; color: var(--ink-3); margin: 26px 0 8px; }\n.hx-you { text-align: right; margin: 18px 0; }\n.hx-you span { display: inline-block; background: var(--paper); border: 1px solid var(--line); padding: 10px 14px; border-radius: 14px; max-width: 80%; text-align: left; }\n\n.hx-action { border-radius: 10px; }\n.hx-action-head { width: 100%; display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 8px 10px; margin: 0 -10px; border-radius: 10px; text-align: left; color: var(--ink-2); font-size: 14px; }\n.hx-action-head:hover { background: var(--sunk); color: var(--ink); }\n.hx-action.open .hx-action-head { color: var(--ink); }\n.hx-chev { display: inline-flex; color: var(--ink-3); }\n.hx-action-body { margin: 2px 0 10px 28px; padding: 10px 14px; border-left: 1px solid var(--line); font-size: 14px; }\n.hx-action-body p { margin: 0; color: var(--ink-2); }\n.hx-field { display: flex; justify-content: space-between; padding: 4px 0; color: var(--ink-2); }\n.hx-field span:first-child { color: var(--ink-3); }\n.hx-listrow { display: flex; gap: 12px; width: 100%; border: 0; background: none; padding: 5px 0; text-align: left; color: var(--ink); }\n.hx-listrow:hover span:first-child { color: var(--blue-text); }\n\n.hx-live { display: grid; grid-template-columns: auto auto 1fr; grid-template-rows: auto auto; align-items: center; gap: 4px 10px; padding: 12px 14px; margin: 6px -4px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); font-size: 14px; }\n.hx-live-title { font-weight: 500; }\n.hx-live-step { color: var(--ink-3); position: relative; overflow: hidden; height: 21px; }\n.hx-live-step span { position: absolute; left: 0; white-space: nowrap; }\n.hx-live-bar { grid-column: 1 / -1; height: 2px; background: var(--line); border-radius: 2px; overflow: hidden; }\n.hx-live-bar span { display: block; height: 100%; background: var(--blue); }\n.hx-pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); animation: pulse 1.4s ease-in-out infinite; }\n@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(28, 156, 229, .45); } 50% { box-shadow: 0 0 0 6px rgba(28, 156, 229, 0); } }\n\n.hx-card { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin: 10px 0; }\n.hx-card-title { display: flex; flex-direction: column; border: 0; background: none; padding: 0; text-align: left; font-size: 17px; font-weight: 600; color: var(--ink); }\n.hx-card-title .muted { font-size: 14px; font-weight: 400; }\n.hx-card-title:not(:disabled):hover span:first-child { color: var(--blue-text); }\n.hx-receipt { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin: 6px -10px; font-size: 14px; color: var(--ink-2); border-radius: 10px; }\n.hx-receipt svg { color: var(--blue); }\n\n.hx-composer { flex: none; display: flex; align-items: center; gap: 8px; margin: 0 max(16px, calc((100% - 700px) / 2)) 18px; padding: 8px 8px 8px 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); box-shadow: var(--shadow); }\n.hx-composer input { flex: 1; border: 0; background: none; color: var(--ink); font: inherit; outline: none; padding: 8px 0; }\n.hx-send { width: 34px; height: 34px; border-radius: 10px; border: 0; background: var(--ink); color: var(--bg); display: grid; place-items: center; }\n.hx-send:disabled { background: var(--line); color: var(--ink-3); cursor: default; }\n\n/* The profile, as a page shaped like a settings window */\n.hx-you-frame { flex: 1; min-height: 0; display: grid; grid-template-columns: 240px 1fr; max-width: 980px; width: 100%; margin: 8px auto 24px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); overflow: hidden; }\n.hx-you-nav { display: flex; flex-direction: column; gap: 1px; padding: 14px 10px; border-right: 1px solid var(--line); overflow-y: auto; }\n.hx-you-search { margin: 6px 0 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 8px; padding: 7px 10px; font: inherit; font-size: 14px; outline: none; }\n.hx-you-search:focus { border-color: var(--blue); }\n.hx-you-link { padding: 7px 10px; border-radius: 8px; color: var(--ink-2); text-decoration: none; font-size: 14px; }\n.hx-you-link:hover { background: var(--sunk); }\n.hx-you-link.active, .hx-you-link.on { background: var(--sunk); color: var(--ink); }\n.hx-you-sep { height: 1px; background: var(--line); margin: 10px 6px; }\n.hx-you-body { padding: 26px 32px; overflow-y: auto; }\n.hx-you-h { font-size: 17px; font-weight: 600; margin: 0 0 16px; }\n.hx-you-sub { font-size: 15px; font-weight: 600; margin: 28px 0 6px; }\n.hx-read { font-family: var(--serif); font-size: 20px; line-height: 1.45; margin: 0 0 24px; }\n.hx-rows { display: flex; flex-direction: column; }\n.hx-row { display: flex; align-items: center; gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); font-size: 14px; min-height: 52px; }\n.hx-row:first-child { border-top: 0; }\n.hx-row-k { width: 190px; flex: none; color: var(--ink-3); }\n.hx-row-v { flex: 1; min-width: 0; }\n.hx-row-edit-btn { border: 0; background: none; color: var(--ink-3); font-size: 13px; opacity: 0; transition: opacity .12s; }\n.hx-row:hover .hx-row-edit-btn, .hx-row-edit-btn:focus { opacity: 1; color: var(--blue-text); }\n.hx-row-edit { flex: 1; display: flex; gap: 6px; }\n.hx-row-edit input { flex: 1; border: 1px solid var(--blue); background: var(--bg); color: var(--ink); border-radius: 8px; padding: 6px 10px; font: inherit; outline: none; }\n.hx-saved { display: inline-flex; align-items: center; gap: 4px; color: var(--blue-text); font-size: 13px; }\n.hx-seg { display: flex; gap: 2px; background: var(--sunk); padding: 3px; border-radius: 9px; }\n.hx-seg button { border: 0; background: none; color: var(--ink-3); width: 32px; height: 28px; border-radius: 7px; display: grid; place-items: center; }\n.hx-seg button.on { background: var(--paper); color: var(--ink); box-shadow: var(--shadow); }\n.hx-toggle { width: 40px; height: 24px; border-radius: 12px; border: 0; background: var(--line); padding: 3px; display: flex; justify-content: flex-start; }\n.hx-toggle.on { background: var(--blue); justify-content: flex-end; }\n.hx-toggle span { width: 18px; height: 18px; border-radius: 50%; background: #fff; display: block; }\n\n@media (prefers-reduced-motion: reduce) { .hx-pulse { animation: none; } }\n\n/* Sidebar groups */\n.hx-side-in { gap: 0; }\n.hx-side-today { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 8px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 15px; }\n.hx-side-today:hover, .hx-side-today.active { background: var(--line); }\n.hx-badge { background: var(--blue); color: #0b0b0b; font-size: 12px; font-weight: 600; min-width: 20px; height: 20px; border-radius: 10px; display: grid; place-items: center; padding: 0 6px; }\n.hx-side-tracks { margin: 10px 2px 6px; }\n.hx-side-tracks button { flex: 1; width: auto; font-size: 12.5px; position: relative; }\n.hx-side-tracks button.on { background: none; box-shadow: none; }\n.hx-seg-pill { position: absolute; inset: 0; background: var(--paper); border-radius: 7px; box-shadow: var(--shadow); }\n.hx-side-scroll { flex: 1; overflow-y: auto; margin: 0 -4px; padding: 0 4px; }\n.hx-side-group { margin-top: 10px; }\n.hx-side-head { width: 100%; display: flex; align-items: center; gap: 6px; border: 0; background: none; padding: 6px 8px; font-size: 12.5px; font-weight: 600; color: var(--ink-3); border-radius: 6px; }\n.hx-side-head:hover { color: var(--ink); }\n.hx-blue { color: var(--blue-text); }\n.hx-side-count { font-size: 12px; color: var(--ink-3); font-weight: 500; font-variant-numeric: tabular-nums; }\n.hx-side-thread { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 9px; color: var(--ink); text-decoration: none; min-width: 0; }\n.hx-side-thread:hover { background: var(--line); }\n.hx-side-thread.active { background: var(--line); }\n.hx-tile { width: 28px; height: 28px; flex: none; border-radius: 7px; background: var(--paper); border: 1px solid var(--line); display: grid; place-items: center; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }\n.hx-side-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }\n.hx-side-line { display: flex; gap: 8px; align-items: baseline; font-size: 14px; min-width: 0; }\n.hx-side-meta { font-size: 12px; color: var(--ink-3); flex: none; }\n.hx-side-sub { font-size: 12.5px; color: var(--ink-3); }\n.hx-side-more { border: 0; background: none; color: var(--ink-3); font-size: 12.5px; padding: 4px 10px 4px 48px; }\n.hx-side-more:hover { color: var(--ink); }\n.hx-side-shelf { margin: 14px 0 8px; padding-top: 10px; border-top: 1px solid var(--line); }\n.hx-side-shelf-item { width: 100%; display: flex; border: 0; background: none; padding: 7px 10px; border-radius: 8px; font-size: 14px; color: var(--ink-2); }\n.hx-side-shelf-item:hover { background: var(--line); }\n.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.hx-side-head, .hx-side-shelf-item, .hx-side-more { text-align: left; }\n.hx-side-line.ellipsis { display: block; }\n.hx-side-sub { align-items: baseline; }\n\n/* Whole lists */\n.hx-list { flex: 1; overflow-y: auto; padding: 18px max(24px, calc((100% - 720px) / 2)) 80px; position: relative; }\n.hx-list-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }\n.hx-list-head h1 { font-size: 20px; font-weight: 600; margin: 0; }\n.hx-list-row { display: flex; align-items: center; gap: 10px; border-radius: 10px; overflow: hidden; }\n.hx-list-row:hover { background: var(--sunk); }\n.hx-list-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; border: 0; background: none; padding: 9px 10px; text-align: left; color: var(--ink); }\n.hx-list-row .btn { margin-right: 8px; opacity: 0; transition: opacity .12s; }\n.hx-list-row:hover .btn, .hx-list-row .btn:focus { opacity: 1; }\n.hx-toast { position: sticky; bottom: 0; display: flex; gap: 12px; align-items: center; margin-top: 16px; padding: 12px 16px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 14px; }\n.hx-toast .link { color: var(--blue); }\na.hx-side-more, a.hx-side-shelf-item { display: flex; text-decoration: none; }\n.hx-side-shelf-item.active { background: var(--line); color: var(--ink); }\n.hx-stats { display: flex; gap: 22px; color: var(--ink-3); font-size: 14px; margin: 4px 0 6px; }\n.hx-stats b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }\nbutton.hx-list-row { width: 100%; }\n.hx-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0 6px; }\n.hx-tab { position: relative; border: 0; background: none; padding: 7px 12px; border-radius: 999px; font-size: 13.5px; color: var(--ink-2); }\n.hx-tab:hover { color: var(--ink); }\n.hx-tab.on { color: var(--ink); }\n.hx-tab.shelf:first-of-type, .hx-tab.shelf { color: var(--ink-3); }\n.hx-tab.shelf.on { color: var(--ink); }\n.hx-tab-pill { position: absolute; inset: 0; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); }\n.hx-side-item svg { color: var(--ink-3); }\n\n/* You, shaped like a settings window (Plan 029 C.1) */\n.st-frame { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px 1fr; max-width: 1040px; width: calc(100% - 32px); margin: 4px auto 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); overflow: hidden; box-shadow: var(--shadow); }\n.st-nav { display: flex; flex-direction: column; padding: 14px 12px; border-right: 1px solid var(--line); overflow-y: auto; background: var(--sunk); }\n.st-search { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 9px; background: var(--paper); border: 1px solid var(--line); color: var(--ink-3); margin-bottom: 8px; }\n.st-search:focus-within { border-color: var(--blue); }\n.st-search input { flex: 1; border: 0; background: none; outline: none; color: var(--ink); font: inherit; font-size: 14px; }\n.st-group { display: flex; flex-direction: column; gap: 1px; padding: 8px 0; border-bottom: 1px solid var(--line); }\n.st-group:last-of-type { border-bottom: 0; }\n.st-item { position: relative; display: block; padding: 8px 10px; border-radius: 9px; color: var(--ink-2); text-decoration: none; font-size: 14.5px; }\n.st-item:hover { color: var(--ink); }\n.st-item.on { color: var(--ink); }\n.st-item-in { position: relative; display: flex; align-items: center; gap: 12px; }\n.st-item-in svg { color: var(--ink-3); }\n.st-item.on .st-item-in svg { color: var(--ink); }\n.st-pill { position: absolute; inset: 0; border-radius: 9px; background: var(--line); }\n.st-body { display: flex; flex-direction: column; min-height: 0; }\n.st-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px 0 32px; font-size: 13px; color: var(--ink-3); }\n.st-content { flex: 1; overflow-y: auto; padding: 4px 32px 40px; }\n.st-h { font-size: 17px; font-weight: 600; margin: 26px 0 6px; }\n.st-content > .st-h:first-child, .st-content > div:first-child > .st-h { margin-top: 8px; }\n.st-intro { color: var(--ink-3); font-size: 14px; margin: 8px 0 8px; }\n.st-read { font-family: var(--serif); font-size: 21px; line-height: 1.45; margin: 10px 0 6px; }\n.st-row { display: flex; align-items: center; gap: 20px; padding: 16px 0; border-bottom: 1px solid var(--line); }\n.st-row-text { flex: 1; min-width: 0; text-align: left; }\n.st-row-title { font-size: 15px; color: var(--ink); }\n.st-row-note { font-size: 13.5px; color: var(--ink-3); margin-top: 3px; }\n.st-row-ctl { display: flex; align-items: center; gap: 10px; flex: none; }\n.st-value { font-size: 14px; color: var(--ink-2); max-width: 320px; text-align: right; }\n.st-ask { border: 0; background: none; font-size: 13px; color: var(--blue-text); opacity: 0; transition: opacity .15s; }\n.st-row:hover .st-ask, .st-ask:focus { opacity: 1; }\n.st-asked { font-size: 13px; color: var(--blue-text); margin-top: 6px; overflow: hidden; }\n.st-btn { border: 1px solid var(--line); background: var(--sunk); color: var(--ink); border-radius: 9px; padding: 6px 14px; font-size: 13.5px; text-decoration: none; transition: border-color .15s, background .15s; }\n.st-btn:hover { border-color: var(--ink-3); }\n.st-btn.primary { background: var(--blue); border-color: var(--blue); color: #0b0b0b; font-weight: 600; }\n.st-btn.quiet { background: none; border-color: transparent; color: var(--ink-3); }\n.st-tick { color: var(--blue); display: inline-flex; }\n.st-edit { display: flex; gap: 6px; }\n.st-edit input { width: 240px; border: 1px solid var(--blue); background: var(--bg); color: var(--ink); border-radius: 9px; padding: 6px 10px; font: inherit; font-size: 14px; outline: none; }\n.st-toggle { width: 42px; height: 24px; flex: none; border-radius: 12px; border: 0; background: var(--line); padding: 3px; display: flex; justify-content: flex-start; transition: background .2s; }\n.st-toggle.on { background: var(--blue); justify-content: flex-end; }\n.st-toggle span { width: 18px; height: 18px; border-radius: 50%; background: #fff; display: block; box-shadow: 0 1px 2px rgba(0,0,0,.25); }\n.st-seg { display: flex; gap: 2px; background: var(--sunk); border: 1px solid var(--line); padding: 3px; border-radius: 10px; }\n.st-seg button { position: relative; border: 0; background: none; padding: 5px 12px; border-radius: 7px; font-size: 13px; color: var(--ink-3); white-space: nowrap; }\n.st-seg button.on { color: var(--ink); }\n.st-seg-pill { position: absolute; inset: 0; border-radius: 7px; background: var(--paper); box-shadow: var(--shadow); border: 1px solid var(--line); }\n.st-open { border-bottom: 1px solid var(--line); }\n.st-open-head { width: 100%; display: flex; align-items: center; gap: 14px; border: 0; background: none; padding: 16px 0; color: inherit; }\n.st-open-head:hover .st-row-title { color: var(--blue-text); }\n.st-meta { font-size: 13px; color: var(--ink-3); }\n.st-open-body { padding: 0 0 18px; }\n.st-para { margin: 0 0 12px; font-size: 14px; color: var(--ink-2); line-height: 1.55; max-width: 620px; }\n.st-mini { display: flex; gap: 16px; font-size: 13.5px; padding: 3px 0; }\n.st-mini span:first-child { width: 60px; color: var(--ink-3); }\n.st-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin: 6px 0 4px; }\n.st-card { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--sunk); }\n.st-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }\n.st-chip { border: 1px solid var(--line); background: var(--sunk); border-radius: 999px; padding: 5px 12px; font-size: 13.5px; color: var(--ink-2); }\n.st-chip.add { background: none; border-style: dashed; color: var(--ink-3); }\n.st-chip.add:hover { color: var(--ink); border-color: var(--ink-3); }\n.st-row { flex-wrap: wrap; row-gap: 10px; }\n.st-row-text { min-width: 220px; }\n.st-row-ctl { margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }\n@media (max-width: 1100px) { .st-frame { grid-template-columns: 210px 1fr; } .st-content { padding: 4px 22px 40px; } .st-head { padding-left: 22px; } }\n\n/* Plan 016: onboarding */\n.ob2 { position: fixed; inset: 0; background: var(--bg); color: var(--ink); display: flex; flex-direction: column; }\n.ob2-bar { height: 3px; background: var(--line); }\n.ob2-bar span { display: block; height: 100%; background: var(--accent, var(--blue)); }\n.ob2-top { display: flex; align-items: center; padding: 12px 18px; }\n.ob2-skip { border: 0; background: none; color: var(--ink-3); font-size: 13.5px; }\n.ob2-skip:hover { color: var(--ink); }\n.ob2-stage { flex: 1; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; align-items: center; padding: 10px 20px 60px; }\n.ob2-mark { margin: 18px 0 18px; }\n.ob2-card { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 14px; }\n.ob2-card h1 { font-size: 26px; font-weight: 600; letter-spacing: -0.015em; margin: 0; line-height: 1.25; }\n.ob2-lead { color: var(--ink-2); font-size: 16px; margin: 0; line-height: 1.5; }\n.ob2-why { color: var(--ink-3); font-size: 14px; margin: -4px 0 0; }\n.ob2-kicker { color: var(--blue-text); font-size: 13px; margin: 0; }\n.ob2-q { margin: 6px 0 -4px; font-size: 15px; }\n.ob2-cards { display: flex; flex-direction: column; gap: 8px; }\n.ob2-pick { display: flex; flex-direction: column; gap: 2px; text-align: left; border: 1px solid var(--line); background: var(--paper); border-radius: 14px; padding: 14px 16px; color: var(--ink); font-size: 15.5px; transition: border-color .15s; }\n.ob2-pick small { color: var(--ink-3); font-size: 13px; }\n.ob2-pick:hover { border-color: var(--ink-3); }\n.ob2-pick.on { border-color: var(--accent, var(--blue)); box-shadow: 0 0 0 1px var(--accent, var(--blue)); }\n.ob2-chips { display: flex; gap: 8px; flex-wrap: wrap; }\n.ob2-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 9px 16px; font-size: 14.5px; color: var(--ink-2); }\n.ob2-chip:hover { border-color: var(--ink-3); color: var(--ink); }\n.ob2-chip.on { background: var(--accent, var(--blue)); border-color: var(--accent, var(--blue)); color: #0b0b0b; font-weight: 500; }\n.ob2-chip.ghost { border-style: dashed; color: var(--ink-3); background: none; }\n.ob2-input { border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 12px; padding: 13px 16px; font: inherit; font-size: 16px; outline: none; transition: border-color .15s; }\n.ob2-input:focus { border-color: var(--accent, var(--blue)); }\n.ob2-next { align-self: flex-start; margin-top: 6px; border: 0; background: var(--ink); color: var(--bg); border-radius: 12px; padding: 12px 22px; font-size: 15px; font-weight: 600; }\n.ob2-next:disabled { background: var(--line); color: var(--ink-3); cursor: default; }\n.ob2-rows { display: flex; flex-direction: column; }\n.ob2-row { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--line); font-size: 15px; }\n.ob2-row svg { color: var(--accent, var(--blue)); }\n.ob2-reading { margin: 0; font-size: 15px; }\n.ob2-read { margin: 0; display: flex; align-items: center; gap: 8px; color: var(--ink-2); }\n.ob2-read svg { color: var(--accent, var(--blue)); }\n.ob2-steps p { margin: 8px 0; color: var(--ink-2); }\n.ob2-receipt { margin: 6px 0 0; color: var(--ink-2); font-size: 14px; text-align: center; }\n.dk { position: relative; height: 300px; margin: 14px 0 4px; }\n.dk-card { position: absolute; inset: 0 0 auto 0; min-height: 240px; background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 22px 22px 18px; box-shadow: var(--shadow); cursor: grab; touch-action: pan-y; user-select: none; display: flex; flex-direction: column; gap: 4px; }\n.dk-card:active { cursor: grabbing; }\n.dk-line { font-size: 12.5px; color: var(--blue-text); }\n.dk-co { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }\n.dk-role { font-size: 15px; color: var(--ink-2); }\n.dk-peek { overflow: hidden; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }\n.dk-btns { margin-top: auto; padding-top: 18px; display: flex; gap: 8px; justify-content: flex-end; }\n.dk-tag { position: absolute; top: 16px; padding: 4px 10px; border-radius: 8px; font-size: 13px; font-weight: 700; letter-spacing: .02em; pointer-events: none; }\n.dk-tag.yes { right: 16px; color: var(--accent, var(--blue)); border: 2px solid var(--accent, var(--blue)); }\n.dk-tag.no { left: 16px; color: var(--ink-3); border: 2px solid var(--ink-3); }\n.dk-tag.never { left: 50%; transform: translateX(-50%); color: var(--ink-3); border: 2px dashed var(--ink-3); }\n.dk-slot { position: absolute; inset: 0 0 auto 0; }\n.dk-slot .dk-card { position: relative; inset: auto; }\n";
+    module2.exports = `/* The thread layout: a foldable sidebar of threads, one narrow column, the composer at the bottom. */
+.hx-shell { display: flex; height: 100vh; background: var(--bg); color: var(--ink); overflow: hidden; }
+.hx-side { flex: none; overflow: hidden; border-right: 1px solid var(--line); background: var(--sunk); }
+.hx-shell.folded .hx-side { border-right: 0; }
+.hx-side-in { width: 268px; height: 100%; display: flex; flex-direction: column; padding: 14px 10px; gap: 1px; overflow-y: auto; }
+.hx-side-new { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; color: var(--ink); text-decoration: none; font-weight: 500; margin-bottom: 10px; }
+.hx-side-new:hover { background: var(--line); }
+.hx-side-item { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px; color: var(--ink-2); text-decoration: none; font-size: 14px; min-width: 0; }
+.hx-side-item:hover { background: var(--line); }
+.hx-side-item.active { background: var(--line); color: var(--ink); }
+.hx-side-label { font-size: 12px; color: var(--ink-3); padding: 16px 10px 6px; }
+.hx-side-me { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: var(--ink); text-decoration: none; }
+.hx-side-me:hover, .hx-side-me.active { background: var(--line); }
+.hx-avatar { width: 26px; height: 26px; border-radius: 50%; background: var(--blue); color: #0b0b0b; display: grid; place-items: center; font-size: 13px; font-weight: 600; }
+
+.hx-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.hx-top { display: flex; align-items: center; gap: 10px; padding: 10px 16px; height: 52px; flex: none; }
+.hx-top-title { font-size: 14px; color: var(--ink-2); }
+.hx-icon-btn { border: 0; background: none; color: var(--ink-3); width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; }
+.hx-icon-btn:hover { background: var(--sunk); color: var(--ink); }
+.hx-page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+.hx-thread { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.hx-thread .hx-col { flex: 1; overflow-y: auto; padding: 24px max(24px, calc((100% - 680px) / 2)) 40px; }
+.hx-col { width: 100%; }
+.hx-say { font-size: 17px; margin: 8px 0 18px; }
+.hx-time { font-size: 12px; color: var(--ink-3); margin: 26px 0 8px; }
+.hx-you { text-align: right; margin: 18px 0; }
+.hx-you span { display: inline-block; background: var(--paper); border: 1px solid var(--line); padding: 10px 14px; border-radius: 14px; max-width: 80%; text-align: left; }
+
+.hx-action { border-radius: 10px; }
+.hx-action-head { width: 100%; display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 8px 10px; margin: 0 -10px; border-radius: 10px; text-align: left; color: var(--ink-2); font-size: 14px; }
+.hx-action-head:hover { background: var(--sunk); color: var(--ink); }
+.hx-action.open .hx-action-head { color: var(--ink); }
+.hx-chev { display: inline-flex; color: var(--ink-3); }
+.hx-action-body { margin: 2px 0 10px 28px; padding: 10px 14px; border-left: 1px solid var(--line); font-size: 14px; }
+.hx-action-body p { margin: 0; color: var(--ink-2); }
+.hx-field { display: flex; justify-content: space-between; padding: 4px 0; color: var(--ink-2); }
+.hx-field span:first-child { color: var(--ink-3); }
+.hx-listrow { display: flex; gap: 12px; width: 100%; border: 0; background: none; padding: 5px 0; text-align: left; color: var(--ink); }
+.hx-listrow:hover span:first-child { color: var(--blue-text); }
+
+.hx-live { display: grid; grid-template-columns: auto auto 1fr; grid-template-rows: auto auto; align-items: center; gap: 4px 10px; padding: 12px 14px; margin: 6px -4px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); font-size: 14px; }
+.hx-live-title { font-weight: 500; }
+.hx-live-step { color: var(--ink-3); position: relative; overflow: hidden; height: 21px; }
+.hx-live-step span { position: absolute; left: 0; white-space: nowrap; }
+.hx-live-bar { grid-column: 1 / -1; height: 2px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.hx-live-bar span { display: block; height: 100%; background: var(--blue); }
+.hx-pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(28, 156, 229, .45); } 50% { box-shadow: 0 0 0 6px rgba(28, 156, 229, 0); } }
+
+.hx-card { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin: 10px 0; }
+.hx-card-title { display: flex; flex-direction: column; border: 0; background: none; padding: 0; text-align: left; font-size: 17px; font-weight: 600; color: var(--ink); }
+.hx-card-title .muted { font-size: 14px; font-weight: 400; }
+.hx-card-title:not(:disabled):hover span:first-child { color: var(--blue-text); }
+.hx-receipt { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin: 6px -10px; font-size: 14px; color: var(--ink-2); border-radius: 10px; }
+.hx-receipt svg { color: var(--blue); }
+
+.hx-composer { flex: none; display: flex; align-items: center; gap: 8px; margin: 0 max(16px, calc((100% - 700px) / 2)) 18px; padding: 8px 8px 8px 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); box-shadow: var(--shadow); }
+.hx-composer input { flex: 1; border: 0; background: none; color: var(--ink); font: inherit; outline: none; padding: 8px 0; }
+.hx-send { width: 34px; height: 34px; border-radius: 10px; border: 0; background: var(--ink); color: var(--bg); display: grid; place-items: center; }
+.hx-send:disabled { background: var(--line); color: var(--ink-3); cursor: default; }
+
+/* The profile, as a page shaped like a settings window */
+.hx-you-frame { flex: 1; min-height: 0; display: grid; grid-template-columns: 240px 1fr; max-width: 980px; width: 100%; margin: 8px auto 24px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); overflow: hidden; }
+.hx-you-nav { display: flex; flex-direction: column; gap: 1px; padding: 14px 10px; border-right: 1px solid var(--line); overflow-y: auto; }
+.hx-you-search { margin: 6px 0 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 8px; padding: 7px 10px; font: inherit; font-size: 14px; outline: none; }
+.hx-you-search:focus { border-color: var(--blue); }
+.hx-you-link { padding: 7px 10px; border-radius: 8px; color: var(--ink-2); text-decoration: none; font-size: 14px; }
+.hx-you-link:hover { background: var(--sunk); }
+.hx-you-link.active, .hx-you-link.on { background: var(--sunk); color: var(--ink); }
+.hx-you-sep { height: 1px; background: var(--line); margin: 10px 6px; }
+.hx-you-body { padding: 26px 32px; overflow-y: auto; }
+.hx-you-h { font-size: 17px; font-weight: 600; margin: 0 0 16px; }
+.hx-you-sub { font-size: 15px; font-weight: 600; margin: 28px 0 6px; }
+.hx-read { font-family: var(--serif); font-size: 20px; line-height: 1.45; margin: 0 0 24px; }
+.hx-rows { display: flex; flex-direction: column; }
+.hx-row { display: flex; align-items: center; gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); font-size: 14px; min-height: 52px; }
+.hx-row:first-child { border-top: 0; }
+.hx-row-k { width: 190px; flex: none; color: var(--ink-3); }
+.hx-row-v { flex: 1; min-width: 0; }
+.hx-row-edit-btn { border: 0; background: none; color: var(--ink-3); font-size: 13px; opacity: 0; transition: opacity .12s; }
+.hx-row:hover .hx-row-edit-btn, .hx-row-edit-btn:focus { opacity: 1; color: var(--blue-text); }
+.hx-row-edit { flex: 1; display: flex; gap: 6px; }
+.hx-row-edit input { flex: 1; border: 1px solid var(--blue); background: var(--bg); color: var(--ink); border-radius: 8px; padding: 6px 10px; font: inherit; outline: none; }
+.hx-saved { display: inline-flex; align-items: center; gap: 4px; color: var(--blue-text); font-size: 13px; }
+.hx-seg { display: flex; gap: 2px; background: var(--sunk); padding: 3px; border-radius: 9px; }
+.hx-seg button { border: 0; background: none; color: var(--ink-3); width: 32px; height: 28px; border-radius: 7px; display: grid; place-items: center; }
+.hx-seg button.on { background: var(--paper); color: var(--ink); box-shadow: var(--shadow); }
+.hx-toggle { width: 40px; height: 24px; border-radius: 12px; border: 0; background: var(--line); padding: 3px; display: flex; justify-content: flex-start; }
+.hx-toggle.on { background: var(--blue); justify-content: flex-end; }
+.hx-toggle span { width: 18px; height: 18px; border-radius: 50%; background: #fff; display: block; }
+
+@media (prefers-reduced-motion: reduce) { .hx-pulse { animation: none; } }
+
+/* Sidebar groups */
+.hx-side-in { gap: 0; }
+.hx-side-today { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 8px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 15px; }
+.hx-side-today:hover, .hx-side-today.active { background: var(--line); }
+.hx-badge { background: var(--blue); color: #0b0b0b; font-size: 12px; font-weight: 600; min-width: 20px; height: 20px; border-radius: 10px; display: grid; place-items: center; padding: 0 6px; }
+.hx-side-tracks { margin: 10px 2px 6px; }
+.hx-side-tracks button { flex: 1; width: auto; font-size: 12.5px; position: relative; }
+.hx-side-tracks button.on { background: none; box-shadow: none; }
+.hx-seg-pill { position: absolute; inset: 0; background: var(--paper); border-radius: 7px; box-shadow: var(--shadow); }
+.hx-side-scroll { flex: 1; overflow-y: auto; margin: 0 -4px; padding: 0 4px; }
+.hx-side-group { margin-top: 10px; }
+.hx-side-head { width: 100%; display: flex; align-items: center; gap: 6px; border: 0; background: none; padding: 6px 8px; font-size: 12.5px; font-weight: 600; color: var(--ink-3); border-radius: 6px; }
+.hx-side-head:hover { color: var(--ink); }
+.hx-blue { color: var(--blue-text); }
+.hx-side-count { font-size: 12px; color: var(--ink-3); font-weight: 500; font-variant-numeric: tabular-nums; }
+.hx-side-thread { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 9px; color: var(--ink); text-decoration: none; min-width: 0; }
+.hx-side-thread:hover { background: var(--line); }
+.hx-side-thread.active { background: var(--line); }
+.hx-tile { width: 28px; height: 28px; flex: none; border-radius: 7px; background: var(--paper); border: 1px solid var(--line); display: grid; place-items: center; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.hx-side-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.hx-side-line { display: flex; gap: 8px; align-items: baseline; font-size: 14px; min-width: 0; }
+.hx-side-meta { font-size: 12px; color: var(--ink-3); flex: none; }
+.hx-side-sub { font-size: 12.5px; color: var(--ink-3); }
+.hx-side-more { border: 0; background: none; color: var(--ink-3); font-size: 12.5px; padding: 4px 10px 4px 48px; }
+.hx-side-more:hover { color: var(--ink); }
+.hx-side-shelf { margin: 14px 0 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.hx-side-shelf-item { width: 100%; display: flex; border: 0; background: none; padding: 7px 10px; border-radius: 8px; font-size: 14px; color: var(--ink-2); }
+.hx-side-shelf-item:hover { background: var(--line); }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hx-side-head, .hx-side-shelf-item, .hx-side-more { text-align: left; }
+.hx-side-line.ellipsis { display: block; }
+.hx-side-sub { align-items: baseline; }
+
+/* Whole lists */
+.hx-list { flex: 1; overflow-y: auto; padding: 18px max(24px, calc((100% - 720px) / 2)) 80px; position: relative; }
+.hx-list-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.hx-list-head h1 { font-size: 20px; font-weight: 600; margin: 0; }
+.hx-list-row { display: flex; align-items: center; gap: 10px; border-radius: 10px; overflow: hidden; }
+.hx-list-row:hover { background: var(--sunk); }
+.hx-list-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; border: 0; background: none; padding: 9px 10px; text-align: left; color: var(--ink); }
+.hx-list-row .btn { margin-right: 8px; opacity: 0; transition: opacity .12s; }
+.hx-list-row:hover .btn, .hx-list-row .btn:focus { opacity: 1; }
+.hx-toast { position: sticky; bottom: 0; display: flex; gap: 12px; align-items: center; margin-top: 16px; padding: 12px 16px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 14px; }
+.hx-toast .link { color: var(--blue); }
+a.hx-side-more, a.hx-side-shelf-item { display: flex; text-decoration: none; }
+.hx-side-shelf-item.active { background: var(--line); color: var(--ink); }
+.hx-stats { display: flex; gap: 22px; color: var(--ink-3); font-size: 14px; margin: 4px 0 6px; }
+.hx-stats b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+button.hx-list-row { width: 100%; }
+.hx-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0 6px; }
+.hx-tab { position: relative; border: 0; background: none; padding: 7px 12px; border-radius: 999px; font-size: 13.5px; color: var(--ink-2); }
+.hx-tab:hover { color: var(--ink); }
+.hx-tab.on { color: var(--ink); }
+.hx-tab.shelf:first-of-type, .hx-tab.shelf { color: var(--ink-3); }
+.hx-tab.shelf.on { color: var(--ink); }
+.hx-tab-pill { position: absolute; inset: 0; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); }
+.hx-side-item svg { color: var(--ink-3); }
+
+/* You, shaped like a settings window (Plan 029 C.1) */
+.st-frame { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px 1fr; max-width: 1040px; width: calc(100% - 32px); margin: 4px auto 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); overflow: hidden; box-shadow: var(--shadow); }
+.st-nav { display: flex; flex-direction: column; padding: 14px 12px; border-right: 1px solid var(--line); overflow-y: auto; background: var(--sunk); }
+.st-search { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 9px; background: var(--paper); border: 1px solid var(--line); color: var(--ink-3); margin-bottom: 8px; }
+.st-search:focus-within { border-color: var(--blue); }
+.st-search input { flex: 1; border: 0; background: none; outline: none; color: var(--ink); font: inherit; font-size: 14px; }
+.st-group { display: flex; flex-direction: column; gap: 1px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.st-group:last-of-type { border-bottom: 0; }
+.st-item { position: relative; display: block; padding: 8px 10px; border-radius: 9px; color: var(--ink-2); text-decoration: none; font-size: 14.5px; }
+.st-item:hover { color: var(--ink); }
+.st-item.on { color: var(--ink); }
+.st-item-in { position: relative; display: flex; align-items: center; gap: 12px; }
+.st-item-in svg { color: var(--ink-3); }
+.st-item.on .st-item-in svg { color: var(--ink); }
+.st-pill { position: absolute; inset: 0; border-radius: 9px; background: var(--line); }
+.st-body { display: flex; flex-direction: column; min-height: 0; }
+.st-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px 0 32px; font-size: 13px; color: var(--ink-3); }
+.st-content { flex: 1; overflow-y: auto; padding: 4px 32px 40px; }
+.st-h { font-size: 17px; font-weight: 600; margin: 26px 0 6px; }
+.st-content > .st-h:first-child, .st-content > div:first-child > .st-h { margin-top: 8px; }
+.st-intro { color: var(--ink-3); font-size: 14px; margin: 8px 0 8px; }
+.st-read { font-family: var(--serif); font-size: 21px; line-height: 1.45; margin: 10px 0 6px; }
+.st-row { display: flex; align-items: center; gap: 20px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.st-row-text { flex: 1; min-width: 0; text-align: left; }
+.st-row-title { font-size: 15px; color: var(--ink); }
+.st-row-note { font-size: 13.5px; color: var(--ink-3); margin-top: 3px; }
+.st-row-ctl { display: flex; align-items: center; gap: 10px; flex: none; }
+.st-value { font-size: 14px; color: var(--ink-2); max-width: 320px; text-align: right; }
+.st-ask { border: 0; background: none; font-size: 13px; color: var(--blue-text); opacity: 0; transition: opacity .15s; }
+.st-row:hover .st-ask, .st-ask:focus { opacity: 1; }
+.st-asked { font-size: 13px; color: var(--blue-text); margin-top: 6px; overflow: hidden; }
+.st-btn { border: 1px solid var(--line); background: var(--sunk); color: var(--ink); border-radius: 9px; padding: 6px 14px; font-size: 13.5px; text-decoration: none; transition: border-color .15s, background .15s; }
+.st-btn:hover { border-color: var(--ink-3); }
+.st-btn.primary { background: var(--blue); border-color: var(--blue); color: #0b0b0b; font-weight: 600; }
+.st-btn.quiet { background: none; border-color: transparent; color: var(--ink-3); }
+.st-tick { color: var(--blue); display: inline-flex; }
+.st-edit { display: flex; gap: 6px; }
+.st-edit input { width: 240px; border: 1px solid var(--blue); background: var(--bg); color: var(--ink); border-radius: 9px; padding: 6px 10px; font: inherit; font-size: 14px; outline: none; }
+.st-toggle { width: 42px; height: 24px; flex: none; border-radius: 12px; border: 0; background: var(--line); padding: 3px; display: flex; justify-content: flex-start; transition: background .2s; }
+.st-toggle.on { background: var(--blue); justify-content: flex-end; }
+.st-toggle span { width: 18px; height: 18px; border-radius: 50%; background: #fff; display: block; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.st-seg { display: flex; gap: 2px; background: var(--sunk); border: 1px solid var(--line); padding: 3px; border-radius: 10px; }
+.st-seg button { position: relative; border: 0; background: none; padding: 5px 12px; border-radius: 7px; font-size: 13px; color: var(--ink-3); white-space: nowrap; }
+.st-seg button.on { color: var(--ink); }
+.st-seg-pill { position: absolute; inset: 0; border-radius: 7px; background: var(--paper); box-shadow: var(--shadow); border: 1px solid var(--line); }
+.st-open { border-bottom: 1px solid var(--line); }
+.st-open-head { width: 100%; display: flex; align-items: center; gap: 14px; border: 0; background: none; padding: 16px 0; color: inherit; }
+.st-open-head:hover .st-row-title { color: var(--blue-text); }
+.st-meta { font-size: 13px; color: var(--ink-3); }
+.st-open-body { padding: 0 0 18px; }
+.st-para { margin: 0 0 12px; font-size: 14px; color: var(--ink-2); line-height: 1.55; max-width: 620px; }
+.st-mini { display: flex; gap: 16px; font-size: 13.5px; padding: 3px 0; }
+.st-mini span:first-child { width: 60px; color: var(--ink-3); }
+.st-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin: 6px 0 4px; }
+.st-card { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--sunk); }
+.st-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.st-chip { border: 1px solid var(--line); background: var(--sunk); border-radius: 999px; padding: 5px 12px; font-size: 13.5px; color: var(--ink-2); }
+.st-chip.add { background: none; border-style: dashed; color: var(--ink-3); }
+.st-chip.add:hover { color: var(--ink); border-color: var(--ink-3); }
+.st-row { flex-wrap: wrap; row-gap: 10px; }
+.st-row-text { min-width: 220px; }
+.st-row-ctl { margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 1100px) { .st-frame { grid-template-columns: 210px 1fr; } .st-content { padding: 4px 22px 40px; } .st-head { padding-left: 22px; } }
+
+/* Plan 016: onboarding */
+.ob2 { position: fixed; inset: 0; background: var(--bg); color: var(--ink); display: flex; flex-direction: column; }
+.ob2-bar { height: 3px; background: var(--line); }
+.ob2-bar span { display: block; height: 100%; background: var(--accent, var(--blue)); }
+.ob2-top { display: flex; align-items: center; padding: 12px 18px; }
+.ob2-skip { border: 0; background: none; color: var(--ink-3); font-size: 13.5px; }
+.ob2-skip:hover { color: var(--ink); }
+.ob2-stage { flex: 1; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; align-items: center; padding: 10px 20px 60px; }
+.ob2-mark { margin: 18px 0 18px; }
+.ob2-card { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 14px; }
+.ob2-card h1 { font-size: 26px; font-weight: 600; letter-spacing: -0.015em; margin: 0; line-height: 1.25; }
+.ob2-lead { color: var(--ink-2); font-size: 16px; margin: 0; line-height: 1.5; }
+.ob2-why { color: var(--ink-3); font-size: 14px; margin: -4px 0 0; }
+.ob2-kicker { color: var(--blue-text); font-size: 13px; margin: 0; }
+.ob2-q { margin: 6px 0 -4px; font-size: 15px; }
+.ob2-cards { display: flex; flex-direction: column; gap: 8px; }
+.ob2-pick { display: flex; flex-direction: column; gap: 2px; text-align: left; border: 1px solid var(--line); background: var(--paper); border-radius: 14px; padding: 14px 16px; color: var(--ink); font-size: 15.5px; transition: border-color .15s; }
+.ob2-pick small { color: var(--ink-3); font-size: 13px; }
+.ob2-pick:hover { border-color: var(--ink-3); }
+.ob2-pick.on { border-color: var(--accent, var(--blue)); box-shadow: 0 0 0 1px var(--accent, var(--blue)); }
+.ob2-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.ob2-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 9px 16px; font-size: 14.5px; color: var(--ink-2); }
+.ob2-chip:hover { border-color: var(--ink-3); color: var(--ink); }
+.ob2-chip.on { background: var(--accent, var(--blue)); border-color: var(--accent, var(--blue)); color: #0b0b0b; font-weight: 500; }
+.ob2-chip.ghost { border-style: dashed; color: var(--ink-3); background: none; }
+.ob2-input { border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 12px; padding: 13px 16px; font: inherit; font-size: 16px; outline: none; transition: border-color .15s; }
+.ob2-input:focus { border-color: var(--accent, var(--blue)); }
+.ob2-next { align-self: flex-start; margin-top: 6px; border: 0; background: var(--ink); color: var(--bg); border-radius: 12px; padding: 12px 22px; font-size: 15px; font-weight: 600; }
+.ob2-next:disabled { background: var(--line); color: var(--ink-3); cursor: default; }
+.ob2-rows { display: flex; flex-direction: column; }
+.ob2-row { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.ob2-row svg { color: var(--accent, var(--blue)); }
+.ob2-reading { margin: 0; font-size: 15px; }
+.ob2-read { margin: 0; display: flex; align-items: center; gap: 8px; color: var(--ink-2); }
+.ob2-read svg { color: var(--accent, var(--blue)); }
+.ob2-steps p { margin: 8px 0; color: var(--ink-2); }
+.ob2-receipt { margin: 6px 0 0; color: var(--ink-2); font-size: 14px; text-align: center; }
+.dk { position: relative; height: 300px; margin: 14px 0 4px; }
+.dk-card { position: absolute; inset: 0 0 auto 0; min-height: 240px; background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 22px 22px 18px; box-shadow: var(--shadow); cursor: grab; touch-action: pan-y; user-select: none; display: flex; flex-direction: column; gap: 4px; }
+.dk-card:active { cursor: grabbing; }
+.dk-line { font-size: 12.5px; color: var(--blue-text); }
+.dk-co { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+.dk-role { font-size: 15px; color: var(--ink-2); }
+.dk-peek { overflow: hidden; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+.dk-btns { margin-top: auto; padding-top: 18px; display: flex; gap: 8px; justify-content: flex-end; }
+.dk-tag { position: absolute; top: 16px; padding: 4px 10px; border-radius: 8px; font-size: 13px; font-weight: 700; letter-spacing: .02em; pointer-events: none; }
+.dk-tag.yes { right: 16px; color: var(--accent, var(--blue)); border: 2px solid var(--accent, var(--blue)); }
+.dk-tag.no { left: 16px; color: var(--ink-3); border: 2px solid var(--ink-3); }
+.dk-tag.never { left: 50%; transform: translateX(-50%); color: var(--ink-3); border: 2px dashed var(--ink-3); }
+.dk-slot { position: absolute; inset: 0 0 auto 0; }
+.dk-slot .dk-card { position: relative; inset: auto; }
+
+/* HaxJobs message surface (Plan 030): Markdown, code, work details and the mini MD composer. */
+.hx-say .hx-md-p { margin: 0 0 14px; line-height: 1.65; }
+.hx-say .hx-md-p:last-child, .hx-say .hx-md-list:last-child, .hx-say .hx-code:last-child { margin-bottom: 0; }
+.hx-md-heading { font-size: 16px; font-weight: 600; line-height: 1.35; margin: 18px 0 8px; }
+.hx-md-list { margin: 0 0 14px; padding-left: 22px; line-height: 1.6; }
+.hx-md-list li { margin: 3px 0; }
+.hx-md-list li::marker { color: var(--ink-3); }
+.hx-md-quote { margin: 10px 0 14px; padding: 2px 0 2px 14px; border-left: 2px solid var(--line); color: var(--ink-2); }
+.hx-md-rule { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
+.hx-md-code { font-family: var(--mono, 'IBM Plex Mono', monospace); font-size: .88em; padding: 1px 5px; border-radius: 5px; background: var(--sunk); border: 1px solid var(--line); }
+.hx-say a { color: var(--blue-text); text-decoration: underline; text-underline-offset: 2px; }
+.hx-md strong { font-weight: 600; color: var(--ink); }
+
+.hx-code { margin: 12px 0 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--sunk); overflow: hidden; }
+.hx-code-head { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--line); background: var(--paper); }
+.hx-code-lang { font-family: var(--mono, 'IBM Plex Mono', monospace); font-size: 11.5px; color: var(--ink-3); text-transform: lowercase; }
+.hx-code-meta { color: var(--ink-3); }
+.hx-code-btn { border: 0; background: none; color: var(--ink-3); font: inherit; font-size: 12px; padding: 3px 6px; border-radius: 6px; }
+.hx-code-btn:hover { color: var(--ink); background: var(--line); }
+.hx-code pre { margin: 0; padding: 12px 14px; overflow-x: auto; font-family: var(--mono, 'IBM Plex Mono', monospace); font-size: 12.5px; line-height: 1.55; color: var(--ink); }
+.hx-code.wrap pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.hx-code pre code { font: inherit; }
+
+.hx-toolrow { border-bottom: 1px solid var(--line); }
+.hx-toolrow:last-child { border-bottom: 0; }
+.hx-tool-chev { display: inline-flex; color: var(--ink-3); transition: transform .16s; }
+.hx-tool-chev.open { transform: rotate(90deg); }
+.hx-tool-detail { margin: 0 10px 10px; padding: 10px; max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink-2); font-family: var(--mono, 'IBM Plex Mono', monospace); font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.hx-composer-md { display: block; padding: 10px 12px 8px; }
+.hx-md-toolbar { display: flex; align-items: center; gap: 2px; padding-bottom: 6px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+.hx-md-btn { border: 0; background: none; color: var(--ink-3); font: inherit; font-size: 12px; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 6px; }
+.hx-md-btn:hover { color: var(--ink); background: var(--sunk); }
+.hx-md-btn.italic { font-style: italic; }
+.hx-md-btn.mono { font-family: var(--mono, 'IBM Plex Mono', monospace); font-size: 11px; }
+.hx-md-btn.on { color: var(--ink); background: var(--sunk); }
+.hx-md-preview { margin-left: 4px; }
+.hx-composer-md textarea { display: block; width: 100%; min-height: 26px; max-height: 180px; resize: none; border: 0; background: none; color: var(--ink); font: inherit; font-size: 15px; line-height: 1.55; padding: 6px 4px; outline: none; }
+.hx-composer-md textarea::placeholder { color: var(--ink-3); }
+.hx-composer-preview { min-height: 40px; max-height: 220px; overflow: auto; padding: 6px 4px; }
+.hx-composer-preview .hx-md-p { margin: 0 0 8px; }
+.hx-composer-foot { display: flex; align-items: center; gap: 8px; padding-top: 4px; }
+.hx-composer-hint { font-size: 11px; color: var(--ink-3); white-space: nowrap; }
+.hx-model-seat { min-width: 0; max-width: 220px; overflow: hidden; }
+.hx-composer-foot .hx-send { margin-left: 2px; }
+.hx-error { color: var(--bad, #c0392b); border-left: 2px solid currentColor; padding-left: 12px; }
+
+/* A role's papers, in a reading overlay rather than a file tree. */
+.hx-role-papers { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.hx-paper-chip { border: 1px solid var(--line); background: var(--paper); color: var(--ink-2); border-radius: 999px; padding: 5px 11px; font: inherit; font-size: 12px; }
+.hx-paper-chip:hover { color: var(--ink); border-color: var(--ink-3); }
+.hx-paper-scrim { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.42); display: grid; place-items: center; padding: 24px; }
+.hx-paper { width: min(860px, 100%); max-height: calc(100vh - 48px); display: flex; flex-direction: column; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 24px 80px rgba(0,0,0,.35); overflow: hidden; }
+.hx-paper-head { display: flex; align-items: baseline; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--sunk); }
+.hx-paper-title { font-size: 14px; font-weight: 600; }
+.hx-paper-file { font-family: var(--mono, 'IBM Plex Mono', monospace); font-size: 11px; color: var(--ink-3); }
+.hx-paper-body { overflow: auto; padding: 22px 26px 32px; line-height: 1.65; }
+.hx-paper-body .hx-md-p { margin: 0 0 13px; }
+.hx-paper-body pre { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono, 'IBM Plex Mono', monospace); font-size: 12.5px; }
+
+.hx-md-tablewrap { margin: 10px 0 16px; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+.hx-md-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.hx-md-table th, .hx-md-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.hx-md-table th { background: var(--sunk); font-weight: 600; color: var(--ink-2); }
+.hx-md-table tr:last-child td { border-bottom: 0; }
+
+/* The composer is a plain writing box. The Markdown is in the text, not in a toolbar. */
+.hx-composer-simple { display: block; padding: 10px 10px 6px 14px; }
+.hx-composer-row { display: flex; align-items: flex-end; gap: 8px; }
+.hx-composer-simple textarea { flex: 1; display: block; width: 100%; min-height: 24px; max-height: 180px; resize: none; border: 0; background: none; color: var(--ink); font: inherit; font-size: 15px; line-height: 1.5; padding: 4px 0 6px; outline: none; }
+.hx-composer-simple textarea::placeholder { color: var(--ink-3); }
+.hx-composer-meta { display: flex; justify-content: flex-end; align-items: center; min-height: 0; padding-top: 2px; }
+.hx-composer-meta:empty { display: none; }
+.hx-model-seat { min-width: 0; max-width: 240px; overflow: hidden; font-size: 12px; color: var(--ink-3); }
+.hx-model-seat button, .hx-model-seat [role="button"] { font-size: 12px; }
+
+/* Hax working: a page being read, not the whole logo in a blue box. */
+.hx-live-mark { position: relative; width: 34px; height: 34px; flex: none; border-radius: 10px; background: var(--sunk); border: 1px solid var(--line); overflow: hidden; }
+.hx-live-mark::before { content: ''; position: absolute; left: 8px; right: 8px; top: 10px; height: 2px; border-radius: 1px; background: var(--line); box-shadow: 0 6px 0 var(--line), 0 12px 0 var(--line); }
+.hx-live-mark::after { content: ''; position: absolute; left: 8px; right: 8px; top: 10px; height: 2px; border-radius: 1px; background: var(--accent); box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 45%, transparent); animation: hx-read-sweep 1.6s cubic-bezier(.45,0,.55,1) infinite; }
+@keyframes hx-read-sweep { 0%, 100% { transform: translateY(0); opacity: .45; } 50% { transform: translateY(12px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .hx-live-mark::after { animation: none; opacity: .8; transform: translateY(6px); } }
+
+/* Copy is a quiet action on every message, not a menu. */
+.hx-say-wrap { margin: 8px 0 6px; }
+.hx-say-wrap .hx-say { margin: 0; }
+.hx-you-wrap { margin: 18px 0 2px; text-align: right; }
+.hx-you-wrap .hx-you { margin: 0; }
+.hx-msg-tools { display: flex; align-items: center; gap: 2px; min-height: 22px; margin-top: 2px; opacity: .42; transition: opacity .14s; }
+.hx-msg-tools.left { justify-content: flex-start; margin-left: -5px; }
+.hx-msg-tools.right { justify-content: flex-end; margin-right: -5px; }
+.hx-say-wrap:hover .hx-msg-tools, .hx-you-wrap:hover .hx-msg-tools, .hx-msg-tools:focus-within { opacity: 1; }
+.hx-copy { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 0; border-radius: 6px; background: none; color: var(--ink-3); padding: 0; }
+.hx-copy:hover { color: var(--ink); background: var(--sunk); }
+.hx-copy.done { color: var(--accent); opacity: 1; }
+.hx-copy.failed { color: var(--bad, #c0392b); opacity: 1; }
+@media (hover: none) { .hx-msg-tools { opacity: .7; } }
+`;
   }
 });
 
@@ -10458,13 +10824,13 @@ __export(entry_exports, {
   shape: () => shape
 });
 module.exports = __toCommonJS(entry_exports);
-var import_react15 = __toESM(require("react"), 1);
+var import_react16 = __toESM(require("react"), 1);
 
 // app/AppRoot.jsx
-var import_react14 = __toESM(require("react"), 1);
+var import_react15 = __toESM(require("react"), 1);
 
 // app/HaxApp.jsx
-var import_react13 = __toESM(require("react"), 1);
+var import_react14 = __toESM(require("react"), 1);
 
 // node_modules/react-router-dom/dist/index.js
 var React2 = __toESM(require("react"));
@@ -11072,7 +11438,7 @@ function useHref(to, _temp) {
   ) : invariant(false) : void 0;
   let {
     basename,
-    navigator
+    navigator: navigator2
   } = React.useContext(NavigationContext);
   let {
     hash,
@@ -11085,7 +11451,7 @@ function useHref(to, _temp) {
   if (basename !== "/") {
     joinedPathname = pathname === "/" ? basename : joinPaths([basename, pathname]);
   }
-  return navigator.createHref({
+  return navigator2.createHref({
     pathname: joinedPathname,
     search,
     hash
@@ -11126,7 +11492,7 @@ function useNavigateUnstable() {
   let {
     basename,
     future,
-    navigator
+    navigator: navigator2
   } = React.useContext(NavigationContext);
   let {
     matches
@@ -11146,15 +11512,15 @@ function useNavigateUnstable() {
     false ? warning(activeRef.current, navigateEffectWarning) : void 0;
     if (!activeRef.current) return;
     if (typeof to === "number") {
-      navigator.go(to);
+      navigator2.go(to);
       return;
     }
     let path = resolveTo(to, JSON.parse(routePathnamesJson), locationPathname, options.relative === "path");
     if (dataRouterContext == null && basename !== "/") {
       path.pathname = path.pathname === "/" ? basename : joinPaths([basename, path.pathname]);
     }
-    (!!options.replace ? navigator.replace : navigator.push)(path, options.state, options);
-  }, [basename, navigator, routePathnamesJson, locationPathname, dataRouterContext]);
+    (!!options.replace ? navigator2.replace : navigator2.push)(path, options.state, options);
+  }, [basename, navigator2, routePathnamesJson, locationPathname, dataRouterContext]);
   return navigate;
 }
 var OutletContext = /* @__PURE__ */ React.createContext(null);
@@ -11201,7 +11567,7 @@ function useRoutesImpl(routes, locationArg, dataRouterState, future) {
     "useRoutes() may be used only in the context of a <Router> component."
   ) : invariant(false) : void 0;
   let {
-    navigator
+    navigator: navigator2
   } = React.useContext(NavigationContext);
   let {
     matches: parentMatches
@@ -11246,12 +11612,12 @@ function useRoutesImpl(routes, locationArg, dataRouterState, future) {
     pathname: joinPaths([
       parentPathnameBase,
       // Re-encode pathnames that were decoded inside matchRoutes
-      navigator.encodeLocation ? navigator.encodeLocation(match.pathname).pathname : match.pathname
+      navigator2.encodeLocation ? navigator2.encodeLocation(match.pathname).pathname : match.pathname
     ]),
     pathnameBase: match.pathnameBase === "/" ? parentPathnameBase : joinPaths([
       parentPathnameBase,
       // Re-encode pathnames that were decoded inside matchRoutes
-      navigator.encodeLocation ? navigator.encodeLocation(match.pathnameBase).pathname : match.pathnameBase
+      navigator2.encodeLocation ? navigator2.encodeLocation(match.pathnameBase).pathname : match.pathnameBase
     ])
   })), parentMatches, dataRouterState, future);
   if (locationArg && renderedMatches) {
@@ -11632,7 +11998,7 @@ function Router(_ref5) {
     children = null,
     location: locationProp,
     navigationType = Action.Pop,
-    navigator,
+    navigator: navigator2,
     static: staticProp = false,
     future
   } = _ref5;
@@ -11640,12 +12006,12 @@ function Router(_ref5) {
   let basename = basenameProp.replace(/^\/*/, "/");
   let navigationContext = React.useMemo(() => ({
     basename,
-    navigator,
+    navigator: navigator2,
     static: staticProp,
     future: _extends2({
       v7_relativeSplatPath: false
     }, future)
-  }), [basename, future, navigator, staticProp]);
+  }), [basename, future, navigator2, staticProp]);
   if (typeof locationProp === "string") {
     locationProp = parsePath(locationProp);
   }
@@ -11867,13 +12233,13 @@ var NavLink = /* @__PURE__ */ React2.forwardRef(function NavLinkWithRef(_ref8, r
   let location2 = useLocation();
   let routerState = React2.useContext(DataRouterStateContext);
   let {
-    navigator,
+    navigator: navigator2,
     basename
   } = React2.useContext(NavigationContext);
   let isTransitioning = routerState != null && // Conditional usage is OK here because the usage of a data router is static
   // eslint-disable-next-line react-hooks/rules-of-hooks
   useViewTransitionState(path) && viewTransition === true;
-  let toPathname = navigator.encodeLocation ? navigator.encodeLocation(path).pathname : path.pathname;
+  let toPathname = navigator2.encodeLocation ? navigator2.encodeLocation(path).pathname : path.pathname;
   let locationPathname = location2.pathname;
   let nextLocationPathname = routerState && routerState.navigation && routerState.navigation.location ? routerState.navigation.location.pathname : null;
   if (!caseSensitive) {
@@ -11989,7 +12355,7 @@ function useViewTransitionState(to, opts) {
 var import_framer_motion10 = require("framer-motion");
 
 // app/proto/Shell.jsx
-var import_react5 = __toESM(require("react"), 1);
+var import_react6 = __toESM(require("react"), 1);
 var import_framer_motion3 = require("framer-motion");
 
 // app/proto/Icon.jsx
@@ -12024,7 +12390,8 @@ var P = {
   palette: /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("path", { d: "M10 3.5a6.5 6.5 0 1 0 0 13c1 0 1.5-.7 1.5-1.5 0-1.2 1-1.8 2-1.8h1.3A1.7 1.7 0 0 0 16.5 11.5 8 8 0 0 0 10 3.5Z" }), /* @__PURE__ */ import_react.default.createElement("circle", { cx: "7", cy: "9", r: ".8" }), /* @__PURE__ */ import_react.default.createElement("circle", { cx: "10", cy: "7", r: ".8" }), /* @__PURE__ */ import_react.default.createElement("circle", { cx: "13", cy: "9", r: ".8" })),
   home: /* @__PURE__ */ import_react.default.createElement("path", { d: "M4 9 10 4l6 5v7a.5.5 0 0 1-.5.5H12V12H8v4.5H4.5A.5.5 0 0 1 4 16V9Z" }),
   back: /* @__PURE__ */ import_react.default.createElement("path", { d: "M12 5 7 10l5 5" }),
-  external: /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("path", { d: "M11.5 4H16v4.5M16 4l-7.5 7.5" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M8 5H5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-3" }))
+  external: /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("path", { d: "M11.5 4H16v4.5M16 4l-7.5 7.5" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M8 5H5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-3" })),
+  copy: /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("rect", { x: "7", y: "7", width: "9", height: "9", rx: "1.5" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M13 7V5.5A1.5 1.5 0 0 0 11.5 4h-6A1.5 1.5 0 0 0 4 5.5v6A1.5 1.5 0 0 0 5.5 13H7" }))
 };
 function Icon({ name, size = 18 }) {
   return /* @__PURE__ */ import_react.default.createElement("svg", { width: size, height: size, viewBox: "0 0 20 20", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true, style: { flex: "none" } }, P[name]);
@@ -12032,34 +12399,7 @@ function Icon({ name, size = 18 }) {
 
 // app/proto/Thread.jsx
 var import_react3 = __toESM(require("react"), 1);
-var import_framer_motion2 = require("framer-motion");
-
-// app/proto/HaxMark.jsx
-var import_react2 = __toESM(require("react"), 1);
 var import_framer_motion = require("framer-motion");
-var SCAN = { duration: 1.6, ease: [0.45, 0, 0.55, 1] };
-function HaxMark({ size = 28, state = "idle" }) {
-  const still = (0, import_framer_motion.useReducedMotion)();
-  const eye = {
-    idle: { cx: 59, cy: 107 },
-    working: still ? { cx: 109, cy: 107 } : { cx: [59, 159, 59], cy: 107 },
-    done: still ? { cx: 59, cy: 107 } : { cx: 59, cy: [107, 92, 107] },
-    needs: { cx: 59, cy: 107 }
-  }[state];
-  const eyeT = state === "working" && !still ? { ...SCAN, repeat: Infinity } : { duration: 0.35, ease: [0.2, 0.7, 0.2, 1] };
-  return /* @__PURE__ */ import_react2.default.createElement("svg", { width: size, height: size, viewBox: "0 0 242 242", "aria-hidden": true, className: `hax-mark is-${state}` }, /* @__PURE__ */ import_react2.default.createElement("g", { transform: "translate(10,10)" }, /* @__PURE__ */ import_react2.default.createElement("rect", { x: "12", y: "12", width: "210", height: "210", rx: "34", fill: "var(--accent)" }), /* @__PURE__ */ import_react2.default.createElement("rect", { x: "3", y: "3", width: "204", height: "204", rx: "31", fill: "var(--mark)", stroke: "var(--mark-edge)", strokeWidth: "6" }), /* @__PURE__ */ import_react2.default.createElement("rect", { x: "42", y: "90", width: "134", height: "34", rx: "17", fill: "var(--accent)" }), state === "needs" && !still && /* @__PURE__ */ import_react2.default.createElement(import_framer_motion.motion.circle, { cx: "59", cy: "107", r: "14", fill: "var(--accent)", initial: { r: 14, opacity: 0.6 }, animate: { r: [14, 30], opacity: [0.6, 0] }, transition: { duration: 1.6, repeat: Infinity, ease: "easeOut" } }), /* @__PURE__ */ import_react2.default.createElement(import_framer_motion.motion.circle, { r: "14", fill: "#fff", initial: { cx: 59, cy: 107 }, animate: eye, transition: eyeT }), [71, 111, 151].map((cx, i) => /* @__PURE__ */ import_react2.default.createElement(
-    import_framer_motion.motion.circle,
-    {
-      key: cx,
-      cx,
-      cy: "159",
-      r: "9",
-      fill: "var(--mark-dots)",
-      animate: state === "working" && !still ? { opacity: [0.35, 1, 0.35] } : state === "done" ? { fill: "var(--accent)" } : { opacity: 1 },
-      transition: state === "working" ? { duration: 1.2, repeat: Infinity, delay: i * 0.2 } : { duration: 0.3, delay: i * 0.08 }
-    }
-  ))));
-}
 
 // app/data.js
 var person = { first: "You" };
@@ -12272,9 +12612,205 @@ function personThread(id) {
   };
 }
 
+// app/markdown.jsx
+var import_react2 = __toESM(require("react"), 1);
+var TICK = String.fromCharCode(96);
+var SAFE = /^(https?:|mailto:|#)/i;
+var safeHref = (href) => SAFE.test(String(href ?? "").trim()) ? String(href).trim() : null;
+function Inline({ text }) {
+  const source = String(text ?? "");
+  const out = [];
+  let at = 0;
+  let key = 0;
+  const re = new RegExp("(" + TICK + "[^" + TICK + "\\n]+" + TICK + "|\\*\\*[^*\\n]+\\*\\*|\\*[^*\\n]+\\*|_[^_\\n]+_|\\[[^\\]\\n]+\\]\\([^)\\n]+\\))", "g");
+  let m;
+  while (m = re.exec(source)) {
+    if (m.index > at) out.push(source.slice(at, m.index));
+    const token = m[0];
+    if (token.startsWith(TICK)) out.push(/* @__PURE__ */ import_react2.default.createElement("code", { key: key++, className: "hx-md-code" }, token.slice(1, -1)));
+    else if (token.startsWith("**")) out.push(/* @__PURE__ */ import_react2.default.createElement("strong", { key: key++ }, token.slice(2, -2)));
+    else if (token.startsWith("*") || token.startsWith("_")) out.push(/* @__PURE__ */ import_react2.default.createElement("em", { key: key++ }, token.slice(1, -1)));
+    else {
+      const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token);
+      const href = link ? safeHref(link[2]) : null;
+      if (href) out.push(/* @__PURE__ */ import_react2.default.createElement("a", { key: key++, href, target: "_blank", rel: "noreferrer noopener" }, link[1]));
+      else out.push(token);
+    }
+    at = m.index + token.length;
+  }
+  if (at < source.length) out.push(source.slice(at));
+  return out;
+}
+var startsBlock = (line) => new RegExp("^\\s*(" + TICK + "{3}|#{1,6}\\s+|[-*+]\\s+|\\d+[.)]\\s+|>\\s?|---|\\*\\*\\*|\\|)").test(line);
+var cellsOf = (line) => line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((x) => x.trim());
+function parseBlocks(src) {
+  const xs = String(src ?? "").replace(/\r\n?/g, "\n").split("\n");
+  const out = [];
+  let i = 0;
+  while (i < xs.length) {
+    const line = xs[i];
+    if (!line.trim()) {
+      i++;
+      continue;
+    }
+    if (line.trim().startsWith(TICK.repeat(3))) {
+      const fence = line.trim().slice(3).trim().split(/\s+/);
+      const code = [];
+      i++;
+      while (i < xs.length && xs[i].trim() !== TICK.repeat(3)) {
+        code.push(xs[i]);
+        i++;
+      }
+      if (i < xs.length) i++;
+      out.push({ type: "code", lang: fence[0] || "text", meta: fence.slice(1).join(" "), code: code.join("\n") });
+      continue;
+    }
+    const h = /^\s*(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
+    if (h) {
+      out.push({ type: "heading", level: h[1].length, text: h[2] });
+      i++;
+      continue;
+    }
+    if (/^\s*(---+|\*\*\*+)\s*$/.test(line)) {
+      out.push({ type: "rule" });
+      i++;
+      continue;
+    }
+    if (/^\s*>/.test(line)) {
+      const quote = [];
+      while (i < xs.length && /^\s*>/.test(xs[i])) {
+        quote.push(xs[i].replace(/^\s*>\s?/, ""));
+        i++;
+      }
+      out.push({ type: "quote", text: quote.join("\n") });
+      continue;
+    }
+    if (/^\s*\|.*\|\s*$/.test(line) && i + 1 < xs.length && /^\s*\|?[\s:|-]+\|?\s*$/.test(xs[i + 1])) {
+      const head = cellsOf(line);
+      const rows = [];
+      i += 2;
+      while (i < xs.length && /^\s*\|.*\|\s*$/.test(xs[i])) {
+        rows.push(cellsOf(xs[i]));
+        i++;
+      }
+      out.push({ type: "table", head, rows });
+      continue;
+    }
+    if (/^\s*[-*+]\s+/.test(line) || /^\s*\d+[.)]\s+/.test(line)) {
+      const ordered = /^\s*\d+[.)]\s+/.test(line);
+      const items = [];
+      while (i < xs.length && (ordered ? /^\s*\d+[.)]\s+/.test(xs[i]) : /^\s*[-*+]\s+/.test(xs[i]))) {
+        items.push(xs[i].replace(/^\s*(?:[-*+]|\d+[.)])\s+/, ""));
+        i++;
+      }
+      out.push({ type: "list", ordered, items });
+      continue;
+    }
+    const para = [line];
+    i++;
+    while (i < xs.length && xs[i].trim() && !startsBlock(xs[i])) {
+      para.push(xs[i]);
+      i++;
+    }
+    out.push({ type: "paragraph", text: para.join("\n") });
+  }
+  return out;
+}
+function inlineLines(text) {
+  const parts = String(text ?? "").split("\n");
+  return parts.flatMap((part, i) => [/* @__PURE__ */ import_react2.default.createElement(Inline, { key: "t" + i, text: part }), i === parts.length - 1 ? null : /* @__PURE__ */ import_react2.default.createElement("br", { key: "b" + i })]);
+}
+function CodeBlock({ code = "", lang = "text", meta = "" }) {
+  const [copied, setCopied] = (0, import_react2.useState)(false);
+  const [wrap, setWrap] = (0, import_react2.useState)(false);
+  const timer = (0, import_react2.useRef)(null);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => setCopied(false), 1400);
+    } catch {
+    }
+  };
+  return /* @__PURE__ */ import_react2.default.createElement("div", { className: "hx-code" + (wrap ? " wrap" : "") }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "hx-code-head" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: "hx-code-lang" }, lang === "text" ? "code" : lang, meta ? /* @__PURE__ */ import_react2.default.createElement("span", { className: "hx-code-meta" }, " ", meta) : null), /* @__PURE__ */ import_react2.default.createElement("span", { className: "grow" }), /* @__PURE__ */ import_react2.default.createElement("button", { type: "button", className: "hx-code-btn", onClick: () => setWrap(!wrap) }, wrap ? "No wrap" : "Wrap"), /* @__PURE__ */ import_react2.default.createElement("button", { type: "button", className: "hx-code-btn", onClick: copy }, copied ? "Copied" : "Copy")), /* @__PURE__ */ import_react2.default.createElement("pre", null, /* @__PURE__ */ import_react2.default.createElement("code", null, code)));
+}
+function Markdown({ text = "", compact = false }) {
+  const blocks = (0, import_react2.useMemo)(() => parseBlocks(text), [text]);
+  if (!text || !String(text).trim()) return null;
+  return /* @__PURE__ */ import_react2.default.createElement("div", { className: "hx-md" + (compact ? " compact" : "") }, blocks.map((b, i) => {
+    if (b.type === "code") return /* @__PURE__ */ import_react2.default.createElement(CodeBlock, { key: i, code: b.code, lang: b.lang, meta: b.meta });
+    if (b.type === "heading") {
+      const Tag = "h" + Math.min(6, Math.max(2, b.level));
+      return /* @__PURE__ */ import_react2.default.createElement(Tag, { key: i, className: "hx-md-heading" }, inlineLines(b.text));
+    }
+    if (b.type === "rule") return /* @__PURE__ */ import_react2.default.createElement("hr", { key: i, className: "hx-md-rule" });
+    if (b.type === "quote") return /* @__PURE__ */ import_react2.default.createElement("blockquote", { key: i, className: "hx-md-quote" }, inlineLines(b.text));
+    if (b.type === "table") return /* @__PURE__ */ import_react2.default.createElement("div", { key: i, className: "hx-md-tablewrap" }, /* @__PURE__ */ import_react2.default.createElement("table", { className: "hx-md-table" }, /* @__PURE__ */ import_react2.default.createElement("thead", null, /* @__PURE__ */ import_react2.default.createElement("tr", null, b.head.map((h, n) => /* @__PURE__ */ import_react2.default.createElement("th", { key: n }, inlineLines(h))))), /* @__PURE__ */ import_react2.default.createElement("tbody", null, b.rows.map((row, n) => /* @__PURE__ */ import_react2.default.createElement("tr", { key: n }, row.map((cell, m) => /* @__PURE__ */ import_react2.default.createElement("td", { key: m }, inlineLines(cell))))))));
+    if (b.type === "list") {
+      const Tag = b.ordered ? "ol" : "ul";
+      return /* @__PURE__ */ import_react2.default.createElement(Tag, { key: i, className: "hx-md-list" }, b.items.map((item, n) => /* @__PURE__ */ import_react2.default.createElement("li", { key: n }, inlineLines(item))));
+    }
+    return /* @__PURE__ */ import_react2.default.createElement("p", { key: i, className: "hx-md-p" }, inlineLines(b.text));
+  }));
+}
+
+// app/composer.js
+var ORDERED = /^(\s*)(\d+)([.)])\s+(.*)$/;
+var BULLET = /^(\s*)([-*+])\s+(.*)$/;
+var QUOTE = /^(\s*)>\s?(.*)$/;
+function lineAt(text, caret) {
+  const value = String(text ?? "");
+  const at = Math.max(0, Math.min(Number(caret ?? value.length), value.length));
+  const start = value.lastIndexOf("\n", at - 1) + 1;
+  return { start, line: value.slice(start, at) };
+}
+function continueLine(text, caret) {
+  const value = String(text ?? "");
+  const at = Math.max(0, Math.min(Number(caret ?? value.length), value.length));
+  const { start, line } = lineAt(value, at);
+  const ordered = ORDERED.exec(line);
+  if (ordered) {
+    const [, indent, number, sep, body] = ordered;
+    if (!body.trim()) return { text: value.slice(0, start) + value.slice(at), caret: start, inserted: "" };
+    return { text: value.slice(0, at) + "\n" + indent + (Number(number) + 1) + sep + " " + value.slice(at), caret: at + 1 + indent.length + String(Number(number) + 1).length + 2, inserted: "next-number" };
+  }
+  const bullet = BULLET.exec(line);
+  if (bullet) {
+    const [, indent, mark, body] = bullet;
+    if (!body.trim()) return { text: value.slice(0, start) + value.slice(at), caret: start, inserted: "" };
+    return { text: value.slice(0, at) + "\n" + indent + mark + " " + value.slice(at), caret: at + 1 + indent.length + 2, inserted: "next-bullet" };
+  }
+  const quote = QUOTE.exec(line);
+  if (quote) {
+    const [, indent, body] = quote;
+    if (!body.trim()) return { text: value.slice(0, start) + value.slice(at), caret: start, inserted: "" };
+    return { text: value.slice(0, at) + "\n" + indent + "> " + value.slice(at), caret: at + 1 + indent.length + 2, inserted: "next-quote" };
+  }
+  return { text: value.slice(0, at) + "\n" + value.slice(at), caret: at + 1, inserted: "" };
+}
+function indentAt(text, start, end) {
+  const value = String(text ?? "");
+  const a = Math.max(0, Math.min(Number(start ?? 0), value.length));
+  const b = Math.max(a, Math.min(Number(end ?? a), value.length));
+  if (a === b) return { text: value.slice(0, a) + "  " + value.slice(a), start: a + 2, end: a + 2 };
+  const lineStart = value.lastIndexOf("\n", a - 1) + 1;
+  const block = value.slice(lineStart, b).split("\n").map((line) => "  " + line).join("\n");
+  return { text: value.slice(0, lineStart) + block + value.slice(b), start: a + 2, end: b + 2 * value.slice(lineStart, b).split("\n").length };
+}
+function outdentAt(text, start) {
+  const value = String(text ?? "");
+  const a = Math.max(0, Math.min(Number(start ?? 0), value.length));
+  const lineStart = value.lastIndexOf("\n", a - 1) + 1;
+  const head = value.slice(lineStart);
+  if (head.startsWith("  ")) return { text: value.slice(0, lineStart) + head.slice(2), caret: Math.max(lineStart, a - 2) };
+  if (head.startsWith(" ")) return { text: value.slice(0, lineStart) + head.slice(1), caret: Math.max(lineStart, a - 1) };
+  return { text: value, caret: a };
+}
+
 // app/proto/Thread.jsx
 var enter = { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.22, ease: [0.2, 0.7, 0.2, 1] } };
-function Thread({ thread, onSend, onCard }) {
+function Thread({ thread, onSend, onCard, renderSlot }) {
   const [extra, setExtra] = (0, import_react3.useState)([]);
   const end = (0, import_react3.useRef)();
   const col = (0, import_react3.useRef)();
@@ -12292,25 +12828,73 @@ function Thread({ thread, onSend, onCard }) {
     }
     setExtra((x) => [...x, { kind: "you", text, key: Date.now() }, { kind: "live", title: "Looking into it", steps: ["Reading your message"], key: Date.now() + 1 }]);
   };
-  return /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-thread" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-col", ref: col }, thread.items.map((it, n) => /* @__PURE__ */ import_react3.default.createElement(Item, { key: `${thread.id}-${n}`, it, n, onAnswer: onCard, onSend: send, activeDeck: n === thread.items.reduce((last, x, i) => x.kind === "view" && x.lang === "deck" ? i : last, -1) })), extra.map((it) => /* @__PURE__ */ import_react3.default.createElement(Item, { key: it.key, it, n: 0 })), /* @__PURE__ */ import_react3.default.createElement("div", { ref: end, style: { height: 1 } })), /* @__PURE__ */ import_react3.default.createElement(Composer, { onSend: send }));
+  return /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-thread" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-col", ref: col }, thread.items.map((it, n) => /* @__PURE__ */ import_react3.default.createElement(Item, { key: `${thread.id}-${n}`, it, n, onAnswer: onCard, onSend: send, activeDeck: n === thread.items.reduce((last, x, i) => x.kind === "view" && x.lang === "deck" ? i : last, -1) })), extra.map((it) => /* @__PURE__ */ import_react3.default.createElement(Item, { key: it.key, it, n: 0 })), /* @__PURE__ */ import_react3.default.createElement("div", { ref: end, style: { height: 1 } })), /* @__PURE__ */ import_react3.default.createElement(Composer, { onSend: send, renderSlot }));
 }
 function Item({ it, n, onAnswer, onSend, activeDeck = true }) {
   const delay = { ...enter, transition: { ...enter.transition, delay: Math.min(n, 12) * 0.03 } };
-  if (it.kind === "say") return /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.p, { ...delay, className: "hx-say", "data-tell": true }, it.text);
-  if (it.kind === "time") return /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.div, { ...delay, className: "hx-time" }, it.text);
-  if (it.kind === "you") return /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.div, { ...enter, className: "hx-you" }, /* @__PURE__ */ import_react3.default.createElement("span", null, it.text));
-  if (it.kind === "action") return /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.div, { ...delay }, /* @__PURE__ */ import_react3.default.createElement(Action2, { it }));
-  if (it.kind === "live") return /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.div, { ...delay }, /* @__PURE__ */ import_react3.default.createElement(Live, { it }));
-  if (it.kind === "browser") return /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.div, { ...delay }, /* @__PURE__ */ import_react3.default.createElement(BrowserView, { status: it.browser }));
-  if (it.kind === "view") return /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.div, { ...delay }, /* @__PURE__ */ import_react3.default.createElement(FenceView, { it, onAnswer, onSend, active: activeDeck }));
-  if (it.kind === "deck") return /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.div, { ...delay }, /* @__PURE__ */ import_react3.default.createElement(Deck, { cards: it.cards, onAnswer }));
-  if (it.kind === "card") return /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.div, { ...delay }, /* @__PURE__ */ import_react3.default.createElement(Card, { it, onAnswer }));
+  if (it.kind === "say") return /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.motion.div, { ...delay, className: "hx-say-wrap" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-say", "data-tell": true }, /* @__PURE__ */ import_react3.default.createElement(Markdown, { text: it.text })), /* @__PURE__ */ import_react3.default.createElement(MessageTools, { text: it.copyText, side: "left" }));
+  if (it.kind === "error") return /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.motion.div, { ...delay, className: "hx-say hx-error", role: "alert" }, it.text);
+  if (it.kind === "time") return /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.motion.div, { ...delay, className: "hx-time" }, it.text);
+  if (it.kind === "you") return /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.motion.div, { ...enter, className: "hx-you-wrap" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-you" }, /* @__PURE__ */ import_react3.default.createElement("span", null, it.text)), /* @__PURE__ */ import_react3.default.createElement(MessageTools, { text: it.copyText, side: "right" }));
+  if (it.kind === "action") return /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.motion.div, { ...delay }, /* @__PURE__ */ import_react3.default.createElement(Action2, { it }));
+  if (it.kind === "live") return /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.motion.div, { ...delay }, /* @__PURE__ */ import_react3.default.createElement(Live, { it }));
+  if (it.kind === "browser") return /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.motion.div, { ...delay }, /* @__PURE__ */ import_react3.default.createElement(BrowserView, { status: it.browser }));
+  if (it.kind === "view") return /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.motion.div, { ...delay }, /* @__PURE__ */ import_react3.default.createElement(FenceView, { it, onAnswer, onSend, active: activeDeck }));
+  if (it.kind === "deck") return /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.motion.div, { ...delay }, /* @__PURE__ */ import_react3.default.createElement(Deck, { cards: it.cards, onAnswer }));
+  if (it.kind === "card") return /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.motion.div, { ...delay }, /* @__PURE__ */ import_react3.default.createElement(Card, { it, onAnswer }));
   return null;
 }
 function Action2({ it }) {
   const [open, setOpen] = (0, import_react3.useState)(false);
   const nav = useNavigate();
-  return /* @__PURE__ */ import_react3.default.createElement("div", { className: `hx-action ${open ? "open" : ""}` }, /* @__PURE__ */ import_react3.default.createElement("button", { className: "hx-action-head", onClick: () => setOpen(!open), "aria-expanded": open }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: it.icon }), /* @__PURE__ */ import_react3.default.createElement("span", { className: "grow" }, it.text), /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.span, { animate: { rotate: open ? 90 : 0 }, transition: { duration: 0.18 }, className: "hx-chev" }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "chev" }))), /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.AnimatePresence, { initial: false }, open && /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.div, { key: "body", initial: { height: 0, opacity: 0 }, animate: { height: "auto", opacity: 1 }, exit: { height: 0, opacity: 0 }, transition: { duration: 0.22, ease: [0.2, 0.7, 0.2, 1] }, style: { overflow: "hidden" } }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-action-body", "data-tell": true }, it.body.kind === "note" && /* @__PURE__ */ import_react3.default.createElement("p", null, it.body.text), it.body.kind === "fields" && it.body.rows.map(([k, v]) => /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-field", key: k }, /* @__PURE__ */ import_react3.default.createElement("span", null, k), /* @__PURE__ */ import_react3.default.createElement("span", null, v))), it.body.kind === "list" && it.body.rows.slice(0, 8).map((r, i) => /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.button, { key: r.id, initial: { opacity: 0, x: -4 }, animate: { opacity: r.quiet ? 0.5 : 1, x: 0 }, transition: { delay: i * 0.025 }, className: "hx-listrow", onClick: () => r.to && nav(r.to) }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "ellipsis", style: { width: 170 } }, r.title), /* @__PURE__ */ import_react3.default.createElement("span", { className: "grow ellipsis muted" }, r.sub)))))));
+  return /* @__PURE__ */ import_react3.default.createElement("div", { className: `hx-action ${open ? "open" : ""}` }, /* @__PURE__ */ import_react3.default.createElement("button", { className: "hx-action-head", onClick: () => setOpen(!open), "aria-expanded": open }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: it.icon }), /* @__PURE__ */ import_react3.default.createElement("span", { className: "grow" }, it.text), /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.motion.span, { animate: { rotate: open ? 90 : 0 }, transition: { duration: 0.18 }, className: "hx-chev" }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "chev" }))), /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.AnimatePresence, { initial: false }, open && /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.motion.div, { key: "body", initial: { height: 0, opacity: 0 }, animate: { height: "auto", opacity: 1 }, exit: { height: 0, opacity: 0 }, transition: { duration: 0.22, ease: [0.2, 0.7, 0.2, 1] }, style: { overflow: "hidden" } }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-action-body", "data-tell": true }, it.body.kind === "note" && /* @__PURE__ */ import_react3.default.createElement("p", null, it.body.text), it.body.kind === "fields" && it.body.rows.map(([k, v]) => /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-field", key: k }, /* @__PURE__ */ import_react3.default.createElement("span", null, k), /* @__PURE__ */ import_react3.default.createElement("span", null, v))), it.body.kind === "list" && it.body.rows.map((r, i) => /* @__PURE__ */ import_react3.default.createElement(ToolRow, { key: r.id, row: r, nav, delay: i * 0.02 }))))));
+}
+async function copyTextToClipboard(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+  }
+  try {
+    const box = document.createElement("textarea");
+    box.value = text;
+    box.setAttribute("readonly", "");
+    box.style.position = "fixed";
+    box.style.left = "-9999px";
+    document.body.appendChild(box);
+    box.select();
+    const ok = document.execCommand("copy");
+    box.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+function CopyButton({ text, label = "Copy message" }) {
+  const [done, setDone] = (0, import_react3.useState)(false);
+  const [failed, setFailed] = (0, import_react3.useState)(false);
+  const timer = (0, import_react3.useRef)(null);
+  if (!text) return null;
+  const copy = async () => {
+    const ok = await copyTextToClipboard(String(text));
+    setDone(ok);
+    setFailed(!ok);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      setDone(false);
+      setFailed(false);
+    }, 1600);
+  };
+  return /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "hx-copy" + (done ? " done" : "") + (failed ? " failed" : ""), onClick: copy, "aria-label": done ? "Copied" : failed ? "Could not copy" : label, title: done ? "Copied" : failed ? "Could not copy" : label }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: done ? "check" : "copy", size: 14 }));
+}
+function MessageTools({ text, side = "left" }) {
+  if (!text) return null;
+  return /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-msg-tools " + side }, /* @__PURE__ */ import_react3.default.createElement(CopyButton, { text, label: side === "right" ? "Copy your message" : "Copy response" }));
+}
+function ToolRow({ row, nav, delay = 0 }) {
+  const [open, setOpen] = (0, import_react3.useState)(false);
+  const detail = String(row.detail ?? "").trim();
+  return /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-toolrow" }, /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.motion.button, { initial: { opacity: 0, x: -4 }, animate: { opacity: row.quiet ? 0.5 : 1, x: 0 }, transition: { delay }, className: "hx-listrow", onClick: () => detail ? setOpen(!open) : row.to && nav(row.to) }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "ellipsis", style: { width: 170 } }, row.title), /* @__PURE__ */ import_react3.default.createElement("span", { className: "grow ellipsis muted" }, row.sub), detail ? /* @__PURE__ */ import_react3.default.createElement("span", { className: "hx-tool-chev" + (open ? " open" : "") }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "chev" })) : null), open && detail ? /* @__PURE__ */ import_react3.default.createElement("pre", { className: "hx-tool-detail" }, detail) : null);
 }
 function Live({ it }) {
   const [seconds, setSeconds] = (0, import_react3.useState)(0);
@@ -12319,7 +12903,7 @@ function Live({ it }) {
     return () => clearInterval(t);
   }, []);
   const steps = (it.steps?.length ? it.steps : ["Reading your message"]).slice(-6);
-  return /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-live" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-live-orbit", "aria-hidden": "true" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "hx-live-ring" }), /* @__PURE__ */ import_react3.default.createElement(HaxMark, { size: 26, state: "working" })), /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-live-copy" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-live-head" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "hx-live-title" }, it.title || "Hax is working"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "hx-live-time" }, seconds, "s")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-live-steps" }, steps.map((step, i) => {
+  return /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-live" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-live-mark", "aria-hidden": "true" }), /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-live-copy" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-live-head" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "hx-live-title" }, it.title || "Hax is working"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "hx-live-time" }, seconds, "s")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-live-steps" }, steps.map((step, i) => {
     const last = i === steps.length - 1;
     return /* @__PURE__ */ import_react3.default.createElement("div", { key: `${step}-${i}`, className: `hx-live-step ${last ? "now" : "done"}` }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "hx-live-dot" }), /* @__PURE__ */ import_react3.default.createElement("span", { className: "hx-live-word" }, step));
   }))));
@@ -12384,18 +12968,18 @@ function Deck({ cards = [], onAnswer }) {
     setLast({ it, label: choice?.label ?? String(choice) });
     onAnswer?.(it, choice);
   };
-  return /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-deck" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "dk" }, /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.AnimatePresence, null, left.slice(0, 4).reverse().map((it, i, arr) => {
+  return /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-deck" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "dk" }, /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.AnimatePresence, null, left.slice(0, 4).reverse().map((it, i, arr) => {
     const depth = arr.length - 1 - i;
     return /* @__PURE__ */ import_react3.default.createElement(DeckCard, { key: it.id, it, depth, top: depth === 0, onAnswer: (choice) => answer(it, choice) });
   })), !left.length && /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-deck-empty" }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "check" }), /* @__PURE__ */ import_react3.default.createElement("span", null, "That's all for now. I will bring the next one here."))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-deck-foot" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "muted" }, left.length ? `${left.length} waiting` : "Waiting for you"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "grow" }), last ? /* @__PURE__ */ import_react3.default.createElement("span", { className: "hx-deck-receipt" }, last.it.company ?? last.it.title ?? "Card", ": ", last.label) : /* @__PURE__ */ import_react3.default.createElement("span", { className: "muted" }, "Swipe right for the first answer, left for the second")));
 }
 function DeckCard({ it, depth, top, onAnswer }) {
   const nav = useNavigate();
-  const x = (0, import_framer_motion2.useMotionValue)(0);
-  const y = (0, import_framer_motion2.useMotionValue)(0);
-  const rotate = (0, import_framer_motion2.useTransform)(x, [-240, 240], [-6, 6]);
-  const yes = (0, import_framer_motion2.useTransform)(x, [30, 120], [0, 1]);
-  const no = (0, import_framer_motion2.useTransform)(x, [-120, -30], [1, 0]);
+  const x = (0, import_framer_motion.useMotionValue)(0);
+  const y = (0, import_framer_motion.useMotionValue)(0);
+  const rotate = (0, import_framer_motion.useTransform)(x, [-240, 240], [-6, 6]);
+  const yes = (0, import_framer_motion.useTransform)(x, [30, 120], [0, 1]);
+  const no = (0, import_framer_motion.useTransform)(x, [-120, -30], [1, 0]);
   const [peek, setPeek] = (0, import_react3.useState)(false);
   const moved = (0, import_react3.useRef)(false);
   const choices = (it.choices ?? it.answers ?? ["Open"]).map((a) => typeof a === "string" ? { label: a } : a);
@@ -12411,7 +12995,7 @@ function DeckCard({ it, depth, top, onAnswer }) {
     return () => window.removeEventListener("keydown", k);
   });
   return /* @__PURE__ */ import_react3.default.createElement(
-    import_framer_motion2.motion.div,
+    import_framer_motion.motion.div,
     {
       className: "dk-slot",
       style: { zIndex: 10 - depth, pointerEvents: top ? "auto" : "none" },
@@ -12420,7 +13004,7 @@ function DeckCard({ it, depth, top, onAnswer }) {
       transition: { type: "spring", stiffness: 380, damping: 32 }
     },
     /* @__PURE__ */ import_react3.default.createElement(
-      import_framer_motion2.motion.div,
+      import_framer_motion.motion.div,
       {
         className: "dk-card",
         style: { x, y, rotate },
@@ -12433,7 +13017,7 @@ function DeckCard({ it, depth, top, onAnswer }) {
         onDragEnd: (e, info) => {
           if (info.offset.x > 110 || info.velocity.x > 600) pick(choices[0]);
           else if (info.offset.x < -110 || info.velocity.x < -600) pick(choices[1] ?? choices[0]);
-          else (0, import_framer_motion2.animate)(x, 0, { duration: 0.18 });
+          else (0, import_framer_motion.animate)(x, 0, { duration: 0.18 });
           setTimeout(() => {
             moved.current = false;
           }, 50);
@@ -12444,13 +13028,13 @@ function DeckCard({ it, depth, top, onAnswer }) {
         onHoverStart: () => top && setPeek(true),
         onHoverEnd: () => setPeek(false)
       },
-      /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.span, { className: "dk-tag yes", style: { opacity: yes } }, label(choices[0])),
-      /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.span, { className: "dk-tag no", style: { opacity: no } }, label(choices[1] ?? choices[0])),
+      /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.motion.span, { className: "dk-tag yes", style: { opacity: yes } }, label(choices[0])),
+      /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.motion.span, { className: "dk-tag no", style: { opacity: no } }, label(choices[1] ?? choices[0])),
       /* @__PURE__ */ import_react3.default.createElement("div", { className: "row", style: { marginBottom: 6 } }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "dot" }), /* @__PURE__ */ import_react3.default.createElement("span", { className: "label grow" }, it.label ?? "Waiting for you"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "muted", style: { fontSize: 12, textAlign: "right" } }, it.posted_at || it.first_seen_at ? `Seen ${new Date(it.posted_at || it.first_seen_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : it.when)),
       /* @__PURE__ */ import_react3.default.createElement("div", { className: "dk-co" }, it.company ?? it.title, it.url ? /* @__PURE__ */ import_react3.default.createElement("a", { className: "dk-ext", href: it.url, target: "_blank", rel: "noreferrer noopener", onClick: (e) => e.stopPropagation(), "aria-label": "Open the advert" }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "external", size: 14 })) : null),
       /* @__PURE__ */ import_react3.default.createElement("div", { className: "dk-role" }, it.role ?? it.sub),
       /* @__PURE__ */ import_react3.default.createElement("div", { className: "dk-meta" }, it.score ? /* @__PURE__ */ import_react3.default.createElement("span", { className: "dk-score" }, it.score, "% fit") : null, it.workplace ? /* @__PURE__ */ import_react3.default.createElement("span", null, it.workplace) : null, it.location ? /* @__PURE__ */ import_react3.default.createElement("span", null, it.location) : null, it.employment ? /* @__PURE__ */ import_react3.default.createElement("span", null, it.employment) : null, it.salary ? /* @__PURE__ */ import_react3.default.createElement("span", null, it.salary) : null, lines.find((l) => l.id === it.profile)?.name ? /* @__PURE__ */ import_react3.default.createElement("span", null, lines.find((l) => l.id === it.profile)?.name) : null),
-      /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.AnimatePresence, null, peek && /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.div, { className: "dk-peek", initial: { height: 0, opacity: 0 }, animate: { height: "auto", opacity: 1 }, exit: { height: 0, opacity: 0 } }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "st-mini" }, /* @__PURE__ */ import_react3.default.createElement("span", null, "Why"), /* @__PURE__ */ import_react3.default.createElement("span", null, it.why || "It matches work you have done")))),
+      /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.AnimatePresence, null, peek && /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.motion.div, { className: "dk-peek", initial: { height: 0, opacity: 0 }, animate: { height: "auto", opacity: 1 }, exit: { height: 0, opacity: 0 } }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "st-mini" }, /* @__PURE__ */ import_react3.default.createElement("span", null, "Why"), /* @__PURE__ */ import_react3.default.createElement("span", null, it.why || "It matches work you have done")))),
       /* @__PURE__ */ import_react3.default.createElement("div", { className: "dk-btns" }, choices.slice(0, 2).map((choice, n) => /* @__PURE__ */ import_react3.default.createElement("button", { key: label(choice), className: `btn small ${n === 0 ? "primary" : "quiet"}`, onClick: (e) => {
         e.stopPropagation();
         pick(choice);
@@ -12462,44 +13046,130 @@ function Card({ it, onAnswer }) {
   const [said, setSaid] = (0, import_react3.useState)(null);
   const nav = useNavigate();
   const time = (/* @__PURE__ */ new Date()).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-  return /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.AnimatePresence, { mode: "popLayout", initial: false }, said ? /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.div, { key: "receipt", layout: true, initial: { opacity: 0, scale: 0.98 }, animate: { opacity: 1, scale: 1 }, className: "hx-receipt" }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "check" }), /* @__PURE__ */ import_react3.default.createElement("span", { className: "grow" }, it.title, ": ", said), /* @__PURE__ */ import_react3.default.createElement("span", { className: "muted" }, time), /* @__PURE__ */ import_react3.default.createElement("button", { className: "link", onClick: () => setSaid(null) }, "Undo")) : /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.div, { key: "card", layout: true, exit: { opacity: 0, scale: 0.98, height: 0 }, transition: { duration: 0.2 }, className: "hx-card" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "row", style: { marginBottom: 8 } }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "dot" }), /* @__PURE__ */ import_react3.default.createElement("span", { className: "label grow" }, it.label), /* @__PURE__ */ import_react3.default.createElement("span", { className: "muted", style: { fontSize: 13 } }, it.when)), /* @__PURE__ */ import_react3.default.createElement("button", { className: "hx-card-title", onClick: () => it.to && nav(it.to), disabled: !it.to }, /* @__PURE__ */ import_react3.default.createElement("span", null, it.title), it.sub && /* @__PURE__ */ import_react3.default.createElement("span", { className: "muted" }, it.sub)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "row", style: { gap: 8, marginTop: 14, flexWrap: "wrap" } }, it.answers.map((a, n) => /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.button, { whileTap: { scale: 0.96 }, key: a, className: `btn small ${n === 0 ? "primary" : n === it.answers.length - 1 ? "quiet" : ""}`, onClick: () => {
+  return /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.AnimatePresence, { mode: "popLayout", initial: false }, said ? /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.motion.div, { key: "receipt", layout: true, initial: { opacity: 0, scale: 0.98 }, animate: { opacity: 1, scale: 1 }, className: "hx-receipt" }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "check" }), /* @__PURE__ */ import_react3.default.createElement("span", { className: "grow" }, it.title, ": ", said), /* @__PURE__ */ import_react3.default.createElement("span", { className: "muted" }, time), /* @__PURE__ */ import_react3.default.createElement("button", { className: "link", onClick: () => setSaid(null) }, "Undo")) : /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.motion.div, { key: "card", layout: true, exit: { opacity: 0, scale: 0.98, height: 0 }, transition: { duration: 0.2 }, className: "hx-card" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "row", style: { marginBottom: 8 } }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "dot" }), /* @__PURE__ */ import_react3.default.createElement("span", { className: "label grow" }, it.label), /* @__PURE__ */ import_react3.default.createElement("span", { className: "muted", style: { fontSize: 13 } }, it.when)), /* @__PURE__ */ import_react3.default.createElement("button", { className: "hx-card-title", onClick: () => it.to && nav(it.to), disabled: !it.to }, /* @__PURE__ */ import_react3.default.createElement("span", null, it.title), it.sub && /* @__PURE__ */ import_react3.default.createElement("span", { className: "muted" }, it.sub)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "row", style: { gap: 8, marginTop: 14, flexWrap: "wrap" } }, it.answers.map((a, n) => /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.motion.button, { whileTap: { scale: 0.96 }, key: a, className: `btn small ${n === 0 ? "primary" : n === it.answers.length - 1 ? "quiet" : ""}`, onClick: () => {
     setSaid(a);
     onAnswer?.(it, a);
   } }, a)))));
 }
-function Composer({ onSend }) {
+function ModelSeat({ renderSlot }) {
+  if (!renderSlot) return null;
+  try {
+    return /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-model-seat" }, renderSlot("conversation.input.model", { locked: false }));
+  } catch {
+    return null;
+  }
+}
+function Composer({ onSend, renderSlot }) {
   const [v, setV] = (0, import_react3.useState)("");
-  return /* @__PURE__ */ import_react3.default.createElement("form", { className: "hx-composer", onSubmit: (e) => {
-    e.preventDefault();
-    if (v.trim()) {
-      onSend(v.trim());
-      setV("");
+  const ref = (0, import_react3.useRef)(null);
+  (0, import_react3.useEffect)(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "0px";
+    el.style.height = Math.min(180, Math.max(24, el.scrollHeight)) + "px";
+  }, [v]);
+  const send = () => {
+    const text = v.trim();
+    if (!text) return;
+    onSend(text);
+    setV("");
+  };
+  const place = (next, caret) => {
+    setV(next);
+    requestAnimationFrame(() => {
+      const el = ref.current;
+      el?.focus?.();
+      el?.setSelectionRange?.(caret, caret);
+    });
+  };
+  const onKeyDown = (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      send();
+      return;
     }
-  } }, /* @__PURE__ */ import_react3.default.createElement("input", { value: v, onChange: (e) => setV(e.target.value), placeholder: "Tell Hax, or ask about anything" }), /* @__PURE__ */ import_react3.default.createElement(import_framer_motion2.motion.button, { whileTap: { scale: 0.92 }, className: "hx-send", "aria-label": "Send", disabled: !v.trim() }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "up" })));
+    if (e.key === "Enter" && e.shiftKey) {
+      e.preventDefault();
+      const el = ref.current;
+      const caret = el?.selectionStart ?? v.length;
+      const next = continueLine(v, caret);
+      place(next.text, next.caret);
+      return;
+    }
+    if (e.key === "Tab") {
+      e.preventDefault();
+      const el = ref.current;
+      const start = el?.selectionStart ?? v.length;
+      const end = el?.selectionEnd ?? start;
+      if (e.shiftKey) {
+        const next = outdentAt(v, start);
+        place(next.text, next.caret);
+      } else {
+        const next = indentAt(v, start, end);
+        requestAnimationFrame(() => {
+          const box = ref.current;
+          box?.focus?.();
+          box?.setSelectionRange?.(next.start, next.end);
+        });
+        setV(next.text);
+      }
+    }
+  };
+  return /* @__PURE__ */ import_react3.default.createElement("form", { className: "hx-composer hx-composer-simple", onSubmit: (e) => {
+    e.preventDefault();
+    send();
+  } }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-composer-row" }, /* @__PURE__ */ import_react3.default.createElement("textarea", { ref, value: v, onChange: (e) => setV(e.target.value), onKeyDown, rows: 1, placeholder: "Tell Hax, or ask about anything", "aria-label": "Message Hax" }), /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.motion.button, { whileTap: { scale: 0.92 }, className: "hx-send", "aria-label": "Send", disabled: !v.trim() }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "up" }))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-composer-meta" }, /* @__PURE__ */ import_react3.default.createElement(ModelSeat, { renderSlot })));
+}
+
+// app/proto/HaxMark.jsx
+var import_react4 = __toESM(require("react"), 1);
+var import_framer_motion2 = require("framer-motion");
+var SCAN = { duration: 1.6, ease: [0.45, 0, 0.55, 1] };
+function HaxMark({ size = 28, state = "idle" }) {
+  const still = (0, import_framer_motion2.useReducedMotion)();
+  const eye = {
+    idle: { cx: 59, cy: 107 },
+    working: still ? { cx: 109, cy: 107 } : { cx: [59, 159, 59], cy: 107 },
+    done: still ? { cx: 59, cy: 107 } : { cx: 59, cy: [107, 92, 107] },
+    needs: { cx: 59, cy: 107 }
+  }[state];
+  const eyeT = state === "working" && !still ? { ...SCAN, repeat: Infinity } : { duration: 0.35, ease: [0.2, 0.7, 0.2, 1] };
+  return /* @__PURE__ */ import_react4.default.createElement("svg", { width: size, height: size, viewBox: "0 0 242 242", "aria-hidden": true, className: `hax-mark is-${state}` }, /* @__PURE__ */ import_react4.default.createElement("g", { transform: "translate(10,10)" }, /* @__PURE__ */ import_react4.default.createElement("rect", { x: "12", y: "12", width: "210", height: "210", rx: "34", fill: "var(--accent)" }), /* @__PURE__ */ import_react4.default.createElement("rect", { x: "3", y: "3", width: "204", height: "204", rx: "31", fill: "var(--mark)", stroke: "var(--mark-edge)", strokeWidth: "6" }), /* @__PURE__ */ import_react4.default.createElement("rect", { x: "42", y: "90", width: "134", height: "34", rx: "17", fill: "var(--accent)" }), state === "needs" && !still && /* @__PURE__ */ import_react4.default.createElement(import_framer_motion2.motion.circle, { cx: "59", cy: "107", r: "14", fill: "var(--accent)", initial: { r: 14, opacity: 0.6 }, animate: { r: [14, 30], opacity: [0.6, 0] }, transition: { duration: 1.6, repeat: Infinity, ease: "easeOut" } }), /* @__PURE__ */ import_react4.default.createElement(import_framer_motion2.motion.circle, { r: "14", fill: "#fff", initial: { cx: 59, cy: 107 }, animate: eye, transition: eyeT }), [71, 111, 151].map((cx, i) => /* @__PURE__ */ import_react4.default.createElement(
+    import_framer_motion2.motion.circle,
+    {
+      key: cx,
+      cx,
+      cy: "159",
+      r: "9",
+      fill: "var(--mark-dots)",
+      animate: state === "working" && !still ? { opacity: [0.35, 1, 0.35] } : state === "done" ? { fill: "var(--accent)" } : { opacity: 1 },
+      transition: state === "working" ? { duration: 1.2, repeat: Infinity, delay: i * 0.2 } : { duration: 0.3, delay: i * 0.08 }
+    }
+  ))));
 }
 
 // app/proto/thread-context.js
-var import_react4 = require("react");
-var ThreadRender = (0, import_react4.createContext)(null);
+var import_react5 = require("react");
+var ThreadRender = (0, import_react5.createContext)(null);
 
 // app/proto/Shell.jsx
 function Shell({ theme, setTheme, chats = [], currentId = null, pinned = [], onSelect, onNew, onPin, need = 0, browser = null }) {
-  const [folded, setFolded] = (0, import_react5.useState)(false);
+  const [folded, setFolded] = (0, import_react6.useState)(false);
   const loc = useLocation();
-  return /* @__PURE__ */ import_react5.default.createElement("div", { className: `hx-shell ${folded ? "folded" : ""}` }, /* @__PURE__ */ import_react5.default.createElement(import_framer_motion3.motion.aside, { className: "hx-side", animate: { width: folded ? 0 : 268, opacity: folded ? 0 : 1 }, transition: { duration: 0.22, ease: [0.2, 0.7, 0.2, 1] } }, /* @__PURE__ */ import_react5.default.createElement(Sidebar, { chats, currentId, pinned, onSelect, onNew, onPin, need })), /* @__PURE__ */ import_react5.default.createElement("main", { className: "hx-main" }, /* @__PURE__ */ import_react5.default.createElement("header", { className: "hx-top" }, /* @__PURE__ */ import_react5.default.createElement("button", { className: "hx-icon-btn", onClick: () => setFolded(!folded), "aria-label": folded ? "Show the sidebar" : "Hide the sidebar" }, /* @__PURE__ */ import_react5.default.createElement(Icon, { name: "side" })), /* @__PURE__ */ import_react5.default.createElement(Title, null), /* @__PURE__ */ import_react5.default.createElement("span", { className: "grow" }), browser?.active ? /* @__PURE__ */ import_react5.default.createElement("span", { className: `hx-browser-chip ${browser.status}`, title: `${browser.host || "Browser"}: ${browser.action?.label || "working"}` }, /* @__PURE__ */ import_react5.default.createElement("span", { className: "dot" }), /* @__PURE__ */ import_react5.default.createElement("span", { className: "hx-browser-chip-host" }, browser.host || "Browser"), /* @__PURE__ */ import_react5.default.createElement("span", { className: "hx-browser-chip-action" }, browser.status === "working" ? browser.action?.label : browser.status === "waiting" ? "Waiting for you" : browser.status === "blocked" || browser.status === "stopped" ? "Stopped" : "Idle")) : null, /* @__PURE__ */ import_react5.default.createElement("button", { className: "hx-icon-btn", onClick: () => setTheme(theme === "dark" ? "light" : "dark"), "aria-label": "Light or dark" }, /* @__PURE__ */ import_react5.default.createElement(Icon, { name: theme === "dark" ? "sun" : "moon" }))), /* @__PURE__ */ import_react5.default.createElement(import_framer_motion3.motion.div, { key: loc.pathname.startsWith("/you") ? "/you" : loc.pathname, className: "hx-page", initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.15 } }, /* @__PURE__ */ import_react5.default.createElement(Outlet, null))));
+  return /* @__PURE__ */ import_react6.default.createElement("div", { className: `hx-shell ${folded ? "folded" : ""}` }, /* @__PURE__ */ import_react6.default.createElement(import_framer_motion3.motion.aside, { className: "hx-side", animate: { width: folded ? 0 : 268, opacity: folded ? 0 : 1 }, transition: { duration: 0.22, ease: [0.2, 0.7, 0.2, 1] } }, /* @__PURE__ */ import_react6.default.createElement(Sidebar, { chats, currentId, pinned, onSelect, onNew, onPin, need })), /* @__PURE__ */ import_react6.default.createElement("main", { className: "hx-main" }, /* @__PURE__ */ import_react6.default.createElement("header", { className: "hx-top" }, /* @__PURE__ */ import_react6.default.createElement("button", { className: "hx-icon-btn", onClick: () => setFolded(!folded), "aria-label": folded ? "Show the sidebar" : "Hide the sidebar" }, /* @__PURE__ */ import_react6.default.createElement(Icon, { name: "side" })), /* @__PURE__ */ import_react6.default.createElement(Title, null), /* @__PURE__ */ import_react6.default.createElement("span", { className: "grow" }), browser?.active ? /* @__PURE__ */ import_react6.default.createElement("span", { className: `hx-browser-chip ${browser.status}`, title: `${browser.host || "Browser"}: ${browser.action?.label || "working"}` }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "dot" }), /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-browser-chip-host" }, browser.host || "Browser"), /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-browser-chip-action" }, browser.status === "working" ? browser.action?.label : browser.status === "waiting" ? "Waiting for you" : browser.status === "blocked" || browser.status === "stopped" ? "Stopped" : "Idle")) : null, /* @__PURE__ */ import_react6.default.createElement("button", { className: "hx-icon-btn", onClick: () => setTheme(theme === "dark" ? "light" : "dark"), "aria-label": "Light or dark" }, /* @__PURE__ */ import_react6.default.createElement(Icon, { name: theme === "dark" ? "sun" : "moon" }))), /* @__PURE__ */ import_react6.default.createElement(import_framer_motion3.motion.div, { key: loc.pathname.startsWith("/you") ? "/you" : loc.pathname, className: "hx-page", initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.15 } }, /* @__PURE__ */ import_react6.default.createElement(Outlet, null))));
 }
 function Title() {
   const loc = useLocation();
   const id = loc.pathname.startsWith("/t/") ? loc.pathname.slice(3) : null;
-  if (loc.pathname.startsWith("/you")) return /* @__PURE__ */ import_react5.default.createElement("span", { className: "hx-top-title" }, "You");
-  if (loc.pathname.startsWith("/list/")) return /* @__PURE__ */ import_react5.default.createElement("span", { className: "hx-top-title" }, lists[loc.pathname.slice(6)]?.title);
-  if (loc.pathname.startsWith("/roles")) return /* @__PURE__ */ import_react5.default.createElement("span", { className: "hx-top-title" }, "Roles");
-  if (loc.pathname.startsWith("/people")) return /* @__PURE__ */ import_react5.default.createElement("span", { className: "hx-top-title" }, "People");
-  if (loc.pathname.startsWith("/line/")) return /* @__PURE__ */ import_react5.default.createElement("span", { className: "hx-top-title" }, lines.find((l) => l.id === loc.pathname.slice(6))?.name);
-  if (loc.pathname.startsWith("/day/")) return /* @__PURE__ */ import_react5.default.createElement("span", { className: "hx-top-title" }, dayThread(loc.pathname.slice(5))?.title);
-  if (loc.pathname.startsWith("/p/")) return /* @__PURE__ */ import_react5.default.createElement("span", { className: "hx-top-title" }, personThread(loc.pathname.slice(3))?.title);
+  if (loc.pathname.startsWith("/you")) return /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-top-title" }, "You");
+  if (loc.pathname.startsWith("/list/")) return /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-top-title" }, lists[loc.pathname.slice(6)]?.title);
+  if (loc.pathname.startsWith("/roles")) return /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-top-title" }, "Roles");
+  if (loc.pathname.startsWith("/people")) return /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-top-title" }, "People");
+  if (loc.pathname.startsWith("/line/")) return /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-top-title" }, lines.find((l) => l.id === loc.pathname.slice(6))?.name);
+  if (loc.pathname.startsWith("/day/")) return /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-top-title" }, dayThread(loc.pathname.slice(5))?.title);
+  if (loc.pathname.startsWith("/p/")) return /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-top-title" }, personThread(loc.pathname.slice(3))?.title);
   const t = id ? roleThread(id) : today;
-  return /* @__PURE__ */ import_react5.default.createElement("span", { className: "hx-top-title" }, t?.title ?? "Today");
+  return /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-top-title" }, t?.title ?? "Today");
 }
 function Sidebar({ chats, currentId, pinned, onSelect, onNew, onPin, need }) {
   const nav = useNavigate();
@@ -12507,42 +13177,42 @@ function Sidebar({ chats, currentId, pinned, onSelect, onNew, onPin, need }) {
   const pinSet = new Set(pinned);
   const pinnedRows = chats.filter((c) => pinSet.has(c.id));
   const recentRows = chats.filter((c) => !pinSet.has(c.id));
-  return /* @__PURE__ */ import_react5.default.createElement("div", { className: "hx-side-in" }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "hx-brand" }, /* @__PURE__ */ import_react5.default.createElement(HaxMark, { size: 26, state: need > 0 ? "needs" : "idle" }), /* @__PURE__ */ import_react5.default.createElement("span", null, "Hax", /* @__PURE__ */ import_react5.default.createElement("b", null, "Jobs"))), /* @__PURE__ */ import_react5.default.createElement("button", { type: "button", className: "hx-side-new", onClick: () => {
+  return /* @__PURE__ */ import_react6.default.createElement("div", { className: "hx-side-in" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "hx-brand" }, /* @__PURE__ */ import_react6.default.createElement(HaxMark, { size: 26, state: need > 0 ? "needs" : "idle" }), /* @__PURE__ */ import_react6.default.createElement("span", null, "Hax", /* @__PURE__ */ import_react6.default.createElement("b", null, "Jobs"))), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "hx-side-new", onClick: () => {
     onNew?.();
     nav("/");
-  } }, /* @__PURE__ */ import_react5.default.createElement(Icon, { name: "plus" }), "Ask Hax"), /* @__PURE__ */ import_react5.default.createElement("button", { type: "button", className: `hx-side-item${loc.pathname === "/" ? " active" : ""}`, onClick: () => {
+  } }, /* @__PURE__ */ import_react6.default.createElement(Icon, { name: "plus" }), "Ask Hax"), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: `hx-side-item${loc.pathname === "/" ? " active" : ""}`, onClick: () => {
     onSelect?.(currentId);
     nav("/");
-  } }, /* @__PURE__ */ import_react5.default.createElement(Icon, { name: "sun", size: 16 }), /* @__PURE__ */ import_react5.default.createElement("span", { className: "grow" }, "Today"), need > 0 && /* @__PURE__ */ import_react5.default.createElement("span", { className: "hx-badge" }, need)), sidebar.places.map((p) => /* @__PURE__ */ import_react5.default.createElement(NavLink, { key: p.id, to: p.to, className: "hx-side-item" }, /* @__PURE__ */ import_react5.default.createElement(Icon, { name: p.icon, size: 16 }), /* @__PURE__ */ import_react5.default.createElement("span", { className: "grow" }, p.title))), /* @__PURE__ */ import_react5.default.createElement("div", { className: "hx-side-scroll" }, pinnedRows.length > 0 && /* @__PURE__ */ import_react5.default.createElement(import_react5.default.Fragment, null, /* @__PURE__ */ import_react5.default.createElement("div", { className: "hx-side-label" }, "Pinned"), pinnedRows.map((d) => /* @__PURE__ */ import_react5.default.createElement(ChatRow, { key: d.id, d, onSelect, onPin, pinned: true }))), /* @__PURE__ */ import_react5.default.createElement("div", { className: "hx-side-label" }, "Recents"), recentRows.length ? recentRows.map((d) => /* @__PURE__ */ import_react5.default.createElement(ChatRow, { key: d.id, d, onSelect, onPin })) : /* @__PURE__ */ import_react5.default.createElement("p", { className: "hx-side-empty" }, "No conversations yet.")), /* @__PURE__ */ import_react5.default.createElement(NavLink, { to: "/you", className: "hx-side-me" }, /* @__PURE__ */ import_react5.default.createElement("span", { className: "hx-avatar" }, String(person.first || "Y")[0]), /* @__PURE__ */ import_react5.default.createElement("span", { className: "grow" }, person.first)));
+  } }, /* @__PURE__ */ import_react6.default.createElement(Icon, { name: "sun", size: 16 }), /* @__PURE__ */ import_react6.default.createElement("span", { className: "grow" }, "Today"), need > 0 && /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-badge" }, need)), sidebar.places.map((p) => /* @__PURE__ */ import_react6.default.createElement(NavLink, { key: p.id, to: p.to, className: "hx-side-item" }, /* @__PURE__ */ import_react6.default.createElement(Icon, { name: p.icon, size: 16 }), /* @__PURE__ */ import_react6.default.createElement("span", { className: "grow" }, p.title))), /* @__PURE__ */ import_react6.default.createElement("div", { className: "hx-side-scroll" }, pinnedRows.length > 0 && /* @__PURE__ */ import_react6.default.createElement(import_react6.default.Fragment, null, /* @__PURE__ */ import_react6.default.createElement("div", { className: "hx-side-label" }, "Pinned"), pinnedRows.map((d) => /* @__PURE__ */ import_react6.default.createElement(ChatRow, { key: d.id, d, onSelect, onPin, pinned: true }))), /* @__PURE__ */ import_react6.default.createElement("div", { className: "hx-side-label" }, "Recents"), recentRows.length ? recentRows.map((d) => /* @__PURE__ */ import_react6.default.createElement(ChatRow, { key: d.id, d, onSelect, onPin })) : /* @__PURE__ */ import_react6.default.createElement("p", { className: "hx-side-empty" }, "No conversations yet.")), /* @__PURE__ */ import_react6.default.createElement(NavLink, { to: "/you", className: "hx-side-me" }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-avatar" }, String(person.first || "Y")[0]), /* @__PURE__ */ import_react6.default.createElement("span", { className: "grow" }, person.first)));
 }
 function ChatRow({ d, onSelect, onPin, pinned }) {
   const nav = useNavigate();
-  return /* @__PURE__ */ import_react5.default.createElement("div", { className: `hx-side-thread${d.current ? " active" : ""}` }, /* @__PURE__ */ import_react5.default.createElement("button", { type: "button", className: "hx-side-thread-main", onClick: () => {
+  return /* @__PURE__ */ import_react6.default.createElement("div", { className: `hx-side-thread${d.current ? " active" : ""}` }, /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "hx-side-thread-main", onClick: () => {
     onSelect?.(d.id);
     nav("/");
-  } }, d.state === "running" || d.state === "waiting" ? /* @__PURE__ */ import_react5.default.createElement("span", { className: "hx-side-state", "aria-hidden": "true" }) : null, /* @__PURE__ */ import_react5.default.createElement("span", { className: "ellipsis" }, d.title)), onPin ? /* @__PURE__ */ import_react5.default.createElement("button", { type: "button", className: "hx-side-pin", title: pinned ? "Unpin" : "Pin", "aria-label": pinned ? `Unpin ${d.title}` : `Pin ${d.title}`, onClick: () => onPin(d.id) }, pinned ? "\u2212" : "+") : null);
+  } }, d.state === "running" || d.state === "waiting" ? /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-side-state", "aria-hidden": "true" }) : null, /* @__PURE__ */ import_react6.default.createElement("span", { className: "ellipsis" }, d.title)), onPin ? /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "hx-side-pin", title: pinned ? "Unpin" : "Pin", "aria-label": pinned ? `Unpin ${d.title}` : `Pin ${d.title}`, onClick: () => onPin(d.id) }, pinned ? "\u2212" : "+") : null);
 }
 function PersonPage() {
   const { id } = useParams();
   const t = personThread(id);
-  if (!t) return /* @__PURE__ */ import_react5.default.createElement("div", { className: "hx-col" }, /* @__PURE__ */ import_react5.default.createElement("p", { className: "hx-say" }, "No one here yet."));
-  return /* @__PURE__ */ import_react5.default.createElement(Thread, { thread: t });
+  if (!t) return /* @__PURE__ */ import_react6.default.createElement("div", { className: "hx-col" }, /* @__PURE__ */ import_react6.default.createElement("p", { className: "hx-say" }, "No one here yet."));
+  return /* @__PURE__ */ import_react6.default.createElement(Thread, { thread: t });
 }
 function TodayPage() {
-  const render = (0, import_react5.useContext)(ThreadRender);
-  return render ? render(today) : /* @__PURE__ */ import_react5.default.createElement(Thread, { thread: today });
+  const render = (0, import_react6.useContext)(ThreadRender);
+  return render ? render(today) : /* @__PURE__ */ import_react6.default.createElement(Thread, { thread: today });
 }
 function RolePage() {
   const { id } = useParams();
   const nav = useNavigate();
-  const render = (0, import_react5.useContext)(ThreadRender);
+  const render = (0, import_react6.useContext)(ThreadRender);
   const t = roleThread(id);
-  if (!t) return /* @__PURE__ */ import_react5.default.createElement("div", { className: "hx-col" }, /* @__PURE__ */ import_react5.default.createElement("p", { className: "hx-say" }, "That role isn't here any more."), /* @__PURE__ */ import_react5.default.createElement("button", { className: "link", onClick: () => nav("/") }, "Back to today"));
-  return render ? render(t) : /* @__PURE__ */ import_react5.default.createElement(Thread, { thread: t });
+  if (!t) return /* @__PURE__ */ import_react6.default.createElement("div", { className: "hx-col" }, /* @__PURE__ */ import_react6.default.createElement("p", { className: "hx-say" }, "That role isn't here any more."), /* @__PURE__ */ import_react6.default.createElement("button", { className: "link", onClick: () => nav("/") }, "Back to today"));
+  return render ? render(t) : /* @__PURE__ */ import_react6.default.createElement(Thread, { thread: t });
 }
 
 // app/proto/ListPage.jsx
-var import_react6 = __toESM(require("react"), 1);
+var import_react7 = __toESM(require("react"), 1);
 var import_framer_motion4 = require("framer-motion");
 var weekOf = (d) => {
   if (!d || Number.isNaN(Date.parse(d))) return "Earlier";
@@ -12556,18 +13226,18 @@ function ListPage({ id: given, bare }) {
   const id = given ?? param;
   const nav = useNavigate();
   const list = lists[id];
-  const [q, setQ] = (0, import_react6.useState)("");
-  const [gone, setGone] = (0, import_react6.useState)({});
-  const [toast, setToast] = (0, import_react6.useState)(null);
-  const rows = (0, import_react6.useMemo)(() => (list?.rows ?? []).filter((r) => !gone[r.id] && (!q || `${r.title} ${r.sub}`.toLowerCase().includes(q.toLowerCase()))), [list, q, gone]);
-  if (!list) return /* @__PURE__ */ import_react6.default.createElement("div", { className: "hx-list" }, /* @__PURE__ */ import_react6.default.createElement("p", { className: "hx-say" }, "That list isn't here."));
+  const [q, setQ] = (0, import_react7.useState)("");
+  const [gone, setGone] = (0, import_react7.useState)({});
+  const [toast, setToast] = (0, import_react7.useState)(null);
+  const rows = (0, import_react7.useMemo)(() => (list?.rows ?? []).filter((r) => !gone[r.id] && (!q || `${r.title} ${r.sub}`.toLowerCase().includes(q.toLowerCase()))), [list, q, gone]);
+  if (!list) return /* @__PURE__ */ import_react7.default.createElement("div", { className: "hx-list" }, /* @__PURE__ */ import_react7.default.createElement("p", { className: "hx-say" }, "That list isn't here."));
   const byWeek = [...rows].sort((a, b) => String(b.date ?? "").localeCompare(String(a.date ?? ""))).reduce((m, r) => ((m[weekOf(r.date)] ??= []).push(r), m), {});
   const act = (r) => {
     setGone({ ...gone, [r.id]: true });
     setToast({ r, text: `${r.title}: ${list.action === "Bring back" ? "brought back" : "Hax is getting it ready"}` });
     setTimeout(() => setToast((t) => t?.r === r ? null : t), 3500);
   };
-  return /* @__PURE__ */ import_react6.default.createElement("div", { className: bare ? "" : "hx-list" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "hx-list-head" }, !bare && /* @__PURE__ */ import_react6.default.createElement("h1", null, list.title), /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-side-count" }, rows.length), /* @__PURE__ */ import_react6.default.createElement("span", { className: "grow" }), /* @__PURE__ */ import_react6.default.createElement("input", { className: "hx-you-search", placeholder: "Search", value: q, onChange: (e) => setQ(e.target.value), style: { margin: 0, width: 220 } })), !rows.length && /* @__PURE__ */ import_react6.default.createElement("p", { className: "muted" }, q ? "Nothing matches." : list.empty), Object.entries(byWeek).map(([wk, rs]) => /* @__PURE__ */ import_react6.default.createElement("section", { key: wk }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "hx-time" }, wk), /* @__PURE__ */ import_react6.default.createElement(import_framer_motion4.AnimatePresence, { initial: false }, rs.map((r) => /* @__PURE__ */ import_react6.default.createElement(import_framer_motion4.motion.div, { key: r.id, layout: true, exit: { opacity: 0, height: 0, x: 24 }, transition: { duration: 0.2 }, className: "hx-list-row" }, /* @__PURE__ */ import_react6.default.createElement("button", { className: "hx-list-main", onClick: () => nav(`/t/${r.id}`) }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-tile" }, r.title[0]), /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-side-text" }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-side-line ellipsis" }, r.title), /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-side-sub ellipsis" }, r.sub)), /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-side-meta" }, r.track === "hands" ? "Hands-on" : "Career")), list.action && /* @__PURE__ */ import_react6.default.createElement("button", { className: "btn small", onClick: () => act(r) }, list.action)))))), /* @__PURE__ */ import_react6.default.createElement(import_framer_motion4.AnimatePresence, null, toast && /* @__PURE__ */ import_react6.default.createElement(import_framer_motion4.motion.div, { className: "hx-toast", initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: 12 } }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "grow" }, toast.text), /* @__PURE__ */ import_react6.default.createElement("button", { className: "link", onClick: () => {
+  return /* @__PURE__ */ import_react7.default.createElement("div", { className: bare ? "" : "hx-list" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "hx-list-head" }, !bare && /* @__PURE__ */ import_react7.default.createElement("h1", null, list.title), /* @__PURE__ */ import_react7.default.createElement("span", { className: "hx-side-count" }, rows.length), /* @__PURE__ */ import_react7.default.createElement("span", { className: "grow" }), /* @__PURE__ */ import_react7.default.createElement("input", { className: "hx-you-search", placeholder: "Search", value: q, onChange: (e) => setQ(e.target.value), style: { margin: 0, width: 220 } })), !rows.length && /* @__PURE__ */ import_react7.default.createElement("p", { className: "muted" }, q ? "Nothing matches." : list.empty), Object.entries(byWeek).map(([wk, rs]) => /* @__PURE__ */ import_react7.default.createElement("section", { key: wk }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "hx-time" }, wk), /* @__PURE__ */ import_react7.default.createElement(import_framer_motion4.AnimatePresence, { initial: false }, rs.map((r) => /* @__PURE__ */ import_react7.default.createElement(import_framer_motion4.motion.div, { key: r.id, layout: true, exit: { opacity: 0, height: 0, x: 24 }, transition: { duration: 0.2 }, className: "hx-list-row" }, /* @__PURE__ */ import_react7.default.createElement("button", { className: "hx-list-main", onClick: () => nav(`/t/${r.id}`) }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "hx-tile" }, r.title[0]), /* @__PURE__ */ import_react7.default.createElement("span", { className: "hx-side-text" }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "hx-side-line ellipsis" }, r.title), /* @__PURE__ */ import_react7.default.createElement("span", { className: "hx-side-sub ellipsis" }, r.sub)), /* @__PURE__ */ import_react7.default.createElement("span", { className: "hx-side-meta" }, r.track === "hands" ? "Hands-on" : "Career")), list.action && /* @__PURE__ */ import_react7.default.createElement("button", { className: "btn small", onClick: () => act(r) }, list.action)))))), /* @__PURE__ */ import_react7.default.createElement(import_framer_motion4.AnimatePresence, null, toast && /* @__PURE__ */ import_react7.default.createElement(import_framer_motion4.motion.div, { className: "hx-toast", initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: 12 } }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "grow" }, toast.text), /* @__PURE__ */ import_react7.default.createElement("button", { className: "link", onClick: () => {
     const { [toast.r.id]: _, ...rest } = gone;
     setGone(rest);
     setToast(null);
@@ -12575,24 +13245,24 @@ function ListPage({ id: given, bare }) {
 }
 
 // app/proto/LinePage.jsx
-var import_react7 = __toESM(require("react"), 1);
+var import_react8 = __toESM(require("react"), 1);
 var import_framer_motion5 = require("framer-motion");
 function LinePage({ id: given, bare }) {
   const { id: param } = useParams();
   const id = given ?? param;
   const nav = useNavigate();
-  const [all, setAll] = (0, import_react7.useState)(false);
+  const [all, setAll] = (0, import_react8.useState)(false);
   const line = lines.find((l) => l.id === id);
-  if (!line) return /* @__PURE__ */ import_react7.default.createElement("div", { className: "hx-list" }, /* @__PURE__ */ import_react7.default.createElement("p", { className: "hx-say" }, "That line of work isn't here."));
+  if (!line) return /* @__PURE__ */ import_react8.default.createElement("div", { className: "hx-list" }, /* @__PURE__ */ import_react8.default.createElement("p", { className: "hx-say" }, "That line of work isn't here."));
   const cards = today.items.filter((it) => it.kind === "card" && decisions.some((d) => d.id === it.id && lineOf(d.role) === id));
   const companies = new Set(line.roles.map((r) => r.company));
   const folk = [...new Set(people.filter((p) => companies.has(p.company)).map((p) => p.company))];
   const rows = all ? line.roles : line.roles.slice(0, 8);
-  return /* @__PURE__ */ import_react7.default.createElement("div", { className: bare ? "" : "hx-list" }, !bare && /* @__PURE__ */ import_react7.default.createElement("div", { className: "hx-list-head" }, /* @__PURE__ */ import_react7.default.createElement("h1", null, line.name)), /* @__PURE__ */ import_react7.default.createElement("div", { className: "hx-stats" }, /* @__PURE__ */ import_react7.default.createElement("span", null, /* @__PURE__ */ import_react7.default.createElement("b", null, line.roles.length), " open roles"), /* @__PURE__ */ import_react7.default.createElement("span", null, /* @__PURE__ */ import_react7.default.createElement("b", null, cards.length), " need you"), /* @__PURE__ */ import_react7.default.createElement("span", null, /* @__PURE__ */ import_react7.default.createElement("b", null, folk.length), " ", folk.length === 1 ? "company" : "companies", " with people")), cards.length > 0 && /* @__PURE__ */ import_react7.default.createElement(import_react7.default.Fragment, null, /* @__PURE__ */ import_react7.default.createElement("div", { className: "hx-time" }, "Needs you"), cards.map((c) => /* @__PURE__ */ import_react7.default.createElement(Card, { key: c.id, it: c }))), /* @__PURE__ */ import_react7.default.createElement("div", { className: "hx-time" }, "Roles"), !line.roles.length && /* @__PURE__ */ import_react7.default.createElement("p", { className: "muted" }, "Nothing open right now. Hax keeps looking."), /* @__PURE__ */ import_react7.default.createElement(import_framer_motion5.AnimatePresence, { initial: false }, rows.map((r, i) => /* @__PURE__ */ import_react7.default.createElement(import_framer_motion5.motion.button, { key: r.app_id, initial: { opacity: 0, y: 4 }, animate: { opacity: 1, y: 0 }, transition: { delay: Math.min(i, 8) * 0.02 }, className: "hx-list-main hx-list-row", onClick: () => nav(`/t/${r.app_id}`) }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "hx-tile" }, r.company[0]), /* @__PURE__ */ import_react7.default.createElement("span", { className: "hx-side-text" }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "hx-side-line ellipsis" }, r.company), /* @__PURE__ */ import_react7.default.createElement("span", { className: "hx-side-sub ellipsis" }, r.role)), /* @__PURE__ */ import_react7.default.createElement("span", { className: "hx-side-meta" }, new Date(r.first_seen_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" }))))), line.roles.length > 8 && /* @__PURE__ */ import_react7.default.createElement("button", { className: "hx-side-more", style: { paddingLeft: 10 }, onClick: () => setAll(!all) }, all ? "Fewer" : `Show all ${line.roles.length}`), folk.length > 0 && /* @__PURE__ */ import_react7.default.createElement(import_react7.default.Fragment, null, /* @__PURE__ */ import_react7.default.createElement("div", { className: "hx-time" }, "People"), /* @__PURE__ */ import_react7.default.createElement("div", { className: "row", style: { flexWrap: "wrap", gap: 8 } }, folk.map((c) => /* @__PURE__ */ import_react7.default.createElement("button", { key: c, className: "btn small", onClick: () => nav(`/p/${c.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`) }, c)))));
+  return /* @__PURE__ */ import_react8.default.createElement("div", { className: bare ? "" : "hx-list" }, !bare && /* @__PURE__ */ import_react8.default.createElement("div", { className: "hx-list-head" }, /* @__PURE__ */ import_react8.default.createElement("h1", null, line.name)), /* @__PURE__ */ import_react8.default.createElement("div", { className: "hx-stats" }, /* @__PURE__ */ import_react8.default.createElement("span", null, /* @__PURE__ */ import_react8.default.createElement("b", null, line.roles.length), " open roles"), /* @__PURE__ */ import_react8.default.createElement("span", null, /* @__PURE__ */ import_react8.default.createElement("b", null, cards.length), " need you"), /* @__PURE__ */ import_react8.default.createElement("span", null, /* @__PURE__ */ import_react8.default.createElement("b", null, folk.length), " ", folk.length === 1 ? "company" : "companies", " with people")), cards.length > 0 && /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement("div", { className: "hx-time" }, "Needs you"), cards.map((c) => /* @__PURE__ */ import_react8.default.createElement(Card, { key: c.id, it: c }))), /* @__PURE__ */ import_react8.default.createElement("div", { className: "hx-time" }, "Roles"), !line.roles.length && /* @__PURE__ */ import_react8.default.createElement("p", { className: "muted" }, "Nothing open right now. Hax keeps looking."), /* @__PURE__ */ import_react8.default.createElement(import_framer_motion5.AnimatePresence, { initial: false }, rows.map((r, i) => /* @__PURE__ */ import_react8.default.createElement(import_framer_motion5.motion.button, { key: r.app_id, initial: { opacity: 0, y: 4 }, animate: { opacity: 1, y: 0 }, transition: { delay: Math.min(i, 8) * 0.02 }, className: "hx-list-main hx-list-row", onClick: () => nav(`/t/${r.app_id}`) }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-tile" }, r.company[0]), /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-side-text" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-side-line ellipsis" }, r.company), /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-side-sub ellipsis" }, r.role)), /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-side-meta" }, new Date(r.first_seen_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" }))))), line.roles.length > 8 && /* @__PURE__ */ import_react8.default.createElement("button", { className: "hx-side-more", style: { paddingLeft: 10 }, onClick: () => setAll(!all) }, all ? "Fewer" : `Show all ${line.roles.length}`), folk.length > 0 && /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement("div", { className: "hx-time" }, "People"), /* @__PURE__ */ import_react8.default.createElement("div", { className: "row", style: { flexWrap: "wrap", gap: 8 } }, folk.map((c) => /* @__PURE__ */ import_react8.default.createElement("button", { key: c, className: "btn small", onClick: () => nav(`/p/${c.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`) }, c)))));
 }
 
 // app/proto/RolesPage.jsx
-var import_react8 = __toESM(require("react"), 1);
+var import_react9 = __toESM(require("react"), 1);
 var import_framer_motion6 = require("framer-motion");
 
 // app/live.js
@@ -12648,10 +13318,11 @@ var postingOf = (detail) => {
 function RolesPage() {
   const { tab } = useParams();
   const nav = useNavigate();
-  const [q, setQ] = (0, import_react8.useState)("");
-  const [selected, setSelected] = (0, import_react8.useState)(null);
-  const [detail, setDetail] = (0, import_react8.useState)(null);
-  const [loading, setLoading] = (0, import_react8.useState)(false);
+  const [q, setQ] = (0, import_react9.useState)("");
+  const [selected, setSelected] = (0, import_react9.useState)(null);
+  const [detail, setDetail] = (0, import_react9.useState)(null);
+  const [loading, setLoading] = (0, import_react9.useState)(false);
+  const [paper, setPaper] = (0, import_react9.useState)(null);
   const live = lines.filter((l) => l.roles.length);
   const tabs = [
     { id: "all", name: "All roles", n: roles.length },
@@ -12662,11 +13333,11 @@ function RolesPage() {
   const current = tab && tabs.some((t) => t.id === tab) ? tab : "all";
   const line = live.find((l) => l.id === current);
   const source = current === "saved" || current === "bin" ? (lists[current]?.rows ?? []).map((r) => ({ app_id: r.id, company: r.title, role: r.sub, first_seen_at: r.date })) : current === "all" ? roles : line?.roles ?? [];
-  const rows = (0, import_react8.useMemo)(() => {
+  const rows = (0, import_react9.useMemo)(() => {
     const needle = q.trim().toLowerCase();
     return source.filter((r) => !needle || `${r.company ?? ""} ${r.role ?? ""}`.toLowerCase().includes(needle)).sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || String(b.first_seen_at ?? "").localeCompare(String(a.first_seen_at ?? "")));
   }, [source, q]);
-  (0, import_react8.useEffect)(() => {
+  (0, import_react9.useEffect)(() => {
     const first2 = rows[0]?.app_id ?? null;
     if (!first2) {
       setSelected(null);
@@ -12674,7 +13345,7 @@ function RolesPage() {
     }
     if (!rows.some((r) => r.app_id === selected)) setSelected(first2);
   }, [rows, selected]);
-  (0, import_react8.useEffect)(() => {
+  (0, import_react9.useEffect)(() => {
     if (!selected) {
       setDetail(null);
       return void 0;
@@ -12695,24 +13366,28 @@ function RolesPage() {
   const pick = rows.find((r) => r.app_id === selected) ?? null;
   const posting = postingOf(detail);
   const roleLine = lines.find((l) => l.id === (pick?.profile ?? detail?.profile));
-  return /* @__PURE__ */ import_react8.default.createElement("div", { className: "hx-list hx-roles" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "hx-list-head" }, /* @__PURE__ */ import_react8.default.createElement("h1", null, "Roles"), /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-side-count" }, rows.length), /* @__PURE__ */ import_react8.default.createElement("span", { className: "grow" }), /* @__PURE__ */ import_react8.default.createElement("input", { className: "hx-you-search", placeholder: "Search roles", value: q, onChange: (e) => setQ(e.target.value), style: { margin: 0, width: 240 } })), /* @__PURE__ */ import_react8.default.createElement("div", { className: "hx-tabs hx-roles-tabs", role: "tablist" }, tabs.map((t) => /* @__PURE__ */ import_react8.default.createElement("button", { key: t.id, role: "tab", "aria-selected": current === t.id, className: `hx-tab ${current === t.id ? "on" : ""} ${t.shelf ? "shelf" : ""}`, onClick: () => {
+  return /* @__PURE__ */ import_react9.default.createElement("div", { className: "hx-list hx-roles" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "hx-list-head" }, /* @__PURE__ */ import_react9.default.createElement("h1", null, "Roles"), /* @__PURE__ */ import_react9.default.createElement("span", { className: "hx-side-count" }, rows.length), /* @__PURE__ */ import_react9.default.createElement("span", { className: "grow" }), /* @__PURE__ */ import_react9.default.createElement("input", { className: "hx-you-search", placeholder: "Search roles", value: q, onChange: (e) => setQ(e.target.value), style: { margin: 0, width: 240 } })), /* @__PURE__ */ import_react9.default.createElement("div", { className: "hx-tabs hx-roles-tabs", role: "tablist" }, tabs.map((t) => /* @__PURE__ */ import_react9.default.createElement("button", { key: t.id, role: "tab", "aria-selected": current === t.id, className: `hx-tab ${current === t.id ? "on" : ""} ${t.shelf ? "shelf" : ""}`, onClick: () => {
     setQ("");
     nav(`/roles/${t.id}`);
-  } }, current === t.id && /* @__PURE__ */ import_react8.default.createElement(import_framer_motion6.motion.span, { layoutId: "roletab", className: "hx-tab-pill", transition: { type: "spring", stiffness: 500, damping: 40 } }), /* @__PURE__ */ import_react8.default.createElement("span", { style: { position: "relative" } }, t.name, " ", /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-side-count" }, t.n))))), /* @__PURE__ */ import_react8.default.createElement("div", { className: "hx-roles-split" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "hx-roles-list" }, !rows.length && /* @__PURE__ */ import_react8.default.createElement("p", { className: "muted", style: { padding: "18px 10px" } }, q ? "Nothing matches." : "Nothing here yet. Hax keeps looking."), rows.map((r, i) => /* @__PURE__ */ import_react8.default.createElement(import_framer_motion6.motion.button, { key: r.app_id, initial: { opacity: 0, y: 3 }, animate: { opacity: 1, y: 0 }, transition: { delay: Math.min(i, 12) * 0.012 }, className: `hx-role-row ${r.app_id === selected ? "on" : ""}`, onClick: () => setSelected(r.app_id) }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-tile" }, String(r.company ?? "?")[0]), /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-role-main" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-role-company ellipsis" }, r.company), /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-role-title ellipsis" }, r.role)), /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-role-side" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-role-score" }, r.score ?? ""), /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-role-date" }, fmtDay(r.first_seen_at)))))), /* @__PURE__ */ import_react8.default.createElement("aside", { className: "hx-role-detail" }, !pick ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "hx-role-empty" }, "Pick a role to see the advert and where it stands.") : /* @__PURE__ */ import_react8.default.createElement(import_framer_motion6.AnimatePresence, { mode: "wait" }, /* @__PURE__ */ import_react8.default.createElement(import_framer_motion6.motion.div, { key: pick.app_id, initial: { opacity: 0, y: 5 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0 }, transition: { duration: 0.14 } }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "hx-role-head" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "hx-role-kicker" }, roleLine?.name ?? "Role"), /* @__PURE__ */ import_react8.default.createElement("h2", null, pick.company), /* @__PURE__ */ import_react8.default.createElement("p", null, pick.role), /* @__PURE__ */ import_react8.default.createElement("div", { className: "hx-role-badges" }, pick.verdict && /* @__PURE__ */ import_react8.default.createElement("span", { className: `hx-role-badge ${String(pick.verdict).toLowerCase()}` }, pick.verdict), pick.score != null && /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-role-badge score" }, pick.score, "% fit"), pick.submitted && /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-role-badge" }, "Sent"), pick.first_seen_at && /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-role-badge quiet" }, "Seen ", fmtDay(pick.first_seen_at))), /* @__PURE__ */ import_react8.default.createElement("div", { className: "hx-role-actions" }, pick.url && /* @__PURE__ */ import_react8.default.createElement("a", { className: "btn small", href: pick.url, target: "_blank", rel: "noreferrer noopener" }, "Open advert ", /* @__PURE__ */ import_react8.default.createElement(Icon, { name: "external", size: 13 })), /* @__PURE__ */ import_react8.default.createElement("button", { className: "btn small primary", onClick: () => nav(`/t/${pick.app_id}`) }, "Open role"))), loading ? /* @__PURE__ */ import_react8.default.createElement("p", { className: "muted" }, "Reading the advert\u2026") : /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement("div", { className: "hx-role-facts" }, posting.location && /* @__PURE__ */ import_react8.default.createElement("span", null, /* @__PURE__ */ import_react8.default.createElement("b", null, "Location"), posting.location), posting.workplace && /* @__PURE__ */ import_react8.default.createElement("span", null, /* @__PURE__ */ import_react8.default.createElement("b", null, "Workplace"), posting.workplace), posting.employment && /* @__PURE__ */ import_react8.default.createElement("span", null, /* @__PURE__ */ import_react8.default.createElement("b", null, "Type"), posting.employment), posting.pay && /* @__PURE__ */ import_react8.default.createElement("span", null, /* @__PURE__ */ import_react8.default.createElement("b", null, "Pay"), posting.pay), posting.fetched && /* @__PURE__ */ import_react8.default.createElement("span", null, /* @__PURE__ */ import_react8.default.createElement("b", null, "Fetched"), fmtDay(posting.fetched))), posting.body ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "hx-role-advert" }, posting.body.split(/\n{2,}/).filter((p) => !/^[A-Z][A-Z\s&]+$/.test(p.trim())).slice(0, 4).map((p, i) => /* @__PURE__ */ import_react8.default.createElement("p", { key: i }, p.replace(/^#+\s*/, "").slice(0, 700)))) : /* @__PURE__ */ import_react8.default.createElement("p", { className: "muted" }, detail?.papers?.length ? "The advert is in the pack." : "No advert saved yet."), detail?.papers?.length ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "hx-role-papers" }, detail.papers.map((p) => /* @__PURE__ */ import_react8.default.createElement("span", { key: p.name }, p.label ?? p.name))) : null))))));
+  } }, current === t.id && /* @__PURE__ */ import_react9.default.createElement(import_framer_motion6.motion.span, { layoutId: "roletab", className: "hx-tab-pill", transition: { type: "spring", stiffness: 500, damping: 40 } }), /* @__PURE__ */ import_react9.default.createElement("span", { style: { position: "relative" } }, t.name, " ", /* @__PURE__ */ import_react9.default.createElement("span", { className: "hx-side-count" }, t.n))))), /* @__PURE__ */ import_react9.default.createElement("div", { className: "hx-roles-split" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "hx-roles-list" }, !rows.length && /* @__PURE__ */ import_react9.default.createElement("p", { className: "muted", style: { padding: "18px 10px" } }, q ? "Nothing matches." : "Nothing here yet. Hax keeps looking."), rows.map((r, i) => /* @__PURE__ */ import_react9.default.createElement(import_framer_motion6.motion.button, { key: r.app_id, initial: { opacity: 0, y: 3 }, animate: { opacity: 1, y: 0 }, transition: { delay: Math.min(i, 12) * 0.012 }, className: `hx-role-row ${r.app_id === selected ? "on" : ""}`, onClick: () => setSelected(r.app_id) }, /* @__PURE__ */ import_react9.default.createElement("span", { className: "hx-tile" }, String(r.company ?? "?")[0]), /* @__PURE__ */ import_react9.default.createElement("span", { className: "hx-role-main" }, /* @__PURE__ */ import_react9.default.createElement("span", { className: "hx-role-company ellipsis" }, r.company), /* @__PURE__ */ import_react9.default.createElement("span", { className: "hx-role-title ellipsis" }, r.role)), /* @__PURE__ */ import_react9.default.createElement("span", { className: "hx-role-side" }, /* @__PURE__ */ import_react9.default.createElement("span", { className: "hx-role-score" }, r.score ?? ""), /* @__PURE__ */ import_react9.default.createElement("span", { className: "hx-role-date" }, fmtDay(r.first_seen_at)))))), /* @__PURE__ */ import_react9.default.createElement("aside", { className: "hx-role-detail" }, !pick ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "hx-role-empty" }, "Pick a role to see the advert and where it stands.") : /* @__PURE__ */ import_react9.default.createElement(import_framer_motion6.AnimatePresence, { mode: "wait" }, /* @__PURE__ */ import_react9.default.createElement(import_framer_motion6.motion.div, { key: pick.app_id, initial: { opacity: 0, y: 5 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0 }, transition: { duration: 0.14 } }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "hx-role-head" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "hx-role-kicker" }, roleLine?.name ?? "Role"), /* @__PURE__ */ import_react9.default.createElement("h2", null, pick.company), /* @__PURE__ */ import_react9.default.createElement("p", null, pick.role), /* @__PURE__ */ import_react9.default.createElement("div", { className: "hx-role-badges" }, pick.verdict && /* @__PURE__ */ import_react9.default.createElement("span", { className: `hx-role-badge ${String(pick.verdict).toLowerCase()}` }, pick.verdict), pick.score != null && /* @__PURE__ */ import_react9.default.createElement("span", { className: "hx-role-badge score" }, pick.score, "% fit"), pick.submitted && /* @__PURE__ */ import_react9.default.createElement("span", { className: "hx-role-badge" }, "Sent"), pick.first_seen_at && /* @__PURE__ */ import_react9.default.createElement("span", { className: "hx-role-badge quiet" }, "Seen ", fmtDay(pick.first_seen_at))), /* @__PURE__ */ import_react9.default.createElement("div", { className: "hx-role-actions" }, pick.url && /* @__PURE__ */ import_react9.default.createElement("a", { className: "btn small", href: pick.url, target: "_blank", rel: "noreferrer noopener" }, "Open advert ", /* @__PURE__ */ import_react9.default.createElement(Icon, { name: "external", size: 13 })), /* @__PURE__ */ import_react9.default.createElement("button", { className: "btn small primary", onClick: () => nav(`/t/${pick.app_id}`) }, "Open role"))), loading ? /* @__PURE__ */ import_react9.default.createElement("p", { className: "muted" }, "Reading the advert\u2026") : /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement("div", { className: "hx-role-facts" }, posting.location && /* @__PURE__ */ import_react9.default.createElement("span", null, /* @__PURE__ */ import_react9.default.createElement("b", null, "Location"), posting.location), posting.workplace && /* @__PURE__ */ import_react9.default.createElement("span", null, /* @__PURE__ */ import_react9.default.createElement("b", null, "Workplace"), posting.workplace), posting.employment && /* @__PURE__ */ import_react9.default.createElement("span", null, /* @__PURE__ */ import_react9.default.createElement("b", null, "Type"), posting.employment), posting.pay && /* @__PURE__ */ import_react9.default.createElement("span", null, /* @__PURE__ */ import_react9.default.createElement("b", null, "Pay"), posting.pay), posting.fetched && /* @__PURE__ */ import_react9.default.createElement("span", null, /* @__PURE__ */ import_react9.default.createElement("b", null, "Fetched"), fmtDay(posting.fetched))), posting.body ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "hx-role-advert" }, posting.body.split(/\n{2,}/).filter((p) => !/^[A-Z][A-Z\s&]+$/.test(p.trim())).slice(0, 4).map((p, i) => /* @__PURE__ */ import_react9.default.createElement("p", { key: i }, p.replace(/^#+\s*/, "").slice(0, 700)))) : /* @__PURE__ */ import_react9.default.createElement("p", { className: "muted" }, detail?.papers?.length ? "The advert is in the pack." : "No advert saved yet."), detail?.papers?.length ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "hx-role-papers" }, detail.papers.map((p) => /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", key: p.name, className: "hx-paper-chip", onClick: () => setPaper(p) }, p.label ?? p.name))) : null))))), paper ? /* @__PURE__ */ import_react9.default.createElement(PaperViewer, { paper, onClose: () => setPaper(null) }) : null);
+}
+function PaperViewer({ paper, onClose }) {
+  const markdown = /\.md$/i.test(paper.name);
+  return /* @__PURE__ */ import_react9.default.createElement("div", { className: "hx-paper-scrim", onClick: onClose, role: "presentation" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "hx-paper", role: "dialog", "aria-modal": "true", "aria-label": paper.label ?? paper.name, onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "hx-paper-head" }, /* @__PURE__ */ import_react9.default.createElement("span", { className: "hx-paper-title" }, paper.label ?? paper.name), /* @__PURE__ */ import_react9.default.createElement("span", { className: "hx-paper-file" }, paper.name), /* @__PURE__ */ import_react9.default.createElement("span", { className: "grow" }), /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "hx-icon-btn", "aria-label": "Close", onClick: onClose }, "\u2715")), /* @__PURE__ */ import_react9.default.createElement("div", { className: "hx-paper-body" }, markdown ? /* @__PURE__ */ import_react9.default.createElement(Markdown, { text: paper.text }) : /* @__PURE__ */ import_react9.default.createElement("pre", null, paper.text))));
 }
 
 // app/proto/PeoplePage.jsx
-var import_react9 = __toESM(require("react"), 1);
+var import_react10 = __toESM(require("react"), 1);
 var import_framer_motion7 = require("framer-motion");
 var slug2 = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 function PeoplePage() {
   const nav = useNavigate();
   const byCo = Object.entries(people.reduce((m, p) => ((m[p.company] ??= []).push(p), m), {}));
-  return /* @__PURE__ */ import_react9.default.createElement("div", { className: "hx-list" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "hx-list-head" }, /* @__PURE__ */ import_react9.default.createElement("h1", null, "People"), /* @__PURE__ */ import_react9.default.createElement("span", { className: "hx-side-count" }, people.length)), byCo.map(([co, ps], i) => /* @__PURE__ */ import_react9.default.createElement(import_framer_motion7.motion.button, { key: co, initial: { opacity: 0, y: 4 }, animate: { opacity: 1, y: 0 }, transition: { delay: i * 0.03 }, className: "hx-list-main hx-list-row", onClick: () => nav(`/p/${slug2(co)}`) }, /* @__PURE__ */ import_react9.default.createElement("span", { className: "hx-tile" }, co[0]), /* @__PURE__ */ import_react9.default.createElement("span", { className: "hx-side-text" }, /* @__PURE__ */ import_react9.default.createElement("span", { className: "hx-side-line ellipsis" }, co), /* @__PURE__ */ import_react9.default.createElement("span", { className: "hx-side-sub ellipsis" }, ps.map((p) => p.role).join(", "))), /* @__PURE__ */ import_react9.default.createElement("span", { className: "hx-side-meta" }, ps.length))));
+  return /* @__PURE__ */ import_react10.default.createElement("div", { className: "hx-list" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "hx-list-head" }, /* @__PURE__ */ import_react10.default.createElement("h1", null, "People"), /* @__PURE__ */ import_react10.default.createElement("span", { className: "hx-side-count" }, people.length)), byCo.map(([co, ps], i) => /* @__PURE__ */ import_react10.default.createElement(import_framer_motion7.motion.button, { key: co, initial: { opacity: 0, y: 4 }, animate: { opacity: 1, y: 0 }, transition: { delay: i * 0.03 }, className: "hx-list-main hx-list-row", onClick: () => nav(`/p/${slug2(co)}`) }, /* @__PURE__ */ import_react10.default.createElement("span", { className: "hx-tile" }, co[0]), /* @__PURE__ */ import_react10.default.createElement("span", { className: "hx-side-text" }, /* @__PURE__ */ import_react10.default.createElement("span", { className: "hx-side-line ellipsis" }, co), /* @__PURE__ */ import_react10.default.createElement("span", { className: "hx-side-sub ellipsis" }, ps.map((p) => p.role).join(", "))), /* @__PURE__ */ import_react10.default.createElement("span", { className: "hx-side-meta" }, ps.length))));
 }
 
 // app/proto/YouPage.jsx
-var import_react10 = __toESM(require("react"), 1);
+var import_react11 = __toESM(require("react"), 1);
 var import_framer_motion8 = require("framer-motion");
 var G = Object.fromEntries(groups.map((g) => [g.id, (g.facts ?? []).filter((f) => f.usage !== "history_only")]));
 var factsOf = (id) => G[id] ?? [];
@@ -12730,96 +13405,96 @@ function YouPage(look) {
   const { theme, setTheme } = look;
   const { section = "overview" } = useParams();
   const nav = useNavigate();
-  const [q, setQ] = (0, import_react10.useState)("");
+  const [q, setQ] = (0, import_react11.useState)("");
   const match = (t) => !q || t.toLowerCase().includes(q.toLowerCase());
-  return /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-frame" }, /* @__PURE__ */ import_react10.default.createElement("nav", { className: "st-nav" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-search" }, /* @__PURE__ */ import_react10.default.createElement(Icon, { name: "search", size: 16 }), /* @__PURE__ */ import_react10.default.createElement("input", { placeholder: "Search", value: q, onChange: (e) => setQ(e.target.value) })), NAV.map((g) => {
+  return /* @__PURE__ */ import_react11.default.createElement("div", { className: "st-frame" }, /* @__PURE__ */ import_react11.default.createElement("nav", { className: "st-nav" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "st-search" }, /* @__PURE__ */ import_react11.default.createElement(Icon, { name: "search", size: 16 }), /* @__PURE__ */ import_react11.default.createElement("input", { placeholder: "Search", value: q, onChange: (e) => setQ(e.target.value) })), NAV.map((g) => {
     const items = g.items.filter(([, t]) => match(t));
     if (!items.length) return null;
-    return /* @__PURE__ */ import_react10.default.createElement("div", { key: g.group, className: "st-group" }, items.map(([id, t, ic]) => /* @__PURE__ */ import_react10.default.createElement(NavItem, { key: id, id, t, ic, on: section === id })));
-  }), /* @__PURE__ */ import_react10.default.createElement("span", { className: "grow" }), FOOT.map(([id, t, ic]) => /* @__PURE__ */ import_react10.default.createElement(NavItem, { key: id, id, t, ic, on: section === id }))), /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-body" }, /* @__PURE__ */ import_react10.default.createElement("header", { className: "st-head" }, /* @__PURE__ */ import_react10.default.createElement("span", null, TITLE[section] ?? "You"), /* @__PURE__ */ import_react10.default.createElement("button", { className: "hx-icon-btn", "aria-label": "Close", onClick: () => nav("/") }, "\u2715")), /* @__PURE__ */ import_react10.default.createElement(import_framer_motion8.AnimatePresence, { mode: "wait" }, /* @__PURE__ */ import_react10.default.createElement(import_framer_motion8.motion.section, { key: section, className: "st-content", initial: { opacity: 0, x: 10 }, animate: { opacity: 1, x: 0 }, exit: { opacity: 0, x: -10 }, transition: { duration: 0.18, ease } }, SECTIONS[section]?.(look) ?? /* @__PURE__ */ import_react10.default.createElement("p", { className: "muted" }, "Nothing here yet.")))));
+    return /* @__PURE__ */ import_react11.default.createElement("div", { key: g.group, className: "st-group" }, items.map(([id, t, ic]) => /* @__PURE__ */ import_react11.default.createElement(NavItem, { key: id, id, t, ic, on: section === id })));
+  }), /* @__PURE__ */ import_react11.default.createElement("span", { className: "grow" }), FOOT.map(([id, t, ic]) => /* @__PURE__ */ import_react11.default.createElement(NavItem, { key: id, id, t, ic, on: section === id }))), /* @__PURE__ */ import_react11.default.createElement("div", { className: "st-body" }, /* @__PURE__ */ import_react11.default.createElement("header", { className: "st-head" }, /* @__PURE__ */ import_react11.default.createElement("span", null, TITLE[section] ?? "You"), /* @__PURE__ */ import_react11.default.createElement("button", { className: "hx-icon-btn", "aria-label": "Close", onClick: () => nav("/") }, "\u2715")), /* @__PURE__ */ import_react11.default.createElement(import_framer_motion8.AnimatePresence, { mode: "wait" }, /* @__PURE__ */ import_react11.default.createElement(import_framer_motion8.motion.section, { key: section, className: "st-content", initial: { opacity: 0, x: 10 }, animate: { opacity: 1, x: 0 }, exit: { opacity: 0, x: -10 }, transition: { duration: 0.18, ease } }, SECTIONS[section]?.(look) ?? /* @__PURE__ */ import_react11.default.createElement("p", { className: "muted" }, "Nothing here yet.")))));
 }
 function NavItem({ id, t, ic, on }) {
-  return /* @__PURE__ */ import_react10.default.createElement(NavLink, { to: `/you/${id}`, className: `st-item ${on ? "on" : ""}` }, on && /* @__PURE__ */ import_react10.default.createElement(import_framer_motion8.motion.span, { layoutId: "st-pill", className: "st-pill", transition: { type: "spring", stiffness: 500, damping: 40 } }), /* @__PURE__ */ import_react10.default.createElement("span", { className: "st-item-in" }, /* @__PURE__ */ import_react10.default.createElement(Icon, { name: ic, size: 17 }), t));
+  return /* @__PURE__ */ import_react11.default.createElement(NavLink, { to: `/you/${id}`, className: `st-item ${on ? "on" : ""}` }, on && /* @__PURE__ */ import_react11.default.createElement(import_framer_motion8.motion.span, { layoutId: "st-pill", className: "st-pill", transition: { type: "spring", stiffness: 500, damping: 40 } }), /* @__PURE__ */ import_react11.default.createElement("span", { className: "st-item-in" }, /* @__PURE__ */ import_react11.default.createElement(Icon, { name: ic, size: 17 }), t));
 }
 function Stagger({ children }) {
-  return import_react10.default.Children.toArray(children).map((c, i) => /* @__PURE__ */ import_react10.default.createElement(import_framer_motion8.motion.div, { key: i, initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, transition: { delay: Math.min(i, 12) * 0.03, duration: 0.2, ease } }, c));
+  return import_react11.default.Children.toArray(children).map((c, i) => /* @__PURE__ */ import_react11.default.createElement(import_framer_motion8.motion.div, { key: i, initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, transition: { delay: Math.min(i, 12) * 0.03, duration: 0.2, ease } }, c));
 }
 function H({ children }) {
-  return /* @__PURE__ */ import_react10.default.createElement("h2", { className: "st-h" }, children);
+  return /* @__PURE__ */ import_react11.default.createElement("h2", { className: "st-h" }, children);
 }
 function Row({ title, note, children, ask = true }) {
-  const [asked, setAsked] = (0, import_react10.useState)(false);
-  return /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-row" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-row-text" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-row-title" }, title), note && /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-row-note" }, note), /* @__PURE__ */ import_react10.default.createElement(import_framer_motion8.AnimatePresence, null, asked && /* @__PURE__ */ import_react10.default.createElement(import_framer_motion8.motion.div, { initial: { opacity: 0, height: 0 }, animate: { opacity: 1, height: "auto" }, exit: { opacity: 0, height: 0 }, className: "st-asked" }, 'Hax will look at "', title, '" and bring you a change to agree.'))), /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-row-ctl" }, ask && /* @__PURE__ */ import_react10.default.createElement("button", { className: "st-ask", onClick: () => setAsked(!asked) }, "Ask Hax"), children));
+  const [asked, setAsked] = (0, import_react11.useState)(false);
+  return /* @__PURE__ */ import_react11.default.createElement("div", { className: "st-row" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "st-row-text" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "st-row-title" }, title), note && /* @__PURE__ */ import_react11.default.createElement("div", { className: "st-row-note" }, note), /* @__PURE__ */ import_react11.default.createElement(import_framer_motion8.AnimatePresence, null, asked && /* @__PURE__ */ import_react11.default.createElement(import_framer_motion8.motion.div, { initial: { opacity: 0, height: 0 }, animate: { opacity: 1, height: "auto" }, exit: { opacity: 0, height: 0 }, className: "st-asked" }, 'Hax will look at "', title, '" and bring you a change to agree.'))), /* @__PURE__ */ import_react11.default.createElement("div", { className: "st-row-ctl" }, ask && /* @__PURE__ */ import_react11.default.createElement("button", { className: "st-ask", onClick: () => setAsked(!asked) }, "Ask Hax"), children));
 }
 function Editable({ value }) {
-  const [edit, setEdit] = (0, import_react10.useState)(false);
-  const [v, setV] = (0, import_react10.useState)(value);
-  const [saved, setSaved] = (0, import_react10.useState)(false);
+  const [edit, setEdit] = (0, import_react11.useState)(false);
+  const [v, setV] = (0, import_react11.useState)(value);
+  const [saved, setSaved] = (0, import_react11.useState)(false);
   if (edit) {
-    return /* @__PURE__ */ import_react10.default.createElement("form", { className: "st-edit", onSubmit: (e) => {
+    return /* @__PURE__ */ import_react11.default.createElement("form", { className: "st-edit", onSubmit: (e) => {
       e.preventDefault();
       setV(e.target.v.value);
       setEdit(false);
       setSaved(true);
       setTimeout(() => setSaved(false), 1500);
-    } }, /* @__PURE__ */ import_react10.default.createElement("input", { name: "v", defaultValue: v, autoFocus: true }), /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "st-btn quiet", onClick: () => setEdit(false) }, "Cancel"), /* @__PURE__ */ import_react10.default.createElement("button", { className: "st-btn primary" }, "Save"));
+    } }, /* @__PURE__ */ import_react11.default.createElement("input", { name: "v", defaultValue: v, autoFocus: true }), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "st-btn quiet", onClick: () => setEdit(false) }, "Cancel"), /* @__PURE__ */ import_react11.default.createElement("button", { className: "st-btn primary" }, "Save"));
   }
-  return /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement("span", { className: "st-value" }, v), /* @__PURE__ */ import_react10.default.createElement(import_framer_motion8.AnimatePresence, null, saved && /* @__PURE__ */ import_react10.default.createElement(import_framer_motion8.motion.span, { initial: { opacity: 0, scale: 0.6 }, animate: { opacity: 1, scale: 1 }, exit: { opacity: 0 }, className: "st-tick" }, /* @__PURE__ */ import_react10.default.createElement(Icon, { name: "check", size: 15 }))), /* @__PURE__ */ import_react10.default.createElement("button", { className: "st-btn", onClick: () => setEdit(true) }, "Edit"));
+  return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("span", { className: "st-value" }, v), /* @__PURE__ */ import_react11.default.createElement(import_framer_motion8.AnimatePresence, null, saved && /* @__PURE__ */ import_react11.default.createElement(import_framer_motion8.motion.span, { initial: { opacity: 0, scale: 0.6 }, animate: { opacity: 1, scale: 1 }, exit: { opacity: 0 }, className: "st-tick" }, /* @__PURE__ */ import_react11.default.createElement(Icon, { name: "check", size: 15 }))), /* @__PURE__ */ import_react11.default.createElement("button", { className: "st-btn", onClick: () => setEdit(true) }, "Edit"));
 }
 function Toggle({ on, set }) {
-  return /* @__PURE__ */ import_react10.default.createElement("button", { className: `st-toggle ${on ? "on" : ""}`, onClick: set, role: "switch", "aria-checked": on }, /* @__PURE__ */ import_react10.default.createElement(import_framer_motion8.motion.span, { layout: true, transition: { type: "spring", stiffness: 600, damping: 34 } }));
+  return /* @__PURE__ */ import_react11.default.createElement("button", { className: `st-toggle ${on ? "on" : ""}`, onClick: set, role: "switch", "aria-checked": on }, /* @__PURE__ */ import_react11.default.createElement(import_framer_motion8.motion.span, { layout: true, transition: { type: "spring", stiffness: 600, damping: 34 } }));
 }
 function Seg({ options, value, set, id }) {
-  return /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-seg" }, options.map((o) => /* @__PURE__ */ import_react10.default.createElement("button", { key: o, className: value === o ? "on" : "", onClick: () => set(o) }, value === o && /* @__PURE__ */ import_react10.default.createElement(import_framer_motion8.motion.span, { layoutId: `seg-${id}`, className: "st-seg-pill", transition: { type: "spring", stiffness: 500, damping: 38 } }), /* @__PURE__ */ import_react10.default.createElement("span", { style: { position: "relative" } }, o))));
+  return /* @__PURE__ */ import_react11.default.createElement("div", { className: "st-seg" }, options.map((o) => /* @__PURE__ */ import_react11.default.createElement("button", { key: o, className: value === o ? "on" : "", onClick: () => set(o) }, value === o && /* @__PURE__ */ import_react11.default.createElement(import_framer_motion8.motion.span, { layoutId: `seg-${id}`, className: "st-seg-pill", transition: { type: "spring", stiffness: 500, damping: 38 } }), /* @__PURE__ */ import_react11.default.createElement("span", { style: { position: "relative" } }, o))));
 }
 function Opening({ title, note, meta, children }) {
-  const [open, setOpen] = (0, import_react10.useState)(false);
-  return /* @__PURE__ */ import_react10.default.createElement("div", { className: `st-open ${open ? "is-open" : ""}` }, /* @__PURE__ */ import_react10.default.createElement("button", { className: "st-open-head", onClick: () => setOpen(!open), "aria-expanded": open }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-row-text" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-row-title" }, title), note && /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-row-note" }, note)), meta && /* @__PURE__ */ import_react10.default.createElement("span", { className: "st-meta" }, meta), /* @__PURE__ */ import_react10.default.createElement(import_framer_motion8.motion.span, { animate: { rotate: open ? 90 : 0 }, transition: { duration: 0.18 }, className: "hx-chev" }, /* @__PURE__ */ import_react10.default.createElement(Icon, { name: "chev", size: 16 }))), /* @__PURE__ */ import_react10.default.createElement(import_framer_motion8.AnimatePresence, { initial: false }, open && /* @__PURE__ */ import_react10.default.createElement(import_framer_motion8.motion.div, { initial: { height: 0, opacity: 0 }, animate: { height: "auto", opacity: 1 }, exit: { height: 0, opacity: 0 }, transition: { duration: 0.22, ease }, style: { overflow: "hidden" } }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-open-body" }, children))));
+  const [open, setOpen] = (0, import_react11.useState)(false);
+  return /* @__PURE__ */ import_react11.default.createElement("div", { className: `st-open ${open ? "is-open" : ""}` }, /* @__PURE__ */ import_react11.default.createElement("button", { className: "st-open-head", onClick: () => setOpen(!open), "aria-expanded": open }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "st-row-text" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "st-row-title" }, title), note && /* @__PURE__ */ import_react11.default.createElement("div", { className: "st-row-note" }, note)), meta && /* @__PURE__ */ import_react11.default.createElement("span", { className: "st-meta" }, meta), /* @__PURE__ */ import_react11.default.createElement(import_framer_motion8.motion.span, { animate: { rotate: open ? 90 : 0 }, transition: { duration: 0.18 }, className: "hx-chev" }, /* @__PURE__ */ import_react11.default.createElement(Icon, { name: "chev", size: 16 }))), /* @__PURE__ */ import_react11.default.createElement(import_framer_motion8.AnimatePresence, { initial: false }, open && /* @__PURE__ */ import_react11.default.createElement(import_framer_motion8.motion.div, { initial: { height: 0, opacity: 0 }, animate: { height: "auto", opacity: 1 }, exit: { height: 0, opacity: 0 }, transition: { duration: 0.22, ease }, style: { overflow: "hidden" } }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "st-open-body" }, children))));
 }
 function Overview() {
   const needs2 = (gaps ?? []).slice(0, 3).map((g) => [g.id, `What can you tell Hax about: ${g.what}?`, (g.themes ?? []).join(", ")]);
-  return /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement("p", { className: "st-read" }, readText()), /* @__PURE__ */ import_react10.default.createElement(H, null, "Hax still needs"), /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-cards" }, /* @__PURE__ */ import_react10.default.createElement(import_framer_motion8.AnimatePresence, { initial: false }, needs2.map(([id, qn, why]) => /* @__PURE__ */ import_react10.default.createElement(import_framer_motion8.motion.div, { key: id, layout: true, initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, scale: 0.96 }, transition: { duration: 0.2 }, className: "st-card" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-row-title" }, qn), /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-row-note" }, why), /* @__PURE__ */ import_react10.default.createElement("div", { className: "row", style: { gap: 6, marginTop: 10 } }, /* @__PURE__ */ import_react10.default.createElement("button", { className: "st-btn", onClick: () => location.assign("/you") }, "Tell Hax"))))), !needs2.length && /* @__PURE__ */ import_react10.default.createElement("p", { className: "muted" }, "Nothing for now. Thank you.")), /* @__PURE__ */ import_react10.default.createElement(H, null, "Your lines of work"), /* @__PURE__ */ import_react10.default.createElement(Stagger, null, lines.filter((l) => l.roles.length).map((l) => /* @__PURE__ */ import_react10.default.createElement(Row, { key: l.id, title: l.name, note: `${l.roles.length} open roles Hax thinks you fit`, ask: false }, /* @__PURE__ */ import_react10.default.createElement(NavLink, { className: "st-btn", to: `/roles/${l.id}` }, "See roles")))));
+  return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("p", { className: "st-read" }, readText()), /* @__PURE__ */ import_react11.default.createElement(H, null, "Hax still needs"), /* @__PURE__ */ import_react11.default.createElement("div", { className: "st-cards" }, /* @__PURE__ */ import_react11.default.createElement(import_framer_motion8.AnimatePresence, { initial: false }, needs2.map(([id, qn, why]) => /* @__PURE__ */ import_react11.default.createElement(import_framer_motion8.motion.div, { key: id, layout: true, initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, scale: 0.96 }, transition: { duration: 0.2 }, className: "st-card" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "st-row-title" }, qn), /* @__PURE__ */ import_react11.default.createElement("div", { className: "st-row-note" }, why), /* @__PURE__ */ import_react11.default.createElement("div", { className: "row", style: { gap: 6, marginTop: 10 } }, /* @__PURE__ */ import_react11.default.createElement("button", { className: "st-btn", onClick: () => location.assign("/you") }, "Tell Hax"))))), !needs2.length && /* @__PURE__ */ import_react11.default.createElement("p", { className: "muted" }, "Nothing for now. Thank you.")), /* @__PURE__ */ import_react11.default.createElement(H, null, "Your lines of work"), /* @__PURE__ */ import_react11.default.createElement(Stagger, null, lines.filter((l) => l.roles.length).map((l) => /* @__PURE__ */ import_react11.default.createElement(Row, { key: l.id, title: l.name, note: `${l.roles.length} open roles Hax thinks you fit`, ask: false }, /* @__PURE__ */ import_react11.default.createElement(NavLink, { className: "st-btn", to: `/roles/${l.id}` }, "See roles")))));
 }
 function Work() {
   const jobs = factsOf("work").filter((f) => f.value?.title);
-  return /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement(H, null, "Jobs"), /* @__PURE__ */ import_react10.default.createElement(Stagger, null, jobs.map((f) => /* @__PURE__ */ import_react10.default.createElement(Opening, { key: f.path, title: f.value?.title ?? f.label, note: f.value?.employer ?? f.display, meta: f.value?.end ? ym(f.value.end) : "Now" }, /* @__PURE__ */ import_react10.default.createElement("p", { className: "st-para" }, f.value?.summary ?? f.meaning), f.value?.start && /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-mini" }, /* @__PURE__ */ import_react10.default.createElement("span", null, "From"), /* @__PURE__ */ import_react10.default.createElement("span", null, ym(f.value.start))), f.value?.location && /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-mini" }, /* @__PURE__ */ import_react10.default.createElement("span", null, "Where"), /* @__PURE__ */ import_react10.default.createElement("span", null, f.value.location)), /* @__PURE__ */ import_react10.default.createElement("div", { className: "row", style: { gap: 6, marginTop: 10 } }, /* @__PURE__ */ import_react10.default.createElement("button", { className: "st-btn" }, "Edit"), /* @__PURE__ */ import_react10.default.createElement("button", { className: "st-btn" }, "Ask Hax"))))));
+  return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement(H, null, "Jobs"), /* @__PURE__ */ import_react11.default.createElement(Stagger, null, jobs.map((f) => /* @__PURE__ */ import_react11.default.createElement(Opening, { key: f.path, title: f.value?.title ?? f.label, note: f.value?.employer ?? f.display, meta: f.value?.end ? ym(f.value.end) : "Now" }, /* @__PURE__ */ import_react11.default.createElement("p", { className: "st-para" }, f.value?.summary ?? f.meaning), f.value?.start && /* @__PURE__ */ import_react11.default.createElement("div", { className: "st-mini" }, /* @__PURE__ */ import_react11.default.createElement("span", null, "From"), /* @__PURE__ */ import_react11.default.createElement("span", null, ym(f.value.start))), f.value?.location && /* @__PURE__ */ import_react11.default.createElement("div", { className: "st-mini" }, /* @__PURE__ */ import_react11.default.createElement("span", null, "Where"), /* @__PURE__ */ import_react11.default.createElement("span", null, f.value.location)), /* @__PURE__ */ import_react11.default.createElement("div", { className: "row", style: { gap: 6, marginTop: 10 } }, /* @__PURE__ */ import_react11.default.createElement("button", { className: "st-btn" }, "Edit"), /* @__PURE__ */ import_react11.default.createElement("button", { className: "st-btn" }, "Ask Hax"))))));
 }
 function Projects() {
-  return /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement(H, null, "What you have built"), /* @__PURE__ */ import_react10.default.createElement(Stagger, null, factsOf("built").map((f) => /* @__PURE__ */ import_react10.default.createElement(Opening, { key: f.path, title: f.value?.name ?? f.label, note: f.value?.purpose?.split(/[;.]/)[0] ?? f.display }, /* @__PURE__ */ import_react10.default.createElement("p", { className: "st-para" }, f.value?.purpose ?? f.meaning), f.value?.links?.repository && /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-mini" }, /* @__PURE__ */ import_react10.default.createElement("span", null, "Code"), /* @__PURE__ */ import_react10.default.createElement("span", null, f.value.links.repository.replace("https://", ""))), /* @__PURE__ */ import_react10.default.createElement("div", { className: "row", style: { gap: 6, marginTop: 10 } }, /* @__PURE__ */ import_react10.default.createElement("button", { className: "st-btn" }, "Edit"), /* @__PURE__ */ import_react10.default.createElement("button", { className: "st-btn" }, "Ask Hax"))))));
+  return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement(H, null, "What you have built"), /* @__PURE__ */ import_react11.default.createElement(Stagger, null, factsOf("built").map((f) => /* @__PURE__ */ import_react11.default.createElement(Opening, { key: f.path, title: f.value?.name ?? f.label, note: f.value?.purpose?.split(/[;.]/)[0] ?? f.display }, /* @__PURE__ */ import_react11.default.createElement("p", { className: "st-para" }, f.value?.purpose ?? f.meaning), f.value?.links?.repository && /* @__PURE__ */ import_react11.default.createElement("div", { className: "st-mini" }, /* @__PURE__ */ import_react11.default.createElement("span", null, "Code"), /* @__PURE__ */ import_react11.default.createElement("span", null, f.value.links.repository.replace("https://", ""))), /* @__PURE__ */ import_react11.default.createElement("div", { className: "row", style: { gap: 6, marginTop: 10 } }, /* @__PURE__ */ import_react11.default.createElement("button", { className: "st-btn" }, "Edit"), /* @__PURE__ */ import_react11.default.createElement("button", { className: "st-btn" }, "Ask Hax"))))));
 }
 function Skills() {
-  const kinds = (0, import_react10.useMemo)(() => factsOf("skills").reduce((m, f) => ((m[f.value?.kind ?? "other"] ??= []).push(f.value?.name ?? f.display ?? f.label), m), {}), []);
+  const kinds = (0, import_react11.useMemo)(() => factsOf("skills").reduce((m, f) => ((m[f.value?.kind ?? "other"] ??= []).push(f.value?.name ?? f.display ?? f.label), m), {}), []);
   const NAME = { language: "Languages", framework: "Frameworks", library: "Libraries", tool: "Tools", practice: "Ways of working", platform: "Platforms", other: "Other" };
-  return /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, Object.entries(kinds).map(([k, names]) => /* @__PURE__ */ import_react10.default.createElement("div", { key: k }, /* @__PURE__ */ import_react10.default.createElement(H, null, NAME[k] ?? k[0].toUpperCase() + k.slice(1)), /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-chips" }, names.map((n, i) => /* @__PURE__ */ import_react10.default.createElement(import_framer_motion8.motion.span, { key: n, initial: { opacity: 0, scale: 0.9 }, animate: { opacity: 1, scale: 1 }, transition: { delay: Math.min(i, 20) * 0.015 }, className: "st-chip" }, n)), /* @__PURE__ */ import_react10.default.createElement("button", { className: "st-chip add" }, "+ Add")))));
+  return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, Object.entries(kinds).map(([k, names]) => /* @__PURE__ */ import_react11.default.createElement("div", { key: k }, /* @__PURE__ */ import_react11.default.createElement(H, null, NAME[k] ?? k[0].toUpperCase() + k.slice(1)), /* @__PURE__ */ import_react11.default.createElement("div", { className: "st-chips" }, names.map((n, i) => /* @__PURE__ */ import_react11.default.createElement(import_framer_motion8.motion.span, { key: n, initial: { opacity: 0, scale: 0.9 }, animate: { opacity: 1, scale: 1 }, transition: { delay: Math.min(i, 20) * 0.015 }, className: "st-chip" }, n)), /* @__PURE__ */ import_react11.default.createElement("button", { className: "st-chip add" }, "+ Add")))));
 }
 function Education() {
-  return /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement(H, null, "Qualifications"), /* @__PURE__ */ import_react10.default.createElement(Stagger, null, factsOf("education").map((f) => /* @__PURE__ */ import_react10.default.createElement(Row, { key: f.path, title: String(f.display ?? f.label).split(" \xB7 ")[0], note: f.label }, /* @__PURE__ */ import_react10.default.createElement("button", { className: "st-btn" }, "Edit")))));
+  return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement(H, null, "Qualifications"), /* @__PURE__ */ import_react11.default.createElement(Stagger, null, factsOf("education").map((f) => /* @__PURE__ */ import_react11.default.createElement(Row, { key: f.path, title: String(f.display ?? f.label).split(" \xB7 ")[0], note: f.label }, /* @__PURE__ */ import_react11.default.createElement("button", { className: "st-btn" }, "Edit")))));
 }
 function Lines() {
-  const [on, setOn] = (0, import_react10.useState)(Object.fromEntries(lines.map((l) => [l.id, l.roles.length > 0])));
-  const [how, setHow] = (0, import_react10.useState)(Object.fromEntries(lines.map((l) => [l.id, "Most fits"])));
-  return /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement("p", { className: "st-intro" }, "The kinds of work Hax looks for you. Switch one off and Hax stops applying to it."), /* @__PURE__ */ import_react10.default.createElement(Stagger, null, lines.map((l) => /* @__PURE__ */ import_react10.default.createElement(Row, { key: l.id, title: l.name, note: on[l.id] ? `${l.roles.length} open roles` : "Hax is not looking", ask: false }, /* @__PURE__ */ import_react10.default.createElement(import_framer_motion8.AnimatePresence, null, on[l.id] && /* @__PURE__ */ import_react10.default.createElement(import_framer_motion8.motion.div, { initial: { opacity: 0, x: 8 }, animate: { opacity: 1, x: 0 }, exit: { opacity: 0, x: 8 } }, /* @__PURE__ */ import_react10.default.createElement(Seg, { id: l.id, options: ["Best only", "Most fits", "Everything"], value: how[l.id], set: (v) => setHow({ ...how, [l.id]: v }) }))), /* @__PURE__ */ import_react10.default.createElement(Toggle, { on: on[l.id], set: () => setOn({ ...on, [l.id]: !on[l.id] }) })))));
+  const [on, setOn] = (0, import_react11.useState)(Object.fromEntries(lines.map((l) => [l.id, l.roles.length > 0])));
+  const [how, setHow] = (0, import_react11.useState)(Object.fromEntries(lines.map((l) => [l.id, "Most fits"])));
+  return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("p", { className: "st-intro" }, "The kinds of work Hax looks for you. Switch one off and Hax stops applying to it."), /* @__PURE__ */ import_react11.default.createElement(Stagger, null, lines.map((l) => /* @__PURE__ */ import_react11.default.createElement(Row, { key: l.id, title: l.name, note: on[l.id] ? `${l.roles.length} open roles` : "Hax is not looking", ask: false }, /* @__PURE__ */ import_react11.default.createElement(import_framer_motion8.AnimatePresence, null, on[l.id] && /* @__PURE__ */ import_react11.default.createElement(import_framer_motion8.motion.div, { initial: { opacity: 0, x: 8 }, animate: { opacity: 1, x: 0 }, exit: { opacity: 0, x: 8 } }, /* @__PURE__ */ import_react11.default.createElement(Seg, { id: l.id, options: ["Best only", "Most fits", "Everything"], value: how[l.id], set: (v) => setHow({ ...how, [l.id]: v }) }))), /* @__PURE__ */ import_react11.default.createElement(Toggle, { on: on[l.id], set: () => setOn({ ...on, [l.id]: !on[l.id] }) })))));
 }
 function Rtw() {
-  return /* @__PURE__ */ import_react10.default.createElement(Stagger, null, /* @__PURE__ */ import_react10.default.createElement(Row, { title: "What Hax says", note: "Used only when a form or a person asks." }, /* @__PURE__ */ import_react10.default.createElement(Editable, { value: val("person/right-to-work.public_wording")?.display ?? "full right to work in the UK" })), /* @__PURE__ */ import_react10.default.createElement(Row, { title: "Sponsorship", note: "Your answer to \u201Cwill you need sponsorship now or in the future?\u201D" }, /* @__PURE__ */ import_react10.default.createElement(Seg, { id: "spons", options: ["Yes", "No"], value: "Yes", set: () => {
-  } })), /* @__PURE__ */ import_react10.default.createElement(Row, { title: "Dates and route", note: "Go into form fields that ask for them, never into what you write.", ask: false }, /* @__PURE__ */ import_react10.default.createElement("span", { className: "st-value muted" }, "Kept private")));
+  return /* @__PURE__ */ import_react11.default.createElement(Stagger, null, /* @__PURE__ */ import_react11.default.createElement(Row, { title: "What Hax says", note: "Used only when a form or a person asks." }, /* @__PURE__ */ import_react11.default.createElement(Editable, { value: val("person/right-to-work.public_wording")?.display ?? "full right to work in the UK" })), /* @__PURE__ */ import_react11.default.createElement(Row, { title: "Sponsorship", note: "Your answer to \u201Cwill you need sponsorship now or in the future?\u201D" }, /* @__PURE__ */ import_react11.default.createElement(Seg, { id: "spons", options: ["Yes", "No"], value: "Yes", set: () => {
+  } })), /* @__PURE__ */ import_react11.default.createElement(Row, { title: "Dates and route", note: "Go into form fields that ask for them, never into what you write.", ask: false }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "st-value muted" }, "Kept private")));
 }
 function When() {
-  const [shift, setShift] = (0, import_react10.useState)("Overnight");
-  return /* @__PURE__ */ import_react10.default.createElement(Stagger, null, /* @__PURE__ */ import_react10.default.createElement(Row, { title: "Start", note: "What Hax tells employers." }, /* @__PURE__ */ import_react10.default.createElement(Editable, { value: val("person/availability.earliest_start")?.display ?? "Immediately" })), /* @__PURE__ */ import_react10.default.createElement(Row, { title: "Shifts you want", note: "For hands-on work, Hax looks for these first." }, /* @__PURE__ */ import_react10.default.createElement(Seg, { id: "shift", options: ["Overnight", "Early", "Day", "Evening", "Any"], value: shift, set: setShift })), /* @__PURE__ */ import_react10.default.createElement(Row, { title: "Fewest hours a week", note: "Hax skips roles with fewer." }, /* @__PURE__ */ import_react10.default.createElement(Editable, { value: "20" })), /* @__PURE__ */ import_react10.default.createElement(Row, { title: "Now working", note: "Said on forms that ask for your current job." }, /* @__PURE__ */ import_react10.default.createElement(Editable, { value: val("person/availability.employment_status")?.display ?? "" })));
+  const [shift, setShift] = (0, import_react11.useState)("Overnight");
+  return /* @__PURE__ */ import_react11.default.createElement(Stagger, null, /* @__PURE__ */ import_react11.default.createElement(Row, { title: "Start", note: "What Hax tells employers." }, /* @__PURE__ */ import_react11.default.createElement(Editable, { value: val("person/availability.earliest_start")?.display ?? "Immediately" })), /* @__PURE__ */ import_react11.default.createElement(Row, { title: "Shifts you want", note: "For hands-on work, Hax looks for these first." }, /* @__PURE__ */ import_react11.default.createElement(Seg, { id: "shift", options: ["Overnight", "Early", "Day", "Evening", "Any"], value: shift, set: setShift })), /* @__PURE__ */ import_react11.default.createElement(Row, { title: "Fewest hours a week", note: "Hax skips roles with fewer." }, /* @__PURE__ */ import_react11.default.createElement(Editable, { value: "20" })), /* @__PURE__ */ import_react11.default.createElement(Row, { title: "Now working", note: "Said on forms that ask for your current job." }, /* @__PURE__ */ import_react11.default.createElement(Editable, { value: val("person/availability.employment_status")?.display ?? "" })));
 }
 function Where() {
   const places = val("preference/location.places")?.value ?? [];
-  return /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement(Stagger, null, /* @__PURE__ */ import_react10.default.createElement(Row, { title: "Home", note: "City only, never your address." }, /* @__PURE__ */ import_react10.default.createElement(Editable, { value: val("preference/location.home")?.display ?? "London" })), /* @__PURE__ */ import_react10.default.createElement(Row, { title: "Commuting", note: "Hax answers Yes to commute questions unless it is impossible.", ask: false }, /* @__PURE__ */ import_react10.default.createElement(Toggle, { on: true, set: () => {
-  } }))), /* @__PURE__ */ import_react10.default.createElement(H, null, "Places Hax looks"), /* @__PURE__ */ import_react10.default.createElement("div", { className: "st-chips" }, places.map((p) => /* @__PURE__ */ import_react10.default.createElement("span", { key: p, className: "st-chip" }, p)), /* @__PURE__ */ import_react10.default.createElement("button", { className: "st-chip add" }, "+ Add")));
+  return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement(Stagger, null, /* @__PURE__ */ import_react11.default.createElement(Row, { title: "Home", note: "City only, never your address." }, /* @__PURE__ */ import_react11.default.createElement(Editable, { value: val("preference/location.home")?.display ?? "London" })), /* @__PURE__ */ import_react11.default.createElement(Row, { title: "Commuting", note: "Hax answers Yes to commute questions unless it is impossible.", ask: false }, /* @__PURE__ */ import_react11.default.createElement(Toggle, { on: true, set: () => {
+  } }))), /* @__PURE__ */ import_react11.default.createElement(H, null, "Places Hax looks"), /* @__PURE__ */ import_react11.default.createElement("div", { className: "st-chips" }, places.map((p) => /* @__PURE__ */ import_react11.default.createElement("span", { key: p, className: "st-chip" }, p)), /* @__PURE__ */ import_react11.default.createElement("button", { className: "st-chip add" }, "+ Add")));
 }
 function Pay() {
-  return /* @__PURE__ */ import_react10.default.createElement(Stagger, null, /* @__PURE__ */ import_react10.default.createElement(Row, { title: "Salary questions", note: "Hax answers \u201COpen to discussion\u201D and never names a number." }, /* @__PURE__ */ import_react10.default.createElement("span", { className: "st-value" }, "Open to discussion")), /* @__PURE__ */ import_react10.default.createElement(Row, { title: "Hands-on hourly rate", note: "Hax skips adverts below this." }, /* @__PURE__ */ import_react10.default.createElement(Editable, { value: "\xA313.50" })), /* @__PURE__ */ import_react10.default.createElement(Row, { title: "Zero hour contracts", note: "Hax never applies to them.", ask: false }, /* @__PURE__ */ import_react10.default.createElement(Toggle, { on: false, set: () => {
+  return /* @__PURE__ */ import_react11.default.createElement(Stagger, null, /* @__PURE__ */ import_react11.default.createElement(Row, { title: "Salary questions", note: "Hax answers \u201COpen to discussion\u201D and never names a number." }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "st-value" }, "Open to discussion")), /* @__PURE__ */ import_react11.default.createElement(Row, { title: "Hands-on hourly rate", note: "Hax skips adverts below this." }, /* @__PURE__ */ import_react11.default.createElement(Editable, { value: "\xA313.50" })), /* @__PURE__ */ import_react11.default.createElement(Row, { title: "Zero hour contracts", note: "Hax never applies to them.", ask: false }, /* @__PURE__ */ import_react11.default.createElement(Toggle, { on: false, set: () => {
   } })));
 }
 function Answers() {
   const qs = (bank?.entries ?? []).map((e) => [e.question || e.id, (e.wordings ?? [])[0] ?? "Kept for forms"]);
-  return /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement("p", { className: "st-intro" }, "How Hax answers questions forms ask again and again."), qs.length ? /* @__PURE__ */ import_react10.default.createElement(Stagger, null, qs.map(([qn, a]) => /* @__PURE__ */ import_react10.default.createElement(Row, { key: qn, title: qn }, /* @__PURE__ */ import_react10.default.createElement(Editable, { value: a })))) : /* @__PURE__ */ import_react10.default.createElement("p", { className: "muted" }, "Nothing in the answer bank yet. Hax adds to it as forms ask."));
+  return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("p", { className: "st-intro" }, "How Hax answers questions forms ask again and again."), qs.length ? /* @__PURE__ */ import_react11.default.createElement(Stagger, null, qs.map(([qn, a]) => /* @__PURE__ */ import_react11.default.createElement(Row, { key: qn, title: qn }, /* @__PURE__ */ import_react11.default.createElement(Editable, { value: a })))) : /* @__PURE__ */ import_react11.default.createElement("p", { className: "muted" }, "Nothing in the answer bank yet. Hax adds to it as forms ask."));
 }
 function May() {
   const ways = permissions?.ways ?? {};
@@ -12830,14 +13505,14 @@ function May() {
     ["chase", "Chase employers who went quiet"],
     ["calendar", "Add interviews to your calendar"]
   ];
-  return /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement(Stagger, null, ACTS.map(([id, t]) => /* @__PURE__ */ import_react10.default.createElement(Row, { key: id, title: t, note: ways[id] === "tell_me_after" ? "Do it, tell me after" : "Ask me first", ask: false }, /* @__PURE__ */ import_react10.default.createElement("span", { className: "st-value muted" }, ways[id] === "tell_me_after" ? "Tells me after" : "Asks first")))), /* @__PURE__ */ import_react10.default.createElement(H, null, "Always yours"), /* @__PURE__ */ import_react10.default.createElement("p", { className: "st-intro" }, "Signing anything, fees, accepting an offer, Indeed, your passwords."));
+  return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement(Stagger, null, ACTS.map(([id, t]) => /* @__PURE__ */ import_react11.default.createElement(Row, { key: id, title: t, note: ways[id] === "tell_me_after" ? "Do it, tell me after" : "Ask me first", ask: false }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "st-value muted" }, ways[id] === "tell_me_after" ? "Tells me after" : "Asks first")))), /* @__PURE__ */ import_react11.default.createElement(H, null, "Always yours"), /* @__PURE__ */ import_react11.default.createElement("p", { className: "st-intro" }, "Signing anything, fees, accepting an offer, Indeed, your passwords."));
 }
 function Accounts() {
-  return /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, accounts.length ? /* @__PURE__ */ import_react10.default.createElement(Stagger, null, accounts.map((a) => /* @__PURE__ */ import_react10.default.createElement(Row, { key: `${a.site}-${a.host}`, title: a.site || a.host, note: a.how ?? a.method ?? "Signed in", ask: false }, /* @__PURE__ */ import_react10.default.createElement("span", { className: "st-value muted" }, a.host)))) : /* @__PURE__ */ import_react10.default.createElement("p", { className: "muted" }, "No accounts Hax has made for you."));
+  return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, accounts.length ? /* @__PURE__ */ import_react11.default.createElement(Stagger, null, accounts.map((a) => /* @__PURE__ */ import_react11.default.createElement(Row, { key: `${a.site}-${a.host}`, title: a.site || a.host, note: a.how ?? a.method ?? "Signed in", ask: false }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "st-value muted" }, a.host)))) : /* @__PURE__ */ import_react11.default.createElement("p", { className: "muted" }, "No accounts Hax has made for you."));
 }
 function Notify() {
-  const [n, setN] = (0, import_react10.useState)({ needs: true, reply: true, interview: true, daily: false });
-  return /* @__PURE__ */ import_react10.default.createElement(Stagger, null, [["needs", "Something needs you", "A role is ready to send, or Hax has a question."], ["reply", "An employer replied", "Any reply, good or bad."], ["interview", "Interviews", "Booked, moved, or tomorrow."], ["daily", "A morning summary", "One message with the day ahead."]].map(([k, t, d]) => /* @__PURE__ */ import_react10.default.createElement(Row, { key: k, title: t, note: d, ask: false }, /* @__PURE__ */ import_react10.default.createElement(Toggle, { on: n[k], set: () => setN({ ...n, [k]: !n[k] }) }))));
+  const [n, setN] = (0, import_react11.useState)({ needs: true, reply: true, interview: true, daily: false });
+  return /* @__PURE__ */ import_react11.default.createElement(Stagger, null, [["needs", "Something needs you", "A role is ready to send, or Hax has a question."], ["reply", "An employer replied", "Any reply, good or bad."], ["interview", "Interviews", "Booked, moved, or tomorrow."], ["daily", "A morning summary", "One message with the day ahead."]].map(([k, t, d]) => /* @__PURE__ */ import_react11.default.createElement(Row, { key: k, title: t, note: d, ask: false }, /* @__PURE__ */ import_react11.default.createElement(Toggle, { on: n[k], set: () => setN({ ...n, [k]: !n[k] }) }))));
 }
 var SKINS = [
   ["hax", "Hax", "The default", ["#111111", "#EDEBE5", "#1C9CE5"]],
@@ -12847,29 +13522,29 @@ var SKINS = [
   ["contrast", "Contrast", "Easiest to read", ["#000000", "#FFFFFF", "#0057D9"]]
 ];
 function Appearance({ theme, setTheme, skin, setSkin, motionPref, setMotionPref }) {
-  const [demo, setDemo] = (0, import_react10.useState)("working");
-  return /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement(H, null, "Theme"), /* @__PURE__ */ import_react10.default.createElement("div", { className: "sk-grid" }, SKINS.map(([id, name, note, [ink, bg, acc]]) => /* @__PURE__ */ import_react10.default.createElement(import_framer_motion8.motion.button, { key: id, whileHover: { y: -2 }, whileTap: { scale: 0.98 }, className: `sk-card ${skin === id ? "on" : ""}`, onClick: () => setSkin(id) }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "sk-prev", "data-skin": id, style: { background: theme === "dark" ? ink : bg } }, /* @__PURE__ */ import_react10.default.createElement("span", { style: { "--accent": acc, "--mark": "#1b1b1b", "--mark-edge": "#000", "--mark-dots": "#3a3a3a" } }, /* @__PURE__ */ import_react10.default.createElement(HaxMark, { size: 34, state: skin === id ? "working" : "idle" })), /* @__PURE__ */ import_react10.default.createElement("span", { className: "lines" }, /* @__PURE__ */ import_react10.default.createElement("i", { style: { width: "80%", background: theme === "dark" ? bg : ink, opacity: 0.85 } }), /* @__PURE__ */ import_react10.default.createElement("i", { style: { width: "55%", background: theme === "dark" ? bg : ink, opacity: 0.35 } }), /* @__PURE__ */ import_react10.default.createElement("i", { style: { width: "35%", background: acc } }))), /* @__PURE__ */ import_react10.default.createElement("div", { className: "sk-name" }, /* @__PURE__ */ import_react10.default.createElement("span", null, name), /* @__PURE__ */ import_react10.default.createElement("small", null, note))))), /* @__PURE__ */ import_react10.default.createElement(Row, { title: "Light or dark", note: "Each theme has both.", ask: false }, /* @__PURE__ */ import_react10.default.createElement(Seg, { id: "theme", options: ["Light", "Dark"], value: theme === "dark" ? "Dark" : "Light", set: (v) => setTheme(v.toLowerCase()) })), /* @__PURE__ */ import_react10.default.createElement(Row, { title: "Motion", note: "Off also follows your computer's reduce motion setting.", ask: false }, /* @__PURE__ */ import_react10.default.createElement(Seg, { id: "motion", options: ["Full", "Off"], value: motionPref, set: setMotionPref })), /* @__PURE__ */ import_react10.default.createElement(H, null, "Hax"), /* @__PURE__ */ import_react10.default.createElement("p", { className: "st-intro" }, "Hax's eye shows what it is doing. It rests when Hax is idle, reads along the visor while it works, hops when a job is done, and glows when something needs you."), /* @__PURE__ */ import_react10.default.createElement("div", { className: "sig-row" }, [["idle", "Resting"], ["working", "Working"], ["done", "Done"], ["needs", "Needs you"]].map(([s, label]) => /* @__PURE__ */ import_react10.default.createElement("figure", { key: s }, /* @__PURE__ */ import_react10.default.createElement("button", { className: "sk-card", style: { padding: 10 }, onClick: () => setDemo(s) }, /* @__PURE__ */ import_react10.default.createElement(HaxMark, { key: s + demo, size: 52, state: s })), /* @__PURE__ */ import_react10.default.createElement("figcaption", null, label)))));
+  const [demo, setDemo] = (0, import_react11.useState)("working");
+  return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement(H, null, "Theme"), /* @__PURE__ */ import_react11.default.createElement("div", { className: "sk-grid" }, SKINS.map(([id, name, note, [ink, bg, acc]]) => /* @__PURE__ */ import_react11.default.createElement(import_framer_motion8.motion.button, { key: id, whileHover: { y: -2 }, whileTap: { scale: 0.98 }, className: `sk-card ${skin === id ? "on" : ""}`, onClick: () => setSkin(id) }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "sk-prev", "data-skin": id, style: { background: theme === "dark" ? ink : bg } }, /* @__PURE__ */ import_react11.default.createElement("span", { style: { "--accent": acc, "--mark": "#1b1b1b", "--mark-edge": "#000", "--mark-dots": "#3a3a3a" } }, /* @__PURE__ */ import_react11.default.createElement(HaxMark, { size: 34, state: skin === id ? "working" : "idle" })), /* @__PURE__ */ import_react11.default.createElement("span", { className: "lines" }, /* @__PURE__ */ import_react11.default.createElement("i", { style: { width: "80%", background: theme === "dark" ? bg : ink, opacity: 0.85 } }), /* @__PURE__ */ import_react11.default.createElement("i", { style: { width: "55%", background: theme === "dark" ? bg : ink, opacity: 0.35 } }), /* @__PURE__ */ import_react11.default.createElement("i", { style: { width: "35%", background: acc } }))), /* @__PURE__ */ import_react11.default.createElement("div", { className: "sk-name" }, /* @__PURE__ */ import_react11.default.createElement("span", null, name), /* @__PURE__ */ import_react11.default.createElement("small", null, note))))), /* @__PURE__ */ import_react11.default.createElement(Row, { title: "Light or dark", note: "Each theme has both.", ask: false }, /* @__PURE__ */ import_react11.default.createElement(Seg, { id: "theme", options: ["Light", "Dark"], value: theme === "dark" ? "Dark" : "Light", set: (v) => setTheme(v.toLowerCase()) })), /* @__PURE__ */ import_react11.default.createElement(Row, { title: "Motion", note: "Off also follows your computer's reduce motion setting.", ask: false }, /* @__PURE__ */ import_react11.default.createElement(Seg, { id: "motion", options: ["Full", "Off"], value: motionPref, set: setMotionPref })), /* @__PURE__ */ import_react11.default.createElement(H, null, "Hax"), /* @__PURE__ */ import_react11.default.createElement("p", { className: "st-intro" }, "Hax's eye shows what it is doing. It rests when Hax is idle, reads along the visor while it works, hops when a job is done, and glows when something needs you."), /* @__PURE__ */ import_react11.default.createElement("div", { className: "sig-row" }, [["idle", "Resting"], ["working", "Working"], ["done", "Done"], ["needs", "Needs you"]].map(([s, label]) => /* @__PURE__ */ import_react11.default.createElement("figure", { key: s }, /* @__PURE__ */ import_react11.default.createElement("button", { className: "sk-card", style: { padding: 10 }, onClick: () => setDemo(s) }, /* @__PURE__ */ import_react11.default.createElement(HaxMark, { key: s + demo, size: 52, state: s })), /* @__PURE__ */ import_react11.default.createElement("figcaption", null, label)))));
 }
 var SECTIONS = {
-  overview: () => /* @__PURE__ */ import_react10.default.createElement(Overview, null),
-  work: () => /* @__PURE__ */ import_react10.default.createElement(Work, null),
-  projects: () => /* @__PURE__ */ import_react10.default.createElement(Projects, null),
-  skills: () => /* @__PURE__ */ import_react10.default.createElement(Skills, null),
-  education: () => /* @__PURE__ */ import_react10.default.createElement(Education, null),
-  lines: () => /* @__PURE__ */ import_react10.default.createElement(Lines, null),
-  rtw: () => /* @__PURE__ */ import_react10.default.createElement(Rtw, null),
-  when: () => /* @__PURE__ */ import_react10.default.createElement(When, null),
-  where: () => /* @__PURE__ */ import_react10.default.createElement(Where, null),
-  pay: () => /* @__PURE__ */ import_react10.default.createElement(Pay, null),
-  answers: () => /* @__PURE__ */ import_react10.default.createElement(Answers, null),
-  may: () => /* @__PURE__ */ import_react10.default.createElement(May, null),
-  accounts: () => /* @__PURE__ */ import_react10.default.createElement(Accounts, null),
-  notify: () => /* @__PURE__ */ import_react10.default.createElement(Notify, null),
-  appearance: (p) => /* @__PURE__ */ import_react10.default.createElement(Appearance, { ...p })
+  overview: () => /* @__PURE__ */ import_react11.default.createElement(Overview, null),
+  work: () => /* @__PURE__ */ import_react11.default.createElement(Work, null),
+  projects: () => /* @__PURE__ */ import_react11.default.createElement(Projects, null),
+  skills: () => /* @__PURE__ */ import_react11.default.createElement(Skills, null),
+  education: () => /* @__PURE__ */ import_react11.default.createElement(Education, null),
+  lines: () => /* @__PURE__ */ import_react11.default.createElement(Lines, null),
+  rtw: () => /* @__PURE__ */ import_react11.default.createElement(Rtw, null),
+  when: () => /* @__PURE__ */ import_react11.default.createElement(When, null),
+  where: () => /* @__PURE__ */ import_react11.default.createElement(Where, null),
+  pay: () => /* @__PURE__ */ import_react11.default.createElement(Pay, null),
+  answers: () => /* @__PURE__ */ import_react11.default.createElement(Answers, null),
+  may: () => /* @__PURE__ */ import_react11.default.createElement(May, null),
+  accounts: () => /* @__PURE__ */ import_react11.default.createElement(Accounts, null),
+  notify: () => /* @__PURE__ */ import_react11.default.createElement(Notify, null),
+  appearance: (p) => /* @__PURE__ */ import_react11.default.createElement(Appearance, { ...p })
 };
 
 // app/Welcome.jsx
-var import_react11 = __toESM(require("react"), 1);
+var import_react12 = __toESM(require("react"), 1);
 var import_framer_motion9 = require("framer-motion");
 var ease2 = [0.2, 0.7, 0.2, 1];
 var FIRST_KEY = "haxjobs.setup.first.v1";
@@ -12879,11 +13554,11 @@ function Welcome({ view, onAnswer, onFinish, onSkip, busy, error, theme = "dark"
   const panels = flow.questions ?? [];
   const PATHS = (flow.paths ?? []).map((p) => ({ id: p.id, title: p.title, note: p.note, first: p.first ?? [], qs: p.questions ?? [] }));
   const WANT = (flow.lines ?? []).map((l) => ({ id: l.id, name: l.name, kind: l.kind }));
-  const [a, setA] = (0, import_react11.useState)(() => answersOf(view));
-  const [step, setStep] = (0, import_react11.useState)(0);
-  const [dir, setDir] = (0, import_react11.useState)(1);
+  const [a, setA] = (0, import_react12.useState)(() => answersOf(view));
+  const [step, setStep] = (0, import_react12.useState)(0);
+  const [dir, setDir] = (0, import_react12.useState)(1);
   const path = PATHS.find((p) => p.id === a.path);
-  const screens = (0, import_react11.useMemo)(() => {
+  const screens = (0, import_react12.useMemo)(() => {
     const qs = (path?.qs ?? []).filter((q) => !q.when || (q.when.equals ?? []).includes(a[q.when.key]));
     return ["hello", "path", "name", "where", "rtw", ...qs.map((q) => q.key), "done", "want", "when", "doors", "understood", "may"];
   }, [path, a]);
@@ -12891,7 +13566,7 @@ function Welcome({ view, onAnswer, onFinish, onSkip, busy, error, theme = "dark"
   const s = screens[at];
   const pct = Math.round(at / (screens.length - 1) * 100);
   const markState = busy ? "working" : "idle";
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     if (view?.next === "hello" && !(view?.answers && Object.keys(view.answers).length)) {
       try {
         globalThis.localStorage?.removeItem(FIRST_KEY);
@@ -12899,8 +13574,8 @@ function Welcome({ view, onAnswer, onFinish, onSkip, busy, error, theme = "dark"
       }
     }
   }, [view?.next]);
-  const booted = import_react11.default.useRef(false);
-  (0, import_react11.useEffect)(() => {
+  const booted = import_react12.default.useRef(false);
+  (0, import_react12.useEffect)(() => {
     const fromView = answersOf(view);
     const chosen = PATHS.find((p) => p.id === fromView.path);
     const qs = (chosen?.qs ?? []).filter((q) => !q.when || (q.when.equals ?? []).includes(fromView[q.when.key]));
@@ -12965,7 +13640,7 @@ function Welcome({ view, onAnswer, onFinish, onSkip, busy, error, theme = "dark"
     }
   };
   const toggleWant = (id) => setA((x) => ({ ...x, want: x.want?.includes(id) ? x.want.filter((v) => v !== id) : [...x.want ?? [], id] }));
-  return /* @__PURE__ */ import_react11.default.createElement("div", { className: "ob2", "data-theme": theme }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "ob2-bar" }, /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.motion.span, { animate: { width: `${pct}%` }, transition: { duration: 0.4, ease: ease2 } })), /* @__PURE__ */ import_react11.default.createElement("header", { className: "ob2-top" }, at > 0 ? /* @__PURE__ */ import_react11.default.createElement("button", { className: "hx-icon-btn", onClick: () => go(-1), "aria-label": "Back" }, /* @__PURE__ */ import_react11.default.createElement(Icon, { name: "back" })) : /* @__PURE__ */ import_react11.default.createElement("span", { style: { width: 32 } }), /* @__PURE__ */ import_react11.default.createElement("span", { className: "grow" }), /* @__PURE__ */ import_react11.default.createElement("button", { className: "ob2-skip", onClick: () => onSkip?.() }, "Finish later")), /* @__PURE__ */ import_react11.default.createElement("div", { className: "ob2-stage" }, /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.motion.div, { className: "ob2-mark", layout: true }, /* @__PURE__ */ import_react11.default.createElement(HaxMark, { key: markState, size: s === "hello" ? 72 : 40, state: markState })), /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.AnimatePresence, { mode: "wait", custom: dir }, /* @__PURE__ */ import_react11.default.createElement(
+  return /* @__PURE__ */ import_react12.default.createElement("div", { className: "ob2", "data-theme": theme }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "ob2-bar" }, /* @__PURE__ */ import_react12.default.createElement(import_framer_motion9.motion.span, { animate: { width: `${pct}%` }, transition: { duration: 0.4, ease: ease2 } })), /* @__PURE__ */ import_react12.default.createElement("header", { className: "ob2-top" }, at > 0 ? /* @__PURE__ */ import_react12.default.createElement("button", { className: "hx-icon-btn", onClick: () => go(-1), "aria-label": "Back" }, /* @__PURE__ */ import_react12.default.createElement(Icon, { name: "back" })) : /* @__PURE__ */ import_react12.default.createElement("span", { style: { width: 32 } }), /* @__PURE__ */ import_react12.default.createElement("span", { className: "grow" }), /* @__PURE__ */ import_react12.default.createElement("button", { className: "ob2-skip", onClick: () => onSkip?.() }, "Finish later")), /* @__PURE__ */ import_react12.default.createElement("div", { className: "ob2-stage" }, /* @__PURE__ */ import_react12.default.createElement(import_framer_motion9.motion.div, { className: "ob2-mark", layout: true }, /* @__PURE__ */ import_react12.default.createElement(HaxMark, { key: markState, size: s === "hello" ? 72 : 40, state: markState })), /* @__PURE__ */ import_react12.default.createElement(import_framer_motion9.AnimatePresence, { mode: "wait", custom: dir }, /* @__PURE__ */ import_react12.default.createElement(
     import_framer_motion9.motion.div,
     {
       key: s,
@@ -12976,28 +13651,28 @@ function Welcome({ view, onAnswer, onFinish, onSkip, busy, error, theme = "dark"
       exit: { opacity: 0, x: -40 * dir },
       transition: { duration: 0.24, ease: ease2 }
     },
-    /* @__PURE__ */ import_react11.default.createElement(Screen, { s, a, set, save, saveOnly, saveMany, toggleWant, path, next: () => go(1), edit, view, flow, panels, paths: PATHS, want: WANT, onFinish: finishMay, onSkip, onUpload, onStartRead, busy, error })
+    /* @__PURE__ */ import_react12.default.createElement(Screen, { s, a, set, save, saveOnly, saveMany, toggleWant, path, next: () => go(1), edit, view, flow, panels, paths: PATHS, want: WANT, onFinish: finishMay, onSkip, onUpload, onStartRead, busy, error })
   ))));
 }
 function Choice({ options, value, onPick, big }) {
-  return /* @__PURE__ */ import_react11.default.createElement("div", { className: big ? "ob2-cards" : "ob2-chips" }, (options ?? []).map((o) => {
+  return /* @__PURE__ */ import_react12.default.createElement("div", { className: big ? "ob2-cards" : "ob2-chips" }, (options ?? []).map((o) => {
     const label = typeof o === "string" ? o : o.title ?? o.name;
     const id = typeof o === "string" ? o : o.id;
-    return /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.motion.button, { key: id, whileTap: { scale: 0.97 }, whileHover: big ? { y: -2 } : {}, className: `${big ? "ob2-pick" : "ob2-chip"} ${value === id ? "on" : ""}`, onClick: () => onPick(id) }, /* @__PURE__ */ import_react11.default.createElement("span", null, label), big && o.note && /* @__PURE__ */ import_react11.default.createElement("small", null, o.note));
+    return /* @__PURE__ */ import_react12.default.createElement(import_framer_motion9.motion.button, { key: id, whileTap: { scale: 0.97 }, whileHover: big ? { y: -2 } : {}, className: `${big ? "ob2-pick" : "ob2-chip"} ${value === id ? "on" : ""}`, onClick: () => onPick(id) }, /* @__PURE__ */ import_react12.default.createElement("span", null, label), big && o.note && /* @__PURE__ */ import_react12.default.createElement("small", null, o.note));
   }));
 }
 function Next({ onClick, disabled, children = "Next" }) {
-  return /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.motion.button, { whileTap: { scale: 0.97 }, className: "ob2-next", disabled, onClick }, children);
+  return /* @__PURE__ */ import_react12.default.createElement(import_framer_motion9.motion.button, { whileTap: { scale: 0.97 }, className: "ob2-next", disabled, onClick }, children);
 }
 var optionName = (q, v) => (q?.options ?? []).find((o) => (typeof o === "string" ? o : o.id) === v)?.name ?? (typeof v === "string" ? v : "");
 function Done({ a, set, save, saveOnly, saveMany, next, onUpload, onStartRead }) {
-  const [mode, setMode] = (0, import_react11.useState)(a.cv && a.cv !== "later" ? "reading" : a.linkedin ? "reading" : a.last_role ? "beginner" : "choose");
-  const [link, setLink] = (0, import_react11.useState)(a.linkedin ?? "");
-  const [job, setJob] = (0, import_react11.useState)(a.last_role ?? "");
-  const [did, setDid] = (0, import_react11.useState)(a.did_what ?? "");
-  const [proud, setProud] = (0, import_react11.useState)(a.proud_of ?? "");
-  const [busy, setBusy] = (0, import_react11.useState)(false);
-  const [error, setError] = (0, import_react11.useState)(null);
+  const [mode, setMode] = (0, import_react12.useState)(a.cv && a.cv !== "later" ? "reading" : a.linkedin ? "reading" : a.last_role ? "beginner" : "choose");
+  const [link, setLink] = (0, import_react12.useState)(a.linkedin ?? "");
+  const [job, setJob] = (0, import_react12.useState)(a.last_role ?? "");
+  const [did, setDid] = (0, import_react12.useState)(a.did_what ?? "");
+  const [proud, setProud] = (0, import_react12.useState)(a.proud_of ?? "");
+  const [busy, setBusy] = (0, import_react12.useState)(false);
+  const [error, setError] = (0, import_react12.useState)(null);
   const upload = async (file) => {
     if (!file) return;
     setBusy(true);
@@ -13046,7 +13721,7 @@ function Done({ a, set, save, saveOnly, saveMany, next, onUpload, onStartRead })
       setBusy(false);
     }
   };
-  return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("h1", null, "What have you done so far?"), /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-why" }, "A CV or LinkedIn is quickest. I read it and carry on; you can also answer three questions."), mode === "choose" && /* @__PURE__ */ import_react11.default.createElement("div", { className: "ob2-cards" }, /* @__PURE__ */ import_react11.default.createElement("label", { className: "ob2-pick", style: { cursor: "pointer" } }, /* @__PURE__ */ import_react11.default.createElement("span", null, "Upload my CV"), /* @__PURE__ */ import_react11.default.createElement("small", null, "PDF, Word or text"), /* @__PURE__ */ import_react11.default.createElement("input", { type: "file", accept: ".pdf,.doc,.docx,.txt,.md,application/pdf", style: { display: "none" }, onChange: (e) => upload(e.target.files?.[0]) })), /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.motion.button, { whileHover: { y: -2 }, whileTap: { scale: 0.97 }, className: "ob2-pick", onClick: () => setMode("linkedin") }, /* @__PURE__ */ import_react11.default.createElement("span", null, "Use my LinkedIn"), /* @__PURE__ */ import_react11.default.createElement("small", null, "Paste the link")), /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.motion.button, { whileHover: { y: -2 }, whileTap: { scale: 0.97 }, className: "ob2-pick", onClick: () => setMode("beginner") }, /* @__PURE__ */ import_react11.default.createElement("span", null, "I don't have one"), /* @__PURE__ */ import_react11.default.createElement("small", null, "Three quick questions instead"))), mode === "linkedin" && /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("input", { className: "ob2-input", placeholder: "https://www.linkedin.com/in/your-name", value: link, onChange: (e) => setLink(e.target.value), autoFocus: true }), /* @__PURE__ */ import_react11.default.createElement("div", { className: "row", style: { gap: 8 } }, /* @__PURE__ */ import_react11.default.createElement(Next, { onClick: useLink, disabled: busy || !link.trim() }, busy ? "Saving\u2026" : "Read it"), /* @__PURE__ */ import_react11.default.createElement("button", { className: "ob2-skip", onClick: () => setMode("choose") }, "Back"))), mode === "beginner" && /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("input", { className: "ob2-input", placeholder: "Your last job, school or project", value: job, onChange: (e) => setJob(e.target.value), autoFocus: true }), /* @__PURE__ */ import_react11.default.createElement("input", { className: "ob2-input", placeholder: "What did you do there?", value: did, onChange: (e) => setDid(e.target.value) }), /* @__PURE__ */ import_react11.default.createElement("input", { className: "ob2-input", placeholder: "Anything you're proud of? (optional)", value: proud, onChange: (e) => setProud(e.target.value) }), /* @__PURE__ */ import_react11.default.createElement(Next, { onClick: beginner, disabled: busy || !job.trim() }, busy ? "Saving\u2026" : "Next")), mode === "reading" && /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-read" }, /* @__PURE__ */ import_react11.default.createElement(Icon, { name: "check", size: 16 }), " ", a.linkedin ? "I have your LinkedIn" : "I have your CV", ". Hax is reading it now."), /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-why" }, "You can carry on; what I find goes into your record as it reads."), /* @__PURE__ */ import_react11.default.createElement(Next, { onClick: next }, "Next")), error ? /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-why", role: "alert" }, error) : null);
+  return /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("h1", null, "What have you done so far?"), /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-why" }, "A CV or LinkedIn is quickest. I read it and carry on; you can also answer three questions."), mode === "choose" && /* @__PURE__ */ import_react12.default.createElement("div", { className: "ob2-cards" }, /* @__PURE__ */ import_react12.default.createElement("label", { className: "ob2-pick", style: { cursor: "pointer" } }, /* @__PURE__ */ import_react12.default.createElement("span", null, "Upload my CV"), /* @__PURE__ */ import_react12.default.createElement("small", null, "PDF, Word or text"), /* @__PURE__ */ import_react12.default.createElement("input", { type: "file", accept: ".pdf,.doc,.docx,.txt,.md,application/pdf", style: { display: "none" }, onChange: (e) => upload(e.target.files?.[0]) })), /* @__PURE__ */ import_react12.default.createElement(import_framer_motion9.motion.button, { whileHover: { y: -2 }, whileTap: { scale: 0.97 }, className: "ob2-pick", onClick: () => setMode("linkedin") }, /* @__PURE__ */ import_react12.default.createElement("span", null, "Use my LinkedIn"), /* @__PURE__ */ import_react12.default.createElement("small", null, "Paste the link")), /* @__PURE__ */ import_react12.default.createElement(import_framer_motion9.motion.button, { whileHover: { y: -2 }, whileTap: { scale: 0.97 }, className: "ob2-pick", onClick: () => setMode("beginner") }, /* @__PURE__ */ import_react12.default.createElement("span", null, "I don't have one"), /* @__PURE__ */ import_react12.default.createElement("small", null, "Three quick questions instead"))), mode === "linkedin" && /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("input", { className: "ob2-input", placeholder: "https://www.linkedin.com/in/your-name", value: link, onChange: (e) => setLink(e.target.value), autoFocus: true }), /* @__PURE__ */ import_react12.default.createElement("div", { className: "row", style: { gap: 8 } }, /* @__PURE__ */ import_react12.default.createElement(Next, { onClick: useLink, disabled: busy || !link.trim() }, busy ? "Saving\u2026" : "Read it"), /* @__PURE__ */ import_react12.default.createElement("button", { className: "ob2-skip", onClick: () => setMode("choose") }, "Back"))), mode === "beginner" && /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("input", { className: "ob2-input", placeholder: "Your last job, school or project", value: job, onChange: (e) => setJob(e.target.value), autoFocus: true }), /* @__PURE__ */ import_react12.default.createElement("input", { className: "ob2-input", placeholder: "What did you do there?", value: did, onChange: (e) => setDid(e.target.value) }), /* @__PURE__ */ import_react12.default.createElement("input", { className: "ob2-input", placeholder: "Anything you're proud of? (optional)", value: proud, onChange: (e) => setProud(e.target.value) }), /* @__PURE__ */ import_react12.default.createElement(Next, { onClick: beginner, disabled: busy || !job.trim() }, busy ? "Saving\u2026" : "Next")), mode === "reading" && /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-read" }, /* @__PURE__ */ import_react12.default.createElement(Icon, { name: "check", size: 16 }), " ", a.linkedin ? "I have your LinkedIn" : "I have your CV", ". Hax is reading it now."), /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-why" }, "You can carry on; what I find goes into your record as it reads."), /* @__PURE__ */ import_react12.default.createElement(Next, { onClick: next }, "Next")), error ? /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-why", role: "alert" }, error) : null);
 }
 function Screen({ s, a, set, save, saveOnly, saveMany, toggleWant, path, next, edit, view, flow, panels, paths, want, onDeck, onFinish, onSkip, onUpload, onStartRead, busy, error }) {
   const copy = flow.copy || {};
@@ -13054,33 +13729,33 @@ function Screen({ s, a, set, save, saveOnly, saveMany, toggleWant, path, next, e
     set(k, v);
     setTimeout(() => save(k, v), 220);
   };
-  if (s === "hello") return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("h1", null, copy.hello?.title ?? "Hi, I'm Hax."), /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-lead" }, copy.hello?.lead ?? "I find jobs that fit you, check them, and get them ready to send. A few questions, then I start your search."), /* @__PURE__ */ import_react11.default.createElement(Next, { onClick: next }, copy.hello?.cta ?? "Let's start"));
-  if (s === "path") return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("h1", null, copy.path?.title ?? "Which sounds most like you right now?"), /* @__PURE__ */ import_react11.default.createElement(Choice, { big: true, options: paths, value: a.path, onPick: pickThen("path") }), error ? /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-why", role: "alert" }, error) : null);
-  if (s === "name") return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("h1", null, copy.name?.title ?? "What should I call you?"), /* @__PURE__ */ import_react11.default.createElement("input", { className: "ob2-input", placeholder: panels.find((q2) => q2.key === "name")?.placeholder ?? "First name", value: a.name ?? "", onChange: (e) => set("name", e.target.value), autoFocus: true }), /* @__PURE__ */ import_react11.default.createElement("input", { className: "ob2-input", placeholder: panels.find((q2) => q2.key === "email")?.placeholder ?? "Email", value: a.email ?? "", onChange: (e) => set("email", e.target.value) }), /* @__PURE__ */ import_react11.default.createElement(Next, { onClick: () => saveMany([["name", a.name], ["email", a.email]]), disabled: !a.name }, "Next"));
-  if (s === "where") return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("h1", null, "Where are you, ", a.name || "there", "?"), /* @__PURE__ */ import_react11.default.createElement("input", { className: "ob2-input", placeholder: panels.find((q2) => q2.key === "place")?.placeholder ?? "Town or postcode area, like Barking", value: a.place ?? "", onChange: (e) => set("place", e.target.value), autoFocus: true }), /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-q" }, "How far will you travel?"), /* @__PURE__ */ import_react11.default.createElement(Choice, { options: panels.find((q2) => q2.key === "travel")?.options ?? [], value: a.travel, onPick: (v) => set("travel", v) }), /* @__PURE__ */ import_react11.default.createElement(Next, { onClick: () => saveMany([["place", a.place], ["travel", a.travel]]), disabled: !a.place }, "Next"));
+  if (s === "hello") return /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("h1", null, copy.hello?.title ?? "Hi, I'm Hax."), /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-lead" }, copy.hello?.lead ?? "I find jobs that fit you, check them, and get them ready to send. A few questions, then I start your search."), /* @__PURE__ */ import_react12.default.createElement(Next, { onClick: next }, copy.hello?.cta ?? "Let's start"));
+  if (s === "path") return /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("h1", null, copy.path?.title ?? "Which sounds most like you right now?"), /* @__PURE__ */ import_react12.default.createElement(Choice, { big: true, options: paths, value: a.path, onPick: pickThen("path") }), error ? /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-why", role: "alert" }, error) : null);
+  if (s === "name") return /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("h1", null, copy.name?.title ?? "What should I call you?"), /* @__PURE__ */ import_react12.default.createElement("input", { className: "ob2-input", placeholder: panels.find((q2) => q2.key === "name")?.placeholder ?? "First name", value: a.name ?? "", onChange: (e) => set("name", e.target.value), autoFocus: true }), /* @__PURE__ */ import_react12.default.createElement("input", { className: "ob2-input", placeholder: panels.find((q2) => q2.key === "email")?.placeholder ?? "Email", value: a.email ?? "", onChange: (e) => set("email", e.target.value) }), /* @__PURE__ */ import_react12.default.createElement(Next, { onClick: () => saveMany([["name", a.name], ["email", a.email]]), disabled: !a.name }, "Next"));
+  if (s === "where") return /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("h1", null, "Where are you, ", a.name || "there", "?"), /* @__PURE__ */ import_react12.default.createElement("input", { className: "ob2-input", placeholder: panels.find((q2) => q2.key === "place")?.placeholder ?? "Town or postcode area, like Barking", value: a.place ?? "", onChange: (e) => set("place", e.target.value), autoFocus: true }), /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-q" }, "How far will you travel?"), /* @__PURE__ */ import_react12.default.createElement(Choice, { options: panels.find((q2) => q2.key === "travel")?.options ?? [], value: a.travel, onPick: (v) => set("travel", v) }), /* @__PURE__ */ import_react12.default.createElement(Next, { onClick: () => saveMany([["place", a.place], ["travel", a.travel]]), disabled: !a.place }, "Next"));
   if (s === "rtw") {
     const q2 = panels.find((x) => x.key === "rtw");
-    return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("h1", null, q2?.question ?? "Can you work in the UK without sponsorship?"), /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-why" }, q2?.why ?? "I ask because employers can only take some people on. It decides which roles I show you."), /* @__PURE__ */ import_react11.default.createElement(Choice, { big: true, options: (q2?.options ?? []).map((o) => ({ id: o.id, title: o.name })), value: a.rtw, onPick: pickThen("rtw") }));
+    return /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("h1", null, q2?.question ?? "Can you work in the UK without sponsorship?"), /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-why" }, q2?.why ?? "I ask because employers can only take some people on. It decides which roles I show you."), /* @__PURE__ */ import_react12.default.createElement(Choice, { big: true, options: (q2?.options ?? []).map((o) => ({ id: o.id, title: o.name })), value: a.rtw, onPick: pickThen("rtw") }));
   }
   const q = (path?.qs ?? []).find((x) => x.key === s);
   if (q) {
-    if (!q.options || !q.options.length) return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-kicker" }, path.title), /* @__PURE__ */ import_react11.default.createElement("h1", null, q.question), /* @__PURE__ */ import_react11.default.createElement("input", { className: "ob2-input", placeholder: q.placeholder ?? "YYYY-MM-DD", value: a[q.key] ?? "", onChange: (e) => set(q.key, e.target.value), autoFocus: true }), /* @__PURE__ */ import_react11.default.createElement(Next, { onClick: () => save(q.key, a[q.key]), disabled: !a[q.key] }, "Next"));
-    return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-kicker" }, path.title), /* @__PURE__ */ import_react11.default.createElement("h1", null, q.question), /* @__PURE__ */ import_react11.default.createElement(Choice, { options: q.options, value: a[q.key], onPick: pickThen(q.key) }));
+    if (!q.options || !q.options.length) return /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-kicker" }, path.title), /* @__PURE__ */ import_react12.default.createElement("h1", null, q.question), /* @__PURE__ */ import_react12.default.createElement("input", { className: "ob2-input", placeholder: q.placeholder ?? "YYYY-MM-DD", value: a[q.key] ?? "", onChange: (e) => set(q.key, e.target.value), autoFocus: true }), /* @__PURE__ */ import_react12.default.createElement(Next, { onClick: () => save(q.key, a[q.key]), disabled: !a[q.key] }, "Next"));
+    return /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-kicker" }, path.title), /* @__PURE__ */ import_react12.default.createElement("h1", null, q.question), /* @__PURE__ */ import_react12.default.createElement(Choice, { options: q.options, value: a[q.key], onPick: pickThen(q.key) }));
   }
-  if (s === "done") return /* @__PURE__ */ import_react11.default.createElement(Done, { a, set, save, saveOnly, saveMany, next, onUpload, onStartRead });
+  if (s === "done") return /* @__PURE__ */ import_react12.default.createElement(Done, { a, set, save, saveOnly, saveMany, next, onUpload, onStartRead });
   if (s === "want") {
     const toggle = toggleWant;
-    return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("h1", null, copy.want?.title ?? "What kind of work should I look for?"), /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-why" }, copy.want?.why ?? "Pick any. I've marked the ones your answers point to."), /* @__PURE__ */ import_react11.default.createElement("div", { className: "ob2-chips wrap" }, want.map((w) => /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.motion.button, { key: w.id, layout: true, whileTap: { scale: 0.96 }, className: `ob2-chip ${a.want?.includes(w.id) ? "on" : ""}`, onClick: () => toggle(w.id) }, a.want?.includes(w.id) && /* @__PURE__ */ import_react11.default.createElement(Icon, { name: "check", size: 14 }), w.name)), /* @__PURE__ */ import_react11.default.createElement("button", { className: "ob2-chip ghost", onClick: () => set("want", (path?.first ?? []).filter((id) => want.some((w) => w.id === id))) }, "Help me decide")), /* @__PURE__ */ import_react11.default.createElement(Next, { onClick: () => save("want", a.want), disabled: !a.want?.length }, "Next"));
+    return /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("h1", null, copy.want?.title ?? "What kind of work should I look for?"), /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-why" }, copy.want?.why ?? "Pick any. I've marked the ones your answers point to."), /* @__PURE__ */ import_react12.default.createElement("div", { className: "ob2-chips wrap" }, want.map((w) => /* @__PURE__ */ import_react12.default.createElement(import_framer_motion9.motion.button, { key: w.id, layout: true, whileTap: { scale: 0.96 }, className: `ob2-chip ${a.want?.includes(w.id) ? "on" : ""}`, onClick: () => toggle(w.id) }, a.want?.includes(w.id) && /* @__PURE__ */ import_react12.default.createElement(Icon, { name: "check", size: 14 }), w.name)), /* @__PURE__ */ import_react12.default.createElement("button", { className: "ob2-chip ghost", onClick: () => set("want", (path?.first ?? []).filter((id) => want.some((w) => w.id === id))) }, "Help me decide")), /* @__PURE__ */ import_react12.default.createElement(Next, { onClick: () => save("want", a.want), disabled: !a.want?.length }, "Next"));
   }
   if (s === "when") {
     const when = panels.find((x) => x.key === "when");
     const start = panels.find((x) => x.key === "start");
-    return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("h1", null, copy.when?.title ?? "When can you work?"), /* @__PURE__ */ import_react11.default.createElement(Choice, { options: when?.options ?? [], value: a.when, onPick: (v) => set("when", v) }), /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-q" }, start?.question ?? "When could you start?"), /* @__PURE__ */ import_react11.default.createElement(Choice, { options: start?.options ?? [], value: a.start, onPick: (v) => set("start", v) }), /* @__PURE__ */ import_react11.default.createElement(Next, { onClick: () => saveMany([["when", a.when], ["start", a.start]]), disabled: !a.when || !a.start }, "Next"));
+    return /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("h1", null, copy.when?.title ?? "When can you work?"), /* @__PURE__ */ import_react12.default.createElement(Choice, { options: when?.options ?? [], value: a.when, onPick: (v) => set("when", v) }), /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-q" }, start?.question ?? "When could you start?"), /* @__PURE__ */ import_react12.default.createElement(Choice, { options: start?.options ?? [], value: a.start, onPick: (v) => set("start", v) }), /* @__PURE__ */ import_react12.default.createElement(Next, { onClick: () => saveMany([["when", a.when], ["start", a.start]]), disabled: !a.when || !a.start }, "Next"));
   }
   if (s === "doors") {
     const opts = flow.doors ?? [];
     const has = a.doors ?? [];
-    return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("h1", null, copy.doors?.title ?? "Anything that opens doors?"), /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-why" }, copy.doors?.why ?? "Optional. Some jobs need one of these."), /* @__PURE__ */ import_react11.default.createElement("div", { className: "ob2-chips wrap" }, opts.map((o) => /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.motion.button, { key: o.id, whileTap: { scale: 0.96 }, className: `ob2-chip ${has.includes(o.id) ? "on" : ""}`, onClick: () => set("doors", has.includes(o.id) ? has.filter((x) => x !== o.id) : [...has, o.id]) }, o.name))), /* @__PURE__ */ import_react11.default.createElement(Next, { onClick: () => save("doors", has) }, has.length ? "Next" : "Skip"));
+    return /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("h1", null, copy.doors?.title ?? "Anything that opens doors?"), /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-why" }, copy.doors?.why ?? "Optional. Some jobs need one of these."), /* @__PURE__ */ import_react12.default.createElement("div", { className: "ob2-chips wrap" }, opts.map((o) => /* @__PURE__ */ import_react12.default.createElement(import_framer_motion9.motion.button, { key: o.id, whileTap: { scale: 0.96 }, className: `ob2-chip ${has.includes(o.id) ? "on" : ""}`, onClick: () => set("doors", has.includes(o.id) ? has.filter((x) => x !== o.id) : [...has, o.id]) }, o.name))), /* @__PURE__ */ import_react12.default.createElement(Next, { onClick: () => save("doors", has) }, has.length ? "Next" : "Skip"));
   }
   if (s === "understood") {
     const chosen = paths.find((p) => p.id === a.path);
@@ -13094,14 +13769,14 @@ function Screen({ s, a, set, save, saveOnly, saveMany, toggleWant, path, next, e
     ];
     const items = (view?.model?.items ?? []).filter((x) => /^(experience|education|project|achievement|skill)\//.test(x.id));
     if (items.length) rows.push([`From what you told me: ${items.length} things in your record`, "done"]);
-    return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("h1", null, copy.understood?.title ?? "Here's what I understood."), /* @__PURE__ */ import_react11.default.createElement("div", { className: "ob2-rows" }, rows.map(([t, id], i) => /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.motion.div, { key: i, className: "ob2-row", initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, transition: { delay: i * 0.06 } }, /* @__PURE__ */ import_react11.default.createElement(Icon, { name: "check", size: 16 }), /* @__PURE__ */ import_react11.default.createElement("span", { className: "grow" }, t), /* @__PURE__ */ import_react11.default.createElement("button", { className: "st-btn", onClick: () => edit(id) }, "Edit")))), /* @__PURE__ */ import_react11.default.createElement(Next, { onClick: () => save("understood", true) }, "That's right"), error ? /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-why", role: "alert" }, error) : null);
+    return /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("h1", null, copy.understood?.title ?? "Here's what I understood."), /* @__PURE__ */ import_react12.default.createElement("div", { className: "ob2-rows" }, rows.map(([t, id], i) => /* @__PURE__ */ import_react12.default.createElement(import_framer_motion9.motion.div, { key: i, className: "ob2-row", initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, transition: { delay: i * 0.06 } }, /* @__PURE__ */ import_react12.default.createElement(Icon, { name: "check", size: 16 }), /* @__PURE__ */ import_react12.default.createElement("span", { className: "grow" }, t), /* @__PURE__ */ import_react12.default.createElement("button", { className: "st-btn", onClick: () => edit(id) }, "Edit")))), /* @__PURE__ */ import_react12.default.createElement(Next, { onClick: () => save("understood", true) }, "That's right"), error ? /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-why", role: "alert" }, error) : null);
   }
-  if (s === "may") return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("h1", null, copy.may?.title ?? "I'll ask before I do anything."), /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-lead" }, copy.may?.lead ?? "I won't send or apply for anything without your yes. You can let me do more later, on your profile."), /* @__PURE__ */ import_react11.default.createElement("div", { className: "ob2-rows" }, ["Apply for roles", "Message people", "Chase employers"].map((t, i) => /* @__PURE__ */ import_react11.default.createElement(import_framer_motion9.motion.div, { key: t, className: "ob2-row", initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, transition: { delay: i * 0.06 } }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "grow" }, t), /* @__PURE__ */ import_react11.default.createElement("span", { className: "muted" }, "Ask me first")))), /* @__PURE__ */ import_react11.default.createElement(Next, { onClick: onFinish, disabled: busy }, busy ? "Finishing\u2026" : copy.may?.cta ?? "Finish setup"), error ? /* @__PURE__ */ import_react11.default.createElement("p", { className: "ob2-why", role: "alert" }, error) : null);
+  if (s === "may") return /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("h1", null, copy.may?.title ?? "I'll ask before I do anything."), /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-lead" }, copy.may?.lead ?? "I won't send or apply for anything without your yes. You can let me do more later, on your profile."), /* @__PURE__ */ import_react12.default.createElement("div", { className: "ob2-rows" }, ["Apply for roles", "Message people", "Chase employers"].map((t, i) => /* @__PURE__ */ import_react12.default.createElement(import_framer_motion9.motion.div, { key: t, className: "ob2-row", initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, transition: { delay: i * 0.06 } }, /* @__PURE__ */ import_react12.default.createElement("span", { className: "grow" }, t), /* @__PURE__ */ import_react12.default.createElement("span", { className: "muted" }, "Ask me first")))), /* @__PURE__ */ import_react12.default.createElement(Next, { onClick: onFinish, disabled: busy }, busy ? "Finishing\u2026" : copy.may?.cta ?? "Finish setup"), error ? /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-why", role: "alert" }, error) : null);
   return null;
 }
 
 // app/LiveThread.jsx
-var import_react12 = __toESM(require("react"), 1);
+var import_react13 = __toESM(require("react"), 1);
 
 // app/thread.js
 var WORDS = {
@@ -13132,7 +13807,11 @@ var WORDS = {
 };
 var human = (name) => String(name ?? "").replace(/^mcp__hj__/, "").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 var words = (name) => WORDS[name] ?? human(name) ?? "Worked";
-var textOf = (content) => (content ?? []).map((b) => b && b.type === "text" ? b.text : "").filter(Boolean).join("\n").trim();
+var textOf = (content) => (Array.isArray(content) ? content : []).map((b) => {
+  if (typeof b === "string") return b;
+  if (!b || typeof b !== "object") return "";
+  return b.kind === "text" || b.type === "text" ? String(b.text ?? "") : "";
+}).filter(Boolean).join("\n").trim();
 function argsOf(raw) {
   if (!raw) return {};
   if (typeof raw === "object") return raw;
@@ -13153,17 +13832,11 @@ function descriptionOf(args) {
   return "";
 }
 var resultText = (root) => {
-  if (!root || !("kind" in root)) return "";
-  const t = textOf(root.content);
-  return t.length > 200 ? `${t.slice(0, 197)}\u2026` : t;
+  if (!root || typeof root !== "object") return "";
+  return textOf(root.content ?? root.result?.content ?? root.result);
 };
-var shortSay = (text) => {
-  const clean = String(text ?? "").replace(/\n{3,}/g, "\n\n").trim();
-  if (clean.length <= 420) return clean;
-  const cut = clean.slice(0, 420);
-  const at = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("\n"));
-  return `${cut.slice(0, at > 160 ? at + 1 : 419).trim()}\u2026`;
-};
+var shortSay = (text) => String(text ?? "").replace(/\n{3,}/g, "\n\n").trim();
+var VIEWS = /* @__PURE__ */ new Set(["deck", "role", "roles", "choice", "schedule"]);
 function deckParts(text) {
   const src = String(text ?? "");
   const re = /```([a-z][a-z-]*)[ \t]*([^\n]*)\n([\s\S]*?)```/g;
@@ -13171,6 +13844,7 @@ function deckParts(text) {
   let at = 0;
   let m;
   while (m = re.exec(src)) {
+    if (!VIEWS.has(m[1].toLowerCase())) continue;
     const before = src.slice(at, m.index).trim();
     if (before) out.push({ kind: "say", text: shortSay(before) });
     out.push({ kind: "view", lang: m[1].toLowerCase(), meta: String(m[2] ?? "").trim(), code: String(m[3] ?? "").trim() });
@@ -13178,7 +13852,7 @@ function deckParts(text) {
   }
   const rest = src.slice(at).trim();
   if (rest) out.push({ kind: "say", text: shortSay(rest) });
-  return out;
+  return out.length ? out : src.trim() ? [{ kind: "say", text: src.trim() }] : [];
 }
 function threadItems({ order = [], node = () => void 0, running = false, staticThread = null, deck = false, browser = null } = {}) {
   const items = [];
@@ -13192,7 +13866,7 @@ function threadItems({ order = [], node = () => void 0, running = false, staticT
       kind: "action",
       icon: "check",
       text: tools.length === 1 ? tools[0].title : `Did ${tools.length} things`,
-      body: { kind: "list", rows: tools.map((t, i) => ({ id: `${toolTurn}-${i}`, title: t.title, sub: t.sub })) }
+      body: { kind: "list", rows: tools.map((t, i) => ({ id: `${toolTurn}-${i}`, title: t.title, sub: t.sub, detail: t.detail })) }
     });
     tools = [];
   };
@@ -13207,24 +13881,31 @@ function threadItems({ order = [], node = () => void 0, running = false, staticT
     }
     if (n.kind === "user" || n.kind === "steering") {
       const text = textOf(n.data?.content ?? n.data?.message?.content);
-      if (text && text.length <= 300 && !/\btodo_write\b/.test(text) && !/^(Pack|Find and check|Prepare|Read the material)\b/.test(text)) items.push({ kind: "you", text });
+      if (text && !/\btodo_write\b/.test(text) && !/^(Pack|Find and check|Prepare|Read the material)\b/.test(text)) items.push({ kind: "you", text, copyText: text });
       continue;
     }
-    if (n.kind === "assistant" || n.kind === "assistant-step" || n.kind === "message" && n.data?.role === "assistant") {
-      const lists2 = [n.data?.blocks, n.data?.message?.blocks, n.data?.message?.content, n.data?.content];
+    const data = n.data ?? n;
+    const isAssistant = n.kind === "assistant" || n.kind === "assistant-step" || n.kind === "message" && data.role === "assistant";
+    if (isAssistant) {
+      const lists2 = [data.blocks, data.message?.blocks, data.message?.content, data.content];
       const blocks = lists2.find((x) => Array.isArray(x) && x.length) ?? [];
-      const text = blocks.map((b) => b?.kind === "text" ? b.text : b?.type === "text" ? b.text : "").filter(Boolean).join("\n").trim();
-      if (text) items.push(...deckParts(text));
+      const text = textOf(blocks);
+      if (text) items.push(...deckParts(text).map((part) => ({ ...part, copyText: text })));
       continue;
     }
-    if (n.kind === "tool-call" || n.kind === "tool") {
-      const root = n.data?.root;
+    if (n.kind === "turn-error" || data.kind === "turn-error") {
+      items.push({ kind: "error", text: String(data.message ?? data.code ?? "Hax stopped before it could finish.") });
+      continue;
+    }
+    if (n.kind === "tool-call" || n.kind === "tool" || n.kind === "tool-result") {
+      const root = data.root ?? data;
       if (root) {
         toolTurn = t;
         work.push(words(root.name));
         tools.push({
           title: words(root.name),
-          sub: resultText(root) || descriptionOf(argsOf(root.argsRaw ?? root.args)) || (root.phase === "preparing" ? "Getting ready" : "")
+          sub: descriptionOf(argsOf(root.argsRaw ?? root.args)) || (root.phase === "preparing" ? "Getting ready" : "Done"),
+          detail: resultText(root)
         });
       }
     }
@@ -13232,12 +13913,10 @@ function threadItems({ order = [], node = () => void 0, running = false, staticT
   flush();
   if (browser?.active && browser.actions?.length) items.push({ kind: "browser", browser });
   if (running) {
-    const counts2 = /* @__PURE__ */ new Map();
-    for (const name of work) counts2.set(name, (counts2.get(name) ?? 0) + 1);
-    const steps = counts2.size ? [...counts2].slice(-4).map(([name, n]) => n > 1 ? `${name} \xB7 ${n}` : name) : ["Reading your message"];
+    const steps = work.length ? [work[work.length - 1]] : ["Reading your message"];
     items.push({ kind: "live", title: "Hax is working", steps });
   }
-  if (!items.some((it) => it.kind !== "time" && it.kind !== "card") && staticThread?.items?.length) return staticThread.items;
+  if (!order.length && !running && staticThread?.items?.length) return staticThread.items;
   return items;
 }
 function timeOf(n) {
@@ -13251,11 +13930,11 @@ function timeOf(n) {
 var sendWords = (text) => String(text ?? "").trim();
 
 // app/LiveThread.jsx
-function LiveThread({ thread, browser = null, useChat, useSession, inputActions, onRefresh, onWalk }) {
+function LiveThread({ thread, browser = null, useChat, useSession, inputActions, renderSlot, onRefresh, onWalk }) {
   const order = useChat ? useChat((s) => s.order) : [];
   const nodes = useChat ? useChat((s) => s.nodes) : null;
   const running = useSession ? useSession((s) => s.running) : false;
-  const items = (0, import_react12.useMemo)(() => {
+  const items = (0, import_react13.useMemo)(() => {
     try {
       return threadItems({ order, node: (key) => nodes?.get(key), running, staticThread: thread, deck: thread?.id === "today", browser });
     } catch {
@@ -13290,7 +13969,7 @@ function LiveThread({ thread, browser = null, useChat, useSession, inputActions,
     void call.then(() => onRefresh?.()).catch(() => {
     });
   };
-  return /* @__PURE__ */ import_react12.default.createElement(Thread, { thread: { ...thread ?? {}, items }, onSend, onCard });
+  return /* @__PURE__ */ import_react13.default.createElement(Thread, { thread: { ...thread ?? {}, items }, onSend, onCard, renderSlot });
 }
 
 // app/sessions.js
@@ -13357,32 +14036,32 @@ var querySkin = () => {
     return null;
   }
 };
-function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, useSession, inputActions, currentId, onSelect, onNew, workspace, chats }) {
-  const [theme, setTheme] = (0, import_react13.useState)(() => queryTheme() ?? (read3(THEME_KEY, "dark") === "light" ? "light" : "dark"));
-  const [skin, setSkin] = (0, import_react13.useState)(() => querySkin() ?? read3(SKIN_KEY, "hax"));
-  const [motion10, setMotion] = (0, import_react13.useState)(() => read3("haxjobs.motion.v1", "Full"));
-  const [data, setData] = (0, import_react13.useState)(null);
-  const [setup, setSetup] = (0, import_react13.useState)(void 0);
-  const [skipped, setSkipped] = (0, import_react13.useState)(false);
-  const [busy, setBusy] = (0, import_react13.useState)(false);
-  const [error, setError] = (0, import_react13.useState)(null);
-  const [pins, setPins] = (0, import_react13.useState)(pinsOf);
-  const [walk, setWalk] = (0, import_react13.useState)(null);
-  const [answer, setAnswer] = (0, import_react13.useState)("");
-  const [sent, setSent] = (0, import_react13.useState)(null);
-  const [browser, setBrowser] = (0, import_react13.useState)(null);
+function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, useSession, inputActions, renderSlot, currentId, onSelect, onNew, workspace, chats }) {
+  const [theme, setTheme] = (0, import_react14.useState)(() => queryTheme() ?? (read3(THEME_KEY, "dark") === "light" ? "light" : "dark"));
+  const [skin, setSkin] = (0, import_react14.useState)(() => querySkin() ?? read3(SKIN_KEY, "hax"));
+  const [motion10, setMotion] = (0, import_react14.useState)(() => read3("haxjobs.motion.v1", "Full"));
+  const [data, setData] = (0, import_react14.useState)(null);
+  const [setup, setSetup] = (0, import_react14.useState)(void 0);
+  const [skipped, setSkipped] = (0, import_react14.useState)(false);
+  const [busy, setBusy] = (0, import_react14.useState)(false);
+  const [error, setError] = (0, import_react14.useState)(null);
+  const [pins, setPins] = (0, import_react14.useState)(pinsOf);
+  const [walk, setWalk] = (0, import_react14.useState)(null);
+  const [answer, setAnswer] = (0, import_react14.useState)("");
+  const [sent, setSent] = (0, import_react14.useState)(null);
+  const [browser, setBrowser] = (0, import_react14.useState)(null);
   const sessList = useSessions ? useSessions((s) => s) : null;
   const workspaces = useWorkspaces ? useWorkspaces((s) => s) : null;
   const statuses = useSessionStatus ? useSessionStatus((s) => s) : null;
-  (0, import_react13.useEffect)(() => {
+  (0, import_react14.useEffect)(() => {
     document.documentElement.setAttribute("data-theme", theme);
     write(THEME_KEY, theme);
   }, [theme]);
-  (0, import_react13.useEffect)(() => {
+  (0, import_react14.useEffect)(() => {
     document.documentElement.setAttribute("data-skin", skin);
     write(SKIN_KEY, skin);
   }, [skin]);
-  (0, import_react13.useEffect)(() => {
+  (0, import_react14.useEffect)(() => {
     write("haxjobs.motion.v1", motion10);
   }, [motion10]);
   const reload = async () => {
@@ -13392,10 +14071,10 @@ function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, useSess
     setSetup(next.onboarding);
     return next;
   };
-  (0, import_react13.useEffect)(() => {
+  (0, import_react14.useEffect)(() => {
     reload().catch((e) => setError(String(e?.message ?? e)));
   }, []);
-  (0, import_react13.useEffect)(() => {
+  (0, import_react14.useEffect)(() => {
     if (!currentId) {
       setBrowser(null);
       return void 0;
@@ -13419,7 +14098,7 @@ function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, useSess
       clearTimeout(timer);
     };
   }, [currentId]);
-  const computedRows = (0, import_react13.useMemo)(() => chatRows({ list: sessList, workspaces, statuses, workspace }), [sessList, workspaces, statuses, workspace]);
+  const computedRows = (0, import_react14.useMemo)(() => chatRows({ list: sessList, workspaces, statuses, workspace }), [sessList, workspaces, statuses, workspace]);
   const rows = chats?.length ? chats : computedRows;
   const need = (decisions ?? []).length;
   const saveAnswer = async (key, value) => {
@@ -13514,23 +14193,23 @@ function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, useSess
     setPins(next);
     write(PINS_KEY, JSON.stringify(next));
   };
-  if (setup === void 0) return /* @__PURE__ */ import_react13.default.createElement(Frame, { theme, skin }, /* @__PURE__ */ import_react13.default.createElement(Loading, null));
-  if (setup && setup.state !== "done" && !skipped) return /* @__PURE__ */ import_react13.default.createElement(Frame, { theme, skin }, /* @__PURE__ */ import_react13.default.createElement(Welcome, { theme, view: setup, onAnswer: saveAnswer, onFinish: finish, onSkip: () => setSkipped(true), busy, error, onUpload: uploadDoc, onStartRead: startRead }));
-  if (!data) return /* @__PURE__ */ import_react13.default.createElement(Frame, { theme, skin }, /* @__PURE__ */ import_react13.default.createElement(Loading, null));
-  return /* @__PURE__ */ import_react13.default.createElement(Frame, { theme, skin, motion: motion10 }, /* @__PURE__ */ import_react13.default.createElement(ThreadRender.Provider, { value: (thread) => /* @__PURE__ */ import_react13.default.createElement(LiveThread, { thread, browser, useChat, useSession, inputActions, onRefresh: reload, onWalk: walkThrough }) }, /* @__PURE__ */ import_react13.default.createElement(MemoryRouter, { initialEntries: ["/"] }, /* @__PURE__ */ import_react13.default.createElement(Routes, null, /* @__PURE__ */ import_react13.default.createElement(Route, { path: "/", element: /* @__PURE__ */ import_react13.default.createElement(Shell, { theme, setTheme, chats: rows, currentId, pinned: pins, onPin: pin, need, onSelect, onNew, browser }) }, /* @__PURE__ */ import_react13.default.createElement(Route, { index: true, element: /* @__PURE__ */ import_react13.default.createElement(TodayPage, null) }), /* @__PURE__ */ import_react13.default.createElement(Route, { path: "t/:id", element: /* @__PURE__ */ import_react13.default.createElement(RolePage, null) }), /* @__PURE__ */ import_react13.default.createElement(Route, { path: "p/:id", element: /* @__PURE__ */ import_react13.default.createElement(PersonPage, null) }), /* @__PURE__ */ import_react13.default.createElement(Route, { path: "list/:id", element: /* @__PURE__ */ import_react13.default.createElement(ListPage, null) }), /* @__PURE__ */ import_react13.default.createElement(Route, { path: "line/:id", element: /* @__PURE__ */ import_react13.default.createElement(LinePage, null) }), /* @__PURE__ */ import_react13.default.createElement(Route, { path: "roles", element: /* @__PURE__ */ import_react13.default.createElement(RolesPage, null) }), /* @__PURE__ */ import_react13.default.createElement(Route, { path: "roles/:tab", element: /* @__PURE__ */ import_react13.default.createElement(RolesPage, null) }), /* @__PURE__ */ import_react13.default.createElement(Route, { path: "people", element: /* @__PURE__ */ import_react13.default.createElement(PeoplePage, null) }), /* @__PURE__ */ import_react13.default.createElement(Route, { path: "you", element: /* @__PURE__ */ import_react13.default.createElement(YouPage, { theme, setTheme, skin, setSkin, motionPref: motion10, setMotionPref: setMotion }) }), /* @__PURE__ */ import_react13.default.createElement(Route, { path: "you/:section", element: /* @__PURE__ */ import_react13.default.createElement(YouPage, { theme, setTheme, skin, setSkin, motionPref: motion10, setMotionPref: setMotion }) }))))), sent ? /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-toast", role: "status" }, /* @__PURE__ */ import_react13.default.createElement("span", { className: "grow" }, "Sent to ", sent.company, ". Hax is watching for a reply."), /* @__PURE__ */ import_react13.default.createElement("button", { className: "link", onClick: () => setSent(null) }, "Close")) : null, walk ? /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-walk-scrim", onClick: () => setWalk(null) }, /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-walk", role: "dialog", "aria-modal": "true", "aria-label": "Your application", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-walk-head" }, /* @__PURE__ */ import_react13.default.createElement("span", { className: "hx-walk-kicker" }, "Your application"), /* @__PURE__ */ import_react13.default.createElement("button", { className: "hx-icon-btn", "aria-label": "Close", onClick: () => setWalk(null) }, "\u2715")), /* @__PURE__ */ import_react13.default.createElement("h2", null, walk.company), /* @__PURE__ */ import_react13.default.createElement("p", { className: "muted" }, walk.role), needs?.card ? /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-walk-ask" }, /* @__PURE__ */ import_react13.default.createElement("label", { htmlFor: "hx-walk-answer" }, needs.card.question), /* @__PURE__ */ import_react13.default.createElement("textarea", { id: "hx-walk-answer", rows: 3, value: answer, onChange: (e) => setAnswer(e.target.value), placeholder: "In your own words", autoFocus: true }), /* @__PURE__ */ import_react13.default.createElement("button", { className: "btn primary", onClick: answerNeed, disabled: !answer.trim() }, "Save this answer")) : /* @__PURE__ */ import_react13.default.createElement("p", null, "Nothing else is missing right now. Hax is filling what your record knows."), (people ?? []).filter((p) => p.company === walk.company).slice(0, 2).map((p) => /* @__PURE__ */ import_react13.default.createElement("p", { key: p.id, className: "hx-walk-note" }, "Contact: ", p.name, p.role ? `, ${p.role}` : "")), /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-walk-note" }, "The application is open in a new tab. Hax will stop and ask you here, or in its chat, for every field your record cannot answer. Nothing is sent until you press Submit yourself."), /* @__PURE__ */ import_react13.default.createElement("div", { className: "row", style: { gap: 8, marginTop: 12, flexWrap: "wrap" } }, /* @__PURE__ */ import_react13.default.createElement("button", { className: "btn", onClick: () => {
+  if (setup === void 0) return /* @__PURE__ */ import_react14.default.createElement(Frame, { theme, skin }, /* @__PURE__ */ import_react14.default.createElement(Loading, null));
+  if (setup && setup.state !== "done" && !skipped) return /* @__PURE__ */ import_react14.default.createElement(Frame, { theme, skin }, /* @__PURE__ */ import_react14.default.createElement(Welcome, { theme, view: setup, onAnswer: saveAnswer, onFinish: finish, onSkip: () => setSkipped(true), busy, error, onUpload: uploadDoc, onStartRead: startRead }));
+  if (!data) return /* @__PURE__ */ import_react14.default.createElement(Frame, { theme, skin }, /* @__PURE__ */ import_react14.default.createElement(Loading, null));
+  return /* @__PURE__ */ import_react14.default.createElement(Frame, { theme, skin, motion: motion10 }, /* @__PURE__ */ import_react14.default.createElement(ThreadRender.Provider, { value: (thread) => /* @__PURE__ */ import_react14.default.createElement(LiveThread, { thread, browser, useChat, useSession, inputActions, renderSlot, onRefresh: reload, onWalk: walkThrough }) }, /* @__PURE__ */ import_react14.default.createElement(MemoryRouter, { initialEntries: ["/"] }, /* @__PURE__ */ import_react14.default.createElement(Routes, null, /* @__PURE__ */ import_react14.default.createElement(Route, { path: "/", element: /* @__PURE__ */ import_react14.default.createElement(Shell, { theme, setTheme, chats: rows, currentId, pinned: pins, onPin: pin, need, onSelect, onNew, browser }) }, /* @__PURE__ */ import_react14.default.createElement(Route, { index: true, element: /* @__PURE__ */ import_react14.default.createElement(TodayPage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "t/:id", element: /* @__PURE__ */ import_react14.default.createElement(RolePage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "p/:id", element: /* @__PURE__ */ import_react14.default.createElement(PersonPage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "list/:id", element: /* @__PURE__ */ import_react14.default.createElement(ListPage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "line/:id", element: /* @__PURE__ */ import_react14.default.createElement(LinePage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "roles", element: /* @__PURE__ */ import_react14.default.createElement(RolesPage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "roles/:tab", element: /* @__PURE__ */ import_react14.default.createElement(RolesPage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "people", element: /* @__PURE__ */ import_react14.default.createElement(PeoplePage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "you", element: /* @__PURE__ */ import_react14.default.createElement(YouPage, { theme, setTheme, skin, setSkin, motionPref: motion10, setMotionPref: setMotion }) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "you/:section", element: /* @__PURE__ */ import_react14.default.createElement(YouPage, { theme, setTheme, skin, setSkin, motionPref: motion10, setMotionPref: setMotion }) }))))), sent ? /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-toast", role: "status" }, /* @__PURE__ */ import_react14.default.createElement("span", { className: "grow" }, "Sent to ", sent.company, ". Hax is watching for a reply."), /* @__PURE__ */ import_react14.default.createElement("button", { className: "link", onClick: () => setSent(null) }, "Close")) : null, walk ? /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-walk-scrim", onClick: () => setWalk(null) }, /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-walk", role: "dialog", "aria-modal": "true", "aria-label": "Your application", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-walk-head" }, /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-walk-kicker" }, "Your application"), /* @__PURE__ */ import_react14.default.createElement("button", { className: "hx-icon-btn", "aria-label": "Close", onClick: () => setWalk(null) }, "\u2715")), /* @__PURE__ */ import_react14.default.createElement("h2", null, walk.company), /* @__PURE__ */ import_react14.default.createElement("p", { className: "muted" }, walk.role), needs?.card ? /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-walk-ask" }, /* @__PURE__ */ import_react14.default.createElement("label", { htmlFor: "hx-walk-answer" }, needs.card.question), /* @__PURE__ */ import_react14.default.createElement("textarea", { id: "hx-walk-answer", rows: 3, value: answer, onChange: (e) => setAnswer(e.target.value), placeholder: "In your own words", autoFocus: true }), /* @__PURE__ */ import_react14.default.createElement("button", { className: "btn primary", onClick: answerNeed, disabled: !answer.trim() }, "Save this answer")) : /* @__PURE__ */ import_react14.default.createElement("p", null, "Nothing else is missing right now. Hax is filling what your record knows."), (people ?? []).filter((p) => p.company === walk.company).slice(0, 2).map((p) => /* @__PURE__ */ import_react14.default.createElement("p", { key: p.id, className: "hx-walk-note" }, "Contact: ", p.name, p.role ? `, ${p.role}` : "")), /* @__PURE__ */ import_react14.default.createElement("p", { className: "hx-walk-note" }, "The application is open in a new tab. Hax will stop and ask you here, or in its chat, for every field your record cannot answer. Nothing is sent until you press Submit yourself."), /* @__PURE__ */ import_react14.default.createElement("div", { className: "row", style: { gap: 8, marginTop: 12, flexWrap: "wrap" } }, /* @__PURE__ */ import_react14.default.createElement("button", { className: "btn", onClick: () => {
     if (walk.sessionId) onSelect?.(walk.sessionId);
     setWalk(null);
-  } }, "Open Hax's chat"), /* @__PURE__ */ import_react13.default.createElement("button", { className: "btn quiet", onClick: () => setWalk(null) }, "Close"), /* @__PURE__ */ import_react13.default.createElement("button", { className: "btn primary", onClick: markSent }, "I sent it")))) : null, error ? /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-app-error", role: "alert" }, error) : null);
+  } }, "Open Hax's chat"), /* @__PURE__ */ import_react14.default.createElement("button", { className: "btn quiet", onClick: () => setWalk(null) }, "Close"), /* @__PURE__ */ import_react14.default.createElement("button", { className: "btn primary", onClick: markSent }, "I sent it")))) : null, error ? /* @__PURE__ */ import_react14.default.createElement("p", { className: "hx-app-error", role: "alert" }, error) : null);
 }
 function Frame({ theme, skin, motion: motion10 = "Full", children }) {
-  return /* @__PURE__ */ import_react13.default.createElement(import_framer_motion10.MotionConfig, { reducedMotion: motion10 === "Off" ? "always" : "user" }, /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-app", "data-theme": theme, "data-skin": skin }, /* @__PURE__ */ import_react13.default.createElement(Style, null), children));
+  return /* @__PURE__ */ import_react14.default.createElement(import_framer_motion10.MotionConfig, { reducedMotion: motion10 === "Off" ? "always" : "user" }, /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-app", "data-theme": theme, "data-skin": skin }, /* @__PURE__ */ import_react14.default.createElement(Style, null), children));
 }
 function Loading() {
-  return /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-loading" }, /* @__PURE__ */ import_react13.default.createElement("span", { className: "hx-pulse" }), /* @__PURE__ */ import_react13.default.createElement("span", null, "Reading your search\u2026"));
+  return /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-loading" }, /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-pulse" }), /* @__PURE__ */ import_react14.default.createElement("span", null, "Reading your search\u2026"));
 }
 var CSS = [import_fonts.default, import_styles.default, import_hax.default, import_themes.default, import_app.default].join("\n");
 function Style() {
-  return /* @__PURE__ */ import_react13.default.createElement("style", null, CSS);
+  return /* @__PURE__ */ import_react14.default.createElement("style", null, CSS);
 }
 
 // app/AppRoot.jsx
@@ -13538,13 +14217,13 @@ function AppRoot({ useSessions, useWorkspaces, useSessionStatus, SessionProvider
   const list = useSessions ? useSessions((s) => s) : null;
   const workspaces = useWorkspaces ? useWorkspaces((s) => s) : null;
   const statuses = useSessionStatus ? useSessionStatus((s) => s) : null;
-  const rows = (0, import_react14.useMemo)(() => chatRows({ list, workspaces, statuses, workspace }), [list, workspaces, statuses, workspace]);
+  const rows = (0, import_react15.useMemo)(() => chatRows({ list, workspaces, statuses, workspace }), [list, workspaces, statuses, workspace]);
   const ws = appWorkspace(workspaces?.items, workspace);
-  const [current, setCurrent] = (0, import_react14.useState)(null);
-  const [ref, setRef] = (0, import_react14.useState)(null);
-  const creating = (0, import_react14.useRef)(false);
+  const [current, setCurrent] = (0, import_react15.useState)(null);
+  const [ref, setRef] = (0, import_react15.useState)(null);
+  const creating = (0, import_react15.useRef)(false);
   const ready = Boolean(ws?.workspaceId);
-  (0, import_react14.useEffect)(() => {
+  (0, import_react15.useEffect)(() => {
     if (!ready) return;
     if (rows.length) {
       if (!current || !rows.some((r) => r.id === current)) setCurrent(rows[0].id);
@@ -13558,8 +14237,8 @@ function AppRoot({ useSessions, useWorkspaces, useSessionStatus, SessionProvider
       creating.current = false;
     });
   }, [current, ready, rows, ws, create, list]);
-  const heldRef = (0, import_react14.useRef)(null);
-  (0, import_react14.useEffect)(() => {
+  const heldRef = (0, import_react15.useRef)(null);
+  (0, import_react15.useEffect)(() => {
     if (!current || !retain) return;
     let held = null;
     try {
@@ -13573,7 +14252,7 @@ function AppRoot({ useSessions, useWorkspaces, useSessionStatus, SessionProvider
     setRef(held);
     if (before && before !== held) setTimeout(() => before.release?.(), 0);
   }, [current, retain]);
-  (0, import_react14.useEffect)(() => () => {
+  (0, import_react15.useEffect)(() => () => {
     heldRef.current?.release?.();
   }, []);
   const newChat = async () => {
@@ -13585,8 +14264,8 @@ function AppRoot({ useSessions, useWorkspaces, useSessionStatus, SessionProvider
       console.warn("haxjobs: could not start a new chat", e);
     }
   };
-  if (!ref) return /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-boot" }, /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-pulse" }), /* @__PURE__ */ import_react14.default.createElement("span", null, "Opening your search\u2026"));
-  return /* @__PURE__ */ import_react14.default.createElement(SessionProvider, { session: ref }, renderSlot("haxjobs.app", { currentId: current, onSelect: setCurrent, onNew: newChat, workspace, chats: rows }));
+  if (!ref) return /* @__PURE__ */ import_react15.default.createElement("div", { className: "hx-boot" }, /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-pulse" }), /* @__PURE__ */ import_react15.default.createElement("span", null, "Opening your search\u2026"));
+  return /* @__PURE__ */ import_react15.default.createElement(SessionProvider, { session: ref }, renderSlot("haxjobs.app", { currentId: current, onSelect: setCurrent, onNew: newChat, workspace, chats: rows, renderSlot }));
 }
 
 // app/entry.jsx

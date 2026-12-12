@@ -5,6 +5,7 @@ import { Icon } from './Icon.jsx'
 import { roles, lines as allLines } from '../data.js'
 import { lists } from './threads.js'
 import { read } from '../live.js'
+import { Markdown } from '../markdown.jsx'
 
 const fmtDay = (d) => {
   if (!d || Number.isNaN(Date.parse(d))) return ''
@@ -29,6 +30,7 @@ export function RolesPage() {
   const [selected, setSelected] = useState(null)
   const [detail, setDetail] = useState(null)
   const [loading, setLoading] = useState(false)
+  const [paper, setPaper] = useState(null)
 
   const live = allLines.filter((l) => l.roles.length)
   const tabs = [
@@ -120,13 +122,31 @@ export function RolesPage() {
                       {posting.pay && <span><b>Pay</b>{posting.pay}</span>}{posting.fetched && <span><b>Fetched</b>{fmtDay(posting.fetched)}</span>}
                     </div>
                     {posting.body ? <div className="hx-role-advert">{posting.body.split(/\n{2,}/).filter((p) => !/^[A-Z][A-Z\s&]+$/.test(p.trim())).slice(0, 4).map((p, i) => <p key={i}>{p.replace(/^#+\s*/, '').slice(0, 700)}</p>)}</div> : <p className="muted">{detail?.papers?.length ? 'The advert is in the pack.' : 'No advert saved yet.'}</p>}
-                    {detail?.papers?.length ? <div className="hx-role-papers">{detail.papers.map((p) => <span key={p.name}>{p.label ?? p.name}</span>)}</div> : null}
+                    {detail?.papers?.length ? <div className="hx-role-papers">{detail.papers.map((p) => <button type="button" key={p.name} className="hx-paper-chip" onClick={() => setPaper(p)}>{p.label ?? p.name}</button>)}</div> : null}
                   </>
                 )}
               </motion.div>
             </AnimatePresence>
           )}
         </aside>
+      </div>
+      {paper ? <PaperViewer paper={paper} onClose={() => setPaper(null)} /> : null}
+    </div>
+  )
+}
+
+function PaperViewer({ paper, onClose }) {
+  const markdown = /\.md$/i.test(paper.name)
+  return (
+    <div className="hx-paper-scrim" onClick={onClose} role="presentation">
+      <div className="hx-paper" role="dialog" aria-modal="true" aria-label={paper.label ?? paper.name} onClick={(e) => e.stopPropagation()}>
+        <div className="hx-paper-head">
+          <span className="hx-paper-title">{paper.label ?? paper.name}</span>
+          <span className="hx-paper-file">{paper.name}</span>
+          <span className="grow" />
+          <button type="button" className="hx-icon-btn" aria-label="Close" onClick={onClose}>✕</button>
+        </div>
+        <div className="hx-paper-body">{markdown ? <Markdown text={paper.text} /> : <pre>{paper.text}</pre>}</div>
       </div>
     </div>
   )

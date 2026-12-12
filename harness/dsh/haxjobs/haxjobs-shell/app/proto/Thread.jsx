@@ -2,14 +2,15 @@ import React, { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion, useMotionValue, useTransform, animate } from 'framer-motion'
 import { Icon } from './Icon.jsx'
-import { HaxMark } from './HaxMark.jsx'
 import { today, roleCards } from './threads.js'
 import { lines } from '../data.js'
+import { Markdown } from '../markdown.jsx'
+import { continueLine, indentAt, outdentAt } from '../composer.js'
 
 const enter = { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.22, ease: [0.2, 0.7, 0.2, 1] } }
 
 /** One thread: Hax's turn as rows you open, a live row while it works, and cards that shrink to receipts. */
-export function Thread({ thread, onSend, onCard }) {
+export function Thread({ thread, onSend, onCard, renderSlot }) {
   const [extra, setExtra] = useState([])
   const end = useRef()
   const col = useRef()
@@ -26,16 +27,17 @@ export function Thread({ thread, onSend, onCard }) {
         {extra.map((it) => <Item key={it.key} it={it} n={0} />)}
         <div ref={end} style={{ height: 1 }} />
       </div>
-      <Composer onSend={send} />
+      <Composer onSend={send} renderSlot={renderSlot} />
     </div>
   )
 }
 
 function Item({ it, n, onAnswer, onSend, activeDeck = true }) {
   const delay = { ...enter, transition: { ...enter.transition, delay: Math.min(n, 12) * 0.03 } }
-  if (it.kind === 'say') return <motion.p {...delay} className="hx-say" data-tell>{it.text}</motion.p>
+  if (it.kind === 'say') return <motion.div {...delay} className="hx-say-wrap"><div className="hx-say" data-tell><Markdown text={it.text} /></div><MessageTools text={it.copyText} side="left" /></motion.div>
+  if (it.kind === 'error') return <motion.div {...delay} className="hx-say hx-error" role="alert">{it.text}</motion.div>
   if (it.kind === 'time') return <motion.div {...delay} className="hx-time">{it.text}</motion.div>
-  if (it.kind === 'you') return <motion.div {...enter} className="hx-you"><span>{it.text}</span></motion.div>
+  if (it.kind === 'you') return <motion.div {...enter} className="hx-you-wrap"><div className="hx-you"><span>{it.text}</span></div><MessageTools text={it.copyText} side="right" /></motion.div>
   if (it.kind === 'action') return <motion.div {...delay}><Action it={it} /></motion.div>
   if (it.kind === 'live') return <motion.div {...delay}><Live it={it} /></motion.div>
   if (it.kind === 'browser') return <motion.div {...delay}><BrowserView status={it.browser} /></motion.div>
@@ -61,15 +63,65 @@ function Action({ it }) {
             <div className="hx-action-body" data-tell>
               {it.body.kind === 'note' && <p>{it.body.text}</p>}
               {it.body.kind === 'fields' && it.body.rows.map(([k, v]) => <div className="hx-field" key={k}><span>{k}</span><span>{v}</span></div>)}
-              {it.body.kind === 'list' && it.body.rows.slice(0, 8).map((r, i) => (
-                <motion.button key={r.id} initial={{ opacity: 0, x: -4 }} animate={{ opacity: r.quiet ? 0.5 : 1, x: 0 }} transition={{ delay: i * 0.025 }} className="hx-listrow" onClick={() => r.to && nav(r.to)}>
-                  <span className="ellipsis" style={{ width: 170 }}>{r.title}</span><span className="grow ellipsis muted">{r.sub}</span>
-                </motion.button>
-              ))}
+              {it.body.kind === 'list' && it.body.rows.map((r, i) => <ToolRow key={r.id} row={r} nav={nav} delay={i * 0.02} />)}
             </div>
           </motion.div>
         )}
       </AnimatePresence>
+    </div>
+  )
+}
+
+async function copyTextToClipboard(text) {
+  try { await navigator.clipboard.writeText(text); return true } catch { /* fall back below */ }
+  try {
+    const box = document.createElement('textarea')
+    box.value = text
+    box.setAttribute('readonly', '')
+    box.style.position = 'fixed'
+    box.style.left = '-9999px'
+    document.body.appendChild(box)
+    box.select()
+    const ok = document.execCommand('copy')
+    box.remove()
+    return ok
+  } catch { return false }
+}
+
+function CopyButton({ text, label = 'Copy message' }) {
+  const [done, setDone] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const timer = useRef(null)
+  if (!text) return null
+  const copy = async () => {
+    const ok = await copyTextToClipboard(String(text))
+    setDone(ok)
+    setFailed(!ok)
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => { setDone(false); setFailed(false) }, 1600)
+  }
+  return (
+    <button type="button" className={'hx-copy' + (done ? ' done' : '') + (failed ? ' failed' : '')} onClick={copy} aria-label={done ? 'Copied' : failed ? 'Could not copy' : label} title={done ? 'Copied' : failed ? 'Could not copy' : label}>
+      <Icon name={done ? 'check' : 'copy'} size={14} />
+    </button>
+  )
+}
+
+function MessageTools({ text, side = 'left' }) {
+  if (!text) return null
+  return <div className={'hx-msg-tools ' + side}><CopyButton text={text} label={side === 'right' ? 'Copy your message' : 'Copy response'} /></div>
+}
+
+function ToolRow({ row, nav, delay = 0 }) {
+  const [open, setOpen] = useState(false)
+  const detail = String(row.detail ?? '').trim()
+  return (
+    <div className="hx-toolrow">
+      <motion.button initial={{ opacity: 0, x: -4 }} animate={{ opacity: row.quiet ? 0.5 : 1, x: 0 }} transition={{ delay }} className="hx-listrow" onClick={() => detail ? setOpen(!open) : row.to && nav(row.to)}>
+        <span className="ellipsis" style={{ width: 170 }}>{row.title}</span><span className="grow ellipsis muted">{row.sub}</span>
+        {detail ? <span className={"hx-tool-chev" + (open ? " open" : "")}><Icon name="chev" /></span> : null}
+      </motion.button>
+      {open && detail ? <pre className="hx-tool-detail">{detail}</pre> : null}
     </div>
   )
 }
@@ -84,10 +136,7 @@ function Live({ it }) {
   const steps = (it.steps?.length ? it.steps : ['Reading your message']).slice(-6)
   return (
     <div className="hx-live">
-      <div className="hx-live-orbit" aria-hidden="true">
-        <span className="hx-live-ring" />
-        <HaxMark size={26} state="working" />
-      </div>
+      <div className="hx-live-mark" aria-hidden="true" />
       <div className="hx-live-copy">
         <div className="hx-live-head"><span className="hx-live-title">{it.title || 'Hax is working'}</span><span className="hx-live-time">{seconds}s</span></div>
         <div className="hx-live-steps">
@@ -298,12 +347,75 @@ export function Card({ it, onAnswer }) {
   )
 }
 
-function Composer({ onSend }) {
+function ModelSeat({ renderSlot }) {
+  if (!renderSlot) return null
+  try { return <div className="hx-model-seat">{renderSlot('conversation.input.model', { locked: false })}</div> } catch { return null }
+}
+
+function Composer({ onSend, renderSlot }) {
   const [v, setV] = useState('')
+  const ref = useRef(null)
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    el.style.height = '0px'
+    el.style.height = Math.min(180, Math.max(24, el.scrollHeight)) + 'px'
+  }, [v])
+
+  const send = () => {
+    const text = v.trim()
+    if (!text) return
+    onSend(text)
+    setV('')
+  }
+
+  const place = (next, caret) => {
+    setV(next)
+    requestAnimationFrame(() => {
+      const el = ref.current
+      el?.focus?.()
+      el?.setSelectionRange?.(caret, caret)
+    })
+  }
+
+  const onKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); return }
+    if (e.key === 'Enter' && e.shiftKey) {
+      e.preventDefault()
+      const el = ref.current
+      const caret = el?.selectionStart ?? v.length
+      const next = continueLine(v, caret)
+      place(next.text, next.caret)
+      return
+    }
+    if (e.key === 'Tab') {
+      e.preventDefault()
+      const el = ref.current
+      const start = el?.selectionStart ?? v.length
+      const end = el?.selectionEnd ?? start
+      if (e.shiftKey) {
+        const next = outdentAt(v, start)
+        place(next.text, next.caret)
+      } else {
+        const next = indentAt(v, start, end)
+        requestAnimationFrame(() => {
+          const box = ref.current
+          box?.focus?.()
+          box?.setSelectionRange?.(next.start, next.end)
+        })
+        setV(next.text)
+      }
+    }
+  }
+
   return (
-    <form className="hx-composer" onSubmit={(e) => { e.preventDefault(); if (v.trim()) { onSend(v.trim()); setV('') } }}>
-      <input value={v} onChange={(e) => setV(e.target.value)} placeholder="Tell Hax, or ask about anything" />
-      <motion.button whileTap={{ scale: 0.92 }} className="hx-send" aria-label="Send" disabled={!v.trim()}><Icon name="up" /></motion.button>
+    <form className="hx-composer hx-composer-simple" onSubmit={(e) => { e.preventDefault(); send() }}>
+      <div className="hx-composer-row">
+        <textarea ref={ref} value={v} onChange={(e) => setV(e.target.value)} onKeyDown={onKeyDown} rows={1} placeholder="Tell Hax, or ask about anything" aria-label="Message Hax" />
+        <motion.button whileTap={{ scale: 0.92 }} className="hx-send" aria-label="Send" disabled={!v.trim()}><Icon name="up" /></motion.button>
+      </div>
+      <div className="hx-composer-meta"><ModelSeat renderSlot={renderSlot} /></div>
     </form>
   )
 }

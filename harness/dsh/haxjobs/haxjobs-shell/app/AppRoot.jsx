@@ -48,7 +48,7 @@ export function AppRoot({ useSessions, useWorkspaces, useSessionStatus, SessionP
   if (!ref) return <div className="hx-boot"><span className="hx-pulse" /><span>Opening your search…</span></div>
   return (
     <SessionProvider session={ref}>
-      {renderSlot('haxjobs.app', { currentId: current, onSelect: setCurrent, onNew: newChat, workspace, chats: rows })}
+      {renderSlot('haxjobs.app', { currentId: current, onSelect: setCurrent, onNew: newChat, workspace, chats: rows, renderSlot })}
     </SessionProvider>
   )
 }

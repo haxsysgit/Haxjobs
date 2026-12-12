@@ -266,3 +266,101 @@ button.hx-list-row { width: 100%; }
 .dk-tag.never { left: 50%; transform: translateX(-50%); color: var(--ink-3); border: 2px dashed var(--ink-3); }
 .dk-slot { position: absolute; inset: 0 0 auto 0; }
 .dk-slot .dk-card { position: relative; inset: auto; }
+
+/* HaxJobs message surface (Plan 030): Markdown, code, work details and the mini MD composer. */
+.hx-say .hx-md-p { margin: 0 0 14px; line-height: 1.65; }
+.hx-say .hx-md-p:last-child, .hx-say .hx-md-list:last-child, .hx-say .hx-code:last-child { margin-bottom: 0; }
+.hx-md-heading { font-size: 16px; font-weight: 600; line-height: 1.35; margin: 18px 0 8px; }
+.hx-md-list { margin: 0 0 14px; padding-left: 22px; line-height: 1.6; }
+.hx-md-list li { margin: 3px 0; }
+.hx-md-list li::marker { color: var(--ink-3); }
+.hx-md-quote { margin: 10px 0 14px; padding: 2px 0 2px 14px; border-left: 2px solid var(--line); color: var(--ink-2); }
+.hx-md-rule { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
+.hx-md-code { font-family: var(--mono, 'IBM Plex Mono', monospace); font-size: .88em; padding: 1px 5px; border-radius: 5px; background: var(--sunk); border: 1px solid var(--line); }
+.hx-say a { color: var(--blue-text); text-decoration: underline; text-underline-offset: 2px; }
+.hx-md strong { font-weight: 600; color: var(--ink); }
+
+.hx-code { margin: 12px 0 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--sunk); overflow: hidden; }
+.hx-code-head { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--line); background: var(--paper); }
+.hx-code-lang { font-family: var(--mono, 'IBM Plex Mono', monospace); font-size: 11.5px; color: var(--ink-3); text-transform: lowercase; }
+.hx-code-meta { color: var(--ink-3); }
+.hx-code-btn { border: 0; background: none; color: var(--ink-3); font: inherit; font-size: 12px; padding: 3px 6px; border-radius: 6px; }
+.hx-code-btn:hover { color: var(--ink); background: var(--line); }
+.hx-code pre { margin: 0; padding: 12px 14px; overflow-x: auto; font-family: var(--mono, 'IBM Plex Mono', monospace); font-size: 12.5px; line-height: 1.55; color: var(--ink); }
+.hx-code.wrap pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.hx-code pre code { font: inherit; }
+
+.hx-toolrow { border-bottom: 1px solid var(--line); }
+.hx-toolrow:last-child { border-bottom: 0; }
+.hx-tool-chev { display: inline-flex; color: var(--ink-3); transition: transform .16s; }
+.hx-tool-chev.open { transform: rotate(90deg); }
+.hx-tool-detail { margin: 0 10px 10px; padding: 10px; max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink-2); font-family: var(--mono, 'IBM Plex Mono', monospace); font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.hx-composer-md { display: block; padding: 10px 12px 8px; }
+.hx-md-toolbar { display: flex; align-items: center; gap: 2px; padding-bottom: 6px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+.hx-md-btn { border: 0; background: none; color: var(--ink-3); font: inherit; font-size: 12px; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 6px; }
+.hx-md-btn:hover { color: var(--ink); background: var(--sunk); }
+.hx-md-btn.italic { font-style: italic; }
+.hx-md-btn.mono { font-family: var(--mono, 'IBM Plex Mono', monospace); font-size: 11px; }
+.hx-md-btn.on { color: var(--ink); background: var(--sunk); }
+.hx-md-preview { margin-left: 4px; }
+.hx-composer-md textarea { display: block; width: 100%; min-height: 26px; max-height: 180px; resize: none; border: 0; background: none; color: var(--ink); font: inherit; font-size: 15px; line-height: 1.55; padding: 6px 4px; outline: none; }
+.hx-composer-md textarea::placeholder { color: var(--ink-3); }
+.hx-composer-preview { min-height: 40px; max-height: 220px; overflow: auto; padding: 6px 4px; }
+.hx-composer-preview .hx-md-p { margin: 0 0 8px; }
+.hx-composer-foot { display: flex; align-items: center; gap: 8px; padding-top: 4px; }
+.hx-composer-hint { font-size: 11px; color: var(--ink-3); white-space: nowrap; }
+.hx-model-seat { min-width: 0; max-width: 220px; overflow: hidden; }
+.hx-composer-foot .hx-send { margin-left: 2px; }
+.hx-error { color: var(--bad, #c0392b); border-left: 2px solid currentColor; padding-left: 12px; }
+
+/* A role's papers, in a reading overlay rather than a file tree. */
+.hx-role-papers { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.hx-paper-chip { border: 1px solid var(--line); background: var(--paper); color: var(--ink-2); border-radius: 999px; padding: 5px 11px; font: inherit; font-size: 12px; }
+.hx-paper-chip:hover { color: var(--ink); border-color: var(--ink-3); }
+.hx-paper-scrim { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.42); display: grid; place-items: center; padding: 24px; }
+.hx-paper { width: min(860px, 100%); max-height: calc(100vh - 48px); display: flex; flex-direction: column; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 24px 80px rgba(0,0,0,.35); overflow: hidden; }
+.hx-paper-head { display: flex; align-items: baseline; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--sunk); }
+.hx-paper-title { font-size: 14px; font-weight: 600; }
+.hx-paper-file { font-family: var(--mono, 'IBM Plex Mono', monospace); font-size: 11px; color: var(--ink-3); }
+.hx-paper-body { overflow: auto; padding: 22px 26px 32px; line-height: 1.65; }
+.hx-paper-body .hx-md-p { margin: 0 0 13px; }
+.hx-paper-body pre { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono, 'IBM Plex Mono', monospace); font-size: 12.5px; }
+
+.hx-md-tablewrap { margin: 10px 0 16px; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+.hx-md-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.hx-md-table th, .hx-md-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.hx-md-table th { background: var(--sunk); font-weight: 600; color: var(--ink-2); }
+.hx-md-table tr:last-child td { border-bottom: 0; }
+
+/* The composer is a plain writing box. The Markdown is in the text, not in a toolbar. */
+.hx-composer-simple { display: block; padding: 10px 10px 6px 14px; }
+.hx-composer-row { display: flex; align-items: flex-end; gap: 8px; }
+.hx-composer-simple textarea { flex: 1; display: block; width: 100%; min-height: 24px; max-height: 180px; resize: none; border: 0; background: none; color: var(--ink); font: inherit; font-size: 15px; line-height: 1.5; padding: 4px 0 6px; outline: none; }
+.hx-composer-simple textarea::placeholder { color: var(--ink-3); }
+.hx-composer-meta { display: flex; justify-content: flex-end; align-items: center; min-height: 0; padding-top: 2px; }
+.hx-composer-meta:empty { display: none; }
+.hx-model-seat { min-width: 0; max-width: 240px; overflow: hidden; font-size: 12px; color: var(--ink-3); }
+.hx-model-seat button, .hx-model-seat [role="button"] { font-size: 12px; }
+
+/* Hax working: a page being read, not the whole logo in a blue box. */
+.hx-live-mark { position: relative; width: 34px; height: 34px; flex: none; border-radius: 10px; background: var(--sunk); border: 1px solid var(--line); overflow: hidden; }
+.hx-live-mark::before { content: ''; position: absolute; left: 8px; right: 8px; top: 10px; height: 2px; border-radius: 1px; background: var(--line); box-shadow: 0 6px 0 var(--line), 0 12px 0 var(--line); }
+.hx-live-mark::after { content: ''; position: absolute; left: 8px; right: 8px; top: 10px; height: 2px; border-radius: 1px; background: var(--accent); box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 45%, transparent); animation: hx-read-sweep 1.6s cubic-bezier(.45,0,.55,1) infinite; }
+@keyframes hx-read-sweep { 0%, 100% { transform: translateY(0); opacity: .45; } 50% { transform: translateY(12px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .hx-live-mark::after { animation: none; opacity: .8; transform: translateY(6px); } }
+
+/* Copy is a quiet action on every message, not a menu. */
+.hx-say-wrap { margin: 8px 0 6px; }
+.hx-say-wrap .hx-say { margin: 0; }
+.hx-you-wrap { margin: 18px 0 2px; text-align: right; }
+.hx-you-wrap .hx-you { margin: 0; }
+.hx-msg-tools { display: flex; align-items: center; gap: 2px; min-height: 22px; margin-top: 2px; opacity: .42; transition: opacity .14s; }
+.hx-msg-tools.left { justify-content: flex-start; margin-left: -5px; }
+.hx-msg-tools.right { justify-content: flex-end; margin-right: -5px; }
+.hx-say-wrap:hover .hx-msg-tools, .hx-you-wrap:hover .hx-msg-tools, .hx-msg-tools:focus-within { opacity: 1; }
+.hx-copy { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 0; border-radius: 6px; background: none; color: var(--ink-3); padding: 0; }
+.hx-copy:hover { color: var(--ink); background: var(--sunk); }
+.hx-copy.done { color: var(--accent); opacity: 1; }
+.hx-copy.failed { color: var(--bad, #c0392b); opacity: 1; }
+@media (hover: none) { .hx-msg-tools { opacity: .7; } }

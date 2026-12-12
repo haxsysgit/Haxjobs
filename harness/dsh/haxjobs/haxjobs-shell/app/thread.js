@@ -14,7 +14,11 @@ const WORDS = {
 const human = (name) => String(name ?? '').replace(/^mcp__hj__/, '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())
 const words = (name) => WORDS[name] ?? human(name) ?? 'Worked'
 
-export const textOf = (content) => (content ?? []).map((b) => (b && b.type === 'text' ? b.text : '')).filter(Boolean).join('\n').trim()
+export const textOf = (content) => (Array.isArray(content) ? content : []).map((b) => {
+  if (typeof b === 'string') return b
+  if (!b || typeof b !== 'object') return ''
+  return b.kind === 'text' || b.type === 'text' ? String(b.text ?? '') : ''
+}).filter(Boolean).join('\n').trim()
 
 function argsOf(raw) {
   if (!raw) return {}
@@ -34,20 +38,14 @@ function descriptionOf(args) {
 }
 
 const resultText = (root) => {
-  if (!root || !('kind' in root)) return ''
-  const t = textOf(root.content)
-  return t.length > 200 ? `${t.slice(0, 197)}…` : t
+  if (!root || typeof root !== 'object') return ''
+  return textOf(root.content ?? root.result?.content ?? root.result)
 }
 
 /** Just enough of a long reply to stay a thread, not a wall; the full text is in the session. */
-const shortSay = (text) => {
-  const clean = String(text ?? '').replace(/\n{3,}/g, '\n\n').trim()
-  if (clean.length <= 420) return clean
-  const cut = clean.slice(0, 420)
-  const at = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('\n'))
-  return `${cut.slice(0, at > 160 ? at + 1 : 419).trim()}…`
-}
+const shortSay = (text) => String(text ?? '').replace(/\n{3,}/g, '\n\n').trim()
 
+const VIEWS = new Set(['deck', 'role', 'roles', 'choice', 'schedule'])
 function deckParts(text) {
   const src = String(text ?? '')
   const re = /```([a-z][a-z-]*)[ \t]*([^\n]*)\n([\s\S]*?)```/g
@@ -55,6 +53,7 @@ function deckParts(text) {
   let at = 0
   let m
   while ((m = re.exec(src))) {
+    if (!VIEWS.has(m[1].toLowerCase())) continue
     const before = src.slice(at, m.index).trim()
     if (before) out.push({ kind: 'say', text: shortSay(before) })
     out.push({ kind: 'view', lang: m[1].toLowerCase(), meta: String(m[2] ?? '').trim(), code: String(m[3] ?? '').trim() })
@@ -62,7 +61,7 @@ function deckParts(text) {
   }
   const rest = src.slice(at).trim()
   if (rest) out.push({ kind: 'say', text: shortSay(rest) })
-  return out
+  return out.length ? out : (src.trim() ? [{ kind: 'say', text: src.trim() }] : [])
 }
 
 /** The prototype's thread items for one Session snapshot. */
@@ -76,7 +75,7 @@ export function threadItems({ order = [], node = () => undefined, running = fals
     if (!tools.length) return
     items.push({
       kind: 'action', icon: 'check', text: tools.length === 1 ? tools[0].title : `Did ${tools.length} things`,
-      body: { kind: 'list', rows: tools.map((t, i) => ({ id: `${toolTurn}-${i}`, title: t.title, sub: t.sub })) },
+      body: { kind: 'list', rows: tools.map((t, i) => ({ id: `${toolTurn}-${i}`, title: t.title, sub: t.sub, detail: t.detail })) },
     })
     tools = []
   }
@@ -88,24 +87,31 @@ export function threadItems({ order = [], node = () => undefined, running = fals
     if (n.kind === 'user' || n.kind === 'steering') {
       const text = textOf(n.data?.content ?? n.data?.message?.content)
       // The app starts Hax's task chats with its own brief; that is Hax's instruction, not something the person said.
-      if (text && text.length <= 300 && !/\btodo_write\b/.test(text) && !/^(Pack|Find and check|Prepare|Read the material)\b/.test(text)) items.push({ kind: 'you', text })
+      if (text && !/\btodo_write\b/.test(text) && !/^(Pack|Find and check|Prepare|Read the material)\b/.test(text)) items.push({ kind: 'you', text, copyText: text })
       continue
     }
-    if (n.kind === 'assistant' || n.kind === 'assistant-step' || (n.kind === 'message' && n.data?.role === 'assistant')) {
-      const lists = [n.data?.blocks, n.data?.message?.blocks, n.data?.message?.content, n.data?.content]
+    const data = n.data ?? n
+    const isAssistant = n.kind === 'assistant' || n.kind === 'assistant-step' || (n.kind === 'message' && data.role === 'assistant')
+    if (isAssistant) {
+      const lists = [data.blocks, data.message?.blocks, data.message?.content, data.content]
       const blocks = lists.find((x) => Array.isArray(x) && x.length) ?? []
-      const text = blocks.map((b) => (b?.kind === 'text' ? b.text : b?.type === 'text' ? b.text : '')).filter(Boolean).join('\n').trim()
-      if (text) items.push(...deckParts(text))
+      const text = textOf(blocks)
+      if (text) items.push(...deckParts(text).map((part) => ({ ...part, copyText: text })))
       continue
     }
-    if (n.kind === 'tool-call' || n.kind === 'tool') {
-      const root = n.data?.root
+    if (n.kind === 'turn-error' || data.kind === 'turn-error') {
+      items.push({ kind: 'error', text: String(data.message ?? data.code ?? 'Hax stopped before it could finish.') })
+      continue
+    }
+    if (n.kind === 'tool-call' || n.kind === 'tool' || n.kind === 'tool-result') {
+      const root = data.root ?? data
       if (root) {
         toolTurn = t
         work.push(words(root.name))
         tools.push({
           title: words(root.name),
-          sub: resultText(root) || descriptionOf(argsOf(root.argsRaw ?? root.args)) || (root.phase === 'preparing' ? 'Getting ready' : ''),
+          sub: descriptionOf(argsOf(root.argsRaw ?? root.args)) || (root.phase === 'preparing' ? 'Getting ready' : 'Done'),
+          detail: resultText(root),
         })
       }
     }
@@ -113,12 +119,10 @@ export function threadItems({ order = [], node = () => undefined, running = fals
   flush()
   if (browser?.active && browser.actions?.length) items.push({ kind: 'browser', browser })
   if (running) {
-    const counts = new Map()
-    for (const name of work) counts.set(name, (counts.get(name) ?? 0) + 1)
-    const steps = counts.size ? [...counts].slice(-4).map(([name, n]) => (n > 1 ? `${name} · ${n}` : name)) : ['Reading your message']
+    const steps = work.length ? [work[work.length - 1]] : ['Reading your message']
     items.push({ kind: 'live', title: 'Hax is working', steps })
   }
-  if (!items.some((it) => it.kind !== 'time' && it.kind !== 'card') && staticThread?.items?.length) return staticThread.items
+  if (!order.length && !running && staticThread?.items?.length) return staticThread.items
   return items
 }
 

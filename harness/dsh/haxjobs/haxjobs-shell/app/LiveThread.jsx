@@ -4,7 +4,7 @@ import { threadItems } from './thread.js'
 import { op } from './live.js'
 
 /** The prototype's Thread, filled from DSH's event window for the session the app is showing. */
-export function LiveThread({ thread, browser = null, useChat, useSession, inputActions, onRefresh, onWalk }) {
+export function LiveThread({ thread, browser = null, useChat, useSession, inputActions, renderSlot, onRefresh, onWalk }) {
   const order = useChat ? useChat((s) => s.order) : []
   const nodes = useChat ? useChat((s) => s.nodes) : null
   const running = useSession ? useSession((s) => s.running) : false
@@ -33,5 +33,5 @@ export function LiveThread({ thread, browser = null, useChat, useSession, inputA
           : op({ op: 'later', app_id: it.app_id, reason: 'From Today' }).catch((e) => console.warn('haxjobs: could not keep the role', e))
     void call.then(() => onRefresh?.()).catch(() => {})
   }
-  return <Thread thread={{ ...(thread ?? {}), items }} onSend={onSend} onCard={onCard} />
+  return <Thread thread={{ ...(thread ?? {}), items }} onSend={onSend} onCard={onCard} renderSlot={renderSlot} />
 }

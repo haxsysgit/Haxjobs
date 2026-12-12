@@ -32,6 +32,7 @@ const P = {
   home: <path d="M4 9 10 4l6 5v7a.5.5 0 0 1-.5.5H12V12H8v4.5H4.5A.5.5 0 0 1 4 16V9Z" />,
   back: <path d="M12 5 7 10l5 5" />,
   external: <><path d="M11.5 4H16v4.5M16 4l-7.5 7.5" /><path d="M8 5H5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-3" /></>,
+  copy: <><rect x="7" y="7" width="9" height="9" rx="1.5" /><path d="M13 7V5.5A1.5 1.5 0 0 0 11.5 4h-6A1.5 1.5 0 0 0 4 5.5v6A1.5 1.5 0 0 0 5.5 13H7" /></>,
 }
 
 export function Icon({ name, size = 18 }) {
