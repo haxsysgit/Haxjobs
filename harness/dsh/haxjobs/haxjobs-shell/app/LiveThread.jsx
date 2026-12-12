@@ -18,7 +18,7 @@ export function LiveThread({ thread, browser = null, useChat, useSession, inputA
   const onCard = (it, answer) => {
     if (!it?.app_id) return
     const a = String(answer).toLowerCase()
-    const call = /send|go ahead|apply/.test(a)
+    const call = /get it ready|send|go ahead|apply/.test(a)
       ? op({ op: 'walk_application', app_id: it.app_id }).then((out) => onWalk?.(it, out)).catch((e) => console.warn('haxjobs: could not prepare the role', e))
       : /not this|never/.test(a)
         ? op({ op: 'not_for_me', app_id: it.app_id }).catch((e) => console.warn('haxjobs: could not put the role aside', e))

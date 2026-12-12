@@ -31,6 +31,7 @@ const P = {
   palette: <><path d="M10 3.5a6.5 6.5 0 1 0 0 13c1 0 1.5-.7 1.5-1.5 0-1.2 1-1.8 2-1.8h1.3A1.7 1.7 0 0 0 16.5 11.5 8 8 0 0 0 10 3.5Z" /><circle cx="7" cy="9" r=".8" /><circle cx="10" cy="7" r=".8" /><circle cx="13" cy="9" r=".8" /></>,
   home: <path d="M4 9 10 4l6 5v7a.5.5 0 0 1-.5.5H12V12H8v4.5H4.5A.5.5 0 0 1 4 16V9Z" />,
   back: <path d="M12 5 7 10l5 5" />,
+  external: <><path d="M11.5 4H16v4.5M16 4l-7.5 7.5" /><path d="M8 5H5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-3" /></>,
 }
 
 export function Icon({ name, size = 18 }) {

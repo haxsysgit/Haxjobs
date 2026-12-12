@@ -288,6 +288,16 @@ export function makeCvRoute({ port, pdf }) {
 /**
  * The role index for titles (Plan 017i): company and role per app id, from the timeline's own lines. Read-only.
  */
+async function postingSummary(root, app_id, readFile) {
+  try {
+    const text = await readFile(join(root, 'campaign', 'applications', app_id, 'posting.md'))
+    const head = String(text).split(/\n---\n/)[0]
+    const field = (name) => (head.match(new RegExp(`^${name}:\\s*(.+)$`, 'mi')) ?? [])[1]?.trim() ?? ''
+    const salary = (String(text).match(/^(?:Salary|Pay|Compensation|Rate)[^\n]{0,120}/mi) ?? [])[0]
+    return { location: field('Location'), workplace: field('Workplace'), employment: field('Employment type'), posted_at: field('Posted') || field('Published') || field('Date posted') || '', fetched_at: field('Fetched'), source: field('Source'), salary: salary ? salary.trim() : '' }
+  } catch { return null }
+}
+
 export async function readRoles({ root, readFile = (p) => fsReadFile(p, 'utf8') } = {}) {
   if (!root) throw new Error('haxjobs-data: config.root (the HaxJobs repo folder) is not set')
   const text = await readFile(join(root, 'campaign', 'timeline.jsonl'))
@@ -305,6 +315,7 @@ export async function readRoles({ root, readFile = (p) => fsReadFile(p, 'utf8') 
       roles[e.app_id] = { app_id: e.app_id, company: e.company, role: e.role, url: e.url, track: e.track ?? null }
     }
   }
+  await Promise.all(Object.values(roles).map(async (r) => { if (r.app_id) r.posting = await postingSummary(root, r.app_id, readFile) }))
   return { roles, count: Object.keys(roles).length }
 }
 

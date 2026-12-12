@@ -86,3 +86,49 @@ html, body { height: 100%; }
 .hx-choice { padding: 12px; }
 .hx-choice-q { font-size: 14px; margin-bottom: 8px; }
 .hx-choice-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.dk-ext { display: inline-flex; vertical-align: middle; margin-left: 7px; color: var(--ink-3); text-decoration: none; }
+.dk-ext:hover { color: var(--blue-text); }
+.dk-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 9px; font-size: 11.5px; color: var(--ink-3); }
+.dk-meta .dk-score { color: var(--blue-text); border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; }
+.hx-deck .dk { height: 270px; }
+.hx-deck .dk-card { min-height: 242px; }
+
+/* Roles: the list of what Hax has read, classified by the lines in the model, with the advert beside it. */
+.hx-roles { padding-bottom: 24px; }
+.hx-roles-tabs { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; }
+.hx-roles-split { display: grid; grid-template-columns: minmax(280px, 0.9fr) minmax(320px, 1.1fr); gap: 18px; align-items: start; margin-top: 8px; }
+.hx-roles-list { border: 1px solid var(--line); border-radius: 14px; overflow: auto; max-height: calc(100vh - 190px); background: var(--paper); }
+.hx-role-row { width: 100%; display: flex; align-items: center; gap: 10px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); text-align: left; padding: 10px 12px; cursor: pointer; }
+.hx-role-row:last-child { border-bottom: 0; }
+.hx-role-row:hover { background: var(--sunk); }
+.hx-role-row.on { background: var(--sunk); box-shadow: inset 2px 0 0 var(--accent); }
+.hx-role-main { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.hx-role-company { font-size: 13.5px; font-weight: 600; }
+.hx-role-title { font-size: 12px; color: var(--ink-3); }
+.hx-role-side { display: grid; gap: 2px; text-align: right; flex: none; }
+.hx-role-score { font-size: 11px; color: var(--blue-text); min-height: 14px; }
+.hx-role-date { font-size: 10.5px; color: var(--ink-3); }
+.hx-role-detail { border: 1px solid var(--line); border-radius: 16px; background: var(--paper); padding: 18px; position: sticky; top: 4px; max-height: calc(100vh - 190px); overflow: auto; }
+.hx-role-kicker { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+.hx-role-head h2 { font-size: 22px; margin: 6px 0 2px; }
+.hx-role-head p { font-size: 14px; color: var(--ink-2); margin: 0 0 10px; }
+.hx-role-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; }
+.hx-role-badge { font-size: 11px; padding: 2px 7px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink-2); }
+.hx-role-badge.apply { color: var(--blue-text); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.hx-role-badge.score { color: var(--blue-text); }
+.hx-role-badge.quiet { color: var(--ink-3); }
+.hx-role-actions { display: flex; gap: 6px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.hx-role-actions .btn { display: inline-flex; align-items: center; gap: 5px; text-decoration: none; }
+.hx-role-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 14px; margin: 12px 0; }
+.hx-role-facts span { display: grid; gap: 1px; font-size: 12px; color: var(--ink-2); min-width: 0; }
+.hx-role-facts b { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3); font-weight: 600; }
+.hx-role-advert { display: grid; gap: 8px; font-size: 12.5px; line-height: 1.55; color: var(--ink-2); }
+.hx-role-advert p { margin: 0; }
+.hx-role-papers { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.hx-role-papers span { font-size: 10.5px; color: var(--ink-3); border: 1px solid var(--line); border-radius: 5px; padding: 2px 5px; }
+.hx-role-empty { color: var(--ink-3); font-size: 13px; padding: 30px 10px; text-align: center; }
+@media (max-width: 900px) { .hx-roles-split { grid-template-columns: 1fr; } .hx-role-detail { position: static; max-height: none; } .hx-roles-list { max-height: 45vh; } }
+
+.hx-roles-tabs .hx-tab { white-space: nowrap; flex: none; }
+.hx-roles-split { grid-template-columns: minmax(300px, 1fr) minmax(360px, 1.15fr); }

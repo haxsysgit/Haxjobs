@@ -65,7 +65,7 @@ export function fill(reads = {}) {
 
   const flowLines = onboarding?.flow?.lines ?? []
   const lineRows = new Map()
-  for (const p of profileList) lineRows.set(p.id, { id: p.id, name: p.name, kind: p.kind, covers: p.covers ?? [] })
+  for (const p of profileList) lineRows.set(p.id, { id: p.id, name: p.name, kind: p.kind, covers: p.covers ?? [], from_tracks: p.from_tracks ?? [] })
   // A scored role names the line it was assessed for; keep that line in the window even when the profiles file has not
   // been written yet, so Roles never loses a role it has.
   for (const r of list) {
@@ -73,9 +73,18 @@ export function fill(reads = {}) {
     const f = flowLines.find((l) => l.id === r.profile)
     lineRows.set(r.profile, { id: r.profile, name: f?.name ?? r.profile, kind: f?.kind ?? r.track ?? 'office', covers: f?.covers ?? [] })
   }
+  // A role assessed before profiles were named still has its old track, and every track belongs to a profile.
+  const byTrack = new Map([...lineRows.values()].flatMap((p) => (p.from_tracks ?? []).map((t) => [t, p.id])))
+  const byCover = (title) => {
+    const t = String(title ?? '').toLowerCase()
+    let best = null
+    for (const p of lineRows.values()) for (const c of p.covers ?? []) if (t.includes(String(c).toLowerCase()) && (!best || String(c).length > best.len)) best = { id: p.id, len: String(c).length }
+    return best?.id ?? null
+  }
+  roles = list.map((r) => ({ ...r, profile: r.profile ?? byTrack.get(r.track) ?? byCover(r.role) }))
   lines = [...lineRows.values()].map((p) => ({
     ...p,
-    roles: list.filter((r) => r.profile === p.id && (r.verdict === 'APPLY' || r.verdict === 'MAYBE')),
+    roles: roles.filter((r) => r.profile === p.id && (r.verdict === 'APPLY' || r.verdict === 'MAYBE')),
   }))
 
   const consultations = reads.today?.consultations ?? []

@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useMotionValue, useTransform, animate } from '
 import { Icon } from './Icon.jsx'
 import { HaxMark } from './HaxMark.jsx'
 import { today, roleCards } from './threads.js'
+import { lines } from '../data.js'
 
 const enter = { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.22, ease: [0.2, 0.7, 0.2, 1] } }
 
@@ -154,11 +155,7 @@ function FenceView({ it, onAnswer, onSend, active = true }) {
     const chosen = !it.code || it.code === 'today' ? cards : cards.filter((x) => ids.includes(x.app_id) || ids.includes(x.id))
     return <Deck cards={chosen} onAnswer={onAnswer} />
   }
-  if (it.lang === 'schedule') {
-    const rows = (today.items ?? []).filter((x) => x.kind === 'card').slice(0, 8)
-    if (!rows.length) return null
-    return <div className="hx-fence">{rows.map((r) => <div className="hx-fence-row" key={r.id}><span className="hx-fence-tile">{String(r.title || '?')[0]}</span><span className="hx-fence-main"><span className="hx-fence-title">{r.title}</span><span className="hx-fence-sub">{r.sub}</span></span><span className="hx-fence-verdict">{r.when}</span></div>)}</div>
-  }
+  if (it.lang === 'schedule') return null
   if (it.lang === 'role' || it.lang === 'roles') {
     const rows = roleCards(ids)
     if (!rows.length) return <pre className="hx-fence-code">{it.code}</pre>
@@ -197,7 +194,7 @@ export function Deck({ cards = [], onAnswer }) {
       <div className="hx-deck-foot">
         <span className="muted">{left.length ? `${left.length} waiting` : 'Waiting for you'}</span>
         <span className="grow" />
-        {last ? <span className="hx-deck-receipt">{last.it.company}: {last.a}</span> : <span className="muted">Swipe right to send it, left for later, down for never</span>}
+        {last ? <span className="hx-deck-receipt">{last.it.company ?? last.it.title ?? 'Card'}: {last.a}</span> : <span className="muted">Swipe right for the first answer, left for the second</span>}
       </div>
     </div>
   )
@@ -210,7 +207,6 @@ function DeckCard({ it, depth, top, onAnswer }) {
   const rotate = useTransform(x, [-240, 240], [-7, 7])
   const yes = useTransform(x, [30, 120], [0, 1])
   const no = useTransform(x, [-120, -30], [1, 0])
-  const never = useTransform(y, [30, 120], [0, 1])
   const [out, setOut] = useState(false)
   const [peek, setPeek] = useState(false)
   const answers = it.answers ?? ['Send it', 'Later', 'Not this one']
@@ -222,10 +218,10 @@ function DeckCard({ it, depth, top, onAnswer }) {
     else animate(y, to.y, { duration: 0.26, ease: [0.2, 0.7, 0.2, 1] })
     setTimeout(() => onAnswer(a), 220)
   }
-  const pick = (a, n) => fly(a, n === 1 ? 'left' : n === answers.length - 1 ? 'down' : 'right')
+  const pick = (a, n) => fly(a, n === 0 ? 'right' : 'left')
   useEffect(() => {
     if (!top || out) return undefined
-    const k = (e) => { if (e.key === 'ArrowRight') fly(answers[0], 'right'); if (e.key === 'ArrowLeft') fly(answers[1] ?? 'Later', 'left'); if (e.key === 'ArrowDown') fly(answers.at(-1), 'down') }
+    const k = (e) => { if (e.key === 'ArrowRight') fly(answers[0], 'right'); if (e.key === 'ArrowLeft') fly(answers[1] ?? 'Not now', 'left') }
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
   })
@@ -239,15 +235,14 @@ function DeckCard({ it, depth, top, onAnswer }) {
         onDragEnd={(e, info) => {
           if (info.offset.x > 110 || info.velocity.x > 600) fly(answers[0], 'right')
           else if (info.offset.x < -110 || info.velocity.x < -600) fly(answers[1] ?? 'Later', 'left')
-          else if (info.offset.y > 110 || info.velocity.y > 600) fly(answers.at(-1), 'down')
         }}
-        onHoverStart={() => top && setPeek(true)} onHoverEnd={() => setPeek(false)}>
-        <motion.span className="dk-tag yes" style={{ opacity: yes }}>Send it</motion.span>
-        <motion.span className="dk-tag no" style={{ opacity: no }}>Later</motion.span>
-        <motion.span className="dk-tag never" style={{ opacity: never }}>Not this one</motion.span>
-        <div className="row" style={{ marginBottom: 6 }}><span className="dot" /><span className="label grow">{it.label ?? 'Waiting for you'}</span><span className="muted" style={{ fontSize: 13 }}>{it.when}</span></div>
-        <div className="dk-co">{it.company ?? it.title}</div>
+        onClick={() => it.to && nav(it.to)} onHoverStart={() => top && setPeek(true)} onHoverEnd={() => setPeek(false)}>
+        <motion.span className="dk-tag yes" style={{ opacity: yes }}>{answers[0]}</motion.span>
+        <motion.span className="dk-tag no" style={{ opacity: no }}>{answers[1] ?? 'Not now'}</motion.span>
+        <div className="row" style={{ marginBottom: 6 }}><span className="dot" /><span className="label grow">{it.label ?? 'Waiting for you'}</span><span className="muted" style={{ fontSize: 12, textAlign: 'right' }}>{it.posted_at || it.first_seen_at ? `Seen ${new Date(it.posted_at || it.first_seen_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : it.when}</span></div>
+        <div className="dk-co">{it.company ?? it.title}{it.url ? <a className="dk-ext" href={it.url} target="_blank" rel="noreferrer noopener" onClick={(e) => e.stopPropagation()} aria-label="Open the advert"><Icon name="external" size={14} /></a> : null}</div>
         <div className="dk-role">{it.role ?? it.sub}</div>
+        <div className="dk-meta">{it.score ? <span className="dk-score">{it.score}% fit</span> : null}{it.workplace ? <span>{it.workplace}</span> : null}{it.location ? <span>{it.location}</span> : null}{it.employment ? <span>{it.employment}</span> : null}{it.salary ? <span>{it.salary}</span> : null}{lines.find((l) => l.id === it.profile)?.name ? <span>{lines.find((l) => l.id === it.profile)?.name}</span> : null}</div>
         <AnimatePresence>
           {peek && (
             <motion.div className="dk-peek" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}>
@@ -256,8 +251,7 @@ function DeckCard({ it, depth, top, onAnswer }) {
           )}
         </AnimatePresence>
         <div className="dk-btns">
-          {answers.map((a, n) => <button key={a} className={`btn small ${n === 0 ? 'primary' : n === answers.length - 1 ? 'quiet' : ''}`} onClick={() => pick(a, n)}>{a}</button>)}
-          <button className="link" onClick={() => it.to && nav(it.to)}>Open</button>
+          {answers.map((a, n) => <button key={a} className={`btn small ${n === 0 ? 'primary' : n === answers.length - 1 ? 'quiet' : ''}`} onClick={(e) => { e.stopPropagation(); pick(a, n) }}>{a}</button>)}
         </div>
       </motion.div>
     </motion.div>

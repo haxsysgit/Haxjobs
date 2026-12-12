@@ -15,7 +15,11 @@ function todayItems() {
   return [
     { kind: 'say', text: decisions.length ? `${person.first}, ${decisions.length} ${decisions.length === 1 ? 'thing needs' : 'things need'} you.` : `${person.first}, nothing needs you right now.` },
     { kind: 'time', text: 'Today' },
-    ...goAhead().map((d) => ({ kind: 'card', id: d.id, app_id: d.app_id, label: d.kind, title: d.company, sub: d.role, when: d.when, answers: d.answers.map((a) => a.label ?? a), why: d.why, to: d.app_id ? `/t/${d.app_id}` : null })),
+    ...goAhead().map((d) => {
+      const r = roles.find((x) => x.app_id === d.app_id)
+      const p = r?.posting ?? {}
+      return { kind: 'card', id: d.id, app_id: d.app_id, label: d.kind, title: d.company ?? r?.company, sub: d.role ?? r?.role, company: d.company ?? r?.company, role: d.role ?? r?.role, when: d.when, answers: ['Get it ready', 'Not now'], why: d.why, url: r?.url, score: r?.score, verdict: r?.verdict, location: p.location, workplace: p.workplace, employment: p.employment, posted_at: p.posted_at, first_seen_at: r?.first_seen_at, profile: r?.profile, to: d.app_id ? `/t/${d.app_id}` : null }
+    }),
     ...yourTurn().map((d) => ({ kind: 'card', id: d.id, app_id: d.app_id, label: d.kind, title: d.title.replace(/\s*\(.*?\)/, '').replace(/ about .*/, ''), sub: (d.title.match(/about (.*)/) ?? [])[1] ?? '', when: d.when, answers: d.answers.map((a) => a.label ?? a), why: d.why, to: d.app_id ? `/t/${d.app_id}` : null })),
   ]
 }
