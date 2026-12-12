@@ -488,7 +488,7 @@ async function packCmd({ pos, opt }) {
     if (pos[0] === 'cv') {
       const r = saveCvPlan(root, pos[1], { by: opt.by ?? 'agent', model: opt.model, dryRun: dry(opt) })
       if (opt.json) { console.log(JSON.stringify(r.data, null, 1)); return }
-      console.log(`${r.dry_run ? 'dry run: would write cv.md; nothing written' : 'wrote ' + r.record.file + ' and cv.md'}: ${r.data.units.filter((u) => u.kept).length} units, ${r.data.imported} imported, ${r.data.dropped.length} dropped; ${r.data.cv_note}`)
+      console.log(`${r.dry_run ? 'dry run: would write cv.md; nothing written' : 'wrote ' + r.file + ' and cv.md'}: ${r.data.units.filter((u) => u.kept).length} units, ${r.data.imported} imported, ${r.data.dropped.length} dropped; ${r.data.cv_note}`)
       return
     }
     if (!opt.file) usage('pack reword needs --file <rewords.json>')

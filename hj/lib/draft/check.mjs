@@ -46,6 +46,7 @@ export function checkDraft({ plan, company, bank, piece, input }) {
   const sections = parse(input)
   const ownerSection = sections.find((s) => OWNER.test(s.heading))
   const bodySections = sections.filter((s) => !OWNER.test(s.heading))
+  const inputOrder = bodySections.map((s) => s.heading)
   const byHeading = new Map()
   for (const s of bodySections) { if (byHeading.has(s.heading)) errors.push('draft: the section "' + s.heading + '" appears twice'); byHeading.set(s.heading, s) }
   for (const p of wanted.filter((x) => x.route !== 'owner')) {
@@ -112,11 +113,13 @@ export function checkDraft({ plan, company, bank, piece, input }) {
     const listed = ownerSection ? sectionText(ownerSection).split(/\r?\n/).some((l) => /^\s*[-*]\s+/.test(l) && l.replace(/^\s*[-*]\s+/, '').trim() === p.question) : false
     if (!listed) errors.push('draft: the owner\'s question "' + p.question + '" is not under ## Questions for owner')
   }
-  const order = bodySections.map((s) => s.heading).filter((h) => wanted.some((p) => p.question === h))
+  const order = inputOrder.filter((h) => wanted.some((p) => p.question === h))
   const planOrder = wanted.filter((p) => p.route !== 'owner').map((p) => p.question)
   if (order.join('\n') !== planOrder.filter((h) => order.includes(h)).join('\n')) errors.push('draft: the sections are not in the plan\'s order')
   for (const s of bodySections) if (!wanted.some((p) => p.question === s.heading)) errors.push('draft: the section "' + s.heading + '" is not in the plan')
-  const text = sections.map((s) => '## ' + s.heading + '\n\n' + sectionText(s)).join('\n\n') + (ownerSection ? '' : '')
+  // Write the sections in the plan's order: fixed fields may come before the agent's answers.
+  const ordered = planOrder.map((q) => byHeading.get(q)).filter(Boolean)
+  const text = ordered.map((s) => '## ' + s.heading + '\n\n' + sectionText(s)).join('\n\n') + (ownerSection ? '\n\n## ' + ownerSection.heading + '\n\n' + sectionText(ownerSection) : '')
   return { errors: [...new Set(errors)], warnings: [...new Set(warnings)], text: text + '\n' }
 }
 

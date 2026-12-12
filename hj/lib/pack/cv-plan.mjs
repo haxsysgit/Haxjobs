@@ -23,7 +23,7 @@ const strip = (s) => String(s).replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, '
 /** One CV's lines as units: header, contact, profile lines, bullets, headings, skills and education. */
 export function parseCv(text, base) {
   const units = []
-  let section = null, parent = null, n = 0, afterHeader = false
+  let section = null, parent = null, n = 0, afterHeader = false, para = null
   const add = (kind, raw) => {
     const clean = strip(raw)
     if (!clean) return null
@@ -31,7 +31,11 @@ export function parseCv(text, base) {
     units.push(g)
     return g
   }
+  const flush = () => { if (para) { add('profile', para); para = null } }
   for (const line of String(text).split(/\r?\n/)) {
+    if (!line.trim()) { flush(); continue }
+    if (section === 'profile' && !/^#/.test(line) && !/^[-*]\s+/.test(line) && !/^\*\*/.test(line.trim())) { para = para ? para + '\n' + line : line; continue }
+    flush()
     if (/^#\s+/.test(line)) { add('header', line); afterHeader = true; continue }
     if (afterHeader && line.trim() && !/^#/.test(line) && (line.includes('·') || claimsOf(line).length)) { add('contact', line); afterHeader = false; continue }
     if (line.trim()) afterHeader = false
@@ -42,9 +46,9 @@ export function parseCv(text, base) {
     if (/^[-*]\s+/.test(line.trim())) { add('bullet', line); continue }
     if (section === 'education') { add('education', line); continue }
     if (section === 'skills') { add('skills', line); continue }
-    if (section === 'profile') { add('profile', line); continue }
     add('text', line)
   }
+  flush()
   return units
 }
 
@@ -112,8 +116,9 @@ export function buildCvPlan(root, appId, { plan: override = null } = {}) {
   const skillClaims = new Set()
   for (const u of kept.values()) for (const c of u.claims) if (SKILL_CLAIM.test(c)) skillClaims.add(c)
   const postingText = readFileSync(join(paths(root).applications, appId, 'posting.md'), 'utf8').toLowerCase()
-  const techNames = TECH.filter((t) => postingText.includes(String(t).toLowerCase()))
-  const skillText = [...new Set([...techNames, ...[...skillClaims].map((c) => c.split('/')[1].replace(/-/g, ' '))])].slice(0, 12)
+  // Only skills the kept units actually claim; the posting decides their order, never adds one.
+  const order = (s) => { const i = postingText.indexOf(s.toLowerCase()); return i < 0 ? 9999 : i }
+  const skillText = [...new Set([...skillClaims].map((c) => c.split('/')[1].replace(/-/g, ' ')))].sort((a, b) => order(a) - order(b) || a.localeCompare(b)).slice(0, 12)
   const skeletonHeadline = own.find((u) => u.kind === 'headline')?.text ?? null
   const title = /^Title:\s*(.+)$/m.exec(readFileSync(join(paths(root).applications, appId, 'posting.md'), 'utf8'))?.[1]?.trim() ?? null
   const targets = (loadProfiles(root).assess?.target_titles ?? []).map((x) => x.toLowerCase())

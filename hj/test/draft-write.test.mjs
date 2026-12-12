@@ -55,6 +55,15 @@ test('slice 13: the first claim must cite the lead', () => {
   assert.ok(r.errors.some((e) => /does not lead with/.test(e)), r.errors.join('\n'))
 })
 
+test('slice 13: a fixed field before the answers is written first, even when the agent omits it', () => {
+  const p = plan()
+  p.pieces = [p.pieces[2], p.pieces[0], p.pieces[1], p.pieces[3]]
+  const input = text().replace('## Are you authorised to work in the UK?\n\nI have full right to work in the UK.\n\n', '')
+  const r = checkDraft({ plan: p, company: company(), bank: bank(), piece: 'answers', input })
+  assert.deepEqual(r.errors, [])
+  assert.match(r.text, /^## Are you authorised to work in the UK\?/)
+})
+
 test('slice 13: a requirement left uncovered is refused, and a sentence with none of its terms', () => {
   const missing = check(text().replace('I wrote SQL reports for the pharmacy. <!-- claims: achievement/acme#sql -->', ''))
   assert.ok(missing.errors.some((e) => /leaves "Experience with SQL" uncovered/.test(e)), missing.errors.join('\n'))

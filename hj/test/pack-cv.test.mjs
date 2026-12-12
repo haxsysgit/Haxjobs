@@ -85,6 +85,13 @@ test('slice 15: a reword with a new number, a new technology, a lost meaning or 
   assert.deepEqual(checkReword(unit, 'Delivered stock systems for pharmacy.', { requirements: [{ text: 'invoicing and stock systems for pharmacy' }] }), [])
 })
 
+test('slice 15: a profile paragraph is one unit, not one unit per line', () => {
+  const units = parseCv('# Test Person\n\n## Profile\nPython and SQL engineer who builds systems.\nI model business state and keep it consistent.\n\n## Experience\n- Built it.\n', 'office.md')
+  const profile = units.filter((u) => u.kind === 'profile')
+  assert.equal(profile.length, 1)
+  assert.match(profile[0].raw, /Python and SQL engineer[\s\S]*consistent\./)
+})
+
 test('slice 15: parseCv keeps the claims and the section of every line', () => {
   const units = parseCv(CV('achievement/acme#built'), 'office.md')
   assert.ok(units.some((u) => u.kind === 'header' && /Test Person/.test(u.text)))
