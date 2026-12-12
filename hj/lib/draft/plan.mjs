@@ -91,11 +91,27 @@ function routeOf(best) {
   return 'new'
 }
 
-function fixedText(best) {
-  if (best.answer === null || best.answer === undefined) return best.render ?? ''
-  if (typeof best.answer === 'string') return best.answer
-  if (Array.isArray(best.answer)) return best.answer.join(', ')
-  return best.render ?? JSON.stringify(best.answer)
+function show(value) {
+  if (typeof value === 'string') return value
+  if (typeof value === 'number') return String(value)
+  if (Array.isArray(value)) return value.map(show).join(', ')
+  if (value && typeof value === 'object' && value.number) return [value.country_code, value.number].filter(Boolean).join(' ')
+  return value === null || value === undefined ? '' : JSON.stringify(value)
+}
+
+function fixedText(best, model) {
+  if (best.answer !== null && best.answer !== undefined) {
+    if (typeof best.answer === 'string') return best.answer
+    if (Array.isArray(best.answer)) return best.answer.map(show).join(', ')
+  }
+  // A bank rule with answer_from is a value path, not a sentence to paste into the form.
+  const from = Array.isArray(best.answer_from) ? best.answer_from : best.answer_from ? [best.answer_from] : []
+  if (from.length && model) {
+    const values = from.map((p) => resolve(model, p)).filter((x) => x.ok).map((x) => show(x.value))
+    if (values.length) return values.join(', ')
+  }
+  if (best.answer !== null && best.answer !== undefined) return best.render ?? JSON.stringify(best.answer)
+  return best.render ?? ''
 }
 
 function limitOf(q, kind) {
@@ -188,7 +204,7 @@ export function draftPlan(root, appId, { cover = false, outreach = false } = {})
       id: 'p' + (pieces.length + 1), question: q.question, kind, route, bank: route === 'fixed' || route === 'bank' ? matched.best?.id ?? null : null,
       limit, budget, requirements: use, details: picked.map((d) => d.path), lead: !leadUsed && lead ? null : picked.some((d) => d.path === lead) ? lead : null,
       allowed, terms, needs_company: kind === 'cover' || general,
-      ...(route === 'fixed' ? { text: fixedText(matched.best), answer: matched.best?.answer ?? null } : {}),
+      ...(route === 'fixed' ? { text: fixedText(matched.best, model), answer: matched.best?.answer ?? null } : {}),
     })
     return pieces.at(-1)
   }

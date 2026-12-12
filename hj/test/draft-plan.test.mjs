@@ -72,6 +72,24 @@ function campaign() {
   return root
 }
 
+test('slice 11: a fixed answer_from is written as its value, not as the bank instruction', () => {
+  const root = campaign()
+  const modelFile = join(root, TEST_MODEL)
+  const model = JSON.parse(readFileSync(modelFile, 'utf8'))
+  model.objects['person/identity'] = { id: 'person/identity', values: { full_name: 'Test Person' }, meta: { default: { source: 'source/x', status: 'user_reported', usage: 'usable' } }, history: [] }
+  writeFileSync(modelFile, JSON.stringify(model))
+  const bankFile = join(root, 'Test_Person_Answer_Bank.json')
+  const bank = JSON.parse(readFileSync(bankFile, 'utf8'))
+  const rtw = bank.entries.find((e) => e.id === 'question/right-to-work')
+  rtw.render = 'The public wording, not a sentence about the record.'
+  rtw.answer_from = 'person/right-to-work.public_wording'
+  writeFileSync(bankFile, JSON.stringify(bank))
+  const plan = draftPlan(root, APP)
+  const piece = plan.pieces.find((p) => p.question === 'Are you authorised to work in the UK?')
+  assert.equal(piece.route, 'fixed')
+  assert.equal(piece.text, 'I have the right to work in the UK.')
+})
+
 test("slice 11: a cover is written for the employer, never fixed to the bank's render instruction", () => {
   const root = campaign()
   const bankFile = join(root, 'Test_Person_Answer_Bank.json')

@@ -94,7 +94,8 @@ export function lint(text, { formAnswers = false, voice = false, cover = false }
   }
   if (/£\s?\d/.test(body)) errors.push('salary figure: never state a number (targeting §2)')
   if (voice) for (const e of voiceProblems(body, { cover })) { if (/\(warning\)/.test(e)) warnings.push(e); else errors.push(e) }
-  for (const m of body.matchAll(/\+?\d[\d ()-]{8,}\d/g)) {
+  // A phone number is a form answer; it is allowed in answers.md and refused in prose.
+  if (!formAnswers) for (const m of body.matchAll(/\+?\d[\d ()-]{8,}\d/g)) {
     if (m[0].replace(/\D/g, '').length >= 10) errors.push(`looks like a phone number: ${m[0]}`)
   }
   // Free-standing numbers only: skip list markers ("7. Docker"); citations sit in comments, removed above.
