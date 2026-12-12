@@ -14276,39 +14276,43 @@ var sessionsService = null;
 var sessionsList = null;
 var workspacesService = null;
 var workspaceReady = false;
+function workspacePath(config) {
+  const fromConfig = config?.workspace;
+  if (typeof fromConfig === "string" && fromConfig) return fromConfig;
+  const injected = globalThis.__HAXJOBS_CONFIG__?.workspace;
+  return typeof injected === "string" && injected ? injected : null;
+}
 function ensureWorkspace(ctx, path) {
   if (!path || typeof ctx.inject !== "function") return;
   ctx.inject(["workspaces"], (c) => {
     workspacesService = c.workspaces;
     let done = false;
-    const ensure = (force = false) => {
+    const ensure = () => {
       if (done) return;
-      const items = c.workspaces.list.getSnapshot()?.items ?? [];
+      const snapshot = c.workspaces.list?.getSnapshot?.();
+      if (!snapshot || snapshot.phase && snapshot.phase !== "ready") return;
+      const items = snapshot.items ?? [];
       if (appWorkspace(items, path)) {
         done = true;
         workspaceReady = true;
         return;
       }
-      if (!items.length && !force) return;
       done = true;
       Promise.resolve(c.workspaces.create({ path })).catch((error) => console.warn("haxjobs: could not add the workspace", error)).finally(() => {
         workspaceReady = true;
       });
     };
-    const stop = c.workspaces.list.subscribe(() => ensure());
-    const timer = setTimeout(() => ensure(true), 3e3);
-    timer?.unref?.();
+    const stop = c.workspaces.list?.subscribe?.(() => ensure());
     ensure();
     return () => {
       done = true;
       stop?.();
-      clearTimeout(timer);
       workspacesService = null;
     };
   });
 }
 function apply(ctx, config = {}) {
-  const workspace = config.workspace ?? null;
+  const workspace = workspacePath(config);
   ensureWorkspace(ctx, workspace);
   if (typeof ctx.inject === "function") {
     ctx.inject(["sessions"], (c) => {

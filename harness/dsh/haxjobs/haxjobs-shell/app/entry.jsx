@@ -14,30 +14,44 @@ let sessionsList = null
 let workspacesService = null
 let workspaceReady = false
 
-/** The app's own workspace, added once the list has loaded (an empty list may only mean not loaded yet). */
+/**
+ * The app's folder. On older DSH the row's `config` reached the client half, so `config.workspace` was the path. On
+ * 0.2.3 (Plan 018.5) a client half no longer receives the evaluated `!!js` value: the property arrives as `{}`, so the
+ * host half's own index injection is the source, which is the same string the row computed.
+ */
+function workspacePath(config) {
+  const fromConfig = config?.workspace
+  if (typeof fromConfig === 'string' && fromConfig) return fromConfig
+  const injected = globalThis.__HAXJOBS_CONFIG__?.workspace
+  return typeof injected === 'string' && injected ? injected : null
+}
+
+/** The app's own workspace, registered once the host list is ready and only when the folder is not already there. */
 function ensureWorkspace(ctx, path) {
   if (!path || typeof ctx.inject !== 'function') return
   ctx.inject(['workspaces'], (c) => {
     workspacesService = c.workspaces
     let done = false
-    const ensure = (force = false) => {
+    const ensure = () => {
       if (done) return
-      const items = c.workspaces.list.getSnapshot()?.items ?? []
+      const snapshot = c.workspaces.list?.getSnapshot?.()
+      // 0.2.3 publishes an arrival phase; creating before it is ready would register the folder twice.
+      if (!snapshot || (snapshot.phase && snapshot.phase !== 'ready')) return
+      const items = snapshot.items ?? []
       if (appWorkspace(items, path)) { done = true; workspaceReady = true; return }
-      if (!items.length && !force) return
       done = true
-      Promise.resolve(c.workspaces.create({ path })).catch((error) => console.warn('haxjobs: could not add the workspace', error)).finally(() => { workspaceReady = true })
+      Promise.resolve(c.workspaces.create({ path }))
+        .catch((error) => console.warn('haxjobs: could not add the workspace', error))
+        .finally(() => { workspaceReady = true })
     }
-    const stop = c.workspaces.list.subscribe(() => ensure())
-    const timer = setTimeout(() => ensure(true), 3000)
-    timer?.unref?.()
+    const stop = c.workspaces.list?.subscribe?.(() => ensure())
     ensure()
-    return () => { done = true; stop?.(); clearTimeout(timer); workspacesService = null }
+    return () => { done = true; stop?.(); workspacesService = null }
   })
 }
 
 export function apply(ctx, config = {}) {
-  const workspace = config.workspace ?? null
+  const workspace = workspacePath(config)
   ensureWorkspace(ctx, workspace)
   if (typeof ctx.inject === 'function') {
     ctx.inject(['sessions'], (c) => {
