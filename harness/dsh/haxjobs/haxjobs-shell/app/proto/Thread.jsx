@@ -174,8 +174,6 @@ function DeckCard({ it, depth, top, onAnswer }) {
           {peek && (
             <motion.div className="dk-peek" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}>
               <div className="st-mini"><span>Why</span><span>{it.why || 'It matches work you have done'}</span></div>
-              <div className="st-mini"><span>CV</span><span>Your main CV, tailored</span></div>
-              <div className="st-mini"><span>Checks</span><span>Right to work, place and hours pass</span></div>
             </motion.div>
           )}
         </AnimatePresence>

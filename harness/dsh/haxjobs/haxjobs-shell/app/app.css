@@ -51,3 +51,8 @@ html, body { height: 100%; }
 .hx-deck-foot { display: flex; align-items: center; gap: 10px; font-size: 12px; margin-top: 4px; }
 .hx-deck-receipt { color: var(--ink-2); }
 .hx-deck-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--ink-3); font-size: 14px; border: 1px dashed var(--line); border-radius: 20px; }
+/* The deck is a compact view in Hax's reply, not a dashboard panel. */
+.hx-deck .dk { height: 224px; margin: 8px 0 2px; }
+.hx-deck .dk-card { min-height: 196px; padding: 18px 20px 14px; }
+.hx-deck .dk-co { font-size: 20px; }
+.hx-deck-empty-line { display: flex; align-items: center; gap: 8px; color: var(--ink-3); font-size: 14px; padding: 10px 2px 6px; }

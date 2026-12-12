@@ -91,7 +91,7 @@ export function fill(reads = {}) {
         const go = s.state === 'to_send'
         return {
           id: s.app_id, kind: go ? 'Go ahead?' : 'Waiting for you', title: [r?.company, r?.role].filter(Boolean).join(', ') || s.app_id,
-          company: r?.company ?? s.app_id, role: r?.role ?? '', why: s.step ?? '', when: s.due ? 'By ' + String(s.due).slice(0, 10) : 'When you can',
+          company: r?.company ?? s.app_id, role: r?.role ?? '', why: r?.why || (r?.verdict === 'APPLY' ? 'It matches the work you have done and the checks pass.' : 'It is close to your line; Hax would check a few things first.'), when: s.due ? 'By ' + String(s.due).slice(0, 10) : 'When you can',
           answers: go ? ['Send it', 'Later', 'Not this one'] : ['I have done it', 'Remind me'], app_id: s.app_id, track: r?.track ?? 'career',
         }
       })
