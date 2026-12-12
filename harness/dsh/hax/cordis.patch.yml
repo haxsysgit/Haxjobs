@@ -330,8 +330,10 @@
           # inside the generated program, so removing the row changes the whole tool surface rather
           # than dropping one capability. Batch work is where it pays (36 roles in two calls); a
           # single-call turn pays a small overhead for it.
-          - id: tool-executor-ptc
-            name: '@deepseek-ai/dsh-tool-executor-ptc'
+          # DSH 0.2.3 renamed the executor packages to registries (018.5): the row is `tool-registry-ptc`, and it
+          # carries no config, as the shipped `ptc` preset mounts it.
+          - id: tool-registry-ptc
+            name: '@deepseek-ai/dsh-tool-registry-ptc'
           - id: tool-ask-user
             name: '@deepseek-ai/dsh-tool-ask-user'
           - id: tool-todo

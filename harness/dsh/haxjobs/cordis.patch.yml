@@ -4,8 +4,9 @@
 # Rules for this file (root 017 "Data rule", changed by the owner on 2026-12-07; test/bundle.test.mjs checks them):
 # - no row may disable ui-chat or ui-conversation: the chat's plumbing (session log, assembly, input actions) stays
 #   DSH's, and HaxJobs draws over it through seats (017h);
-# - no shipped window row is switched off here: what the app does not use is not in its own bundles (harness/dsh/haxjobs-base
-#   and haxjobs-web, Plan 018), DSH's sidebar among them, since HaxJobs draws the left column itself (017b S1);
+# - no shipped window row is switched off here: what the app does not use is not in its own bundle (harness/dsh/haxjobs-web,
+#   Plan 018 and rebuilt for DSH 0.2.3 in 018.5), DSH's sidebar among them, since HaxJobs draws the left column itself
+#   (017b S1); the base is the shipped @deepseek-ai/dsh-base since 018.5, because our copy of it held no decision;
 # - Hax works on the real search through the hj tools and their checks (owner, 2026-12-07: "yes, write the real search
 #   through hj"), so the Hax bundle's own mcp-hj and hax-activity rows stand. The sandbox copy is for rehearsals only:
 #   `dev.patch.yml`, which the HaxjobsDev launch entry passes with --patch;

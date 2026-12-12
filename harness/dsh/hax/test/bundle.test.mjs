@@ -28,9 +28,10 @@ test('one Hax preset, first in a new session, with the Creator tool set', () => 
   assert.match(PATCH, /- id: preset-hax\n\s+name: '@deepseek-ai\/dsh-agent-preset'/)
   assert.match(PATCH, /config:\n\s+id: hax\n\s+name: Hax\n/)
   assert.match(PATCH, /order: 0/)
-  // The PTC executor is the one row Creator lacks; it must come from the shipped package by name.
-  assert.match(PATCH, /- id: tool-executor-ptc\n\s+name: '@deepseek-ai\/dsh-tool-executor-ptc'/)
-  for (const plugin of ['persona', 'agent-instructions', 'tool-pwsh', 'tool-fs', 'tool-web', 'tool-cordis', 'skill-filesystem', 'delegation', 'tool-skill', 'tool-executor-ptc']) {
+  // The PTC registry is the one row Creator lacks; it must come from the shipped package by name. DSH 0.2.3 renamed the
+  // executor packages to registries (Plan 018.5), so the row is `tool-registry-ptc`.
+  assert.match(PATCH, /- id: tool-registry-ptc\n\s+name: '@deepseek-ai\/dsh-tool-registry-ptc'/)
+  for (const plugin of ['persona', 'agent-instructions', 'tool-pwsh', 'tool-fs', 'tool-web', 'tool-cordis', 'skill-filesystem', 'delegation', 'tool-skill', 'tool-registry-ptc']) {
     assert.match(PATCH, new RegExp(`- id: ${plugin}\\n`), plugin)
   }
 })

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "HaxJobs' own copy of the dsh-web-app bundle (Plan 018): the browser app's plugins, by name, with the coding app cut out (slice 2).",
+  "description": "HaxJobs' own copy of the dsh-web-app bundle (Plan 018, rebuilt for DSH 0.2.3 in 018.5): the browser app's plugins, by name, with the coding app cut out.",
   "files": [
     "cordis.patch.yml"
   ],
