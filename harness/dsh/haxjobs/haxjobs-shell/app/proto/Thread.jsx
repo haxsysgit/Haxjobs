@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion, useMotionValue, useTransform, animate } from 'framer-motion'
 import { Icon } from './Icon.jsx'
 import { HaxMark } from './HaxMark.jsx'
+import { today, roleCards } from './threads.js'
 
 const enter = { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.22, ease: [0.2, 0.7, 0.2, 1] } }
 
@@ -20,7 +21,7 @@ export function Thread({ thread, onSend, onCard }) {
   return (
     <div className="hx-thread">
       <div className="hx-col" ref={col}>
-        {thread.items.map((it, n) => <Item key={`${thread.id}-${n}`} it={it} n={n} onAnswer={onCard} />)}
+        {thread.items.map((it, n) => <Item key={`${thread.id}-${n}`} it={it} n={n} onAnswer={onCard} onSend={send} />)}
         {extra.map((it) => <Item key={it.key} it={it} n={0} />)}
         <div ref={end} style={{ height: 1 }} />
       </div>
@@ -29,7 +30,7 @@ export function Thread({ thread, onSend, onCard }) {
   )
 }
 
-function Item({ it, n, onAnswer }) {
+function Item({ it, n, onAnswer, onSend }) {
   const delay = { ...enter, transition: { ...enter.transition, delay: Math.min(n, 12) * 0.03 } }
   if (it.kind === 'say') return <motion.p {...delay} className="hx-say" data-tell>{it.text}</motion.p>
   if (it.kind === 'time') return <motion.div {...delay} className="hx-time">{it.text}</motion.div>
@@ -37,6 +38,7 @@ function Item({ it, n, onAnswer }) {
   if (it.kind === 'action') return <motion.div {...delay}><Action it={it} /></motion.div>
   if (it.kind === 'live') return <motion.div {...delay}><Live it={it} /></motion.div>
   if (it.kind === 'browser') return <motion.div {...delay}><BrowserView status={it.browser} /></motion.div>
+  if (it.kind === 'view') return <motion.div {...delay}><FenceView it={it} onAnswer={onAnswer} onSend={onSend} /></motion.div>
   if (it.kind === 'deck') return <motion.div {...delay}><Deck cards={it.cards} onAnswer={onAnswer} /></motion.div>
   if (it.kind === 'card') return <motion.div {...delay}><Card it={it} onAnswer={onAnswer} /></motion.div>
   return null
@@ -141,6 +143,29 @@ export function BrowserView({ status }) {
       ) : null}
     </div>
   )
+}
+
+function FenceView({ it, onAnswer, onSend }) {
+  const nav = useNavigate()
+  const ids = String(it.code ?? '').split(/\s+/).filter((x) => /^\d{4}-\d{2}-\d{2}-/.test(x))
+  if (it.lang === 'deck') {
+    const cards = (today.items ?? []).filter((x) => x.kind === 'card')
+    const chosen = !it.code || it.code === 'today' ? cards : cards.filter((x) => ids.includes(x.app_id) || ids.includes(x.id))
+    return <Deck cards={chosen} onAnswer={onAnswer} />
+  }
+  if (it.lang === 'role' || it.lang === 'roles') {
+    const rows = roleCards(ids)
+    if (!rows.length) return <pre className="hx-fence-code">{it.code}</pre>
+    return <div className="hx-fence">{rows.map((r) => <button type="button" className="hx-fence-row" key={r.id} onClick={() => nav(r.to)}><span className="hx-fence-tile">{String(r.title || '?')[0]}</span><span className="hx-fence-main"><span className="hx-fence-title">{r.title}</span><span className="hx-fence-sub">{r.sub}</span></span><span className={`hx-fence-verdict ${String(r.verdict).toLowerCase()}`}>{r.verdict}</span></button>)}</div>
+  }
+  if (it.lang === 'choice') {
+    const lines = String(it.code ?? '').split('\n').map((x) => x.trim()).filter(Boolean)
+    const question = lines.find((x) => !x.startsWith('- ')) ?? ''
+    const answers = lines.filter((x) => x.startsWith('- ')).map((x) => x.slice(2).trim())
+    if (!answers.length) return <pre className="hx-fence-code">{it.code}</pre>
+    return <div className="hx-fence hx-choice">{question ? <div className="hx-choice-q">{question}</div> : null}<div className="hx-choice-btns">{answers.map((a) => <button type="button" className="btn small" key={a} onClick={() => onSend?.(a)}>{a}</button>)}</div></div>
+  }
+  return <pre className="hx-fence-code">{it.code}</pre>
 }
 
 export function Deck({ cards = [], onAnswer }) {

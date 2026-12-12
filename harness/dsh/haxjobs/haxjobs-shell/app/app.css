@@ -72,3 +72,17 @@ html, body { height: 100%; }
 .hx-deck-foot .grow { flex: 1; }
 .hx-deck-receipt { color: var(--ink-2); }
 .hx-deck-empty-line { display: flex; align-items: center; gap: 8px; color: var(--ink-3); font-size: 14px; padding: 10px 2px 6px; }
+
+.hx-fence { margin: 10px 0 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); overflow: hidden; }
+.hx-fence-row { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.hx-fence-row:last-child { border-bottom: 0; }
+.hx-fence-row:hover { background: var(--sunk); }
+.hx-fence-tile { width: 28px; height: 28px; border-radius: 8px; background: var(--sunk); display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+.hx-fence-main { display: grid; gap: 2px; min-width: 0; }
+.hx-fence-title { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hx-fence-sub { font-size: 12px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hx-fence-verdict { margin-left: auto; font-size: 11px; color: var(--ink-3); text-transform: lowercase; }
+.hx-fence-code { margin: 8px 0; padding: 10px; border: 1px dashed var(--line); border-radius: 10px; font-size: 12px; color: var(--ink-2); white-space: pre-wrap; }
+.hx-choice { padding: 12px; }
+.hx-choice-q { font-size: 14px; margin-bottom: 8px; }
+.hx-choice-btns { display: flex; flex-wrap: wrap; gap: 6px; }

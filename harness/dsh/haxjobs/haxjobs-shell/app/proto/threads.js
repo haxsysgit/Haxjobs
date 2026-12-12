@@ -15,11 +15,16 @@ function todayItems() {
   return [
     { kind: 'say', text: decisions.length ? `${person.first}, ${decisions.length} ${decisions.length === 1 ? 'thing needs' : 'things need'} you.` : `${person.first}, nothing needs you right now.` },
     { kind: 'time', text: 'Today' },
-    ...goAhead().map((d) => ({ kind: 'card', id: d.id, label: d.kind, title: d.company, sub: d.role, when: d.when, answers: d.answers.map((a) => a.label ?? a), why: d.why, to: d.app_id ? `/t/${d.app_id}` : null })),
-    ...yourTurn().map((d) => ({ kind: 'card', id: d.id, label: d.kind, title: d.title.replace(/\s*\(.*?\)/, '').replace(/ about .*/, ''), sub: (d.title.match(/about (.*)/) ?? [])[1] ?? '', when: d.when, answers: d.answers.map((a) => a.label ?? a), why: d.why, to: d.app_id ? `/t/${d.app_id}` : null })),
+    ...goAhead().map((d) => ({ kind: 'card', id: d.id, app_id: d.app_id, label: d.kind, title: d.company, sub: d.role, when: d.when, answers: d.answers.map((a) => a.label ?? a), why: d.why, to: d.app_id ? `/t/${d.app_id}` : null })),
+    ...yourTurn().map((d) => ({ kind: 'card', id: d.id, app_id: d.app_id, label: d.kind, title: d.title.replace(/\s*\(.*?\)/, '').replace(/ about .*/, ''), sub: (d.title.match(/about (.*)/) ?? [])[1] ?? '', when: d.when, answers: d.answers.map((a) => a.label ?? a), why: d.why, to: d.app_id ? `/t/${d.app_id}` : null })),
   ]
 }
 export const today = { id: 'today', title: 'Today', get items() { return todayItems() } }
+
+export function roleCards(ids = []) {
+  const want = new Set(ids)
+  return roles.filter((r) => !want.size || want.has(r.app_id)).slice(0, 8).map((r) => ({ id: r.app_id, title: r.company, sub: r.role, verdict: r.verdict, to: `/t/${r.app_id}` }))
+}
 
 export function roleThread(appId) {
   const r = roles.find((x) => x.app_id === appId)
@@ -34,7 +39,7 @@ export function roleThread(appId) {
       { kind: 'action', icon: 'search', text: 'Found it', body: { kind: 'note', text: r.url ? 'On the employer’s own site.' : 'In the search.' } },
       { kind: 'action', icon: 'check', text: r.verdict === 'SKIP' ? 'Not for you' : 'It fits', body: { kind: 'note', text: firstSentence(d?.why) || (r.verdict === 'SKIP' ? 'It needs something you have not got.' : 'It matches work you have done.') } },
       ...(r.verdict !== 'SKIP' ? [{ kind: 'action', icon: 'doc', text: 'Got it ready', body: { kind: 'fields', rows: [['CV', 'Your main CV, tailored'], ['Right to work', 'Yes'], ['Start', 'When you can'], ['Salary', 'Open to discussion']] } }] : []),
-      ...(d ? [{ kind: 'time', text: 'Waiting for you' }, { kind: 'card', id: d.id, label: d.kind, title: d.company, sub: d.role, when: d.when, answers: d.answers.map((a) => a.label ?? a) }] : []),
+      ...(d ? [{ kind: 'time', text: 'Waiting for you' }, { kind: 'card', id: d.id, app_id: d.app_id, label: d.kind, title: d.company, sub: d.role, when: d.when, answers: d.answers.map((a) => a.label ?? a) }] : []),
     ],
   }
 }

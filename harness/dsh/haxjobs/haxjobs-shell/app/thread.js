@@ -48,6 +48,23 @@ const shortSay = (text) => {
   return `${cut.slice(0, at > 160 ? at + 1 : 419).trim()}…`
 }
 
+function deckParts(text) {
+  const src = String(text ?? '')
+  const re = /```([a-z][a-z-]*)[ \t]*([^\n]*)\n([\s\S]*?)```/g
+  const out = []
+  let at = 0
+  let m
+  while ((m = re.exec(src))) {
+    const before = src.slice(at, m.index).trim()
+    if (before) out.push({ kind: 'say', text: shortSay(before) })
+    out.push({ kind: 'view', lang: m[1].toLowerCase(), meta: String(m[2] ?? '').trim(), code: String(m[3] ?? '').trim() })
+    at = m.index + m[0].length
+  }
+  const rest = src.slice(at).trim()
+  if (rest) out.push({ kind: 'say', text: shortSay(rest) })
+  return out
+}
+
 /** The prototype's thread items for one Session snapshot. */
 export function threadItems({ order = [], node = () => undefined, running = false, staticThread = null, deck = false, browser = null } = {}) {
   const items = []
@@ -75,7 +92,7 @@ export function threadItems({ order = [], node = () => undefined, running = fals
     }
     if (n.kind === 'assistant') {
       const text = (n.data?.blocks ?? []).filter((b) => b.kind === 'text').map((b) => b.text).join('\n').trim()
-      if (text) items.push({ kind: 'say', text: shortSay(text) })
+      if (text) items.push(...deckParts(text))
       continue
     }
     if (n.kind === 'tool-call' || n.kind === 'tool') {
@@ -92,13 +109,6 @@ export function threadItems({ order = [], node = () => undefined, running = fals
   flush()
   if (browser?.active && browser.actions?.length) items.push({ kind: 'browser', browser })
   if (running) items.push({ kind: 'live', title: 'On it', steps: ['Reading what you said', 'Checking your record', 'Working on it'], done: 'Done. Anything that needs you will be on Today.' })
-  const cards = (staticThread?.items ?? []).filter((it) => it.kind === 'card')
-  if (cards.length) {
-    items.push({ kind: 'time', text: 'Waiting for you' })
-    // Today's waiting cards are a deck: one card at a time, the rest behind it. Other threads keep their rows.
-    if (deck) items.push({ kind: 'deck', cards })
-    else items.push(...cards)
-  }
   if (!items.some((it) => it.kind !== 'time' && it.kind !== 'card') && staticThread?.items?.length) return staticThread.items
   return items
 }
