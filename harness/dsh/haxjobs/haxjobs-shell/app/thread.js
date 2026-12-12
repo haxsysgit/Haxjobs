@@ -49,7 +49,7 @@ const shortSay = (text) => {
 }
 
 /** The prototype's thread items for one Session snapshot. */
-export function threadItems({ order = [], node = () => undefined, running = false, staticThread = null, deck = false } = {}) {
+export function threadItems({ order = [], node = () => undefined, running = false, staticThread = null, deck = false, browser = null } = {}) {
   const items = []
   let turn = null
   let tools = []
@@ -90,6 +90,7 @@ export function threadItems({ order = [], node = () => undefined, running = fals
     }
   }
   flush()
+  if (browser?.active && browser.actions?.length) items.push({ kind: 'browser', browser })
   if (running) items.push({ kind: 'live', title: 'On it', steps: ['Reading what you said', 'Checking your record', 'Working on it'], done: 'Done. Anything that needs you will be on Today.' })
   const cards = (staticThread?.items ?? []).filter((it) => it.kind === 'card')
   if (cards.length) {

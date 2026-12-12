@@ -4,12 +4,12 @@ import { threadItems } from './thread.js'
 import { op } from './live.js'
 
 /** The prototype's Thread, filled from DSH's event window for the session the app is showing. */
-export function LiveThread({ thread, useChat, useSession, inputActions, onRefresh, onWalk }) {
+export function LiveThread({ thread, browser = null, useChat, useSession, inputActions, onRefresh, onWalk }) {
   const order = useChat ? useChat((s) => s.order) : []
   const nodes = useChat ? useChat((s) => s.nodes) : null
   const running = useSession ? useSession((s) => s.running) : false
   const items = useMemo(() => {
-    try { return threadItems({ order, node: (key) => nodes?.get(key), running, staticThread: thread, deck: thread?.id === 'today' }) } catch { return thread?.items ?? [] }
+    try { return threadItems({ order, node: (key) => nodes?.get(key), running, staticThread: thread, deck: thread?.id === 'today', browser }) } catch { return thread?.items ?? [] }
   }, [order, nodes, running, thread])
   const onSend = (text) => {
     if (!inputActions || !text.trim()) return

@@ -27,7 +27,7 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 
 export const name = 'haxjobs-data'
-export const inject = ['webServer', 'agents', 'agentPresets', 'permissionPresets', 'sessionTitle', 'workspaceRegistry', 'agentDefaultModel', 'tools']
+export const inject = ['webServer', 'agents', 'agentPresets', 'permissionPresets', 'sessionTitle', 'workspaceRegistry', 'agentDefaultModel']
 export const ROUTE = '/haxjobs/read'
 // Plan 017i slice 3: the answer route. A consultation answer is the client's message to Hax, sent to the agent that
 // already owns the home chat. Plan 021 adds one more: the owner's own document upload, which runs hj document add (the
@@ -678,34 +678,68 @@ export function makeDocument({ port, hj }) {
 
 /** The route's resource: GET /haxjobs/read?q=<name>. */
 /**
- * The browser Hax is driving, for the app's in-built pane: the selected page of the HaxJobs tab group and a screenshot
- * of it, through the same MCP tool names Hax calls. Read-only; it cannot click, type or change the page.
+ * What Hax's browser is doing, for the thread's browser view. It reads the hax-activity log (the same record the owner
+ * reads) for the current session, so it shows the real calls, their duration and their errors. No screenshot, no second
+ * driver: the extension remains the only browser.
  */
-export function makeBrowserView({ port, tools, root }) {
-  const textOf = (result) => (result?.content ?? []).filter((c) => c?.type === 'text').map((c) => c.text).join('\n')
-  const call = async (tool, args) => {
-    const batch = await tools.execute({ calls: [{ type: 'tool-call', id: randomUUID(), name: tool, arguments: JSON.stringify(args) }], signal: new AbortController().signal })
-    return batch?.results?.[0]?.result
-  }
+const BROWSER_WORDS = {
+  new_page: 'Opened a page', navigate_page: 'Went to a page', list_pages: 'Listed the pages', select_page: 'Chose a page',
+  take_snapshot: 'Read the page', take_screenshot: 'Looked at the page', click: 'Clicked', fill: 'Filled a field',
+  fill_form: 'Filled the form', upload_file: 'Uploaded a file', type_text: 'Typed', press_key: 'Pressed a key',
+  wait_for: 'Waited for the page', evaluate_script: 'Read the page', compose: 'Typed a message',
+  handle_dialog: 'Dismissed a dialog', close_page: 'Closed a page', get_console_message: 'Read the console',
+  list_console_messages: 'Read the console', drag: 'Dragged', hover: 'Hovered', get_css_styles: 'Read the styles',
+}
+const BROWSER_HUMAN_HOSTS = /(^|\.)(linkedin\.com|indeed\.com|glassdoor\.co\.uk|totaljobs\.com)$/i
+const BROWSER_ERR = /(stopped by the owner|captcha|security check|refused|denied|not allowed|failed)/i
+
+export function browserStatusFrom(lines, { session = null, now = Date.now() } = {}) {
+  const rows = lines.map((line) => { try { return JSON.parse(line) } catch { return null } }).filter(Boolean)
+    .filter((row) => /^mcp__browser__/.test(row.tool ?? ''))
+  const sessions = [...new Set(rows.map((row) => row.session).filter(Boolean))]
+  const chosen = session && sessions.includes(session) ? session : sessions.at(-1)
+  const mine = rows.filter((row) => !chosen || row.session === chosen)
+  const actions = mine.slice(-12).map((row) => {
+    const tool = String(row.tool).replace(/^mcp__browser__/, '')
+    const result = String(row.result ?? '')
+    const input = (() => { try { return JSON.parse(row.input ?? '{}') } catch { return {} } })()
+    const url = String(input.url ?? (result.match(/https?:\/\/[^\s"']+/) ?? [])[0] ?? '')
+    return { at: row.ts, tool, label: BROWSER_WORDS[tool] ?? tool.replace(/_/g, ' '), url,
+      detail: String(input.url ?? '').replace(/^https?:\/\//, '').slice(0, 120), ok: row.ok !== false && !BROWSER_ERR.test(result), ms: row.ms ?? null, error: row.ok === false || BROWSER_ERR.test(result) ? result.slice(0, 200) : '' }
+  })
+  if (!actions.length) return { ok: true, active: false, actions: [], session: chosen ?? null }
+  const last = actions.at(-1)
+  const at = Date.parse(last.at) || 0
+  const host = (() => { try { return new URL(actions.map((a) => a.url).filter(Boolean).at(-1) ?? '').hostname.replace(/^www\./, '') } catch { return '' } })()
+  const human = BROWSER_HUMAN_HOSTS.test(host)
+  const stopped = /stopped by the owner/i.test(last.error)
+  const blocked = !last.ok
+  const fresh = now - at < 120000
+  const status = stopped ? 'stopped' : blocked ? 'blocked' : fresh ? 'working' : /compose|fill_form|upload/.test(last.tool) ? 'waiting' : 'idle'
+  const pages = (() => {
+    const list = [...mine].reverse().find((row) => /list_pages|new_page/.test(row.tool ?? ''))
+    return (String(list?.result ?? '').match(/\b\d+:\s+(?:https?|about):/g) ?? []).length
+  })()
+  return { ok: true, active: true, session: chosen, status, human, host, page: { url: actions.map((a) => a.url).filter(Boolean).at(-1) ?? '', host },
+    action: { label: last.label, detail: last.detail, tool: last.tool, at: last.at, ok: last.ok, ms: last.ms }, actions,
+    calls: mine.length, errors: mine.filter((row) => row.ok === false || BROWSER_ERR.test(String(row.result ?? ''))).length, pages }
+}
+
+export function makeBrowserStatus({ port, root }) {
   return async (req, res) => {
     const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
     if (why) return sendNode(res, 403, { ok: false, error: why })
     if (req.method !== 'GET') return sendNode(res, 405, { ok: false, error: 'GET only' })
     try {
-      const listed = await call('mcp__browser__list_pages', {})
-      const text = textOf(listed)
-      if (!text) return sendNode(res, 200, { ok: false, error: 'No browser is mounted in this profile.' })
-      const rows = [...text.matchAll(/^(\d+):\s+(\S+)(\s+\[selected\])?/gm)].map((m) => ({ pageId: Number(m[1]), url: m[2], selected: !!m[3] }))
-      const page = rows.find((r) => r.selected) ?? rows.at(-1)
-      if (!page) return sendNode(res, 200, { ok: false, error: 'No page is open in the HaxJobs tab group.' })
-      // The MCP client hands the model text, not binary image content. The browser's own screenshot file is the
-      // carrier: it writes inside the applications folder it was given, and the route reads it once and removes it.
-      const file = join(root, 'campaign', 'applications', `.haxjobs-browser-${randomUUID()}.png`)
-      const shot = await call('mcp__browser__take_screenshot', { pageId: page.pageId, filePath: file })
-      let data
-      try { data = readFileSync(file).toString('base64') } catch { return sendNode(res, 200, { ok: false, error: textOf(shot) || 'The browser did not return a screenshot.' }) }
-      try { rmSync(file, { force: true }) } catch {}
-      return sendNode(res, 200, { ok: true, page: { id: page.pageId, url: page.url, host: (() => { try { return new URL(page.url).hostname.replace(/^www\./, '') } catch { return page.url } })() }, image: `data:image/png;base64,${data}` })
+      const session = new URL(req.url, 'http://127.0.0.1').searchParams.get('session')
+      const days = [new Date(), new Date(Date.now() - 86400000)]
+      let lines = []
+      for (const day of days) {
+        const file = join(root, 'logs', 'hax', `${day.toISOString().slice(0, 10)}.jsonl`)
+        try { lines = readFileSync(file, 'utf8').split('\n').filter(Boolean); if (lines.some((l) => /mcp__browser__/.test(l))) break } catch {}
+      }
+      const status = browserStatusFrom(lines, { session })
+      return sendNode(res, 200, status)
     } catch (error) {
       return sendNode(res, 200, { ok: false, error: String(error?.message ?? error).slice(0, 400) })
     }
@@ -797,7 +831,7 @@ export function apply(ctx, config = {}) {
     const cvRoute = makeCvRoute({ port: () => ctx.webServer.port, pdf: (name) => readCvPdf({ root, name }) })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: CV_ROUTE, resource: cvRoute }))
     // Plan 029: the app's browser pane reads the selected page and its picture; it never drives it.
-    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: BROWSER_ROUTE, handler: makeBrowserView({ port: () => ctx.webServer.port, tools: ctx.tools, root }) }))
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: BROWSER_ROUTE, handler: makeBrowserStatus({ port: () => ctx.webServer.port, root }) }))
     ctx.logger?.info?.(`haxjobs-data: GET ${ROUTE}?q=${Object.keys(READS).join('|')} POST ${ANSWER_ROUTE} and POST ${OP_ROUTE} from ${root} (code ${code})`)
   } catch (error) {
     // Cordis marks a failed apply without printing why (dsh-client-plugin skill, rule 4).

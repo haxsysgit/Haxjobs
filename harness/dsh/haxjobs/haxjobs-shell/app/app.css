@@ -34,25 +34,41 @@ html, body { height: 100%; }
 .hx-toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 80; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 14px; max-width: min(680px, calc(100vw - 36px)); }
 .hx-toast .link { color: var(--accent); }
 
-/* The browser pane: the page Hax is on, as a refreshed picture, beside the thread. */
-.hx-browser { flex: none; width: min(460px, 38vw); min-width: 320px; display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--paper); color: var(--ink); }
-.hx-browser-head { display: flex; align-items: center; gap: 4px; padding: 10px 10px 6px 14px; }
-.hx-browser-title { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
-.hx-browser-bar { display: flex; align-items: center; gap: 8px; padding: 6px 14px 10px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--ink-3); }
-.hx-browser-bar .ellipsis { flex: 1; }
-.hx-browser-body { flex: 1; min-height: 0; overflow: auto; background: var(--sunk); display: flex; align-items: flex-start; justify-content: center; padding: 8px; }
-.hx-browser-body img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
-.hx-browser-empty { margin: auto; max-width: 240px; text-align: center; font-size: 13px; color: var(--ink-3); line-height: 1.5; }
-.hx-browser-foot { padding: 6px 14px; border-top: 1px solid var(--line); font-size: 11px; color: var(--ink-3); }
-@media (max-width: 900px) { .hx-browser { width: 100%; min-width: 0; position: absolute; inset: 0 0 0 auto; z-index: 20; } }
-/* The Waiting for you deck sits where the vertical cards sat, one card at a time. */
-.hx-deck { margin: 2px 0 18px; }
-.hx-deck .dk { height: 306px; }
-.hx-deck-foot { display: flex; align-items: center; gap: 10px; font-size: 12px; margin-top: 4px; }
-.hx-deck-receipt { color: var(--ink-2); }
-.hx-deck-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--ink-3); font-size: 14px; border: 1px dashed var(--line); border-radius: 20px; }
-/* The deck is a compact view in Hax's reply, not a dashboard panel. */
+
+/* The browser's status: a chip in the header and a compact view in Hax's turn, never a side pane. */
+.hx-browser-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 250px; padding: 4px 9px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; color: var(--ink-2); background: var(--sunk); }
+.hx-browser-chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); }
+.hx-browser-chip.working .dot { background: var(--accent); animation: hx-pulse 1.4s ease-in-out infinite; }
+.hx-browser-chip.waiting .dot, .hx-browser-chip.blocked .dot, .hx-browser-chip.stopped .dot { background: #e0a63a; }
+.hx-browser-chip-host { font-weight: 600; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hx-browser-chip-action { color: var(--ink-3); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hx-bview { margin: 10px 0 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); overflow: hidden; }
+.hx-bview-head { width: 100%; display: flex; align-items: center; gap: 8px; padding: 11px 14px; background: none; border: 0; color: var(--ink); text-align: left; cursor: pointer; }
+.hx-bview-head .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); }
+.hx-bview.working .hx-bview-head .dot { background: var(--accent); animation: hx-pulse 1.4s ease-in-out infinite; }
+.hx-bview.waiting .hx-bview-head .dot, .hx-bview.blocked .hx-bview-head .dot, .hx-bview.stopped .hx-bview-head .dot { background: #e0a63a; }
+.hx-bview-title { font-size: 13px; font-weight: 700; }
+.hx-bview-host { font-size: 13px; color: var(--ink-3); }
+.hx-bview-state { font-size: 12px; color: var(--ink-2); }
+.hx-bview-now { padding: 0 14px 10px 30px; font-size: 12px; color: var(--ink-2); }
+.hx-bview-body { border-top: 1px solid var(--line); padding: 10px 14px 12px; }
+.hx-bview-page { font-size: 12px; color: var(--ink-2); overflow-wrap: anywhere; }
+.hx-bview-meta { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 8px; font-size: 11px; color: var(--ink-3); }
+.hx-bview-meta .bad, .hx-bview-error, .hx-bview-ok.bad { color: #e06a5a; }
+.hx-bview-actions { display: grid; gap: 4px; }
+.hx-bview-action { display: flex; align-items: center; gap: 7px; font-size: 12px; min-width: 0; }
+.hx-bview-ok { width: 6px; height: 6px; border-radius: 50%; background: #5aa77a; flex: none; }
+.hx-bview-action-label { color: var(--ink-2); }
+.hx-bview-action-detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+.hx-bview-error { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@keyframes hx-pulse { 50% { opacity: .35; } }
+
+/* The waiting deck: compact, one card on top, and a foot that sits on one line. */
+.hx-deck { margin: 2px 0 16px; }
 .hx-deck .dk { height: 224px; margin: 8px 0 2px; }
 .hx-deck .dk-card { min-height: 196px; padding: 18px 20px 14px; }
 .hx-deck .dk-co { font-size: 20px; }
+.hx-deck-foot { display: flex; align-items: center; gap: 12px; font-size: 12px; margin-top: 4px; }
+.hx-deck-foot .grow { flex: 1; }
+.hx-deck-receipt { color: var(--ink-2); }
 .hx-deck-empty-line { display: flex; align-items: center; gap: 8px; color: var(--ink-3); font-size: 14px; padding: 10px 2px 6px; }

@@ -36,6 +36,7 @@ function Item({ it, n, onAnswer }) {
   if (it.kind === 'you') return <motion.div {...enter} className="hx-you"><span>{it.text}</span></motion.div>
   if (it.kind === 'action') return <motion.div {...delay}><Action it={it} /></motion.div>
   if (it.kind === 'live') return <motion.div {...delay}><Live it={it} /></motion.div>
+  if (it.kind === 'browser') return <motion.div {...delay}><BrowserView status={it.browser} /></motion.div>
   if (it.kind === 'deck') return <motion.div {...delay}><Deck cards={it.cards} onAnswer={onAnswer} /></motion.div>
   if (it.kind === 'card') return <motion.div {...delay}><Card it={it} onAnswer={onAnswer} /></motion.div>
   return null
@@ -96,6 +97,52 @@ function Live({ it }) {
 
 
 /** Today's Waiting for you cards as the prototype's deck: one card on top, the rest behind, swipe or press. */
+
+/** What the extension is doing, as a compact view in Hax's turn: no picture, no second driver. */
+export function BrowserView({ status }) {
+  const [open, setOpen] = useState(status?.status === 'working' || status?.status === 'waiting' || status?.status === 'blocked' || status?.status === 'stopped')
+  if (!status?.active) return null
+  const label = status.status === 'working' ? 'Working' : status.status === 'waiting' ? 'Waiting for you' : status.status === 'blocked' ? 'Stopped' : status.status === 'stopped' ? 'Stopped by you' : 'Idle'
+  const actions = [...(status.actions ?? [])].reverse().slice(0, 7)
+  return (
+    <div className={`hx-bview ${status.status}`}>
+      <button type="button" className="hx-bview-head" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <span className="dot" />
+        <span className="hx-bview-title">Browser</span>
+        <span className="hx-bview-host">{status.host || 'HaxJobs'}</span>
+        <span className="grow" />
+        <span className="hx-bview-state">{label}</span>
+        <span className={`hx-chev${open ? ' open' : ''}`}><Icon name="chev" /></span>
+      </button>
+      <div className="hx-bview-now">{status.action?.label ?? 'No action yet'}{status.action?.detail ? <span className="muted"> · {status.action.detail}</span> : null}</div>
+      {open ? (
+        <div className="hx-bview-body">
+          {status.page?.url ? <div className="hx-bview-page">{status.page.url}</div> : null}
+          <div className="hx-bview-meta">
+            <span>{status.human ? 'Human pace' : 'Fast pace'}</span>
+            <span>{status.calls} calls</span>
+            <span>{status.pages || 0} pages</span>
+            {status.errors ? <span className="bad">{status.errors} errors</span> : null}
+            {status.action?.ms != null ? <span>{status.action.ms}ms</span> : null}
+          </div>
+          <div className="hx-bview-actions">
+            {actions.map((a, i) => (
+              <div className="hx-bview-action" key={`${a.at}-${i}`}>
+                <span className={`hx-bview-ok ${a.ok ? 'ok' : 'bad'}`} />
+                <span className="hx-bview-action-label">{a.label}</span>
+                {a.detail ? <span className="hx-bview-action-detail muted">{a.detail}</span> : null}
+                <span className="grow" />
+                <span className="muted">{a.ms != null ? `${a.ms}ms` : ''}</span>
+                {a.error ? <span className="hx-bview-error">{a.error}</span> : null}
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
 export function Deck({ cards = [], onAnswer }) {
   const [gone, setGone] = useState({})
   const [last, setLast] = useState(null)
