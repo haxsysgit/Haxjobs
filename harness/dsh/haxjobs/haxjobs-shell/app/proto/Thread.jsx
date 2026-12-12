@@ -21,7 +21,7 @@ export function Thread({ thread, onSend, onCard }) {
   return (
     <div className="hx-thread">
       <div className="hx-col" ref={col}>
-        {thread.items.map((it, n) => <Item key={`${thread.id}-${n}`} it={it} n={n} onAnswer={onCard} onSend={send} />)}
+        {thread.items.map((it, n) => <Item key={`${thread.id}-${n}`} it={it} n={n} onAnswer={onCard} onSend={send} activeDeck={n === thread.items.reduce((last, x, i) => (x.kind === 'view' && x.lang === 'deck' ? i : last), -1)} />)}
         {extra.map((it) => <Item key={it.key} it={it} n={0} />)}
         <div ref={end} style={{ height: 1 }} />
       </div>
@@ -30,7 +30,7 @@ export function Thread({ thread, onSend, onCard }) {
   )
 }
 
-function Item({ it, n, onAnswer, onSend }) {
+function Item({ it, n, onAnswer, onSend, activeDeck = true }) {
   const delay = { ...enter, transition: { ...enter.transition, delay: Math.min(n, 12) * 0.03 } }
   if (it.kind === 'say') return <motion.p {...delay} className="hx-say" data-tell>{it.text}</motion.p>
   if (it.kind === 'time') return <motion.div {...delay} className="hx-time">{it.text}</motion.div>
@@ -38,7 +38,7 @@ function Item({ it, n, onAnswer, onSend }) {
   if (it.kind === 'action') return <motion.div {...delay}><Action it={it} /></motion.div>
   if (it.kind === 'live') return <motion.div {...delay}><Live it={it} /></motion.div>
   if (it.kind === 'browser') return <motion.div {...delay}><BrowserView status={it.browser} /></motion.div>
-  if (it.kind === 'view') return <motion.div {...delay}><FenceView it={it} onAnswer={onAnswer} onSend={onSend} /></motion.div>
+  if (it.kind === 'view') return <motion.div {...delay}><FenceView it={it} onAnswer={onAnswer} onSend={onSend} active={activeDeck} /></motion.div>
   if (it.kind === 'deck') return <motion.div {...delay}><Deck cards={it.cards} onAnswer={onAnswer} /></motion.div>
   if (it.kind === 'card') return <motion.div {...delay}><Card it={it} onAnswer={onAnswer} /></motion.div>
   return null
@@ -145,10 +145,11 @@ export function BrowserView({ status }) {
   )
 }
 
-function FenceView({ it, onAnswer, onSend }) {
+function FenceView({ it, onAnswer, onSend, active = true }) {
   const nav = useNavigate()
   const ids = String(it.code ?? '').split(/\s+/).filter((x) => /^\d{4}-\d{2}-\d{2}-/.test(x))
   if (it.lang === 'deck') {
+    if (!active) return null
     const cards = (today.items ?? []).filter((x) => x.kind === 'card')
     const chosen = !it.code || it.code === 'today' ? cards : cards.filter((x) => ids.includes(x.app_id) || ids.includes(x.id))
     return <Deck cards={chosen} onAnswer={onAnswer} />
