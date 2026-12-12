@@ -13080,7 +13080,7 @@ function threadItems({ order = [], node = () => void 0, running = false, staticT
     if (n.kind === "assistant" || n.kind === "assistant-step" || n.kind === "message" && n.data?.role === "assistant") {
       const lists2 = [n.data?.blocks, n.data?.message?.blocks, n.data?.message?.content, n.data?.content];
       const blocks = lists2.find((x) => Array.isArray(x) && x.length) ?? [];
-      const text = blocks.map((b) => b?.kind === "text" ? b.text : b?.type === "text" ? b.text : b?.text).filter(Boolean).join("\n").trim();
+      const text = blocks.map((b) => b?.kind === "text" ? b.text : b?.type === "text" ? b.text : "").filter(Boolean).join("\n").trim();
       if (text) items.push(...deckParts(text));
       continue;
     }

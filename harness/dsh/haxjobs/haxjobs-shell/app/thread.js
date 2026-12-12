@@ -93,7 +93,7 @@ export function threadItems({ order = [], node = () => undefined, running = fals
     if (n.kind === 'assistant' || n.kind === 'assistant-step' || (n.kind === 'message' && n.data?.role === 'assistant')) {
       const lists = [n.data?.blocks, n.data?.message?.blocks, n.data?.message?.content, n.data?.content]
       const blocks = lists.find((x) => Array.isArray(x) && x.length) ?? []
-      const text = blocks.map((b) => (b?.kind === 'text' ? b.text : b?.type === 'text' ? b.text : b?.text)).filter(Boolean).join('\n').trim()
+      const text = blocks.map((b) => (b?.kind === 'text' ? b.text : b?.type === 'text' ? b.text : '')).filter(Boolean).join('\n').trim()
       if (text) items.push(...deckParts(text))
       continue
     }
