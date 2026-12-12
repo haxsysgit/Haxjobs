@@ -16,8 +16,14 @@ export function LiveThread({ thread, browser = null, useChat, useSession, inputA
     try { inputActions.setDraft(text); inputActions.submit() } catch (e) { console.warn('haxjobs: the composer could not send', e) }
   }
   const onCard = (it, answer) => {
+    const a = String(answer?.label ?? answer ?? '').toLowerCase()
+    if (answer?.op?.name) {
+      const call = op({ op: answer.op.name, ...answer.op }).then((out) => { if (answer.op.name === 'walk_application') onWalk?.(it, out) }).catch((e) => console.warn('haxjobs: could not run the answer', e))
+      void call.then(() => onRefresh?.()).catch(() => {})
+      return
+    }
+    if (answer?.reply) { onSend(answer.reply); return }
     if (!it?.app_id) return
-    const a = String(answer).toLowerCase()
     const call = /get it ready|send|go ahead|apply/.test(a)
       ? op({ op: 'walk_application', app_id: it.app_id }).then((out) => onWalk?.(it, out)).catch((e) => console.warn('haxjobs: could not prepare the role', e))
       : /not this|never/.test(a)

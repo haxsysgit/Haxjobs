@@ -171,14 +171,24 @@ function FenceView({ it, onAnswer, onSend, active = true }) {
   return <pre className="hx-fence-code">{it.code}</pre>
 }
 
+const DECK_KEY = 'haxjobs.deck.v2'
+const dayKey = () => new Date().toISOString().slice(0, 10)
+const readGone = () => {
+  try { const all = JSON.parse(globalThis.localStorage?.getItem(DECK_KEY) ?? '{}'); return all[dayKey()] ?? {} } catch { return {} }
+}
+const writeGone = (gone) => {
+  try { const all = JSON.parse(globalThis.localStorage?.getItem(DECK_KEY) ?? '{}'); all[dayKey()] = gone; globalThis.localStorage?.setItem(DECK_KEY, JSON.stringify(all)) } catch {}
+}
+
 export function Deck({ cards = [], onAnswer }) {
-  const [gone, setGone] = useState({})
+  const [gone, setGone] = useState(readGone)
   const [last, setLast] = useState(null)
   const left = cards.filter((c) => !gone[c.id])
-  const answer = (it, a) => {
-    setGone((g) => ({ ...g, [it.id]: true }))
-    setLast({ it, a })
-    onAnswer?.(it, a)
+  const answer = (it, choice) => {
+    const next = { ...gone, [it.id]: true }
+    setGone(next); writeGone(next)
+    setLast({ it, label: choice?.label ?? String(choice) })
+    onAnswer?.(it, choice)
   }
   return (
     <div className="hx-deck">
@@ -186,7 +196,7 @@ export function Deck({ cards = [], onAnswer }) {
         <AnimatePresence>
           {left.slice(0, 4).reverse().map((it, i, arr) => {
             const depth = arr.length - 1 - i
-            return <DeckCard key={it.id} it={it} depth={depth} top={depth === 0} onAnswer={(a) => answer(it, a)} />
+            return <DeckCard key={it.id} it={it} depth={depth} top={depth === 0} onAnswer={(choice) => answer(it, choice)} />
           })}
         </AnimatePresence>
         {!left.length && <div className="hx-deck-empty"><Icon name="check" /><span>That's all for now. I will bring the next one here.</span></div>}
@@ -194,7 +204,7 @@ export function Deck({ cards = [], onAnswer }) {
       <div className="hx-deck-foot">
         <span className="muted">{left.length ? `${left.length} waiting` : 'Waiting for you'}</span>
         <span className="grow" />
-        {last ? <span className="hx-deck-receipt">{last.it.company ?? last.it.title ?? 'Card'}: {last.a}</span> : <span className="muted">Swipe right for the first answer, left for the second</span>}
+        {last ? <span className="hx-deck-receipt">{last.it.company ?? last.it.title ?? 'Card'}: {last.label}</span> : <span className="muted">Swipe right for the first answer, left for the second</span>}
       </div>
     </div>
   )
@@ -204,41 +214,38 @@ function DeckCard({ it, depth, top, onAnswer }) {
   const nav = useNavigate()
   const x = useMotionValue(0)
   const y = useMotionValue(0)
-  const rotate = useTransform(x, [-240, 240], [-7, 7])
+  const rotate = useTransform(x, [-240, 240], [-6, 6])
   const yes = useTransform(x, [30, 120], [0, 1])
   const no = useTransform(x, [-120, -30], [1, 0])
-  const [out, setOut] = useState(false)
   const [peek, setPeek] = useState(false)
-  const answers = it.answers ?? ['Send it', 'Later', 'Not this one']
-  const fly = (a, how) => {
-    if (out) return
-    setOut(true)
-    const to = how === 'right' ? { x: 540 } : how === 'left' ? { x: -540 } : { y: 430 }
-    if (to.x) animate(x, to.x, { duration: 0.26, ease: [0.2, 0.7, 0.2, 1] })
-    else animate(y, to.y, { duration: 0.26, ease: [0.2, 0.7, 0.2, 1] })
-    setTimeout(() => onAnswer(a), 220)
-  }
-  const pick = (a, n) => fly(a, n === 0 ? 'right' : 'left')
+  const moved = useRef(false)
+  const choices = (it.choices ?? it.answers ?? ['Open']).map((a) => (typeof a === 'string' ? { label: a } : a))
+  const label = (a) => a?.label ?? String(a ?? '')
+  const pick = (choice) => onAnswer?.(choice)
   useEffect(() => {
-    if (!top || out) return undefined
-    const k = (e) => { if (e.key === 'ArrowRight') fly(answers[0], 'right'); if (e.key === 'ArrowLeft') fly(answers[1] ?? 'Not now', 'left') }
+    if (!top) return undefined
+    const k = (e) => { if (e.key === 'ArrowRight') pick(choices[0]); if (e.key === 'ArrowLeft') pick(choices[1] ?? choices[0]) }
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
   })
   return (
-    <motion.div className="dk-slot" style={{ zIndex: out ? 0 : 10 - depth, pointerEvents: top && !out ? 'auto' : 'none', opacity: out ? 0 : undefined }}
+    <motion.div className="dk-slot" style={{ zIndex: 10 - depth, pointerEvents: top ? 'auto' : 'none' }}
       initial={{ scale: 0.94, opacity: 0, y: 16 }}
       animate={{ scale: 1 - depth * 0.035, opacity: 1 - depth * 0.14, y: depth * 10 }}
       transition={{ type: 'spring', stiffness: 380, damping: 32 }}>
       <motion.div className="dk-card" style={{ x, y, rotate }}
-        drag={top && !out} dragSnapToOrigin dragElastic={0.6}
+        drag={top} dragSnapToOrigin dragElastic={0.6}
+        onDragStart={() => { moved.current = true }}
         onDragEnd={(e, info) => {
-          if (info.offset.x > 110 || info.velocity.x > 600) fly(answers[0], 'right')
-          else if (info.offset.x < -110 || info.velocity.x < -600) fly(answers[1] ?? 'Later', 'left')
+          if (info.offset.x > 110 || info.velocity.x > 600) pick(choices[0])
+          else if (info.offset.x < -110 || info.velocity.x < -600) pick(choices[1] ?? choices[0])
+          else animate(x, 0, { duration: 0.18 })
+          setTimeout(() => { moved.current = false }, 50)
         }}
-        onClick={() => it.to && nav(it.to)} onHoverStart={() => top && setPeek(true)} onHoverEnd={() => setPeek(false)}>
-        <motion.span className="dk-tag yes" style={{ opacity: yes }}>{answers[0]}</motion.span>
-        <motion.span className="dk-tag no" style={{ opacity: no }}>{answers[1] ?? 'Not now'}</motion.span>
+        onClick={() => { if (!moved.current && it.to) nav(it.to) }}
+        onHoverStart={() => top && setPeek(true)} onHoverEnd={() => setPeek(false)}>
+        <motion.span className="dk-tag yes" style={{ opacity: yes }}>{label(choices[0])}</motion.span>
+        <motion.span className="dk-tag no" style={{ opacity: no }}>{label(choices[1] ?? choices[0])}</motion.span>
         <div className="row" style={{ marginBottom: 6 }}><span className="dot" /><span className="label grow">{it.label ?? 'Waiting for you'}</span><span className="muted" style={{ fontSize: 12, textAlign: 'right' }}>{it.posted_at || it.first_seen_at ? `Seen ${new Date(it.posted_at || it.first_seen_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : it.when}</span></div>
         <div className="dk-co">{it.company ?? it.title}{it.url ? <a className="dk-ext" href={it.url} target="_blank" rel="noreferrer noopener" onClick={(e) => e.stopPropagation()} aria-label="Open the advert"><Icon name="external" size={14} /></a> : null}</div>
         <div className="dk-role">{it.role ?? it.sub}</div>
@@ -251,7 +258,7 @@ function DeckCard({ it, depth, top, onAnswer }) {
           )}
         </AnimatePresence>
         <div className="dk-btns">
-          {answers.map((a, n) => <button key={a} className={`btn small ${n === 0 ? 'primary' : n === answers.length - 1 ? 'quiet' : ''}`} onClick={(e) => { e.stopPropagation(); pick(a, n) }}>{a}</button>)}
+          {choices.slice(0, 2).map((choice, n) => <button key={label(choice)} className={`btn small ${n === 0 ? 'primary' : 'quiet'}`} onClick={(e) => { e.stopPropagation(); pick(choice) }}>{label(choice)}</button>)}
         </div>
       </motion.div>
     </motion.div>

@@ -91,8 +91,8 @@ html, body { height: 100%; }
 .dk-ext:hover { color: var(--blue-text); }
 .dk-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 9px; font-size: 11.5px; color: var(--ink-3); }
 .dk-meta .dk-score { color: var(--blue-text); border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; }
-.hx-deck .dk { height: 270px; }
-.hx-deck .dk-card { min-height: 242px; }
+.hx-deck .dk { height: 240px; }
+.hx-deck .dk-card { min-height: 214px; }
 
 /* Roles: the list of what Hax has read, classified by the lines in the model, with the advert beside it. */
 .hx-roles { padding-bottom: 24px; }
@@ -132,3 +132,8 @@ html, body { height: 100%; }
 
 .hx-roles-tabs .hx-tab { white-space: nowrap; flex: none; }
 .hx-roles-split { grid-template-columns: minmax(300px, 1fr) minmax(360px, 1.15fr); }
+
+/* Swipe tags sit across the card, clear of the label row. */
+.dk-tag { top: 46%; font-size: 12px; padding: 3px 8px; background: var(--paper); }
+.dk-tag.yes { right: 14px; }
+.dk-tag.no { left: 14px; }
