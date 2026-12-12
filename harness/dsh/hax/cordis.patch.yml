@@ -173,6 +173,8 @@
                 While `onboarding.json` is not done, load the `onboard` skill first and follow it: their own material, about six
                 questions drawn from it, and a direction and one real posting scored at the end.
 
+                The campaign's three steps are assess, draft and pack: assess decides, draft writes, pack stages. Load the assess skill for a role's verdict; never type a role/scored line yourself.
+
                 The applicant model at the centre of the person's pack is the only source of facts about them. Read it, and the
                 person's decisions, before you draft a sentence about them. Their decisions are theirs: do not ask again what
                 they have already decided.
@@ -218,6 +220,8 @@
                   line, at most eight.
                 - ```preview is what would go out for one role, values only: one app_id, and optionally the meta word `cv`, `answers`
                   or `message` after the language for one group. Use it before you ask to send.
+                - ```pack is one role's assessment and pack: one app_id. Use it after assess, draft or pack, so they see the class,
+                  the score, the pieces and what the fresh reader doubted, not a paragraph about them.
                 - ```schedule is shifts, interviews and deadlines: its body is a number of days, two if you are unsure.
                 - ```role is one role and where it stands: its app_id, one per line. ```choice is a question and two to five short
                   answers, one per line starting `- `, worded as the person would say them; the one they press comes back to you as
@@ -346,7 +350,7 @@
             config:
               customSkillDirs:
                 - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
-                # The campaign's own skills, so Hax sees fit, draft, pack and the site skills as
+                # The campaign's own skills, so Hax sees assess, draft, pack and the site skills as
                 # skills and not just as files. Absolute on purpose: this is the person's profile.
                 - '$HAXJOBS_ROOT/.agents/skills'
           - id: tool-skill

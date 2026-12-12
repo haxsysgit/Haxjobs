@@ -35,7 +35,7 @@ test('one Hax preset, first in a new session, with the Creator tool set', () => 
   }
 })
 
-test('the campaign skills folder is on the skill loader, so Hax sees fit, draft and pack', () => {
+test('the campaign skills folder is on the skill loader, so Hax sees assess, draft and pack', () => {
   const from = PATCH.indexOf('id: skill-filesystem')
   const to = PATCH.indexOf('id: tool-skill')
   assert.ok(from >= 0 && to > from, 'the skill loader row is present')

@@ -62,7 +62,7 @@ test('a page without job data is saved from its text, navigation left out', asyn
   assert.ok(!r.text.includes('Login') && !r.text.includes('Cookies'))
 })
 
-test('save writes posting.md in the shape fit and the source check read, and keeps a saved copy', async () => withRoot(async (root, m) => {
+test('save writes posting.md in the shape assess and the source check read, and keeps a saved copy', async () => withRoot(async (root, m) => {
   const html = `<html><body><h1>Kitchen Porter</h1><ul>${DUTIES}</ul></body></html>`
   const url = 'https://jobs.ocs.com/vacancies/68947/kp.html'
   const app = '2026-11-26-ocs-kitchen-porter-68947'

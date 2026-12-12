@@ -57,13 +57,20 @@ export const baseVariant = (v) => {
 export const POSITIVE = new Set(['intro_call', 'screen', 'interview', 'task', 'offer'])
 const DAY = 864e5
 const dayOf = (s) => Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T00:00:00Z` : s)
+const scoreBand = (n) => n === null || n === undefined ? 'unknown' : n >= 70 ? '70+' : n >= 60 ? '60-69' : n >= 45 ? '45-59' : 'under 45'
+const weekOf = (date) => {
+  const d = new Date(`${date}T00:00:00Z`)
+  if (Number.isNaN(d.getTime())) return 'unknown'
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7))
+  return d.toISOString().slice(0, 10)
+}
 
 /** One row per sent application: what was chosen, and what came back. */
-export function sentRows(events, { profileOf = null, inbox = null } = {}) {
+export function sentRows(events, { profileOf = null, inbox = null, roleInfo = null } = {}) {
   const by = new Map()
   for (const e of effective(events)) {
     const r = by.get(e.app_id) ?? { app_id: e.app_id, replies: [] }
-    if (e.event === 'role/scored') { r.track ??= e.track; r.profile = e.profile ?? r.profile; r.role ??= e.role; r.source_verdict = e.source_verdict ?? r.source_verdict; r.city = e.city ?? r.city; r.found_via = e.found_via ?? r.found_via; r.url ??= e.url }
+    if (e.event === 'role/scored') { r.track ??= e.track; r.profile = e.profile ?? r.profile; r.role ??= e.role; r.source_verdict = e.source_verdict ?? r.source_verdict; r.city = e.city ?? r.city; r.found_via = e.found_via ?? r.found_via; r.url ??= e.url; r.class = e.class ?? r.class; r.score = e.score ?? r.score }
     if (e.event === 'application/staged') { r.track = e.track ?? r.track; r.profile = e.profile ?? r.profile; r.cv_variant = baseVariant(e.cv_variant) }
     if (e.event === 'application/submitted') Object.assign(r, { sent: true, sent_at: e.submitted_at ?? e.ts.slice(0, 10), treatment: e.treatment, source: e.source })
     if (e.event === 'response/received') r.replies.push({ kind: e.kind, at: e.received_at ?? e.ts.slice(0, 10) })
@@ -72,16 +79,19 @@ export function sentRows(events, { profileOf = null, inbox = null } = {}) {
     by.set(e.app_id, r)
   }
   return [...by.values()].filter((r) => r.sent).map((r) => {
+    const extra = roleInfo ? roleInfo(r.app_id) ?? {} : {}
     const real = r.replies.filter((x) => x.kind !== 'acknowledged' && x.kind !== 'no_response').sort((a, b) => (a.at < b.at ? -1 : 1))
     const first = real[0]
     // Plan 013.5 A4: the employment profile and its kind, read from the line, its track or its title
     const p = profileOf ? profileOf({ profile: r.profile ?? null, track: r.track ?? null, role: r.role ?? '' }) : { profile: null, kind: null }
     return {
       app_id: r.app_id, kind: p.kind ?? 'unknown', profile: p.profile ?? 'unknown', track: r.track ?? 'unknown', treatment: r.treatment ?? 'unknown', source: r.source ?? 'unknown', cv_variant: r.cv_variant ?? 'unknown',
+      class: r.class ?? extra.class ?? 'unknown', score: r.score ?? extra.score ?? null, score_band: scoreBand(r.score ?? extra.score),
+      lead_detail: extra.lead_detail ?? 'unknown', piece_route: extra.piece_route ?? 'unknown', reader_verdict: extra.reader_verdict ?? 'unknown', cv_order: extra.cv_order ?? 'unknown',
       // Plan 012: the posting check and the place, from the role/scored line; roles scored before 2026-11-16 have neither
       source_verdict: r.source_verdict ?? 'not checked', city: r.city ?? 'not recorded',
       found_via: foundViaOf({ found_via: r.found_via, source: r.source, url: r.url }, inbox),
-      sent_at: r.sent_at, acknowledged: r.replies.some((x) => x.kind === 'acknowledged'), replied: Boolean(first),
+      sent_at: r.sent_at, week: weekOf(r.sent_at), acknowledged: r.replies.some((x) => x.kind === 'acknowledged'), replied: Boolean(first),
       positive: r.replies.some((x) => POSITIVE.has(x.kind)) || r.outcome === 'offer',
       interviewed: r.replies.some((x) => x.kind === 'interview'),
       rejected: r.replies.some((x) => x.kind === 'rejection') || r.outcome === 'rejection',
@@ -107,10 +117,10 @@ function summarise(rows) {
 export const KEEP_OR_DROP_MIN = 8
 
 /** The report: the whole campaign, then each grouping. */
-export function report(events, { profileOf = null, inbox = null } = {}) {
-  const rows = sentRows(events, { profileOf, inbox }).map((r) => ({ ...r, kind_found_via: `${r.kind} / ${r.found_via}` }))
+export function report(events, { profileOf = null, inbox = null, roleInfo = null } = {}) {
+  const rows = sentRows(events, { profileOf, inbox, roleInfo }).map((r) => ({ ...r, kind_found_via: `${r.kind} / ${r.found_via}` }))
   const groups = {}
-  for (const key of [...(profileOf ? ['kind', 'profile'] : []), 'track', 'treatment', 'source', 'cv_variant', 'source_verdict', 'city', 'found_via', ...(profileOf ? ['kind_found_via'] : [])]) {
+  for (const key of [...(profileOf ? ['kind', 'profile'] : []), 'class', 'score_band', 'track', 'treatment', 'source', 'cv_variant', 'source_verdict', 'city', 'found_via', 'lead_detail', 'piece_route', 'reader_verdict', 'cv_order', ...(profileOf ? ['kind_found_via'] : [])]) {
     const g = new Map()
     for (const r of rows) g.set(r[key], [...(g.get(r[key]) ?? []), r])
     groups[key] = [...g.entries()].map(([value, rs]) => ({ value, ...summarise(rs) })).sort((a, b) => b.sent - a.sent)
@@ -118,16 +128,31 @@ export function report(events, { profileOf = null, inbox = null } = {}) {
   // hands-on and career ways in are judged apart, since a hands-on reply says nothing about a career source
   const keep_or_drop = groups[profileOf ? 'kind_found_via' : 'found_via']
     .filter((g) => !String(g.value).includes('not recorded') && g.sent >= KEEP_OR_DROP_MIN && g.positive === 0)
-  return { all: summarise(rows), groups, keep_or_drop, target_positive_rate: 15 }
+  // Plan 015 C7: per week, replies by the lead detail, the piece route, the reader's verdict and the CV order.
+  const C7 = ['lead_detail', 'piece_route', 'reader_verdict', 'cv_order']
+  const weeks = new Map()
+  for (const row of rows) weeks.set(row.week, [...(weeks.get(row.week) ?? []), row])
+  const weekly = [...weeks.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1)).map(([week, rs]) => ({
+    week, all: summarise(rs),
+    groups: Object.fromEntries(C7.map((key) => { const g = new Map(); for (const r of rs) g.set(r[key], [...(g.get(r[key]) ?? []), r]); return [key, [...g.entries()].map(([value, list]) => ({ value, ...summarise(list) }))] })),
+  }))
+  return { all: summarise(rows), groups, weekly, keep_or_drop, target_positive_rate: 15 }
 }
 
-const LABEL = { found_via: 'how it was found', kind_found_via: 'kind of work and how it was found' }
+const LABEL = { found_via: 'how it was found', kind_found_via: 'kind of work and how it was found', score_band: 'score band', lead_detail: 'lead detail', piece_route: 'piece route', reader_verdict: 'reader verdict', cv_order: 'CV order' }
 
 export function asReportText(r) {
   const row = (label, s) => `  ${label.padEnd(34)} sent ${String(s.sent).padStart(3)}  ack ${String(s.acknowledged).padStart(3)}  replied ${String(s.replied).padStart(3)}  positive ${String(s.positive).padStart(3)} (${s.positive_rate}%)  interviews ${String(s.interviews).padStart(3)}  rejected ${String(s.rejected).padStart(3)}  silent ${String(s.silent).padStart(3)}  median days ${s.median_days_to_reply ?? '-'}`
   const lines = ['Sent applications and what came back (positive: a call, task, interview or offer).', row('all', r.all),
     `  target positive rate ${r.target_positive_rate}% (targeting §8)`]
   for (const [key, list] of Object.entries(r.groups)) { lines.push(`By ${LABEL[key] ?? key}:`); for (const g of list) lines.push(row(String(g.value), g)) }
+  if (r.weekly?.length) {
+    lines.push('By week (the week the application was sent):')
+    for (const w of r.weekly) {
+      lines.push(`  week of ${w.week}`, row('all', w.all))
+      for (const [key, list] of Object.entries(w.groups)) { lines.push(`  by ${LABEL[key] ?? key}:`); for (const g of list) lines.push('  ' + row(String(g.value), g)) }
+    }
+  }
   if (r.keep_or_drop?.length) lines.push(`Keep or drop (${KEEP_OR_DROP_MIN} or more sent, no positive reply; the owner decides): ${r.keep_or_drop.map((g) => `${g.value} (${g.sent} sent)`).join(', ')}`)
   if (r.all.silent > r.all.sent / 2) lines.push('More than half have nothing recorded: read mail first (hj mail sync, review, propose), or these numbers mislead.')
   return lines.join('\n')

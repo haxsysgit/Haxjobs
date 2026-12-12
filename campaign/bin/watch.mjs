@@ -83,7 +83,7 @@ async function readBoard(c) {
 }
 
 for (const j of fresh) if (j.ats === 'ashby') j.knockouts = await knockouts(j.slug, j.jobId)
-// Plan 012: a verdict per role from what the feed says (the employer's check and the age); fit reads the full posting.
+// Plan 012: a verdict per role from what the feed says (the employer's check and the age); assess reads the full posting.
 const employers = load(join(root, 'campaign/sites/employers.json'), { employers: [] }).employers
 const norm = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '')
 const today = new Date(now).toISOString().slice(0, 10)

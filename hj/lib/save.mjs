@@ -85,7 +85,7 @@ export function listSaved(root, { now = new Date() } = {}) {
 /** What to do with a saved role when the owner comes back to it. */
 export function savedStep(id, e, r) {
   if (e.kind === 'mid_fill') return `half filled${e.filled_at ? ` ${String(e.filled_at).slice(0, 16)}` : ''}: continue with hj refill ${id}, then Submit when the owner names it`
-  if (r.verdict === null) return 'saved before it was scored: fit it first'
+  if (r.verdict === null) return 'saved before it was scored: assess it first'
   if (r.verdict === 'SKIP') return 'scored SKIP, saved anyway: ask the owner before drafting'
   return `${r.verdict}: draft and pack it (draft skill, then hj pack ${id})`
 }

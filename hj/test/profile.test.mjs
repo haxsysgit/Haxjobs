@@ -159,7 +159,7 @@ test('A2: the ranking says which words matched, and flags a close call', () => {
   assert.ok(r.ranked.find((x) => x.id === 'software').title_hits.includes('software engineer'))
   assert.equal(typeof r.close, 'boolean')
   const tie = route(loadProfiles(REAL), { title: 'Data Analyst, AI Evaluation', text: 'SQL reporting on our LLM evals and agent prompts.' })
-  assert.equal(tie.close, true, 'two profiles near each other: fit reads and decides')
+  assert.equal(tie.close, true, 'two profiles near each other: assess reads and decides')
   assert.match(asRouteText(r), /ai-agents.*office/)
 })
 
@@ -199,7 +199,7 @@ test('A2: hj profile route on the command line, from a posting file', () => {
   assert.equal(JSON.parse(app).pick, null)
 })
 
-test('A2: on the saved postings fit already scored, the route agrees with fit on the kind every time and on the profile most times', () => {
+test('A2: on the saved postings assess already scored, the route agrees with assess on the kind every time and on the profile most times', () => {
   const p = loadProfiles(REAL)
   const lines = readFileSync(join(REAL, 'campaign', 'timeline.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).filter((e) => e.event === 'role/scored' && e.track)
   const last = new Map(lines.map((e) => [e.app_id, e]))
@@ -221,7 +221,7 @@ test('A2: on the saved postings fit already scored, the route agrees with fit on
   assert.ok(same / n >= 0.75, `profile agrees on ${same} of ${n}; misses:\n${misses.join('\n')}`)
 })
 
-// ---- A3: the hands-on gates as a command. Code decides from the facts fit reads in the posting. Written before the code.
+// ---- A3: the hands-on gates as a command. Code decides from the facts assess reads in the posting. Written before the code.
 import { gate, asGateText } from '../lib/profile.mjs'
 
 const at = (r, name) => r.gates.find((g) => g.gate === name)

@@ -46,7 +46,7 @@ metadata:
    watch tower: no relevant employer used them on 2026-11-05.
 4. **No feed** (HiBob answered 401, JazzHR redirected, employers' own pages): read the careers page in
    the browser at normal pace.
-5. **One posting's full text and form questions, for fit** (proven 2026-11-05 on 19 roles, no browser):
+5. **One posting's full text and form questions, for assess** (proven 2026-11-05 on 19 roles, no browser):
    - Greenhouse: `boards-api.greenhouse.io/v1/boards/<b>/jobs/<id>?questions=true` (`content` is
      HTML-escaped HTML; `questions` lists the form, sponsorship questions included).
    - Ashby: the board feed with `?includeCompensation=true` gives `descriptionPlain` and pay; the form comes

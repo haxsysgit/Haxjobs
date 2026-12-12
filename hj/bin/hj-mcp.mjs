@@ -490,12 +490,12 @@ const TOOLS = [
   },
   {
     name: 'posting_gates',
-    description: "The right-to-work, Graduate route, security clearance and UK residence gates, read from a posting's own sentences by code (Plan 013.5 B; fit step 4). fail: a sentence requires what the person does not have (SKIP, naming it). flag: the words without a requirement (form options, a mention) or a question about sponsorship in the future: read and decide. pass: nothing found. Give app_id for its saved posting.md, or the text. With profile, it also runs the recruiter-side seniority check (Plan 014 S5) and adds a seniority result: the years asked, the person's years for that profile, and the sentence it read.",
+    description: "The right-to-work, Graduate route, security clearance and UK residence gates, read from a posting's own sentences by code (Plan 013.5 B; the assess gates). fail: a sentence requires what the person does not have (SKIP, naming it). flag: the words without a requirement (form options, a mention) or a question about sponsorship in the future: read and decide. pass: nothing found. Give app_id for its saved posting.md, or the text. With profile, it also runs the recruiter-side seniority check (Plan 014 S5) and adds a seniority result: the years asked, the person's years for that profile, and the sentence it read.",
     inputSchema: { type: 'object', properties: { app_id: appId, text: { type: 'string', description: 'The posting text, instead of app_id' }, profile: { type: 'string', description: "A profile id from hj profile list, for the seniority check" } } },
   },
   {
     name: 'posting_save',
-    description: "Saves a posting as <role folder>/posting.md before fit reads it (postings disappear): the URL, the day, how it was read, the text unchanged. Ashby, Greenhouse, Lever and SmartRecruiters are read through their public API, other pages by their job data or text. A page drawn by script (Workday) is refused: read it with the browser's page_text and pass it as text. A saved posting is kept unless force (the old copy is moved aside).",
+    description: "Saves a posting as <role folder>/posting.md before assess reads it (postings disappear): the URL, the day, how it was read, the text unchanged. Ashby, Greenhouse, Lever and SmartRecruiters are read through their public API, other pages by their job data or text. A page drawn by script (Workday) is refused: read it with the browser's page_text and pass it as text. A saved posting is kept unless force (the old copy is moved aside).",
     inputSchema: { type: 'object', required: ['app_id', 'url'], properties: { app_id: appId, url: { type: 'string', description: 'The posting URL (the Source line)' }, text: { type: 'string', description: 'The posting text read in the browser, for a page drawn by script' }, force: { type: 'boolean' }, dry_run: dryRun } },
   },
   {

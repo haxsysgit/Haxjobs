@@ -1,7 +1,7 @@
-// Plan 013.5 B: the right-to-work and clearance gates in code (fit step 4; targeting §1). The posting's own sentences
+// Plan 013.5 B: the right-to-work and clearance gates in code (the assess gates; targeting §1). The posting's own sentences
 // decide: a requirement for long-term, permanent, indefinite, settled or unrestricted right to work, a Graduate route
 // not accepted, security clearance, or years of UK residence is a fail; the same words in a list of options, and
-// questions about sponsorship in the future, are flags for fit to read. Written before the code.
+// questions about sponsorship in the future, are flags for assess to read. Written before the code.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
@@ -78,7 +78,7 @@ test('time remaining: a required minimum longer than what is left fails; shorter
   assert.equal(postingGates('You must have at least 12 months remaining on your visa.', at).verdict, 'pass')
   assert.equal(postingGates('A minimum of 24 months left on your right to work is required.', at).verdict, 'fail')
   assert.equal(postingGates('Your visa must have at least 18 months validity remaining.', at).verdict, 'pass')
-  assert.equal(postingGates(serco).verdict, 'flag', 'without the date, fit reads it')
+  assert.equal(postingGates(serco).verdict, 'flag', 'without the date, assess reads it')
   assert.equal(postingGates('We have two years of remaining budget on this project.', at).verdict, 'pass', 'not about the visa')
 })
 
@@ -142,10 +142,10 @@ test('duration: a programme or contract that runs past the end date flags, and f
 test('duration: "able to work in the UK for the duration of the contract" is compared with the contract\'s end', () => {
   // Made up for the wording the task names.
   const req = 'You must be able to work in the UK for the duration of the contract.'
-  assert.equal(postingGates(req, RTW).verdict, 'flag', 'no length given: fit reads it')
+  assert.equal(postingGates(req, RTW).verdict, 'flag', 'no length given: assess reads it')
   assert.equal(postingGates(`This is a 12-month fixed-term contract. ${req}`, RTW).verdict, 'pass', 'ends inside the end date')
   assert.equal(postingGates(`This is a 24-month fixed-term contract. ${req}`, RTW).verdict, 'fail', 'ends after it')
-  assert.equal(postingGates('You must have the right to work in the UK for the duration of your employment.', RTW).verdict, 'flag', 'a permanent role: fit reads it')
+  assert.equal(postingGates('You must have the right to work in the UK for the duration of your employment.', RTW).verdict, 'flag', 'a permanent role: assess reads it')
 })
 
 test('right to work "without restrictions for the duration" of a programme is read (LSEG, 2026-11-05)', () => {

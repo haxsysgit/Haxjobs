@@ -5,7 +5,7 @@ description: Read Glassdoor UK at a human pace, read-only; this is the judgement
 
 # Glassdoor browse: read, never touch
 
-Read job searches and postings in human mode. Mark fit through the normal fit and save tools; never apply, save, sign in
+Read job searches and postings in human mode. Assess through the normal assess and save tools; never apply, save, sign in
 or write a review.
 
 ## When the run stops

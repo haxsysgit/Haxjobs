@@ -205,11 +205,11 @@ test('brief counts the open gaps, and the count falls when a gap is answered (Pl
   }
 })
 
-test('the fit skill asks at most two gaps for a role, and names the about path (content guard)', () => {
-  const file = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '.agents', 'skills', 'fit', 'SKILL.md')
+test('the assess skill asks at most two gaps for a role, and names the about path (content guard)', () => {
+  const file = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '.agents', 'skills', 'assess', 'SKILL.md')
   const text = readFileSync(file, 'utf8')
   assert.match(text, /Ask before you score\./)
   assert.match(text, /At most one or two questions/)
   assert.match(text, /Never ask more than two for one role/)
-  assert.match(text, /names the\s+model path its answer will fill in `about`/)
+  assert.match(text, /fills the model path its gap names in `about`/)
 })

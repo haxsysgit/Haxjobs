@@ -187,7 +187,7 @@ async function eployAll(board, opts = {}) {
   return all
 }
 
-// Rules a source can add beyond title and place: a minimum of hours a week (unknown hours stay in, fit reads the
+// Rules a source can add beyond title and place: a minimum of hours a week (unknown hours stay in, assess reads the
 // advert) and dropping roles that need a driving licence the person does not hold.
 export function keepJob(f, j) {
   if (f.min_hours && j.hours != null && j.hours < f.min_hours) return false

@@ -331,7 +331,7 @@ export { hostMatches }
  */
 export function checkSavedPosting(person, appId, opts = {}) {
   const file = join(person.applications, appId, 'posting.md')
-  if (!existsSync(file)) throw new Error(`hj source posting: no posting.md for ${appId} (fit step 3 saves it)`)
+  if (!existsSync(file)) throw new Error(`hj source posting: no posting.md for ${appId} (posting save writes it)`)
   const text = readFileSync(file, 'utf8')
   const scored = existsSync(person.timeline) ? readTimeline(person.timeline).events.filter(e => e.app_id === appId && e.event === 'role/scored').at(-1) : null
   const url = opts.url ?? scored?.url ?? postingUrl(text)

@@ -17,6 +17,8 @@ elsewhere, and the app sets `HJ_CODE` to it; `node "$HJ_CODE/hj/bin/hj.mjs" wher
 While `onboarding.json` is not done, load the `onboard` skill first and follow it: their own material, about six
 questions drawn from it, and a direction and one real posting scored at the end.
 
+The campaign's three steps are assess, draft and pack: assess decides, draft writes, pack stages. Load the assess skill for a role's verdict; never type a role/scored line yourself.
+
 The applicant model at the centre of the person's pack is the only source of facts about them. Read it, and the
 person's decisions, before you draft a sentence about them. Their decisions are theirs: do not ask again what
 they have already decided.

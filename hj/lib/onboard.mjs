@@ -37,7 +37,7 @@ export const STEPS = {
   reading: { step: 'Hax reads the material and drafts the model from it', tool: 'hj model add' },
   questions: { step: 'Hax asks about six questions, each from something you gave it', tool: 'onboard skill' },
   direction: { step: 'Keep or cut the kinds of work Hax proposes', tool: 'hj profile' },
-  first_score: { step: 'Hax scores one real posting with the model, in front of you', tool: 'fit skill' },
+  first_score: { step: 'Hax assesses one real posting with the model, in front of you', tool: 'assess skill' },
   done: null,
 }
 

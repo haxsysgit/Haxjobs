@@ -1,10 +1,10 @@
 // The posting gates (Plan 013.5 B): right to work, the Graduate route, security clearance and years of UK residence,
-// read from the posting's own sentences by code, so every model applies fit's rule the same way (fit step 4,
+// read from the posting's own sentences by code, so every model applies the assess rule the same way (the assess gates,
 // targeting §1). The person's right to work is time-limited (person/right-to-work.valid_until) and short of the
 // residence that clearance looks for (person/right-to-work.uk_residence).
 //   fail: a sentence that requires what the person does not have (SKIP, naming it)
 //   flag: the same words with no requirement (a list of form options, a mention), or a question about sponsorship in
-//         the future (the answer bank says Yes, true from October 2028, and a form may knock it out): fit reads it
+//         the future (the answer bank says Yes, true from October 2028, and a form may knock it out): assess reads it
 //   pass: nothing found. "Sponsorship is not available" passes: he needs none now.
 const REQUIRE = /\b(must|required|requires|requirement|need to|needs to|essential|only (consider|accept)|eligib\w*|mandatory|necessary|have to)\b/i
 const OPTION = /(\s[\/|]\s|\[ValueSelect\]|^\s*-\s*I (hold|am|currently)\b|\byes\s*\/\s*no\b)/i
@@ -16,7 +16,7 @@ const RULES = [
   { gate: 'right_to_work', re: /\b(unrestricted|permanent|indefinite|settled|long[- ]term)\s+(right\s+to\s+work|leave\s+to\s+remain|status|residen\w*)|\bILR\b|indefinite\s+leave|right\s+to\s+work[^.]{0,40}\bwithout\s+(any\s+)?restrictions?|restriction[- ]free\s+right\s+to\s+work/i,
     rule: 'long-term, permanent, indefinite, settled or unrestricted right to work: the person\'s is time-limited (person/right-to-work.valid_until)' },
   { gate: 'future_sponsorship', re: /sponsor\w*[^.?]{0,80}\b(now or in the future|in the future|future)\b|\b(now or in the future|in the future)\b[^.?]{0,80}sponsor/i, flagOnly: true,
-    rule: 'a question about sponsorship in the future: the answer bank says Yes (true from October 2028), and a form may knock that out; fit decides' },
+    rule: 'a question about sponsorship in the future: the answer bank says Yes (true from October 2028), and a form may knock that out; assess decides' },
 ]
 
 // A stated minimum of time left on the right to work ("at least two years remaining on your current visa"), compared
@@ -35,7 +35,7 @@ function timeRemaining(s, { validUntil, today } = {}) {
   const [n, unit] = m ? [m[1], m[2]] : [m2[2], m2[3]]
   const need = (NUM[n.toLowerCase()] ?? Number(n)) * (/^year/i.test(unit) ? 12 : 1)
   const have = validUntil && today ? monthsLeft(validUntil, today) : null
-  if (have === null) return { result: 'flag', rule: `needs ${need} months left on the right to work; the date was not given, so fit compares it with person/right-to-work.valid_until` }
+  if (have === null) return { result: 'flag', rule: `needs ${need} months left on the right to work; the date was not given, so assess compares it with person/right-to-work.valid_until` }
   if (need <= have) return null
   return { result: 'fail', rule: `needs ${need} months left on the right to work; the person has ${have} months (person/right-to-work.valid_until)` }
 }
@@ -58,11 +58,11 @@ function residenceGate(s, ukResidence) {
   const need = m ? num(LIVED.test(s) ? LIVED.exec(s)[4] : m[1]) : null
   if (need === null) {
     if (!COUNTERSIGN.test(s)) return null
-    return { result: 'flag', rule: 'vetting asks for a counter-signatory who has known the person for a time: fit reads it against person/right-to-work.uk_residence' }
+    return { result: 'flag', rule: 'vetting asks for a counter-signatory who has known the person for a time: assess reads it against person/right-to-work.uk_residence' }
   }
   const bound = /less\s+than\s+(\d+|one|two|three|four|five)\s+years?/i.exec(String(ukResidence ?? ''))
   if (bound && need >= num(bound[1])) return { result: 'fail', rule: `needs ${need} year(s) of UK residence; the person has less than ${num(bound[1])} (person/right-to-work.uk_residence)` }
-  return { result: 'flag', rule: `needs ${need} year(s) of UK residence; person/right-to-work.uk_residence ${ukResidence ? `("${ukResidence}") cannot decide it` : 'was not given'}: fit reads it` }
+  return { result: 'flag', rule: `needs ${need} year(s) of UK residence; person/right-to-work.uk_residence ${ukResidence ? `("${ukResidence}") cannot decide it` : 'was not given'}: assess reads it` }
 }
 
 // A programme, scheme or fixed-term contract whose length, from its stated start (or from today), runs past
@@ -105,18 +105,18 @@ function postingContext(list, { validUntil, today } = {}) {
 function durationGate(s, ctx) {
   const len = lengthOf(s)
   if (!len) return null
-  if (ctx.pastEnd === null) return { result: 'flag', rule: `a ${len.months}-month programme or contract; the end date was not given, so fit compares it with person/right-to-work.valid_until` }
+  if (ctx.pastEnd === null) return { result: 'flag', rule: `a ${len.months}-month programme or contract; the end date was not given, so assess compares it with person/right-to-work.valid_until` }
   if (!ctx.pastEnd || len.sentence !== ctx.length.sentence) return null
   const when = `${len.months} months from ${ctx.start && ctx.start > (ctx.today ?? '') ? `its start (${ctx.start.slice(0, 7)})` : 'today'} ends about ${ctx.end.slice(0, 7)}, after person/right-to-work.valid_until`
   if (ctx.noSponsor) return { result: 'fail', rule: `${when}, and the posting offers no sponsorship` }
   if (ctx.forDuration) return { result: 'fail', rule: `${when}, and the posting asks for the right to work for all of it` }
-  return { result: 'flag', rule: `${when}: fit decides (conversion would need sponsorship)` }
+  return { result: 'flag', rule: `${when}: assess decides (conversion would need sponsorship)` }
 }
 function forDurationGate(s, ctx) {
   const m = FOR_DURATION.exec(s)
   if (!m) return null
-  if (/\b(employment|role)\b/i.test(m[7])) return { result: 'flag', rule: 'asks for the right to work for the whole of a permanent role; the person\'s is time-limited (person/right-to-work.valid_until): fit reads it' }
-  if (!ctx.length || ctx.pastEnd === null) return { result: 'flag', rule: `asks for the right to work for the whole ${m[7]}; its length or the end date is not known: fit compares it with person/right-to-work.valid_until` }
+  if (/\b(employment|role)\b/i.test(m[7])) return { result: 'flag', rule: 'asks for the right to work for the whole of a permanent role; the person\'s is time-limited (person/right-to-work.valid_until): assess reads it' }
+  if (!ctx.length || ctx.pastEnd === null) return { result: 'flag', rule: `asks for the right to work for the whole ${m[7]}; its length or the end date is not known: assess compares it with person/right-to-work.valid_until` }
   if (ctx.pastEnd) return { result: 'fail', rule: `asks for the right to work for the whole ${m[7]}, which ends about ${ctx.end.slice(0, 7)}, after person/right-to-work.valid_until` }
   return null
 }

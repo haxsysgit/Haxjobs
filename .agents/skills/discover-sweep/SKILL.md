@@ -80,13 +80,13 @@ contractors to check on their own careers site and with their agencies, for a si
 
 `campaign/watch/inbox/<date>.md` gets one section per run, AI and agent titles first, then the other titles in scope
 (the watch tower's title filter, a stricter remote rule, no PhDs, gig adverts or "agent" jobs that are a person's).
-Every line ends with `found via sweep:<ats>`, `board:workable`, `board:hn`, `traverse:<id>` or `notice:<source>`: fit
+Every line ends with `found via sweep:<ats>`, `board:workable`, `board:hn`, `traverse:<id>` or `notice:<source>`: assess
 copies it into `role/scored` (`found_via`), and `hj timeline report` counts calls by it. A notice line names an employer
 to watch, not a role; a role later found through it takes `notice:<source>`. A Hacker News line also names a contact (an
 email or a link): keep it for the approach to a person (Plan 016).
 
 A board read for the first time reports roles of the last 7 days only; later reads report every role new since. A swept
-role is PLAUSIBLE until its employer is checked (`hj source check`), as fit step 4 says.
+role is PLAUSIBLE until its employer is checked (`hj source check`), as the assess gates step says.
 
 ## Google site: searches feed it
 
@@ -103,7 +103,7 @@ the day and goes to the owner (AGENTS.md, Stop rule). Part C turns these searche
   `notices` waits and retries a page, then names a source it could not read. Run the other work first and try that source
   again later, rather than looping on it.
 - Greenhouse feeds give the last update, not the first posting, for some boards: a long-open role can look fresh.
-- Workable's search includes recruitment agencies (Station, 2026-11-27): check the employer before fit.
+- Workable's search includes recruitment agencies (Station, 2026-11-27): check the employer before assess.
 - A normal careers page loads a human-check widget and names it in its markup (OCS, 78 times on 2026-11-30): the
   challenge check reads visible text, not script and attribute names, so a job page is not mistaken for a bot check.
 - A careers site that answers a script with an empty 202 (Mitie, 2026-11-30) is listed as `browser`, never worked round:

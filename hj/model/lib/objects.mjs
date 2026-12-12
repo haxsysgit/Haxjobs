@@ -313,7 +313,7 @@ export function allowedNumbers(model, { formOnly = false } = {}) {
   return out
 }
 
-/** The details that match a theme and/or a skill (id, short id or name), for fit and drafting. */
+/** The details that match a theme and/or a skill (id, short id or name), for assess and drafting. */
 export function find(model, { theme = null, skill = null } = {}) {
   let skillId = null
   if (skill) {

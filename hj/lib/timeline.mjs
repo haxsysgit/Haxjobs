@@ -1,6 +1,6 @@
 // The campaign timeline: validate, append, read, report.
 // Append-only: this module never rewrites or reorders a line (AGENTS.md, Timeline).
-// Event vocabulary: campaign/targeting.md §7, plus role/scored (the fit skill).
+// Event vocabulary: campaign/targeting.md §7, plus role/scored (the assess skill).
 // The campaign id is not a constant: it comes from hax.person.json (campaign.id, Plan 007
 // slice 3), so the same code serves a second person with a different campaign.
 import { readFileSync, appendFileSync, existsSync, statSync, openSync, readSync, closeSync } from 'node:fs'

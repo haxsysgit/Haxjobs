@@ -76,7 +76,7 @@ them type.
 ## 4. What you did not ask
 
 A note you do not turn into a question stays in the notes list. It becomes a gap object when a real role needs it; the
-`fit` skill asks one or two then. Never delete a note to tidy up. At the end of the session, say how many notes are
+`assess` skill asks one or two then. Never delete a note to tidy up. At the end of the session, say how many notes are
 waiting and what they are about, in one line.
 
 ## 5. The end of the first session

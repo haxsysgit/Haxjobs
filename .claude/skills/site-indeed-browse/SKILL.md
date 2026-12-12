@@ -5,7 +5,7 @@ description: Read Indeed UK at a human pace, read-only; this is the judgement ar
 
 # Indeed browse: read, never touch
 
-Read search results and postings in human mode. Mark a role's fit through the normal fit and save tools; never apply,
+Read search results and postings in human mode. Assess a role through the normal assess and save tools; never apply,
 save or message on Indeed itself.
 
 ## When the run stops

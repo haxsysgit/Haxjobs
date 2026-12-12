@@ -410,7 +410,20 @@ function timeline(sub, { pos, opt }) {
   if (sub === 'report') {
     let profiles = null
     try { profiles = loadProfiles(root) } catch { /* no profiles: the report without kind and profile */ }
-    const r = report(readTimeline(file).events, { profileOf: profiles ? (row) => profileOf(profiles, row) : null, inbox: person.watchInbox ? inboxIndex(person.watchInbox) : null })
+    const roleInfo = (id) => {
+      const dir = join(paths(root).applications, id)
+      const json = (rel) => { try { return JSON.parse(readFileSync(join(dir, rel), 'utf8'))?.data ?? null } catch { return null } }
+      const plan = json('draft/plan.json')
+      const review = json('assess/review.json')
+      const cv = json('pack/cv-plan.json')
+      return {
+        lead_detail: plan?.lead ?? undefined,
+        piece_route: plan?.pieces?.find((p) => p.lead)?.route ?? plan?.pieces?.[0]?.route ?? undefined,
+        reader_verdict: review?.verdict ?? undefined,
+        cv_order: cv ? (cv.projects_first ? 'projects first' : 'experience first') : undefined,
+      }
+    }
+    const r = report(readTimeline(file).events, { profileOf: profiles ? (row) => profileOf(profiles, row) : null, inbox: person.watchInbox ? inboxIndex(person.watchInbox) : null, roleInfo })
     console.log(opt.json ? JSON.stringify(r, null, 2) : asReportText(r))
     return
   }

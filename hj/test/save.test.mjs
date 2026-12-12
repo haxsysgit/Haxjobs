@@ -105,7 +105,7 @@ test('a role not in the timeline can be saved like an Indeed save, with its url,
   assert.equal(row.state, 'saved')
   assert.equal(row.company, 'HMRC')
   assert.equal(row.role, 'Office Cleaner')
-  assert.match(nextSteps(root, { now: NOW }).steps.find((x) => x.app_id === id).step, /fit it first/)
+  assert.match(nextSteps(root, { now: NOW }).steps.find((x) => x.app_id === id).step, /assess it first/)
 })
 
 test('a save ends with unsave, or by itself when the role is sent', () => {
