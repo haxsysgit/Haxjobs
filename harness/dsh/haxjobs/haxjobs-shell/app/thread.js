@@ -91,7 +91,8 @@ export function threadItems({ order = [], node = () => undefined, running = fals
       continue
     }
     if (n.kind === 'assistant') {
-      const text = (n.data?.blocks ?? []).filter((b) => b.kind === 'text').map((b) => b.text).join('\n').trim()
+      const blocks = n.data?.blocks ?? n.data?.message?.content ?? []
+      const text = blocks.map((b) => (b?.kind === 'text' ? b.text : b?.type === 'text' ? b.text : '')).filter(Boolean).join('\n').trim()
       if (text) items.push(...deckParts(text))
       continue
     }

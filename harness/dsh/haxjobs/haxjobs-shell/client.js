@@ -12325,6 +12325,11 @@ function FenceView({ it, onAnswer, onSend }) {
     const chosen = !it.code || it.code === "today" ? cards : cards.filter((x) => ids.includes(x.app_id) || ids.includes(x.id));
     return /* @__PURE__ */ import_react3.default.createElement(Deck, { cards: chosen, onAnswer });
   }
+  if (it.lang === "schedule") {
+    const rows = (today.items ?? []).filter((x) => x.kind === "card").slice(0, 8);
+    if (!rows.length) return null;
+    return /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-fence" }, rows.map((r) => /* @__PURE__ */ import_react3.default.createElement("div", { className: "hx-fence-row", key: r.id }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "hx-fence-tile" }, String(r.title || "?")[0]), /* @__PURE__ */ import_react3.default.createElement("span", { className: "hx-fence-main" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "hx-fence-title" }, r.title), /* @__PURE__ */ import_react3.default.createElement("span", { className: "hx-fence-sub" }, r.sub)), /* @__PURE__ */ import_react3.default.createElement("span", { className: "hx-fence-verdict" }, r.when))));
+  }
   if (it.lang === "role" || it.lang === "roles") {
     const rows = roleCards(ids);
     if (!rows.length) return /* @__PURE__ */ import_react3.default.createElement("pre", { className: "hx-fence-code" }, it.code);
@@ -13073,7 +13078,8 @@ function threadItems({ order = [], node = () => void 0, running = false, staticT
       continue;
     }
     if (n.kind === "assistant") {
-      const text = (n.data?.blocks ?? []).filter((b) => b.kind === "text").map((b) => b.text).join("\n").trim();
+      const blocks = n.data?.blocks ?? n.data?.message?.content ?? [];
+      const text = blocks.map((b) => b?.kind === "text" ? b.text : b?.type === "text" ? b.text : "").filter(Boolean).join("\n").trim();
       if (text) items.push(...deckParts(text));
       continue;
     }

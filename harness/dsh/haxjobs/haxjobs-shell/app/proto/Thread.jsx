@@ -153,6 +153,11 @@ function FenceView({ it, onAnswer, onSend }) {
     const chosen = !it.code || it.code === 'today' ? cards : cards.filter((x) => ids.includes(x.app_id) || ids.includes(x.id))
     return <Deck cards={chosen} onAnswer={onAnswer} />
   }
+  if (it.lang === 'schedule') {
+    const rows = (today.items ?? []).filter((x) => x.kind === 'card').slice(0, 8)
+    if (!rows.length) return null
+    return <div className="hx-fence">{rows.map((r) => <div className="hx-fence-row" key={r.id}><span className="hx-fence-tile">{String(r.title || '?')[0]}</span><span className="hx-fence-main"><span className="hx-fence-title">{r.title}</span><span className="hx-fence-sub">{r.sub}</span></span><span className="hx-fence-verdict">{r.when}</span></div>)}</div>
+  }
   if (it.lang === 'role' || it.lang === 'roles') {
     const rows = roleCards(ids)
     if (!rows.length) return <pre className="hx-fence-code">{it.code}</pre>
