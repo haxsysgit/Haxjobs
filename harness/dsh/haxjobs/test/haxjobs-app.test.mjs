@@ -47,12 +47,12 @@ test('a thread keeps the person the session said, not the app task brief', () =>
   assert.equal(items.find((i) => i.kind === 'action').body.rows[0].sub, 'Read the role')
 })
 
-test('a running turn has one live row, and the static cards follow it', () => {
+test('a running turn has one live row, and the page does not append its static cards', () => {
   const { threadItems } = loadClient().shape
   const staticThread = { items: [{ kind: 'card', id: 'x', answers: ['Go ahead'] }, { kind: 'say', text: 'hello' }] }
   const items = plain(threadItems({ order: [], running: true, staticThread }))
   assert.ok(items.some((i) => i.kind === 'live'))
-  assert.equal(items.at(-1).kind, 'card')
+  assert.ok(!items.some((i) => i.kind === 'card' || i.kind === 'deck'))
 })
 
 test('the sidebar shows the app workspace sessions, newest first, never a blank one', () => {
