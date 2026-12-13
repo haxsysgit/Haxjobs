@@ -26,7 +26,7 @@ profile will be ... Haxjobs".
 
 | Profile | Port | Launch entry | For |
 |---|---|---|---|
-| `Haxjobs` | 3181 | `haxjobs` | The owner's app: the live checkout's code on the real search. Restarted only after a promotion. |
+| `Haxjobs` | 3181 | `haxjobs` | The owner's app: the live checkout's code on the real search. Restarted automatically after a promotion. |
 | `HaxjobsDev` | 3182 | `haxjobs-dev` | Building: this checkout's code on the sandbox copy (`--patch dev.patch.yml`). Restart it as often as needed. |
 
 ### The two profiles (one working copy since 2026-12-09)
@@ -38,7 +38,8 @@ profile will be ... Haxjobs".
 
 - One working copy (owner, 2026-12-09): code is built, tested and committed in `$HAXJOBS_ROOT`. Tests use
   fixtures and temporary folders; HaxjobsDev tries the app on the sandbox under `~/.haxjobs-dev`. A change reaches the
-  owner's app when he restarts `haxjobs`. `promote.mjs` and the dev worktree are retired.
+  owner's app when the `haxjobs` launch entry is restarted; restart it automatically after a promotion (owner,
+  2026-12-09), and start it if it is not running. `promote.mjs` and the dev worktree are retired.
 - `node harness/dsh/haxjobs/sandbox.mjs refresh --discard` gives HaxjobsDev a fresh sandbox copy.
 
 `HaxJobs` (capital J) is a different profile: the workbench the DSH desktop app runs the campaign in. The app is never

@@ -1,9 +1,0 @@
-/* HaxJobs' reading chrome (Plan 018, re-based on Plan 029 Part D): the colours now come from the app's theme layer
-   (haxjobs-shell THEME_CSS maps the five skins onto DSH's --dsw-alias-* tokens), so this file only carries the reading
-   feel: Hax's messages read like a letter, the person's stay plain UI. */
-/* Hax's messages read like a letter; the person's stay plain UI. */
-[data-chat-flow-kind="assistant"] :where(p,li,h1,h2,h3,h4,h5,blockquote,td){font-family:var(--hx-chat-serif)}
-[data-chat-flow-kind="assistant"] :where(p,li){font-size:16.5px;line-height:1.6}
-[data-chat-flow-kind="user"] [data-message-bubble]{background:var(--dsw-alias-bg-layer-2)!important;color:var(--dsw-alias-label-primary)!important;border:1px solid var(--dsw-alias-border-l1)!important;border-radius:8px!important}
-[data-chat-flow-kind="user"] [data-message-bubble] :where(span,p){font-family:var(--dsw-font-family)}
-[data-chat-flow-kind="turn-process"] button{color:var(--dsw-alias-label-secondary)}
