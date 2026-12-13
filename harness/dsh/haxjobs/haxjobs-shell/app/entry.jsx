@@ -9,6 +9,17 @@ export const inject = ['slots', 'layout', 'locale']
 const NS = 'haxjobs'
 const KEY = (id) => `haxjobs-${id}`
 
+let inChat = false
+const chatWatchers = new Set()
+/** Tell the overlay whether a chat is on screen; the window's own panel is not mounted then. */
+function setInChat(next) {
+  if (inChat === next) return
+  inChat = next
+  for (const watcher of chatWatchers) watcher()
+}
+function subscribeChat(fn) { chatWatchers.add(fn); return () => chatWatchers.delete(fn) }
+function inChatNow() { return inChat }
+
 let sessionsService = null
 let sessionsList = null
 let workspacesService = null
@@ -96,15 +107,40 @@ export function apply(ctx, config = {}) {
     return sessionsService.create({ workspaceId, agentPreset: 'hax' })
   }
 
+  /**
+   * Plan 018.5 (13 December): the chat itself is DSH's own conversation. The window's thread reads DSH's Chat target,
+   * and that target only exists while DSH's conversation for the Session is mounted, so a chat opens the conversation
+   * panel with the Session retained as its main view. The app's own header seat (below) brings the window back.
+   */
+  let mainView = null
+  const openChat = (id) => {
+    if (!id || !sessionsService) return
+    try {
+      const held = sessionsService.retain(id, { source: 'mainView' })
+      if (mainView && mainView !== held) setTimeout(() => mainView.release?.(), 0)
+      mainView = held
+      ctx.layout.selectPanel('conversation')
+      setInChat(true)
+    } catch (error) { console.warn('haxjobs: could not open the chat', error) }
+  }
+  const backToApp = () => { setInChat(false); try { ctx.layout.selectPanel(KEY('app')) } catch { /* the panel is not there yet */ } }
+
   ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
     name: 'main', key: KEY('app'), locale: NS,
     children: { 'haxjobs.app': { kind: 'single', scope: 'session' } },
-    inject: () => ({ retain, create, workspace, selectPanel: (id) => ctx.layout.selectPanel(id) }),
+    inject: () => ({ retain, create, openChat, workspace, selectPanel: (id) => ctx.layout.selectPanel(id) }),
   }, AppRoot)))
 
   ctx.effect(() => ctx.slots.inject('haxjobs.app', () => ctx.slots.register({
     name: 'haxjobs.app', locale: NS,
   }, HaxApp)))
+
+  // A way back from a chat. The window's panel is not mounted while DSH's conversation is, so the control lives in
+  // `shell.overlay`, a root-level seat that is always on screen, and it is drawn only while a chat is open.
+  ctx.effect(() => ctx.slots.inject('shell.overlay', () => ctx.slots.register(
+    { name: 'shell.overlay', id: 'haxjobs-back', locale: NS, inject: () => ({ back: backToApp, subscribe: subscribeChat, current: inChatNow }) },
+    BackToApp,
+  )))
 
   // The app is the window: open its panel after the registrations settle. A reload keeps onboarding/read state, the
   // panel is chosen again here.
@@ -112,6 +148,29 @@ export function apply(ctx, config = {}) {
     try { ctx.layout.selectPanel(KEY('app')) } catch { setTimeout(open, 50) }
   }
   setTimeout(open, 0)
+}
+
+/** The way back from a chat: a small pill in the page overlay, drawn only while the conversation panel is up. */
+function BackToApp({ back, subscribe, current }) {
+  const h = React.createElement
+  const [open, setOpen] = React.useState(() => Boolean(current?.()))
+  React.useEffect(() => {
+    const update = () => setOpen(Boolean(current?.()))
+    update()
+    return subscribe ? subscribe(update) : undefined
+  }, [subscribe, current])
+  if (!open) return null
+  return h('button', {
+    type: 'button',
+    onClick: () => back(),
+    title: 'Back to HaxJobs',
+    style: {
+      position: 'fixed', top: '10px', left: '14px', zIndex: 2147483000, display: 'inline-flex', alignItems: 'center',
+      gap: '6px', padding: '5px 11px', border: '1px solid rgba(128,128,128,.35)', borderRadius: '999px',
+      background: 'var(--dsw-alias-bg-layer-2, rgba(30,30,30,.92))', color: 'inherit', font: 'inherit',
+      fontSize: '12px', cursor: 'pointer', boxShadow: '0 2px 10px rgba(0,0,0,.25)',
+    },
+  }, '\u2190 HaxJobs')
 }
 
 export const shape = { threadItems, sendWords, chatRows, appWorkspace, fill }

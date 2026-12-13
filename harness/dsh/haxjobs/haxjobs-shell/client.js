@@ -14219,7 +14219,7 @@ function Style() {
 }
 
 // app/AppRoot.jsx
-function AppRoot({ useSessions, useWorkspaces, useSessionStatus, SessionProvider, renderSlot, retain, create, workspace, selectPanel }) {
+function AppRoot({ useSessions, useWorkspaces, useSessionStatus, SessionProvider, renderSlot, retain, create, openChat, workspace, selectPanel }) {
   const list = useSessions ? useSessions((s) => s) : null;
   const workspaces = useWorkspaces ? useWorkspaces((s) => s) : null;
   const statuses = useSessionStatus ? useSessionStatus((s) => s) : null;
@@ -14274,19 +14274,41 @@ function AppRoot({ useSessions, useWorkspaces, useSessionStatus, SessionProvider
     if (!ready) return;
     try {
       const id = await create?.(ws.workspaceId);
-      if (id) setCurrent(id);
+      if (id) {
+        setCurrent(id);
+        openChat?.(id);
+      }
     } catch (e) {
       console.warn("haxjobs: could not start a new chat", e);
     }
   };
+  const selectChat = (id) => {
+    if (!id) return;
+    setCurrent(id);
+    openChat?.(id);
+  };
   if (!ref) return /* @__PURE__ */ import_react15.default.createElement("div", { className: "hx-boot" }, /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-pulse" }), /* @__PURE__ */ import_react15.default.createElement("span", null, "Opening your search\u2026"));
-  return /* @__PURE__ */ import_react15.default.createElement(SessionProvider, { session: ref }, renderSlot("haxjobs.app", { currentId: current, onSelect: setCurrent, onNew: newChat, workspace, chats: rows, renderSlot }));
+  return /* @__PURE__ */ import_react15.default.createElement(SessionProvider, { session: ref }, renderSlot("haxjobs.app", { currentId: current, onSelect: selectChat, onNew: newChat, workspace, chats: rows, renderSlot }));
 }
 
 // app/entry.jsx
 var inject = ["slots", "layout", "locale"];
 var NS = "haxjobs";
 var KEY = (id) => `haxjobs-${id}`;
+var inChat = false;
+var chatWatchers = /* @__PURE__ */ new Set();
+function setInChat(next) {
+  if (inChat === next) return;
+  inChat = next;
+  for (const watcher of chatWatchers) watcher();
+}
+function subscribeChat(fn) {
+  chatWatchers.add(fn);
+  return () => chatWatchers.delete(fn);
+}
+function inChatNow() {
+  return inChat;
+}
 var sessionsService = null;
 var sessionsList = null;
 var workspacesService = null;
@@ -14367,17 +14389,41 @@ function apply(ctx, config = {}) {
     if (!sessionsService) throw new Error("haxjobs: the session service is not ready");
     return sessionsService.create({ workspaceId, agentPreset: "hax" });
   };
+  let mainView = null;
+  const openChat = (id) => {
+    if (!id || !sessionsService) return;
+    try {
+      const held = sessionsService.retain(id, { source: "mainView" });
+      if (mainView && mainView !== held) setTimeout(() => mainView.release?.(), 0);
+      mainView = held;
+      ctx.layout.selectPanel("conversation");
+      setInChat(true);
+    } catch (error) {
+      console.warn("haxjobs: could not open the chat", error);
+    }
+  };
+  const backToApp = () => {
+    setInChat(false);
+    try {
+      ctx.layout.selectPanel(KEY("app"));
+    } catch {
+    }
+  };
   ctx.effect(() => ctx.slots.inject("main", () => ctx.slots.register({
     name: "main",
     key: KEY("app"),
     locale: NS,
     children: { "haxjobs.app": { kind: "single", scope: "session" } },
-    inject: () => ({ retain, create, workspace, selectPanel: (id) => ctx.layout.selectPanel(id) })
+    inject: () => ({ retain, create, openChat, workspace, selectPanel: (id) => ctx.layout.selectPanel(id) })
   }, AppRoot)));
   ctx.effect(() => ctx.slots.inject("haxjobs.app", () => ctx.slots.register({
     name: "haxjobs.app",
     locale: NS
   }, HaxApp)));
+  ctx.effect(() => ctx.slots.inject("shell.overlay", () => ctx.slots.register(
+    { name: "shell.overlay", id: "haxjobs-back", locale: NS, inject: () => ({ back: backToApp, subscribe: subscribeChat, current: inChatNow }) },
+    BackToApp
+  )));
   const open = () => {
     try {
       ctx.layout.selectPanel(KEY("app"));
@@ -14386,6 +14432,39 @@ function apply(ctx, config = {}) {
     }
   };
   setTimeout(open, 0);
+}
+function BackToApp({ back, subscribe, current }) {
+  const h = import_react16.default.createElement;
+  const [open, setOpen] = import_react16.default.useState(() => Boolean(current?.()));
+  import_react16.default.useEffect(() => {
+    const update = () => setOpen(Boolean(current?.()));
+    update();
+    return subscribe ? subscribe(update) : void 0;
+  }, [subscribe, current]);
+  if (!open) return null;
+  return h("button", {
+    type: "button",
+    onClick: () => back(),
+    title: "Back to HaxJobs",
+    style: {
+      position: "fixed",
+      top: "10px",
+      left: "14px",
+      zIndex: 2147483e3,
+      display: "inline-flex",
+      alignItems: "center",
+      gap: "6px",
+      padding: "5px 11px",
+      border: "1px solid rgba(128,128,128,.35)",
+      borderRadius: "999px",
+      background: "var(--dsw-alias-bg-layer-2, rgba(30,30,30,.92))",
+      color: "inherit",
+      font: "inherit",
+      fontSize: "12px",
+      cursor: "pointer",
+      boxShadow: "0 2px 10px rgba(0,0,0,.25)"
+    }
+  }, "\u2190 HaxJobs");
 }
 var shape = { threadItems, sendWords, chatRows, appWorkspace, fill };
 var entry_default = { inject, apply, shape };
