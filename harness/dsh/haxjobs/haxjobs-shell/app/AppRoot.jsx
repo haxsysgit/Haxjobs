@@ -8,7 +8,7 @@ import { appWorkspace, chatRows } from './sessions.js'
  * session-scoped seat inside it. Selecting another conversation swaps the retained reference, so the whole app (and its
  * thread) follows it.
  */
-export function AppRoot({ useSessions, useWorkspaces, useSessionStatus, SessionProvider, renderSlot, retain, create, openChat, workspace, selectPanel }) {
+export function AppRoot({ useSessions, useWorkspaces, useSessionStatus, SessionProvider, renderSlot, retain, create, workspace, selectPanel }) {
   const list = useSessions ? useSessions((s) => s) : null
   const workspaces = useWorkspaces ? useWorkspaces((s) => s) : null
   const statuses = useSessionStatus ? useSessionStatus((s) => s) : null
@@ -51,15 +51,11 @@ export function AppRoot({ useSessions, useWorkspaces, useSessionStatus, SessionP
 
   const newChat = async () => {
     if (!ready) return
-    try { const id = await create?.(ws.workspaceId); if (id) { setCurrent(id); openChat?.(id) } } catch (e) { console.warn('haxjobs: could not start a new chat', e) }
+    try { const id = await create?.(ws.workspaceId); if (id) setCurrent(id) } catch (e) { console.warn('haxjobs: could not start a new chat', e) }
   }
 
-  /** A chat opens DSH's own conversation panel: that is the chat surface, and the only place its events are drawn. */
-  const selectChat = (id) => {
-    if (!id) return
-    setCurrent(id)
-    openChat?.(id)
-  }
+  /** Selecting a chat swaps the retained Session; the window draws its thread from DSH's assembly. */
+  const selectChat = (id) => { if (id) setCurrent(id) }
 
   if (!ref) return <div className="hx-boot"><span className="hx-pulse" /><span>Opening your search…</span></div>
   return (
