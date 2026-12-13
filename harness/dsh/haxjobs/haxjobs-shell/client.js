@@ -10449,6 +10449,7 @@ var require_hax = __commonJS({
 .hx-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .hx-top { display: flex; align-items: center; gap: 10px; padding: 10px 16px; height: 52px; flex: none; }
 .hx-top-title { font-size: 14px; color: var(--ink-2); }
+.hx-top-label { font-size: 11px; letter-spacing: .02em; color: var(--ink-3); border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
 .hx-icon-btn { border: 0; background: none; color: var(--ink-3); width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; }
 .hx-icon-btn:hover { background: var(--sunk); color: var(--ink); }
 .hx-page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -13156,7 +13157,12 @@ var ThreadRender = (0, import_react5.createContext)(null);
 function Shell({ theme, setTheme, chats = [], currentId = null, pinned = [], onSelect, onNew, onPin, need = 0, browser = null }) {
   const [folded, setFolded] = (0, import_react6.useState)(false);
   const loc = useLocation();
-  return /* @__PURE__ */ import_react6.default.createElement("div", { className: `hx-shell ${folded ? "folded" : ""}` }, /* @__PURE__ */ import_react6.default.createElement(import_framer_motion3.motion.aside, { className: "hx-side", animate: { width: folded ? 0 : 268, opacity: folded ? 0 : 1 }, transition: { duration: 0.22, ease: [0.2, 0.7, 0.2, 1] } }, /* @__PURE__ */ import_react6.default.createElement(Sidebar, { chats, currentId, pinned, onSelect, onNew, onPin, need })), /* @__PURE__ */ import_react6.default.createElement("main", { className: "hx-main" }, /* @__PURE__ */ import_react6.default.createElement("header", { className: "hx-top" }, /* @__PURE__ */ import_react6.default.createElement("button", { className: "hx-icon-btn", onClick: () => setFolded(!folded), "aria-label": folded ? "Show the sidebar" : "Hide the sidebar" }, /* @__PURE__ */ import_react6.default.createElement(Icon, { name: "side" })), /* @__PURE__ */ import_react6.default.createElement(Title, null), /* @__PURE__ */ import_react6.default.createElement("span", { className: "grow" }), browser?.active ? /* @__PURE__ */ import_react6.default.createElement("span", { className: `hx-browser-chip ${browser.status}`, title: `${browser.host || "Browser"}: ${browser.action?.label || "working"}` }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "dot" }), /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-browser-chip-host" }, browser.host || "Browser"), /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-browser-chip-action" }, browser.status === "working" ? browser.action?.label : browser.status === "waiting" ? "Waiting for you" : browser.status === "blocked" || browser.status === "stopped" ? "Stopped" : "Idle")) : null, /* @__PURE__ */ import_react6.default.createElement("button", { className: "hx-icon-btn", onClick: () => setTheme(theme === "dark" ? "light" : "dark"), "aria-label": "Light or dark" }, /* @__PURE__ */ import_react6.default.createElement(Icon, { name: theme === "dark" ? "sun" : "moon" }))), /* @__PURE__ */ import_react6.default.createElement(import_framer_motion3.motion.div, { key: loc.pathname.startsWith("/you") ? "/you" : loc.pathname, className: "hx-page", initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.15 } }, /* @__PURE__ */ import_react6.default.createElement(Outlet, null))));
+  return /* @__PURE__ */ import_react6.default.createElement("div", { className: `hx-shell ${folded ? "folded" : ""}` }, /* @__PURE__ */ import_react6.default.createElement(import_framer_motion3.motion.aside, { className: "hx-side", animate: { width: folded ? 0 : 268, opacity: folded ? 0 : 1 }, transition: { duration: 0.22, ease: [0.2, 0.7, 0.2, 1] } }, /* @__PURE__ */ import_react6.default.createElement(Sidebar, { chats, currentId, pinned, onSelect, onNew, onPin, need })), /* @__PURE__ */ import_react6.default.createElement("main", { className: "hx-main" }, /* @__PURE__ */ import_react6.default.createElement("header", { className: "hx-top" }, /* @__PURE__ */ import_react6.default.createElement("button", { className: "hx-icon-btn", onClick: () => setFolded(!folded), "aria-label": folded ? "Show the sidebar" : "Hide the sidebar" }, /* @__PURE__ */ import_react6.default.createElement(Icon, { name: "side" })), /* @__PURE__ */ import_react6.default.createElement(Title, null), /* @__PURE__ */ import_react6.default.createElement(ProfileLabel, null), /* @__PURE__ */ import_react6.default.createElement("span", { className: "grow" }), browser?.active ? /* @__PURE__ */ import_react6.default.createElement("span", { className: `hx-browser-chip ${browser.status}`, title: `${browser.host || "Browser"}: ${browser.action?.label || "working"}` }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "dot" }), /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-browser-chip-host" }, browser.host || "Browser"), /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-browser-chip-action" }, browser.status === "working" ? browser.action?.label : browser.status === "waiting" ? "Waiting for you" : browser.status === "blocked" || browser.status === "stopped" ? "Stopped" : "Idle")) : null, /* @__PURE__ */ import_react6.default.createElement("button", { className: "hx-icon-btn", onClick: () => setTheme(theme === "dark" ? "light" : "dark"), "aria-label": "Light or dark" }, /* @__PURE__ */ import_react6.default.createElement(Icon, { name: theme === "dark" ? "sun" : "moon" }))), /* @__PURE__ */ import_react6.default.createElement(import_framer_motion3.motion.div, { key: loc.pathname.startsWith("/you") ? "/you" : loc.pathname, className: "hx-page", initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.15 } }, /* @__PURE__ */ import_react6.default.createElement(Outlet, null))));
+}
+function ProfileLabel() {
+  const label = typeof globalThis.__HAX_PROFILE_LABEL__?.label === "string" ? globalThis.__HAX_PROFILE_LABEL__.label.trim() : "";
+  if (!label) return null;
+  return /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-top-label" }, label);
 }
 function Title() {
   const loc = useLocation();
@@ -14223,6 +14229,11 @@ function AppRoot({ useSessions, useWorkspaces, useSessionStatus, SessionProvider
   const [ref, setRef] = (0, import_react15.useState)(null);
   const creating = (0, import_react15.useRef)(false);
   const ready = Boolean(ws?.workspaceId);
+  const blank = (0, import_react15.useMemo)(() => {
+    const ids = ws?.sessionIds ?? [];
+    for (const id of ids) if (list?.byId?.[id]?.blank) return id;
+    return ids.find((id) => list?.byId?.[id]) ?? null;
+  }, [list, ws]);
   (0, import_react15.useEffect)(() => {
     if (!ready) return;
     if (rows.length) {
@@ -14230,6 +14241,10 @@ function AppRoot({ useSessions, useWorkspaces, useSessionStatus, SessionProvider
       return;
     }
     if (current || creating.current || list?.phase !== "ready") return;
+    if (blank) {
+      setCurrent(blank);
+      return;
+    }
     creating.current = true;
     Promise.resolve(create?.(ws.workspaceId)).then((id) => {
       if (id) setCurrent(id);
@@ -14282,6 +14297,25 @@ function workspacePath(config) {
   const injected = globalThis.__HAXJOBS_CONFIG__?.workspace;
   return typeof injected === "string" && injected ? injected : null;
 }
+var PRODUCT = "HaxJobs";
+var DSH_PRODUCT = "DeepSeek Harness";
+function keepTitle() {
+  const rename = (value) => {
+    const text = String(value ?? "");
+    if (!text) return text;
+    return text.split(DSH_PRODUCT).join(PRODUCT);
+  };
+  const apply2 = () => {
+    const next = rename(document.title);
+    if (next !== document.title) document.title = next;
+  };
+  apply2();
+  if (typeof MutationObserver !== "function" || !document.head) return () => {
+  };
+  const observer = new MutationObserver(apply2);
+  observer.observe(document.head, { subtree: true, childList: true, characterData: true });
+  return () => observer.disconnect();
+}
 function ensureWorkspace(ctx, path) {
   if (!path || typeof ctx.inject !== "function") return;
   ctx.inject(["workspaces"], (c) => {
@@ -14313,6 +14347,7 @@ function ensureWorkspace(ctx, path) {
 }
 function apply(ctx, config = {}) {
   const workspace = workspacePath(config);
+  if (typeof ctx.effect === "function") ctx.effect(() => keepTitle());
   ensureWorkspace(ctx, workspace);
   if (typeof ctx.inject === "function") {
     ctx.inject(["sessions"], (c) => {

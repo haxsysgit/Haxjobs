@@ -21,6 +21,7 @@ export function Shell({ theme, setTheme, chats = [], currentId = null, pinned = 
         <header className="hx-top">
           <button className="hx-icon-btn" onClick={() => setFolded(!folded)} aria-label={folded ? 'Show the sidebar' : 'Hide the sidebar'}><Icon name="side" /></button>
           <Title />
+          <ProfileLabel />
           <span className="grow" />
           {browser?.active ? <span className={`hx-browser-chip ${browser.status}`} title={`${browser.host || 'Browser'}: ${browser.action?.label || 'working'}`}><span className="dot" /><span className="hx-browser-chip-host">{browser.host || 'Browser'}</span><span className="hx-browser-chip-action">{browser.status === 'working' ? browser.action?.label : browser.status === 'waiting' ? 'Waiting for you' : browser.status === 'blocked' || browser.status === 'stopped' ? 'Stopped' : 'Idle'}</span></span> : null}
           <button className="hx-icon-btn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Light or dark"><Icon name={theme === 'dark' ? 'sun' : 'moon'} /></button>
@@ -31,6 +32,17 @@ export function Shell({ theme, setTheme, chats = [], currentId = null, pinned = 
       </main>
     </div>
   )
+}
+
+/**
+ * The profile's own label, when the row carries one (Plan 018.5 S4). `hax-label`'s host half publishes
+ * `window.__HAX_PROFILE_LABEL__` before the page boots, so HaxjobsDev can say which copy a window is; the app's
+ * header is the seat now that the window draws its own header instead of DSH's conversation header.
+ */
+function ProfileLabel() {
+  const label = typeof globalThis.__HAX_PROFILE_LABEL__?.label === 'string' ? globalThis.__HAX_PROFILE_LABEL__.label.trim() : ''
+  if (!label) return null
+  return <span className="hx-top-label">{label}</span>
 }
 
 function Title() {

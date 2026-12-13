@@ -19,10 +19,19 @@ export function AppRoot({ useSessions, useWorkspaces, useSessionStatus, SessionP
   const creating = useRef(false)
   const ready = Boolean(ws?.workspaceId)
 
+  // A page load must not leave another Session behind. A retainable Session is needed for the composer, so reuse the
+  // folder's own newest blank one, and failing that the newest one it lists, before creating anything.
+  const blank = useMemo(() => {
+    const ids = ws?.sessionIds ?? []
+    for (const id of ids) if (list?.byId?.[id]?.blank) return id
+    return ids.find((id) => list?.byId?.[id]) ?? null
+  }, [list, ws])
+
   useEffect(() => {
     if (!ready) return
     if (rows.length) { if (!current || !rows.some((r) => r.id === current)) setCurrent(rows[0].id); return }
     if (current || creating.current || list?.phase !== 'ready') return
+    if (blank) { setCurrent(blank); return }
     creating.current = true
     Promise.resolve(create?.(ws.workspaceId)).then((id) => { if (id) setCurrent(id) }).catch((e) => console.warn('haxjobs: could not start a chat', e)).finally(() => { creating.current = false })
   }, [current, ready, rows, ws, create, list])

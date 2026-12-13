@@ -16,6 +16,7 @@
 .hx-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .hx-top { display: flex; align-items: center; gap: 10px; padding: 10px 16px; height: 52px; flex: none; }
 .hx-top-title { font-size: 14px; color: var(--ink-2); }
+.hx-top-label { font-size: 11px; letter-spacing: .02em; color: var(--ink-3); border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
 .hx-icon-btn { border: 0; background: none; color: var(--ink-3); width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; }
 .hx-icon-btn:hover { background: var(--sunk); color: var(--ink); }
 .hx-page { flex: 1; min-height: 0; display: flex; flex-direction: column; }

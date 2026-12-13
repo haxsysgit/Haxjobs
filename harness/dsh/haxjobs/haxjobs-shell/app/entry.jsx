@@ -26,6 +26,32 @@ function workspacePath(config) {
   return typeof injected === 'string' && injected ? injected : null
 }
 
+/**
+ * The window's tab title (Plan 018.5 S4). DSH's layout hard-codes its own product name in the built client, and
+ * HaxJobs no longer forks it, so the app keeps the name it draws everywhere else: DSH's session-title part stays, and
+ * only the product name after it changes. A `HeadObserver` rewrites the title whenever DSH sets it again, which it
+ * does on mount and on every session-title change.
+ */
+const PRODUCT = 'HaxJobs'
+const DSH_PRODUCT = 'DeepSeek Harness'
+
+function keepTitle() {
+  const rename = (value) => {
+    const text = String(value ?? '')
+    if (!text) return text
+    return text.split(DSH_PRODUCT).join(PRODUCT)
+  }
+  const apply = () => {
+    const next = rename(document.title)
+    if (next !== document.title) document.title = next
+  }
+  apply()
+  if (typeof MutationObserver !== 'function' || !document.head) return () => {}
+  const observer = new MutationObserver(apply)
+  observer.observe(document.head, { subtree: true, childList: true, characterData: true })
+  return () => observer.disconnect()
+}
+
 /** The app's own workspace, registered once the host list is ready and only when the folder is not already there. */
 function ensureWorkspace(ctx, path) {
   if (!path || typeof ctx.inject !== 'function') return
@@ -52,6 +78,7 @@ function ensureWorkspace(ctx, path) {
 
 export function apply(ctx, config = {}) {
   const workspace = workspacePath(config)
+  if (typeof ctx.effect === 'function') ctx.effect(() => keepTitle())
   ensureWorkspace(ctx, workspace)
   if (typeof ctx.inject === 'function') {
     ctx.inject(['sessions'], (c) => {
