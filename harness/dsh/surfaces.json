@@ -1,0 +1,249 @@
+{
+  "note": "The surfaces HaxJobs ships on, one registry for the upgrade loop. `port-verdict.mjs` checks every row, service and slot below against the installed DSH; `fork-sync.mjs` diffs every fork against the installed package. A surface that goes MISSING is a port, not a patch: it is where an upgrade broke us. Written 13 December 2026 against desktop 2.0.25-next, kernel 0.2.3-alpha.4. Keep this file true; it is the one list the loop and the drift check share.",
+  "rows": [
+    {
+      "surface": "app",
+      "id": "haxjobs-shell",
+      "name": "file://$HOME/Haxjobs/harness/dsh/haxjobs/haxjobs-shell/index.js",
+      "why": "the window: places, pages, thread, views"
+    },
+    {
+      "surface": "app",
+      "id": "haxjobs-data",
+      "name": "file://$HOME/Haxjobs/harness/dsh/haxjobs/haxjobs-data/index.js",
+      "why": "reads, ops, answer route, agent creation"
+    },
+    {
+      "surface": "app",
+      "id": "haxjobs-tasks",
+      "name": "file://$HOME/Haxjobs/harness/dsh/haxjobs/haxjobs-tasks/index.js",
+      "why": "the task and receipt projections"
+    },
+    {
+      "surface": "app",
+      "id": "haxjobs-sites",
+      "name": "file://$HOME/Haxjobs/harness/dsh/haxjobs/haxjobs-sites/index.js",
+      "why": "site_fill"
+    },
+    {
+      "surface": "app",
+      "id": "haxjobs-context",
+      "name": "file://$HOME/Haxjobs/harness/dsh/haxjobs/haxjobs-context/index.js",
+      "why": "site guidance by action"
+    },
+    {
+      "surface": "hax",
+      "id": "hax-activity",
+      "name": "file://$HOME/Haxjobs/harness/dsh/hax/hax-activity/index.js",
+      "why": "the work log of every tool call"
+    },
+    {
+      "surface": "hax",
+      "id": "hax-label",
+      "name": "file://$HOME/Haxjobs/harness/dsh/hax/hax-label/index.js",
+      "why": "the profile label"
+    },
+    {
+      "surface": "hax",
+      "id": "preset-hax",
+      "name": "@deepseek-ai/dsh-agent-preset",
+      "why": "Hax: persona, tools, skills"
+    },
+    {
+      "surface": "hax",
+      "id": "mcp-hj",
+      "name": "@deepseek-ai/dsh-mcp-client",
+      "why": "the hj tools Hax calls"
+    },
+    {
+      "surface": "foundation",
+      "id": "session",
+      "name": "@deepseek-ai/dsh-session-store",
+      "why": "the session store under every chat"
+    },
+    {
+      "surface": "foundation",
+      "id": "session-data-persisted",
+      "name": "@deepseek-ai/dsh-session-data-persisted",
+      "why": "the conversation assembly folds through it"
+    },
+    {
+      "surface": "foundation",
+      "id": "agent-loop",
+      "name": "@deepseek-ai/dsh-agent-loop",
+      "why": "Hax's turns"
+    },
+    {
+      "surface": "foundation",
+      "id": "tools",
+      "name": "@deepseek-ai/dsh-tools",
+      "why": "the tool registry the app and Hax share"
+    },
+    {
+      "surface": "foundation",
+      "id": "tool-registry-native",
+      "name": "@deepseek-ai/dsh-tool-registry-native",
+      "why": "the native root Hax's tools mount on"
+    },
+    {
+      "surface": "foundation",
+      "id": "deepseek-auth",
+      "name": "@deepseek-ai/dsh-deepseek-auth",
+      "why": "the model credential the turns need"
+    },
+    {
+      "surface": "foundation",
+      "id": "ui-conversation",
+      "name": "@deepseek-ai/dsh-client-ui-conversation",
+      "why": "provides the conversation assembly we retain"
+    },
+    {
+      "surface": "foundation",
+      "id": "ui-chat",
+      "name": "@deepseek-ai/dsh-client-ui-chat",
+      "why": "the chat renderer and the useChat hook"
+    },
+    {
+      "surface": "foundation",
+      "id": "ui-layout",
+      "name": "@deepseek-ai/dsh-client-ui-layout",
+      "why": "the frame, main panel and sidebar seat"
+    },
+    {
+      "surface": "foundation",
+      "id": "ui-slots",
+      "name": "@deepseek-ai/dsh-client-ui-slots",
+      "why": "the slot system our client plugins register through"
+    },
+    {
+      "surface": "foundation",
+      "id": "ui-primitives",
+      "name": "@deepseek-ai/dsh-client-ui-primitives",
+      "why": "the components the chat and our views draw with"
+    },
+    {
+      "surface": "foundation",
+      "id": "ui-dockkit",
+      "name": "@deepseek-ai/dsh-client-ui-dockkit",
+      "why": "the composer dock"
+    },
+    {
+      "surface": "foundation",
+      "id": "ui-react",
+      "name": "@deepseek-ai/dsh-client-ui-react",
+      "why": "React and React DOM in the page"
+    },
+    {
+      "surface": "foundation",
+      "id": "ui-responsive",
+      "name": "@deepseek-ai/dsh-client-ui-responsive",
+      "why": "the standard hooks every slot component receives"
+    },
+    {
+      "surface": "foundation",
+      "id": "connection",
+      "name": "@deepseek-ai/dsh-client-connection",
+      "why": "the API transport every read and op crosses"
+    },
+    {
+      "surface": "foundation",
+      "id": "session-controller",
+      "name": "@deepseek-ai/dsh-api-session-controller",
+      "why": "sessions, retain, the facet our thread retains"
+    }
+  ],
+  "services": [
+    {
+      "surface": "foundation",
+      "plugin": "ui-conversation",
+      "service": "uiConversation",
+      "why": "the conversation assembly our thread reads"
+    },
+    {
+      "surface": "foundation",
+      "plugin": "session",
+      "service": "sessions",
+      "why": "retain, create and the session list"
+    },
+    {
+      "surface": "foundation",
+      "plugin": "session-data-persisted",
+      "service": "sessionData",
+      "why": "session data creation and opening"
+    },
+    {
+      "surface": "foundation",
+      "plugin": "agent-loop",
+      "service": "agents",
+      "why": "creating Hax's agent for a chat"
+    },
+    {
+      "surface": "foundation",
+      "plugin": "tools",
+      "service": "tools",
+      "why": "site_fill and the hj tools"
+    },
+    {
+      "surface": "app",
+      "plugin": "haxjobs-shell",
+      "service": "webServer",
+      "why": "the fonts route and the index injection"
+    },
+    {
+      "surface": "app",
+      "plugin": "haxjobs-data",
+      "service": "agentPresets",
+      "why": "mounting the hax preset on a chat"
+    },
+    {
+      "surface": "app",
+      "plugin": "haxjobs-data",
+      "service": "permissionPresets",
+      "why": "the campaign permission on a chat"
+    },
+    {
+      "surface": "app",
+      "plugin": "haxjobs-data",
+      "service": "sessionTitle",
+      "why": "naming a chat"
+    },
+    {
+      "surface": "app",
+      "plugin": "haxjobs-data",
+      "service": "workspaceRegistry",
+      "why": "the person's folder as a workspace"
+    },
+    {
+      "surface": "app",
+      "plugin": "haxjobs-data",
+      "service": "agentDefaultModel",
+      "why": "the model a chat runs"
+    },
+    {
+      "surface": "app",
+      "plugin": "haxjobs-tasks",
+      "service": "sessionProjections",
+      "why": "the task and receipt projections"
+    },
+    {
+      "surface": "app",
+      "plugin": "haxjobs-context",
+      "service": "skills",
+      "why": "the site guidance skills"
+    }
+  ],
+  "slots": [
+    {
+      "surface": "app",
+      "slot": "main",
+      "why": "the window's panel"
+    },
+    {
+      "surface": "app",
+      "slot": "haxjobs.app",
+      "why": "the app's own session-scoped seat"
+    }
+  ],
+  "forks": [],
+  "forksNote": "No fork is loaded today: 018.5 retired haxjobs-base, haxjobs-web's source forks are generated, and haxjobs-conversation and haxjobs-layout are off. A fork comes back only with the owner's word, and then with a declared line budget here."
+}
