@@ -51,6 +51,14 @@ function rows(text) {
   return out
 }
 
+test('Plan 018.5: the PII mask is on, messages only, so Hax still reads the person\'s own data', () => {
+  const overrides = rows(readFileSync(join(HERE, '..', 'cordis.patch.yml'), 'utf8'))
+  const mask = overrides.mask ?? ''
+  assert.match(mask, /scope:\n\s+- messages/, 'the mask must not cover tool results: Hax drafts with them')
+  assert.match(mask, /enabled: true/)
+  assert.match(mask, /persistRestoreTable: true/)
+})
+
 test('the app keeps the Hax bundle\'s own hj and activity rows, so Hax writes the real search through hj', () => {
   const o = overrides()
   assert.equal(o['mcp-hj'], undefined, 'no override of mcp-hj in the bundle')
