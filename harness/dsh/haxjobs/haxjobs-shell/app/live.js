@@ -41,14 +41,14 @@ export async function loadApp() {
   // The setup view also carries the one table of lines and their names; it is read even when setup is done, so Roles
   // and You use the pack's words. A pack without the file simply has none.
   const onboarding = await read('onboarding').catch(() => null)
-  const [today, roles, profiles, people, next, profile, saves, holds, bank, accounts, needs, mail, foryou] = await Promise.all([
+  const [today, roles, profiles, people, next, profile, saves, holds, bank, accounts, needs, mail, foryou, jobs] = await Promise.all([
     read('today').catch(() => null), read('roles').catch(() => null), read('profiles').catch(() => null),
     read('people').catch(() => null), read('next').catch(() => null), read('profile').catch(() => null),
     read('saves').catch(() => null), read('holds').catch(() => null), read('bank').catch(() => null),
     read('accounts').catch(() => null), read('needs').catch(() => null), read('mail').catch(() => null),
-    read('foryou').catch(() => null),
+    read('foryou').catch(() => null), read('jobs').catch(() => null),
   ])
-  return { brief, onboarding, today, roles, profiles, people, next, profile, saves, holds, bank, accounts, needs, mail, foryou }
+  return { brief, onboarding, today, roles, profiles, people, next, profile, saves, holds, bank, accounts, needs, mail, foryou, jobs }
 }
 
 /** The same read of the setup alone, after an answer, so the next card is the pack's own next. */
@@ -69,6 +69,12 @@ export async function loadForyou() {
 /** One role's papers and story, for a For you answer that opens a paper ("Open your prep"). */
 export async function loadRole(appId) {
   return read('role', `&app=${encodeURIComponent(appId)}`)
+}
+
+/** Plan 032 S4: one tab of Jobs (its watch strip, tab counts and rows); with no tab, the watch strip and counts. */
+export async function loadJobs(tab) {
+  const suffix = typeof tab === 'string' && tab ? `&tab=${encodeURIComponent(tab)}` : ''
+  return read('jobs', suffix)
 }
 
 /** Plan 032 S3: one morning by its day id, read live through the app's read route. */

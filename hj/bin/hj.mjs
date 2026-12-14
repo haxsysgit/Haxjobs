@@ -35,6 +35,8 @@
 //   hj foryou tell --text <words> [--app <app_id>] [--place <place>] [--dry-run] [--json]   Hax's own update for For you
 //   hj morning [--json] [--id YYYY-MM-DD]   the morning: the message built for that day, with its needs read live (Plan 032)
 //   hj morning build [--at <ISO>] [--dry-run] [--json]   build that day's morning file and print its id
+//   hj jobs [--tab new|worth|ready|sent|back|later|aside] [--json]   every role by stage: the watch strip, tabs, rows (Plan 032)
+//   hj watch inbox [--day YYYY-MM-DD] [--json]   the watch's inbox for a day (latest when no day): read counts, roles, dropped
 //   hj agency list|show <id>|add|call|register|due   agency branches as records; calls due this week (Plan 014 S2)
 //   hj scripts [--date YYYY-MM-DD] [--session <id>] [--json]   every script of a day, sorted: page scripts, one-off
 //                                  edits of campaign files (with the command that covers them), reads, commands
@@ -145,6 +147,8 @@ import { mailSearch, mailThread, mailMessage, mailAttachment, mailLabels, mailLa
 import { mailNotify, NOTIFY_KINDS } from '../lib/mail/notify.mjs'
 import { siteSet, bankAdd, bankSet, logEntry, recordWrite } from '../lib/write.mjs'
 import { listOps, planOp, runOp } from '../lib/ops.mjs'
+import { readJobs } from '../lib/jobs.mjs'
+import { watchInboxForRead } from '../lib/watchinbox.mjs'
 import { modelCheck, modelStatus, modelNames } from '../lib/modelmanage.mjs'
 import { modelAudit, asAuditText } from '../lib/modelaudit.mjs'
 import { viewModel } from '../lib/modelview.mjs'
@@ -223,6 +227,8 @@ const USAGE = `usage:
   hj foryou tell --text <words> [--app <app_id>] [--place <place>] [--dry-run] [--json]
   hj morning [--json] [--id <YYYY-MM-DD>]
   hj morning build [--at <ISO time>] [--dry-run] [--json]
+  hj jobs [--tab new|worth|ready|sent|back|later|aside] [--json]
+  hj watch inbox [--day YYYY-MM-DD] [--json]
   hj agency list [--json]
   hj agency show <id> [--json]
   hj agency add --agency <a> --branch <b> --phone <number> [--email <email>] --desks a,b --checked-url <url> [--checked-at YYYY-MM-DD] [--put-forward app_id,...] [--dry-run] [--json]
@@ -237,7 +243,7 @@ const USAGE = `usage:
   hj save list [--json]
   hj op list [--json]   the operations: one thing the person asks for, with the app's button and Hax's tool as callers
   hj op plan <name> [--app <app_id> | --path <model path>] [--json]   what it would do; a task gives Hax's brief
-  hj op run <name> [--app <app_id> | --path <model path>] [--value <v>|--value-json <json>] [--expect <v>|--expect-json <json>] [--words <w>] --by owner|agent --model <id> [--client <who>] [--reason <words>] [--by-date YYYY-MM-DD] [--dry-run] [--json]
+  hj op run <name> [--app <app_id> | --path <model path>] [--value <v>|--value-json <json>] [--expect <v>|--expect-json <json>] [--words <w>] [--gate <g>] --by owner|agent --model <id> [--client <who>] [--reason <words>] [--by-date YYYY-MM-DD] [--dry-run] [--json]
   hj unsave <app_id ...> --reason <words> --by agent|owner --model <id> [--dry-run]
   hj posting gates <app_id>|--file <posting> [--profile <profile>] [--json]
   hj posting save <app_id> --url <posting url> [--file <text read in the browser>] [--force] [--dry-run] [--json]
@@ -865,6 +871,7 @@ async function opCmd(sub, { pos, opt }) {
       ...(value !== undefined ? { value } : {}),
       ...(expect !== undefined ? { expect } : {}),
       ...(opt.words ? { words: opt.words } : {}),
+      ...(opt.gate ? { gate: opt.gate } : {}),
       ...(opt.quote ? { quote: opt.quote } : {}),
       ...(opt.ask ? { ask: opt.ask } : {}),
       ...(opt.id ? { id: opt.id } : {}),
@@ -919,6 +926,47 @@ function morningCmd({ pos, opt }) {
     const r = readMorning(root, { id: opt.id ?? null })
     if (json) { console.log(JSON.stringify(r, null, 2)); return }
     console.log(asMorningText(r))
+  } catch (err) {
+    if (json) console.log(JSON.stringify({ error: err.message }))
+    else console.error(err.message)
+    process.exit(1)
+  }
+}
+
+// Plan 032 S4: Jobs. One read for the watch strip, the stage tabs and one tab's rows; nothing written.
+function jobsCmd({ opt }) {
+  const json = opt.json === true
+  try {
+    const root = findRoot()
+    const r = readJobs(root, { tab: opt.tab ?? null })
+    if (json) { console.log(JSON.stringify(r, null, 2)); return }
+    const w = r.watch
+    const read = [w.read.boards ? `${w.read.boards} boards` : null, w.read.sites ? `${w.read.sites} sites` : null, w.read.notices ? `${w.read.notices} notices` : null].filter(Boolean).join(', ') || 'nothing read yet'
+    console.log(`Jobs, ${r.at}. Watch: last looked ${w.last_run_when ?? 'never'} (${read}); found ${w.found}; next look ${w.next_run_when ?? '?'}.`)
+    console.log(r.tabs.map((t) => `${t.label} ${t.count}`).join(' · '))
+    if (r.rows) {
+      if (!r.rows.length) console.log('No role in that tab.')
+      for (const row of r.rows) console.log(`  ${row.app_id}  ${row.company ?? ''}${row.role ? `, ${row.role}` : ''}  [${row.stage_label}]  ${row.answer ?? ''}`)
+    }
+  } catch (err) {
+    if (json) console.log(JSON.stringify({ error: err.message }))
+    else console.error(err.message)
+    process.exit(1)
+  }
+}
+
+// Plan 032 S4: the watch inbox as JSON (the same shape the watch tower writes).
+function watchCmd(sub, { pos, opt }) {
+  const json = opt.json === true
+  try {
+    if (sub !== 'inbox') usage(`unknown watch command "${sub ?? ''}": hj watch inbox [--day YYYY-MM-DD] [--json]`)
+    if (pos.length) usage('watch inbox takes no arguments beyond --day and --json')
+    const root = findRoot()
+    const r = watchInboxForRead(root, { day: opt.day ?? null })
+    if (json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(`Watch inbox${r.day ? ` for ${r.day}` : ''}${r.run ? ` (${r.run})` : ''}: ${r.roles.length} role${r.roles.length === 1 ? '' : 's'}, read ${r.read.boards} boards, ${r.read.sites} sites, ${r.read.notices} notices.`)
+    for (const role of r.roles) console.log(`  ${role.company ?? ''}${role.role ? `: ${role.role}` : ''}${role.place ? ` | ${role.place}` : ''}${role.url ? ` | ${role.url}` : ''}`)
+    for (const d of r.dropped) console.log(`  dropped: ${d.count} (${d.reason})`)
   } catch (err) {
     if (json) console.log(JSON.stringify({ error: err.message }))
     else console.error(err.message)
@@ -2019,6 +2067,14 @@ else if (cmd === 'foryou') {
 else if (cmd === 'morning') {
   if (process.argv.slice(2).includes('--help')) { console.log(USAGE); process.exit(0) }
   morningCmd(parse(all))
+}
+else if (cmd === 'jobs') {
+  if (process.argv.slice(2).includes('--help')) { console.log(USAGE); process.exit(0) }
+  jobsCmd(parse(all))
+}
+else if (cmd === 'watch') {
+  if (process.argv.slice(2).includes('--help')) { console.log(USAGE); process.exit(0) }
+  watchCmd(sub, parse(rest))
 }
 else if (cmd === 'log') logCmd(parse(all, [], ['done', 'file']))
 else if (cmd === 'refill') refillCmd(parse(all))

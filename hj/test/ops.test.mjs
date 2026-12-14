@@ -330,3 +330,23 @@ test('011.5: mail_connect and mail_disconnect are instant ops with no app_id, an
   assert.equal(off.wrote, false)
   assert.deepEqual(listOps().filter((o) => o.name.startsWith('mail_')).map((o) => o.name).sort(), ['mail_connect', 'mail_disconnect'])
 })
+
+test('032 S4: bring_back ends a save from Later, while a held role still lifts its hold', () => {
+  const root = campaign()
+  runOp(root, 'later', { app_id: TO_SEND }, W)
+  assert.equal(state(root, TO_SEND), 'saved')
+  const back = runOp(root, 'bring_back', { app_id: TO_SEND }, W)
+  assert.equal(back.wrote, true)
+  assert.match(back.said, /Brought Acme, Analyst back/)
+  assert.deepEqual(back.unsaved, [TO_SEND])
+  assert.equal(state(root, TO_SEND), 'to_send')
+  const line = readTimeline(join(root, 'campaign', 'timeline.jsonl')).events.at(-1)
+  assert.equal(line.event, 'role/unsaved')
+  assert.equal(line.by, 'owner')
+  // the held path is unchanged
+  runOp(root, 'not_for_me', { app_id: TO_SEND }, W)
+  assert.equal(state(root, TO_SEND), 'held')
+  const lifted = runOp(root, 'bring_back', { app_id: TO_SEND }, W)
+  assert.deepEqual(lifted.lifted, [TO_SEND])
+  assert.equal(state(root, TO_SEND), 'to_send')
+})

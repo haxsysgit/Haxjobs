@@ -6,12 +6,12 @@ import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { Readable } from 'node:stream'
 import { test } from 'node:test'
-import { READS, ROUTE, PAPERS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, makeCvRoute, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, agentOptionsFrom, parseDocument, makeDocument, DOCUMENT_ROUTE, browserStatusFrom, BROWSER_ROUTE, MAIL_CONNECT_TIMEOUT_MS, opTimeoutMs, foryouStateFromLines, pendingQuestionNeeds, joinForyou, readForyou, activeQuestionOf, buildQuestionAnswers, FORYOU_OPS, questionOptions, serviceOf, MORNING_EVENT, HOME_ROUTE, validMorningId, morningIdFor, readMorning, morningFileExists, sessionHasMorning, sessionTurnIsOpen, homeCandidates, homeSessionOf, appendMorning, createMorningKeeper, attachMorningHost, makeHomeNote } from '../haxjobs-data/index.js'
+import { READS, ROUTE, PAPERS, JOB_TABS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, makeCvRoute, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, agentOptionsFrom, parseDocument, makeDocument, DOCUMENT_ROUTE, browserStatusFrom, BROWSER_ROUTE, MAIL_CONNECT_TIMEOUT_MS, opTimeoutMs, foryouStateFromLines, pendingQuestionNeeds, joinForyou, readForyou, activeQuestionOf, buildQuestionAnswers, FORYOU_OPS, questionOptions, serviceOf, MORNING_EVENT, HOME_ROUTE, validMorningId, morningIdFor, readMorning, morningFileExists, sessionHasMorning, sessionTurnIsOpen, homeCandidates, homeSessionOf, appendMorning, createMorningKeeper, attachMorningHost, makeHomeNote } from '../haxjobs-data/index.js'
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..')
 
-test('exactly fifteen reads (today 2026-12-01, onboarding Plan 021, profile Plan 029, profiles saves holds C2, modelling C4, needs Plan 016, mail Plan 011.5, foryou Plan 032 S2, morning Plan 032 S3), each an hj command ending in --json', () => {
-  assert.deepEqual(Object.keys(READS).sort(), ['brief', 'foryou', 'holds', 'mail', 'modelling', 'morning', 'needs', 'next', 'onboarding', 'people', 'profile', 'profiles', 'saves', 'status', 'today'])
+test('exactly seventeen reads (today 2026-12-01, onboarding Plan 021, profile Plan 029, profiles saves holds C2, modelling C4, needs Plan 016, mail Plan 011.5, foryou Plan 032 S2, morning Plan 032 S3, jobs watch_inbox Plan 032 S4), each an hj command ending in --json', () => {
+  assert.deepEqual(Object.keys(READS).sort(), ['brief', 'foryou', 'holds', 'jobs', 'mail', 'modelling', 'morning', 'needs', 'next', 'onboarding', 'people', 'profile', 'profiles', 'saves', 'status', 'today', 'watch_inbox'])
   assert.deepEqual(planRead('brief'), ['brief', '--json'])
   assert.deepEqual(planRead('next'), ['next', '--json'])
   assert.deepEqual(planRead('status'), ['timeline', 'status', '--json'])
@@ -28,6 +28,10 @@ test('exactly fifteen reads (today 2026-12-01, onboarding Plan 021, profile Plan
   assert.deepEqual(planRead('morning', { id: '2026-12-14' }), ['morning', '--json', '--id', '2026-12-14'])
   assert.equal(planRead('morning'), null)
   assert.equal(planRead('morning', { id: '2026-1-1' }), null)
+  assert.deepEqual(READS.jobs, ['jobs', '--json'])
+  assert.deepEqual(READS.watch_inbox, ['watch', 'inbox', '--json'])
+  assert.deepEqual(planRead('jobs'), ['jobs', '--json'])
+  assert.deepEqual(planRead('watch_inbox'), ['watch', 'inbox', '--json'])
 })
 
 test('every write command, and anything unknown, is refused by name', () => {
@@ -1329,4 +1333,203 @@ test('032 S3: an answer-started chat and an answer sent to an open chat note the
   })
   assert.equal(replied.status, 200)
   assert.deepEqual(homeSeen, ['open'])
+})
+
+// ---- Plan 032 S4: Jobs reads, A job detail and contest_gate ----
+
+test('032 S4: jobs and watch_inbox plan their hj arguments and bad tab or day never starts a process', async () => {
+  assert.deepEqual(JOB_TABS, ['new', 'worth', 'ready', 'sent', 'back', 'later', 'aside'])
+  for (const tab of JOB_TABS) assert.deepEqual(planRead('jobs', { tab }), ['jobs', '--json', '--tab', tab])
+  assert.deepEqual(planRead('jobs'), ['jobs', '--json'])
+  assert.deepEqual(planRead('jobs', {}), ['jobs', '--json'])
+  for (const tab of ['', 'all', 'NEW', 'ready ', null, 6, '../x']) {
+    assert.equal(planRead('jobs', { tab }), null, JSON.stringify(tab))
+  }
+  assert.deepEqual(planRead('watch_inbox'), ['watch', 'inbox', '--json'])
+  assert.deepEqual(planRead('watch_inbox', {}), ['watch', 'inbox', '--json'])
+  assert.deepEqual(planRead('watch_inbox', { day: '2026-12-14' }), ['watch', 'inbox', '--json', '--day', '2026-12-14'])
+  for (const day of ['', '2026-1-1', '2026-02-30', '../x', null, 6]) {
+    assert.equal(planRead('watch_inbox', { day }), null, JSON.stringify(day))
+  }
+  const calls = []
+  const exec = async (file, args, opts) => { calls.push({ file, args, opts }); return { stdout: '{}' } }
+  await runRead('jobs', { root: '/r', code: '/c', exec })
+  await runRead('jobs', { root: '/r', code: '/c', tab: 'ready', exec })
+  await runRead('watch_inbox', { root: '/r', code: '/c', exec })
+  await runRead('watch_inbox', { root: '/r', code: '/c', day: '2026-12-14', exec })
+  assert.deepEqual(calls.map((c) => c.args), [
+    ['/c/hj/bin/hj.mjs', 'jobs', '--json'],
+    ['/c/hj/bin/hj.mjs', 'jobs', '--json', '--tab', 'ready'],
+    ['/c/hj/bin/hj.mjs', 'watch', 'inbox', '--json'],
+    ['/c/hj/bin/hj.mjs', 'watch', 'inbox', '--json', '--day', '2026-12-14'],
+  ])
+  assert.ok(calls.every((c) => c.opts.cwd === '/r'))
+  await assert.rejects(runRead('jobs', { root: '/r', code: '/c', tab: 'bogus', exec }), (e) => e.status === 400 && /tab/.test(e.message))
+  await assert.rejects(runRead('watch_inbox', { root: '/r', code: '/c', day: '2026-02-30', exec }), (e) => e.status === 400 && /day/.test(e.message))
+  assert.equal(calls.length, 4, 'a bad tab or day never runs hj')
+})
+
+test('032 S4: the resource passes jobs tab and watch day to the read, and refuses bad ones with 400', async () => {
+  const seen = []
+  const resource = makeResource({ port: 3181, read: async (q, input) => { seen.push([q, input]); return { q, input } } })
+  const get = (qs) => resource(new Request(`http://placeholder${ROUTE}?${qs}`, { headers: { host: '127.0.0.1:3181' } }))
+  const jobs = await get('q=jobs&tab=ready')
+  assert.equal(jobs.status, 200)
+  assert.deepEqual(await jobs.json(), { ok: true, q: 'jobs', data: { q: 'jobs', input: { tab: 'ready' } } })
+  const all = await get('q=jobs')
+  assert.deepEqual(await all.json(), { ok: true, q: 'jobs', data: { q: 'jobs', input: {} } })
+  const inbox = await get('q=watch_inbox&day=2026-12-14')
+  assert.equal(inbox.status, 200)
+  assert.deepEqual(await inbox.json(), { ok: true, q: 'watch_inbox', data: { q: 'watch_inbox', input: { day: '2026-12-14' } } })
+  const latest = await get('q=watch_inbox')
+  assert.deepEqual(await latest.json(), { ok: true, q: 'watch_inbox', data: { q: 'watch_inbox', input: {} } })
+  for (const qs of ['q=jobs&tab=bogus', 'q=jobs&tab=', 'q=jobs&tab=..%2Fx']) {
+    const res = await get(qs)
+    assert.equal(res.status, 400, qs)
+    assert.match((await res.json()).error, /tab must be one of/, qs)
+  }
+  for (const qs of ['q=watch_inbox&day=2026-02-30', 'q=watch_inbox&day=', 'q=watch_inbox&day=..%2Fx']) {
+    const res = await get(qs)
+    assert.equal(res.status, 400, qs)
+    assert.match((await res.json()).error, /calendar day/, qs)
+  }
+  assert.equal(seen.length, 4, 'a bad tab or day never reaches the read')
+})
+
+test('032 S4: readRole merges jobDetail over papers and pack, and keeps the base when detail is absent or fails', async () => {
+  const id = '2026-12-08-acme-analyst'
+  const timeline = JSON.stringify({ ts: '2026-12-08T09:00:00Z', event: 'role/scored', app_id: id, company: 'Acme', role: 'Analyst', url: 'https://x/y' }) + '\n'
+  const files = { 'SEND.md': 'what', 'fit.md': 'why' }
+  const readFile = async (p) => {
+    if (p === '/r/campaign/timeline.jsonl') return timeline
+    const f = p.split('/').at(-1)
+    if (!(f in files)) { const e = new Error('ENOENT'); e.code = 'ENOENT'; throw e }
+    return files[f]
+  }
+  const detail = {
+    app_id: id, company: 'Acme', role: 'Analyst', url: 'https://x/y', stage: 'packed', stage_label: 'Packed', stage_n: 4,
+    tab: 'ready', ended: null, place: 'London', pay: null, closes: null, closes_when: null, path: 'support', path_name: 'Technical support',
+    answer: 'Packed and read back; waiting on your referees.', flags: [], found: { on: '2026-12-08', when: '8 Dec', via: 'owner', via_label: 'From you', source: null },
+    score: 72, verdict: 'APPLY', facts: [['Where', 'London']], state: 'Packed and read back. Waiting on your referees.',
+    assess: { verdict: 'fail', stopped_at: 'gates', steps: [] }, story: [{ on: '2026-12-08', when: '8 Dec', text: 'Found by you' }],
+    applying: { site: 'Greenhouse', platform: 'greenhouse', account: { exists: false, method: null, created: null }, mode: 'walk', mode_label: 'Walked through with you', steps: [] },
+    after: [], people: [],
+  }
+  const called = []
+  const out = await readRole(id, { root: '/r', readFile, jobDetail: async (root, appId) => { called.push([root, appId]); return detail } })
+  assert.deepEqual(called, [['/r', id]])
+  assert.equal(out.stage, 'packed')
+  assert.equal(out.stage_label, 'Packed')
+  assert.equal(out.stage_n, 4)
+  assert.equal(out.tab, 'ready')
+  assert.deepEqual(out.story, [{ on: '2026-12-08', when: '8 Dec', text: 'Found by you' }], 'the timeline story is the new words')
+  assert.deepEqual(out.facts, detail.facts)
+  assert.equal(out.state, detail.state)
+  assert.deepEqual(out.assess, detail.assess)
+  assert.deepEqual(out.applying, detail.applying)
+  assert.deepEqual(out.after, [])
+  assert.deepEqual(out.people, [])
+  assert.equal(out.answer, detail.answer)
+  assert.equal(out.company, 'Acme')
+  assert.deepEqual(out.papers.map((p) => p.name), ['SEND.md', 'fit.md'])
+  assert.equal(out.pack.send, 'what')
+  const base = await readRole(id, { root: '/r', readFile, jobDetail: async () => { throw new Error('no detail') } })
+  assert.equal(base.app_id, id)
+  assert.equal(base.stage, undefined)
+  assert.equal(base.company, 'Acme')
+  assert.equal(base.papers.length, 2)
+  assert.ok(Array.isArray(base.story))
+  const errorOnly = await readRole(id, { root: '/r', readFile, jobDetail: async () => ({ error: 'not found' }) })
+  assert.equal(errorOnly.stage, undefined)
+  assert.equal(errorOnly.papers.length, 2)
+  const noCompany = await readRole(id, { root: '/r', readFile, jobDetail: async () => ({ ...detail, company: null }) })
+  assert.equal(noCompany.company, 'Acme', 'the timeline company fills a missing detail company')
+})
+
+test('032 S4: readRole merges the real jobDetail from a temp campaign fixture', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'hj-host-role-'))
+  try {
+    // jobDetail reads through hj's person folder manifest; write a minimal one inside the temp folder.
+    writeFileSync(join(root, 'hax.person.json'), JSON.stringify({
+      schema: 'hax.person/1',
+      person: { id: 'fixture', full_name: 'Fixture Person', file_stem: 'Fixture' },
+      campaign: { id: 'c1' },
+      paths: {
+        applicant_model: 'model/.built.json', model_sources: 'model', answer_bank: 'bank.json',
+        targeting: 'campaign/targeting.md', decisions: 'campaign/surfaces/DECISIONS.md',
+        person_rules: 'campaign/person-rules.md', owner_actions: 'campaign/owner-actions.md',
+        policy: 'campaign/surfaces/policy.json', cv_dir: 'cv', cv_style: 'cv/style.json',
+        applications: 'campaign/applications', timeline: 'campaign/timeline.jsonl', watch_inbox: 'campaign/watch/inbox',
+      },
+    }, null, 2))
+    const id = '2026-12-08-acme-analyst'
+    const appDir = join(root, 'campaign', 'applications', id)
+    mkdirSync(appDir, { recursive: true })
+    writeFileSync(join(appDir, 'SEND.md'), 'what goes out\n')
+    const lines = [
+      { ts: '2026-12-08T09:00:00Z', event: 'role/scored', app_id: id, company: 'Acme', role: 'Analyst', url: 'https://x/y', first_seen_at: '2026-12-08', verdict: 'APPLY', score: 72 },
+      { ts: '2026-12-09T10:00:00Z', event: 'application/staged', app_id: id, company: 'Acme', role: 'Analyst', url: 'https://x/y' },
+    ].map((e) => JSON.stringify(e)).join('\n') + '\n'
+    writeFileSync(join(root, 'campaign', 'timeline.jsonl'), lines)
+    const out = await readRole(id, { root })
+    assert.equal(out.app_id, id)
+    assert.deepEqual(out.papers.map((p) => p.name), ['SEND.md'])
+    assert.equal(out.stage, 'packed')
+    assert.equal(out.stage_label, 'Packed')
+    assert.equal(out.stage_n, 4)
+    assert.equal(out.tab, 'ready')
+    assert.equal(out.company, 'Acme')
+    assert.equal(out.role, 'Analyst')
+    assert.equal(out.url, 'https://x/y')
+    assert.ok(Array.isArray(out.facts))
+    assert.ok(typeof out.state === 'string' || out.state === null)
+    assert.ok(Array.isArray(out.story) && out.story.length > 0)
+    assert.ok(out.story.every((s) => typeof s.on === 'string' && typeof s.when === 'string' && typeof s.text === 'string'), 'story is the new [{on, when, text}] shape')
+    assert.ok('ended' in out && 'assess' in out && 'applying' in out && 'after' in out && 'people' in out)
+    assert.ok(Array.isArray(out.after) && Array.isArray(out.people))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('032 S4: contest_gate checks a role, gate and words, sends them to hj, and runs as an instant op', async () => {
+  const id = '2026-12-08-acme-analyst'
+  const body = { op: 'contest_gate', app_id: id, gate: 'place', words: '  The office is in Waterloo, London.  ' }
+  const parsed = parseOp(body)
+  assert.deepEqual(parsed, { op: 'contest_gate', app_id: id, gate: 'place', words: 'The office is in Waterloo, London.' })
+  const plan = opArgs('plan', parsed)
+  assert.deepEqual(plan, ['op', 'plan', 'contest_gate', '--app', id, '--gate', 'place', '--words', 'The office is in Waterloo, London.', '--json'])
+  const run = opArgs('run', parsed)
+  assert.deepEqual(run, ['op', 'run', 'contest_gate', '--app', id, '--gate', 'place', '--words', 'The office is in Waterloo, London.', '--json', '--by', 'owner', '--model', 'haxjobs-app', '--client', 'HaxJobs app'])
+  const bad = [
+    { op: 'contest_gate', gate: 'place', words: 'x' },
+    { op: 'contest_gate', app_id: '..', gate: 'place', words: 'x' },
+    { op: 'contest_gate', app_id: id, gate: 'Place', words: 'x' },
+    { op: 'contest_gate', app_id: id, gate: '', words: 'x' },
+    { op: 'contest_gate', app_id: id, gate: 'place' },
+    { op: 'contest_gate', app_id: id, gate: 'place', words: '   ' },
+    { op: 'contest_gate', app_id: id, gate: 'place', words: 'x'.repeat(1001) },
+  ]
+  for (const b of bad) assert.throws(() => parseOp(b), /app_id|gate|words/, JSON.stringify(b).slice(0, 90))
+  assert.equal(parseOp({ op: 'contest_gate', app_id: id, gate: 'place', words: 'x'.repeat(1000) }).words.length, 1000)
+  for (const op of ['check_role', 'onboard_pack', 'not_for_me', 'bring_back', 'walk_application', 'mark_sent']) {
+    assert.deepEqual(parseOp({ op, app_id: id }), { op, app_id: id }, op)
+  }
+  assert.deepEqual(parseOp({ op: 'later', app_id: id, by_date: '2026-12-10' }), { op: 'later', app_id: id, by_date: '2026-12-10' })
+  const calls = []
+  const hj = async (args) => {
+    calls.push(args)
+    return args[1] === 'plan' ? { kind: 'instant' } : { said: 'Recorded what you said; the role is checked again.', undo: null }
+  }
+  const handler = makeOp({ port: 3199, hj })
+  const reply = await new Promise(async (resolve) => {
+    const req = Readable.from([Buffer.from(JSON.stringify(body))])
+    req.method = 'POST'
+    req.headers = { host: '127.0.0.1:3199', origin: 'http://127.0.0.1:3199', 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' }
+    const res = { statusCode: 0, headers: {}, setHeader(k, v) { this.headers[k] = v }, end(text) { resolve({ status: this.statusCode, body: JSON.parse(text) }) } }
+    await handler(req, res)
+  })
+  assert.equal(reply.status, 200)
+  assert.deepEqual(reply.body, { ok: true, kind: 'instant', op: 'contest_gate', app_id: id, said: 'Recorded what you said; the role is checked again.', undo: null })
+  assert.deepEqual(calls, [plan, run])
 })

@@ -10824,6 +10824,242 @@ var require_places = __commonJS({
   }
 });
 
+// app/jobs.css
+var require_jobs = __commonJS({
+  "app/jobs.css"(exports, module2) {
+    module2.exports = `/* Plan 032 S4: Jobs and A job. Tokens only for text, lines, surfaces and hover; warm red is the one literal colour, in
+   the light and dark pair, and is used only for a deadline, a stopped check and "only you" on a form field. Row metrics
+   match the rest of the app: 13 to 14px text, quiet 12px lines, chips and buttons 12.5px. */
+
+.hx-jobs, .hx-job { --hx-jobs-urgent: #d92d3a; min-width: 0; color: var(--ink); }
+.hx-app[data-theme='dark'] .hx-jobs, .hx-app[data-theme='dark'] .hx-job { --hx-jobs-urgent: #f2555f; }
+
+/* ---------- Jobs: the watch, the tabs, the path filter, the rows ---------- */
+.hx-jobs { width: 100%; max-width: 1120px; margin: 0 auto; padding: 18px clamp(18px, 3.4vw, 56px) 48px; }
+.hx-jobs-watch { display: flex; align-items: center; gap: 11px; flex-wrap: wrap; padding: 10px 14px; margin: 0 0 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); min-width: 0; }
+.hx-jobs-watch-icon { display: inline-flex; color: var(--ink-3); flex: none; }
+.hx-jobs-watch-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 260px; }
+.hx-jobs-watch-title { font-size: 13.5px; font-weight: 600; color: var(--ink); line-height: 1.35; }
+.hx-jobs-watch-line { font-size: 12.5px; color: var(--ink-3); line-height: 1.45; overflow-wrap: anywhere; }
+.hx-jobs-watch-side { display: flex; align-items: center; gap: 10px; margin-left: auto; flex: none; flex-wrap: wrap; }
+.hx-jobs-next { font-family: var(--mono, ui-monospace, monospace); font-size: 11.5px; color: var(--ink-3); white-space: nowrap; }
+.hx-jobs-link { border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink-2); padding: 5px 11px; font: inherit; font-size: 12.5px; line-height: 18px; white-space: nowrap; cursor: pointer; }
+.hx-jobs-link:hover { color: var(--ink); background: var(--sunk); border-color: var(--ink-3); }
+.hx-jobs-link:focus-visible, .hx-jobs-tab:focus-visible, .hx-jobs-pf:focus-visible, .hx-jrow-main:focus-visible, .hx-jobs .btn:focus-visible, .hx-job .btn:focus-visible, .hx-job-back:focus-visible, .hx-job-tab:focus-visible, .hx-job-ext:focus-visible, .hx-job-person:focus-visible, .hx-job-side-link:focus-visible, .hx-job-paper > summary:focus-visible, .hx-job-fold > summary:focus-visible, .hx-job-record > summary:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary, var(--accent)); outline-offset: 2px; }
+
+.hx-jobs-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.hx-jobs-tabs::-webkit-scrollbar, .hx-job-tabs::-webkit-scrollbar, .hx-job-track::-webkit-scrollbar { display: none; }
+.hx-jobs-tab { display: inline-flex; align-items: baseline; gap: 7px; flex: none; padding: 9px 12px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--ink-3); font: inherit; font-size: 13.5px; line-height: 20px; white-space: nowrap; cursor: pointer; }
+.hx-jobs-tab:hover { color: var(--ink); }
+.hx-jobs-tab.on { color: var(--ink); border-bottom-color: var(--accent); font-weight: 500; }
+.hx-jobs-tab-count { font-family: var(--mono, ui-monospace, monospace); font-size: 11.5px; font-weight: 400; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.hx-jobs-tab.on .hx-jobs-tab-count { color: var(--ink-2); }
+.hx-jobs-about { font-size: 13px; line-height: 1.45; color: var(--ink-3); margin: 10px 0 12px; max-width: 720px; }
+.hx-jobs-paths { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; }
+.hx-jobs-pf { border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink-2); padding: 3px 10px; font: inherit; font-size: 12.5px; line-height: 19px; cursor: pointer; }
+.hx-jobs-pf:hover { border-color: var(--ink-3); color: var(--ink); }
+.hx-jobs-pf.on { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.hx-jobs-tasknote, .hx-job-tasknote { display: inline-flex; align-items: center; font-size: 12.5px; line-height: 19px; color: var(--ink-2); background: var(--sunk); border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; margin: 8px 0; }
+.hx-jobs-alert, .hx-job-alert { margin: 10px 0; padding: 9px 12px; border: 1px solid color-mix(in srgb, var(--hx-jobs-urgent) 35%, var(--line)); border-radius: 10px; background: color-mix(in srgb, var(--hx-jobs-urgent) 8%, transparent); color: var(--ink); font-size: 13px; line-height: 1.45; }
+.hx-jobs-loading, .hx-job-note { font-size: 13px; color: var(--ink-3); margin: 12px 0; }
+.hx-jobs-empty, .hx-job-pane-note { font-size: 13px; line-height: 1.5; color: var(--ink-3); margin: 12px 0; max-width: 620px; }
+
+.hx-jobs-rows { display: flex; flex-direction: column; min-width: 0; }
+.hx-jrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 14px; align-items: center; padding: 4px 6px 4px 0; border-bottom: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+.hx-jrow:hover { background: var(--paper); }
+.hx-jrow-main { display: grid; grid-template-columns: minmax(0, 190px) minmax(0, 1fr); gap: 0 14px; padding: 9px 10px; border: 0; border-radius: 9px; background: none; color: var(--ink); font: inherit; text-align: left; min-width: 0; cursor: pointer; }
+span.hx-jrow-main { cursor: default; }
+.hx-jrow-co { font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hx-jrow-role { font-size: 14px; line-height: 1.35; color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hx-jrow-quiet { grid-column: 2; font-size: 12px; line-height: 1.4; color: var(--ink-3); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hx-jrow-side { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; min-width: 0; max-width: 250px; }
+.hx-jrow-flags { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.hx-jrow-answer { font-size: 12.5px; line-height: 1.4; color: var(--ink-2); max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hx-job-flag { display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; line-height: 16px; padding: 1px 8px; border-radius: 999px; background: var(--sunk); color: var(--ink-2); white-space: nowrap; }
+.hx-job-flag.is-hot { background: color-mix(in srgb, var(--hx-jobs-urgent) 12%, transparent); color: var(--hx-jobs-urgent); }
+.hx-jrow-acts { display: flex; gap: 6px; align-items: center; justify-content: flex-end; flex-wrap: wrap; opacity: 0; transition: opacity .12s ease; }
+.hx-jrow:hover .hx-jrow-acts, .hx-jrow:focus-within .hx-jrow-acts, .hx-jrow.is-busy .hx-jrow-acts { opacity: 1; }
+.hx-jrow-acts .btn { padding: 4px 11px; font-size: 12.5px; line-height: 18px; white-space: nowrap; }
+@media (hover: none) { .hx-jrow-acts { opacity: 1; } }
+
+/* ---------- A job: the header, the track, the standing line and the facts ---------- */
+.hx-job { width: 100%; max-width: 1200px; margin: 0 auto; padding: 18px clamp(18px, 3.4vw, 56px) 48px; }
+.hx-job-back { display: inline-flex; align-items: center; gap: 4px; border: 0; border-radius: 7px; background: none; color: var(--ink-3); font: inherit; font-size: 13px; line-height: 20px; padding: 3px 7px 3px 3px; margin: 0 0 8px -3px; cursor: pointer; }
+.hx-job-back:hover { color: var(--ink); background: var(--sunk); }
+.hx-job-error { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hx-job-layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 28px; align-items: start; min-width: 0; }
+.hx-job-main { min-width: 0; }
+.hx-job-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.hx-job-head-main { min-width: 0; }
+.hx-job-co { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: 13px; line-height: 1.4; color: var(--ink-3); min-width: 0; }
+.hx-job-co-name { color: var(--ink-2); font-weight: 500; }
+.hx-job-sep { color: var(--ink-3); }
+.hx-job-path { color: var(--blue-text); }
+.hx-job-title { margin: 4px 0 12px; font-size: 22px; font-weight: 600; line-height: 1.25; color: var(--ink); overflow-wrap: anywhere; }
+.hx-job-ext { display: inline-flex; align-items: center; gap: 5px; flex: none; border-radius: 7px; padding: 4px 7px; color: var(--blue-text); font-size: 12.5px; line-height: 18px; text-decoration: none; }
+.hx-job-ext:hover { background: var(--sunk); text-decoration: underline; }
+.hx-job-track { list-style: none; display: flex; gap: 4px; padding: 0; margin: 0 0 14px; overflow-x: auto; scrollbar-width: none; }
+.hx-job-track li { flex: 1 1 0; min-width: 56px; padding-top: 8px; border-top: 3px solid var(--line); font-size: 11.5px; line-height: 1.35; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hx-job-track li.is-done { border-top-color: color-mix(in srgb, var(--accent) 55%, var(--line)); color: var(--ink-2); }
+.hx-job-track li.is-now { border-top-color: var(--accent); color: var(--ink); font-weight: 600; }
+.hx-job-ended { display: flex; align-items: center; flex-wrap: wrap; margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--sunk); color: var(--ink-2); font-size: 13px; line-height: 1.45; }
+.hx-job-standing { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 13px 15px; margin: 0 0 14px; }
+.hx-job-state { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--ink); }
+.hx-job-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 8px; margin: 0 0 15px; }
+.hx-job-fact { min-width: 0; padding: 8px 11px; border-radius: 10px; background: var(--sunk); }
+.hx-job-fact small { display: block; margin-bottom: 2px; font-size: 11px; line-height: 1.35; color: var(--ink-3); }
+.hx-job-fact b { display: block; font-size: 13.5px; font-weight: 500; line-height: 1.35; color: var(--ink); overflow-wrap: anywhere; }
+
+.hx-job-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 0 0 14px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.hx-job-tab { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 8px 12px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--ink-3); font: inherit; font-size: 13.5px; line-height: 20px; white-space: nowrap; cursor: pointer; }
+.hx-job-tab:hover { color: var(--ink); }
+.hx-job-tab.on { color: var(--ink); border-bottom-color: var(--accent); font-weight: 500; }
+.hx-job-tab-n { font-family: var(--mono, ui-monospace, monospace); font-size: 11px; font-weight: 400; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.hx-job-pane { min-width: 0; }
+
+/* Overview */
+.hx-job-view { font-size: 14px; line-height: 1.6; color: var(--ink-2); max-width: 760px; }
+.hx-job .hx-md { font-size: 14px; line-height: 1.6; color: var(--ink-2); }
+.hx-job .hx-md-p { margin: 0 0 12px; }
+.hx-job .hx-md-p:last-child, .hx-job .hx-md-list:last-child { margin-bottom: 0; }
+.hx-job .hx-md-heading { font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--ink); margin: 16px 0 7px; }
+.hx-job .hx-md-heading:first-child { margin-top: 0; }
+.hx-job .hx-md strong { font-weight: 600; color: var(--ink); }
+.hx-job-notchecked { max-width: 720px; }
+.hx-job-lead { margin: 0 0 4px; font-size: 15px; font-weight: 600; color: var(--ink); }
+.hx-job-acts { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.hx-job .btn { padding: 6px 13px; font-size: 13px; line-height: 18px; }
+.hx-job .btn.primary { color: var(--dsw-alias-label-on-color); }
+.hx-job-summary { max-width: 720px; }
+.hx-job-summary-text { margin: 0; font-size: 14px; line-height: 1.55; color: var(--ink-2); }
+.hx-job-fold { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); }
+.hx-job-fold > summary, .hx-job-record > summary { list-style: none; cursor: pointer; color: var(--ink-2); font-size: 13px; line-height: 1.4; display: inline-flex; align-items: center; gap: 6px; }
+.hx-job-fold > summary::-webkit-details-marker, .hx-job-record > summary::-webkit-details-marker, .hx-job-paper > summary::-webkit-details-marker { display: none; }
+.hx-job-fold > summary::before, .hx-job-record > summary::before, .hx-job-paper > summary::before { content: '\u203A'; color: var(--ink-3); display: inline-block; transition: transform .12s ease; }
+.hx-job-fold[open] > summary::before, .hx-job-record[open] > summary::before, .hx-job-paper[open] > summary::before { transform: rotate(90deg); }
+.hx-job-fold > summary:hover, .hx-job-record > summary:hover { color: var(--ink); }
+.hx-job-fold-body { margin-top: 10px; }
+.hx-job-fold-body .hx-md { max-width: 760px; }
+
+/* How Hax checked it */
+.hx-job-checked-by { margin: 0 0 10px; font-size: 12.5px; line-height: 1.45; color: var(--ink-3); }
+.hx-job-chain { list-style: none; padding: 0; margin: 0 0 14px; }
+.hx-job-step { position: relative; display: flex; gap: 12px; padding: 8px 0; }
+.hx-job-step:not(:last-child)::after { content: ''; position: absolute; left: 10px; top: 30px; bottom: -8px; width: 1px; background: var(--line); }
+.hx-job-symbol { position: relative; z-index: 1; flex: none; width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line); background: var(--sunk); color: var(--ink-3); font-size: 11px; font-weight: 700; line-height: 1; }
+.hx-job-step-body { flex: 1; min-width: 0; }
+.hx-job-step-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.hx-job-step-label { font-size: 14px; font-weight: 500; line-height: 1.4; color: var(--ink); }
+.hx-job-step-res { font-size: 11.5px; font-weight: 600; line-height: 1.4; color: var(--ink-3); }
+.hx-job-step-detail { display: block; margin-top: 1px; font-size: 13px; line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+.hx-job-step-meta { margin-top: 2px; font-size: 11.5px; line-height: 1.4; color: var(--ink-3); }
+.hx-job-step.is-pass .hx-job-symbol { border-color: transparent; background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 16%, var(--paper)); color: var(--dsw-alias-state-success-primary); }
+.hx-job-step.is-pass .hx-job-step-res { color: var(--dsw-alias-state-success-primary); }
+.hx-job-step.is-fail .hx-job-symbol { border-color: transparent; background: var(--hx-jobs-urgent); color: var(--paper); }
+.hx-job-step.is-fail .hx-job-step-label, .hx-job-step.is-fail .hx-job-step-res { color: var(--hx-jobs-urgent); }
+.hx-job-step.is-warn .hx-job-symbol, .hx-job-step.is-wait .hx-job-symbol { border-color: var(--ink-3); background: var(--sunk); color: var(--ink); }
+.hx-job-step.is-todo .hx-job-step-label, .hx-job-step.is-skip .hx-job-step-label { color: var(--ink-3); font-weight: 400; }
+.hx-job-gates { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; }
+.hx-job-gate { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
+.hx-job-gate.is-fail { color: var(--hx-jobs-urgent); }
+.hx-job-gate-name { font-weight: 500; }
+.hx-job-gate-res { font-size: 11.5px; font-weight: 600; }
+.hx-job-gate-detail { color: var(--ink-3); overflow-wrap: anywhere; }
+.hx-job-gate.is-fail .hx-job-gate-detail { color: var(--hx-jobs-urgent); }
+.hx-job-contested { display: inline-block; margin: 6px 0 0; padding: 5px 8px; border-radius: 8px; background: var(--sunk); color: var(--ink-2); font-size: 12.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.hx-job-contested b { font-weight: 600; color: var(--ink); }
+.hx-job-step-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.hx-job-record { display: inline-block; }
+.hx-job-record-pre { margin: 8px 0 0; padding: 10px 12px; max-height: 260px; overflow: auto; border: 1px dashed var(--line); border-radius: 10px; background: var(--paper); color: var(--ink-2); font-family: var(--mono, ui-monospace, monospace); font-size: 11.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.hx-job-contest { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
+.hx-job-contest input, .hx-job-contest select { border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); padding: 6px 9px; font: inherit; font-size: 13px; line-height: 18px; min-width: 0; outline: none; }
+.hx-job-contest input { flex: 1 1 200px; }
+.hx-job-contest input::placeholder { color: var(--ink-3); }
+.hx-job-contest input:focus, .hx-job-contest select:focus { border-color: var(--accent); }
+
+/* What goes out */
+.hx-job-paper { border: 1px solid var(--line); border-radius: 12px; background: var(--paper); margin: 0 0 8px; overflow: hidden; }
+.hx-job-paper > summary { display: flex; align-items: baseline; gap: 10px; min-width: 0; padding: 11px 14px; list-style: none; cursor: pointer; }
+.hx-job-paper > summary:hover { background: var(--sunk); }
+.hx-job-paper-title { font-size: 14px; font-weight: 500; color: var(--ink); }
+.hx-job-paper-file { font-family: var(--mono, ui-monospace, monospace); font-size: 11px; color: var(--ink-3); }
+.hx-job-paper[open] > summary { border-bottom: 1px solid var(--line); }
+.hx-job-paper-body { padding: 12px 14px 14px; }
+.hx-job-sub { margin: 20px 0 8px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.hx-job-claims { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 4px; }
+.hx-job-claim { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
+.hx-job-claim code { padding: 1px 5px; border: 1px solid var(--line); border-radius: 5px; background: var(--sunk); font-family: var(--mono, ui-monospace, monospace); font-size: 11.5px; overflow-wrap: anywhere; }
+.hx-job-claim-n { margin-left: auto; flex: none; font-family: var(--mono, ui-monospace, monospace); font-size: 11px; color: var(--ink-3); }
+.hx-job-tablewrap { margin: 8px 0 12px; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.hx-job-table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.45; }
+.hx-job-table th, .hx-job-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.hx-job-table th { background: var(--sunk); color: var(--ink-2); font-size: 12px; font-weight: 600; }
+.hx-job-table tr:last-child td { border-bottom: 0; }
+.hx-job-table td.who { white-space: nowrap; color: var(--ink-2); }
+.hx-job-table td.is-confirm { color: var(--ink); font-weight: 500; }
+.hx-job-table td.is-you { color: var(--hx-jobs-urgent); font-weight: 600; }
+
+/* Applying */
+.hx-job-hint { margin: 8px 0 0; max-width: 640px; font-size: 12px; line-height: 1.5; color: var(--ink-3); }
+
+/* After */
+.hx-job-after-list { list-style: none; padding: 0; margin: 0 0 14px; }
+.hx-job-after-item { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.hx-job-after-item:last-child { border-bottom: 0; }
+.hx-job-after-when { font-family: var(--mono, ui-monospace, monospace); font-size: 11.5px; line-height: 1.6; color: var(--ink-3); }
+.hx-job-after-body { min-width: 0; }
+.hx-job-after-kind { display: block; font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--ink); }
+.hx-job-after-text { margin: 1px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+.hx-job-after-fields { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 2px 10px; margin: 6px 0 0; font-size: 12.5px; line-height: 1.45; }
+.hx-job-after-fields dt { color: var(--ink-3); }
+.hx-job-after-fields dd { margin: 0; color: var(--ink-2); overflow-wrap: anywhere; }
+.hx-job-people { display: flex; flex-direction: column; gap: 3px; margin: 0 0 12px; }
+.hx-job-person { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; border-radius: 9px; background: none; color: var(--ink); font: inherit; text-align: left; padding: 7px 8px; cursor: pointer; min-width: 0; }
+.hx-job-person:hover { background: var(--sunk); }
+.hx-job-person-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.hx-job-person-name { font-size: 13.5px; font-weight: 500; line-height: 1.35; color: var(--ink); overflow-wrap: anywhere; }
+.hx-job-person-sub { font-size: 12px; line-height: 1.4; color: var(--ink-3); overflow-wrap: anywhere; }
+
+/* Side rail */
+.hx-job-side { min-width: 0; padding-left: 20px; border-left: 1px solid var(--line); }
+.hx-job-side-box, .hx-job-people-box { margin: 0 0 18px; min-width: 0; }
+.hx-job-side-head { margin: 0 0 8px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.hx-job-side .hx-job-sub { margin-top: 0; }
+.hx-job-side-note { margin: 0 0 7px; font-size: 12.5px; line-height: 1.5; color: var(--ink-3); }
+.hx-job-side-link { border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink-2); padding: 5px 11px; font: inherit; font-size: 12.5px; line-height: 18px; cursor: pointer; }
+.hx-job-side-link:hover { color: var(--ink); background: var(--sunk); border-color: var(--ink-3); }
+.hx-job-story { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 7px; }
+.hx-job-story-item { display: flex; align-items: baseline; gap: 9px; min-width: 0; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+.hx-job-story-when { flex: none; width: 46px; font-family: var(--mono, ui-monospace, monospace); font-size: 11px; color: var(--ink-3); }
+.hx-job-story-text { min-width: 0; overflow-wrap: anywhere; }
+
+/* Narrower windows: the side rail drops below the main column and the rows stack their parts. */
+@media (max-width: 1180px) {
+  .hx-job-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .hx-job-side { padding-left: 0; padding-top: 16px; border-left: 0; border-top: 1px solid var(--line); }
+}
+@media (max-width: 1060px) {
+  .hx-jrow { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .hx-jrow-main { grid-template-columns: minmax(0, 1fr); gap: 1px; }
+  .hx-jrow-quiet { grid-column: 1; }
+  .hx-jrow-side { align-items: flex-start; max-width: none; margin: 0 10px; }
+  .hx-jrow-answer { max-width: none; }
+  .hx-jrow-flags { justify-content: flex-start; }
+  .hx-jrow-acts { opacity: 1; margin: 0 10px 8px; justify-content: flex-start; }
+  .hx-job-cards { grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); }
+}
+@media (max-width: 640px) {
+  .hx-job-track li { min-width: 48px; font-size: 11px; }
+  .hx-job-title { font-size: 19px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hx-jrow-acts { transition: none; }
+  .hx-job-fold > summary::before, .hx-job-record > summary::before, .hx-job-paper > summary::before { transition: none; }
+}
+`;
+  }
+});
+
 // app/run.css
 var require_run = __commonJS({
   "app/run.css"(exports, module2) {
@@ -10854,10 +11090,10 @@ __export(entry_exports, {
   shape: () => shape
 });
 module.exports = __toCommonJS(entry_exports);
-var import_react22 = __toESM(require("react"), 1);
+var import_react23 = __toESM(require("react"), 1);
 
 // app/AppRoot.jsx
-var import_react15 = __toESM(require("react"), 1);
+var import_react16 = __toESM(require("react"), 1);
 
 // app/sessions.js
 var same = (a, b) => String(a ?? "").replace(/\/+$/, "") === String(b ?? "").replace(/\/+$/, "");
@@ -10889,7 +11125,7 @@ function mainViewSession(list, ws) {
 }
 
 // app/Place.jsx
-var import_react14 = __toESM(require("react"), 1);
+var import_react15 = __toESM(require("react"), 1);
 
 // node_modules/react-router-dom/dist/index.js
 var React2 = __toESM(require("react"));
@@ -12398,7 +12634,7 @@ function useViewTransitionState(to, opts) {
 }
 
 // app/Place.jsx
-var import_framer_motion8 = require("framer-motion");
+var import_framer_motion7 = require("framer-motion");
 
 // app/proto/Icon.jsx
 var import_react = __toESM(require("react"), 1);
@@ -12464,6 +12700,7 @@ var mail = null;
 var permissions = null;
 var needs = null;
 var foryou = null;
+var jobs = null;
 var read = { text: "" };
 var tracks = [];
 var counts = {};
@@ -12589,6 +12826,7 @@ function fill(reads = {}) {
   mail = reads.mail ?? null;
   needs = reads.needs ?? null;
   foryou = reads.foryou ?? null;
+  jobs = reads.jobs ?? null;
   permissions = reads.onboarding?.permissions ?? null;
   read = {
     text: view?.read?.text ?? onboarding?.read?.text ?? "",
@@ -13264,9 +13502,46 @@ function LinePage({ id: given, bare }) {
   return /* @__PURE__ */ import_react5.default.createElement("div", { className: bare ? "" : "hx-list" }, !bare && /* @__PURE__ */ import_react5.default.createElement("div", { className: "hx-list-head" }, /* @__PURE__ */ import_react5.default.createElement("h1", null, line.name)), /* @__PURE__ */ import_react5.default.createElement("div", { className: "hx-stats" }, /* @__PURE__ */ import_react5.default.createElement("span", null, /* @__PURE__ */ import_react5.default.createElement("b", null, line.roles.length), " open roles"), /* @__PURE__ */ import_react5.default.createElement("span", null, /* @__PURE__ */ import_react5.default.createElement("b", null, cards.length), " need you"), /* @__PURE__ */ import_react5.default.createElement("span", null, /* @__PURE__ */ import_react5.default.createElement("b", null, folk.length), " ", folk.length === 1 ? "company" : "companies", " with people")), cards.length > 0 && /* @__PURE__ */ import_react5.default.createElement(import_react5.default.Fragment, null, /* @__PURE__ */ import_react5.default.createElement("div", { className: "hx-time" }, "Needs you"), cards.map((c) => /* @__PURE__ */ import_react5.default.createElement(Card, { key: c.id, it: c }))), /* @__PURE__ */ import_react5.default.createElement("div", { className: "hx-time" }, "Roles"), !line.roles.length && /* @__PURE__ */ import_react5.default.createElement("p", { className: "muted" }, "Nothing open right now. Hax keeps looking."), /* @__PURE__ */ import_react5.default.createElement(import_framer_motion3.AnimatePresence, { initial: false }, rows.map((r, i) => /* @__PURE__ */ import_react5.default.createElement(import_framer_motion3.motion.button, { key: r.app_id, initial: { opacity: 0, y: 4 }, animate: { opacity: 1, y: 0 }, transition: { delay: Math.min(i, 8) * 0.02 }, className: "hx-list-main hx-list-row", onClick: () => nav(`/t/${r.app_id}`) }, /* @__PURE__ */ import_react5.default.createElement("span", { className: "hx-tile" }, r.company[0]), /* @__PURE__ */ import_react5.default.createElement("span", { className: "hx-side-text" }, /* @__PURE__ */ import_react5.default.createElement("span", { className: "hx-side-line ellipsis" }, r.company), /* @__PURE__ */ import_react5.default.createElement("span", { className: "hx-side-sub ellipsis" }, r.role)), /* @__PURE__ */ import_react5.default.createElement("span", { className: "hx-side-meta" }, new Date(r.first_seen_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" }))))), line.roles.length > 8 && /* @__PURE__ */ import_react5.default.createElement("button", { className: "hx-side-more", style: { paddingLeft: 10 }, onClick: () => setAll(!all) }, all ? "Fewer" : `Show all ${line.roles.length}`), folk.length > 0 && /* @__PURE__ */ import_react5.default.createElement(import_react5.default.Fragment, null, /* @__PURE__ */ import_react5.default.createElement("div", { className: "hx-time" }, "People"), /* @__PURE__ */ import_react5.default.createElement("div", { className: "row", style: { flexWrap: "wrap", gap: 8 } }, folk.map((c) => /* @__PURE__ */ import_react5.default.createElement("button", { key: c, className: "btn small", onClick: () => nav(`/p/${c.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`) }, c)))));
 }
 
-// app/proto/RolesPage.jsx
+// app/proto/PeoplePage.jsx
 var import_react6 = __toESM(require("react"), 1);
 var import_framer_motion4 = require("framer-motion");
+var slug2 = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+function PeoplePage() {
+  const nav = useNavigate();
+  const byCo = Object.entries(people.reduce((m, p) => ((m[p.company] ??= []).push(p), m), {}));
+  return /* @__PURE__ */ import_react6.default.createElement("div", { className: "hx-list" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "hx-list-head" }, /* @__PURE__ */ import_react6.default.createElement("h1", null, "People"), /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-side-count" }, people.length)), byCo.map(([co, ps], i) => /* @__PURE__ */ import_react6.default.createElement(import_framer_motion4.motion.button, { key: co, initial: { opacity: 0, y: 4 }, animate: { opacity: 1, y: 0 }, transition: { delay: i * 0.03 }, className: "hx-list-main hx-list-row", onClick: () => nav(`/p/${slug2(co)}`) }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-tile" }, co[0]), /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-side-text" }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-side-line ellipsis" }, co), /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-side-sub ellipsis" }, ps.map((p) => p.role).join(", "))), /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-side-meta" }, ps.length))));
+}
+
+// app/proto/YouPage.jsx
+var import_react8 = __toESM(require("react"), 1);
+var import_framer_motion6 = require("framer-motion");
+
+// app/proto/HaxMark.jsx
+var import_react7 = __toESM(require("react"), 1);
+var import_framer_motion5 = require("framer-motion");
+var SCAN = { duration: 1.6, ease: [0.45, 0, 0.55, 1] };
+function HaxMark({ size = 28, state: state2 = "idle" }) {
+  const still = (0, import_framer_motion5.useReducedMotion)();
+  const eye = {
+    idle: { cx: 59, cy: 107 },
+    working: still ? { cx: 109, cy: 107 } : { cx: [59, 159, 59], cy: 107 },
+    done: still ? { cx: 59, cy: 107 } : { cx: 59, cy: [107, 92, 107] },
+    needs: { cx: 59, cy: 107 }
+  }[state2];
+  const eyeT = state2 === "working" && !still ? { ...SCAN, repeat: Infinity } : { duration: 0.35, ease: [0.2, 0.7, 0.2, 1] };
+  return /* @__PURE__ */ import_react7.default.createElement("svg", { width: size, height: size, viewBox: "0 0 242 242", "aria-hidden": true, className: `hax-mark is-${state2}` }, /* @__PURE__ */ import_react7.default.createElement("g", { transform: "translate(10,10)" }, /* @__PURE__ */ import_react7.default.createElement("rect", { x: "12", y: "12", width: "210", height: "210", rx: "34", fill: "var(--accent)" }), /* @__PURE__ */ import_react7.default.createElement("rect", { x: "3", y: "3", width: "204", height: "204", rx: "31", fill: "var(--mark)", stroke: "var(--mark-edge)", strokeWidth: "6" }), /* @__PURE__ */ import_react7.default.createElement("rect", { x: "42", y: "90", width: "134", height: "34", rx: "17", fill: "var(--accent)" }), state2 === "needs" && !still && /* @__PURE__ */ import_react7.default.createElement(import_framer_motion5.motion.circle, { cx: "59", cy: "107", r: "14", fill: "var(--accent)", initial: { r: 14, opacity: 0.6 }, animate: { r: [14, 30], opacity: [0.6, 0] }, transition: { duration: 1.6, repeat: Infinity, ease: "easeOut" } }), /* @__PURE__ */ import_react7.default.createElement(import_framer_motion5.motion.circle, { r: "14", fill: "#fff", initial: { cx: 59, cy: 107 }, animate: eye, transition: eyeT }), [71, 111, 151].map((cx, i) => /* @__PURE__ */ import_react7.default.createElement(
+    import_framer_motion5.motion.circle,
+    {
+      key: cx,
+      cx,
+      cy: "159",
+      r: "9",
+      fill: "var(--mark-dots)",
+      animate: state2 === "working" && !still ? { opacity: [0.35, 1, 0.35] } : state2 === "done" ? { fill: "var(--accent)" } : { opacity: 1 },
+      transition: state2 === "working" ? { duration: 1.2, repeat: Infinity, delay: i * 0.2 } : { duration: 0.3, delay: i * 0.08 }
+    }
+  ))));
+}
 
 // app/live.js
 var json2 = async (r) => {
@@ -13300,7 +13575,7 @@ async function sendReply(text, sessionId) {
 async function loadApp() {
   const brief = await read2("brief");
   const onboarding = await read2("onboarding").catch(() => null);
-  const [today2, roles2, profiles, people2, next, profile, saves, holds, bank2, accounts2, needs2, mail2, foryou2] = await Promise.all([
+  const [today2, roles2, profiles, people2, next, profile, saves, holds, bank2, accounts2, needs2, mail2, foryou2, jobs2] = await Promise.all([
     read2("today").catch(() => null),
     read2("roles").catch(() => null),
     read2("profiles").catch(() => null),
@@ -13313,9 +13588,10 @@ async function loadApp() {
     read2("accounts").catch(() => null),
     read2("needs").catch(() => null),
     read2("mail").catch(() => null),
-    read2("foryou").catch(() => null)
+    read2("foryou").catch(() => null),
+    read2("jobs").catch(() => null)
   ]);
-  return { brief, onboarding, today: today2, roles: roles2, profiles, people: people2, next, profile, saves, holds, bank: bank2, accounts: accounts2, needs: needs2, mail: mail2, foryou: foryou2 };
+  return { brief, onboarding, today: today2, roles: roles2, profiles, people: people2, next, profile, saves, holds, bank: bank2, accounts: accounts2, needs: needs2, mail: mail2, foryou: foryou2, jobs: jobs2 };
 }
 async function loadOnboarding() {
   return read2("onboarding");
@@ -13329,6 +13605,10 @@ async function loadForyou() {
 async function loadRole(appId) {
   return read2("role", `&app=${encodeURIComponent(appId)}`);
 }
+async function loadJobs(tab) {
+  const suffix = typeof tab === "string" && tab ? `&tab=${encodeURIComponent(tab)}` : "";
+  return read2("jobs", suffix);
+}
 async function loadMorning(id) {
   return read2("morning", `&id=${encodeURIComponent(id)}`);
 }
@@ -13340,122 +13620,6 @@ async function noteHome(sessionId) {
     body: JSON.stringify({ sessionId: sessionId.trim() })
   });
   return json2(r);
-}
-
-// app/proto/RolesPage.jsx
-var fmtDay = (d) => {
-  if (!d || Number.isNaN(Date.parse(d))) return "";
-  return new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-};
-var postingOf = (detail) => {
-  const paper = (detail?.papers ?? []).find((p) => p.name === "posting.md");
-  const text = paper?.text ?? "";
-  const field = (name) => (text.match(new RegExp(`^${name}:\\s*(.+)$`, "mi")) ?? [])[1]?.trim() ?? "";
-  const raw = text.split(/\n---\n/).slice(1).join("\n---\n").trim();
-  const body = raw.split("\n").filter((line) => !/^(Title|Location|Employer|Employment type|Posted|Closes|Job Title|Rate of Pay|Position Type|Hours|Shift|Contract|Salary|Workplace|Fetched|Source):/i.test(line.trim())).join("\n").trim();
-  const pay = (text.match(/^(?:Rate of Pay|Salary|Pay|Compensation):[^\n]{0,100}/mi) ?? [])[0]?.replace(/^[^:]+:\s*/, "") ?? "";
-  return { text, body, location: field("Location"), workplace: field("Workplace"), employment: field("Employment type"), fetched: field("Fetched"), source: field("Source"), pay };
-};
-function RolesPage() {
-  const { tab } = useParams();
-  const nav = useNavigate();
-  const [q, setQ] = (0, import_react6.useState)("");
-  const [selected, setSelected] = (0, import_react6.useState)(null);
-  const [detail, setDetail] = (0, import_react6.useState)(null);
-  const [loading, setLoading] = (0, import_react6.useState)(false);
-  const [paper, setPaper] = (0, import_react6.useState)(null);
-  const live = lines.filter((l) => l.roles.length);
-  const tabs = [
-    { id: "all", name: "All roles", n: roles.length },
-    ...live.map((l) => ({ id: l.id, name: l.name, n: l.roles.length })),
-    { id: "saved", name: "Saved", n: lists.saved.rows.length, shelf: true },
-    { id: "bin", name: "Bin", n: lists.bin.rows.length, shelf: true }
-  ];
-  const current = tab && tabs.some((t) => t.id === tab) ? tab : "all";
-  const line = live.find((l) => l.id === current);
-  const source = current === "saved" || current === "bin" ? (lists[current]?.rows ?? []).map((r) => ({ app_id: r.id, company: r.title, role: r.sub, first_seen_at: r.date })) : current === "all" ? roles : line?.roles ?? [];
-  const rows = (0, import_react6.useMemo)(() => {
-    const needle = q.trim().toLowerCase();
-    return source.filter((r) => !needle || `${r.company ?? ""} ${r.role ?? ""}`.toLowerCase().includes(needle)).sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || String(b.first_seen_at ?? "").localeCompare(String(a.first_seen_at ?? "")));
-  }, [source, q]);
-  (0, import_react6.useEffect)(() => {
-    const first2 = rows[0]?.app_id ?? null;
-    if (!first2) {
-      setSelected(null);
-      return;
-    }
-    if (!rows.some((r) => r.app_id === selected)) setSelected(first2);
-  }, [rows, selected]);
-  (0, import_react6.useEffect)(() => {
-    if (!selected) {
-      setDetail(null);
-      return void 0;
-    }
-    let live2 = true;
-    setLoading(true);
-    read2("role", `&app=${encodeURIComponent(selected)}`).then((d) => {
-      if (live2) setDetail(d);
-    }).catch(() => {
-      if (live2) setDetail(null);
-    }).finally(() => {
-      if (live2) setLoading(false);
-    });
-    return () => {
-      live2 = false;
-    };
-  }, [selected]);
-  const pick = rows.find((r) => r.app_id === selected) ?? null;
-  const posting = postingOf(detail);
-  const roleLine = lines.find((l) => l.id === (pick?.profile ?? detail?.profile));
-  return /* @__PURE__ */ import_react6.default.createElement("div", { className: "hx-list hx-roles" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "hx-list-head" }, /* @__PURE__ */ import_react6.default.createElement("h1", null, "Roles"), /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-side-count" }, rows.length), /* @__PURE__ */ import_react6.default.createElement("span", { className: "grow" }), /* @__PURE__ */ import_react6.default.createElement("input", { className: "hx-you-search", placeholder: "Search roles", value: q, onChange: (e) => setQ(e.target.value), style: { margin: 0, width: 240 } })), /* @__PURE__ */ import_react6.default.createElement("div", { className: "hx-tabs hx-roles-tabs", role: "tablist" }, tabs.map((t) => /* @__PURE__ */ import_react6.default.createElement("button", { key: t.id, role: "tab", "aria-selected": current === t.id, className: `hx-tab ${current === t.id ? "on" : ""} ${t.shelf ? "shelf" : ""}`, onClick: () => {
-    setQ("");
-    nav(`/roles/${t.id}`);
-  } }, current === t.id && /* @__PURE__ */ import_react6.default.createElement(import_framer_motion4.motion.span, { layoutId: "roletab", className: "hx-tab-pill", transition: { type: "spring", stiffness: 500, damping: 40 } }), /* @__PURE__ */ import_react6.default.createElement("span", { style: { position: "relative" } }, t.name, " ", /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-side-count" }, t.n))))), /* @__PURE__ */ import_react6.default.createElement("div", { className: "hx-roles-split" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "hx-roles-list" }, !rows.length && /* @__PURE__ */ import_react6.default.createElement("p", { className: "muted", style: { padding: "18px 10px" } }, q ? "Nothing matches." : "Nothing here yet. Hax keeps looking."), rows.map((r, i) => /* @__PURE__ */ import_react6.default.createElement(import_framer_motion4.motion.button, { key: r.app_id, initial: { opacity: 0, y: 3 }, animate: { opacity: 1, y: 0 }, transition: { delay: Math.min(i, 12) * 0.012 }, className: `hx-role-row ${r.app_id === selected ? "on" : ""}`, onClick: () => setSelected(r.app_id) }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-tile" }, String(r.company ?? "?")[0]), /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-role-main" }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-role-company ellipsis" }, r.company), /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-role-title ellipsis" }, r.role)), /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-role-side" }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-role-score" }, r.score ?? ""), /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-role-date" }, fmtDay(r.first_seen_at)))))), /* @__PURE__ */ import_react6.default.createElement("aside", { className: "hx-role-detail" }, !pick ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "hx-role-empty" }, "Pick a role to see the advert and where it stands.") : /* @__PURE__ */ import_react6.default.createElement(import_framer_motion4.AnimatePresence, { mode: "wait" }, /* @__PURE__ */ import_react6.default.createElement(import_framer_motion4.motion.div, { key: pick.app_id, initial: { opacity: 0, y: 5 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0 }, transition: { duration: 0.14 } }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "hx-role-head" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "hx-role-kicker" }, roleLine?.name ?? "Role"), /* @__PURE__ */ import_react6.default.createElement("h2", null, pick.company), /* @__PURE__ */ import_react6.default.createElement("p", null, pick.role), /* @__PURE__ */ import_react6.default.createElement("div", { className: "hx-role-badges" }, pick.verdict && /* @__PURE__ */ import_react6.default.createElement("span", { className: `hx-role-badge ${String(pick.verdict).toLowerCase()}` }, pick.verdict), pick.score != null && /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-role-badge score" }, pick.score, "% fit"), pick.submitted && /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-role-badge" }, "Sent"), pick.first_seen_at && /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-role-badge quiet" }, "Seen ", fmtDay(pick.first_seen_at))), /* @__PURE__ */ import_react6.default.createElement("div", { className: "hx-role-actions" }, pick.url && /* @__PURE__ */ import_react6.default.createElement("a", { className: "btn small", href: pick.url, target: "_blank", rel: "noreferrer noopener" }, "Open advert ", /* @__PURE__ */ import_react6.default.createElement(Icon, { name: "external", size: 13 })), /* @__PURE__ */ import_react6.default.createElement("button", { className: "btn small primary", onClick: () => nav(`/t/${pick.app_id}`) }, "Open role"))), loading ? /* @__PURE__ */ import_react6.default.createElement("p", { className: "muted" }, "Reading the advert\u2026") : /* @__PURE__ */ import_react6.default.createElement(import_react6.default.Fragment, null, /* @__PURE__ */ import_react6.default.createElement("div", { className: "hx-role-facts" }, posting.location && /* @__PURE__ */ import_react6.default.createElement("span", null, /* @__PURE__ */ import_react6.default.createElement("b", null, "Location"), posting.location), posting.workplace && /* @__PURE__ */ import_react6.default.createElement("span", null, /* @__PURE__ */ import_react6.default.createElement("b", null, "Workplace"), posting.workplace), posting.employment && /* @__PURE__ */ import_react6.default.createElement("span", null, /* @__PURE__ */ import_react6.default.createElement("b", null, "Type"), posting.employment), posting.pay && /* @__PURE__ */ import_react6.default.createElement("span", null, /* @__PURE__ */ import_react6.default.createElement("b", null, "Pay"), posting.pay), posting.fetched && /* @__PURE__ */ import_react6.default.createElement("span", null, /* @__PURE__ */ import_react6.default.createElement("b", null, "Fetched"), fmtDay(posting.fetched))), posting.body ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "hx-role-advert" }, posting.body.split(/\n{2,}/).filter((p) => !/^[A-Z][A-Z\s&]+$/.test(p.trim())).slice(0, 4).map((p, i) => /* @__PURE__ */ import_react6.default.createElement("p", { key: i }, p.replace(/^#+\s*/, "").slice(0, 700)))) : /* @__PURE__ */ import_react6.default.createElement("p", { className: "muted" }, detail?.papers?.length ? "The advert is in the pack." : "No advert saved yet."), detail?.papers?.length ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "hx-role-papers" }, detail.papers.map((p) => /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", key: p.name, className: "hx-paper-chip", onClick: () => setPaper(p) }, p.label ?? p.name))) : null))))), paper ? /* @__PURE__ */ import_react6.default.createElement(PaperViewer, { paper, onClose: () => setPaper(null) }) : null);
-}
-function PaperViewer({ paper, onClose }) {
-  const markdown = /\.md$/i.test(paper.name);
-  return /* @__PURE__ */ import_react6.default.createElement("div", { className: "hx-paper-scrim", onClick: onClose, role: "presentation" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "hx-paper", role: "dialog", "aria-modal": "true", "aria-label": paper.label ?? paper.name, onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "hx-paper-head" }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-paper-title" }, paper.label ?? paper.name), /* @__PURE__ */ import_react6.default.createElement("span", { className: "hx-paper-file" }, paper.name), /* @__PURE__ */ import_react6.default.createElement("span", { className: "grow" }), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "hx-icon-btn", "aria-label": "Close", onClick: onClose }, "\u2715")), /* @__PURE__ */ import_react6.default.createElement("div", { className: "hx-paper-body" }, markdown ? /* @__PURE__ */ import_react6.default.createElement(Markdown, { text: paper.text }) : /* @__PURE__ */ import_react6.default.createElement("pre", null, paper.text))));
-}
-
-// app/proto/PeoplePage.jsx
-var import_react7 = __toESM(require("react"), 1);
-var import_framer_motion5 = require("framer-motion");
-var slug2 = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-function PeoplePage() {
-  const nav = useNavigate();
-  const byCo = Object.entries(people.reduce((m, p) => ((m[p.company] ??= []).push(p), m), {}));
-  return /* @__PURE__ */ import_react7.default.createElement("div", { className: "hx-list" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "hx-list-head" }, /* @__PURE__ */ import_react7.default.createElement("h1", null, "People"), /* @__PURE__ */ import_react7.default.createElement("span", { className: "hx-side-count" }, people.length)), byCo.map(([co, ps], i) => /* @__PURE__ */ import_react7.default.createElement(import_framer_motion5.motion.button, { key: co, initial: { opacity: 0, y: 4 }, animate: { opacity: 1, y: 0 }, transition: { delay: i * 0.03 }, className: "hx-list-main hx-list-row", onClick: () => nav(`/p/${slug2(co)}`) }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "hx-tile" }, co[0]), /* @__PURE__ */ import_react7.default.createElement("span", { className: "hx-side-text" }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "hx-side-line ellipsis" }, co), /* @__PURE__ */ import_react7.default.createElement("span", { className: "hx-side-sub ellipsis" }, ps.map((p) => p.role).join(", "))), /* @__PURE__ */ import_react7.default.createElement("span", { className: "hx-side-meta" }, ps.length))));
-}
-
-// app/proto/YouPage.jsx
-var import_react9 = __toESM(require("react"), 1);
-var import_framer_motion7 = require("framer-motion");
-
-// app/proto/HaxMark.jsx
-var import_react8 = __toESM(require("react"), 1);
-var import_framer_motion6 = require("framer-motion");
-var SCAN = { duration: 1.6, ease: [0.45, 0, 0.55, 1] };
-function HaxMark({ size = 28, state: state2 = "idle" }) {
-  const still = (0, import_framer_motion6.useReducedMotion)();
-  const eye = {
-    idle: { cx: 59, cy: 107 },
-    working: still ? { cx: 109, cy: 107 } : { cx: [59, 159, 59], cy: 107 },
-    done: still ? { cx: 59, cy: 107 } : { cx: 59, cy: [107, 92, 107] },
-    needs: { cx: 59, cy: 107 }
-  }[state2];
-  const eyeT = state2 === "working" && !still ? { ...SCAN, repeat: Infinity } : { duration: 0.35, ease: [0.2, 0.7, 0.2, 1] };
-  return /* @__PURE__ */ import_react8.default.createElement("svg", { width: size, height: size, viewBox: "0 0 242 242", "aria-hidden": true, className: `hax-mark is-${state2}` }, /* @__PURE__ */ import_react8.default.createElement("g", { transform: "translate(10,10)" }, /* @__PURE__ */ import_react8.default.createElement("rect", { x: "12", y: "12", width: "210", height: "210", rx: "34", fill: "var(--accent)" }), /* @__PURE__ */ import_react8.default.createElement("rect", { x: "3", y: "3", width: "204", height: "204", rx: "31", fill: "var(--mark)", stroke: "var(--mark-edge)", strokeWidth: "6" }), /* @__PURE__ */ import_react8.default.createElement("rect", { x: "42", y: "90", width: "134", height: "34", rx: "17", fill: "var(--accent)" }), state2 === "needs" && !still && /* @__PURE__ */ import_react8.default.createElement(import_framer_motion6.motion.circle, { cx: "59", cy: "107", r: "14", fill: "var(--accent)", initial: { r: 14, opacity: 0.6 }, animate: { r: [14, 30], opacity: [0.6, 0] }, transition: { duration: 1.6, repeat: Infinity, ease: "easeOut" } }), /* @__PURE__ */ import_react8.default.createElement(import_framer_motion6.motion.circle, { r: "14", fill: "#fff", initial: { cx: 59, cy: 107 }, animate: eye, transition: eyeT }), [71, 111, 151].map((cx, i) => /* @__PURE__ */ import_react8.default.createElement(
-    import_framer_motion6.motion.circle,
-    {
-      key: cx,
-      cx,
-      cy: "159",
-      r: "9",
-      fill: "var(--mark-dots)",
-      animate: state2 === "working" && !still ? { opacity: [0.35, 1, 0.35] } : state2 === "done" ? { fill: "var(--accent)" } : { opacity: 1 },
-      transition: state2 === "working" ? { duration: 1.2, repeat: Infinity, delay: i * 0.2 } : { duration: 0.3, delay: i * 0.08 }
-    }
-  ))));
 }
 
 // app/proto/YouPage.jsx
@@ -13475,96 +13639,96 @@ function YouPage(look2) {
   const { theme, setTheme } = look2;
   const { section = "overview" } = useParams();
   const nav = useNavigate();
-  const [q, setQ] = (0, import_react9.useState)("");
+  const [q, setQ] = (0, import_react8.useState)("");
   const match = (t) => !q || t.toLowerCase().includes(q.toLowerCase());
-  return /* @__PURE__ */ import_react9.default.createElement("div", { className: "st-frame" }, /* @__PURE__ */ import_react9.default.createElement("nav", { className: "st-nav" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "st-search" }, /* @__PURE__ */ import_react9.default.createElement(Icon, { name: "search", size: 16 }), /* @__PURE__ */ import_react9.default.createElement("input", { placeholder: "Search", value: q, onChange: (e) => setQ(e.target.value) })), NAV.map((g) => {
+  return /* @__PURE__ */ import_react8.default.createElement("div", { className: "st-frame" }, /* @__PURE__ */ import_react8.default.createElement("nav", { className: "st-nav" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "st-search" }, /* @__PURE__ */ import_react8.default.createElement(Icon, { name: "search", size: 16 }), /* @__PURE__ */ import_react8.default.createElement("input", { placeholder: "Search", value: q, onChange: (e) => setQ(e.target.value) })), NAV.map((g) => {
     const items = g.items.filter(([, t]) => match(t));
     if (!items.length) return null;
-    return /* @__PURE__ */ import_react9.default.createElement("div", { key: g.group, className: "st-group" }, items.map(([id, t, ic]) => /* @__PURE__ */ import_react9.default.createElement(NavItem, { key: id, id, t, ic, on: section === id })));
-  }), /* @__PURE__ */ import_react9.default.createElement("span", { className: "grow" }), FOOT.map(([id, t, ic]) => /* @__PURE__ */ import_react9.default.createElement(NavItem, { key: id, id, t, ic, on: section === id }))), /* @__PURE__ */ import_react9.default.createElement("div", { className: "st-body" }, /* @__PURE__ */ import_react9.default.createElement("header", { className: "st-head" }, /* @__PURE__ */ import_react9.default.createElement("span", null, TITLE[section] ?? "You"), /* @__PURE__ */ import_react9.default.createElement("button", { className: "hx-icon-btn", "aria-label": "Close", onClick: () => look2.onClose ? look2.onClose() : nav("/") }, "\u2715")), /* @__PURE__ */ import_react9.default.createElement(import_framer_motion7.AnimatePresence, { mode: "wait" }, /* @__PURE__ */ import_react9.default.createElement(import_framer_motion7.motion.section, { key: section, className: "st-content", initial: { opacity: 0, x: 10 }, animate: { opacity: 1, x: 0 }, exit: { opacity: 0, x: -10 }, transition: { duration: 0.18, ease } }, SECTIONS[section]?.(look2) ?? /* @__PURE__ */ import_react9.default.createElement("p", { className: "muted" }, "Nothing here yet.")))));
+    return /* @__PURE__ */ import_react8.default.createElement("div", { key: g.group, className: "st-group" }, items.map(([id, t, ic]) => /* @__PURE__ */ import_react8.default.createElement(NavItem, { key: id, id, t, ic, on: section === id })));
+  }), /* @__PURE__ */ import_react8.default.createElement("span", { className: "grow" }), FOOT.map(([id, t, ic]) => /* @__PURE__ */ import_react8.default.createElement(NavItem, { key: id, id, t, ic, on: section === id }))), /* @__PURE__ */ import_react8.default.createElement("div", { className: "st-body" }, /* @__PURE__ */ import_react8.default.createElement("header", { className: "st-head" }, /* @__PURE__ */ import_react8.default.createElement("span", null, TITLE[section] ?? "You"), /* @__PURE__ */ import_react8.default.createElement("button", { className: "hx-icon-btn", "aria-label": "Close", onClick: () => look2.onClose ? look2.onClose() : nav("/") }, "\u2715")), /* @__PURE__ */ import_react8.default.createElement(import_framer_motion6.AnimatePresence, { mode: "wait" }, /* @__PURE__ */ import_react8.default.createElement(import_framer_motion6.motion.section, { key: section, className: "st-content", initial: { opacity: 0, x: 10 }, animate: { opacity: 1, x: 0 }, exit: { opacity: 0, x: -10 }, transition: { duration: 0.18, ease } }, SECTIONS[section]?.(look2) ?? /* @__PURE__ */ import_react8.default.createElement("p", { className: "muted" }, "Nothing here yet.")))));
 }
 function NavItem({ id, t, ic, on }) {
-  return /* @__PURE__ */ import_react9.default.createElement(NavLink, { to: `/you/${id}`, className: `st-item ${on ? "on" : ""}` }, on && /* @__PURE__ */ import_react9.default.createElement(import_framer_motion7.motion.span, { layoutId: "st-pill", className: "st-pill", transition: { type: "spring", stiffness: 500, damping: 40 } }), /* @__PURE__ */ import_react9.default.createElement("span", { className: "st-item-in" }, /* @__PURE__ */ import_react9.default.createElement(Icon, { name: ic, size: 17 }), t));
+  return /* @__PURE__ */ import_react8.default.createElement(NavLink, { to: `/you/${id}`, className: `st-item ${on ? "on" : ""}` }, on && /* @__PURE__ */ import_react8.default.createElement(import_framer_motion6.motion.span, { layoutId: "st-pill", className: "st-pill", transition: { type: "spring", stiffness: 500, damping: 40 } }), /* @__PURE__ */ import_react8.default.createElement("span", { className: "st-item-in" }, /* @__PURE__ */ import_react8.default.createElement(Icon, { name: ic, size: 17 }), t));
 }
 function Stagger({ children }) {
-  return import_react9.default.Children.toArray(children).map((c, i) => /* @__PURE__ */ import_react9.default.createElement(import_framer_motion7.motion.div, { key: i, initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, transition: { delay: Math.min(i, 12) * 0.03, duration: 0.2, ease } }, c));
+  return import_react8.default.Children.toArray(children).map((c, i) => /* @__PURE__ */ import_react8.default.createElement(import_framer_motion6.motion.div, { key: i, initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, transition: { delay: Math.min(i, 12) * 0.03, duration: 0.2, ease } }, c));
 }
 function H({ children }) {
-  return /* @__PURE__ */ import_react9.default.createElement("h2", { className: "st-h" }, children);
+  return /* @__PURE__ */ import_react8.default.createElement("h2", { className: "st-h" }, children);
 }
 function Row({ title, note, children, ask = true }) {
-  const [asked, setAsked] = (0, import_react9.useState)(false);
-  return /* @__PURE__ */ import_react9.default.createElement("div", { className: "st-row" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "st-row-text" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "st-row-title" }, title), note && /* @__PURE__ */ import_react9.default.createElement("div", { className: "st-row-note" }, note), /* @__PURE__ */ import_react9.default.createElement(import_framer_motion7.AnimatePresence, null, asked && /* @__PURE__ */ import_react9.default.createElement(import_framer_motion7.motion.div, { initial: { opacity: 0, height: 0 }, animate: { opacity: 1, height: "auto" }, exit: { opacity: 0, height: 0 }, className: "st-asked" }, 'Hax will look at "', title, '" and bring you a change to agree.'))), /* @__PURE__ */ import_react9.default.createElement("div", { className: "st-row-ctl" }, ask && /* @__PURE__ */ import_react9.default.createElement("button", { className: "st-ask", onClick: () => setAsked(!asked) }, "Ask Hax"), children));
+  const [asked, setAsked] = (0, import_react8.useState)(false);
+  return /* @__PURE__ */ import_react8.default.createElement("div", { className: "st-row" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "st-row-text" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "st-row-title" }, title), note && /* @__PURE__ */ import_react8.default.createElement("div", { className: "st-row-note" }, note), /* @__PURE__ */ import_react8.default.createElement(import_framer_motion6.AnimatePresence, null, asked && /* @__PURE__ */ import_react8.default.createElement(import_framer_motion6.motion.div, { initial: { opacity: 0, height: 0 }, animate: { opacity: 1, height: "auto" }, exit: { opacity: 0, height: 0 }, className: "st-asked" }, 'Hax will look at "', title, '" and bring you a change to agree.'))), /* @__PURE__ */ import_react8.default.createElement("div", { className: "st-row-ctl" }, ask && /* @__PURE__ */ import_react8.default.createElement("button", { className: "st-ask", onClick: () => setAsked(!asked) }, "Ask Hax"), children));
 }
 function Editable({ value }) {
-  const [edit, setEdit] = (0, import_react9.useState)(false);
-  const [v, setV] = (0, import_react9.useState)(value);
-  const [saved, setSaved] = (0, import_react9.useState)(false);
+  const [edit, setEdit] = (0, import_react8.useState)(false);
+  const [v, setV] = (0, import_react8.useState)(value);
+  const [saved, setSaved] = (0, import_react8.useState)(false);
   if (edit) {
-    return /* @__PURE__ */ import_react9.default.createElement("form", { className: "st-edit", onSubmit: (e) => {
+    return /* @__PURE__ */ import_react8.default.createElement("form", { className: "st-edit", onSubmit: (e) => {
       e.preventDefault();
       setV(e.target.v.value);
       setEdit(false);
       setSaved(true);
       setTimeout(() => setSaved(false), 1500);
-    } }, /* @__PURE__ */ import_react9.default.createElement("input", { name: "v", defaultValue: v, autoFocus: true }), /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "st-btn quiet", onClick: () => setEdit(false) }, "Cancel"), /* @__PURE__ */ import_react9.default.createElement("button", { className: "st-btn primary" }, "Save"));
+    } }, /* @__PURE__ */ import_react8.default.createElement("input", { name: "v", defaultValue: v, autoFocus: true }), /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "st-btn quiet", onClick: () => setEdit(false) }, "Cancel"), /* @__PURE__ */ import_react8.default.createElement("button", { className: "st-btn primary" }, "Save"));
   }
-  return /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement("span", { className: "st-value" }, v), /* @__PURE__ */ import_react9.default.createElement(import_framer_motion7.AnimatePresence, null, saved && /* @__PURE__ */ import_react9.default.createElement(import_framer_motion7.motion.span, { initial: { opacity: 0, scale: 0.6 }, animate: { opacity: 1, scale: 1 }, exit: { opacity: 0 }, className: "st-tick" }, /* @__PURE__ */ import_react9.default.createElement(Icon, { name: "check", size: 15 }))), /* @__PURE__ */ import_react9.default.createElement("button", { className: "st-btn", onClick: () => setEdit(true) }, "Edit"));
+  return /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement("span", { className: "st-value" }, v), /* @__PURE__ */ import_react8.default.createElement(import_framer_motion6.AnimatePresence, null, saved && /* @__PURE__ */ import_react8.default.createElement(import_framer_motion6.motion.span, { initial: { opacity: 0, scale: 0.6 }, animate: { opacity: 1, scale: 1 }, exit: { opacity: 0 }, className: "st-tick" }, /* @__PURE__ */ import_react8.default.createElement(Icon, { name: "check", size: 15 }))), /* @__PURE__ */ import_react8.default.createElement("button", { className: "st-btn", onClick: () => setEdit(true) }, "Edit"));
 }
 function Toggle({ on, set: set2 }) {
-  return /* @__PURE__ */ import_react9.default.createElement("button", { className: `st-toggle ${on ? "on" : ""}`, onClick: set2, role: "switch", "aria-checked": on }, /* @__PURE__ */ import_react9.default.createElement(import_framer_motion7.motion.span, { layout: true, transition: { type: "spring", stiffness: 600, damping: 34 } }));
+  return /* @__PURE__ */ import_react8.default.createElement("button", { className: `st-toggle ${on ? "on" : ""}`, onClick: set2, role: "switch", "aria-checked": on }, /* @__PURE__ */ import_react8.default.createElement(import_framer_motion6.motion.span, { layout: true, transition: { type: "spring", stiffness: 600, damping: 34 } }));
 }
 function Seg({ options, value, set: set2, id }) {
-  return /* @__PURE__ */ import_react9.default.createElement("div", { className: "st-seg" }, options.map((o) => /* @__PURE__ */ import_react9.default.createElement("button", { key: o, className: value === o ? "on" : "", onClick: () => set2(o) }, value === o && /* @__PURE__ */ import_react9.default.createElement(import_framer_motion7.motion.span, { layoutId: `seg-${id}`, className: "st-seg-pill", transition: { type: "spring", stiffness: 500, damping: 38 } }), /* @__PURE__ */ import_react9.default.createElement("span", { style: { position: "relative" } }, o))));
+  return /* @__PURE__ */ import_react8.default.createElement("div", { className: "st-seg" }, options.map((o) => /* @__PURE__ */ import_react8.default.createElement("button", { key: o, className: value === o ? "on" : "", onClick: () => set2(o) }, value === o && /* @__PURE__ */ import_react8.default.createElement(import_framer_motion6.motion.span, { layoutId: `seg-${id}`, className: "st-seg-pill", transition: { type: "spring", stiffness: 500, damping: 38 } }), /* @__PURE__ */ import_react8.default.createElement("span", { style: { position: "relative" } }, o))));
 }
 function Opening({ title, note, meta, children }) {
-  const [open, setOpen] = (0, import_react9.useState)(false);
-  return /* @__PURE__ */ import_react9.default.createElement("div", { className: `st-open ${open ? "is-open" : ""}` }, /* @__PURE__ */ import_react9.default.createElement("button", { className: "st-open-head", onClick: () => setOpen(!open), "aria-expanded": open }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "st-row-text" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "st-row-title" }, title), note && /* @__PURE__ */ import_react9.default.createElement("div", { className: "st-row-note" }, note)), meta && /* @__PURE__ */ import_react9.default.createElement("span", { className: "st-meta" }, meta), /* @__PURE__ */ import_react9.default.createElement(import_framer_motion7.motion.span, { animate: { rotate: open ? 90 : 0 }, transition: { duration: 0.18 }, className: "hx-chev" }, /* @__PURE__ */ import_react9.default.createElement(Icon, { name: "chev", size: 16 }))), /* @__PURE__ */ import_react9.default.createElement(import_framer_motion7.AnimatePresence, { initial: false }, open && /* @__PURE__ */ import_react9.default.createElement(import_framer_motion7.motion.div, { initial: { height: 0, opacity: 0 }, animate: { height: "auto", opacity: 1 }, exit: { height: 0, opacity: 0 }, transition: { duration: 0.22, ease }, style: { overflow: "hidden" } }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "st-open-body" }, children))));
+  const [open, setOpen] = (0, import_react8.useState)(false);
+  return /* @__PURE__ */ import_react8.default.createElement("div", { className: `st-open ${open ? "is-open" : ""}` }, /* @__PURE__ */ import_react8.default.createElement("button", { className: "st-open-head", onClick: () => setOpen(!open), "aria-expanded": open }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "st-row-text" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "st-row-title" }, title), note && /* @__PURE__ */ import_react8.default.createElement("div", { className: "st-row-note" }, note)), meta && /* @__PURE__ */ import_react8.default.createElement("span", { className: "st-meta" }, meta), /* @__PURE__ */ import_react8.default.createElement(import_framer_motion6.motion.span, { animate: { rotate: open ? 90 : 0 }, transition: { duration: 0.18 }, className: "hx-chev" }, /* @__PURE__ */ import_react8.default.createElement(Icon, { name: "chev", size: 16 }))), /* @__PURE__ */ import_react8.default.createElement(import_framer_motion6.AnimatePresence, { initial: false }, open && /* @__PURE__ */ import_react8.default.createElement(import_framer_motion6.motion.div, { initial: { height: 0, opacity: 0 }, animate: { height: "auto", opacity: 1 }, exit: { height: 0, opacity: 0 }, transition: { duration: 0.22, ease }, style: { overflow: "hidden" } }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "st-open-body" }, children))));
 }
 function Overview() {
   const needs2 = (gaps ?? []).slice(0, 3).map((g) => [g.id, `What can you tell Hax about: ${g.what}?`, (g.themes ?? []).join(", ")]);
-  return /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement("p", { className: "st-read" }, readText()), /* @__PURE__ */ import_react9.default.createElement(H, null, "Hax still needs"), /* @__PURE__ */ import_react9.default.createElement("div", { className: "st-cards" }, /* @__PURE__ */ import_react9.default.createElement(import_framer_motion7.AnimatePresence, { initial: false }, needs2.map(([id, qn, why]) => /* @__PURE__ */ import_react9.default.createElement(import_framer_motion7.motion.div, { key: id, layout: true, initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, scale: 0.96 }, transition: { duration: 0.2 }, className: "st-card" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "st-row-title" }, qn), /* @__PURE__ */ import_react9.default.createElement("div", { className: "st-row-note" }, why), /* @__PURE__ */ import_react9.default.createElement("div", { className: "row", style: { gap: 6, marginTop: 10 } }, /* @__PURE__ */ import_react9.default.createElement("button", { className: "st-btn", onClick: () => location.assign("/you") }, "Tell Hax"))))), !needs2.length && /* @__PURE__ */ import_react9.default.createElement("p", { className: "muted" }, "Nothing for now. Thank you.")), /* @__PURE__ */ import_react9.default.createElement(H, null, "Your lines of work"), /* @__PURE__ */ import_react9.default.createElement(Stagger, null, lines.filter((l) => l.roles.length).map((l) => /* @__PURE__ */ import_react9.default.createElement(Row, { key: l.id, title: l.name, note: `${l.roles.length} open roles Hax thinks you fit`, ask: false }, /* @__PURE__ */ import_react9.default.createElement(NavLink, { className: "st-btn", to: `/roles/${l.id}` }, "See roles")))));
+  return /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement("p", { className: "st-read" }, readText()), /* @__PURE__ */ import_react8.default.createElement(H, null, "Hax still needs"), /* @__PURE__ */ import_react8.default.createElement("div", { className: "st-cards" }, /* @__PURE__ */ import_react8.default.createElement(import_framer_motion6.AnimatePresence, { initial: false }, needs2.map(([id, qn, why]) => /* @__PURE__ */ import_react8.default.createElement(import_framer_motion6.motion.div, { key: id, layout: true, initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, scale: 0.96 }, transition: { duration: 0.2 }, className: "st-card" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "st-row-title" }, qn), /* @__PURE__ */ import_react8.default.createElement("div", { className: "st-row-note" }, why), /* @__PURE__ */ import_react8.default.createElement("div", { className: "row", style: { gap: 6, marginTop: 10 } }, /* @__PURE__ */ import_react8.default.createElement("button", { className: "st-btn", onClick: () => location.assign("/you") }, "Tell Hax"))))), !needs2.length && /* @__PURE__ */ import_react8.default.createElement("p", { className: "muted" }, "Nothing for now. Thank you.")), /* @__PURE__ */ import_react8.default.createElement(H, null, "Your lines of work"), /* @__PURE__ */ import_react8.default.createElement(Stagger, null, lines.filter((l) => l.roles.length).map((l) => /* @__PURE__ */ import_react8.default.createElement(Row, { key: l.id, title: l.name, note: `${l.roles.length} open roles Hax thinks you fit`, ask: false }, /* @__PURE__ */ import_react8.default.createElement(NavLink, { className: "st-btn", to: `/roles/${l.id}` }, "See roles")))));
 }
 function Work() {
-  const jobs = factsOf("work").filter((f) => f.value?.title);
-  return /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement(H, null, "Jobs"), /* @__PURE__ */ import_react9.default.createElement(Stagger, null, jobs.map((f) => /* @__PURE__ */ import_react9.default.createElement(Opening, { key: f.path, title: f.value?.title ?? f.label, note: f.value?.employer ?? f.display, meta: f.value?.end ? ym(f.value.end) : "Now" }, /* @__PURE__ */ import_react9.default.createElement("p", { className: "st-para" }, f.value?.summary ?? f.meaning), f.value?.start && /* @__PURE__ */ import_react9.default.createElement("div", { className: "st-mini" }, /* @__PURE__ */ import_react9.default.createElement("span", null, "From"), /* @__PURE__ */ import_react9.default.createElement("span", null, ym(f.value.start))), f.value?.location && /* @__PURE__ */ import_react9.default.createElement("div", { className: "st-mini" }, /* @__PURE__ */ import_react9.default.createElement("span", null, "Where"), /* @__PURE__ */ import_react9.default.createElement("span", null, f.value.location)), /* @__PURE__ */ import_react9.default.createElement("div", { className: "row", style: { gap: 6, marginTop: 10 } }, /* @__PURE__ */ import_react9.default.createElement("button", { className: "st-btn" }, "Edit"), /* @__PURE__ */ import_react9.default.createElement("button", { className: "st-btn" }, "Ask Hax"))))));
+  const jobs2 = factsOf("work").filter((f) => f.value?.title);
+  return /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement(H, null, "Jobs"), /* @__PURE__ */ import_react8.default.createElement(Stagger, null, jobs2.map((f) => /* @__PURE__ */ import_react8.default.createElement(Opening, { key: f.path, title: f.value?.title ?? f.label, note: f.value?.employer ?? f.display, meta: f.value?.end ? ym(f.value.end) : "Now" }, /* @__PURE__ */ import_react8.default.createElement("p", { className: "st-para" }, f.value?.summary ?? f.meaning), f.value?.start && /* @__PURE__ */ import_react8.default.createElement("div", { className: "st-mini" }, /* @__PURE__ */ import_react8.default.createElement("span", null, "From"), /* @__PURE__ */ import_react8.default.createElement("span", null, ym(f.value.start))), f.value?.location && /* @__PURE__ */ import_react8.default.createElement("div", { className: "st-mini" }, /* @__PURE__ */ import_react8.default.createElement("span", null, "Where"), /* @__PURE__ */ import_react8.default.createElement("span", null, f.value.location)), /* @__PURE__ */ import_react8.default.createElement("div", { className: "row", style: { gap: 6, marginTop: 10 } }, /* @__PURE__ */ import_react8.default.createElement("button", { className: "st-btn" }, "Edit"), /* @__PURE__ */ import_react8.default.createElement("button", { className: "st-btn" }, "Ask Hax"))))));
 }
 function Projects() {
-  return /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement(H, null, "What you have built"), /* @__PURE__ */ import_react9.default.createElement(Stagger, null, factsOf("built").map((f) => /* @__PURE__ */ import_react9.default.createElement(Opening, { key: f.path, title: f.value?.name ?? f.label, note: f.value?.purpose?.split(/[;.]/)[0] ?? f.display }, /* @__PURE__ */ import_react9.default.createElement("p", { className: "st-para" }, f.value?.purpose ?? f.meaning), f.value?.links?.repository && /* @__PURE__ */ import_react9.default.createElement("div", { className: "st-mini" }, /* @__PURE__ */ import_react9.default.createElement("span", null, "Code"), /* @__PURE__ */ import_react9.default.createElement("span", null, f.value.links.repository.replace("https://", ""))), /* @__PURE__ */ import_react9.default.createElement("div", { className: "row", style: { gap: 6, marginTop: 10 } }, /* @__PURE__ */ import_react9.default.createElement("button", { className: "st-btn" }, "Edit"), /* @__PURE__ */ import_react9.default.createElement("button", { className: "st-btn" }, "Ask Hax"))))));
+  return /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement(H, null, "What you have built"), /* @__PURE__ */ import_react8.default.createElement(Stagger, null, factsOf("built").map((f) => /* @__PURE__ */ import_react8.default.createElement(Opening, { key: f.path, title: f.value?.name ?? f.label, note: f.value?.purpose?.split(/[;.]/)[0] ?? f.display }, /* @__PURE__ */ import_react8.default.createElement("p", { className: "st-para" }, f.value?.purpose ?? f.meaning), f.value?.links?.repository && /* @__PURE__ */ import_react8.default.createElement("div", { className: "st-mini" }, /* @__PURE__ */ import_react8.default.createElement("span", null, "Code"), /* @__PURE__ */ import_react8.default.createElement("span", null, f.value.links.repository.replace("https://", ""))), /* @__PURE__ */ import_react8.default.createElement("div", { className: "row", style: { gap: 6, marginTop: 10 } }, /* @__PURE__ */ import_react8.default.createElement("button", { className: "st-btn" }, "Edit"), /* @__PURE__ */ import_react8.default.createElement("button", { className: "st-btn" }, "Ask Hax"))))));
 }
 function Skills() {
-  const kinds = (0, import_react9.useMemo)(() => factsOf("skills").reduce((m, f) => ((m[f.value?.kind ?? "other"] ??= []).push(f.value?.name ?? f.display ?? f.label), m), {}), []);
+  const kinds = (0, import_react8.useMemo)(() => factsOf("skills").reduce((m, f) => ((m[f.value?.kind ?? "other"] ??= []).push(f.value?.name ?? f.display ?? f.label), m), {}), []);
   const NAME = { language: "Languages", framework: "Frameworks", library: "Libraries", tool: "Tools", practice: "Ways of working", platform: "Platforms", other: "Other" };
-  return /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, Object.entries(kinds).map(([k, names]) => /* @__PURE__ */ import_react9.default.createElement("div", { key: k }, /* @__PURE__ */ import_react9.default.createElement(H, null, NAME[k] ?? k[0].toUpperCase() + k.slice(1)), /* @__PURE__ */ import_react9.default.createElement("div", { className: "st-chips" }, names.map((n, i) => /* @__PURE__ */ import_react9.default.createElement(import_framer_motion7.motion.span, { key: n, initial: { opacity: 0, scale: 0.9 }, animate: { opacity: 1, scale: 1 }, transition: { delay: Math.min(i, 20) * 0.015 }, className: "st-chip" }, n)), /* @__PURE__ */ import_react9.default.createElement("button", { className: "st-chip add" }, "+ Add")))));
+  return /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, Object.entries(kinds).map(([k, names]) => /* @__PURE__ */ import_react8.default.createElement("div", { key: k }, /* @__PURE__ */ import_react8.default.createElement(H, null, NAME[k] ?? k[0].toUpperCase() + k.slice(1)), /* @__PURE__ */ import_react8.default.createElement("div", { className: "st-chips" }, names.map((n, i) => /* @__PURE__ */ import_react8.default.createElement(import_framer_motion6.motion.span, { key: n, initial: { opacity: 0, scale: 0.9 }, animate: { opacity: 1, scale: 1 }, transition: { delay: Math.min(i, 20) * 0.015 }, className: "st-chip" }, n)), /* @__PURE__ */ import_react8.default.createElement("button", { className: "st-chip add" }, "+ Add")))));
 }
 function Education() {
-  return /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement(H, null, "Qualifications"), /* @__PURE__ */ import_react9.default.createElement(Stagger, null, factsOf("education").map((f) => /* @__PURE__ */ import_react9.default.createElement(Row, { key: f.path, title: String(f.display ?? f.label).split(" \xB7 ")[0], note: f.label }, /* @__PURE__ */ import_react9.default.createElement("button", { className: "st-btn" }, "Edit")))));
+  return /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement(H, null, "Qualifications"), /* @__PURE__ */ import_react8.default.createElement(Stagger, null, factsOf("education").map((f) => /* @__PURE__ */ import_react8.default.createElement(Row, { key: f.path, title: String(f.display ?? f.label).split(" \xB7 ")[0], note: f.label }, /* @__PURE__ */ import_react8.default.createElement("button", { className: "st-btn" }, "Edit")))));
 }
 function Lines() {
-  const [on, setOn] = (0, import_react9.useState)(Object.fromEntries(lines.map((l) => [l.id, l.roles.length > 0])));
-  const [how, setHow] = (0, import_react9.useState)(Object.fromEntries(lines.map((l) => [l.id, "Most fits"])));
-  return /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement("p", { className: "st-intro" }, "The kinds of work Hax looks for you. Switch one off and Hax stops applying to it."), /* @__PURE__ */ import_react9.default.createElement(Stagger, null, lines.map((l) => /* @__PURE__ */ import_react9.default.createElement(Row, { key: l.id, title: l.name, note: on[l.id] ? `${l.roles.length} open roles` : "Hax is not looking", ask: false }, /* @__PURE__ */ import_react9.default.createElement(import_framer_motion7.AnimatePresence, null, on[l.id] && /* @__PURE__ */ import_react9.default.createElement(import_framer_motion7.motion.div, { initial: { opacity: 0, x: 8 }, animate: { opacity: 1, x: 0 }, exit: { opacity: 0, x: 8 } }, /* @__PURE__ */ import_react9.default.createElement(Seg, { id: l.id, options: ["Best only", "Most fits", "Everything"], value: how[l.id], set: (v) => setHow({ ...how, [l.id]: v }) }))), /* @__PURE__ */ import_react9.default.createElement(Toggle, { on: on[l.id], set: () => setOn({ ...on, [l.id]: !on[l.id] }) })))));
+  const [on, setOn] = (0, import_react8.useState)(Object.fromEntries(lines.map((l) => [l.id, l.roles.length > 0])));
+  const [how, setHow] = (0, import_react8.useState)(Object.fromEntries(lines.map((l) => [l.id, "Most fits"])));
+  return /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement("p", { className: "st-intro" }, "The kinds of work Hax looks for you. Switch one off and Hax stops applying to it."), /* @__PURE__ */ import_react8.default.createElement(Stagger, null, lines.map((l) => /* @__PURE__ */ import_react8.default.createElement(Row, { key: l.id, title: l.name, note: on[l.id] ? `${l.roles.length} open roles` : "Hax is not looking", ask: false }, /* @__PURE__ */ import_react8.default.createElement(import_framer_motion6.AnimatePresence, null, on[l.id] && /* @__PURE__ */ import_react8.default.createElement(import_framer_motion6.motion.div, { initial: { opacity: 0, x: 8 }, animate: { opacity: 1, x: 0 }, exit: { opacity: 0, x: 8 } }, /* @__PURE__ */ import_react8.default.createElement(Seg, { id: l.id, options: ["Best only", "Most fits", "Everything"], value: how[l.id], set: (v) => setHow({ ...how, [l.id]: v }) }))), /* @__PURE__ */ import_react8.default.createElement(Toggle, { on: on[l.id], set: () => setOn({ ...on, [l.id]: !on[l.id] }) })))));
 }
 function Rtw() {
-  return /* @__PURE__ */ import_react9.default.createElement(Stagger, null, /* @__PURE__ */ import_react9.default.createElement(Row, { title: "What Hax says", note: "Used only when a form or a person asks." }, /* @__PURE__ */ import_react9.default.createElement(Editable, { value: val("person/right-to-work.public_wording")?.display ?? "full right to work in the UK" })), /* @__PURE__ */ import_react9.default.createElement(Row, { title: "Sponsorship", note: "Your answer to \u201Cwill you need sponsorship now or in the future?\u201D" }, /* @__PURE__ */ import_react9.default.createElement(Seg, { id: "spons", options: ["Yes", "No"], value: "Yes", set: () => {
-  } })), /* @__PURE__ */ import_react9.default.createElement(Row, { title: "Dates and route", note: "Go into form fields that ask for them, never into what you write.", ask: false }, /* @__PURE__ */ import_react9.default.createElement("span", { className: "st-value muted" }, "Kept private")));
+  return /* @__PURE__ */ import_react8.default.createElement(Stagger, null, /* @__PURE__ */ import_react8.default.createElement(Row, { title: "What Hax says", note: "Used only when a form or a person asks." }, /* @__PURE__ */ import_react8.default.createElement(Editable, { value: val("person/right-to-work.public_wording")?.display ?? "full right to work in the UK" })), /* @__PURE__ */ import_react8.default.createElement(Row, { title: "Sponsorship", note: "Your answer to \u201Cwill you need sponsorship now or in the future?\u201D" }, /* @__PURE__ */ import_react8.default.createElement(Seg, { id: "spons", options: ["Yes", "No"], value: "Yes", set: () => {
+  } })), /* @__PURE__ */ import_react8.default.createElement(Row, { title: "Dates and route", note: "Go into form fields that ask for them, never into what you write.", ask: false }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "st-value muted" }, "Kept private")));
 }
 function When() {
-  const [shift, setShift] = (0, import_react9.useState)("Overnight");
-  return /* @__PURE__ */ import_react9.default.createElement(Stagger, null, /* @__PURE__ */ import_react9.default.createElement(Row, { title: "Start", note: "What Hax tells employers." }, /* @__PURE__ */ import_react9.default.createElement(Editable, { value: val("person/availability.earliest_start")?.display ?? "Immediately" })), /* @__PURE__ */ import_react9.default.createElement(Row, { title: "Shifts you want", note: "For hands-on work, Hax looks for these first." }, /* @__PURE__ */ import_react9.default.createElement(Seg, { id: "shift", options: ["Overnight", "Early", "Day", "Evening", "Any"], value: shift, set: setShift })), /* @__PURE__ */ import_react9.default.createElement(Row, { title: "Fewest hours a week", note: "Hax skips roles with fewer." }, /* @__PURE__ */ import_react9.default.createElement(Editable, { value: "20" })), /* @__PURE__ */ import_react9.default.createElement(Row, { title: "Now working", note: "Said on forms that ask for your current job." }, /* @__PURE__ */ import_react9.default.createElement(Editable, { value: val("person/availability.employment_status")?.display ?? "" })));
+  const [shift, setShift] = (0, import_react8.useState)("Overnight");
+  return /* @__PURE__ */ import_react8.default.createElement(Stagger, null, /* @__PURE__ */ import_react8.default.createElement(Row, { title: "Start", note: "What Hax tells employers." }, /* @__PURE__ */ import_react8.default.createElement(Editable, { value: val("person/availability.earliest_start")?.display ?? "Immediately" })), /* @__PURE__ */ import_react8.default.createElement(Row, { title: "Shifts you want", note: "For hands-on work, Hax looks for these first." }, /* @__PURE__ */ import_react8.default.createElement(Seg, { id: "shift", options: ["Overnight", "Early", "Day", "Evening", "Any"], value: shift, set: setShift })), /* @__PURE__ */ import_react8.default.createElement(Row, { title: "Fewest hours a week", note: "Hax skips roles with fewer." }, /* @__PURE__ */ import_react8.default.createElement(Editable, { value: "20" })), /* @__PURE__ */ import_react8.default.createElement(Row, { title: "Now working", note: "Said on forms that ask for your current job." }, /* @__PURE__ */ import_react8.default.createElement(Editable, { value: val("person/availability.employment_status")?.display ?? "" })));
 }
 function Where() {
   const places = val("preference/location.places")?.value ?? [];
-  return /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement(Stagger, null, /* @__PURE__ */ import_react9.default.createElement(Row, { title: "Home", note: "City only, never your address." }, /* @__PURE__ */ import_react9.default.createElement(Editable, { value: val("preference/location.home")?.display ?? "London" })), /* @__PURE__ */ import_react9.default.createElement(Row, { title: "Commuting", note: "Hax answers Yes to commute questions unless it is impossible.", ask: false }, /* @__PURE__ */ import_react9.default.createElement(Toggle, { on: true, set: () => {
-  } }))), /* @__PURE__ */ import_react9.default.createElement(H, null, "Places Hax looks"), /* @__PURE__ */ import_react9.default.createElement("div", { className: "st-chips" }, places.map((p) => /* @__PURE__ */ import_react9.default.createElement("span", { key: p, className: "st-chip" }, p)), /* @__PURE__ */ import_react9.default.createElement("button", { className: "st-chip add" }, "+ Add")));
+  return /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement(Stagger, null, /* @__PURE__ */ import_react8.default.createElement(Row, { title: "Home", note: "City only, never your address." }, /* @__PURE__ */ import_react8.default.createElement(Editable, { value: val("preference/location.home")?.display ?? "London" })), /* @__PURE__ */ import_react8.default.createElement(Row, { title: "Commuting", note: "Hax answers Yes to commute questions unless it is impossible.", ask: false }, /* @__PURE__ */ import_react8.default.createElement(Toggle, { on: true, set: () => {
+  } }))), /* @__PURE__ */ import_react8.default.createElement(H, null, "Places Hax looks"), /* @__PURE__ */ import_react8.default.createElement("div", { className: "st-chips" }, places.map((p) => /* @__PURE__ */ import_react8.default.createElement("span", { key: p, className: "st-chip" }, p)), /* @__PURE__ */ import_react8.default.createElement("button", { className: "st-chip add" }, "+ Add")));
 }
 function Pay() {
-  return /* @__PURE__ */ import_react9.default.createElement(Stagger, null, /* @__PURE__ */ import_react9.default.createElement(Row, { title: "Salary questions", note: "Hax answers \u201COpen to discussion\u201D and never names a number." }, /* @__PURE__ */ import_react9.default.createElement("span", { className: "st-value" }, "Open to discussion")), /* @__PURE__ */ import_react9.default.createElement(Row, { title: "Hands-on hourly rate", note: "Hax skips adverts below this." }, /* @__PURE__ */ import_react9.default.createElement(Editable, { value: "\xA313.50" })), /* @__PURE__ */ import_react9.default.createElement(Row, { title: "Zero hour contracts", note: "Hax never applies to them.", ask: false }, /* @__PURE__ */ import_react9.default.createElement(Toggle, { on: false, set: () => {
+  return /* @__PURE__ */ import_react8.default.createElement(Stagger, null, /* @__PURE__ */ import_react8.default.createElement(Row, { title: "Salary questions", note: "Hax answers \u201COpen to discussion\u201D and never names a number." }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "st-value" }, "Open to discussion")), /* @__PURE__ */ import_react8.default.createElement(Row, { title: "Hands-on hourly rate", note: "Hax skips adverts below this." }, /* @__PURE__ */ import_react8.default.createElement(Editable, { value: "\xA313.50" })), /* @__PURE__ */ import_react8.default.createElement(Row, { title: "Zero hour contracts", note: "Hax never applies to them.", ask: false }, /* @__PURE__ */ import_react8.default.createElement(Toggle, { on: false, set: () => {
   } })));
 }
 function Answers() {
   const qs = (bank?.entries ?? []).map((e) => [e.question || e.id, (e.wordings ?? [])[0] ?? "Kept for forms"]);
-  return /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement("p", { className: "st-intro" }, "How Hax answers questions forms ask again and again."), qs.length ? /* @__PURE__ */ import_react9.default.createElement(Stagger, null, qs.map(([qn, a]) => /* @__PURE__ */ import_react9.default.createElement(Row, { key: qn, title: qn }, /* @__PURE__ */ import_react9.default.createElement(Editable, { value: a })))) : /* @__PURE__ */ import_react9.default.createElement("p", { className: "muted" }, "Nothing in the answer bank yet. Hax adds to it as forms ask."));
+  return /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement("p", { className: "st-intro" }, "How Hax answers questions forms ask again and again."), qs.length ? /* @__PURE__ */ import_react8.default.createElement(Stagger, null, qs.map(([qn, a]) => /* @__PURE__ */ import_react8.default.createElement(Row, { key: qn, title: qn }, /* @__PURE__ */ import_react8.default.createElement(Editable, { value: a })))) : /* @__PURE__ */ import_react8.default.createElement("p", { className: "muted" }, "Nothing in the answer bank yet. Hax adds to it as forms ask."));
 }
 function May() {
   const ways = permissions?.ways ?? {};
@@ -13575,10 +13739,10 @@ function May() {
     ["chase", "Chase employers who went quiet"],
     ["calendar", "Add interviews to your calendar"]
   ];
-  return /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement(Stagger, null, ACTS.map(([id, t]) => /* @__PURE__ */ import_react9.default.createElement(Row, { key: id, title: t, note: ways[id] === "tell_me_after" ? "Do it, tell me after" : "Ask me first", ask: false }, /* @__PURE__ */ import_react9.default.createElement("span", { className: "st-value muted" }, ways[id] === "tell_me_after" ? "Tells me after" : "Asks first")))), /* @__PURE__ */ import_react9.default.createElement(H, null, "Always yours"), /* @__PURE__ */ import_react9.default.createElement("p", { className: "st-intro" }, "Signing anything, fees, accepting an offer, Indeed, your passwords."));
+  return /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement(Stagger, null, ACTS.map(([id, t]) => /* @__PURE__ */ import_react8.default.createElement(Row, { key: id, title: t, note: ways[id] === "tell_me_after" ? "Do it, tell me after" : "Ask me first", ask: false }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "st-value muted" }, ways[id] === "tell_me_after" ? "Tells me after" : "Asks first")))), /* @__PURE__ */ import_react8.default.createElement(H, null, "Always yours"), /* @__PURE__ */ import_react8.default.createElement("p", { className: "st-intro" }, "Signing anything, fees, accepting an offer, Indeed, your passwords."));
 }
 function Accounts() {
-  return /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, accounts.length ? /* @__PURE__ */ import_react9.default.createElement(Stagger, null, accounts.map((a) => /* @__PURE__ */ import_react9.default.createElement(Row, { key: `${a.site}-${a.host}`, title: a.site || a.host, note: a.how ?? a.method ?? "Signed in", ask: false }, /* @__PURE__ */ import_react9.default.createElement("span", { className: "st-value muted" }, a.host)))) : /* @__PURE__ */ import_react9.default.createElement("p", { className: "muted" }, "No accounts Hax has made for you."));
+  return /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, accounts.length ? /* @__PURE__ */ import_react8.default.createElement(Stagger, null, accounts.map((a) => /* @__PURE__ */ import_react8.default.createElement(Row, { key: `${a.site}-${a.host}`, title: a.site || a.host, note: a.how ?? a.method ?? "Signed in", ask: false }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "st-value muted" }, a.host)))) : /* @__PURE__ */ import_react8.default.createElement("p", { className: "muted" }, "No accounts Hax has made for you."));
 }
 var EMAIL_NOTE = {
   connected: "Connected. Hax reads new replies and job alerts from your inbox.",
@@ -13588,8 +13752,8 @@ var EMAIL_NOTE = {
 };
 function EmailConnection({ onRefresh }) {
   const st = mailStatus(mail);
-  const [busy, setBusy] = (0, import_react9.useState)(null);
-  const [error, setError] = (0, import_react9.useState)(null);
+  const [busy, setBusy] = (0, import_react8.useState)(null);
+  const [error, setError] = (0, import_react8.useState)(null);
   const run = async (name) => {
     if (busy) return;
     setBusy(name);
@@ -13605,11 +13769,11 @@ function EmailConnection({ onRefresh }) {
     }
   };
   const note = st === "connected" && mailIsGmail(mail) ? "Connected. Hax reads new replies and job alerts from your Gmail." : EMAIL_NOTE[st];
-  return /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement(H, null, "Email"), /* @__PURE__ */ import_react9.default.createElement(Stagger, null, /* @__PURE__ */ import_react9.default.createElement(Row, { title: "Your email", note, ask: false }, st === "connected" && mailIsGmail(mail) ? /* @__PURE__ */ import_react9.default.createElement("button", { className: "st-btn", disabled: !!busy, onClick: () => run("mail_disconnect") }, busy === "mail_disconnect" ? "Disconnecting\u2026" : "Disconnect") : null, st === "needs_reconnect" ? /* @__PURE__ */ import_react9.default.createElement("button", { className: "st-btn primary", disabled: !!busy, onClick: () => run("mail_connect") }, busy === "mail_connect" ? "Waiting for Google\u2026" : "Reconnect") : null, st === "none" ? /* @__PURE__ */ import_react9.default.createElement("button", { className: "st-btn primary", disabled: !!busy, onClick: () => run("mail_connect") }, busy === "mail_connect" ? "Waiting for Google\u2026" : "Connect email") : null, st === "pending" ? /* @__PURE__ */ import_react9.default.createElement("span", { className: "st-value muted" }, "Not ready yet") : null)), error ? /* @__PURE__ */ import_react9.default.createElement("p", { className: "st-intro", role: "alert" }, error) : null);
+  return /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement(H, null, "Email"), /* @__PURE__ */ import_react8.default.createElement(Stagger, null, /* @__PURE__ */ import_react8.default.createElement(Row, { title: "Your email", note, ask: false }, st === "connected" && mailIsGmail(mail) ? /* @__PURE__ */ import_react8.default.createElement("button", { className: "st-btn", disabled: !!busy, onClick: () => run("mail_disconnect") }, busy === "mail_disconnect" ? "Disconnecting\u2026" : "Disconnect") : null, st === "needs_reconnect" ? /* @__PURE__ */ import_react8.default.createElement("button", { className: "st-btn primary", disabled: !!busy, onClick: () => run("mail_connect") }, busy === "mail_connect" ? "Waiting for Google\u2026" : "Reconnect") : null, st === "none" ? /* @__PURE__ */ import_react8.default.createElement("button", { className: "st-btn primary", disabled: !!busy, onClick: () => run("mail_connect") }, busy === "mail_connect" ? "Waiting for Google\u2026" : "Connect email") : null, st === "pending" ? /* @__PURE__ */ import_react8.default.createElement("span", { className: "st-value muted" }, "Not ready yet") : null)), error ? /* @__PURE__ */ import_react8.default.createElement("p", { className: "st-intro", role: "alert" }, error) : null);
 }
 function Notify({ onRefresh }) {
-  const [n, setN] = (0, import_react9.useState)({ needs: true, reply: true, interview: true, daily: false });
-  return /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement(EmailConnection, { onRefresh }), /* @__PURE__ */ import_react9.default.createElement(H, null, "Reminders"), /* @__PURE__ */ import_react9.default.createElement(Stagger, null, [["needs", "Something needs you", "A role is ready to send, or Hax has a question."], ["reply", "An employer replied", "Any reply, good or bad."], ["interview", "Interviews", "Booked, moved, or tomorrow."], ["daily", "A morning summary", "One message with the day ahead."]].map(([k, t, d]) => /* @__PURE__ */ import_react9.default.createElement(Row, { key: k, title: t, note: d, ask: false }, /* @__PURE__ */ import_react9.default.createElement(Toggle, { on: n[k], set: () => setN({ ...n, [k]: !n[k] }) })))));
+  const [n, setN] = (0, import_react8.useState)({ needs: true, reply: true, interview: true, daily: false });
+  return /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement(EmailConnection, { onRefresh }), /* @__PURE__ */ import_react8.default.createElement(H, null, "Reminders"), /* @__PURE__ */ import_react8.default.createElement(Stagger, null, [["needs", "Something needs you", "A role is ready to send, or Hax has a question."], ["reply", "An employer replied", "Any reply, good or bad."], ["interview", "Interviews", "Booked, moved, or tomorrow."], ["daily", "A morning summary", "One message with the day ahead."]].map(([k, t, d]) => /* @__PURE__ */ import_react8.default.createElement(Row, { key: k, title: t, note: d, ask: false }, /* @__PURE__ */ import_react8.default.createElement(Toggle, { on: n[k], set: () => setN({ ...n, [k]: !n[k] }) })))));
 }
 var SKINS = [
   ["hax", "Hax", "The default", ["#111111", "#EDEBE5", "#1C9CE5"]],
@@ -13619,56 +13783,59 @@ var SKINS = [
   ["contrast", "Contrast", "Easiest to read", ["#000000", "#FFFFFF", "#0057D9"]]
 ];
 function Appearance({ theme, setTheme, skin, setSkin, motionPref, setMotionPref }) {
-  const [demo, setDemo] = (0, import_react9.useState)("working");
-  return /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement(H, null, "Theme"), /* @__PURE__ */ import_react9.default.createElement("div", { className: "sk-grid" }, SKINS.map(([id, name, note, [ink, bg, acc]]) => /* @__PURE__ */ import_react9.default.createElement(import_framer_motion7.motion.button, { key: id, whileHover: { y: -2 }, whileTap: { scale: 0.98 }, className: `sk-card ${skin === id ? "on" : ""}`, onClick: () => setSkin(id) }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "sk-prev", "data-skin": id, style: { background: theme === "dark" ? ink : bg } }, /* @__PURE__ */ import_react9.default.createElement("span", { style: { "--accent": acc, "--mark": "#1b1b1b", "--mark-edge": "#000", "--mark-dots": "#3a3a3a" } }, /* @__PURE__ */ import_react9.default.createElement(HaxMark, { size: 34, state: skin === id ? "working" : "idle" })), /* @__PURE__ */ import_react9.default.createElement("span", { className: "lines" }, /* @__PURE__ */ import_react9.default.createElement("i", { style: { width: "80%", background: theme === "dark" ? bg : ink, opacity: 0.85 } }), /* @__PURE__ */ import_react9.default.createElement("i", { style: { width: "55%", background: theme === "dark" ? bg : ink, opacity: 0.35 } }), /* @__PURE__ */ import_react9.default.createElement("i", { style: { width: "35%", background: acc } }))), /* @__PURE__ */ import_react9.default.createElement("div", { className: "sk-name" }, /* @__PURE__ */ import_react9.default.createElement("span", null, name), /* @__PURE__ */ import_react9.default.createElement("small", null, note))))), /* @__PURE__ */ import_react9.default.createElement(Row, { title: "Light or dark", note: "Each theme has both.", ask: false }, /* @__PURE__ */ import_react9.default.createElement(Seg, { id: "theme", options: ["Light", "Dark"], value: theme === "dark" ? "Dark" : "Light", set: (v) => setTheme(v.toLowerCase()) })), /* @__PURE__ */ import_react9.default.createElement(Row, { title: "Motion", note: "Off also follows your computer's reduce motion setting.", ask: false }, /* @__PURE__ */ import_react9.default.createElement(Seg, { id: "motion", options: ["Full", "Off"], value: motionPref, set: setMotionPref })), /* @__PURE__ */ import_react9.default.createElement(H, null, "Hax"), /* @__PURE__ */ import_react9.default.createElement("p", { className: "st-intro" }, "Hax's eye shows what it is doing. It rests when Hax is idle, reads along the visor while it works, hops when a job is done, and glows when something needs you."), /* @__PURE__ */ import_react9.default.createElement("div", { className: "sig-row" }, [["idle", "Resting"], ["working", "Working"], ["done", "Done"], ["needs", "Needs you"]].map(([s, label]) => /* @__PURE__ */ import_react9.default.createElement("figure", { key: s }, /* @__PURE__ */ import_react9.default.createElement("button", { className: "sk-card", style: { padding: 10 }, onClick: () => setDemo(s) }, /* @__PURE__ */ import_react9.default.createElement(HaxMark, { key: s + demo, size: 52, state: s })), /* @__PURE__ */ import_react9.default.createElement("figcaption", null, label)))));
+  const [demo, setDemo] = (0, import_react8.useState)("working");
+  return /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement(H, null, "Theme"), /* @__PURE__ */ import_react8.default.createElement("div", { className: "sk-grid" }, SKINS.map(([id, name, note, [ink, bg, acc]]) => /* @__PURE__ */ import_react8.default.createElement(import_framer_motion6.motion.button, { key: id, whileHover: { y: -2 }, whileTap: { scale: 0.98 }, className: `sk-card ${skin === id ? "on" : ""}`, onClick: () => setSkin(id) }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "sk-prev", "data-skin": id, style: { background: theme === "dark" ? ink : bg } }, /* @__PURE__ */ import_react8.default.createElement("span", { style: { "--accent": acc, "--mark": "#1b1b1b", "--mark-edge": "#000", "--mark-dots": "#3a3a3a" } }, /* @__PURE__ */ import_react8.default.createElement(HaxMark, { size: 34, state: skin === id ? "working" : "idle" })), /* @__PURE__ */ import_react8.default.createElement("span", { className: "lines" }, /* @__PURE__ */ import_react8.default.createElement("i", { style: { width: "80%", background: theme === "dark" ? bg : ink, opacity: 0.85 } }), /* @__PURE__ */ import_react8.default.createElement("i", { style: { width: "55%", background: theme === "dark" ? bg : ink, opacity: 0.35 } }), /* @__PURE__ */ import_react8.default.createElement("i", { style: { width: "35%", background: acc } }))), /* @__PURE__ */ import_react8.default.createElement("div", { className: "sk-name" }, /* @__PURE__ */ import_react8.default.createElement("span", null, name), /* @__PURE__ */ import_react8.default.createElement("small", null, note))))), /* @__PURE__ */ import_react8.default.createElement(Row, { title: "Light or dark", note: "Each theme has both.", ask: false }, /* @__PURE__ */ import_react8.default.createElement(Seg, { id: "theme", options: ["Light", "Dark"], value: theme === "dark" ? "Dark" : "Light", set: (v) => setTheme(v.toLowerCase()) })), /* @__PURE__ */ import_react8.default.createElement(Row, { title: "Motion", note: "Off also follows your computer's reduce motion setting.", ask: false }, /* @__PURE__ */ import_react8.default.createElement(Seg, { id: "motion", options: ["Full", "Off"], value: motionPref, set: setMotionPref })), /* @__PURE__ */ import_react8.default.createElement(H, null, "Hax"), /* @__PURE__ */ import_react8.default.createElement("p", { className: "st-intro" }, "Hax's eye shows what it is doing. It rests when Hax is idle, reads along the visor while it works, hops when a job is done, and glows when something needs you."), /* @__PURE__ */ import_react8.default.createElement("div", { className: "sig-row" }, [["idle", "Resting"], ["working", "Working"], ["done", "Done"], ["needs", "Needs you"]].map(([s, label]) => /* @__PURE__ */ import_react8.default.createElement("figure", { key: s }, /* @__PURE__ */ import_react8.default.createElement("button", { className: "sk-card", style: { padding: 10 }, onClick: () => setDemo(s) }, /* @__PURE__ */ import_react8.default.createElement(HaxMark, { key: s + demo, size: 52, state: s })), /* @__PURE__ */ import_react8.default.createElement("figcaption", null, label)))));
 }
 var SECTIONS = {
-  overview: () => /* @__PURE__ */ import_react9.default.createElement(Overview, null),
-  work: () => /* @__PURE__ */ import_react9.default.createElement(Work, null),
-  projects: () => /* @__PURE__ */ import_react9.default.createElement(Projects, null),
-  skills: () => /* @__PURE__ */ import_react9.default.createElement(Skills, null),
-  education: () => /* @__PURE__ */ import_react9.default.createElement(Education, null),
-  lines: () => /* @__PURE__ */ import_react9.default.createElement(Lines, null),
-  rtw: () => /* @__PURE__ */ import_react9.default.createElement(Rtw, null),
-  when: () => /* @__PURE__ */ import_react9.default.createElement(When, null),
-  where: () => /* @__PURE__ */ import_react9.default.createElement(Where, null),
-  pay: () => /* @__PURE__ */ import_react9.default.createElement(Pay, null),
-  answers: () => /* @__PURE__ */ import_react9.default.createElement(Answers, null),
-  may: () => /* @__PURE__ */ import_react9.default.createElement(May, null),
-  accounts: () => /* @__PURE__ */ import_react9.default.createElement(Accounts, null),
-  notify: (p) => /* @__PURE__ */ import_react9.default.createElement(Notify, { onRefresh: p?.onRefresh }),
-  appearance: (p) => /* @__PURE__ */ import_react9.default.createElement(Appearance, { ...p })
+  overview: () => /* @__PURE__ */ import_react8.default.createElement(Overview, null),
+  work: () => /* @__PURE__ */ import_react8.default.createElement(Work, null),
+  projects: () => /* @__PURE__ */ import_react8.default.createElement(Projects, null),
+  skills: () => /* @__PURE__ */ import_react8.default.createElement(Skills, null),
+  education: () => /* @__PURE__ */ import_react8.default.createElement(Education, null),
+  lines: () => /* @__PURE__ */ import_react8.default.createElement(Lines, null),
+  rtw: () => /* @__PURE__ */ import_react8.default.createElement(Rtw, null),
+  when: () => /* @__PURE__ */ import_react8.default.createElement(When, null),
+  where: () => /* @__PURE__ */ import_react8.default.createElement(Where, null),
+  pay: () => /* @__PURE__ */ import_react8.default.createElement(Pay, null),
+  answers: () => /* @__PURE__ */ import_react8.default.createElement(Answers, null),
+  may: () => /* @__PURE__ */ import_react8.default.createElement(May, null),
+  accounts: () => /* @__PURE__ */ import_react8.default.createElement(Accounts, null),
+  notify: (p) => /* @__PURE__ */ import_react8.default.createElement(Notify, { onRefresh: p?.onRefresh }),
+  appearance: (p) => /* @__PURE__ */ import_react8.default.createElement(Appearance, { ...p })
 };
 
 // app/proto/Shell.jsx
-var import_react11 = __toESM(require("react"), 1);
+var import_react10 = __toESM(require("react"), 1);
 
 // app/proto/thread-context.js
-var import_react10 = require("react");
-var ThreadRender = (0, import_react10.createContext)(null);
+var import_react9 = require("react");
+var ThreadRender = (0, import_react9.createContext)(null);
 
 // app/proto/Shell.jsx
 function PersonPage() {
   const { id } = useParams();
   const t = personThread(id);
-  if (!t) return /* @__PURE__ */ import_react11.default.createElement("div", { className: "hx-col" }, /* @__PURE__ */ import_react11.default.createElement("p", { className: "hx-say" }, "No one here yet."));
-  return /* @__PURE__ */ import_react11.default.createElement(Thread, { thread: t });
+  if (!t) return /* @__PURE__ */ import_react10.default.createElement("div", { className: "hx-col" }, /* @__PURE__ */ import_react10.default.createElement("p", { className: "hx-say" }, "No one here yet."));
+  return /* @__PURE__ */ import_react10.default.createElement(Thread, { thread: t });
 }
 function TodayPage() {
-  const render = (0, import_react11.useContext)(ThreadRender);
-  return render ? render(today) : /* @__PURE__ */ import_react11.default.createElement(Thread, { thread: today });
+  const render = (0, import_react10.useContext)(ThreadRender);
+  return render ? render(today) : /* @__PURE__ */ import_react10.default.createElement(Thread, { thread: today });
 }
 function RolePage() {
   const { id } = useParams();
   const nav = useNavigate();
-  const render = (0, import_react11.useContext)(ThreadRender);
+  const render = (0, import_react10.useContext)(ThreadRender);
   const t = roleThread(id);
-  if (!t) return /* @__PURE__ */ import_react11.default.createElement("div", { className: "hx-col" }, /* @__PURE__ */ import_react11.default.createElement("p", { className: "hx-say" }, "That role isn't here any more."), /* @__PURE__ */ import_react11.default.createElement("button", { className: "link", onClick: () => nav("/") }, "Back to today"));
-  return render ? render(t) : /* @__PURE__ */ import_react11.default.createElement(Thread, { thread: t });
+  if (!t) return /* @__PURE__ */ import_react10.default.createElement("div", { className: "hx-col" }, /* @__PURE__ */ import_react10.default.createElement("p", { className: "hx-say" }, "That role isn't here any more."), /* @__PURE__ */ import_react10.default.createElement("button", { className: "link", onClick: () => nav("/") }, "Back to today"));
+  return render ? render(t) : /* @__PURE__ */ import_react10.default.createElement(Thread, { thread: t });
 }
 
+// app/Jobs.jsx
+var import_react12 = __toESM(require("react"), 1);
+
 // app/store.js
-var import_react12 = require("react");
+var import_react11 = require("react");
 
 // app/foryou.js
 var FOLD_STORAGE_KEY = "haxjobs.foryou.fold.v1";
@@ -13818,6 +13985,7 @@ var PANEL_PREFIX = "haxjobs-";
 var PLACES = Object.freeze([
   { id: "search", label: "Your search", icon: "search", home: "/" },
   { id: "jobs", label: "Jobs", icon: "jobs", home: "/roles" },
+  { id: "job", label: "A job", icon: "briefcase", home: "/roles" },
   { id: "paths", label: "Paths", icon: "paths", home: "/paths" },
   { id: "people", label: "People", icon: "people", home: "/people" },
   { id: "looks", label: "Where Hax looks", icon: "looks", home: "/looks" },
@@ -13835,18 +14003,19 @@ var COLUMN = Object.freeze([
 function columnSectionOf(panelKey) {
   const place = placeByKey(panelKey);
   if (!place) return null;
-  if (place.id === "paths" || place.id === "looks") return "jobs";
+  if (place.id === "job" || place.id === "paths" || place.id === "looks") return "jobs";
   if (place.id === "brief") return "you";
   if (place.id === "search" || place.id === "work") return null;
   return place.id;
 }
 function placeSubnav(placeId) {
   if (placeId === "jobs" || placeId === "paths" || placeId === "looks") {
-    return [
-      { id: "roles", label: "Roles", path: "/roles", active: placeId === "jobs" },
+    const links = [
+      { id: "roles", label: "Jobs", path: "/roles", active: placeId === "jobs" },
       { id: "paths", label: "Paths", path: "/paths", active: placeId === "paths" },
       { id: "looks", label: "Where Hax looks", path: "/looks", active: placeId === "looks" }
     ];
+    return placeId === "jobs" ? links.slice(1) : links;
   }
   if (placeId === "you" || placeId === "brief") {
     return [
@@ -13858,7 +14027,8 @@ function placeSubnav(placeId) {
 }
 function ownerOf(path = "/") {
   const p = String(path || "/");
-  if (p === "/" || p.startsWith("/t/") || p.startsWith("/day/")) return "search";
+  if (p === "/" || p.startsWith("/day/")) return "search";
+  if (p === "/t" || p.startsWith("/t/")) return "job";
   if (p.startsWith("/roles") || p.startsWith("/list/")) return "jobs";
   if (p.startsWith("/paths") || p.startsWith("/line/")) return "paths";
   if (p.startsWith("/people") || p.startsWith("/p/")) return "people";
@@ -13963,7 +14133,7 @@ var appStore = {
   }
 };
 function useApp() {
-  return (0, import_react12.useSyncExternalStore)(appStore.subscribe, appStore.getSnapshot, appStore.getSnapshot);
+  return (0, import_react11.useSyncExternalStore)(appStore.subscribe, appStore.getSnapshot, appStore.getSnapshot);
 }
 var paths = /* @__PURE__ */ new Map();
 var versions = /* @__PURE__ */ new Map();
@@ -14031,8 +14201,1087 @@ var homeSession = {
   }
 };
 
+// app/jobs.js
+var JOB_TAB_IDS = Object.freeze(["new", "worth", "ready", "sent", "back", "later", "aside"]);
+var JOB_TAB_LABELS = Object.freeze({
+  new: "New",
+  worth: "Worth it",
+  ready: "Getting ready",
+  sent: "Sent",
+  back: "Heard back",
+  later: "Later",
+  aside: "Put aside"
+});
+var JOB_TAB_ABOUT = Object.freeze({
+  new: "Found by the watch since you last looked, not yet checked.",
+  worth: "Checked and worth applying.",
+  ready: "Being drafted and packed, or packed and waiting on you.",
+  sent: "Sent and waiting. Mail from the employer is matched to each.",
+  back: "Replies, tasks and interviews.",
+  later: "Kept to come back to, some with a date.",
+  aside: "Not for you, each with why. Bring any back."
+});
+var JOB_TAB_EMPTY = Object.freeze({
+  new: "Nothing new from the watch right now.",
+  worth: "Nothing checked and worth applying right now.",
+  ready: "Nothing is being got ready right now.",
+  sent: "Nothing sent yet.",
+  back: "No replies or interviews yet.",
+  later: "Nothing kept for later.",
+  aside: "Nothing put aside."
+});
+var TAB_ACTIONS_NOTE = "Hax is on it. Watch it in At work.";
+var TASK_NOTE = TAB_ACTIONS_NOTE;
+var JOB_TRACK = Object.freeze([
+  Object.freeze({ id: "found", label: "Found" }),
+  Object.freeze({ id: "checked", label: "Checked" }),
+  Object.freeze({ id: "drafted", label: "Drafted" }),
+  Object.freeze({ id: "packed", label: "Packed" }),
+  Object.freeze({ id: "sent", label: "Sent" }),
+  Object.freeze({ id: "heard_back", label: "Heard back" }),
+  Object.freeze({ id: "interview", label: "Interview" }),
+  Object.freeze({ id: "offer", label: "Offer" })
+]);
+var STAGE_N = Object.freeze({
+  found: 1,
+  checked: 2,
+  drafted: 3,
+  packed: 4,
+  sent: 5,
+  heard_back: 6,
+  interview: 7,
+  offer: 8,
+  started: 9
+});
+var CHAIN_LABELS = Object.freeze({
+  posting: "A real posting",
+  form: "The form",
+  facts: "The facts",
+  second: "Second reader",
+  legitimacy: "Legitimacy",
+  class: "Class of work",
+  gates: "Your rules",
+  evidence: "Evidence",
+  score: "Score",
+  against: "Reasons against",
+  review: "Fresh review",
+  commit: "Commit",
+  fit: "Fit check"
+});
+var OUT_PAPERS = Object.freeze([
+  Object.freeze({ name: "cv.md", title: "CV" }),
+  Object.freeze({ name: "cover.md", title: "Cover note" }),
+  Object.freeze({ name: "answers.md", title: "Form answers" }),
+  Object.freeze({ name: "SEND.md", title: "What goes out" })
+]);
+var TASK_OPS = /* @__PURE__ */ new Set(["check_role", "onboard_pack", "walk_application"]);
+var WORK_ACTIONS = Object.freeze({
+  check: Object.freeze({ id: "check", label: "Check it", op: "check_role", kind: "task", primary: true }),
+  ready: Object.freeze({ id: "ready", label: "Get it ready", op: "onboard_pack", kind: "task", primary: true }),
+  notForMe: Object.freeze({ id: "not_for_me", label: "Not for me", op: "not_for_me", kind: "instant" }),
+  later: Object.freeze({ id: "later", label: "Later", op: "later", kind: "instant", quiet: true }),
+  bringBack: Object.freeze({ id: "bring_back", label: "Bring back", op: "bring_back", kind: "instant" }),
+  open: Object.freeze({ id: "open", label: "Open", kind: "open" })
+});
+var RESULT_GLYPHS = Object.freeze({ pass: "\u2713", fail: "!", warn: "!", note: "i", skip: "-", todo: "\u25CB" });
+var RESULT_WORDS = Object.freeze({
+  pass: "Passed",
+  fail: "Stopped here",
+  warn: "A doubt",
+  note: "Noted",
+  skip: "Skipped",
+  todo: "Not reached"
+});
+var RESULT_KEYS = Object.freeze({
+  pass: "pass",
+  passed: "pass",
+  ok: "pass",
+  done: "pass",
+  fail: "fail",
+  failed: "fail",
+  stop: "fail",
+  stopped: "fail",
+  stopped_here: "fail",
+  warn: "warn",
+  warning: "warn",
+  doubt: "warn",
+  unknown: "warn",
+  flag: "warn",
+  note: "note",
+  noted: "note",
+  skip: "skip",
+  skipped: "skip",
+  na: "skip",
+  not_applicable: "skip",
+  todo: "todo",
+  not_reached: "todo",
+  pending: "todo",
+  waiting: "todo"
+});
+var EMPTY_TABS = JOB_TAB_IDS.map((id) => Object.freeze({ id, label: JOB_TAB_LABELS[id], count: 0, about: JOB_TAB_ABOUT[id] }));
+var asList2 = (value) => Array.isArray(value) ? value : [];
+var textOf = (value) => typeof value === "string" ? value.trim() : "";
+var lowerFirst = (value) => value ? value[0].toLowerCase() + value.slice(1) : value;
+function shapeJobs(read3) {
+  const src = read3 && typeof read3 === "object" && !Array.isArray(read3) ? read3 : {};
+  const rawTabs = asList2(src.tabs);
+  const tabs = JOB_TAB_IDS.map((id) => {
+    const raw = rawTabs.find((t) => t && typeof t === "object" && t.id === id);
+    const count = Number(raw?.count);
+    return {
+      id,
+      label: textOf(raw?.label) || JOB_TAB_LABELS[id],
+      count: Number.isFinite(count) && count >= 0 ? count : 0,
+      about: textOf(raw?.about) || JOB_TAB_ABOUT[id]
+    };
+  });
+  const rows = asList2(src.rows).filter((r) => r && typeof r === "object" && !Array.isArray(r));
+  const watch = src.watch && typeof src.watch === "object" && !Array.isArray(src.watch) ? src.watch : null;
+  return { at: textOf(src.at), watch, tabs, rows };
+}
+function activeJobTab(tab, tabs) {
+  const ids = asList2(tabs).map((t) => t?.id).filter((id) => typeof id === "string" && id);
+  if (typeof tab === "string" && ids.includes(tab)) return tab;
+  if (ids.includes("new")) return "new";
+  return ids[0] || "new";
+}
+function tabEmpty(tab) {
+  return JOB_TAB_EMPTY[tab] || JOB_TAB_EMPTY.new;
+}
+function watchSummary(watch) {
+  if (!watch || typeof watch !== "object" || Array.isArray(watch)) return null;
+  const read3 = watch.read && typeof watch.read === "object" && !Array.isArray(watch.read) ? watch.read : {};
+  const counts2 = [];
+  if (Number.isFinite(Number(read3.boards))) counts2.push(`${Number(read3.boards)} boards`);
+  if (Number.isFinite(Number(read3.sites))) counts2.push(`${Number(read3.sites)} employers' sites`);
+  if (Number.isFinite(Number(read3.notices))) counts2.push(`${Number(read3.notices)} notices`);
+  return {
+    last: textOf(watch.last_run_when) ? `Last looked ${textOf(watch.last_run_when)}` : "Not looked yet",
+    read: counts2.join(", "),
+    found: Number.isFinite(Number(watch.found)) ? `${Number(watch.found)} new` : "",
+    next: textOf(watch.next_run_when) ? `Next look ${textOf(watch.next_run_when)}` : "Next look not set"
+  };
+}
+function foundText(found) {
+  if (!found || typeof found !== "object" || Array.isArray(found)) return "";
+  const when = textOf(found.when);
+  const via = textOf(found.via_label) || textOf(found.via);
+  if (when && via) return `${when}, ${lowerFirst(via)}`;
+  return when || via;
+}
+function rowQuiet(row) {
+  if (!row || typeof row !== "object") return "";
+  return [
+    textOf(row.place),
+    textOf(row.pay),
+    textOf(row.path_name) || textOf(row.path),
+    foundText(row.found)
+  ].filter(Boolean).join(" \xB7 ");
+}
+function flagHot(flag) {
+  if (!flag || typeof flag !== "object") return false;
+  const kind = String(flag.kind ?? "");
+  const label = String(flag.label ?? "");
+  if (/clos|deadline|due/i.test(kind) || /^(clos|due|deadline)/i.test(label)) return true;
+  if (/stop|gate/i.test(kind) || /^(stopped|stops|stopped here)/i.test(label)) return true;
+  return false;
+}
+function rowFlags(row) {
+  if (!row || typeof row !== "object") return [];
+  const out = [];
+  for (const raw of asList2(row.flags)) {
+    if (!raw) continue;
+    const label = typeof raw === "string" ? raw.trim() : textOf(raw.label);
+    if (!label) continue;
+    const item = {
+      kind: typeof raw === "string" ? "" : String(raw.kind ?? ""),
+      label,
+      urgent: typeof raw === "object" && raw.urgent === true
+    };
+    out.push({ ...item, hot: flagHot(item) });
+  }
+  const closes = textOf(row.closes_when);
+  if (closes && !out.some((f) => /clos|deadline|due/i.test(f.kind) || /^(clos|due|deadline)/i.test(f.label))) {
+    const item = { kind: "deadline", label: closes, urgent: true };
+    out.push({ ...item, hot: true });
+  }
+  return out;
+}
+function rowActions(tab, row) {
+  if (!row || typeof row !== "object" || !textOf(row.app_id)) return [];
+  const pick = (...keys) => keys.map((k) => ({ ...WORK_ACTIONS[k] }));
+  if (tab === "new") {
+    if (row.stage === "checked") return pick("ready", "notForMe", "later");
+    return pick("check", "notForMe");
+  }
+  if (tab === "worth") return pick("ready", "notForMe", "later");
+  if (tab === "later" || tab === "aside") return pick("bringBack");
+  if (tab === "ready" || tab === "sent" || tab === "back") return pick("open");
+  return [];
+}
+function opIsTask(name) {
+  return typeof name === "string" && TASK_OPS.has(name);
+}
+function stageN(role) {
+  const raw = Number(role?.stage_n);
+  if (Number.isFinite(raw) && raw >= 1) return Math.min(9, Math.max(1, Math.round(raw)));
+  const key = textOf(role?.stage).toLowerCase();
+  return STAGE_N[key] ?? 1;
+}
+function trackSteps(role) {
+  const n = stageN(role);
+  return JOB_TRACK.map((step, i) => ({
+    id: step.id,
+    label: step.label,
+    state: i < n - 1 ? "done" : i === n - 1 ? "now" : "todo"
+  }));
+}
+function endedLabel(ended) {
+  if (!ended || typeof ended !== "object") return "";
+  if (textOf(ended.label)) return textOf(ended.label);
+  const words2 = { rejected: "Rejected", closed: "Closed", held: "Put aside", not_for_me: "Not for me" };
+  return words2[ended.kind] || "Ended";
+}
+function whenText(value) {
+  if (typeof value !== "string") return "";
+  const raw = value.trim();
+  if (!raw) return "";
+  if (!/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.test(raw)) return raw;
+  const time = Date.parse(raw);
+  if (!Number.isFinite(time)) return raw;
+  const date = new Date(time);
+  const day = date.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  const clock = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "UTC" });
+  return clock === "00:00" ? day : `${day}, ${clock}`;
+}
+function shapeFacts(role, row) {
+  const out = [];
+  for (const item of asList2(role?.facts)) {
+    if (Array.isArray(item) && item.length >= 2) {
+      const label = textOf(item[0]);
+      const value = textOf(item[1]);
+      if (label && value) out.push({ label, value });
+    } else if (item && typeof item === "object") {
+      const label = textOf(item.label) || textOf(item[0]);
+      const value = textOf(item.value) || textOf(item[1]);
+      if (label && value) out.push({ label, value });
+    }
+  }
+  if (out.length) return out;
+  if (!row || typeof row !== "object") return out;
+  for (const [label, value] of [
+    ["Where", textOf(row.place)],
+    ["Pay", textOf(row.pay)],
+    ["Closes", textOf(row.closes_when)],
+    ["Found", foundText(row.found)]
+  ]) {
+    if (value) out.push({ label, value });
+  }
+  return out;
+}
+function paperOf(role, name) {
+  const found = asList2(role?.papers).find((p) => p && p.name === name);
+  return found && typeof found === "object" ? found : null;
+}
+function outPapers(role) {
+  const out = [];
+  for (const def of OUT_PAPERS) {
+    const paper = paperOf(role, def.name);
+    if (!paper && def.name === "SEND.md" && typeof role?.pack?.send === "string" && role.pack.send) {
+      out.push({ name: def.name, file: def.name, title: def.title, text: role.pack.send, cut: false });
+      continue;
+    }
+    if (!paper) continue;
+    out.push({
+      name: def.name,
+      file: def.name,
+      title: def.title,
+      text: typeof paper.text === "string" ? paper.text : "",
+      cut: paper.cut === true
+    });
+  }
+  return out;
+}
+function rolePathName(role, row, lines2) {
+  const direct = textOf(role?.path_name) || textOf(row?.path_name);
+  if (direct) return direct;
+  const pathId = textOf(role?.path) || textOf(row?.path);
+  if (!pathId) return "";
+  const found = asList2(lines2).find((l) => l && l.id === pathId);
+  return textOf(found?.name) || pathId;
+}
+function stepResult(step) {
+  const raw = textOf(step?.result).toLowerCase();
+  const key = RESULT_KEYS[raw] || "todo";
+  return { key, label: RESULT_WORDS[key], glyph: RESULT_GLYPHS[key] };
+}
+function stepLabel(step) {
+  if (!step || typeof step !== "object") return "Step";
+  return textOf(step.label) || CHAIN_LABELS[step.step] || textOf(step.step) || "Step";
+}
+var byText = (by) => {
+  const value = textOf(by);
+  if (!value) return "";
+  if (value === "agent") return "Hax";
+  if (value === "owner") return "You";
+  return value;
+};
+function stepMeta(step) {
+  if (!step || typeof step !== "object") return "";
+  const when = whenText(textOf(step.when) || step.at);
+  return [when, byText(step.by), textOf(step.model)].filter(Boolean).join(" \xB7 ");
+}
+function assessSteps(role) {
+  if (!role || typeof role !== "object") return [];
+  const raw = asList2(role.assess?.steps).filter((s) => s && typeof s === "object");
+  if (raw.length) return raw;
+  if (textOf(role.stage) === "found") return [];
+  if (paperOf(role, "fit.md") || role.assess?.verdict) {
+    return [{
+      step: "fit",
+      label: "Fit check",
+      result: "note",
+      detail: "Read with the fit skill. Hax's view is in Overview."
+    }];
+  }
+  return [];
+}
+function failedGates(step) {
+  if (!step || typeof step !== "object") return [];
+  const out = [];
+  for (const gate of asList2(step.gates)) {
+    if (!gate || typeof gate !== "object") continue;
+    if (stepResult(gate).key !== "fail") continue;
+    const id = textOf(gate.gate) || textOf(gate.id);
+    if (!id) continue;
+    out.push({ id, label: textOf(gate.label) || id });
+  }
+  if (out.length) return out;
+  if (textOf(step.step) === "legitimacy" && stepResult(step).key === "fail") {
+    return [{ id: "legitimacy", label: stepLabel(step) }];
+  }
+  return [];
+}
+function contestGateOf(step) {
+  return failedGates(step)[0]?.id || null;
+}
+function contestedWords(item) {
+  const found = item && typeof item === "object" ? item.contested : null;
+  if (!found) return "";
+  if (typeof found === "string") return found.trim();
+  if (Array.isArray(found)) {
+    return found.map((x) => typeof x === "string" ? x : textOf(x?.words)).filter(Boolean).join(" ").trim();
+  }
+  if (typeof found === "object") return textOf(found.words) || textOf(found.text) || textOf(found.say);
+  return "";
+}
+function recordOf(step) {
+  if (!step || typeof step !== "object") return "";
+  const parts = [];
+  if (step.record !== void 0 && step.record !== null) {
+    if (typeof step.record === "string") {
+      if (step.record.trim()) parts.push(step.record.trim());
+    } else {
+      try {
+        parts.push(JSON.stringify(step.record, null, 2));
+      } catch {
+        parts.push(String(step.record));
+      }
+    }
+  }
+  if (textOf(step.file)) parts.push(`File: ${textOf(step.file)}`);
+  return parts.join("\n\n");
+}
+function whoAnswers(autonomy) {
+  const raw = String(autonomy ?? "").trim();
+  if (!raw) return "";
+  const norm = raw.toLowerCase().replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
+  if (norm.includes("only you") || norm.includes("only me") || norm === "you only" || norm === "owner only") return "only you";
+  if (norm.startsWith("agent") || norm === "hax" || norm === "ai") return "Hax";
+  if (norm.includes("confirm") || norm.includes("decid") || norm.includes("owner") || norm.includes("you")) return "you confirm";
+  if (norm.includes("only")) return "only you";
+  return raw;
+}
+var tableRow = (line) => /^\s*\|.*\|\s*$/.test(line);
+var tableSep = (line) => /^\s*\|?[\s:|-]+\|?\s*$/.test(line) && /-/.test(line);
+var tableCells = (line) => line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cell.trim());
+function parseSendFields(text) {
+  const lines2 = String(text ?? "").replace(/\r\n?/g, "\n").split("\n");
+  for (let i = 0; i < lines2.length; i++) {
+    if (!tableRow(lines2[i]) || i + 1 >= lines2.length || !tableSep(lines2[i + 1])) continue;
+    const head = tableCells(lines2[i]).map((h) => h.toLowerCase());
+    const fieldCol = head.findIndex((h) => /^(field|question)\b/.test(h));
+    if (fieldCol === -1) continue;
+    let answerCol = head.findIndex((h) => /^(answer|value|what goes in|what to put|response)\b/.test(h));
+    if (answerCol === -1) answerCol = head.findIndex((h, idx) => idx !== fieldCol && !/autonomy|whose|who|bank/.test(h));
+    const whoCol = head.findIndex((h) => /autonomy|whose|who answers|^who$|answered by/.test(h));
+    const rows = [];
+    let j = i + 2;
+    while (j < lines2.length && tableRow(lines2[j])) {
+      const cells = tableCells(lines2[j]);
+      if (cells.every((c) => !c)) {
+        j++;
+        continue;
+      }
+      const field = cells[fieldCol] ?? "";
+      const answer2 = answerCol >= 0 ? cells[answerCol] ?? "" : "";
+      const autonomy = whoCol >= 0 ? cells[whoCol] ?? "" : "";
+      if (field || answer2) rows.push({ field, answer: answer2, autonomy, who: whoAnswers(autonomy) });
+      j++;
+    }
+    if (rows.length) return rows;
+  }
+  return [];
+}
+function claimCounts(role) {
+  const names = new Set(OUT_PAPERS.map((p) => p.name));
+  const counts2 = /* @__PURE__ */ new Map();
+  for (const paper of asList2(role?.papers)) {
+    if (!paper || !names.has(paper.name) || typeof paper.text !== "string") continue;
+    const re = /<!--\s*claims:\s*([\s\S]*?)-->/g;
+    let match;
+    while (match = re.exec(paper.text)) {
+      for (const path of match[1].split(/\s+/).map((s) => s.trim()).filter(Boolean)) {
+        counts2.set(path, (counts2.get(path) ?? 0) + 1);
+      }
+    }
+  }
+  return [...counts2.entries()].map(([path, count]) => ({ path, count })).sort((a, b) => b.count - a.count || a.path.localeCompare(b.path));
+}
+function accountText(account) {
+  if (!account || typeof account !== "object" || Array.isArray(account)) return "";
+  const method = textOf(account.method);
+  const created = whenText(account.created);
+  if (account.exists === true) return ["Account exists", method, created ? `created ${created}` : ""].filter(Boolean).join(", ");
+  if (account.exists === false) return method ? `No account yet (${method})` : "No account yet";
+  return [method, created ? `created ${created}` : ""].filter(Boolean).join(", ");
+}
+function applyingCards(applying) {
+  if (!applying || typeof applying !== "object" || Array.isArray(applying)) return [];
+  const cards = [
+    { label: "Where", value: textOf(applying.site) },
+    { label: "Platform", value: textOf(applying.platform) },
+    { label: "Account", value: accountText(applying.account) },
+    { label: "How Hax fills it", value: textOf(applying.mode_label) || textOf(applying.mode) }
+  ].filter((c) => c.value);
+  return cards;
+}
+function applyingSteps(applying) {
+  const steps = asList2(applying?.steps).filter((s) => s && typeof s === "object");
+  return steps.map((step) => {
+    const state2 = textOf(step.state).toLowerCase();
+    const key = state2 === "done" ? "pass" : state2 === "wait" ? "wait" : state2 === "doing" ? "warn" : "todo";
+    const label = state2 === "done" ? "Done" : state2 === "wait" ? "Waiting" : state2 === "doing" ? "In progress" : state2 === "todo" ? "To do" : textOf(step.state) || "To do";
+    const glyph = key === "pass" ? "\u2713" : key === "wait" ? "!" : key === "warn" ? "!" : "\u25CB";
+    return { state: state2 || "todo", key, label, glyph, text: textOf(step.text), when: textOf(step.when) };
+  });
+}
+function canCheck(role) {
+  return Boolean(textOf(role?.app_id)) && !role?.ended && textOf(role?.stage) === "found" && assessSteps(role).length === 0;
+}
+function canGetReady(role) {
+  return Boolean(textOf(role?.app_id)) && !role?.ended && stageN(role) < 5;
+}
+function canWalk(role) {
+  const n = stageN(role);
+  return Boolean(textOf(role?.app_id)) && !role?.ended && (n === 3 || n === 4);
+}
+function canMarkSent(role) {
+  return Boolean(textOf(role?.app_id)) && !role?.ended && stageN(role) === 4;
+}
+function assessSummary(assess, steps) {
+  const list = asList2(steps).length ? asList2(steps) : asList2(assess?.steps);
+  if (!list.length) return "";
+  const stoppedAt = textOf(assess?.stopped_at);
+  const stopped = list.find((s) => stepResult(s).key === "fail") || (stoppedAt ? list.find((s) => s?.step === stoppedAt) : null);
+  if (stopped) {
+    const detail = textOf(stopped.detail).replace(/[.\s]+$/, "");
+    return detail ? `Checked against your record and your rules. Stopped at ${stepLabel(stopped)}: ${detail}.` : `Checked against your record and your rules. Stopped at ${stepLabel(stopped)}.`;
+  }
+  const passed = list.filter((s) => stepResult(s).key === "pass").length;
+  const doubts = list.filter((s) => stepResult(s).key === "warn").length;
+  const parts = [];
+  if (passed) parts.push(`${passed} ${passed === 1 ? "step" : "steps"} passed`);
+  if (doubts) parts.push(`${doubts} with a doubt`);
+  const tail = parts.length ? ` ${parts.join(", ")}.` : "";
+  return `Checked against your record and your rules.${tail} Each step is under How Hax checked it.`;
+}
+var FIELD_LABELS = Object.freeze({
+  date: "Date",
+  time: "Time",
+  location: "Where",
+  interviewer: "Interviewer",
+  interviewer_role: "Interviewer",
+  role: "Role",
+  company: "Company",
+  format: "Format",
+  notes: "Notes",
+  link: "Link",
+  outcome: "Outcome",
+  salary: "Pay",
+  start: "Start",
+  deadline: "Deadline",
+  reason: "Why",
+  subject: "Subject",
+  from_domain: "From",
+  note: "Note",
+  duration_minutes: "Duration"
+});
+var HIDDEN_AFTER_KEYS = /* @__PURE__ */ new Set(["message_id", "account", "decided_by", "confidence", "source", "received_at", "kind"]);
+function fieldLabel(key) {
+  const raw = String(key ?? "").trim();
+  if (!raw) return "";
+  if (FIELD_LABELS[raw]) return FIELD_LABELS[raw];
+  const words2 = raw.replace(/[_-]+/g, " ").trim();
+  return words2 ? words2[0].toUpperCase() + words2.slice(1) : "";
+}
+function afterEvents(role) {
+  const out = [];
+  for (const raw of asList2(role?.after)) {
+    if (!raw || typeof raw !== "object") continue;
+    const fieldMap = raw.fields && typeof raw.fields === "object" && !Array.isArray(raw.fields) ? raw.fields : {};
+    const fields = Object.entries(fieldMap).filter(([key]) => !HIDDEN_AFTER_KEYS.has(key)).filter(([, value]) => value !== void 0 && value !== null && String(value).trim() !== "").map(([key, value]) => ({
+      label: fieldLabel(key),
+      value: typeof value === "object" ? JSON.stringify(value) : String(value).trim()
+    }));
+    out.push({
+      when: textOf(raw.when) || whenText(raw.on),
+      kind: textOf(raw.kind_label) || textOf(raw.event),
+      text: textOf(raw.text),
+      fields
+    });
+  }
+  return out;
+}
+function storyLines(role) {
+  return asList2(role?.story).filter((item) => item && typeof item === "object" && textOf(item.text)).map((item) => ({ when: textOf(item.when) || whenText(item.on), text: textOf(item.text) }));
+}
+function personRows(ids, peopleList) {
+  const known = asList2(peopleList);
+  const out = [];
+  for (const raw of asList2(ids)) {
+    const id = textOf(raw);
+    if (!id) continue;
+    const found = known.find((p) => p && p.id === id);
+    out.push({
+      id,
+      name: textOf(found?.name) || id,
+      sub: [textOf(found?.role), textOf(found?.company)].filter(Boolean).join(", ")
+    });
+  }
+  return out;
+}
+function safeUrl(url) {
+  const value = textOf(url);
+  if (!value) return "";
+  if (typeof URL === "function") {
+    try {
+      const parsed = new URL(value);
+      return parsed.protocol === "https:" || parsed.protocol === "http:" ? value : "";
+    } catch {
+      return "";
+    }
+  }
+  return /^https?:\/\/[^\s]+$/i.test(value) ? value : "";
+}
+
+// app/Jobs.jsx
+var EMPTY_JOBS = shapeJobs(null);
+function JobsPage({ select }) {
+  const { tab } = useParams();
+  const nav = useNavigate();
+  const { data } = useApp();
+  const [snap, setSnap] = (0, import_react12.useState)(() => shapeJobs(data?.jobs));
+  const [rows, setRows] = (0, import_react12.useState)(null);
+  const [error, setError] = (0, import_react12.useState)(null);
+  const [actionError, setActionError] = (0, import_react12.useState)(null);
+  const [note, setNote] = (0, import_react12.useState)(null);
+  const [busy, setBusy] = (0, import_react12.useState)(null);
+  const [pathFilter, setPathFilter] = (0, import_react12.useState)("all");
+  const timers = (0, import_react12.useRef)([]);
+  const tabs = snap.tabs?.length ? snap.tabs : EMPTY_JOBS.tabs;
+  const current = activeJobTab(tab, tabs);
+  const tabRef = (0, import_react12.useRef)(current);
+  tabRef.current = current;
+  const clearTimers = (0, import_react12.useCallback)(() => {
+    for (const timer of timers.current) clearTimeout(timer);
+    timers.current = [];
+  }, []);
+  (0, import_react12.useEffect)(() => () => clearTimers(), [clearTimers]);
+  (0, import_react12.useEffect)(() => {
+    if (!tab || !JOB_TAB_IDS.includes(tab)) nav(`/roles/${current}`, { replace: true });
+  }, [tab, current, nav]);
+  const fetchTab = (0, import_react12.useCallback)(async (which, { quiet = false } = {}) => {
+    if (!quiet) {
+      setError(null);
+      setRows(null);
+    }
+    try {
+      const read3 = await loadJobs(which);
+      if (read3 && typeof read3 === "object" && typeof read3.error === "string" && !Array.isArray(read3.tabs)) throw new Error(read3.error);
+      const next = shapeJobs(read3);
+      setSnap((prev) => ({ ...prev, ...next, watch: next.watch ?? prev.watch }));
+      setRows(next.rows);
+      setError(null);
+    } catch (e) {
+      setError(String(e?.message ?? e) || "Jobs could not be read right now.");
+      setRows(null);
+    }
+  }, []);
+  (0, import_react12.useEffect)(() => {
+    clearTimers();
+    setPathFilter("all");
+    setNote(null);
+    setActionError(null);
+    setBusy(null);
+    fetchTab(current);
+  }, [current, fetchTab, clearTimers]);
+  const refreshSoon = (0, import_react12.useCallback)(() => {
+    clearTimers();
+    const again = () => {
+      fetchTab(current, { quiet: true }).catch(() => {
+      });
+    };
+    timers.current.push(setTimeout(again, 5e3));
+    timers.current.push(setTimeout(again, 14e3));
+  }, [clearTimers, fetchTab, current]);
+  (0, import_react12.useEffect)(() => {
+    if (!note) return void 0;
+    const onFocus = () => {
+      fetchTab(current, { quiet: true }).catch(() => {
+      });
+    };
+    globalThis.addEventListener?.("focus", onFocus);
+    return () => globalThis.removeEventListener?.("focus", onFocus);
+  }, [note, current, fetchTab]);
+  const openRow = (row) => {
+    const appId = typeof row?.app_id === "string" ? row.app_id : "";
+    if (!appId) return;
+    go(`/t/${encodeURIComponent(appId)}`, select);
+  };
+  const runRowAction = async (event, row, action) => {
+    event?.stopPropagation?.();
+    if (action.kind === "open") {
+      openRow(row);
+      return;
+    }
+    if (busy) return;
+    const appId = typeof row?.app_id === "string" ? row.app_id : "";
+    if (!appId) return;
+    const startedTab = current;
+    setActionError(null);
+    setBusy(`${appId}:${action.id}`);
+    try {
+      const out = await op({ op: action.op, app_id: appId });
+      if (tabRef.current !== startedTab) return;
+      if (action.kind === "task" || out?.sessionId) {
+        setNote(TASK_NOTE);
+        refreshSoon();
+      } else {
+        await fetchTab(current);
+      }
+    } catch (e) {
+      if (tabRef.current !== startedTab) return;
+      setActionError("That did not finish. Try again when you can.");
+      console.warn("haxjobs: Jobs action failed", e);
+    } finally {
+      if (tabRef.current === startedTab) setBusy(null);
+    }
+  };
+  const pathOptions = (0, import_react12.useMemo)(() => {
+    const found = /* @__PURE__ */ new Map();
+    for (const row of rows ?? []) {
+      const id = typeof row?.path === "string" ? row.path : "";
+      if (!id) continue;
+      if (!found.has(id)) found.set(id, typeof row.path_name === "string" && row.path_name || id);
+    }
+    return [...found.entries()];
+  }, [rows]);
+  (0, import_react12.useEffect)(() => {
+    if (pathFilter !== "all" && !pathOptions.some(([id]) => id === pathFilter)) setPathFilter("all");
+  }, [pathFilter, pathOptions]);
+  const shown = (rows ?? []).filter((row) => pathFilter === "all" || row?.path === pathFilter);
+  const active = tabs.find((t) => t.id === current) || tabs[0];
+  if (error) {
+    return /* @__PURE__ */ import_react12.default.createElement("div", { className: "hx-jobs" }, /* @__PURE__ */ import_react12.default.createElement("p", { className: "hx-jobs-alert", role: "alert" }, error), /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "btn small", onClick: () => fetchTab(current) }, "Try again"));
+  }
+  return /* @__PURE__ */ import_react12.default.createElement("div", { className: "hx-jobs" }, /* @__PURE__ */ import_react12.default.createElement(WatchStrip, { watch: snap.watch, select }), /* @__PURE__ */ import_react12.default.createElement("div", { className: "hx-jobs-tabs", role: "tablist", "aria-label": "Where jobs stand" }, tabs.map((t) => /* @__PURE__ */ import_react12.default.createElement(
+    "button",
+    {
+      key: t.id,
+      type: "button",
+      role: "tab",
+      "aria-selected": current === t.id,
+      className: `hx-jobs-tab${current === t.id ? " on" : ""}`,
+      onClick: () => {
+        if (current !== t.id) nav(`/roles/${t.id}`);
+      }
+    },
+    /* @__PURE__ */ import_react12.default.createElement("span", null, t.label),
+    /* @__PURE__ */ import_react12.default.createElement("span", { className: "hx-jobs-tab-count" }, t.count)
+  ))), active?.about ? /* @__PURE__ */ import_react12.default.createElement("p", { className: "hx-jobs-about" }, active.about) : null, pathOptions.length > 1 ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "hx-jobs-paths", role: "group", "aria-label": "Filter by path" }, /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: `hx-jobs-pf${pathFilter === "all" ? " on" : ""}`, "aria-pressed": pathFilter === "all", onClick: () => setPathFilter("all") }, "All paths"), pathOptions.map(([id, name]) => /* @__PURE__ */ import_react12.default.createElement("button", { key: id, type: "button", className: `hx-jobs-pf${pathFilter === id ? " on" : ""}`, "aria-pressed": pathFilter === id, onClick: () => setPathFilter(id) }, name))) : null, note ? /* @__PURE__ */ import_react12.default.createElement("p", { className: "hx-jobs-tasknote", role: "status" }, note) : null, actionError ? /* @__PURE__ */ import_react12.default.createElement("p", { className: "hx-jobs-alert", role: "alert" }, actionError) : null, rows === null ? /* @__PURE__ */ import_react12.default.createElement("p", { className: "hx-jobs-loading", role: "status" }, "Reading jobs\u2026") : null, rows !== null && shown.length === 0 ? /* @__PURE__ */ import_react12.default.createElement("p", { className: "hx-jobs-empty", role: "status" }, pathFilter === "all" ? tabEmpty(current) : "No roles on this path.") : null, rows !== null && shown.length > 0 ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "hx-jobs-rows", role: "list" }, shown.map((row, index) => /* @__PURE__ */ import_react12.default.createElement(
+    JobRow,
+    {
+      key: typeof row.app_id === "string" && row.app_id ? row.app_id : `${row.company ?? "row"}-${index}`,
+      row,
+      tab: current,
+      busy,
+      onOpen: () => openRow(row),
+      onAction: (event, action) => runRowAction(event, row, action)
+    }
+  ))) : null);
+}
+function WatchStrip({ watch, select }) {
+  const parts = watchSummary(watch);
+  if (!parts) return null;
+  const line = [parts.last, [parts.read, parts.found].filter(Boolean).join(" \xB7 ")].filter(Boolean).join(" \xB7 ");
+  return /* @__PURE__ */ import_react12.default.createElement("section", { className: "hx-jobs-watch", "aria-label": "The watch" }, /* @__PURE__ */ import_react12.default.createElement("span", { className: "hx-jobs-watch-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react12.default.createElement(Icon, { name: "clock", size: 16 })), /* @__PURE__ */ import_react12.default.createElement("div", { className: "hx-jobs-watch-text" }, /* @__PURE__ */ import_react12.default.createElement("strong", { className: "hx-jobs-watch-title" }, "The watch"), /* @__PURE__ */ import_react12.default.createElement("span", { className: "hx-jobs-watch-line" }, line)), /* @__PURE__ */ import_react12.default.createElement("div", { className: "hx-jobs-watch-side" }, /* @__PURE__ */ import_react12.default.createElement("span", { className: "hx-jobs-next" }, parts.next), /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "hx-jobs-link", onClick: () => go("/looks", select) }, "Where Hax looks")));
+}
+function JobRow({ row, tab, busy, onOpen, onAction }) {
+  const appId = typeof row?.app_id === "string" ? row.app_id : "";
+  const quiet = rowQuiet(row);
+  const flags = rowFlags(row);
+  const answer2 = typeof row?.answer === "string" ? row.answer.trim() : "";
+  const actions = rowActions(tab, row);
+  const rowBusy = Boolean(busy && appId && busy.startsWith(`${appId}:`));
+  const busyAction = rowBusy ? busy.slice(appId.length + 1) : "";
+  const names = /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("span", { className: "hx-jrow-co" }, row.company || "Unknown employer"), /* @__PURE__ */ import_react12.default.createElement("span", { className: "hx-jrow-role" }, row.role || "Role"), quiet ? /* @__PURE__ */ import_react12.default.createElement("span", { className: "hx-jrow-quiet", title: quiet }, quiet) : null);
+  return /* @__PURE__ */ import_react12.default.createElement("div", { className: `hx-jrow${rowBusy ? " is-busy" : ""}`, role: "listitem", "aria-busy": rowBusy ? "true" : void 0 }, appId ? /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "hx-jrow-main", onClick: onOpen }, names) : /* @__PURE__ */ import_react12.default.createElement("div", { className: "hx-jrow-main" }, names), /* @__PURE__ */ import_react12.default.createElement("div", { className: "hx-jrow-side" }, flags.length ? /* @__PURE__ */ import_react12.default.createElement("span", { className: "hx-jrow-flags" }, flags.map((f, i) => /* @__PURE__ */ import_react12.default.createElement("span", { key: `${f.kind}-${i}`, className: `hx-job-flag${f.hot ? " is-hot" : ""}` }, f.label))) : null, answer2 ? /* @__PURE__ */ import_react12.default.createElement("span", { className: "hx-jrow-answer", title: answer2 }, answer2) : null), actions.length ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "hx-jrow-acts" }, actions.map((action) => /* @__PURE__ */ import_react12.default.createElement(
+    "button",
+    {
+      key: action.id,
+      type: "button",
+      className: `btn small${action.primary ? " primary" : ""}${action.quiet ? " quiet" : ""}`,
+      disabled: Boolean(busy),
+      onClick: (event) => onAction(event, action)
+    },
+    busyAction === action.id ? "Working\u2026" : action.label
+  ))) : null);
+}
+
+// app/Job.jsx
+var import_react13 = __toESM(require("react"), 1);
+var PAGES = [
+  { id: "overview", label: "Overview" },
+  { id: "checked", label: "How Hax checked it" },
+  { id: "papers", label: "What goes out" },
+  { id: "applying", label: "Applying" },
+  { id: "after", label: "After" }
+];
+var EMPTY_ROLE = {};
+function JobPage({ select }) {
+  const { id } = useParams();
+  const appId = typeof id === "string" ? id : "";
+  useApp();
+  const [role, setRole] = (0, import_react13.useState)(null);
+  const [row, setRow] = (0, import_react13.useState)(null);
+  const [loading, setLoading] = (0, import_react13.useState)(true);
+  const [error, setError] = (0, import_react13.useState)(null);
+  const [tab, setTab] = (0, import_react13.useState)("overview");
+  const [note, setNote] = (0, import_react13.useState)(null);
+  const [actionError, setActionError] = (0, import_react13.useState)(null);
+  const [busy, setBusy] = (0, import_react13.useState)(null);
+  const timers = (0, import_react13.useRef)([]);
+  const seq = (0, import_react13.useRef)(0);
+  const appRef = (0, import_react13.useRef)(appId);
+  appRef.current = appId;
+  const clearTimers = (0, import_react13.useCallback)(() => {
+    for (const timer of timers.current) clearTimeout(timer);
+    timers.current = [];
+  }, []);
+  (0, import_react13.useEffect)(() => () => clearTimers(), [clearTimers]);
+  const load = (0, import_react13.useCallback)(async () => {
+    const ticket = ++seq.current;
+    if (!appId) {
+      if (ticket === seq.current) {
+        setRole(null);
+        setRow(null);
+        setError("No job was named.");
+        setLoading(false);
+      }
+      return;
+    }
+    try {
+      const read3 = await loadRole(appId);
+      if (ticket !== seq.current) return;
+      if (!read3 || typeof read3 !== "object" || Array.isArray(read3)) throw new Error("This job could not be read right now.");
+      if (typeof read3.error === "string" && !read3.app_id && !read3.stage) throw new Error(read3.error);
+      const next = { ...read3, app_id: read3.app_id || appId };
+      setRole(next);
+      setError(null);
+      const hasPath = Boolean(next.path_name || next.path);
+      const hasFacts = Array.isArray(next.facts) && next.facts.length > 0;
+      if (!hasPath || !hasFacts) {
+        const tabName = typeof next.tab === "string" && JOB_TAB_IDS.includes(next.tab) ? next.tab : "new";
+        try {
+          const snap = shapeJobs(await loadJobs(tabName));
+          if (ticket === seq.current) setRow(snap.rows.find((r) => r && r.app_id === appId) || null);
+        } catch {
+          if (ticket === seq.current) setRow(null);
+        }
+      } else {
+        setRow(null);
+      }
+    } catch (e) {
+      if (ticket !== seq.current) return;
+      setRole(null);
+      setRow(null);
+      setError(String(e?.message ?? e) || "This job could not be read right now.");
+    } finally {
+      if (ticket === seq.current) setLoading(false);
+    }
+  }, [appId]);
+  (0, import_react13.useEffect)(() => {
+    clearTimers();
+    seq.current += 1;
+    setRole(null);
+    setRow(null);
+    setError(null);
+    setNote(null);
+    setActionError(null);
+    setBusy(null);
+    setTab("overview");
+    setLoading(true);
+    load();
+  }, [appId, load, clearTimers]);
+  const refreshSoon = (0, import_react13.useCallback)(() => {
+    clearTimers();
+    const again = () => {
+      load();
+    };
+    timers.current.push(setTimeout(again, 5e3));
+    timers.current.push(setTimeout(again, 14e3));
+  }, [clearTimers, load]);
+  const runTask = async (opName, body = {}) => {
+    if (!appId || busy) return;
+    const startedApp = appId;
+    setActionError(null);
+    setBusy(opName);
+    try {
+      await op({ op: opName, app_id: appId, ...body });
+      if (appRef.current !== startedApp) return;
+      setNote(TASK_NOTE);
+      refreshSoon();
+    } catch (e) {
+      if (appRef.current !== startedApp) return;
+      setActionError("That did not finish. Try again when you can.");
+      console.warn("haxjobs: job action failed", e);
+    } finally {
+      if (appRef.current === startedApp) setBusy(null);
+    }
+  };
+  const runInstant = async (opName, body = {}, done = "") => {
+    if (!appId || busy) return;
+    const startedApp = appId;
+    setActionError(null);
+    setBusy(opName);
+    try {
+      await op({ op: opName, app_id: appId, ...body });
+      if (appRef.current !== startedApp) return;
+      setNote(done || null);
+      await load();
+    } catch (e) {
+      if (appRef.current !== startedApp) return;
+      setActionError("That did not finish. Try again when you can.");
+      console.warn("haxjobs: job action failed", e);
+    } finally {
+      if (appRef.current === startedApp) setBusy(null);
+    }
+  };
+  const runContest = async (gate, words2) => {
+    if (!appId || busy) return false;
+    const startedApp = appId;
+    setActionError(null);
+    setBusy("contest_gate");
+    try {
+      const out = await op({ op: "contest_gate", app_id: appId, gate, words: words2 });
+      if (appRef.current !== startedApp) return true;
+      if (out?.sessionId || out?.task || out?.op_kind === "task") {
+        setNote(TASK_NOTE);
+        refreshSoon();
+      } else {
+        setNote(null);
+        await load();
+      }
+      return true;
+    } catch (e) {
+      if (appRef.current !== startedApp) return false;
+      setActionError("That did not finish. Try again when you can.");
+      console.warn("haxjobs: could not contest a gate", e);
+      return false;
+    } finally {
+      if (appRef.current === startedApp) setBusy(null);
+    }
+  };
+  const pathName = (0, import_react13.useMemo)(() => rolePathName(role, row, lines), [role, row, lines]);
+  const facts = (0, import_react13.useMemo)(() => shapeFacts(role, row), [role, row]);
+  const steps = (0, import_react13.useMemo)(() => assessSteps(role), [role]);
+  const outList = (0, import_react13.useMemo)(() => outPapers(role), [role]);
+  const claims = (0, import_react13.useMemo)(() => claimCounts(role), [role]);
+  const sendPaper = (0, import_react13.useMemo)(() => {
+    const paper = paperOf(role, "SEND.md");
+    if (paper && typeof paper.text === "string") return paper;
+    if (typeof role?.pack?.send === "string" && role.pack.send) return { name: "SEND.md", text: role.pack.send };
+    return null;
+  }, [role]);
+  const sendFields = (0, import_react13.useMemo)(() => sendPaper ? parseSendFields(sendPaper.text) : [], [sendPaper]);
+  const fitPaper = (0, import_react13.useMemo)(() => paperOf(role, "fit.md"), [role]);
+  const assessPaper = (0, import_react13.useMemo)(() => paperOf(role, "assess.md"), [role]);
+  const postingPaper = (0, import_react13.useMemo)(() => paperOf(role, "posting.md"), [role]);
+  const applying = role?.applying && typeof role.applying === "object" && !Array.isArray(role.applying) ? role.applying : null;
+  const applyingInfo = (0, import_react13.useMemo)(() => applyingCards(applying), [applying]);
+  const applySteps = (0, import_react13.useMemo)(() => applyingSteps(applying), [applying]);
+  const afterList = (0, import_react13.useMemo)(() => afterEvents(role), [role]);
+  const peopleList = (0, import_react13.useMemo)(() => personRows(role?.people, people), [role, people]);
+  const story = (0, import_react13.useMemo)(() => storyLines(role), [role]);
+  const interview = (0, import_react13.useMemo)(() => paperOf(role, "interview.md"), [role]);
+  const backTab = typeof role?.tab === "string" && JOB_TAB_IDS.includes(role.tab) ? role.tab : typeof row?.tab === "string" && JOB_TAB_IDS.includes(row.tab) ? row.tab : "new";
+  const backPath = `/roles/${backTab}`;
+  const viewText = fitPaper && typeof fitPaper.text === "string" && fitPaper.text.trim() && fitPaper.text || assessPaper && typeof assessPaper.text === "string" && assessPaper.text.trim() && assessPaper.text || "";
+  const foundRole = role?.stage === "found";
+  const notChecked = foundRole && steps.length === 0;
+  const noRecords = !foundRole && steps.length === 0;
+  const summary = !viewText && !notChecked && !noRecords ? assessSummary(role?.assess, steps) : "";
+  const stateText = typeof role?.state === "string" && role.state.trim() || typeof row?.answer === "string" && row.answer.trim() || "";
+  const ended = role?.ended && typeof role.ended === "object" ? role.ended : null;
+  const endedWords = ended ? endedLabel(ended) : "";
+  const endedWhen = ended && ended.on ? whenText(ended.on) : "";
+  const track = trackSteps(role || EMPTY_ROLE);
+  const displayCompany = typeof role?.company === "string" && role.company || typeof row?.company === "string" && row.company || "This employer";
+  const displayRole = typeof role?.role === "string" && role.role || typeof row?.role === "string" && row.role || appId;
+  const tabCounts = { checked: steps.length, papers: outList.length, applying: applySteps.length, after: afterList.length };
+  return /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job" }, /* @__PURE__ */ import_react13.default.createElement("button", { type: "button", className: "hx-job-back", onClick: () => go(backPath, select) }, /* @__PURE__ */ import_react13.default.createElement(Icon, { name: "back", size: 14 }), /* @__PURE__ */ import_react13.default.createElement("span", null, "Jobs")), error ? /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-error" }, /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-job-alert", role: "alert" }, error), /* @__PURE__ */ import_react13.default.createElement("button", { type: "button", className: "btn small", onClick: () => {
+    setLoading(true);
+    load();
+  } }, "Try again")) : null, !error && !role && loading ? /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-job-note", role: "status" }, "Reading the job\u2026") : null, !error && !role && !loading ? /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-job-note" }, "No job was named.") : null, role ? /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-layout" }, /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-main" }, /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-head" }, /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-head-main" }, /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-co" }, /* @__PURE__ */ import_react13.default.createElement("span", { className: "hx-job-co-name" }, displayCompany), pathName ? /* @__PURE__ */ import_react13.default.createElement(import_react13.default.Fragment, null, /* @__PURE__ */ import_react13.default.createElement("span", { className: "hx-job-sep", "aria-hidden": "true" }, "\xB7"), /* @__PURE__ */ import_react13.default.createElement("span", { className: "hx-job-path" }, pathName)) : null), /* @__PURE__ */ import_react13.default.createElement("h2", { className: "hx-job-title" }, displayRole)), safeUrl(role.url) ? /* @__PURE__ */ import_react13.default.createElement("a", { className: "hx-job-ext", href: safeUrl(role.url), target: "_blank", rel: "noreferrer noopener" }, "Open the advert ", /* @__PURE__ */ import_react13.default.createElement(Icon, { name: "external", size: 13 })) : null), /* @__PURE__ */ import_react13.default.createElement("ol", { className: "hx-job-track", "aria-label": "Where it stands" }, track.map((step) => /* @__PURE__ */ import_react13.default.createElement("li", { key: step.id, className: `is-${step.state}`, "aria-current": step.state === "now" ? "step" : void 0 }, step.label))), ended ? /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-job-ended", role: "status" }, "Ended: ", endedWords, endedWhen ? ` \xB7 ${endedWhen}` : "") : null, /* @__PURE__ */ import_react13.default.createElement("section", { className: "hx-job-standing", "aria-label": "Where it stands" }, stateText ? /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-job-state" }, stateText) : null), facts.length ? /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-cards", "aria-label": "The facts" }, facts.map((fact) => /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-fact", key: fact.label }, /* @__PURE__ */ import_react13.default.createElement("small", null, fact.label), /* @__PURE__ */ import_react13.default.createElement("b", null, fact.value)))) : null, /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-tabs", role: "tablist", "aria-label": "About this job" }, PAGES.map((page) => {
+    const count = page.id === "overview" ? 0 : tabCounts[page.id] || 0;
+    return /* @__PURE__ */ import_react13.default.createElement(
+      "button",
+      {
+        key: page.id,
+        type: "button",
+        role: "tab",
+        "aria-selected": tab === page.id,
+        className: `hx-job-tab${tab === page.id ? " on" : ""}`,
+        onClick: () => setTab(page.id)
+      },
+      /* @__PURE__ */ import_react13.default.createElement("span", null, page.label),
+      count > 0 ? /* @__PURE__ */ import_react13.default.createElement("span", { className: "hx-job-tab-n" }, count) : null
+    );
+  })), note ? /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-job-tasknote", role: "status" }, note) : null, actionError ? /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-job-alert", role: "alert" }, actionError) : null, /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-pane", role: "tabpanel", "aria-label": PAGES.find((p) => p.id === tab)?.label || "Overview" }, tab === "overview" ? /* @__PURE__ */ import_react13.default.createElement(OverviewTab, { role, viewText, summary, posting: postingPaper, notChecked, noRecords, busy, runTask, runInstant }) : null, tab === "checked" ? /* @__PURE__ */ import_react13.default.createElement(CheckedTab, { role, steps, notChecked, noRecords, busy, runTask, runInstant, runContest }) : null, tab === "papers" ? /* @__PURE__ */ import_react13.default.createElement(PapersTab, { role, outList, claims, sendFields, busy, runTask }) : null, tab === "applying" ? /* @__PURE__ */ import_react13.default.createElement(ApplyingTab, { role, cards: applyingInfo, steps: applySteps, busy, runTask, runInstant }) : null, tab === "after" ? /* @__PURE__ */ import_react13.default.createElement(AfterTab, { role, events: afterList, people: peopleList, interview, select }) : null)), /* @__PURE__ */ import_react13.default.createElement("aside", { className: "hx-job-side", "aria-label": "Around this job" }, /* @__PURE__ */ import_react13.default.createElement(SideRail, { people: peopleList, story, select }))) : null);
+}
+function OverviewTab({ role, viewText, summary, posting, notChecked, noRecords, busy, runTask, runInstant }) {
+  return /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-overview" }, notChecked ? /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-notchecked" }, /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-job-lead" }, "Not checked yet"), /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-job-pane-note" }, "Hax checks it against your record and your rules before anything is drafted. Nothing is sent without your say."), canCheck(role) ? /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-acts" }, /* @__PURE__ */ import_react13.default.createElement("button", { type: "button", className: "btn primary small", disabled: Boolean(busy), onClick: () => runTask("check_role") }, busy === "check_role" ? "Checking\u2026" : "Check it"), /* @__PURE__ */ import_react13.default.createElement("button", { type: "button", className: "btn small", disabled: Boolean(busy), onClick: () => runInstant("not_for_me", {}, "Put aside.") }, "Not for me")) : null) : viewText ? /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-view" }, /* @__PURE__ */ import_react13.default.createElement(Markdown, { text: viewText })) : summary ? /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-summary" }, /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-job-summary-text" }, summary)) : noRecords ? /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-job-pane-note" }, "Hax kept no check record for this job; its notes predate the assess records.") : /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-job-pane-note" }, "Hax has not written a view of this job yet."), posting && typeof posting.text === "string" && posting.text.trim() ? /* @__PURE__ */ import_react13.default.createElement("details", { className: "hx-job-fold" }, /* @__PURE__ */ import_react13.default.createElement("summary", null, "The advert"), /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-fold-body" }, /* @__PURE__ */ import_react13.default.createElement(Markdown, { text: posting.text }))) : null);
+}
+function CheckedTab({ role, steps, notChecked, noRecords, busy, runTask, runInstant, runContest }) {
+  const [openStep, setOpenStep] = (0, import_react13.useState)(null);
+  const [words2, setWords] = (0, import_react13.useState)("");
+  const [gate, setGate] = (0, import_react13.useState)("");
+  if (notChecked) {
+    return /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-notchecked" }, /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-job-lead" }, "Not checked yet"), /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-job-pane-note" }, "Checking runs in code: the advert saved and read into facts, a second blind reader, legitimacy, what kind of work it is, your gates, your evidence for each duty, a score, three reasons against, and a fresh review."), canCheck(role) ? /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-acts" }, /* @__PURE__ */ import_react13.default.createElement("button", { type: "button", className: "btn primary small", disabled: Boolean(busy), onClick: () => runTask("check_role") }, busy === "check_role" ? "Checking\u2026" : "Check it"), /* @__PURE__ */ import_react13.default.createElement("button", { type: "button", className: "btn small", disabled: Boolean(busy), onClick: () => runInstant("not_for_me", {}, "Put aside.") }, "Not for me")) : null);
+  }
+  if (noRecords || !steps.length) {
+    return /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-checked" }, /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-job-pane-note" }, "Hax kept no check record for this job; its notes predate the assess records."));
+  }
+  const submit = async (failed) => {
+    const chosen = failed.some((g) => g.id === gate) ? gate : failed[0]?.id || "";
+    const text = words2.trim();
+    if (!chosen || !text) return;
+    const ok = await runContest(chosen, text);
+    if (ok) {
+      setOpenStep(null);
+      setWords("");
+      setGate("");
+    }
+  };
+  return /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-checked" }, /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-job-checked-by" }, "Each step is a record, and a stopped step can be corrected."), /* @__PURE__ */ import_react13.default.createElement("ol", { className: "hx-job-chain" }, steps.map((step, index) => {
+    const key = `${step.step || "step"}-${index}`;
+    const res = stepResult(step);
+    const gates = Array.isArray(step.gates) ? step.gates.filter((g) => g && typeof g === "object") : [];
+    const failed = failedGates(step);
+    const stopped = res.key === "fail";
+    const meta = stepMeta(step);
+    const contested = contestedWords(step);
+    const record = recordOf(step);
+    const open = openStep === key;
+    const showContest = stopped && failed.length > 0;
+    return /* @__PURE__ */ import_react13.default.createElement("li", { key, className: `hx-job-step is-${res.key}` }, /* @__PURE__ */ import_react13.default.createElement("span", { className: "hx-job-symbol", "aria-hidden": "true" }, res.glyph), /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-step-body" }, /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-step-head" }, /* @__PURE__ */ import_react13.default.createElement("span", { className: "hx-job-step-label" }, stepLabel(step)), /* @__PURE__ */ import_react13.default.createElement("span", { className: "hx-job-step-res" }, res.label)), step.detail ? /* @__PURE__ */ import_react13.default.createElement("span", { className: "hx-job-step-detail" }, step.detail) : null, meta ? /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-step-meta" }, meta) : null, contested ? /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-job-contested" }, /* @__PURE__ */ import_react13.default.createElement("b", null, "Your words:"), " ", contested) : null, gates.length ? /* @__PURE__ */ import_react13.default.createElement("ul", { className: "hx-job-gates" }, gates.map((item, gateIndex) => {
+      const result = stepResult(item);
+      const gateWords = contestedWords(item);
+      return /* @__PURE__ */ import_react13.default.createElement("li", { key: `${item.gate || gateIndex}`, className: `hx-job-gate${result.key === "fail" ? " is-fail" : ""}` }, /* @__PURE__ */ import_react13.default.createElement("span", { className: "hx-job-gate-name" }, item.label || item.gate || "Gate"), /* @__PURE__ */ import_react13.default.createElement("span", { className: "hx-job-gate-res" }, result.label), item.detail ? /* @__PURE__ */ import_react13.default.createElement("span", { className: "hx-job-gate-detail" }, item.detail) : null, gateWords ? /* @__PURE__ */ import_react13.default.createElement("span", { className: "hx-job-contested" }, /* @__PURE__ */ import_react13.default.createElement("b", null, "Your words:"), " ", gateWords) : null);
+    })) : null, showContest || record ? /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-step-acts" }, showContest ? /* @__PURE__ */ import_react13.default.createElement(
+      "button",
+      {
+        type: "button",
+        className: "btn small",
+        disabled: Boolean(busy),
+        onClick: () => {
+          setOpenStep(open ? null : key);
+          setWords("");
+          setGate(failed[0]?.id || "");
+        }
+      },
+      "That's not right"
+    ) : null, record ? /* @__PURE__ */ import_react13.default.createElement("details", { className: "hx-job-record" }, /* @__PURE__ */ import_react13.default.createElement("summary", null, "Show the record"), /* @__PURE__ */ import_react13.default.createElement("pre", { className: "hx-job-record-pre" }, record)) : null) : null, open && showContest ? /* @__PURE__ */ import_react13.default.createElement("form", { className: "hx-job-contest", onSubmit: (event) => {
+      event.preventDefault();
+      submit(failed);
+    } }, failed.length > 1 ? /* @__PURE__ */ import_react13.default.createElement("select", { "aria-label": "Which gate is not right", value: gate, onChange: (event) => setGate(event.target.value) }, failed.map((item) => /* @__PURE__ */ import_react13.default.createElement("option", { key: item.id, value: item.id }, item.label))) : null, /* @__PURE__ */ import_react13.default.createElement(
+      "input",
+      {
+        value: words2,
+        onChange: (event) => setWords(event.target.value),
+        placeholder: "In your words: what is not right?",
+        "aria-label": `What is not right about ${stepLabel(step)}`,
+        maxLength: 1e3
+      }
+    ), /* @__PURE__ */ import_react13.default.createElement("button", { type: "submit", className: "btn small primary", disabled: !words2.trim() || Boolean(busy) }, busy === "contest_gate" ? "Sending\u2026" : "Send to Hax"), /* @__PURE__ */ import_react13.default.createElement("button", { type: "button", className: "btn small quiet", onClick: () => {
+      setOpenStep(null);
+      setWords("");
+      setGate("");
+    } }, "Cancel")) : null));
+  })));
+}
+function PapersTab({ role, outList, claims, sendFields, busy, runTask }) {
+  if (!outList.length) {
+    return /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-papers-empty" }, /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-job-pane-note" }, "Nothing is packed yet. Get it ready, and Hax drafts the answers and any cover note from your record, tailors your CV to one page, and lists every field the form will ask, with who answers it. Nothing is sent."), canGetReady(role) ? /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-acts" }, /* @__PURE__ */ import_react13.default.createElement("button", { type: "button", className: "btn primary small", disabled: Boolean(busy), onClick: () => runTask("onboard_pack") }, busy === "onboard_pack" ? "Getting it ready\u2026" : "Get it ready")) : null);
+  }
+  const showWho = sendFields.some((field) => field.who);
+  const whoClass = (who) => who === "only you" ? " is-you" : who === "you confirm" ? " is-confirm" : "";
+  return /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-papers" }, outList.map((paper) => /* @__PURE__ */ import_react13.default.createElement("details", { key: paper.file, className: "hx-job-paper" }, /* @__PURE__ */ import_react13.default.createElement("summary", null, /* @__PURE__ */ import_react13.default.createElement("span", { className: "hx-job-paper-title" }, paper.title), /* @__PURE__ */ import_react13.default.createElement("span", { className: "hx-job-paper-file" }, paper.file)), /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-paper-body" }, paper.cut ? /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-job-hint" }, "This paper is cut here; the rest is in its file in the pack.") : null, /* @__PURE__ */ import_react13.default.createElement(Markdown, { text: paper.text })))), /* @__PURE__ */ import_react13.default.createElement("h3", { className: "hx-job-sub" }, "Where each claim comes from"), claims.length ? /* @__PURE__ */ import_react13.default.createElement(import_react13.default.Fragment, null, /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-job-pane-note" }, claims.length, " ", claims.length === 1 ? "source" : "sources", " named in the claim tags of these papers."), /* @__PURE__ */ import_react13.default.createElement("ul", { className: "hx-job-claims" }, claims.map((claim) => /* @__PURE__ */ import_react13.default.createElement("li", { key: claim.path, className: "hx-job-claim" }, /* @__PURE__ */ import_react13.default.createElement("code", null, claim.path), /* @__PURE__ */ import_react13.default.createElement("span", { className: "hx-job-claim-n" }, claim.count))))) : /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-job-pane-note" }, "No claim tags in these papers."), sendFields.length ? /* @__PURE__ */ import_react13.default.createElement(import_react13.default.Fragment, null, /* @__PURE__ */ import_react13.default.createElement("h3", { className: "hx-job-sub" }, "Every form field, and who answers it"), /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-tablewrap" }, /* @__PURE__ */ import_react13.default.createElement("table", { className: "hx-job-table" }, /* @__PURE__ */ import_react13.default.createElement("thead", null, /* @__PURE__ */ import_react13.default.createElement("tr", null, /* @__PURE__ */ import_react13.default.createElement("th", null, "Field"), /* @__PURE__ */ import_react13.default.createElement("th", null, "Answer"), showWho ? /* @__PURE__ */ import_react13.default.createElement("th", null, "Who answers") : null)), /* @__PURE__ */ import_react13.default.createElement("tbody", null, sendFields.map((field, index) => /* @__PURE__ */ import_react13.default.createElement("tr", { key: `${index}-${field.field}` }, /* @__PURE__ */ import_react13.default.createElement("td", null, field.field), /* @__PURE__ */ import_react13.default.createElement("td", null, field.answer || "Not given"), showWho ? /* @__PURE__ */ import_react13.default.createElement("td", { className: `who${whoClass(field.who)}` }, field.who || "Not set") : null)))))) : null);
+}
+function ApplyingTab({ role, cards, steps, busy, runTask, runInstant }) {
+  const walk = canWalk(role);
+  const sent = canMarkSent(role);
+  const hasBlock = cards.length > 0 || steps.length > 0;
+  const emptyNote = role.ended ? "This job has ended, so nothing is being filled." : walk ? "Nothing has been filled yet. Walk me through it, and Hax fills the form in your browser, reads every field back, and stops before Submit. Only you press it." : stageN(role) < 5 ? "Nothing is being filled yet. Once it is packed, Hax fills the form in your browser, reads every field back, and stops before Submit. Only you press it." : "There is no fill record for this application here.";
+  return /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-applying" }, cards.length ? /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-cards" }, cards.map((card) => /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-fact", key: card.label }, /* @__PURE__ */ import_react13.default.createElement("small", null, card.label), /* @__PURE__ */ import_react13.default.createElement("b", null, card.value)))) : null, steps.length ? /* @__PURE__ */ import_react13.default.createElement("ol", { className: "hx-job-chain" }, steps.map((step, index) => /* @__PURE__ */ import_react13.default.createElement("li", { key: `${index}-${step.text}`, className: `hx-job-step is-${step.key}` }, /* @__PURE__ */ import_react13.default.createElement("span", { className: "hx-job-symbol", "aria-hidden": "true" }, step.glyph), /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-step-body" }, /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-step-head" }, /* @__PURE__ */ import_react13.default.createElement("span", { className: "hx-job-step-label" }, step.text || "Step"), /* @__PURE__ */ import_react13.default.createElement("span", { className: "hx-job-step-res" }, step.label)), step.when ? /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-step-meta" }, step.when) : null)))) : null, !hasBlock ? /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-job-pane-note" }, emptyNote) : null, walk || sent ? /* @__PURE__ */ import_react13.default.createElement(import_react13.default.Fragment, null, /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-acts" }, walk ? /* @__PURE__ */ import_react13.default.createElement("button", { type: "button", className: "btn primary small", disabled: Boolean(busy), onClick: () => runTask("walk_application") }, busy === "walk_application" ? "Starting\u2026" : "Walk me through it") : null, sent ? /* @__PURE__ */ import_react13.default.createElement("button", { type: "button", className: "btn small", disabled: Boolean(busy), onClick: () => runInstant("mark_sent", {}, "Marked as sent.") }, busy === "mark_sent" ? "Marking\u2026" : "I sent it") : null), /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-job-hint" }, walk ? "Walk me through it opens the form in your browser; Hax fills what your record knows, asks you for the rest, and reads every field back. Only you press Submit." : "", walk && sent ? " " : "", sent ? "I sent it records that you pressed Submit on the site; it does not send anything." : "")) : null);
+}
+function AfterTab({ role, events, people: people2, interview, select }) {
+  const ended = role.ended && typeof role.ended === "object" ? role.ended : null;
+  const endedWords = ended ? endedLabel(ended) : "";
+  const endedWhen = ended && ended.on ? whenText(ended.on) : "";
+  const empty = !events.length && !people2.length && !interview && !ended;
+  return /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-after" }, ended ? /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-job-ended", role: "status" }, "Ended: ", endedWords, endedWhen ? ` \xB7 ${endedWhen}` : "") : null, events.length ? /* @__PURE__ */ import_react13.default.createElement("ul", { className: "hx-job-after-list" }, events.map((event, index) => /* @__PURE__ */ import_react13.default.createElement("li", { key: `${index}-${event.when}-${event.kind}`, className: "hx-job-after-item" }, /* @__PURE__ */ import_react13.default.createElement("span", { className: "hx-job-after-when" }, event.when), /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-after-body" }, event.kind ? /* @__PURE__ */ import_react13.default.createElement("span", { className: "hx-job-after-kind" }, event.kind) : null, event.text ? /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-job-after-text" }, event.text) : null, event.fields.length ? /* @__PURE__ */ import_react13.default.createElement("dl", { className: "hx-job-after-fields" }, event.fields.map((field) => /* @__PURE__ */ import_react13.default.createElement(import_react13.default.Fragment, { key: field.label }, /* @__PURE__ */ import_react13.default.createElement("dt", null, field.label), /* @__PURE__ */ import_react13.default.createElement("dd", null, field.value)))) : null)))) : null, people2.length ? /* @__PURE__ */ import_react13.default.createElement(PeopleList, { people: people2, select, label: "People on this job" }) : null, interview && typeof interview.text === "string" && interview.text.trim() ? /* @__PURE__ */ import_react13.default.createElement("details", { className: "hx-job-paper" }, /* @__PURE__ */ import_react13.default.createElement("summary", null, /* @__PURE__ */ import_react13.default.createElement("span", { className: "hx-job-paper-title" }, "Interview preparation"), /* @__PURE__ */ import_react13.default.createElement("span", { className: "hx-job-paper-file" }, "interview.md")), /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-paper-body" }, /* @__PURE__ */ import_react13.default.createElement(Markdown, { text: interview.text }))) : null, empty ? /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-job-pane-note" }, stageN(role) < 5 ? "Nothing after sending yet. Once it is sent, replies, interview preparation and how it ended appear here." : "Nothing recorded after sending yet. Replies, interview preparation and how it ended appear here as they come in.") : null);
+}
+function PeopleList({ people: people2, select, label = "People" }) {
+  return /* @__PURE__ */ import_react13.default.createElement("section", { className: "hx-job-people-box", "aria-label": label }, /* @__PURE__ */ import_react13.default.createElement("h3", { className: "hx-job-sub" }, "People"), /* @__PURE__ */ import_react13.default.createElement("div", { className: "hx-job-people" }, people2.map((person2) => /* @__PURE__ */ import_react13.default.createElement(
+    "button",
+    {
+      key: person2.id,
+      type: "button",
+      className: "hx-job-person",
+      onClick: () => go(`/p/${encodeURIComponent(person2.id)}`, select)
+    },
+    /* @__PURE__ */ import_react13.default.createElement(Icon, { name: "person", size: 15 }),
+    /* @__PURE__ */ import_react13.default.createElement("span", { className: "hx-job-person-text" }, /* @__PURE__ */ import_react13.default.createElement("span", { className: "hx-job-person-name" }, person2.name), person2.sub ? /* @__PURE__ */ import_react13.default.createElement("span", { className: "hx-job-person-sub" }, person2.sub) : null)
+  ))));
+}
+function SideRail({ people: people2, story, select }) {
+  return /* @__PURE__ */ import_react13.default.createElement(import_react13.default.Fragment, null, people2.length ? /* @__PURE__ */ import_react13.default.createElement(PeopleList, { people: people2, select }) : null, story.length ? /* @__PURE__ */ import_react13.default.createElement("section", { className: "hx-job-side-box", "aria-label": "What happened" }, /* @__PURE__ */ import_react13.default.createElement("h3", { className: "hx-job-side-head" }, "What happened"), /* @__PURE__ */ import_react13.default.createElement("ol", { className: "hx-job-story" }, story.map((item, index) => /* @__PURE__ */ import_react13.default.createElement("li", { key: `${index}-${item.when}-${item.text}`, className: "hx-job-story-item" }, /* @__PURE__ */ import_react13.default.createElement("time", { className: "hx-job-story-when" }, item.when), /* @__PURE__ */ import_react13.default.createElement("span", { className: "hx-job-story-text" }, item.text))))) : null, /* @__PURE__ */ import_react13.default.createElement("section", { className: "hx-job-side-box", "aria-label": "Talk about it" }, /* @__PURE__ */ import_react13.default.createElement("h3", { className: "hx-job-side-head" }, "Talk about it"), /* @__PURE__ */ import_react13.default.createElement("p", { className: "hx-job-side-note" }, "Talk about this job with Hax in Your search."), /* @__PURE__ */ import_react13.default.createElement("button", { type: "button", className: "hx-job-side-link", onClick: () => go("/", select) }, "Open Your search")));
+}
+
 // app/look.js
-var import_react13 = require("react");
+var import_react14 = require("react");
 var SKIN_KEY = "haxjobs.skin.v1";
 var MOTION_KEY = "haxjobs.motion.v1";
 var SKINS2 = /* @__PURE__ */ new Set(["hax", "paper", "slate", "moss", "contrast"]);
@@ -14072,14 +15321,14 @@ var lookStore = {
     look = { ...look, skin };
     for (const l of [...listeners2]) l();
   },
-  setMotion(motion9) {
-    writeKey(MOTION_KEY, motion9);
-    look = { ...look, motion: motion9 };
+  setMotion(motion8) {
+    writeKey(MOTION_KEY, motion8);
+    look = { ...look, motion: motion8 };
     for (const l of [...listeners2]) l();
   }
 };
 function useLook() {
-  return (0, import_react13.useSyncExternalStore)(lookStore.subscribe, lookStore.getSnapshot, lookStore.getSnapshot);
+  return (0, import_react14.useSyncExternalStore)(lookStore.subscribe, lookStore.getSnapshot, lookStore.getSnapshot);
 }
 function schemeOf(useTheme) {
   const scheme = typeof useTheme === "function" ? useTheme((s) => s?.active?.colorScheme) : null;
@@ -14093,16 +15342,17 @@ var import_hax = __toESM(require_hax(), 1);
 var import_themes = __toESM(require_themes(), 1);
 var import_app = __toESM(require_app(), 1);
 var import_places3 = __toESM(require_places(), 1);
+var import_jobs3 = __toESM(require_jobs(), 1);
 var import_run = __toESM(require_run(), 1);
-var CSS = [import_fonts.default, import_styles.default, import_hax.default, import_themes.default, import_app.default, import_places3.default].join("\n");
+var CSS = [import_fonts.default, import_styles.default, import_hax.default, import_themes.default, import_app.default, import_places3.default, import_jobs3.default].join("\n");
 function Style() {
-  return /* @__PURE__ */ import_react14.default.createElement("style", null, CSS);
+  return /* @__PURE__ */ import_react15.default.createElement("style", null, CSS);
 }
 function PlaceFrame({ place, useTheme, select, extra = null, crumb = null, useDocumentPortal, useDocumentViewport, children }) {
   const theme = schemeOf(useTheme);
-  const { skin, motion: motion9 } = useLook();
+  const { skin, motion: motion8 } = useLook();
   useApp();
-  return /* @__PURE__ */ import_react14.default.createElement(import_framer_motion8.MotionConfig, { reducedMotion: motion9 === "Off" ? "always" : "user" }, /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-app hx-place", "data-theme": theme, "data-skin": skin, "data-place": place.id }, /* @__PURE__ */ import_react14.default.createElement(Style, null), /* @__PURE__ */ import_react14.default.createElement("header", { className: "hx-top hx-place-head" }, crumb ? /* @__PURE__ */ import_react14.default.createElement("nav", { className: "hx-place-crumb", "aria-label": "Where you are" }, /* @__PURE__ */ import_react14.default.createElement("button", { type: "button", className: "hx-place-up", onClick: () => go(place.home, select) }, place.label), /* @__PURE__ */ import_react14.default.createElement("span", { "aria-hidden": "true" }, "\u203A"), /* @__PURE__ */ import_react14.default.createElement("h1", { className: "hx-place-title ellipsis" }, crumb)) : /* @__PURE__ */ import_react14.default.createElement("h1", { className: "hx-place-title" }, place.label), /* @__PURE__ */ import_react14.default.createElement(ProfileLabel, null), extra, /* @__PURE__ */ import_react14.default.createElement("span", { className: "grow" }), /* @__PURE__ */ import_react14.default.createElement(ForYou, { select, theme, skin, useDocumentPortal, useDocumentViewport })), /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-page" }, children)));
+  return /* @__PURE__ */ import_react15.default.createElement(import_framer_motion7.MotionConfig, { reducedMotion: motion8 === "Off" ? "always" : "user" }, /* @__PURE__ */ import_react15.default.createElement("div", { className: "hx-app hx-place", "data-theme": theme, "data-skin": skin, "data-place": place.id }, /* @__PURE__ */ import_react15.default.createElement(Style, null), /* @__PURE__ */ import_react15.default.createElement("header", { className: "hx-top hx-place-head" }, crumb ? /* @__PURE__ */ import_react15.default.createElement("nav", { className: "hx-place-crumb", "aria-label": "Where you are" }, /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", className: "hx-place-up", onClick: () => go(place.home, select) }, place.label), /* @__PURE__ */ import_react15.default.createElement("span", { "aria-hidden": "true" }, "\u203A"), /* @__PURE__ */ import_react15.default.createElement("h1", { className: "hx-place-title ellipsis" }, crumb)) : /* @__PURE__ */ import_react15.default.createElement("h1", { className: "hx-place-title" }, place.label), /* @__PURE__ */ import_react15.default.createElement(ProfileLabel, null), extra, /* @__PURE__ */ import_react15.default.createElement("span", { className: "grow" }), /* @__PURE__ */ import_react15.default.createElement(ForYou, { select, theme, skin, useDocumentPortal, useDocumentViewport })), /* @__PURE__ */ import_react15.default.createElement("div", { className: "hx-page" }, children)));
 }
 var KIND_LABEL = { yes: "Approve", question: "Answer", errand: "Your task" };
 function ForYou({ select, theme, skin, useDocumentPortal, useDocumentViewport }) {
@@ -14111,22 +15361,22 @@ function ForYou({ select, theme, skin, useDocumentPortal, useDocumentViewport })
   const Portal = usePortal();
   const viewport = useViewport();
   const { data, foryouError } = useApp();
-  const shape2 = (0, import_react14.useMemo)(() => shapeForyou(data?.foryou), [data?.foryou]);
+  const shape2 = (0, import_react15.useMemo)(() => shapeForyou(data?.foryou), [data?.foryou]);
   const { items, urgent, unread } = forYouCount(data?.foryou);
-  const [open, setOpen] = (0, import_react14.useState)(false);
-  const [folds, setFolds] = (0, import_react14.useState)(() => loadFolds());
-  const [openId, setOpenId] = (0, import_react14.useState)(null);
-  const [showAway, setShowAway] = (0, import_react14.useState)(false);
-  const [replies, setReplies] = (0, import_react14.useState)({});
-  const [note, setNote] = (0, import_react14.useState)(null);
-  const [popup, setPopup] = (0, import_react14.useState)(null);
-  const [poppedIds, setPoppedIds] = (0, import_react14.useState)(() => loadPopped());
-  const [focusId, setFocusId] = (0, import_react14.useState)(null);
-  const [paper, setPaper] = (0, import_react14.useState)(null);
-  const cardRefs = (0, import_react14.useRef)(/* @__PURE__ */ new Map());
-  const lastSeenKey = (0, import_react14.useRef)("");
+  const [open, setOpen] = (0, import_react15.useState)(false);
+  const [folds, setFolds] = (0, import_react15.useState)(() => loadFolds());
+  const [openId, setOpenId] = (0, import_react15.useState)(null);
+  const [showAway, setShowAway] = (0, import_react15.useState)(false);
+  const [replies, setReplies] = (0, import_react15.useState)({});
+  const [note, setNote] = (0, import_react15.useState)(null);
+  const [popup, setPopup] = (0, import_react15.useState)(null);
+  const [poppedIds, setPoppedIds] = (0, import_react15.useState)(() => loadPopped());
+  const [focusId, setFocusId] = (0, import_react15.useState)(null);
+  const [paper, setPaper] = (0, import_react15.useState)(null);
+  const cardRefs = (0, import_react15.useRef)(/* @__PURE__ */ new Map());
+  const lastSeenKey = (0, import_react15.useRef)("");
   const compact = typeof viewport?.width === "number" && viewport.width < 560;
-  (0, import_react14.useEffect)(() => {
+  (0, import_react15.useEffect)(() => {
     appStore.refreshForyou();
     const onFocus = () => {
       appStore.refreshForyou();
@@ -14140,17 +15390,17 @@ function ForYou({ select, theme, skin, useDocumentPortal, useDocumentViewport })
       globalThis.removeEventListener?.("focus", onFocus);
     };
   }, []);
-  (0, import_react14.useEffect)(() => {
+  (0, import_react15.useEffect)(() => {
     const openNow = () => setOpen(true);
     globalThis.addEventListener?.("haxjobs:open-foryou", openNow);
     return () => globalThis.removeEventListener?.("haxjobs:open-foryou", openNow);
   }, []);
-  (0, import_react14.useEffect)(() => {
+  (0, import_react15.useEffect)(() => {
     if (!open) return;
     appStore.refreshForyou();
   }, [open]);
   const unseenKey = open ? unseenIds(shape2).join("\0") : "";
-  (0, import_react14.useEffect)(() => {
+  (0, import_react15.useEffect)(() => {
     if (!open) {
       lastSeenKey.current = "";
       return;
@@ -14173,7 +15423,7 @@ function ForYou({ select, theme, skin, useDocumentPortal, useDocumentViewport })
       live = false;
     };
   }, [open, unseenKey]);
-  (0, import_react14.useEffect)(() => {
+  (0, import_react15.useEffect)(() => {
     if (open) {
       if (popup) setPopup(null);
       return;
@@ -14184,7 +15434,7 @@ function ForYou({ select, theme, skin, useDocumentPortal, useDocumentViewport })
     setPoppedIds(markPopped(void 0, next.id, poppedIds));
     setPopup(next);
   }, [open, shape2, poppedIds, popup]);
-  (0, import_react14.useEffect)(() => {
+  (0, import_react15.useEffect)(() => {
     if (!open || !focusId) return;
     setOpenId(focusId);
     const el = cardRefs.current.get(focusId);
@@ -14323,7 +15573,7 @@ function ForYou({ select, theme, skin, useDocumentPortal, useDocumentViewport })
     const expanded = openId === need.id;
     const value = replies[need.id] ?? "";
     const goTo = goPath(need.go);
-    return /* @__PURE__ */ import_react14.default.createElement(
+    return /* @__PURE__ */ import_react15.default.createElement(
       "div",
       {
         key: need.id,
@@ -14333,8 +15583,8 @@ function ForYou({ select, theme, skin, useDocumentPortal, useDocumentViewport })
         },
         className: `hx-fy-card${need.urgent === true ? " is-urgent" : ""}${expanded ? " is-open" : ""}`
       },
-      /* @__PURE__ */ import_react14.default.createElement("button", { type: "button", className: "hx-fy-card-main", "aria-expanded": expanded, onClick: () => setOpenId(expanded ? null : need.id) }, /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-fy-card-meta" }, /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-fy-kind" }, need.kind_label || KIND_LABEL[need.kind] || "Waiting"), /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-fy-work" }, need.work), need.when ? /* @__PURE__ */ import_react14.default.createElement("span", { className: `hx-fy-when${need.urgent === true ? " is-urgent" : ""}` }, need.when) : null), /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-fy-card-title" }, /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-fy-title-text" }, need.title || need.say), need.new === true ? /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-fy-newtag" }, "New") : null)),
-      /* @__PURE__ */ import_react14.default.createElement(
+      /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", className: "hx-fy-card-main", "aria-expanded": expanded, onClick: () => setOpenId(expanded ? null : need.id) }, /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-fy-card-meta" }, /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-fy-kind" }, need.kind_label || KIND_LABEL[need.kind] || "Waiting"), /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-fy-work" }, need.work), need.when ? /* @__PURE__ */ import_react15.default.createElement("span", { className: `hx-fy-when${need.urgent === true ? " is-urgent" : ""}` }, need.when) : null), /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-fy-card-title" }, /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-fy-title-text" }, need.title || need.say), need.new === true ? /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-fy-newtag" }, "New") : null)),
+      /* @__PURE__ */ import_react15.default.createElement(
         "button",
         {
           type: "button",
@@ -14348,7 +15598,7 @@ function ForYou({ select, theme, skin, useDocumentPortal, useDocumentViewport })
         },
         "\xD7"
       ),
-      expanded ? /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-fy-card-more" }, need.urgent === true && need.urgent_why ? /* @__PURE__ */ import_react14.default.createElement("p", { className: "hx-fy-urgwhy" }, need.urgent_why) : null, need.say ? /* @__PURE__ */ import_react14.default.createElement("p", { className: "hx-fy-say" }, need.say) : null, need.more ? /* @__PURE__ */ import_react14.default.createElement("p", { className: "hx-fy-why" }, need.more) : null, need.meanwhile ? /* @__PURE__ */ import_react14.default.createElement("p", { className: "hx-fy-meanwhile" }, need.meanwhile) : null, goTo ? /* @__PURE__ */ import_react14.default.createElement("button", { type: "button", className: "hx-fy-link hx-fy-open", onClick: () => openGo(need) }, need.go?.place === "job" ? "Open the job" : "Open") : null, (need.answers ?? []).length ? /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-fy-answers" }, need.answers.map((answer2, i) => /* @__PURE__ */ import_react14.default.createElement(
+      expanded ? /* @__PURE__ */ import_react15.default.createElement("div", { className: "hx-fy-card-more" }, need.urgent === true && need.urgent_why ? /* @__PURE__ */ import_react15.default.createElement("p", { className: "hx-fy-urgwhy" }, need.urgent_why) : null, need.say ? /* @__PURE__ */ import_react15.default.createElement("p", { className: "hx-fy-say" }, need.say) : null, need.more ? /* @__PURE__ */ import_react15.default.createElement("p", { className: "hx-fy-why" }, need.more) : null, need.meanwhile ? /* @__PURE__ */ import_react15.default.createElement("p", { className: "hx-fy-meanwhile" }, need.meanwhile) : null, goTo ? /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", className: "hx-fy-link hx-fy-open", onClick: () => openGo(need) }, need.go?.place === "job" ? "Open the job" : "Open") : null, (need.answers ?? []).length ? /* @__PURE__ */ import_react15.default.createElement("div", { className: "hx-fy-answers" }, need.answers.map((answer2, i) => /* @__PURE__ */ import_react15.default.createElement(
         "button",
         {
           type: "button",
@@ -14357,10 +15607,10 @@ function ForYou({ select, theme, skin, useDocumentPortal, useDocumentViewport })
           onClick: () => answerNeed(need, answer2)
         },
         answer2?.label ?? answer2?.reply ?? "Send"
-      ))) : null, /* @__PURE__ */ import_react14.default.createElement("form", { className: "hx-fy-reply", onSubmit: (event) => {
+      ))) : null, /* @__PURE__ */ import_react15.default.createElement("form", { className: "hx-fy-reply", onSubmit: (event) => {
         event.preventDefault();
         submitReply(need);
-      } }, /* @__PURE__ */ import_react14.default.createElement(
+      } }, /* @__PURE__ */ import_react15.default.createElement(
         "input",
         {
           value,
@@ -14368,10 +15618,10 @@ function ForYou({ select, theme, skin, useDocumentPortal, useDocumentViewport })
           placeholder: need.reply_hint || "Or tell Hax in your words",
           "aria-label": need.reply_hint || `Reply about ${need.title || need.work || "this"}`
         }
-      ), /* @__PURE__ */ import_react14.default.createElement("button", { type: "submit", className: "hx-fy-btn is-primary", disabled: !value.trim() }, "Send"))) : null
+      ), /* @__PURE__ */ import_react15.default.createElement("button", { type: "submit", className: "hx-fy-btn is-primary", disabled: !value.trim() }, "Send"))) : null
     );
   };
-  const button = /* @__PURE__ */ import_react14.default.createElement(
+  const button = /* @__PURE__ */ import_react15.default.createElement(
     "button",
     {
       type: "button",
@@ -14382,14 +15632,14 @@ function ForYou({ select, theme, skin, useDocumentPortal, useDocumentViewport })
       "aria-haspopup": "dialog",
       onClick: () => setOpen((v) => !v)
     },
-    /* @__PURE__ */ import_react14.default.createElement(Icon, { name: "tray", size: 16 }),
-    /* @__PURE__ */ import_react14.default.createElement("span", null, "For you"),
-    items ? /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-foryou-count" }, items) : null,
-    unread ? /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-foryou-dot", "aria-label": `${unread} new from Hax` }) : null
+    /* @__PURE__ */ import_react15.default.createElement(Icon, { name: "tray", size: 16 }),
+    /* @__PURE__ */ import_react15.default.createElement("span", null, "For you"),
+    items ? /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-foryou-count" }, items) : null,
+    unread ? /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-foryou-dot", "aria-label": `${unread} new from Hax` }) : null
   );
-  const layer = open || popup ? /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-fy-layer", "data-theme": theme, "data-skin": skin, "data-compact": compact ? "true" : void 0 }, popup && !open ? /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-fy-pop", role: "status", "aria-live": "polite" }, /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-fy-pop-head" }, /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-fy-pop-tag" }, "Urgent"), /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-fy-pop-work" }, popup.work), /* @__PURE__ */ import_react14.default.createElement("button", { type: "button", className: "hx-fy-x", "aria-label": "Dismiss", onClick: () => setPopup(null) }, "\xD7")), /* @__PURE__ */ import_react14.default.createElement("p", { className: "hx-fy-pop-title" }, popup.title || popup.say), /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-fy-pop-actions" }, /* @__PURE__ */ import_react14.default.createElement("button", { type: "button", className: "hx-fy-btn is-primary", onClick: () => showPopupCard(popup.id) }, "Show me"), /* @__PURE__ */ import_react14.default.createElement("button", { type: "button", className: "hx-fy-btn quiet", onClick: () => setPopup(null) }, "Later"))) : null, open ? /* @__PURE__ */ import_react14.default.createElement(import_react14.default.Fragment, null, /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-fy-scrim", "aria-hidden": "true", onClick: closeSheet }), /* @__PURE__ */ import_react14.default.createElement("aside", { className: "hx-fy-sheet", role: "dialog", "aria-modal": "true", "aria-label": "For you", onClick: (event) => event.stopPropagation() }, /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-fy-head" }, /* @__PURE__ */ import_react14.default.createElement("h2", null, "For you"), /* @__PURE__ */ import_react14.default.createElement("button", { type: "button", className: "hx-fy-x", "aria-label": "Close", title: "Close (Esc)", onClick: closeSheet }, "\u2715")), /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-fy-body" }, note ? /* @__PURE__ */ import_react14.default.createElement("p", { className: "hx-fy-note", role: "alert" }, note) : null, foryouError ? /* @__PURE__ */ import_react14.default.createElement("p", { className: "hx-fy-note", role: "status" }, "Could not refresh For you right now.") : null, paper ? /* @__PURE__ */ import_react14.default.createElement("section", { className: "hx-fy-paper", "aria-label": paper.title }, /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-fy-paper-head" }, /* @__PURE__ */ import_react14.default.createElement("strong", null, paper.title), /* @__PURE__ */ import_react14.default.createElement("button", { type: "button", className: "hx-fy-x", "aria-label": "Close the paper", title: "Close the paper", onClick: () => setPaper(null) }, "\u2715")), /* @__PURE__ */ import_react14.default.createElement("pre", { className: "hx-fy-paper-text" }, paper.text)) : null, /* @__PURE__ */ import_react14.default.createElement("section", { className: "hx-fy-sec", "aria-label": "Needs you" }, /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-fy-sec-head" }, /* @__PURE__ */ import_react14.default.createElement("button", { type: "button", className: "hx-fy-fold", "aria-expanded": folds.needs, onClick: () => toggleFold("needs") }, /* @__PURE__ */ import_react14.default.createElement("span", { className: `hx-fy-chev${folds.needs ? " is-open" : ""}` }, /* @__PURE__ */ import_react14.default.createElement(Icon, { name: "chev", size: 14 })), /* @__PURE__ */ import_react14.default.createElement("span", null, "Needs you"), /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-fy-count" }, shape2.needsActive.length), shape2.urgent ? /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-fy-urg" }, shape2.urgent, " urgent") : null)), folds.needs ? /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-fy-list" }, shape2.needsActive.length ? shape2.needsActive.map((need) => needCard(need)) : /* @__PURE__ */ import_react14.default.createElement("p", { className: "hx-fy-empty" }, "Nothing is waiting on you."), shape2.needsPutAway.length ? /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-fy-away" }, /* @__PURE__ */ import_react14.default.createElement("button", { type: "button", className: "hx-fy-link", "aria-expanded": showAway, onClick: () => setShowAway((v) => !v) }, showAway ? "Hide" : "Show", " ", shape2.needsPutAway.length, " put away for now"), showAway ? shape2.needsPutAway.map((need) => /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-fy-away-card", key: need.id }, /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-fy-kind" }, need.kind_label || KIND_LABEL[need.kind] || "Waiting"), /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-fy-away-title" }, need.title || need.say), /* @__PURE__ */ import_react14.default.createElement("button", { type: "button", className: "hx-fy-link", onClick: () => runOp({ op: "bring_back_item", id: need.id }) }, "Bring back"))) : null) : null) : null), /* @__PURE__ */ import_react14.default.createElement("section", { className: "hx-fy-sec", "aria-label": "Updates" }, /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-fy-sec-head" }, /* @__PURE__ */ import_react14.default.createElement("button", { type: "button", className: "hx-fy-fold", "aria-expanded": folds.updates, onClick: () => toggleFold("updates") }, /* @__PURE__ */ import_react14.default.createElement("span", { className: `hx-fy-chev${folds.updates ? " is-open" : ""}` }, /* @__PURE__ */ import_react14.default.createElement(Icon, { name: "chev", size: 14 })), /* @__PURE__ */ import_react14.default.createElement("span", null, "Updates"), /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-fy-count" }, shape2.updates.length), shape2.unread ? /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-fy-newcount" }, shape2.unread, " new") : null), shape2.updates.length && folds.updates ? /* @__PURE__ */ import_react14.default.createElement("button", { type: "button", className: "hx-fy-link hx-fy-clear", onClick: () => runOp({ op: "clear_updates" }) }, "Clear all") : null), folds.updates ? /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-fy-list" }, shape2.updates.length ? shape2.updates.map((update) => {
+  const layer = open || popup ? /* @__PURE__ */ import_react15.default.createElement("div", { className: "hx-fy-layer", "data-theme": theme, "data-skin": skin, "data-compact": compact ? "true" : void 0 }, popup && !open ? /* @__PURE__ */ import_react15.default.createElement("div", { className: "hx-fy-pop", role: "status", "aria-live": "polite" }, /* @__PURE__ */ import_react15.default.createElement("div", { className: "hx-fy-pop-head" }, /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-fy-pop-tag" }, "Urgent"), /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-fy-pop-work" }, popup.work), /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", className: "hx-fy-x", "aria-label": "Dismiss", onClick: () => setPopup(null) }, "\xD7")), /* @__PURE__ */ import_react15.default.createElement("p", { className: "hx-fy-pop-title" }, popup.title || popup.say), /* @__PURE__ */ import_react15.default.createElement("div", { className: "hx-fy-pop-actions" }, /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", className: "hx-fy-btn is-primary", onClick: () => showPopupCard(popup.id) }, "Show me"), /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", className: "hx-fy-btn quiet", onClick: () => setPopup(null) }, "Later"))) : null, open ? /* @__PURE__ */ import_react15.default.createElement(import_react15.default.Fragment, null, /* @__PURE__ */ import_react15.default.createElement("div", { className: "hx-fy-scrim", "aria-hidden": "true", onClick: closeSheet }), /* @__PURE__ */ import_react15.default.createElement("aside", { className: "hx-fy-sheet", role: "dialog", "aria-modal": "true", "aria-label": "For you", onClick: (event) => event.stopPropagation() }, /* @__PURE__ */ import_react15.default.createElement("div", { className: "hx-fy-head" }, /* @__PURE__ */ import_react15.default.createElement("h2", null, "For you"), /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", className: "hx-fy-x", "aria-label": "Close", title: "Close (Esc)", onClick: closeSheet }, "\u2715")), /* @__PURE__ */ import_react15.default.createElement("div", { className: "hx-fy-body" }, note ? /* @__PURE__ */ import_react15.default.createElement("p", { className: "hx-fy-note", role: "alert" }, note) : null, foryouError ? /* @__PURE__ */ import_react15.default.createElement("p", { className: "hx-fy-note", role: "status" }, "Could not refresh For you right now.") : null, paper ? /* @__PURE__ */ import_react15.default.createElement("section", { className: "hx-fy-paper", "aria-label": paper.title }, /* @__PURE__ */ import_react15.default.createElement("div", { className: "hx-fy-paper-head" }, /* @__PURE__ */ import_react15.default.createElement("strong", null, paper.title), /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", className: "hx-fy-x", "aria-label": "Close the paper", title: "Close the paper", onClick: () => setPaper(null) }, "\u2715")), /* @__PURE__ */ import_react15.default.createElement("pre", { className: "hx-fy-paper-text" }, paper.text)) : null, /* @__PURE__ */ import_react15.default.createElement("section", { className: "hx-fy-sec", "aria-label": "Needs you" }, /* @__PURE__ */ import_react15.default.createElement("div", { className: "hx-fy-sec-head" }, /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", className: "hx-fy-fold", "aria-expanded": folds.needs, onClick: () => toggleFold("needs") }, /* @__PURE__ */ import_react15.default.createElement("span", { className: `hx-fy-chev${folds.needs ? " is-open" : ""}` }, /* @__PURE__ */ import_react15.default.createElement(Icon, { name: "chev", size: 14 })), /* @__PURE__ */ import_react15.default.createElement("span", null, "Needs you"), /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-fy-count" }, shape2.needsActive.length), shape2.urgent ? /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-fy-urg" }, shape2.urgent, " urgent") : null)), folds.needs ? /* @__PURE__ */ import_react15.default.createElement("div", { className: "hx-fy-list" }, shape2.needsActive.length ? shape2.needsActive.map((need) => needCard(need)) : /* @__PURE__ */ import_react15.default.createElement("p", { className: "hx-fy-empty" }, "Nothing is waiting on you."), shape2.needsPutAway.length ? /* @__PURE__ */ import_react15.default.createElement("div", { className: "hx-fy-away" }, /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", className: "hx-fy-link", "aria-expanded": showAway, onClick: () => setShowAway((v) => !v) }, showAway ? "Hide" : "Show", " ", shape2.needsPutAway.length, " put away for now"), showAway ? shape2.needsPutAway.map((need) => /* @__PURE__ */ import_react15.default.createElement("div", { className: "hx-fy-away-card", key: need.id }, /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-fy-kind" }, need.kind_label || KIND_LABEL[need.kind] || "Waiting"), /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-fy-away-title" }, need.title || need.say), /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", className: "hx-fy-link", onClick: () => runOp({ op: "bring_back_item", id: need.id }) }, "Bring back"))) : null) : null) : null), /* @__PURE__ */ import_react15.default.createElement("section", { className: "hx-fy-sec", "aria-label": "Updates" }, /* @__PURE__ */ import_react15.default.createElement("div", { className: "hx-fy-sec-head" }, /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", className: "hx-fy-fold", "aria-expanded": folds.updates, onClick: () => toggleFold("updates") }, /* @__PURE__ */ import_react15.default.createElement("span", { className: `hx-fy-chev${folds.updates ? " is-open" : ""}` }, /* @__PURE__ */ import_react15.default.createElement(Icon, { name: "chev", size: 14 })), /* @__PURE__ */ import_react15.default.createElement("span", null, "Updates"), /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-fy-count" }, shape2.updates.length), shape2.unread ? /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-fy-newcount" }, shape2.unread, " new") : null), shape2.updates.length && folds.updates ? /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", className: "hx-fy-link hx-fy-clear", onClick: () => runOp({ op: "clear_updates" }) }, "Clear all") : null), folds.updates ? /* @__PURE__ */ import_react15.default.createElement("div", { className: "hx-fy-list" }, shape2.updates.length ? shape2.updates.map((update) => {
     const path = goPath(update.go);
-    return /* @__PURE__ */ import_react14.default.createElement("div", { className: `hx-fy-update${update.read === true ? "" : " is-unread"}`, key: update.id }, /* @__PURE__ */ import_react14.default.createElement("span", { className: `hx-fy-dot${update.read === true ? " is-read" : ""}`, "aria-hidden": "true" }), path ? /* @__PURE__ */ import_react14.default.createElement("button", { type: "button", className: "hx-fy-update-main", onClick: () => openGo(update) }, /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-fy-update-text" }, update.text), /* @__PURE__ */ import_react14.default.createElement("time", { className: "hx-fy-time" }, update.when ?? "")) : /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-fy-update-main" }, /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-fy-update-text" }, update.text), /* @__PURE__ */ import_react14.default.createElement("time", { className: "hx-fy-time" }, update.when ?? "")), /* @__PURE__ */ import_react14.default.createElement(
+    return /* @__PURE__ */ import_react15.default.createElement("div", { className: `hx-fy-update${update.read === true ? "" : " is-unread"}`, key: update.id }, /* @__PURE__ */ import_react15.default.createElement("span", { className: `hx-fy-dot${update.read === true ? " is-read" : ""}`, "aria-hidden": "true" }), path ? /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", className: "hx-fy-update-main", onClick: () => openGo(update) }, /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-fy-update-text" }, update.text), /* @__PURE__ */ import_react15.default.createElement("time", { className: "hx-fy-time" }, update.when ?? "")) : /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-fy-update-main" }, /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-fy-update-text" }, update.text), /* @__PURE__ */ import_react15.default.createElement("time", { className: "hx-fy-time" }, update.when ?? "")), /* @__PURE__ */ import_react15.default.createElement(
       "button",
       {
         type: "button",
@@ -14400,13 +15650,13 @@ function ForYou({ select, theme, skin, useDocumentPortal, useDocumentViewport })
       },
       "\xD7"
     ));
-  }) : /* @__PURE__ */ import_react14.default.createElement("p", { className: "hx-fy-empty" }, "No updates yet.")) : null)))) : null) : null;
-  return /* @__PURE__ */ import_react14.default.createElement(import_react14.default.Fragment, null, button, layer ? Portal ? /* @__PURE__ */ import_react14.default.createElement(Portal, { onKeyDownCapture }, layer) : /* @__PURE__ */ import_react14.default.createElement("div", { onKeyDownCapture }, layer) : null);
+  }) : /* @__PURE__ */ import_react15.default.createElement("p", { className: "hx-fy-empty" }, "No updates yet.")) : null)))) : null) : null;
+  return /* @__PURE__ */ import_react15.default.createElement(import_react15.default.Fragment, null, button, layer ? Portal ? /* @__PURE__ */ import_react15.default.createElement(Portal, { onKeyDownCapture }, layer) : /* @__PURE__ */ import_react15.default.createElement("div", { onKeyDownCapture }, layer) : null);
 }
 function ProfileLabel() {
   const label = typeof globalThis.__HAX_PROFILE_LABEL__?.label === "string" ? globalThis.__HAX_PROFILE_LABEL__.label.trim() : "";
   if (!label) return null;
-  return /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-top-label" }, label);
+  return /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-top-label" }, label);
 }
 var CONVO_LABEL_SHEEN = {
   background: [
@@ -14438,7 +15688,7 @@ var CONVO_LABEL_STYLE = {
 function ConvoProfileLabel() {
   const label = typeof globalThis.__HAX_PROFILE_LABEL__?.label === "string" ? globalThis.__HAX_PROFILE_LABEL__.label.trim() : "";
   if (!label) return null;
-  return /* @__PURE__ */ import_react14.default.createElement("span", { "data-hax-profile-label": label, style: CONVO_LABEL_STYLE }, label);
+  return /* @__PURE__ */ import_react15.default.createElement("span", { "data-hax-profile-label": label, style: CONVO_LABEL_STYLE }, label);
 }
 var CONVO_CSS = `
 .hx-convo-head, .hx-fy-layer {
@@ -14458,12 +15708,12 @@ var CONVO_CSS = `
 function ConversationForYou({ select, useTheme, useDocumentPortal, useDocumentViewport }) {
   const theme = schemeOf(useTheme);
   const { skin } = useLook();
-  return /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-convo-head", "data-theme": theme, "data-skin": skin }, /* @__PURE__ */ import_react14.default.createElement("style", null, import_places3.default + CONVO_CSS + import_run.default), /* @__PURE__ */ import_react14.default.createElement(ConvoProfileLabel, null), /* @__PURE__ */ import_react14.default.createElement(ForYou, { select, theme, skin, useDocumentPortal, useDocumentViewport }));
+  return /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-convo-head", "data-theme": theme, "data-skin": skin }, /* @__PURE__ */ import_react15.default.createElement("style", null, import_places3.default + CONVO_CSS + import_run.default), /* @__PURE__ */ import_react15.default.createElement(ConvoProfileLabel, null), /* @__PURE__ */ import_react15.default.createElement(ForYou, { select, theme, skin, useDocumentPortal, useDocumentViewport }));
 }
 function Follow({ place, select }) {
   const loc = useLocation();
   const nav = useNavigate();
-  (0, import_react14.useEffect)(() => {
+  (0, import_react15.useEffect)(() => {
     const owner = ownerOf(loc.pathname);
     if (owner === place.id) {
       placePaths.moved(place.id, loc.pathname);
@@ -14474,11 +15724,11 @@ function Follow({ place, select }) {
   }, [loc.pathname]);
   return null;
 }
-var usePlacePath = (id) => (0, import_react14.useSyncExternalStore)(placePaths.subscribe, () => `${placePaths.version(id)}|${placePaths.get(id)}`);
+var usePlacePath = (id) => (0, import_react15.useSyncExternalStore)(placePaths.subscribe, () => `${placePaths.version(id)}|${placePaths.get(id)}`);
 function PlaceSubnav({ place, select }) {
   const links = placeSubnav(place.id);
   if (!links.length) return null;
-  return /* @__PURE__ */ import_react14.default.createElement("nav", { className: "hx-place-subnav", "aria-label": "In this place" }, links.map((link) => /* @__PURE__ */ import_react14.default.createElement(
+  return /* @__PURE__ */ import_react15.default.createElement("nav", { className: "hx-place-subnav", "aria-label": "In this place" }, links.map((link) => /* @__PURE__ */ import_react15.default.createElement(
     "button",
     {
       key: link.id,
@@ -14492,33 +15742,33 @@ function PlaceSubnav({ place, select }) {
 }
 function PlacePanel({ place, useTheme, select, setScheme, useDocumentPortal, useDocumentViewport }) {
   const { data, error } = useApp();
-  (0, import_react14.useEffect)(() => {
+  (0, import_react15.useEffect)(() => {
     appStore.ensure().catch(() => {
     });
   }, []);
   const key = usePlacePath(place.id);
   const path = key.slice(key.indexOf("|") + 1);
   const theme = schemeOf(useTheme);
-  const { skin, motion: motion9 } = useLook();
-  const youLook = { theme, setTheme: (t) => setScheme?.(t), skin, setSkin: lookStore.setSkin, motionPref: motion9, setMotionPref: lookStore.setMotion, onRefresh: () => appStore.reload(), onClose: () => select?.(null) };
-  return /* @__PURE__ */ import_react14.default.createElement(PlaceFrame, { place, useTheme, select, extra: /* @__PURE__ */ import_react14.default.createElement(PlaceSubnav, { place, select }), useDocumentPortal, useDocumentViewport }, !data && error ? /* @__PURE__ */ import_react14.default.createElement("p", { className: "hx-place-note", role: "alert" }, error) : null, !data && !error ? /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-loading" }, /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-pulse" }), /* @__PURE__ */ import_react14.default.createElement("span", null, "Reading your search\u2026")) : null, data ? /* @__PURE__ */ import_react14.default.createElement(MemoryRouter, { key, initialEntries: [path] }, /* @__PURE__ */ import_react14.default.createElement(Follow, { place, select }), /* @__PURE__ */ import_react14.default.createElement(Routes, null, /* @__PURE__ */ import_react14.default.createElement(Route, { path: "/roles", element: /* @__PURE__ */ import_react14.default.createElement(RolesPage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "/roles/:tab", element: /* @__PURE__ */ import_react14.default.createElement(RolesPage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "/list/:id", element: /* @__PURE__ */ import_react14.default.createElement(ListPage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "/paths", element: /* @__PURE__ */ import_react14.default.createElement(PathsPage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "/line/:id", element: /* @__PURE__ */ import_react14.default.createElement(LinePage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "/people", element: /* @__PURE__ */ import_react14.default.createElement(PeoplePage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "/p/:id", element: /* @__PURE__ */ import_react14.default.createElement(PersonPage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "/you", element: /* @__PURE__ */ import_react14.default.createElement(YouPage, { ...youLook }) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "/you/:section", element: /* @__PURE__ */ import_react14.default.createElement(YouPage, { ...youLook }) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "/looks", element: /* @__PURE__ */ import_react14.default.createElement(NotYet, { place: "looks" }) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "/work", element: /* @__PURE__ */ import_react14.default.createElement(NotYet, { place: "work" }) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "/brief", element: /* @__PURE__ */ import_react14.default.createElement(BriefPage, { brief: data.brief }) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "*", element: null }))) : null);
+  const { skin, motion: motion8 } = useLook();
+  const youLook = { theme, setTheme: (t) => setScheme?.(t), skin, setSkin: lookStore.setSkin, motionPref: motion8, setMotionPref: lookStore.setMotion, onRefresh: () => appStore.reload(), onClose: () => select?.(null) };
+  return /* @__PURE__ */ import_react15.default.createElement(PlaceFrame, { place, useTheme, select, extra: /* @__PURE__ */ import_react15.default.createElement(PlaceSubnav, { place, select }), useDocumentPortal, useDocumentViewport }, !data && error ? /* @__PURE__ */ import_react15.default.createElement("p", { className: "hx-place-note", role: "alert" }, error) : null, !data && !error ? /* @__PURE__ */ import_react15.default.createElement("div", { className: "hx-loading" }, /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-pulse" }), /* @__PURE__ */ import_react15.default.createElement("span", null, "Reading your search\u2026")) : null, data ? /* @__PURE__ */ import_react15.default.createElement(MemoryRouter, { key, initialEntries: [path] }, /* @__PURE__ */ import_react15.default.createElement(Follow, { place, select }), /* @__PURE__ */ import_react15.default.createElement(Routes, null, /* @__PURE__ */ import_react15.default.createElement(Route, { path: "/roles", element: /* @__PURE__ */ import_react15.default.createElement(JobsPage, { select }) }), /* @__PURE__ */ import_react15.default.createElement(Route, { path: "/roles/:tab", element: /* @__PURE__ */ import_react15.default.createElement(JobsPage, { select }) }), /* @__PURE__ */ import_react15.default.createElement(Route, { path: "/t/:id", element: /* @__PURE__ */ import_react15.default.createElement(JobPage, { select }) }), /* @__PURE__ */ import_react15.default.createElement(Route, { path: "/list/:id", element: /* @__PURE__ */ import_react15.default.createElement(ListPage, null) }), /* @__PURE__ */ import_react15.default.createElement(Route, { path: "/paths", element: /* @__PURE__ */ import_react15.default.createElement(PathsPage, null) }), /* @__PURE__ */ import_react15.default.createElement(Route, { path: "/line/:id", element: /* @__PURE__ */ import_react15.default.createElement(LinePage, null) }), /* @__PURE__ */ import_react15.default.createElement(Route, { path: "/people", element: /* @__PURE__ */ import_react15.default.createElement(PeoplePage, null) }), /* @__PURE__ */ import_react15.default.createElement(Route, { path: "/p/:id", element: /* @__PURE__ */ import_react15.default.createElement(PersonPage, null) }), /* @__PURE__ */ import_react15.default.createElement(Route, { path: "/you", element: /* @__PURE__ */ import_react15.default.createElement(YouPage, { ...youLook }) }), /* @__PURE__ */ import_react15.default.createElement(Route, { path: "/you/:section", element: /* @__PURE__ */ import_react15.default.createElement(YouPage, { ...youLook }) }), /* @__PURE__ */ import_react15.default.createElement(Route, { path: "/looks", element: /* @__PURE__ */ import_react15.default.createElement(NotYet, { place: "looks" }) }), /* @__PURE__ */ import_react15.default.createElement(Route, { path: "/work", element: /* @__PURE__ */ import_react15.default.createElement(NotYet, { place: "work" }) }), /* @__PURE__ */ import_react15.default.createElement(Route, { path: "/brief", element: /* @__PURE__ */ import_react15.default.createElement(BriefPage, { brief: data.brief }) }), /* @__PURE__ */ import_react15.default.createElement(Route, { path: "*", element: null }))) : null);
 }
 var NOT_YET = {
   looks: "Hax keeps no record of where it looks yet, so there is nothing true to show here. It comes with the sources read.",
   work: "Hax keeps no record of its runs yet, so there is nothing true to show here. It comes with the work read."
 };
 function NotYet({ place }) {
-  return /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-list" }, /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-list-head" }, /* @__PURE__ */ import_react14.default.createElement("h1", null, placeById(place)?.label)), /* @__PURE__ */ import_react14.default.createElement("p", { className: "hx-place-note" }, NOT_YET[place]));
+  return /* @__PURE__ */ import_react15.default.createElement("div", { className: "hx-list" }, /* @__PURE__ */ import_react15.default.createElement("div", { className: "hx-list-head" }, /* @__PURE__ */ import_react15.default.createElement("h1", null, placeById(place)?.label)), /* @__PURE__ */ import_react15.default.createElement("p", { className: "hx-place-note" }, NOT_YET[place]));
 }
 function PathsPage() {
   const nav = useNavigate();
-  return /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-list" }, /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-list-head" }, /* @__PURE__ */ import_react14.default.createElement("h1", null, "Paths"), /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-side-count" }, lines.length)), lines.length ? lines.map((l) => /* @__PURE__ */ import_react14.default.createElement("button", { key: l.id, className: "hx-list-main hx-list-row", onClick: () => nav(`/line/${l.id}`) }, /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-tile" }, String(l.name ?? l.id)[0]), /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-side-text" }, /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-side-line ellipsis" }, l.name), /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-side-sub ellipsis" }, (l.covers ?? []).slice(0, 4).join(", "))), /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-side-meta" }, l.roles?.length ?? 0))) : /* @__PURE__ */ import_react14.default.createElement("p", { className: "hx-place-note" }, "No paths in your pack yet."));
+  return /* @__PURE__ */ import_react15.default.createElement("div", { className: "hx-list" }, /* @__PURE__ */ import_react15.default.createElement("div", { className: "hx-list-head" }, /* @__PURE__ */ import_react15.default.createElement("h1", null, "Paths"), /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-side-count" }, lines.length)), lines.length ? lines.map((l) => /* @__PURE__ */ import_react15.default.createElement("button", { key: l.id, className: "hx-list-main hx-list-row", onClick: () => nav(`/line/${l.id}`) }, /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-tile" }, String(l.name ?? l.id)[0]), /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-side-text" }, /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-side-line ellipsis" }, l.name), /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-side-sub ellipsis" }, (l.covers ?? []).slice(0, 4).join(", "))), /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-side-meta" }, l.roles?.length ?? 0))) : /* @__PURE__ */ import_react15.default.createElement("p", { className: "hx-place-note" }, "No paths in your pack yet."));
 }
 function BriefPage({ brief }) {
   const questions = (brief?.questions ?? []).filter((q) => q?.text);
   const roles2 = brief?.roles ?? {};
   const rows = [["Roles Hax has read", roles2.total], ["With employers, waiting", roles2.waiting], ["Replied", roles2.replied], ["Ready for your go-ahead", roles2.to_send], ["Kept for later", roles2.saved]].filter(([, n]) => typeof n === "number");
-  return /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-list" }, /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-list-head" }, /* @__PURE__ */ import_react14.default.createElement("h1", null, "Your brief")), rows.length ? /* @__PURE__ */ import_react14.default.createElement("dl", { className: "hx-brief-counts" }, rows.map(([k, n]) => /* @__PURE__ */ import_react14.default.createElement("div", { key: k }, /* @__PURE__ */ import_react14.default.createElement("dt", null, k), /* @__PURE__ */ import_react14.default.createElement("dd", null, n)))) : null, /* @__PURE__ */ import_react14.default.createElement("h2", { className: "hx-place-sub" }, "What Hax still needs to know"), questions.length ? /* @__PURE__ */ import_react14.default.createElement("ul", { className: "hx-brief-qs" }, questions.map((q, i) => /* @__PURE__ */ import_react14.default.createElement("li", { key: `${q.app_id}-${i}` }, q.text))) : /* @__PURE__ */ import_react14.default.createElement("p", { className: "hx-place-note" }, "Nothing right now."), /* @__PURE__ */ import_react14.default.createElement("p", { className: "hx-place-note" }, "What Hax does on its own, and the rules you have set, come here next."));
+  return /* @__PURE__ */ import_react15.default.createElement("div", { className: "hx-list" }, /* @__PURE__ */ import_react15.default.createElement("div", { className: "hx-list-head" }, /* @__PURE__ */ import_react15.default.createElement("h1", null, "Your brief")), rows.length ? /* @__PURE__ */ import_react15.default.createElement("dl", { className: "hx-brief-counts" }, rows.map(([k, n]) => /* @__PURE__ */ import_react15.default.createElement("div", { key: k }, /* @__PURE__ */ import_react15.default.createElement("dt", null, k), /* @__PURE__ */ import_react15.default.createElement("dd", null, n)))) : null, /* @__PURE__ */ import_react15.default.createElement("h2", { className: "hx-place-sub" }, "What Hax still needs to know"), questions.length ? /* @__PURE__ */ import_react15.default.createElement("ul", { className: "hx-brief-qs" }, questions.map((q, i) => /* @__PURE__ */ import_react15.default.createElement("li", { key: `${q.app_id}-${i}` }, q.text))) : /* @__PURE__ */ import_react15.default.createElement("p", { className: "hx-place-note" }, "Nothing right now."), /* @__PURE__ */ import_react15.default.createElement("p", { className: "hx-place-note" }, "What Hax does on its own, and the rules you have set, come here next."));
 }
 
 // app/AppRoot.jsx
@@ -14526,22 +15776,22 @@ function AppRoot({ useSessions, useWorkspaces, useSessionStatus, useTheme, useDo
   const list = useSessions ? useSessions((s) => s) : null;
   const workspaces = useWorkspaces ? useWorkspaces((s) => s) : null;
   const statuses = useSessionStatus ? useSessionStatus((s) => s) : null;
-  const rows = (0, import_react15.useMemo)(() => chatRows({ list, workspaces, statuses, workspace }), [list, workspaces, statuses, workspace]);
+  const rows = (0, import_react16.useMemo)(() => chatRows({ list, workspaces, statuses, workspace }), [list, workspaces, statuses, workspace]);
   const ws = appWorkspace(workspaces?.items, workspace);
-  const [current, setCurrent] = (0, import_react15.useState)(null);
-  const [ref, setRef] = (0, import_react15.useState)(null);
-  const creating = (0, import_react15.useRef)(false);
+  const [current, setCurrent] = (0, import_react16.useState)(null);
+  const [ref, setRef] = (0, import_react16.useState)(null);
+  const creating = (0, import_react16.useRef)(false);
   const ready = Boolean(ws?.workspaceId);
-  const main = (0, import_react15.useMemo)(() => mainViewSession(list, ws), [list, ws]);
-  const blank = (0, import_react15.useMemo)(() => {
+  const main = (0, import_react16.useMemo)(() => mainViewSession(list, ws), [list, ws]);
+  const blank = (0, import_react16.useMemo)(() => {
     const ids = ws?.sessionIds ?? [];
     for (const id of ids) if (list?.byId?.[id]?.blank) return id;
     return ids.find((id) => list?.byId?.[id]) ?? null;
   }, [list, ws]);
-  const reveals = (0, import_react15.useSyncExternalStore)(homeSession.subscribe, homeSession.get);
-  const told = (0, import_react15.useRef)(null);
+  const reveals = (0, import_react16.useSyncExternalStore)(homeSession.subscribe, homeSession.get);
+  const told = (0, import_react16.useRef)(null);
   const alive = (id) => Boolean(id && list?.byId?.[id] && !(workspaces?.archivedSessionIds ?? []).includes(id));
-  (0, import_react15.useEffect)(() => {
+  (0, import_react16.useEffect)(() => {
     if (!ready) return;
     const next = homeSession.follow(main);
     if (next) {
@@ -14571,10 +15821,10 @@ function AppRoot({ useSessions, useWorkspaces, useSessionStatus, useTheme, useDo
       creating.current = false;
     });
   }, [current, ready, rows, ws, create, list, workspaces, main, reveals]);
-  (0, import_react15.useEffect)(() => {
+  (0, import_react16.useEffect)(() => {
     if (current) homeSession.choose(current);
   }, [current]);
-  (0, import_react15.useEffect)(() => {
+  (0, import_react16.useEffect)(() => {
     if (!ready || !current || told.current === current || !list?.byId?.[current]) return;
     told.current = current;
     if (current === main) return;
@@ -14586,8 +15836,8 @@ function AppRoot({ useSessions, useWorkspaces, useSessionStatus, useTheme, useDo
       console.warn("haxjobs: could not make the chat the main view", e);
     }
   }, [ready, current, list]);
-  const heldRef = (0, import_react15.useRef)(null);
-  (0, import_react15.useEffect)(() => {
+  const heldRef = (0, import_react16.useRef)(null);
+  (0, import_react16.useEffect)(() => {
     if (!current || !retain) return;
     let held = null;
     try {
@@ -14601,7 +15851,7 @@ function AppRoot({ useSessions, useWorkspaces, useSessionStatus, useTheme, useDo
     setRef(held);
     if (before && before !== held) setTimeout(() => before.release?.(), 0);
   }, [current, retain]);
-  (0, import_react15.useEffect)(() => () => {
+  (0, import_react16.useEffect)(() => () => {
     heldRef.current?.release?.();
   }, []);
   const newChat = async () => {
@@ -14616,16 +15866,16 @@ function AppRoot({ useSessions, useWorkspaces, useSessionStatus, useTheme, useDo
   const selectChat = (id) => {
     if (id) setCurrent(id);
   };
-  if (!ref) return /* @__PURE__ */ import_react15.default.createElement(PlaceFrame, { place: placeById("search"), useTheme, select: selectPanel, useDocumentPortal, useDocumentViewport }, /* @__PURE__ */ import_react15.default.createElement("div", { className: "hx-loading" }, /* @__PURE__ */ import_react15.default.createElement("span", { className: "hx-pulse" }), /* @__PURE__ */ import_react15.default.createElement("span", null, "Opening your search\u2026")));
-  return /* @__PURE__ */ import_react15.default.createElement(SessionProvider, { session: ref }, renderSlot("haxjobs.app", { currentId: current, onSelect: selectChat, onNew: newChat, workspace, renderSlot, selectPanel, useDocumentPortal, useDocumentViewport }));
+  if (!ref) return /* @__PURE__ */ import_react16.default.createElement(PlaceFrame, { place: placeById("search"), useTheme, select: selectPanel, useDocumentPortal, useDocumentViewport }, /* @__PURE__ */ import_react16.default.createElement("div", { className: "hx-loading" }, /* @__PURE__ */ import_react16.default.createElement("span", { className: "hx-pulse" }), /* @__PURE__ */ import_react16.default.createElement("span", null, "Opening your search\u2026")));
+  return /* @__PURE__ */ import_react16.default.createElement(SessionProvider, { session: ref }, renderSlot("haxjobs.app", { currentId: current, onSelect: selectChat, onNew: newChat, workspace, renderSlot, selectPanel, useDocumentPortal, useDocumentViewport }));
 }
 
 // app/HaxApp.jsx
-var import_react18 = __toESM(require("react"), 1);
+var import_react19 = __toESM(require("react"), 1);
 
 // app/Welcome.jsx
-var import_react16 = __toESM(require("react"), 1);
-var import_framer_motion9 = require("framer-motion");
+var import_react17 = __toESM(require("react"), 1);
+var import_framer_motion8 = require("framer-motion");
 var ease2 = [0.2, 0.7, 0.2, 1];
 var FIRST_KEY = "haxjobs.setup.first.v1";
 var answersOf = (view) => Object.fromEntries(Object.entries(view?.answers ?? {}).map(([k, v]) => [k, v && typeof v === "object" && "value" in v ? v.value : v]));
@@ -14634,18 +15884,18 @@ function Welcome({ view, onAnswer, onFinish, onSkip, busy, error, theme = "dark"
   const panels = flow.questions ?? [];
   const PATHS = (flow.paths ?? []).map((p) => ({ id: p.id, title: p.title, note: p.note, first: p.first ?? [], qs: p.questions ?? [] }));
   const WANT = (flow.lines ?? []).map((l) => ({ id: l.id, name: l.name, kind: l.kind }));
-  const [a, setA] = (0, import_react16.useState)(() => answersOf(view));
-  const [step, setStep] = (0, import_react16.useState)(0);
-  const [dir, setDir] = (0, import_react16.useState)(1);
-  const [emailDone, setEmailDone] = (0, import_react16.useState)(false);
+  const [a, setA] = (0, import_react17.useState)(() => answersOf(view));
+  const [step, setStep] = (0, import_react17.useState)(0);
+  const [dir, setDir] = (0, import_react17.useState)(1);
+  const [emailDone, setEmailDone] = (0, import_react17.useState)(false);
   const emailFinished = emailDone || mailConnected(mail2);
   const path = PATHS.find((p) => p.id === a.path);
-  const screens = (0, import_react16.useMemo)(() => setupScreens(path, a), [path, a]);
+  const screens = (0, import_react17.useMemo)(() => setupScreens(path, a), [path, a]);
   const at = Math.min(step, screens.length - 1);
   const s = screens[at];
   const pct = Math.round(at / (screens.length - 1) * 100);
   const markState = busy ? "working" : "idle";
-  (0, import_react16.useEffect)(() => {
+  (0, import_react17.useEffect)(() => {
     if (view?.next === "hello" && !(view?.answers && Object.keys(view.answers).length)) {
       try {
         globalThis.localStorage?.removeItem(FIRST_KEY);
@@ -14653,8 +15903,8 @@ function Welcome({ view, onAnswer, onFinish, onSkip, busy, error, theme = "dark"
       }
     }
   }, [view?.next]);
-  const booted = import_react16.default.useRef(false);
-  (0, import_react16.useEffect)(() => {
+  const booted = import_react17.default.useRef(false);
+  (0, import_react17.useEffect)(() => {
     const fromView = answersOf(view);
     const chosen = PATHS.find((p) => p.id === fromView.path);
     const list = setupScreens(chosen, fromView);
@@ -14724,8 +15974,8 @@ function Welcome({ view, onAnswer, onFinish, onSkip, busy, error, theme = "dark"
     }
   };
   const toggleWant = (id) => setA((x) => ({ ...x, want: x.want?.includes(id) ? x.want.filter((v) => v !== id) : [...x.want ?? [], id] }));
-  return /* @__PURE__ */ import_react16.default.createElement("div", { className: "ob2", "data-theme": theme }, /* @__PURE__ */ import_react16.default.createElement("div", { className: "ob2-bar" }, /* @__PURE__ */ import_react16.default.createElement(import_framer_motion9.motion.span, { animate: { width: `${pct}%` }, transition: { duration: 0.4, ease: ease2 } })), /* @__PURE__ */ import_react16.default.createElement("header", { className: "ob2-top" }, at > 0 ? /* @__PURE__ */ import_react16.default.createElement("button", { className: "hx-icon-btn", onClick: () => go2(-1), "aria-label": "Back" }, /* @__PURE__ */ import_react16.default.createElement(Icon, { name: "back" })) : /* @__PURE__ */ import_react16.default.createElement("span", { style: { width: 32 } }), /* @__PURE__ */ import_react16.default.createElement("span", { className: "grow" }), /* @__PURE__ */ import_react16.default.createElement("button", { className: "ob2-skip", onClick: () => onSkip?.() }, "Finish later")), /* @__PURE__ */ import_react16.default.createElement("div", { className: "ob2-stage" }, /* @__PURE__ */ import_react16.default.createElement(import_framer_motion9.motion.div, { className: "ob2-mark", layout: true }, /* @__PURE__ */ import_react16.default.createElement(HaxMark, { key: markState, size: s === "hello" ? 72 : 40, state: markState })), /* @__PURE__ */ import_react16.default.createElement(import_framer_motion9.AnimatePresence, { mode: "wait", custom: dir }, /* @__PURE__ */ import_react16.default.createElement(
-    import_framer_motion9.motion.div,
+  return /* @__PURE__ */ import_react17.default.createElement("div", { className: "ob2", "data-theme": theme }, /* @__PURE__ */ import_react17.default.createElement("div", { className: "ob2-bar" }, /* @__PURE__ */ import_react17.default.createElement(import_framer_motion8.motion.span, { animate: { width: `${pct}%` }, transition: { duration: 0.4, ease: ease2 } })), /* @__PURE__ */ import_react17.default.createElement("header", { className: "ob2-top" }, at > 0 ? /* @__PURE__ */ import_react17.default.createElement("button", { className: "hx-icon-btn", onClick: () => go2(-1), "aria-label": "Back" }, /* @__PURE__ */ import_react17.default.createElement(Icon, { name: "back" })) : /* @__PURE__ */ import_react17.default.createElement("span", { style: { width: 32 } }), /* @__PURE__ */ import_react17.default.createElement("span", { className: "grow" }), /* @__PURE__ */ import_react17.default.createElement("button", { className: "ob2-skip", onClick: () => onSkip?.() }, "Finish later")), /* @__PURE__ */ import_react17.default.createElement("div", { className: "ob2-stage" }, /* @__PURE__ */ import_react17.default.createElement(import_framer_motion8.motion.div, { className: "ob2-mark", layout: true }, /* @__PURE__ */ import_react17.default.createElement(HaxMark, { key: markState, size: s === "hello" ? 72 : 40, state: markState })), /* @__PURE__ */ import_react17.default.createElement(import_framer_motion8.AnimatePresence, { mode: "wait", custom: dir }, /* @__PURE__ */ import_react17.default.createElement(
+    import_framer_motion8.motion.div,
     {
       key: s,
       className: "ob2-card",
@@ -14735,28 +15985,28 @@ function Welcome({ view, onAnswer, onFinish, onSkip, busy, error, theme = "dark"
       exit: { opacity: 0, x: -40 * dir },
       transition: { duration: 0.24, ease: ease2 }
     },
-    /* @__PURE__ */ import_react16.default.createElement(Screen, { s, a, set: set2, save, saveOnly, saveMany, toggleWant, path, next: () => go2(1), edit, view, flow, panels, paths: PATHS, want: WANT, onFinish: finishMay, onSkip, onUpload, onStartRead, busy, error, mail: mail2, onMailConnect, onEmailLeave: leaveEmail, onEmailConnected: () => setEmailDone(true) })
+    /* @__PURE__ */ import_react17.default.createElement(Screen, { s, a, set: set2, save, saveOnly, saveMany, toggleWant, path, next: () => go2(1), edit, view, flow, panels, paths: PATHS, want: WANT, onFinish: finishMay, onSkip, onUpload, onStartRead, busy, error, mail: mail2, onMailConnect, onEmailLeave: leaveEmail, onEmailConnected: () => setEmailDone(true) })
   ))));
 }
 function Choice({ options, value, onPick, big }) {
-  return /* @__PURE__ */ import_react16.default.createElement("div", { className: big ? "ob2-cards" : "ob2-chips" }, (options ?? []).map((o) => {
+  return /* @__PURE__ */ import_react17.default.createElement("div", { className: big ? "ob2-cards" : "ob2-chips" }, (options ?? []).map((o) => {
     const label = typeof o === "string" ? o : o.title ?? o.name;
     const id = typeof o === "string" ? o : o.id;
-    return /* @__PURE__ */ import_react16.default.createElement(import_framer_motion9.motion.button, { key: id, whileTap: { scale: 0.97 }, whileHover: big ? { y: -2 } : {}, className: `${big ? "ob2-pick" : "ob2-chip"} ${value === id ? "on" : ""}`, onClick: () => onPick(id) }, /* @__PURE__ */ import_react16.default.createElement("span", null, label), big && o.note && /* @__PURE__ */ import_react16.default.createElement("small", null, o.note));
+    return /* @__PURE__ */ import_react17.default.createElement(import_framer_motion8.motion.button, { key: id, whileTap: { scale: 0.97 }, whileHover: big ? { y: -2 } : {}, className: `${big ? "ob2-pick" : "ob2-chip"} ${value === id ? "on" : ""}`, onClick: () => onPick(id) }, /* @__PURE__ */ import_react17.default.createElement("span", null, label), big && o.note && /* @__PURE__ */ import_react17.default.createElement("small", null, o.note));
   }));
 }
 function Next({ onClick, disabled, children = "Next" }) {
-  return /* @__PURE__ */ import_react16.default.createElement(import_framer_motion9.motion.button, { whileTap: { scale: 0.97 }, className: "ob2-next", disabled, onClick }, children);
+  return /* @__PURE__ */ import_react17.default.createElement(import_framer_motion8.motion.button, { whileTap: { scale: 0.97 }, className: "ob2-next", disabled, onClick }, children);
 }
 var optionName = (q, v) => (q?.options ?? []).find((o) => (typeof o === "string" ? o : o.id) === v)?.name ?? (typeof v === "string" ? v : "");
 function Done({ a, set: set2, save, saveOnly, saveMany, next, onUpload, onStartRead }) {
-  const [mode, setMode] = (0, import_react16.useState)(a.cv && a.cv !== "later" ? "reading" : a.linkedin ? "reading" : a.last_role ? "beginner" : "choose");
-  const [link, setLink] = (0, import_react16.useState)(a.linkedin ?? "");
-  const [job, setJob] = (0, import_react16.useState)(a.last_role ?? "");
-  const [did, setDid] = (0, import_react16.useState)(a.did_what ?? "");
-  const [proud, setProud] = (0, import_react16.useState)(a.proud_of ?? "");
-  const [busy, setBusy] = (0, import_react16.useState)(false);
-  const [error, setError] = (0, import_react16.useState)(null);
+  const [mode, setMode] = (0, import_react17.useState)(a.cv && a.cv !== "later" ? "reading" : a.linkedin ? "reading" : a.last_role ? "beginner" : "choose");
+  const [link, setLink] = (0, import_react17.useState)(a.linkedin ?? "");
+  const [job, setJob] = (0, import_react17.useState)(a.last_role ?? "");
+  const [did, setDid] = (0, import_react17.useState)(a.did_what ?? "");
+  const [proud, setProud] = (0, import_react17.useState)(a.proud_of ?? "");
+  const [busy, setBusy] = (0, import_react17.useState)(false);
+  const [error, setError] = (0, import_react17.useState)(null);
   const upload = async (file) => {
     if (!file) return;
     setBusy(true);
@@ -14805,14 +16055,14 @@ function Done({ a, set: set2, save, saveOnly, saveMany, next, onUpload, onStartR
       setBusy(false);
     }
   };
-  return /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("h1", null, "What have you done so far?"), /* @__PURE__ */ import_react16.default.createElement("p", { className: "ob2-why" }, "A CV or LinkedIn is quickest. I read it and carry on; you can also answer three questions."), mode === "choose" && /* @__PURE__ */ import_react16.default.createElement("div", { className: "ob2-cards" }, /* @__PURE__ */ import_react16.default.createElement("label", { className: "ob2-pick", style: { cursor: "pointer" } }, /* @__PURE__ */ import_react16.default.createElement("span", null, "Upload my CV"), /* @__PURE__ */ import_react16.default.createElement("small", null, "PDF, Word or text"), /* @__PURE__ */ import_react16.default.createElement("input", { type: "file", accept: ".pdf,.doc,.docx,.txt,.md,application/pdf", style: { display: "none" }, onChange: (e) => upload(e.target.files?.[0]) })), /* @__PURE__ */ import_react16.default.createElement(import_framer_motion9.motion.button, { whileHover: { y: -2 }, whileTap: { scale: 0.97 }, className: "ob2-pick", onClick: () => setMode("linkedin") }, /* @__PURE__ */ import_react16.default.createElement("span", null, "Use my LinkedIn"), /* @__PURE__ */ import_react16.default.createElement("small", null, "Paste the link")), /* @__PURE__ */ import_react16.default.createElement(import_framer_motion9.motion.button, { whileHover: { y: -2 }, whileTap: { scale: 0.97 }, className: "ob2-pick", onClick: () => setMode("beginner") }, /* @__PURE__ */ import_react16.default.createElement("span", null, "I don't have one"), /* @__PURE__ */ import_react16.default.createElement("small", null, "Three quick questions instead"))), mode === "linkedin" && /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("input", { className: "ob2-input", placeholder: "https://www.linkedin.com/in/your-name", value: link, onChange: (e) => setLink(e.target.value), autoFocus: true }), /* @__PURE__ */ import_react16.default.createElement("div", { className: "row", style: { gap: 8 } }, /* @__PURE__ */ import_react16.default.createElement(Next, { onClick: useLink, disabled: busy || !link.trim() }, busy ? "Saving\u2026" : "Read it"), /* @__PURE__ */ import_react16.default.createElement("button", { className: "ob2-skip", onClick: () => setMode("choose") }, "Back"))), mode === "beginner" && /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("input", { className: "ob2-input", placeholder: "Your last job, school or project", value: job, onChange: (e) => setJob(e.target.value), autoFocus: true }), /* @__PURE__ */ import_react16.default.createElement("input", { className: "ob2-input", placeholder: "What did you do there?", value: did, onChange: (e) => setDid(e.target.value) }), /* @__PURE__ */ import_react16.default.createElement("input", { className: "ob2-input", placeholder: "Anything you're proud of? (optional)", value: proud, onChange: (e) => setProud(e.target.value) }), /* @__PURE__ */ import_react16.default.createElement(Next, { onClick: beginner, disabled: busy || !job.trim() }, busy ? "Saving\u2026" : "Next")), mode === "reading" && /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("p", { className: "ob2-read" }, /* @__PURE__ */ import_react16.default.createElement(Icon, { name: "check", size: 16 }), " ", a.linkedin ? "I have your LinkedIn" : "I have your CV", ". Hax is reading it now."), /* @__PURE__ */ import_react16.default.createElement("p", { className: "ob2-why" }, "You can carry on; what I find goes into your record as it reads."), /* @__PURE__ */ import_react16.default.createElement(Next, { onClick: next }, "Next")), error ? /* @__PURE__ */ import_react16.default.createElement("p", { className: "ob2-why", role: "alert" }, error) : null);
+  return /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("h1", null, "What have you done so far?"), /* @__PURE__ */ import_react17.default.createElement("p", { className: "ob2-why" }, "A CV or LinkedIn is quickest. I read it and carry on; you can also answer three questions."), mode === "choose" && /* @__PURE__ */ import_react17.default.createElement("div", { className: "ob2-cards" }, /* @__PURE__ */ import_react17.default.createElement("label", { className: "ob2-pick", style: { cursor: "pointer" } }, /* @__PURE__ */ import_react17.default.createElement("span", null, "Upload my CV"), /* @__PURE__ */ import_react17.default.createElement("small", null, "PDF, Word or text"), /* @__PURE__ */ import_react17.default.createElement("input", { type: "file", accept: ".pdf,.doc,.docx,.txt,.md,application/pdf", style: { display: "none" }, onChange: (e) => upload(e.target.files?.[0]) })), /* @__PURE__ */ import_react17.default.createElement(import_framer_motion8.motion.button, { whileHover: { y: -2 }, whileTap: { scale: 0.97 }, className: "ob2-pick", onClick: () => setMode("linkedin") }, /* @__PURE__ */ import_react17.default.createElement("span", null, "Use my LinkedIn"), /* @__PURE__ */ import_react17.default.createElement("small", null, "Paste the link")), /* @__PURE__ */ import_react17.default.createElement(import_framer_motion8.motion.button, { whileHover: { y: -2 }, whileTap: { scale: 0.97 }, className: "ob2-pick", onClick: () => setMode("beginner") }, /* @__PURE__ */ import_react17.default.createElement("span", null, "I don't have one"), /* @__PURE__ */ import_react17.default.createElement("small", null, "Three quick questions instead"))), mode === "linkedin" && /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("input", { className: "ob2-input", placeholder: "https://www.linkedin.com/in/your-name", value: link, onChange: (e) => setLink(e.target.value), autoFocus: true }), /* @__PURE__ */ import_react17.default.createElement("div", { className: "row", style: { gap: 8 } }, /* @__PURE__ */ import_react17.default.createElement(Next, { onClick: useLink, disabled: busy || !link.trim() }, busy ? "Saving\u2026" : "Read it"), /* @__PURE__ */ import_react17.default.createElement("button", { className: "ob2-skip", onClick: () => setMode("choose") }, "Back"))), mode === "beginner" && /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("input", { className: "ob2-input", placeholder: "Your last job, school or project", value: job, onChange: (e) => setJob(e.target.value), autoFocus: true }), /* @__PURE__ */ import_react17.default.createElement("input", { className: "ob2-input", placeholder: "What did you do there?", value: did, onChange: (e) => setDid(e.target.value) }), /* @__PURE__ */ import_react17.default.createElement("input", { className: "ob2-input", placeholder: "Anything you're proud of? (optional)", value: proud, onChange: (e) => setProud(e.target.value) }), /* @__PURE__ */ import_react17.default.createElement(Next, { onClick: beginner, disabled: busy || !job.trim() }, busy ? "Saving\u2026" : "Next")), mode === "reading" && /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("p", { className: "ob2-read" }, /* @__PURE__ */ import_react17.default.createElement(Icon, { name: "check", size: 16 }), " ", a.linkedin ? "I have your LinkedIn" : "I have your CV", ". Hax is reading it now."), /* @__PURE__ */ import_react17.default.createElement("p", { className: "ob2-why" }, "You can carry on; what I find goes into your record as it reads."), /* @__PURE__ */ import_react17.default.createElement(Next, { onClick: next }, "Next")), error ? /* @__PURE__ */ import_react17.default.createElement("p", { className: "ob2-why", role: "alert" }, error) : null);
 }
 function EmailStep({ mail: mail2, onConnect, onLeave, onConnected }) {
   const connected = mailConnected(mail2);
   const pending2 = !connected && mail2?.gmail_client_ready === false;
-  const [state2, setState] = (0, import_react16.useState)(connected ? "connected" : pending2 ? "pending" : "idle");
-  const [busy, setBusy] = (0, import_react16.useState)(false);
-  (0, import_react16.useEffect)(() => {
+  const [state2, setState] = (0, import_react17.useState)(connected ? "connected" : pending2 ? "pending" : "idle");
+  const [busy, setBusy] = (0, import_react17.useState)(false);
+  (0, import_react17.useEffect)(() => {
     if (connected) setState("connected");
     else if (mail2?.gmail_client_ready === false && state2 !== "working" && state2 !== "error") setState("pending");
   }, [connected, mail2?.gmail_client_ready]);
@@ -14832,9 +16082,9 @@ function EmailStep({ mail: mail2, onConnect, onLeave, onConnected }) {
       setBusy(false);
     }
   };
-  if (state2 === "connected") return /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("h1", null, "Connect your email"), /* @__PURE__ */ import_react16.default.createElement("p", { className: "ob2-read" }, /* @__PURE__ */ import_react16.default.createElement(Icon, { name: "check", size: 16 }), " Your email is connected. Hax will read new mail and tell you when something needs you."), /* @__PURE__ */ import_react16.default.createElement("p", { className: "ob2-why" }, "You can change this later in You, under Notifications."), /* @__PURE__ */ import_react16.default.createElement(Next, { onClick: onLeave }, "Next"));
-  if (state2 === "pending") return /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("h1", null, "Connect your email"), /* @__PURE__ */ import_react16.default.createElement("p", { className: "ob2-lead" }, "Hax can read replies from employers and job alerts from your inbox, and tell you when something needs you."), /* @__PURE__ */ import_react16.default.createElement("p", { className: "ob2-why" }, "Email setup is not ready on this computer yet. You can carry on and connect later in You, under Notifications."), /* @__PURE__ */ import_react16.default.createElement(Next, { onClick: onLeave }, "Continue"));
-  return /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("h1", null, "Connect your email"), /* @__PURE__ */ import_react16.default.createElement("p", { className: "ob2-lead" }, "Hax can read replies from employers and job alerts from your inbox, and tell you when something needs you."), /* @__PURE__ */ import_react16.default.createElement("p", { className: "ob2-why" }, "Your email stays yours: Hax never replies to an employer, never deletes and never marks mail as read. You can also connect later in You, under Notifications."), state2 === "working" ? /* @__PURE__ */ import_react16.default.createElement("p", { className: "ob2-why" }, "Finish signing in with Google in the browser tab that opened. This can take a minute.") : null, state2 === "error" ? /* @__PURE__ */ import_react16.default.createElement("p", { className: "ob2-why", role: "alert" }, "That did not finish. You can try again now, or connect later in You, under Notifications.") : null, /* @__PURE__ */ import_react16.default.createElement("div", { className: "row", style: { gap: 8, flexWrap: "wrap" } }, /* @__PURE__ */ import_react16.default.createElement(Next, { onClick: connect, disabled: busy }, busy ? "Waiting for Google\u2026" : state2 === "error" ? "Try again" : "Connect with Google"), /* @__PURE__ */ import_react16.default.createElement("button", { className: "ob2-skip", onClick: onLeave, disabled: busy }, "Not now")));
+  if (state2 === "connected") return /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("h1", null, "Connect your email"), /* @__PURE__ */ import_react17.default.createElement("p", { className: "ob2-read" }, /* @__PURE__ */ import_react17.default.createElement(Icon, { name: "check", size: 16 }), " Your email is connected. Hax will read new mail and tell you when something needs you."), /* @__PURE__ */ import_react17.default.createElement("p", { className: "ob2-why" }, "You can change this later in You, under Notifications."), /* @__PURE__ */ import_react17.default.createElement(Next, { onClick: onLeave }, "Next"));
+  if (state2 === "pending") return /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("h1", null, "Connect your email"), /* @__PURE__ */ import_react17.default.createElement("p", { className: "ob2-lead" }, "Hax can read replies from employers and job alerts from your inbox, and tell you when something needs you."), /* @__PURE__ */ import_react17.default.createElement("p", { className: "ob2-why" }, "Email setup is not ready on this computer yet. You can carry on and connect later in You, under Notifications."), /* @__PURE__ */ import_react17.default.createElement(Next, { onClick: onLeave }, "Continue"));
+  return /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("h1", null, "Connect your email"), /* @__PURE__ */ import_react17.default.createElement("p", { className: "ob2-lead" }, "Hax can read replies from employers and job alerts from your inbox, and tell you when something needs you."), /* @__PURE__ */ import_react17.default.createElement("p", { className: "ob2-why" }, "Your email stays yours: Hax never replies to an employer, never deletes and never marks mail as read. You can also connect later in You, under Notifications."), state2 === "working" ? /* @__PURE__ */ import_react17.default.createElement("p", { className: "ob2-why" }, "Finish signing in with Google in the browser tab that opened. This can take a minute.") : null, state2 === "error" ? /* @__PURE__ */ import_react17.default.createElement("p", { className: "ob2-why", role: "alert" }, "That did not finish. You can try again now, or connect later in You, under Notifications.") : null, /* @__PURE__ */ import_react17.default.createElement("div", { className: "row", style: { gap: 8, flexWrap: "wrap" } }, /* @__PURE__ */ import_react17.default.createElement(Next, { onClick: connect, disabled: busy }, busy ? "Waiting for Google\u2026" : state2 === "error" ? "Try again" : "Connect with Google"), /* @__PURE__ */ import_react17.default.createElement("button", { className: "ob2-skip", onClick: onLeave, disabled: busy }, "Not now")));
 }
 function Screen({ s, a, set: set2, save, saveOnly, saveMany, toggleWant, path, next, edit, view, flow, panels, paths: paths2, want, onDeck, onFinish, onSkip, onUpload, onStartRead, busy, error, mail: mail2, onMailConnect, onEmailLeave, onEmailConnected }) {
   const copy = flow.copy || {};
@@ -14842,33 +16092,33 @@ function Screen({ s, a, set: set2, save, saveOnly, saveMany, toggleWant, path, n
     set2(k, v);
     setTimeout(() => save(k, v), 220);
   };
-  if (s === "hello") return /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("h1", null, copy.hello?.title ?? "Hi, I'm Hax."), /* @__PURE__ */ import_react16.default.createElement("p", { className: "ob2-lead" }, copy.hello?.lead ?? "I find jobs that fit you, check them, and get them ready to send. A few questions, then I start your search."), /* @__PURE__ */ import_react16.default.createElement(Next, { onClick: next }, copy.hello?.cta ?? "Let's start"));
-  if (s === "path") return /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("h1", null, copy.path?.title ?? "Which sounds most like you right now?"), /* @__PURE__ */ import_react16.default.createElement(Choice, { big: true, options: paths2, value: a.path, onPick: pickThen("path") }), error ? /* @__PURE__ */ import_react16.default.createElement("p", { className: "ob2-why", role: "alert" }, error) : null);
-  if (s === "name") return /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("h1", null, copy.name?.title ?? "What should I call you?"), /* @__PURE__ */ import_react16.default.createElement("input", { className: "ob2-input", placeholder: panels.find((q2) => q2.key === "name")?.placeholder ?? "First name", value: a.name ?? "", onChange: (e) => set2("name", e.target.value), autoFocus: true }), /* @__PURE__ */ import_react16.default.createElement("input", { className: "ob2-input", placeholder: panels.find((q2) => q2.key === "email")?.placeholder ?? "Email", value: a.email ?? "", onChange: (e) => set2("email", e.target.value) }), /* @__PURE__ */ import_react16.default.createElement(Next, { onClick: () => saveMany([["name", a.name], ["email", a.email]]), disabled: !a.name }, "Next"));
-  if (s === "where") return /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("h1", null, "Where are you, ", a.name || "there", "?"), /* @__PURE__ */ import_react16.default.createElement("input", { className: "ob2-input", placeholder: panels.find((q2) => q2.key === "place")?.placeholder ?? "Town or postcode area, like Barking", value: a.place ?? "", onChange: (e) => set2("place", e.target.value), autoFocus: true }), /* @__PURE__ */ import_react16.default.createElement("p", { className: "ob2-q" }, "How far will you travel?"), /* @__PURE__ */ import_react16.default.createElement(Choice, { options: panels.find((q2) => q2.key === "travel")?.options ?? [], value: a.travel, onPick: (v) => set2("travel", v) }), /* @__PURE__ */ import_react16.default.createElement(Next, { onClick: () => saveMany([["place", a.place], ["travel", a.travel]]), disabled: !a.place }, "Next"));
+  if (s === "hello") return /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("h1", null, copy.hello?.title ?? "Hi, I'm Hax."), /* @__PURE__ */ import_react17.default.createElement("p", { className: "ob2-lead" }, copy.hello?.lead ?? "I find jobs that fit you, check them, and get them ready to send. A few questions, then I start your search."), /* @__PURE__ */ import_react17.default.createElement(Next, { onClick: next }, copy.hello?.cta ?? "Let's start"));
+  if (s === "path") return /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("h1", null, copy.path?.title ?? "Which sounds most like you right now?"), /* @__PURE__ */ import_react17.default.createElement(Choice, { big: true, options: paths2, value: a.path, onPick: pickThen("path") }), error ? /* @__PURE__ */ import_react17.default.createElement("p", { className: "ob2-why", role: "alert" }, error) : null);
+  if (s === "name") return /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("h1", null, copy.name?.title ?? "What should I call you?"), /* @__PURE__ */ import_react17.default.createElement("input", { className: "ob2-input", placeholder: panels.find((q2) => q2.key === "name")?.placeholder ?? "First name", value: a.name ?? "", onChange: (e) => set2("name", e.target.value), autoFocus: true }), /* @__PURE__ */ import_react17.default.createElement("input", { className: "ob2-input", placeholder: panels.find((q2) => q2.key === "email")?.placeholder ?? "Email", value: a.email ?? "", onChange: (e) => set2("email", e.target.value) }), /* @__PURE__ */ import_react17.default.createElement(Next, { onClick: () => saveMany([["name", a.name], ["email", a.email]]), disabled: !a.name }, "Next"));
+  if (s === "where") return /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("h1", null, "Where are you, ", a.name || "there", "?"), /* @__PURE__ */ import_react17.default.createElement("input", { className: "ob2-input", placeholder: panels.find((q2) => q2.key === "place")?.placeholder ?? "Town or postcode area, like Barking", value: a.place ?? "", onChange: (e) => set2("place", e.target.value), autoFocus: true }), /* @__PURE__ */ import_react17.default.createElement("p", { className: "ob2-q" }, "How far will you travel?"), /* @__PURE__ */ import_react17.default.createElement(Choice, { options: panels.find((q2) => q2.key === "travel")?.options ?? [], value: a.travel, onPick: (v) => set2("travel", v) }), /* @__PURE__ */ import_react17.default.createElement(Next, { onClick: () => saveMany([["place", a.place], ["travel", a.travel]]), disabled: !a.place }, "Next"));
   if (s === "rtw") {
     const q2 = panels.find((x) => x.key === "rtw");
-    return /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("h1", null, q2?.question ?? "Can you work in the UK without sponsorship?"), /* @__PURE__ */ import_react16.default.createElement("p", { className: "ob2-why" }, q2?.why ?? "I ask because employers can only take some people on. It decides which roles I show you."), /* @__PURE__ */ import_react16.default.createElement(Choice, { big: true, options: (q2?.options ?? []).map((o) => ({ id: o.id, title: o.name })), value: a.rtw, onPick: pickThen("rtw") }));
+    return /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("h1", null, q2?.question ?? "Can you work in the UK without sponsorship?"), /* @__PURE__ */ import_react17.default.createElement("p", { className: "ob2-why" }, q2?.why ?? "I ask because employers can only take some people on. It decides which roles I show you."), /* @__PURE__ */ import_react17.default.createElement(Choice, { big: true, options: (q2?.options ?? []).map((o) => ({ id: o.id, title: o.name })), value: a.rtw, onPick: pickThen("rtw") }));
   }
   const q = (path?.qs ?? []).find((x) => x.key === s);
   if (q) {
-    if (!q.options || !q.options.length) return /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("p", { className: "ob2-kicker" }, path.title), /* @__PURE__ */ import_react16.default.createElement("h1", null, q.question), /* @__PURE__ */ import_react16.default.createElement("input", { className: "ob2-input", placeholder: q.placeholder ?? "YYYY-MM-DD", value: a[q.key] ?? "", onChange: (e) => set2(q.key, e.target.value), autoFocus: true }), /* @__PURE__ */ import_react16.default.createElement(Next, { onClick: () => save(q.key, a[q.key]), disabled: !a[q.key] }, "Next"));
-    return /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("p", { className: "ob2-kicker" }, path.title), /* @__PURE__ */ import_react16.default.createElement("h1", null, q.question), /* @__PURE__ */ import_react16.default.createElement(Choice, { options: q.options, value: a[q.key], onPick: pickThen(q.key) }));
+    if (!q.options || !q.options.length) return /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("p", { className: "ob2-kicker" }, path.title), /* @__PURE__ */ import_react17.default.createElement("h1", null, q.question), /* @__PURE__ */ import_react17.default.createElement("input", { className: "ob2-input", placeholder: q.placeholder ?? "YYYY-MM-DD", value: a[q.key] ?? "", onChange: (e) => set2(q.key, e.target.value), autoFocus: true }), /* @__PURE__ */ import_react17.default.createElement(Next, { onClick: () => save(q.key, a[q.key]), disabled: !a[q.key] }, "Next"));
+    return /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("p", { className: "ob2-kicker" }, path.title), /* @__PURE__ */ import_react17.default.createElement("h1", null, q.question), /* @__PURE__ */ import_react17.default.createElement(Choice, { options: q.options, value: a[q.key], onPick: pickThen(q.key) }));
   }
-  if (s === "done") return /* @__PURE__ */ import_react16.default.createElement(Done, { a, set: set2, save, saveOnly, saveMany, next, onUpload, onStartRead });
+  if (s === "done") return /* @__PURE__ */ import_react17.default.createElement(Done, { a, set: set2, save, saveOnly, saveMany, next, onUpload, onStartRead });
   if (s === "want") {
     const toggle = toggleWant;
-    return /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("h1", null, copy.want?.title ?? "What kind of work should I look for?"), /* @__PURE__ */ import_react16.default.createElement("p", { className: "ob2-why" }, copy.want?.why ?? "Pick any. I've marked the ones your answers point to."), /* @__PURE__ */ import_react16.default.createElement("div", { className: "ob2-chips wrap" }, want.map((w) => /* @__PURE__ */ import_react16.default.createElement(import_framer_motion9.motion.button, { key: w.id, layout: true, whileTap: { scale: 0.96 }, className: `ob2-chip ${a.want?.includes(w.id) ? "on" : ""}`, onClick: () => toggle(w.id) }, a.want?.includes(w.id) && /* @__PURE__ */ import_react16.default.createElement(Icon, { name: "check", size: 14 }), w.name)), /* @__PURE__ */ import_react16.default.createElement("button", { className: "ob2-chip ghost", onClick: () => set2("want", (path?.first ?? []).filter((id) => want.some((w) => w.id === id))) }, "Help me decide")), /* @__PURE__ */ import_react16.default.createElement(Next, { onClick: () => save("want", a.want), disabled: !a.want?.length }, "Next"));
+    return /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("h1", null, copy.want?.title ?? "What kind of work should I look for?"), /* @__PURE__ */ import_react17.default.createElement("p", { className: "ob2-why" }, copy.want?.why ?? "Pick any. I've marked the ones your answers point to."), /* @__PURE__ */ import_react17.default.createElement("div", { className: "ob2-chips wrap" }, want.map((w) => /* @__PURE__ */ import_react17.default.createElement(import_framer_motion8.motion.button, { key: w.id, layout: true, whileTap: { scale: 0.96 }, className: `ob2-chip ${a.want?.includes(w.id) ? "on" : ""}`, onClick: () => toggle(w.id) }, a.want?.includes(w.id) && /* @__PURE__ */ import_react17.default.createElement(Icon, { name: "check", size: 14 }), w.name)), /* @__PURE__ */ import_react17.default.createElement("button", { className: "ob2-chip ghost", onClick: () => set2("want", (path?.first ?? []).filter((id) => want.some((w) => w.id === id))) }, "Help me decide")), /* @__PURE__ */ import_react17.default.createElement(Next, { onClick: () => save("want", a.want), disabled: !a.want?.length }, "Next"));
   }
   if (s === "when") {
     const when = panels.find((x) => x.key === "when");
     const start = panels.find((x) => x.key === "start");
-    return /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("h1", null, copy.when?.title ?? "When can you work?"), /* @__PURE__ */ import_react16.default.createElement(Choice, { options: when?.options ?? [], value: a.when, onPick: (v) => set2("when", v) }), /* @__PURE__ */ import_react16.default.createElement("p", { className: "ob2-q" }, start?.question ?? "When could you start?"), /* @__PURE__ */ import_react16.default.createElement(Choice, { options: start?.options ?? [], value: a.start, onPick: (v) => set2("start", v) }), /* @__PURE__ */ import_react16.default.createElement(Next, { onClick: () => saveMany([["when", a.when], ["start", a.start]]), disabled: !a.when || !a.start }, "Next"));
+    return /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("h1", null, copy.when?.title ?? "When can you work?"), /* @__PURE__ */ import_react17.default.createElement(Choice, { options: when?.options ?? [], value: a.when, onPick: (v) => set2("when", v) }), /* @__PURE__ */ import_react17.default.createElement("p", { className: "ob2-q" }, start?.question ?? "When could you start?"), /* @__PURE__ */ import_react17.default.createElement(Choice, { options: start?.options ?? [], value: a.start, onPick: (v) => set2("start", v) }), /* @__PURE__ */ import_react17.default.createElement(Next, { onClick: () => saveMany([["when", a.when], ["start", a.start]]), disabled: !a.when || !a.start }, "Next"));
   }
   if (s === "doors") {
     const opts = flow.doors ?? [];
     const has = a.doors ?? [];
-    return /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("h1", null, copy.doors?.title ?? "Anything that opens doors?"), /* @__PURE__ */ import_react16.default.createElement("p", { className: "ob2-why" }, copy.doors?.why ?? "Optional. Some jobs need one of these."), /* @__PURE__ */ import_react16.default.createElement("div", { className: "ob2-chips wrap" }, opts.map((o) => /* @__PURE__ */ import_react16.default.createElement(import_framer_motion9.motion.button, { key: o.id, whileTap: { scale: 0.96 }, className: `ob2-chip ${has.includes(o.id) ? "on" : ""}`, onClick: () => set2("doors", has.includes(o.id) ? has.filter((x) => x !== o.id) : [...has, o.id]) }, o.name))), /* @__PURE__ */ import_react16.default.createElement(Next, { onClick: () => save("doors", has) }, has.length ? "Next" : "Skip"));
+    return /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("h1", null, copy.doors?.title ?? "Anything that opens doors?"), /* @__PURE__ */ import_react17.default.createElement("p", { className: "ob2-why" }, copy.doors?.why ?? "Optional. Some jobs need one of these."), /* @__PURE__ */ import_react17.default.createElement("div", { className: "ob2-chips wrap" }, opts.map((o) => /* @__PURE__ */ import_react17.default.createElement(import_framer_motion8.motion.button, { key: o.id, whileTap: { scale: 0.96 }, className: `ob2-chip ${has.includes(o.id) ? "on" : ""}`, onClick: () => set2("doors", has.includes(o.id) ? has.filter((x) => x !== o.id) : [...has, o.id]) }, o.name))), /* @__PURE__ */ import_react17.default.createElement(Next, { onClick: () => save("doors", has) }, has.length ? "Next" : "Skip"));
   }
   if (s === "understood") {
     const chosen = paths2.find((p) => p.id === a.path);
@@ -14882,15 +16132,15 @@ function Screen({ s, a, set: set2, save, saveOnly, saveMany, toggleWant, path, n
     ];
     const items = (view?.model?.items ?? []).filter((x) => /^(experience|education|project|achievement|skill)\//.test(x.id));
     if (items.length) rows.push([`From what you told me: ${items.length} things in your record`, "done"]);
-    return /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("h1", null, copy.understood?.title ?? "Here's what I understood."), /* @__PURE__ */ import_react16.default.createElement("div", { className: "ob2-rows" }, rows.map(([t, id], i) => /* @__PURE__ */ import_react16.default.createElement(import_framer_motion9.motion.div, { key: i, className: "ob2-row", initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, transition: { delay: i * 0.06 } }, /* @__PURE__ */ import_react16.default.createElement(Icon, { name: "check", size: 16 }), /* @__PURE__ */ import_react16.default.createElement("span", { className: "grow" }, t), /* @__PURE__ */ import_react16.default.createElement("button", { className: "st-btn", onClick: () => edit(id) }, "Edit")))), /* @__PURE__ */ import_react16.default.createElement(Next, { onClick: () => save("understood", true) }, "That's right"), error ? /* @__PURE__ */ import_react16.default.createElement("p", { className: "ob2-why", role: "alert" }, error) : null);
+    return /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("h1", null, copy.understood?.title ?? "Here's what I understood."), /* @__PURE__ */ import_react17.default.createElement("div", { className: "ob2-rows" }, rows.map(([t, id], i) => /* @__PURE__ */ import_react17.default.createElement(import_framer_motion8.motion.div, { key: i, className: "ob2-row", initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, transition: { delay: i * 0.06 } }, /* @__PURE__ */ import_react17.default.createElement(Icon, { name: "check", size: 16 }), /* @__PURE__ */ import_react17.default.createElement("span", { className: "grow" }, t), /* @__PURE__ */ import_react17.default.createElement("button", { className: "st-btn", onClick: () => edit(id) }, "Edit")))), /* @__PURE__ */ import_react17.default.createElement(Next, { onClick: () => save("understood", true) }, "That's right"), error ? /* @__PURE__ */ import_react17.default.createElement("p", { className: "ob2-why", role: "alert" }, error) : null);
   }
-  if (s === "may") return /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("h1", null, copy.may?.title ?? "I'll ask before I do anything."), /* @__PURE__ */ import_react16.default.createElement("p", { className: "ob2-lead" }, copy.may?.lead ?? "I won't send or apply for anything without your yes. You can let me do more later, on your profile."), /* @__PURE__ */ import_react16.default.createElement("div", { className: "ob2-rows" }, ["Apply for roles", "Message people", "Chase employers"].map((t, i) => /* @__PURE__ */ import_react16.default.createElement(import_framer_motion9.motion.div, { key: t, className: "ob2-row", initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, transition: { delay: i * 0.06 } }, /* @__PURE__ */ import_react16.default.createElement("span", { className: "grow" }, t), /* @__PURE__ */ import_react16.default.createElement("span", { className: "muted" }, "Ask me first")))), /* @__PURE__ */ import_react16.default.createElement(Next, { onClick: onFinish, disabled: busy }, busy ? "Finishing\u2026" : copy.may?.cta ?? "Finish setup"), error ? /* @__PURE__ */ import_react16.default.createElement("p", { className: "ob2-why", role: "alert" }, error) : null);
-  if (s === "email") return /* @__PURE__ */ import_react16.default.createElement(EmailStep, { mail: mail2, onConnect: onMailConnect, onLeave: onEmailLeave, onConnected: onEmailConnected });
+  if (s === "may") return /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("h1", null, copy.may?.title ?? "I'll ask before I do anything."), /* @__PURE__ */ import_react17.default.createElement("p", { className: "ob2-lead" }, copy.may?.lead ?? "I won't send or apply for anything without your yes. You can let me do more later, on your profile."), /* @__PURE__ */ import_react17.default.createElement("div", { className: "ob2-rows" }, ["Apply for roles", "Message people", "Chase employers"].map((t, i) => /* @__PURE__ */ import_react17.default.createElement(import_framer_motion8.motion.div, { key: t, className: "ob2-row", initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, transition: { delay: i * 0.06 } }, /* @__PURE__ */ import_react17.default.createElement("span", { className: "grow" }, t), /* @__PURE__ */ import_react17.default.createElement("span", { className: "muted" }, "Ask me first")))), /* @__PURE__ */ import_react17.default.createElement(Next, { onClick: onFinish, disabled: busy }, busy ? "Finishing\u2026" : copy.may?.cta ?? "Finish setup"), error ? /* @__PURE__ */ import_react17.default.createElement("p", { className: "ob2-why", role: "alert" }, error) : null);
+  if (s === "email") return /* @__PURE__ */ import_react17.default.createElement(EmailStep, { mail: mail2, onConnect: onMailConnect, onLeave: onEmailLeave, onConnected: onEmailConnected });
   return null;
 }
 
 // app/LiveThread.jsx
-var import_react17 = __toESM(require("react"), 1);
+var import_react18 = __toESM(require("react"), 1);
 
 // app/thread.js
 var WORDS = {
@@ -14933,7 +16183,7 @@ var WORDS = {
 };
 var human = (name) => String(name ?? "").replace(/^mcp__hj__/, "").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 var words = (name) => WORDS[name] ?? human(name) ?? "Worked";
-var textOf = (content) => (Array.isArray(content) ? content : []).map((b) => {
+var textOf2 = (content) => (Array.isArray(content) ? content : []).map((b) => {
   if (typeof b === "string") return b;
   if (!b || typeof b !== "object") return "";
   return b.kind === "text" || b.type === "text" ? String(b.text ?? "") : "";
@@ -14959,7 +16209,7 @@ function descriptionOf(args) {
 }
 var resultText = (root) => {
   if (!root || typeof root !== "object") return "";
-  return textOf(root.content ?? root.result?.content ?? root.result);
+  return textOf2(root.content ?? root.result?.content ?? root.result);
 };
 var shortSay = (text) => String(text ?? "").replace(/\n{3,}/g, "\n\n").trim();
 var VIEWS = /* @__PURE__ */ new Set(["deck", "role", "roles", "choice", "schedule"]);
@@ -15006,7 +16256,7 @@ function threadItems({ order = [], node = () => void 0, running = false, staticT
       turn = t;
     }
     if (n.kind === "user" || n.kind === "steering") {
-      const text = textOf(n.data?.content ?? n.data?.message?.content);
+      const text = textOf2(n.data?.content ?? n.data?.message?.content);
       if (text && !/\btodo_write\b/.test(text) && !/^(Pack|Find and check|Prepare|Read the material)\b/.test(text)) items.push({ kind: "you", text, copyText: text });
       continue;
     }
@@ -15015,7 +16265,7 @@ function threadItems({ order = [], node = () => void 0, running = false, staticT
     if (isAssistant) {
       const lists2 = [data.blocks, data.message?.blocks, data.message?.content, data.content];
       const blocks = lists2.find((x) => Array.isArray(x) && x.length) ?? [];
-      const text = textOf(blocks);
+      const text = textOf2(blocks);
       if (text) items.push(...deckParts(text).map((part) => ({ ...part, copyText: text })));
       continue;
     }
@@ -15060,7 +16310,7 @@ function LiveThread({ thread, browser = null, useChat, useSession, inputActions,
   const order = useChat ? useChat((s) => s.order) : [];
   const nodes = useChat ? useChat((s) => s.nodes) : null;
   const running = useSession ? useSession((s) => s.running) : false;
-  const items = (0, import_react17.useMemo)(() => {
+  const items = (0, import_react18.useMemo)(() => {
     try {
       return threadItems({ order, node: (key) => nodes?.get(key), running, staticThread: thread, deck: thread?.id === "today", browser });
     } catch {
@@ -15104,35 +16354,35 @@ function LiveThread({ thread, browser = null, useChat, useSession, inputActions,
     void call.then(() => onRefresh?.()).catch(() => {
     });
   };
-  return /* @__PURE__ */ import_react17.default.createElement(Thread, { thread: { ...thread ?? {}, items }, onSend, onCard, renderSlot });
+  return /* @__PURE__ */ import_react18.default.createElement(Thread, { thread: { ...thread ?? {}, items }, onSend, onCard, renderSlot });
 }
 
 // app/HaxApp.jsx
 var SEARCH = placeById("search");
 function HaxApp({ useTheme, useChat, useSession, inputActions, renderSlot, currentId, onSelect, onNew, selectPanel, useDocumentPortal, useDocumentViewport }) {
   const { data, error: readError } = useApp();
-  const [setup, setSetup] = (0, import_react18.useState)(void 0);
-  const [skipped, setSkipped] = (0, import_react18.useState)(false);
-  const [busy, setBusy] = (0, import_react18.useState)(false);
-  const [error, setError] = (0, import_react18.useState)(null);
-  const [walk, setWalk] = (0, import_react18.useState)(null);
-  const [answer2, setAnswer] = (0, import_react18.useState)("");
-  const [sent, setSent] = (0, import_react18.useState)(null);
-  const [browser, setBrowser] = (0, import_react18.useState)(null);
-  const routeKey = (0, import_react18.useSyncExternalStore)(placePaths.subscribe, () => `${placePaths.version("search")}|${placePaths.get("search")}`);
+  const [setup, setSetup] = (0, import_react19.useState)(void 0);
+  const [skipped, setSkipped] = (0, import_react19.useState)(false);
+  const [busy, setBusy] = (0, import_react19.useState)(false);
+  const [error, setError] = (0, import_react19.useState)(null);
+  const [walk, setWalk] = (0, import_react19.useState)(null);
+  const [answer2, setAnswer] = (0, import_react19.useState)("");
+  const [sent, setSent] = (0, import_react19.useState)(null);
+  const [browser, setBrowser] = (0, import_react19.useState)(null);
+  const routeKey = (0, import_react19.useSyncExternalStore)(placePaths.subscribe, () => `${placePaths.version("search")}|${placePaths.get("search")}`);
   const path = routeKey.slice(routeKey.indexOf("|") + 1);
-  const at = (0, import_react18.useSyncExternalStore)(placePaths.subscribe, () => placePaths.here("search"));
+  const at = (0, import_react19.useSyncExternalStore)(placePaths.subscribe, () => placePaths.here("search"));
   const role = at.startsWith("/t/") ? roles.find((r) => r.app_id === decodeURIComponent(at.slice(3))) : null;
   const crumb = role ? [role.company, role.role].filter(Boolean).join(", ") : null;
   const scheme = schemeOf(useTheme);
   const reload = () => appStore.reload();
-  (0, import_react18.useEffect)(() => {
+  (0, import_react19.useEffect)(() => {
     appStore.ensure().catch((e) => setError(String(e?.message ?? e)));
   }, []);
-  (0, import_react18.useEffect)(() => {
+  (0, import_react19.useEffect)(() => {
     if (data && setup === void 0) setSetup(data.onboarding ?? null);
   }, [data]);
-  (0, import_react18.useEffect)(() => {
+  (0, import_react19.useEffect)(() => {
     if (!currentId) {
       setBrowser(null);
       return void 0;
@@ -15263,41 +16513,41 @@ function HaxApp({ useTheme, useChat, useSession, inputActions, renderSlot, curre
       setBusy(false);
     }
   };
-  const frame = (children) => /* @__PURE__ */ import_react18.default.createElement(PlaceFrame, { place: SEARCH, useTheme, select: selectPanel, crumb, extra: /* @__PURE__ */ import_react18.default.createElement(BrowserChip, { browser }), useDocumentPortal, useDocumentViewport }, children);
-  if (!data && (readError || error)) return frame(/* @__PURE__ */ import_react18.default.createElement("p", { className: "hx-place-note", role: "alert" }, readError || error));
-  if (setup === void 0 || !data) return frame(/* @__PURE__ */ import_react18.default.createElement(Loading, null));
-  if (setup && setup.state !== "done" && !skipped) return frame(/* @__PURE__ */ import_react18.default.createElement(Welcome, { theme: scheme, view: setup, onAnswer: saveAnswer, onFinish: finish, onSkip: () => setSkipped(true), busy, error, onUpload: uploadDoc, onStartRead: startRead, mail: data?.mail ?? null, onMailConnect: connectMail }));
+  const frame = (children) => /* @__PURE__ */ import_react19.default.createElement(PlaceFrame, { place: SEARCH, useTheme, select: selectPanel, crumb, extra: /* @__PURE__ */ import_react19.default.createElement(BrowserChip, { browser }), useDocumentPortal, useDocumentViewport }, children);
+  if (!data && (readError || error)) return frame(/* @__PURE__ */ import_react19.default.createElement("p", { className: "hx-place-note", role: "alert" }, readError || error));
+  if (setup === void 0 || !data) return frame(/* @__PURE__ */ import_react19.default.createElement(Loading, null));
+  if (setup && setup.state !== "done" && !skipped) return frame(/* @__PURE__ */ import_react19.default.createElement(Welcome, { theme: scheme, view: setup, onAnswer: saveAnswer, onFinish: finish, onSkip: () => setSkipped(true), busy, error, onUpload: uploadDoc, onStartRead: startRead, mail: data?.mail ?? null, onMailConnect: connectMail }));
   return frame(
-    /* @__PURE__ */ import_react18.default.createElement(import_react18.default.Fragment, null, /* @__PURE__ */ import_react18.default.createElement(ThreadRender.Provider, { value: (thread) => /* @__PURE__ */ import_react18.default.createElement(LiveThread, { thread, browser, useChat, useSession, inputActions, renderSlot, onRefresh: reload, onWalk: walkThrough }) }, /* @__PURE__ */ import_react18.default.createElement(MemoryRouter, { key: routeKey, initialEntries: [path] }, /* @__PURE__ */ import_react18.default.createElement(Follow, { place: SEARCH, select: selectPanel }), /* @__PURE__ */ import_react18.default.createElement(Routes, null, /* @__PURE__ */ import_react18.default.createElement(Route, { path: "/", element: /* @__PURE__ */ import_react18.default.createElement(TodayPage, null) }), /* @__PURE__ */ import_react18.default.createElement(Route, { path: "/t/:id", element: /* @__PURE__ */ import_react18.default.createElement(RolePage, null) }), /* @__PURE__ */ import_react18.default.createElement(Route, { path: "*", element: null })))), sent ? /* @__PURE__ */ import_react18.default.createElement("div", { className: "hx-toast", role: "status" }, /* @__PURE__ */ import_react18.default.createElement("span", { className: "grow" }, "Sent to ", sent.company, ". Hax is watching for a reply."), /* @__PURE__ */ import_react18.default.createElement("button", { className: "link", onClick: () => setSent(null) }, "Close")) : null, walk ? /* @__PURE__ */ import_react18.default.createElement("div", { className: "hx-walk-scrim", onClick: () => setWalk(null) }, /* @__PURE__ */ import_react18.default.createElement("div", { className: "hx-walk", role: "dialog", "aria-modal": "true", "aria-label": "Your application", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ import_react18.default.createElement("div", { className: "hx-walk-head" }, /* @__PURE__ */ import_react18.default.createElement("span", { className: "hx-walk-kicker" }, "Your application"), /* @__PURE__ */ import_react18.default.createElement("button", { className: "hx-icon-btn", "aria-label": "Close", onClick: () => setWalk(null) }, "\u2715")), /* @__PURE__ */ import_react18.default.createElement("h2", null, walk.company), /* @__PURE__ */ import_react18.default.createElement("p", { className: "muted" }, walk.role), needs?.card ? /* @__PURE__ */ import_react18.default.createElement("div", { className: "hx-walk-ask" }, /* @__PURE__ */ import_react18.default.createElement("label", { htmlFor: "hx-walk-answer" }, needs.card.question), /* @__PURE__ */ import_react18.default.createElement("textarea", { id: "hx-walk-answer", rows: 3, value: answer2, onChange: (e) => setAnswer(e.target.value), placeholder: "In your own words", autoFocus: true }), /* @__PURE__ */ import_react18.default.createElement("button", { className: "btn primary", onClick: answerNeed, disabled: !answer2.trim() }, "Save this answer")) : /* @__PURE__ */ import_react18.default.createElement("p", null, "Nothing else is missing right now. Hax is filling what your record knows."), (people ?? []).filter((p) => p.company === walk.company).slice(0, 2).map((p) => /* @__PURE__ */ import_react18.default.createElement("p", { key: p.id, className: "hx-walk-note" }, "Contact: ", p.name, p.role ? `, ${p.role}` : "")), /* @__PURE__ */ import_react18.default.createElement("p", { className: "hx-walk-note" }, "The application is open in a new tab. Hax will stop and ask you here, or in its chat, for every field your record cannot answer. Nothing is sent until you press Submit yourself."), /* @__PURE__ */ import_react18.default.createElement("div", { className: "row", style: { gap: 8, marginTop: 12, flexWrap: "wrap" } }, /* @__PURE__ */ import_react18.default.createElement("button", { className: "btn", onClick: () => {
+    /* @__PURE__ */ import_react19.default.createElement(import_react19.default.Fragment, null, /* @__PURE__ */ import_react19.default.createElement(ThreadRender.Provider, { value: (thread) => /* @__PURE__ */ import_react19.default.createElement(LiveThread, { thread, browser, useChat, useSession, inputActions, renderSlot, onRefresh: reload, onWalk: walkThrough }) }, /* @__PURE__ */ import_react19.default.createElement(MemoryRouter, { key: routeKey, initialEntries: [path] }, /* @__PURE__ */ import_react19.default.createElement(Follow, { place: SEARCH, select: selectPanel }), /* @__PURE__ */ import_react19.default.createElement(Routes, null, /* @__PURE__ */ import_react19.default.createElement(Route, { path: "/", element: /* @__PURE__ */ import_react19.default.createElement(TodayPage, null) }), /* @__PURE__ */ import_react19.default.createElement(Route, { path: "/t/:id", element: /* @__PURE__ */ import_react19.default.createElement(RolePage, null) }), /* @__PURE__ */ import_react19.default.createElement(Route, { path: "*", element: null })))), sent ? /* @__PURE__ */ import_react19.default.createElement("div", { className: "hx-toast", role: "status" }, /* @__PURE__ */ import_react19.default.createElement("span", { className: "grow" }, "Sent to ", sent.company, ". Hax is watching for a reply."), /* @__PURE__ */ import_react19.default.createElement("button", { className: "link", onClick: () => setSent(null) }, "Close")) : null, walk ? /* @__PURE__ */ import_react19.default.createElement("div", { className: "hx-walk-scrim", onClick: () => setWalk(null) }, /* @__PURE__ */ import_react19.default.createElement("div", { className: "hx-walk", role: "dialog", "aria-modal": "true", "aria-label": "Your application", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ import_react19.default.createElement("div", { className: "hx-walk-head" }, /* @__PURE__ */ import_react19.default.createElement("span", { className: "hx-walk-kicker" }, "Your application"), /* @__PURE__ */ import_react19.default.createElement("button", { className: "hx-icon-btn", "aria-label": "Close", onClick: () => setWalk(null) }, "\u2715")), /* @__PURE__ */ import_react19.default.createElement("h2", null, walk.company), /* @__PURE__ */ import_react19.default.createElement("p", { className: "muted" }, walk.role), needs?.card ? /* @__PURE__ */ import_react19.default.createElement("div", { className: "hx-walk-ask" }, /* @__PURE__ */ import_react19.default.createElement("label", { htmlFor: "hx-walk-answer" }, needs.card.question), /* @__PURE__ */ import_react19.default.createElement("textarea", { id: "hx-walk-answer", rows: 3, value: answer2, onChange: (e) => setAnswer(e.target.value), placeholder: "In your own words", autoFocus: true }), /* @__PURE__ */ import_react19.default.createElement("button", { className: "btn primary", onClick: answerNeed, disabled: !answer2.trim() }, "Save this answer")) : /* @__PURE__ */ import_react19.default.createElement("p", null, "Nothing else is missing right now. Hax is filling what your record knows."), (people ?? []).filter((p) => p.company === walk.company).slice(0, 2).map((p) => /* @__PURE__ */ import_react19.default.createElement("p", { key: p.id, className: "hx-walk-note" }, "Contact: ", p.name, p.role ? `, ${p.role}` : "")), /* @__PURE__ */ import_react19.default.createElement("p", { className: "hx-walk-note" }, "The application is open in a new tab. Hax will stop and ask you here, or in its chat, for every field your record cannot answer. Nothing is sent until you press Submit yourself."), /* @__PURE__ */ import_react19.default.createElement("div", { className: "row", style: { gap: 8, marginTop: 12, flexWrap: "wrap" } }, /* @__PURE__ */ import_react19.default.createElement("button", { className: "btn", onClick: () => {
       if (walk.sessionId) onSelect?.(walk.sessionId);
       setWalk(null);
-    } }, "Open Hax's chat"), /* @__PURE__ */ import_react18.default.createElement("button", { className: "btn quiet", onClick: () => setWalk(null) }, "Close"), /* @__PURE__ */ import_react18.default.createElement("button", { className: "btn primary", onClick: markSent }, "I sent it")))) : null, error ? /* @__PURE__ */ import_react18.default.createElement("p", { className: "hx-app-error", role: "alert" }, error) : null)
+    } }, "Open Hax's chat"), /* @__PURE__ */ import_react19.default.createElement("button", { className: "btn quiet", onClick: () => setWalk(null) }, "Close"), /* @__PURE__ */ import_react19.default.createElement("button", { className: "btn primary", onClick: markSent }, "I sent it")))) : null, error ? /* @__PURE__ */ import_react19.default.createElement("p", { className: "hx-app-error", role: "alert" }, error) : null)
   );
 }
 function BrowserChip({ browser }) {
   if (!browser?.active) return null;
   const doing = browser.status === "working" ? browser.action?.label : browser.status === "waiting" ? "Waiting for you" : browser.status === "blocked" || browser.status === "stopped" ? "Stopped" : "Idle";
-  return /* @__PURE__ */ import_react18.default.createElement("span", { className: `hx-browser-chip ${browser.status}`, title: `${browser.host || "Browser"}: ${browser.action?.label || "working"}` }, /* @__PURE__ */ import_react18.default.createElement("span", { className: "dot" }), /* @__PURE__ */ import_react18.default.createElement("span", { className: "hx-browser-chip-host" }, browser.host || "Browser"), /* @__PURE__ */ import_react18.default.createElement("span", { className: "hx-browser-chip-action" }, doing));
+  return /* @__PURE__ */ import_react19.default.createElement("span", { className: `hx-browser-chip ${browser.status}`, title: `${browser.host || "Browser"}: ${browser.action?.label || "working"}` }, /* @__PURE__ */ import_react19.default.createElement("span", { className: "dot" }), /* @__PURE__ */ import_react19.default.createElement("span", { className: "hx-browser-chip-host" }, browser.host || "Browser"), /* @__PURE__ */ import_react19.default.createElement("span", { className: "hx-browser-chip-action" }, doing));
 }
 function Loading() {
-  return /* @__PURE__ */ import_react18.default.createElement("div", { className: "hx-loading" }, /* @__PURE__ */ import_react18.default.createElement("span", { className: "hx-pulse" }), /* @__PURE__ */ import_react18.default.createElement("span", null, "Reading your search\u2026"));
+  return /* @__PURE__ */ import_react19.default.createElement("div", { className: "hx-loading" }, /* @__PURE__ */ import_react19.default.createElement("span", { className: "hx-pulse" }), /* @__PURE__ */ import_react19.default.createElement("span", null, "Reading your search\u2026"));
 }
 
 // app/Morning.jsx
-var import_react19 = __toESM(require("react"), 1);
+var import_react20 = __toESM(require("react"), 1);
 
 // app/morning.js
 var MORNING_KIND = "haxjobs-morning";
 var MORNING_EVENT = "haxjobs/morning";
 var MORNING_OPEN_EVENT = "haxjobs:open-foryou";
-var asList2 = (value) => Array.isArray(value) ? value : [];
+var asList3 = (value) => Array.isArray(value) ? value : [];
 var asText = (value) => typeof value === "string" ? value.trim() : "";
 var asCount = (value) => typeof value === "number" && Number.isFinite(value) ? value : 0;
 var maybeCount = (value) => typeof value === "number" && Number.isFinite(value) ? value : null;
 function shapeMorning(read3) {
   const source = read3 && typeof read3 === "object" && !Array.isArray(read3) ? read3 : {};
   const cameRaw = source.came_in && typeof source.came_in === "object" && !Array.isArray(source.came_in) ? source.came_in : {};
-  const replies = asList2(cameRaw.replies).filter((r) => r && typeof r === "object").map((r) => ({
+  const replies = asList3(cameRaw.replies).filter((r) => r && typeof r === "object").map((r) => ({
     app_id: typeof r.app_id === "string" ? r.app_id : null,
     company: asText(r.company),
     kind: asText(r.kind),
@@ -15311,7 +16561,7 @@ function shapeMorning(read3) {
     replies,
     has: [cameRaw.found, cameRaw.worth_it, cameRaw.put_aside].some((v) => typeof v === "number" && Number.isFinite(v)) || replies.length > 0
   };
-  const items = asList2(source.did).filter((d) => d && typeof d === "object" && asText(d.text)).map((d) => ({
+  const items = asList3(source.did).filter((d) => d && typeof d === "object" && asText(d.text)).map((d) => ({
     text: asText(d.text),
     go: d.go && typeof d.go === "object" && !Array.isArray(d.go) ? d.go : null
   }));
@@ -15320,7 +16570,7 @@ function shapeMorning(read3) {
     long: items.length > 3 || items.reduce((n, d) => n + d.text.length, 0) > 280,
     foldLabel: "What I did"
   };
-  const needs2 = asList2(source.needs).filter((n) => n && typeof n === "object" && typeof n.id === "string" && n.id).map((n) => ({
+  const needs2 = asList3(source.needs).filter((n) => n && typeof n === "object" && typeof n.id === "string" && n.id).map((n) => ({
     id: n.id,
     title: asText(n.title) || n.id,
     state: asText(n.state),
@@ -15399,9 +16649,9 @@ function openForYou() {
 function MorningNode({ node, useTheme }) {
   const id = typeof node?.data?.id === "string" ? node.data.id : "";
   const theme = schemeOf(useTheme);
-  const [state2, setState] = (0, import_react19.useState)({ status: "loading", data: null, error: null });
-  const [didOpen, setDidOpen] = (0, import_react19.useState)(false);
-  (0, import_react19.useEffect)(() => {
+  const [state2, setState] = (0, import_react20.useState)({ status: "loading", data: null, error: null });
+  const [didOpen, setDidOpen] = (0, import_react20.useState)(false);
+  (0, import_react20.useEffect)(() => {
     setDidOpen(false);
     if (!id) {
       setState({ status: "error", data: null, error: "This morning has no day id." });
@@ -15437,12 +16687,12 @@ function MorningNode({ node, useTheme }) {
     };
   }, [id]);
   const shaped = state2.data;
-  const head = /* @__PURE__ */ import_react19.default.createElement("header", { className: "hx-morning-head" }, /* @__PURE__ */ import_react19.default.createElement("h3", null, "Morning"), /* @__PURE__ */ import_react19.default.createElement("time", { dateTime: id || void 0 }, id, shaped?.when ? `, ${shaped.when}` : ""));
+  const head = /* @__PURE__ */ import_react20.default.createElement("header", { className: "hx-morning-head" }, /* @__PURE__ */ import_react20.default.createElement("h3", null, "Morning"), /* @__PURE__ */ import_react20.default.createElement("time", { dateTime: id || void 0 }, id, shaped?.when ? `, ${shaped.when}` : ""));
   if (state2.status === "error") {
-    return /* @__PURE__ */ import_react19.default.createElement("section", { className: "hx-morning", "data-theme": theme, "aria-label": "Morning" }, /* @__PURE__ */ import_react19.default.createElement("style", null, import_morning2.default), head, /* @__PURE__ */ import_react19.default.createElement("p", { className: "hx-morning-error", role: "alert" }, state2.error || "The morning could not be read."));
+    return /* @__PURE__ */ import_react20.default.createElement("section", { className: "hx-morning", "data-theme": theme, "aria-label": "Morning" }, /* @__PURE__ */ import_react20.default.createElement("style", null, import_morning2.default), head, /* @__PURE__ */ import_react20.default.createElement("p", { className: "hx-morning-error", role: "alert" }, state2.error || "The morning could not be read."));
   }
   if (state2.status === "loading" || !shaped) {
-    return /* @__PURE__ */ import_react19.default.createElement("section", { className: "hx-morning", "data-theme": theme, "aria-label": "Morning" }, /* @__PURE__ */ import_react19.default.createElement("style", null, import_morning2.default), head, /* @__PURE__ */ import_react19.default.createElement("p", { className: "hx-morning-note", role: "status" }, "Reading the morning\u2026"));
+    return /* @__PURE__ */ import_react20.default.createElement("section", { className: "hx-morning", "data-theme": theme, "aria-label": "Morning" }, /* @__PURE__ */ import_react20.default.createElement("style", null, import_morning2.default), head, /* @__PURE__ */ import_react20.default.createElement("p", { className: "hx-morning-note", role: "status" }, "Reading the morning\u2026"));
   }
   const needs2 = shaped.needs;
   const counts2 = [
@@ -15455,11 +16705,11 @@ function MorningNode({ node, useTheme }) {
     ["Replied", shaped.standing.replied],
     ["To send", shaped.standing.to_send]
   ].filter(([, value]) => value !== null);
-  return /* @__PURE__ */ import_react19.default.createElement("section", { className: "hx-morning", "data-theme": theme, "aria-label": "Morning" }, /* @__PURE__ */ import_react19.default.createElement("style", null, import_morning2.default), head, shaped.text ? /* @__PURE__ */ import_react19.default.createElement("p", { className: "hx-morning-text" }, shaped.text) : null, shaped.came_in.has ? /* @__PURE__ */ import_react19.default.createElement("section", { className: "hx-morning-sec", "aria-label": "Came in" }, /* @__PURE__ */ import_react19.default.createElement("h4", null, "Came in"), /* @__PURE__ */ import_react19.default.createElement("dl", { className: "hx-morning-counts" }, counts2.map(([label, value]) => /* @__PURE__ */ import_react19.default.createElement("div", { key: label }, /* @__PURE__ */ import_react19.default.createElement("dt", null, label), /* @__PURE__ */ import_react19.default.createElement("dd", null, value)))), shaped.came_in.replies.length ? /* @__PURE__ */ import_react19.default.createElement("ul", { className: "hx-morning-list" }, shaped.came_in.replies.map((reply, i) => /* @__PURE__ */ import_react19.default.createElement("li", { key: `${reply.app_id ?? "reply"}-${i}` }, reply.kind_label ? /* @__PURE__ */ import_react19.default.createElement("span", { className: "hx-morning-kind" }, reply.kind_label) : null, /* @__PURE__ */ import_react19.default.createElement("span", { className: "hx-morning-reply" }, reply.text || reply.company)))) : null) : null, shaped.did.items.length ? /* @__PURE__ */ import_react19.default.createElement("section", { className: "hx-morning-sec", "aria-label": "What I did" }, shaped.did.long ? /* @__PURE__ */ import_react19.default.createElement("button", { type: "button", className: "hx-morning-fold", "aria-expanded": didOpen, onClick: () => setDidOpen((v) => !v) }, /* @__PURE__ */ import_react19.default.createElement("span", { className: "hx-morning-fold-mark", "aria-hidden": "true" }, didOpen ? "\u25BE" : "\u25B8"), /* @__PURE__ */ import_react19.default.createElement("span", null, shaped.did.foldLabel)) : /* @__PURE__ */ import_react19.default.createElement("h4", null, shaped.did.foldLabel), !shaped.did.long || didOpen ? /* @__PURE__ */ import_react19.default.createElement("ul", { className: "hx-morning-list" }, shaped.did.items.map((item, i) => /* @__PURE__ */ import_react19.default.createElement("li", { key: `did-${i}` }, /* @__PURE__ */ import_react19.default.createElement("span", { className: "hx-morning-did-text" }, item.text)))) : null) : null, needs2.length ? /* @__PURE__ */ import_react19.default.createElement("section", { className: "hx-morning-sec", "aria-label": "Needs you" }, /* @__PURE__ */ import_react19.default.createElement("h4", null, "Needs you"), /* @__PURE__ */ import_react19.default.createElement("ul", { className: "hx-morning-list" }, needs2.map((need) => /* @__PURE__ */ import_react19.default.createElement("li", { key: need.id, className: `hx-morning-need${need.settled ? " is-settled" : ""}` }, /* @__PURE__ */ import_react19.default.createElement("span", { className: "hx-morning-need-title" }, need.title), need.settled ? /* @__PURE__ */ import_react19.default.createElement("span", { className: "hx-morning-need-state" }, "Settled", need.settled_by ? ` by ${need.settled_by}` : "", need.settled_when ? `, ${need.settled_when}` : "") : /* @__PURE__ */ import_react19.default.createElement("button", { type: "button", className: "hx-morning-link", onClick: openForYou }, "For you"))))) : null, standing.length ? /* @__PURE__ */ import_react19.default.createElement("section", { className: "hx-morning-sec", "aria-label": "Standing" }, /* @__PURE__ */ import_react19.default.createElement("h4", null, "Standing"), /* @__PURE__ */ import_react19.default.createElement("div", { className: "hx-morning-standing" }, standing.map(([label, value]) => /* @__PURE__ */ import_react19.default.createElement("span", { key: label }, label, " ", /* @__PURE__ */ import_react19.default.createElement("strong", null, value))))) : null, shaped.summary && shaped.summary !== shaped.text ? /* @__PURE__ */ import_react19.default.createElement("p", { className: "hx-morning-summary" }, shaped.summary) : null);
+  return /* @__PURE__ */ import_react20.default.createElement("section", { className: "hx-morning", "data-theme": theme, "aria-label": "Morning" }, /* @__PURE__ */ import_react20.default.createElement("style", null, import_morning2.default), head, shaped.text ? /* @__PURE__ */ import_react20.default.createElement("p", { className: "hx-morning-text" }, shaped.text) : null, shaped.came_in.has ? /* @__PURE__ */ import_react20.default.createElement("section", { className: "hx-morning-sec", "aria-label": "Came in" }, /* @__PURE__ */ import_react20.default.createElement("h4", null, "Came in"), /* @__PURE__ */ import_react20.default.createElement("dl", { className: "hx-morning-counts" }, counts2.map(([label, value]) => /* @__PURE__ */ import_react20.default.createElement("div", { key: label }, /* @__PURE__ */ import_react20.default.createElement("dt", null, label), /* @__PURE__ */ import_react20.default.createElement("dd", null, value)))), shaped.came_in.replies.length ? /* @__PURE__ */ import_react20.default.createElement("ul", { className: "hx-morning-list" }, shaped.came_in.replies.map((reply, i) => /* @__PURE__ */ import_react20.default.createElement("li", { key: `${reply.app_id ?? "reply"}-${i}` }, reply.kind_label ? /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-morning-kind" }, reply.kind_label) : null, /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-morning-reply" }, reply.text || reply.company)))) : null) : null, shaped.did.items.length ? /* @__PURE__ */ import_react20.default.createElement("section", { className: "hx-morning-sec", "aria-label": "What I did" }, shaped.did.long ? /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", className: "hx-morning-fold", "aria-expanded": didOpen, onClick: () => setDidOpen((v) => !v) }, /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-morning-fold-mark", "aria-hidden": "true" }, didOpen ? "\u25BE" : "\u25B8"), /* @__PURE__ */ import_react20.default.createElement("span", null, shaped.did.foldLabel)) : /* @__PURE__ */ import_react20.default.createElement("h4", null, shaped.did.foldLabel), !shaped.did.long || didOpen ? /* @__PURE__ */ import_react20.default.createElement("ul", { className: "hx-morning-list" }, shaped.did.items.map((item, i) => /* @__PURE__ */ import_react20.default.createElement("li", { key: `did-${i}` }, /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-morning-did-text" }, item.text)))) : null) : null, needs2.length ? /* @__PURE__ */ import_react20.default.createElement("section", { className: "hx-morning-sec", "aria-label": "Needs you" }, /* @__PURE__ */ import_react20.default.createElement("h4", null, "Needs you"), /* @__PURE__ */ import_react20.default.createElement("ul", { className: "hx-morning-list" }, needs2.map((need) => /* @__PURE__ */ import_react20.default.createElement("li", { key: need.id, className: `hx-morning-need${need.settled ? " is-settled" : ""}` }, /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-morning-need-title" }, need.title), need.settled ? /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-morning-need-state" }, "Settled", need.settled_by ? ` by ${need.settled_by}` : "", need.settled_when ? `, ${need.settled_when}` : "") : /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", className: "hx-morning-link", onClick: openForYou }, "For you"))))) : null, standing.length ? /* @__PURE__ */ import_react20.default.createElement("section", { className: "hx-morning-sec", "aria-label": "Standing" }, /* @__PURE__ */ import_react20.default.createElement("h4", null, "Standing"), /* @__PURE__ */ import_react20.default.createElement("div", { className: "hx-morning-standing" }, standing.map(([label, value]) => /* @__PURE__ */ import_react20.default.createElement("span", { key: label }, label, " ", /* @__PURE__ */ import_react20.default.createElement("strong", null, value))))) : null, shaped.summary && shaped.summary !== shaped.text ? /* @__PURE__ */ import_react20.default.createElement("p", { className: "hx-morning-summary" }, shaped.summary) : null);
 }
 
 // app/Run.jsx
-var import_react20 = __toESM(require("react"), 1);
+var import_react21 = __toESM(require("react"), 1);
 
 // app/atwork.js
 var AT_WORK_LIMIT = 8;
@@ -16259,7 +17509,7 @@ function firstLine(text, max = FAIL_MAX) {
 }
 function useRoles() {
   useApp();
-  (0, import_react20.useEffect)(() => {
+  (0, import_react21.useEffect)(() => {
     Promise.resolve(appStore.ensure()).catch(() => {
     });
   }, []);
@@ -16282,9 +17532,9 @@ function RunHeader({ sessionId, useSessions, useSessionStatus, useProjection, us
   const appRoles = useRoles();
   const role = roleOfTask(task, appRoles);
   const model = runHeaderModel({ task, summary, status, role });
-  const [stopping, setStopping] = (0, import_react20.useState)(false);
-  const [stopError, setStopError] = (0, import_react20.useState)(null);
-  (0, import_react20.useEffect)(() => {
+  const [stopping, setStopping] = (0, import_react21.useState)(false);
+  const [stopError, setStopError] = (0, import_react21.useState)(null);
+  (0, import_react21.useEffect)(() => {
     if (model?.state === "running" && model?.canStop !== false) return;
     setStopping(false);
     setStopError(null);
@@ -16313,7 +17563,7 @@ function RunHeader({ sessionId, useSessions, useSessionStatus, useProjection, us
       setStopping(false);
     }
   };
-  return /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-run-head", "data-theme": theme, "data-state": model.state, "data-tone": model.tone || void 0, "aria-label": label }, /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-run-status" }, /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-run-dot", "aria-hidden": "true" }), /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-run-state" }, statusWord)), showName ? /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-run-name" }, model.name) : null, model.job ? /* @__PURE__ */ import_react20.default.createElement(
+  return /* @__PURE__ */ import_react21.default.createElement("span", { className: "hx-run-head", "data-theme": theme, "data-state": model.state, "data-tone": model.tone || void 0, "aria-label": label }, /* @__PURE__ */ import_react21.default.createElement("span", { className: "hx-run-status" }, /* @__PURE__ */ import_react21.default.createElement("span", { className: "hx-run-dot", "aria-hidden": "true" }), /* @__PURE__ */ import_react21.default.createElement("span", { className: "hx-run-state" }, statusWord)), showName ? /* @__PURE__ */ import_react21.default.createElement("span", { className: "hx-run-name" }, model.name) : null, model.job ? /* @__PURE__ */ import_react21.default.createElement(
     "button",
     {
       type: "button",
@@ -16325,7 +17575,7 @@ function RunHeader({ sessionId, useSessions, useSessionStatus, useProjection, us
       }
     },
     model.job.label
-  ) : null, model.canStop ? /* @__PURE__ */ import_react20.default.createElement(
+  ) : null, model.canStop ? /* @__PURE__ */ import_react21.default.createElement(
     "button",
     {
       type: "button",
@@ -16335,7 +17585,7 @@ function RunHeader({ sessionId, useSessions, useSessionStatus, useProjection, us
       onClick: onStop
     },
     stopping ? "Stopping\u2026" : "Stop"
-  ) : null, stopError ? /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-run-error", role: "alert" }, stopError) : null);
+  ) : null, stopError ? /* @__PURE__ */ import_react21.default.createElement("span", { className: "hx-run-error", role: "alert" }, stopError) : null);
 }
 function ToolRowView({ phase, block, toolName, callId, inspect, useDisclosure, useTheme }) {
   const theme = schemeOf(useTheme);
@@ -16361,7 +17611,7 @@ function ToolRowView({ phase, block, toolName, callId, inspect, useDisclosure, u
   const stateText = working ? "Working" : failed ? `Failed: ${errorLine}` : stopped ? "Stopped" : "";
   const rawText = typeof raw === "string" ? raw : raw && typeof raw === "object" ? JSON.stringify(raw, null, 2) : "";
   const outText = typeof out === "string" ? out : out && typeof out === "object" ? JSON.stringify(out, null, 2) : "";
-  return /* @__PURE__ */ import_react20.default.createElement("div", { className: "hx-tool", "data-theme": theme, "data-state": rowState, "data-tool": toolName || void 0, "data-write": words2?.write ? "true" : void 0 }, /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", className: "hx-tool-row", "aria-expanded": expanded, onClick: toggle }, /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-tool-lead", "aria-hidden": "true" }, /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-tool-dot" })), /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-tool-say" }, say), rehearsal ? /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-tool-tag", title: "A rehearsal: nothing changed" }, "Rehearsal") : null, stateText ? /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-tool-state" }, stateText) : null, /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-tool-chev", "aria-hidden": "true" }, "\u203A")), expanded ? /* @__PURE__ */ import_react20.default.createElement("div", { className: "hx-tool-body" }, rawText ? /* @__PURE__ */ import_react20.default.createElement("div", { className: "hx-tool-sec" }, /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-tool-label" }, "Call"), /* @__PURE__ */ import_react20.default.createElement("pre", { className: "hx-tool-pre" }, clip2(rawText, RAW_MAX))) : null, outText ? /* @__PURE__ */ import_react20.default.createElement("div", { className: "hx-tool-sec" }, /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-tool-label" }, "Result"), /* @__PURE__ */ import_react20.default.createElement("pre", { className: "hx-tool-pre" }, clip2(outText, RESULT_MAX))) : null, typeof inspect === "function" ? /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", className: "hx-tool-inspect", onClick: () => inspect() }, "Open the full trace") : null) : null);
+  return /* @__PURE__ */ import_react21.default.createElement("div", { className: "hx-tool", "data-theme": theme, "data-state": rowState, "data-tool": toolName || void 0, "data-write": words2?.write ? "true" : void 0 }, /* @__PURE__ */ import_react21.default.createElement("button", { type: "button", className: "hx-tool-row", "aria-expanded": expanded, onClick: toggle }, /* @__PURE__ */ import_react21.default.createElement("span", { className: "hx-tool-lead", "aria-hidden": "true" }, /* @__PURE__ */ import_react21.default.createElement("span", { className: "hx-tool-dot" })), /* @__PURE__ */ import_react21.default.createElement("span", { className: "hx-tool-say" }, say), rehearsal ? /* @__PURE__ */ import_react21.default.createElement("span", { className: "hx-tool-tag", title: "A rehearsal: nothing changed" }, "Rehearsal") : null, stateText ? /* @__PURE__ */ import_react21.default.createElement("span", { className: "hx-tool-state" }, stateText) : null, /* @__PURE__ */ import_react21.default.createElement("span", { className: "hx-tool-chev", "aria-hidden": "true" }, "\u203A")), expanded ? /* @__PURE__ */ import_react21.default.createElement("div", { className: "hx-tool-body" }, rawText ? /* @__PURE__ */ import_react21.default.createElement("div", { className: "hx-tool-sec" }, /* @__PURE__ */ import_react21.default.createElement("span", { className: "hx-tool-label" }, "Call"), /* @__PURE__ */ import_react21.default.createElement("pre", { className: "hx-tool-pre" }, clip2(rawText, RAW_MAX))) : null, outText ? /* @__PURE__ */ import_react21.default.createElement("div", { className: "hx-tool-sec" }, /* @__PURE__ */ import_react21.default.createElement("span", { className: "hx-tool-label" }, "Result"), /* @__PURE__ */ import_react21.default.createElement("pre", { className: "hx-tool-pre" }, clip2(outText, RESULT_MAX))) : null, typeof inspect === "function" ? /* @__PURE__ */ import_react21.default.createElement("button", { type: "button", className: "hx-tool-inspect", onClick: () => inspect() }, "Open the full trace") : null) : null);
 }
 function Receipt({ turn, useProjection, useTheme }) {
   const theme = schemeOf(useTheme);
@@ -16391,23 +17641,23 @@ function Receipt({ turn, useProjection, useTheme }) {
     } catch {
     }
   };
-  return /* @__PURE__ */ import_react20.default.createElement("section", { className: "hx-receipt", "data-theme": theme, role: "note", "aria-label": "What changed and what is waiting" }, lines2.length ? /* @__PURE__ */ import_react20.default.createElement("div", { className: "hx-receipt-sec" }, /* @__PURE__ */ import_react20.default.createElement("h4", { className: "hx-receipt-title" }, "Changed in your search"), /* @__PURE__ */ import_react20.default.createElement("ul", { className: "hx-receipt-list" }, lines2.map((line, i) => /* @__PURE__ */ import_react20.default.createElement("li", { key: `${line.app_id ?? "line"}-${i}`, className: "hx-receipt-line" }, /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-receipt-say" }, line.say))))) : null, waiting.length ? /* @__PURE__ */ import_react20.default.createElement("div", { className: "hx-receipt-sec" }, /* @__PURE__ */ import_react20.default.createElement("h4", { className: "hx-receipt-title" }, "Waiting on you"), /* @__PURE__ */ import_react20.default.createElement("ul", { className: "hx-receipt-list" }, waiting.map((item, i) => /* @__PURE__ */ import_react20.default.createElement("li", { key: item.callId ?? `wait-${i}`, className: "hx-receipt-wait" }, /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-receipt-say" }, item.text), item.forYou ? /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", className: "hx-receipt-btn", onClick: openForYou2 }, "For you") : /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-receipt-hint" }, "Answer in the run"))))) : null);
+  return /* @__PURE__ */ import_react21.default.createElement("section", { className: "hx-receipt", "data-theme": theme, role: "note", "aria-label": "What changed and what is waiting" }, lines2.length ? /* @__PURE__ */ import_react21.default.createElement("div", { className: "hx-receipt-sec" }, /* @__PURE__ */ import_react21.default.createElement("h4", { className: "hx-receipt-title" }, "Changed in your search"), /* @__PURE__ */ import_react21.default.createElement("ul", { className: "hx-receipt-list" }, lines2.map((line, i) => /* @__PURE__ */ import_react21.default.createElement("li", { key: `${line.app_id ?? "line"}-${i}`, className: "hx-receipt-line" }, /* @__PURE__ */ import_react21.default.createElement("span", { className: "hx-receipt-say" }, line.say))))) : null, waiting.length ? /* @__PURE__ */ import_react21.default.createElement("div", { className: "hx-receipt-sec" }, /* @__PURE__ */ import_react21.default.createElement("h4", { className: "hx-receipt-title" }, "Waiting on you"), /* @__PURE__ */ import_react21.default.createElement("ul", { className: "hx-receipt-list" }, waiting.map((item, i) => /* @__PURE__ */ import_react21.default.createElement("li", { key: item.callId ?? `wait-${i}`, className: "hx-receipt-wait" }, /* @__PURE__ */ import_react21.default.createElement("span", { className: "hx-receipt-say" }, item.text), item.forYou ? /* @__PURE__ */ import_react21.default.createElement("button", { type: "button", className: "hx-receipt-btn", onClick: openForYou2 }, "For you") : /* @__PURE__ */ import_react21.default.createElement("span", { className: "hx-receipt-hint" }, "Answer in the run"))))) : null);
 }
 
 // app/column.jsx
-var import_react21 = __toESM(require("react"), 1);
+var import_react22 = __toESM(require("react"), 1);
 var import_column = __toESM(require_column(), 1);
-var ColumnStyle = () => /* @__PURE__ */ import_react21.default.createElement("style", null, import_column.default);
+var ColumnStyle = () => /* @__PURE__ */ import_react22.default.createElement("style", null, import_column.default);
 var leadTalk = createLeadTalk();
 var notedLead = null;
 function BrandMark({ size }) {
-  return /* @__PURE__ */ import_react21.default.createElement("span", { className: "hxc-mark" }, /* @__PURE__ */ import_react21.default.createElement(HaxMark, { size: size ?? 24 }));
+  return /* @__PURE__ */ import_react22.default.createElement("span", { className: "hxc-mark" }, /* @__PURE__ */ import_react22.default.createElement(HaxMark, { size: size ?? 24 }));
 }
 function BrandName() {
-  return /* @__PURE__ */ import_react21.default.createElement("span", { className: "hxc-name" }, "Hax", /* @__PURE__ */ import_react21.default.createElement("b", null, "Jobs"));
+  return /* @__PURE__ */ import_react22.default.createElement("span", { className: "hxc-name" }, "Hax", /* @__PURE__ */ import_react22.default.createElement("b", null, "Jobs"));
 }
 function ColumnRow({ icon, label, active, wide, onClick, ariaCurrent }) {
-  return /* @__PURE__ */ import_react21.default.createElement(
+  return /* @__PURE__ */ import_react22.default.createElement(
     "button",
     {
       type: "button",
@@ -16417,8 +17667,8 @@ function ColumnRow({ icon, label, active, wide, onClick, ariaCurrent }) {
       title: label,
       onClick
     },
-    /* @__PURE__ */ import_react21.default.createElement("span", { className: "hxc-row-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react21.default.createElement(Icon, { name: icon, size: wide ? 16 : 18 })),
-    wide ? /* @__PURE__ */ import_react21.default.createElement("span", { className: "hxc-row-label" }, label) : null
+    /* @__PURE__ */ import_react22.default.createElement("span", { className: "hxc-row-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react22.default.createElement(Icon, { name: icon, size: wide ? 16 : 18 })),
+    wide ? /* @__PURE__ */ import_react22.default.createElement("span", { className: "hxc-row-label" }, label) : null
   );
 }
 function openHax({ mainId, alive, openSession, startSession, selectPanel }) {
@@ -16456,14 +17706,14 @@ function Column({
   const list = typeof useSessions === "function" ? useSessions((s) => s) : null;
   const workspaces = typeof useWorkspaces === "function" ? useWorkspaces((s) => s) : null;
   const statuses = typeof useSessionStatus === "function" ? useSessionStatus((s) => s) : null;
-  const [openGroups, setOpenGroups] = (0, import_react21.useState)({});
+  const [openGroups, setOpenGroups] = (0, import_react22.useState)({});
   const scroller = typeof useSectionScroller === "function" ? useSectionScroller() : null;
   const ws = appWorkspace(workspaces?.items, workspace);
   const mainId = mainViewSession(list, ws);
-  (0, import_react21.useEffect)(() => {
+  (0, import_react22.useEffect)(() => {
     if (mainId) leadTalk.observe(mainId);
   }, [mainId]);
-  (0, import_react21.useEffect)(() => {
+  (0, import_react22.useEffect)(() => {
     const leadId = leadTalk.current;
     if (!leadId || leadId === notedLead) return;
     notedLead = leadId;
@@ -16487,11 +17737,11 @@ function Column({
   };
   const groups2 = atWorkGroups({ list, workspaces, statuses, workspace });
   const section = activePanel ? columnSectionOf(activePanel) : "hax";
-  const workSection = /* @__PURE__ */ import_react21.default.createElement("section", { className: "hxc-work", "aria-label": "At work" }, /* @__PURE__ */ import_react21.default.createElement("div", { className: "hxc-section-title" }, "At work"), groups2.every((g) => !g.rows.length) ? /* @__PURE__ */ import_react21.default.createElement("p", { className: "hxc-empty" }, "Nothing at work yet.") : null, groups2.filter((g) => g.rows.length).map((group) => {
+  const workSection = /* @__PURE__ */ import_react22.default.createElement("section", { className: "hxc-work", "aria-label": "At work" }, /* @__PURE__ */ import_react22.default.createElement("div", { className: "hxc-section-title" }, "At work"), groups2.every((g) => !g.rows.length) ? /* @__PURE__ */ import_react22.default.createElement("p", { className: "hxc-empty" }, "Nothing at work yet.") : null, groups2.filter((g) => g.rows.length).map((group) => {
     const open = openGroups[group.key] === true;
     const rows = shownWorkRows(group.rows, open);
     const more = group.rows.length > rows.length;
-    return /* @__PURE__ */ import_react21.default.createElement("div", { key: group.key, className: "hxc-work-group", role: "group", "aria-label": group.label }, /* @__PURE__ */ import_react21.default.createElement("div", { className: "hxc-group-title" }, group.label), rows.map((row) => /* @__PURE__ */ import_react21.default.createElement(
+    return /* @__PURE__ */ import_react22.default.createElement("div", { key: group.key, className: "hxc-work-group", role: "group", "aria-label": group.label }, /* @__PURE__ */ import_react22.default.createElement("div", { className: "hxc-group-title" }, group.label), rows.map((row) => /* @__PURE__ */ import_react22.default.createElement(
       "button",
       {
         key: row.id,
@@ -16501,10 +17751,10 @@ function Column({
         "aria-current": row.current ? "true" : void 0,
         onClick: () => openRun(row.id)
       },
-      /* @__PURE__ */ import_react21.default.createElement("span", { className: `hxc-work-dot ${row.status}`, "aria-hidden": "true" }),
-      /* @__PURE__ */ import_react21.default.createElement("span", { className: "hxc-work-label hxc-ellipsis" }, row.label),
-      /* @__PURE__ */ import_react21.default.createElement("span", { className: `hxc-work-status ${row.status}` }, row.status)
-    )), more ? /* @__PURE__ */ import_react21.default.createElement(
+      /* @__PURE__ */ import_react22.default.createElement("span", { className: `hxc-work-dot ${row.status}`, "aria-hidden": "true" }),
+      /* @__PURE__ */ import_react22.default.createElement("span", { className: "hxc-work-label hxc-ellipsis" }, row.label),
+      /* @__PURE__ */ import_react22.default.createElement("span", { className: `hxc-work-status ${row.status}` }, row.status)
+    )), more ? /* @__PURE__ */ import_react22.default.createElement(
       "button",
       {
         type: "button",
@@ -16515,9 +17765,9 @@ function Column({
     ) : null);
   }));
   const ref = wide && scroller?.bindScrollerRef ? scroller.bindScrollerRef : void 0;
-  return /* @__PURE__ */ import_react21.default.createElement("div", { ref, className: `hxc-column${wide ? "" : " rail"}`, "data-theme": scheme, "data-sidebar-list-area": wide ? "" : void 0 }, /* @__PURE__ */ import_react21.default.createElement(ColumnStyle, null), COLUMN.map((entry) => {
+  return /* @__PURE__ */ import_react22.default.createElement("div", { ref, className: `hxc-column${wide ? "" : " rail"}`, "data-theme": scheme, "data-sidebar-list-area": wide ? "" : void 0 }, /* @__PURE__ */ import_react22.default.createElement(ColumnStyle, null), COLUMN.map((entry) => {
     if (entry.id === "hax") {
-      return /* @__PURE__ */ import_react21.default.createElement(
+      return /* @__PURE__ */ import_react22.default.createElement(
         ColumnRow,
         {
           key: "hax",
@@ -16531,11 +17781,11 @@ function Column({
       );
     }
     if (entry.id === "atwork") {
-      if (wide) return /* @__PURE__ */ import_react21.default.createElement(import_react21.default.Fragment, { key: "atwork" }, workSection);
-      return /* @__PURE__ */ import_react21.default.createElement("button", { key: "atwork", type: "button", className: "hxc-row", "aria-label": "At work", title: "At work", onClick: () => expandSidebar?.() }, /* @__PURE__ */ import_react21.default.createElement("span", { className: "hxc-row-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react21.default.createElement(Icon, { name: entry.icon, size: 18 })));
+      if (wide) return /* @__PURE__ */ import_react22.default.createElement(import_react22.default.Fragment, { key: "atwork" }, workSection);
+      return /* @__PURE__ */ import_react22.default.createElement("button", { key: "atwork", type: "button", className: "hxc-row", "aria-label": "At work", title: "At work", onClick: () => expandSidebar?.() }, /* @__PURE__ */ import_react22.default.createElement("span", { className: "hxc-row-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react22.default.createElement(Icon, { name: entry.icon, size: 18 })));
     }
     const active = section === entry.id;
-    return /* @__PURE__ */ import_react21.default.createElement(
+    return /* @__PURE__ */ import_react22.default.createElement(
       ColumnRow,
       {
         key: entry.id,
@@ -16551,13 +17801,13 @@ function Column({
 }
 function Foot({ wide, useTheme, setScheme, openYou }) {
   useApp();
-  (0, import_react21.useEffect)(() => {
+  (0, import_react22.useEffect)(() => {
     appStore.ensure().catch(() => {
     });
   }, []);
   const scheme = schemeOf(useTheme);
   const first2 = person?.first ?? "You";
-  return /* @__PURE__ */ import_react21.default.createElement("div", { className: `hxc-foot${wide === false ? " rail" : ""}` }, /* @__PURE__ */ import_react21.default.createElement(ColumnStyle, null), /* @__PURE__ */ import_react21.default.createElement("button", { type: "button", className: "hxc-person", onClick: () => openYou?.(), title: "You" }, /* @__PURE__ */ import_react21.default.createElement("span", { className: "hxc-avatar", "aria-hidden": "true" }, String(first2)[0]), wide === false ? null : /* @__PURE__ */ import_react21.default.createElement("span", { className: "hxc-person-name" }, first2)), wide === false ? null : /* @__PURE__ */ import_react21.default.createElement("button", { type: "button", className: "hxc-theme", onClick: () => setScheme?.(scheme === "dark" ? "light" : "dark"), "aria-label": scheme === "dark" ? "Light theme" : "Dark theme", title: "Light or dark" }, /* @__PURE__ */ import_react21.default.createElement(Icon, { name: scheme === "dark" ? "sun" : "moon", size: 16 })));
+  return /* @__PURE__ */ import_react22.default.createElement("div", { className: `hxc-foot${wide === false ? " rail" : ""}` }, /* @__PURE__ */ import_react22.default.createElement(ColumnStyle, null), /* @__PURE__ */ import_react22.default.createElement("button", { type: "button", className: "hxc-person", onClick: () => openYou?.(), title: "You" }, /* @__PURE__ */ import_react22.default.createElement("span", { className: "hxc-avatar", "aria-hidden": "true" }, String(first2)[0]), wide === false ? null : /* @__PURE__ */ import_react22.default.createElement("span", { className: "hxc-person-name" }, first2)), wide === false ? null : /* @__PURE__ */ import_react22.default.createElement("button", { type: "button", className: "hxc-theme", onClick: () => setScheme?.(scheme === "dark" ? "light" : "dark"), "aria-label": scheme === "dark" ? "Light theme" : "Dark theme", title: "Light or dark" }, /* @__PURE__ */ import_react22.default.createElement(Icon, { name: scheme === "dark" ? "sun" : "moon", size: 16 })));
 }
 
 // app/entry.jsx
@@ -16689,7 +17939,7 @@ function apply(ctx, config = {}) {
   }, HaxApp)));
   for (const place of PLACES) {
     if (place.id === SEARCH2.id) continue;
-    const Panel = (props) => /* @__PURE__ */ import_react22.default.createElement(PlacePanel, { ...props, place });
+    const Panel = (props) => /* @__PURE__ */ import_react23.default.createElement(PlacePanel, { ...props, place });
     Panel.displayName = `Place(${place.id})`;
     ctx.effect(() => ctx.slots.inject("main", () => ctx.slots.register({
       name: "main",
@@ -16799,7 +18049,56 @@ var shape = {
   hjSay,
   hjTools,
   browserSay,
-  browserTools
+  browserTools,
+  JOB_TAB_IDS,
+  JOB_TAB_LABELS,
+  JOB_TAB_ABOUT,
+  JOB_TAB_EMPTY,
+  JOB_TRACK,
+  OUT_PAPERS,
+  TASK_NOTE,
+  shapeJobs,
+  activeJobTab,
+  tabEmpty,
+  watchSummary,
+  foundText,
+  rowQuiet,
+  flagHot,
+  rowFlags,
+  rowActions,
+  opIsTask,
+  stageN,
+  trackSteps,
+  endedLabel,
+  whenText,
+  shapeFacts,
+  paperOf,
+  outPapers,
+  rolePathName,
+  stepResult,
+  stepLabel,
+  stepMeta,
+  assessSteps,
+  failedGates,
+  contestGateOf,
+  contestedWords,
+  recordOf,
+  whoAnswers,
+  parseSendFields,
+  claimCounts,
+  accountText,
+  applyingCards,
+  applyingSteps,
+  canCheck,
+  canGetReady,
+  canWalk,
+  canMarkSent,
+  assessSummary,
+  fieldLabel,
+  afterEvents,
+  storyLines,
+  personRows,
+  safeUrl
 };
 var entry_default = { inject, apply, shape };
 

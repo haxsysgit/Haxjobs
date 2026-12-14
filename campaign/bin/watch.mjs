@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url'
 import { ATS, mapLimit, matcher, keepJob, timelineIndex } from './lib/feeds.mjs'
 import { checkListing } from './lib/posting.mjs'
 import { ashbyForm, isKnockout } from '../../hj/lib/assess/form.mjs'
+import { mergeWatchInbox } from '../../hj/lib/watchinbox.mjs'
 
 // Plan 016: --person <folder> reads and writes that person's own pack (the app's workspace), so the watch tower can
 // serve a new person as well as the campaign in this checkout. With no --person the campaign here is used, as before.
@@ -103,5 +104,27 @@ const day = new Date(now).toISOString().slice(0, 10)
 mkdirSync(join(dir, 'inbox'), { recursive: true })
 const lines = fresh.map((j) => `- [ ] ${j.company}: ${j.title} | ${j.location} | ${j.ageH === null ? 'age ?' : `${j.ageH.toFixed(1)}h old`}${j.hours !== undefined ? ` | ${j.hours ?? '?'} h/wk` : ''}${j.pay ? ` | ${j.pay}` : ''}${j.knockouts?.length ? ` | KNOCKOUT? ${j.knockouts.join(' ; ').slice(0, 160)}` : ''} | ${j.source}${j.known ? ` | ${j.known}` : ''} | ${j.url}`)
 appendFileSync(join(dir, 'inbox', `${day}.md`), `\n## ${new Date(now).toISOString()} (${checked} boards, ${fresh.length} new${failed.length ? `, unreachable: ${failed.join(' ')}` : ''})\n${lines.join('\n') || '- nothing new'}\n`)
+// Plan 032 S4: beside the markdown, merge this run into the day's JSON inbox (032-contracts.md section 3), so
+// `hj watch inbox --json` and `hj jobs` can read it. The markdown stays as it is.
+const londonHour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', hourCycle: 'h23' }).format(new Date(now)))
+mergeWatchInbox(root, {
+  day,
+  run: londonHour < 12 ? 'morning' : 'evening',
+  at: new Date(now).toISOString().replace(/\.\d{3}Z$/, 'Z'),
+  read: { boards: checked, sites: 0, notices: 0 },
+  roles: fresh.map((j) => ({
+    app_id: null,
+    company: j.company ?? null,
+    role: j.title ?? null,
+    url: j.url ?? null,
+    place: j.location ?? null,
+    pay: j.pay ?? null,
+    hours: j.hours ?? null,
+    first_look: j.knockouts?.length ? 'check' : 'fits',
+    note: j.knockouts?.length ? `KNOCKOUT? ${j.knockouts.join(' ; ').slice(0, 160)}` : (j.known ? `already in the timeline: ${j.known}` : ''),
+    source: `${j.ats}:${j.slug}`,
+  })),
+  dropped: [],
+})
 console.log(`${checked}/${companies.length} boards checked, ${fresh.length} new matching roles${failed.length ? `; unreachable: ${failed.join(', ')}` : ''}`)
 for (const l of lines) console.log(l)

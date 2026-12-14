@@ -4,10 +4,11 @@ import { MotionConfig } from 'framer-motion'
 import { Icon } from './proto/Icon.jsx'
 import { ListPage } from './proto/ListPage.jsx'
 import { LinePage } from './proto/LinePage.jsx'
-import { RolesPage } from './proto/RolesPage.jsx'
 import { PeoplePage } from './proto/PeoplePage.jsx'
 import { YouPage } from './proto/YouPage.jsx'
 import { PersonPage } from './proto/Shell.jsx'
+import { JobsPage } from './Jobs.jsx'
+import { JobPage } from './Job.jsx'
 import { lines } from './data.js'
 import { appStore, useApp, go, placePaths, homeSession } from './store.js'
 import { answerQuestion, op, sendReply, loadRole } from './live.js'
@@ -21,8 +22,9 @@ import CSS_HAX from './hax.css'
 import CSS_THEMES from './themes.css'
 import CSS_OWN from './app.css'
 import CSS_PLACES from './places.css'
+import CSS_JOBS from './jobs.css'
 import CSS_RUN from './run.css'
-const CSS = [CSS_FONTS, CSS_APP, CSS_HAX, CSS_THEMES, CSS_OWN, CSS_PLACES].join('\n')
+const CSS = [CSS_FONTS, CSS_APP, CSS_HAX, CSS_THEMES, CSS_OWN, CSS_PLACES, CSS_JOBS].join('\n')
 export function Style() { return <style>{CSS}</style> }
 
 /**
@@ -569,8 +571,9 @@ export function PlacePanel({ place, useTheme, select, setScheme, useDocumentPort
         <MemoryRouter key={key} initialEntries={[path]}>
           <Follow place={place} select={select} />
           <Routes>
-            <Route path="/roles" element={<RolesPage />} />
-            <Route path="/roles/:tab" element={<RolesPage />} />
+            <Route path="/roles" element={<JobsPage select={select} />} />
+            <Route path="/roles/:tab" element={<JobsPage select={select} />} />
+            <Route path="/t/:id" element={<JobPage select={select} />} />
             <Route path="/list/:id" element={<ListPage />} />
             <Route path="/paths" element={<PathsPage />} />
             <Route path="/line/:id" element={<LinePage />} />

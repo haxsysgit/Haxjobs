@@ -12,7 +12,7 @@
 //   runOp(root, name, args)                        an instant op writes; a task op returns its brief, writing nothing
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { paths } from './root.mjs'
+import { modelRevision, paths } from './root.mjs'
 import { append, readTimeline, roleStates } from './timeline.mjs'
 import { setHold, liftHold } from './hold.mjs'
 import { saveRoles, unsaveRoles } from './save.mjs'
@@ -24,6 +24,8 @@ import { modellingShow, modellingAgree } from './modelling.mjs'
 import { answer as answerOnboarding, answerNeed, finish as finishOnboarding, neverKind as recordNeverKind, setPath as setOnboardingPath } from './onboard.mjs'
 import { verifyPack } from './pack/commit.mjs'
 import { appendForyouEvent, appendForyouEvents, validateForyouId, FORYOU_FILE } from './foryou.mjs'
+import { contestCheck, contestGate, checkContestNeeds } from './assess/contest.mjs'
+import { syntheticRole } from './jobs.mjs'
 
 const ROLE_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -35,8 +37,12 @@ function roleOf(root, appId, now) {
   if (typeof appId !== 'string' || !ROLE_ID.test(appId)) throw new Error(`hj op: "${appId ?? ''}" is not a role id`)
   const { events } = readTimeline(paths(root).timeline)
   const r = roleStates(events, now).find((x) => x.app_id === appId)
-  if (!r) throw new Error(`hj op: ${appId} is not in the timeline`)
-  return r
+  if (r) return r
+  // Plan 032 S4: an inbox role (or a stopped role whose chain is only in its folder) is resolved for check_role and
+  // contest_gate; an id neither in the timeline nor in a folder or inbox is still refused.
+  const s = syntheticRole(root, appId, { now })
+  if (s) return s
+  throw new Error(`hj op: ${appId} is not in the timeline`)
 }
 
 const folder = (root, appId) => join(paths(root).applications, appId)
@@ -98,10 +104,44 @@ function interviewBrief(root, r, person) {
         'First list your steps with todo_write, and keep the list current as you work.',
         'Read the role\'s papers in ' + rel + ' (posting.md, assess.md, fit.md) and its timeline lines (timeline_status with app_id).',
         'Read the person through model_find by the posting\'s themes, and model_get for what you use.',
+        'If the role is checked but not yet drafted, draft it first: draft_plan; draft_company from the employer\'s own pages; draft_write for answers, cover or outreach; draft_read (a fresh-context subagent); draft_commit.',
+        'Then pack it: pack_cv; pack_tailor with the whole CV rewritten for this role (wording and structure may change, the facts are checked); pack_reword only for a further line change; pack_commit. It fits the CV to one page and writes SEND.md and application/staged.',
         'Run the pack skill: the tailored CV as .docx and .pdf, the answers from the bank, a cover note only where the form has one, SEND.md and the checklist for the owner to submit by hand. Lint it, and log it as staged.',
         'Nothing is applied for, nothing is sent, and no form is opened. Say in one line what is ready.',
         'End with log_entry: what was packed, the file list, how to check it.',
       ].join(String.fromCharCode(10))
+    }
+
+    /** Plan 032 S4: the check alone, for a role the watch found or has not yet been through the chain. */
+    function checkRoleBrief(root, r) {
+      const first = String(paths(root).person?.full_name ?? 'the person').split(' ')[0] || 'the person'
+      const folder = 'campaign/applications/' + r.app_id + '/'
+      const via = foundViaForBrief(r)
+      const where = r.url ? ' It was found at ' + r.url + '.' : ''
+      return [
+        'Check ' + first + '\'s role ' + nameOf(r) + ' (' + r.app_id + ') against the record. Stop after the check: nothing is drafted, packed, applied for or sent.',
+        '',
+        'First list your steps with todo_write, and keep the list current as you work.',
+        'Read the posting and the person. The posting is saved in ' + folder + 'posting.md; if it is not there yet, save it with posting_save ' + r.app_id + ' --url <the posting url>.' + where,
+        'Read the person through model_find by the posting\'s themes, and model_get for what you use.',
+        'Assess, in order: assess_status; assess_form; assess_source for the pay listing, reviews or the employer\'s pages you need; assess_facts with every quote checked; assess_second when the facts ask for it (give the blind brief to a fresh-context subagent, never subagent_fork); assess_legitimacy; assess_class; assess_gates with a resolution for every flagged sentence; assess_evidence; assess_score; assess_against with three reasons; assess_review when the score asks for it; assess_commit ' + r.app_id + ' --found-via ' + (via ?? '<how it was found, for example feed:ashby, sweep:ashby, traverse:mitie or owner>') + ' --model <id>.',
+        'If a gate or the legitimacy check fails, say what stopped it and why; a stopped or doubtful gate is the person\'s to contest with That\'s not right, not yours to wave through.',
+        'If a step refuses, fix the record it names and run that step again; never type a role/scored line by hand.',
+        'Do not draft, pack, apply for or send anything, and do not open a form or message anyone.',
+        'Say in one line what the check found and where it stands.',
+        'End with log_entry: what was assessed, the files, how to check it.',
+      ].join(String.fromCharCode(10))
+    }
+
+    function foundViaForBrief(r) {
+      const source = typeof r?.source === 'string' ? r.source.trim() : ''
+      if (source) {
+        if (/^(?:feed|sweep|traverse|xray|board|agency|notice):[a-z0-9][a-z0-9_.-]*$/i.test(source)) return source.toLowerCase()
+        const prefix = source.split(':')[0].toLowerCase()
+        if (['ashby', 'greenhouse', 'lever', 'workable', 'pinpoint', 'recruitee', 'smartrecruiters', 'bamboohr', 'teamtailor', 'workday', 'eploy'].includes(prefix)) return 'feed:' + prefix
+      }
+      if (typeof r?.found_via === 'string' && r.found_via.trim()) return r.found_via.trim()
+      return null
     }
 
 
@@ -188,17 +228,38 @@ export const OPS = Object.freeze({
     does: 'Puts a role aside at the person\'s word: a hold/set line, so it leaves the brief, next and Today.',
     plan: (root, r, a) => ({ says: `Put ${nameOf(r)} aside`, reason: a.reason || 'Not this one (the owner, from Today)' }),
     run: (root, r, a, w) => {
-      const out = setHold(root, { ids: [r.app_id], reason: a.reason || 'Not this one (the owner, from Today)', by: w.by, model: w.model, dryRun: w.dryRun, now: w.now })
+      const reason = a.reason || 'Not this one (the owner, from Today)'
+      // Plan 032 S4: a found inbox role is not in the timeline yet; its hold line is written with the inbox's own
+      // company, role, url and day so the role can still be listed (in Put aside) and brought back.
+      if (r.synthetic) {
+        const p = paths(root)
+        const now = w.now ?? new Date()
+        const line = {
+          ts: now.toISOString().replace(/\.\d{3}Z$/, 'Z'), event: 'hold/set', app_id: r.app_id,
+          campaign_id: p.campaign.id, model_revision: modelRevision(root), by: w.by, model: w.model, reason,
+          ...(r.company ? { company: r.company } : {}), ...(r.role ? { role: r.role } : {}),
+          ...(r.url ? { url: r.url } : {}), ...(r.first_seen_at ? { first_seen_at: r.first_seen_at } : {}),
+        }
+        const written = append(p.timeline, line, { dryRun: w.dryRun, campaignId: p.campaign.id })
+        return { said: `Put ${nameOf(r)} aside`, held: [r.app_id], ...(w.dryRun ? { lines: [written] } : {}) }
+      }
+      const out = setHold(root, { ids: [r.app_id], reason, by: w.by, model: w.model, dryRun: w.dryRun, now: w.now })
       if (!out.held.length) throw new Error(`hj op: ${r.app_id} is ${out.skipped[0]?.why ?? 'not in the bin'}`)
       return { said: `Put ${nameOf(r)} aside`, held: out.held, lines: out.lines }
     },
   },
   bring_back: {
     label: 'Bring it back', kind: 'instant', needs: ['app_id'], undo: 'not_for_me',
-    does: 'Brings a role put aside back into view: a hold/lifted line.',
+    does: 'Brings a role back into view: a held role is lifted (hold/lifted), and a role kept for later ends its save (role/unsaved).',
     plan: (root, r) => ({ says: `Bring ${nameOf(r)} back` }),
     run: (root, r, a, w) => {
-      const out = liftHold(root, { ids: [r.app_id], reason: a.reason || 'Brought back (the owner, from Today)', by: w.by, model: w.model, dryRun: w.dryRun, now: w.now })
+      const reason = a.reason || 'Brought back (the owner, from Today)'
+      // Plan 032 S4: Later's rows are role/saved, not holds; Bring back ends the save instead of lifting a hold.
+      if (r.state === 'saved') {
+        const saved = unsaveRoles(root, { ids: [r.app_id], reason, by: w.by, model: w.model, dryRun: w.dryRun, now: w.now })
+        return { said: `Brought ${nameOf(r)} back`, lifted: saved.unsaved, unsaved: saved.unsaved }
+      }
+      const out = liftHold(root, { ids: [r.app_id], reason, by: w.by, model: w.model, dryRun: w.dryRun, now: w.now })
       return { said: `Brought ${nameOf(r)} back`, lifted: out.lifted }
     },
   },
@@ -208,7 +269,12 @@ export const OPS = Object.freeze({
     plan: (root, r) => ({ says: `Keep ${nameOf(r)} for later` }),
     run: (root, r, a, w) => {
       if (a.by_date && !DATE.test(a.by_date)) throw new Error('hj op: by_date must be YYYY-MM-DD')
-      const out = saveRoles(root, { ids: [r.app_id], reason: a.reason || 'Later (the owner, from Today)', kind: 'apply_later', by_date: a.by_date ?? null, by: w.by, model: w.model, dryRun: w.dryRun, now: w.now })
+      // A found inbox role has no timeline line yet: save it with the inbox's own company, role and url.
+      const out = saveRoles(root, {
+        ids: [r.app_id], reason: a.reason || 'Later (the owner, from Today)', kind: 'apply_later', by_date: a.by_date ?? null,
+        ...(r.synthetic ? { url: r.url ?? null, company: r.company ?? null, role: r.role ?? null } : {}),
+        by: w.by, model: w.model, dryRun: w.dryRun, now: w.now,
+      })
       return { said: `Kept ${nameOf(r)} for later${a.by_date ? `, by ${a.by_date}` : ''}`, saved: out.saved }
     },
   },
@@ -332,6 +398,11 @@ export const OPS = Object.freeze({
     label: 'Prepare this role', kind: 'task', needs: ['app_id'], result: 'SEND.md',
     does: 'Hax runs the whole chain for one role: assess (the advert read into checked facts, the second reader, legitimacy, class, gates, evidence, score, against, commit), then draft (plan, company facts, writing, the read-back, commit), then pack (CV plan, rewording, one page, SEND.md, staged). It stops before anything is sent or applied for.',
     plan: (root, r) => ({ says: 'Prepare ' + nameOf(r), title: 'Preparing ' + nameOf(r), prompt: prepareRoleBrief(root, r) }),
+  },
+  check_role: {
+    label: 'Check it', kind: 'task', needs: ['app_id'], result: 'assess.md',
+    does: 'Hax checks one role against the person\'s record: the assess chain (posting, form, facts, second reader, legitimacy, class, gates, evidence, score, against, review) and assess_commit. It works for a role the watch found that is not in the timeline yet. Nothing is drafted, packed, applied for or sent.',
+    plan: (root, r) => ({ says: 'Check ' + nameOf(r), title: 'Checking ' + nameOf(r), prompt: checkRoleBrief(root, r) }),
   },
   onboard_needs_answer: {
     label: 'Answer what Hax needs', kind: 'instant', needs: ['id', 'value'],
@@ -480,6 +551,24 @@ export const OPS = Object.freeze({
       return { said: `Marked ${ids.length} For you item${ids.length === 1 ? '' : 's'} seen`, ids, file: FORYOU_FILE }
     },
   },
+  // Plan 032 S4: the person's "That's not right" on a stopped or doubtful gate. Person only: Hax's op_run refuses it.
+  contest_gate: {
+    label: 'That\'s not right', kind: 'instant', needs: ['app_id', 'gate', 'words'], caller: 'person',
+    does: 'Records the person\'s words on a stopped or doubtful gate and writes their own role/scored line with those words (MAYBE unless an APPLY or MAYBE score exists), so the gate no longer stops the role. The gate record itself is kept and marked contested; only the person can press this.',
+    plan: (root, r, a) => {
+      const clean = checkContestNeeds(a.gate, a.words)
+      const check = contestCheck(root, r.app_id, { gate: clean.gate })
+      return { says: `Record your words on the ${check.label.toLowerCase()} gate for ${nameOf(r)}`, gate: clean.gate, label: check.label, words: clean.words }
+    },
+    run: (root, r, a, w) => {
+      if (w.by !== 'owner') throw new Error('hj op: contest_gate is the person\'s own press; run it with --by owner')
+      const out = contestGate(root, r.app_id, { gate: a.gate, words: a.words, by: w.by, now: w.now, dryRun: w.dryRun })
+      return {
+        said: out.said, gate: out.gate, label: out.label, words: out.words, verdict: out.verdict,
+        ...(out.contest ? { contest: out.contest } : {}), ...(out.line ? { line: out.line } : {}), ...(out.file ? { file: out.file } : {}),
+      }
+    },
+  },
 })
 
 /** seen_foryou's list: a nonempty array of at most 200 valid ids. */
@@ -491,7 +580,7 @@ function foryouIds(ids) {
 
 /** Every operation, for a tool description, a list or the app. */
 export function listOps() {
-  return Object.entries(OPS).map(([name, o]) => ({ name, label: o.label, kind: o.kind, needs: o.needs, does: o.does, ...(o.undo ? { undo: o.undo } : {}), ...(o.result ? { result: o.result } : {}) }))
+  return Object.entries(OPS).map(([name, o]) => ({ name, label: o.label, kind: o.kind, needs: o.needs, does: o.does, ...(o.undo ? { undo: o.undo } : {}), ...(o.result ? { result: o.result } : {}), ...(o.caller ? { caller: o.caller } : {}) }))
 }
 
 function opOf(name) {

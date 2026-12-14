@@ -226,7 +226,7 @@ test('032 H1: the column is Hax, At work, Jobs, People, You; the old place route
   const { plugin, regs } = applied()
   const { PLACES, COLUMN } = plugin.shape
   assert.deepEqual(plain(COLUMN.map((p) => p.label)), ['Hax', 'At work', 'Jobs', 'People', 'You'])
-  assert.deepEqual(plain(PLACES.map((p) => p.label)), ['Your search', 'Jobs', 'Paths', 'People', 'Where Hax looks', 'What Hax did', 'You', 'Your brief'])
+  assert.deepEqual(plain(PLACES.map((p) => p.label)), ['Your search', 'Jobs', 'A job', 'Paths', 'People', 'Where Hax looks', 'What Hax did', 'You', 'Your brief'])
   assert.equal(regs.filter((r) => r.name === 'sidebar.panellist').length, 0, 'the column is our sidebar.workspaces occupant')
   const panels = new Set(regs.filter((r) => r.name === 'main').map((r) => r.key))
   for (const p of PLACES) assert.ok(panels.has(p.key), `${p.key} has its panel`)
@@ -259,13 +259,16 @@ test('032 H1: DSH\'s conversation panel is not shadowed, and our column, brand a
 
 test('032 H1: Paths and Where Hax looks open from inside Jobs, Your brief from inside You', () => {
   const shape = loadClient().shape
-  assert.deepEqual(plain(shape.placeSubnav('jobs').map((l) => l.label)), ['Roles', 'Paths', 'Where Hax looks'])
+  assert.deepEqual(plain(shape.placeSubnav('jobs').map((l) => l.label)), ['Paths', 'Where Hax looks'], 'the Jobs title is already in the header')
+  assert.deepEqual(plain(shape.placeSubnav('paths').map((l) => l.label)), ['Jobs', 'Paths', 'Where Hax looks'])
   assert.deepEqual(plain(shape.placeSubnav('you').map((l) => l.label)), ['You', 'Your brief'])
   assert.deepEqual(plain(shape.placeSubnav('people')), [])
+  assert.deepEqual(plain(shape.placeSubnav('job')), [], 'A job is a detail page with its own back to Jobs')
   assert.equal(shape.columnSectionOf('haxjobs-paths'), 'jobs')
   assert.equal(shape.columnSectionOf('haxjobs-looks'), 'jobs')
   assert.equal(shape.columnSectionOf('haxjobs-brief'), 'you')
   assert.equal(shape.columnSectionOf('haxjobs-jobs'), 'jobs')
+  assert.equal(shape.columnSectionOf('haxjobs-job'), 'jobs')
   const place = readFileSync(join(DIR, 'app', 'Place.jsx'), 'utf8')
   assert.match(place, /export function PlaceSubnav/)
   assert.match(place, /placeSubnav\(place\.id\)/)
@@ -273,7 +276,7 @@ test('032 H1: Paths and Where Hax looks open from inside Jobs, Your brief from i
 
 test('032 S1: a path belongs to one place, and a link into another place opens that place', () => {
   const { ownerOf } = loadClient().shape
-  const cases = { '/': 'search', '/t/2026-12-08-x-y': 'search', '/roles': 'jobs', '/roles/apply': 'jobs', '/list/x': 'jobs', '/paths': 'paths', '/line/ai-agents': 'paths', '/people': 'people', '/p/acme': 'people', '/you': 'you', '/you/pay': 'you', '/looks': 'looks', '/work': 'work', '/brief': 'brief', '/nowhere': 'search' }
+  const cases = { '/': 'search', '/t/2026-12-08-x-y': 'job', '/t': 'job', '/roles': 'jobs', '/roles/apply': 'jobs', '/list/x': 'jobs', '/paths': 'paths', '/line/ai-agents': 'paths', '/people': 'people', '/p/acme': 'people', '/you': 'you', '/you/pay': 'you', '/looks': 'looks', '/work': 'work', '/brief': 'brief', '/nowhere': 'search' }
   for (const [path, place] of Object.entries(cases)) assert.equal(ownerOf(path), place, path)
 })
 
@@ -772,7 +775,7 @@ test('032 H2: applied ctx registers the run header, every hj and browser tool ro
   assert.equal(typeof injected.openJob, 'function', 'the injected face opens a job')
   assert.equal(typeof injected.stopRun, 'function', 'the injected face stops this session')
   injected.openJob('2026-12-08-london-ambulance-assistant-digital-support-analyst')
-  assert.deepEqual(panels, ['haxjobs-search'], 'a job link opens the job in the app search place')
+  assert.deepEqual(panels, ['haxjobs-job'], 'a job link opens A job')
   await injected.stopRun()
   assert.deepEqual(plain(used), [
     { id: 'sess-1', options: { source: 'haxjobsApp' } },
@@ -934,4 +937,47 @@ test('032 H2: the shape exposes the pure run helpers for tests', () => {
   assert.ok(Array.isArray(shape.toolTools()))
   assert.ok(shape.toolTools().includes('mcp__hj__brief'))
   assert.ok(shape.toolTools().includes('mcp__browser__take_snapshot'))
+})
+
+// ---- Plan 032 S4: Jobs and A job ----
+
+test('032 S4: A job has its own main panel, kept out of the column, and Jobs and A job take their routes', () => {
+  const { plugin, regs } = applied()
+  const jobPanels = regs.filter((r) => r.name === 'main' && r.key === 'haxjobs-job')
+  assert.equal(jobPanels.length, 1, 'the job panel is registered once')
+  assert.equal(typeof jobPanels[0].C, 'function')
+  assert.equal(plugin.shape.PLACES.find((p) => p.id === 'job').key, 'haxjobs-job')
+  assert.ok(!plugin.shape.COLUMN.some((p) => p.id === 'job'), 'A job stays out of the left column')
+  assert.equal(plugin.shape.columnSectionOf('haxjobs-job'), 'jobs')
+  assert.ok(regs.every((r) => r.name === 'main' || typeof r.C === 'function'), 'every registration has a component')
+  const place = readFileSync(join(DIR, 'app', 'Place.jsx'), 'utf8')
+  assert.match(place, /<Route path="\/roles" element=\{<JobsPage select=\{select\} \/>\} \/>/)
+  assert.match(place, /<Route path="\/roles\/:tab" element=\{<JobsPage select=\{select\} \/>\} \/>/)
+  assert.match(place, /<Route path="\/t\/:id" element=\{<JobPage select=\{select\} \/>\} \/>/)
+  assert.match(place, /import CSS_JOBS from '\.\/jobs\.css'/)
+  assert.match(place, /const CSS = \[[^\]]*CSS_JOBS[^\]]*\]\.join/)
+  assert.ok(!/import \{ RolesPage \}/.test(place), 'Jobs replaces the old Roles list in the Jobs place')
+  const entrySrc = readFileSync(join(DIR, 'app', 'entry.jsx'), 'utf8')
+  assert.match(entrySrc, /from '\.\/jobs\.js'/)
+  for (const name of ['shapeJobs', 'rowActions', 'rowFlags', 'watchSummary', 'claimCounts', 'parseSendFields', 'trackSteps', 'assessSteps', 'failedGates', 'afterEvents', 'personRows']) {
+    assert.equal(typeof plugin.shape[name], 'function', `${name} is on shape`)
+  }
+})
+
+test('032 S4: the Jobs and A job copy has no em dashes and their sheets use DSH tokens with the urgent red pair only', () => {
+  const source = (f) => readFileSync(join(DIR, 'app', f), 'utf8')
+  const files = ['Jobs.jsx', 'Job.jsx', 'jobs.js', 'jobs.css']
+  for (const file of files) assert.ok(!source(file).includes('\u2014'), `no em dashes in ${file}`)
+  const css = source('jobs.css')
+  assert.match(css, /--dsw-alias-/)
+  assert.match(css, /#d92d3a/)
+  assert.match(css, /#f2555f/)
+  assert.match(css, /\[data-theme='dark'\]/)
+  assert.ok(!css.replace(/#d92d3a|#f2555f/g, '').includes('#'), 'no literal colours beyond the urgent red pair')
+  assert.ok(!/rgb\(|hsl\(/.test(css), 'no literal rgb/hsl colours')
+  assert.ok(!/orange|state-warn-primary/i.test(css.replace(/\/\*[\s\S]*?\*\//g, '')), 'never orange')
+  for (const file of ['Jobs.jsx', 'Job.jsx', 'jobs.js']) {
+    assert.ok(!/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/.test(source(file)), `no literal colours in ${file}`)
+    assert.ok(!/from '@deepseek-ai\/|require\('@deepseek-ai\//.test(source(file)), `no DSH client package imports in ${file}`)
+  }
 })

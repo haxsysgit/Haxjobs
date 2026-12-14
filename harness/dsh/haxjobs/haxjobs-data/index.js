@@ -8,6 +8,8 @@
 //   today  -> hj today --json   (the Today page, 2026-12-01)
 //   role   -> one role's papers by a fixed list of file names (q=role&app=<app_id>; Plan 017g slice 2)
 //   mail   -> hj mail accounts --json   (Plan 011.5: the email connection, never an address or a token)
+//   jobs   -> hj jobs --json [--tab <tab>]   (Plan 032 S4: the Jobs tabs)
+//   watch_inbox -> hj watch inbox --json [--day <day>]   (Plan 032 S4: the watch tower's day inbox)
 // Anything else is refused by name before a process starts. No command that writes (timeline add, mail apply,
 // contact stage, bank, log, handoff, pack, fill ...) can be reached: the table below is the whole list.
 //
@@ -113,7 +115,13 @@ export const READS = Object.freeze({
   mail: Object.freeze(['mail', 'accounts', '--json']),
   foryou: Object.freeze(['foryou', '--json']),
   morning: Object.freeze(['morning', '--json']),
+  jobs: Object.freeze(['jobs', '--json']),
+  watch_inbox: Object.freeze(['watch', 'inbox', '--json']),
 })
+
+// Plan 032 S4: the Jobs tabs, in the contract's order. A tab read names one of these; no tab reads the strip and tabs.
+export const JOB_TABS = Object.freeze(['new', 'worth', 'ready', 'sent', 'back', 'later', 'aside'])
+const JOB_TAB_SET = new Set(JOB_TABS)
 
 // Plan 017g slice 2: one role's papers for the canvas. Only these names, only inside that role's folder.
 export const PAPERS = Object.freeze([
@@ -129,8 +137,24 @@ export const PAPERS = Object.freeze([
 const ROLE_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/
 const PAPER_MAX = 200 * 1024
 
-/** One role's papers that exist, in PAPERS order, each cut at 200 kB. A bad id throws before any file is read. */
-export async function readRole(appId, { root, readFile = (p) => fsReadFile(p, 'utf8') } = {}) {
+// Plan 032 S4: A job detail comes from hj's jobs library, the same code `hj jobs` uses. Loaded lazily so the host
+// still starts and a role read stays its papers and pack when the library is absent or fails.
+let jobDetailPromise = null
+async function loadJobDetail() {
+  if (!jobDetailPromise) {
+    jobDetailPromise = import('../../../../hj/lib/jobs.mjs')
+      .then((mod) => (typeof mod.jobDetail === 'function' ? mod.jobDetail : null))
+      .catch(() => { jobDetailPromise = null; return null })
+  }
+  return jobDetailPromise
+}
+
+/**
+ * One role's papers that exist, in PAPERS order, each cut at 200 kB. A bad id throws before any file is read.
+ * Plan 032 S4: merges `jobDetail(root, appId)` over the papers and pack (stage, facts, state, assess, timeline story,
+ * applying, after, people, row fields). When the detail is unavailable the base read is returned unchanged.
+ */
+export async function readRole(appId, { root, readFile = (p) => fsReadFile(p, 'utf8'), jobDetail = null } = {}) {
   if (typeof appId !== 'string' || !ROLE_ID.test(appId)) throw Object.assign(new Error(`haxjobs-data: "${appId}" is not a role id`), { status: 400 })
   if (!root) throw new Error('haxjobs-data: config.root (the HaxJobs repo folder) is not set')
   const dir = join(root, 'campaign', 'applications', appId)
@@ -152,7 +176,26 @@ export async function readRole(appId, { root, readFile = (p) => fsReadFile(p, 'u
     read: (await readJson('draft/read.json'))?.data ?? null,
     send: papers.find((p) => p.name === 'SEND.md')?.text ?? null,
   }
-  return { app_id: appId, papers, pack, ...(await readStory(appId, { root, readFile })) }
+  const base = { app_id: appId, papers, pack, ...(await readStory(appId, { root, readFile })) }
+  let detail = null
+  try {
+    const fn = typeof jobDetail === 'function' ? jobDetail : await loadJobDetail()
+    if (fn) detail = await fn(root, appId)
+  } catch {
+    detail = null
+  }
+  if (!detail || typeof detail !== 'object' || Array.isArray(detail)) return base
+  // An error-only answer (no role fields) leaves the papers read as it was.
+  if (typeof detail.error === 'string' && !detail.app_id && !detail.stage) return base
+  const merged = { ...base, ...detail }
+  if (!Object.hasOwn(detail, 'story')) merged.story = base.story
+  for (const key of ['company', 'role', 'url']) {
+    if ((detail[key] === undefined || detail[key] === null || detail[key] === '') && base[key]) merged[key] = base[key]
+  }
+  merged.app_id = appId
+  merged.papers = base.papers
+  merged.pack = base.pack
+  return merged
 }
 
 // Plan 017j S5: what a role object in the chat shows, from the role's own timeline lines. Corrections are honoured: a
@@ -221,14 +264,36 @@ export function planRead(q, input = {}) {
     if (!validMorningId(id)) return null
     return [...READS.morning, '--id', id]
   }
+  if (q === 'jobs') {
+    const hasTab = input != null && typeof input === 'object' && Object.hasOwn(input, 'tab')
+    if (typeof input === 'string') return JOB_TAB_SET.has(input) ? [...READS.jobs, '--tab', input] : null
+    if (!hasTab) return [...READS.jobs]
+    const tab = input.tab
+    if (!JOB_TAB_SET.has(tab)) return null
+    return [...READS.jobs, '--tab', tab]
+  }
+  if (q === 'watch_inbox') {
+    const hasDay = input != null && typeof input === 'object' && Object.hasOwn(input, 'day')
+    if (typeof input === 'string') return validMorningId(input) ? [...READS.watch_inbox, '--day', input] : null
+    if (!hasDay) return [...READS.watch_inbox]
+    const day = input.day
+    if (!validMorningId(day)) return null
+    return [...READS.watch_inbox, '--day', day]
+  }
   return [...READS[q]]
 }
 
 /** Runs one read in the person's folder and returns its parsed JSON. A name not in the table never starts a process. */
-export async function runRead(q, { root, code = root, exec = promisify(execFile), timeout = TIMEOUT_MS, id } = {}) {
-  const args = planRead(q, { id })
+export async function runRead(q, { root, code = root, exec = promisify(execFile), timeout = TIMEOUT_MS, id, tab, day } = {}) {
+  const input = {}
+  if (id !== undefined) input.id = id
+  if (tab !== undefined) input.tab = tab
+  if (day !== undefined) input.day = day
+  const args = planRead(q, input)
   if (!args) {
     if (q === 'morning') throw Object.assign(new Error('haxjobs-data: morning needs a day id (YYYY-MM-DD)'), { status: 400 })
+    if (q === 'jobs') throw Object.assign(new Error('haxjobs-data: jobs tab must be one of new, worth, ready, sent, back, later, aside'), { status: 400 })
+    if (q === 'watch_inbox') throw Object.assign(new Error('haxjobs-data: watch inbox day must be a calendar day (YYYY-MM-DD)'), { status: 400 })
     throw new Error(`haxjobs-data: "${q}" is not a read`)
   }
   if (!root) throw new Error('haxjobs-data: config.root (the person folder) is not set')
@@ -1112,6 +1177,9 @@ export const MAIL_OPS = Object.freeze(new Set(['mail_connect', 'mail_disconnect'
 export const FORYOU_OPS = Object.freeze(new Set(['put_away', 'bring_back_item', 'dismiss_update', 'clear_updates', 'seen_foryou']))
 const ANSWER_KEY = /^[a-z][a-z0-9_]{0,31}$/
 const PATH_ID = /^[a-z][a-z0-9-]{0,31}$/
+// Plan 032 S4: a gate name is a lower-case word (place, pay, hours ...); the person's words are bounded.
+const GATE_NAME = /^[a-z][a-z0-9_]{0,39}$/
+const WORDS_MAX = 1000
 
 /** The op body: { op, app_id } or { op, path, ... } to run one, or { stop: sessionId } to stop a task. */
 export function parseOp(body) {
@@ -1169,6 +1237,15 @@ export function parseOp(body) {
       ...(typeof body.ask === 'string' ? { ask: body.ask } : {}),
     }
   }
+  // Plan 032 S4: the person says why a stopped or doubt gate is not right. hj runs the override as the owner.
+  if (body.op === 'contest_gate') {
+    if (typeof body.app_id !== 'string' || !ROLE_ID.test(body.app_id)) throw bad('app_id is not a role id')
+    if (typeof body.gate !== 'string' || !GATE_NAME.test(body.gate)) throw bad('gate is a gate name (a lower-case word)')
+    if (typeof body.words !== 'string' || !body.words.trim()) throw bad('words is not empty')
+    const words = body.words.trim()
+    if (words.length > WORDS_MAX) throw bad(`words is at most ${WORDS_MAX} characters`)
+    return { op: body.op, app_id: body.app_id, gate: body.gate, words }
+  }
   if (typeof body?.app_id !== 'string' || !ROLE_ID.test(body.app_id)) throw bad('app_id is not a role id')
   if (body.by_date !== undefined && (typeof body.by_date !== 'string' || !OP_DATE.test(body.by_date))) throw bad('by_date must be YYYY-MM-DD')
   return { op: body.op, app_id: body.app_id, ...(body.by_date ? { by_date: body.by_date } : {}) }
@@ -1176,13 +1253,14 @@ export function parseOp(body) {
 
 /** The hj arguments for an op: plan (read-only) or run (as the app, the owner's caller). */
 export function opArgs(kind, opBody) {
-  const { op, app_id, by_date, path, value, expect, words, quote, ask, id, ids, index, agree, key } = opBody
+  const { op, app_id, by_date, path, value, expect, words, quote, ask, id, ids, index, agree, key, gate } = opBody
   const base = ['op', kind, op, '--json']
   if (app_id) base.splice(3, 0, '--app', app_id)
   if (path) base.splice(3, 0, '--path', path)
   if (key) base.splice(3, 0, '--key', key)
   if (value !== undefined) base.splice(base.length - 1, 0, typeof value === 'string' ? '--value' : '--value-json', typeof value === 'string' ? value : JSON.stringify(value))
   if (expect !== undefined) base.splice(base.length - 1, 0, typeof expect === 'string' ? '--expect' : '--expect-json', typeof expect === 'string' ? expect : JSON.stringify(expect))
+  if (gate) base.splice(base.length - 1, 0, '--gate', gate)
   if (words) base.splice(base.length - 1, 0, '--words', words)
   if (quote) base.splice(base.length - 1, 0, '--quote', quote)
   if (ask) base.splice(base.length - 1, 0, '--ask', ask)
@@ -1535,6 +1613,24 @@ export function makeResource({ port, read, role, model, roles, documents, cv, ba
         return json(error?.status === 400 ? 400 : 500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
       }
     }
+    // Plan 032 S4: Jobs tab reads and the watch inbox take their fixed query fields to the read.
+    if (q === 'jobs' || q === 'watch_inbox') {
+      const input = {}
+      if (q === 'jobs') {
+        const tab = params.get('tab')
+        if (tab !== null) input.tab = tab
+        if (!planRead(q, input)) return json(400, { ok: false, q, error: `tab must be one of ${JOB_TABS.join(', ')}` })
+      } else {
+        const day = params.get('day')
+        if (day !== null) input.day = day
+        if (!planRead(q, input)) return json(400, { ok: false, q, error: 'day must be a calendar day (YYYY-MM-DD)' })
+      }
+      try {
+        return json(200, { ok: true, q, data: await read(q, input) })
+      } catch (error) {
+        return json(error?.status === 400 ? 400 : 500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
+      }
+    }
     if (q === 'roles') {
       try {
         return json(200, { ok: true, q, data: await roles() })
@@ -1590,7 +1686,7 @@ export function apply(ctx, config = {}) {
     })
     const resource = makeResource({
       port: () => ctx.webServer.port,
-      read: (q) => runRead(q, { root, code }),
+      read: (q, input = {}) => runRead(q, { root, code, ...input }),
       role: (id) => readRole(id, { root }),
       model: () => readModel({ root }),
       roles: () => readRoles({ root }),

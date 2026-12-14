@@ -156,3 +156,42 @@ test('slice 7: a title the person ruled out fails before the right-to-work gate'
   assert.equal(r.stopped_at, 'out_of_scope')
   assert.match(r.gates[0].detail, /person rules 14/)
 })
+
+// Plan 032 S4: the newer facts shape (workplace.kind and location.city), and the place gate that wrongly stopped a
+// London role when the workplace was written as an office kind rather than the older on-site value.
+const newer = (over = {}) => ({ ...base(), place: { quote: null, city: null }, location: { city: 'London' }, workplace: { quote: null, kind: 'office', city: 'London' }, ...over })
+
+test('032 S4: a Middlesex-like office in London with the newer facts shape passes the place gate', () => {
+  const root = campaign()
+  const id = '2026-12-12-middlesex-data-engineer'
+  role(root, id, '# Posting\n\nSource: https://example.com/6\n\n---\n\nBuild data pipelines in London.\n', newer())
+  const r = gatesOf(root, id, { today: '2026-12-12' })
+  const place = r.gates.find((g) => g.gate === 'place')
+  assert.equal(place.result, 'pass', place.detail)
+  assert.equal(r.stopped_at, null)
+  assert.notEqual(r.verdict, 'fail')
+})
+
+test('032 S4: the newer shape reads location.city alone, and maps office, public and industrial to on-site and hybrid to hybrid', () => {
+  const root = campaign()
+  // workplace kind office, city only under location.city
+  role(root, '2026-12-12-location-only', '# Posting\n\nSource: https://example.com/7\n\n---\n\nBuild software.\n', newer({ workplace: { quote: null, kind: 'office' }, location: { city: 'London' }, place: { quote: null, city: null } }))
+  assert.equal(gatesOf(root, '2026-12-12-location-only', { today: '2026-12-12' }).gates.find((g) => g.gate === 'place').result, 'pass')
+  // public and industrial behave as on-site; hybrid as hybrid; a city outside the list fails
+  role(root, '2026-12-12-public-glasgow', '# Posting\n\nSource: https://example.com/8\n\n---\n\nBuild software.\n', newer({ workplace: { quote: null, kind: 'public', city: 'Glasgow' }, location: { city: 'Glasgow' } }))
+  assert.equal(gatesOf(root, '2026-12-12-public-glasgow', { today: '2026-12-12' }).gates.find((g) => g.gate === 'place').result, 'pass')
+  role(root, '2026-12-12-industrial-dublin', '# Posting\n\nSource: https://example.com/9\n\n---\n\nBuild software.\n', newer({ workplace: { quote: null, kind: 'industrial', city: 'Dublin' }, location: { city: 'Dublin' } }))
+  const dublin = gatesOf(root, '2026-12-12-industrial-dublin', { today: '2026-12-12' })
+  assert.equal(dublin.stopped_at, 'place')
+  assert.match(dublin.gates.find((g) => g.gate === 'place').detail, /on-site in Dublin/)
+  role(root, '2026-12-12-hybrid-manchester', '# Posting\n\nSource: https://example.com/10\n\n---\n\nBuild software.\n', newer({ workplace: { quote: null, kind: 'hybrid', city: 'Manchester' }, location: { city: 'Manchester' } }))
+  assert.equal(gatesOf(root, '2026-12-12-hybrid-manchester', { today: '2026-12-12' }).gates.find((g) => g.gate === 'place').result, 'pass')
+})
+
+test('032 S4: a remote role in the UK passes on the newer location and workplace fields, and one outside fails', () => {
+  const root = campaign()
+  role(root, '2026-12-12-remote-uk', '# Posting\n\nSource: https://example.com/11\n\n---\n\nBuild software.\n', newer({ workplace: { quote: null, kind: 'remote' }, location: { city: 'London' } }))
+  assert.equal(gatesOf(root, '2026-12-12-remote-uk', { today: '2026-12-12' }).gates.find((g) => g.gate === 'place').result, 'pass')
+  role(root, '2026-12-12-remote-dublin', '# Posting\n\nSource: https://example.com/12\n\n---\n\nBuild software.\n', newer({ workplace: { quote: null, kind: 'remote' }, location: { city: 'Dublin' } }))
+  assert.equal(gatesOf(root, '2026-12-12-remote-dublin', { today: '2026-12-12' }).stopped_at, 'place')
+})

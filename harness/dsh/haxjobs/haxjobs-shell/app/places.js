@@ -9,6 +9,7 @@ export const PANEL_PREFIX = 'haxjobs-'
 export const PLACES = Object.freeze([
   { id: 'search', label: 'Your search', icon: 'search', home: '/' },
   { id: 'jobs', label: 'Jobs', icon: 'jobs', home: '/roles' },
+  { id: 'job', label: 'A job', icon: 'briefcase', home: '/roles' },
   { id: 'paths', label: 'Paths', icon: 'paths', home: '/paths' },
   { id: 'people', label: 'People', icon: 'people', home: '/people' },
   { id: 'looks', label: 'Where Hax looks', icon: 'looks', home: '/looks' },
@@ -31,7 +32,7 @@ export const COLUMN = Object.freeze([
 export function columnSectionOf(panelKey) {
   const place = placeByKey(panelKey)
   if (!place) return null
-  if (place.id === 'paths' || place.id === 'looks') return 'jobs'
+  if (place.id === 'job' || place.id === 'paths' || place.id === 'looks') return 'jobs'
   if (place.id === 'brief') return 'you'
   if (place.id === 'search' || place.id === 'work') return null
   return place.id
@@ -40,11 +41,14 @@ export function columnSectionOf(panelKey) {
 /** Plan 032 H1: the pages reached from inside Jobs and You once their own rows leave the column. */
 export function placeSubnav(placeId) {
   if (placeId === 'jobs' || placeId === 'paths' || placeId === 'looks') {
-    return [
-      { id: 'roles', label: 'Roles', path: '/roles', active: placeId === 'jobs' },
+    const links = [
+      { id: 'roles', label: 'Jobs', path: '/roles', active: placeId === 'jobs' },
       { id: 'paths', label: 'Paths', path: '/paths', active: placeId === 'paths' },
       { id: 'looks', label: 'Where Hax looks', path: '/looks', active: placeId === 'looks' },
     ]
+    // Jobs is already the page title on the Jobs place; keep the link only on Paths and Where Hax looks, where it
+    // goes back to Jobs.
+    return placeId === 'jobs' ? links.slice(1) : links
   }
   if (placeId === 'you' || placeId === 'brief') {
     return [
@@ -56,12 +60,13 @@ export function placeSubnav(placeId) {
 }
 
 /**
- * The place a path belongs to. A role's own page stays in Your search until A job is its own place (S4), because its
- * talk with Hax needs the session that panel holds.
+ * The place a path belongs to. Plan 032 S4: a job's own page is the `job` place, so a run header link and a For you
+ * job link open A job, and its back goes to Jobs.
  */
 export function ownerOf(path = '/') {
   const p = String(path || '/')
-  if (p === '/' || p.startsWith('/t/') || p.startsWith('/day/')) return 'search'
+  if (p === '/' || p.startsWith('/day/')) return 'search'
+  if (p === '/t' || p.startsWith('/t/')) return 'job'
   if (p.startsWith('/roles') || p.startsWith('/list/')) return 'jobs'
   if (p.startsWith('/paths') || p.startsWith('/line/')) return 'paths'
   if (p.startsWith('/people') || p.startsWith('/p/')) return 'people'

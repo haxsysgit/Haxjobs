@@ -1108,7 +1108,12 @@ async function run(name, a = {}) {
     case 'unsave_role': try { return unsaveRoles(root, { ids: a.ids ?? [], reason: a.reason, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'saved_list': return { saved: listSaved(root) }
     case 'op_list': return { ops: listOps() }
-    case 'op_run': try { return await runOp(root, a.name, { ...(a.app_id ? { app_id: a.app_id } : {}), ...(a.reason ? { reason: a.reason } : {}), ...(a.by_date ? { by_date: a.by_date } : {}), ...(a.label ? { label: a.label } : {}) }, { by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'op_run': {
+      // Plan 032 S4: person-only ops (contest_gate) are the person's own press; Hax's op_run refuses them.
+      const meta = listOps().find((o) => o.name === a.name)
+      if (meta?.caller === 'person') fail(`${a.name} is the person's own press; it is not one of Hax's operations`)
+      try { return await runOp(root, a.name, { ...(a.app_id ? { app_id: a.app_id } : {}), ...(a.reason ? { reason: a.reason } : {}), ...(a.by_date ? { by_date: a.by_date } : {}), ...(a.label ? { label: a.label } : {}) }, { by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) }
+    } break
     case 'foryou_tell': try { return foryouTell(root, { text: a.text, app_id: a.app_id ?? null, place: a.place ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'model_set': return modelSet(root, { path: a.path, value: a.value, expect: a.expect, source: a.source ?? null, sourceId: a.source_id ?? null, sourceName: a.source_name ?? null, why: a.why, status: a.status ?? null, usage: a.usage ?? null, usageNote: a.usage_note ?? null, dryRun: ENV_DRY || a.dry_run === true })
     case 'model_add': try { return modelAdd(root, { id: a.id, values: a.values, source: a.source ?? null, sourceId: a.source_id ?? null, sourceName: a.source_name ?? null, why: a.why, status: a.status, usage: a.usage, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break

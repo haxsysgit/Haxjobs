@@ -16,8 +16,33 @@ import { normalise } from './facts.mjs'
 const UK = /\b(uk|united kingdom|england|scotland|wales|northern ireland|london|manchester|leeds|glasgow|birmingham|liverpool|sheffield|bristol|edinburgh|cardiff|belfast|reading)\b/i
 
 const range = (v) => v === null || v === undefined ? undefined : typeof v === 'number' ? String(v) : v.lo === v.hi ? String(v.lo) : v.lo + '-' + v.hi
-const isListed = (places, city) => Boolean(city) && places.some((p) => normalise(p) === normalise(city))
-const isUk = (facts) => UK.test([facts?.place?.city, facts?.place?.quote, facts?.workplace?.quote].filter(Boolean).join(' '))
+// Plan 032 S4: the facts shape grew a workplace kind (office, public, industrial, hybrid, remote) and a location city;
+// the older shape kept the workplace as one value (on-site, hybrid, remote) and the city under place. Read both.
+const WORKPLACE_KIND = Object.freeze({ office: 'on-site', public: 'on-site', industrial: 'on-site', 'on-site': 'on-site', hybrid: 'hybrid', remote: 'remote' })
+const WORKPLACE_VALUE = Object.freeze({ 'on-site': 'on-site', office: 'on-site', public: 'on-site', industrial: 'on-site', hybrid: 'hybrid', remote: 'remote' })
+
+function workplaceOf(facts) {
+  const w = facts?.workplace
+  if (!w) return null
+  if (typeof w.kind === 'string' && WORKPLACE_KIND[w.kind]) return WORKPLACE_KIND[w.kind]
+  if (typeof w.value === 'string' && WORKPLACE_VALUE[w.value]) return WORKPLACE_VALUE[w.value]
+  return null
+}
+
+function cityOf(facts) {
+  return facts?.location?.city ?? facts?.place?.city ?? facts?.workplace?.city ?? null
+}
+
+// A listed place matches the city exactly, or is a place word inside a fuller city ("London, Waterloo" includes London).
+const isListed = (places, city) => Boolean(city) && places.some((p) => {
+  const a = normalise(p), b = normalise(city)
+  return Boolean(a) && (a === b || b.includes(a))
+})
+const isUk = (facts) => UK.test([
+  facts?.location?.city, facts?.location?.quote,
+  facts?.place?.city, facts?.place?.quote,
+  facts?.workplace?.city, facts?.workplace?.quote,
+].filter(Boolean).join(' '))
 
 function licenceOf(facts) {
   const texts = [...(facts.requirements ?? []), ...(facts.duties ?? [])].map((x) => x.text ?? '')
@@ -77,8 +102,8 @@ export function gatesOf(root, appId, { resolutions = [], today = new Date().toIS
   }
 
   if (!stopped_at) {
-    const city = facts.place?.city ?? null
-    const wp = facts.workplace?.value ?? null
+    const city = cityOf(facts)
+    const wp = workplaceOf(facts)
     const ok = ((wp === 'on-site' || wp === 'hybrid') && isListed(places, city)) || (wp === 'remote' && isUk(facts))
     if (ok) add('place', 'pass', (wp === 'remote' ? 'remote in the UK' : wp + ' in ' + city + ', a listed place'))
     else { add('place', 'fail', (wp ? wp : 'no workplace given') + (city ? ' in ' + city : '') + ' is not one of the person\'s places (' + places.join(', ') + ') and is not remote in the UK'); stopped_at = 'place' }

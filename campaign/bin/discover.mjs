@@ -40,6 +40,7 @@ import { SYSTEMS, boardFromUrl, boardsFromCdx, cdxUrl, placeOk, pickNew, workabl
 import { parseSitemap, jobPosting, blocked, checkSites, keepPosting, probe, profileTitleMatcher, postingRecord, fromRecord } from './lib/careers.mjs'
 import { releasesOf, noticeOf, noticeKey, matchQueries, placeOk as noticePlaceOk, checkNotices, noticeSection, awardedSince } from './lib/notices.mjs'
 import { checkRecon, plan as reconPlan, foundSoFar, runLine, nextStep } from './lib/recon.mjs'
+import { mergeWatchInbox } from '../../hj/lib/watchinbox.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const dir = join(root, 'campaign/watch')
@@ -103,14 +104,38 @@ function annotate(j) {
   const r = checkListing({ company: j.company, employer, sourceKind: j.sourceKind ?? 'ats', postedAt: j.published ? new Date(j.published).toISOString().slice(0, 10) : null, today })
   return { ...j, source: r.verdict === 'verified' ? 'verified' : `${r.verdict.toUpperCase()} (${r.evidence.join('; ') || 'employer not checked yet'})`, known: knownRole(j.url) }
 }
-function emit(heading, rows) {
+const atIso = () => new Date(now).toISOString().replace(/\.\d{3}Z$/, 'Z')
+function inboxRolesOf(rows, source = null) {
+  return rows.map((r) => ({
+    app_id: null,
+    company: r.company ?? null,
+    role: r.title ?? r.role ?? null,
+    url: r.url ?? null,
+    place: r.location ?? r.place ?? null,
+    pay: r.pay ?? (Array.isArray(r.extra) ? r.extra[0] ?? null : null),
+    hours: r.hours ?? (Array.isArray(r.extra) ? r.extra[1] ?? null : null),
+    first_look: 'fits',
+    note: r.contact ? `contact ${r.contact}` : (r.known ? `already in the timeline: ${r.known}` : ''),
+    source: typeof source === 'function' ? source(r) : (source ?? r.found_via ?? null),
+  }))
+}
+function emit(heading, rows, meta = {}) {
   const section = inboxSection(`${new Date(now).toISOString()} (${heading})`, rows)
   if (dry) { process.stdout.write(section); return }
   mkdirSync(join(dir, 'inbox'), { recursive: true })
   appendFileSync(join(dir, 'inbox', `${today}.md`), section)
+  // Plan 032 S4: the day's JSON inbox beside the markdown, merged so watch, traverse, sweep and notices share a day.
+  mergeWatchInbox(root, {
+    day: today,
+    run: meta.run ?? null,
+    at: atIso(),
+    read: meta.read ?? {},
+    roles: inboxRolesOf(rows, meta.source ?? null),
+    dropped: meta.dropped ?? [],
+  })
 }
-function write(heading, rows) {
-  emit(heading, rows.map(annotate))
+function write(heading, rows, meta = {}) {
+  emit(heading, rows.map(annotate), meta)
   if (!dry) writeFileSync(F.seen, JSON.stringify(seenAll) + '\n')
 }
 
@@ -208,7 +233,7 @@ async function sweep() {
   }
   await mapLimit(todo, conf.concurrency ?? 8, (b) => readOne(b, false))
   await mapLimit(missed, 2, (b) => readOne(b, true))
-  write(`sweep: ${read} boards read, ${firsts} for the first time, ${withRoles} with roles${unread ? `, ${unread} gave no board (closed, or not a board)` : ''}; ${report.length} new, ${report.filter((j) => AGENT_TITLE.test(j.title)).length} AI or agent`, report)
+  write(`sweep: ${read} boards read, ${firsts} for the first time, ${withRoles} with roles${unread ? `, ${unread} gave no board (closed, or not a board)` : ''}; ${report.length} new, ${report.filter((j) => AGENT_TITLE.test(j.title)).length} AI or agent`, report, { run: 'sweep', read: { boards: read }, source: (r) => r.found_via ?? null })
   console.log(`${read}/${todo.length} boards read (${firsts} for the first time), ${report.length} new roles, ${report.filter((j) => AGENT_TITLE.test(j.title)).length} with AI or agent titles${unread ? `; ${unread} gave no board (closed, or not a board)` : ''}`)
 }
 
@@ -232,7 +257,7 @@ async function workable() {
   const r = pickNew([...rows.values()], { known: asKnown(key), firstRead, now, firstReadDays: conf.first_read_days ?? 7, laterDays: conf.later_days ?? 30, title, place })
   remember(key, r.seen)
   const out = r.report.map((j) => ({ ...j, company: rows.get(j.id).company, found_via: 'board:workable', sourceKind: 'board' }))
-  write(`Workable job search: ${pairs.length} searches, ${rows.size} roles read${failed ? `, ${failed} searches failed` : ''}; ${out.length} new, ${out.filter((j) => AGENT_TITLE.test(j.title)).length} AI or agent`, out)
+  write(`Workable job search: ${pairs.length} searches, ${rows.size} roles read${failed ? `, ${failed} searches failed` : ''}; ${out.length} new, ${out.filter((j) => AGENT_TITLE.test(j.title)).length} AI or agent`, out, { run: 'workable', source: (r) => r.found_via ?? 'board:workable' })
   console.log(`Workable search: ${rows.size} roles read, ${out.length} new${failed ? `; ${failed} searches failed` : ''}`)
 }
 
@@ -246,7 +271,7 @@ async function hn() {
   const r = pickNew(rows, { known: asKnown(key), firstRead: !seenAll[key], now, firstReadDays: conf.hn?.first_read_days ?? 31, laterDays: 45, title, place })
   remember(key, r.seen)
   const out = r.report.map((j) => ({ ...j, found_via: 'board:hn', sourceKind: 'board' }))
-  write(`Hacker News, ${thread.title}: ${rows.length} posts; ${out.length} new in his places`, out)
+  write(`Hacker News, ${thread.title}: ${rows.length} posts; ${out.length} new in his places`, out, { run: 'hn', source: (r) => r.found_via ?? 'board:hn' })
   console.log(`${thread.title}: ${rows.length} posts, ${out.length} new in his places`)
 }
 
@@ -381,7 +406,7 @@ async function traverse() {
   if (!report.length) return
   // Pay, hours and contract ride in the line's source part, so one inbox line says everything the brief asks for.
   const shown = rows.map((r) => { const row = annotate(r); row.source = [row.source, ...r.extra].filter(Boolean).join(' | '); return row })
-  emit(`traverse: ${sites.filter((s) => s.reader === 'sitemap-jsonld').map((s) => s.id).join(', ')}`, shown)
+  emit(`traverse: ${sites.filter((s) => s.reader === 'sitemap-jsonld').map((s) => s.id).join(', ')}`, shown, { run: 'traverse', read: { sites: sites.filter((s) => s.reader === 'sitemap-jsonld').length }, source: (r) => r.found_via ?? null })
 }
 
 // Plan 014 S7: contract awards, jobs before the advert. Contracts Finder (below the threshold too) and Find a Tender
@@ -458,6 +483,8 @@ async function notices() {
   else {
     mkdirSync(join(dir, 'inbox'), { recursive: true })
     appendFileSync(join(dir, 'inbox', `${today}.md`), section)
+    // Notices name employers to watch, not roles; the day's JSON records the count read and no role rows.
+    mergeWatchInbox(root, { day: today, run: 'notices', at: atIso(), read: { boards: 0, sites: 0, notices: total }, roles: [], dropped: [] })
     for (const id of freshIds) seen[id] = today
     writeFileSync(F.noticesSeen, JSON.stringify(seen) + '\n')
   }

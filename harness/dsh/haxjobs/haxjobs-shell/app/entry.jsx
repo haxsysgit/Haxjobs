@@ -14,6 +14,14 @@ import { fill, mailStatus, mailConnected, mailNeedsReconnect, setupScreens, setu
 import { shapeForyou, compareNeeds, compareUpdates, parseQuestionId, unseenIds, isPrefixReply, goPath, loadFolds, saveFolds, loadPopped, savePopped, markPopped, urgentPopup, popupOnce } from './foryou.js'
 import { morningDefinition, shapeMorning, MORNING_KIND, MORNING_EVENT } from './morning.js'
 import { toolSay, toolTools, toolState, toolArgs, toolArgsRaw, toolResultText, receiptLines, waitingQuestions, runHeaderModel, hjSay, hjTools, browserSay, browserTools } from './run.js'
+import {
+  JOB_TAB_IDS, JOB_TAB_LABELS, JOB_TAB_ABOUT, JOB_TAB_EMPTY, JOB_TRACK, OUT_PAPERS, TASK_NOTE,
+  shapeJobs, activeJobTab, tabEmpty, watchSummary, foundText, rowQuiet, flagHot, rowFlags, rowActions, opIsTask,
+  stageN, trackSteps, endedLabel, whenText, shapeFacts, paperOf, outPapers, rolePathName, stepResult, stepLabel,
+  stepMeta, assessSteps, failedGates, contestGateOf, contestedWords, recordOf, whoAnswers, parseSendFields,
+  claimCounts, accountText, applyingCards, applyingSteps, canCheck, canGetReady, canWalk, canMarkSent,
+  assessSummary, fieldLabel, afterEvents, storyLines, personRows, safeUrl,
+} from './jobs.js'
 
 export const inject = ['slots', 'layout', 'locale', 'theme', 'uiConversation']
 const NS = 'haxjobs'
@@ -201,5 +209,11 @@ export const shape = {
   shapeForyou, compareNeeds, compareUpdates, parseQuestionId, unseenIds, isPrefixReply, goPath, loadFolds, saveFolds, loadPopped, savePopped, markPopped, urgentPopup, popupOnce,
   morningDefinition, shapeMorning, MORNING_KIND, MORNING_EVENT,
   toolSay, toolTools, toolState, toolArgs, toolArgsRaw, toolResultText, receiptLines, waitingQuestions, runHeaderModel, hjSay, hjTools, browserSay, browserTools,
+  JOB_TAB_IDS, JOB_TAB_LABELS, JOB_TAB_ABOUT, JOB_TAB_EMPTY, JOB_TRACK, OUT_PAPERS, TASK_NOTE,
+  shapeJobs, activeJobTab, tabEmpty, watchSummary, foundText, rowQuiet, flagHot, rowFlags, rowActions, opIsTask,
+  stageN, trackSteps, endedLabel, whenText, shapeFacts, paperOf, outPapers, rolePathName, stepResult, stepLabel,
+  stepMeta, assessSteps, failedGates, contestGateOf, contestedWords, recordOf, whoAnswers, parseSendFields,
+  claimCounts, accountText, applyingCards, applyingSteps, canCheck, canGetReady, canWalk, canMarkSent,
+  assessSummary, fieldLabel, afterEvents, storyLines, personRows, safeUrl,
 }
 export default { inject, apply, shape }
