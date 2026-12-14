@@ -155,13 +155,13 @@
       "surface": "foundation",
       "id": "ui-sidebar",
       "name": "@deepseek-ai/dsh-client-ui-sidebar",
-      "why": "the left column: the places are its panel rows (Plan 032 S1)"
+      "why": "the left column shell; HaxJobs fills sidebar.workspaces with Hax, At work, Jobs, People, You (Plan 032 H1)"
     },
     {
       "surface": "foundation",
       "id": "ui-workspace",
       "name": "@deepseek-ai/dsh-client-ui-workspace",
-      "why": "the New session button rides its startSession; its chat list is outranked by ours (Plan 032 S1)"
+      "why": "the New session button rides its startSession; At work opens sessions through openSession (Plan 032 H1)"
     },
     {
       "surface": "foundation",
@@ -254,22 +254,12 @@
     {
       "surface": "app",
       "slot": "main",
-      "why": "the window's panel"
+      "why": "the places' panels; DSH's own conversation panel is not shadowed (Plan 032 H1)"
     },
     {
       "surface": "app",
       "slot": "haxjobs.app",
       "why": "the app's own session-scoped seat"
-    },
-    {
-      "surface": "app",
-      "slot": "sidebar.panellist",
-      "why": "a row per place (Plan 032 S1)"
-    },
-    {
-      "surface": "app",
-      "slot": "sidebar.panellist.trailing",
-      "why": "What Hax did's running count (Plan 032 S1)"
     },
     {
       "surface": "app",
@@ -289,7 +279,7 @@
     {
       "surface": "app",
       "slot": "sidebar.workspaces",
-      "why": "no chats listed: our empty occupant outranks ui-workspace (Plan 032 S1)"
+      "why": "the column's rows and the At work session list (Plan 032 H1)"
     },
     {
       "surface": "app",

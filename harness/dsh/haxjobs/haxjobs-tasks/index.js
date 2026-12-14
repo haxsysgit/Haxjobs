@@ -279,7 +279,8 @@ export async function apply(ctx) {
       stateVersion: 1,
       init,
       apply: fold,
-      wire: { viewSchema: schema, view, summary: false },
+      // Plan 032 H1: the task projection rides each session summary so At work can label a row without opening it.
+      wire: { viewSchema: schema, view, summary: true },
     })
     await ctx.sessionProjections.register({
       key: RECEIPT_KEY,

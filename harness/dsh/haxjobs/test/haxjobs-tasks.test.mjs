@@ -139,6 +139,7 @@ test('apply registers the task and the receipt with the registry, each with a wi
   assert.equal(got[0].stateVersion, 1)
   assert.equal(typeof got[0].wire.view, 'function')
   assert.equal(got[0].wire.viewSchema, schema)
+  assert.equal(got[0].wire.summary, true, 'Plan 032 H1: the task projection rides the session summary for At work')
 })
 
 test('the patch mounts it', () => {

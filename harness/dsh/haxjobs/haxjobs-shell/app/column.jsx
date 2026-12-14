@@ -1,37 +1,20 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Icon } from './proto/Icon.jsx'
 import { HaxMark } from './proto/HaxMark.jsx'
 import { person } from './data.js'
 import { appStore, useApp } from './store.js'
 import { schemeOf } from './look.js'
-import { runningCount } from './places.js'
+import { COLUMN, columnSectionOf } from './places.js'
+import { appWorkspace, mainViewSession } from './sessions.js'
+import { atWorkGroups, shownWorkRows, createLeadTalk } from './atwork.js'
 import CSS_COLUMN from './column.css'
 
 const ColumnStyle = () => <style>{CSS_COLUMN}</style>
+const leadTalk = createLeadTalk()
 
-// Plan 032 S1: what HaxJobs puts in DSH's own left column (`ui-sidebar`). DSH draws the column, its rows, the New
-// session button and the collapse; these are the occupants of its seats. They never import a DSH client package and
-// style only with `--dsw-alias-*` tokens (column.css), so they read like the rest of the column in light and dark.
-
-const PLACE_ICON = { search: 'convo', jobs: 'briefcase', paths: 'paths', people: 'people', looks: 'search', work: 'work', you: 'person', brief: 'doc' }
-
-/** One place's icon in its `sidebar.panellist` row. DSH draws the label, the selection and the tooltip. */
-export function placeIcon(place) {
-  function PlaceIcon({ size }) {
-    return <span className="hxc-icon" aria-hidden="true"><Icon name={PLACE_ICON[place.id] ?? 'doc'} size={size ?? 16} /></span>
-  }
-  PlaceIcon.displayName = `PlaceIcon(${place.id})`
-  return PlaceIcon
-}
-
-/** What Hax did's trailing count: Hax's sessions running now, from DSH's session status. Nothing when none run. */
-export function RunningTrailing({ useSessions, useSessionStatus }) {
-  const list = typeof useSessions === 'function' ? useSessions((s) => s) : null
-  const statuses = typeof useSessionStatus === 'function' ? useSessionStatus((s) => s) : null
-  const n = runningCount(list, statuses)
-  if (!n) return null
-  return <span className="hxc-trailing"><span className="hxc-live" aria-hidden="true" />{n} running</span>
-}
+// Plan 032 H1: what HaxJobs puts in DSH's own left column (`ui-sidebar`). The column is Hax, the At work section,
+// then Jobs, People and You. DSH draws the brand, New Session, the collapse and the foot; this occupant fills the
+// `sidebar.workspaces` seat, keeping its column's row metrics and using only `--dsw-alias-*` tokens.
 
 /** The brand: Hax's mark (artwork, in its own colours) and the name. */
 export function BrandMark({ size }) {
@@ -42,14 +25,151 @@ export function BrandName() {
   return <span className="hxc-name">Hax<b>Jobs</b></span>
 }
 
+function ColumnRow({ icon, label, active, wide, onClick, ariaCurrent }) {
+  return (
+    <button
+      type="button"
+      className={`hxc-row${active ? ' active' : ''}`}
+      aria-label={label}
+      aria-current={ariaCurrent}
+      title={label}
+      onClick={onClick}
+    >
+      <span className="hxc-row-icon" aria-hidden="true"><Icon name={icon} size={wide ? 16 : 18} /></span>
+      {wide ? <span className="hxc-row-label">{label}</span> : null}
+    </button>
+  )
+}
+
+/** The lead talk: DSH's conversation panel, not a panel of the app's own. */
+function openHax({ mainId, alive, openSession, startSession, selectPanel }) {
+  const target = leadTalk.haxTarget({ mainId, alive })
+  if (target.kind === 'open' && typeof openSession === 'function') { openSession(target.id); return }
+  if (target.kind === 'new' && typeof startSession === 'function') { startSession(); return }
+  try { selectPanel?.(null) } catch (e) { console.warn('haxjobs: could not open the conversation', e) }
+}
+
 /**
- * The column's chat list seat (`sidebar.workspaces`, single). HaxJobs lists no chats or threads (owner, 14 December:
- * Hax runs many sessions at once and a list would fill the column); talks are kept with their thing and Hax's sessions
- * are in What Hax did. This occupant outranks `ui-workspace`'s browser, which stays mounted because the sidebar's New
- * session button rides its `startSession`.
+ * The column (`sidebar.workspaces`, single). Hax opens DSH's conversation on the lead talk; At work lists DSH's
+ * sessions grouped Now, Today and Earlier, each row opening that session exactly as DSH's own list does; then the
+ * remaining places. The other places keep their routes, opened from inside Jobs and You.
  */
-export function NoChats() {
-  return null
+export function Column({
+  wide = true,
+  expandSidebar,
+  usePanelInfo,
+  useSessions,
+  useWorkspaces,
+  useSessionStatus,
+  useTheme,
+  useSectionScroller,
+  workspace,
+  selectPanel,
+  openSession,
+  startSession,
+}) {
+  const scheme = schemeOf(useTheme)
+  const activePanel = typeof usePanelInfo === 'function' ? usePanelInfo((s) => s?.activePanelId ?? null) : null
+  const list = typeof useSessions === 'function' ? useSessions((s) => s) : null
+  const workspaces = typeof useWorkspaces === 'function' ? useWorkspaces((s) => s) : null
+  const statuses = typeof useSessionStatus === 'function' ? useSessionStatus((s) => s) : null
+  const [openGroups, setOpenGroups] = useState({})
+  const scroller = typeof useSectionScroller === 'function' ? useSectionScroller() : null
+  const ws = appWorkspace(workspaces?.items, workspace)
+  const mainId = mainViewSession(list, ws)
+  useEffect(() => { if (mainId) leadTalk.observe(mainId) }, [mainId])
+
+  const alive = (id) => Boolean(id && list?.byId?.[id] && !(workspaces?.archivedSessionIds ?? []).includes(id))
+  const select = (id) => { try { selectPanel?.(id) } catch (e) { console.warn('haxjobs: could not open the panel', e) } }
+  const openRun = (id) => {
+    leadTalk.inspect(id)
+    if (typeof openSession === 'function') openSession(id)
+    else select(null)
+  }
+  const groups = atWorkGroups({ list, workspaces, statuses, workspace })
+  const section = activePanel ? columnSectionOf(activePanel) : 'hax'
+
+  const workSection = (
+    <section className="hxc-work" aria-label="At work">
+      <div className="hxc-section-title">At work</div>
+      {groups.every((g) => !g.rows.length) ? <p className="hxc-empty">Nothing at work yet.</p> : null}
+      {groups.filter((g) => g.rows.length).map((group) => {
+        const open = openGroups[group.key] === true
+        const rows = shownWorkRows(group.rows, open)
+        const more = group.rows.length > rows.length
+        return (
+          <div key={group.key} className="hxc-work-group" role="group" aria-label={group.label}>
+            <div className="hxc-group-title">{group.label}</div>
+            {rows.map((row) => (
+              <button
+                key={row.id}
+                type="button"
+                className={`hxc-work-row${row.current ? ' current' : ''}`}
+                title={`${row.label} (${row.status})`}
+                aria-current={row.current ? 'true' : undefined}
+                onClick={() => openRun(row.id)}
+              >
+                <span className={`hxc-work-dot ${row.status}`} aria-hidden="true" />
+                <span className="hxc-work-label hxc-ellipsis">{row.label}</span>
+                <span className={`hxc-work-status ${row.status}`}>{row.status}</span>
+              </button>
+            ))}
+            {more ? (
+              <button
+                type="button"
+                className="hxc-showall"
+                onClick={() => setOpenGroups((state) => ({ ...state, [group.key]: true }))}
+              >
+                Show all
+              </button>
+            ) : null}
+          </div>
+        )
+      })}
+    </section>
+  )
+
+  const ref = wide && scroller?.bindScrollerRef ? scroller.bindScrollerRef : undefined
+  return (
+    <div ref={ref} className={`hxc-column${wide ? '' : ' rail'}`} data-theme={scheme} data-sidebar-list-area={wide ? '' : undefined}>
+      <ColumnStyle />
+      {COLUMN.map((entry) => {
+        if (entry.id === 'hax') {
+          return (
+            <ColumnRow
+              key="hax"
+              icon={entry.icon}
+              label={entry.label}
+              active={section === 'hax'}
+              ariaCurrent={section === 'hax' ? 'page' : undefined}
+              wide={wide}
+              onClick={() => openHax({ mainId, alive, openSession, startSession, selectPanel })}
+            />
+          )
+        }
+        if (entry.id === 'atwork') {
+          if (wide) return <React.Fragment key="atwork">{workSection}</React.Fragment>
+          return (
+            <button key="atwork" type="button" className="hxc-row" aria-label="At work" title="At work" onClick={() => expandSidebar?.()}>
+              <span className="hxc-row-icon" aria-hidden="true"><Icon name={entry.icon} size={18} /></span>
+            </button>
+          )
+        }
+        const active = section === entry.id
+        return (
+          <ColumnRow
+            key={entry.id}
+            icon={entry.icon}
+            label={entry.label}
+            active={active}
+            ariaCurrent={active ? 'page' : undefined}
+            wide={wide}
+            onClick={() => select(entry.key)}
+          />
+        )
+      })}
+    </div>
+  )
 }
 
 /** The foot (`sidebar.settings`): the person, and light or dark, which is DSH's own theme. */
@@ -61,7 +181,7 @@ export function Foot({ wide, useTheme, setScheme, openYou }) {
   return (
     <div className={`hxc-foot${wide === false ? ' rail' : ''}`}>
       <ColumnStyle />
-      <button type="button" className="hxc-person" onClick={() => openYou?.()} title="About you">
+      <button type="button" className="hxc-person" onClick={() => openYou?.()} title="You">
         <span className="hxc-avatar" aria-hidden="true">{String(first)[0]}</span>
         {wide === false ? null : <span className="hxc-person-name">{first}</span>}
       </button>

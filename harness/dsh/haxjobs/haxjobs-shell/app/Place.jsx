@@ -11,7 +11,7 @@ import { PersonPage } from './proto/Shell.jsx'
 import { decisions, lines, mailNeedsReconnect } from './data.js'
 import { appStore, useApp, go, placePaths } from './store.js'
 import { useLook, lookStore, schemeOf } from './look.js'
-import { forYouCount, ownerOf, placeById } from './places.js'
+import { forYouCount, ownerOf, placeById, placeSubnav } from './places.js'
 
 import CSS_FONTS from './fonts.css'
 import CSS_APP from './styles.css'
@@ -92,6 +92,27 @@ export function Follow({ place, select }) {
 
 const usePlacePath = (id) => useSyncExternalStore(placePaths.subscribe, () => `${placePaths.version(id)}|${placePaths.get(id)}`)
 
+/** Plan 032 H1: Paths and Where Hax looks open from inside Jobs; Your brief opens from inside You. */
+export function PlaceSubnav({ place, select }) {
+  const links = placeSubnav(place.id)
+  if (!links.length) return null
+  return (
+    <nav className="hx-place-subnav" aria-label="In this place">
+      {links.map((link) => (
+        <button
+          key={link.id}
+          type="button"
+          className={link.active ? 'on' : ''}
+          aria-current={link.active ? 'page' : undefined}
+          onClick={() => go(link.path, select)}
+        >
+          {link.label}
+        </button>
+      ))}
+    </nav>
+  )
+}
+
 /** A place with no session: its pages, over the shared reads. */
 export function PlacePanel({ place, useTheme, select, setScheme }) {
   const { data, error } = useApp()
@@ -100,9 +121,9 @@ export function PlacePanel({ place, useTheme, select, setScheme }) {
   const path = key.slice(key.indexOf('|') + 1)
   const theme = schemeOf(useTheme)
   const { skin, motion } = useLook()
-  const youLook = { theme, setTheme: (t) => setScheme?.(t), skin, setSkin: lookStore.setSkin, motionPref: motion, setMotionPref: lookStore.setMotion, onRefresh: () => appStore.reload() }
+  const youLook = { theme, setTheme: (t) => setScheme?.(t), skin, setSkin: lookStore.setSkin, motionPref: motion, setMotionPref: lookStore.setMotion, onRefresh: () => appStore.reload(), onClose: () => select?.(null) }
   return (
-    <PlaceFrame place={place} useTheme={useTheme} select={select}>
+    <PlaceFrame place={place} useTheme={useTheme} select={select} extra={<PlaceSubnav place={place} select={select} />}>
       {!data && error ? <p className="hx-place-note" role="alert">{error}</p> : null}
       {!data && !error ? <div className="hx-loading"><span className="hx-pulse" /><span>Reading your search…</span></div> : null}
       {data ? (

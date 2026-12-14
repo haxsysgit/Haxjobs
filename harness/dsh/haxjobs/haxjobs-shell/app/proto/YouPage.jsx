@@ -50,7 +50,7 @@ export function YouPage(look) {
       <div className="st-body">
         <header className="st-head">
           <span>{TITLE[section] ?? 'You'}</span>
-          <button className="hx-icon-btn" aria-label="Close" onClick={() => nav('/')}>✕</button>
+          <button className="hx-icon-btn" aria-label="Close" onClick={() => (look.onClose ? look.onClose() : nav('/'))}>✕</button>
         </header>
         <AnimatePresence mode="wait">
           <motion.section key={section} className="st-content" initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} transition={{ duration: 0.18, ease }}>

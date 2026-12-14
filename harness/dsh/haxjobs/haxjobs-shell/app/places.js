@@ -1,6 +1,7 @@
-// Plan 032 S1: the eight places in the left column, in the design's order (`02-interaction-model.md`, Names). Each is
-// a row in DSH's `sidebar.panellist` and a `main` panel under the same key. A path inside the app belongs to one place,
-// so a link followed in one panel opens the place that owns it.
+// Plan 032 S1: the places each have a `main` panel under `haxjobs-<id>`. Plan 032 H1: the left column shows only
+// Hax, the At work section (in `sidebar.workspaces`), Jobs, People and You; the other places keep their panels and
+// routes, reached from inside Jobs and You. A path inside the app belongs to one place, so a link followed in one
+// panel opens the place that owns it.
 
 export const PANEL_PREFIX = 'haxjobs-'
 
@@ -11,12 +12,47 @@ export const PLACES = Object.freeze([
   { id: 'people', label: 'People', icon: 'people', home: '/people' },
   { id: 'looks', label: 'Where Hax looks', icon: 'looks', home: '/looks' },
   { id: 'work', label: 'What Hax did', icon: 'work', home: '/work' },
-  { id: 'you', label: 'About you', icon: 'you', home: '/you' },
+  { id: 'you', label: 'You', icon: 'you', home: '/you' },
   { id: 'brief', label: 'Your brief', icon: 'brief', home: '/brief' },
 ].map((p, i) => Object.freeze({ ...p, key: PANEL_PREFIX + p.id, order: (i + 1) * 10 })))
 
 export const placeById = (id) => PLACES.find((p) => p.id === id) ?? null
 export const placeByKey = (key) => PLACES.find((p) => p.key === key) ?? null
+
+/** Plan 032 H1: the left column, in order. At work is the `sidebar.workspaces` section, not a main panel. */
+export const COLUMN = Object.freeze([
+  Object.freeze({ id: 'hax', label: 'Hax', icon: 'convo' }),
+  Object.freeze({ id: 'atwork', label: 'At work', icon: 'work' }),
+  ...['jobs', 'people', 'you'].map((id) => PLACES.find((p) => p.id === id)),
+])
+
+/** The column row that owns a main panel: Paths and Where Hax looks sit under Jobs, Your brief under You. */
+export function columnSectionOf(panelKey) {
+  const place = placeByKey(panelKey)
+  if (!place) return null
+  if (place.id === 'paths' || place.id === 'looks') return 'jobs'
+  if (place.id === 'brief') return 'you'
+  if (place.id === 'search' || place.id === 'work') return null
+  return place.id
+}
+
+/** Plan 032 H1: the pages reached from inside Jobs and You once their own rows leave the column. */
+export function placeSubnav(placeId) {
+  if (placeId === 'jobs' || placeId === 'paths' || placeId === 'looks') {
+    return [
+      { id: 'roles', label: 'Roles', path: '/roles', active: placeId === 'jobs' },
+      { id: 'paths', label: 'Paths', path: '/paths', active: placeId === 'paths' },
+      { id: 'looks', label: 'Where Hax looks', path: '/looks', active: placeId === 'looks' },
+    ]
+  }
+  if (placeId === 'you' || placeId === 'brief') {
+    return [
+      { id: 'you', label: 'You', path: '/you', active: placeId === 'you' },
+      { id: 'brief', label: 'Your brief', path: '/brief', active: placeId === 'brief' },
+    ]
+  }
+  return []
+}
 
 /**
  * The place a path belongs to. A role's own page stays in Your search until A job is its own place (S4), because its

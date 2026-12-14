@@ -200,25 +200,28 @@ test('011.5: the first run has a skippable Connect your email step that calls ma
 function applied() {
   const plugin = loadClient({}, { document: { title: '', head: null } })
   const regs = []
+  const calls = []
+  const uiWorkspace = {
+    openSession: (id) => { calls.push(['open', id]) },
+    startSession: (id) => { calls.push(['new', id]) },
+  }
   const ctx = {
     effect: (f) => f(),
-    inject: () => {},
+    inject: (deps, cb) => { if (Array.isArray(deps) && deps.includes('uiWorkspace')) cb?.({ uiWorkspace }) },
     slots: { inject: (_owner, f) => f(), register: (opts, C) => { regs.push({ ...opts, C }); return () => {} } },
     layout: { selectPanel: () => {} },
     theme: { setTheme: () => {} },
   }
   plugin.apply(ctx, { workspace: '/p' })
-  return { plugin, regs }
+  return { plugin, regs, calls }
 }
 
-test('032 S1: the eight places, in the design\'s order, each a sidebar row and a main panel under the same key', () => {
+test('032 H1: the column is Hax, At work, Jobs, People, You; the old place routes keep their panels', () => {
   const { plugin, regs } = applied()
-  const { PLACES } = plugin.shape
-  assert.deepEqual(plain(PLACES.map((p) => p.label)), ['Your search', 'Jobs', 'Paths', 'People', 'Where Hax looks', 'What Hax did', 'About you', 'Your brief'])
-  const rows = regs.filter((r) => r.name === 'sidebar.panellist')
-  assert.deepEqual(plain(rows.map((r) => r.id)), plain(PLACES.map((p) => p.key)))
-  assert.deepEqual(plain(rows.map((r) => r.label)), plain(PLACES.map((p) => p.label)))
-  assert.ok(rows.every((r, i) => i === 0 || r.order > rows[i - 1].order), 'rows keep the design\'s order')
+  const { PLACES, COLUMN } = plugin.shape
+  assert.deepEqual(plain(COLUMN.map((p) => p.label)), ['Hax', 'At work', 'Jobs', 'People', 'You'])
+  assert.deepEqual(plain(PLACES.map((p) => p.label)), ['Your search', 'Jobs', 'Paths', 'People', 'Where Hax looks', 'What Hax did', 'You', 'Your brief'])
+  assert.equal(regs.filter((r) => r.name === 'sidebar.panellist').length, 0, 'the column is our sidebar.workspaces occupant')
   const panels = new Set(regs.filter((r) => r.name === 'main').map((r) => r.key))
   for (const p of PLACES) assert.ok(panels.has(p.key), `${p.key} has its panel`)
   assert.ok(PLACES.every((p) => p.key.startsWith('haxjobs-')))
@@ -227,21 +230,39 @@ test('032 S1: the eight places, in the design\'s order, each a sidebar row and a
   assert.equal(search.children['haxjobs.app'].scope, 'session')
 })
 
-test('032 S1: no chats in the column, DSH\'s chat panel never shown, and our brand and foot in DSH\'s seats', () => {
-  const { regs } = applied()
+test('032 H1: DSH\'s conversation panel is not shadowed, and our column, brand and foot fill its seats', () => {
+  const { regs, calls } = applied()
   const one = (name, extra = {}) => regs.filter((r) => r.name === name && Object.entries(extra).every(([k, v]) => r[k] === v))
-  // The chat list seat is single: our empty occupant outranks ui-workspace's browser (lower priority renders).
   for (const name of ['sidebar.workspaces', 'sidebar.brand.mark', 'sidebar.brand.name', 'sidebar.settings']) {
     const [r] = one(name)
     assert.ok(r, `${name} is occupied`)
     assert.ok(r.priority < 0, `${name} outranks DSH's own occupant`)
   }
-  const [chat] = one('main', { key: 'conversation' })
-  assert.ok(chat && chat.priority < 0, 'whatever selects the chat panel lands in Your search')
+  assert.equal(one('main', { key: 'conversation' }).length, 0, 'DSH\'s conversation panel is shown as its own')
   // DSH's New session button stays: nothing registers over sidebar.session.action.
   assert.equal(one('sidebar.session.action').length, 0)
-  // What Hax did carries the running count; nothing else has trailing content in S1.
-  assert.deepEqual(one('sidebar.panellist.trailing').map((r) => r.id), ['haxjobs-work'])
+  const [workspaces] = one('sidebar.workspaces')
+  const injected = workspaces.inject()
+  assert.equal(injected.workspace, '/p')
+  assert.equal(typeof injected.selectPanel, 'function')
+  injected.openSession('s1')
+  injected.startSession()
+  assert.deepEqual(calls, [['open', 's1'], ['new', undefined]], 'At work opens through uiWorkspace and New Session stays DSH\'s')
+  assert.equal(one('sidebar.panellist.trailing').length, 0)
+})
+
+test('032 H1: Paths and Where Hax looks open from inside Jobs, Your brief from inside You', () => {
+  const shape = loadClient().shape
+  assert.deepEqual(plain(shape.placeSubnav('jobs').map((l) => l.label)), ['Roles', 'Paths', 'Where Hax looks'])
+  assert.deepEqual(plain(shape.placeSubnav('you').map((l) => l.label)), ['You', 'Your brief'])
+  assert.deepEqual(plain(shape.placeSubnav('people')), [])
+  assert.equal(shape.columnSectionOf('haxjobs-paths'), 'jobs')
+  assert.equal(shape.columnSectionOf('haxjobs-looks'), 'jobs')
+  assert.equal(shape.columnSectionOf('haxjobs-brief'), 'you')
+  assert.equal(shape.columnSectionOf('haxjobs-jobs'), 'jobs')
+  const place = readFileSync(join(DIR, 'app', 'Place.jsx'), 'utf8')
+  assert.match(place, /export function PlaceSubnav/)
+  assert.match(place, /placeSubnav\(place\.id\)/)
 })
 
 test('032 S1: a path belongs to one place, and a link into another place opens that place', () => {
@@ -273,4 +294,94 @@ test('032 S1: Your search follows the Session DSH\'s main view holds in the app\
   } }
   assert.equal(mainViewSession(list, ws), 'blank')
   assert.equal(mainViewSession({ byId: { a: { id: 'a' } } }, ws), null)
+})
+
+// ---- Plan 032 H1: At work lists DSH's sessions grouped Now / Today / Earlier, with plain labels and status ----
+
+test('032 H1: At work groups the app folder\'s sessions Now (running or waiting), Today and Earlier, newest first', () => {
+  const { atWorkGroups } = loadClient().shape
+  const now = new Date(2026, 11, 14, 12, 0, 0).getTime()
+  const todayEarlier = new Date(2026, 11, 14, 9, 0, 0).getTime()
+  const yesterday = new Date(2026, 11, 13, 18, 0, 0).getTime()
+  const workspaces = {
+    items: [{ workspaceId: 'w1', path: '/p', sessionIds: ['runA', 'waitB', 'doneC', 'stopD', 'taskE', 'oldF', 'blank', 'archived', 'sub'] }],
+    archivedSessionIds: ['archived'],
+  }
+  const list = { byId: {
+    runA: { id: 'runA', title: 'Applying to London Ambulance', updatedAt: now - 1000, running: true },
+    waitB: { id: 'waitB', title: 'Ask about referees', updatedAt: now - 2000 },
+    doneC: { id: 'doneC', title: 'Draft the cover note', updatedAt: todayEarlier },
+    stopD: { id: 'stopD', title: 'Stopped run', updatedAt: todayEarlier - 1000 },
+    taskE: { id: 'taskE', title: 'Session title', updatedAt: todayEarlier - 2000, projectionValues: { 'haxjobs.task': { title: 'Packing the OCS application', ended: { reason: 'completed' } } } },
+    oldF: { id: 'oldF', title: 'Old run', updatedAt: yesterday },
+    blank: { id: 'blank', title: 'New', blank: true, updatedAt: now + 4000 },
+    archived: { id: 'archived', title: 'Archived run', updatedAt: now },
+    sub: { id: 'sub', title: 'Subagent', origin: 'subagent', updatedAt: now },
+  } }
+  const statuses = {
+    runA: { running: true },
+    waitB: { running: false, pendingInteraction: { kind: 'question' } },
+    doneC: { running: false },
+    stopD: { running: false, completionFailed: true },
+  }
+  const groups = plain(atWorkGroups({ list, workspaces, statuses, workspace: '/p', now }))
+  assert.deepEqual(groups.map((g) => [g.key, g.label]), [['now', 'Now'], ['today', 'Today'], ['earlier', 'Earlier']])
+  assert.deepEqual(groups[0].rows.map((r) => [r.id, r.status]), [['runA', 'running'], ['waitB', 'waiting']])
+  assert.deepEqual(groups[1].rows.map((r) => [r.id, r.status]), [['doneC', 'done'], ['stopD', 'stopped'], ['taskE', 'done']])
+  assert.deepEqual(groups[2].rows.map((r) => [r.id, r.status]), [['oldF', 'done']])
+  assert.equal(groups[1].rows[2].label, 'Packing the OCS application', 'a task projection labels the row when present')
+  // Other workspace's sessions and archived or blank rows stay out.
+  const elsewhere = atWorkGroups({ list, workspaces: { items: [{ workspaceId: 'w2', path: '/other', sessionIds: ['runA'] }], archivedSessionIds: [] }, statuses, workspace: '/p', now })
+  assert.deepEqual(plain(elsewhere.map((g) => g.rows.length)), [0, 0, 0])
+})
+
+test('032 H1: At work labels from the task projection or session title and maps the four statuses', () => {
+  const { workLabel, workStatus } = loadClient().shape
+  assert.equal(workLabel({ id: 's1', title: 'Session title' }, { title: 'Applying to London Ambulance' }), 'Applying to London Ambulance')
+  assert.equal(workLabel({ id: 's1', title: 'Session title' }, null), 'Session title')
+  assert.equal(workLabel({ id: 's1' }, { prompt: 'Pack the role and prepare the form' }), 'Pack the role and prepare the form')
+  assert.equal(workLabel({ id: 's1' }, null), 'Untitled')
+  assert.equal(workStatus({ running: false }, null), 'done')
+  assert.equal(workStatus({ running: true }, { running: true }), 'running')
+  assert.equal(workStatus({ running: false }, { running: false, pendingInteraction: { kind: 'question' } }), 'waiting')
+  assert.equal(workStatus({ running: false }, null, { ended: { reason: 'completed' } }), 'done')
+  assert.equal(workStatus({ running: false }, null, { ended: { reason: 'cancelled' } }), 'stopped')
+  assert.equal(workStatus({ running: false }, { running: false, completionFailed: true }), 'stopped')
+})
+
+test('032 H1: At work shows at most eight rows per group until Show all', () => {
+  const { shownWorkRows, AT_WORK_LIMIT } = loadClient().shape
+  const rows = Array.from({ length: 11 }, (_, i) => ({ id: `s${i}` }))
+  assert.equal(AT_WORK_LIMIT, 8)
+  assert.equal(shownWorkRows(rows).length, 8)
+  assert.equal(shownWorkRows(rows, false).length, 8)
+  assert.equal(shownWorkRows(rows, true).length, 11)
+  const column = readFileSync(join(DIR, 'app', 'column.jsx'), 'utf8')
+  assert.match(column, /Show all/)
+  assert.match(column, /openSession\(id\)|openSession\?\./)
+})
+
+test('032 H1: Hax opens the lead talk and inspecting a run does not replace it', () => {
+  const { createLeadTalk } = loadClient().shape
+  const lead = createLeadTalk()
+  lead.observe('lead')
+  assert.equal(lead.current, 'lead')
+  assert.deepEqual(plain(lead.haxTarget({ mainId: 'lead', alive: () => true })), { kind: 'panel' })
+  lead.inspect('run')
+  lead.observe('run')
+  assert.equal(lead.current, 'lead', 'inspecting a run keeps the lead talk')
+  assert.deepEqual(plain(lead.haxTarget({ mainId: 'run', alive: () => true })), { kind: 'open', id: 'lead' })
+  lead.observe('new')
+  assert.equal(lead.current, 'new', 'New Session starts the next talk with Hax')
+  assert.deepEqual(plain(lead.haxTarget({ mainId: 'new', alive: () => true })), { kind: 'panel' })
+  assert.deepEqual(plain(lead.haxTarget({ mainId: 'gone', alive: (id) => id === 'new' })), { kind: 'open', id: 'new' })
+  assert.deepEqual(plain(lead.haxTarget({ mainId: null, alive: () => false })), { kind: 'new' })
+})
+
+test('032 H1: the column styles with DSH tokens and warm red for waiting, never orange', () => {
+  const css = readFileSync(join(DIR, 'app', 'column.css'), 'utf8')
+  assert.match(css, /--dsw-alias-/)
+  assert.match(css, /#d92d3a/)
+  assert.match(css, /#f2555f/)
+  assert.ok(!/orange|state-warn-primary/i.test(css.replace(/\/\*[\s\S]*?\*\//g, '')), 'never orange')
 })

@@ -2,9 +2,10 @@ import React from 'react'
 import { AppRoot } from './AppRoot.jsx'
 import { HaxApp } from './HaxApp.jsx'
 import { PlacePanel } from './Place.jsx'
-import { placeIcon, RunningTrailing, BrandMark, BrandName, NoChats, Foot } from './column.jsx'
-import { PLACES, placeById, ownerOf, forYouCount, runningCount } from './places.js'
-import { go, homeSession } from './store.js'
+import { Column, BrandMark, BrandName, Foot } from './column.jsx'
+import { COLUMN, PLACES, placeById, ownerOf, forYouCount, runningCount, columnSectionOf, placeSubnav } from './places.js'
+import { atWorkGroups, atWorkRows, shownWorkRows, workStatus, workLabel, workTaskOf, createLeadTalk, AT_WORK_LIMIT, AT_WORK_GROUPS } from './atwork.js'
+import { go } from './store.js'
 import { threadItems, sendWords } from './thread.js'
 import { chatRows, appWorkspace, mainViewSession } from './sessions.js'
 import { fill, mailStatus, mailConnected, mailNeedsReconnect, setupScreens, setupTarget } from './data.js'
@@ -103,7 +104,9 @@ export function apply(ctx, config = {}) {
       return () => { uiWorkspaceService = null }
     })
   }
-  const openMain = (id) => { uiWorkspaceService?.openSession?.(id) }
+  const openSession = (id) => { uiWorkspaceService?.openSession?.(id) }
+  const startSession = (workspaceId) => { uiWorkspaceService?.startSession?.(workspaceId) }
+  const openMain = (id) => { openSession(id) }
   const retain = (id) => {
     if (!sessionsService) throw new Error('haxjobs: the session service is not ready')
     return sessionsService.retain(id, { source: 'haxjobsApp', facets: { conversation: true } })
@@ -138,42 +141,23 @@ export function apply(ctx, config = {}) {
     }, Panel)))
   }
 
-  // DSH's chat panel is never shown to the person (Plan 030's STOP): whatever selects it (the New session button, the
-  // workspace browser restoring a Session) lands in Your search, which follows the main view's Session.
-  ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
-    name: 'main', key: 'conversation', priority: OURS,
-    inject: () => ({ select }),
-  }, ToYourSearch)))
-
-  // The left column: DSH's sidebar, with our places as its panel rows and our occupants in its seats.
-  for (const place of PLACES) {
-    ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
-      name: 'sidebar.panellist', id: place.key, order: place.order, label: place.label,
-    }, placeIcon(place))))
-  }
-  ctx.effect(() => ctx.slots.inject('sidebar.panellist.trailing', () => ctx.slots.register({
-    name: 'sidebar.panellist.trailing', id: placeById('work').key, order: 0,
-  }, RunningTrailing)))
+  // Plan 032 H1: DSH's own `conversation` panel is not shadowed. It is the talk with Hax, and At work opens every
+  // session there to be inspected. The column's rows and its At work section fill the `sidebar.workspaces` seat.
+  ctx.effect(() => ctx.slots.inject('sidebar.workspaces', () => ctx.slots.register({
+    name: 'sidebar.workspaces', priority: OURS,
+    inject: () => ({ workspace, selectPanel: select, openSession, startSession }),
+  }, Column)))
   ctx.effect(() => ctx.slots.inject('sidebar.brand.mark', () => ctx.slots.register({ name: 'sidebar.brand.mark', priority: OURS }, BrandMark)))
   ctx.effect(() => ctx.slots.inject('sidebar.brand.name', () => ctx.slots.register({ name: 'sidebar.brand.name', priority: OURS }, BrandName)))
-  ctx.effect(() => ctx.slots.inject('sidebar.workspaces', () => ctx.slots.register({ name: 'sidebar.workspaces', priority: OURS }, NoChats)))
   ctx.effect(() => ctx.slots.inject('sidebar.settings', () => ctx.slots.register({
     name: 'sidebar.settings', priority: OURS,
     inject: () => ({ setScheme, openYou: () => go('/you', select) }),
   }, Foot)))
-
-  // The app is the window: open Your search after the registrations settle. A reload chooses it again here.
-  const open = () => {
-    try { select(SEARCH.key) } catch { setTimeout(open, 50) }
-  }
-  setTimeout(open, 0)
 }
 
-/** DSH's chat panel, when something selects it (New session): Your search, at its home, instead. Draws nothing. */
-function ToYourSearch({ select }) {
-  React.useEffect(() => { homeSession.noteReveal(); go(SEARCH.home, select) }, [])
-  return null
+export const shape = {
+  threadItems, sendWords, chatRows, appWorkspace, mainViewSession, fill, mailStatus, mailConnected, mailNeedsReconnect, setupScreens, setupTarget,
+  PLACES, COLUMN, ownerOf, forYouCount, runningCount, columnSectionOf, placeSubnav,
+  atWorkGroups, atWorkRows, shownWorkRows, workStatus, workLabel, workTaskOf, createLeadTalk, AT_WORK_LIMIT, AT_WORK_GROUPS,
 }
-
-export const shape = { threadItems, sendWords, chatRows, appWorkspace, mainViewSession, fill, mailStatus, mailConnected, mailNeedsReconnect, setupScreens, setupTarget, PLACES, ownerOf, forYouCount, runningCount }
 export default { inject, apply, shape }
