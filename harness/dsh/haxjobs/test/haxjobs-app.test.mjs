@@ -197,25 +197,29 @@ test('011.5: the first run has a skippable Connect your email step that calls ma
 
 // ---- Plan 032 S1: the shell. Eight places in DSH's own left column, a main panel per place, no chats listed ----
 
-function applied() {
+function applied(extra = {}) {
   const plugin = loadClient({}, { document: { title: '', head: null } })
   const regs = []
   const calls = []
   const eventRegs = []
+  const panels = []
   const uiWorkspace = {
     openSession: (id) => { calls.push(['open', id]) },
     startSession: (id) => { calls.push(['new', id]) },
   }
   const ctx = {
     effect: (f) => f(),
-    inject: (deps, cb) => { if (Array.isArray(deps) && deps.includes('uiWorkspace')) cb?.({ uiWorkspace }) },
+    inject: (deps, cb) => {
+      if (Array.isArray(deps) && deps.includes('uiWorkspace')) cb?.({ uiWorkspace })
+      if (Array.isArray(deps) && deps.includes('sessions') && extra.sessions) cb?.({ sessions: extra.sessions })
+    },
     slots: { inject: (_owner, f) => f(), register: (opts, C) => { regs.push({ ...opts, C }); return () => {} } },
     uiConversation: { events: { register: (definition) => { eventRegs.push(definition); return () => {} } } },
-    layout: { selectPanel: () => {} },
+    layout: { selectPanel: (id) => { panels.push(id) } },
     theme: { setTheme: () => {} },
   }
   plugin.apply(ctx, { workspace: '/p' })
-  return { plugin, regs, calls, eventRegs }
+  return { plugin, regs, calls, eventRegs, panels }
 }
 
 test('032 H1: the column is Hax, At work, Jobs, People, You; the old place routes keep their panels', () => {
@@ -521,7 +525,7 @@ test('032 S2: the shell loads foryou, and the sheet uses the portal, the ops and
   assert.match(place, /loadRole\(need\.app_id\)/)
   assert.match(live, /export async function loadRole/)
   const convoSrc = place.slice(place.indexOf('export function ConversationForYou'))
-  assert.match(convoSrc, /<style>\{CSS_PLACES \+ CONVO_CSS\}<\/style>/, 'the conversation header loads only our prefixed rules, not the global app sheet')
+  assert.match(convoSrc, /<style>\{CSS_PLACES \+ CONVO_CSS \+ CSS_RUN\}<\/style>/, 'the conversation header loads our prefixed rules and the run sheet, not the global app sheet')
   assert.ok(!/<Style \/>/.test(convoSrc), 'no body/button global rules leak into DSH conversation')
   const convo = applied().regs.filter((r) => r.name === 'conversation.header.leading')
   assert.equal(convo.length, 1, 'For you takes the one conversation leading seat')
@@ -744,4 +748,190 @@ test('032 S3: the watch tower builds the morning at 08:00 only and keeps its sto
   assert.match(tower, /08:00 run only/)
   assert.match(tower, /20:00 run does not build the morning/)
   assert.match(tower, /Stop rule:/)
+})
+
+// ---- Plan 032 H2: a run you can read (run header, tool rows, run receipt) ----
+
+test('032 H2: applied ctx registers the run header, every hj and browser tool row, and the run receipt', async () => {
+  const used = []
+  const sessions = {
+    using: async (id, options, operation) => {
+      used.push({ id, options })
+      return operation({ binding: { session: { cancel: async () => { used.push({ cancel: id }) } } } })
+    },
+  }
+  const { plugin, regs, panels } = applied({ sessions })
+
+  // The run header: session-scoped list entry beside DSH's own title, with openJob and stopRun injected per session.
+  const headers = regs.filter((r) => r.name === 'conversation.session.header.actions' && r.id === 'haxjobs-run')
+  assert.equal(headers.length, 1, 'the run header takes the haxjobs-run entry of conversation.session.header.actions')
+  assert.equal(headers[0].order, 10)
+  assert.equal(headers[0].locale, 'haxjobs')
+  assert.equal(typeof headers[0].C, 'function')
+  const injected = headers[0].inject('sess-1')
+  assert.equal(typeof injected.openJob, 'function', 'the injected face opens a job')
+  assert.equal(typeof injected.stopRun, 'function', 'the injected face stops this session')
+  injected.openJob('2026-12-08-london-ambulance-assistant-digital-support-analyst')
+  assert.deepEqual(panels, ['haxjobs-search'], 'a job link opens the job in the app search place')
+  await injected.stopRun()
+  assert.deepEqual(plain(used), [
+    { id: 'sess-1', options: { source: 'haxjobsApp' } },
+    { cancel: 'sess-1' },
+  ], 'Stop cancels the session turn through the session service')
+  const bare = applied()
+  const bareHeader = bare.regs.find((r) => r.name === 'conversation.session.header.actions' && r.id === 'haxjobs-run')
+  await assert.rejects(bareHeader.inject('sess-1').stopRun(), /session service is not ready/)
+
+  // Every hj and browser tool gets a row in the person's words; ask_user_question keeps its own row.
+  const toolviews = regs.filter((r) => r.name === 'tool.call.toolview')
+  const keys = toolviews.map((r) => r.key)
+  assert.ok(keys.includes('mcp__hj__brief'), 'an hj tool has a row')
+  assert.ok(keys.includes('mcp__hj__timeline_add'), 'another hj tool has a row')
+  assert.ok(keys.includes('mcp__browser__take_snapshot'), 'a browser tool has a row')
+  assert.ok(!keys.includes('ask_user_question'), 'DSH keeps the ask_user_question row')
+  assert.ok(keys.every((k) => k.startsWith('mcp__hj__') || k.startsWith('mcp__browser__')), 'only hj and browser wire names')
+  assert.equal(new Set(keys).size, keys.length, 'each tool key is registered once')
+  assert.ok(toolviews.every((r) => typeof r.C === 'function' && r.locale === 'haxjobs'))
+  const { shape } = loadClient()
+  assert.deepEqual(plain([...keys].sort()), plain([...shape.toolTools()].sort()), 'every toolTools() key has its row')
+  assert.ok(shape.hjTools().length > 0 && shape.browserTools().length > 0)
+
+  // The receipt under the run's last turn.
+  const tails = regs.filter((r) => r.name === 'conversation.chat.turnTail' && r.id === 'haxjobs-receipt')
+  assert.equal(tails.length, 1)
+  assert.equal(tails[0].order, 50)
+  assert.equal(tails[0].locale, 'haxjobs')
+  assert.equal(typeof tails[0].C, 'function')
+
+  // No second composer is registered over DSH's own.
+  assert.equal(regs.filter((r) => /^conversation\.(composer|input)/.test(r.name)).length, 0)
+})
+
+test('032 H2: the run header reads run state, links the job and stops the run, never repeating DSH\'s title', () => {
+  const source = (f) => readFileSync(join(DIR, 'app', f), 'utf8')
+  const run = source('Run.jsx')
+  const entrySrc = source('entry.jsx')
+  assert.match(run, /export function RunHeader/)
+  assert.match(run, /useSessions\(/)
+  assert.match(run, /useSessionStatus\(/)
+  assert.match(run, /useProjection\('haxjobs\.task'\)/)
+  assert.match(run, /summary\?\.projectionValues\?\.\['haxjobs\.task'\]/)
+  assert.match(run, /runHeaderModel\(\{ task, summary, status, role \}\)/)
+  assert.match(run, /if \(!model \|\| model\.show !== true\) return null/)
+  assert.match(run, /className="hx-run-head"/)
+  assert.match(run, /data-theme=\{theme\}/)
+  assert.match(run, /data-state=\{model\.state\}/)
+  assert.match(run, /aria-label=\{label\}/)
+  assert.match(run, /model\.statusLabel/)
+  assert.match(run, /model\.job/)
+  assert.match(run, /openJob\(model\.job\.app_id\)/)
+  assert.match(run, /title="Open the job"/)
+  assert.match(run, /model\.canStop/)
+  assert.match(run, /onClick=\{onStop\}/)
+  assert.match(run, /console\.warn\('haxjobs: could not stop this run', error\)/)
+  assert.match(run, /role="alert"/)
+  assert.match(run, /Stopping…/)
+  assert.match(run, /setStopping\(false\)/)
+  assert.match(run, /!hasSessionTitle\(summary\)/)
+  assert.match(run, /useApp\(\)/)
+  assert.match(run, /appStore\.ensure\(\)/)
+  assert.match(entrySrc, /conversation\.session\.header\.actions/)
+  assert.match(entrySrc, /id: 'haxjobs-run', order: 10, locale: NS/)
+  assert.match(entrySrc, /const openJob = \(appId\) => go\(`\/t\/\$\{encodeURIComponent\(appId\)\}`, select\)/)
+  assert.match(entrySrc, /sessionsService\.using\(sessionId, \{ source: 'haxjobsApp' \}, \(ref\) => ref\.binding\.session\.cancel\(\)\)/)
+  assert.match(entrySrc, /inject: \(sessionId\) => \(\{ openJob, stopRun: \(\) => stopRun\(sessionId\) \}\)/)
+})
+
+test('032 H2: a tool row is in the person\'s words, with the raw call and result one fold below', () => {
+  const source = (f) => readFileSync(join(DIR, 'app', f), 'utf8')
+  const run = source('Run.jsx')
+  const entrySrc = source('entry.jsx')
+  assert.match(run, /export function ToolRowView/)
+  assert.match(run, /const args = toolArgs\(block\)/)
+  assert.match(run, /const words = toolSay\(toolName, args, \{ roles: appRoles \}\)/)
+  assert.match(run, /const state = toolState\(phase, block\)/)
+  assert.match(run, /const raw = toolArgsRaw\(block\)/)
+  assert.match(run, /const out = toolResultText\(block\)/)
+  assert.match(run, /useDisclosure\(\)/)
+  assert.match(run, /aria-expanded=\{expanded\}/)
+  assert.match(run, /onClick=\{toggle\}/)
+  assert.match(run, /args\?\.dry_run/)
+  assert.match(run, /Rehearsal/)
+  assert.match(run, /Working/)
+  assert.match(run, /Failed: /)
+  assert.match(run, /Stopped/)
+  assert.match(run, /Call<\/span>/)
+  assert.match(run, /Result<\/span>/)
+  assert.match(run, /<pre className="hx-tool-pre">/)
+  assert.match(run, /clip\(rawText, RAW_MAX\)/)
+  assert.match(run, /clip\(outText, RESULT_MAX\)/)
+  assert.match(run, /inspect\(\)/)
+  assert.match(run, /Open the full trace/)
+  assert.match(entrySrc, /for \(const tool of toolTools\(\)\)/)
+  assert.match(entrySrc, /name: 'tool\.call\.toolview', key: tool, locale: NS/)
+})
+
+test('032 H2: the receipt fires only under the run\'s last turn, lists what changed and what waits, and links For you', () => {
+  const source = (f) => readFileSync(join(DIR, 'app', f), 'utf8')
+  const run = source('Run.jsx')
+  const entrySrc = source('entry.jsx')
+  assert.match(run, /export function Receipt/)
+  assert.match(run, /useProjection\('haxjobs\.receipt'\)/)
+  assert.match(run, /useProjection\('haxjobs\.task'\)/)
+  assert.match(run, /useProjection\('userQuestions'\)/)
+  assert.match(run, /const last = Number\(task\?\.turn \?\? 0\)/)
+  assert.match(run, /const n = Number\(turn\?\.turn \?\? turn \?\? 0\)/)
+  assert.match(run, /if \(last && n !== last\) return null/)
+  assert.match(run, /receiptLines\(writes, \{ roles: appRoles \}\)/)
+  assert.match(run, /waitingQuestions\(questions\)/)
+  assert.match(run, /role="note"/)
+  assert.match(run, /aria-label="What changed and what is waiting"/)
+  assert.match(run, /Changed in your search/)
+  assert.match(run, /Waiting on you/)
+  assert.match(run, /globalThis\.dispatchEvent\?\.\(new Event\('haxjobs:open-foryou'\)\)/)
+  assert.match(run, />For you</)
+  assert.match(run, /Answer in the run/)
+  assert.match(entrySrc, /conversation\.chat\.turnTail/)
+  assert.match(entrySrc, /id: 'haxjobs-receipt', order: 50, locale: NS/)
+  const place = source('Place.jsx')
+  assert.match(place, /haxjobs:open-foryou/)
+})
+
+test('032 H2: the run sheet uses DSH tokens only, with the urgent red pair as its one literal colour', () => {
+  const source = (f) => readFileSync(join(DIR, 'app', f), 'utf8')
+  const css = source('run.css')
+  const run = source('Run.jsx')
+  const entrySrc = source('entry.jsx')
+  const place = source('Place.jsx')
+  for (const sel of ['.hx-run-head', '.hx-run-status', '.hx-run-job', '.hx-run-stop', '.hx-tool', '.hx-tool-row', '.hx-tool-body', '.hx-receipt']) {
+    assert.ok(css.includes(sel), `${sel} has styles`)
+  }
+  assert.match(css, /--dsw-alias-/)
+  assert.match(css, /#d92d3a/)
+  assert.match(css, /#f2555f/)
+  assert.match(css, /\[data-theme='dark'\]/)
+  assert.ok(!css.replace(/#d92d3a|#f2555f/g, '').includes('#'), 'no literal colours beyond the urgent red pair')
+  assert.ok(!/rgb\(|hsl\(/.test(css), 'no literal rgb/hsl colours')
+  assert.ok(!/orange|state-warn-primary/i.test(css.replace(/\/\*[\s\S]*?\*\//g, '')), 'never orange')
+  // Copy and source hygiene: no em dashes, no DSH client imports, no DOM made in JS, no second composer.
+  assert.ok(!run.includes('\u2014'), 'no em dashes in Run.jsx')
+  assert.ok(!css.includes('\u2014'), 'no em dashes in run.css')
+  assert.ok(!entrySrc.includes('\u2014'), 'no em dashes in entry.jsx')
+  assert.ok(!/from '@deepseek-ai\/|require\('@deepseek-ai\//.test(run), 'no DSH client package imports')
+  assert.ok(!/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/.test(run), 'no literal colours in JS')
+  assert.ok(!/document\.createElement|document\.head|appendChild|innerHTML/.test(run), 'no DOM outside the component')
+  assert.ok(!/conversation\.(composer|input)/.test(entrySrc), 'no second composer')
+  // The run sheet loads once with the conversation header's own prefixed rules.
+  assert.match(place, /import CSS_RUN from '\.\/run\.css'/)
+  assert.match(place, /<style>\{CSS_PLACES \+ CONVO_CSS \+ CSS_RUN\}<\/style>/)
+})
+
+test('032 H2: the shape exposes the pure run helpers for tests', () => {
+  const { shape } = loadClient()
+  for (const name of ['toolSay', 'toolTools', 'toolState', 'toolArgs', 'toolArgsRaw', 'toolResultText', 'receiptLines', 'waitingQuestions', 'runHeaderModel', 'hjSay', 'hjTools', 'browserSay', 'browserTools']) {
+    assert.equal(typeof shape[name], 'function', `${name} is exported on shape`)
+  }
+  assert.ok(Array.isArray(shape.toolTools()))
+  assert.ok(shape.toolTools().includes('mcp__hj__brief'))
+  assert.ok(shape.toolTools().includes('mcp__browser__take_snapshot'))
 })

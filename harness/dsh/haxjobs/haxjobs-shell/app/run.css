@@ -1,0 +1,291 @@
+/* Plan 032 H2: a run you can read in DSH's own conversation. Tokens only for text, lines, surfaces, hover and the
+   business, success, error and idle states; the one literal colour is the urgent pair, in light and dark. These
+   rules cover the run header, the tool rows in the person's words and the run receipt. Loaded once by the
+   conversation header (Place.jsx), so the tool rows and receipt share the same sheet. */
+
+.hx-run-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.hx-run-status { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.hx-run-dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--dsw-alias-state-idle-primary);
+}
+.hx-run-state { font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.hx-run-head[data-state='running'] .hx-run-dot {
+  background: var(--dsw-alias-state-business-primary);
+  animation: hx-run-pulse 1.6s ease-in-out infinite;
+}
+.hx-run-head[data-state='running'] .hx-run-state { color: var(--dsw-alias-label-primary); }
+.hx-run-head[data-state='waiting'] .hx-run-dot { background: #d92d3a; }
+.hx-run-head[data-state='waiting'] .hx-run-state { color: #d92d3a; font-weight: 500; }
+.hx-run-head[data-theme='dark'][data-state='waiting'] .hx-run-dot { background: #f2555f; }
+.hx-run-head[data-theme='dark'][data-state='waiting'] .hx-run-state { color: #f2555f; }
+.hx-run-head[data-state='done'] .hx-run-dot { background: var(--dsw-alias-state-success-primary); }
+.hx-run-head[data-state='stopped'] .hx-run-dot { background: var(--dsw-alias-state-idle-primary); }
+.hx-run-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dsw-alias-label-primary);
+  font-weight: 500;
+}
+.hx-run-job {
+  display: inline-block;
+  min-width: 0;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 0;
+  border-radius: var(--dsw-radius-sm, 6px);
+  background: none;
+  padding: 2px 6px;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  text-align: left;
+  cursor: pointer;
+}
+.hx-run-job:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.hx-run-job:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
+.hx-run-stop {
+  flex: none;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-sm, 6px);
+  background: transparent;
+  padding: 2px 8px;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  cursor: pointer;
+}
+.hx-run-stop:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.hx-run-stop:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
+.hx-run-stop:disabled { opacity: 0.6; cursor: default; }
+.hx-run-error { flex: none; color: #d92d3a; font-size: 11.5px; }
+.hx-run-head[data-theme='dark'] .hx-run-error { color: #f2555f; }
+
+/* Tool rows sit beside DSH's own rows: the same 24px line, 16px leading, 6px gap and secondary type tier. */
+.hx-tool {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: var(--dsh-content-font-size-secondary, 13px);
+  line-height: calc(24px + var(--dsh-content-font-delta, 0px));
+}
+.hx-tool-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  height: calc(24px + var(--dsh-content-font-delta, 0px));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--dsw-radius-sm, 6px);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--dsh-content-font-size-secondary, 13px);
+  line-height: calc(24px + var(--dsh-content-font-delta, 0px));
+  text-align: left;
+  cursor: pointer;
+}
+.hx-tool-row:hover { color: var(--dsw-alias-label-secondary); }
+.hx-tool-row[aria-expanded='true'] { color: var(--dsw-alias-label-secondary); }
+.hx-tool-row:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
+.hx-tool-lead {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: calc(16px + var(--dsh-content-font-delta, 0px));
+  height: calc(16px + var(--dsh-content-font-delta, 0px));
+}
+.hx-tool-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--dsw-alias-state-idle-primary); }
+.hx-tool[data-state='preparing'] .hx-tool-dot,
+.hx-tool[data-state='running'] .hx-tool-dot {
+  background: var(--dsw-alias-state-business-primary);
+  animation: hx-run-pulse 1.6s ease-in-out infinite;
+}
+.hx-tool[data-state='ok'] .hx-tool-dot { background: var(--dsw-alias-state-success-primary); }
+.hx-tool[data-state='error'] .hx-tool-dot { background: var(--dsw-alias-state-error-primary); }
+.hx-tool[data-state='stopped'] .hx-tool-dot { background: var(--dsw-alias-state-idle-primary); }
+.hx-tool-say {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hx-tool-tag {
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 999px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.hx-tool-state {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11.5px;
+  line-height: 16px;
+}
+.hx-tool[data-state='preparing'] .hx-tool-state,
+.hx-tool[data-state='running'] .hx-tool-state { color: var(--dsw-alias-label-secondary); }
+.hx-tool[data-state='error'] .hx-tool-state { color: var(--dsw-alias-state-error-primary); }
+.hx-tool[data-state='stopped'] .hx-tool-state { color: var(--dsw-alias-label-tertiary); }
+.hx-tool-chev {
+  flex: none;
+  margin-left: auto;
+  display: inline-block;
+  color: var(--dsw-alias-label-caption);
+  font-size: 13px;
+  line-height: 1;
+  transition: transform 120ms ease;
+}
+.hx-tool-row[aria-expanded='true'] .hx-tool-chev { transform: rotate(90deg); }
+
+.hx-tool-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 4px 0 8px calc(16px + var(--dsh-content-font-delta, 0px) + 6px);
+  padding: 10px 12px;
+  border: 0.5px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-lg, 10px);
+  background: var(--dsw-alias-bg-layer-1);
+}
+.hx-tool-sec { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.hx-tool-label {
+  color: var(--dsw-alias-label-caption);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.hx-tool-pre {
+  margin: 0;
+  max-height: 220px;
+  overflow: auto;
+  padding: 8px 10px;
+  border-radius: var(--dsw-radius-md, 6px);
+  background: var(--dsw-alias-markdown-code-block, var(--dsw-alias-bg-layer-2));
+  color: var(--dsw-alias-label-secondary);
+  font-family: var(--ds-font-family-code, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.hx-tool-inspect {
+  align-self: flex-start;
+  border: 0;
+  border-radius: var(--dsw-radius-sm, 6px);
+  background: none;
+  padding: 2px 4px;
+  color: var(--dsw-alias-state-business-primary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  cursor: pointer;
+}
+.hx-tool-inspect:hover { background: var(--dsw-alias-interactive-bg-hover); text-decoration: underline; }
+.hx-tool-inspect:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
+
+/* The run receipt under the run's last turn: what changed, and what is waiting. */
+.hx-receipt {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 8px 0 2px;
+  padding: 10px 12px;
+  border: 0.5px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-lg, 10px);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.hx-receipt-sec { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.hx-receipt-title {
+  margin: 0;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.hx-receipt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.hx-receipt-line,
+.hx-receipt-wait {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.hx-receipt-say { min-width: 0; color: var(--dsw-alias-label-secondary); overflow-wrap: anywhere; }
+.hx-receipt-btn {
+  flex: none;
+  border: 0;
+  border-radius: var(--dsw-radius-sm, 6px);
+  background: none;
+  padding: 2px 6px;
+  color: var(--dsw-alias-state-business-primary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  cursor: pointer;
+}
+.hx-receipt-btn:hover { background: var(--dsw-alias-interactive-bg-hover); text-decoration: underline; }
+.hx-receipt-btn:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
+.hx-receipt-hint {
+  flex: none;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+@keyframes hx-run-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hx-run-dot,
+  .hx-tool-dot,
+  .hx-tool-chev { animation: none; transition: none; }
+}

@@ -189,3 +189,20 @@ test('017k: an instant op_run is a receipt write, a task one is not, and the tas
   assert.deepEqual(writeOf('mcp__hj__op_run', JSON.stringify({ name: 'not_for_me', app_id: '2026-12-05-acme-analyst' })), { tool: 'op_run', args: { name: 'not_for_me', app_id: '2026-12-05-acme-analyst' } })
   assert.equal(writeOf('mcp__hj__op_run', { name: 'prepare_interview', app_id: '2026-12-05-acme-analyst' }), null)
 })
+
+// 032 H2: For you updates and a staged pack now show in the receipt with the few arguments that name them.
+test('032 H2: foryou_tell and pack_commit are receipt writes, and a rehearsal still writes nothing', () => {
+  assert.deepEqual(writeOf('mcp__hj__foryou_tell', { text: 'Referees needed by tonight', app_id: '2026-12-08-acme-analyst', place: 'job' }), {
+    tool: 'foryou_tell',
+    args: { app_id: '2026-12-08-acme-analyst', place: 'job', text: 'Referees needed by tonight' },
+  })
+  assert.equal(writeOf('mcp__hj__foryou_tell', { text: 'Referees needed', app_id: '2026-12-08-acme-analyst', dry_run: true }), null, 'a rehearsal writes nothing')
+  const clipped = writeOf('mcp__hj__foryou_tell', { text: 'x'.repeat(200), app_id: '2026-12-08-acme-analyst', place: 'p'.repeat(140), dry_run: false })
+  assert.equal(clipped.args.text.length, 120, 'ARG_LEN clips long text')
+  assert.equal(clipped.args.place.length, 120, 'ARG_LEN clips long place')
+  assert.deepEqual(writeOf('mcp__hj__pack_commit', { app_id: '2026-12-08-acme-analyst', model: 'deepseek-flash' }), {
+    tool: 'pack_commit',
+    args: { app_id: '2026-12-08-acme-analyst' },
+  })
+  assert.equal(writeOf('mcp__hj__pack_commit', { app_id: '2026-12-08-acme-analyst', dry_run: true }), null, 'a rehearsal writes nothing')
+})

@@ -3,6 +3,7 @@ import { AppRoot } from './AppRoot.jsx'
 import { HaxApp } from './HaxApp.jsx'
 import { PlacePanel, ConversationForYou } from './Place.jsx'
 import { MorningNode } from './Morning.jsx'
+import { RunHeader, ToolRowView, Receipt } from './Run.jsx'
 import { Column, BrandMark, BrandName, Foot } from './column.jsx'
 import { COLUMN, PLACES, placeById, ownerOf, forYouCount, runningCount, columnSectionOf, placeSubnav } from './places.js'
 import { atWorkGroups, atWorkRows, shownWorkRows, workStatus, workLabel, workTaskOf, createLeadTalk, AT_WORK_LIMIT, AT_WORK_GROUPS } from './atwork.js'
@@ -12,6 +13,7 @@ import { chatRows, appWorkspace, mainViewSession } from './sessions.js'
 import { fill, mailStatus, mailConnected, mailNeedsReconnect, setupScreens, setupTarget } from './data.js'
 import { shapeForyou, compareNeeds, compareUpdates, parseQuestionId, unseenIds, isPrefixReply, goPath, loadFolds, saveFolds, loadPopped, savePopped, markPopped, urgentPopup, popupOnce } from './foryou.js'
 import { morningDefinition, shapeMorning, MORNING_KIND, MORNING_EVENT } from './morning.js'
+import { toolSay, toolTools, toolState, toolArgs, toolArgsRaw, toolResultText, receiptLines, waitingQuestions, runHeaderModel, hjSay, hjTools, browserSay, browserTools } from './run.js'
 
 export const inject = ['slots', 'layout', 'locale', 'theme', 'uiConversation']
 const NS = 'haxjobs'
@@ -121,6 +123,13 @@ export function apply(ctx, config = {}) {
 
   const select = (id) => ctx.layout.selectPanel(id)
   const setScheme = (scheme) => { try { ctx.theme?.setTheme?.(scheme) } catch (e) { console.warn('haxjobs: could not change the theme', e) } }
+  // Plan 032 H2: a run you can read. A job link opens the job's place; Stop cancels the session turn through the
+  // session service, never through an app-owned queue.
+  const openJob = (appId) => go(`/t/${encodeURIComponent(appId)}`, select)
+  const stopRun = async (sessionId) => {
+    if (!sessionsService || typeof sessionsService.using !== 'function') throw new Error('the session service is not ready')
+    await sessionsService.using(sessionId, { source: 'haxjobsApp' }, (ref) => ref.binding.session.cancel())
+  }
 
   // Plan 032 S1: Your search holds Hax's conversation, so its panel retains a Session and gives the session-scoped seat
   // below it. Every other place is a panel of its own over the shared reads.
@@ -156,6 +165,20 @@ export function apply(ctx, config = {}) {
     name: 'conversation.header.leading', priority: OURS,
     inject: () => ({ select }),
   }, ConversationForYou)))
+  // Plan 032 H2: the run header beside DSH's session title, tool rows in the person's words for every hj and browser
+  // tool, and the receipt under the run's last turn.
+  ctx.effect(() => ctx.slots.inject('conversation.session.header.actions', () => ctx.slots.register({
+    name: 'conversation.session.header.actions', id: 'haxjobs-run', order: 10, locale: NS,
+    inject: (sessionId) => ({ openJob, stopRun: () => stopRun(sessionId) }),
+  }, RunHeader)))
+  for (const tool of toolTools()) {
+    ctx.effect(() => ctx.slots.inject('tool.call.toolview', () => ctx.slots.register({
+      name: 'tool.call.toolview', key: tool, locale: NS,
+    }, ToolRowView)))
+  }
+  ctx.effect(() => ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({
+    name: 'conversation.chat.turnTail', id: 'haxjobs-receipt', order: 50, locale: NS,
+  }, Receipt)))
   // Plan 032 S3: the morning is one log-only event (`haxjobs/morning { id }`) and one keyed chat row that draws it from
   // GET /haxjobs/read?q=morning, never from event state. The definition and row are registered but dormant while the
   // host append is gated off (DSH 0.3.0-rc.1 cannot reopen a session with the event; see haxjobs-on-dsh.md).
@@ -177,5 +200,6 @@ export const shape = {
   atWorkGroups, atWorkRows, shownWorkRows, workStatus, workLabel, workTaskOf, createLeadTalk, AT_WORK_LIMIT, AT_WORK_GROUPS,
   shapeForyou, compareNeeds, compareUpdates, parseQuestionId, unseenIds, isPrefixReply, goPath, loadFolds, saveFolds, loadPopped, savePopped, markPopped, urgentPopup, popupOnce,
   morningDefinition, shapeMorning, MORNING_KIND, MORNING_EVENT,
+  toolSay, toolTools, toolState, toolArgs, toolArgsRaw, toolResultText, receiptLines, waitingQuestions, runHeaderModel, hjSay, hjTools, browserSay, browserTools,
 }
 export default { inject, apply, shape }

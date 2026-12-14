@@ -21,6 +21,7 @@ import CSS_HAX from './hax.css'
 import CSS_THEMES from './themes.css'
 import CSS_OWN from './app.css'
 import CSS_PLACES from './places.css'
+import CSS_RUN from './run.css'
 const CSS = [CSS_FONTS, CSS_APP, CSS_HAX, CSS_THEMES, CSS_OWN, CSS_PLACES].join('\n')
 export function Style() { return <style>{CSS}</style> }
 
@@ -477,7 +478,8 @@ function ConvoProfileLabel() {
 }
 
 // Only our own prefixed rules and the few colour names they read: DSH's conversation keeps its own typography and
-// controls (styles.css's body/button rules are not loaded here). Hax blue is the one brand colour, as in :root.
+// controls (styles.css's body/button rules are not loaded here). Hax blue is the one brand colour, as in :root. The
+// run sheet rides the same tag so the run header, tool rows and receipt share one load in DSH's conversation.
 const CONVO_CSS = `
 .hx-convo-head, .hx-fy-layer {
   --blue: #1c9ce5;
@@ -504,7 +506,7 @@ export function ConversationForYou({ select, useTheme, useDocumentPortal, useDoc
   const { skin } = useLook()
   return (
     <span className="hx-convo-head" data-theme={theme} data-skin={skin}>
-      <style>{CSS_PLACES + CONVO_CSS}</style>
+      <style>{CSS_PLACES + CONVO_CSS + CSS_RUN}</style>
       <ConvoProfileLabel />
       <ForYou select={select} theme={theme} skin={skin} useDocumentPortal={useDocumentPortal} useDocumentViewport={useDocumentViewport} />
     </span>

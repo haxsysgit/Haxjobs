@@ -10824,6 +10824,13 @@ var require_places = __commonJS({
   }
 });
 
+// app/run.css
+var require_run = __commonJS({
+  "app/run.css"(exports, module2) {
+    module2.exports = "/* Plan 032 H2: a run you can read in DSH's own conversation. Tokens only for text, lines, surfaces, hover and the\n   business, success, error and idle states; the one literal colour is the urgent pair, in light and dark. These\n   rules cover the run header, the tool rows in the person's words and the run receipt. Loaded once by the\n   conversation header (Place.jsx), so the tool rows and receipt share the same sheet. */\n\n.hx-run-head {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  max-width: 100%;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  line-height: 20px;\n  white-space: nowrap;\n}\n.hx-run-status { display: inline-flex; align-items: center; gap: 6px; flex: none; }\n.hx-run-dot {\n  width: 7px;\n  height: 7px;\n  flex: none;\n  border-radius: 50%;\n  background: var(--dsw-alias-state-idle-primary);\n}\n.hx-run-state { font-size: 12px; color: var(--dsw-alias-label-secondary); }\n.hx-run-head[data-state='running'] .hx-run-dot {\n  background: var(--dsw-alias-state-business-primary);\n  animation: hx-run-pulse 1.6s ease-in-out infinite;\n}\n.hx-run-head[data-state='running'] .hx-run-state { color: var(--dsw-alias-label-primary); }\n.hx-run-head[data-state='waiting'] .hx-run-dot { background: #d92d3a; }\n.hx-run-head[data-state='waiting'] .hx-run-state { color: #d92d3a; font-weight: 500; }\n.hx-run-head[data-theme='dark'][data-state='waiting'] .hx-run-dot { background: #f2555f; }\n.hx-run-head[data-theme='dark'][data-state='waiting'] .hx-run-state { color: #f2555f; }\n.hx-run-head[data-state='done'] .hx-run-dot { background: var(--dsw-alias-state-success-primary); }\n.hx-run-head[data-state='stopped'] .hx-run-dot { background: var(--dsw-alias-state-idle-primary); }\n.hx-run-name {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  color: var(--dsw-alias-label-primary);\n  font-weight: 500;\n}\n.hx-run-job {\n  display: inline-block;\n  min-width: 0;\n  max-width: 240px;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  border: 0;\n  border-radius: var(--dsw-radius-sm, 6px);\n  background: none;\n  padding: 2px 6px;\n  color: var(--dsw-alias-label-secondary);\n  font: inherit;\n  font-size: 12px;\n  line-height: 18px;\n  text-align: left;\n  cursor: pointer;\n}\n.hx-run-job:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }\n.hx-run-job:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }\n.hx-run-stop {\n  flex: none;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: var(--dsw-radius-sm, 6px);\n  background: transparent;\n  padding: 2px 8px;\n  color: var(--dsw-alias-label-primary);\n  font: inherit;\n  font-size: 12px;\n  line-height: 16px;\n  cursor: pointer;\n}\n.hx-run-stop:hover { background: var(--dsw-alias-interactive-bg-hover); }\n.hx-run-stop:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }\n.hx-run-stop:disabled { opacity: 0.6; cursor: default; }\n.hx-run-error { flex: none; color: #d92d3a; font-size: 11.5px; }\n.hx-run-head[data-theme='dark'] .hx-run-error { color: #f2555f; }\n\n/* Tool rows sit beside DSH's own rows: the same 24px line, 16px leading, 6px gap and secondary type tier. */\n.hx-tool {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: var(--dsh-content-font-size-secondary, 13px);\n  line-height: calc(24px + var(--dsh-content-font-delta, 0px));\n}\n.hx-tool-row {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  width: 100%;\n  min-width: 0;\n  height: calc(24px + var(--dsh-content-font-delta, 0px));\n  margin: 0;\n  padding: 0;\n  border: 0;\n  border-radius: var(--dsw-radius-sm, 6px);\n  background: none;\n  color: inherit;\n  font: inherit;\n  font-size: var(--dsh-content-font-size-secondary, 13px);\n  line-height: calc(24px + var(--dsh-content-font-delta, 0px));\n  text-align: left;\n  cursor: pointer;\n}\n.hx-tool-row:hover { color: var(--dsw-alias-label-secondary); }\n.hx-tool-row[aria-expanded='true'] { color: var(--dsw-alias-label-secondary); }\n.hx-tool-row:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }\n.hx-tool-lead {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: calc(16px + var(--dsh-content-font-delta, 0px));\n  height: calc(16px + var(--dsh-content-font-delta, 0px));\n}\n.hx-tool-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--dsw-alias-state-idle-primary); }\n.hx-tool[data-state='preparing'] .hx-tool-dot,\n.hx-tool[data-state='running'] .hx-tool-dot {\n  background: var(--dsw-alias-state-business-primary);\n  animation: hx-run-pulse 1.6s ease-in-out infinite;\n}\n.hx-tool[data-state='ok'] .hx-tool-dot { background: var(--dsw-alias-state-success-primary); }\n.hx-tool[data-state='error'] .hx-tool-dot { background: var(--dsw-alias-state-error-primary); }\n.hx-tool[data-state='stopped'] .hx-tool-dot { background: var(--dsw-alias-state-idle-primary); }\n.hx-tool-say {\n  flex: 0 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.hx-tool-tag {\n  flex: none;\n  padding: 0 6px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 999px;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 11px;\n  line-height: 16px;\n  white-space: nowrap;\n}\n.hx-tool-state {\n  flex: 0 1 auto;\n  min-width: 0;\n  max-width: 260px;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 11.5px;\n  line-height: 16px;\n}\n.hx-tool[data-state='preparing'] .hx-tool-state,\n.hx-tool[data-state='running'] .hx-tool-state { color: var(--dsw-alias-label-secondary); }\n.hx-tool[data-state='error'] .hx-tool-state { color: var(--dsw-alias-state-error-primary); }\n.hx-tool[data-state='stopped'] .hx-tool-state { color: var(--dsw-alias-label-tertiary); }\n.hx-tool-chev {\n  flex: none;\n  margin-left: auto;\n  display: inline-block;\n  color: var(--dsw-alias-label-caption);\n  font-size: 13px;\n  line-height: 1;\n  transition: transform 120ms ease;\n}\n.hx-tool-row[aria-expanded='true'] .hx-tool-chev { transform: rotate(90deg); }\n\n.hx-tool-body {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  margin: 4px 0 8px calc(16px + var(--dsh-content-font-delta, 0px) + 6px);\n  padding: 10px 12px;\n  border: 0.5px solid var(--dsw-alias-border-l1);\n  border-radius: var(--dsw-radius-lg, 10px);\n  background: var(--dsw-alias-bg-layer-1);\n}\n.hx-tool-sec { display: flex; flex-direction: column; gap: 4px; min-width: 0; }\n.hx-tool-label {\n  color: var(--dsw-alias-label-caption);\n  font-size: 11px;\n  font-weight: 600;\n  line-height: 16px;\n  letter-spacing: 0.04em;\n  text-transform: uppercase;\n}\n.hx-tool-pre {\n  margin: 0;\n  max-height: 220px;\n  overflow: auto;\n  padding: 8px 10px;\n  border-radius: var(--dsw-radius-md, 6px);\n  background: var(--dsw-alias-markdown-code-block, var(--dsw-alias-bg-layer-2));\n  color: var(--dsw-alias-label-secondary);\n  font-family: var(--ds-font-family-code, ui-monospace, SFMono-Regular, Menlo, monospace);\n  font-size: 12px;\n  line-height: 1.45;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n.hx-tool-inspect {\n  align-self: flex-start;\n  border: 0;\n  border-radius: var(--dsw-radius-sm, 6px);\n  background: none;\n  padding: 2px 4px;\n  color: var(--dsw-alias-state-business-primary);\n  font: inherit;\n  font-size: 12px;\n  font-weight: 600;\n  line-height: 18px;\n  cursor: pointer;\n}\n.hx-tool-inspect:hover { background: var(--dsw-alias-interactive-bg-hover); text-decoration: underline; }\n.hx-tool-inspect:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }\n\n/* The run receipt under the run's last turn: what changed, and what is waiting. */\n.hx-receipt {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n  margin: 8px 0 2px;\n  padding: 10px 12px;\n  border: 0.5px solid var(--dsw-alias-border-l1);\n  border-radius: var(--dsw-radius-lg, 10px);\n  background: var(--dsw-alias-bg-layer-1);\n  color: var(--dsw-alias-label-primary);\n  font-size: 13px;\n  line-height: 1.5;\n}\n.hx-receipt-sec { display: flex; flex-direction: column; gap: 4px; min-width: 0; }\n.hx-receipt-title {\n  margin: 0;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 11px;\n  font-weight: 600;\n  line-height: 16px;\n  letter-spacing: 0.04em;\n  text-transform: uppercase;\n}\n.hx-receipt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }\n.hx-receipt-line,\n.hx-receipt-wait {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 10px;\n  min-width: 0;\n}\n.hx-receipt-say { min-width: 0; color: var(--dsw-alias-label-secondary); overflow-wrap: anywhere; }\n.hx-receipt-btn {\n  flex: none;\n  border: 0;\n  border-radius: var(--dsw-radius-sm, 6px);\n  background: none;\n  padding: 2px 6px;\n  color: var(--dsw-alias-state-business-primary);\n  font: inherit;\n  font-size: 12px;\n  font-weight: 600;\n  line-height: 18px;\n  cursor: pointer;\n}\n.hx-receipt-btn:hover { background: var(--dsw-alias-interactive-bg-hover); text-decoration: underline; }\n.hx-receipt-btn:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }\n.hx-receipt-hint {\n  flex: none;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 12px;\n  line-height: 18px;\n  white-space: nowrap;\n}\n\n@keyframes hx-run-pulse {\n  0%, 100% { opacity: 1; }\n  50% { opacity: 0.45; }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .hx-run-dot,\n  .hx-tool-dot,\n  .hx-tool-chev { animation: none; transition: none; }\n}\n";
+  }
+});
+
 // app/morning.css
 var require_morning = __commonJS({
   "app/morning.css"(exports, module2) {
@@ -10847,7 +10854,7 @@ __export(entry_exports, {
   shape: () => shape
 });
 module.exports = __toCommonJS(entry_exports);
-var import_react21 = __toESM(require("react"), 1);
+var import_react22 = __toESM(require("react"), 1);
 
 // app/AppRoot.jsx
 var import_react15 = __toESM(require("react"), 1);
@@ -13787,12 +13794,12 @@ function loadPopped(storage) {
   }
 }
 function savePopped(storage, ids) {
-  const clean2 = [...new Set(asList(ids).filter((x) => typeof x === "string" && x))].slice(-200);
+  const clean4 = [...new Set(asList(ids).filter((x) => typeof x === "string" && x))].slice(-200);
   try {
-    resolveStorage(storage)?.setItem?.(POPPED_STORAGE_KEY, JSON.stringify(clean2));
+    resolveStorage(storage)?.setItem?.(POPPED_STORAGE_KEY, JSON.stringify(clean4));
   } catch {
   }
-  return clean2;
+  return clean4;
 }
 function markPopped(storage, id, ids = null) {
   if (typeof id !== "string" || !id) return Array.isArray(ids) ? ids : loadPopped(storage);
@@ -14086,6 +14093,7 @@ var import_hax = __toESM(require_hax(), 1);
 var import_themes = __toESM(require_themes(), 1);
 var import_app = __toESM(require_app(), 1);
 var import_places3 = __toESM(require_places(), 1);
+var import_run = __toESM(require_run(), 1);
 var CSS = [import_fonts.default, import_styles.default, import_hax.default, import_themes.default, import_app.default, import_places3.default].join("\n");
 function Style() {
   return /* @__PURE__ */ import_react14.default.createElement("style", null, CSS);
@@ -14450,7 +14458,7 @@ var CONVO_CSS = `
 function ConversationForYou({ select, useTheme, useDocumentPortal, useDocumentViewport }) {
   const theme = schemeOf(useTheme);
   const { skin } = useLook();
-  return /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-convo-head", "data-theme": theme, "data-skin": skin }, /* @__PURE__ */ import_react14.default.createElement("style", null, import_places3.default + CONVO_CSS), /* @__PURE__ */ import_react14.default.createElement(ConvoProfileLabel, null), /* @__PURE__ */ import_react14.default.createElement(ForYou, { select, theme, skin, useDocumentPortal, useDocumentViewport }));
+  return /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-convo-head", "data-theme": theme, "data-skin": skin }, /* @__PURE__ */ import_react14.default.createElement("style", null, import_places3.default + CONVO_CSS + import_run.default), /* @__PURE__ */ import_react14.default.createElement(ConvoProfileLabel, null), /* @__PURE__ */ import_react14.default.createElement(ForYou, { select, theme, skin, useDocumentPortal, useDocumentViewport }));
 }
 function Follow({ place, select }) {
   const loc = useLocation();
@@ -15450,7 +15458,7 @@ function MorningNode({ node, useTheme }) {
   return /* @__PURE__ */ import_react19.default.createElement("section", { className: "hx-morning", "data-theme": theme, "aria-label": "Morning" }, /* @__PURE__ */ import_react19.default.createElement("style", null, import_morning2.default), head, shaped.text ? /* @__PURE__ */ import_react19.default.createElement("p", { className: "hx-morning-text" }, shaped.text) : null, shaped.came_in.has ? /* @__PURE__ */ import_react19.default.createElement("section", { className: "hx-morning-sec", "aria-label": "Came in" }, /* @__PURE__ */ import_react19.default.createElement("h4", null, "Came in"), /* @__PURE__ */ import_react19.default.createElement("dl", { className: "hx-morning-counts" }, counts2.map(([label, value]) => /* @__PURE__ */ import_react19.default.createElement("div", { key: label }, /* @__PURE__ */ import_react19.default.createElement("dt", null, label), /* @__PURE__ */ import_react19.default.createElement("dd", null, value)))), shaped.came_in.replies.length ? /* @__PURE__ */ import_react19.default.createElement("ul", { className: "hx-morning-list" }, shaped.came_in.replies.map((reply, i) => /* @__PURE__ */ import_react19.default.createElement("li", { key: `${reply.app_id ?? "reply"}-${i}` }, reply.kind_label ? /* @__PURE__ */ import_react19.default.createElement("span", { className: "hx-morning-kind" }, reply.kind_label) : null, /* @__PURE__ */ import_react19.default.createElement("span", { className: "hx-morning-reply" }, reply.text || reply.company)))) : null) : null, shaped.did.items.length ? /* @__PURE__ */ import_react19.default.createElement("section", { className: "hx-morning-sec", "aria-label": "What I did" }, shaped.did.long ? /* @__PURE__ */ import_react19.default.createElement("button", { type: "button", className: "hx-morning-fold", "aria-expanded": didOpen, onClick: () => setDidOpen((v) => !v) }, /* @__PURE__ */ import_react19.default.createElement("span", { className: "hx-morning-fold-mark", "aria-hidden": "true" }, didOpen ? "\u25BE" : "\u25B8"), /* @__PURE__ */ import_react19.default.createElement("span", null, shaped.did.foldLabel)) : /* @__PURE__ */ import_react19.default.createElement("h4", null, shaped.did.foldLabel), !shaped.did.long || didOpen ? /* @__PURE__ */ import_react19.default.createElement("ul", { className: "hx-morning-list" }, shaped.did.items.map((item, i) => /* @__PURE__ */ import_react19.default.createElement("li", { key: `did-${i}` }, /* @__PURE__ */ import_react19.default.createElement("span", { className: "hx-morning-did-text" }, item.text)))) : null) : null, needs2.length ? /* @__PURE__ */ import_react19.default.createElement("section", { className: "hx-morning-sec", "aria-label": "Needs you" }, /* @__PURE__ */ import_react19.default.createElement("h4", null, "Needs you"), /* @__PURE__ */ import_react19.default.createElement("ul", { className: "hx-morning-list" }, needs2.map((need) => /* @__PURE__ */ import_react19.default.createElement("li", { key: need.id, className: `hx-morning-need${need.settled ? " is-settled" : ""}` }, /* @__PURE__ */ import_react19.default.createElement("span", { className: "hx-morning-need-title" }, need.title), need.settled ? /* @__PURE__ */ import_react19.default.createElement("span", { className: "hx-morning-need-state" }, "Settled", need.settled_by ? ` by ${need.settled_by}` : "", need.settled_when ? `, ${need.settled_when}` : "") : /* @__PURE__ */ import_react19.default.createElement("button", { type: "button", className: "hx-morning-link", onClick: openForYou }, "For you"))))) : null, standing.length ? /* @__PURE__ */ import_react19.default.createElement("section", { className: "hx-morning-sec", "aria-label": "Standing" }, /* @__PURE__ */ import_react19.default.createElement("h4", null, "Standing"), /* @__PURE__ */ import_react19.default.createElement("div", { className: "hx-morning-standing" }, standing.map(([label, value]) => /* @__PURE__ */ import_react19.default.createElement("span", { key: label }, label, " ", /* @__PURE__ */ import_react19.default.createElement("strong", null, value))))) : null, shaped.summary && shaped.summary !== shaped.text ? /* @__PURE__ */ import_react19.default.createElement("p", { className: "hx-morning-summary" }, shaped.summary) : null);
 }
 
-// app/column.jsx
+// app/Run.jsx
 var import_react20 = __toESM(require("react"), 1);
 
 // app/atwork.js
@@ -15564,19 +15572,842 @@ function createLeadTalk() {
   };
 }
 
+// app/run.js
+var isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+var clean2 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+var bareName = (wireName) => String(wireName ?? "").split("__").at(-1) ?? "";
+function humaniseBare(bare) {
+  const text = clean2(String(bare ?? "").replace(/_/g, " "));
+  return text ? text[0].toUpperCase() + text.slice(1) : "";
+}
+function joinBits(head, tail) {
+  const after = clean2(tail);
+  return after ? `${head}: ${after}` : head;
+}
+function clip(value, max = 80) {
+  const text = clean2(value);
+  if (!text) return "";
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}\u2026` : text;
+}
+function roleTitle(appId) {
+  const words2 = String(appId ?? "").replace(/^\d{4}-\d{2}-\d{2}-/, "").split("-").filter(Boolean);
+  while (words2.length > 1 && /^[a-z]{0,2}\d{2,}$/i.test(words2.at(-1))) words2.pop();
+  const text = words2.join(" ");
+  return text ? text[0].toUpperCase() + text.slice(1) : "";
+}
+function roleMapOf(roles2) {
+  const map = /* @__PURE__ */ new Map();
+  if (Array.isArray(roles2)) {
+    for (const item of roles2) {
+      if (isObject(item) && typeof item.app_id === "string" && item.app_id) map.set(item.app_id, item);
+    }
+  } else if (isObject(roles2)) {
+    for (const [key, item] of Object.entries(roles2)) {
+      if (isObject(item)) map.set(key, item);
+    }
+  }
+  return map;
+}
+function roleLabel(appId, roles2) {
+  if (typeof appId !== "string" || !appId) return "";
+  const item = roleMapOf(roles2).get(appId);
+  const company = clean2(item?.company);
+  const title = clean2(item?.role);
+  if (company && title) return `${company}, ${title}`;
+  return roleTitle(appId);
+}
+var role$ = (a, roles2) => typeof a?.app_id === "string" && a.app_id ? roleLabel(a.app_id, roles2) : "";
+function pathWords(path) {
+  const p = String(path ?? "");
+  if (!p) return "";
+  const last = p.split("/").filter(Boolean).at(-1) ?? p;
+  return last.replace(/\..*$/, "").replace(/[-_]/g, " ");
+}
+var RESPONSE_WORDS = {
+  acknowledged: "they acknowledged it",
+  interview: "an interview invitation",
+  intro_call: "an intro call",
+  screen: "an intro call",
+  task: "a task to do",
+  rejection: "turned down",
+  offer: "an offer",
+  no_response: "no response",
+  reply: "a reply"
+};
+function eventWords(event, kind) {
+  switch (event) {
+    case "role/scored":
+      return "scored";
+    case "role/traced":
+      return "checked on the employer's site";
+    case "application/staged":
+      return "packed";
+    case "application/submitted":
+      return "sent";
+    case "response/received":
+      return RESPONSE_WORDS[kind] ?? "a response";
+    case "interview/scheduled":
+      return "interview booked";
+    case "outcome/recorded":
+      return kind ? `closed, ${kind}` : "closed";
+    case "hold/set":
+      return "put aside";
+    case "hold/lifted":
+    case "hold/lift":
+      return "back in play";
+    case "role/saved":
+      return "kept for later";
+    case "role/unsaved":
+      return "off the later list";
+    case "strategy/observed":
+      return "a note";
+    case "outreach/sent":
+      return "a message sent";
+    case "lead/received":
+      return "a lead came in";
+    case "contact/found":
+      return "a person found";
+    case "contact/connected":
+      return "a person connected";
+    case "contact/closed":
+      return "a person closed out";
+    case "referral/received":
+      return "a referral came in";
+    case "timeline/corrected":
+      return "a correction";
+    default:
+      return String(event ?? "an entry").replace(/[/_]/g, " ");
+  }
+}
+function eventKind(args) {
+  const fields = isObject(args?.fields) ? args.fields : {};
+  for (const value of [args?.kind, fields.kind, args?.outcome, fields.outcome]) {
+    if (typeof value === "string" && value) return value;
+  }
+  return void 0;
+}
+var OP_WORDS = {
+  not_for_me: "Put aside",
+  bring_back: "Brought back",
+  later: "Kept for later",
+  not_later: "Took off the later list",
+  edit_fact: "Edited a fact",
+  change_fact: "Started changing a fact",
+  agree_proposal: "Agreed to a proposal",
+  onboard_path: "Chose a line of work",
+  onboard_answer: "Answered a setup question",
+  onboard_read: "Started reading your material",
+  onboard_linkedin: "Started reading your LinkedIn",
+  onboard_first: "Started finding your first roles",
+  prepare_role: "Started preparing the role",
+  onboard_needs_answer: "Answered what Hax needed",
+  onboard_pack: "Started packing the role",
+  never_kind: "Ruled out a kind of work",
+  onboard_finish: "Finished setup",
+  walk_application: "Started walking you through the application",
+  mark_sent: "Marked it as sent",
+  prepare_interview: "Took up the interview prep",
+  mail_connect: "Started connecting your email",
+  mail_disconnect: "Started disconnecting your email",
+  put_away: "Put an item away",
+  bring_back_item: "Brought an item back",
+  dismiss_update: "Dismissed an update",
+  clear_updates: "Cleared updates",
+  seen_foryou: "Marked For you as seen"
+};
+function mailFileSay(args) {
+  const added = Array.isArray(args?.add_labels) ? args.add_labels.map(clean2).filter(Boolean) : [];
+  const removed = Array.isArray(args?.remove_labels) ? args.remove_labels.map(clean2).filter(Boolean) : [];
+  if (added.length && args?.archive === true) return joinBits("Archived and labelled the mail", added.join(", "));
+  if (added.length) return joinBits("Labelled the mail", added.join(", "));
+  if (args?.archive === true) return "Archived the mail";
+  if (removed.length) return joinBits("Removed the mail label", removed.join(", "));
+  return "Filed the mail";
+}
+var HJ_WORDS = {
+  brief: { read: true, say: () => "Read the brief" },
+  next: { read: true, say: () => "Checked what is due next" },
+  timeline_status: { read: true, say: () => "Read where each role stands" },
+  timeline_check: { read: true, say: () => "Checked the timeline is sound" },
+  timeline_add: { say: (a, roles2) => joinBits(`Wrote to your timeline: ${eventWords(a?.event, eventKind(a))}`, role$(a, roles2)) },
+  posting_save: { say: (a, roles2) => joinBits("Saved the advert", role$(a, roles2)) },
+  posting_gates: { read: true, say: (a, roles2) => joinBits("Checked right to work and residence", role$(a, roles2)) },
+  profile_gate: { read: true, say: (a, roles2) => joinBits("Checked hours, pay and contract", role$(a, roles2)) },
+  profile_route: { read: true, say: (a, roles2) => joinBits("Matched the role to one of your profiles", role$(a, roles2)) },
+  profile_list: { read: true, say: () => "Read your employment profiles" },
+  draft_read: { read: true, say: (a, roles2) => joinBits("Read the draft", role$(a, roles2) || a?.company || a?.id || "") },
+  draft_commit: { say: (a, roles2) => joinBits("Committed the draft", role$(a, roles2) || a?.company || a?.id || "") },
+  draft_write: { say: (a, roles2) => joinBits("Wrote the draft", role$(a, roles2) || a?.company || a?.id || "") },
+  draft_plan: { say: (a, roles2) => joinBits("Drafted the plan", role$(a, roles2) || a?.company || "") },
+  draft_company: { say: (a, roles2) => joinBits("Drafted the company brief", role$(a, roles2) || a?.company || a?.name || "") },
+  assess_status: { read: true, say: (a, roles2) => joinBits("Checked where the assessment stands", role$(a, roles2)) },
+  assess_form: { say: (a, roles2) => joinBits("Saved the application form", role$(a, roles2)) },
+  assess_source: { say: (a, roles2) => joinBits("Saved a source for the assessment", role$(a, roles2)) },
+  assess_facts: { say: (a, roles2) => joinBits("Wrote what the advert says", role$(a, roles2)) },
+  assess_second: { say: (a, roles2) => joinBits("Recorded the second reading", role$(a, roles2)) },
+  assess_legitimacy: { say: (a, roles2) => joinBits("Checked the advert is genuine", role$(a, roles2)) },
+  assess_class: { say: (a, roles2) => joinBits("Classed the role", role$(a, roles2)) },
+  assess_gates: { say: (a, roles2) => joinBits("Checked the gates", role$(a, roles2)) },
+  assess_evidence: { say: (a, roles2) => joinBits("Matched your evidence", role$(a, roles2)) },
+  assess_score: { say: (a, roles2) => joinBits("Scored the role", role$(a, roles2)) },
+  assess_against: { say: (a, roles2) => joinBits("Compared the role with your record", role$(a, roles2)) },
+  assess_review: { say: (a, roles2) => joinBits("Wrote the review", role$(a, roles2)) },
+  assess_commit: { say: (a, roles2) => joinBits("Committed the verdict", role$(a, roles2)) },
+  assess_override: { say: (a, roles2) => joinBits("Recorded your override", role$(a, roles2)) },
+  source_check: { read: true, say: (a) => joinBits("Checked the agency", a?.host ?? a?.name ?? "") },
+  source_posting: { read: true, say: (a, roles2) => joinBits("Traced the advert to the employer", role$(a, roles2)) },
+  agency: { read: true, say: (a) => joinBits("Looked up the agency", a?.name ?? "") },
+  answer: { read: true, say: (a) => joinBits("Looked up how to answer", a?.question ?? "") },
+  bank_add: { say: () => "Added an answer to your bank" },
+  bank_set: { say: (a) => joinBits("Changed an answer in your bank", a?.id ?? a?.key ?? "") },
+  bank_seen: { say: () => "Noted how a form question was answered" },
+  model_get: { read: true, say: (a) => joinBits("Read your record", pathWords(a?.path)) },
+  model_find: { read: true, say: (a) => joinBits("Searched your record", a?.query ?? a?.theme ?? "") },
+  model_set: { say: (a) => joinBits("Changed your record", pathWords(a?.path)) },
+  model_add: { say: (a) => joinBits("Added to your record", pathWords(a?.path)) },
+  model_check: { read: true, say: () => "Checked the model is sound" },
+  model_audit: { read: true, say: () => "Audited the model blocks" },
+  model_status: { read: true, say: () => "Read the model at a glance" },
+  model_names: { read: true, say: () => "Read the model names" },
+  model_names_write: { say: () => "Wrote the model name registry" },
+  model_rename: { say: (a) => joinBits("Renamed a model object", a?.to ?? "") },
+  model_merge: { say: (a) => joinBits("Merged two model objects", a?.into ?? "") },
+  model_migrate: { say: () => "Brought the model to the current schema" },
+  model_lease: { say: (a) => `Model lease ${a?.action ?? "status"}` },
+  modelling_show: { read: true, say: () => "Read the modelling plan" },
+  modelling_set: { say: (a) => joinBits("Wrote the modelling plan", a?.plan?.headline ?? "") },
+  modelling_agree: { say: () => "Recorded your agreement to the modelling plan" },
+  modelling_check: { read: true, say: () => "Checked the modelling plan" },
+  modelling_plan: { read: true, say: () => "Proposed a modelling plan" },
+  modelling_merge: { read: true, say: () => "Merged the voices" },
+  modelling_due: { read: true, say: () => "Checked whether the modelling plan needs work" },
+  cv_edit: { say: (a) => joinBits("Edited a CV", a?.name ?? "") },
+  pack: { say: (a, roles2) => joinBits("Packed the application", role$(a, roles2)) },
+  pack_cv: { say: (a, roles2) => joinBits("Assembled the CV", role$(a, roles2)) },
+  pack_reword: { say: (a, roles2) => joinBits("Reworded CV lines", role$(a, roles2)) },
+  pack_tailor: { say: (a, roles2) => joinBits("Tailored the CV", role$(a, roles2)) },
+  pack_commit: { say: (a, roles2) => joinBits("Staged the application", role$(a, roles2)) },
+  lint: { read: true, say: () => "Checked the wording against your rules" },
+  fill_record: { say: (a, roles2) => joinBits("Recorded the form as filled", role$(a, roles2)) },
+  refill_plan: { read: true, say: (a, roles2) => joinBits("Planned a refill", role$(a, roles2)) },
+  hold_set: { say: (a, roles2) => joinBits("Binned", role$(a, roles2) || a?.contact_id || "") },
+  hold_lift: { say: (a, roles2) => joinBits("Taken out of the bin", role$(a, roles2) || a?.contact_id || "") },
+  hold_list: { read: true, say: () => "Looked in the bin" },
+  save_role: { say: (a, roles2) => joinBits("Kept for later", role$(a, roles2)) },
+  unsave_role: { say: (a, roles2) => joinBits("Took off the later list", role$(a, roles2)) },
+  saved_list: { read: true, say: () => "Listed the roles kept for later" },
+  contact_add: { say: (a) => joinBits("Added a person to your book", a?.name ?? a?.contact_id ?? "") },
+  contact_stage: { say: (a) => joinBits("Logged a message to", a?.contact_id ?? "") },
+  contact_due: { read: true, say: () => "Checked who is due a follow-up" },
+  contact_show: { read: true, say: () => "Read your people book" },
+  contact_route: { read: true, say: () => "Worked out how to reach someone" },
+  mail_live: { read: true, say: () => "Read the apply inbox" },
+  mail_propose: { read: true, say: () => "Sorted the new mail" },
+  mail_review: { read: true, say: () => "Reviewed the mail decisions" },
+  mail_decide: { say: () => "Decided what a mail means" },
+  mail_apply: { say: () => "Wrote the mail into your search" },
+  mail_search: { read: true, say: (a) => joinBits("Searched your mail", clip(a?.q ?? "")) },
+  mail_thread: { read: true, say: () => "Read the mail thread" },
+  mail_message: { read: true, say: () => "Read the mail message" },
+  mail_attachment: { read: true, say: (a) => joinBits("Downloaded the attachment", clip(a?.filename ?? "")) },
+  mail_labels: { read: true, say: () => "Listed the mail labels" },
+  mail_label_create: { say: (a) => joinBits("Created a mail label", clip(a?.name ?? "")) },
+  mail_file: { say: (a) => mailFileSay(a) },
+  mail_draft: { say: (a) => joinBits(a?.reply_to_message_id ? "Wrote a mail reply draft" : "Wrote a mail draft", clip(a?.subject ?? a?.to ?? "")) },
+  mail_notify: { say: (a) => joinBits("Sent a mail notification", clip(a?.kind ?? "")) },
+  foryou_tell: { say: (a) => joinBits("Added an update to For you", clip(a?.text ?? "")) },
+  op_list: { read: true, say: () => "Looked up what you can ask for" },
+  op_run: { say: (a, roles2) => joinBits(OP_WORDS[a?.name] ?? (a?.name ? String(a.name).replace(/_/g, " ") : "Ran an operation"), role$(a, roles2)) },
+  handoff: { say: () => "Wrote the handoff for next time" },
+  log_entry: { say: (a) => joinBits("Wrote the work log", a?.title ?? "") },
+  document_add: { say: (a) => joinBits("Kept the document", a?.what ?? a?.file ?? "") },
+  document_text: { read: true, say: (a) => joinBits("Read the document", a?.name ?? "") },
+  document_list: { read: true, say: () => "Listed the documents" },
+  onboard_notes: { read: true, say: () => "Read the notes to ask later" },
+  onboard_set: { say: (a) => joinBits("Moved the first session on", a?.state ?? "") },
+  onboard_positioning: { say: () => "Wrote what you are going for" },
+  onboard_finish: { say: () => "Finished the first session" },
+  profile_add: { say: (a) => joinBits("Kept a kind of work", a?.id ?? "") },
+  profile_cut: { say: (a) => joinBits("Cut a kind of work", a?.id ?? "") },
+  profile_gates: { say: () => "Set the hours and pay line" },
+  onboard_ask: { say: (a) => joinBits("Recorded a question", a?.about ?? "") },
+  onboard_gaps: { read: true, say: (a) => joinBits("Read the open gaps", a?.theme ?? "") },
+  onboard_view: { read: true, say: () => "Read the first session" },
+  onboard_note: { say: (a) => joinBits("Noted something to ask later", a?.kind ?? "") },
+  site_find: { read: true, say: (a) => joinBits("Looked up a site", a?.host ?? a?.platform ?? "") },
+  site_set: { say: (a) => joinBits("Updated a site record", a?.host ?? a?.site ?? a?.name ?? a?.platform ?? "") },
+  review_record: { say: () => "Recorded a fresh-eyes review" },
+  review_check: { read: true, say: () => "Checked the review is current" },
+  surface_check: { read: true, say: (a) => joinBits("Checked a public profile", a?.surface ?? "") },
+  surface_due: { read: true, say: () => "Checked what is due on your profiles" },
+  map_where: { read: true, say: () => "Looked up where something lives" },
+  map_check: { read: true, say: () => "Checked the repo map" },
+  scripts: { read: true, say: () => "Listed the scripts" }
+};
+function hjTools() {
+  return Object.keys(HJ_WORDS);
+}
+function readArgsValue(value) {
+  if (isObject(value)) {
+    if (typeof value.keys === "function") return readLazyArgs(value);
+    return value;
+  }
+  if (typeof value === "string") return parseJsonObject(value) ?? {};
+  return {};
+}
+function parseJsonObject(raw) {
+  if (typeof raw !== "string") return null;
+  try {
+    const parsed = JSON.parse(raw);
+    return isObject(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+function readLazyArgs(view) {
+  const out = {};
+  let keys = [];
+  try {
+    if (!isObject(view) || typeof view.keys !== "function") return out;
+    const raw = view.keys();
+    if (Array.isArray(raw)) keys = raw;
+    else if (raw && typeof raw[Symbol.iterator] === "function") keys = [...raw];
+  } catch {
+    return out;
+  }
+  for (const key of keys) {
+    if (typeof key !== "string" || !key) continue;
+    let value;
+    try {
+      if (typeof view.value === "function") value = view.value(key);
+    } catch {
+      value = void 0;
+    }
+    if (value === void 0) {
+      try {
+        if (typeof view.text === "function") value = view.text(key);
+      } catch {
+        value = void 0;
+      }
+    }
+    if (value !== void 0) out[key] = value;
+  }
+  return out;
+}
+function rolesOf(opts) {
+  if (Array.isArray(opts)) return opts;
+  return isObject(opts) ? opts.roles : void 0;
+}
+function hjSay(wireName, args, opts = {}) {
+  const bare = bareName(wireName);
+  const entry = HJ_WORDS[bare];
+  if (!entry) return { say: humaniseBare(bare), write: false };
+  let say = "";
+  try {
+    const a = readArgsValue(args);
+    const value = entry.say(a, rolesOf(opts));
+    say = typeof value === "string" && value ? value : humaniseBare(bare);
+  } catch {
+    say = humaniseBare(bare);
+  }
+  return { say, write: !entry.read };
+}
+function siteOf(value) {
+  const raw = clean2(value);
+  if (!raw) return "";
+  try {
+    const host = new URL(raw).hostname.replace(/^www\./i, "");
+    return host || raw;
+  } catch {
+    return raw;
+  }
+}
+function firstText(value) {
+  if (typeof value === "string") return clean2(value);
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const text = clean2(item);
+      if (text) return text;
+    }
+  }
+  return "";
+}
+function waitSay(args) {
+  const text = firstText(args?.text);
+  return text ? joinBits("Waited for text on the page", clip(text)) : "Waited for the page";
+}
+function navigateSay(args) {
+  const type = typeof args?.type === "string" && args.type ? args.type : "url";
+  if (type === "back") return "Went back";
+  if (type === "forward") return "Went forward";
+  if (type === "reload") return "Reloaded the page";
+  const target = siteOf(args?.url);
+  return target ? `Went to ${target}` : "Went to a page";
+}
+var BROWSER_WORDS = {
+  list_pages: { say: () => "Listed the open pages" },
+  new_page: { say: (a) => {
+    const target = siteOf(a?.url);
+    return target ? `Opened ${target}` : "Opened a new page";
+  } },
+  navigate_page: { say: (a) => navigateSay(a) },
+  navigate: { say: (a) => navigateSay(a) },
+  close_page: { say: () => "Closed the page" },
+  select_page: { say: () => "Switched to the page" },
+  take_snapshot: { say: () => "Read the page" },
+  take_screenshot: { say: () => "Took a screenshot" },
+  screenshot: { say: () => "Took a screenshot" },
+  evaluate_script: { say: () => "Checked the page" },
+  evaluate: { say: () => "Checked the page" },
+  click: { say: () => "Clicked on the page" },
+  click_at: { say: () => "Clicked on the page" },
+  fill: { say: () => "Typed into a field" },
+  fill_form: { say: () => "Filled the form" },
+  type_text: { say: () => "Typed on the page" },
+  press_key: { say: (a) => {
+    const key = clip(a?.key ?? "", 40);
+    return key ? `Pressed ${key}` : "Pressed a key";
+  } },
+  hover: { say: () => "Hovered on the page" },
+  drag: { say: () => "Dragged on the page" },
+  upload_file: { say: () => "Uploaded a file" },
+  wait_for: { say: (a) => waitSay(a) },
+  handle_dialog: { say: (a) => a?.action === "accept" ? "Accepted a dialog" : "Dismissed a dialog" },
+  find: { say: (a) => joinBits("Found on the page", clip(a?.query ?? "")) },
+  page_text: { say: () => "Read the page text" },
+  batch: { say: () => "Did several things on the page" },
+  compose: { say: () => "Typed a message" },
+  screencast_start: { say: () => "Started recording the page" },
+  screencast_stop: { say: () => "Stopped recording the page" },
+  get_css_styles: { say: () => "Read the page styles" },
+  get_console_message: { say: () => "Read a console message" },
+  list_console_messages: { say: () => "Read the console messages" },
+  get_network_request: { say: () => "Read a network request" },
+  list_network_requests: { say: () => "Read the network requests" },
+  performance_analyze_insight: { say: () => "Read the performance insight" },
+  performance_start_trace: { say: () => "Started a performance trace" },
+  performance_stop_trace: { say: () => "Stopped the performance trace" },
+  emulate: { say: () => "Changed how the page is shown" },
+  resize_page: { say: () => "Resized the page" },
+  lighthouse_audit: { say: () => "Ran a Lighthouse audit" },
+  get_tab_id: { say: () => "Looked up the tab" },
+  open_devtools: { say: () => "Opened the developer tools" },
+  get_devtools_comments: { say: () => "Read the page comments" },
+  resolve_devtools_comment: { say: () => "Resolved a page comment" },
+  reveal_in_devtools: { say: () => "Showed it in the developer tools" },
+  list_extensions: { say: () => "Listed the extensions" },
+  install_extension: { say: () => "Installed an extension" },
+  uninstall_extension: { say: () => "Removed an extension" },
+  reload_extension: { say: () => "Reloaded an extension" },
+  trigger_extension_action: { say: () => "Used an extension" },
+  list_webmcp_tools: { say: () => "Listed the page tools" },
+  execute_webmcp_tool: { say: () => "Ran a page tool" },
+  install_pwa: { say: () => "Installed the app" },
+  uninstall_pwa: { say: () => "Removed the app" },
+  launch_pwa: { say: () => "Opened the app" },
+  get_os_app_state: { say: () => "Read the app state" },
+  take_heapsnapshot: { say: () => "Took a memory snapshot" },
+  close_heapsnapshot: { say: () => "Closed a memory snapshot" },
+  get_heapsnapshot_summary: { say: () => "Read a memory snapshot summary" },
+  get_heapsnapshot_details: { say: () => "Read memory snapshot details" },
+  get_heapsnapshot_class_nodes: { say: () => "Read memory snapshot class nodes" },
+  get_heapsnapshot_retainers: { say: () => "Read memory snapshot retainers" },
+  get_heapsnapshot_retaining_paths: { say: () => "Read memory snapshot retaining paths" },
+  get_heapsnapshot_edges: { say: () => "Read memory snapshot edges" },
+  get_heapsnapshot_dominators: { say: () => "Read memory snapshot dominators" },
+  get_heapsnapshot_duplicate_strings: { say: () => "Read duplicate strings in the snapshot" },
+  get_heapsnapshot_object_details: { say: () => "Read memory snapshot object details" },
+  compare_heapsnapshots: { say: () => "Compared memory snapshots" },
+  query_heapsnapshot_objects: { say: () => "Searched a memory snapshot" },
+  analyze_heapsnapshot_contexts: { say: () => "Looked at memory snapshot contexts" }
+};
+function browserTools() {
+  return Object.keys(BROWSER_WORDS);
+}
+function browserSay(wireName, args) {
+  const bare = bareName(wireName);
+  const entry = BROWSER_WORDS[bare];
+  if (!entry) return { say: humaniseBare(bare), write: false };
+  let say = "";
+  try {
+    const a = readArgsValue(args);
+    const value = entry.say(a);
+    say = typeof value === "string" && value ? value : humaniseBare(bare);
+  } catch {
+    say = humaniseBare(bare);
+  }
+  return { say, write: false };
+}
+function toolSay(wireName, args, opts = {}) {
+  const name = typeof wireName === "string" ? wireName : "";
+  if (name.startsWith("mcp__hj__")) {
+    const out = hjSay(name, args, opts);
+    return { say: out.say, write: out.write, kind: "hj" };
+  }
+  if (name.startsWith("mcp__browser__")) {
+    const out = browserSay(name, args);
+    return { say: out.say, write: out.write, kind: "browser" };
+  }
+  return { say: humaniseBare(bareName(name)), write: false, kind: null };
+}
+function toolTools() {
+  const names = /* @__PURE__ */ new Set();
+  for (const tool of hjTools()) names.add(`mcp__hj__${tool}`);
+  for (const tool of browserTools()) names.add(`mcp__browser__${tool}`);
+  names.delete("ask_user_question");
+  names.delete("mcp__ask_user_question");
+  return [...names];
+}
+function toolArgs(block) {
+  try {
+    if (typeof block === "string") return parseJsonObject(block) ?? {};
+    if (!isObject(block)) return {};
+    if (Object.hasOwn(block, "args")) {
+      const view = block.args;
+      if (isObject(view)) return typeof view.keys === "function" ? readLazyArgs(view) : { ...view };
+      if (typeof view === "string") return parseJsonObject(view) ?? {};
+    }
+    const legacy = parseJsonObject(block.argsRaw) ?? parseJsonObject(block.call?.argsRaw);
+    if (legacy) return legacy;
+    if (typeof block.argsRaw === "string" || typeof block.call?.argsRaw === "string") return {};
+    const shell = "call" in block || "isError" in block || block.kind === "tool-result" || typeof block.phase === "string" && (block.phase === "preparing" || block.phase === "start");
+    return shell ? {} : { ...block };
+  } catch {
+    return {};
+  }
+}
+function toolArgsRaw(block) {
+  try {
+    if (typeof block === "string") return block;
+    if (isObject(block)) {
+      const fromCall = block.call?.argsRaw;
+      if (typeof fromCall === "string" && fromCall.trim() !== "") return fromCall;
+      if (typeof block.argsRaw === "string" && block.argsRaw.trim() !== "") return block.argsRaw;
+    }
+    const args = toolArgs(block);
+    return Object.keys(args).length ? JSON.stringify(args, null, 2) : "";
+  } catch {
+    return "";
+  }
+}
+function contentText(content) {
+  if (typeof content === "string") return content;
+  if (isObject(content)) {
+    if ((content.type === "text" || content.kind === "text") && typeof content.text === "string") return content.text;
+    return "";
+  }
+  if (!Array.isArray(content)) return "";
+  const parts = [];
+  for (const item of content) {
+    if (typeof item === "string") {
+      parts.push(item);
+      continue;
+    }
+    if (!isObject(item)) continue;
+    if (item.type !== "text" && item.kind !== "text") continue;
+    if (typeof item.text === "string") parts.push(item.text);
+  }
+  return parts.join("\n");
+}
+function toolResultText(block) {
+  try {
+    if (typeof block === "string") return block;
+    if (!isObject(block)) return "";
+    const direct = contentText(block.content);
+    if (direct) return direct;
+    return contentText(block.result?.content ?? block.output ?? block.result);
+  } catch {
+    return "";
+  }
+}
+function toolState(phase, block) {
+  try {
+    const p = typeof phase === "string" ? phase : "";
+    if (p === "preparing") return "preparing";
+    if (p === "start") return "running";
+    const b = isObject(block) ? block : null;
+    const settled = p === "result" || b !== null && ("kind" in b || "isError" in b || "content" in b || "error" in b);
+    if (!settled) {
+      if (b?.phase === "preparing") return "preparing";
+      if (b?.phase === "start") return "running";
+      return "running";
+    }
+    const code = b?.error?.code;
+    if (typeof code === "string" && code.toLowerCase() === "interrupted") return "stopped";
+    if (b?.isError === true) return "error";
+    return "ok";
+  } catch {
+    return "running";
+  }
+}
+function receiptLines(writes, opts = {}) {
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  const roleOpts = { roles: rolesOf(opts) };
+  for (const write of Array.isArray(writes) ? writes : []) {
+    if (!isObject(write) || typeof write.tool !== "string" || !write.tool) continue;
+    const args = readArgsValue(write.args);
+    const { say } = hjSay(write.tool, args, roleOpts);
+    if (!say || seen.has(say)) continue;
+    seen.add(say);
+    out.push({ say, app_id: typeof args.app_id === "string" ? args.app_id : null });
+  }
+  return out;
+}
+function waitingQuestions(view) {
+  try {
+    if (!isObject(view)) return [];
+    const nested = isObject(view.questions) ? view.questions : null;
+    const active = Array.isArray(nested?.active) ? nested.active : Array.isArray(view.active) ? view.active : [];
+    const settledList = Array.isArray(nested?.settled) ? nested.settled : Array.isArray(view.settled) ? view.settled : [];
+    const settledIds = /* @__PURE__ */ new Set();
+    for (const entry of settledList) {
+      if (isObject(entry) && typeof entry.callId === "string" && entry.callId) settledIds.add(entry.callId);
+    }
+    const out = [];
+    for (const item of active) {
+      if (!isObject(item)) continue;
+      const callId = clean2(item.callId);
+      if (!callId || settledIds.has(callId)) continue;
+      const state2 = typeof item.state === "string" ? item.state : "";
+      if (state2 !== "open" && state2 !== "continued") continue;
+      const questions = Array.isArray(item.questions) ? item.questions : [];
+      const texts = [];
+      for (const question of questions) {
+        if (!isObject(question)) continue;
+        const text = typeof question.question === "string" ? clean2(question.question) : clean2(question.text);
+        if (text) texts.push(text);
+      }
+      if (!texts.length) continue;
+      const count = texts.length;
+      out.push({ callId, state: state2, text: texts.join(" / "), count, forYou: state2 === "continued" && count === 1 });
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+var ROLE_ID_PREFIX = /^\d{4}-\d{2}-\d{2}-/;
+var STATUS_LABELS = {
+  running: "Running",
+  waiting: "Waiting on you",
+  done: "Done",
+  stopped: "Stopped"
+};
+function labelForRole(appId, role) {
+  const pick = (candidate) => {
+    if (!isObject(candidate)) return "";
+    if (typeof candidate.app_id === "string" && candidate.app_id && candidate.app_id !== appId) return "";
+    const company = clean2(candidate.company);
+    const title = clean2(candidate.role);
+    return company && title ? `${company}, ${title}` : "";
+  };
+  if (Array.isArray(role)) {
+    return pick(role.find((item) => isObject(item) && item.app_id === appId));
+  }
+  if (isObject(role)) {
+    if (Object.hasOwn(role, appId)) {
+      const fromMap = pick(role[appId]);
+      if (fromMap) return fromMap;
+    }
+    return pick(role);
+  }
+  return "";
+}
+function jobOf(item, role) {
+  if (typeof item !== "string" || !ROLE_ID_PREFIX.test(item)) return null;
+  const label = labelForRole(item, role) || roleTitle(item);
+  return { app_id: item, label };
+}
+function runHeaderModel({ task, summary, status, role } = {}) {
+  const t = isObject(task) ? task : null;
+  const state2 = workStatus(summary, status, t);
+  const hasItem = Boolean(clean2(t?.item));
+  const hasSteps = Array.isArray(t?.steps) && t.steps.length > 0;
+  const show = hasItem || hasSteps || state2 === "running" || state2 === "waiting" || state2 === "stopped";
+  return {
+    show,
+    name: workLabel(summary, t),
+    state: state2,
+    statusLabel: STATUS_LABELS[state2] ?? "Done",
+    tone: state2,
+    job: jobOf(t?.item, role),
+    canStop: state2 === "running"
+  };
+}
+
+// app/Run.jsx
+var RAW_MAX = 4e3;
+var RESULT_MAX = 4e3;
+var FAIL_MAX = 90;
+var STATUS_FALLBACK = {
+  running: "Running",
+  waiting: "Waiting on you",
+  done: "Done",
+  stopped: "Stopped"
+};
+var clean3 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+function clip2(text, max = RAW_MAX) {
+  const value = typeof text === "string" ? text : text == null ? "" : String(text);
+  if (value.length <= max) return value;
+  return `${value.slice(0, Math.max(0, max - 1))}\u2026`;
+}
+function firstLine(text, max = FAIL_MAX) {
+  const value = typeof text === "string" ? text : text == null ? "" : String(text);
+  const line = value.split("\n").map((part) => part.trim()).find(Boolean) ?? "";
+  return clip2(line, max);
+}
+function useRoles() {
+  useApp();
+  (0, import_react20.useEffect)(() => {
+    Promise.resolve(appStore.ensure()).catch(() => {
+    });
+  }, []);
+  return roles;
+}
+function roleOfTask(task, list) {
+  const id = typeof task?.item === "string" && task.item ? task.item : typeof task?.app_id === "string" ? task.app_id : "";
+  if (!id || !Array.isArray(list)) return null;
+  return list.find((role) => role && role.app_id === id) ?? null;
+}
+function hasSessionTitle(summary) {
+  return clean3(summary?.title) !== "";
+}
+function RunHeader({ sessionId, useSessions, useSessionStatus, useProjection, useTheme, openJob, stopRun }) {
+  const theme = schemeOf(useTheme);
+  const summary = typeof useSessions === "function" ? useSessions((s) => s?.byId ? s.byId[sessionId] : void 0) : void 0;
+  const status = typeof useSessionStatus === "function" ? useSessionStatus((s) => s?.get ? s.get(sessionId) : s?.[sessionId]) : void 0;
+  const projectedTask = typeof useProjection === "function" ? useProjection("haxjobs.task") : void 0;
+  const task = projectedTask ?? summary?.projectionValues?.["haxjobs.task"];
+  const appRoles = useRoles();
+  const role = roleOfTask(task, appRoles);
+  const model = runHeaderModel({ task, summary, status, role });
+  const [stopping, setStopping] = (0, import_react20.useState)(false);
+  const [stopError, setStopError] = (0, import_react20.useState)(null);
+  (0, import_react20.useEffect)(() => {
+    if (model?.state === "running" && model?.canStop !== false) return;
+    setStopping(false);
+    setStopError(null);
+  }, [sessionId, model?.state, model?.canStop]);
+  if (!model || model.show !== true) return null;
+  const statusWord = clean3(model.statusLabel) || STATUS_FALLBACK[model.state] || "Running";
+  const showName = !hasSessionTitle(summary) && clean3(model.name) !== "";
+  const label = `${clean3(model.name) || "Run"}: ${statusWord}`;
+  const onStop = async () => {
+    if (stopping) return;
+    if (typeof stopRun !== "function") {
+      setStopError("Could not stop this run. Try again.");
+      return;
+    }
+    setStopping(true);
+    setStopError(null);
+    try {
+      const result = await stopRun();
+      if (result && typeof result === "object" && result.ok === false) {
+        const why = result.error && typeof result.error === "object" ? result.error.message : "";
+        throw new Error(typeof why === "string" && why ? why : "the run did not stop");
+      }
+    } catch (error) {
+      console.warn("haxjobs: could not stop this run", error);
+      setStopError("Could not stop this run. Try again.");
+      setStopping(false);
+    }
+  };
+  return /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-run-head", "data-theme": theme, "data-state": model.state, "data-tone": model.tone || void 0, "aria-label": label }, /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-run-status" }, /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-run-dot", "aria-hidden": "true" }), /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-run-state" }, statusWord)), showName ? /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-run-name" }, model.name) : null, model.job ? /* @__PURE__ */ import_react20.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "hx-run-job",
+      title: "Open the job",
+      "aria-label": `Open the job: ${model.job.label}`,
+      onClick: () => {
+        if (typeof openJob === "function") openJob(model.job.app_id);
+      }
+    },
+    model.job.label
+  ) : null, model.canStop ? /* @__PURE__ */ import_react20.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "hx-run-stop",
+      disabled: stopping,
+      "aria-busy": stopping ? "true" : void 0,
+      onClick: onStop
+    },
+    stopping ? "Stopping\u2026" : "Stop"
+  ) : null, stopError ? /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-run-error", role: "alert" }, stopError) : null);
+}
+function ToolRowView({ phase, block, toolName, callId, inspect, useDisclosure, useTheme }) {
+  const theme = schemeOf(useTheme);
+  const appRoles = useRoles();
+  const args = toolArgs(block);
+  const words2 = toolSay(toolName, args, { roles: appRoles });
+  const state2 = toolState(phase, block);
+  const raw = toolArgsRaw(block);
+  const out = toolResultText(block);
+  const disclosure = typeof useDisclosure === "function" ? useDisclosure() : { expanded: false, toggle: () => {
+  } };
+  const expanded = Boolean(disclosure?.expanded);
+  const toggle = typeof disclosure?.toggle === "function" ? disclosure.toggle : () => {
+  };
+  const stateKey = String(state2 ?? "").toLowerCase();
+  const failed = stateKey === "error" || stateKey === "failed" || block?.isError === true;
+  const stopped = !failed && (stateKey === "stopped" || stateKey === "interrupted" || block?.error?.code === "interrupted");
+  const working = !failed && !stopped && (phase === "preparing" || phase === "start" || stateKey === "running" || stateKey === "preparing" || stateKey === "working");
+  const rowState = working ? phase === "preparing" || stateKey === "preparing" ? "preparing" : "running" : failed ? "error" : stopped ? "stopped" : "ok";
+  const say = clean3(words2?.say) || clean3(args?.app_id ? roleTitle(args.app_id) : "") || clean3(String(toolName ?? "").replace(/^mcp__(?:hj|browser)__/, "").replace(/[_-]+/g, " ")) || "Tool call";
+  const rehearsal = args?.dry_run === true || args?.dryRun === true;
+  const errorLine = firstLine(out) || firstLine(block?.error?.message) || clean3(block?.error?.code) || "failed";
+  const stateText = working ? "Working" : failed ? `Failed: ${errorLine}` : stopped ? "Stopped" : "";
+  const rawText = typeof raw === "string" ? raw : raw && typeof raw === "object" ? JSON.stringify(raw, null, 2) : "";
+  const outText = typeof out === "string" ? out : out && typeof out === "object" ? JSON.stringify(out, null, 2) : "";
+  return /* @__PURE__ */ import_react20.default.createElement("div", { className: "hx-tool", "data-theme": theme, "data-state": rowState, "data-tool": toolName || void 0, "data-write": words2?.write ? "true" : void 0 }, /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", className: "hx-tool-row", "aria-expanded": expanded, onClick: toggle }, /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-tool-lead", "aria-hidden": "true" }, /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-tool-dot" })), /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-tool-say" }, say), rehearsal ? /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-tool-tag", title: "A rehearsal: nothing changed" }, "Rehearsal") : null, stateText ? /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-tool-state" }, stateText) : null, /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-tool-chev", "aria-hidden": "true" }, "\u203A")), expanded ? /* @__PURE__ */ import_react20.default.createElement("div", { className: "hx-tool-body" }, rawText ? /* @__PURE__ */ import_react20.default.createElement("div", { className: "hx-tool-sec" }, /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-tool-label" }, "Call"), /* @__PURE__ */ import_react20.default.createElement("pre", { className: "hx-tool-pre" }, clip2(rawText, RAW_MAX))) : null, outText ? /* @__PURE__ */ import_react20.default.createElement("div", { className: "hx-tool-sec" }, /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-tool-label" }, "Result"), /* @__PURE__ */ import_react20.default.createElement("pre", { className: "hx-tool-pre" }, clip2(outText, RESULT_MAX))) : null, typeof inspect === "function" ? /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", className: "hx-tool-inspect", onClick: () => inspect() }, "Open the full trace") : null) : null);
+}
+function Receipt({ turn, useProjection, useTheme }) {
+  const theme = schemeOf(useTheme);
+  const appRoles = useRoles();
+  const receipt = typeof useProjection === "function" ? useProjection("haxjobs.receipt") : void 0;
+  const task = typeof useProjection === "function" ? useProjection("haxjobs.task") : void 0;
+  const questions = typeof useProjection === "function" ? useProjection("userQuestions") : void 0;
+  const last = Number(task?.turn ?? 0);
+  const n = Number(turn?.turn ?? turn ?? 0);
+  if (last && n !== last) return null;
+  const turns = receipt?.turns && typeof receipt.turns === "object" && !Array.isArray(receipt.turns) ? receipt.turns : {};
+  const orderedKeys = Object.keys(turns).map((key) => Number(key)).filter((key) => Number.isFinite(key)).sort((a, b) => a - b);
+  const orderedWrites = [];
+  for (const key of orderedKeys) {
+    const writes2 = turns[String(key)];
+    if (Array.isArray(writes2)) orderedWrites.push(...writes2);
+  }
+  const currentWrites = Array.isArray(turns[String(n)]) ? turns[String(n)] : [];
+  if (!last && currentWrites.length === 0) return null;
+  const writes = last ? orderedWrites : currentWrites;
+  const lines2 = receiptLines(writes, { roles: appRoles });
+  const waiting = waitingQuestions(questions);
+  if (lines2.length === 0 && waiting.length === 0) return null;
+  const openForYou2 = () => {
+    try {
+      globalThis.dispatchEvent?.(new Event("haxjobs:open-foryou"));
+    } catch {
+    }
+  };
+  return /* @__PURE__ */ import_react20.default.createElement("section", { className: "hx-receipt", "data-theme": theme, role: "note", "aria-label": "What changed and what is waiting" }, lines2.length ? /* @__PURE__ */ import_react20.default.createElement("div", { className: "hx-receipt-sec" }, /* @__PURE__ */ import_react20.default.createElement("h4", { className: "hx-receipt-title" }, "Changed in your search"), /* @__PURE__ */ import_react20.default.createElement("ul", { className: "hx-receipt-list" }, lines2.map((line, i) => /* @__PURE__ */ import_react20.default.createElement("li", { key: `${line.app_id ?? "line"}-${i}`, className: "hx-receipt-line" }, /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-receipt-say" }, line.say))))) : null, waiting.length ? /* @__PURE__ */ import_react20.default.createElement("div", { className: "hx-receipt-sec" }, /* @__PURE__ */ import_react20.default.createElement("h4", { className: "hx-receipt-title" }, "Waiting on you"), /* @__PURE__ */ import_react20.default.createElement("ul", { className: "hx-receipt-list" }, waiting.map((item, i) => /* @__PURE__ */ import_react20.default.createElement("li", { key: item.callId ?? `wait-${i}`, className: "hx-receipt-wait" }, /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-receipt-say" }, item.text), item.forYou ? /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", className: "hx-receipt-btn", onClick: openForYou2 }, "For you") : /* @__PURE__ */ import_react20.default.createElement("span", { className: "hx-receipt-hint" }, "Answer in the run"))))) : null);
+}
+
 // app/column.jsx
+var import_react21 = __toESM(require("react"), 1);
 var import_column = __toESM(require_column(), 1);
-var ColumnStyle = () => /* @__PURE__ */ import_react20.default.createElement("style", null, import_column.default);
+var ColumnStyle = () => /* @__PURE__ */ import_react21.default.createElement("style", null, import_column.default);
 var leadTalk = createLeadTalk();
 var notedLead = null;
 function BrandMark({ size }) {
-  return /* @__PURE__ */ import_react20.default.createElement("span", { className: "hxc-mark" }, /* @__PURE__ */ import_react20.default.createElement(HaxMark, { size: size ?? 24 }));
+  return /* @__PURE__ */ import_react21.default.createElement("span", { className: "hxc-mark" }, /* @__PURE__ */ import_react21.default.createElement(HaxMark, { size: size ?? 24 }));
 }
 function BrandName() {
-  return /* @__PURE__ */ import_react20.default.createElement("span", { className: "hxc-name" }, "Hax", /* @__PURE__ */ import_react20.default.createElement("b", null, "Jobs"));
+  return /* @__PURE__ */ import_react21.default.createElement("span", { className: "hxc-name" }, "Hax", /* @__PURE__ */ import_react21.default.createElement("b", null, "Jobs"));
 }
 function ColumnRow({ icon, label, active, wide, onClick, ariaCurrent }) {
-  return /* @__PURE__ */ import_react20.default.createElement(
+  return /* @__PURE__ */ import_react21.default.createElement(
     "button",
     {
       type: "button",
@@ -15586,8 +16417,8 @@ function ColumnRow({ icon, label, active, wide, onClick, ariaCurrent }) {
       title: label,
       onClick
     },
-    /* @__PURE__ */ import_react20.default.createElement("span", { className: "hxc-row-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react20.default.createElement(Icon, { name: icon, size: wide ? 16 : 18 })),
-    wide ? /* @__PURE__ */ import_react20.default.createElement("span", { className: "hxc-row-label" }, label) : null
+    /* @__PURE__ */ import_react21.default.createElement("span", { className: "hxc-row-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react21.default.createElement(Icon, { name: icon, size: wide ? 16 : 18 })),
+    wide ? /* @__PURE__ */ import_react21.default.createElement("span", { className: "hxc-row-label" }, label) : null
   );
 }
 function openHax({ mainId, alive, openSession, startSession, selectPanel }) {
@@ -15625,14 +16456,14 @@ function Column({
   const list = typeof useSessions === "function" ? useSessions((s) => s) : null;
   const workspaces = typeof useWorkspaces === "function" ? useWorkspaces((s) => s) : null;
   const statuses = typeof useSessionStatus === "function" ? useSessionStatus((s) => s) : null;
-  const [openGroups, setOpenGroups] = (0, import_react20.useState)({});
+  const [openGroups, setOpenGroups] = (0, import_react21.useState)({});
   const scroller = typeof useSectionScroller === "function" ? useSectionScroller() : null;
   const ws = appWorkspace(workspaces?.items, workspace);
   const mainId = mainViewSession(list, ws);
-  (0, import_react20.useEffect)(() => {
+  (0, import_react21.useEffect)(() => {
     if (mainId) leadTalk.observe(mainId);
   }, [mainId]);
-  (0, import_react20.useEffect)(() => {
+  (0, import_react21.useEffect)(() => {
     const leadId = leadTalk.current;
     if (!leadId || leadId === notedLead) return;
     notedLead = leadId;
@@ -15656,11 +16487,11 @@ function Column({
   };
   const groups2 = atWorkGroups({ list, workspaces, statuses, workspace });
   const section = activePanel ? columnSectionOf(activePanel) : "hax";
-  const workSection = /* @__PURE__ */ import_react20.default.createElement("section", { className: "hxc-work", "aria-label": "At work" }, /* @__PURE__ */ import_react20.default.createElement("div", { className: "hxc-section-title" }, "At work"), groups2.every((g) => !g.rows.length) ? /* @__PURE__ */ import_react20.default.createElement("p", { className: "hxc-empty" }, "Nothing at work yet.") : null, groups2.filter((g) => g.rows.length).map((group) => {
+  const workSection = /* @__PURE__ */ import_react21.default.createElement("section", { className: "hxc-work", "aria-label": "At work" }, /* @__PURE__ */ import_react21.default.createElement("div", { className: "hxc-section-title" }, "At work"), groups2.every((g) => !g.rows.length) ? /* @__PURE__ */ import_react21.default.createElement("p", { className: "hxc-empty" }, "Nothing at work yet.") : null, groups2.filter((g) => g.rows.length).map((group) => {
     const open = openGroups[group.key] === true;
     const rows = shownWorkRows(group.rows, open);
     const more = group.rows.length > rows.length;
-    return /* @__PURE__ */ import_react20.default.createElement("div", { key: group.key, className: "hxc-work-group", role: "group", "aria-label": group.label }, /* @__PURE__ */ import_react20.default.createElement("div", { className: "hxc-group-title" }, group.label), rows.map((row) => /* @__PURE__ */ import_react20.default.createElement(
+    return /* @__PURE__ */ import_react21.default.createElement("div", { key: group.key, className: "hxc-work-group", role: "group", "aria-label": group.label }, /* @__PURE__ */ import_react21.default.createElement("div", { className: "hxc-group-title" }, group.label), rows.map((row) => /* @__PURE__ */ import_react21.default.createElement(
       "button",
       {
         key: row.id,
@@ -15670,10 +16501,10 @@ function Column({
         "aria-current": row.current ? "true" : void 0,
         onClick: () => openRun(row.id)
       },
-      /* @__PURE__ */ import_react20.default.createElement("span", { className: `hxc-work-dot ${row.status}`, "aria-hidden": "true" }),
-      /* @__PURE__ */ import_react20.default.createElement("span", { className: "hxc-work-label hxc-ellipsis" }, row.label),
-      /* @__PURE__ */ import_react20.default.createElement("span", { className: `hxc-work-status ${row.status}` }, row.status)
-    )), more ? /* @__PURE__ */ import_react20.default.createElement(
+      /* @__PURE__ */ import_react21.default.createElement("span", { className: `hxc-work-dot ${row.status}`, "aria-hidden": "true" }),
+      /* @__PURE__ */ import_react21.default.createElement("span", { className: "hxc-work-label hxc-ellipsis" }, row.label),
+      /* @__PURE__ */ import_react21.default.createElement("span", { className: `hxc-work-status ${row.status}` }, row.status)
+    )), more ? /* @__PURE__ */ import_react21.default.createElement(
       "button",
       {
         type: "button",
@@ -15684,9 +16515,9 @@ function Column({
     ) : null);
   }));
   const ref = wide && scroller?.bindScrollerRef ? scroller.bindScrollerRef : void 0;
-  return /* @__PURE__ */ import_react20.default.createElement("div", { ref, className: `hxc-column${wide ? "" : " rail"}`, "data-theme": scheme, "data-sidebar-list-area": wide ? "" : void 0 }, /* @__PURE__ */ import_react20.default.createElement(ColumnStyle, null), COLUMN.map((entry) => {
+  return /* @__PURE__ */ import_react21.default.createElement("div", { ref, className: `hxc-column${wide ? "" : " rail"}`, "data-theme": scheme, "data-sidebar-list-area": wide ? "" : void 0 }, /* @__PURE__ */ import_react21.default.createElement(ColumnStyle, null), COLUMN.map((entry) => {
     if (entry.id === "hax") {
-      return /* @__PURE__ */ import_react20.default.createElement(
+      return /* @__PURE__ */ import_react21.default.createElement(
         ColumnRow,
         {
           key: "hax",
@@ -15700,11 +16531,11 @@ function Column({
       );
     }
     if (entry.id === "atwork") {
-      if (wide) return /* @__PURE__ */ import_react20.default.createElement(import_react20.default.Fragment, { key: "atwork" }, workSection);
-      return /* @__PURE__ */ import_react20.default.createElement("button", { key: "atwork", type: "button", className: "hxc-row", "aria-label": "At work", title: "At work", onClick: () => expandSidebar?.() }, /* @__PURE__ */ import_react20.default.createElement("span", { className: "hxc-row-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react20.default.createElement(Icon, { name: entry.icon, size: 18 })));
+      if (wide) return /* @__PURE__ */ import_react21.default.createElement(import_react21.default.Fragment, { key: "atwork" }, workSection);
+      return /* @__PURE__ */ import_react21.default.createElement("button", { key: "atwork", type: "button", className: "hxc-row", "aria-label": "At work", title: "At work", onClick: () => expandSidebar?.() }, /* @__PURE__ */ import_react21.default.createElement("span", { className: "hxc-row-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react21.default.createElement(Icon, { name: entry.icon, size: 18 })));
     }
     const active = section === entry.id;
-    return /* @__PURE__ */ import_react20.default.createElement(
+    return /* @__PURE__ */ import_react21.default.createElement(
       ColumnRow,
       {
         key: entry.id,
@@ -15720,13 +16551,13 @@ function Column({
 }
 function Foot({ wide, useTheme, setScheme, openYou }) {
   useApp();
-  (0, import_react20.useEffect)(() => {
+  (0, import_react21.useEffect)(() => {
     appStore.ensure().catch(() => {
     });
   }, []);
   const scheme = schemeOf(useTheme);
   const first2 = person?.first ?? "You";
-  return /* @__PURE__ */ import_react20.default.createElement("div", { className: `hxc-foot${wide === false ? " rail" : ""}` }, /* @__PURE__ */ import_react20.default.createElement(ColumnStyle, null), /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", className: "hxc-person", onClick: () => openYou?.(), title: "You" }, /* @__PURE__ */ import_react20.default.createElement("span", { className: "hxc-avatar", "aria-hidden": "true" }, String(first2)[0]), wide === false ? null : /* @__PURE__ */ import_react20.default.createElement("span", { className: "hxc-person-name" }, first2)), wide === false ? null : /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", className: "hxc-theme", onClick: () => setScheme?.(scheme === "dark" ? "light" : "dark"), "aria-label": scheme === "dark" ? "Light theme" : "Dark theme", title: "Light or dark" }, /* @__PURE__ */ import_react20.default.createElement(Icon, { name: scheme === "dark" ? "sun" : "moon", size: 16 })));
+  return /* @__PURE__ */ import_react21.default.createElement("div", { className: `hxc-foot${wide === false ? " rail" : ""}` }, /* @__PURE__ */ import_react21.default.createElement(ColumnStyle, null), /* @__PURE__ */ import_react21.default.createElement("button", { type: "button", className: "hxc-person", onClick: () => openYou?.(), title: "You" }, /* @__PURE__ */ import_react21.default.createElement("span", { className: "hxc-avatar", "aria-hidden": "true" }, String(first2)[0]), wide === false ? null : /* @__PURE__ */ import_react21.default.createElement("span", { className: "hxc-person-name" }, first2)), wide === false ? null : /* @__PURE__ */ import_react21.default.createElement("button", { type: "button", className: "hxc-theme", onClick: () => setScheme?.(scheme === "dark" ? "light" : "dark"), "aria-label": scheme === "dark" ? "Light theme" : "Dark theme", title: "Light or dark" }, /* @__PURE__ */ import_react21.default.createElement(Icon, { name: scheme === "dark" ? "sun" : "moon", size: 16 })));
 }
 
 // app/entry.jsx
@@ -15840,6 +16671,11 @@ function apply(ctx, config = {}) {
       console.warn("haxjobs: could not change the theme", e);
     }
   };
+  const openJob = (appId) => go(`/t/${encodeURIComponent(appId)}`, select);
+  const stopRun = async (sessionId) => {
+    if (!sessionsService || typeof sessionsService.using !== "function") throw new Error("the session service is not ready");
+    await sessionsService.using(sessionId, { source: "haxjobsApp" }, (ref) => ref.binding.session.cancel());
+  };
   ctx.effect(() => ctx.slots.inject("main", () => ctx.slots.register({
     name: "main",
     key: SEARCH2.key,
@@ -15853,7 +16689,7 @@ function apply(ctx, config = {}) {
   }, HaxApp)));
   for (const place of PLACES) {
     if (place.id === SEARCH2.id) continue;
-    const Panel = (props) => /* @__PURE__ */ import_react21.default.createElement(PlacePanel, { ...props, place });
+    const Panel = (props) => /* @__PURE__ */ import_react22.default.createElement(PlacePanel, { ...props, place });
     Panel.displayName = `Place(${place.id})`;
     ctx.effect(() => ctx.slots.inject("main", () => ctx.slots.register({
       name: "main",
@@ -15872,6 +16708,26 @@ function apply(ctx, config = {}) {
     priority: OURS,
     inject: () => ({ select })
   }, ConversationForYou)));
+  ctx.effect(() => ctx.slots.inject("conversation.session.header.actions", () => ctx.slots.register({
+    name: "conversation.session.header.actions",
+    id: "haxjobs-run",
+    order: 10,
+    locale: NS,
+    inject: (sessionId) => ({ openJob, stopRun: () => stopRun(sessionId) })
+  }, RunHeader)));
+  for (const tool of toolTools()) {
+    ctx.effect(() => ctx.slots.inject("tool.call.toolview", () => ctx.slots.register({
+      name: "tool.call.toolview",
+      key: tool,
+      locale: NS
+    }, ToolRowView)));
+  }
+  ctx.effect(() => ctx.slots.inject("conversation.chat.turnTail", () => ctx.slots.register({
+    name: "conversation.chat.turnTail",
+    id: "haxjobs-receipt",
+    order: 50,
+    locale: NS
+  }, Receipt)));
   ctx.effect(() => ctx.uiConversation.events.register(morningDefinition));
   ctx.effect(() => ctx.slots.inject("conversation.chat.node", () => ctx.slots.register({
     name: "conversation.chat.node",
@@ -15930,7 +16786,20 @@ var shape = {
   morningDefinition,
   shapeMorning,
   MORNING_KIND,
-  MORNING_EVENT
+  MORNING_EVENT,
+  toolSay,
+  toolTools,
+  toolState,
+  toolArgs,
+  toolArgsRaw,
+  toolResultText,
+  receiptLines,
+  waitingQuestions,
+  runHeaderModel,
+  hjSay,
+  hjTools,
+  browserSay,
+  browserTools
 };
 var entry_default = { inject, apply, shape };
 

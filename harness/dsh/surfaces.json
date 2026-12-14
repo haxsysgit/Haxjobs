@@ -17,7 +17,7 @@
       "surface": "app",
       "id": "haxjobs-tasks",
       "name": "file://$HOME/Haxjobs/harness/dsh/haxjobs/haxjobs-tasks/index.js",
-      "why": "the task and receipt projections"
+      "why": "the task and receipt projections (the receipt also covers For you updates and staged applications, Plan 032 H2)"
     },
     {
       "surface": "app",
@@ -101,13 +101,19 @@
       "surface": "foundation",
       "id": "ui-conversation",
       "name": "@deepseek-ai/dsh-client-ui-conversation",
-      "why": "provides the conversation assembly we retain and the event registry the morning registers its log-only event with"
+      "why": "provides the conversation assembly we retain, the event registry the morning registers its log-only event with, and the header actions seat the run header layer uses (Plan 032 H2)"
     },
     {
       "surface": "foundation",
       "id": "ui-chat",
       "name": "@deepseek-ai/dsh-client-ui-chat",
-      "why": "the chat renderer and the useChat hook"
+      "why": "the chat renderer, useChat and the turn-tail list the run receipt uses (Plan 032 H2)"
+    },
+    {
+      "surface": "foundation",
+      "id": "ui-tool",
+      "name": "@deepseek-ai/dsh-client-ui-tool",
+      "why": "the tool call tree and the keyed tool.call.toolview seat our hj and browser tool rows use (Plan 032 H2)"
     },
     {
       "surface": "foundation",
@@ -211,7 +217,7 @@
       "surface": "foundation",
       "plugin": "user-questions",
       "service": "userQuestions",
-      "why": "Hax's timed questions joined into For you and answered through the sheet (Plan 032 S2)"
+      "why": "Hax's timed questions joined into For you and answered through the sheet, and waiting questions in run receipts (Plan 032 H2)"
     },
     {
       "surface": "app",
@@ -300,8 +306,23 @@
     },
     {
       "surface": "app",
+      "slot": "conversation.session.header.actions",
+      "why": "the run header layer beside DSH's title: status, job link and Stop (Plan 032 H2)"
+    },
+    {
+      "surface": "app",
+      "slot": "conversation.chat.turnTail",
+      "why": "the run receipt under the run's last turn: what changed and what is waiting (Plan 032 H2)"
+    },
+    {
+      "surface": "app",
       "slot": "conversation.chat.node",
       "why": "the morning's row, keyed haxjobs-morning, drawn from GET /haxjobs/read?q=morning; registered but dormant while the event append is gated off (Plan 032 S3; seat checked in S0)"
+    },
+    {
+      "surface": "app",
+      "slot": "tool.call.toolview",
+      "why": "tool rows in the person's words for every hj and browser tool, with the raw call one fold below (Plan 032 H2)"
     }
   ],
   "forks": [],
