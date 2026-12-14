@@ -31,7 +31,17 @@ test('one Hax preset, first in a new session, with the Creator tool set', () => 
   // The PTC registry is the one row Creator lacks; it must come from the shipped package by name. DSH 0.2.3 renamed the
   // executor packages to registries (Plan 018.5), so the row is `tool-registry-ptc`.
   assert.match(PATCH, /- id: tool-registry-ptc\n\s+name: '@deepseek-ai\/dsh-tool-registry-ptc'/)
-  for (const plugin of ['persona', 'agent-instructions', 'tool-pwsh', 'tool-fs', 'tool-web', 'tool-cordis', 'skill-filesystem', 'delegation', 'tool-skill', 'tool-registry-ptc']) {
+  for (const plugin of ['persona', 'agent-instructions', 'tool-pwsh', 'tool-fs', 'tool-web', 'skill-filesystem', 'delegation', 'tool-skill', 'tool-registry-ptc']) {
+    assert.match(PATCH, new RegExp(`- id: ${plugin}\\n`), plugin)
+  }
+})
+
+test('Plan 032 clean sweep: the Hax preset carries job-search power, not DSH-building tools', () => {
+  assert.doesNotMatch(PATCH, /- id: tool-cordis\n/, 'Cordis plugin authoring is not part of HaxJobs')
+  assert.doesNotMatch(PATCH, /- id: tool-plugin-manager\n/, 'the person does not manage DSH plugins from inside HaxJobs')
+  assert.doesNotMatch(PATCH, /- id: tool-plugin-market\n/, 'no plugin market tools in Hax')
+  // The power Hax keeps: shell, files, web, plan, goals, teammates, PTC and the job-search skills.
+  for (const plugin of ['tool-bash', 'tool-fs', 'tool-fs-search', 'tool-web', 'plan-mode', 'tool-goal', 'tool-todo', 'tool-subagent', 'tool-workflow', 'workflow-ptc', 'tool-registry-ptc']) {
     assert.match(PATCH, new RegExp(`- id: ${plugin}\\n`), plugin)
   }
 })

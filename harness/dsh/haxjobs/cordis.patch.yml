@@ -27,7 +27,7 @@
 - id: hax-label
   name: file://$HAXJOBS_ROOT/harness/dsh/hax/hax-label/index.js
   config:
-    label: Your search
+    label: HaxJobs
 
 # A chat in the app may write only inside its workspace (the campaign folder; the sandbox copy in HaxjobsDev) and is
 # never asked to allow more: DSH's own confinement (bwrap on Linux). The campaign's writes go through hj, which checks
@@ -37,7 +37,7 @@
   config:
     presets:
       campaign:
-        name: Your search
+        name: HaxJobs
         description: Writes only inside the campaign folder, through the campaign tools; nothing to approve.
         sandbox: workspace-write
         approval: never

@@ -391,6 +391,13 @@ test('032 H1: Hax opens the lead talk and inspecting a run does not replace it',
   assert.deepEqual(plain(lead.haxTarget({ mainId: null, alive: () => false })), { kind: 'new' })
 })
 
+test('032 clean sweep: a new Hax talk starts in the person folder, not DSH\'s last Workspace', () => {
+  const column = readFileSync(join(DIR, 'app', 'column.jsx'), 'utf8')
+  assert.match(column, /startSession\(workspaceId\)/, 'the Hax row passes the person Workspace to New Session')
+  assert.match(column, /workspaceId: ws\?\.workspaceId/, 'the Column hands its app Workspace to openHax')
+  assert.match(column, /startSession\(ws\.workspaceId\)/, 'a restored blank outside the person folder is replaced by the person Workspace blank')
+})
+
 test('032 H1: the column styles with DSH tokens and warm red for waiting, never orange', () => {
   const css = readFileSync(join(DIR, 'app', 'column.css'), 'utf8')
   assert.match(css, /--dsw-alias-/)

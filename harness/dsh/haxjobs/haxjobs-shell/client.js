@@ -17671,14 +17671,14 @@ function ColumnRow({ icon, label, active, wide, onClick, ariaCurrent }) {
     wide ? /* @__PURE__ */ import_react22.default.createElement("span", { className: "hxc-row-label" }, label) : null
   );
 }
-function openHax({ mainId, alive, openSession, startSession, selectPanel }) {
+function openHax({ mainId, alive, openSession, startSession, selectPanel, workspaceId }) {
   const target = leadTalk.haxTarget({ mainId, alive });
   if (target.kind === "open" && typeof openSession === "function") {
     openSession(target.id);
     return;
   }
   if (target.kind === "new" && typeof startSession === "function") {
-    startSession();
+    startSession(workspaceId);
     return;
   }
   try {
@@ -17713,6 +17713,11 @@ function Column({
   (0, import_react22.useEffect)(() => {
     if (mainId) leadTalk.observe(mainId);
   }, [mainId]);
+  (0, import_react22.useEffect)(() => {
+    if (typeof startSession !== "function" || !ws?.workspaceId || mainId) return;
+    if (typeof window !== "undefined" && window.location?.pathname && window.location.pathname !== "/") return;
+    startSession(ws.workspaceId);
+  }, [mainId, ws?.workspaceId]);
   (0, import_react22.useEffect)(() => {
     const leadId = leadTalk.current;
     if (!leadId || leadId === notedLead) return;
@@ -17776,7 +17781,7 @@ function Column({
           active: section === "hax",
           ariaCurrent: section === "hax" ? "page" : void 0,
           wide,
-          onClick: () => openHax({ mainId, alive, openSession, startSession, selectPanel })
+          onClick: () => openHax({ mainId, alive, openSession, startSession, selectPanel, workspaceId: ws?.workspaceId })
         }
       );
     }

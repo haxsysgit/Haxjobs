@@ -44,10 +44,11 @@ function ColumnRow({ icon, label, active, wide, onClick, ariaCurrent }) {
 }
 
 /** The lead talk: DSH's conversation panel, not a panel of the app's own. */
-function openHax({ mainId, alive, openSession, startSession, selectPanel }) {
+function openHax({ mainId, alive, openSession, startSession, selectPanel, workspaceId }) {
   const target = leadTalk.haxTarget({ mainId, alive })
   if (target.kind === 'open' && typeof openSession === 'function') { openSession(target.id); return }
-  if (target.kind === 'new' && typeof startSession === 'function') { startSession(); return }
+  // Plan 032 clean sweep: a new talk starts in the person's folder, never in whichever DSH Workspace was last open.
+  if (target.kind === 'new' && typeof startSession === 'function') { startSession(workspaceId); return }
   try { selectPanel?.(null) } catch (e) { console.warn('haxjobs: could not open the conversation', e) }
 }
 
@@ -80,6 +81,14 @@ export function Column({
   const ws = appWorkspace(workspaces?.items, workspace)
   const mainId = mainViewSession(list, ws)
   useEffect(() => { if (mainId) leadTalk.observe(mainId) }, [mainId])
+  // Clean sweep: DSH can restore a blank from whatever Workspace was last open (for example the code checkout on a
+  // fresh profile). On the Hax place, when the main view holds no session of the person's folder, start the person's
+  // Workspace blank so the composer and New Session start there; place routes are left alone.
+  useEffect(() => {
+    if (typeof startSession !== 'function' || !ws?.workspaceId || mainId) return
+    if (typeof window !== 'undefined' && window.location?.pathname && window.location.pathname !== '/') return
+    startSession(ws.workspaceId)
+  }, [mainId, ws?.workspaceId])
   // Plan 032 S3: the host notes the lead talk as the morning's home session: on load and whenever it changes
   // (New Session, reopening Hax), never when inspecting a run from At work.
   useEffect(() => {
@@ -156,7 +165,7 @@ export function Column({
               active={section === 'hax'}
               ariaCurrent={section === 'hax' ? 'page' : undefined}
               wide={wide}
-              onClick={() => openHax({ mainId, alive, openSession, startSession, selectPanel })}
+              onClick={() => openHax({ mainId, alive, openSession, startSession, selectPanel, workspaceId: ws?.workspaceId })}
             />
           )
         }

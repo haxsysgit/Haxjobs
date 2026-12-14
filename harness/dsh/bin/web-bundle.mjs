@@ -7,8 +7,9 @@
 // Why a generator: the 2.0.2x upgrade found the fork 43 rows behind upstream, and nobody could see it because the fork
 // was a hand-edited copy. Here the copy is derived from the installed package on every build, so an upgrade is one
 // run and its diff is exactly the rows that changed upstream. The cuts are the only hand-written part, and each names
-// why it exists. Rows that HaxJobs switches off rather than removes (the coding app's tools and shell) are not here:
-// they are rows the base ships, so they live in `haxjobs-web/coding-cuts.yml`.
+// why it exists. Rows DSH itself switches off rather than removes (its host-plane tools and prompt, moved into the
+// Agent presets) are not here either: they come from the shipped web-app patch's own tail, and the Hax presets decide
+// which tools an Agent gets.
 //
 // The installed patch lives inside the desktop app's asar, which plain Node cannot read, so it is read through the
 // app's own Electron binary in run-as-Node mode, the same route `harness/dsh/bin/upstream.mjs` takes.
@@ -27,13 +28,9 @@ export const CUTS = [
   ['terminal-controller', 'the terminal; Hax has no shell in the app'],
   ['ui-schedule', 'DSH\'s Automation tasks page in the column (Plan 032 S1: eight places only); Hax\'s schedule stays on the host'],
   ['entry-customization', 'the column\'s More menu for pinning DSH panels (Plan 032 S1: eight places only)'],
-  ['ui-sidebar-documentpreview', 'the right sidebar\'s document tab; the app has no right sidebar'],
   ['ui-sidebar-browser', 'the right sidebar\'s browser tab'],
   ['ui-sidebar-terminal', 'the right sidebar\'s terminal tab'],
   ['ui-sidebar-files', 'the right sidebar\'s file tree'],
-  ['office-kit', 'the Office kit; the app reads CVs as PDF only'],
-  ['workspace-dependencies', 'the Office runtime it serves'],
-  ['skill-office', 'the Office skill row'],
   ['ui-plugin-manager', 'the Plugins page; the app does not manage plugins from inside itself'],
   ['ui-connector-account', 'connector accounts on that page'],
   ['mcp-account', 'MCP connector accounts and their OAuth registration'],
@@ -50,14 +47,11 @@ export const CUTS = [
   ['ui-agent-team', 'agent teams; Hax does not use DSH teams'],
   ['ui-session-panel', 'the session panel; the app\'s own pages take its place'],
   ['ui-agent-preset', 'the preset chip; Hax is the only mode'],
-  ['ui-plan', 'plan mode in the composer'],
   ['ui-settings-shell', 'the settings shell; the app keeps the settings pages it uses'],
   ['device-hub', 'the desktop\'s device pairing host; the app never pairs a device'],
   ['ui-device-info', 'its pair-a-device settings row'],
   ['deepseek-chat-import', 'DeepSeek chat-history import; the app imports nothing from a chat archive'],
   ['tool-session-control', 'the session_send_message tool; Hax answers in the chat it was asked in'],
-  ['open-in-app', 'desktop file actions; the app has no file tree'],
-  ['ui-open-in-app', 'their browser controls'],
 ]
 
 const HEADER = `# HaxJobs' web bundle: the installed DSH web app, minus the rows this app does not use.
@@ -67,7 +61,8 @@ const HEADER = `# HaxJobs' web bundle: the installed DSH web app, minus the rows
 # \`node harness/dsh/bin/web-bundle.mjs --check\` says what differs, which is also the test that catches an upgrade
 # that moved this bundle (Plan 018.5 S1, 2026-12-12: the 0.2.2 fork had fallen 43 rows behind and nobody could see it).
 #
-# Rows HaxJobs switches off rather than removes live in \`coding-cuts.yml\`, listed after this file in package.json.
+# Rows DSH switches off in its own tail below (its host-plane tools and prompt, moved into presets) stay as shipped;
+# the Hax presets decide which tools an Agent gets.
 # The cut lines below are the only hand-written part; each names why.
 #
 # Generated from dsh-web-app DSH_PLACEHOLDER.
