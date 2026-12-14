@@ -93,6 +93,13 @@ export function ForYou({ select, theme, skin, useDocumentPortal, useDocumentView
     return () => { clearInterval(timer); globalThis.removeEventListener?.('focus', onFocus) }
   }, [])
 
+  // Plan 032 S3: the morning's For you links open this sheet.
+  useEffect(() => {
+    const openNow = () => setOpen(true)
+    globalThis.addEventListener?.('haxjobs:open-foryou', openNow)
+    return () => globalThis.removeEventListener?.('haxjobs:open-foryou', openNow)
+  }, [])
+
   useEffect(() => {
     if (!open) return
     appStore.refreshForyou()

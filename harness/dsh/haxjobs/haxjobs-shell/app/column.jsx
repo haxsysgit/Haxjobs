@@ -7,10 +7,12 @@ import { schemeOf } from './look.js'
 import { COLUMN, columnSectionOf } from './places.js'
 import { appWorkspace, mainViewSession } from './sessions.js'
 import { atWorkGroups, shownWorkRows, createLeadTalk } from './atwork.js'
+import { noteHome } from './live.js'
 import CSS_COLUMN from './column.css'
 
 const ColumnStyle = () => <style>{CSS_COLUMN}</style>
 const leadTalk = createLeadTalk()
+let notedLead = null
 
 // Plan 032 H1: what HaxJobs puts in DSH's own left column (`ui-sidebar`). The column is Hax, the At work section,
 // then Jobs, People and You. DSH draws the brand, New Session, the collapse and the foot; this occupant fills the
@@ -78,6 +80,17 @@ export function Column({
   const ws = appWorkspace(workspaces?.items, workspace)
   const mainId = mainViewSession(list, ws)
   useEffect(() => { if (mainId) leadTalk.observe(mainId) }, [mainId])
+  // Plan 032 S3: the host notes the lead talk as the morning's home session: on load and whenever it changes
+  // (New Session, reopening Hax), never when inspecting a run from At work.
+  useEffect(() => {
+    const leadId = leadTalk.current
+    if (!leadId || leadId === notedLead) return
+    notedLead = leadId
+    Promise.resolve(noteHome(leadId)).catch((error) => {
+      if (notedLead === leadId) notedLead = null
+      console.warn('haxjobs: could not note the lead talk', error)
+    })
+  }, [mainId])
 
   const alive = (id) => Boolean(id && list?.byId?.[id] && !(workspaces?.archivedSessionIds ?? []).includes(id))
   const select = (id) => { try { selectPanel?.(id) } catch (e) { console.warn('haxjobs: could not open the panel', e) } }

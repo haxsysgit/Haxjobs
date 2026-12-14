@@ -11,7 +11,7 @@
       "surface": "app",
       "id": "haxjobs-data",
       "name": "file://$HOME/Haxjobs/harness/dsh/haxjobs/haxjobs-data/index.js",
-      "why": "reads, ops, answer route, agent creation"
+      "why": "reads (including the morning), ops, answer route, home-session note and gated morning event append, agent creation"
     },
     {
       "surface": "app",
@@ -101,7 +101,7 @@
       "surface": "foundation",
       "id": "ui-conversation",
       "name": "@deepseek-ai/dsh-client-ui-conversation",
-      "why": "provides the conversation assembly we retain"
+      "why": "provides the conversation assembly we retain and the event registry the morning registers its log-only event with"
     },
     {
       "surface": "foundation",
@@ -181,7 +181,7 @@
       "surface": "foundation",
       "plugin": "ui-conversation",
       "service": "uiConversation",
-      "why": "the conversation assembly our thread reads"
+      "why": "the conversation assembly our thread reads and uiConversation.events for the morning event definition (Plan 032 S3)"
     },
     {
       "surface": "foundation",
@@ -301,7 +301,7 @@
     {
       "surface": "app",
       "slot": "conversation.chat.node",
-      "why": "the morning's row, keyed haxjobs-morning (Plan 032 S3; seat checked in S0)"
+      "why": "the morning's row, keyed haxjobs-morning, drawn from GET /haxjobs/read?q=morning; registered but dormant while the event append is gated off (Plan 032 S3; seat checked in S0)"
     }
   ],
   "forks": [],

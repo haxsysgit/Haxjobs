@@ -6,12 +6,12 @@ import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { Readable } from 'node:stream'
 import { test } from 'node:test'
-import { READS, ROUTE, PAPERS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, makeCvRoute, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, agentOptionsFrom, parseDocument, makeDocument, DOCUMENT_ROUTE, browserStatusFrom, BROWSER_ROUTE, MAIL_CONNECT_TIMEOUT_MS, opTimeoutMs, foryouStateFromLines, pendingQuestionNeeds, joinForyou, readForyou, activeQuestionOf, buildQuestionAnswers, FORYOU_OPS, questionOptions, serviceOf } from '../haxjobs-data/index.js'
+import { READS, ROUTE, PAPERS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, makeCvRoute, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, agentOptionsFrom, parseDocument, makeDocument, DOCUMENT_ROUTE, browserStatusFrom, BROWSER_ROUTE, MAIL_CONNECT_TIMEOUT_MS, opTimeoutMs, foryouStateFromLines, pendingQuestionNeeds, joinForyou, readForyou, activeQuestionOf, buildQuestionAnswers, FORYOU_OPS, questionOptions, serviceOf, MORNING_EVENT, HOME_ROUTE, validMorningId, morningIdFor, readMorning, morningFileExists, sessionHasMorning, sessionTurnIsOpen, homeCandidates, homeSessionOf, appendMorning, createMorningKeeper, attachMorningHost, makeHomeNote } from '../haxjobs-data/index.js'
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..')
 
-test('exactly fourteen reads (today 2026-12-01, onboarding Plan 021, profile Plan 029, profiles saves holds C2, modelling C4, needs Plan 016, mail Plan 011.5, foryou Plan 032 S2), each an hj command ending in --json', () => {
-  assert.deepEqual(Object.keys(READS).sort(), ['brief', 'foryou', 'holds', 'mail', 'modelling', 'needs', 'next', 'onboarding', 'people', 'profile', 'profiles', 'saves', 'status', 'today'])
+test('exactly fifteen reads (today 2026-12-01, onboarding Plan 021, profile Plan 029, profiles saves holds C2, modelling C4, needs Plan 016, mail Plan 011.5, foryou Plan 032 S2, morning Plan 032 S3), each an hj command ending in --json', () => {
+  assert.deepEqual(Object.keys(READS).sort(), ['brief', 'foryou', 'holds', 'mail', 'modelling', 'morning', 'needs', 'next', 'onboarding', 'people', 'profile', 'profiles', 'saves', 'status', 'today'])
   assert.deepEqual(planRead('brief'), ['brief', '--json'])
   assert.deepEqual(planRead('next'), ['next', '--json'])
   assert.deepEqual(planRead('status'), ['timeline', 'status', '--json'])
@@ -25,6 +25,9 @@ test('exactly fourteen reads (today 2026-12-01, onboarding Plan 021, profile Pla
   assert.deepEqual(planRead('modelling'), ['modelling', 'show', '--json'])
   assert.deepEqual(planRead('mail'), ['mail', 'accounts', '--json'])
   assert.deepEqual(planRead('foryou'), ['foryou', '--json'])
+  assert.deepEqual(planRead('morning', { id: '2026-12-14' }), ['morning', '--json', '--id', '2026-12-14'])
+  assert.equal(planRead('morning'), null)
+  assert.equal(planRead('morning', { id: '2026-1-1' }), null)
 })
 
 test('every write command, and anything unknown, is refused by name', () => {
@@ -880,4 +883,450 @@ test('032 S2: the answer route answers a waiting question through ctx.userQuesti
   const several = await callWith(makeAnswer({ port: 3199, agents: { get: (id) => id === 'sess-several' ? severalAgent : undefined }, userQuestions }), { sessionId: 'sess-several', callId: 'call-m', text: 'x' })
   assert.equal(several.status, 409)
   assert.match(several.body.error, /several questions/)
+})
+
+// ---- Plan 032 S3: the morning read, home session, append rule and host wiring ----
+
+test('032 S3: planRead and runRead run hj morning --json --id <day>, and bad ids never start a process', async () => {
+  const calls = []
+  const exec = async (file, args, opts) => { calls.push({ file, args, opts }); return { stdout: '{"id":"2026-12-14"}' } }
+  const out = await runRead('morning', { root: '/r', code: '/c', id: '2026-12-14', exec })
+  assert.deepEqual(out, { id: '2026-12-14' })
+  assert.equal(calls.length, 1)
+  assert.deepEqual(calls[0].args, ['/c/hj/bin/hj.mjs', 'morning', '--json', '--id', '2026-12-14'])
+  await assert.rejects(runRead('morning', { root: '/r', code: '/c', exec }), (e) => e.status === 400 && /needs a day id/.test(e.message))
+  await assert.rejects(runRead('morning', { root: '/r', code: '/c', id: '2026-02-30', exec }), /needs a day id/)
+  assert.equal(calls.length, 1, 'a bad or missing morning id never runs hj')
+})
+
+test('032 S3: morning ids are real calendar days in Europe/London', () => {
+  assert.equal(validMorningId('2026-12-14'), true)
+  assert.equal(validMorningId('2026-02-30'), false)
+  assert.equal(validMorningId('2026-13-01'), false)
+  assert.equal(validMorningId('2026-1-1'), false)
+  for (const bad of ['', '../x', '2026-12-14/../x', null, undefined, 6]) assert.equal(validMorningId(bad), false, String(bad))
+  assert.equal(morningIdFor(new Date('2026-12-14T07:30:00Z')), '2026-12-14')
+  assert.equal(morningIdFor(new Date('2026-12-14T23:30:00Z')), '2026-12-14')
+  assert.equal(morningIdFor(new Date('2026-06-30T23:30:00Z')), '2026-07-01', 'British Summer Time moves the calendar day')
+})
+
+test('032 S3: readMorning reads the contract shape and carries hj or route failures', async () => {
+  const calls = []
+  const seen = []
+  const contract = {
+    id: '2026-12-14', at: '2026-12-14T08:00:05Z', when: '08:00', text: 'Morning, Ada.', urgent_at_build: 1,
+    came_in: { found: 2, worth_it: 1, put_aside: 1, replies: [] },
+    did: [{ text: 'Packed the role' }],
+    needs: [{ id: 'action:x', title: 'Right-to-work check', state: 'open' }],
+    standing: { waiting: 3, replied: 1, to_send: 1 }, summary: 'One urgent thing',
+  }
+  const out = await readMorning('2026-12-14', { root: '/r', code: '/c', read: async (q, opts) => { calls.push([q, opts]); return contract } })
+  assert.deepEqual(out, contract)
+  assert.deepEqual(calls, [['morning', { root: '/r', code: '/c', id: '2026-12-14' }]])
+  await assert.rejects(readMorning('2026-02-30', { root: '/r', read: async () => contract }), (e) => e.status === 400 && /morning day/.test(e.message))
+  await assert.rejects(readMorning('2026-12-14', { root: '/r', read: async () => { throw new Error('hj exited 2') } }), /could not read the morning: hj exited 2/)
+  await assert.rejects(readMorning('2026-12-14', { root: '/r', read: async () => ({ error: 'no morning built for 2026-12-14' }) }), /no morning built/)
+
+  const resource = makeResource({ port: 3181, read: async (q) => ({ q }), morning: async (id) => { seen.push(id); return contract } })
+  const get = (qs) => resource(new Request(`http://placeholder${ROUTE}?${qs}`, { headers: { host: '127.0.0.1:3181' } }))
+  const ok = await get('q=morning&id=2026-12-14')
+  assert.equal(ok.status, 200)
+  assert.deepEqual((await ok.json()).data, contract)
+  assert.deepEqual(seen, ['2026-12-14'])
+  for (const qs of ['q=morning', 'q=morning&id=2026-1-1', 'q=morning&id=..%2Fx', 'q=morning&id=2026-02-30']) {
+    const res = await get(qs)
+    assert.equal(res.status, 400, qs)
+    assert.match((await res.json()).error, /morning day/, qs)
+  }
+  const failing = makeResource({ port: 3181, read: async () => ({}), morning: async () => { throw new Error('hj morning failed') } })
+  const bad = await failing(new Request(`http://placeholder${ROUTE}?q=morning&id=2026-12-14`, { headers: { host: '127.0.0.1:3181' } }))
+  assert.equal(bad.status, 500)
+  assert.match((await bad.json()).error, /hj morning failed/)
+})
+
+test('032 S3: the morning file check is read-only and safe for a bad id', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'hj-morning-file-'))
+  try {
+    mkdirSync(join(root, 'campaign', 'mornings'), { recursive: true })
+    assert.equal(await morningFileExists(root, '2026-12-14'), false)
+    writeFileSync(join(root, 'campaign', 'mornings', '2026-12-14.json'), '{"id":"2026-12-14"}\n')
+    assert.equal(await morningFileExists(root, '2026-12-14'), true)
+    assert.equal(await morningFileExists(root, '../x'), false)
+    assert.equal(await morningFileExists(join(root, 'missing'), '2026-12-14'), false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('032 S3: a valid day without a morning file keeps hj\'s clear error JSON from stdout', async () => {
+  const words = 'no morning for 2026-12-14: campaign/mornings/2026-12-14.json is not there; build it with hj morning build'
+  const exec = async () => {
+    const error = new Error('Command failed: node hj/bin/hj.mjs morning --json --id 2026-12-14')
+    error.code = 1
+    error.stdout = `${JSON.stringify({ error: words })}\n`
+    error.stderr = ''
+    throw error
+  }
+  await assert.rejects(runRead('morning', { root: '/r', code: '/c', id: '2026-12-14', exec }), (e) => {
+    assert.equal(e.message, words)
+    assert.equal(e.status, 404)
+    return true
+  })
+  const read = (q, opts) => runRead(q, { ...opts, exec })
+  await assert.rejects(readMorning('2026-12-14', { root: '/r', code: '/c', read }), (e) => {
+    assert.equal(e.message, words)
+    assert.equal(e.status, 404)
+    return true
+  })
+  // A rejected read carrying hj's stdout directly (not only through runRead) also keeps its words.
+  const direct = async () => {
+    const error = new Error('Command failed')
+    error.stdout = JSON.stringify({ error: words })
+    error.code = 1
+    throw error
+  }
+  await assert.rejects(readMorning('2026-12-14', { root: '/r', read: direct }), (e) => e.status === 404 && e.message === words)
+  const resource = makeResource({ port: 3181, read: async () => ({}), morning: (id) => readMorning(id, { root: '/r', code: '/c', read }) })
+  const res = await resource(new Request(`http://placeholder${ROUTE}?q=morning&id=2026-12-14`, { headers: { host: '127.0.0.1:3181' } }))
+  assert.equal(res.status, 404)
+  assert.deepEqual(await res.json(), { ok: false, q: 'morning', error: words })
+})
+
+test('032 S3: homeSessionOf follows the lead note, the Today title, then a sole app-workspace Hax session', () => {
+  const ws = '/ws/app'
+  const mk = (id, cwd, title, extra = {}) => ({ id, header: { agentPreset: 'hax', cwd, createdAt: extra.createdAt ?? 1, ...(extra.header ?? {}) }, ...extra })
+  const a = mk('a', ws, 'Other', { createdAt: 10 })
+  const b = mk('b', ws, 'Today', { createdAt: 5 })
+  const c = mk('c', ws, 'Another', { createdAt: 20 })
+  const sub = mk('sub', ws, 'Today', { origin: 'subagent' })
+  const otherPreset = mk('other', ws, 'Today', { header: { agentPreset: 'standard', cwd: ws } })
+  const elsewhere = mk('away', '/ws/other', 'Today')
+  const titles = { a: { title: 'Other' }, b: { title: 'Today' }, c: { title: 'Another' }, sub: { title: 'Today' }, other: { title: 'Today' }, away: { title: 'Today' } }
+  const sessionTitle = { get: (s) => titles[s.id] }
+  assert.deepEqual(homeCandidates({ sessions: [a, b, c, sub, otherPreset, elsewhere], workspace: ws, sessionTitle }).map((s) => s.id), ['c', 'a', 'b'], 'root Hax sessions in the app folder, newest first')
+  assert.equal(homeSessionOf({ homeId: 'c', sessions: [a, b, c], workspace: ws, sessionTitle }), c, 'the noted lead talk wins')
+  assert.equal(homeSessionOf({ homeId: 'gone', sessions: [a, b, c], workspace: ws, sessionTitle }), b, 'a stale note falls back to the Today chat')
+  assert.equal(homeSessionOf({ sessions: [a, b, c], workspace: ws, sessionTitle }), b)
+  assert.equal(homeSessionOf({ sessions: [a, c], workspace: ws, sessionTitle }), null, 'several untitled candidates wait for the note')
+  assert.equal(homeSessionOf({ sessions: [a], workspace: ws, sessionTitle }), a, 'a sole app-workspace Hax session is the home talk')
+  assert.equal(homeSessionOf({ sessions: [sub, otherPreset, elsewhere], workspace: ws, sessionTitle }), null)
+  assert.equal(homeSessionOf({ sessions: null, workspace: ws, sessionTitle }), null)
+})
+
+test('032 S3: appendMorning appends once per day and never while a turn is open', async () => {
+  const events = []
+  const session = {
+    id: 'lead-1',
+    header: { agentPreset: 'hax', cwd: '/ws' },
+    get seq() { return events.length },
+    readEvents: async () => events.slice(),
+    append: (type, data) => { const e = { type, data, seq: events.length }; events.push(e); return e },
+  }
+  let open = true
+  const agents = { turnBoundaryOf: () => ({ openTurnStartSeq: open ? 0 : null }) }
+  assert.equal(await sessionHasMorning(session, '2026-12-14'), false)
+  const skipped = await appendMorning({ session, id: '2026-12-14', agents })
+  assert.equal(skipped.appended, false)
+  assert.equal(skipped.reason, 'turn-open')
+  assert.equal(events.length, 0)
+  assert.equal(await sessionTurnIsOpen(session, agents), true)
+  open = false
+  const first = await appendMorning({ session, id: '2026-12-14', agents })
+  assert.equal(first.appended, true)
+  assert.deepEqual(events, [{ type: MORNING_EVENT, data: { id: '2026-12-14' }, seq: 0 }])
+  assert.equal(await sessionHasMorning(session, '2026-12-14'), true)
+  const second = await appendMorning({ session, id: '2026-12-14', agents })
+  assert.equal(second.appended, false)
+  assert.equal(second.reason, 'already')
+  assert.equal(events.length, 1, 'never two morning events with one id in a session')
+  // The fallback turn scan reads the committed log when no projection is passed.
+  const logged = []
+  const bare = { id: 'lead-2', readEvents: async () => logged, append: (type, data) => { logged.push({ type, data }); return logged.at(-1) } }
+  logged.push({ type: 'turn/start', data: { turn: 1 } })
+  assert.equal(await sessionTurnIsOpen(bare, null), true)
+  logged.push({ type: 'turn/end', data: { turn: 1 } })
+  assert.equal(await sessionTurnIsOpen(bare, null), false)
+})
+
+test('032 S3: a failed flush after the morning append is logged and does not undo the append', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'hj-morning-flush-'))
+  try {
+    mkdirSync(join(root, 'campaign', 'mornings'), { recursive: true })
+    writeFileSync(join(root, 'campaign', 'mornings', '2026-12-14.json'), '{"id":"2026-12-14"}\n')
+    const events = []
+    const session = {
+      id: 'lead-1', header: { agentPreset: 'hax', cwd: '/ws', createdAt: 1 },
+      get seq() { return events.length },
+      readEvents: async () => events.slice(),
+      append: (type, data) => { const e = { type, data, seq: events.length }; events.push(e); return e },
+    }
+    const logs = []
+    const keeper = createMorningKeeper({
+      root, workspace: '/ws', title: 'Today', now: () => new Date('2026-12-14T08:05:00Z'),
+      enabled: true,
+      getSessions: () => ({ list: () => [session], flush: async () => { throw new Error('flush failed') } }),
+      getAgents: () => ({ turnBoundaryOf: () => ({ openTurnStartSeq: null }) }),
+      getSessionTitle: () => ({ get: () => ({ title: 'Today' }) }),
+      log: (message, error) => { logs.push([message, String(error?.message ?? error)]) },
+    })
+    const out = await keeper.check('flush-failure')
+    assert.equal(out.appended, true)
+    assert.equal(out.id, '2026-12-14')
+    assert.deepEqual(events.map((e) => [e.type, e.data.id]), [[MORNING_EVENT, '2026-12-14']])
+    assert.equal(logs.length, 1)
+    assert.match(logs[0][0], /could not flush the morning append on lead-1/)
+    assert.match(logs[0][1], /flush failed/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('032 S3: createMorningKeeper appends on the next chance, between turns, once per day', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'hj-morning-keeper-'))
+  try {
+    mkdirSync(join(root, 'campaign', 'mornings'), { recursive: true })
+    writeFileSync(join(root, 'campaign', 'mornings', '2026-12-14.json'), '{"id":"2026-12-14"}\n')
+    writeFileSync(join(root, 'campaign', 'mornings', '2026-12-15.json'), '{"id":"2026-12-15"}\n')
+    const events = []
+    const makeSession = (id, cwd = '/ws') => ({
+      id, header: { agentPreset: 'hax', cwd, createdAt: 1 },
+      get seq() { return events.length },
+      readEvents: async () => events.slice(),
+      append: (type, data) => { const e = { type, data, seq: events.length }; events.push(e); return e },
+    })
+    const first = makeSession('lead-1')
+    const second = makeSession('lead-2')
+    let live = []
+    let title = 'Today'
+    let openTurn = false
+    let clock = new Date('2026-12-14T08:05:00Z')
+    let flushed = 0
+    const sessionsService = { list: () => live, flush: async () => { flushed++ } }
+    const agents = { turnBoundaryOf: () => ({ openTurnStartSeq: openTurn ? 0 : null }) }
+    const sessionTitle = { get: () => ({ title }) }
+    const keeper = createMorningKeeper({
+      root, workspace: '/ws', title: 'Today', now: () => clock,
+      enabled: true,
+      getSessions: () => sessionsService, getAgents: () => agents, getSessionTitle: () => sessionTitle,
+      log: () => {},
+    })
+    const none = await keeper.check('no-session')
+    assert.equal(none.appended, false)
+    assert.equal(none.reason, 'no-session')
+    live = [first]
+    const appended = await keeper.check('first')
+    assert.equal(appended.appended, true)
+    assert.equal(appended.id, '2026-12-14')
+    assert.equal(appended.sessionId, 'lead-1')
+    assert.equal(flushed, 1)
+    assert.deepEqual(events.map((e) => [e.type, e.data.id]), [[MORNING_EVENT, '2026-12-14']])
+    const again = await keeper.check('again')
+    assert.equal(again.appended, false)
+    assert.equal(again.reason, 'already')
+    assert.equal(events.length, 1)
+    // Next day: wait while a turn is open, then append once the turn boundary is reached.
+    clock = new Date('2026-12-15T08:05:00Z')
+    openTurn = true
+    const waiting = await keeper.check('turn-open')
+    assert.equal(waiting.appended, false)
+    assert.equal(waiting.reason, 'turn-open')
+    assert.equal(events.length, 1)
+    openTurn = false
+    const nextDay = await keeper.check('turn-end')
+    assert.equal(nextDay.appended, true)
+    assert.equal(nextDay.id, '2026-12-15')
+    assert.deepEqual(events.map((e) => e.data.id), ['2026-12-14', '2026-12-15'])
+    // No morning file for the current day means no append.
+    clock = new Date('2026-12-16T08:05:00Z')
+    const noFile = await keeper.check('no-file')
+    assert.equal(noFile.reason, 'no-file')
+    // The client's lead note moves the home talk, even when several sessions share the folder.
+    writeFileSync(join(root, 'campaign', 'mornings', '2026-12-16.json'), '{"id":"2026-12-16"}\n')
+    title = 'Other'
+    live = [first, second]
+    assert.equal((await keeper.check('ambiguous')).reason, 'no-session')
+    assert.equal(keeper.noteHome('lead-2'), true)
+    const moved = await keeper.check('lead-note')
+    assert.equal(moved.appended, true)
+    assert.equal(moved.sessionId, 'lead-2')
+    assert.equal(events.at(-1).data.id, '2026-12-16')
+    keeper.dispose()
+    assert.equal((await keeper.check('after-dispose')).reason, 'disposed')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('032 S3: attachMorningHost defers session/created and turn/end outside the dispatch, and disposes cleanly', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'hj-morning-host-'))
+  const wait = (ms = 25) => new Promise((resolve) => setTimeout(resolve, ms))
+  try {
+    mkdirSync(join(root, 'campaign', 'mornings'), { recursive: true })
+    writeFileSync(join(root, 'campaign', 'mornings', '2026-12-14.json'), '{"id":"2026-12-14"}\n')
+    writeFileSync(join(root, 'campaign', 'mornings', '2026-12-15.json'), '{"id":"2026-12-15"}\n')
+    const events = []
+    const session = {
+      id: 'lead-1', header: { agentPreset: 'hax', cwd: '/ws', createdAt: 1 },
+      get seq() { return events.length },
+      readEvents: async () => events.slice(),
+      append: (type, data) => { const e = { type, data, seq: events.length }; events.push(e); return e },
+    }
+    let clock = new Date('2026-12-14T08:05:00Z')
+    let openTurn = false
+    const sessionsService = { list: () => [session], flush: async () => {} }
+    const agents = { turnBoundaryOf: () => ({ openTurnStartSeq: openTurn ? 0 : null }) }
+    const sessionTitle = { get: () => ({ title: 'Today' }) }
+    const keeper = createMorningKeeper({
+      root, workspace: '/ws', title: 'Today', now: () => clock,
+      enabled: true,
+      getSessions: () => sessionsService, getAgents: () => agents, getSessionTitle: () => sessionTitle, log: () => {},
+    })
+    const listeners = new Map()
+    const ctx = {
+      on(name, fn) {
+        listeners.set(name, fn)
+        return () => { listeners.delete(name) }
+      },
+    }
+    let timerFn = null
+    let timerMs = null
+    let cleared = 0
+    const dispose = attachMorningHost(ctx, keeper, {
+      retryMs: 4321,
+      setTimer: (fn, ms) => { timerFn = fn; timerMs = ms; return { id: 1 } },
+      clearTimer: () => { cleared++ },
+    })
+    assert.equal(timerMs, 4321)
+    assert.equal(typeof timerFn, 'function')
+    assert.ok(listeners.has('session/created') && listeners.has('session/event') && listeners.has('session/disposed'))
+    await wait()
+    assert.deepEqual(events.map((e) => e.data.id), ['2026-12-14'], 'the start trigger appends the morning')
+    // session/created: deferred, not appended inside the listener call.
+    clock = new Date('2026-12-15T08:05:00Z')
+    openTurn = true
+    listeners.get('session/created')(session)
+    assert.equal(events.length, 1, 'nothing appends synchronously inside session/created')
+    await wait()
+    assert.equal(events.length, 1, 'an open turn keeps the morning waiting')
+    // turn/end: deferred outside the dispatch, then appends once the turn is closed.
+    openTurn = false
+    listeners.get('session/event')(session, { type: 'turn/end' })
+    assert.equal(events.length, 1, 'nothing appends synchronously inside the turn/end dispatch')
+    await wait()
+    assert.deepEqual(events.map((e) => e.data.id), ['2026-12-14', '2026-12-15'])
+    // A retry tick runs a check and finds the morning already appended.
+    timerFn()
+    await wait()
+    assert.equal(events.length, 2)
+    // The lead note and answer route move the home talk; session/disposed forgets it.
+    assert.equal(keeper.noteHome('lead-1'), true)
+    listeners.get('session/disposed')(session)
+    assert.equal(keeper.homeId, null)
+    dispose()
+    assert.equal(cleared, 1)
+    assert.equal(listeners.size, 0)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('032 S3: the morning append is gated off by default; no listener, timer or session write without config.morningEvent', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'hj-morning-gated-'))
+  try {
+    mkdirSync(join(root, 'campaign', 'mornings'), { recursive: true })
+    writeFileSync(join(root, 'campaign', 'mornings', '2026-12-14.json'), '{"id":"2026-12-14"}\n')
+    const events = []
+    const session = {
+      id: 'lead-1', header: { agentPreset: 'hax', cwd: '/ws', createdAt: 1 },
+      get seq() { return events.length },
+      readEvents: async () => events.slice(),
+      append: (type, data) => { const e = { type, data, seq: events.length }; events.push(e); return e },
+    }
+    const keeper = createMorningKeeper({
+      root, workspace: '/ws', title: 'Today', now: () => new Date('2026-12-14T08:05:00Z'),
+      getSessions: () => ({ list: () => [session], flush: async () => {} }),
+      getAgents: () => ({ turnBoundaryOf: () => ({ openTurnStartSeq: null }) }),
+      getSessionTitle: () => ({ get: () => ({ title: 'Today' }) }),
+      log: () => {},
+    })
+    assert.equal(keeper.enabled, false)
+    assert.deepEqual(await keeper.check('default-off'), { appended: false, reason: 'disabled' })
+    assert.deepEqual(await keeper.schedule('default-off'), { appended: false, reason: 'disabled' })
+    assert.equal(keeper.noteHome('lead-1'), true, 'the home note may still be remembered in memory')
+    assert.deepEqual(await keeper.check('after-note'), { appended: false, reason: 'disabled' })
+    assert.deepEqual(events, [], 'nothing is appended to the session while gated off')
+    const listeners = new Map()
+    let timerStarted = false
+    const dispose = attachMorningHost({
+      on(name, fn) { listeners.set(name, fn); return () => listeners.delete(name) },
+    }, keeper, { setTimer: () => { timerStarted = true; return { unref() {} } }, clearTimer: () => {} })
+    assert.equal(listeners.size, 0, 'no lifecycle listeners attach while gated off')
+    assert.equal(timerStarted, false, 'no retry timer starts while gated off')
+    dispose()
+    assert.deepEqual(events, [])
+    // The real bundle and dev profiles do not turn the append on.
+    const repo = resolve(import.meta.dirname, '..', '..', '..', '..')
+    for (const patch of ['cordis.patch.yml', 'dev.patch.yml']) {
+      const text = readFileSync(join(repo, 'harness', 'dsh', 'haxjobs', patch), 'utf8')
+      assert.ok(!/morningEvent\s*:\s*true/.test(text), `${patch} does not enable the gated morning append`)
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('032 S3: POST /haxjobs/home notes the lead talk and is guarded like the other write routes', async () => {
+  assert.equal(HOME_ROUTE, '/haxjobs/home')
+  const noted = []
+  const scheduled = []
+  const keeper = { noteHome: (id) => { noted.push(id); return true }, schedule: (r) => { scheduled.push(r) } }
+  const handler = makeHomeNote({ port: 3199, keeper })
+  const call = (body, method = 'POST', headers = {}) => new Promise(async (resolve) => {
+    const req = Readable.from(method === 'POST' ? [Buffer.from(JSON.stringify(body))] : [])
+    req.method = method
+    req.headers = { host: '127.0.0.1:3199', origin: 'http://127.0.0.1:3199', 'content-type': 'application/json', 'sec-fetch-site': 'same-origin', ...headers }
+    const res = { statusCode: 0, headers: {}, setHeader(k, v) { this.headers[k] = v }, end(text) { resolve({ status: this.statusCode, body: JSON.parse(text) }) } }
+    await handler(req, res)
+  })
+  const ok = await call({ sessionId: '  haxjobs-lead-1  ' })
+  assert.equal(ok.status, 200)
+  assert.deepEqual(ok.body, { ok: true, sessionId: 'haxjobs-lead-1' })
+  assert.deepEqual(noted, ['haxjobs-lead-1'])
+  assert.deepEqual(scheduled, ['lead-note'])
+  const bad = await call({ sessionId: 'not a session!' })
+  assert.equal(bad.status, 400)
+  assert.match(bad.body.error, /sessionId/)
+  assert.equal((await call(null, 'GET')).status, 405)
+  assert.equal((await call({ sessionId: 'x' }, 'POST', { origin: 'http://evil.test' })).status, 403)
+})
+
+test('032 S3: an answer-started chat and an answer sent to an open chat note the home talk', async () => {
+  const made = []
+  const ctx = {
+    agents: { create: async () => ({ agent: { session: { id: 's' } } }) },
+    agentPresets: { resolve: async () => ({ id: 'hax' }), acquireScope: async () => ({ [Symbol.dispose]: () => {} }), mount: async () => {} },
+    workspaceRegistry: { create: async (p) => ({ path: p, attachSession: async () => {} }) },
+    permissionPresets: { set: () => {} },
+    sessionTitle: { rename: () => {} },
+    agentDefaultModel: { currentSelection: () => ({ provider: 'deepseek-api-key', model: 'deepseek-flash' }) },
+  }
+  const create = makeCreator(ctx, { workspace: '/sb/ws', permissionPreset: 'campaign', title: 'Today' }, { onHome: (id) => made.push(id) })
+  await create()
+  assert.equal(made.length, 1)
+  assert.match(made[0], /^haxjobs-/)
+  await create({ title: 'Prep: Kroo, Analyst' })
+  assert.equal(made.length, 1, 'a task chat with its own title is not the home talk')
+
+  const homeSeen = []
+  const agents = { get: (id) => (id === 'open' ? { followup: () => {} } : undefined) }
+  const handler = makeAnswer({ port: 3199, agents, create: async () => { throw new Error('not needed') }, onHome: (id) => homeSeen.push(id) })
+  const replied = await new Promise(async (resolve) => {
+    const req = Readable.from([Buffer.from(JSON.stringify({ sessionId: 'open', text: 'Hello' }))])
+    req.method = 'POST'
+    req.headers = { host: '127.0.0.1:3199', origin: 'http://127.0.0.1:3199', 'sec-fetch-site': 'same-origin' }
+    const res = { statusCode: 0, headers: {}, setHeader(k, v) { this.headers[k] = v }, end(text) { resolve({ status: this.statusCode, body: JSON.parse(text) }) } }
+    await handler(req, res)
+  })
+  assert.equal(replied.status, 200)
+  assert.deepEqual(homeSeen, ['open'])
 })

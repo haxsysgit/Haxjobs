@@ -70,3 +70,19 @@ export async function loadForyou() {
 export async function loadRole(appId) {
   return read('role', `&app=${encodeURIComponent(appId)}`)
 }
+
+/** Plan 032 S3: one morning by its day id, read live through the app's read route. */
+export async function loadMorning(id) {
+  return read('morning', `&id=${encodeURIComponent(id)}`)
+}
+
+/** Plan 032 S3: note the lead talk (the home session) for the host's morning append; never a session event. */
+export async function noteHome(sessionId) {
+  if (typeof sessionId !== 'string' || !sessionId.trim()) return null
+  const r = await globalThis.fetch('/haxjobs/home', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ sessionId: sessionId.trim() }),
+  })
+  return json(r)
+}

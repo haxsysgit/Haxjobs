@@ -26,7 +26,7 @@ function loadClient(extra = {}, globals = {}) {
 
 test('the app is one ModuleLoader module that answers its own shape', () => {
   const plugin = loadClient()
-  assert.deepEqual(plain([...plugin.inject].sort()), ['layout', 'locale', 'slots', 'theme'])
+  assert.deepEqual(plain([...plugin.inject].sort()), ['layout', 'locale', 'slots', 'theme', 'uiConversation'])
   assert.equal(typeof plugin.apply, 'function')
   assert.equal(typeof plugin.shape.threadItems, 'function')
 })
@@ -201,6 +201,7 @@ function applied() {
   const plugin = loadClient({}, { document: { title: '', head: null } })
   const regs = []
   const calls = []
+  const eventRegs = []
   const uiWorkspace = {
     openSession: (id) => { calls.push(['open', id]) },
     startSession: (id) => { calls.push(['new', id]) },
@@ -209,11 +210,12 @@ function applied() {
     effect: (f) => f(),
     inject: (deps, cb) => { if (Array.isArray(deps) && deps.includes('uiWorkspace')) cb?.({ uiWorkspace }) },
     slots: { inject: (_owner, f) => f(), register: (opts, C) => { regs.push({ ...opts, C }); return () => {} } },
+    uiConversation: { events: { register: (definition) => { eventRegs.push(definition); return () => {} } } },
     layout: { selectPanel: () => {} },
     theme: { setTheme: () => {} },
   }
   plugin.apply(ctx, { workspace: '/p' })
-  return { plugin, regs, calls }
+  return { plugin, regs, calls, eventRegs }
 }
 
 test('032 H1: the column is Hax, At work, Jobs, People, You; the old place routes keep their panels', () => {
@@ -561,4 +563,185 @@ test('032 S2: loadApp and the answer helpers call the foryou read and answer rou
       { url: '/haxjobs/answer', method: 'POST', body: { sessionId: 'sess-1', text: 'In the open chat' } },
     ])
   } finally { globalThis.fetch = original }
+})
+
+// ---- Plan 032 S3: the morning event, its read route and its chat row ----
+
+test('032 S3: the morning event definition matches only haxjobs/morning and builds a chat node carrying only the id', () => {
+  const { morningDefinition, MORNING_KIND, MORNING_EVENT } = loadClient().shape
+  assert.equal(MORNING_KIND, 'haxjobs-morning')
+  assert.equal(MORNING_EVENT, 'haxjobs/morning')
+  assert.equal(morningDefinition.kind, 'haxjobs-morning')
+  assert.equal(morningDefinition.target, 'chat')
+  assert.equal(morningDefinition.match({ type: 'user/message', data: { id: '2026-12-14' } }), null)
+  assert.equal(morningDefinition.match({ type: 'haxjobs/morning', data: {} }), null)
+  assert.equal(morningDefinition.match(null), null)
+  assert.deepEqual(plain(morningDefinition.match({ type: 'haxjobs/morning', data: { id: '2026-12-14' } })), { id: '2026-12-14', role: 'start' })
+  const start = { event: { type: 'haxjobs/morning', seq: 7, data: { id: '2026-12-14' } }, location: { kind: 'session' } }
+  const context = { key: 'k1', id: '2026-12-14', matches: [start], start }
+  const state = morningDefinition.start(context, start, {})
+  assert.deepEqual(plain(state), { id: '2026-12-14' })
+  const node = morningDefinition.buildViewNode({ ...context, state })
+  assert.equal(node.kind, 'haxjobs-morning')
+  assert.equal(node.target, 'chat')
+  assert.equal(node.key, 'k1')
+  assert.equal(node.id, '2026-12-14')
+  assert.equal(node.anchorSeq, 7)
+  assert.deepEqual(plain(node.data), { id: '2026-12-14' })
+  assert.equal(morningDefinition.buildViewNode({ ...context, state: { id: '' } }), null)
+})
+
+test('032 S3: shapeMorning shapes the read contract with safe defaults, open and settled needs, and long work folded', () => {
+  const { shapeMorning } = loadClient().shape
+  const empty = plain(shapeMorning(null))
+  assert.equal(empty.id, '')
+  assert.equal(empty.text, '')
+  assert.equal(empty.urgent_at_build, null)
+  assert.deepEqual(empty.came_in, { found: 0, worth_it: 0, put_aside: 0, replies: [], has: false })
+  assert.deepEqual(empty.did, { items: [], long: false, foldLabel: 'What I did' })
+  assert.deepEqual(empty.needs, [])
+  assert.deepEqual(empty.needsOpen, [])
+  assert.deepEqual(empty.needsSettled, [])
+  assert.deepEqual(empty.standing, { waiting: null, replied: null, to_send: null, has: false })
+  assert.equal(empty.summary, '')
+
+  const read = {
+    id: '2026-12-14', at: '2026-12-14T08:00:05Z', when: '08:00',
+    text: 'Morning, Sam. Three things are urgent today.',
+    urgent_at_build: 3,
+    came_in: {
+      found: 12, worth_it: 4, put_aside: 8,
+      replies: [
+        { app_id: 'role-1', company: 'Randstad', kind: 'interview', kind_label: 'Interview', text: 'Randstad asked you to an interview on Wednesday' },
+        { company: '', kind_label: '', text: '' },
+      ],
+    },
+    did: [
+      { text: 'Packed Lovable and London Ambulance', go: { place: 'jobs', tab: 'ready' } },
+      { text: 'Checked the new roles' },
+      { text: 'Drafted the cover note' },
+      { text: 'Wrote the morning' },
+    ],
+    needs: [
+      { id: 'question:sess:call', title: 'Who are your two referees?', state: 'open' },
+      { id: 'action:2026-11-23-mitie', title: 'Right-to-work check', state: 'settled', settled_by: 'you', settled_when: '09:40' },
+    ],
+    standing: { waiting: 81, replied: 5, to_send: 2 },
+    summary: '3 urgent: referees for London Ambulance',
+  }
+  const shaped = shapeMorning(read)
+  assert.equal(shaped.id, '2026-12-14')
+  assert.equal(shaped.when, '08:00')
+  assert.equal(shaped.text, read.text)
+  assert.equal(shaped.urgent_at_build, 3)
+  assert.equal(shaped.came_in.found, 12)
+  assert.equal(shaped.came_in.worth_it, 4)
+  assert.equal(shaped.came_in.put_aside, 8)
+  assert.equal(shaped.came_in.replies.length, 1, 'an empty reply is dropped')
+  assert.equal(shaped.came_in.replies[0].kind_label, 'Interview')
+  assert.equal(shaped.came_in.has, true)
+  assert.equal(shaped.did.items.length, 4)
+  assert.equal(shaped.did.long, true, 'four items fold as long material')
+  assert.equal(shaped.did.foldLabel, 'What I did')
+  assert.equal(shaped.needs.length, 2)
+  assert.deepEqual(shaped.needsOpen.map((n) => n.id), ['question:sess:call'])
+  assert.equal(shaped.needsSettled.length, 1)
+  assert.equal(shaped.needsSettled[0].settled, true)
+  assert.equal(shaped.needsSettled[0].settled_by, 'you')
+  assert.equal(shaped.needsSettled[0].settled_when, '09:40')
+  assert.deepEqual(plain(shaped.standing), { waiting: 81, replied: 5, to_send: 2, has: true })
+  assert.equal(shaped.summary, '3 urgent: referees for London Ambulance')
+  const short = shapeMorning({ ...read, did: read.did.slice(0, 2), needs: [] })
+  assert.equal(short.did.long, false)
+  assert.equal(short.needsOpen.length, 0)
+})
+
+test('032 S3: applied ctx registers the morning event definition and its keyed chat node', () => {
+  const { regs, eventRegs } = applied()
+  assert.equal(eventRegs.length, 1)
+  assert.equal(eventRegs[0].kind, 'haxjobs-morning')
+  assert.equal(eventRegs[0].target, 'chat')
+  assert.equal(eventRegs[0].match({ type: 'haxjobs/morning', data: { id: '2026-12-14' } }).id, '2026-12-14')
+  const nodes = regs.filter((r) => r.name === 'conversation.chat.node' && r.key === 'haxjobs-morning')
+  assert.equal(nodes.length, 1, 'the morning row takes the keyed conversation.chat.node seat')
+  assert.equal(typeof nodes[0].C, 'function')
+})
+
+test('032 S3: the morning node reads live from the read route, refreshes, never shows stale data, and uses tokens only', async () => {
+  const source = (f) => readFileSync(join(DIR, 'app', f), 'utf8')
+  const entrySrc = source('entry.jsx')
+  const morningSrc = source('morning.js')
+  const nodeSrc = source('Morning.jsx')
+  const css = source('morning.css')
+  const live = source('live.js')
+  const column = source('column.jsx')
+  const place = source('Place.jsx')
+  assert.match(entrySrc, /uiConversation\.events\.register\(morningDefinition\)/)
+  assert.match(entrySrc, /conversation\.chat\.node/)
+  assert.match(entrySrc, /key: MORNING_KIND/)
+  assert.match(entrySrc, /MorningNode/)
+  assert.match(morningSrc, /export function shapeMorning/)
+  assert.match(morningSrc, /export const MORNING_EVENT = 'haxjobs\/morning'/)
+  // The row takes only the id from the event and draws the read, never event state.
+  assert.match(nodeSrc, /node\?\.data\?\.id/)
+  assert.match(nodeSrc, /loadMorning\(id\)/)
+  assert.match(nodeSrc, /shapeMorning\(read\)/)
+  assert.match(nodeSrc, /setInterval\(\(\) => \{ load\(\) \}, REFRESH_MS\)/)
+  assert.match(nodeSrc, /addEventListener\?\.\('focus', onFocus\)/)
+  assert.match(nodeSrc, /data: null, error: String\(error\?\.message \?\? error\)/, 'a failed refresh drops the old data and shows the error')
+  assert.match(morningSrc, /export const MORNING_OPEN_EVENT = 'haxjobs:open-foryou'/)
+  assert.match(nodeSrc, /dispatchEvent\?\.\(new Event\(MORNING_OPEN_EVENT\)\)/)
+  assert.match(nodeSrc, /settled_by/)
+  assert.match(nodeSrc, /settled_when/)
+  assert.match(nodeSrc, /aria-expanded=\{didOpen\}/)
+  assert.ok(!nodeSrc.includes('\u2014'), 'no em dashes in the morning copy')
+  assert.ok(!/node\.data\.(text|came_in|did|needs|standing|summary)/.test(nodeSrc), 'never reads morning fields from the event')
+  assert.ok(!/from '@deepseek-ai\/|require\('@deepseek-ai\//.test(nodeSrc + morningSrc), 'no DSH client package imports')
+  assert.match(live, /export async function loadMorning/)
+  assert.match(live, /read\('morning', `&id=\$\{encodeURIComponent\(id\)\}`\)/)
+  assert.match(live, /export async function noteHome/)
+  assert.match(live, /\/haxjobs\/home/)
+  // The lead talk is noted on load and change; For you listens for the morning's link.
+  assert.match(column, /noteHome\(leadId\)/)
+  assert.match(column, /notedLead/)
+  assert.match(place, /haxjobs:open-foryou/)
+  // Styles: DSH tokens, light/dark for the one urgent pair, no other literal colours.
+  assert.match(css, /--dsw-alias-/)
+  assert.match(css, /#d92d3a/)
+  assert.match(css, /#f2555f/)
+  assert.ok(!css.replace(/#d92d3a|#f2555f/g, '').includes('#'), 'no literal colours beyond the urgent red pair')
+  assert.ok(!/rgb\(|hsl\(/.test(css), 'no literal rgb/hsl colours')
+})
+
+test('032 S3: loadMorning, noteHome and the lead note use the read and home routes as JSON', async () => {
+  const live = await import('../haxjobs-shell/app/live.js')
+  const original = globalThis.fetch
+  const gets = []
+  globalThis.fetch = async (url) => {
+    gets.push(String(url))
+    return { ok: true, status: 200, json: async () => ({ ok: true, data: { id: '2026-12-14', when: '08:00', text: 'Morning', came_in: {}, did: [], needs: [], standing: {} } }) }
+  }
+  try {
+    const morning = await live.loadMorning('2026-12-14')
+    assert.equal(morning.id, '2026-12-14')
+    assert.deepEqual(gets, ['/haxjobs/read?q=morning&id=2026-12-14'])
+  } finally { globalThis.fetch = original }
+  const posts = []
+  globalThis.fetch = async (url, opts) => {
+    posts.push({ url, method: opts?.method, body: JSON.parse(opts?.body ?? '{}') })
+    return { ok: true, status: 200, json: async () => ({ ok: true, sessionId: 'lead-1' }) }
+  }
+  try {
+    await live.noteHome('lead-1')
+    await live.noteHome('   ')
+    assert.deepEqual(plain(posts), [{ url: '/haxjobs/home', method: 'POST', body: { sessionId: 'lead-1' } }])
+  } finally { globalThis.fetch = original }
+})
+
+test('032 S3: the watch tower builds the morning at 08:00 only and keeps its stop rule', () => {
+  const tower = readFileSync(join(DIR, '..', '..', '..', '..', 'campaign', 'watch', 'watch-tower.md'), 'utf8')
+  assert.match(tower, /morning build/)
+  assert.match(tower, /08:00 run only/)
+  assert.match(tower, /20:00 run does not build the morning/)
+  assert.match(tower, /Stop rule:/)
 })

@@ -33,6 +33,8 @@
 //   hj today [--json]               what the agent needs from its client and what it did in the last day (HaxApp's Today)
 //   hj foryou [--json]              For you: what needs the person, Hax's updates, and the sheet's own state (Plan 032)
 //   hj foryou tell --text <words> [--app <app_id>] [--place <place>] [--dry-run] [--json]   Hax's own update for For you
+//   hj morning [--json] [--id YYYY-MM-DD]   the morning: the message built for that day, with its needs read live (Plan 032)
+//   hj morning build [--at <ISO>] [--dry-run] [--json]   build that day's morning file and print its id
 //   hj agency list|show <id>|add|call|register|due   agency branches as records; calls due this week (Plan 014 S2)
 //   hj scripts [--date YYYY-MM-DD] [--session <id>] [--json]   every script of a day, sorted: page scripts, one-off
 //                                  edits of campaign files (with the command that covers them), reads, commands
@@ -121,6 +123,7 @@ import { usable, usableView, asText, get, findDetails, cited, loadModel } from '
 import { nextSteps, asNextText, forAgent } from '../lib/next.mjs'
 import { today, asTodayText } from '../lib/today.mjs'
 import { foryou, asForyouText, foryouTell } from '../lib/foryou.mjs'
+import { buildMorning, readMorning, asMorningText } from '../lib/morning.mjs'
 import { scriptsReport, asScriptsText } from '../lib/scripts.mjs'
 import { existsSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
@@ -218,6 +221,8 @@ const USAGE = `usage:
   hj today [--json]
   hj foryou [--json]
   hj foryou tell --text <words> [--app <app_id>] [--place <place>] [--dry-run] [--json]
+  hj morning [--json] [--id <YYYY-MM-DD>]
+  hj morning build [--at <ISO time>] [--dry-run] [--json]
   hj agency list [--json]
   hj agency show <id> [--json]
   hj agency add --agency <a> --branch <b> --phone <number> [--email <email>] --desks a,b --checked-url <url> [--checked-at YYYY-MM-DD] [--put-forward app_id,...] [--dry-run] [--json]
@@ -896,6 +901,29 @@ function foryouCmd({ pos, opt }) {
     const r = foryou(root)
     console.log(opt.json ? JSON.stringify(r, null, 2) : asForyouText(r))
   } catch (err) { console.error(err.message); process.exit(1) }
+}
+
+// Plan 032 S3: the morning, built once at the fixed hour and read with its needs checked live.
+function morningCmd({ pos, opt }) {
+  const json = opt.json === true
+  try {
+    const root = findRoot()
+    if (pos[0] === 'build') {
+      if (pos.length > 1) usage('morning build takes no arguments beyond --at, --dry-run and --json')
+      const r = buildMorning(root, { at: opt.at, dryRun: dry(opt) })
+      if (json) { console.log(JSON.stringify(r, null, 2)); return }
+      console.log(r.dry_run ? `dry run: would build morning ${r.id} (${r.file}); nothing written` : `built morning ${r.id}: ${r.file}`)
+      return
+    }
+    if (pos.length) usage(`unknown morning command "${pos[0]}"`)
+    const r = readMorning(root, { id: opt.id ?? null })
+    if (json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(asMorningText(r))
+  } catch (err) {
+    if (json) console.log(JSON.stringify({ error: err.message }))
+    else console.error(err.message)
+    process.exit(1)
+  }
 }
 
 // Plan 013.5 G: saved roles, a bookmark or a half-filled form kept in view to come back to.
@@ -1987,6 +2015,10 @@ else if (cmd === 'next') { const o = parse(all).opt; const r = nextSteps(findRoo
 else if (cmd === 'foryou') {
   if (process.argv.slice(2).includes('--help')) { console.log(USAGE); process.exit(0) }
   foryouCmd(parse(all))
+}
+else if (cmd === 'morning') {
+  if (process.argv.slice(2).includes('--help')) { console.log(USAGE); process.exit(0) }
+  morningCmd(parse(all))
 }
 else if (cmd === 'log') logCmd(parse(all, [], ['done', 'file']))
 else if (cmd === 'refill') refillCmd(parse(all))

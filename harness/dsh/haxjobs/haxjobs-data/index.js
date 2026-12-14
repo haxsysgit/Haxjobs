@@ -22,9 +22,9 @@
 import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { access as fsAccess, readFile as fsReadFile, readdir as fsReaddir } from 'node:fs/promises'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 
 export const name = 'haxjobs-data'
@@ -34,6 +34,10 @@ export const ROUTE = '/haxjobs/read'
 // already owns the home chat. Plan 021 adds one more: the owner's own document upload, which runs hj document add (the
 // checked tool). Everything else the app writes stays the agent's alone.
 export const ANSWER_ROUTE = '/haxjobs/answer'
+// Plan 032 S3: the client's note naming the lead talk (the home session), and the morning event's host seam.
+export const HOME_ROUTE = '/haxjobs/home'
+export const MORNING_EVENT = 'haxjobs/morning'
+export const MORNING_RETRY_MS = 60000
 export const CV_ROUTE = '/haxjobs/cv'
 // Plan 021: the owner adds a document from the first-session screen, without typing a path into the chat.
 export const DOCUMENT_ROUTE = '/haxjobs/document'
@@ -108,6 +112,7 @@ export const READS = Object.freeze({
   modelling: Object.freeze(['modelling', 'show', '--json']),
   mail: Object.freeze(['mail', 'accounts', '--json']),
   foryou: Object.freeze(['foryou', '--json']),
+  morning: Object.freeze(['morning', '--json']),
 })
 
 // Plan 017g slice 2: one role's papers for the canvas. Only these names, only inside that role's folder.
@@ -188,19 +193,90 @@ export const opTimeoutMs = (op) => (op === 'mail_connect' ? MAIL_CONNECT_TIMEOUT
 const MAX_BUFFER = 16 * 1024 * 1024
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]'])
 
+const MORNING_ID = /^\d{4}-\d{2}-\d{2}$/
+
+/** Whether one value is a real calendar day in YYYY-MM-DD form. */
+export function validMorningId(id) {
+  if (typeof id !== 'string' || !MORNING_ID.test(id)) return false
+  const [year, month, day] = id.split('-').map(Number)
+  const date = new Date(Date.UTC(year, month - 1, day))
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+}
+
+/** The morning id for one instant: its calendar day in Europe/London, where the watch tower runs. */
+export function morningIdFor(now = new Date()) {
+  const date = now instanceof Date ? now : new Date(now)
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(date)
+  const part = (type) => parts.find((p) => p.type === type)?.value ?? ''
+  return `${part('year')}-${part('month')}-${part('day')}`
+}
+
 /** The hj arguments for one read, or null when the name is not one of the reads. */
-export function planRead(q) {
+export function planRead(q, input = {}) {
   if (typeof q !== 'string' || !Object.hasOwn(READS, q)) return null
+  if (q === 'morning') {
+    const id = typeof input === 'string' ? input : input?.id
+    if (!validMorningId(id)) return null
+    return [...READS.morning, '--id', id]
+  }
   return [...READS[q]]
 }
 
 /** Runs one read in the person's folder and returns its parsed JSON. A name not in the table never starts a process. */
-export async function runRead(q, { root, code = root, exec = promisify(execFile), timeout = TIMEOUT_MS } = {}) {
-  const args = planRead(q)
-  if (!args) throw new Error(`haxjobs-data: "${q}" is not a read`)
+export async function runRead(q, { root, code = root, exec = promisify(execFile), timeout = TIMEOUT_MS, id } = {}) {
+  const args = planRead(q, { id })
+  if (!args) {
+    if (q === 'morning') throw Object.assign(new Error('haxjobs-data: morning needs a day id (YYYY-MM-DD)'), { status: 400 })
+    throw new Error(`haxjobs-data: "${q}" is not a read`)
+  }
   if (!root) throw new Error('haxjobs-data: config.root (the person folder) is not set')
-  const { stdout } = await exec(process.execPath, [join(code, 'hj', 'bin', 'hj.mjs'), ...args], { cwd: root, timeout, maxBuffer: MAX_BUFFER })
-  return JSON.parse(stdout)
+  try {
+    const { stdout } = await exec(process.execPath, [join(code, 'hj', 'bin', 'hj.mjs'), ...args], { cwd: root, timeout, maxBuffer: MAX_BUFFER })
+    return JSON.parse(stdout)
+  } catch (error) {
+    // hj prints `{ "error": "<words>" }` to stdout before exiting non-zero; keep its clear words.
+    const said = hjJsonError(error)
+    if (said) throw Object.assign(new Error(said), { status: q === 'morning' ? 404 : 500, hj: true, cause: error })
+    throw error
+  }
+}
+
+/** Read hj's JSON `{ error }` from a rejected exec/read error's stdout (or a JSON line there), or null. */
+function hjJsonError(error) {
+  const candidates = [error?.stdout, error?.stderr]
+  for (const raw of candidates) {
+    if (typeof raw !== 'string' || !raw.trim()) continue
+    const lines = raw.trim().split('\n').map((line) => line.trim()).filter(Boolean)
+    for (const line of [raw.trim(), ...lines.reverse()]) {
+      try {
+        const parsed = JSON.parse(line)
+        if (parsed && typeof parsed === 'object' && typeof parsed.error === 'string' && parsed.error.trim()) return parsed.error.trim()
+      } catch {}
+    }
+  }
+  return null
+}
+
+/** One morning, read through hj's read-only CLI. Missing/bad ids and failed reads throw with a status. */
+export async function readMorning(id, { root, code = root, read = runRead } = {}) {
+  if (!root) throw new Error('haxjobs-data: config.root (the person folder) is not set')
+  if (!validMorningId(id)) throw Object.assign(new Error('id is not a morning day (YYYY-MM-DD)'), { status: 400 })
+  let out
+  try {
+    out = await read('morning', { root, code, id })
+  } catch (error) {
+    if (error?.hj === true) throw Object.assign(new Error(String(error.message ?? error)), { status: error.status ?? 404, cause: error })
+    const saidFromHj = hjJsonError(error)
+    if (saidFromHj) throw Object.assign(new Error(saidFromHj), { status: 404, cause: error })
+    const said = String(error?.message ?? error)
+    throw Object.assign(new Error(`could not read the morning: ${said}`), { status: error?.status === 400 ? 400 : 500, cause: error })
+  }
+  if (out && typeof out === 'object' && !Array.isArray(out) && typeof out.error === 'string' && out.error.trim()) {
+    throw Object.assign(new Error(out.error.trim()), { status: 500 })
+  }
+  return out
 }
 
 // Plan 032 S2: For you. hj gathers the dated errands and its own `campaign/foryou.jsonl`; the host adds every live root
@@ -462,6 +538,293 @@ export function serviceOf(ctx, name) {
   try { return ctx.get(name) ?? null } catch { return null }
 }
 
+// ---- Plan 032 S3: the morning event and the home session ----
+//
+// The morning is one log-only session event, `haxjobs/morning { id }`, appended to the lead talk between turns:
+// - the host only checks that today's morning file (campaign/mornings/<YYYY-MM-DD>.json, read-only) exists; it never
+//   writes campaign files;
+// - the home session is the client-noted lead talk (POST /haxjobs/home), the chat the answer route creates or answers,
+//   else the app workspace's live root Hax session titled `config.title` (Today), else the only live root Hax session
+//   in the app workspace;
+// - an append waits while a turn is open (`ctx.agents.turnBoundaryOf(session).openTurnStartSeq !== null`), and is
+//   deferred outside every event dispatch (session/created, turn/end) so it never reenters an append;
+// - it is idempotent: a session that already has `haxjobs/morning` with the same id is never given another one.
+// Restore caveat: DSH's persistence read path refuses stored event types outside its generated known list unless
+// `ignorable: true`; Session.append cannot set that marker. See haxjobs-on-dsh.md for the proof and the limitation.
+// Because of that, the live append is GATED OFF by default (`config.morningEvent === true` is needed to enable it,
+// only in a throwaway temp profile until DSH has a restore-safe seam). The keeper still exists and the read does not
+// depend on it; without the flag no timer, listener or append touches a home session.
+const samePath = (a, b) => {
+  if (typeof a !== 'string' || !a || typeof b !== 'string' || !b) return false
+  const norm = (p) => { try { return realpathSync(p) } catch { return resolve(p) } }
+  return norm(a) === norm(b)
+}
+
+/** Read-only existence check for one day's morning file; never writes anything. */
+export async function morningFileExists(root, id, { access = fsAccess } = {}) {
+  if (!root || !validMorningId(id)) return false
+  try {
+    await access(join(root, 'campaign', 'mornings', `${id}.json`))
+    return true
+  } catch (error) {
+    if (error?.code === 'ENOENT' || error?.code === 'ENOTDIR') return false
+    throw error
+  }
+}
+
+async function sessionEventsOf(session) {
+  if (!session || typeof session !== 'object') return []
+  try {
+    if (typeof session.readEvents === 'function') return await session.readEvents()
+    const view = typeof session.readonlyView === 'function' ? session.readonlyView() : null
+    if (view && typeof view.readEvents === 'function') return await view.readEvents()
+    if (typeof session.snapshotEvents === 'function') return session.snapshotEvents()
+  } catch {}
+  return []
+}
+
+/** Whether a session already carries the morning event for this id. */
+export async function sessionHasMorning(session, id) {
+  if (!session || typeof id !== 'string' || !id) return false
+  const events = await sessionEventsOf(session)
+  return events.some((event) => event?.type === MORNING_EVENT && event?.data?.id === id)
+}
+
+/** Whether a session has an open turn: the agent turn-boundary projection first, else the committed turn events. */
+export async function sessionTurnIsOpen(session, agents = null) {
+  if (!session) return false
+  if (agents && typeof agents.turnBoundaryOf === 'function') {
+    try {
+      const boundary = agents.turnBoundaryOf(session)
+      if (boundary && typeof boundary === 'object' && 'openTurnStartSeq' in boundary) {
+        return boundary.openTurnStartSeq !== null && boundary.openTurnStartSeq !== undefined
+      }
+    } catch {}
+  }
+  let open = false
+  for (const event of await sessionEventsOf(session)) {
+    if (event?.type === 'turn/start') open = true
+    else if (event?.type === 'turn/end') open = false
+  }
+  return open
+}
+
+/** Title words of one session from the title service, or ''. */
+function sessionTitleOf(session, sessionTitle) {
+  if (!sessionTitle || !session) return ''
+  try {
+    const snap = typeof sessionTitle.get === 'function' ? sessionTitle.get(session) : null
+    return typeof snap?.title === 'string' ? snap.title.trim() : ''
+  } catch { return '' }
+}
+
+/** The app workspace's live root Hax sessions, newest first. */
+export function homeCandidates({ sessions = [], workspace, sessionTitle = null } = {}) {
+  const rows = sessionListOf(sessions)
+    .filter((session) => isRootHaxSession(session))
+    .filter((session) => {
+      const cwd = session?.header?.cwd ?? session?.cwd ?? null
+      return cwd ? samePath(cwd, workspace) : false
+    })
+  return rows.slice().sort((a, b) => {
+    const ac = Number(a?.header?.createdAt ?? a?.createdAt ?? 0)
+    const bc = Number(b?.header?.createdAt ?? b?.createdAt ?? 0)
+    return bc - ac
+  })
+}
+
+/**
+ * The home session for the morning, or null when none can be named yet. Deterministic rule:
+ * 1. the client-noted lead talk (or chat the answer route created/answered) when it is live;
+ * 2. else a live root Hax session in the app workspace titled config.title (Today), newest first;
+ * 3. else the only live root Hax session in the app workspace;
+ * 4. else null: wait for session/created, the client's lead note, a read, or the retry timer.
+ */
+export function homeSessionOf({ homeId = null, sessions = [], workspace, sessionTitle = null, title = 'Today' } = {}) {
+  const live = sessionListOf(sessions)
+  const byId = new Map(live.map((session) => [session?.id ?? session?.header?.id, session]))
+  if (homeId && byId.has(homeId)) {
+    const noted = byId.get(homeId)
+    if (isRootHaxSession(noted)) return noted
+  }
+  const candidates = homeCandidates({ sessions: live, workspace, sessionTitle })
+  const titled = candidates.filter((session) => sessionTitleOf(session, sessionTitle) === title)
+  if (titled.length) return titled[0]
+  if (candidates.length === 1) return candidates[0]
+  return null
+}
+
+/** Append one morning event to one session: never while a turn is open, never twice for one id. */
+export async function appendMorning({ session, id, agents = null, flush = null, log = null } = {}) {
+  if (!session) return { appended: false, reason: 'no-session' }
+  if (!validMorningId(id)) return { appended: false, reason: 'bad-id' }
+  if (await sessionHasMorning(session, id)) return { appended: false, reason: 'already', sessionId: session.id }
+  if (await sessionTurnIsOpen(session, agents)) return { appended: false, reason: 'turn-open', sessionId: session.id }
+  let event
+  try {
+    event = session.append(MORNING_EVENT, { id })
+  } catch (error) {
+    return { appended: false, reason: 'append-failed', sessionId: session.id, error }
+  }
+  if (typeof flush === 'function') {
+    try { await flush(session) } catch (error) {
+      if (typeof log === 'function') log(`haxjobs-data: could not flush the morning append on ${session.id}`, error)
+    }
+  }
+  return { appended: true, id, sessionId: session.id, event }
+}
+
+/**
+ * The morning keeper: state for the noted home session, event trigger scheduling, and the idempotent append.
+ * Services are read through getters so the keeper can be tested with fixtures and sees live services in the host.
+ */
+export function createMorningKeeper({
+  root, workspace = root, title = 'Today',
+  enabled = false,
+  now = () => new Date(), access = fsAccess,
+  getSessions = () => null, getAgents = () => null, getSessionTitle = () => null,
+  log = (message, error) => { try { console.warn(message, error ?? '') } catch {} },
+} = {}) {
+  let homeId = null
+  let disposed = false
+  let tail = Promise.resolve()
+  let scheduled = null
+  let deferredTimer = null
+  const finished = new Set()
+
+  const sessionList = () => {
+    const value = getSessions()
+    return sessionListOf(value)
+  }
+
+  async function attempt(reason) {
+    if (!enabled) return { appended: false, reason: 'disabled' }
+    if (disposed) return { appended: false, reason: 'disposed' }
+    const id = morningIdFor(now())
+    let exists = false
+    try { exists = await morningFileExists(root, id, { access }) } catch (error) {
+      log(`haxjobs-data: could not check the morning file ${id}`, error)
+      return { appended: false, reason: 'check-failed', id }
+    }
+    if (!exists) return { appended: false, reason: 'no-file', id }
+    const sessions = sessionList()
+    const session = homeSessionOf({
+      homeId, sessions, workspace, title,
+      sessionTitle: typeof getSessionTitle === 'function' ? getSessionTitle() : null,
+    })
+    if (!session) return { appended: false, reason: 'no-session', id }
+    const key = `${session.id}\0${id}`
+    if (finished.has(key)) return { appended: false, reason: 'already', id, sessionId: session.id }
+    if (disposed) return { appended: false, reason: 'disposed', id, sessionId: session.id }
+    const result = await appendMorning({
+      session, id,
+      agents: typeof getAgents === 'function' ? getAgents() : null,
+      flush: async (target) => {
+        const service = getSessions()
+        if (service && typeof service.flush === 'function') await service.flush(target)
+      },
+      log,
+    })
+    if (result.appended) finished.add(key)
+    if (result.reason === 'already') finished.add(key)
+    if (result.reason === 'append-failed') log(`haxjobs-data: could not append the morning to ${session.id}`, result.error)
+    return { ...result, id, reason: result.appended ? 'appended' : result.reason }
+  }
+
+  const check = (reason = 'manual') => {
+    if (!enabled) return Promise.resolve({ appended: false, reason: 'disabled' })
+    if (disposed) return Promise.resolve({ appended: false, reason: 'disposed' })
+    const run = tail.catch(() => {}).then(() => attempt(reason))
+    tail = run.catch(() => {})
+    return run
+  }
+
+  return {
+    get enabled() { return enabled },
+    get homeId() { return homeId },
+    /** Remember the lead talk (the client's note, or the answer route's chat). */
+    noteHome(sessionId) {
+      if (typeof sessionId !== 'string' || !SESSION_ID.test(sessionId)) return false
+      homeId = sessionId
+      return true
+    },
+    forgetHome(sessionId) {
+      if (sessionId && homeId === sessionId) homeId = null
+    },
+    /** Run one check now, serialized with any other check. */
+    check,
+    /** Schedule one check just outside the current event dispatch; repeated calls coalesce. */
+    schedule(reason = 'scheduled') {
+      if (!enabled) return Promise.resolve({ appended: false, reason: 'disabled' })
+      if (disposed) return Promise.resolve({ appended: false, reason: 'disposed' })
+      if (scheduled) return scheduled
+      scheduled = new Promise((resolveDone) => {
+        deferredTimer = setTimeout(() => {
+          deferredTimer = null
+          const pending = check(reason)
+          scheduled = null
+          pending.then(resolveDone, (error) => resolveDone({ appended: false, reason: 'error', error }))
+        }, 0)
+        deferredTimer?.unref?.()
+      })
+      return scheduled
+    },
+    dispose() {
+      disposed = true
+      if (deferredTimer !== null) { clearTimeout(deferredTimer); deferredTimer = null }
+      scheduled = null
+      finished.clear()
+    },
+  }
+}
+
+/** Wire the morning keeper's triggers on the plugin context: lifecycle events, lead note and the gentle retry timer. */
+export function attachMorningHost(ctx, keeper, { retryMs = MORNING_RETRY_MS, setTimer = setInterval, clearTimer = clearInterval } = {}) {
+  // The keeper is disabled unless the host explicitly opts in (config.morningEvent); attach nothing without it.
+  if (!keeper || keeper.enabled === false) return () => {}
+  const offs = []
+  if (typeof ctx?.on === 'function') {
+    const offCreated = ctx.on('session/created', () => { keeper.schedule('session/created') })
+    if (typeof offCreated === 'function') offs.push(offCreated)
+    const offEvent = ctx.on('session/event', (_session, event) => {
+      if (event?.type === 'turn/end') keeper.schedule('turn/end')
+    })
+    if (typeof offEvent === 'function') offs.push(offEvent)
+    const offDisposed = ctx.on('session/disposed', (session) => { keeper.forgetHome(session?.id) })
+    if (typeof offDisposed === 'function') offs.push(offDisposed)
+  }
+  const timer = setTimer(() => { keeper.schedule('timer') }, retryMs)
+  timer?.unref?.()
+  const started = keeper.schedule('start')
+  return () => {
+    try { clearTimer(timer) } catch {}
+    for (const off of offs) { try { off() } catch {} }
+    keeper.dispose()
+    void started?.catch?.(() => {})
+  }
+}
+
+/** POST /haxjobs/home, a Node handler: the client notes which session is its lead talk (Hax's home). */
+export function makeHomeNote({ port, keeper }) {
+  return async (req, res) => {
+    const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
+    if (why) return sendNode(res, 403, { ok: false, error: why })
+    if (req.method !== 'POST') return sendNode(res, 405, { ok: false, error: 'POST only' })
+    const length = Number(req.headers?.['content-length'] ?? 0)
+    if (length > 4096) return sendNode(res, 413, { ok: false, error: 'the body is too large' })
+    let body
+    try { body = JSON.parse(await readBody(req, 4096)) } catch (error) {
+      return sendNode(res, error?.status === 413 ? 413 : 400, { ok: false, error: error instanceof SyntaxError ? 'the body must be JSON' : String(error?.message ?? error) })
+    }
+    const sessionId = typeof body?.sessionId === 'string' ? body.sessionId.trim() : ''
+    if (!SESSION_ID.test(sessionId)) return sendNode(res, 400, { ok: false, error: 'sessionId is not a session id' })
+    if (!keeper || typeof keeper.noteHome !== 'function') return sendNode(res, 409, { ok: false, error: 'the home session cannot be noted on this server right now' })
+    keeper.noteHome(sessionId)
+    if (typeof keeper.schedule === 'function') keeper.schedule('lead-note')
+    return sendNode(res, 200, { ok: true, sessionId })
+  }
+}
+
 /** Why a request is refused, or null when it comes from this server's own page. */
 export function guard(request, { port }) {
   const host = (request.headers.get('host') ?? '').toLowerCase()
@@ -701,7 +1064,7 @@ export async function readModel({ root, readFile = (p) => fsReadFile(p, 'utf8') 
  * agent in the app's workspace, mount the Hax preset, set the permission, name it, then hand it to the route.
  * Only the services the profile actually has are used; without them the route answers 409 instead.
  */
-export function makeCreator(ctx, config = {}) {
+export function makeCreator(ctx, config = {}, hooks = {}) {
   const agentPresets = ctx.agentPresets ?? ctx.get?.('agentPresets')
   const workspaceRegistry = ctx.workspaceRegistry ?? ctx.get?.('workspaceRegistry')
   const permissionPresets = ctx.permissionPresets ?? ctx.get?.('permissionPresets')
@@ -727,6 +1090,10 @@ export function makeCreator(ctx, config = {}) {
       await workspace.attachSession(sessionId)
       permissionPresets.set(handle.agent.session, config.permissionPreset ?? 'campaign')
       sessionTitle.rename(handle.agent.session, title ?? config.title ?? 'Today')
+      // Plan 032 S3: a chat the answer route starts (no explicit task title) is the lead talk, so it is noted as home.
+      if (title === undefined && typeof hooks.onHome === 'function') {
+        try { hooks.onHome(sessionId) } catch {}
+      }
       return { sessionId, agent: handle.agent }
     } finally {
       scope?.[Symbol.dispose]?.()
@@ -928,7 +1295,7 @@ function headerGetter(req) {
  * POST /haxjobs/answer, a Node handler: the client's answer to Hax, or the first message of the chat it starts. A
  * structured question answer ({ sessionId, callId, ... }) goes through ctx.userQuestions.answer, never an op.
  */
-export function makeAnswer({ port, agents, create, userQuestions = null, projections = null, sessionProjections = null }) {
+export function makeAnswer({ port, agents, create, userQuestions = null, projections = null, sessionProjections = null, onHome = null }) {
   return async (req, res) => {
     const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
     if (why) return sendNode(res, 403, { ok: false, error: why })
@@ -970,6 +1337,7 @@ export function makeAnswer({ port, agents, create, userQuestions = null, project
     }
     let sessionId = parsed.sessionId
     let agent = sessionId ? agents?.get?.(sessionId) : undefined
+    const existingChat = Boolean(agent && sessionId)
     if (!agent && create) {
       try {
         const made = await create()
@@ -980,6 +1348,7 @@ export function makeAnswer({ port, agents, create, userQuestions = null, project
       }
     }
     if (!agent) return sendNode(res, 409, { ok: false, error: 'that chat is not open; open it and the answer will go' })
+    if (existingChat && typeof onHome === 'function') { try { onHome(sessionId) } catch {} }
     try {
       agent.followup({ role: 'user', id: randomUUID(), content: [{ type: 'text', text: parsed.text }], source: { kind: 'user' } })
     } catch (error) {
@@ -1113,7 +1482,7 @@ export function makeBrowserStatus({ port, root }) {
   }
 }
 
-export function makeResource({ port, read, role, model, roles, documents, cv, bank, accounts, foryou = null }) {
+export function makeResource({ port, read, role, model, roles, documents, cv, bank, accounts, foryou = null, morning = null }) {
   return async (request) => {
     const why = guard(request, { port: typeof port === 'function' ? port() : port })
     if (why) return json(403, { ok: false, error: why })
@@ -1145,6 +1514,17 @@ export function makeResource({ port, read, role, model, roles, documents, cv, ba
         return json(200, { ok: true, q, data: await bank() })
       } catch (error) {
         return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
+      }
+    }
+    if (q === 'morning') {
+      const id = params.get('id') ?? ''
+      if (!validMorningId(id)) return json(400, { ok: false, q, error: 'id must be a morning day (YYYY-MM-DD)' })
+      if (!morning) return json(500, { ok: false, q, error: 'the morning read is not set up here' })
+      try {
+        return json(200, { ok: true, q, data: await morning(id) })
+      } catch (error) {
+        const status = error?.status === 400 || error?.status === 404 ? error.status : 500
+        return json(status, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
       }
     }
     if (q === 'foryou' && foryou) {
@@ -1195,6 +1575,19 @@ export function apply(ctx, config = {}) {
     const sessions = () => serviceOf(ctx, 'sessions')
     const projections = () => serviceOf(ctx, 'sessionProjections')
     const userQuestions = () => serviceOf(ctx, 'userQuestions')
+    const sessionTitle = () => ctx.sessionTitle ?? ctx.get?.('sessionTitle')
+    const morningEvent = config.morningEvent === true
+    const keeper = createMorningKeeper({
+      root,
+      workspace: config.workspace ?? root,
+      title: config.title ?? 'Today',
+      enabled: morningEvent,
+      now: config.now,
+      access: config.morningAccess,
+      getSessions: sessions,
+      getAgents: () => ctx.agents,
+      getSessionTitle: sessionTitle,
+    })
     const resource = makeResource({
       port: () => ctx.webServer.port,
       read: (q) => runRead(q, { root, code }),
@@ -1209,14 +1602,25 @@ export function apply(ctx, config = {}) {
         root, code,
         sessions: sessions(),
         projections: projections(),
-        sessionTitle: ctx.sessionTitle ?? ctx.get?.('sessionTitle'),
+        sessionTitle: sessionTitle(),
       }),
+      morning: async (id) => {
+        const out = await readMorning(id, { root, code })
+        keeper.schedule('morning-read')
+        return out
+      },
     })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: ROUTE, resource }))
     // Plan 017i slice 3: the one write, and it is a message to Hax, not a campaign write.
-    const create = makeCreator(ctx, config)
-    const answer = makeAnswer({ port: () => ctx.webServer.port, agents: ctx.agents, create, userQuestions, projections })
+    const onHome = (sessionId) => { keeper.noteHome(sessionId); keeper.schedule('answer-chat') }
+    const create = makeCreator(ctx, config, { onHome })
+    const answer = makeAnswer({ port: () => ctx.webServer.port, agents: ctx.agents, create, userQuestions, projections, onHome })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: ANSWER_ROUTE, handler: answer }))
+    // Plan 032 S3: the client's note naming the lead talk, the morning's home session.
+    const homeNote = makeHomeNote({ port: () => ctx.webServer.port, keeper })
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: HOME_ROUTE, handler: homeNote }))
+    // Gated off by default: DSH 0.3.0-rc.1 cannot reopen a session with the event (see haxjobs-on-dsh.md).
+    if (morningEvent) ctx.effect(() => attachMorningHost(ctx, keeper))
     // Plan 021: the owner's own document, added from the first-session screen through the checked tool.
     const document = makeDocument({ port: () => ctx.webServer.port, hj: (args) => runHj(args, { root, code }) })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: DOCUMENT_ROUTE, handler: document }))

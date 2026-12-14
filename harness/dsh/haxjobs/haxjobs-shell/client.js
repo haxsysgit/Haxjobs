@@ -10824,6 +10824,13 @@ var require_places = __commonJS({
   }
 });
 
+// app/morning.css
+var require_morning = __commonJS({
+  "app/morning.css"(exports, module2) {
+    module2.exports = "/* Plan 032 S3: the morning row inside DSH's conversation column. Tokens only; the urgent pair is the one literal\n   colour, matching For you. Hax blue is the business primary token. */\n.hx-morning {\n  --hx-ink: var(--dsw-alias-label-primary);\n  --hx-ink-2: var(--dsw-alias-label-secondary);\n  --hx-ink-3: var(--dsw-alias-label-tertiary);\n  --hx-line: var(--dsw-alias-border-l1);\n  --hx-line-2: var(--dsw-alias-border-l2);\n  --hx-surface: var(--dsw-alias-bg-layer-1);\n  --hx-sunk: var(--dsw-alias-bg-layer-2);\n  --hx-hover: var(--dsw-alias-interactive-bg-hover);\n  --hx-accent: var(--dsw-alias-state-business-primary);\n  --hx-done: var(--dsw-alias-state-success-primary);\n  --hx-urgent: #d92d3a;\n  box-sizing: border-box;\n  min-width: 0;\n  width: 100%;\n  margin: 4px 0;\n  padding: 14px 16px;\n  border: 1px solid var(--hx-line);\n  border-radius: 12px;\n  background: var(--hx-surface);\n  color: var(--hx-ink);\n  font-size: 13px;\n  line-height: 1.5;\n}\n.hx-morning[data-theme='dark'] { --hx-urgent: #f2555f; }\n.hx-morning * { box-sizing: border-box; }\n.hx-morning-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }\n.hx-morning-head h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--hx-ink); }\n.hx-morning-head time { color: var(--hx-ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }\n.hx-morning-text { margin: 8px 0 0; color: var(--hx-ink); font-size: 13.5px; line-height: 1.55; }\n.hx-morning-sec { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--hx-line); }\n.hx-morning-sec > h4 { margin: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--hx-ink-2); }\n.hx-morning-counts { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; }\n.hx-morning-counts div { display: flex; align-items: baseline; gap: 5px; }\n.hx-morning-counts dt { color: var(--hx-ink-3); font-size: 12px; }\n.hx-morning-counts dd { margin: 0; color: var(--hx-ink); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }\n.hx-morning-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }\n.hx-morning-list li { display: flex; align-items: baseline; gap: 8px; min-width: 0; }\n.hx-morning-kind { flex: none; color: var(--hx-ink-3); font-size: 11px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }\n.hx-morning-reply, .hx-morning-did-text { min-width: 0; color: var(--hx-ink-2); overflow-wrap: anywhere; }\n.hx-morning-fold { display: inline-flex; align-items: center; gap: 5px; border: 0; background: none; padding: 2px 4px; margin: -2px -4px 2px; border-radius: 6px; color: var(--hx-ink-2); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }\n.hx-morning-fold:hover { color: var(--hx-ink); background: var(--hx-hover); }\n.hx-morning-fold-mark { color: var(--hx-ink-3); font-size: 10px; }\n.hx-morning-need { align-items: baseline; justify-content: space-between; gap: 10px; }\n.hx-morning-need-title { min-width: 0; color: var(--hx-ink); overflow-wrap: anywhere; }\n.hx-morning-link { flex: none; border: 0; background: none; padding: 2px 5px; border-radius: 6px; color: var(--hx-accent); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }\n.hx-morning-link:hover { background: var(--hx-hover); text-decoration: underline; }\n.hx-morning-need.is-settled .hx-morning-need-title { color: var(--hx-ink-3); }\n.hx-morning-need-state { flex: none; color: var(--hx-done); font-size: 11.5px; font-weight: 600; white-space: nowrap; }\n.hx-morning-need-state.is-urgent { color: var(--hx-urgent); }\n.hx-morning-standing { display: flex; flex-wrap: wrap; gap: 6px 16px; }\n.hx-morning-standing span { color: var(--hx-ink-3); font-size: 12px; }\n.hx-morning-standing strong { color: var(--hx-ink); font-weight: 600; font-variant-numeric: tabular-nums; }\n.hx-morning-summary { margin: 10px 0 0; color: var(--hx-ink-3); font-size: 12px; line-height: 1.45; }\n.hx-morning-note, .hx-morning-error { margin: 8px 0 0; font-size: 12.5px; }\n.hx-morning-note { color: var(--hx-ink-3); }\n.hx-morning-error { color: var(--hx-urgent); }\n";
+  }
+});
+
 // app/column.css
 var require_column = __commonJS({
   "app/column.css"(exports, module2) {
@@ -10840,7 +10847,7 @@ __export(entry_exports, {
   shape: () => shape
 });
 module.exports = __toCommonJS(entry_exports);
-var import_react20 = __toESM(require("react"), 1);
+var import_react21 = __toESM(require("react"), 1);
 
 // app/AppRoot.jsx
 var import_react15 = __toESM(require("react"), 1);
@@ -13315,6 +13322,18 @@ async function loadForyou() {
 async function loadRole(appId) {
   return read2("role", `&app=${encodeURIComponent(appId)}`);
 }
+async function loadMorning(id) {
+  return read2("morning", `&id=${encodeURIComponent(id)}`);
+}
+async function noteHome(sessionId) {
+  if (typeof sessionId !== "string" || !sessionId.trim()) return null;
+  const r = await globalThis.fetch("/haxjobs/home", {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({ sessionId: sessionId.trim() })
+  });
+  return json2(r);
+}
 
 // app/proto/RolesPage.jsx
 var fmtDay = (d) => {
@@ -14112,6 +14131,11 @@ function ForYou({ select, theme, skin, useDocumentPortal, useDocumentViewport })
       clearInterval(timer);
       globalThis.removeEventListener?.("focus", onFocus);
     };
+  }, []);
+  (0, import_react14.useEffect)(() => {
+    const openNow = () => setOpen(true);
+    globalThis.addEventListener?.("haxjobs:open-foryou", openNow);
+    return () => globalThis.removeEventListener?.("haxjobs:open-foryou", openNow);
   }, []);
   (0, import_react14.useEffect)(() => {
     if (!open) return;
@@ -15251,8 +15275,183 @@ function Loading() {
   return /* @__PURE__ */ import_react18.default.createElement("div", { className: "hx-loading" }, /* @__PURE__ */ import_react18.default.createElement("span", { className: "hx-pulse" }), /* @__PURE__ */ import_react18.default.createElement("span", null, "Reading your search\u2026"));
 }
 
-// app/column.jsx
+// app/Morning.jsx
 var import_react19 = __toESM(require("react"), 1);
+
+// app/morning.js
+var MORNING_KIND = "haxjobs-morning";
+var MORNING_EVENT = "haxjobs/morning";
+var MORNING_OPEN_EVENT = "haxjobs:open-foryou";
+var asList2 = (value) => Array.isArray(value) ? value : [];
+var asText = (value) => typeof value === "string" ? value.trim() : "";
+var asCount = (value) => typeof value === "number" && Number.isFinite(value) ? value : 0;
+var maybeCount = (value) => typeof value === "number" && Number.isFinite(value) ? value : null;
+function shapeMorning(read3) {
+  const source = read3 && typeof read3 === "object" && !Array.isArray(read3) ? read3 : {};
+  const cameRaw = source.came_in && typeof source.came_in === "object" && !Array.isArray(source.came_in) ? source.came_in : {};
+  const replies = asList2(cameRaw.replies).filter((r) => r && typeof r === "object").map((r) => ({
+    app_id: typeof r.app_id === "string" ? r.app_id : null,
+    company: asText(r.company),
+    kind: asText(r.kind),
+    kind_label: asText(r.kind_label),
+    text: asText(r.text)
+  })).filter((r) => r.text || r.company || r.kind_label);
+  const came_in = {
+    found: asCount(cameRaw.found),
+    worth_it: asCount(cameRaw.worth_it),
+    put_aside: asCount(cameRaw.put_aside),
+    replies,
+    has: [cameRaw.found, cameRaw.worth_it, cameRaw.put_aside].some((v) => typeof v === "number" && Number.isFinite(v)) || replies.length > 0
+  };
+  const items = asList2(source.did).filter((d) => d && typeof d === "object" && asText(d.text)).map((d) => ({
+    text: asText(d.text),
+    go: d.go && typeof d.go === "object" && !Array.isArray(d.go) ? d.go : null
+  }));
+  const did = {
+    items,
+    long: items.length > 3 || items.reduce((n, d) => n + d.text.length, 0) > 280,
+    foldLabel: "What I did"
+  };
+  const needs2 = asList2(source.needs).filter((n) => n && typeof n === "object" && typeof n.id === "string" && n.id).map((n) => ({
+    id: n.id,
+    title: asText(n.title) || n.id,
+    state: asText(n.state),
+    settled: n.state === "settled",
+    settled_by: asText(n.settled_by),
+    settled_when: asText(n.settled_when)
+  }));
+  const standingRaw = source.standing && typeof source.standing === "object" && !Array.isArray(source.standing) ? source.standing : {};
+  const standing = {
+    waiting: maybeCount(standingRaw.waiting),
+    replied: maybeCount(standingRaw.replied),
+    to_send: maybeCount(standingRaw.to_send),
+    has: [standingRaw.waiting, standingRaw.replied, standingRaw.to_send].some((v) => typeof v === "number" && Number.isFinite(v))
+  };
+  return {
+    id: asText(source.id),
+    at: asText(source.at),
+    when: asText(source.when),
+    text: asText(source.text),
+    urgent_at_build: maybeCount(source.urgent_at_build),
+    came_in,
+    did,
+    needs: needs2,
+    needsOpen: needs2.filter((n) => !n.settled),
+    needsSettled: needs2.filter((n) => n.settled),
+    standing,
+    summary: asText(source.summary)
+  };
+}
+function makeMorningDefinition() {
+  return {
+    kind: MORNING_KIND,
+    target: "chat",
+    match(event) {
+      if (!event || event.type !== MORNING_EVENT) return null;
+      const id = event.data?.id;
+      if (typeof id !== "string" || !id.trim()) return null;
+      return { id, role: "start" };
+    },
+    start(_context, match) {
+      const id = match?.event?.data?.id;
+      return { id: typeof id === "string" ? id : "" };
+    },
+    update(context) {
+      return context.state;
+    },
+    buildViewNode(context) {
+      const id = context?.state?.id;
+      if (typeof id !== "string" || !id) return null;
+      const first2 = context.start ?? context.matches?.[0] ?? null;
+      const location2 = first2?.location ?? { kind: "unresolved" };
+      return {
+        key: context.key,
+        kind: MORNING_KIND,
+        id: context.id,
+        target: "chat",
+        anchorSeq: first2?.event?.seq ?? 0,
+        location: location2,
+        visibility: "visible",
+        data: { id }
+      };
+    }
+  };
+}
+var morningDefinition = makeMorningDefinition();
+
+// app/Morning.jsx
+var import_morning2 = __toESM(require_morning(), 1);
+var REFRESH_MS = 15e3;
+function openForYou() {
+  try {
+    globalThis.dispatchEvent?.(new Event(MORNING_OPEN_EVENT));
+  } catch {
+  }
+}
+function MorningNode({ node, useTheme }) {
+  const id = typeof node?.data?.id === "string" ? node.data.id : "";
+  const theme = schemeOf(useTheme);
+  const [state2, setState] = (0, import_react19.useState)({ status: "loading", data: null, error: null });
+  const [didOpen, setDidOpen] = (0, import_react19.useState)(false);
+  (0, import_react19.useEffect)(() => {
+    setDidOpen(false);
+    if (!id) {
+      setState({ status: "error", data: null, error: "This morning has no day id." });
+      return void 0;
+    }
+    let live = true;
+    setState({ status: "loading", data: null, error: null });
+    const load = async () => {
+      try {
+        const read3 = await loadMorning(id);
+        if (!live) return;
+        if (read3 && typeof read3 === "object" && typeof read3.error === "string" && read3.error.trim()) {
+          setState({ status: "error", data: null, error: read3.error.trim() });
+          return;
+        }
+        setState({ status: "ready", data: shapeMorning(read3), error: null });
+      } catch (error) {
+        if (live) setState({ status: "error", data: null, error: String(error?.message ?? error) });
+      }
+    };
+    load();
+    const onFocus = () => {
+      load();
+    };
+    const timer = setInterval(() => {
+      load();
+    }, REFRESH_MS);
+    globalThis.addEventListener?.("focus", onFocus);
+    return () => {
+      live = false;
+      clearInterval(timer);
+      globalThis.removeEventListener?.("focus", onFocus);
+    };
+  }, [id]);
+  const shaped = state2.data;
+  const head = /* @__PURE__ */ import_react19.default.createElement("header", { className: "hx-morning-head" }, /* @__PURE__ */ import_react19.default.createElement("h3", null, "Morning"), /* @__PURE__ */ import_react19.default.createElement("time", { dateTime: id || void 0 }, id, shaped?.when ? `, ${shaped.when}` : ""));
+  if (state2.status === "error") {
+    return /* @__PURE__ */ import_react19.default.createElement("section", { className: "hx-morning", "data-theme": theme, "aria-label": "Morning" }, /* @__PURE__ */ import_react19.default.createElement("style", null, import_morning2.default), head, /* @__PURE__ */ import_react19.default.createElement("p", { className: "hx-morning-error", role: "alert" }, state2.error || "The morning could not be read."));
+  }
+  if (state2.status === "loading" || !shaped) {
+    return /* @__PURE__ */ import_react19.default.createElement("section", { className: "hx-morning", "data-theme": theme, "aria-label": "Morning" }, /* @__PURE__ */ import_react19.default.createElement("style", null, import_morning2.default), head, /* @__PURE__ */ import_react19.default.createElement("p", { className: "hx-morning-note", role: "status" }, "Reading the morning\u2026"));
+  }
+  const needs2 = shaped.needs;
+  const counts2 = [
+    ["Found", shaped.came_in.found],
+    ["Worth it", shaped.came_in.worth_it],
+    ["Put aside", shaped.came_in.put_aside]
+  ];
+  const standing = [
+    ["Waiting", shaped.standing.waiting],
+    ["Replied", shaped.standing.replied],
+    ["To send", shaped.standing.to_send]
+  ].filter(([, value]) => value !== null);
+  return /* @__PURE__ */ import_react19.default.createElement("section", { className: "hx-morning", "data-theme": theme, "aria-label": "Morning" }, /* @__PURE__ */ import_react19.default.createElement("style", null, import_morning2.default), head, shaped.text ? /* @__PURE__ */ import_react19.default.createElement("p", { className: "hx-morning-text" }, shaped.text) : null, shaped.came_in.has ? /* @__PURE__ */ import_react19.default.createElement("section", { className: "hx-morning-sec", "aria-label": "Came in" }, /* @__PURE__ */ import_react19.default.createElement("h4", null, "Came in"), /* @__PURE__ */ import_react19.default.createElement("dl", { className: "hx-morning-counts" }, counts2.map(([label, value]) => /* @__PURE__ */ import_react19.default.createElement("div", { key: label }, /* @__PURE__ */ import_react19.default.createElement("dt", null, label), /* @__PURE__ */ import_react19.default.createElement("dd", null, value)))), shaped.came_in.replies.length ? /* @__PURE__ */ import_react19.default.createElement("ul", { className: "hx-morning-list" }, shaped.came_in.replies.map((reply, i) => /* @__PURE__ */ import_react19.default.createElement("li", { key: `${reply.app_id ?? "reply"}-${i}` }, reply.kind_label ? /* @__PURE__ */ import_react19.default.createElement("span", { className: "hx-morning-kind" }, reply.kind_label) : null, /* @__PURE__ */ import_react19.default.createElement("span", { className: "hx-morning-reply" }, reply.text || reply.company)))) : null) : null, shaped.did.items.length ? /* @__PURE__ */ import_react19.default.createElement("section", { className: "hx-morning-sec", "aria-label": "What I did" }, shaped.did.long ? /* @__PURE__ */ import_react19.default.createElement("button", { type: "button", className: "hx-morning-fold", "aria-expanded": didOpen, onClick: () => setDidOpen((v) => !v) }, /* @__PURE__ */ import_react19.default.createElement("span", { className: "hx-morning-fold-mark", "aria-hidden": "true" }, didOpen ? "\u25BE" : "\u25B8"), /* @__PURE__ */ import_react19.default.createElement("span", null, shaped.did.foldLabel)) : /* @__PURE__ */ import_react19.default.createElement("h4", null, shaped.did.foldLabel), !shaped.did.long || didOpen ? /* @__PURE__ */ import_react19.default.createElement("ul", { className: "hx-morning-list" }, shaped.did.items.map((item, i) => /* @__PURE__ */ import_react19.default.createElement("li", { key: `did-${i}` }, /* @__PURE__ */ import_react19.default.createElement("span", { className: "hx-morning-did-text" }, item.text)))) : null) : null, needs2.length ? /* @__PURE__ */ import_react19.default.createElement("section", { className: "hx-morning-sec", "aria-label": "Needs you" }, /* @__PURE__ */ import_react19.default.createElement("h4", null, "Needs you"), /* @__PURE__ */ import_react19.default.createElement("ul", { className: "hx-morning-list" }, needs2.map((need) => /* @__PURE__ */ import_react19.default.createElement("li", { key: need.id, className: `hx-morning-need${need.settled ? " is-settled" : ""}` }, /* @__PURE__ */ import_react19.default.createElement("span", { className: "hx-morning-need-title" }, need.title), need.settled ? /* @__PURE__ */ import_react19.default.createElement("span", { className: "hx-morning-need-state" }, "Settled", need.settled_by ? ` by ${need.settled_by}` : "", need.settled_when ? `, ${need.settled_when}` : "") : /* @__PURE__ */ import_react19.default.createElement("button", { type: "button", className: "hx-morning-link", onClick: openForYou }, "For you"))))) : null, standing.length ? /* @__PURE__ */ import_react19.default.createElement("section", { className: "hx-morning-sec", "aria-label": "Standing" }, /* @__PURE__ */ import_react19.default.createElement("h4", null, "Standing"), /* @__PURE__ */ import_react19.default.createElement("div", { className: "hx-morning-standing" }, standing.map(([label, value]) => /* @__PURE__ */ import_react19.default.createElement("span", { key: label }, label, " ", /* @__PURE__ */ import_react19.default.createElement("strong", null, value))))) : null, shaped.summary && shaped.summary !== shaped.text ? /* @__PURE__ */ import_react19.default.createElement("p", { className: "hx-morning-summary" }, shaped.summary) : null);
+}
+
+// app/column.jsx
+var import_react20 = __toESM(require("react"), 1);
 
 // app/atwork.js
 var AT_WORK_LIMIT = 8;
@@ -15367,16 +15566,17 @@ function createLeadTalk() {
 
 // app/column.jsx
 var import_column = __toESM(require_column(), 1);
-var ColumnStyle = () => /* @__PURE__ */ import_react19.default.createElement("style", null, import_column.default);
+var ColumnStyle = () => /* @__PURE__ */ import_react20.default.createElement("style", null, import_column.default);
 var leadTalk = createLeadTalk();
+var notedLead = null;
 function BrandMark({ size }) {
-  return /* @__PURE__ */ import_react19.default.createElement("span", { className: "hxc-mark" }, /* @__PURE__ */ import_react19.default.createElement(HaxMark, { size: size ?? 24 }));
+  return /* @__PURE__ */ import_react20.default.createElement("span", { className: "hxc-mark" }, /* @__PURE__ */ import_react20.default.createElement(HaxMark, { size: size ?? 24 }));
 }
 function BrandName() {
-  return /* @__PURE__ */ import_react19.default.createElement("span", { className: "hxc-name" }, "Hax", /* @__PURE__ */ import_react19.default.createElement("b", null, "Jobs"));
+  return /* @__PURE__ */ import_react20.default.createElement("span", { className: "hxc-name" }, "Hax", /* @__PURE__ */ import_react20.default.createElement("b", null, "Jobs"));
 }
 function ColumnRow({ icon, label, active, wide, onClick, ariaCurrent }) {
-  return /* @__PURE__ */ import_react19.default.createElement(
+  return /* @__PURE__ */ import_react20.default.createElement(
     "button",
     {
       type: "button",
@@ -15386,8 +15586,8 @@ function ColumnRow({ icon, label, active, wide, onClick, ariaCurrent }) {
       title: label,
       onClick
     },
-    /* @__PURE__ */ import_react19.default.createElement("span", { className: "hxc-row-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react19.default.createElement(Icon, { name: icon, size: wide ? 16 : 18 })),
-    wide ? /* @__PURE__ */ import_react19.default.createElement("span", { className: "hxc-row-label" }, label) : null
+    /* @__PURE__ */ import_react20.default.createElement("span", { className: "hxc-row-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react20.default.createElement(Icon, { name: icon, size: wide ? 16 : 18 })),
+    wide ? /* @__PURE__ */ import_react20.default.createElement("span", { className: "hxc-row-label" }, label) : null
   );
 }
 function openHax({ mainId, alive, openSession, startSession, selectPanel }) {
@@ -15425,12 +15625,21 @@ function Column({
   const list = typeof useSessions === "function" ? useSessions((s) => s) : null;
   const workspaces = typeof useWorkspaces === "function" ? useWorkspaces((s) => s) : null;
   const statuses = typeof useSessionStatus === "function" ? useSessionStatus((s) => s) : null;
-  const [openGroups, setOpenGroups] = (0, import_react19.useState)({});
+  const [openGroups, setOpenGroups] = (0, import_react20.useState)({});
   const scroller = typeof useSectionScroller === "function" ? useSectionScroller() : null;
   const ws = appWorkspace(workspaces?.items, workspace);
   const mainId = mainViewSession(list, ws);
-  (0, import_react19.useEffect)(() => {
+  (0, import_react20.useEffect)(() => {
     if (mainId) leadTalk.observe(mainId);
+  }, [mainId]);
+  (0, import_react20.useEffect)(() => {
+    const leadId = leadTalk.current;
+    if (!leadId || leadId === notedLead) return;
+    notedLead = leadId;
+    Promise.resolve(noteHome(leadId)).catch((error) => {
+      if (notedLead === leadId) notedLead = null;
+      console.warn("haxjobs: could not note the lead talk", error);
+    });
   }, [mainId]);
   const alive = (id) => Boolean(id && list?.byId?.[id] && !(workspaces?.archivedSessionIds ?? []).includes(id));
   const select = (id) => {
@@ -15447,11 +15656,11 @@ function Column({
   };
   const groups2 = atWorkGroups({ list, workspaces, statuses, workspace });
   const section = activePanel ? columnSectionOf(activePanel) : "hax";
-  const workSection = /* @__PURE__ */ import_react19.default.createElement("section", { className: "hxc-work", "aria-label": "At work" }, /* @__PURE__ */ import_react19.default.createElement("div", { className: "hxc-section-title" }, "At work"), groups2.every((g) => !g.rows.length) ? /* @__PURE__ */ import_react19.default.createElement("p", { className: "hxc-empty" }, "Nothing at work yet.") : null, groups2.filter((g) => g.rows.length).map((group) => {
+  const workSection = /* @__PURE__ */ import_react20.default.createElement("section", { className: "hxc-work", "aria-label": "At work" }, /* @__PURE__ */ import_react20.default.createElement("div", { className: "hxc-section-title" }, "At work"), groups2.every((g) => !g.rows.length) ? /* @__PURE__ */ import_react20.default.createElement("p", { className: "hxc-empty" }, "Nothing at work yet.") : null, groups2.filter((g) => g.rows.length).map((group) => {
     const open = openGroups[group.key] === true;
     const rows = shownWorkRows(group.rows, open);
     const more = group.rows.length > rows.length;
-    return /* @__PURE__ */ import_react19.default.createElement("div", { key: group.key, className: "hxc-work-group", role: "group", "aria-label": group.label }, /* @__PURE__ */ import_react19.default.createElement("div", { className: "hxc-group-title" }, group.label), rows.map((row) => /* @__PURE__ */ import_react19.default.createElement(
+    return /* @__PURE__ */ import_react20.default.createElement("div", { key: group.key, className: "hxc-work-group", role: "group", "aria-label": group.label }, /* @__PURE__ */ import_react20.default.createElement("div", { className: "hxc-group-title" }, group.label), rows.map((row) => /* @__PURE__ */ import_react20.default.createElement(
       "button",
       {
         key: row.id,
@@ -15461,10 +15670,10 @@ function Column({
         "aria-current": row.current ? "true" : void 0,
         onClick: () => openRun(row.id)
       },
-      /* @__PURE__ */ import_react19.default.createElement("span", { className: `hxc-work-dot ${row.status}`, "aria-hidden": "true" }),
-      /* @__PURE__ */ import_react19.default.createElement("span", { className: "hxc-work-label hxc-ellipsis" }, row.label),
-      /* @__PURE__ */ import_react19.default.createElement("span", { className: `hxc-work-status ${row.status}` }, row.status)
-    )), more ? /* @__PURE__ */ import_react19.default.createElement(
+      /* @__PURE__ */ import_react20.default.createElement("span", { className: `hxc-work-dot ${row.status}`, "aria-hidden": "true" }),
+      /* @__PURE__ */ import_react20.default.createElement("span", { className: "hxc-work-label hxc-ellipsis" }, row.label),
+      /* @__PURE__ */ import_react20.default.createElement("span", { className: `hxc-work-status ${row.status}` }, row.status)
+    )), more ? /* @__PURE__ */ import_react20.default.createElement(
       "button",
       {
         type: "button",
@@ -15475,9 +15684,9 @@ function Column({
     ) : null);
   }));
   const ref = wide && scroller?.bindScrollerRef ? scroller.bindScrollerRef : void 0;
-  return /* @__PURE__ */ import_react19.default.createElement("div", { ref, className: `hxc-column${wide ? "" : " rail"}`, "data-theme": scheme, "data-sidebar-list-area": wide ? "" : void 0 }, /* @__PURE__ */ import_react19.default.createElement(ColumnStyle, null), COLUMN.map((entry) => {
+  return /* @__PURE__ */ import_react20.default.createElement("div", { ref, className: `hxc-column${wide ? "" : " rail"}`, "data-theme": scheme, "data-sidebar-list-area": wide ? "" : void 0 }, /* @__PURE__ */ import_react20.default.createElement(ColumnStyle, null), COLUMN.map((entry) => {
     if (entry.id === "hax") {
-      return /* @__PURE__ */ import_react19.default.createElement(
+      return /* @__PURE__ */ import_react20.default.createElement(
         ColumnRow,
         {
           key: "hax",
@@ -15491,11 +15700,11 @@ function Column({
       );
     }
     if (entry.id === "atwork") {
-      if (wide) return /* @__PURE__ */ import_react19.default.createElement(import_react19.default.Fragment, { key: "atwork" }, workSection);
-      return /* @__PURE__ */ import_react19.default.createElement("button", { key: "atwork", type: "button", className: "hxc-row", "aria-label": "At work", title: "At work", onClick: () => expandSidebar?.() }, /* @__PURE__ */ import_react19.default.createElement("span", { className: "hxc-row-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react19.default.createElement(Icon, { name: entry.icon, size: 18 })));
+      if (wide) return /* @__PURE__ */ import_react20.default.createElement(import_react20.default.Fragment, { key: "atwork" }, workSection);
+      return /* @__PURE__ */ import_react20.default.createElement("button", { key: "atwork", type: "button", className: "hxc-row", "aria-label": "At work", title: "At work", onClick: () => expandSidebar?.() }, /* @__PURE__ */ import_react20.default.createElement("span", { className: "hxc-row-icon", "aria-hidden": "true" }, /* @__PURE__ */ import_react20.default.createElement(Icon, { name: entry.icon, size: 18 })));
     }
     const active = section === entry.id;
-    return /* @__PURE__ */ import_react19.default.createElement(
+    return /* @__PURE__ */ import_react20.default.createElement(
       ColumnRow,
       {
         key: entry.id,
@@ -15511,17 +15720,17 @@ function Column({
 }
 function Foot({ wide, useTheme, setScheme, openYou }) {
   useApp();
-  (0, import_react19.useEffect)(() => {
+  (0, import_react20.useEffect)(() => {
     appStore.ensure().catch(() => {
     });
   }, []);
   const scheme = schemeOf(useTheme);
   const first2 = person?.first ?? "You";
-  return /* @__PURE__ */ import_react19.default.createElement("div", { className: `hxc-foot${wide === false ? " rail" : ""}` }, /* @__PURE__ */ import_react19.default.createElement(ColumnStyle, null), /* @__PURE__ */ import_react19.default.createElement("button", { type: "button", className: "hxc-person", onClick: () => openYou?.(), title: "You" }, /* @__PURE__ */ import_react19.default.createElement("span", { className: "hxc-avatar", "aria-hidden": "true" }, String(first2)[0]), wide === false ? null : /* @__PURE__ */ import_react19.default.createElement("span", { className: "hxc-person-name" }, first2)), wide === false ? null : /* @__PURE__ */ import_react19.default.createElement("button", { type: "button", className: "hxc-theme", onClick: () => setScheme?.(scheme === "dark" ? "light" : "dark"), "aria-label": scheme === "dark" ? "Light theme" : "Dark theme", title: "Light or dark" }, /* @__PURE__ */ import_react19.default.createElement(Icon, { name: scheme === "dark" ? "sun" : "moon", size: 16 })));
+  return /* @__PURE__ */ import_react20.default.createElement("div", { className: `hxc-foot${wide === false ? " rail" : ""}` }, /* @__PURE__ */ import_react20.default.createElement(ColumnStyle, null), /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", className: "hxc-person", onClick: () => openYou?.(), title: "You" }, /* @__PURE__ */ import_react20.default.createElement("span", { className: "hxc-avatar", "aria-hidden": "true" }, String(first2)[0]), wide === false ? null : /* @__PURE__ */ import_react20.default.createElement("span", { className: "hxc-person-name" }, first2)), wide === false ? null : /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", className: "hxc-theme", onClick: () => setScheme?.(scheme === "dark" ? "light" : "dark"), "aria-label": scheme === "dark" ? "Light theme" : "Dark theme", title: "Light or dark" }, /* @__PURE__ */ import_react20.default.createElement(Icon, { name: scheme === "dark" ? "sun" : "moon", size: 16 })));
 }
 
 // app/entry.jsx
-var inject = ["slots", "layout", "locale", "theme"];
+var inject = ["slots", "layout", "locale", "theme", "uiConversation"];
 var NS = "haxjobs";
 var SEARCH2 = placeById("search");
 var OURS = -10;
@@ -15644,7 +15853,7 @@ function apply(ctx, config = {}) {
   }, HaxApp)));
   for (const place of PLACES) {
     if (place.id === SEARCH2.id) continue;
-    const Panel = (props) => /* @__PURE__ */ import_react20.default.createElement(PlacePanel, { ...props, place });
+    const Panel = (props) => /* @__PURE__ */ import_react21.default.createElement(PlacePanel, { ...props, place });
     Panel.displayName = `Place(${place.id})`;
     ctx.effect(() => ctx.slots.inject("main", () => ctx.slots.register({
       name: "main",
@@ -15663,6 +15872,11 @@ function apply(ctx, config = {}) {
     priority: OURS,
     inject: () => ({ select })
   }, ConversationForYou)));
+  ctx.effect(() => ctx.uiConversation.events.register(morningDefinition));
+  ctx.effect(() => ctx.slots.inject("conversation.chat.node", () => ctx.slots.register({
+    name: "conversation.chat.node",
+    key: MORNING_KIND
+  }, MorningNode)));
   ctx.effect(() => ctx.slots.inject("sidebar.brand.mark", () => ctx.slots.register({ name: "sidebar.brand.mark", priority: OURS }, BrandMark)));
   ctx.effect(() => ctx.slots.inject("sidebar.brand.name", () => ctx.slots.register({ name: "sidebar.brand.name", priority: OURS }, BrandName)));
   ctx.effect(() => ctx.slots.inject("sidebar.settings", () => ctx.slots.register({
@@ -15712,7 +15926,11 @@ var shape = {
   savePopped,
   markPopped,
   urgentPopup,
-  popupOnce
+  popupOnce,
+  morningDefinition,
+  shapeMorning,
+  MORNING_KIND,
+  MORNING_EVENT
 };
 var entry_default = { inject, apply, shape };
 

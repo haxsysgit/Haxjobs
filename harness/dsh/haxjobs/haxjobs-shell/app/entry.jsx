@@ -2,6 +2,7 @@ import React from 'react'
 import { AppRoot } from './AppRoot.jsx'
 import { HaxApp } from './HaxApp.jsx'
 import { PlacePanel, ConversationForYou } from './Place.jsx'
+import { MorningNode } from './Morning.jsx'
 import { Column, BrandMark, BrandName, Foot } from './column.jsx'
 import { COLUMN, PLACES, placeById, ownerOf, forYouCount, runningCount, columnSectionOf, placeSubnav } from './places.js'
 import { atWorkGroups, atWorkRows, shownWorkRows, workStatus, workLabel, workTaskOf, createLeadTalk, AT_WORK_LIMIT, AT_WORK_GROUPS } from './atwork.js'
@@ -10,8 +11,9 @@ import { threadItems, sendWords } from './thread.js'
 import { chatRows, appWorkspace, mainViewSession } from './sessions.js'
 import { fill, mailStatus, mailConnected, mailNeedsReconnect, setupScreens, setupTarget } from './data.js'
 import { shapeForyou, compareNeeds, compareUpdates, parseQuestionId, unseenIds, isPrefixReply, goPath, loadFolds, saveFolds, loadPopped, savePopped, markPopped, urgentPopup, popupOnce } from './foryou.js'
+import { morningDefinition, shapeMorning, MORNING_KIND, MORNING_EVENT } from './morning.js'
 
-export const inject = ['slots', 'layout', 'locale', 'theme']
+export const inject = ['slots', 'layout', 'locale', 'theme', 'uiConversation']
 const NS = 'haxjobs'
 const SEARCH = placeById('search')
 /** Our occupants outrank DSH's own in the single seats and the chat panel (a lower priority renders). */
@@ -154,6 +156,13 @@ export function apply(ctx, config = {}) {
     name: 'conversation.header.leading', priority: OURS,
     inject: () => ({ select }),
   }, ConversationForYou)))
+  // Plan 032 S3: the morning is one log-only event (`haxjobs/morning { id }`) and one keyed chat row that draws it from
+  // GET /haxjobs/read?q=morning, never from event state. The definition and row are registered but dormant while the
+  // host append is gated off (DSH 0.3.0-rc.1 cannot reopen a session with the event; see haxjobs-on-dsh.md).
+  ctx.effect(() => ctx.uiConversation.events.register(morningDefinition))
+  ctx.effect(() => ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({
+    name: 'conversation.chat.node', key: MORNING_KIND,
+  }, MorningNode)))
   ctx.effect(() => ctx.slots.inject('sidebar.brand.mark', () => ctx.slots.register({ name: 'sidebar.brand.mark', priority: OURS }, BrandMark)))
   ctx.effect(() => ctx.slots.inject('sidebar.brand.name', () => ctx.slots.register({ name: 'sidebar.brand.name', priority: OURS }, BrandName)))
   ctx.effect(() => ctx.slots.inject('sidebar.settings', () => ctx.slots.register({
@@ -167,5 +176,6 @@ export const shape = {
   PLACES, COLUMN, ownerOf, forYouCount, runningCount, columnSectionOf, placeSubnav,
   atWorkGroups, atWorkRows, shownWorkRows, workStatus, workLabel, workTaskOf, createLeadTalk, AT_WORK_LIMIT, AT_WORK_GROUPS,
   shapeForyou, compareNeeds, compareUpdates, parseQuestionId, unseenIds, isPrefixReply, goPath, loadFolds, saveFolds, loadPopped, savePopped, markPopped, urgentPopup, popupOnce,
+  morningDefinition, shapeMorning, MORNING_KIND, MORNING_EVENT,
 }
 export default { inject, apply, shape }
