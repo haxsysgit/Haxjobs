@@ -56,6 +56,7 @@
 .hx-card-title:not(:disabled):hover span:first-child { color: var(--blue-text); }
 .hx-receipt { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin: 6px -10px; font-size: 14px; color: var(--ink-2); border-radius: 10px; }
 .hx-receipt svg { color: var(--blue); }
+.hx-card-error { margin: 10px 0 0; font-size: 13px; color: var(--bad, #c0392b); }
 
 .hx-composer { flex: none; display: flex; align-items: center; gap: 8px; margin: 0 max(16px, calc((100% - 700px) / 2)) 18px; padding: 8px 8px 8px 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); box-shadow: var(--shadow); }
 .hx-composer input { flex: 1; border: 0; background: none; color: var(--ink); font: inherit; outline: none; padding: 8px 0; }

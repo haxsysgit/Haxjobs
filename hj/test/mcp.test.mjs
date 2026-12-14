@@ -49,7 +49,7 @@ test('initialize and tools/list: the hj tools with schemas (the old ledger names
     assert.ok(r.result.capabilities.tools)
     const t = await s.send('tools/list', {})
     const names = t.result.tools.map((x) => x.name).sort()
-    assert.deepEqual(names, ['agency', 'answer', 'assess_against', 'assess_class', 'assess_commit', 'assess_evidence', 'assess_facts', 'assess_form', 'assess_gates', 'assess_legitimacy', 'assess_override', 'assess_review', 'assess_score', 'assess_second', 'assess_source', 'assess_status', 'bank_add', 'bank_seen', 'bank_set', 'brief', 'contact_add', 'contact_due', 'contact_route', 'contact_show', 'contact_stage', 'cv_edit', 'document_add', 'document_list', 'document_text', 'draft_commit', 'draft_company', 'draft_plan', 'draft_read', 'draft_write', 'fill_record', 'handoff', 'hold_lift', 'hold_list', 'hold_set', 'lint', 'log_entry', 'mail_apply', 'mail_decide', 'mail_live', 'mail_propose', 'mail_review', 'map_check', 'map_where', 'model_add', 'model_audit', 'model_check', 'model_find', 'model_get', 'model_lease', 'model_merge', 'model_migrate', 'model_names', 'model_names_write', 'model_rename', 'model_set', 'model_status', 'modelling_agree', 'modelling_check', 'modelling_due', 'modelling_merge', 'modelling_plan', 'modelling_set', 'modelling_show', 'next', 'onboard_ask', 'onboard_finish', 'onboard_gaps', 'onboard_note', 'onboard_notes', 'onboard_positioning', 'onboard_set', 'onboard_view', 'op_list', 'op_run', 'pack', 'pack_commit', 'pack_cv', 'pack_reword', 'pack_tailor', 'posting_gates', 'posting_save', 'profile_add', 'profile_cut', 'profile_gate', 'profile_gates', 'profile_list', 'profile_route', 'refill_plan', 'review_check', 'review_record', 'save_role', 'saved_list', 'scripts', 'site_find', 'site_set', 'source_check', 'source_posting', 'surface_check', 'surface_due', 'timeline_add', 'timeline_check', 'timeline_status', 'unsave_role'])
+    assert.deepEqual(names, ['agency', 'answer', 'assess_against', 'assess_class', 'assess_commit', 'assess_evidence', 'assess_facts', 'assess_form', 'assess_gates', 'assess_legitimacy', 'assess_override', 'assess_review', 'assess_score', 'assess_second', 'assess_source', 'assess_status', 'bank_add', 'bank_seen', 'bank_set', 'brief', 'contact_add', 'contact_due', 'contact_route', 'contact_show', 'contact_stage', 'cv_edit', 'document_add', 'document_list', 'document_text', 'draft_commit', 'draft_company', 'draft_plan', 'draft_read', 'draft_write', 'fill_record', 'handoff', 'hold_lift', 'hold_list', 'hold_set', 'lint', 'log_entry', 'mail_apply', 'mail_attachment', 'mail_decide', 'mail_draft', 'mail_file', 'mail_label_create', 'mail_labels', 'mail_live', 'mail_message', 'mail_notify', 'mail_propose', 'mail_review', 'mail_search', 'mail_thread', 'map_check', 'map_where', 'model_add', 'model_audit', 'model_check', 'model_find', 'model_get', 'model_lease', 'model_merge', 'model_migrate', 'model_names', 'model_names_write', 'model_rename', 'model_set', 'model_status', 'modelling_agree', 'modelling_check', 'modelling_due', 'modelling_merge', 'modelling_plan', 'modelling_set', 'modelling_show', 'next', 'onboard_ask', 'onboard_finish', 'onboard_gaps', 'onboard_note', 'onboard_notes', 'onboard_positioning', 'onboard_set', 'onboard_view', 'op_list', 'op_run', 'pack', 'pack_commit', 'pack_cv', 'pack_reword', 'pack_tailor', 'posting_gates', 'posting_save', 'profile_add', 'profile_cut', 'profile_gate', 'profile_gates', 'profile_list', 'profile_route', 'refill_plan', 'review_check', 'review_record', 'save_role', 'saved_list', 'scripts', 'site_find', 'site_set', 'source_check', 'source_posting', 'surface_check', 'surface_due', 'timeline_add', 'timeline_check', 'timeline_status', 'unsave_role'])
     for (const x of t.result.tools) { assert.equal(x.inputSchema.type, 'object'); assert.ok(x.description.length > 20) }
     assert.deepEqual((await s.send('ping', {})).result, {})
     assert.deepEqual(s.stray, []) // nothing but JSON-RPC on stdout
@@ -345,5 +345,52 @@ test('op_run: an instant op writes and is logged with its caller; a task op retu
     assert.match(readFileSync(join(root, 'worklog', `${day}.md`), 'utf8'), /tool write: op_run[\s\S]*operation not_for_me/)
     const bad = await call(s, 'op_run', { name: 'send_it', app_id: '2026-12-05-acme-analyst', by: 'agent', model: 'm' })
     assert.equal(bad.result.isError, true)
+  } finally { s.stop(); rmSync(root, { recursive: true, force: true }) }
+})
+
+// Plan 011.5 M0/M1: the new mail_* tools over MCP, served by the fixture stub provider; reads are safe, writes are
+// refused before any provider mutation until their switch is on, and a switched-on write records itself.
+test('011.5: mail_* MCP tools read the stub inbox, keep writes off by default, and file once switched on', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'hj-mcp-mail-'))
+  writePerson(root)
+  const mailDir = join(root, 'campaign', 'mail')
+  mkdirSync(mailDir, { recursive: true })
+  writeFileSync(join(mailDir, 'accounts.json'), JSON.stringify([{ label: 'apply', user: 'ada@example.test', provider: 'stub', mailboxes: ['INBOX'] }]))
+  const s = start({ HJ_ROOT: root })
+  try {
+    await init(s)
+    const labels = body(await call(s, 'mail_labels'))
+    assert.ok(labels.labels.some((l) => l.name === 'INBOX'))
+    const found = body(await call(s, 'mail_search', { q: 'Acme' }))
+    assert.ok(found.threads.some((t) => t.id === 't-acme-ai-engineer'))
+    const thread = body(await call(s, 'mail_thread', { thread_id: 't-acme-ai-engineer' }))
+    assert.equal(thread.thread.messages.length, 4)
+    const msg = body(await call(s, 'mail_message', { message_id: 'msg-helio-task' }))
+    assert.match(msg.message.text, /assessment/i)
+    const att = body(await call(s, 'mail_attachment', { message_id: 'msg-helio-task', attachment_id: 'att-helio-1' }))
+    assert.ok(existsSync(att.path), 'the attachment is saved locally')
+    // All write tools default off: refused before any provider call, and no Gmail mutation can happen.
+    for (const [name, args] of [
+      ['mail_file', { thread_id: 't-acme-ai-engineer', add_labels: ['HaxJobs/Applied'] }],
+      ['mail_label_create', { name: 'HaxJobs/New' }],
+      ['mail_draft', { to: 'ada@example.test', body: 'A draft' }],
+      ['mail_notify', { kind: 'morning' }],
+    ]) {
+      const r = await call(s, name, args)
+      assert.equal(r.result.isError, true, name)
+      assert.match(r.result.content[0].text, /switch is off/, name)
+    }
+    // Turn on filing only: mail_file works and logs itself, while drafts and notify stay refused.
+    writeFileSync(join(mailDir, 'switches.json'), JSON.stringify({ filing: 'on' }))
+    const filed = body(await call(s, 'mail_file', { thread_id: 't-acme-ai-engineer', add_labels: ['HaxJobs/Applied'], archive: true }))
+    assert.ok(filed.added.includes('Label_1') || filed.added.some((x) => x === 'Label_1' || String(x).includes('HaxJobs')), JSON.stringify(filed))
+    assert.ok(filed.removed.includes('INBOX'), JSON.stringify(filed))
+    assert.match(readFileSync(join(root, 'worklog', `${new Date().toISOString().slice(0, 10)}.md`), 'utf8'), /tool write: mail_file/)
+    const draftOff = await call(s, 'mail_draft', { to: 'ada@example.test', body: 'A draft' })
+    assert.equal(draftOff.result.isError, true)
+    assert.match(draftOff.result.content[0].text, /switch is off/)
+    const notifyOff = await call(s, 'mail_notify', { kind: 'morning' })
+    assert.equal(notifyOff.result.isError, true)
+    assert.match(notifyOff.result.content[0].text, /switch is off/)
   } finally { s.stop(); rmSync(root, { recursive: true, force: true }) }
 })

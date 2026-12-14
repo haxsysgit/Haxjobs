@@ -1,6 +1,6 @@
 // Plan 029: the threads the prototype draws, built from the live reads (../data.js). The static copy in the design
 // prototype is replaced by this module; the markup and the motion are the prototype's.
-import { person, decisions, roles, people, lines, lineOf } from '../data.js'
+import { person, decisions, roles, people, lines, lineOf, mail, mailNeedsReconnect } from '../data.js'
 
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const firstSentence = (s = '') => (String(s).split(/(?<=\.)\s/)[0] ?? '').replace(/\.\.\.$/, '.')
@@ -10,11 +10,27 @@ const yourTurn = () => decisions.filter((d) => !/go ahead/i.test(d.kind))
 const roleRows = (list) => list.map((r) => ({ id: r.app_id, title: r.company, sub: r.role, quiet: r.verdict === 'SKIP', to: `/t/${r.app_id}` }))
 const lineName = (r) => lines.find((l) => l.id === (r.profile ?? lineOf(r.role)))?.name ?? ''
 
+/** Plan 011.5: a calm card in Today when a Gmail sign-in has run out, with one action that opens Google sign-in again. */
+const mailReconnectCard = () => (mailNeedsReconnect(mail) ? {
+  kind: 'card',
+  id: 'mail-reconnect',
+  label: 'Your email',
+  title: 'Reconnect your email',
+  sub: 'Your Google sign-in has expired. Sign in again so Hax can keep reading replies and job alerts.',
+  when: 'When you can',
+  answers: ['Reconnect', 'Not now'],
+  choices: [{ label: 'Reconnect', op: { name: 'mail_connect' } }, { label: 'Not now' }],
+  why: 'Google sign-in lasts about a week while HaxJobs is in testing.',
+} : null)
+
 /** Today: Hax's line and, under it, what is waiting for the person. The live thread adds Hax's own words. */
 function todayItems() {
+  const mailCard = mailReconnectCard()
+  const total = decisions.length + (mailCard ? 1 : 0)
   return [
-    { kind: 'say', text: decisions.length ? `${person.first}, ${decisions.length} ${decisions.length === 1 ? 'thing needs' : 'things need'} you.` : `${person.first}, nothing needs you right now.` },
+    { kind: 'say', text: total ? `${person.first}, ${total} ${total === 1 ? 'thing needs' : 'things need'} you.` : `${person.first}, nothing needs you right now.` },
     { kind: 'time', text: 'Today' },
+    ...(mailCard ? [mailCard] : []),
     ...goAhead().map((d) => {
       const r = roles.find((x) => x.app_id === d.app_id)
       const p = r?.posting ?? {}

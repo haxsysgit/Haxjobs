@@ -90,3 +90,107 @@ test('the app bundle carries no second React and uses DSH for React', () => {
   assert.ok(SRC.includes("require('react')") || SRC.includes('require("react")'))
   assert.ok(!/node_modules\/react\/index\.js/.test(SRC))
 })
+
+// ---- Plan 011.5: Connect your email, the reconnect prompt, and the You settings place ----
+
+test('011.5: the bundled app reads the mail status and tells connected, lapsed and pending apart', () => {
+  const shape = loadClient().shape
+  shape.fill({ mail: { gmail_client_ready: true, accounts: [{ label: 'apply', provider: 'gmail', connected: true, needs_reconnect: false, password_set: false }] } })
+  assert.equal(shape.mailStatus(), 'connected')
+  assert.equal(shape.mailConnected(), true)
+  assert.equal(shape.mailNeedsReconnect(), false)
+  shape.fill({ mail: { gmail_client_ready: true, accounts: [{ label: 'apply', provider: 'gmail', connected: false, needs_reconnect: true, reconnect_reason: 'sign-in expired' }] } })
+  assert.equal(shape.mailStatus(), 'needs_reconnect')
+  assert.equal(shape.mailNeedsReconnect(), true)
+  assert.equal(shape.mailConnected(), false)
+  shape.fill({ mail: { gmail_client_ready: false, accounts: [] } })
+  assert.equal(shape.mailStatus(), 'pending')
+  shape.fill({ mail: { gmail_client_ready: true, accounts: [{ label: 'inbox', provider: 'imap', password_set: true }] } })
+  assert.equal(shape.mailStatus(), 'connected', 'an existing app-password inbox still counts as connected')
+  shape.fill({})
+  assert.equal(shape.mailStatus(), 'none')
+})
+
+test('011.5: the first-run flow puts the email step after the review and before the last confirmation, and skips it once done', () => {
+  const { setupScreens, setupTarget } = loadClient().shape
+  const path = { qs: [{ key: 'travel' }, { key: 'night', when: { key: 'travel', equals: ['no'] } }] }
+  const screens = setupScreens(path, { travel: 'yes' })
+  assert.equal(screens[screens.indexOf('understood') + 1], 'email')
+  assert.equal(screens[screens.indexOf('email') + 1], 'may')
+  assert.ok(!screens.includes('night'), 'a question whose condition fails stays out, exactly as before')
+  assert.equal(setupTarget(screens, 'may', false), screens.indexOf('email'), 'the pack next is may, so land on email until it is done')
+  assert.equal(setupTarget(screens, 'may', true), screens.indexOf('may'))
+  assert.equal(setupTarget(screens, 'done', false), screens.indexOf('done'), 'the email step never hijacks an earlier answer')
+  assert.equal(setupTarget(screens, 'want', false), screens.indexOf('want'))
+})
+
+test('011.5: Today shows a calm reconnect card with a Reconnect op only while the mail read needs it', async () => {
+  const mod = await import('../haxjobs-shell/app/data.js')
+  const { today } = await import('../haxjobs-shell/app/proto/threads.js')
+  mod.fill({
+    mail: { gmail_client_ready: true, accounts: [{ label: 'apply', provider: 'gmail', connected: false, needs_reconnect: true }] },
+    today: { consultations: [] },
+    next: { steps: [] },
+  })
+  const card = today.items.find((it) => it.id === 'mail-reconnect')
+  assert.ok(card, 'the reconnect card is in Today')
+  assert.equal(card.kind, 'card')
+  assert.equal(card.label, 'Your email')
+  assert.equal(card.title, 'Reconnect your email')
+  assert.match(card.sub, /sign-in has expired/)
+  assert.deepEqual(card.answers, ['Reconnect', 'Not now'])
+  assert.deepEqual(plain(card.choices), [{ label: 'Reconnect', op: { name: 'mail_connect' } }, { label: 'Not now' }])
+  assert.match(today.items[0].text, /1 thing needs you/)
+  mod.fill({ mail: { gmail_client_ready: true, accounts: [{ label: 'apply', provider: 'gmail', connected: true, needs_reconnect: false }] }, today: { consultations: [] }, next: { steps: [] } })
+  assert.equal(today.items.find((it) => it.id === 'mail-reconnect'), undefined)
+  assert.match(today.items[0].text, /nothing needs you right now/)
+})
+
+test('011.5: the first run has a skippable Connect your email step that calls mail_connect and copes with pending or failure', () => {
+  const source = (f) => readFileSync(join(DIR, 'app', f), 'utf8')
+  const welcome = source('Welcome.jsx')
+  const app = source('HaxApp.jsx')
+  const live = source('live.js')
+  const threads = source(join('proto', 'threads.js'))
+  const you = source(join('proto', 'YouPage.jsx'))
+  const thread = source(join('proto', 'Thread.jsx'))
+  const liveThread = source('LiveThread.jsx')
+  const data = source('data.js')
+  // First run: the step is in the flow, reachable, skippable, calm and calls the op.
+  assert.match(welcome, /function EmailStep/)
+  assert.match(welcome, /setupScreens\(path, a\)/)
+  assert.match(welcome, /setupTarget\(screens, next, emailFinished\)/)
+  assert.match(data, /'understood', 'email', 'may'/)
+  assert.match(welcome, /<h1>Connect your email<\/h1>/)
+  assert.match(welcome, /Connect with Google/)
+  assert.match(welcome, /Waiting for Google…/)
+  assert.match(welcome, /Email setup is not ready on this computer yet/)
+  assert.match(welcome, /That did not finish/)
+  assert.match(welcome, /connect later in You, under Notifications/)
+  assert.match(welcome, /onMailConnect/)
+  assert.match(welcome, />Not now</)
+  assert.match(welcome, /Your email is connected/)
+  assert.ok(!welcome.includes('—'), 'no em dashes in the first-run copy')
+  // The app passes the mail read and the connect handler into the first run.
+  assert.match(app, /mail=\{data\?\.mail \?\? null\}/)
+  assert.match(app, /onMailConnect=\{connectMail\}/)
+  assert.match(app, /op\(\{ op: 'mail_connect' \}\)/)
+  assert.match(app, /loadMail\(\)/)
+  assert.match(app, /onRefresh=\{reload\}/)
+  assert.match(live, /read\('mail'\)/)
+  assert.match(live, /export async function loadMail/)
+  // Today: the reconnect card carries a Reconnect choice whose op is mail_connect; the card can run it.
+  assert.match(threads, /Reconnect your email/)
+  assert.match(threads, /op: \{ name: 'mail_connect' \}/)
+  assert.match(thread, /it\.choices \?\? it\.answers/)
+  assert.match(liveThread, /answer\?\.op\?\.name/)
+  // You: the Notifications section carries email status and actions after setup was skipped.
+  assert.match(you, /function EmailConnection/)
+  assert.match(you, /<H>Email<\/H>/)
+  assert.match(you, /mail_connect/)
+  assert.match(you, /mail_disconnect/)
+  assert.match(you, /Reconnect/)
+  assert.match(you, /Connect email/)
+  assert.match(you, /Disconnect/)
+  assert.ok(!you.includes('—'), 'no em dashes in the You copy')
+})

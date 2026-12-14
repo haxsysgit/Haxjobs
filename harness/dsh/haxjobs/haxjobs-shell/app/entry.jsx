@@ -3,7 +3,7 @@ import { AppRoot } from './AppRoot.jsx'
 import { HaxApp } from './HaxApp.jsx'
 import { threadItems, sendWords } from './thread.js'
 import { chatRows, appWorkspace } from './sessions.js'
-import { fill } from './data.js'
+import { fill, mailStatus, mailConnected, mailNeedsReconnect, setupScreens, setupTarget } from './data.js'
 
 export const inject = ['slots', 'layout', 'locale']
 const NS = 'haxjobs'
@@ -117,5 +117,5 @@ export function apply(ctx, config = {}) {
   setTimeout(open, 0)
 }
 
-export const shape = { threadItems, sendWords, chatRows, appWorkspace, fill }
+export const shape = { threadItems, sendWords, chatRows, appWorkspace, fill, mailStatus, mailConnected, mailNeedsReconnect, setupScreens, setupTarget }
 export default { inject, apply, shape }

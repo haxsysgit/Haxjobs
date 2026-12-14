@@ -404,6 +404,30 @@ export const OPS = Object.freeze({
       prompt: interviewBrief(root, r, paths(root).person?.full_name),
     }),
   },
+  mail_connect: {
+    label: 'Connect your email', kind: 'instant', needs: [],
+    does: 'Opens Google sign-in in the person\'s browser (desktop app OAuth, loopback + PKCE) and stores one Gmail token record in the person\'s secrets folder. The token never reaches Hax or the app; only hj reads it. Re-consents with the cumulative scope set when a switch needs more.',
+    plan: () => ({ says: 'Connect your email' }),
+    run: async (root, _r, a, w) => {
+      if (w.dryRun) return { said: 'Would connect your email', dry_run: true }
+      const { connectMailAccount, scopesFor } = await import('./mail/auth.mjs')
+      const { mailSwitches } = await import('./mail/switches.mjs')
+      // No incremental authorization for installed apps: ask for the cumulative set of the switches that are on.
+      const out = await connectMailAccount(root, { label: a.label ?? 'apply', scopes: scopesFor(mailSwitches(root)) })
+      return { said: `Connected ${out.label}`, label: out.label, scopes: out.scopes, connected: true, file: 'campaign/mail/accounts.json' }
+    },
+  },
+  mail_disconnect: {
+    label: 'Disconnect your email', kind: 'instant', needs: [],
+    does: 'Revokes the Gmail sign-in with Google, deletes its token record from the person\'s secrets folder and removes the Gmail account entry. Nothing in the mailbox is changed.',
+    plan: () => ({ says: 'Disconnect your email' }),
+    run: async (root, _r, a, w) => {
+      if (w.dryRun) return { said: 'Would disconnect your email', dry_run: true }
+      const { disconnectMailAccount } = await import('./mail/auth.mjs')
+      const out = await disconnectMailAccount(root, { label: a.label ?? 'apply' })
+      return { said: `Disconnected ${out.label}`, label: out.label, revoked: out.revoked, removed: out.removed, file: 'campaign/mail/accounts.json' }
+    },
+  },
 })
 
 /** Every operation, for a tool description, a list or the app. */
@@ -443,5 +467,6 @@ export function runOp(root, name, args = {}, { by, model, dryRun = false, now = 
   if (typeof model !== 'string' || !model.trim()) throw new Error('hj op: model is required (the caller, for example haxjobs-app)')
   const r = (o.needs ?? []).includes('app_id') ? roleOf(root, args.app_id, now) : null
   const out = o.run(root, r, args, { by, model, dryRun, now })
-  return { op: name, kind: 'instant', ...(r ? { app_id: r.app_id } : {}), ...out, ...(o.undo ? { undo: o.undo } : {}), dry_run: dryRun, wrote: !dryRun }
+  const finish = (value) => ({ op: name, kind: 'instant', ...(r ? { app_id: r.app_id } : {}), ...value, ...(o.undo ? { undo: o.undo } : {}), dry_run: dryRun, wrote: !dryRun })
+  return out && typeof out.then === 'function' ? out.then(finish) : finish(out)
 }

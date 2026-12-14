@@ -1,42 +1,72 @@
 // Plan 011: the mail commands every harness calls the same way (hj mail ..., and the MCP tools in slice 7).
-// Outputs are counts, labels and dates: no subject, address or text leaves the mail store through them.
+// Outputs are counts, labels and dates: no subject, address, token or text leaves the mail store through them.
+// Plan 011.5: accounts name a provider (imap, gmail or stub); sync and live go through the provider interface.
+import { existsSync as _exists } from 'node:fs'
 import { paths } from '../root.mjs'
-import { loadAccounts, hasSecret, readCursor, listRecords } from './store.mjs'
-import { fetchAccount, imapClient } from './fetch.mjs'
+import { loadAccounts, readCursor, listRecords } from './store.mjs'
+import { imapClient } from './fetch.mjs'
+import { getProvider, accountStatus } from './provider.mjs'
 
-/** Each inbox: its label, whether a password is set, when it was last read, how many records are kept. */
+/**
+ * Each inbox: its label, provider, whether it is connected (and needs a reconnect), when it was last read, how many
+ * records are kept. Counts and labels only: no address, subject, token or client secret leaves this.
+ */
 export function mailAccounts(root) {
-  const dir = paths(root).mail
+  const p = paths(root)
+  const dir = p.mail
   const accounts = loadAccounts(dir)
+  const clientReady = _exists(_join(p.secrets, 'gmail-client.json'))
   return {
     mail_folder: dir,
+    client_ready: clientReady,
+    gmail_client_ready: clientReady,
     accounts: accounts.map((a) => {
       const c = readCursor(dir, a.label)
-      return { label: a.label, host: a.host, mailboxes: a.mailboxes, password_set: hasSecret(dir, a.label), synced_at: c?.synced_at ?? null, records: listRecords(dir, a.label).length }
+      const status = accountStatus(root, a)
+      return {
+        label: a.label,
+        provider: status.provider,
+        host: a.host ?? null,
+        mailboxes: a.mailboxes,
+        password_set: status.password_set,
+        connected: status.connected,
+        needs_reconnect: status.needs_reconnect,
+        reconnect_reason: status.reconnect_reason,
+        client_ready: status.client_ready,
+        synced_at: c?.synced_at ?? null,
+        records: listRecords(dir, a.label).length,
+      }
     }),
-    note: accounts.length ? undefined : 'No accounts yet: the owner writes accounts.json and .secrets.env in the mail folder (Plan 011, slice 3).',
+    note: accounts.length ? undefined : 'No accounts yet: connect your email (hj mail connect or the app), or write accounts.json and .secrets.env in the mail folder (Plan 011).',
   }
 }
 
-/** Reads new mail for one account or all of them. A login failure stops that account at once (no retry). */
-export async function mailSync(root, { account = null, since = null, dryRun = false, makeClient = imapClient } = {}) {
+/**
+ * Reads new mail for one account or all of them, through each account's provider. A login or provider failure stops
+ * that account at once (no retry). `provider` may be a provider object or factory for tests; `providerFactory` is an
+ * alias; `makeClient` stays for IMAP tests. The IMAP path still calls fetchAccount unchanged, through the adapter.
+ */
+export async function mailSync(root, { account = null, since = null, dryRun = false, makeClient = imapClient, provider = null, providerFactory = null, now = new Date() } = {}) {
   const dir = paths(root).mail
   const all = loadAccounts(dir)
   const chosen = account ? all.filter((a) => a.label === account) : all
   if (account && !chosen.length) throw new Error(`mail: no account labelled "${account}" in accounts.json`)
+  const factory = typeof providerFactory === 'function' ? providerFactory : typeof provider === 'function' ? provider : null
   const results = []
   for (const a of chosen) {
     try {
-      results.push(await fetchAccount({ mailDir: dir, account: a, since, dryRun, makeClient }))
+      const mail = factory ? await factory(a, { mailDir: dir }) : provider && typeof provider === 'object' ? provider : await getProvider(root, a, { mailDir: dir, options: { makeClient } })
+      const summary = await mail.listNew({ since, dryRun, now, mailDir: dir })
+      results.push({ account: a.label, provider: a.provider ?? 'imap', ...summary })
     } catch (err) {
-      results.push({ account: a.label, error: String(err.message ?? err).replace(/[\w.+-]+@[\w.-]+/g, '<address>'), stopped: true })
+      results.push({ account: a.label, error: String(err.message ?? err).replace(/[\w.+-]+@[\w.-]+/g, '<address>'), stopped: true, ...(err?.code ? { code: String(err.code) } : {}) })
     }
   }
   return { results }
 }
 
 // ---- Slices 4 to 6: review (recognise and match), decide, propose, apply ----
-import { existsSync as _exists, mkdirSync as _mkdir, readFileSync as _read, writeFileSync as _write } from 'node:fs'
+import { mkdirSync as _mkdir, readFileSync as _read, writeFileSync as _write } from 'node:fs'
 import { join as _join } from 'node:path'
 import { recognise, RULES_VERSION, KINDS } from './recognise.mjs'
 import { applications, match } from './match.mjs'
@@ -201,10 +231,16 @@ export function mailApply(root, file, { only = null } = {}) {
  * the lines that are matched and at least `minConfidence` sure, and leave the rest waiting for the owner's yes. Writes
  * nothing when a read failed or an inbox's unread count moved, because then the run cannot be trusted.
  */
-export async function mailLive(root, { model, minConfidence = 0.8, makeClient = imapClient, now = new Date() } = {}) {
+export async function mailLive(root, { model, minConfidence = 0.8, makeClient = imapClient, now = new Date(), provider = null, providerFactory = null } = {}) {
   if (!model) throw new Error('mail: live needs the agent model id (--model)')
-  const sync = await mailSync(root, { makeClient })
-  const reads = sync.results.map((x) => ({ account: x.account, error: x.error ?? null, new_records: x.new_records ?? 0, unread_unchanged: x.mailboxes ? x.mailboxes.every((m) => m.unread_unchanged !== false) : null }))
+  const sync = await mailSync(root, { makeClient, provider, providerFactory, now })
+  const reads = sync.results.map((x) => {
+    // A provider that does not measure the unread count (Gmail's read-only API) reports null: not unchanged, unknown.
+    const unread = !x.mailboxes ? null
+      : x.mailboxes.some((m) => m.unread_unchanged === null) ? null
+        : x.mailboxes.every((m) => m.unread_unchanged !== false)
+    return { account: x.account, error: x.error ?? null, new_records: x.new_records ?? 0, unread_unchanged: unread }
+  })
   const bad = reads.find((x) => x.error || x.unread_unchanged === false)
   if (bad) return { reads, stopped: bad.error ?? `the unread count changed in ${bad.account}: stop and tell the owner`, written: [], refused: [], waiting: null, to_decide: null }
   const review = mailReview(root)
@@ -214,3 +250,7 @@ export async function mailLive(root, { model, minConfidence = 0.8, makeClient = 
   const waiting = mailPropose(root, { model, write: false, now }).events.length
   return { reads, stopped: null, written, refused: applied.refused, waiting, to_decide: review.questions.length }
 }
+
+// The mail_* tools live in tools.mjs; re-exported here so the CLI and MCP server can import every mail command from
+// one place. The read path here stays apart from the notification module.
+export { mailSearch, mailThread, mailMessage, mailAttachment, mailLabels, mailLabelCreate, mailFile, mailDraft } from './tools.mjs'

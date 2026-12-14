@@ -6,12 +6,12 @@ import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { Readable } from 'node:stream'
 import { test } from 'node:test'
-import { READS, ROUTE, PAPERS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, makeCvRoute, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, agentOptionsFrom, parseDocument, makeDocument, DOCUMENT_ROUTE, browserStatusFrom, BROWSER_ROUTE } from '../haxjobs-data/index.js'
+import { READS, ROUTE, PAPERS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, makeCvRoute, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, agentOptionsFrom, parseDocument, makeDocument, DOCUMENT_ROUTE, browserStatusFrom, BROWSER_ROUTE, MAIL_CONNECT_TIMEOUT_MS, opTimeoutMs } from '../haxjobs-data/index.js'
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..')
 
-test('exactly twelve reads (today 2026-12-01, onboarding Plan 021, profile Plan 029, profiles saves holds C2, modelling C4, needs Plan 016), each an hj command ending in --json', () => {
-  assert.deepEqual(Object.keys(READS).sort(), ['brief', 'holds', 'modelling', 'needs', 'next', 'onboarding', 'people', 'profile', 'profiles', 'saves', 'status', 'today'])
+test('exactly thirteen reads (today 2026-12-01, onboarding Plan 021, profile Plan 029, profiles saves holds C2, modelling C4, needs Plan 016, mail Plan 011.5), each an hj command ending in --json', () => {
+  assert.deepEqual(Object.keys(READS).sort(), ['brief', 'holds', 'mail', 'modelling', 'needs', 'next', 'onboarding', 'people', 'profile', 'profiles', 'saves', 'status', 'today'])
   assert.deepEqual(planRead('brief'), ['brief', '--json'])
   assert.deepEqual(planRead('next'), ['next', '--json'])
   assert.deepEqual(planRead('status'), ['timeline', 'status', '--json'])
@@ -23,6 +23,7 @@ test('exactly twelve reads (today 2026-12-01, onboarding Plan 021, profile Plan 
   assert.deepEqual(planRead('holds'), ['hold', 'list', '--json'])
   assert.deepEqual(planRead('needs'), ['onboard', 'needs', '--json'])
   assert.deepEqual(planRead('modelling'), ['modelling', 'show', '--json'])
+  assert.deepEqual(planRead('mail'), ['mail', 'accounts', '--json'])
 })
 
 test('every write command, and anything unknown, is refused by name', () => {
@@ -302,6 +303,100 @@ test('017k: the op route runs an instant op through hj, starts Hax on a task op,
 test('017k: runHj carries hj\'s own refusal back in its words', async () => {
   const exec = async () => { throw Object.assign(new Error('Command failed'), { stderr: 'hj op: 2026-12-05-x is not in the timeline\n' }) }
   await assert.rejects(runHj(['op', 'plan', 'later'], { root: '/r', exec }), (e) => e.status === 422 && /not in the timeline/.test(e.message))
+})
+
+// ---- Plan 011.5: the Gmail connection, through the same read and op routes ----
+
+test('011.5: the mail read and the mail ops are accepted, and mail_connect gets the long sign-in timeout', async () => {
+  assert.deepEqual(planRead('mail'), ['mail', 'accounts', '--json'])
+  assert.deepEqual(parseOp({ op: 'mail_connect' }), { op: 'mail_connect' })
+  assert.deepEqual(parseOp({ op: 'mail_disconnect' }), { op: 'mail_disconnect' })
+  assert.deepEqual(opArgs('plan', { op: 'mail_connect' }), ['op', 'plan', 'mail_connect', '--json'])
+  const run = opArgs('run', { op: 'mail_connect' })
+  assert.deepEqual(run.slice(0, 4), ['op', 'run', 'mail_connect', '--json'])
+  assert.ok(!run.includes('--app'), 'a mail op names no role')
+  assert.deepEqual(run.slice(-6), ['--by', 'owner', '--model', 'haxjobs-app', '--client', 'HaxJobs app'])
+  assert.equal(MAIL_CONNECT_TIMEOUT_MS, 240000)
+  assert.equal(opTimeoutMs('mail_connect'), 240000)
+  assert.equal(opTimeoutMs('mail_disconnect'), 30000)
+  assert.equal(opTimeoutMs('not_for_me'), 30000)
+})
+
+test('011.5: the op route gives mail_connect a longer timeout and leaves every other op at 30s', async () => {
+  const seen = []
+  const exec = async (file, args, opts) => {
+    seen.push({ args, opts })
+    if (args[2] === 'plan') return { stdout: JSON.stringify({ kind: 'instant', says: args[3] }) }
+    return { stdout: JSON.stringify({ said: args[3] === 'mail_connect' ? 'Connected apply' : 'Put Acme, Analyst aside', wrote: true }) }
+  }
+  const handler = makeOp({ port: 3199, hj: (args, opts) => runHj(args, { root: '/r', code: '/code', exec, ...opts }) })
+  const call = async (body) => {
+    const req = Readable.from([Buffer.from(JSON.stringify(body))])
+    req.method = 'POST'
+    req.headers = { host: '127.0.0.1:3199', origin: 'http://127.0.0.1:3199', 'sec-fetch-site': 'same-origin' }
+    let resolve
+    const done = new Promise((r) => { resolve = r })
+    const res = { statusCode: 0, headers: {}, setHeader(k, v) { this.headers[k] = v }, end(text) { this.body = text; resolve() } }
+    await handler(req, res)
+    await done
+    return { status: res.statusCode, body: JSON.parse(res.body) }
+  }
+  const connected = await call({ op: 'mail_connect' })
+  assert.equal(connected.status, 200)
+  assert.deepEqual(connected.body, { ok: true, kind: 'instant', op: 'mail_connect', said: 'Connected apply', undo: null })
+  assert.deepEqual(seen.map((x) => x.args.slice(1, 4)), [['op', 'plan', 'mail_connect'], ['op', 'run', 'mail_connect']])
+  assert.ok(seen.every((x) => x.opts.timeout === 240000), 'the sign-in wait gets 240s')
+  seen.length = 0
+  const aside = await call({ op: 'not_for_me', app_id: '2026-12-05-acme-analyst' })
+  assert.equal(aside.status, 200)
+  assert.ok(!seen.some((x) => x.args.includes('mail_connect')))
+  assert.ok(seen.every((x) => x.opts.timeout === 30000), 'every other op keeps 30s')
+  seen.length = 0
+  const off = await call({ op: 'mail_disconnect' })
+  assert.equal(off.status, 200)
+  assert.ok(seen.every((x) => x.opts.timeout === 30000))
+})
+
+test('011.5: the op route runs mail_connect through the same instant path with no app_id, and reports a failure calmly', async () => {
+  const calls = []
+  const hj = async (args) => {
+    calls.push(args)
+    if (args[1] === 'plan') return { kind: 'instant', says: 'Connect your email' }
+    throw Object.assign(new Error('hj op: mail connect: no Google client config'), { status: 422 })
+  }
+  const handler = makeOp({ port: 3199, hj })
+  const call = async (body) => {
+    const req = Readable.from([Buffer.from(JSON.stringify(body))])
+    req.method = 'POST'
+    req.headers = { host: '127.0.0.1:3199', origin: 'http://127.0.0.1:3199', 'sec-fetch-site': 'same-origin' }
+    let resolve
+    const done = new Promise((r) => { resolve = r })
+    const res = { statusCode: 0, headers: {}, setHeader(k, v) { this.headers[k] = v }, end(text) { this.body = text; resolve() } }
+    await handler(req, res)
+    await done
+    return { status: res.statusCode, body: JSON.parse(res.body) }
+  }
+  const out = await call({ op: 'mail_connect' })
+  assert.equal(out.status, 422)
+  assert.equal(out.body.ok, false)
+  assert.match(out.body.error, /no Google client config/)
+  assert.deepEqual(calls.map((a) => a[1]), ['plan', 'run'])
+  assert.deepEqual(calls[0], ['op', 'plan', 'mail_connect', '--json'])
+  assert.ok(!calls.some((a) => a.includes('--app')))
+})
+
+test('011.5: the mail read answers from a fresh person folder, with the client flag and no accounts', async () => {
+  const { initPerson } = await import(join(import.meta.dirname, '..', '..', '..', '..', 'hj', 'lib', 'init.mjs'))
+  const home = mkdtempSync(join(tmpdir(), 'hj-read-mail-'))
+  try {
+    const person = initPerson('Ada Example', { home })
+    const out = await runRead('mail', { root: person.dir, code: ROOT })
+    assert.equal(out.gmail_client_ready, false)
+    assert.equal(out.client_ready, false)
+    assert.deepEqual(out.accounts, [])
+  } finally {
+    rmSync(home, { recursive: true, force: true })
+  }
 })
 
 test('017k: a chat the app starts gets the model DSH gives its own chats, the title it asks for, and the app\'s permission', async () => {

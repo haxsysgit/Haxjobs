@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion, useMotionValue, useTransform, animate } from 'framer-motion'
 import { HaxMark } from './proto/HaxMark.jsx'
 import { Icon } from './proto/Icon.jsx'
-import { lines as liveLines, lineOf } from './data.js'
+import { lines as liveLines, lineOf, mailConnected, setupScreens, setupTarget } from './data.js'
 
 // Plan 029: the prototype's setup, from the same cards and the same CSS. The questions come from the pack's one table
 // (hj/lib/onboard-paths.json, through GET /haxjobs/read?q=onboarding), every answer is the onboard_answer op, and a
@@ -15,7 +15,7 @@ const firstChoices = () => { try { return JSON.parse(globalThis.localStorage?.ge
 const keepChoice = (appId, how) => { try { const all = firstChoices(); all[appId] = { how, at: new Date().toISOString() }; globalThis.localStorage?.setItem(FIRST_KEY, JSON.stringify(all)) } catch {} }
 const answersOf = (view) => Object.fromEntries(Object.entries(view?.answers ?? {}).map(([k, v]) => [k, v && typeof v === 'object' && 'value' in v ? v.value : v]))
 
-export function Welcome({ view, onAnswer, onFinish, onSkip, busy, error, theme = 'dark', onUpload, onStartRead }) {
+export function Welcome({ view, onAnswer, onFinish, onSkip, busy, error, theme = 'dark', onUpload, onStartRead, mail = null, onMailConnect }) {
   const flow = (view && view.flow) || {}
   const panels = flow.questions ?? []
   const PATHS = (flow.paths ?? []).map((p) => ({ id: p.id, title: p.title, note: p.note, first: p.first ?? [], qs: p.questions ?? [] }))
@@ -23,11 +23,10 @@ export function Welcome({ view, onAnswer, onFinish, onSkip, busy, error, theme =
   const [a, setA] = useState(() => answersOf(view))
   const [step, setStep] = useState(0)
   const [dir, setDir] = useState(1)
+  const [emailDone, setEmailDone] = useState(false)
+  const emailFinished = emailDone || mailConnected(mail)
   const path = PATHS.find((p) => p.id === a.path)
-  const screens = useMemo(() => {
-    const qs = (path?.qs ?? []).filter((q) => !q.when || (q.when.equals ?? []).includes(a[q.when.key]))
-    return ['hello', 'path', 'name', 'where', 'rtw', ...qs.map((q) => q.key), 'done', 'want', 'when', 'doors', 'understood', 'may']
-  }, [path, a])
+  const screens = useMemo(() => setupScreens(path, a), [path, a])
   const at = Math.min(step, screens.length - 1)
   const s = screens[at]
   const pct = Math.round((at / (screens.length - 1)) * 100)
@@ -41,10 +40,12 @@ export function Welcome({ view, onAnswer, onFinish, onSkip, busy, error, theme =
   useEffect(() => {
     const fromView = answersOf(view)
     const chosen = PATHS.find((p) => p.id === fromView.path)
-    const qs = (chosen?.qs ?? []).filter((q) => !q.when || (q.when.equals ?? []).includes(fromView[q.when.key]))
-    const list = ['hello', 'path', 'name', 'where', 'rtw', ...qs.map((q) => q.key), 'done', 'want', 'when', 'doors', 'understood', 'may']
+    const list = setupScreens(chosen, fromView)
     const next = view?.next ? list.indexOf(view.next) : -1
-    if (next >= 0) setStep(next)
+    // Plan 011.5: the email step sits between "Here's what I understood." and "I'll ask before I do anything."; the
+    // pack's next screen is still `may`, so land on email while the inbox is not connected yet.
+    if (view?.next === 'may' && !mailConnected(mail)) setStep(list.indexOf('email'))
+    else if (next >= 0) setStep(next)
     setA((x) => ({ ...fromView, ...(!fromView.want && x.want?.length ? { want: x.want } : {}), ...(x.name ? { name: x.name } : {}) }))
     booted.current = true
     // The pack moves the card. A local edit stays until its own answer is saved.
@@ -52,6 +53,8 @@ export function Welcome({ view, onAnswer, onFinish, onSkip, busy, error, theme =
   }, [view?.next, view?.at])
 
   const go = (d = 1) => { setDir(d); setStep((n) => Math.max(0, Math.min(screens.length - 1, n + d))) }
+  const leaveEmail = () => { setEmailDone(true); go(1) }
+  const screenFor = (next) => setupTarget(screens, next, emailFinished)
   const set = (k, v) => setA((x) => ({ ...x, [k]: v }))
   const save = async (key, value) => {
     set(key, value)
@@ -61,14 +64,14 @@ export function Welcome({ view, onAnswer, onFinish, onSkip, busy, error, theme =
       if (ids.length) await onAnswer('want', ids)
     }
     const next = await onAnswer(key, value)
-    if (next) { const to = screens.indexOf(next); if (to >= 0) { setDir(1); setStep(to) } }
+    if (next) { const to = screenFor(next); if (to >= 0) { setDir(1); setStep(to) } }
   }
   const saveOnly = async (key, value) => { set(key, value); return onAnswer(key, value) }
   const finishMay = async () => { try { await save('may', true); await onFinish?.() } catch {} }
   const saveMany = async (pairs) => {
     let next = null
     for (const [key, value] of pairs) { if (value === undefined || value === '') continue; set(key, value); next = await onAnswer(key, value) }
-    if (next) { const to = screens.indexOf(next); if (to >= 0) { setDir(1); setStep(to) } }
+    if (next) { const to = screenFor(next); if (to >= 0) { setDir(1); setStep(to) } }
   }
   const edit = (id) => { const to = screens.indexOf(id); if (to >= 0) { setDir(-1); setStep(to) } }
   const toggleWant = (id) => setA((x) => ({ ...x, want: x.want?.includes(id) ? x.want.filter((v) => v !== id) : [...(x.want ?? []), id] }))
@@ -86,7 +89,7 @@ export function Welcome({ view, onAnswer, onFinish, onSkip, busy, error, theme =
         <AnimatePresence mode="wait" custom={dir}>
           <motion.div key={s} className="ob2-card" custom={dir}
             initial={{ opacity: 0, x: 40 * dir }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -40 * dir }} transition={{ duration: 0.24, ease }}>
-            <Screen s={s} a={a} set={set} save={save} saveOnly={saveOnly} saveMany={saveMany} toggleWant={toggleWant} path={path} next={() => go(1)} edit={edit} view={view} flow={flow} panels={panels} paths={PATHS} want={WANT} onFinish={finishMay} onSkip={onSkip} onUpload={onUpload} onStartRead={onStartRead} busy={busy} error={error} />
+            <Screen s={s} a={a} set={set} save={save} saveOnly={saveOnly} saveMany={saveMany} toggleWant={toggleWant} path={path} next={() => go(1)} edit={edit} view={view} flow={flow} panels={panels} paths={PATHS} want={WANT} onFinish={finishMay} onSkip={onSkip} onUpload={onUpload} onStartRead={onStartRead} busy={busy} error={error} mail={mail} onMailConnect={onMailConnect} onEmailLeave={leaveEmail} onEmailConnected={() => setEmailDone(true)} />
           </motion.div>
         </AnimatePresence>
       </div>
@@ -187,7 +190,63 @@ function Done({ a, set, save, saveOnly, saveMany, next, onUpload, onStartRead })
   )
 }
 
-function Screen({ s, a, set, save, saveOnly, saveMany, toggleWant, path, next, edit, view, flow, panels, paths, want, onDeck, onFinish, onSkip, onUpload, onStartRead, busy, error }) {
+/** Plan 011.5: Connect your email. One Google sign-in, calm about a missing client config or a failed attempt, and
+ * always skippable; the mail read is the truth, so a connected inbox simply shows as connected. */
+function EmailStep({ mail, onConnect, onLeave, onConnected }) {
+  const connected = mailConnected(mail)
+  const pending = !connected && mail?.gmail_client_ready === false
+  const [state, setState] = useState(connected ? 'connected' : pending ? 'pending' : 'idle')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    if (connected) setState('connected')
+    else if (mail?.gmail_client_ready === false && state !== 'working' && state !== 'error') setState('pending')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [connected, mail?.gmail_client_ready])
+  const connect = async () => {
+    if (busy || !onConnect) return
+    setBusy(true); setState('working')
+    try {
+      await onConnect()
+      setState('connected')
+      onConnected?.()
+    } catch (e) {
+      const said = String(e?.message ?? e ?? '')
+      if (/client|config|not ready|not set up|gmail-client/i.test(said)) setState('pending')
+      else setState('error')
+    } finally { setBusy(false) }
+  }
+  if (state === 'connected') return (
+    <>
+      <h1>Connect your email</h1>
+      <p className="ob2-read"><Icon name="check" size={16} /> Your email is connected. Hax will read new mail and tell you when something needs you.</p>
+      <p className="ob2-why">You can change this later in You, under Notifications.</p>
+      <Next onClick={onLeave}>Next</Next>
+    </>
+  )
+  if (state === 'pending') return (
+    <>
+      <h1>Connect your email</h1>
+      <p className="ob2-lead">Hax can read replies from employers and job alerts from your inbox, and tell you when something needs you.</p>
+      <p className="ob2-why">Email setup is not ready on this computer yet. You can carry on and connect later in You, under Notifications.</p>
+      <Next onClick={onLeave}>Continue</Next>
+    </>
+  )
+  return (
+    <>
+      <h1>Connect your email</h1>
+      <p className="ob2-lead">Hax can read replies from employers and job alerts from your inbox, and tell you when something needs you.</p>
+      <p className="ob2-why">Your email stays yours: Hax never replies to an employer, never deletes and never marks mail as read. You can also connect later in You, under Notifications.</p>
+      {state === 'working' ? <p className="ob2-why">Finish signing in with Google in the browser tab that opened. This can take a minute.</p> : null}
+      {state === 'error' ? <p className="ob2-why" role="alert">That did not finish. You can try again now, or connect later in You, under Notifications.</p> : null}
+      <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+        <Next onClick={connect} disabled={busy}>{busy ? 'Waiting for Google…' : state === 'error' ? 'Try again' : 'Connect with Google'}</Next>
+        <button className="ob2-skip" onClick={onLeave} disabled={busy}>Not now</button>
+      </div>
+    </>
+  )
+}
+
+function Screen({ s, a, set, save, saveOnly, saveMany, toggleWant, path, next, edit, view, flow, panels, paths, want, onDeck, onFinish, onSkip, onUpload, onStartRead, busy, error, mail, onMailConnect, onEmailLeave, onEmailConnected }) {
   const copy = flow.copy || {}
   const pickThen = (k) => (v) => { set(k, v); setTimeout(() => save(k, v), 220) }
   if (s === 'hello') return (
@@ -337,6 +396,7 @@ function Screen({ s, a, set, save, saveOnly, saveMany, toggleWant, path, next, e
       {error ? <p className="ob2-why" role="alert">{error}</p> : null}
     </>
   )
+  if (s === 'email') return <EmailStep mail={mail} onConnect={onMailConnect} onLeave={onEmailLeave} onConnected={onEmailConnected} />
   return null
 }
 

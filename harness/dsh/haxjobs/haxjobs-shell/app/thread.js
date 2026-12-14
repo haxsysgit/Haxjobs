@@ -9,6 +9,10 @@ const WORDS = {
   mcp__hj__profile_gate: 'Checked the hours and pay', mcp__hj__assess_facts: 'Read the advert', mcp__hj__assess_gates: 'Checked the gates',
   mcp__hj__assess_score: 'Scored it', mcp__hj__assess_commit: 'Recorded the score', mcp__hj__timeline_add: 'Wrote the record',
   mcp__hj__log_entry: 'Wrote the log', mcp__hj__profile_list: 'Read your lines', mcp__hj__onboard_first: 'Found the first three',
+  mcp__hj__mail_search: 'Searched the mail', mcp__hj__mail_thread: 'Read a mail thread', mcp__hj__mail_message: 'Read a message',
+  mcp__hj__mail_attachment: 'Saved an attachment', mcp__hj__mail_labels: 'Read the mail labels', mcp__hj__mail_label_create: 'Created a mail label',
+  mcp__hj__mail_file: 'Filed mail', mcp__hj__mail_draft: 'Drafted a reply', mcp__hj__mail_notify: 'Sent your notification',
+  mcp__hj__mail_live: 'Read new mail', mcp__hj__mail_review: 'Sorted mail', mcp__hj__mail_decide: 'Settled a message',
 }
 
 const human = (name) => String(name ?? '').replace(/^mcp__hj__/, '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())

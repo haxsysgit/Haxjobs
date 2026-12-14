@@ -135,6 +135,8 @@ import { report, asReportText, inboxIndex } from '../lib/report.mjs'
 import { checkSource, asSourceText, checkSavedPosting, asPostingText, traceSavedPosting } from '../lib/source.mjs'
 import { asTraceText } from '../lib/trace.mjs'
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
+import { mailSearch, mailThread, mailMessage, mailAttachment, mailLabels, mailLabelCreate, mailFile, mailDraft } from '../lib/mail/tools.mjs'
+import { mailNotify, NOTIFY_KINDS } from '../lib/mail/notify.mjs'
 import { siteSet, bankAdd, bankSet, logEntry, recordWrite } from '../lib/write.mjs'
 import { listOps, planOp, runOp } from '../lib/ops.mjs'
 import { modelCheck, modelStatus, modelNames } from '../lib/modelmanage.mjs'
@@ -308,12 +310,23 @@ const USAGE = `usage:
   hj bank set question/<slug> --why "<the owner's words>" [--autonomy <level>] [--answer-from ...] [--rule ...] [--render ...] [--notes ...] [--pending ...] [--remove-wording "<text>" ... [--move-to question/<slug>]] [--dry-run] [--json]
   hj log --title <t> --agent "<harness>, <model>" --asked <text> --done <step> ... [--file <path> ...] [--check <how>] [--undo <how>] [--not-done <text>] [--replication <text>] [--date YYYY-MM-DD] [--dry-run]
   hj mail accounts [--json]
+  hj mail connect [--label apply] [--json]   desktop OAuth: Google sign-in in the browser, token in the person's secrets folder
+  hj mail disconnect [--label apply] [--json]   revoke the sign-in with Google and delete its token record
   hj mail sync [--account <label>] [--since YYYY-MM-DD] [--dry-run] [--json]
   hj mail review [--list] [--all] [--json]
   hj mail decide <record id> --kind <kind> [--app <app_id>] [--by agent|owner] [--json]
   hj mail live --model <id> [--min-confidence 0.8] [--json]
   hj mail propose --model <id> [--min-confidence 0.8] [--json]
   hj mail apply <proposals file> [--only 1,2,5] [--json]
+  hj mail search "<query>" [--account <label>] [--max 20] [--page-token <token>] [--json]
+  hj mail thread <thread_id> [--format plain|metadata|full] [--account <label>] [--json]
+  hj mail message <message_id> [--format plain|metadata|full] [--account <label>] [--json]
+  hj mail attachment <message_id> --filename <name> [--index <n>] | <attachment_id> [--account <label>] [--json]
+  hj mail labels [--account <label>] [--json]
+  hj mail label-create <name> [--account <label>] [--json]
+  hj mail file <thread_id>|--message <message_id> [--add <label> ...] [--remove <label> ...] [--archive] [--account <label>] [--json]
+  hj mail draft --body <text> (--reply-to <message_id> | --to <address> --subject <text>) [--cc <addresses>] [--thread <thread_id>] [--account <label>] [--json]
+  hj mail notify --kind morning|urgent [--account <label>] [--json]
   hj review record <public draft> --reviewer <who> --fresh-context --reader <who it is for> --does <what it does for the owner> --read-before <what was read> ... --research <what was read> ... --verdict pass|revise [--notes <text>] --model <id> [--by agent|owner] [--dry-run] [--json]
   hj review check <public draft> [--json]
   hj surface check <surface> --live <file of the live page text> [--live <file> ...] --model <id> [--by agent|owner] [--dry-run] [--json]
@@ -824,7 +837,7 @@ function agencyCmd(sub, { pos, opt }) {
 }
 
 // Plan 017k: operations. A run that writes records itself in the day's work log as op_run, with its caller.
-function opCmd(sub, { pos, opt }) {
+async function opCmd(sub, { pos, opt }) {
   const root = findRoot()
   const say = (r, text) => console.log(opt.json ? JSON.stringify(r, null, 1) : text)
   try {
@@ -846,10 +859,11 @@ function opCmd(sub, { pos, opt }) {
       ...(opt.agree ? { agree: opt.agree === 'yes' || opt.agree === 'true' } : {}),
       ...(opt.reason ? { reason: opt.reason } : {}),
       ...(opt['by-date'] ? { by_date: opt['by-date'] } : {}),
+      ...(opt.label ? { label: opt.label } : {}),
     }
     if (sub === 'plan') { const r = planOp(root, name, args); say(r, r.kind === 'task' ? `${r.title}\nresult: ${r.result}${r.exists ? ' (exists)' : ''}\n\n${r.prompt}` : r.says); return }
     if (sub === 'run') {
-      const r = runOp(root, name, args, { by: opt.by, model: opt.model, dryRun: dry(opt) })
+      const r = await runOp(root, name, args, { by: opt.by, model: opt.model, dryRun: dry(opt) })
       if (r.wrote) recordWrite(root, { tool: 'op_run', args: { name, ...args, by: opt.by, model: opt.model }, result: r, client: opt.client ?? 'hj op (command line)' })
       say(r, r.kind === 'task' ? `${r.title}: a task for Hax, nothing written.\n\n${r.prompt}` : `${r.dry_run ? 'dry run: would do: ' : ''}${r.said}${r.undo ? ` (undo: hj op run ${r.undo} --app ${r.app_id})` : ''}`)
       return
@@ -1553,37 +1567,138 @@ function tidyCmd({ opt }) {
   process.exit(r.failed.length ? 1 : 0)
 }
 
-// Plan 011 slice 3: read mail, read-only. Prints counts and labels, never a subject or an address.
+// Plan 011 slice 3 and Plan 011.5: read and act on mail. Counts and labels only on accounts/sync; mail content only
+// when the person asks for a thread, message or attachment. No token or client secret is ever printed here.
 async function mailCmd(sub, { pos, opt }) {
   const root = findRoot()
   if (sub === 'accounts') {
     const r = mailAccounts(root)
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     if (r.note) console.log(r.note)
-    for (const a of r.accounts) console.log(`${a.label}: ${a.host} ${a.mailboxes.join(', ')}; password ${a.password_set ? 'set' : 'NOT set'}; last read ${a.synced_at ?? 'never'}; ${a.records} records kept`)
+    for (const a of r.accounts) {
+      if (a.provider === 'gmail') console.log(`${a.label}: Gmail; ${a.connected ? 'connected' : a.needs_reconnect ? `reconnect needed (${a.reconnect_reason ?? 'sign-in needed'})` : 'not connected'}; last read ${a.synced_at ?? 'never'}; ${a.records} records kept`)
+      else console.log(`${a.label}: ${a.provider ?? 'imap'} ${a.host ?? ''} ${(a.mailboxes ?? []).join(', ')}; password ${a.password_set ? 'set' : 'NOT set'}; last read ${a.synced_at ?? 'never'}; ${a.records} records kept`)
+    }
+    if (!r.accounts.length && r.gmail_client_ready === false) console.log('No Gmail sign-in is set up on this computer yet.')
+    return
+  }
+  if (sub === 'connect') {
+    const label = opt.label ?? 'apply'
+    const { connectMailAccount, hasClientConfig, scopesFor } = await import('../lib/mail/auth.mjs')
+    const { mailSwitches } = await import('../lib/mail/switches.mjs')
+    if (!opt.json && hasClientConfig(root)) console.log(`Opening Google sign-in in your browser to connect ${label}...`)
+    const r = await connectMailAccount(root, { label, scopes: scopesFor(mailSwitches(root)) })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(`Connected ${r.label}. The sign-in is stored in the person's secrets folder; Hax never sees the token.`)
+    return
+  }
+  if (sub === 'disconnect') {
+    const label = opt.label ?? 'apply'
+    const { disconnectMailAccount } = await import('../lib/mail/auth.mjs')
+    const r = await disconnectMailAccount(root, { label })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    if (!r.removed && !r.revoked) console.log(`No Gmail account or token for ${r.label}; nothing to disconnect.`)
+    else console.log(`Disconnected ${r.label}${r.revoked ? ' (revoked with Google)' : ' (local record removed; Google revoke did not answer)'}.`)
     return
   }
   if (sub === 'sync') {
     const r = await mailSync(root, { account: opt.account ?? null, since: opt.since ?? null, dryRun: dry(opt) })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); process.exit(r.results.some((x) => x.error) ? 1 : 0) }
-    if (!r.results.length) console.log('No accounts yet: the owner writes accounts.json and .secrets.env in the mail folder.')
+    if (!r.results.length) console.log('No accounts yet: connect your email (hj mail connect) or write accounts.json and .secrets.env in the mail folder.')
     for (const x of r.results) {
       if (x.error) { console.log(`${x.account}: stopped, ${x.error}`); continue }
-      const boxes = x.mailboxes.map((m) => `${m.mailbox} ${m.messages}${m.from_scratch ? ' (from the start)' : ''}, unread ${m.unseen_before ?? '?'} before and ${m.unseen_after ?? '?'} after${m.unread_unchanged === false ? ' (CHANGED: stop and tell the owner)' : ''}`).join(', ')
-      console.log(`${x.account}: ${x.fetched} read (${boxes}); ${x.dry_run ? 'dry run, nothing kept' : `${x.new_records} new records, ${x.already_kept} already kept`}`)
+      const boxes = (x.mailboxes ?? []).map((m) => m.unread_unchanged === null ? `${m.mailbox} ${m.messages} (read-only: Gmail state unchanged)` : `${m.mailbox} ${m.messages}${m.from_scratch ? ' (from the start)' : ''}, unread ${m.unseen_before ?? '?'} before and ${m.unseen_after ?? '?'} after${m.unread_unchanged === false ? ' (CHANGED: stop and tell the owner)' : ''}`).join(', ')
+      console.log(`${x.account}: ${x.fetched} read${boxes ? ` (${boxes})` : ''}; ${x.dry_run ? 'dry run, nothing kept' : `${x.new_records} new records, ${x.already_kept} already kept`}`)
     }
     process.exit(r.results.some((x) => x.error) ? 1 : 0)
   }
   if (sub === 'live') {
     const r = await mailLive(root, { model: opt.model, minConfidence: opt['min-confidence'] !== undefined ? Number(opt['min-confidence']) : 0.8 })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); process.exit(r.stopped ? 1 : 0) }
-    for (const x of r.reads) console.log(`${x.account}: ${x.error ? `stopped, ${x.error}` : `${x.new_records} new, unread ${x.unread_unchanged ? 'unchanged' : 'CHANGED'}`}`)
+    for (const x of r.reads) console.log(`${x.account}: ${x.error ? `stopped, ${x.error}` : `${x.new_records} new, unread ${x.unread_unchanged === false ? 'CHANGED' : x.unread_unchanged === null ? 'read-only' : 'unchanged'}`}`)
     if (r.stopped) { console.log(`Nothing written: ${r.stopped}.`); process.exit(1) }
     console.log(`${r.written.length} lines written to the timeline${r.written.length ? ':' : '.'}`)
     for (const e of r.written) console.log(`  ${e.received_at}  ${e.app_id}  ${e.kind}${e.deadline ? ` (deadline ${e.deadline})` : ''}`)
     for (const x of r.refused) console.log(`  refused ${x.n}: ${x.error}`)
     console.log(`${r.waiting} lines wait for the owner's yes (hj mail propose); ${r.to_decide} messages wait for a decision (hj mail review).`)
     process.exit(0)
+  }
+  if (sub === 'search') {
+    const q = opt.q ?? pos[0]
+    if (q === undefined || q === '') usage('mail search needs a query, for example: hj mail search "from:acme"')
+    const r = await mailSearch(root, { q, account: opt.account ?? null, max: opt.max ? Number(opt.max) : 20, page_token: opt['page-token'] ?? null })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    if (!r.threads.length) console.log('No threads matched.')
+    for (const t of r.threads) console.log(`${t.id}  ${String(t.date ?? '').slice(0, 10)}  ${t.from ?? ''}  ${t.message_count ?? '?'} msg  "${t.subject ?? ''}"`)
+    if (r.next_page_token) console.log(`More: hj mail search ${JSON.stringify(q)} --page-token ${r.next_page_token}`)
+    return
+  }
+  if (sub === 'thread') {
+    const id = opt.thread ?? pos[0]
+    if (!id) usage('mail thread needs a thread_id')
+    const r = await mailThread(root, { thread_id: id, format: opt.format ?? 'plain', account: opt.account ?? null })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    const th = r.thread ?? {}
+    console.log(`${th.id ?? id}  "${th.subject ?? ''}"  (${th.messages?.length ?? 0} messages)`)
+    for (const m of th.messages ?? []) console.log(`\n--- ${m.date ?? ''} ${m.from?.name ?? ''} <${m.from?.address ?? ''}>\nSubject: ${m.subject ?? ''}\n${m.text ?? ''}`)
+    return
+  }
+  if (sub === 'message') {
+    const id = opt.message ?? pos[0]
+    if (!id) usage('mail message needs a message_id')
+    const r = await mailMessage(root, { message_id: id, format: opt.format ?? 'plain', account: opt.account ?? null })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    const m = r.message ?? {}
+    console.log(`From: ${m.from?.name ? `${m.from.name} <${m.from.address}>` : m.from?.address ?? ''}\nDate: ${m.date ?? ''}\nSubject: ${m.subject ?? ''}\n\n${m.text ?? ''}`)
+    return
+  }
+  if (sub === 'attachment') {
+    const mid = opt.message ?? pos[0], aid = opt.attachment ?? pos[1] ?? null
+    if (!mid || (!aid && !opt.filename && opt.index === undefined)) usage('mail attachment needs <message_id> and --filename <name> [--index <n>] or an attachment id')
+    const r = await mailAttachment(root, { message_id: mid, attachment_id: aid, filename: opt.filename ?? null, index: opt.index ?? null, account: opt.account ?? null })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(`${r.filename}: ${r.size} bytes, ${r.mime_type}; saved at ${r.path}`)
+    return
+  }
+  if (sub === 'labels') {
+    const r = await mailLabels(root, { account: opt.account ?? null })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    for (const l of r.labels) console.log(`${l.id}  ${l.name}  (${l.type ?? 'user'})`)
+    return
+  }
+  if (sub === 'label-create') {
+    const name = opt.name ?? pos[0]
+    if (!name) usage('mail label-create needs a label name')
+    const r = await mailLabelCreate(root, { name, account: opt.account ?? null, dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(r.dry_run ? `dry run: would create label "${name}"` : `Created label "${r.label?.name ?? name}" (${r.label?.id ?? '?'}).`)
+    return
+  }
+  if (sub === 'file') {
+    const threadId = opt.thread ?? (opt.message ? null : pos[0] ?? null)
+    const messageId = opt.message ?? null
+    if (!threadId && !messageId) usage('mail file needs a thread_id or --message <message_id>')
+    const r = await mailFile(root, { thread_id: threadId, message_id: messageId, add_labels: opt.add ?? [], remove_labels: opt.remove ?? [], archive: opt.archive === true, account: opt.account ?? null, dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    if (r.dry_run) { console.log(`dry run: would add [${r.would?.add_label_ids ?? ''}] and remove [${r.would?.remove_label_ids ?? ''}]`); return }
+    console.log(`Filed ${r.thread_id ? `thread ${r.thread_id}` : `message ${r.message_id}`}: added [${(r.added ?? []).join(', ')}], removed [${(r.removed ?? []).join(', ')}].`)
+    return
+  }
+  if (sub === 'draft') {
+    const to = opt.to ?? (opt['reply-to'] ? null : pos[0]), body = opt.body ?? (opt['reply-to'] ? pos[0] : pos[1])
+    if ((!to && !opt['reply-to']) || !body) usage('mail draft needs --body <text> and --to <address> or --reply-to <message_id>')
+    const r = await mailDraft(root, { thread_id: opt.thread ?? null, reply_to_message_id: opt['reply-to'] ?? null, to, cc: opt.cc ?? null, subject: opt.subject ?? '', body, account: opt.account ?? null, dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(r.dry_run ? `dry run: would draft to ${r.would?.draft?.to ?? 'the recipient'}` : `Draft created (${r.draft?.id ?? '?'}); the person sends it from Gmail.`)
+    return
+  }
+  if (sub === 'notify') {
+    const kind = opt.kind ?? pos[0]
+    if (!kind) usage(`mail notify needs --kind ${NOTIFY_KINDS.join('|')}`)
+    const r = await mailNotify(root, { kind, account: opt.account ?? null, dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(r.dry_run ? `dry run: would send "${r.would_send?.subject}" to the signed-in address` : `Sent "${r.sent?.subject}" to the signed-in address.`)
+    return
   }
   if (sub === 'review') {
     const r = mailReview(root, { all: opt.all === true })
@@ -1858,12 +1973,12 @@ else if (cmd === 'posting') postingCmd(sub, parse(rest, ['force'])).catch((err) 
 else if (cmd === 'hold' || cmd === 'bin') holdCmd(sub, parse(rest, [], ['id']))
 else if (cmd === 'agency') agencyCmd(sub, parse(rest))
 else if (cmd === 'save' || cmd === 'unsave') saveCmd(cmd, parse(all))
-else if (cmd === 'op') opCmd(sub, parse(rest))
+else if (cmd === 'op') opCmd(sub, parse(rest)).catch((err) => { console.error(err.message); process.exit(1) })
 else if (cmd === 'review') reviewCmd(sub, parse(rest, ['fresh-context'], ['read-before', 'research']))
 else if (cmd === 'surface') surfaceCmd(sub, parse(rest, [], ['live']))
 else if (cmd === 'map') mapCmd(parse(all, ['write', 'json']))
 else if (cmd === 'instructions') instructionsCmd(parse(all, ['write', 'json']))
 else if (cmd === 'contact') contactCmd(sub, parse(rest, ['connected', 'note'], ['app']))
-else if (cmd === 'mail') mailCmd(sub, parse(rest, ['list', 'all'])).catch((err) => { console.error(err.message); process.exit(1) })
+else if (cmd === 'mail') mailCmd(sub, parse(rest, ['list', 'all', 'archive'], ['add', 'remove'])).catch((err) => { console.error(err.message); process.exit(1) })
 else if (cmd === 'help' || cmd === '--help' || cmd === '-h') { console.log(USAGE); process.exit(0) }
 else usage(cmd ? `unknown command "${cmd}"` : '')

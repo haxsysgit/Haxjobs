@@ -11,6 +11,7 @@
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
+    "google-auth-library": "11.4.0",
     "imapflow": "2.10.0",
     "mailparser": "3.14.1"
   }

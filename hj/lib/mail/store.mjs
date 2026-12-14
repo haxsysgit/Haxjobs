@@ -1,15 +1,16 @@
 // Plan 011 slice 3: where mail lives on this machine. Everything here is under the pack's mail folder
 // (paths.mail, default campaign/mail/), which git ignores: it holds other people's names and addresses.
 //
-//   accounts.json            the inboxes: label, host, port, user (the owner writes it)
+//   accounts.json            the inboxes: label, provider, host/port, user (written by the owner or by OAuth connect)
 //   .secrets.env             MAIL_PASSWORD_<LABEL>=<app password> (the owner writes it; agents never open it)
 //   <label>/cursor.json      where the last read stopped: uidValidity, lastUid, synced_at
 //   <label>/<yyyy-mm>/<id>.json   one record per message
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const LABEL = /^[a-z][a-z0-9-]{0,23}$/
+const PROVIDERS = new Set(['imap', 'gmail', 'stub'])
 
 /** Reads accounts.json. Returns [] when there is none yet. Throws naming the problem, never a value. */
 export function loadAccounts(mailDir) {
@@ -26,12 +27,74 @@ export function loadAccounts(mailDir) {
     if (!LABEL.test(a.label ?? '')) throw new Error(`mail: ${where} needs a label of lower-case letters, digits or hyphens (for example "apply"), never an address`)
     if (seen.has(a.label)) throw new Error(`mail: the label "${a.label}" is used twice`)
     seen.add(a.label)
+    const provider = a.provider ?? 'imap'
+    if (!PROVIDERS.has(provider)) throw new Error(`mail: ${where} ("${a.label}") has provider ${JSON.stringify(a.provider)}; it must be imap, gmail or stub`)
     if (typeof a.user !== 'string' || !a.user.includes('@')) throw new Error(`mail: ${where} ("${a.label}") needs user, the address to sign in as`)
     if ('password' in a) throw new Error(`mail: ${where} ("${a.label}") holds a password; app passwords go in .secrets.env only`)
-    const host = a.host ?? (/@(gmail|googlemail)\.com$/i.test(a.user) ? 'imap.gmail.com' : null)
-    if (!host) throw new Error(`mail: ${where} ("${a.label}") needs host, the IMAP server`)
-    return { label: a.label, user: a.user, host, port: a.port ?? 993, secure: a.secure ?? true, mailboxes: a.mailboxes ?? ['INBOX'] }
+    const host = a.host ?? (provider === 'imap' ? (/@(gmail|googlemail)\.com$/i.test(a.user) ? 'imap.gmail.com' : null) : null)
+    if (provider === 'imap' && !host) throw new Error(`mail: ${where} ("${a.label}") needs host, the IMAP server`)
+    return { label: a.label, user: a.user, provider, host, port: a.port ?? 993, secure: a.secure ?? true, mailboxes: a.mailboxes ?? ['INBOX'] }
   })
+}
+
+/** Writes accounts.json in its plain list shape after checking every entry through loadAccounts. */
+export function writeAccounts(mailDir, accounts) {
+  mkdirSync(mailDir, { recursive: true })
+  const file = join(mailDir, 'accounts.json')
+  // Validate the candidate text before replacing the file, so a bad entry never leaves a broken file behind.
+  writeFileSync(`${file}.tmp`, JSON.stringify(accounts, null, 2) + '\n')
+  try {
+    loadAccountsFor(mailDir, `${file}.tmp`)
+    renameSync(`${file}.tmp`, file)
+  } catch (err) {
+    rmSync(`${file}.tmp`, { force: true })
+    throw err
+  }
+  return loadAccounts(mailDir)
+}
+
+function loadAccountsFor(mailDir, file) {
+  // The same checks as loadAccounts, on the candidate file; loadAccounts always reads accounts.json.
+  const raw = JSON.parse(readFileSync(file, 'utf8').replace(/^﻿/, ''))
+  const list = Array.isArray(raw) ? raw : raw.accounts
+  if (!Array.isArray(list)) throw new Error('mail: accounts.json must hold a list of accounts, or { "accounts": [...] }')
+  const seen = new Set()
+  for (const [i, a] of list.entries()) {
+    const where = `accounts.json entry ${i + 1}`
+    if (!a || typeof a !== 'object') throw new Error(`mail: ${where} is not an object`)
+    if (!LABEL.test(a.label ?? '')) throw new Error(`mail: ${where} needs a label of lower-case letters, digits or hyphens (for example "apply"), never an address`)
+    if (seen.has(a.label)) throw new Error(`mail: the label "${a.label}" is used twice`)
+    seen.add(a.label)
+    const provider = a.provider ?? 'imap'
+    if (!PROVIDERS.has(provider)) throw new Error(`mail: ${where} ("${a.label}") has provider ${JSON.stringify(a.provider)}; it must be imap, gmail or stub`)
+    if (typeof a.user !== 'string' || !a.user.includes('@')) throw new Error(`mail: ${where} ("${a.label}") needs user, the address to sign in as`)
+    if ('password' in a) throw new Error(`mail: ${where} ("${a.label}") holds a password; app passwords go in .secrets.env only`)
+    if (provider === 'imap' && !a.host && !/@(gmail|googlemail)\.com$/i.test(a.user)) throw new Error(`mail: ${where} ("${a.label}") needs host, the IMAP server`)
+  }
+}
+
+/** Adds or replaces one account by label (used by the Gmail connect flow). Returns the checked account list. */
+export function upsertAccount(mailDir, entry) {
+  const file = join(mailDir, 'accounts.json')
+  let raw = []
+  if (existsSync(file)) {
+    try { raw = JSON.parse(readFileSync(file, 'utf8').replace(/^﻿/, '')) } catch { raw = [] }
+  }
+  const list = Array.isArray(raw) ? raw : (Array.isArray(raw?.accounts) ? raw.accounts : [])
+  const at = list.findIndex((a) => a?.label === entry.label)
+  if (at >= 0) list[at] = { ...list[at], ...entry }
+  else list.push(entry)
+  return writeAccounts(mailDir, list)
+}
+
+/** Removes one account by label (used when the person disconnects). Returns the checked account list. */
+export function removeAccount(mailDir, label) {
+  const file = join(mailDir, 'accounts.json')
+  if (!existsSync(file)) return []
+  let raw
+  try { raw = JSON.parse(readFileSync(file, 'utf8').replace(/^﻿/, '')) } catch { raw = [] }
+  const list = (Array.isArray(raw) ? raw : (Array.isArray(raw?.accounts) ? raw.accounts : [])).filter((a) => a?.label !== label)
+  return writeAccounts(mailDir, list)
 }
 
 /** The app password for one label, read from .secrets.env. Only the fetch step calls this. */

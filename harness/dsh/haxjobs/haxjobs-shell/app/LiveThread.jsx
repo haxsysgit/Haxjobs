@@ -18,9 +18,19 @@ export function LiveThread({ thread, browser = null, useChat, useSession, inputA
   const onCard = (it, answer) => {
     const a = String(answer?.label ?? answer ?? '').toLowerCase()
     if (answer?.op?.name) {
-      const call = op({ op: answer.op.name, ...answer.op }).then((out) => { if (answer.op.name === 'walk_application') onWalk?.(it, out) }).catch((e) => console.warn('haxjobs: could not run the answer', e))
-      void call.then(() => onRefresh?.()).catch(() => {})
-      return
+      const { name, ...rest } = answer.op
+      return op({ op: name, ...rest }).then(async (out) => {
+        if (name === 'walk_application') onWalk?.(it, out)
+        try { await onRefresh?.() } catch (e) { console.warn('haxjobs: could not refresh after the answer', e) }
+        return { ok: true, out }
+      }).catch((e) => {
+        console.warn('haxjobs: could not run the answer', e)
+        const said = String(e?.message ?? e ?? '')
+        const error = name === 'mail_connect' && /client|config|not ready|not set up|gmail-client/i.test(said)
+          ? 'Email setup is not ready on this computer yet. You can connect later in You, under Notifications.'
+          : 'That did not finish. Try again when you can.'
+        return { ok: false, error }
+      })
     }
     if (answer?.reply) { onSend(answer.reply); return }
     if (!it?.app_id) return

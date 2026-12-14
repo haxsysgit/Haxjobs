@@ -3,7 +3,8 @@ import { NavLink, useNavigate, useParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Icon } from './Icon.jsx'
 import { HaxMark } from './HaxMark.jsx'
-import { groups, read, lines, gaps, readText, bank, accounts as liveAccounts, permissions } from '../data.js'
+import { groups, read, lines, gaps, readText, bank, accounts as liveAccounts, permissions, mail, mailStatus, mailIsGmail } from '../data.js'
+import { op } from '../live.js'
 
 // You, shaped like Claude's Settings (Plan 029 Part C.1): three jobs only. Check Hax has you right, change it (by hand
 // or by asking Hax), and decide what Hax may do. Each row: a title, one plain line of meaning, the control on the right.
@@ -372,14 +373,62 @@ function Accounts() {
   )
 }
 
-function Notify() {
+const EMAIL_NOTE = {
+  connected: 'Connected. Hax reads new replies and job alerts from your inbox.',
+  needs_reconnect: 'Your Google sign-in has expired. Sign in again so Hax can keep reading replies and alerts.',
+  pending: 'Email setup is not ready on this computer yet. You can connect once it is set up.',
+  none: 'Not connected. Connect your email so Hax can read replies and job alerts.',
+}
+
+/** Plan 011.5: the email connection, reachable in You after setup even when the first-run step was skipped. */
+function EmailConnection({ onRefresh }) {
+  const st = mailStatus(mail)
+  const [busy, setBusy] = useState(null)
+  const [error, setError] = useState(null)
+  const run = async (name) => {
+    if (busy) return
+    setBusy(name); setError(null)
+    try {
+      await op({ op: name })
+      await onRefresh?.()
+    } catch (e) {
+      const said = String(e?.message ?? e ?? '')
+      setError(name === 'mail_connect' && /client|config|not ready|not set up|gmail-client/i.test(said)
+        ? 'Email setup is not ready on this computer yet.'
+        : 'That did not finish. Try again when you can.')
+    } finally { setBusy(null) }
+  }
+  const note = st === 'connected' && mailIsGmail(mail)
+    ? 'Connected. Hax reads new replies and job alerts from your Gmail.'
+    : EMAIL_NOTE[st]
+  return (
+    <>
+      <H>Email</H>
+      <Stagger>
+        <Row title="Your email" note={note} ask={false}>
+          {st === 'connected' && mailIsGmail(mail) ? <button className="st-btn" disabled={!!busy} onClick={() => run('mail_disconnect')}>{busy === 'mail_disconnect' ? 'Disconnecting…' : 'Disconnect'}</button> : null}
+          {st === 'needs_reconnect' ? <button className="st-btn primary" disabled={!!busy} onClick={() => run('mail_connect')}>{busy === 'mail_connect' ? 'Waiting for Google…' : 'Reconnect'}</button> : null}
+          {st === 'none' ? <button className="st-btn primary" disabled={!!busy} onClick={() => run('mail_connect')}>{busy === 'mail_connect' ? 'Waiting for Google…' : 'Connect email'}</button> : null}
+          {st === 'pending' ? <span className="st-value muted">Not ready yet</span> : null}
+        </Row>
+      </Stagger>
+      {error ? <p className="st-intro" role="alert">{error}</p> : null}
+    </>
+  )
+}
+
+function Notify({ onRefresh }) {
   const [n, setN] = useState({ needs: true, reply: true, interview: true, daily: false })
   return (
-    <Stagger>
-      {[['needs', 'Something needs you', 'A role is ready to send, or Hax has a question.'], ['reply', 'An employer replied', 'Any reply, good or bad.'], ['interview', 'Interviews', 'Booked, moved, or tomorrow.'], ['daily', 'A morning summary', 'One message with the day ahead.']].map(([k, t, d]) => (
-        <Row key={k} title={t} note={d} ask={false}><Toggle on={n[k]} set={() => setN({ ...n, [k]: !n[k] })} /></Row>
-      ))}
-    </Stagger>
+    <>
+      <EmailConnection onRefresh={onRefresh} />
+      <H>Reminders</H>
+      <Stagger>
+        {[['needs', 'Something needs you', 'A role is ready to send, or Hax has a question.'], ['reply', 'An employer replied', 'Any reply, good or bad.'], ['interview', 'Interviews', 'Booked, moved, or tomorrow.'], ['daily', 'A morning summary', 'One message with the day ahead.']].map(([k, t, d]) => (
+          <Row key={k} title={t} note={d} ask={false}><Toggle on={n[k]} set={() => setN({ ...n, [k]: !n[k] })} /></Row>
+        ))}
+      </Stagger>
+    </>
   )
 }
 
@@ -431,5 +480,5 @@ function Appearance({ theme, setTheme, skin, setSkin, motionPref, setMotionPref 
 const SECTIONS = {
   overview: () => <Overview />, work: () => <Work />, projects: () => <Projects />, skills: () => <Skills />, education: () => <Education />,
   lines: () => <Lines />, rtw: () => <Rtw />, when: () => <When />, where: () => <Where />, pay: () => <Pay />, answers: () => <Answers />,
-  may: () => <May />, accounts: () => <Accounts />, notify: () => <Notify />, appearance: (p) => <Appearance {...p} />,
+  may: () => <May />, accounts: () => <Accounts />, notify: (p) => <Notify onRefresh={p?.onRefresh} />, appearance: (p) => <Appearance {...p} />,
 }

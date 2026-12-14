@@ -10,8 +10,8 @@ import { YouPage } from './proto/YouPage.jsx'
 import { Welcome } from './Welcome.jsx'
 import { ThreadRender } from './proto/thread-context.js'
 import { LiveThread } from './LiveThread.jsx'
-import { fill, decisions, people, needs } from './data.js'
-import { loadApp, loadOnboarding, op } from './live.js'
+import { fill, decisions, people, needs, mailNeedsReconnect } from './data.js'
+import { loadApp, loadOnboarding, loadMail, op } from './live.js'
 import { chatRows } from './sessions.js'
 
 const THEME_KEY = 'haxjobs.theme.v1'
@@ -72,7 +72,7 @@ export function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, 
 
   const computedRows = useMemo(() => chatRows({ list: sessList, workspaces, statuses, workspace }), [sessList, workspaces, statuses, workspace])
   const rows = chats?.length ? chats : computedRows
-  const need = (decisions ?? []).length
+  const need = (decisions ?? []).length + (mailNeedsReconnect() ? 1 : 0)
 
   const saveAnswer = async (key, value) => {
     setError(null)
@@ -97,6 +97,23 @@ export function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, 
   }
   const startRead = async (name) => {
     try { await op({ op: name }) } catch (e) { setError(String(e?.message ?? e)) }
+  }
+  // Plan 011.5: the Connect your email step. The op opens Google sign-in in the browser; on success the app refreshes
+  // the mail read alone (not the whole setup, so the step can show its success state) and every screen that draws it
+  // is current. A failure goes back to the step, never to the flow.
+  const refreshMail = async () => {
+    const mail = await loadMail().catch(() => null)
+    if (!data) { await reload(); return mail }
+    const next = { ...data, mail }
+    fill(next)
+    setData(next)
+    return mail
+  }
+  const connectMail = async () => {
+    setError(null)
+    const out = await op({ op: 'mail_connect' })
+    try { await refreshMail() } catch (e) { console.warn('haxjobs: could not refresh after connecting mail', e) }
+    return out
   }
   const walkThrough = (role, out) => {
     setWalk({ ...role, sessionId: out?.sessionId ?? null })
@@ -134,7 +151,7 @@ export function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, 
   const pin = (id) => { const next = pins.includes(id) ? pins.filter((x) => x !== id) : [id, ...pins].slice(0, 12); setPins(next); write(PINS_KEY, JSON.stringify(next)) }
 
   if (setup === undefined) return <Frame theme={theme} skin={skin}><Loading /></Frame>
-  if (setup && setup.state !== 'done' && !skipped) return <Frame theme={theme} skin={skin}><Welcome theme={theme} view={setup} onAnswer={saveAnswer} onFinish={finish} onSkip={() => setSkipped(true)} busy={busy} error={error} onUpload={uploadDoc} onStartRead={startRead} /></Frame>
+  if (setup && setup.state !== 'done' && !skipped) return <Frame theme={theme} skin={skin}><Welcome theme={theme} view={setup} onAnswer={saveAnswer} onFinish={finish} onSkip={() => setSkipped(true)} busy={busy} error={error} onUpload={uploadDoc} onStartRead={startRead} mail={data?.mail ?? null} onMailConnect={connectMail} /></Frame>
   if (!data) return <Frame theme={theme} skin={skin}><Loading /></Frame>
 
   return (
@@ -151,8 +168,8 @@ export function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, 
               <Route path="roles" element={<RolesPage />} />
               <Route path="roles/:tab" element={<RolesPage />} />
               <Route path="people" element={<PeoplePage />} />
-              <Route path="you" element={<YouPage theme={theme} setTheme={setTheme} skin={skin} setSkin={setSkin} motionPref={motion} setMotionPref={setMotion} />} />
-              <Route path="you/:section" element={<YouPage theme={theme} setTheme={setTheme} skin={skin} setSkin={setSkin} motionPref={motion} setMotionPref={setMotion} />} />
+              <Route path="you" element={<YouPage theme={theme} setTheme={setTheme} skin={skin} setSkin={setSkin} motionPref={motion} setMotionPref={setMotion} onRefresh={reload} />} />
+              <Route path="you/:section" element={<YouPage theme={theme} setTheme={setTheme} skin={skin} setSkin={setSkin} motionPref={motion} setMotionPref={setMotion} onRefresh={reload} />} />
             </Route>
           </Routes>
         </MemoryRouter>

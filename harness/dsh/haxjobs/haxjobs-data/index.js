@@ -1,12 +1,13 @@
 // haxjobs-data: the host half that answers HaxJobs' reads (Plan 017a S3).
 //
-// The page asks `GET /haxjobs/read?q=<name>`; this runs one of four read-only hj commands and returns its JSON:
+// The page asks `GET /haxjobs/read?q=<name>`; this runs one of the read-only hj commands below and returns its JSON:
 //   brief  -> hj brief --json
 //   next   -> hj next --json
 //   status -> hj timeline status --json
 //   people -> hj contact show --json
 //   today  -> hj today --json   (the Today page, 2026-12-01)
 //   role   -> one role's papers by a fixed list of file names (q=role&app=<app_id>; Plan 017g slice 2)
+//   mail   -> hj mail accounts --json   (Plan 011.5: the email connection, never an address or a token)
 // Anything else is refused by name before a process starts. No command that writes (timeline add, mail apply,
 // contact stage, bank, log, handoff, pack, fill ...) can be reached: the table below is the whole list.
 //
@@ -98,6 +99,7 @@ export const READS = Object.freeze({
   holds: Object.freeze(['hold', 'list', '--json']),
   needs: Object.freeze(['onboard', 'needs', '--json']),
   modelling: Object.freeze(['modelling', 'show', '--json']),
+  mail: Object.freeze(['mail', 'accounts', '--json']),
 })
 
 // Plan 017g slice 2: one role's papers for the canvas. Only these names, only inside that role's folder.
@@ -171,6 +173,10 @@ export async function readStory(appId, { root, readFile = (p) => fsReadFile(p, '
 }
 
 const TIMEOUT_MS = 30000
+// Plan 011.5: `mail_connect` opens Google sign-in in the person's browser and waits for them to finish, so the route
+// gives it four minutes; every other operation keeps the short timeout.
+export const MAIL_CONNECT_TIMEOUT_MS = 240000
+export const opTimeoutMs = (op) => (op === 'mail_connect' ? MAIL_CONNECT_TIMEOUT_MS : TIMEOUT_MS)
 const MAX_BUFFER = 16 * 1024 * 1024
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]'])
 
@@ -434,6 +440,9 @@ export const MODEL_OPS = Object.freeze(new Set(['edit_fact', 'change_fact', 'agr
 // Plan 016: the setup flow's two operations. They name no role: the path picks the questions, and each answer names
 // the question it answers and the value the person gave (a word, a list of words, a date, or true for a confirmation).
 export const ONBOARD_OPS = Object.freeze(new Set(['onboard_path', 'onboard_answer', 'onboard_finish', 'onboard_read', 'onboard_first', 'onboard_linkedin', 'onboard_needs_answer']))
+// Plan 011.5: the Gmail connection. Neither names a role or a path; connect opens the browser sign-in and disconnect
+// revokes the sign-in and removes the account entry.
+export const MAIL_OPS = Object.freeze(new Set(['mail_connect', 'mail_disconnect']))
 const ANSWER_KEY = /^[a-z][a-z0-9_]{0,31}$/
 const PATH_ID = /^[a-z][a-z0-9-]{0,31}$/
 
@@ -445,6 +454,7 @@ export function parseOp(body) {
     return { stop: body.stop }
   }
   if (typeof body?.op !== 'string' || !OP_NAME.test(body.op)) throw bad('op is not an operation name')
+  if (MAIL_OPS.has(body.op)) return { op: body.op }
   if (ONBOARD_OPS.has(body.op)) {
     // Three setup ops name no role and no value: the end of setup, the CV reading, and the first three.
     if (body.op === 'onboard_finish' || body.op === 'onboard_read' || body.op === 'onboard_first' || body.op === 'onboard_linkedin') return { op: body.op }
@@ -516,7 +526,10 @@ export async function runHj(args, { root, code = root, exec = promisify(execFile
   }
 }
 
-/** POST /haxjobs/op, a Node handler: run an operation, or stop a task the app started. */
+/**
+ * POST /haxjobs/op, a Node handler: run an operation, or stop a task the app started. `hj(args, { timeout })` is the
+ * subprocess runner; `mail_connect` gets the longer sign-in timeout, every other op the short one.
+ */
 export function makeOp({ port, hj, create, agents, started = new Map() }) {
   return async (req, res) => {
     const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
@@ -532,11 +545,12 @@ export function makeOp({ port, hj, create, agents, started = new Map() }) {
       try { agent.cancel({ kind: 'user' }) } catch (error) { return sendNode(res, 500, { ok: false, error: String(error?.message ?? error).slice(0, 300) }) }
       return sendNode(res, 200, { ok: true, stopped: parsed.stop })
     }
+    const timeout = opTimeoutMs(parsed.op)
     let plan
-    try { plan = await hj(opArgs('plan', parsed)) } catch (error) { return sendNode(res, error?.status ?? 500, { ok: false, error: String(error?.message ?? error).slice(0, 500) }) }
+    try { plan = await hj(opArgs('plan', parsed), { timeout }) } catch (error) { return sendNode(res, error?.status ?? 500, { ok: false, error: String(error?.message ?? error).slice(0, 500) }) }
     if (plan.kind === 'instant') {
       try {
-        const done = await hj(opArgs('run', parsed))
+        const done = await hj(opArgs('run', parsed), { timeout })
         // Plan 029 C3: an operation that refused says so and keeps what it knows (the value changed under the page, or
         // the model is busy), instead of reporting success for a write that did not happen.
         if (done.ok === false) return sendNode(res, 409, { ok: false, error: done.error, changed: done.changed === true, current: done.current, busy: done.busy === true })
@@ -836,7 +850,7 @@ export function apply(ctx, config = {}) {
     const document = makeDocument({ port: () => ctx.webServer.port, hj: (args) => runHj(args, { root, code }) })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: DOCUMENT_ROUTE, handler: document }))
     // Plan 017k: the operations, which live in hj.
-    const op = makeOp({ port: () => ctx.webServer.port, agents: ctx.agents, create, hj: (args) => runHj(args, { root, code }) })
+    const op = makeOp({ port: () => ctx.webServer.port, agents: ctx.agents, create, hj: (args, opts) => runHj(args, { root, code, ...opts }) })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: OP_ROUTE, handler: op }))
     // Plan 017i slice 7: the base CV's PDF, inline beside its markdown.
     const cvRoute = makeCvRoute({ port: () => ctx.webServer.port, pdf: (name) => readCvPdf({ root, name }) })

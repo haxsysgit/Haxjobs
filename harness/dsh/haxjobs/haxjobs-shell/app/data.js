@@ -10,6 +10,7 @@ export let groups = []
 export let gaps = []
 export let bank = { entries: [] }
 export let accounts = []
+export let mail = null
 export let permissions = null
 export let needs = null
 export let read = { text: '' }
@@ -21,6 +22,37 @@ export let summaries = []
 const HANDS = /clean|kitchen|porter|catering|warehouse|operative|host|front of house|events|hospitality|picker|packer|steward|housekeep|caretaker/i
 export const trackOf = (title = '') => (HANDS.test(title) ? 'hands' : 'career')
 const first = (s) => String(s ?? '').trim().split(/\s+/)[0] || 'You'
+
+const mailAccounts = (m) => (Array.isArray(m?.accounts) ? m.accounts : [])
+const inboxConnected = (a) => a?.connected === true || a?.password_set === true
+
+/** True when the mail read says an inbox has lapsed and needs the person to sign in again. */
+export const mailNeedsReconnect = (m = mail) => mailAccounts(m).some((a) => a?.needs_reconnect === true)
+
+/** True when the mail read says an inbox is connected and able to be read. */
+export const mailConnected = (m = mail) => mailAccounts(m).some((a) => a && a.needs_reconnect !== true && inboxConnected(a))
+
+/** True when the read says a Gmail inbox is connected or needs reconnecting. */
+export const mailIsGmail = (m = mail) => mailAccounts(m).some((a) => a?.provider === 'gmail')
+
+/** One calm word for the connection: needs_reconnect, connected, pending (no Google client yet), or none. */
+export function mailStatus(m = mail) {
+  if (mailNeedsReconnect(m)) return 'needs_reconnect'
+  if (mailConnected(m)) return 'connected'
+  if (m?.gmail_client_ready === false) return 'pending'
+  return 'none'
+}
+
+/** Plan 011.5: the first-run screens in order. The email step sits after the review and before the last confirmation. */
+export function setupScreens(path, a = {}) {
+  const qs = (path?.qs ?? []).filter((q) => !q.when || (q.when.equals ?? []).includes(a[q.when.key]))
+  return ['hello', 'path', 'name', 'where', 'rtw', ...qs.map((q) => q.key), 'done', 'want', 'when', 'doors', 'understood', 'email', 'may']
+}
+
+/** Where an answer's `next` lands: `may` goes through the email step until the inbox is connected or the step passed. */
+export function setupTarget(screens, next, emailFinished) {
+  return screens.indexOf(!emailFinished && next === 'may' ? 'email' : next)
+}
 
 /** A role's line, from the profile the assessment named, else from its title. */
 export function lineOf(title = '') {
@@ -134,6 +166,7 @@ export function fill(reads = {}) {
   gaps = view?.gaps ?? []
   bank = reads.bank ?? { entries: [] }
   accounts = reads.accounts?.accounts ?? []
+  mail = reads.mail ?? null
   needs = reads.needs ?? null
   permissions = reads.onboarding?.permissions ?? null
   read = {

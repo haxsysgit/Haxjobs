@@ -203,7 +203,8 @@ function FenceView({ it, onAnswer, onSend, active = true }) {
   const ids = String(it.code ?? '').split(/\s+/).filter((x) => /^\d{4}-\d{2}-\d{2}-/.test(x))
   if (it.lang === 'deck') {
     if (!active) return null
-    const cards = (today.items ?? []).filter((x) => x.kind === 'card')
+    // Only role cards go in the deck; a prompt such as the email reconnect card stays in the thread.
+    const cards = (today.items ?? []).filter((x) => x.kind === 'card' && x.app_id)
     const chosen = !it.code || it.code === 'today' ? cards : cards.filter((x) => ids.includes(x.app_id) || ids.includes(x.id))
     return <Deck cards={chosen} onAnswer={onAnswer} />
   }
@@ -319,8 +320,21 @@ function DeckCard({ it, depth, top, onAnswer }) {
 
 export function Card({ it, onAnswer }) {
   const [said, setSaid] = useState(null)
+  const [failed, setFailed] = useState(null)
   const nav = useNavigate()
   const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  const choices = (it.choices ?? it.answers ?? []).map((a) => (typeof a === 'string' ? { label: a } : a))
+  const pick = (choice) => {
+    const label = choice?.label ?? ''
+    setFailed(null)
+    setSaid(label)
+    const out = onAnswer?.(it, choice)
+    if (out && typeof out.then === 'function') {
+      out.then((res) => {
+        if (res?.ok === false) { setSaid(null); setFailed(res.error || 'That did not finish. Try again when you can.') }
+      }).catch(() => { setSaid(null); setFailed('That did not finish. Try again when you can.') })
+    }
+  }
   return (
     <AnimatePresence mode="popLayout" initial={false}>
       {said ? (
@@ -337,10 +351,11 @@ export function Card({ it, onAnswer }) {
             <span>{it.title}</span>{it.sub && <span className="muted">{it.sub}</span>}
           </button>
           <div className="row" style={{ gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
-            {it.answers.map((a, n) => (
-              <motion.button whileTap={{ scale: 0.96 }} key={a} className={`btn small ${n === 0 ? 'primary' : n === it.answers.length - 1 ? 'quiet' : ''}`} onClick={() => { setSaid(a); onAnswer?.(it, a) }}>{a}</motion.button>
+            {choices.map((choice, n) => (
+              <motion.button whileTap={{ scale: 0.96 }} key={choice.label ?? n} className={`btn small ${n === 0 ? 'primary' : n === choices.length - 1 ? 'quiet' : ''}`} onClick={() => pick(choice)}>{choice.label}</motion.button>
             ))}
           </div>
+          {failed ? <p className="hx-card-error" role="alert">{failed}</p> : null}
         </motion.div>
       )}
     </AnimatePresence>

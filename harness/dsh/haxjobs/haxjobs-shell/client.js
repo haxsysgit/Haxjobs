@@ -10489,6 +10489,7 @@ var require_hax = __commonJS({
 .hx-card-title:not(:disabled):hover span:first-child { color: var(--blue-text); }
 .hx-receipt { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin: 6px -10px; font-size: 14px; color: var(--ink-2); border-radius: 10px; }
 .hx-receipt svg { color: var(--blue); }
+.hx-card-error { margin: 10px 0 0; font-size: 13px; color: var(--bad, #c0392b); }
 
 .hx-composer { flex: none; display: flex; align-items: center; gap: 8px; margin: 0 max(16px, calc((100% - 700px) / 2)) 18px; padding: 8px 8px 8px 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); box-shadow: var(--shadow); }
 .hx-composer input { flex: 1; border: 0; background: none; color: var(--ink); font: inherit; outline: none; padding: 8px 0; }
@@ -12413,6 +12414,7 @@ var groups = [];
 var gaps = [];
 var bank = { entries: [] };
 var accounts = [];
+var mail = null;
 var permissions = null;
 var needs = null;
 var read = { text: "" };
@@ -12423,6 +12425,24 @@ var summaries = [];
 var HANDS = /clean|kitchen|porter|catering|warehouse|operative|host|front of house|events|hospitality|picker|packer|steward|housekeep|caretaker/i;
 var trackOf = (title = "") => HANDS.test(title) ? "hands" : "career";
 var first = (s) => String(s ?? "").trim().split(/\s+/)[0] || "You";
+var mailAccounts = (m) => Array.isArray(m?.accounts) ? m.accounts : [];
+var inboxConnected = (a) => a?.connected === true || a?.password_set === true;
+var mailNeedsReconnect = (m = mail) => mailAccounts(m).some((a) => a?.needs_reconnect === true);
+var mailConnected = (m = mail) => mailAccounts(m).some((a) => a && a.needs_reconnect !== true && inboxConnected(a));
+var mailIsGmail = (m = mail) => mailAccounts(m).some((a) => a?.provider === "gmail");
+function mailStatus(m = mail) {
+  if (mailNeedsReconnect(m)) return "needs_reconnect";
+  if (mailConnected(m)) return "connected";
+  if (m?.gmail_client_ready === false) return "pending";
+  return "none";
+}
+function setupScreens(path, a = {}) {
+  const qs = (path?.qs ?? []).filter((q) => !q.when || (q.when.equals ?? []).includes(a[q.when.key]));
+  return ["hello", "path", "name", "where", "rtw", ...qs.map((q) => q.key), "done", "want", "when", "doors", "understood", "email", "may"];
+}
+function setupTarget(screens, next, emailFinished) {
+  return screens.indexOf(!emailFinished && next === "may" ? "email" : next);
+}
 function lineOf(title = "") {
   const t = String(title).toLowerCase();
   const found = lines.find((l) => (l.covers ?? []).some((c) => t.includes(String(c).toLowerCase())) || t.includes(l.name.toLowerCase()));
@@ -12519,6 +12539,7 @@ function fill(reads = {}) {
   gaps = view?.gaps ?? [];
   bank = reads.bank ?? { entries: [] };
   accounts = reads.accounts?.accounts ?? [];
+  mail = reads.mail ?? null;
   needs = reads.needs ?? null;
   permissions = reads.onboarding?.permissions ?? null;
   read = {
@@ -12543,10 +12564,24 @@ var slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^
 var firstSentence = (s = "") => (String(s).split(/(?<=\.)\s/)[0] ?? "").replace(/\.\.\.$/, ".");
 var goAhead = () => decisions.filter((d) => /go ahead/i.test(d.kind));
 var yourTurn = () => decisions.filter((d) => !/go ahead/i.test(d.kind));
+var mailReconnectCard = () => mailNeedsReconnect(mail) ? {
+  kind: "card",
+  id: "mail-reconnect",
+  label: "Your email",
+  title: "Reconnect your email",
+  sub: "Your Google sign-in has expired. Sign in again so Hax can keep reading replies and job alerts.",
+  when: "When you can",
+  answers: ["Reconnect", "Not now"],
+  choices: [{ label: "Reconnect", op: { name: "mail_connect" } }, { label: "Not now" }],
+  why: "Google sign-in lasts about a week while HaxJobs is in testing."
+} : null;
 function todayItems() {
+  const mailCard = mailReconnectCard();
+  const total = decisions.length + (mailCard ? 1 : 0);
   return [
-    { kind: "say", text: decisions.length ? `${person.first}, ${decisions.length} ${decisions.length === 1 ? "thing needs" : "things need"} you.` : `${person.first}, nothing needs you right now.` },
+    { kind: "say", text: total ? `${person.first}, ${total} ${total === 1 ? "thing needs" : "things need"} you.` : `${person.first}, nothing needs you right now.` },
     { kind: "time", text: "Today" },
+    ...mailCard ? [mailCard] : [],
     ...goAhead().map((d) => {
       const r = roles.find((x) => x.app_id === d.app_id);
       const p = r?.posting ?? {};
@@ -12921,7 +12956,7 @@ function FenceView({ it, onAnswer, onSend, active = true }) {
   const ids = String(it.code ?? "").split(/\s+/).filter((x) => /^\d{4}-\d{2}-\d{2}-/.test(x));
   if (it.lang === "deck") {
     if (!active) return null;
-    const cards = (today.items ?? []).filter((x) => x.kind === "card");
+    const cards = (today.items ?? []).filter((x) => x.kind === "card" && x.app_id);
     const chosen = !it.code || it.code === "today" ? cards : cards.filter((x) => ids.includes(x.app_id) || ids.includes(x.id));
     return /* @__PURE__ */ import_react3.default.createElement(Deck, { cards: chosen, onAnswer });
   }
@@ -13045,12 +13080,28 @@ function DeckCard({ it, depth, top, onAnswer }) {
 }
 function Card({ it, onAnswer }) {
   const [said, setSaid] = (0, import_react3.useState)(null);
+  const [failed, setFailed] = (0, import_react3.useState)(null);
   const nav = useNavigate();
   const time = (/* @__PURE__ */ new Date()).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-  return /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.AnimatePresence, { mode: "popLayout", initial: false }, said ? /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.motion.div, { key: "receipt", layout: true, initial: { opacity: 0, scale: 0.98 }, animate: { opacity: 1, scale: 1 }, className: "hx-receipt" }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "check" }), /* @__PURE__ */ import_react3.default.createElement("span", { className: "grow" }, it.title, ": ", said), /* @__PURE__ */ import_react3.default.createElement("span", { className: "muted" }, time), /* @__PURE__ */ import_react3.default.createElement("button", { className: "link", onClick: () => setSaid(null) }, "Undo")) : /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.motion.div, { key: "card", layout: true, exit: { opacity: 0, scale: 0.98, height: 0 }, transition: { duration: 0.2 }, className: "hx-card" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "row", style: { marginBottom: 8 } }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "dot" }), /* @__PURE__ */ import_react3.default.createElement("span", { className: "label grow" }, it.label), /* @__PURE__ */ import_react3.default.createElement("span", { className: "muted", style: { fontSize: 13 } }, it.when)), /* @__PURE__ */ import_react3.default.createElement("button", { className: "hx-card-title", onClick: () => it.to && nav(it.to), disabled: !it.to }, /* @__PURE__ */ import_react3.default.createElement("span", null, it.title), it.sub && /* @__PURE__ */ import_react3.default.createElement("span", { className: "muted" }, it.sub)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "row", style: { gap: 8, marginTop: 14, flexWrap: "wrap" } }, it.answers.map((a, n) => /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.motion.button, { whileTap: { scale: 0.96 }, key: a, className: `btn small ${n === 0 ? "primary" : n === it.answers.length - 1 ? "quiet" : ""}`, onClick: () => {
-    setSaid(a);
-    onAnswer?.(it, a);
-  } }, a)))));
+  const choices = (it.choices ?? it.answers ?? []).map((a) => typeof a === "string" ? { label: a } : a);
+  const pick = (choice) => {
+    const label = choice?.label ?? "";
+    setFailed(null);
+    setSaid(label);
+    const out = onAnswer?.(it, choice);
+    if (out && typeof out.then === "function") {
+      out.then((res) => {
+        if (res?.ok === false) {
+          setSaid(null);
+          setFailed(res.error || "That did not finish. Try again when you can.");
+        }
+      }).catch(() => {
+        setSaid(null);
+        setFailed("That did not finish. Try again when you can.");
+      });
+    }
+  };
+  return /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.AnimatePresence, { mode: "popLayout", initial: false }, said ? /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.motion.div, { key: "receipt", layout: true, initial: { opacity: 0, scale: 0.98 }, animate: { opacity: 1, scale: 1 }, className: "hx-receipt" }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "check" }), /* @__PURE__ */ import_react3.default.createElement("span", { className: "grow" }, it.title, ": ", said), /* @__PURE__ */ import_react3.default.createElement("span", { className: "muted" }, time), /* @__PURE__ */ import_react3.default.createElement("button", { className: "link", onClick: () => setSaid(null) }, "Undo")) : /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.motion.div, { key: "card", layout: true, exit: { opacity: 0, scale: 0.98, height: 0 }, transition: { duration: 0.2 }, className: "hx-card" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "row", style: { marginBottom: 8 } }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "dot" }), /* @__PURE__ */ import_react3.default.createElement("span", { className: "label grow" }, it.label), /* @__PURE__ */ import_react3.default.createElement("span", { className: "muted", style: { fontSize: 13 } }, it.when)), /* @__PURE__ */ import_react3.default.createElement("button", { className: "hx-card-title", onClick: () => it.to && nav(it.to), disabled: !it.to }, /* @__PURE__ */ import_react3.default.createElement("span", null, it.title), it.sub && /* @__PURE__ */ import_react3.default.createElement("span", { className: "muted" }, it.sub)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "row", style: { gap: 8, marginTop: 14, flexWrap: "wrap" } }, choices.map((choice, n) => /* @__PURE__ */ import_react3.default.createElement(import_framer_motion.motion.button, { whileTap: { scale: 0.96 }, key: choice.label ?? n, className: `btn small ${n === 0 ? "primary" : n === choices.length - 1 ? "quiet" : ""}`, onClick: () => pick(choice) }, choice.label))), failed ? /* @__PURE__ */ import_react3.default.createElement("p", { className: "hx-card-error", role: "alert" }, failed) : null));
 }
 function ModelSeat({ renderSlot }) {
   if (!renderSlot) return null;
@@ -13288,7 +13339,7 @@ async function op(body) {
 async function loadApp() {
   const brief = await read2("brief");
   const onboarding = await read2("onboarding").catch(() => null);
-  const [today2, roles2, profiles, people2, next, profile, saves, holds, bank2, accounts2, needs2] = await Promise.all([
+  const [today2, roles2, profiles, people2, next, profile, saves, holds, bank2, accounts2, needs2, mail2] = await Promise.all([
     read2("today").catch(() => null),
     read2("roles").catch(() => null),
     read2("profiles").catch(() => null),
@@ -13299,12 +13350,16 @@ async function loadApp() {
     read2("holds").catch(() => null),
     read2("bank").catch(() => null),
     read2("accounts").catch(() => null),
-    read2("needs").catch(() => null)
+    read2("needs").catch(() => null),
+    read2("mail").catch(() => null)
   ]);
-  return { brief, onboarding, today: today2, roles: roles2, profiles, people: people2, next, profile, saves, holds, bank: bank2, accounts: accounts2, needs: needs2 };
+  return { brief, onboarding, today: today2, roles: roles2, profiles, people: people2, next, profile, saves, holds, bank: bank2, accounts: accounts2, needs: needs2, mail: mail2 };
 }
 async function loadOnboarding() {
   return read2("onboarding");
+}
+async function loadMail() {
+  return read2("mail");
 }
 
 // app/proto/RolesPage.jsx
@@ -13516,9 +13571,36 @@ function May() {
 function Accounts() {
   return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, accounts.length ? /* @__PURE__ */ import_react11.default.createElement(Stagger, null, accounts.map((a) => /* @__PURE__ */ import_react11.default.createElement(Row, { key: `${a.site}-${a.host}`, title: a.site || a.host, note: a.how ?? a.method ?? "Signed in", ask: false }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "st-value muted" }, a.host)))) : /* @__PURE__ */ import_react11.default.createElement("p", { className: "muted" }, "No accounts Hax has made for you."));
 }
-function Notify() {
+var EMAIL_NOTE = {
+  connected: "Connected. Hax reads new replies and job alerts from your inbox.",
+  needs_reconnect: "Your Google sign-in has expired. Sign in again so Hax can keep reading replies and alerts.",
+  pending: "Email setup is not ready on this computer yet. You can connect once it is set up.",
+  none: "Not connected. Connect your email so Hax can read replies and job alerts."
+};
+function EmailConnection({ onRefresh }) {
+  const st = mailStatus(mail);
+  const [busy, setBusy] = (0, import_react11.useState)(null);
+  const [error, setError] = (0, import_react11.useState)(null);
+  const run = async (name) => {
+    if (busy) return;
+    setBusy(name);
+    setError(null);
+    try {
+      await op({ op: name });
+      await onRefresh?.();
+    } catch (e) {
+      const said = String(e?.message ?? e ?? "");
+      setError(name === "mail_connect" && /client|config|not ready|not set up|gmail-client/i.test(said) ? "Email setup is not ready on this computer yet." : "That did not finish. Try again when you can.");
+    } finally {
+      setBusy(null);
+    }
+  };
+  const note = st === "connected" && mailIsGmail(mail) ? "Connected. Hax reads new replies and job alerts from your Gmail." : EMAIL_NOTE[st];
+  return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement(H, null, "Email"), /* @__PURE__ */ import_react11.default.createElement(Stagger, null, /* @__PURE__ */ import_react11.default.createElement(Row, { title: "Your email", note, ask: false }, st === "connected" && mailIsGmail(mail) ? /* @__PURE__ */ import_react11.default.createElement("button", { className: "st-btn", disabled: !!busy, onClick: () => run("mail_disconnect") }, busy === "mail_disconnect" ? "Disconnecting\u2026" : "Disconnect") : null, st === "needs_reconnect" ? /* @__PURE__ */ import_react11.default.createElement("button", { className: "st-btn primary", disabled: !!busy, onClick: () => run("mail_connect") }, busy === "mail_connect" ? "Waiting for Google\u2026" : "Reconnect") : null, st === "none" ? /* @__PURE__ */ import_react11.default.createElement("button", { className: "st-btn primary", disabled: !!busy, onClick: () => run("mail_connect") }, busy === "mail_connect" ? "Waiting for Google\u2026" : "Connect email") : null, st === "pending" ? /* @__PURE__ */ import_react11.default.createElement("span", { className: "st-value muted" }, "Not ready yet") : null)), error ? /* @__PURE__ */ import_react11.default.createElement("p", { className: "st-intro", role: "alert" }, error) : null);
+}
+function Notify({ onRefresh }) {
   const [n, setN] = (0, import_react11.useState)({ needs: true, reply: true, interview: true, daily: false });
-  return /* @__PURE__ */ import_react11.default.createElement(Stagger, null, [["needs", "Something needs you", "A role is ready to send, or Hax has a question."], ["reply", "An employer replied", "Any reply, good or bad."], ["interview", "Interviews", "Booked, moved, or tomorrow."], ["daily", "A morning summary", "One message with the day ahead."]].map(([k, t, d]) => /* @__PURE__ */ import_react11.default.createElement(Row, { key: k, title: t, note: d, ask: false }, /* @__PURE__ */ import_react11.default.createElement(Toggle, { on: n[k], set: () => setN({ ...n, [k]: !n[k] }) }))));
+  return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement(EmailConnection, { onRefresh }), /* @__PURE__ */ import_react11.default.createElement(H, null, "Reminders"), /* @__PURE__ */ import_react11.default.createElement(Stagger, null, [["needs", "Something needs you", "A role is ready to send, or Hax has a question."], ["reply", "An employer replied", "Any reply, good or bad."], ["interview", "Interviews", "Booked, moved, or tomorrow."], ["daily", "A morning summary", "One message with the day ahead."]].map(([k, t, d]) => /* @__PURE__ */ import_react11.default.createElement(Row, { key: k, title: t, note: d, ask: false }, /* @__PURE__ */ import_react11.default.createElement(Toggle, { on: n[k], set: () => setN({ ...n, [k]: !n[k] }) })))));
 }
 var SKINS = [
   ["hax", "Hax", "The default", ["#111111", "#EDEBE5", "#1C9CE5"]],
@@ -13545,7 +13627,7 @@ var SECTIONS = {
   answers: () => /* @__PURE__ */ import_react11.default.createElement(Answers, null),
   may: () => /* @__PURE__ */ import_react11.default.createElement(May, null),
   accounts: () => /* @__PURE__ */ import_react11.default.createElement(Accounts, null),
-  notify: () => /* @__PURE__ */ import_react11.default.createElement(Notify, null),
+  notify: (p) => /* @__PURE__ */ import_react11.default.createElement(Notify, { onRefresh: p?.onRefresh }),
   appearance: (p) => /* @__PURE__ */ import_react11.default.createElement(Appearance, { ...p })
 };
 
@@ -13555,7 +13637,7 @@ var import_framer_motion9 = require("framer-motion");
 var ease2 = [0.2, 0.7, 0.2, 1];
 var FIRST_KEY = "haxjobs.setup.first.v1";
 var answersOf = (view) => Object.fromEntries(Object.entries(view?.answers ?? {}).map(([k, v]) => [k, v && typeof v === "object" && "value" in v ? v.value : v]));
-function Welcome({ view, onAnswer, onFinish, onSkip, busy, error, theme = "dark", onUpload, onStartRead }) {
+function Welcome({ view, onAnswer, onFinish, onSkip, busy, error, theme = "dark", onUpload, onStartRead, mail: mail2 = null, onMailConnect }) {
   const flow = view && view.flow || {};
   const panels = flow.questions ?? [];
   const PATHS = (flow.paths ?? []).map((p) => ({ id: p.id, title: p.title, note: p.note, first: p.first ?? [], qs: p.questions ?? [] }));
@@ -13563,11 +13645,10 @@ function Welcome({ view, onAnswer, onFinish, onSkip, busy, error, theme = "dark"
   const [a, setA] = (0, import_react12.useState)(() => answersOf(view));
   const [step, setStep] = (0, import_react12.useState)(0);
   const [dir, setDir] = (0, import_react12.useState)(1);
+  const [emailDone, setEmailDone] = (0, import_react12.useState)(false);
+  const emailFinished = emailDone || mailConnected(mail2);
   const path = PATHS.find((p) => p.id === a.path);
-  const screens = (0, import_react12.useMemo)(() => {
-    const qs = (path?.qs ?? []).filter((q) => !q.when || (q.when.equals ?? []).includes(a[q.when.key]));
-    return ["hello", "path", "name", "where", "rtw", ...qs.map((q) => q.key), "done", "want", "when", "doors", "understood", "may"];
-  }, [path, a]);
+  const screens = (0, import_react12.useMemo)(() => setupScreens(path, a), [path, a]);
   const at = Math.min(step, screens.length - 1);
   const s = screens[at];
   const pct = Math.round(at / (screens.length - 1) * 100);
@@ -13584,10 +13665,10 @@ function Welcome({ view, onAnswer, onFinish, onSkip, busy, error, theme = "dark"
   (0, import_react12.useEffect)(() => {
     const fromView = answersOf(view);
     const chosen = PATHS.find((p) => p.id === fromView.path);
-    const qs = (chosen?.qs ?? []).filter((q) => !q.when || (q.when.equals ?? []).includes(fromView[q.when.key]));
-    const list = ["hello", "path", "name", "where", "rtw", ...qs.map((q) => q.key), "done", "want", "when", "doors", "understood", "may"];
+    const list = setupScreens(chosen, fromView);
     const next = view?.next ? list.indexOf(view.next) : -1;
-    if (next >= 0) setStep(next);
+    if (view?.next === "may" && !mailConnected(mail2)) setStep(list.indexOf("email"));
+    else if (next >= 0) setStep(next);
     setA((x) => ({ ...fromView, ...!fromView.want && x.want?.length ? { want: x.want } : {}, ...x.name ? { name: x.name } : {} }));
     booted.current = true;
   }, [view?.next, view?.at]);
@@ -13595,6 +13676,11 @@ function Welcome({ view, onAnswer, onFinish, onSkip, busy, error, theme = "dark"
     setDir(d);
     setStep((n) => Math.max(0, Math.min(screens.length - 1, n + d)));
   };
+  const leaveEmail = () => {
+    setEmailDone(true);
+    go(1);
+  };
+  const screenFor = (next) => setupTarget(screens, next, emailFinished);
   const set = (k, v) => setA((x) => ({ ...x, [k]: v }));
   const save = async (key, value) => {
     set(key, value);
@@ -13605,7 +13691,7 @@ function Welcome({ view, onAnswer, onFinish, onSkip, busy, error, theme = "dark"
     }
     const next = await onAnswer(key, value);
     if (next) {
-      const to = screens.indexOf(next);
+      const to = screenFor(next);
       if (to >= 0) {
         setDir(1);
         setStep(to);
@@ -13631,7 +13717,7 @@ function Welcome({ view, onAnswer, onFinish, onSkip, busy, error, theme = "dark"
       next = await onAnswer(key, value);
     }
     if (next) {
-      const to = screens.indexOf(next);
+      const to = screenFor(next);
       if (to >= 0) {
         setDir(1);
         setStep(to);
@@ -13657,7 +13743,7 @@ function Welcome({ view, onAnswer, onFinish, onSkip, busy, error, theme = "dark"
       exit: { opacity: 0, x: -40 * dir },
       transition: { duration: 0.24, ease: ease2 }
     },
-    /* @__PURE__ */ import_react12.default.createElement(Screen, { s, a, set, save, saveOnly, saveMany, toggleWant, path, next: () => go(1), edit, view, flow, panels, paths: PATHS, want: WANT, onFinish: finishMay, onSkip, onUpload, onStartRead, busy, error })
+    /* @__PURE__ */ import_react12.default.createElement(Screen, { s, a, set, save, saveOnly, saveMany, toggleWant, path, next: () => go(1), edit, view, flow, panels, paths: PATHS, want: WANT, onFinish: finishMay, onSkip, onUpload, onStartRead, busy, error, mail: mail2, onMailConnect, onEmailLeave: leaveEmail, onEmailConnected: () => setEmailDone(true) })
   ))));
 }
 function Choice({ options, value, onPick, big }) {
@@ -13729,7 +13815,36 @@ function Done({ a, set, save, saveOnly, saveMany, next, onUpload, onStartRead })
   };
   return /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("h1", null, "What have you done so far?"), /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-why" }, "A CV or LinkedIn is quickest. I read it and carry on; you can also answer three questions."), mode === "choose" && /* @__PURE__ */ import_react12.default.createElement("div", { className: "ob2-cards" }, /* @__PURE__ */ import_react12.default.createElement("label", { className: "ob2-pick", style: { cursor: "pointer" } }, /* @__PURE__ */ import_react12.default.createElement("span", null, "Upload my CV"), /* @__PURE__ */ import_react12.default.createElement("small", null, "PDF, Word or text"), /* @__PURE__ */ import_react12.default.createElement("input", { type: "file", accept: ".pdf,.doc,.docx,.txt,.md,application/pdf", style: { display: "none" }, onChange: (e) => upload(e.target.files?.[0]) })), /* @__PURE__ */ import_react12.default.createElement(import_framer_motion9.motion.button, { whileHover: { y: -2 }, whileTap: { scale: 0.97 }, className: "ob2-pick", onClick: () => setMode("linkedin") }, /* @__PURE__ */ import_react12.default.createElement("span", null, "Use my LinkedIn"), /* @__PURE__ */ import_react12.default.createElement("small", null, "Paste the link")), /* @__PURE__ */ import_react12.default.createElement(import_framer_motion9.motion.button, { whileHover: { y: -2 }, whileTap: { scale: 0.97 }, className: "ob2-pick", onClick: () => setMode("beginner") }, /* @__PURE__ */ import_react12.default.createElement("span", null, "I don't have one"), /* @__PURE__ */ import_react12.default.createElement("small", null, "Three quick questions instead"))), mode === "linkedin" && /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("input", { className: "ob2-input", placeholder: "https://www.linkedin.com/in/your-name", value: link, onChange: (e) => setLink(e.target.value), autoFocus: true }), /* @__PURE__ */ import_react12.default.createElement("div", { className: "row", style: { gap: 8 } }, /* @__PURE__ */ import_react12.default.createElement(Next, { onClick: useLink, disabled: busy || !link.trim() }, busy ? "Saving\u2026" : "Read it"), /* @__PURE__ */ import_react12.default.createElement("button", { className: "ob2-skip", onClick: () => setMode("choose") }, "Back"))), mode === "beginner" && /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("input", { className: "ob2-input", placeholder: "Your last job, school or project", value: job, onChange: (e) => setJob(e.target.value), autoFocus: true }), /* @__PURE__ */ import_react12.default.createElement("input", { className: "ob2-input", placeholder: "What did you do there?", value: did, onChange: (e) => setDid(e.target.value) }), /* @__PURE__ */ import_react12.default.createElement("input", { className: "ob2-input", placeholder: "Anything you're proud of? (optional)", value: proud, onChange: (e) => setProud(e.target.value) }), /* @__PURE__ */ import_react12.default.createElement(Next, { onClick: beginner, disabled: busy || !job.trim() }, busy ? "Saving\u2026" : "Next")), mode === "reading" && /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-read" }, /* @__PURE__ */ import_react12.default.createElement(Icon, { name: "check", size: 16 }), " ", a.linkedin ? "I have your LinkedIn" : "I have your CV", ". Hax is reading it now."), /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-why" }, "You can carry on; what I find goes into your record as it reads."), /* @__PURE__ */ import_react12.default.createElement(Next, { onClick: next }, "Next")), error ? /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-why", role: "alert" }, error) : null);
 }
-function Screen({ s, a, set, save, saveOnly, saveMany, toggleWant, path, next, edit, view, flow, panels, paths, want, onDeck, onFinish, onSkip, onUpload, onStartRead, busy, error }) {
+function EmailStep({ mail: mail2, onConnect, onLeave, onConnected }) {
+  const connected = mailConnected(mail2);
+  const pending = !connected && mail2?.gmail_client_ready === false;
+  const [state, setState] = (0, import_react12.useState)(connected ? "connected" : pending ? "pending" : "idle");
+  const [busy, setBusy] = (0, import_react12.useState)(false);
+  (0, import_react12.useEffect)(() => {
+    if (connected) setState("connected");
+    else if (mail2?.gmail_client_ready === false && state !== "working" && state !== "error") setState("pending");
+  }, [connected, mail2?.gmail_client_ready]);
+  const connect = async () => {
+    if (busy || !onConnect) return;
+    setBusy(true);
+    setState("working");
+    try {
+      await onConnect();
+      setState("connected");
+      onConnected?.();
+    } catch (e) {
+      const said = String(e?.message ?? e ?? "");
+      if (/client|config|not ready|not set up|gmail-client/i.test(said)) setState("pending");
+      else setState("error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (state === "connected") return /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("h1", null, "Connect your email"), /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-read" }, /* @__PURE__ */ import_react12.default.createElement(Icon, { name: "check", size: 16 }), " Your email is connected. Hax will read new mail and tell you when something needs you."), /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-why" }, "You can change this later in You, under Notifications."), /* @__PURE__ */ import_react12.default.createElement(Next, { onClick: onLeave }, "Next"));
+  if (state === "pending") return /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("h1", null, "Connect your email"), /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-lead" }, "Hax can read replies from employers and job alerts from your inbox, and tell you when something needs you."), /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-why" }, "Email setup is not ready on this computer yet. You can carry on and connect later in You, under Notifications."), /* @__PURE__ */ import_react12.default.createElement(Next, { onClick: onLeave }, "Continue"));
+  return /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("h1", null, "Connect your email"), /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-lead" }, "Hax can read replies from employers and job alerts from your inbox, and tell you when something needs you."), /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-why" }, "Your email stays yours: Hax never replies to an employer, never deletes and never marks mail as read. You can also connect later in You, under Notifications."), state === "working" ? /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-why" }, "Finish signing in with Google in the browser tab that opened. This can take a minute.") : null, state === "error" ? /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-why", role: "alert" }, "That did not finish. You can try again now, or connect later in You, under Notifications.") : null, /* @__PURE__ */ import_react12.default.createElement("div", { className: "row", style: { gap: 8, flexWrap: "wrap" } }, /* @__PURE__ */ import_react12.default.createElement(Next, { onClick: connect, disabled: busy }, busy ? "Waiting for Google\u2026" : state === "error" ? "Try again" : "Connect with Google"), /* @__PURE__ */ import_react12.default.createElement("button", { className: "ob2-skip", onClick: onLeave, disabled: busy }, "Not now")));
+}
+function Screen({ s, a, set, save, saveOnly, saveMany, toggleWant, path, next, edit, view, flow, panels, paths, want, onDeck, onFinish, onSkip, onUpload, onStartRead, busy, error, mail: mail2, onMailConnect, onEmailLeave, onEmailConnected }) {
   const copy = flow.copy || {};
   const pickThen = (k) => (v) => {
     set(k, v);
@@ -13778,6 +13893,7 @@ function Screen({ s, a, set, save, saveOnly, saveMany, toggleWant, path, next, e
     return /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("h1", null, copy.understood?.title ?? "Here's what I understood."), /* @__PURE__ */ import_react12.default.createElement("div", { className: "ob2-rows" }, rows.map(([t, id], i) => /* @__PURE__ */ import_react12.default.createElement(import_framer_motion9.motion.div, { key: i, className: "ob2-row", initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, transition: { delay: i * 0.06 } }, /* @__PURE__ */ import_react12.default.createElement(Icon, { name: "check", size: 16 }), /* @__PURE__ */ import_react12.default.createElement("span", { className: "grow" }, t), /* @__PURE__ */ import_react12.default.createElement("button", { className: "st-btn", onClick: () => edit(id) }, "Edit")))), /* @__PURE__ */ import_react12.default.createElement(Next, { onClick: () => save("understood", true) }, "That's right"), error ? /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-why", role: "alert" }, error) : null);
   }
   if (s === "may") return /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("h1", null, copy.may?.title ?? "I'll ask before I do anything."), /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-lead" }, copy.may?.lead ?? "I won't send or apply for anything without your yes. You can let me do more later, on your profile."), /* @__PURE__ */ import_react12.default.createElement("div", { className: "ob2-rows" }, ["Apply for roles", "Message people", "Chase employers"].map((t, i) => /* @__PURE__ */ import_react12.default.createElement(import_framer_motion9.motion.div, { key: t, className: "ob2-row", initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, transition: { delay: i * 0.06 } }, /* @__PURE__ */ import_react12.default.createElement("span", { className: "grow" }, t), /* @__PURE__ */ import_react12.default.createElement("span", { className: "muted" }, "Ask me first")))), /* @__PURE__ */ import_react12.default.createElement(Next, { onClick: onFinish, disabled: busy }, busy ? "Finishing\u2026" : copy.may?.cta ?? "Finish setup"), error ? /* @__PURE__ */ import_react12.default.createElement("p", { className: "ob2-why", role: "alert" }, error) : null);
+  if (s === "email") return /* @__PURE__ */ import_react12.default.createElement(EmailStep, { mail: mail2, onConnect: onMailConnect, onLeave: onEmailLeave, onConnected: onEmailConnected });
   return null;
 }
 
@@ -13809,7 +13925,19 @@ var WORDS = {
   mcp__hj__timeline_add: "Wrote the record",
   mcp__hj__log_entry: "Wrote the log",
   mcp__hj__profile_list: "Read your lines",
-  mcp__hj__onboard_first: "Found the first three"
+  mcp__hj__onboard_first: "Found the first three",
+  mcp__hj__mail_search: "Searched the mail",
+  mcp__hj__mail_thread: "Read a mail thread",
+  mcp__hj__mail_message: "Read a message",
+  mcp__hj__mail_attachment: "Saved an attachment",
+  mcp__hj__mail_labels: "Read the mail labels",
+  mcp__hj__mail_label_create: "Created a mail label",
+  mcp__hj__mail_file: "Filed mail",
+  mcp__hj__mail_draft: "Drafted a reply",
+  mcp__hj__mail_notify: "Sent your notification",
+  mcp__hj__mail_live: "Read new mail",
+  mcp__hj__mail_review: "Sorted mail",
+  mcp__hj__mail_decide: "Settled a message"
 };
 var human = (name) => String(name ?? "").replace(/^mcp__hj__/, "").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 var words = (name) => WORDS[name] ?? human(name) ?? "Worked";
@@ -13959,12 +14087,21 @@ function LiveThread({ thread, browser = null, useChat, useSession, inputActions,
   const onCard = (it, answer) => {
     const a = String(answer?.label ?? answer ?? "").toLowerCase();
     if (answer?.op?.name) {
-      const call2 = op({ op: answer.op.name, ...answer.op }).then((out) => {
-        if (answer.op.name === "walk_application") onWalk?.(it, out);
-      }).catch((e) => console.warn("haxjobs: could not run the answer", e));
-      void call2.then(() => onRefresh?.()).catch(() => {
+      const { name, ...rest } = answer.op;
+      return op({ op: name, ...rest }).then(async (out) => {
+        if (name === "walk_application") onWalk?.(it, out);
+        try {
+          await onRefresh?.();
+        } catch (e) {
+          console.warn("haxjobs: could not refresh after the answer", e);
+        }
+        return { ok: true, out };
+      }).catch((e) => {
+        console.warn("haxjobs: could not run the answer", e);
+        const said = String(e?.message ?? e ?? "");
+        const error = name === "mail_connect" && /client|config|not ready|not set up|gmail-client/i.test(said) ? "Email setup is not ready on this computer yet. You can connect later in You, under Notifications." : "That did not finish. Try again when you can.";
+        return { ok: false, error };
       });
-      return;
     }
     if (answer?.reply) {
       onSend(answer.reply);
@@ -14106,7 +14243,7 @@ function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, useSess
   }, [currentId]);
   const computedRows = (0, import_react14.useMemo)(() => chatRows({ list: sessList, workspaces, statuses, workspace }), [sessList, workspaces, statuses, workspace]);
   const rows = chats?.length ? chats : computedRows;
-  const need = (decisions ?? []).length;
+  const need = (decisions ?? []).length + (mailNeedsReconnect() ? 1 : 0);
   const saveAnswer = async (key, value) => {
     setError(null);
     try {
@@ -14137,6 +14274,27 @@ function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, useSess
     } catch (e) {
       setError(String(e?.message ?? e));
     }
+  };
+  const refreshMail = async () => {
+    const mail2 = await loadMail().catch(() => null);
+    if (!data) {
+      await reload();
+      return mail2;
+    }
+    const next = { ...data, mail: mail2 };
+    fill(next);
+    setData(next);
+    return mail2;
+  };
+  const connectMail = async () => {
+    setError(null);
+    const out = await op({ op: "mail_connect" });
+    try {
+      await refreshMail();
+    } catch (e) {
+      console.warn("haxjobs: could not refresh after connecting mail", e);
+    }
+    return out;
   };
   const walkThrough = (role, out) => {
     setWalk({ ...role, sessionId: out?.sessionId ?? null });
@@ -14200,9 +14358,9 @@ function HaxApp({ useSessions, useWorkspaces, useSessionStatus, useChat, useSess
     write(PINS_KEY, JSON.stringify(next));
   };
   if (setup === void 0) return /* @__PURE__ */ import_react14.default.createElement(Frame, { theme, skin }, /* @__PURE__ */ import_react14.default.createElement(Loading, null));
-  if (setup && setup.state !== "done" && !skipped) return /* @__PURE__ */ import_react14.default.createElement(Frame, { theme, skin }, /* @__PURE__ */ import_react14.default.createElement(Welcome, { theme, view: setup, onAnswer: saveAnswer, onFinish: finish, onSkip: () => setSkipped(true), busy, error, onUpload: uploadDoc, onStartRead: startRead }));
+  if (setup && setup.state !== "done" && !skipped) return /* @__PURE__ */ import_react14.default.createElement(Frame, { theme, skin }, /* @__PURE__ */ import_react14.default.createElement(Welcome, { theme, view: setup, onAnswer: saveAnswer, onFinish: finish, onSkip: () => setSkipped(true), busy, error, onUpload: uploadDoc, onStartRead: startRead, mail: data?.mail ?? null, onMailConnect: connectMail }));
   if (!data) return /* @__PURE__ */ import_react14.default.createElement(Frame, { theme, skin }, /* @__PURE__ */ import_react14.default.createElement(Loading, null));
-  return /* @__PURE__ */ import_react14.default.createElement(Frame, { theme, skin, motion: motion10 }, /* @__PURE__ */ import_react14.default.createElement(ThreadRender.Provider, { value: (thread) => /* @__PURE__ */ import_react14.default.createElement(LiveThread, { thread, browser, useChat, useSession, inputActions, renderSlot, onRefresh: reload, onWalk: walkThrough }) }, /* @__PURE__ */ import_react14.default.createElement(MemoryRouter, { initialEntries: ["/"] }, /* @__PURE__ */ import_react14.default.createElement(Routes, null, /* @__PURE__ */ import_react14.default.createElement(Route, { path: "/", element: /* @__PURE__ */ import_react14.default.createElement(Shell, { theme, setTheme, chats: rows, currentId, pinned: pins, onPin: pin, need, onSelect, onNew, browser }) }, /* @__PURE__ */ import_react14.default.createElement(Route, { index: true, element: /* @__PURE__ */ import_react14.default.createElement(TodayPage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "t/:id", element: /* @__PURE__ */ import_react14.default.createElement(RolePage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "p/:id", element: /* @__PURE__ */ import_react14.default.createElement(PersonPage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "list/:id", element: /* @__PURE__ */ import_react14.default.createElement(ListPage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "line/:id", element: /* @__PURE__ */ import_react14.default.createElement(LinePage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "roles", element: /* @__PURE__ */ import_react14.default.createElement(RolesPage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "roles/:tab", element: /* @__PURE__ */ import_react14.default.createElement(RolesPage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "people", element: /* @__PURE__ */ import_react14.default.createElement(PeoplePage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "you", element: /* @__PURE__ */ import_react14.default.createElement(YouPage, { theme, setTheme, skin, setSkin, motionPref: motion10, setMotionPref: setMotion }) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "you/:section", element: /* @__PURE__ */ import_react14.default.createElement(YouPage, { theme, setTheme, skin, setSkin, motionPref: motion10, setMotionPref: setMotion }) }))))), sent ? /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-toast", role: "status" }, /* @__PURE__ */ import_react14.default.createElement("span", { className: "grow" }, "Sent to ", sent.company, ". Hax is watching for a reply."), /* @__PURE__ */ import_react14.default.createElement("button", { className: "link", onClick: () => setSent(null) }, "Close")) : null, walk ? /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-walk-scrim", onClick: () => setWalk(null) }, /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-walk", role: "dialog", "aria-modal": "true", "aria-label": "Your application", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-walk-head" }, /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-walk-kicker" }, "Your application"), /* @__PURE__ */ import_react14.default.createElement("button", { className: "hx-icon-btn", "aria-label": "Close", onClick: () => setWalk(null) }, "\u2715")), /* @__PURE__ */ import_react14.default.createElement("h2", null, walk.company), /* @__PURE__ */ import_react14.default.createElement("p", { className: "muted" }, walk.role), needs?.card ? /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-walk-ask" }, /* @__PURE__ */ import_react14.default.createElement("label", { htmlFor: "hx-walk-answer" }, needs.card.question), /* @__PURE__ */ import_react14.default.createElement("textarea", { id: "hx-walk-answer", rows: 3, value: answer, onChange: (e) => setAnswer(e.target.value), placeholder: "In your own words", autoFocus: true }), /* @__PURE__ */ import_react14.default.createElement("button", { className: "btn primary", onClick: answerNeed, disabled: !answer.trim() }, "Save this answer")) : /* @__PURE__ */ import_react14.default.createElement("p", null, "Nothing else is missing right now. Hax is filling what your record knows."), (people ?? []).filter((p) => p.company === walk.company).slice(0, 2).map((p) => /* @__PURE__ */ import_react14.default.createElement("p", { key: p.id, className: "hx-walk-note" }, "Contact: ", p.name, p.role ? `, ${p.role}` : "")), /* @__PURE__ */ import_react14.default.createElement("p", { className: "hx-walk-note" }, "The application is open in a new tab. Hax will stop and ask you here, or in its chat, for every field your record cannot answer. Nothing is sent until you press Submit yourself."), /* @__PURE__ */ import_react14.default.createElement("div", { className: "row", style: { gap: 8, marginTop: 12, flexWrap: "wrap" } }, /* @__PURE__ */ import_react14.default.createElement("button", { className: "btn", onClick: () => {
+  return /* @__PURE__ */ import_react14.default.createElement(Frame, { theme, skin, motion: motion10 }, /* @__PURE__ */ import_react14.default.createElement(ThreadRender.Provider, { value: (thread) => /* @__PURE__ */ import_react14.default.createElement(LiveThread, { thread, browser, useChat, useSession, inputActions, renderSlot, onRefresh: reload, onWalk: walkThrough }) }, /* @__PURE__ */ import_react14.default.createElement(MemoryRouter, { initialEntries: ["/"] }, /* @__PURE__ */ import_react14.default.createElement(Routes, null, /* @__PURE__ */ import_react14.default.createElement(Route, { path: "/", element: /* @__PURE__ */ import_react14.default.createElement(Shell, { theme, setTheme, chats: rows, currentId, pinned: pins, onPin: pin, need, onSelect, onNew, browser }) }, /* @__PURE__ */ import_react14.default.createElement(Route, { index: true, element: /* @__PURE__ */ import_react14.default.createElement(TodayPage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "t/:id", element: /* @__PURE__ */ import_react14.default.createElement(RolePage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "p/:id", element: /* @__PURE__ */ import_react14.default.createElement(PersonPage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "list/:id", element: /* @__PURE__ */ import_react14.default.createElement(ListPage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "line/:id", element: /* @__PURE__ */ import_react14.default.createElement(LinePage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "roles", element: /* @__PURE__ */ import_react14.default.createElement(RolesPage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "roles/:tab", element: /* @__PURE__ */ import_react14.default.createElement(RolesPage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "people", element: /* @__PURE__ */ import_react14.default.createElement(PeoplePage, null) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "you", element: /* @__PURE__ */ import_react14.default.createElement(YouPage, { theme, setTheme, skin, setSkin, motionPref: motion10, setMotionPref: setMotion, onRefresh: reload }) }), /* @__PURE__ */ import_react14.default.createElement(Route, { path: "you/:section", element: /* @__PURE__ */ import_react14.default.createElement(YouPage, { theme, setTheme, skin, setSkin, motionPref: motion10, setMotionPref: setMotion, onRefresh: reload }) }))))), sent ? /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-toast", role: "status" }, /* @__PURE__ */ import_react14.default.createElement("span", { className: "grow" }, "Sent to ", sent.company, ". Hax is watching for a reply."), /* @__PURE__ */ import_react14.default.createElement("button", { className: "link", onClick: () => setSent(null) }, "Close")) : null, walk ? /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-walk-scrim", onClick: () => setWalk(null) }, /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-walk", role: "dialog", "aria-modal": "true", "aria-label": "Your application", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-walk-head" }, /* @__PURE__ */ import_react14.default.createElement("span", { className: "hx-walk-kicker" }, "Your application"), /* @__PURE__ */ import_react14.default.createElement("button", { className: "hx-icon-btn", "aria-label": "Close", onClick: () => setWalk(null) }, "\u2715")), /* @__PURE__ */ import_react14.default.createElement("h2", null, walk.company), /* @__PURE__ */ import_react14.default.createElement("p", { className: "muted" }, walk.role), needs?.card ? /* @__PURE__ */ import_react14.default.createElement("div", { className: "hx-walk-ask" }, /* @__PURE__ */ import_react14.default.createElement("label", { htmlFor: "hx-walk-answer" }, needs.card.question), /* @__PURE__ */ import_react14.default.createElement("textarea", { id: "hx-walk-answer", rows: 3, value: answer, onChange: (e) => setAnswer(e.target.value), placeholder: "In your own words", autoFocus: true }), /* @__PURE__ */ import_react14.default.createElement("button", { className: "btn primary", onClick: answerNeed, disabled: !answer.trim() }, "Save this answer")) : /* @__PURE__ */ import_react14.default.createElement("p", null, "Nothing else is missing right now. Hax is filling what your record knows."), (people ?? []).filter((p) => p.company === walk.company).slice(0, 2).map((p) => /* @__PURE__ */ import_react14.default.createElement("p", { key: p.id, className: "hx-walk-note" }, "Contact: ", p.name, p.role ? `, ${p.role}` : "")), /* @__PURE__ */ import_react14.default.createElement("p", { className: "hx-walk-note" }, "The application is open in a new tab. Hax will stop and ask you here, or in its chat, for every field your record cannot answer. Nothing is sent until you press Submit yourself."), /* @__PURE__ */ import_react14.default.createElement("div", { className: "row", style: { gap: 8, marginTop: 12, flexWrap: "wrap" } }, /* @__PURE__ */ import_react14.default.createElement("button", { className: "btn", onClick: () => {
     if (walk.sessionId) onSelect?.(walk.sessionId);
     setWalk(null);
   } }, "Open Hax's chat"), /* @__PURE__ */ import_react14.default.createElement("button", { className: "btn quiet", onClick: () => setWalk(null) }, "Close"), /* @__PURE__ */ import_react14.default.createElement("button", { className: "btn primary", onClick: markSent }, "I sent it")))) : null, error ? /* @__PURE__ */ import_react14.default.createElement("p", { className: "hx-app-error", role: "alert" }, error) : null);
@@ -14390,7 +14548,7 @@ function apply(ctx, config = {}) {
   };
   setTimeout(open, 0);
 }
-var shape = { threadItems, sendWords, chatRows, appWorkspace, fill };
+var shape = { threadItems, sendWords, chatRows, appWorkspace, fill, mailStatus, mailConnected, mailNeedsReconnect, setupScreens, setupTarget };
 var entry_default = { inject, apply, shape };
 
     })(haxRequire, __haxModule, __haxModule.exports)

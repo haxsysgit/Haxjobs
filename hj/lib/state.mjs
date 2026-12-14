@@ -13,6 +13,7 @@ import { readFill } from './fill.mjs'
 import { nextSteps, urgentSteps, forAgent } from './next.mjs'
 import { checkMap } from './repomap.mjs'
 import { loadAccounts, readCursor, listRecords } from './mail/store.mjs'
+import { accountStatus } from './mail/provider.mjs'
 import { mailPropose } from './mail/index.mjs'
 import { where as onboardingWhere, asText as onboardingText, gaps as onboardingGaps } from './onboard.mjs'
 import { modellingDue } from './modelling.mjs'
@@ -166,7 +167,17 @@ export function mailFor(root, events, now = new Date()) {
     to_approve: toApprove,
     accounts: accounts.map((a) => {
       const at = readCursor(p.mail, a.label)?.synced_at ?? null
-      return { label: a.label, synced_at: at, stale: !at || now.getTime() - Date.parse(at) > 864e5 }
+      let status = null
+      try { status = accountStatus(root, a) } catch { status = null }
+      return {
+        label: a.label,
+        provider: a.provider ?? 'imap',
+        synced_at: at,
+        stale: !at || now.getTime() - Date.parse(at) > 864e5,
+        connected: status?.connected ?? null,
+        needs_reconnect: status?.needs_reconnect ?? false,
+        reconnect_reason: status?.reconnect_reason ?? null,
+      }
     }),
   }
 }
@@ -301,6 +312,8 @@ export function asBriefText(r) {
     else {
       const reads = r.mail.accounts.map((a) => `${a.label} ${a.synced_at ?? 'never'}${a.stale ? ' (STALE, run hj mail sync)' : ''}`).join('; ')
       lines.push(`Mail: last read ${reads}. ${r.mail.to_decide ? `${plural(r.mail.to_decide, 'message waits', 'messages wait')} for a decision (hj mail review).` : 'Nothing waits for a decision.'}${r.mail.to_approve ? ` ${plural(r.mail.to_approve, 'timeline line waits', 'timeline lines wait')} for the owner's yes (hj mail propose).` : ''}`)
+      const reconnect = r.mail.accounts.filter((a) => a.needs_reconnect)
+      if (reconnect.length) lines.push(`Mail: sign-in needed for ${reconnect.map((a) => `${a.label}${a.reconnect_reason ? ` (${a.reconnect_reason})` : ''}`).join(', ')}; reconnect in the app (or hj mail connect).`)
     }
   }
   if (r.repo_map) lines.push(`Repo map drifted (${r.repo_map.problems}): ${r.repo_map.first}. Run hj map check.`)
