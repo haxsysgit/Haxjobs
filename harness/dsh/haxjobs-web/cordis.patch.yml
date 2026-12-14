@@ -322,7 +322,10 @@
     - id: resources
       name: '@deepseek-ai/dsh-client-resources'
 
-    # Cut by HaxJobs (Plan 018.5 S1): ui-sidebar. DSH's sidebar; HaxJobs draws its own left column.
+    - id: ui-sidebar
+      name: '@deepseek-ai/dsh-client-ui-sidebar'
+
+    # The right Sidebar: one docking surface per session over ui-dockkit.
     - id: ui-sidebar-right
       name: '@deepseek-ai/dsh-client-ui-sidebar-right'
 
@@ -432,12 +435,7 @@
 
     # Task management and Session reminder catalog over the Host Schedule
     # service mounted above.
-    - id: ui-schedule
-      name: '@deepseek-ai/dsh-client-ui-schedule'
-
-    # Session panel: the header toggle and the floating panel over the main
-    # Conversation body, with the Environment section other plugins extend.
-    # Cut by HaxJobs (Plan 018.5 S1): ui-session-panel. the session panel; the app's own pages take its place.
+    # Cut by HaxJobs (Plan 018.5 S1): ui-schedule, ui-session-panel. DSH's Automation tasks page in the column (Plan 032 S1: eight places only); Hax's schedule stays on the host; the session panel; the app's own pages take its place.
     - id: ui-goal
       name: '@deepseek-ai/dsh-client-ui-goal'
 
@@ -453,10 +451,7 @@
 
     # The agent-preset row in General settings: the default preset for
     # sessions created later. Absent a roster it renders nothing.
-    # Cut by HaxJobs (Plan 018.5 S1): ui-agent-preset. the preset chip; Hax is the only mode.
-    - id: entry-customization
-      name: '@deepseek-ai/dsh-client-ui-entry-customization'
-
+    # Cut by HaxJobs (Plan 018.5 S1): ui-agent-preset, entry-customization. the preset chip; Hax is the only mode; the column's More menu for pinning DSH panels (Plan 032 S1: eight places only).
     - id: ui-settings-session-log
       name: '@deepseek-ai/dsh-client-ui-settings-session-log'
 

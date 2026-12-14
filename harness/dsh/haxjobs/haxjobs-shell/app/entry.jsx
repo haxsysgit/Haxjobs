@@ -1,17 +1,24 @@
 import React from 'react'
 import { AppRoot } from './AppRoot.jsx'
 import { HaxApp } from './HaxApp.jsx'
+import { PlacePanel } from './Place.jsx'
+import { placeIcon, RunningTrailing, BrandMark, BrandName, NoChats, Foot } from './column.jsx'
+import { PLACES, placeById, ownerOf, forYouCount, runningCount } from './places.js'
+import { go, homeSession } from './store.js'
 import { threadItems, sendWords } from './thread.js'
-import { chatRows, appWorkspace } from './sessions.js'
+import { chatRows, appWorkspace, mainViewSession } from './sessions.js'
 import { fill, mailStatus, mailConnected, mailNeedsReconnect, setupScreens, setupTarget } from './data.js'
 
-export const inject = ['slots', 'layout', 'locale']
+export const inject = ['slots', 'layout', 'locale', 'theme']
 const NS = 'haxjobs'
-const KEY = (id) => `haxjobs-${id}`
+const SEARCH = placeById('search')
+/** Our occupants outrank DSH's own in the single seats and the chat panel (a lower priority renders). */
+const OURS = -10
 
 let sessionsService = null
 let sessionsList = null
 let workspacesService = null
+let uiWorkspaceService = null
 let workspaceReady = false
 
 /**
@@ -90,6 +97,13 @@ export function apply(ctx, config = {}) {
   // Plan 030 (13 December): the thread is HaxJobs' own UI over DSH's conversation assembly. The assembly is a retain
   // facet: while a reference retains it, the binding folds the Session's event window and follows it, which is what
   // `useChat` reads. Without the facet the window keeps the chat UI and DSH keeps the plumbing, but no events arrive.
+  if (typeof ctx.inject === 'function') {
+    ctx.inject(['uiWorkspace'], (c) => {
+      uiWorkspaceService = c.uiWorkspace
+      return () => { uiWorkspaceService = null }
+    })
+  }
+  const openMain = (id) => { uiWorkspaceService?.openSession?.(id) }
   const retain = (id) => {
     if (!sessionsService) throw new Error('haxjobs: the session service is not ready')
     return sessionsService.retain(id, { source: 'haxjobsApp', facets: { conversation: true } })
@@ -99,23 +113,67 @@ export function apply(ctx, config = {}) {
     return sessionsService.create({ workspaceId, agentPreset: 'hax' })
   }
 
+  const select = (id) => ctx.layout.selectPanel(id)
+  const setScheme = (scheme) => { try { ctx.theme?.setTheme?.(scheme) } catch (e) { console.warn('haxjobs: could not change the theme', e) } }
+
+  // Plan 032 S1: Your search holds Hax's conversation, so its panel retains a Session and gives the session-scoped seat
+  // below it. Every other place is a panel of its own over the shared reads.
   ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
-    name: 'main', key: KEY('app'), locale: NS,
+    name: 'main', key: SEARCH.key, locale: NS,
     children: { 'haxjobs.app': { kind: 'single', scope: 'session' } },
-    inject: () => ({ retain, create, workspace, selectPanel: (id) => ctx.layout.selectPanel(id) }),
+    inject: () => ({ retain, create, openMain, workspace, selectPanel: select }),
   }, AppRoot)))
 
   ctx.effect(() => ctx.slots.inject('haxjobs.app', () => ctx.slots.register({
     name: 'haxjobs.app', locale: NS,
   }, HaxApp)))
 
-  // The app is the window: open its panel after the registrations settle. A reload keeps onboarding/read state, the
-  // panel is chosen again here.
+  for (const place of PLACES) {
+    if (place.id === SEARCH.id) continue
+    const Panel = (props) => <PlacePanel {...props} place={place} />
+    Panel.displayName = `Place(${place.id})`
+    ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
+      name: 'main', key: place.key, locale: NS,
+      inject: () => ({ select, setScheme }),
+    }, Panel)))
+  }
+
+  // DSH's chat panel is never shown to the person (Plan 030's STOP): whatever selects it (the New session button, the
+  // workspace browser restoring a Session) lands in Your search, which follows the main view's Session.
+  ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
+    name: 'main', key: 'conversation', priority: OURS,
+    inject: () => ({ select }),
+  }, ToYourSearch)))
+
+  // The left column: DSH's sidebar, with our places as its panel rows and our occupants in its seats.
+  for (const place of PLACES) {
+    ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
+      name: 'sidebar.panellist', id: place.key, order: place.order, label: place.label,
+    }, placeIcon(place))))
+  }
+  ctx.effect(() => ctx.slots.inject('sidebar.panellist.trailing', () => ctx.slots.register({
+    name: 'sidebar.panellist.trailing', id: placeById('work').key, order: 0,
+  }, RunningTrailing)))
+  ctx.effect(() => ctx.slots.inject('sidebar.brand.mark', () => ctx.slots.register({ name: 'sidebar.brand.mark', priority: OURS }, BrandMark)))
+  ctx.effect(() => ctx.slots.inject('sidebar.brand.name', () => ctx.slots.register({ name: 'sidebar.brand.name', priority: OURS }, BrandName)))
+  ctx.effect(() => ctx.slots.inject('sidebar.workspaces', () => ctx.slots.register({ name: 'sidebar.workspaces', priority: OURS }, NoChats)))
+  ctx.effect(() => ctx.slots.inject('sidebar.settings', () => ctx.slots.register({
+    name: 'sidebar.settings', priority: OURS,
+    inject: () => ({ setScheme, openYou: () => go('/you', select) }),
+  }, Foot)))
+
+  // The app is the window: open Your search after the registrations settle. A reload chooses it again here.
   const open = () => {
-    try { ctx.layout.selectPanel(KEY('app')) } catch { setTimeout(open, 50) }
+    try { select(SEARCH.key) } catch { setTimeout(open, 50) }
   }
   setTimeout(open, 0)
 }
 
-export const shape = { threadItems, sendWords, chatRows, appWorkspace, fill, mailStatus, mailConnected, mailNeedsReconnect, setupScreens, setupTarget }
+/** DSH's chat panel, when something selects it (New session): Your search, at its home, instead. Draws nothing. */
+function ToYourSearch({ select }) {
+  React.useEffect(() => { homeSession.noteReveal(); go(SEARCH.home, select) }, [])
+  return null
+}
+
+export const shape = { threadItems, sendWords, chatRows, appWorkspace, mainViewSession, fill, mailStatus, mailConnected, mailNeedsReconnect, setupScreens, setupTarget, PLACES, ownerOf, forYouCount, runningCount }
 export default { inject, apply, shape }

@@ -26,3 +26,19 @@ export function chatRows({ list, workspaces, statuses, workspace }) {
 export function latestSession(rows) {
   return rows[0]?.id ?? null
 }
+
+/**
+ * Plan 032 S1: the Session DSH's main view holds, when it is in the app's folder. The sidebar's New session button
+ * (ui-workspace's startSession) retains its fresh Session as the main view, so Your search follows it, blank or not.
+ */
+export function mainViewSession(list, ws) {
+  const ids = new Set(ws?.sessionIds ?? [])
+  const byId = list?.byId ?? {}
+  let best = null
+  for (const s of Object.values(byId)) {
+    if (!s || (s.retainedBy?.mainView ?? 0) <= 0) continue
+    if (ids.size && !ids.has(s.id)) continue
+    if (!best || (s.updatedAt ?? 0) > (best.updatedAt ?? 0)) best = s
+  }
+  return best?.id ?? null
+}

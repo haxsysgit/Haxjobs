@@ -1,0 +1,31 @@
+/* Plan 032 S1: the places. Colour codes from the design: warm red is urgent and nothing else; Hax blue is new and
+   actions. */
+
+/* A place: its header and page, inside the app's own look. */
+.hx-place { display: flex; flex-direction: column; }
+.hx-place-head { border-bottom: 1px solid var(--line); }
+.hx-place-title { margin: 0; font-size: 14px; font-weight: 600; color: var(--ink); }
+.hx-place .hx-page { overflow: auto; }
+.hx-place-note { color: var(--ink-3); font-size: 14px; line-height: 1.5; max-width: 560px; margin: 8px 0; }
+.hx-place-sub { font-size: 13px; font-weight: 600; color: var(--ink-2); margin: 20px 0 6px; }
+
+/* For you's button: a count, warm red when anything is urgent. */
+.hx-foryou { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--paper, transparent); color: var(--ink-2); font: inherit; font-size: 13px; cursor: pointer; }
+.hx-foryou:hover { color: var(--ink); background: var(--sunk); }
+.hx-foryou-count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: grid; place-items: center; font-size: 11px; font-weight: 600; background: var(--accent); color: #fff; }
+.hx-foryou.has-urgent .hx-foryou-count { background: #d92d3a; }
+[data-theme='dark'] .hx-foryou.has-urgent .hx-foryou-count { background: #f2555f; color: #1b0b0c; }
+
+/* Your brief. */
+.hx-brief-counts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 8px 0 0; }
+.hx-brief-counts div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.hx-brief-counts dt { font-size: 12px; color: var(--ink-3); }
+.hx-brief-counts dd { margin: 2px 0 0; font-size: 20px; font-weight: 600; color: var(--ink); }
+.hx-brief-qs { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 14px; line-height: 1.55; max-width: 640px; }
+.hx-brief-qs li { margin: 4px 0; }
+
+/* A page inside a place: the place, then where you are. */
+.hx-place-crumb { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--ink-3); font-size: 14px; }
+.hx-place-up { border: 0; background: none; padding: 2px 4px; margin-left: -4px; border-radius: 6px; color: var(--ink-3); font: inherit; cursor: pointer; }
+.hx-place-up:hover { color: var(--ink); background: var(--sunk); }
+.hx-place-crumb .hx-place-title { min-width: 0; }

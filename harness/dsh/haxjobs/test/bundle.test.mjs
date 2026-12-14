@@ -28,14 +28,17 @@ test('the chat stays on (017a S1 gate (b), owner 2026-11-24): no row disables it
   for (const id of ['ui-chat', 'ui-conversation']) assert.doesNotMatch(o[id] ?? '', /disabled:\s*true/, id)
 })
 
-test('Plan 018: no window row is switched off here; DSH\'s sidebar is not in the web bundle at all', () => {
+test('Plan 018: no window row is switched off here; Plan 032 S1: DSH\'s sidebar is the left column again', () => {
   const o = overrides()
   for (const [id, body] of Object.entries(o)) {
     if (!id.startsWith('ui-')) continue
     assert.doesNotMatch(body, /disabled:\s*true/, `${id} stays on`)
   }
   const web = readFileSync(join(import.meta.dirname, '..', '..', 'haxjobs-web', 'cordis.patch.yml'), 'utf8')
-  assert.doesNotMatch(web, /- id: ui-sidebar\n/)
+  // The places are its panel rows; ui-workspace stays because the sidebar's New session button rides its startSession,
+  // and its chat list is outranked by the app's empty occupant.
+  assert.match(web, /- id: ui-sidebar\n/)
+  assert.match(web, /- id: ui-workspace\n/)
 })
 
 // ---- 2026-12-07: the app works on the real search through hj; since Plan 021 it works in the open person's folder --

@@ -1,0 +1,18 @@
+/* Plan 032 S1: the column's occupants, inside DSH's own sidebar. They use only DSH's theme tokens, so they read
+   like the rest of the column in light and dark; Hax's mark is artwork and keeps its own colours. Drawn by the foot,
+   which the column always shows. */
+.hxc-icon { display: inline-grid; place-items: center; color: inherit; }
+.hxc-mark { display: inline-grid; place-items: center; --accent: #1c9ce5; --mark: #1b1b1b; --mark-edge: #000; --mark-dots: #3a3a3a; }
+.hxc-name { font-size: 15px; letter-spacing: -0.01em; color: var(--dsw-alias-label-primary); font-weight: 500; }
+.hxc-name b { font-weight: 700; }
+.hxc-trailing { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--dsw-alias-label-tertiary); white-space: nowrap; }
+.hxc-live { width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-state-success-primary); }
+.hxc-foot { display: flex; align-items: center; gap: 4px; padding: 6px var(--dsh-sidebar-inline-padding, 8px); }
+.hxc-foot.rail { justify-content: center; padding: 6px 0; }
+.hxc-person { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--dsh-sidebar-label-gap, 6px); border: 0; background: none; color: var(--dsw-alias-label-primary); padding: 4px calc(var(--dsh-sidebar-row-padding, 12px) - 4px); border-radius: 8px; cursor: pointer; font: inherit; font-size: 13px; text-align: left; }
+.hxc-foot.rail .hxc-person { flex: none; padding: 4px; }
+.hxc-person:hover, .hxc-theme:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.hxc-person-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hxc-avatar { width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); border: 1px solid var(--dsw-alias-border-l2); }
+.hxc-theme { width: 30px; height: 30px; flex: none; border: 0; background: none; color: var(--dsw-alias-label-tertiary); border-radius: 8px; display: grid; place-items: center; cursor: pointer; }
+

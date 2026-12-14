@@ -25,7 +25,8 @@ export const SHIPPED = 'node_modules/@deepseek-ai/dsh-web-app/cordis.patch.yml'
 /** The rows HaxJobs does not carry, and why. A row here leaves the roster completely. */
 export const CUTS = [
   ['terminal-controller', 'the terminal; Hax has no shell in the app'],
-  ['ui-sidebar', 'DSH\'s sidebar; HaxJobs draws its own left column'],
+  ['ui-schedule', 'DSH\'s Automation tasks page in the column (Plan 032 S1: eight places only); Hax\'s schedule stays on the host'],
+  ['entry-customization', 'the column\'s More menu for pinning DSH panels (Plan 032 S1: eight places only)'],
   ['ui-sidebar-documentpreview', 'the right sidebar\'s document tab; the app has no right sidebar'],
   ['ui-sidebar-browser', 'the right sidebar\'s browser tab'],
   ['ui-sidebar-terminal', 'the right sidebar\'s terminal tab'],

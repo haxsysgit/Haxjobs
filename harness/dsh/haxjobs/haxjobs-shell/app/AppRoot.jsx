@@ -1,14 +1,15 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { HaxApp } from './HaxApp.jsx'
-import { LiveThread } from './LiveThread.jsx'
-import { appWorkspace, chatRows } from './sessions.js'
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { appWorkspace, chatRows, mainViewSession } from './sessions.js'
+import { PlaceFrame } from './Place.jsx'
+import { placeById } from './places.js'
+import { homeSession } from './store.js'
 
 /**
- * The frame's main panel and the only thing it shows: one Session retained, its own SessionProvider, and the app's
- * session-scoped seat inside it. Selecting another conversation swaps the retained reference, so the whole app (and its
- * thread) follows it.
+ * Your search's panel: one Session retained, its own SessionProvider, and the app's session-scoped seat inside it.
+ * Plan 032 S1: the column lists no chats, so the Session shown is the one DSH's main view holds when there is one (the
+ * sidebar's New session button puts a fresh talk with Hax there), and otherwise the folder's newest.
  */
-export function AppRoot({ useSessions, useWorkspaces, useSessionStatus, SessionProvider, renderSlot, retain, create, workspace, selectPanel }) {
+export function AppRoot({ useSessions, useWorkspaces, useSessionStatus, useTheme, SessionProvider, renderSlot, retain, create, openMain, workspace, selectPanel }) {
   const list = useSessions ? useSessions((s) => s) : null
   const workspaces = useWorkspaces ? useWorkspaces((s) => s) : null
   const statuses = useSessionStatus ? useSessionStatus((s) => s) : null
@@ -18,6 +19,7 @@ export function AppRoot({ useSessions, useWorkspaces, useSessionStatus, SessionP
   const [ref, setRef] = useState(null)
   const creating = useRef(false)
   const ready = Boolean(ws?.workspaceId)
+  const main = useMemo(() => mainViewSession(list, ws), [list, ws])
 
   // A page load must not leave another Session behind. A retainable Session is needed for the composer, so reuse the
   // folder's own newest blank one, and failing that the newest one it lists, before creating anything.
@@ -27,14 +29,35 @@ export function AppRoot({ useSessions, useWorkspaces, useSessionStatus, SessionP
     return ids.find((id) => list?.byId?.[id]) ?? null
   }, [list, ws])
 
+  // Which Session Your search shows, kept in step with DSH's main view in both directions:
+  // - DSH reveals its chat (New session) and the main view moves: Your search follows it;
+  // - otherwise Your search keeps what it showed last (its panel unmounts when another place is open), and on the
+  //   first load the folder's newest, and tells DSH, so the sidebar's New session opens in the app's own folder
+  //   (ui-workspace starts in the main view's Workspace). DSH's quiet restore of a blank on load reveals nothing.
+  const reveals = useSyncExternalStore(homeSession.subscribe, homeSession.get)
+  const told = useRef(null)
+  const alive = (id) => Boolean(id && list?.byId?.[id] && !(workspaces?.archivedSessionIds ?? []).includes(id))
   useEffect(() => {
     if (!ready) return
-    if (rows.length) { if (!current || !rows.some((r) => r.id === current)) setCurrent(rows[0].id); return }
+    const next = homeSession.follow(main)
+    if (next) { told.current = next; if (current !== next) setCurrent(next); return }
+    if (alive(current)) return
+    const kept = homeSession.chosen()
+    if (!current && alive(kept)) { setCurrent(kept); return }
+    if (rows.length) { setCurrent(rows[0].id); return }
     if (current || creating.current || list?.phase !== 'ready') return
     if (blank) { setCurrent(blank); return }
     creating.current = true
     Promise.resolve(create?.(ws.workspaceId)).then((id) => { if (id) setCurrent(id) }).catch((e) => console.warn('haxjobs: could not start a chat', e)).finally(() => { creating.current = false })
-  }, [current, ready, rows, ws, create, list])
+  }, [current, ready, rows, ws, create, list, workspaces, main, reveals])
+  useEffect(() => { if (current) homeSession.choose(current) }, [current])
+
+  useEffect(() => {
+    if (!ready || !current || told.current === current || !list?.byId?.[current]) return
+    told.current = current
+    if (current === main) return
+    try { openMain?.(current) } catch (e) { console.warn('haxjobs: could not make the chat the main view', e) }
+  }, [ready, current, list])
 
   const heldRef = useRef(null)
   useEffect(() => {
@@ -57,10 +80,10 @@ export function AppRoot({ useSessions, useWorkspaces, useSessionStatus, SessionP
   /** Selecting a chat swaps the retained Session; the window draws its thread from DSH's assembly. */
   const selectChat = (id) => { if (id) setCurrent(id) }
 
-  if (!ref) return <div className="hx-boot"><span className="hx-pulse" /><span>Opening your search…</span></div>
+  if (!ref) return <PlaceFrame place={placeById('search')} useTheme={useTheme} select={selectPanel}><div className="hx-loading"><span className="hx-pulse" /><span>Opening your search…</span></div></PlaceFrame>
   return (
     <SessionProvider session={ref}>
-      {renderSlot('haxjobs.app', { currentId: current, onSelect: selectChat, onNew: newChat, workspace, chats: rows, renderSlot })}
+      {renderSlot('haxjobs.app', { currentId: current, onSelect: selectChat, onNew: newChat, workspace, renderSlot, selectPanel })}
     </SessionProvider>
   )
 }

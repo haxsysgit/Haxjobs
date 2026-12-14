@@ -10,7 +10,7 @@ const DIR = join(import.meta.dirname, '..', 'haxjobs-shell')
 const SRC = readFileSync(join(DIR, 'client.js'), 'utf8')
 const plain = (v) => JSON.parse(JSON.stringify(v))
 
-function loadClient(extra = {}) {
+function loadClient(extra = {}, globals = {}) {
   let mod
   const window = { __ModuleLoader__: { load: (m) => { mod = m } }, ...extra }
   const any = () => null
@@ -19,14 +19,14 @@ function loadClient(extra = {}) {
     useMemo: (f) => f(), useCallback: (f) => f, useReducer: (r, i) => [i, () => {}], useId: () => '', forwardRef: (f) => f, memo: (f) => f,
     Children: { toArray: (x) => Array.isArray(x) ? x : [] }, StrictMode: 'S', Suspense: 'S', cloneElement: (x) => x, isValidElement: () => true, Component: class {}, PureComponent: class {} }
   const jsx = { jsx: (...a) => a, jsxs: (...a) => a, Fragment: 'F' }
-  vm.runInNewContext(SRC, { window, globalThis: window, setTimeout, clearTimeout, console })
+  vm.runInNewContext(SRC, { window, globalThis: window, setTimeout, clearTimeout, console, ...globals })
   assert.equal(mod.id, '@local/dsh-haxjobs-shell')
   return mod.factory((name) => name === 'react/jsx-runtime' ? jsx : React)
 }
 
 test('the app is one ModuleLoader module that answers its own shape', () => {
   const plugin = loadClient()
-  assert.deepEqual(plain([...plugin.inject].sort()), ['layout', 'locale', 'slots'])
+  assert.deepEqual(plain([...plugin.inject].sort()), ['layout', 'locale', 'slots', 'theme'])
   assert.equal(typeof plugin.apply, 'function')
   assert.equal(typeof plugin.shape.threadItems, 'function')
 })
@@ -193,4 +193,84 @@ test('011.5: the first run has a skippable Connect your email step that calls ma
   assert.match(you, /Connect email/)
   assert.match(you, /Disconnect/)
   assert.ok(!you.includes('—'), 'no em dashes in the You copy')
+})
+
+// ---- Plan 032 S1: the shell. Eight places in DSH's own left column, a main panel per place, no chats listed ----
+
+function applied() {
+  const plugin = loadClient({}, { document: { title: '', head: null } })
+  const regs = []
+  const ctx = {
+    effect: (f) => f(),
+    inject: () => {},
+    slots: { inject: (_owner, f) => f(), register: (opts, C) => { regs.push({ ...opts, C }); return () => {} } },
+    layout: { selectPanel: () => {} },
+    theme: { setTheme: () => {} },
+  }
+  plugin.apply(ctx, { workspace: '/p' })
+  return { plugin, regs }
+}
+
+test('032 S1: the eight places, in the design\'s order, each a sidebar row and a main panel under the same key', () => {
+  const { plugin, regs } = applied()
+  const { PLACES } = plugin.shape
+  assert.deepEqual(plain(PLACES.map((p) => p.label)), ['Your search', 'Jobs', 'Paths', 'People', 'Where Hax looks', 'What Hax did', 'About you', 'Your brief'])
+  const rows = regs.filter((r) => r.name === 'sidebar.panellist')
+  assert.deepEqual(plain(rows.map((r) => r.id)), plain(PLACES.map((p) => p.key)))
+  assert.deepEqual(plain(rows.map((r) => r.label)), plain(PLACES.map((p) => p.label)))
+  assert.ok(rows.every((r, i) => i === 0 || r.order > rows[i - 1].order), 'rows keep the design\'s order')
+  const panels = new Set(regs.filter((r) => r.name === 'main').map((r) => r.key))
+  for (const p of PLACES) assert.ok(panels.has(p.key), `${p.key} has its panel`)
+  assert.ok(PLACES.every((p) => p.key.startsWith('haxjobs-')))
+  // Only Your search holds a session; it gives the session-scoped seat the conversation is drawn in.
+  const search = regs.find((r) => r.name === 'main' && r.key === 'haxjobs-search')
+  assert.equal(search.children['haxjobs.app'].scope, 'session')
+})
+
+test('032 S1: no chats in the column, DSH\'s chat panel never shown, and our brand and foot in DSH\'s seats', () => {
+  const { regs } = applied()
+  const one = (name, extra = {}) => regs.filter((r) => r.name === name && Object.entries(extra).every(([k, v]) => r[k] === v))
+  // The chat list seat is single: our empty occupant outranks ui-workspace's browser (lower priority renders).
+  for (const name of ['sidebar.workspaces', 'sidebar.brand.mark', 'sidebar.brand.name', 'sidebar.settings']) {
+    const [r] = one(name)
+    assert.ok(r, `${name} is occupied`)
+    assert.ok(r.priority < 0, `${name} outranks DSH's own occupant`)
+  }
+  const [chat] = one('main', { key: 'conversation' })
+  assert.ok(chat && chat.priority < 0, 'whatever selects the chat panel lands in Your search')
+  // DSH's New session button stays: nothing registers over sidebar.session.action.
+  assert.equal(one('sidebar.session.action').length, 0)
+  // What Hax did carries the running count; nothing else has trailing content in S1.
+  assert.deepEqual(one('sidebar.panellist.trailing').map((r) => r.id), ['haxjobs-work'])
+})
+
+test('032 S1: a path belongs to one place, and a link into another place opens that place', () => {
+  const { ownerOf } = loadClient().shape
+  const cases = { '/': 'search', '/t/2026-12-08-x-y': 'search', '/roles': 'jobs', '/roles/apply': 'jobs', '/list/x': 'jobs', '/paths': 'paths', '/line/ai-agents': 'paths', '/people': 'people', '/p/acme': 'people', '/you': 'you', '/you/pay': 'you', '/looks': 'looks', '/work': 'work', '/brief': 'brief', '/nowhere': 'search' }
+  for (const [path, place] of Object.entries(cases)) assert.equal(ownerOf(path), place, path)
+})
+
+test('032 S1: For you counts what waits; red only when the read marks something urgent', () => {
+  const { forYouCount } = loadClient().shape
+  assert.deepEqual(plain(forYouCount([], false)), { items: 0, urgent: 0 })
+  assert.deepEqual(plain(forYouCount([{ id: 'a' }, { id: 'b', urgent: true }], true)), { items: 3, urgent: 1 })
+})
+
+test('032 S1: What Hax did counts the sessions running now', () => {
+  const { runningCount } = loadClient().shape
+  const list = { ids: ['a', 'b', 'c'], byId: { a: { id: 'a', running: true }, b: { id: 'b' }, c: { id: 'c' } } }
+  assert.equal(runningCount(list, { b: { running: true }, c: { running: false } }), 2)
+  assert.equal(runningCount(null, null), 0)
+})
+
+test('032 S1: Your search follows the Session DSH\'s main view holds in the app\'s folder (New session lands there)', () => {
+  const { mainViewSession } = loadClient().shape
+  const ws = { sessionIds: ['a', 'b', 'blank'] }
+  const list = { byId: {
+    a: { id: 'a', updatedAt: 1 },
+    blank: { id: 'blank', blank: true, updatedAt: 3, retainedBy: { mainView: 1 } },
+    other: { id: 'other', updatedAt: 9, retainedBy: { mainView: 1 } },
+  } }
+  assert.equal(mainViewSession(list, ws), 'blank')
+  assert.equal(mainViewSession({ byId: { a: { id: 'a' } } }, ws), null)
 })

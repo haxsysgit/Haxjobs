@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "HaxJobs' window: the left column in the sidebar seat and one page per view in main, over the campaign's reads (Plans 017a S5, 017b).",
+  "description": "HaxJobs' window: its places as DSH sidebar rows and main panels, the column's occupants, over the campaign's reads (Plans 017a S5, 017b, 032).",
   "main": "index.js",
   "exports": {
     ".": "./index.js",
@@ -26,7 +26,9 @@
         "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-api-workspace-controller",
         "@deepseek-ai/dsh-client-ui-workspace",
-        "@deepseek-ai/dsh-api-session-controller"
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-client-ui-theme",
+        "@deepseek-ai/dsh-client-ui-sidebar"
       ]
     }
   },

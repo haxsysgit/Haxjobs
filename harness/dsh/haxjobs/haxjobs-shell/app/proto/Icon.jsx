@@ -32,6 +32,12 @@ const P = {
   home: <path d="M4 9 10 4l6 5v7a.5.5 0 0 1-.5.5H12V12H8v4.5H4.5A.5.5 0 0 1 4 16V9Z" />,
   back: <path d="M12 5 7 10l5 5" />,
   external: <><path d="M11.5 4H16v4.5M16 4l-7.5 7.5" /><path d="M8 5H5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-3" /></>,
+  // Plan 032 S1: the places in the left column, from the design's prototype.
+  convo: <path d="M3.5 5.5h13M3.5 10h8.5M3.5 14.5h11" />,
+  paths: <><circle cx="4.5" cy="15.5" r="1.8" /><circle cx="15.5" cy="4.5" r="1.8" /><path d="M6.5 15.5h3.5a2.5 2.5 0 0 0 2.5-2.5V7a2.5 2.5 0 0 1 1.2-2.1" /></>,
+  people: <><circle cx="7.5" cy="7" r="3" /><path d="M2.5 16.5c.6-3 2.8-4.3 5-4.3s4.4 1.3 5 4.3M13.5 4a2.8 2.8 0 0 1 0 5.6M15.5 12.8c1.2.6 2 1.9 2.3 3.7" /></>,
+  work: <path d="M2.5 10h3l2-5 3.5 10 2-5h4.5" />,
+  tray: <><path d="M2.5 11.5 4.5 4a1.3 1.3 0 0 1 1.3-.9h8.4a1.3 1.3 0 0 1 1.3.9l2 7.5V15a1.8 1.8 0 0 1-1.8 1.8H4.3A1.8 1.8 0 0 1 2.5 15Z" /><path d="M2.5 11.5h4l1.2 2h4.6l1.2-2h4" /></>,
   copy: <><rect x="7" y="7" width="9" height="9" rx="1.5" /><path d="M13 7V5.5A1.5 1.5 0 0 0 11.5 4h-6A1.5 1.5 0 0 0 4 5.5v6A1.5 1.5 0 0 0 5.5 13H7" /></>,
 }
 

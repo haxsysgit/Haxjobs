@@ -150,6 +150,24 @@
       "id": "session-controller",
       "name": "@deepseek-ai/dsh-api-session-controller",
       "why": "sessions, retain, the facet our thread retains"
+    },
+    {
+      "surface": "foundation",
+      "id": "ui-sidebar",
+      "name": "@deepseek-ai/dsh-client-ui-sidebar",
+      "why": "the left column: the places are its panel rows (Plan 032 S1)"
+    },
+    {
+      "surface": "foundation",
+      "id": "ui-workspace",
+      "name": "@deepseek-ai/dsh-client-ui-workspace",
+      "why": "the New session button rides its startSession; its chat list is outranked by ours (Plan 032 S1)"
+    },
+    {
+      "surface": "foundation",
+      "id": "ui-theme",
+      "name": "@deepseek-ai/dsh-client-ui-theme",
+      "why": "light and dark for the column and the places, set from the foot (Plan 032 S1)"
     }
   ],
   "services": [
@@ -242,6 +260,41 @@
       "surface": "app",
       "slot": "haxjobs.app",
       "why": "the app's own session-scoped seat"
+    },
+    {
+      "surface": "app",
+      "slot": "sidebar.panellist",
+      "why": "a row per place (Plan 032 S1)"
+    },
+    {
+      "surface": "app",
+      "slot": "sidebar.panellist.trailing",
+      "why": "What Hax did's running count (Plan 032 S1)"
+    },
+    {
+      "surface": "app",
+      "slot": "sidebar.brand.mark",
+      "why": "Hax's mark in the column (Plan 032 S1)"
+    },
+    {
+      "surface": "app",
+      "slot": "sidebar.brand.name",
+      "why": "the HaxJobs name in the column (Plan 032 S1)"
+    },
+    {
+      "surface": "app",
+      "slot": "sidebar.settings",
+      "why": "the foot: the person and light or dark (Plan 032 S1)"
+    },
+    {
+      "surface": "app",
+      "slot": "sidebar.workspaces",
+      "why": "no chats listed: our empty occupant outranks ui-workspace (Plan 032 S1)"
+    },
+    {
+      "surface": "app",
+      "slot": "conversation.chat.node",
+      "why": "the morning's row, keyed haxjobs-morning (Plan 032 S3; seat checked in S0)"
     }
   ],
   "forks": [],
