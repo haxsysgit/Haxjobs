@@ -73,6 +73,8 @@ const child = spawn(join(APP, 'dsh-desktop-next'), [join(APP, 'resources/app.asa
 })
 
 let carry = ''
+// The link this run wrote; a later failed start must not remove a live server's link.
+let URL_THIS_RUN = ''
 function watch(chunk, out) {
   out.write(chunk)
   carry = (carry + chunk.toString('utf8')).slice(-4096)
@@ -80,6 +82,7 @@ function watch(chunk, out) {
   if (m) {
     mkdirSync(DIR, { recursive: true, mode: 0o700 })
     writeFileSync(file, `${m[1]}\n`, { mode: 0o600 })
+    URL_THIS_RUN = m[1]
     carry = ''
   }
 }
@@ -89,7 +92,12 @@ child.stderr.on('data', (c) => watch(c, process.stderr))
 const stop = (sig) => () => child.kill(sig)
 process.on('SIGINT', stop('SIGINT'))
 process.on('SIGTERM', stop('SIGTERM'))
+// Plan 031: a start that failed (the port was taken, say) must not delete the link of the server still running.
+// The file is this run's to remove only while it still holds the link this run wrote.
+
 child.on('exit', (code, signal) => {
-  rmSync(file, { force: true })
+  let current = ''
+  try { current = readFileSync(file, 'utf8').trim() } catch { current = '' }
+  if (URL_THIS_RUN && current === URL_THIS_RUN) rmSync(file, { force: true })
   process.exit(code ?? (signal ? 1 : 0))
 })
