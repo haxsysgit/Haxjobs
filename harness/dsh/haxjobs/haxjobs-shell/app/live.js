@@ -15,19 +15,40 @@ export async function op(body) {
   return json(r)
 }
 
+/** POST /haxjobs/answer: a reply in a chat, or a structured answer to a waiting question. */
+export async function answer(body) {
+  const r = await globalThis.fetch('/haxjobs/answer', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body) })
+  return json(r)
+}
+
+/** Answer one waiting For you question through ctx.userQuestions.answer's route. */
+export async function answerQuestion({ sessionId, callId, text, selected }) {
+  return answer({
+    sessionId, callId,
+    ...(typeof text === 'string' && text.trim() ? { text } : {}),
+    ...(Array.isArray(selected) && selected.length ? { selected } : {}),
+  })
+}
+
+/** Send a plain reply from a For you need in the person's own words, to the chat the person has open if any. */
+export async function sendReply(text, sessionId) {
+  return answer({ ...(typeof sessionId === 'string' && sessionId.trim() ? { sessionId } : {}), text })
+}
+
 /** One read of everything the window draws. A part that fails is null, never invented. */
 export async function loadApp() {
   const brief = await read('brief')
   // The setup view also carries the one table of lines and their names; it is read even when setup is done, so Roles
   // and You use the pack's words. A pack without the file simply has none.
   const onboarding = await read('onboarding').catch(() => null)
-  const [today, roles, profiles, people, next, profile, saves, holds, bank, accounts, needs, mail] = await Promise.all([
+  const [today, roles, profiles, people, next, profile, saves, holds, bank, accounts, needs, mail, foryou] = await Promise.all([
     read('today').catch(() => null), read('roles').catch(() => null), read('profiles').catch(() => null),
     read('people').catch(() => null), read('next').catch(() => null), read('profile').catch(() => null),
     read('saves').catch(() => null), read('holds').catch(() => null), read('bank').catch(() => null),
     read('accounts').catch(() => null), read('needs').catch(() => null), read('mail').catch(() => null),
+    read('foryou').catch(() => null),
   ])
-  return { brief, onboarding, today, roles, profiles, people, next, profile, saves, holds, bank, accounts, needs, mail }
+  return { brief, onboarding, today, roles, profiles, people, next, profile, saves, holds, bank, accounts, needs, mail, foryou }
 }
 
 /** The same read of the setup alone, after an answer, so the next card is the pack's own next. */
@@ -38,4 +59,14 @@ export async function loadOnboarding() {
 /** The mail connection alone, after connecting or disconnecting, so a screen is never left with a stale status. */
 export async function loadMail() {
   return read('mail')
+}
+
+/** For you alone, after a seen, put away, bring back, dismiss, clear or answer, without reading the rest again. */
+export async function loadForyou() {
+  return read('foryou')
+}
+
+/** One role's papers and story, for a For you answer that opens a paper ("Open your prep"). */
+export async function loadRole(appId) {
+  return read('role', `&app=${encodeURIComponent(appId)}`)
 }

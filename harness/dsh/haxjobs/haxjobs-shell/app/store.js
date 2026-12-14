@@ -3,11 +3,12 @@
 // store holds no state of its own beyond the reads; a reload reads again.
 import { useSyncExternalStore } from 'react'
 import { fill } from './data.js'
-import { loadApp } from './live.js'
+import { loadApp, loadForyou } from './live.js'
 import { ownerOf, placeById } from './places.js'
 
-let state = { data: null, error: null, version: 0 }
+let state = { data: null, error: null, foryouError: null, version: 0 }
 let pending = null
+let foryouPending = null
 const listeners = new Set()
 const emit = () => { for (const l of [...listeners]) l() }
 const set = (next) => { state = { ...state, ...next, version: state.version + 1 }; emit() }
@@ -32,6 +33,27 @@ export const appStore = {
     const data = { ...state.data, ...part }
     fill(data)
     set({ data })
+  },
+  /** Read For you again alone, so a background question and an answered item show without reading everything. */
+  refreshForyou() {
+    if (foryouPending) return foryouPending
+    foryouPending = loadForyou()
+      .then((foryou) => {
+        if (state.data) {
+          const data = { ...state.data, foryou }
+          fill(data)
+          set({ data, foryouError: null })
+        } else {
+          set({ foryouError: null })
+        }
+        return foryou
+      })
+      .catch((e) => {
+        set({ foryouError: String(e?.message ?? e) })
+        return null
+      })
+      .finally(() => { foryouPending = null })
+    return foryouPending
   },
 }
 

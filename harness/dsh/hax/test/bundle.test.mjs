@@ -64,6 +64,18 @@ test('the persona in the patch is exactly the persona sample file', () => {
   assert.equal(prose(text), prose(PERSONA))
 })
 
+test('Plan 032 S2: ask_user_question is timed so Hax asks, says what it does meanwhile, and carries on', () => {
+  const row = PATCH.slice(PATCH.indexOf("- id: tool-ask-user\n"), PATCH.indexOf("- id: tool-todo\n"))
+  assert.match(row, /- id: tool-ask-user\n\s+name: '@deepseek-ai\/dsh-tool-ask-user'\n\s+config:\n\s+mode: timed\n\s+timeout: 120\n/)
+  assert.match(PERSONA, /ask_user_question/)
+  assert.match(PERSONA, /timed mode/)
+  assert.match(PERSONA, /meanwhile/)
+  assert.match(PERSONA, /carry on/i)
+  assert.match(PERSONA.replace(/\s+/g, ' '), /one brief self-contained question at a time/i)
+  assert.match(PERSONA, /header` with `Urgent`/)
+  assert.equal(PERSONA.includes('\u2014'), false, 'no em dashes in the persona')
+})
+
 test('the bundle stays free of em dashes and of the old instruction-file override', () => {
   assert.equal(PATCH.includes('\u2014'), false, 'an em dash is in cordis.patch.yml')
   assert.doesNotMatch(PATCH, /preset-standard/)

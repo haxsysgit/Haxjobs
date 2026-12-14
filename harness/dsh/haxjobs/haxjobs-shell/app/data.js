@@ -13,6 +13,7 @@ export let accounts = []
 export let mail = null
 export let permissions = null
 export let needs = null
+export let foryou = null
 export let read = { text: '' }
 export let tracks = []
 export let counts = {}
@@ -168,6 +169,7 @@ export function fill(reads = {}) {
   accounts = reads.accounts?.accounts ?? []
   mail = reads.mail ?? null
   needs = reads.needs ?? null
+  foryou = reads.foryou ?? null
   permissions = reads.onboarding?.permissions ?? null
   read = {
     text: view?.read?.text ?? onboarding?.read?.text ?? '',

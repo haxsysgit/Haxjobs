@@ -31,6 +31,8 @@
 //   hj profile gate <id> --hours --rate|--salary --contract [--licence]   a hands-on profile's gates for one posting (A3)
 //   hj next [--json]                what waits, most urgent first, each with the tool that handles it (Plan 012.6)
 //   hj today [--json]               what the agent needs from its client and what it did in the last day (HaxApp's Today)
+//   hj foryou [--json]              For you: what needs the person, Hax's updates, and the sheet's own state (Plan 032)
+//   hj foryou tell --text <words> [--app <app_id>] [--place <place>] [--dry-run] [--json]   Hax's own update for For you
 //   hj agency list|show <id>|add|call|register|due   agency branches as records; calls due this week (Plan 014 S2)
 //   hj scripts [--date YYYY-MM-DD] [--session <id>] [--json]   every script of a day, sorted: page scripts, one-off
 //                                  edits of campaign files (with the command that covers them), reads, commands
@@ -118,6 +120,7 @@ import { lint, CODE_ROOT } from '../lib/lint.mjs'
 import { usable, usableView, asText, get, findDetails, cited, loadModel } from '../lib/model.mjs'
 import { nextSteps, asNextText, forAgent } from '../lib/next.mjs'
 import { today, asTodayText } from '../lib/today.mjs'
+import { foryou, asForyouText, foryouTell } from '../lib/foryou.mjs'
 import { scriptsReport, asScriptsText } from '../lib/scripts.mjs'
 import { existsSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
@@ -213,6 +216,8 @@ const USAGE = `usage:
   hj modelling show|set|agree|check|plan|merge|due|market-data
   hj next [--json]
   hj today [--json]
+  hj foryou [--json]
+  hj foryou tell --text <words> [--app <app_id>] [--place <place>] [--dry-run] [--json]
   hj agency list [--json]
   hj agency show <id> [--json]
   hj agency add --agency <a> --branch <b> --phone <number> [--email <email>] --desks a,b --checked-url <url> [--checked-at YYYY-MM-DD] [--put-forward app_id,...] [--dry-run] [--json]
@@ -845,6 +850,9 @@ async function opCmd(sub, { pos, opt }) {
     const name = pos[0]
     const value = opt['value-json'] !== undefined ? JSON.parse(opt['value-json']) : opt.value
     const expect = opt['expect-json'] !== undefined ? JSON.parse(opt['expect-json']) : opt.expect
+    const ids = opt['ids-json'] !== undefined
+      ? JSON.parse(opt['ids-json'])
+      : opt.ids !== undefined ? String(opt.ids).split(',').map((s) => s.trim()).filter(Boolean) : undefined
     const args = {
       ...(opt.app ? { app_id: opt.app } : {}),
       ...(opt.key ? { key: opt.key } : {}),
@@ -860,15 +868,33 @@ async function opCmd(sub, { pos, opt }) {
       ...(opt.reason ? { reason: opt.reason } : {}),
       ...(opt['by-date'] ? { by_date: opt['by-date'] } : {}),
       ...(opt.label ? { label: opt.label } : {}),
+      ...(ids !== undefined ? { ids } : {}),
     }
     if (sub === 'plan') { const r = planOp(root, name, args); say(r, r.kind === 'task' ? `${r.title}\nresult: ${r.result}${r.exists ? ' (exists)' : ''}\n\n${r.prompt}` : r.says); return }
     if (sub === 'run') {
       const r = await runOp(root, name, args, { by: opt.by, model: opt.model, dryRun: dry(opt) })
       if (r.wrote) recordWrite(root, { tool: 'op_run', args: { name, ...args, by: opt.by, model: opt.model }, result: r, client: opt.client ?? 'hj op (command line)' })
-      say(r, r.kind === 'task' ? `${r.title}: a task for Hax, nothing written.\n\n${r.prompt}` : `${r.dry_run ? 'dry run: would do: ' : ''}${r.said}${r.undo ? ` (undo: hj op run ${r.undo} --app ${r.app_id})` : ''}`)
+      const undoArg = r.app_id ? `--app ${r.app_id}` : r.id ? `--id ${r.id}` : Array.isArray(r.ids) ? `--ids ${r.ids.join(',')}` : ''
+      say(r, r.kind === 'task' ? `${r.title}: a task for Hax, nothing written.\n\n${r.prompt}` : `${r.dry_run ? 'dry run: would do: ' : ''}${r.said}${r.undo ? ` (undo: hj op run ${r.undo}${undoArg ? ` ${undoArg}` : ''})` : ''}`)
       return
     }
     usage(`unknown op command "${sub ?? ''}"`)
+  } catch (err) { console.error(err.message); process.exit(1) }
+}
+
+// Plan 032 S2: For you. Read needs no arguments; `tell` adds one of Hax's own updates.
+function foryouCmd({ pos, opt }) {
+  const root = findRoot()
+  try {
+    if (pos[0] === 'tell') {
+      const r = foryouTell(root, { text: opt.text, app_id: opt.app ?? null, place: opt.place ?? null, dryRun: dry(opt) })
+      if (r.wrote) recordWrite(root, { tool: 'foryou_tell', args: { text: opt.text, app_id: opt.app ?? null, place: opt.place ?? null }, result: r, client: 'hj foryou (command line)' })
+      console.log(opt.json ? JSON.stringify(r, null, 2) : `${r.dry_run ? 'dry run: would add' : 'added'} ${r.id}: ${r.text}${r.go ? ` (${r.go.place}${r.go.app_id ? ` ${r.go.app_id}` : ''})` : ''}`)
+      return
+    }
+    if (pos.length) usage(`unknown foryou command "${pos[0]}"`)
+    const r = foryou(root)
+    console.log(opt.json ? JSON.stringify(r, null, 2) : asForyouText(r))
   } catch (err) { console.error(err.message); process.exit(1) }
 }
 
@@ -1958,6 +1984,10 @@ else if (cmd === 'site') siteCmd(sub, parse(rest))
 else if (cmd === 'scripts') { const o = parse(all).opt; const r = scriptsReport(findRoot(), { date: o.date, session: o.session ?? null }); console.log(o.json ? JSON.stringify(r, null, 2) : asScriptsText(r)) }
 else if (cmd === 'today') { const o = parse(all).opt; const r = today(findRoot()); console.log(o.json ? JSON.stringify(r, null, 2) : asTodayText(r)) }
 else if (cmd === 'next') { const o = parse(all).opt; const r = nextSteps(findRoot()); console.log(o.json ? JSON.stringify(forAgent(r), null, 2) : asNextText(r)) }
+else if (cmd === 'foryou') {
+  if (process.argv.slice(2).includes('--help')) { console.log(USAGE); process.exit(0) }
+  foryouCmd(parse(all))
+}
 else if (cmd === 'log') logCmd(parse(all, [], ['done', 'file']))
 else if (cmd === 'refill') refillCmd(parse(all))
 else if (cmd === 'brief') briefCmd(parse(all))

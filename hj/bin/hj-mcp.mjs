@@ -38,6 +38,7 @@ import { setHold, liftHold, listHolds } from '../lib/hold.mjs'
 import { loadAgencies, addBranch, recordCall, setRegistration, dueCalls, branchScript } from '../lib/agency.mjs'
 import { saveRoles, unsaveRoles, listSaved } from '../lib/save.mjs'
 import { listOps, runOp } from '../lib/ops.mjs'
+import { foryouTell } from '../lib/foryou.mjs'
 import { profileList, showProfile, loadProfiles, route, gate, withProfiles, profileIds } from '../lib/profile.mjs'
 import { scriptsReport } from '../lib/scripts.mjs'
 import { existsSync } from 'node:fs'
@@ -521,6 +522,16 @@ const TOOLS = [
       reason: { type: 'string', description: "The owner's words, when he gave any" }, by_date: { type: 'string', description: 'YYYY-MM-DD, for later' },
       label: { type: 'string', description: 'For mail_connect or mail_disconnect: the account label (default apply)' },
       by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: { type: 'boolean' },
+    } },
+  },
+  {
+    name: 'foryou_tell',
+    description: "Tell the person something in For you's Updates, in Hax's own words: one update/added line in campaign/foryou.jsonl, shown newest first in the app. Text must be Hax's own words, never copied from a mail or an advert; dry_run writes nothing.",
+    inputSchema: { type: 'object', required: ['text'], properties: {
+      text: { type: 'string', description: "Hax's own words for the update, one line, at most 500 characters" },
+      app_id: appId,
+      place: { type: 'string', description: 'A simple place slug to go to (for example job or jobs); app_id defaults the place to job' },
+      dry_run: dryRun,
     } },
   },
   {
@@ -1098,6 +1109,7 @@ async function run(name, a = {}) {
     case 'saved_list': return { saved: listSaved(root) }
     case 'op_list': return { ops: listOps() }
     case 'op_run': try { return await runOp(root, a.name, { ...(a.app_id ? { app_id: a.app_id } : {}), ...(a.reason ? { reason: a.reason } : {}), ...(a.by_date ? { by_date: a.by_date } : {}), ...(a.label ? { label: a.label } : {}) }, { by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'foryou_tell': try { return foryouTell(root, { text: a.text, app_id: a.app_id ?? null, place: a.place ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'model_set': return modelSet(root, { path: a.path, value: a.value, expect: a.expect, source: a.source ?? null, sourceId: a.source_id ?? null, sourceName: a.source_name ?? null, why: a.why, status: a.status ?? null, usage: a.usage ?? null, usageNote: a.usage_note ?? null, dryRun: ENV_DRY || a.dry_run === true })
     case 'model_add': try { return modelAdd(root, { id: a.id, values: a.values, source: a.source ?? null, sourceId: a.source_id ?? null, sourceName: a.source_name ?? null, why: a.why, status: a.status, usage: a.usage, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'cv_edit': return cvEdit(root, a.file, a.replace ?? [], { dryRun: ENV_DRY || a.dry_run === true })

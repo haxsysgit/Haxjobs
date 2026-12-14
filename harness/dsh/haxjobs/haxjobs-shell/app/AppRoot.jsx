@@ -2,14 +2,14 @@ import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } fro
 import { appWorkspace, chatRows, mainViewSession } from './sessions.js'
 import { PlaceFrame } from './Place.jsx'
 import { placeById } from './places.js'
-import { homeSession } from './store.js'
+import { homeSession, placePaths } from './store.js'
 
 /**
  * Your search's panel: one Session retained, its own SessionProvider, and the app's session-scoped seat inside it.
  * Plan 032 S1: the column lists no chats, so the Session shown is the one DSH's main view holds when there is one (the
  * sidebar's New session button puts a fresh talk with Hax there), and otherwise the folder's newest.
  */
-export function AppRoot({ useSessions, useWorkspaces, useSessionStatus, useTheme, SessionProvider, renderSlot, retain, create, openMain, workspace, selectPanel }) {
+export function AppRoot({ useSessions, useWorkspaces, useSessionStatus, useTheme, useDocumentPortal, useDocumentViewport, SessionProvider, renderSlot, retain, create, openMain, workspace, selectPanel }) {
   const list = useSessions ? useSessions((s) => s) : null
   const workspaces = useWorkspaces ? useWorkspaces((s) => s) : null
   const statuses = useSessionStatus ? useSessionStatus((s) => s) : null
@@ -56,6 +56,10 @@ export function AppRoot({ useSessions, useWorkspaces, useSessionStatus, useTheme
     if (!ready || !current || told.current === current || !list?.byId?.[current]) return
     told.current = current
     if (current === main) return
+    // A hidden search route (an open role at /t/<id>) is drawn in the search panel itself; opening the chat as the
+    // main view would bounce the person out of it (Plan 032 H1 kept these routes; S2 opens a need's job here).
+    const showingRoute = placePaths.get('search') !== placeById('search')?.home
+    if (showingRoute) return
     try { openMain?.(current) } catch (e) { console.warn('haxjobs: could not make the chat the main view', e) }
   }, [ready, current, list])
 
@@ -80,10 +84,10 @@ export function AppRoot({ useSessions, useWorkspaces, useSessionStatus, useTheme
   /** Selecting a chat swaps the retained Session; the window draws its thread from DSH's assembly. */
   const selectChat = (id) => { if (id) setCurrent(id) }
 
-  if (!ref) return <PlaceFrame place={placeById('search')} useTheme={useTheme} select={selectPanel}><div className="hx-loading"><span className="hx-pulse" /><span>Opening your search…</span></div></PlaceFrame>
+  if (!ref) return <PlaceFrame place={placeById('search')} useTheme={useTheme} select={selectPanel} useDocumentPortal={useDocumentPortal} useDocumentViewport={useDocumentViewport}><div className="hx-loading"><span className="hx-pulse" /><span>Opening your search…</span></div></PlaceFrame>
   return (
     <SessionProvider session={ref}>
-      {renderSlot('haxjobs.app', { currentId: current, onSelect: selectChat, onNew: newChat, workspace, renderSlot, selectPanel })}
+      {renderSlot('haxjobs.app', { currentId: current, onSelect: selectChat, onNew: newChat, workspace, renderSlot, selectPanel, useDocumentPortal, useDocumentViewport })}
     </SessionProvider>
   )
 }

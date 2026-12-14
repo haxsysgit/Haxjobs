@@ -1,7 +1,7 @@
 import React from 'react'
 import { AppRoot } from './AppRoot.jsx'
 import { HaxApp } from './HaxApp.jsx'
-import { PlacePanel } from './Place.jsx'
+import { PlacePanel, ConversationForYou } from './Place.jsx'
 import { Column, BrandMark, BrandName, Foot } from './column.jsx'
 import { COLUMN, PLACES, placeById, ownerOf, forYouCount, runningCount, columnSectionOf, placeSubnav } from './places.js'
 import { atWorkGroups, atWorkRows, shownWorkRows, workStatus, workLabel, workTaskOf, createLeadTalk, AT_WORK_LIMIT, AT_WORK_GROUPS } from './atwork.js'
@@ -9,6 +9,7 @@ import { go } from './store.js'
 import { threadItems, sendWords } from './thread.js'
 import { chatRows, appWorkspace, mainViewSession } from './sessions.js'
 import { fill, mailStatus, mailConnected, mailNeedsReconnect, setupScreens, setupTarget } from './data.js'
+import { shapeForyou, compareNeeds, compareUpdates, parseQuestionId, unseenIds, isPrefixReply, goPath, loadFolds, saveFolds, loadPopped, savePopped, markPopped, urgentPopup, popupOnce } from './foryou.js'
 
 export const inject = ['slots', 'layout', 'locale', 'theme']
 const NS = 'haxjobs'
@@ -147,6 +148,12 @@ export function apply(ctx, config = {}) {
     name: 'sidebar.workspaces', priority: OURS,
     inject: () => ({ workspace, selectPanel: select, openSession, startSession }),
   }, Column)))
+  // Plan 032 S2: the Hax place is DSH's conversation panel, so For you sits in its one leading header seat; the
+  // occupant draws the profile label too, because the seat is single and hax-label's own registration is the fallback.
+  ctx.effect(() => ctx.slots.inject('conversation.header.leading', () => ctx.slots.register({
+    name: 'conversation.header.leading', priority: OURS,
+    inject: () => ({ select }),
+  }, ConversationForYou)))
   ctx.effect(() => ctx.slots.inject('sidebar.brand.mark', () => ctx.slots.register({ name: 'sidebar.brand.mark', priority: OURS }, BrandMark)))
   ctx.effect(() => ctx.slots.inject('sidebar.brand.name', () => ctx.slots.register({ name: 'sidebar.brand.name', priority: OURS }, BrandName)))
   ctx.effect(() => ctx.slots.inject('sidebar.settings', () => ctx.slots.register({
@@ -159,5 +166,6 @@ export const shape = {
   threadItems, sendWords, chatRows, appWorkspace, mainViewSession, fill, mailStatus, mailConnected, mailNeedsReconnect, setupScreens, setupTarget,
   PLACES, COLUMN, ownerOf, forYouCount, runningCount, columnSectionOf, placeSubnav,
   atWorkGroups, atWorkRows, shownWorkRows, workStatus, workLabel, workTaskOf, createLeadTalk, AT_WORK_LIMIT, AT_WORK_GROUPS,
+  shapeForyou, compareNeeds, compareUpdates, parseQuestionId, unseenIds, isPrefixReply, goPath, loadFolds, saveFolds, loadPopped, savePopped, markPopped, urgentPopup, popupOnce,
 }
 export default { inject, apply, shape }

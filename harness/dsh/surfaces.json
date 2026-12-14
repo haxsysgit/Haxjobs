@@ -56,6 +56,12 @@
       "why": "the hj tools Hax calls"
     },
     {
+      "surface": "hax",
+      "id": "tool-ask-user",
+      "name": "@deepseek-ai/dsh-tool-ask-user",
+      "why": "ask_user_question in timed mode: Hax asks, says what it does meanwhile and carries on (Plan 032 S2)"
+    },
+    {
       "surface": "foundation",
       "id": "session",
       "name": "@deepseek-ai/dsh-session-store",
@@ -137,7 +143,7 @@
       "surface": "foundation",
       "id": "ui-responsive",
       "name": "@deepseek-ai/dsh-client-ui-responsive",
-      "why": "the standard hooks every slot component receives"
+      "why": "the standard hooks every slot component receives, including useDocumentPortal and useDocumentViewport for For you's sheet (Plan 032 S2)"
     },
     {
       "surface": "foundation",
@@ -200,6 +206,12 @@
       "plugin": "tools",
       "service": "tools",
       "why": "site_fill and the hj tools"
+    },
+    {
+      "surface": "foundation",
+      "plugin": "user-questions",
+      "service": "userQuestions",
+      "why": "Hax's timed questions joined into For you and answered through the sheet (Plan 032 S2)"
     },
     {
       "surface": "app",
@@ -280,6 +292,11 @@
       "surface": "app",
       "slot": "sidebar.workspaces",
       "why": "the column's rows and the At work session list (Plan 032 H1)"
+    },
+    {
+      "surface": "app",
+      "slot": "conversation.header.leading",
+      "why": "For you's button and the profile pill in DSH's conversation header, the Hax place (Plan 032 S2)"
     },
     {
       "surface": "app",

@@ -18,7 +18,7 @@ const SEARCH = placeById('search')
  * while setup is open, and a role's own page with its talk. The column, the other places and their pages are no
  * longer drawn here: each is its own `main` panel.
  */
-export function HaxApp({ useTheme, useChat, useSession, inputActions, renderSlot, currentId, onSelect, onNew, selectPanel }) {
+export function HaxApp({ useTheme, useChat, useSession, inputActions, renderSlot, currentId, onSelect, onNew, selectPanel, useDocumentPortal, useDocumentViewport }) {
   const { data, error: readError } = useApp()
   const [setup, setSetup] = useState(undefined)
   const [skipped, setSkipped] = useState(false)
@@ -129,7 +129,7 @@ export function HaxApp({ useTheme, useChat, useSession, inputActions, renderSlot
     } catch (e) { setError(String(e?.message ?? e)) } finally { setBusy(false) }
   }
 
-  const frame = (children) => <PlaceFrame place={SEARCH} useTheme={useTheme} select={selectPanel} crumb={crumb} extra={<BrowserChip browser={browser} />}>{children}</PlaceFrame>
+  const frame = (children) => <PlaceFrame place={SEARCH} useTheme={useTheme} select={selectPanel} crumb={crumb} extra={<BrowserChip browser={browser} />} useDocumentPortal={useDocumentPortal} useDocumentViewport={useDocumentViewport}>{children}</PlaceFrame>
   if (!data && (readError || error)) return frame(<p className="hx-place-note" role="alert">{readError || error}</p>)
   if (setup === undefined || !data) return frame(<Loading />)
   if (setup && setup.state !== 'done' && !skipped) return frame(<Welcome theme={scheme} view={setup} onAnswer={saveAnswer} onFinish={finish} onSkip={() => setSkipped(true)} busy={busy} error={error} onUpload={uploadDoc} onStartRead={startRead} mail={data?.mail ?? null} onMailConnect={connectMail} />)

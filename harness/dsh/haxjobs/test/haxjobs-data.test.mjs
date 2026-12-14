@@ -6,12 +6,12 @@ import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { Readable } from 'node:stream'
 import { test } from 'node:test'
-import { READS, ROUTE, PAPERS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, makeCvRoute, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, agentOptionsFrom, parseDocument, makeDocument, DOCUMENT_ROUTE, browserStatusFrom, BROWSER_ROUTE, MAIL_CONNECT_TIMEOUT_MS, opTimeoutMs } from '../haxjobs-data/index.js'
+import { READS, ROUTE, PAPERS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, makeCvRoute, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, agentOptionsFrom, parseDocument, makeDocument, DOCUMENT_ROUTE, browserStatusFrom, BROWSER_ROUTE, MAIL_CONNECT_TIMEOUT_MS, opTimeoutMs, foryouStateFromLines, pendingQuestionNeeds, joinForyou, readForyou, activeQuestionOf, buildQuestionAnswers, FORYOU_OPS, questionOptions, serviceOf } from '../haxjobs-data/index.js'
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..')
 
-test('exactly thirteen reads (today 2026-12-01, onboarding Plan 021, profile Plan 029, profiles saves holds C2, modelling C4, needs Plan 016, mail Plan 011.5), each an hj command ending in --json', () => {
-  assert.deepEqual(Object.keys(READS).sort(), ['brief', 'holds', 'mail', 'modelling', 'needs', 'next', 'onboarding', 'people', 'profile', 'profiles', 'saves', 'status', 'today'])
+test('exactly fourteen reads (today 2026-12-01, onboarding Plan 021, profile Plan 029, profiles saves holds C2, modelling C4, needs Plan 016, mail Plan 011.5, foryou Plan 032 S2), each an hj command ending in --json', () => {
+  assert.deepEqual(Object.keys(READS).sort(), ['brief', 'foryou', 'holds', 'mail', 'modelling', 'needs', 'next', 'onboarding', 'people', 'profile', 'profiles', 'saves', 'status', 'today'])
   assert.deepEqual(planRead('brief'), ['brief', '--json'])
   assert.deepEqual(planRead('next'), ['next', '--json'])
   assert.deepEqual(planRead('status'), ['timeline', 'status', '--json'])
@@ -24,6 +24,7 @@ test('exactly thirteen reads (today 2026-12-01, onboarding Plan 021, profile Pla
   assert.deepEqual(planRead('needs'), ['onboard', 'needs', '--json'])
   assert.deepEqual(planRead('modelling'), ['modelling', 'show', '--json'])
   assert.deepEqual(planRead('mail'), ['mail', 'accounts', '--json'])
+  assert.deepEqual(planRead('foryou'), ['foryou', '--json'])
 })
 
 test('every write command, and anything unknown, is refused by name', () => {
@@ -596,4 +597,287 @@ test('Plan 029: the browser view reads the real activity log, without a picture'
   const blocked = browserStatusFrom([JSON.stringify({ ts: '2026-12-11T23:59:59Z', session: 's2', tool: 'mcp__browser__click', result: 'Stopped by the owner', ok: false })], { now })
   assert.equal(blocked.status, 'stopped')
   assert.equal(BROWSER_ROUTE, '/haxjobs/browser')
+})
+
+// ---- Plan 032 S2: For you, its ops, the host question join and the structured answer route ----
+
+test('032 S2: For you ops name an id or ids, and send --id or comma-joined --ids to hj', () => {
+  assert.deepEqual([...FORYOU_OPS].sort(), ['bring_back_item', 'clear_updates', 'dismiss_update', 'put_away', 'seen_foryou'])
+  assert.deepEqual(parseOp({ op: 'put_away', id: '  question:sess-1:call-1  ' }), { op: 'put_away', id: 'question:sess-1:call-1' })
+  assert.deepEqual(parseOp({ op: 'bring_back_item', id: 'action:2026-12-08-x' }), { op: 'bring_back_item', id: 'action:2026-12-08-x' })
+  assert.deepEqual(parseOp({ op: 'dismiss_update', id: 'update:2026-12-14T07:31:00Z:1' }), { op: 'dismiss_update', id: 'update:2026-12-14T07:31:00Z:1' })
+  assert.deepEqual(parseOp({ op: 'clear_updates' }), { op: 'clear_updates' })
+  assert.deepEqual(parseOp({ op: 'seen_foryou', ids: ['a', 'update:1'] }), { op: 'seen_foryou', ids: ['a', 'update:1'] })
+  for (const id of ['', '   ', 'x'.repeat(241), 'a\u0000b', 'a<b', 'a>b', null, 6, undefined]) {
+    assert.throws(() => parseOp({ op: 'put_away', id }), /id is a non-empty/, JSON.stringify(id))
+  }
+  for (const ids of [undefined, [], 'a', Array.from({ length: 201 }, (_, i) => `i${i}`), ['ok', '   '], ['ok', 'a<b']]) {
+    assert.throws(() => parseOp({ op: 'seen_foryou', ids }), /ids is a list|each id/, JSON.stringify(ids)?.slice(0, 60))
+  }
+  assert.deepEqual(opArgs('plan', { op: 'put_away', id: 'item:1' }), ['op', 'plan', 'put_away', '--id', 'item:1', '--json'])
+  assert.deepEqual(opArgs('plan', { op: 'seen_foryou', ids: ['a', 'b'] }), ['op', 'plan', 'seen_foryou', '--ids-json', '["a","b"]', '--json'])
+  assert.deepEqual(opArgs('plan', { op: 'seen_foryou', ids: ['q:handoff, one', 'a'] }), ['op', 'plan', 'seen_foryou', '--ids-json', '["q:handoff, one","a"]', '--json'], 'a comma in an id is not a separator')
+  assert.deepEqual(opArgs('plan', { op: 'clear_updates' }), ['op', 'plan', 'clear_updates', '--json'])
+  assert.deepEqual(opArgs('run', { op: 'put_away', id: 'item:1' }), ['op', 'run', 'put_away', '--id', 'item:1', '--json', '--by', 'owner', '--model', 'haxjobs-app', '--client', 'HaxJobs app'])
+  assert.deepEqual(opArgs('run', { op: 'seen_foryou', ids: ['a', 'b'] }), ['op', 'run', 'seen_foryou', '--ids-json', '["a","b"]', '--json', '--by', 'owner', '--model', 'haxjobs-app', '--client', 'HaxJobs app'])
+  assert.ok(!opArgs('run', { op: 'dismiss_update', id: 'u1' }).includes('--app'), 'For you ops name no role')
+})
+
+test('032 S2: foryouStateFromLines follows put away, brought back and seen events', () => {
+  const lines = [
+    JSON.stringify({ ts: '2026-12-14T08:00:00Z', event: 'item/put_away', id: 'a', by: 'owner' }),
+    JSON.stringify({ ts: '2026-12-14T08:01:00Z', event: 'item/seen', id: 'b', by: 'owner' }),
+    'not json',
+    JSON.stringify({ ts: '2026-12-14T08:02:00Z', event: 'update/added', id: 'u1', text: 'Hi' }),
+    JSON.stringify({ ts: '2026-12-14T08:03:00Z', event: 'item/put_away', id: 'c', by: 'owner' }),
+    JSON.stringify({ ts: '2026-12-14T08:04:00Z', event: 'item/brought_back', id: 'a', by: 'owner' }),
+  ]
+  const state = foryouStateFromLines(lines)
+  assert.equal(state.putAway.has('a'), false)
+  assert.equal(state.putAway.has('c'), true)
+  assert.equal(state.explicitPutAway.get('a'), false)
+  assert.equal(state.seen.has('b'), true)
+  assert.equal(state.seen.has('a'), false)
+})
+
+test('032 S2: pendingQuestionNeeds builds Answer cards from every live root Hax session projection', () => {
+  const active = [
+    { callId: 'call-1', state: 'continued', questions: [
+      { id: 'q1', question: 'Who are your two referees?', header: 'Urgent: closes tonight', options: [{ label: 'Leave it for now (Recommended)' }, { label: 'I have names' }] },
+    ] },
+  ]
+  const session = { id: 'sess-1', header: { agentPreset: 'hax' }, readonlyView: () => ({ getState: (key) => key === 'userQuestions' ? { value: { inheritedEventCount: 0, timed: true, questions: { active, settled: [] } }, meta: {} } : undefined }) }
+  const subagent = { id: 'sub-1', header: { agentPreset: 'hax', origin: 'subagent' }, readonlyView: () => ({ getState: () => ({ value: { questions: { active: [{ callId: 'c2', questions: [{ id: 'q', question: 'Not shown' }] }], settled: [] } } }) }) }
+  const side = { id: 'side-1', header: { agentPreset: 'hax', origin: 'side' }, readonlyView: () => session.readonlyView() }
+  const otherPreset = { id: 'other-1', header: { agentPreset: 'standard' }, readonlyView: () => session.readonlyView() }
+  const sessionTitle = { get: (s) => s === session ? { title: 'London Ambulance application' } : undefined }
+  const needs = pendingQuestionNeeds({ sessions: [session, subagent, side, otherPreset], sessionTitle })
+  assert.equal(needs.length, 1)
+  assert.deepEqual(needs[0], {
+    id: 'question:sess-1:call-1', kind: 'question', kind_label: 'Answer',
+    urgent: true, urgent_why: 'closes tonight',
+    title: 'Who are your two referees?', say: 'Who are your two referees?',
+    work: 'London Ambulance application', more: null, meanwhile: null, due: null, when: null,
+    group: 'now',
+    answers: [{ label: 'Leave it for now', reply: 'Leave it for now', primary: true }, { label: 'I have names', reply: 'I have names', primary: false }],
+    reply_hint: 'Your answer', app_id: null, new: true, put_away: false, go: null,
+  })
+  // State lines end new and mark put away; the projection registry shape works too, and non-urgent work falls back.
+  const second = { id: 'sess-2', header: { agentPreset: 'hax' } }
+  const open = { id: 'sess-3', header: { agentPreset: 'hax' } }
+  const projections = { getProjections: (s, keys) => ({ values: { userQuestions: s === session ? { active, settled: [] } : s === second ? { active: [{ callId: 'call-2', state: 'continued', questions: [{ id: 'q', question: 'Second question', header: 'Confirm' }] }], settled: [] } : s === open ? { active: [{ callId: 'call-3', state: 'open', questions: [{ id: 'q', question: 'Still being asked in its chat' }] }], settled: [] } : { active: [], settled: [] } } }) }
+  const state = foryouStateFromLines([
+    JSON.stringify({ ts: '2026-12-14T08:00:00Z', event: 'item/seen', id: 'question:sess-1:call-1', by: 'owner' }),
+    JSON.stringify({ ts: '2026-12-14T08:01:00Z', event: 'item/put_away', id: 'question:sess-1:call-1', by: 'owner' }),
+  ])
+  const joined = pendingQuestionNeeds({ sessions: [session, second, open], projections, sessionTitle, state })
+  const first = joined.find((n) => n.id === 'question:sess-1:call-1')
+  assert.equal(first.new, false)
+  assert.equal(first.put_away, true)
+  assert.equal(first.work, 'London Ambulance application')
+  const secondNeed = joined.find((n) => n.id === 'question:sess-2:call-2')
+  assert.equal(secondNeed.urgent, false)
+  assert.equal(secondNeed.group, 'later')
+  assert.equal(secondNeed.work, 'Confirm')
+  assert.deepEqual(secondNeed.answers, [])
+  assert.equal(joined.find((n) => n.id === 'question:sess-3:call-3'), undefined, 'an open timed call is still asked in its chat, not yet answerable from For you')
+  assert.equal(pendingQuestionNeeds({ sessions: null, projections: null }).length, 0, 'missing services are calm')
+  // A batch of several questions is answered in its chat: the sheet cannot send a complete batch from one card.
+  const multi = { id: 'sess-4', header: { agentPreset: 'hax' } }
+  const multiProjections = { getProjections: () => ({ values: { userQuestions: { active: [{ callId: 'call-4', state: 'continued', questions: [{ id: 'a', question: 'First' }, { id: 'b', question: 'Second' }] }], settled: [] } } }) }
+  assert.equal(pendingQuestionNeeds({ sessions: [multi], projections: multiProjections }).length, 0)
+})
+
+test('032 S2: question options drop the recommendation marker for display and submit, keeping a collision label', () => {
+  assert.deepEqual(questionOptions({ options: [{ label: 'Yes (Recommended)' }, { label: 'No' }] }), [
+    { label: 'Yes', submitted: 'Yes' }, { label: 'No', submitted: 'No' },
+  ])
+  assert.deepEqual(questionOptions({ options: [{ label: 'Yes (Recommended)' }, { label: 'Yes' }] }), [
+    { label: 'Yes', submitted: 'Yes (Recommended)' }, { label: 'Yes', submitted: 'Yes' },
+  ])
+  assert.deepEqual(questionOptions({}), [])
+})
+
+test('032 S2: host services are read through ctx.get, never as undeclared ctx properties', () => {
+  const sessions = { list: () => [] }
+  const ctx = new Proxy({ get: (name) => (name === 'sessions' ? sessions : undefined) }, {
+    get(target, prop) {
+      if (prop in target) return target[prop]
+      throw new Error(`cannot get property "${String(prop)}" without inject`)
+    },
+  })
+  assert.equal(serviceOf(ctx, 'sessions'), sessions)
+  assert.equal(serviceOf(ctx, 'userQuestions'), null)
+  assert.equal(serviceOf(null, 'sessions'), null)
+  assert.equal(serviceOf({}, 'sessions'), null)
+})
+
+test('032 S2: joinForyou sorts urgent first then due then id, splits put away and recomputes counts', () => {
+  const hjRead = {
+    at: '2026-12-14T08:00:12Z',
+    needs: [
+      { id: 'late', kind: 'errand', urgent: false, due: null, new: true, put_away: false },
+      { id: 'due', kind: 'yes', urgent: false, due: '2026-12-15T09:00:00Z', new: true, put_away: false },
+      { id: 'urgent', kind: 'yes', urgent: true, due: '2026-12-16T09:00:00Z', new: false, put_away: false },
+      { id: 'away', kind: 'errand', urgent: false, due: null, new: false, put_away: true },
+    ],
+    updates: [
+      { id: 'u1', at: '2026-12-14T07:31:00Z', read: false },
+      { id: 'u2', at: '2026-12-14T06:00:00Z', read: true },
+    ],
+    counts: { needs: 99, urgent: 99, put_away: 99, updates: 2, updates_unread: 1 },
+  }
+  const question = { id: 'question:sess-1:call-1', kind: 'question', urgent: false, due: null, new: true, put_away: false }
+  const joined = joinForyou(hjRead, [question])
+  assert.equal(joined.at, hjRead.at)
+  assert.deepEqual(joined.needs.map((n) => n.id), ['urgent', 'due', 'away', 'late', 'question:sess-1:call-1'])
+  assert.deepEqual(joined.counts, { needs: 4, urgent: 1, put_away: 1, updates: 2, updates_unread: 1 })
+  // Event lines override new and put_away, including a brought-back item and a seen question.
+  const state = foryouStateFromLines([
+    JSON.stringify({ ts: '2026-12-14T08:00:00Z', event: 'item/put_away', id: 'question:sess-1:call-1', by: 'owner' }),
+    JSON.stringify({ ts: '2026-12-14T08:01:00Z', event: 'item/seen', id: 'question:sess-1:call-1', by: 'owner' }),
+    JSON.stringify({ ts: '2026-12-14T08:02:00Z', event: 'item/brought_back', id: 'away', by: 'owner' }),
+  ])
+  const joined2 = joinForyou(hjRead, [question], state)
+  const seenQuestion = joined2.needs.find((n) => n.id === 'question:sess-1:call-1')
+  assert.equal(seenQuestion.new, false)
+  assert.equal(seenQuestion.put_away, true)
+  assert.equal(joined2.needs.find((n) => n.id === 'away').put_away, false)
+  assert.deepEqual(joined2.counts, { needs: 4, urgent: 1, put_away: 1, updates: 2, updates_unread: 1 })
+  const noCounts = joinForyou({ at: '2026-12-14T08:00:12Z', needs: [], updates: [{ id: 'u1', read: false }, { id: 'u2', read: true }] }, [], null)
+  assert.deepEqual(noCounts.counts, { needs: 0, urgent: 0, put_away: 0, updates: 2, updates_unread: 1 })
+})
+
+test('032 S2: readForyou joins a temp campaign/foryou.jsonl and fake sessions without touching real data', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'hj-read-foryou-'))
+  try {
+    mkdirSync(join(root, 'campaign'), { recursive: true })
+    writeFileSync(join(root, 'campaign', 'foryou.jsonl'), [
+      JSON.stringify({ ts: '2026-12-14T08:05:00Z', event: 'item/seen', id: 'question:sess-1:call-1', by: 'owner' }),
+      JSON.stringify({ ts: '2026-12-14T08:06:00Z', event: 'item/put_away', id: 'item-away', by: 'owner' }),
+    ].join('\n') + '\n')
+    const active = [{ callId: 'call-1', state: 'continued', questions: [{ id: 'q1', question: 'Who are your referees?', header: 'Urgent: closes tonight' }] }]
+    const session = { id: 'sess-1', header: { agentPreset: 'hax' }, readonlyView: () => ({ getState: () => ({ value: { timed: true, questions: { active, settled: [] } }, meta: {} }) }) }
+    const calls = []
+    const hjRead = {
+      at: '2026-12-14T08:00:12Z',
+      needs: [{ id: 'item-away', kind: 'errand', urgent: false, due: null, new: true, put_away: false }],
+      updates: [{ id: 'u1', at: '2026-12-14T07:31:00Z', read: false }],
+      counts: { needs: 1, urgent: 0, put_away: 0, updates: 1, updates_unread: 1 },
+    }
+    const out = await readForyou({
+      root, code: '/code', sessions: [session],
+      sessionTitle: { get: () => ({ title: 'London Ambulance application' }) },
+      read: async (q, opts) => { calls.push({ q, opts }); return hjRead },
+    })
+    assert.deepEqual(calls, [{ q: 'foryou', opts: { root, code: '/code' } }])
+    assert.equal(out.at, hjRead.at)
+    assert.deepEqual(out.needs.map((n) => n.id), ['question:sess-1:call-1', 'item-away'])
+    assert.equal(out.needs.find((n) => n.id === 'question:sess-1:call-1').new, false)
+    assert.equal(out.needs.find((n) => n.id === 'item-away').put_away, true)
+    assert.deepEqual(out.counts, { needs: 1, urgent: 1, put_away: 1, updates: 1, updates_unread: 1 })
+    assert.deepEqual(out.updates, hjRead.updates)
+    const resource = makeResource({ port: 3181, read: async () => hjRead, foryou: async () => out })
+    const res = await resource(new Request(`http://placeholder${ROUTE}?q=foryou`, { headers: { host: '127.0.0.1:3181' } }))
+    assert.equal(res.status, 200)
+    assert.deepEqual((await res.json()).data, out)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+  const other = mkdtempSync(join(tmpdir(), 'hj-read-foryou-empty-'))
+  try {
+    const empty = await readForyou({ root: other, read: async () => ({ at: '2026-12-14T08:00:12Z', needs: [], updates: [], counts: { needs: 0, urgent: 0, put_away: 0, updates: 0, updates_unread: 0 } }), sessions: null })
+    assert.deepEqual(empty.needs, [])
+    await assert.rejects(readForyou({ root: other, read: async () => { throw new Error('hj has no foryou yet') } }), /could not read For you: hj has no foryou yet/)
+  } finally {
+    rmSync(other, { recursive: true, force: true })
+  }
+})
+
+test('032 S2: parseAnswer keeps the plain shape and adds the structured question answer form', () => {
+  assert.deepEqual(parseAnswer({ sessionId: 'chat-1', text: '  I did it.  ' }), { sessionId: 'chat-1', text: 'I did it.' })
+  assert.deepEqual(parseAnswer({ sessionId: 'sess-1', callId: 'call-1', text: '  Names here  ', selected: ['Yes'] }), { sessionId: 'sess-1', callId: 'call-1', text: 'Names here', selected: ['Yes'] })
+  assert.deepEqual(parseAnswer({ sessionId: 'sess-1', callId: 'call-1', selected: ['Yes', 'No'] }), { sessionId: 'sess-1', callId: 'call-1', text: '', selected: ['Yes', 'No'] })
+  assert.throws(() => parseAnswer({ sessionId: 'sess-1', callId: 'call-1' }), /empty/)
+  assert.throws(() => parseAnswer({ callId: 'call-1', text: 'x' }), /sessionId is required/)
+  assert.throws(() => parseAnswer({ sessionId: 'sess-1', callId: 5, text: 'x' }), /callId/)
+  assert.throws(() => parseAnswer({ sessionId: 'sess-1', callId: 'bad\u0000id', text: 'x' }), /callId/)
+  assert.throws(() => parseAnswer({ sessionId: 'sess-1', callId: 'call-1', selected: 'Yes' }), /selected is a list/)
+  assert.throws(() => parseAnswer({ sessionId: 'sess-1', callId: 'call-1', selected: ['Yes', '   '] }), /selected is a list/)
+  assert.throws(() => parseAnswer({ sessionId: 'sess-1', selected: ['Yes'] }), /selected answers a question and needs a callId/)
+})
+
+test('032 S2: the answer route answers a waiting question through ctx.userQuestions.answer, never an op', async () => {
+  const active = [{ callId: 'call-1', state: 'continued', questions: [{ id: 'q1', question: 'Who are your referees?' }] }]
+  const agent = { session: { id: 'sess-1', header: { agentPreset: 'hax' }, readonlyView: () => ({ getState: (key) => key === 'userQuestions' ? { value: { questions: { active, settled: [] } }, meta: {} } : undefined }) } }
+  const subagent = { session: { id: 'sub-1', header: { origin: 'subagent' }, readonlyView: () => agent.session.readonlyView() } }
+  const agents = { get: (id) => id === 'sess-1' ? agent : id === 'sub-1' ? subagent : undefined }
+  const answered = []
+  const userQuestions = { answer: (a, callId, batch) => { answered.push({ agent: a, callId, batch }); return true } }
+  const callWith = (handler, body) => new Promise(async (resolve) => {
+    const req = Readable.from([Buffer.from(JSON.stringify(body))])
+    req.method = 'POST'
+    req.headers = { host: '127.0.0.1:3199', origin: 'http://127.0.0.1:3199', 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' }
+    const res = { statusCode: 0, headers: {}, setHeader(k, v) { this.headers[k] = v }, end(text) { resolve({ status: this.statusCode, body: JSON.parse(text) }) } }
+    await handler(req, res)
+  })
+  const handler = makeAnswer({ port: 3199, agents, userQuestions })
+  const replied = await callWith(handler, { sessionId: 'sess-1', callId: 'call-1', text: ' Ada Lovelace, manager, ada@example.com ' })
+  assert.equal(replied.status, 200)
+  assert.deepEqual(replied.body, { ok: true, sessionId: 'sess-1', callId: 'call-1', answered: true })
+  assert.equal(answered.length, 1)
+  assert.equal(answered[0].agent, agent)
+  assert.equal(answered[0].callId, 'call-1')
+  assert.deepEqual(answered[0].batch, { answers: [{ id: 'q1', selected: [], custom: 'Ada Lovelace, manager, ada@example.com' }] })
+  answered.length = 0
+  const chosen = await callWith(handler, { sessionId: 'sess-1', callId: 'call-1', selected: ['Leave it for now'] })
+  assert.equal(chosen.status, 200)
+  assert.deepEqual(answered[0].batch.answers, [{ id: 'q1', selected: ['Leave it for now'] }])
+  assert.deepEqual(buildQuestionAnswers({ questions: [{ id: 'a' }, { id: 'b' }] }, { text: 'words', selected: ['x'] }), [{ id: 'a', selected: [], custom: 'words' }, { id: 'b', selected: [] }])
+  // Missing agent, subagent, unknown call, false and a thrown refusal each say why.
+  const missing = await callWith(handler, { sessionId: 'ghost', callId: 'call-1', text: 'x' })
+  assert.equal(missing.status, 409)
+  assert.match(missing.body.error, /not open/)
+  const child = await callWith(handler, { sessionId: 'sub-1', callId: 'call-1', text: 'x' })
+  assert.equal(child.status, 409)
+  assert.match(child.body.error, /helper session/)
+  const gone = await callWith(handler, { sessionId: 'sess-1', callId: 'call-9', text: 'x' })
+  assert.equal(gone.status, 409)
+  assert.match(gone.body.error, /no longer waiting/)
+  const refused = await callWith(makeAnswer({ port: 3199, agents, userQuestions: { answer: () => false } }), { sessionId: 'sess-1', callId: 'call-1', text: 'x' })
+  assert.equal(refused.status, 409)
+  assert.match(refused.body.error, /no longer waiting/)
+  const fail = await callWith(makeAnswer({ port: 3199, agents, userQuestions: { answer: () => { throw Object.assign(new Error('a reply is already queued for this question'), { code: 'REPLY_QUEUED' }) } } }), { sessionId: 'sess-1', callId: 'call-1', text: 'x' })
+  assert.equal(fail.status, 409)
+  assert.match(fail.body.error, /already queued/)
+  const openAgent = {
+    session: {
+      id: 'sess-open',
+      header: { agentPreset: 'hax' },
+      readonlyView: () => ({
+        getState: () => ({
+          value: { questions: { active: [{ callId: 'call-o', state: 'open', questions: [{ id: 'q', question: 'Still in its chat' }] }], settled: [] } },
+          meta: {},
+        }),
+      }),
+    },
+  }
+  const stillOpen = await callWith(makeAnswer({ port: 3199, agents: { get: (id) => id === 'sess-open' ? openAgent : undefined }, userQuestions }), { sessionId: 'sess-open', callId: 'call-o', text: 'x' })
+  assert.equal(stillOpen.status, 409)
+  assert.match(stillOpen.body.error, /still being asked/)
+  const severalAgent = {
+    session: {
+      id: 'sess-several',
+      header: { agentPreset: 'hax' },
+      readonlyView: () => ({
+        getState: () => ({
+          value: { questions: { active: [{ callId: 'call-m', state: 'continued', questions: [{ id: 'a', question: 'One' }, { id: 'b', question: 'Two' }] }], settled: [] } },
+          meta: {},
+        }),
+      }),
+    },
+  }
+  const several = await callWith(makeAnswer({ port: 3199, agents: { get: (id) => id === 'sess-several' ? severalAgent : undefined }, userQuestions }), { sessionId: 'sess-several', callId: 'call-m', text: 'x' })
+  assert.equal(several.status, 409)
+  assert.match(several.body.error, /several questions/)
 })

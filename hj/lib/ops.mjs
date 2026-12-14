@@ -23,6 +23,7 @@ import { leaseAcquire, leaseCheck, leaseRelease } from './modellease.mjs'
 import { modellingShow, modellingAgree } from './modelling.mjs'
 import { answer as answerOnboarding, answerNeed, finish as finishOnboarding, neverKind as recordNeverKind, setPath as setOnboardingPath } from './onboard.mjs'
 import { verifyPack } from './pack/commit.mjs'
+import { appendForyouEvent, appendForyouEvents, validateForyouId, FORYOU_FILE } from './foryou.mjs'
 
 const ROLE_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -428,7 +429,65 @@ export const OPS = Object.freeze({
       return { said: `Disconnected ${out.label}`, label: out.label, revoked: out.revoked, removed: out.removed, file: 'campaign/mail/accounts.json' }
     },
   },
+  // Plan 032 S2: For you's five instant operations. Each is one line in campaign/foryou.jsonl, so what the person
+  // put away, saw or dismissed is data that the read, the app and Hax share.
+  put_away: {
+    label: 'Put it away', kind: 'instant', needs: ['id'], undo: 'bring_back_item',
+    does: 'Puts one For you item away for now: an item/put_away line in campaign/foryou.jsonl. The work still waits; bring_back_item brings it back.',
+    plan: (root, r, a) => { const id = validateForyouId(a.id, 'id'); return { says: `Put ${id} away`, id } },
+    run: (root, _r, a, w) => {
+      const id = validateForyouId(a.id, 'id')
+      appendForyouEvent(root, { event: 'item/put_away', id, by: w.by, now: w.now, dryRun: w.dryRun })
+      return { said: `Put ${id} away`, id, file: FORYOU_FILE }
+    },
+  },
+  bring_back_item: {
+    label: 'Bring it back', kind: 'instant', needs: ['id'], undo: 'put_away',
+    does: 'Brings a For you item put away back into the list: an item/brought_back line in campaign/foryou.jsonl.',
+    plan: (root, r, a) => { const id = validateForyouId(a.id, 'id'); return { says: `Bring ${id} back`, id } },
+    run: (root, _r, a, w) => {
+      const id = validateForyouId(a.id, 'id')
+      appendForyouEvent(root, { event: 'item/brought_back', id, by: w.by, now: w.now, dryRun: w.dryRun })
+      return { said: `Brought ${id} back`, id, file: FORYOU_FILE }
+    },
+  },
+  dismiss_update: {
+    label: 'Dismiss update', kind: 'instant', needs: ['id'], undo: null,
+    does: 'Dismisses one For you update: an update/dismissed line in campaign/foryou.jsonl. The update stays in the record.',
+    plan: (root, r, a) => { const id = validateForyouId(a.id, 'id'); return { says: `Dismiss update ${id}`, id } },
+    run: (root, _r, a, w) => {
+      const id = validateForyouId(a.id, 'id')
+      appendForyouEvent(root, { event: 'update/dismissed', id, by: w.by, now: w.now, dryRun: w.dryRun })
+      return { said: `Dismissed update ${id}`, id, file: FORYOU_FILE }
+    },
+  },
+  clear_updates: {
+    label: 'Clear updates', kind: 'instant', needs: [], undo: null,
+    does: 'Clears every For you update up to now: an updates/cleared line in campaign/foryou.jsonl. The updates stay in the record.',
+    plan: () => ({ says: 'Clear updates' }),
+    run: (root, _r, _a, w) => {
+      appendForyouEvent(root, { event: 'updates/cleared', id: null, by: w.by, now: w.now, dryRun: w.dryRun })
+      return { said: 'Cleared the updates', id: null, file: FORYOU_FILE }
+    },
+  },
+  seen_foryou: {
+    label: 'Mark as seen', kind: 'instant', needs: ['ids'], undo: null,
+    does: 'Ends "new" on For you items: one item/seen line for each id in campaign/foryou.jsonl.',
+    plan: (root, r, a) => { const ids = foryouIds(a.ids); return { says: `Mark ${ids.length} For you item${ids.length === 1 ? '' : 's'} seen`, ids } },
+    run: (root, _r, a, w) => {
+      const ids = foryouIds(a.ids)
+      appendForyouEvents(root, { events: ids.map((id) => ({ event: 'item/seen', id })), by: w.by, now: w.now, dryRun: w.dryRun })
+      return { said: `Marked ${ids.length} For you item${ids.length === 1 ? '' : 's'} seen`, ids, file: FORYOU_FILE }
+    },
+  },
 })
+
+/** seen_foryou's list: a nonempty array of at most 200 valid ids. */
+function foryouIds(ids) {
+  if (!Array.isArray(ids) || !ids.length) throw new Error('hj op: ids must be a nonempty array')
+  if (ids.length > 200) throw new Error('hj op: ids can have at most 200 items')
+  return ids.map((id, i) => validateForyouId(id, `ids[${i}]`))
+}
 
 /** Every operation, for a tool description, a list or the app. */
 export function listOps() {

@@ -2,6 +2,7 @@
 // Hax, the At work section (in `sidebar.workspaces`), Jobs, People and You; the other places keep their panels and
 // routes, reached from inside Jobs and You. A path inside the app belongs to one place, so a link followed in one
 // panel opens the place that owns it.
+import { shapeForyou } from './foryou.js'
 
 export const PANEL_PREFIX = 'haxjobs-'
 
@@ -71,11 +72,24 @@ export function ownerOf(path = '/') {
   return 'search'
 }
 
-/** For you's count from what already needs the person (S2 replaces it with the `foryou` read). */
-export function forYouCount(decisions = [], reconnect = false) {
-  const items = (decisions ?? []).length + (reconnect ? 1 : 0)
-  const urgent = (decisions ?? []).filter((d) => d?.urgent === true).length
-  return { items, urgent }
+/** For you's count from the `foryou` read (Plan 032 S2): active needs, urgent needs, unread updates. */
+export function forYouCount(read) {
+  if (read && typeof read === 'object' && read.counts && typeof read.counts === 'object'
+    && !Array.isArray(read.needsActive) && !Array.isArray(read.needsPutAway) && !Array.isArray(read.updates)) {
+    return {
+      items: Number(read.counts.needs) || 0,
+      urgent: Number(read.counts.urgent) || 0,
+      unread: Number(read.counts.updates_unread) || 0,
+    }
+  }
+  const shaped = read && typeof read === 'object' && Array.isArray(read.needsActive)
+    ? read
+    : shapeForyou(read)
+  return {
+    items: shaped.counts?.needs ?? 0,
+    urgent: shaped.counts?.urgent ?? 0,
+    unread: shaped.counts?.updates_unread ?? 0,
+  }
 }
 
 /** How many of Hax's sessions are running now, from DSH's session status (What Hax did's count in the column). */

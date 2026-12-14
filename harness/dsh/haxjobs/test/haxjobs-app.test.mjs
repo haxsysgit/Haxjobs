@@ -271,10 +271,14 @@ test('032 S1: a path belongs to one place, and a link into another place opens t
   for (const [path, place] of Object.entries(cases)) assert.equal(ownerOf(path), place, path)
 })
 
-test('032 S1: For you counts what waits; red only when the read marks something urgent', () => {
+test('032 S1: For you counts what waits from the foryou read; red only when the read marks something urgent', () => {
   const { forYouCount } = loadClient().shape
-  assert.deepEqual(plain(forYouCount([], false)), { items: 0, urgent: 0 })
-  assert.deepEqual(plain(forYouCount([{ id: 'a' }, { id: 'b', urgent: true }], true)), { items: 3, urgent: 1 })
+  assert.deepEqual(plain(forYouCount(null)), { items: 0, urgent: 0, unread: 0 })
+  assert.deepEqual(plain(forYouCount({
+    needs: [{ id: 'a' }, { id: 'b', urgent: true }, { id: 'c', put_away: true }],
+    updates: [{ id: 'u1', read: false }, { id: 'u2', read: true }],
+  })), { items: 2, urgent: 1, unread: 1 })
+  assert.deepEqual(plain(forYouCount({ counts: { needs: 4, urgent: 2, updates_unread: 3 } })), { items: 4, urgent: 2, unread: 3 })
 })
 
 test('032 S1: What Hax did counts the sessions running now', () => {
@@ -384,4 +388,177 @@ test('032 H1: the column styles with DSH tokens and warm red for waiting, never 
   assert.match(css, /#d92d3a/)
   assert.match(css, /#f2555f/)
   assert.ok(!/orange|state-warn-primary/i.test(css.replace(/\/\*[\s\S]*?\*\//g, '')), 'never orange')
+})
+
+// ---- Plan 032 S2: For you's read, sheet and pop-up ----
+
+test('032 S2: shapeForyou sorts, splits put away, orders updates and gives safe empty defaults', () => {
+  const { shapeForyou } = loadClient().shape
+  assert.deepEqual(plain(shapeForyou(null)), {
+    needsActive: [], needsPutAway: [], updates: [],
+    counts: { needs: 0, urgent: 0, put_away: 0, updates: 0, updates_unread: 0 }, urgent: 0, unread: 0,
+  })
+  assert.deepEqual(plain(shapeForyou({ error: 'calm' }).counts), { needs: 0, urgent: 0, put_away: 0, updates: 0, updates_unread: 0 })
+  const shaped = shapeForyou({
+    needs: [
+      { id: 'later', urgent: false, due: null },
+      { id: 'due2', urgent: false, due: '2026-12-15T10:00:00Z' },
+      { id: 'due1', urgent: false, due: '2026-12-14T10:00:00Z' },
+      { id: 'urgent', urgent: true, due: '2026-12-20T00:00:00Z' },
+      { id: 'away', urgent: false, put_away: true, due: null },
+      { id: 'bad', urgent: false, due: 'not a date' },
+    ],
+    updates: [
+      { id: 'old', at: '2026-12-14T07:00:00Z', read: true },
+      { id: 'new', at: '2026-12-14T09:00:00Z', read: false },
+      { id: 'newer', at: '2026-12-14T10:00:00Z', read: false },
+    ],
+  })
+  assert.deepEqual(plain(shaped.needsActive.map((n) => n.id)), ['urgent', 'due1', 'due2', 'bad', 'later'], 'urgent first, due ascending, no or bad due last, then id')
+  assert.deepEqual(plain(shaped.needsPutAway.map((n) => n.id)), ['away'])
+  assert.deepEqual(plain(shaped.updates.map((u) => u.id)), ['newer', 'new', 'old'])
+  assert.deepEqual(plain(shaped.counts), { needs: 5, urgent: 1, put_away: 1, updates: 3, updates_unread: 2 })
+  assert.equal(shaped.urgent, 1)
+  assert.equal(shaped.unread, 2)
+})
+
+test('032 S2: question ids, unseen ids, folds, popped ids, one-time popup and go paths are pure helpers', () => {
+  const shape = loadClient().shape
+  assert.deepEqual(plain(shape.parseQuestionId('question:sess-1:call-1')), { sessionId: 'sess-1', callId: 'call-1' })
+  assert.deepEqual(plain(shape.parseQuestionId('question:sess:call:extra')), { sessionId: 'sess', callId: 'call:extra' })
+  assert.equal(shape.parseQuestionId('action:x'), null)
+  assert.equal(shape.parseQuestionId('question::x'), null)
+  assert.equal(shape.parseQuestionId('question:x:'), null)
+  assert.equal(shape.parseQuestionId(null), null)
+
+  const shaped = shape.shapeForyou({
+    needs: [
+      { id: 'question:s:1', new: true, urgent: true },
+      { id: 'item:2', new: false, urgent: false },
+      { id: 'item:3', new: true, urgent: false, put_away: true },
+    ],
+    updates: [{ id: 'u1', read: false }, { id: 'u2', read: true }],
+  })
+  assert.deepEqual(plain(shape.unseenIds(shaped)), ['question:s:1', 'u1'], 'a put-away card is not on screen, so opening the sheet does not mark it seen')
+  assert.equal(shape.isPrefixReply('About "x": '), true)
+  assert.equal(shape.isPrefixReply('Describe:'), true)
+  assert.equal(shape.isPrefixReply('Done: the thing.'), false)
+  assert.equal(shape.isPrefixReply(''), false)
+  assert.equal(shape.isPrefixReply(null), false)
+
+  const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) } }
+  const storage = mem()
+  assert.deepEqual(plain(shape.loadFolds(storage)), { needs: true, updates: true }, 'both start open')
+  shape.saveFolds(storage, { needs: false, updates: true })
+  assert.deepEqual(plain(shape.loadFolds(storage)), { needs: false, updates: true })
+  shape.saveFolds(storage, { needs: true, updates: false })
+  assert.deepEqual(plain(shape.loadFolds(storage)), { needs: true, updates: false })
+  assert.deepEqual(plain(shape.loadPopped(storage)), [])
+  const ids = shape.markPopped(storage, 'question:s:1', [])
+  assert.deepEqual(plain(ids), ['question:s:1'])
+  assert.deepEqual(plain(shape.loadPopped(storage)), ['question:s:1'])
+  assert.deepEqual(plain(shape.markPopped(storage, 'item:9', ids)), ['question:s:1', 'item:9'])
+  assert.deepEqual(plain(shape.savePopped(storage, ['a', 'a', 'b'])), ['a', 'b'])
+
+  assert.equal(shape.urgentPopup(shaped, [], true), null, 'never pops while the sheet is open')
+  assert.equal(shape.urgentPopup(shaped, ['question:s:1'], false), null, 'once per id')
+  assert.equal(shape.urgentPopup(shaped, [], false).id, 'question:s:1')
+  assert.equal(shape.urgentPopup(shape.shapeForyou({ needs: [{ id: 'q', new: true, urgent: false }] }), [], false), null, 'non-urgent only waits')
+
+  assert.equal(shape.goPath({ place: 'job', app_id: 'role-1', tab: 'applying' }), '/t/role-1')
+  assert.equal(shape.goPath({ place: 'jobs', tab: 'ready' }), '/roles/ready')
+  assert.equal(shape.goPath({ place: 'work' }), '/work')
+  assert.equal(shape.goPath(null), null)
+})
+
+test('032 S2: the shell loads foryou, and the sheet uses the portal, the ops and the answer route', () => {
+  const source = (f) => readFileSync(join(DIR, 'app', f), 'utf8')
+  const live = source('live.js')
+  const store = source('store.js')
+  const place = source('Place.jsx')
+  const appRoot = source('AppRoot.jsx')
+  const haxApp = source('HaxApp.jsx')
+  const css = source('places.css')
+  const entrySrc = source('entry.jsx')
+  assert.match(live, /read\('foryou'\)\.catch\(\(\) => null\)/)
+  assert.match(live, /export async function loadForyou/)
+  assert.match(live, /\/haxjobs\/answer/)
+  assert.match(live, /export async function answerQuestion/)
+  assert.match(live, /export async function sendReply/)
+  assert.match(store, /refreshForyou\(\)/)
+  assert.match(store, /loadForyou\(\)/)
+  assert.match(place, /useDocumentPortal/)
+  assert.match(place, /useDocumentViewport/)
+  assert.match(place, /<Portal onKeyDownCapture=/)
+  assert.match(place, /seen_foryou/)
+  assert.match(place, /answerQuestion\(/)
+  assert.match(place, /sendReply\(/)
+  for (const name of ['put_away', 'bring_back_item', 'dismiss_update', 'clear_updates']) {
+    assert.ok(place.includes(`op: '${name}'`), name)
+  }
+  assert.match(place, /put away for now/)
+  assert.match(place, /Bring back/)
+  assert.match(place, /Clear all/)
+  assert.match(place, /Show me/)
+  assert.match(place, /setInterval\(\(\) => \{ appStore\.refreshForyou\(\) \}, 12000\)/)
+  assert.match(appRoot, /useDocumentPortal/)
+  assert.match(haxApp, /useDocumentPortal/)
+  // A hidden search route (/t/<id>) stays in its panel; the chat is not opened over it.
+  assert.match(appRoot, /showingRoute/)
+  assert.match(appRoot, /placePaths\.get\('search'\)/)
+  assert.ok(entrySrc.includes('shapeForyou') && entrySrc.includes('unseenIds') && entrySrc.includes('urgentPopup'))
+  // Plan 032 S2: the Hax place is DSH's conversation panel, so For you also lives in its leading header seat.
+  assert.match(entrySrc, /conversation\.header\.leading/)
+  assert.match(entrySrc, /ConversationForYou/)
+  assert.match(place, /export function ConversationForYou/)
+  assert.match(place, /data-hax-profile-label/)
+  assert.match(css, /\.hx-convo-head\b/)
+  // Plan 032 S2: answers that open a paper or start a sentence are not sent as chat replies.
+  assert.match(place, /answer\?\.open/)
+  assert.match(place, /isPrefixReply\(answer\?\.reply\)/)
+  assert.match(place, /loadRole\(need\.app_id\)/)
+  assert.match(live, /export async function loadRole/)
+  const convoSrc = place.slice(place.indexOf('export function ConversationForYou'))
+  assert.match(convoSrc, /<style>\{CSS_PLACES \+ CONVO_CSS\}<\/style>/, 'the conversation header loads only our prefixed rules, not the global app sheet')
+  assert.ok(!/<Style \/>/.test(convoSrc), 'no body/button global rules leak into DSH conversation')
+  const convo = applied().regs.filter((r) => r.name === 'conversation.header.leading')
+  assert.equal(convo.length, 1, 'For you takes the one conversation leading seat')
+  assert.ok(convo[0].priority < 0, 'it outranks hax-label, whose pill it draws itself')
+  assert.match(css, /--dsw-alias-/)
+  assert.ok(!css.replace(/#d92d3a|#f2555f/g, '').includes('#'), 'no literal colours beyond the urgent red pair')
+  assert.ok(!place.includes('\u2014'), 'no em dashes in the For you copy')
+})
+
+test('032 S2: loadApp and the answer helpers call the foryou read and answer route as JSON', async () => {
+  const live = await import('../haxjobs-shell/app/live.js')
+  const original = globalThis.fetch
+  const gets = []
+  globalThis.fetch = async (url) => {
+    gets.push(String(url))
+    return { ok: true, status: 200, json: async () => ({ ok: true, data: String(url).includes('q=foryou') ? { at: '2026-12-14T08:00:12Z', needs: [], updates: [], counts: { needs: 0, urgent: 0, put_away: 0, updates: 0, updates_unread: 0 } } : {} }) }
+  }
+  try {
+    const data = await live.loadApp()
+    assert.ok(gets.some((u) => u.includes('q=foryou')))
+    assert.equal(data.foryou.at, '2026-12-14T08:00:12Z')
+    const one = await live.loadForyou()
+    assert.equal(one.at, '2026-12-14T08:00:12Z')
+  } finally { globalThis.fetch = original }
+  const posts = []
+  globalThis.fetch = async (url, opts) => {
+    posts.push({ url, method: opts?.method, body: JSON.parse(opts?.body ?? '{}') })
+    return { ok: true, status: 200, json: async () => ({ ok: true }) }
+  }
+  try {
+    await live.answerQuestion({ sessionId: 'sess-1', callId: 'call-1', text: 'Ada' })
+    await live.answerQuestion({ sessionId: 'sess-1', callId: 'call-1', selected: ['Yes'] })
+    await live.sendReply('A plain reply')
+    await live.sendReply('In the open chat', 'sess-1')
+    assert.deepEqual(plain(posts), [
+      { url: '/haxjobs/answer', method: 'POST', body: { sessionId: 'sess-1', callId: 'call-1', text: 'Ada' } },
+      { url: '/haxjobs/answer', method: 'POST', body: { sessionId: 'sess-1', callId: 'call-1', selected: ['Yes'] } },
+      { url: '/haxjobs/answer', method: 'POST', body: { text: 'A plain reply' } },
+      { url: '/haxjobs/answer', method: 'POST', body: { sessionId: 'sess-1', text: 'In the open chat' } },
+    ])
+  } finally { globalThis.fetch = original }
 })

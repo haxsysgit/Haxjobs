@@ -85,6 +85,13 @@ const OP_NAME = /^[a-z][a-z_]{0,39}$/
 const OP_DATE = /^\d{4}-\d{2}-\d{2}$/
 const ANSWER_MAX = 4000
 const SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/
+const cleanRecordId = (value) => {
+  if (typeof value !== 'string') return null
+  const id = value.trim()
+  if (!id || id.length > 240) return null
+  if (/[\u0000-\u001f\u007f<>]/.test(id)) return null
+  return id
+}
 
 export const READS = Object.freeze({
   brief: Object.freeze(['brief', '--json']),
@@ -100,6 +107,7 @@ export const READS = Object.freeze({
   needs: Object.freeze(['onboard', 'needs', '--json']),
   modelling: Object.freeze(['modelling', 'show', '--json']),
   mail: Object.freeze(['mail', 'accounts', '--json']),
+  foryou: Object.freeze(['foryou', '--json']),
 })
 
 // Plan 017g slice 2: one role's papers for the canvas. Only these names, only inside that role's folder.
@@ -195,6 +203,265 @@ export async function runRead(q, { root, code = root, exec = promisify(execFile)
   return JSON.parse(stdout)
 }
 
+// Plan 032 S2: For you. hj gathers the dated errands and its own `campaign/foryou.jsonl`; the host adds every live root
+// Hax session's pending timed questions from the `userQuestions` projection, then joins both into the read contract.
+const FORYOU_EVENTS = Object.freeze(new Set(['item/seen', 'item/put_away', 'item/brought_back']))
+
+/** The state carried by `campaign/foryou.jsonl` event lines: seen ids (new ends) and the latest put-away choice. */
+export function foryouStateFromLines(lines = []) {
+  const seen = new Set()
+  const putAway = new Set()
+  const explicitPutAway = new Map()
+  const rows = Array.isArray(lines) ? lines : String(lines ?? '').split('\n')
+  for (const raw of rows) {
+    let e = raw
+    if (typeof raw === 'string') {
+      const text = raw.trim()
+      if (!text) continue
+      try { e = JSON.parse(text) } catch { continue }
+    }
+    if (!e || typeof e !== 'object' || typeof e.event !== 'string') continue
+    if (!FORYOU_EVENTS.has(e.event)) continue
+    const id = typeof e.id === 'string' ? e.id : ''
+    if (!id) continue
+    if (e.event === 'item/seen') seen.add(id)
+    else if (e.event === 'item/put_away') { putAway.add(id); explicitPutAway.set(id, true) }
+    else if (e.event === 'item/brought_back') { putAway.delete(id); explicitPutAway.set(id, false) }
+  }
+  return { seen, putAway, explicitPutAway }
+}
+
+/** Sessions from a store, an array or a getter; a missing store is an empty list. */
+export function sessionListOf(source) {
+  let value = source
+  if (typeof value === 'function') { try { value = value() } catch { return [] } }
+  if (!value) return []
+  if (Array.isArray(value)) return value
+  if (typeof value.list === 'function') {
+    try { const list = value.list(); return Array.isArray(list) ? list : [] } catch { return [] }
+  }
+  return []
+}
+
+const emptyQuestionView = () => ({ active: [], settled: [] })
+function questionViewShape(value) {
+  if (!value || typeof value !== 'object') return null
+  if (value.questions && typeof value.questions === 'object') return value.questions
+  if (Array.isArray(value.active) || Array.isArray(value.settled)) return value
+  return null
+}
+function questionViewOf(session, projections = null) {
+  if (!session) return emptyQuestionView()
+  try {
+    if (projections && typeof projections.getProjections === 'function') {
+      const snap = projections.getProjections(session, ['userQuestions'])
+      const wire = snap?.values?.userQuestions
+      const view = questionViewShape(wire)
+      if (view) return { active: Array.isArray(view.active) ? view.active : [], settled: Array.isArray(view.settled) ? view.settled : [] }
+    }
+  } catch {}
+  try {
+    const readonly = typeof session.readonlyView === 'function' ? session.readonlyView() : null
+    const entry = readonly?.getState?.('userQuestions')
+    if (entry) {
+      const state = entry && typeof entry === 'object' && 'value' in entry ? entry.value : entry
+      const view = questionViewShape(state)
+      if (view) return { active: Array.isArray(view.active) ? view.active : [], settled: Array.isArray(view.settled) ? view.settled : [] }
+    }
+  } catch {}
+  try {
+    const view = questionViewShape(session.userQuestions)
+    if (view) return { active: Array.isArray(view.active) ? view.active : [], settled: Array.isArray(view.settled) ? view.settled : [] }
+  } catch {}
+  return emptyQuestionView()
+}
+
+/** Whether a session is a live root Hax session (not a subagent child and not another preset). */
+export function isRootHaxSession(session) {
+  if (!session || typeof session !== 'object') return false
+  const meta = session.header && typeof session.header === 'object' ? session.header : {}
+  const origin = meta.origin ?? session.origin
+  if (origin === 'subagent' || origin === 'side') return false
+  const preset = meta.agentPreset ?? session.agentPreset
+  if (typeof preset === 'string' && preset && preset !== 'hax') return false
+  return true
+}
+
+/** The active question call for one session and callId, or null. */
+export function activeQuestionOf(session, callId, projections = null) {
+  if (!session || typeof callId !== 'string' || !callId) return null
+  const view = questionViewOf(session, projections)
+  return view.active.find((item) => item && item.callId === callId) ?? null
+}
+
+/** Pending timed questions from every live root Hax session, as For you needs. */
+// The assistant's options may carry the ask_user_question recommendation marker; the Web card shows and submits the
+// label without it (dsh-client-ui-user-questions parseRecommendedLabel), and so does For you.
+const RECOMMENDED_SUFFIX = /\s*(?:\((?:recommended|推荐)\)|（(?:recommended|推荐)）)\s*$/i
+export function questionOptions(question) {
+  const raw = Array.isArray(question?.options) ? question.options.filter((o) => o && typeof o.label === 'string') : []
+  const labels = raw.map((o) => o.label)
+  return raw.map((option, i) => {
+    const display = option.label.replace(RECOMMENDED_SUFFIX, '')
+    // Mirrors submittedLabel: if stripping would collide with another offered label, keep the original label.
+    const submitted = labels.includes(display) ? option.label : display
+    return { label: display, submitted }
+  })
+}
+
+export function pendingQuestionNeeds({ sessions = [], projections = null, sessionTitle = null, state = null, events = null } = {}) {
+  const stateValue = Array.isArray(state) || typeof state === 'string' ? foryouStateFromLines(state) : state
+  const source = stateValue ?? (events ? foryouStateFromLines(events) : null)
+  const seen = source?.seen instanceof Set ? source.seen : new Set(Array.isArray(source?.seen) ? source.seen : [])
+  const putAway = source?.putAway instanceof Set ? source.putAway : new Set(Array.isArray(source?.putAway) ? source.putAway : [])
+  const needs = []
+  for (const session of sessionListOf(sessions)) {
+    if (!isRootHaxSession(session)) continue
+    const sessionId = typeof session.id === 'string' ? session.id : typeof session.header?.id === 'string' ? session.header.id : ''
+    if (!sessionId) continue
+    let title = ''
+    try {
+      const snap = sessionTitle?.get?.(session)
+      title = typeof snap?.title === 'string' ? snap.title.trim() : ''
+    } catch {}
+    const view = questionViewOf(session, projections)
+    for (const item of view.active) {
+      if (!item || typeof item.callId !== 'string' || !item.callId) continue
+      // Only a question whose foreground timed wait has ended (continued) can be answered through
+      // ctx.userQuestions.answer; an open call is still being asked by the chat's own card.
+      if (item.state === 'open') continue
+      const questions = Array.isArray(item.questions) ? item.questions.filter((q) => q && typeof q === 'object') : []
+      if (!questions.length) continue
+      // A batch of several questions needs one answer batch for all of them; the sheet holds one question per card,
+      // so those are answered in their chat rather than shown here and silently skipping the rest.
+      if (questions.length !== 1) continue
+      const first = questions[0]
+      const questionText = typeof first.question === 'string' ? first.question : ''
+      const header = typeof first.header === 'string' ? first.header.trim() : ''
+      const urgent = header ? /^urgent\b/i.test(header) : false
+      const urgentWhy = urgent ? (header.replace(/^urgent\b[\s:-]*/i, '').trim() || header) : null
+      const id = `question:${sessionId}:${item.callId}`
+      const options = questionOptions(first)
+      needs.push({
+        id,
+        kind: 'question',
+        kind_label: 'Answer',
+        urgent,
+        urgent_why: urgentWhy,
+        title: questionText,
+        say: questionText,
+        work: title || header || 'Hax',
+        more: null,
+        meanwhile: null,
+        due: null,
+        when: null,
+        group: urgent ? 'now' : 'later',
+        answers: options.map((o, i) => ({ label: o.label, reply: o.submitted, primary: i === 0 })),
+        reply_hint: 'Your answer',
+        app_id: null,
+        new: !seen.has(id),
+        put_away: putAway.has(id),
+        go: null,
+      })
+    }
+  }
+  return needs
+}
+
+const dueMsOf = (need) => {
+  if (typeof need?.due !== 'string' || !need.due.trim()) return null
+  const ms = Date.parse(need.due)
+  return Number.isFinite(ms) ? ms : null
+}
+
+/** For you order: urgent first, then due ascending with no due last, then id. */
+export function compareForyouNeeds(a, b) {
+  const au = a?.urgent === true ? 0 : 1
+  const bu = b?.urgent === true ? 0 : 1
+  if (au !== bu) return au - bu
+  const ad = dueMsOf(a)
+  const bd = dueMsOf(b)
+  if (ad !== null && bd !== null && ad !== bd) return ad - bd
+  if (ad !== null && bd === null) return -1
+  if (ad === null && bd !== null) return 1
+  return String(a?.id ?? '').localeCompare(String(b?.id ?? ''))
+}
+
+/** Merge hj's read with the host's question needs and recompute the For you counts. */
+export function joinForyou(hjRead = {}, questionNeeds = [], state = null) {
+  const base = hjRead && typeof hjRead === 'object' && !Array.isArray(hjRead) ? hjRead : {}
+  const stateValue = Array.isArray(state) || typeof state === 'string' ? foryouStateFromLines(state) : state
+  const source = stateValue && typeof stateValue === 'object' ? stateValue : null
+  const seen = source?.seen instanceof Set ? source.seen : new Set(Array.isArray(source?.seen) ? source.seen : [])
+  const putAway = source?.putAway instanceof Set ? source.putAway : new Set(Array.isArray(source?.putAway) ? source.putAway : [])
+  const explicitPutAway = source?.explicitPutAway instanceof Map ? source.explicitPutAway : null
+  const mergeOne = (raw, isQuestion) => {
+    if (!raw || typeof raw !== 'object' || typeof raw.id !== 'string' || !raw.id) return null
+    const id = raw.id
+    let isNew = raw.new === false ? false : true
+    let away = raw.put_away === true
+    if (source) {
+      if (isQuestion || id.startsWith('question:')) {
+        isNew = !seen.has(id)
+        away = putAway.has(id)
+      } else {
+        if (seen.has(id)) isNew = false
+        if (explicitPutAway?.has(id)) away = Boolean(explicitPutAway.get(id))
+      }
+    }
+    return { ...raw, new: isNew, put_away: away }
+  }
+  const hjNeeds = Array.isArray(base.needs) ? base.needs.map((n) => mergeOne(n, false)).filter(Boolean) : []
+  const extra = Array.isArray(questionNeeds) ? questionNeeds.map((n) => mergeOne(n, true)).filter(Boolean) : []
+  const byId = new Map()
+  for (const n of hjNeeds) byId.set(n.id, n)
+  for (const n of extra) byId.set(n.id, n)
+  const needs = [...byId.values()].sort(compareForyouNeeds)
+  const updates = Array.isArray(base.updates) ? base.updates.filter((u) => u && typeof u === 'object') : []
+  const counts = {
+    needs: needs.filter((n) => n.put_away !== true).length,
+    urgent: needs.filter((n) => n.put_away !== true && n.urgent === true).length,
+    put_away: needs.filter((n) => n.put_away === true).length,
+    updates: typeof base.counts?.updates === 'number' ? base.counts.updates : updates.length,
+    updates_unread: typeof base.counts?.updates_unread === 'number'
+      ? base.counts.updates_unread
+      : updates.filter((u) => u.read !== true).length,
+  }
+  return {
+    at: typeof base.at === 'string' ? base.at : new Date().toISOString(),
+    needs,
+    updates,
+    counts,
+  }
+}
+
+/** GET q=foryou: hj's read joined with Hax's pending timed questions and the campaign/foryou.jsonl state. */
+export async function readForyou({
+  root, code = root, sessions = [], projections = null, sessionTitle = null,
+  read = runRead, run = null, runRead: injectedRunRead = null, readFile = (p) => fsReadFile(p, 'utf8'),
+} = {}) {
+  if (!root) throw new Error('haxjobs-data: config.root (the person folder) is not set')
+  const readFn = typeof injectedRunRead === 'function' ? injectedRunRead : typeof run === 'function' ? run : read
+  let hjRead
+  try {
+    hjRead = await readFn('foryou', { root, code })
+  } catch (error) {
+    const said = String(error?.message ?? error)
+    throw Object.assign(new Error(`could not read For you: ${said}`), { status: error?.status ?? 500, cause: error })
+  }
+  let text = ''
+  try { text = await readFile(join(root, 'campaign', 'foryou.jsonl')) } catch (error) { if (error?.code !== 'ENOENT') throw error }
+  const state = foryouStateFromLines(String(text).split('\n'))
+  const questions = pendingQuestionNeeds({ sessions, projections, sessionTitle, state })
+  return joinForyou(hjRead, questions, state)
+}
+
+/** Read an optional service through Cordis's ctx.get(), which needs no inject declaration. Never touch ctx[name] directly. */
+export function serviceOf(ctx, name) {
+  if (!ctx || typeof ctx.get !== 'function') return null
+  try { return ctx.get(name) ?? null } catch { return null }
+}
+
 /** Why a request is refused, or null when it comes from this server's own page. */
 export function guard(request, { port }) {
   const host = (request.headers.get('host') ?? '').toLowerCase()
@@ -214,14 +481,45 @@ const json = (status, body) => new Response(JSON.stringify(body), {
   headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' },
 })
 
-/** The answer body: { sessionId, text }, text trimmed to something Hax can read. Throws a 400-shaped error. */
+/**
+ * The answer body: plain { sessionId, text } for a chat, or a structured question answer
+ * { sessionId, callId, text?, selected? } for a For you question. Throws a 400-shaped error.
+ */
 export function parseAnswer(body) {
   const sessionId = typeof body?.sessionId === 'string' ? body.sessionId.trim() : ''
-  const text = typeof body?.text === 'string' ? body.text.trim() : ''
   if (sessionId && !SESSION_ID.test(sessionId)) throw Object.assign(new Error('sessionId is not a session id'), { status: 400 })
+  const hasCallId = body?.callId !== undefined && body?.callId !== null && body?.callId !== ''
+  if (hasCallId) {
+    if (typeof body.callId !== 'string') throw Object.assign(new Error('callId is not a question call id'), { status: 400 })
+    const callId = cleanRecordId(body.callId)
+    if (!callId) throw Object.assign(new Error('callId is not a question call id'), { status: 400 })
+    if (!sessionId) throw Object.assign(new Error('sessionId is required to answer a question'), { status: 400 })
+    const text = typeof body?.text === 'string' ? body.text.trim() : ''
+    if (text.length > ANSWER_MAX) throw Object.assign(new Error(`the answer is longer than ${ANSWER_MAX} characters`), { status: 400 })
+    let selected = []
+    if (body?.selected !== undefined) {
+      if (!Array.isArray(body.selected)) throw Object.assign(new Error('selected is a list of option labels'), { status: 400 })
+      if (body.selected.length > 200) throw Object.assign(new Error('selected has too many option labels'), { status: 400 })
+      selected = body.selected.map((s) => (typeof s === 'string' ? s : null))
+      if (selected.some((s) => !s || !s.trim())) throw Object.assign(new Error('selected is a list of option labels'), { status: 400 })
+    }
+    if (!text && !selected.length) throw Object.assign(new Error('the answer is empty'), { status: 400 })
+    return { sessionId, callId, text, selected }
+  }
+  if (body?.selected !== undefined) throw Object.assign(new Error('selected answers a question and needs a callId'), { status: 400 })
+  const text = typeof body?.text === 'string' ? body.text.trim() : ''
   if (!text) throw Object.assign(new Error('the answer is empty'), { status: 400 })
   if (text.length > ANSWER_MAX) throw Object.assign(new Error(`the answer is longer than ${ANSWER_MAX} characters`), { status: 400 })
   return { sessionId, text }
+}
+
+/** The complete answer batch for one question call: the first answer carries the reply, the rest are skipped. */
+export function buildQuestionAnswers(question, { text = '', selected = [] } = {}) {
+  const questions = Array.isArray(question?.questions) ? question.questions : []
+  const chosen = Array.isArray(selected) ? selected : []
+  return questions.map((item, i) => (i === 0
+    ? { id: item.id, selected: text ? [] : chosen, ...(text ? { custom: text } : {}) }
+    : { id: item.id, selected: [] }))
 }
 
 // Plan 017i slice 7: the base CVs, and the real PDFs that exist for three of them.
@@ -443,6 +741,8 @@ export const ONBOARD_OPS = Object.freeze(new Set(['onboard_path', 'onboard_answe
 // Plan 011.5: the Gmail connection. Neither names a role or a path; connect opens the browser sign-in and disconnect
 // revokes the sign-in and removes the account entry.
 export const MAIL_OPS = Object.freeze(new Set(['mail_connect', 'mail_disconnect']))
+// Plan 032 S2: For you's own ops, each a line in campaign/foryou.jsonl, none naming a role.
+export const FORYOU_OPS = Object.freeze(new Set(['put_away', 'bring_back_item', 'dismiss_update', 'clear_updates', 'seen_foryou']))
 const ANSWER_KEY = /^[a-z][a-z0-9_]{0,31}$/
 const PATH_ID = /^[a-z][a-z0-9-]{0,31}$/
 
@@ -455,6 +755,18 @@ export function parseOp(body) {
   }
   if (typeof body?.op !== 'string' || !OP_NAME.test(body.op)) throw bad('op is not an operation name')
   if (MAIL_OPS.has(body.op)) return { op: body.op }
+  if (FORYOU_OPS.has(body.op)) {
+    if (body.op === 'clear_updates') return { op: body.op }
+    if (body.op === 'seen_foryou') {
+      if (!Array.isArray(body.ids) || body.ids.length < 1 || body.ids.length > 200) throw bad('ids is a list of 1 to 200 item ids')
+      const ids = body.ids.map((v) => cleanRecordId(v))
+      if (ids.some((v) => !v)) throw bad('each id is a non-empty id of at most 240 characters, with no control characters or angle brackets')
+      return { op: body.op, ids }
+    }
+    const id = cleanRecordId(body.id)
+    if (!id) throw bad('id is a non-empty id of at most 240 characters, with no control characters or angle brackets')
+    return { op: body.op, id }
+  }
   if (ONBOARD_OPS.has(body.op)) {
     // Three setup ops name no role and no value: the end of setup, the CV reading, and the first three.
     if (body.op === 'onboard_finish' || body.op === 'onboard_read' || body.op === 'onboard_first' || body.op === 'onboard_linkedin') return { op: body.op }
@@ -497,7 +809,7 @@ export function parseOp(body) {
 
 /** The hj arguments for an op: plan (read-only) or run (as the app, the owner's caller). */
 export function opArgs(kind, opBody) {
-  const { op, app_id, by_date, path, value, expect, words, quote, ask, id, index, agree, key } = opBody
+  const { op, app_id, by_date, path, value, expect, words, quote, ask, id, ids, index, agree, key } = opBody
   const base = ['op', kind, op, '--json']
   if (app_id) base.splice(3, 0, '--app', app_id)
   if (path) base.splice(3, 0, '--path', path)
@@ -508,6 +820,8 @@ export function opArgs(kind, opBody) {
   if (quote) base.splice(base.length - 1, 0, '--quote', quote)
   if (ask) base.splice(base.length - 1, 0, '--ask', ask)
   if (id) base.splice(base.length - 1, 0, '--id', id)
+  // JSON keeps ids that hold a comma (a handoff question can); `--ids` stays for the CLI's own comma-joined form.
+  if (Array.isArray(ids) && ids.length) base.splice(base.length - 1, 0, '--ids-json', JSON.stringify(ids))
   if (Number.isInteger(index)) base.splice(base.length - 1, 0, '--index', String(index))
   if (typeof agree === 'boolean') base.splice(base.length - 1, 0, '--agree', agree ? 'yes' : 'no')
   if (kind === 'plan') return base
@@ -610,8 +924,11 @@ function headerGetter(req) {
   return { get: (name) => { const v = req.headers?.[String(name).toLowerCase()]; return Array.isArray(v) ? v[0] ?? null : v ?? null } }
 }
 
-/** POST /haxjobs/answer, a Node handler: the client's answer to Hax, or the first message of the chat it starts. */
-export function makeAnswer({ port, agents, create }) {
+/**
+ * POST /haxjobs/answer, a Node handler: the client's answer to Hax, or the first message of the chat it starts. A
+ * structured question answer ({ sessionId, callId, ... }) goes through ctx.userQuestions.answer, never an op.
+ */
+export function makeAnswer({ port, agents, create, userQuestions = null, projections = null, sessionProjections = null }) {
   return async (req, res) => {
     const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
     if (why) return sendNode(res, 403, { ok: false, error: why })
@@ -626,6 +943,31 @@ export function makeAnswer({ port, agents, create }) {
     try { body = JSON.parse(raw) } catch { return sendNode(res, 400, { ok: false, error: 'the body must be JSON' }) }
     let parsed
     try { parsed = parseAnswer(body) } catch (error) { return sendNode(res, 400, { ok: false, error: String(error?.message ?? error) }) }
+    if (parsed.callId) {
+      const agent = agents?.get?.(parsed.sessionId)
+      if (!agent) return sendNode(res, 409, { ok: false, error: 'that chat is not open, so the question cannot be answered from here' })
+      const origin = agent.session?.header?.origin ?? agent.session?.origin
+      if (origin === 'subagent') return sendNode(res, 409, { ok: false, error: 'that question belongs to a helper session and is answered from there' })
+      const service = typeof userQuestions === 'function' ? userQuestions() : userQuestions
+      if (!service || typeof service.answer !== 'function') return sendNode(res, 409, { ok: false, error: 'questions cannot be answered on this server right now' })
+      const projectionOption = projections ?? sessionProjections
+      const projectionRegistry = typeof projectionOption === 'function' ? projectionOption() : projectionOption
+      const question = activeQuestionOf(agent.session, parsed.callId, projectionRegistry)
+      if (!question) return sendNode(res, 409, { ok: false, error: 'that question is no longer waiting' })
+      if (question.state === 'open') {
+        return sendNode(res, 409, { ok: false, error: 'that question is still being asked in its chat; it can be answered here once it is waiting' })
+      }
+      if (!Array.isArray(question.questions) || question.questions.length !== 1) {
+        return sendNode(res, 409, { ok: false, error: 'that run asked several questions at once; answer them in its chat' })
+      }
+      const answers = buildQuestionAnswers(question, parsed)
+      let answered
+      try { answered = await service.answer(agent, parsed.callId, { answers }) } catch (error) {
+        return sendNode(res, error?.status === 422 ? 422 : 409, { ok: false, error: String(error?.message ?? error).slice(0, 500) })
+      }
+      if (answered === false) return sendNode(res, 409, { ok: false, error: 'that question is no longer waiting' })
+      return sendNode(res, 200, { ok: true, sessionId: parsed.sessionId, callId: parsed.callId, answered: true })
+    }
     let sessionId = parsed.sessionId
     let agent = sessionId ? agents?.get?.(sessionId) : undefined
     if (!agent && create) {
@@ -771,7 +1113,7 @@ export function makeBrowserStatus({ port, root }) {
   }
 }
 
-export function makeResource({ port, read, role, model, roles, documents, cv, bank, accounts }) {
+export function makeResource({ port, read, role, model, roles, documents, cv, bank, accounts, foryou = null }) {
   return async (request) => {
     const why = guard(request, { port: typeof port === 'function' ? port() : port })
     if (why) return json(403, { ok: false, error: why })
@@ -803,6 +1145,14 @@ export function makeResource({ port, read, role, model, roles, documents, cv, ba
         return json(200, { ok: true, q, data: await bank() })
       } catch (error) {
         return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
+      }
+    }
+    if (q === 'foryou' && foryou) {
+      try {
+        const data = await (typeof foryou === 'function' ? foryou() : foryou)
+        return json(200, { ok: true, q, data })
+      } catch (error) {
+        return json(error?.status === 400 ? 400 : 500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
       }
     }
     if (q === 'roles') {
@@ -840,11 +1190,32 @@ export function apply(ctx, config = {}) {
     const root = config.root
     if (!root) throw new Error('haxjobs-data: config.root is required (the person folder)')
     const code = config.code ?? root
-    const resource = makeResource({ port: () => ctx.webServer.port, read: (q) => runRead(q, { root, code }), role: (id) => readRole(id, { root }), model: () => readModel({ root }), roles: () => readRoles({ root }), documents: () => readDocuments({ root }), cv: (name) => readCv({ root, name }), bank: () => readBank({ root }), accounts: () => readAccounts({ root }) })
+    // These services are not in `inject`: read them through ctx.get(), which Cordis allows without a declaration.
+    // Reading ctx.sessions directly throws "cannot get property ... without inject" at request time.
+    const sessions = () => serviceOf(ctx, 'sessions')
+    const projections = () => serviceOf(ctx, 'sessionProjections')
+    const userQuestions = () => serviceOf(ctx, 'userQuestions')
+    const resource = makeResource({
+      port: () => ctx.webServer.port,
+      read: (q) => runRead(q, { root, code }),
+      role: (id) => readRole(id, { root }),
+      model: () => readModel({ root }),
+      roles: () => readRoles({ root }),
+      documents: () => readDocuments({ root }),
+      cv: (name) => readCv({ root, name }),
+      bank: () => readBank({ root }),
+      accounts: () => readAccounts({ root }),
+      foryou: () => readForyou({
+        root, code,
+        sessions: sessions(),
+        projections: projections(),
+        sessionTitle: ctx.sessionTitle ?? ctx.get?.('sessionTitle'),
+      }),
+    })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: ROUTE, resource }))
     // Plan 017i slice 3: the one write, and it is a message to Hax, not a campaign write.
     const create = makeCreator(ctx, config)
-    const answer = makeAnswer({ port: () => ctx.webServer.port, agents: ctx.agents, create })
+    const answer = makeAnswer({ port: () => ctx.webServer.port, agents: ctx.agents, create, userQuestions, projections })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: ANSWER_ROUTE, handler: answer }))
     // Plan 021: the owner's own document, added from the first-session screen through the checked tool.
     const document = makeDocument({ port: () => ctx.webServer.port, hj: (args) => runHj(args, { root, code }) })
