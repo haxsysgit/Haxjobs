@@ -244,7 +244,7 @@ export function logEntry(root, { title, agent, asked, done = [], files = [], che
 const FILE_OF = {
   timeline_add: 'campaign/timeline.jsonl', hold_set: 'campaign/timeline.jsonl', hold_lift: 'campaign/timeline.jsonl',
   save_role: 'campaign/timeline.jsonl', unsave_role: 'campaign/timeline.jsonl', contact_stage: 'campaign/timeline.jsonl',
-  mail_apply: 'campaign/timeline.jsonl', model_set: 'model/', model_add: 'model/', model_names_write: 'model/names.json', model_rename: 'model/', model_merge: 'model/', model_migrate: 'model/',
+  mail_apply: 'campaign/timeline.jsonl', model_set: 'model/', model_history: 'model/', model_add: 'model/', model_names_write: 'model/names.json', model_rename: 'model/', model_merge: 'model/', model_migrate: 'model/',
   modelling_set: 'model/modelling.json', modelling_agree: 'model/modelling.json', model_lease: 'model/LEASE.json', site_set: 'campaign/sites/',
   source_check: 'campaign/sites/employers.json', posting_save: 'campaign/applications/', fill_record: 'campaign/applications/',
   pack: 'campaign/applications/', cv_edit: 'campaign/cv/', contact_add: 'campaign/network/people/',
@@ -268,6 +268,7 @@ const UNDO = {
   hold_set: 'hold_lift with the same ids or company', hold_lift: 'hold_set again',
   save_role: 'unsave_role', unsave_role: 'save_role again', contact_stage: 'a timeline/corrected line',
   mail_apply: 'a timeline/corrected line for each line written', model_set: 'model_set back to the old value (the object keeps it in history)',
+  model_history: 'a later corrected line or model_set answers the history entry; the model folder history keeps both',
   model_add: 'remove the object file and rebuild with hj model build', bank_add: 'bank_set on the entry',
   model_names_write: 'delete or restore names.json; it is generated from the objects by hj model names --write',
   model_rename: 'model_rename the new id back to the old one (the person folder history keeps both)',

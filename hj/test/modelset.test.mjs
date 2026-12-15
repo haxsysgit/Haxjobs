@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { findRoot } from '../lib/root.mjs'
-import { modelSet, modelAdd } from '../lib/modelset.mjs'
+import { modelSet, modelAdd, modelHistory } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 
 const REAL = findRoot(join(import.meta.dirname, '..', '..'))
@@ -116,6 +116,64 @@ test('D: model add makes a new object from its values, with its source, and buil
   const o = readJson(join(root, 'model', 'gap', 'forklift-licence.json'))
   assert.equal(o.meta.default.usage, 'history_only')
   assert.throws(() => modelAdd(root, { id: 'gap/forklift-licence', values: {}, source: 'o', why: 'w' }), /already/)
+})
+
+test('Phase 0: model set can correct usage without changing the value, and logs it as usage_changed', () => {
+  const root = copy()
+  const file = join(root, 'model', 'person', 'contact.json')
+  const before = readJson(file)
+  const oldUsage = before.meta?.city?.usage ?? before.meta.default.usage
+  const usage = oldUsage === 'form_only' ? 'usable' : 'form_only'
+  const rev = readJson(join(root, 'model', 'model.json')).revision
+  const r = modelSet(root, { path: 'person/contact.city', usage, sourceId: before.meta.city?.source ?? before.meta.default.source, why: 'a classification test', date: '2026-12-15' })
+  assert.equal(r.ok, true, r.error)
+  assert.equal(r.meta_only, true)
+  assert.equal(r.usage_was, oldUsage)
+  const after = readJson(file)
+  assert.deepEqual(after.values, before.values, 'the value stands')
+  assert.deepEqual(after.history, before.history, 'no value history entry is invented')
+  assert.equal(after.meta.city.usage, usage)
+  const changes = readFileSync(join(root, 'model', 'CHANGES.jsonl'), 'utf8').trim().split('\n').map(JSON.parse)
+  assert.equal(changes.at(-1).action, 'usage_changed')
+  assert.equal(changes.at(-1).revision, rev + 1)
+  const empty = modelSet(root, { path: 'person/contact.city', sourceId: before.meta.default.source, why: 'nothing to change' })
+  assert.equal(empty.ok, false)
+  assert.match(empty.error, /usage|status|usage-note/)
+  const eqFile = join(root, 'model', 'preference', 'equality-answers.json')
+  const eqBefore = readJson(eqFile)
+  const def = modelSet(root, { path: 'preference/equality-answers', usage: 'form_only', sourceId: eqBefore.meta.default.source, why: 'default meta test', date: '2026-12-15' })
+  assert.equal(def.ok, true, def.error)
+  assert.equal(def.default_meta, true)
+  assert.equal(readJson(eqFile).meta.default.usage, 'form_only')
+  assert.deepEqual(readJson(eqFile).values, eqBefore.values, 'default meta changes no value')
+})
+
+test('Phase 0: model history repairs a value change already in the model without changing it', () => {
+  const root = copy()
+  const file = join(root, 'model', 'experience', 'mera.json')
+  const before = readJson(file)
+  const old = before.values.summary
+  const now = `${old} (test change)`
+  const set = modelSet(root, { path: 'experience/mera.summary', value: now, source: 'Owner: "a test change"', why: 'a test change', date: '2026-12-11' })
+  assert.equal(set.ok, true, set.error)
+  // Simulate a value change made outside the tool: the value moved, its history entry did not.
+  const raw = readJson(file)
+  raw.history = raw.history.filter((h) => !(h.field === 'summary' && h.now === now))
+  writeFileSync(file, JSON.stringify(raw, null, 2) + '\n')
+  const wrong = modelHistory(root, { path: 'experience/mera.summary', on: '2026-12-11', was: old, now: old, sourceId: set.source, why: 'a repair' })
+  assert.equal(wrong.ok, false)
+  assert.match(wrong.error, /not the expected current value/)
+  const r = modelHistory(root, { path: 'experience/mera.summary', on: '2026-12-11', was: old, now, sourceId: set.source, why: 'a test change was made outside the tool' })
+  assert.equal(r.ok, true, r.error)
+  assert.equal(r.history_entry, true)
+  const after = readJson(file)
+  assert.equal(after.values.summary, now, 'the value is unchanged')
+  assert.deepEqual(after.history.at(-1), { on: '2026-12-11', field: 'summary', was: old, now, source: set.source, why: 'a test change was made outside the tool' })
+  const changes = readFileSync(join(root, 'model', 'CHANGES.jsonl'), 'utf8').trim().split('\n').map(JSON.parse)
+  assert.equal(changes.at(-1).action, 'corrected')
+  const again = modelHistory(root, { path: 'experience/mera.summary', on: '2026-12-11', was: old, now, sourceId: set.source, why: 'a test change was made outside the tool' })
+  assert.equal(again.ok, false)
+  assert.match(again.error, /already recorded/)
 })
 
 test('D: cv edit makes exact replacements, each found once, then lints; it refuses and restores otherwise', () => {

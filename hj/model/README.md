@@ -133,6 +133,12 @@ A correction replaces the value and moves the old one into the object's `history
 (`{on, field, was, now, source, why}`), so the current value is the value and the past is beside it. There is no
 superseded status and no second fact for the same thing.
 
+Where a value may go can be corrected without touching the value: `hj model set <path> --usage form_only
+--source-id ... --why ...` (MCP `model_set` with no value) writes the meta, a `usage_changed` or `corrected` line and
+the new revision, and no value history. Where a value change was made outside the tool and its history entry is
+missing, `hj model history <path> --on YYYY-MM-DD --was <old> --now <current> --source ... --why ...` records the
+entry only when the current value matches; the value stays as it is.
+
 ## What goes where
 
 | Place | Holds | The test |

@@ -160,7 +160,7 @@ import { savePosting } from '../lib/posting.mjs'
 import { findSite, asSiteText } from '../lib/sites.mjs'
 import { add as documentAdd, text as documentText, list as documentList, asText as asDocumentText } from '../lib/document.mjs'
 import { where as onboardingWhere, note as addNote, notes as listNotes, asNotesText, set as setOnboarding, ask as askOnboard, gaps as onboardGaps, asGapsText, positioning as setPositioning, finish as finishOnboarding, view as onboardView, firstThree, needs as onboardNeeds } from '../lib/onboard.mjs'
-import { modelSet, modelAdd, modelRename, modelMerge, modelMigrate } from '../lib/modelset.mjs'
+import { modelSet, modelAdd, modelHistory, modelRename, modelMerge, modelMigrate } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds, asHoldList } from '../lib/hold.mjs'
 import { loadAgencies, addBranch, recordCall, setRegistration, dueCalls, asAgencyList, asAgencyShow, asAgencyDue } from '../lib/agency.mjs'
@@ -256,6 +256,9 @@ const USAGE = `usage:
   hj model find [--theme <theme>] [--skill <skill>] [--json]
   hj model cited-by <path> [--json]
   hj model set <path> <value>|--value-json <json> --source "<the owner's words>" [--source-name <slug>]|--source-id <id> --why <why> [--expect <old>|--expect-json <json>] [--status s] [--usage u] [--usage-note n] [--dry-run] [--json]
+  hj model set <path> --source "... "|--source-id <id> --why <why> [--status s] [--usage u] [--usage-note n] [--dry-run] [--json]   correct only the meta; the value stands
+  hj model set <object-id> --source ...|--source-id <id> --why <why> [--status s] [--usage u] [--usage-note n] [--dry-run] [--json]   correct only the object's default meta
+  hj model history <path> --on YYYY-MM-DD --was <old>|--was-json <json> --now <current>|--now-json <json> --source ...|--source-id <id> --why <why> [--dry-run] [--json]   record a change already in the value
   hj model add <type/slug> --values '<json>'|--values-file <f> --source ...|--source-id <id> --why <why> [--status s] [--usage u] [--dry-run]
   hj pack --cv <base CV file> [--label <word>] [--out <dir>] [--no-pdf] [--json] [--dry-run]
   hj cv edit <base CV file> --replace "<old>" "<new>" [--replace ...] [--dry-run] [--json]
@@ -636,10 +639,16 @@ function modelCmd(sub, { pos, opt }) {
     }
     usage('model lease takes status, acquire or release')
   } else if (sub === 'set') {
-    if (!pos[0] || (pos[1] === undefined && opt['value-json'] === undefined)) usage('model set needs <path> <value> (or --value-json), --source "<the owner\'s words>" or --source-id, and --why')
     const value = opt['value-json'] !== undefined ? JSON.parse(opt['value-json']) : pos[1]
+    if (!pos[0] || (value === undefined && !opt.usage && !opt.status && !opt['usage-note'])) usage('model set needs <path> and either a value (or --value-json), or --usage, --status or --usage-note to correct only the meta, with --source "<the owner\'s words>" or --source-id, and --why')
     const expect = opt['expect-json'] !== undefined ? JSON.parse(opt['expect-json']) : opt.expect
     const r = withLease(root, opt, () => modelSet(root, { path: pos[0], value, expect, source: opt.source ?? null, sourceId: opt['source-id'] ?? null, sourceName: opt['source-name'] ?? null, why: opt.why, status: opt.status ?? null, usage: opt.usage ?? null, usageNote: opt['usage-note'] ?? null, dryRun: dry(opt) }), dry(opt))
+    printModelChange(r, opt)
+  } else if (sub === 'history') {
+    if (!pos[0]) usage('model history needs <path>, --on YYYY-MM-DD, --was and --now, --source or --source-id, and --why')
+    const was = opt['was-json'] !== undefined ? JSON.parse(opt['was-json']) : opt.was
+    const now = opt['now-json'] !== undefined ? JSON.parse(opt['now-json']) : opt.now
+    const r = withLease(root, opt, () => modelHistory(root, { path: pos[0], on: opt.on, was, now, source: opt.source ?? null, sourceId: opt['source-id'] ?? null, sourceName: opt['source-name'] ?? null, why: opt.why, dryRun: dry(opt) }), dry(opt))
     printModelChange(r, opt)
   } else if (sub === 'add') {
     if (!pos[0] || (!opt.values && !opt['values-file'])) usage('model add needs <type/slug>, --values \'<json>\' or --values-file, --source or --source-id, and --why')
@@ -726,7 +735,12 @@ function printModelChange(r, opt) {
   if (opt.json) console.log(JSON.stringify(r, null, 1))
   else if (!r.ok) console.error(r.error)
   else {
-    console.log(`${r.dry_run ? 'dry run: the change builds cleanly; nothing written' : `model revision ${r.revision}`}: ${r.path ? `${r.path} ${JSON.stringify(r.was)} -> ${JSON.stringify(r.now)}` : `added ${r.id}`} (source ${r.source}${r.source_written ? ', new' : ''})`)
+    const what = r.meta_only
+      ? `${r.path} ${r.default_meta ? 'default meta' : 'meta'}: usage ${r.usage_was ?? 'unset'} -> ${r.usage ?? 'unset'}${r.usage_note ? `; note "${r.usage_note}"` : ''}${r.status ? `; status ${r.status}` : ''} (value unchanged)`
+      : r.history_entry
+        ? `${r.path} history: ${r.on} ${JSON.stringify(r.was)} -> ${JSON.stringify(r.now)} (value unchanged)`
+        : r.path ? `${r.path} ${JSON.stringify(r.was)} -> ${JSON.stringify(r.now)}` : `added ${r.id}`
+    console.log(`${r.dry_run ? 'dry run: the change builds cleanly; nothing written' : `model revision ${r.revision}`}: ${what} (source ${r.source}${r.source_written ? ', new' : ''})`)
     if (r.cited_by) console.log(r.cited_by.length ? `files that cite ${r.path}:\n${r.cited_by.map((c) => `  ${c.file}${c.sent ? ' (sent: already out, cannot change)' : ''}`).join('\n')}` : `no file cites ${r.path}`)
   }
   process.exit(r.ok ? 0 : 1)

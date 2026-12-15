@@ -122,15 +122,38 @@ function bump(root, put, date, lines) {
 export function modelSet(root, { path, value, source = null, sourceId = null, sourceName = null, expect, why, status = null, usage = null, usageNote = null, date = today(), dryRun = false } = {}) {
   const d = DETAIL_PATH.exec(String(path ?? ''))
   const m = d ? [null, d[1], d[2], `details.${d[3]}.${d[4]}`] : FIELD_PATH.exec(String(path ?? ''))
-  if (!m) return { ok: false, error: `hj model set: "${path}" is not a field path such as experience/mera.summary, person/contact.email or achievement/vigilis-operations-system#users.text` }
   if (!why) return { ok: false, error: 'hj model set: --why is required (why the value changed)' }
-  const [, type, name, fieldPath] = m
+  const metaOnly = value === undefined
+  if (metaOnly && !status && !usage && !usageNote) return { ok: false, error: 'hj model set: give a value, or at least one of --status, --usage and --usage-note to correct only the meta' }
+  const objMeta = metaOnly && !d ? OBJ_ID.exec(String(path ?? '')) : null
+  if (!m && !objMeta) return { ok: false, error: `hj model set: "${path}" is not a field path such as experience/mera.summary, person/contact.email or achievement/vigilis-operations-system#users.text, or an object id with --usage/--status/--usage-note for its default meta` }
+  const [, type, name, fieldPath] = m ?? [null, objMeta[1], objMeta[2], null]
   const detailKey = d ? d[3] : null
   const id = `${type}/${name}`
   const file = join(paths(root).modelSources, type, `${name}.json`)
   if (!existsSync(file)) return { ok: false, error: `hj model set: ${id} is not in the model (hj model add makes a new object)` }
   return transaction(root, (put) => {
     const o = readJson(file)
+    if (objMeta) {
+      // The object's default meta: every field inherits it unless it has its own. Value stays untouched.
+      const beforeMeta = o.meta?.default ?? {}
+      const beforeUsage = beforeMeta.usage ?? null
+      const src = sourceFor(root, put, { source, sourceId, sourceName, date })
+      o.meta = o.meta ?? { default: {} }
+      o.meta.default = { ...beforeMeta, source: src.id, ...(status ? { status } : {}), ...(usage ? { usage } : {}), ...(usageNote ? { usage_note: usageNote } : {}) }
+      put(file, JSON.stringify(o, null, 2) + '\n')
+      const lines = []
+      if (src.added) lines.push({ source: src.id, action: 'added', paths: [src.id], why: `The owner's words for ${id}.` })
+      const action = usage && usage !== beforeUsage ? 'usage_changed' : 'corrected'
+      const details = [
+        usage && usage !== beforeUsage ? `default usage ${beforeUsage ?? 'unset'} to ${usage}` : null,
+        status ? `default status to ${status}` : null,
+        usageNote ? 'default usage note corrected' : null,
+      ].filter(Boolean).join('; ')
+      lines.push({ source: src.id, action, paths: [id], why: `${why}${details ? `; ${details}` : ''}` })
+      const revision = bump(root, put, date, lines)
+      return { path: id, default_meta: true, meta_only: true, was: null, now: null, usage: o.meta.default.usage ?? null, usage_was: beforeUsage, status: o.meta.default.status ?? null, usage_note: o.meta.default.usage_note ?? null, source: src.id, source_written: src.added ? src.id : null, revision, cited_by: citedBy(paths(root).root, path) }
+    }
     const keys = fieldPath.split('.')
     let parent = o.values
     if (detailKey) {
@@ -145,10 +168,30 @@ export function modelSet(root, { path, value, source = null, sourceId = null, so
     const last = keys.at(-1)
     const old = parent[last]
     if (expect !== undefined && !same(old, expect)) throw new Error(`hj model set: ${path} is ${JSON.stringify(old)}, not the expected ${JSON.stringify(expect)}; nothing changed`)
+    const field = detailKey ? `details.${detailKey}` : keys[0]
+    const beforeMeta = o.meta?.[field] ?? {}
+    const beforeUsage = beforeMeta.usage ?? o.meta?.default?.usage ?? null
+    if (metaOnly) {
+      // A classification fix: the value stands, only where and how it may be used changes. No value history entry.
+      const src = sourceFor(root, put, { source, sourceId, sourceName, date })
+      o.meta = o.meta ?? { default: {} }
+      o.meta[field] = { ...beforeMeta, source: src.id, ...(status ? { status } : {}), ...(usage ? { usage } : {}), ...(usageNote ? { usage_note: usageNote } : {}) }
+      put(file, JSON.stringify(o, null, 2) + '\n')
+      const lines = []
+      if (src.added) lines.push({ source: src.id, action: 'added', paths: [src.id], why: `The owner's words for ${path}.` })
+      const action = usage && usage !== beforeUsage ? 'usage_changed' : 'corrected'
+      const details = [
+        usage && usage !== beforeUsage ? `usage ${beforeUsage ?? 'unset'} to ${usage}` : null,
+        status ? `status to ${status}` : null,
+        usageNote ? 'usage note corrected' : null,
+      ].filter(Boolean).join('; ')
+      lines.push({ source: src.id, action, paths: [path], why: `${why}${details ? `; ${details}` : ''}` })
+      const revision = bump(root, put, date, lines)
+      return { path, was: old ?? null, now: old ?? null, meta_only: true, usage: o.meta[field].usage ?? null, usage_was: beforeUsage, status: o.meta[field].status ?? null, usage_note: o.meta[field].usage_note ?? null, source: src.id, source_written: src.added ? src.id : null, revision, cited_by: citedBy(paths(root).root, path) }
+    }
     if (same(old, value)) throw new Error(`hj model set: ${path} is already ${JSON.stringify(value)}`)
     const src = sourceFor(root, put, { source, sourceId, sourceName, date })
     parent[last] = value
-    const field = detailKey ? `details.${detailKey}` : keys[0]
     o.meta = o.meta ?? { default: {} }
     o.meta[field] = { ...(o.meta[field] ?? {}), source: src.id, ...(status ? { status } : {}), ...(usage ? { usage } : {}), ...(usageNote ? { usage_note: usageNote } : {}) }
     if (old !== undefined) (o.history ??= []).push({ on: date, field: fieldPath, was: old, now: value, source: src.id, why })
@@ -158,6 +201,51 @@ export function modelSet(root, { path, value, source = null, sourceId = null, so
     lines.push({ source: src.id, action: old === undefined ? 'added' : 'corrected', paths: [path], why: old === undefined ? why : `${why}; the old value is in history.` })
     bump(root, put, date, lines)
     return { path, was: old ?? null, now: value, source: src.id, source_written: src.added ? src.id : null, cited_by: citedBy(paths(root).root, path) }
+  }, { dryRun })
+}
+
+/**
+ * Records a value change already present in the object's history, without changing the value. A repair for a
+ * change made outside the tool: the current value is the guard, the entry carries the date it happened, and the
+ * change log gets a corrected line so the revision moves.
+ */
+export function modelHistory(root, { path, on, was, now, source = null, sourceId = null, sourceName = null, why, date = today(), dryRun = false } = {}) {
+  const d = DETAIL_PATH.exec(String(path ?? ''))
+  const m = d ? [null, d[1], d[2], `details.${d[3]}.${d[4]}`] : FIELD_PATH.exec(String(path ?? ''))
+  if (!m) return { ok: false, error: `hj model history: "${path}" is not a field path such as experience/mera.summary or person/contact.email` }
+  if (!why) return { ok: false, error: 'hj model history: --why is required (why the earlier change happened)' }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(on ?? ''))) return { ok: false, error: 'hj model history: --on is required as YYYY-MM-DD (the day the change happened)' }
+  if (was === undefined || now === undefined) return { ok: false, error: 'hj model history: --was and --now are required (the old and current values)' }
+  const [, type, name, fieldPath] = m
+  const detailKey = d ? d[3] : null
+  const id = `${type}/${name}`
+  const file = join(paths(root).modelSources, type, `${name}.json`)
+  if (!existsSync(file)) return { ok: false, error: `hj model history: ${id} is not in the model` }
+  return transaction(root, (put) => {
+    const o = readJson(file)
+    const keys = fieldPath.split('.')
+    let parent = o.values
+    if (detailKey) {
+      parent = (o.values.details ?? []).find((x) => x.key === detailKey)
+      if (!parent) throw new Error(`hj model history: ${id} has no detail ${detailKey}`)
+      keys.splice(0, 2)
+    }
+    for (const k of keys.slice(0, -1)) {
+      if (!parent || typeof parent[k] !== 'object') throw new Error(`hj model history: ${id} has no ${keys.slice(0, -1).join('.')}`)
+      parent = parent[k]
+    }
+    const current = parent[keys.at(-1)]
+    if (!same(current, now)) throw new Error(`hj model history: ${path} is ${JSON.stringify(current)}, not the expected current value ${JSON.stringify(now)}; nothing changed`)
+    const hist = (o.history ??= [])
+    if (hist.some((h) => h.field === fieldPath && h.on === on && same(h.was, was) && same(h.now, now))) throw new Error(`hj model history: that history entry is already recorded for ${path}`)
+    const src = sourceFor(root, put, { source, sourceId, sourceName, date })
+    hist.push({ on, field: fieldPath, was, now, source: src.id, why })
+    put(file, JSON.stringify(o, null, 2) + '\n')
+    const lines = []
+    if (src.added) lines.push({ source: src.id, action: 'added', paths: [src.id], why: `The owner's words for ${path}.` })
+    lines.push({ source: src.id, action: 'corrected', paths: [path], why: `${why}; history recorded for the change already in the model (value unchanged by this repair)` })
+    const revision = bump(root, put, date, lines)
+    return { path, on, was, now, history_entry: true, source: src.id, source_written: src.added ? src.id : null, revision }
   }, { dryRun })
 }
 

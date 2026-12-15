@@ -28,7 +28,7 @@ import { addProfile, cutProfile, setGates } from '../lib/profile.mjs'
 import { positioning as setPositioning, finish as finishOnboarding, view as onboardView } from '../lib/onboard.mjs'
 import { add as documentAdd, text as documentText, list as documentList } from '../lib/document.mjs'
 import { note as addNote, notes as listNotes, set as setOnboarding, ask as askOnboard, gaps as onboardGaps } from '../lib/onboard.mjs'
-import { modelSet, modelAdd, modelRename, modelMerge, modelMigrate } from '../lib/modelset.mjs'
+import { modelSet, modelAdd, modelHistory, modelRename, modelMerge, modelMigrate } from '../lib/modelset.mjs'
 import { modelCheck, modelStatus, modelNames } from '../lib/modelmanage.mjs'
 import { modelAudit } from '../lib/modelaudit.mjs'
 import { modellingShow, modellingSet, modellingAgree, modellingCheck, proposePlan, mergeVoices, modellingDue } from '../lib/modelling.mjs'
@@ -536,15 +536,26 @@ const TOOLS = [
   },
   {
     name: 'model_set',
-    description: "Change one field of the applicant model the way AGENTS.md says (Plan 013.5 D): the source (reused by source_id, or written from the owner's words), the value, the old value into history, the meta, the revision, the CHANGES.jsonl lines and the build, in one step. Refuses when expect is given and the old value differs; if the build refuses, every file is put back. Returns the files that cite the path (sent ones marked). Never edit model files with a script instead.",
-    inputSchema: { type: 'object', required: ['path', 'value', 'why'], properties: {
+    description: "Change one field of the applicant model the way AGENTS.md says (Plan 013.5 D): the source (reused by source_id, or written from the owner's words), the value, the old value into history, the meta, the revision, the CHANGES.jsonl lines and the build, in one step. Omit value and give usage, status or usage_note to correct only the classification (where a value may go) while the value stands; path may be an object id to correct its default meta; that writes a usage_changed or corrected line and no value history. Refuses when expect is given and the old value differs; if the build refuses, every file is put back. Returns the files that cite the path (sent ones marked). Never edit model files with a script instead.",
+    inputSchema: { type: 'object', required: ['path', 'why'], properties: {
       path: { type: 'string', description: 'A field path, such as experience/mera.summary or person/contact.email' },
-      value: { description: 'The new value (text, number, list or object)' },
+      value: { description: 'The new value (text, number, list or object); omit it to correct only usage, status or usage_note' },
       expect: { description: 'The value it should have now; refused if not' },
       source: { type: 'string', description: "The owner's words (a new source object is written), or where the fact came from" },
       source_id: { type: 'string', description: 'An existing source id instead of source' },
       source_name: { type: 'string', description: 'With source: a short name for the new source id (source/owner-<date>-<name>)' },
       why: { type: 'string' }, status: { type: 'string' }, usage: { type: 'string' }, usage_note: { type: 'string' }, dry_run: { type: 'boolean' },
+    } },
+  },
+  {
+    name: 'model_history',
+    description: 'Record a value change that is already in the model in the object\'s history, without changing the value (a repair when the change was made outside the tool). The current value is the guard; it appends the entry with the day it happened, raises the revision, logs corrected in CHANGES.jsonl and builds. Use model_set for the actual change.',
+    inputSchema: { type: 'object', required: ['path', 'on', 'was', 'now', 'why'], properties: {
+      path: { type: 'string', description: 'A field path, such as experience/wework.end' },
+      on: { type: 'string', description: 'The day the earlier change happened, YYYY-MM-DD' },
+      was: { description: 'The old value' }, now: { description: 'The current value; refused if the model holds anything else' },
+      source: { type: 'string' }, source_id: { type: 'string' }, source_name: { type: 'string' },
+      why: { type: 'string' }, dry_run: { type: 'boolean' },
     } },
   },
   {
@@ -885,7 +896,7 @@ const RETIRED = {
 async function run(name, a = {}) {
   const root = findRoot()
   const person = paths(root)
-  const leased = new Set(['model_set', 'model_add', 'model_rename', 'model_merge', 'model_migrate', 'model_names_write'])
+  const leased = new Set(['model_set', 'model_add', 'model_history', 'model_rename', 'model_merge', 'model_migrate', 'model_names_write'])
   let lease = null
   if (leased.has(name) && !(ENV_DRY || a.dry_run === true)) lease = leaseAcquire(root, { holder: CLIENT.name, model: a.model ?? 'unknown' })
   try {
@@ -1116,6 +1127,7 @@ async function run(name, a = {}) {
     } break
     case 'foryou_tell': try { return foryouTell(root, { text: a.text, app_id: a.app_id ?? null, place: a.place ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'model_set': return modelSet(root, { path: a.path, value: a.value, expect: a.expect, source: a.source ?? null, sourceId: a.source_id ?? null, sourceName: a.source_name ?? null, why: a.why, status: a.status ?? null, usage: a.usage ?? null, usageNote: a.usage_note ?? null, dryRun: ENV_DRY || a.dry_run === true })
+    case 'model_history': return modelHistory(root, { path: a.path, on: a.on, was: a.was, now: a.now, source: a.source ?? null, sourceId: a.source_id ?? null, sourceName: a.source_name ?? null, why: a.why, dryRun: ENV_DRY || a.dry_run === true })
     case 'model_add': try { return modelAdd(root, { id: a.id, values: a.values, source: a.source ?? null, sourceId: a.source_id ?? null, sourceName: a.source_name ?? null, why: a.why, status: a.status, usage: a.usage, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'cv_edit': return cvEdit(root, a.file, a.replace ?? [], { dryRun: ENV_DRY || a.dry_run === true })
     case 'posting_gates': {
