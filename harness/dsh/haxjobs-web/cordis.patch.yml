@@ -387,8 +387,9 @@
     # and removes the profile's bundles through the `pluginManager` Remote.
     # Without a profile-backed Host it reports itself unavailable.
     # Cut by HaxJobs (Plan 018.5 S1): ui-plugin-manager, ui-connector-account. the Plugins page; the app does not manage plugins from inside itself; connector accounts on that page.
-    - id: ui-conversation
-      name: '@deepseek-ai/dsh-client-ui-conversation'
+    # Forked by HaxJobs (Plan 033): ui-conversation -> hj-conversation. DSH 0.3.0-rc.1 conversation fork with the HaxJobs compact composer (harness/dsh/hj-conversation).
+    - id: hj-conversation
+      name: 'file://$HAXJOBS_ROOT/harness/dsh/hj-conversation/lib/index.js'
 
     - id: ui-approval
       name: '@deepseek-ai/dsh-client-ui-approval'
@@ -420,18 +421,7 @@
     # Turn tail: the changed-files card and delivery cards under each closing
     # assistant message. Remove this entry to turn the surface off; the tail
     # hole renders empty.
-    - id: ui-deliverables
-      name: '@deepseek-ai/dsh-client-ui-deliverables'
-
-    # Records each top-level turn's changed files from git working-tree
-    # snapshots; the changed-files card above renders its events.
-    - id: workspace-changes
-      name: '@deepseek-ai/dsh-workspace-changes'
-
-    # Personalized recommendations: one optional card below an answer that
-    # offers a new personalized page or an official plugin. The two kinds
-    # register into action-cards; its `enabled` field is the Settings switch.
-    # Cut by HaxJobs (Plan 018.5 S1): action-cards, client-ui-action-cards, creation-recommendations, client-ui-creation-recommendations, plugin-recommendations, client-ui-plugin-recommendations. DSH's action cards; Hax's own views take their place; the card renderer; DSH's personalized recommendations; their card renderer; DSH's plugin recommendations; their card renderer.
+    # Cut by HaxJobs (Plan 018.5 S1): ui-deliverables, workspace-changes, action-cards, client-ui-action-cards, creation-recommendations, client-ui-creation-recommendations, plugin-recommendations, client-ui-plugin-recommendations. the coding changed-files card; HaxJobs draws its own receipts and does not review code diffs; git working-tree snapshots for that card; the app does not review code changes; DSH's action cards; Hax's own views take their place; the card renderer; DSH's personalized recommendations; their card renderer; DSH's plugin recommendations; their card renderer.
     - id: ui-workspace
       name: '@deepseek-ai/dsh-client-ui-workspace'
 

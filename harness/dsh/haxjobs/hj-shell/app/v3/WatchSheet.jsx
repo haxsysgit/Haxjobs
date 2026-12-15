@@ -26,7 +26,7 @@ export function WatchSheet({ onClose }) {
     try {
       await op({ op: 'morning_build' })
       await refresh()
-      setNote('Your morning is built. Close this and read it on Today.')
+      setNote('Your morning is built. Close this and read it in Hax.')
     } catch (e) { setNote('The morning could not be built. Try again when you can.'); console.warn('haxjobs: morning build failed', e) } finally { setBusy(null) }
   }
 
@@ -77,8 +77,8 @@ export function WatchSheet({ onClose }) {
                 <ol className="watch-steps">
                   <li>The watch checks your boards at <b>08:00</b> and <b>20:00</b> ({w.schedule.zone}) and writes new roles to your inbox; <b>Run the watch now</b> does the same check on demand.</li>
                   <li>New roles show in <b>Jobs → To decide</b> as found, ready to check; your track agents and Hax check the ones worth a look.</li>
-                  <li>The <b>08:00</b> run also builds your morning; <b>Build today's morning</b> builds it now. Today shows it, with what needs you and one job worth a look.</li>
-                  <li>Talk to Hax in the box on Today for anything, and answer what needs you in Today or For you.</li>
+                  <li>The <b>08:00</b> run also builds your morning; <b>Build today's morning</b> builds it now. Your morning shows what needs you and one job worth a look.</li>
+                  <li>Talk to Hax in the box at the bottom of Hax for anything, and answer what needs you in For you.</li>
                 </ol>
               </section>
               <section className="watch-sec">

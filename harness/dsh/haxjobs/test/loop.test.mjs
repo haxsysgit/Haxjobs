@@ -355,7 +355,7 @@ test('upgrade loop: port-verdict --json says every surface of this install is in
   assert.ok(verdict.surfaces.every((surface) => surface.ok))
 })
 
-test('upgrade loop: fork-sync --json says no fork is declared and the installed DSH is the proven one', () => {
+test('upgrade loop: fork-sync --json reports the conversation fork within budget and the installed DSH is the proven one', () => {
   const report = spawnSync(process.execPath, [join(REPO, 'harness/dsh/bin/fork-sync.mjs'), '--json'], {
     cwd: REPO,
     encoding: 'utf8',
@@ -364,7 +364,13 @@ test('upgrade loop: fork-sync --json says no fork is declared and the installed 
   assert.equal(report.status, 0, `${report.stdout}\n${report.stderr}`)
   const verdict = jsonOf(report.stdout)
   assert.equal(verdict.ok, true, verdict.note)
-  assert.deepEqual(verdict.forks, [])
   assert.equal(verdict.versionMoved, false)
   assert.equal(verdict.installed.dsh, PROVEN.dsh)
+  assert.equal(verdict.forks.length, 1)
+  const [fork] = verdict.forks
+  assert.equal(fork.path, 'harness/dsh/hj-conversation')
+  assert.equal(fork.package, '@deepseek-ai/dsh-client-ui-conversation')
+  assert.equal(fork.ok, true)
+  assert.ok(fork.changedLines > 0 && fork.changedLines <= fork.budgetLines,
+    `fork changed lines ${fork.changedLines} / ${fork.budgetLines}`)
 })

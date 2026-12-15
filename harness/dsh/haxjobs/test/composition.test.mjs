@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 
-import { CUTS, INSTALL, OUT, build, readInstalled } from '../../bin/web-bundle.mjs'
+import { CUTS, FORK_ROWS, INSTALL, OUT, build, readInstalled } from '../../bin/web-bundle.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = join(HERE, '..', '..', '..', '..')
@@ -29,7 +29,13 @@ test('HaxJobs 0.2.3: the cut rows leave the roster, and nothing else does', () =
   for (const id of cut) assert.ok(!gone.includes(id), `${id} is cut but still a row`)
   // Every row the shipped patch has, minus the cuts, is ours: the generator deletes nothing else.
   const shipped = rows(installed.patch)
-  assert.deepEqual(gone.filter((id) => shipped.includes(id)), shipped.filter((id) => !cut.includes(id)))
+  const replaced = new Set(FORK_ROWS.map((fork) => fork.replaces))
+  assert.deepEqual(gone.filter((id) => shipped.includes(id)), shipped.filter((id) => !cut.includes(id) && !replaced.has(id)))
+  // A forked row stays in the roster under its hj-* id, mounted from this checkout's fork.
+  for (const fork of FORK_ROWS) {
+    assert.ok(gone.includes(fork.id), `${fork.id} replaces ${fork.replaces} and must be a row`)
+    assert.ok(named(file).includes(fork.url), `${fork.id} must name ${fork.url}`)
+  }
 })
 
 test('HaxJobs 0.2.3: the page infrastructure DSH 0.2.3 needs is all there', () => {
@@ -39,11 +45,27 @@ test('HaxJobs 0.2.3: the page infrastructure DSH 0.2.3 needs is all there', () =
   for (const id of keep) assert.ok(gone.includes(id), `${id} is missing; the client will not boot without it`)
 })
 
-test('HaxJobs 0.2.3: no 0.2.2 fork is loaded, and the conversation and layout are DSH\'s own', () => {
+test('Plan 033: the conversation is HaxJobs\' fork hj-conversation, and the layout is DSH\'s own', () => {
   assert.doesNotMatch(file, /@local\//)
-  for (const pkg of ['@deepseek-ai/dsh-client-ui-conversation', '@deepseek-ai/dsh-client-ui-layout']) {
-    assert.ok(named(file).includes(pkg), `${pkg} is not named`)
+  for (const fork of FORK_ROWS) {
+    assert.ok(rows(file).includes(fork.id), `${fork.id} is not a row`)
+    assert.ok(named(file).includes(fork.url), `${fork.id} is not mounted from the checkout's fork`)
   }
+  assert.ok(named(file).includes('@deepseek-ai/dsh-client-ui-layout'))
+})
+
+test('Plan 033: the conversation fork is built and carries the HaxJobs compact composer', () => {
+  const dir = join(REPO, 'harness', 'dsh', 'hj-conversation')
+  const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+  assert.equal(pkg.name, '@local/dsh-hj-conversation')
+  assert.equal(pkg.dsh.client.platform, 'web')
+  assert.equal(pkg.exports['./client'], './lib/client.js')
+  const client = readFileSync(join(dir, 'lib', 'client.js'), 'utf8')
+  assert.match(client, /__ModuleLoader__\.load\(\{id:"@local\/dsh-hj-conversation"/)
+  assert.match(client, /Message Hax/)
+  assert.match(client, /Ask Hax anything/)
+  assert.match(client, /data-hj-composer/)
+  assert.ok(readFileSync(join(dir, 'lib', 'index.js'), 'utf8').includes('maxConcurrentFileUploads'))
 })
 
 /** Every package HaxJobs' own patches name, checked against what this installation ships. */

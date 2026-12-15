@@ -66,7 +66,7 @@ function hasSessionTitle(summary) {
 }
 
 /**
- * The run header (`conversation.session.header.actions`, session scope, id 'haxjobs-run'): status, job link and, while
+ * The run header (`conversation.session.header.actions`, session scope, id 'hj-run'): status, job link and, while
  * running, Stop. It sits beside DSH's own session title and never repeats it; a session with no title shows the run's
  * plain name instead.
  */
@@ -225,7 +225,7 @@ export function ToolRowView({ phase, block, toolName, callId, inspect, useDisclo
 }
 
 /**
- * The run receipt (`conversation.chat.turnTail`, list, id 'haxjobs-receipt', order 50): what changed and what is waiting
+ * The run receipt (`conversation.chat.turnTail`, list, id 'hj-receipt', order 50): what changed and what is waiting
  * under the run's last turn. Writes from every settled turn are aggregated in numeric order so one receipt closes the
  * run; waiting questions come from DSH's own `userQuestions` projection.
  */

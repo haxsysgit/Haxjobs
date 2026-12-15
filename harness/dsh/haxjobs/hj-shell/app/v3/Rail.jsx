@@ -1,7 +1,9 @@
-// Plan 033: the rail inside DSH's left column. Today, Track team, Jobs, People; You opens from the profile row at the
-// bottom (the account/settings pattern the owner asked for, like Claude Code's bottom row); the For you sheet lives in the
-// top bar of every place. DSH keeps the sidebar wrapper and its collapse; this fills the rows, brand and foot.
-import React, { useEffect } from 'react'
+// Plan 033: the rail inside DSH's left column. Hax, Track team, Jobs, People; You opens from the profile row at the
+// bottom (the account/settings pattern the owner asked for, like Claude Code's bottom row); the For you sheet lives in
+// the conversation header on Hax and in each place's top bar. DSH keeps the sidebar wrapper, its New session button and
+// its collapse; this fills the rows, brand and foot. Hax's key (`hj-hax`) selects DSH's conversation panel and opens
+// the lead/home session through the injected selectPanel wrapper.
+import React from 'react'
 import { Icon, Mark } from './icons.jsx'
 import { useV3, setV3Theme } from './store.js'
 import { COLUMN, columnSectionOf, runningCount } from '../places.js'
@@ -43,7 +45,8 @@ export function V3BrandName() {
   return <span className="v3-brand-word" data-theme={theme}><style>{CSS_RAIL}</style>Hax<span>Jobs</span></span>
 }
 
-/** The rail rows (`sidebar.workspaces`). Opens the app's own main panels; never DSH's conversation panel. */
+/** The rail rows (`sidebar.workspaces`). Hax opens DSH's conversation panel on the lead/home session; the other
+ *  places open the app's own main panels. */
 export function V3Rail({ wide = true, usePanelInfo, selectPanel, useSessions, useSessionStatus }) {
   const state = useV3()
   const activePanel = typeof usePanelInfo === 'function' ? usePanelInfo((s) => s?.activePanelId ?? null) : null
@@ -53,12 +56,6 @@ export function V3Rail({ wide = true, usePanelInfo, selectPanel, useSessions, us
   const running = runningCount(list, statuses)
   const jobsRead = state.data.jobs
   const newCount = Array.isArray(jobsRead?.tabs) ? (jobsRead.tabs.find((t) => t.id === 'new')?.count ?? 0) : 0
-  // The app's own Today panel is the place on first load; DSH must not sit on its own conversation hero.
-  useEffect(() => {
-    if (activePanel) return
-    if (typeof selectPanel !== 'function') return
-    try { selectPanel('haxjobs-search') } catch { /* layout not ready */ }
-  }, [activePanel])
   const select = (place) => {
     try { selectPanel?.(place.key) } catch (e) { console.warn('haxjobs: could not open the place', e) }
   }
@@ -86,7 +83,7 @@ export function V3Foot({ wide = true, openYou, usePanelInfo }) {
   const state = useV3()
   const first = state.person.first || 'You'
   const activePanel = typeof usePanelInfo === 'function' ? usePanelInfo((s) => s?.activePanelId ?? null) : null
-  const on = activePanel === 'haxjobs-you' || (activePanel ? columnSectionOf(activePanel) === 'you' : false)
+  const on = activePanel === 'hj-you' || (activePanel ? columnSectionOf(activePanel) === 'you' : false)
   return (
     <div className={`v3-foot${wide === false ? ' rail' : ''}`} data-theme={state.theme}>
       <style>{CSS_RAIL}</style>

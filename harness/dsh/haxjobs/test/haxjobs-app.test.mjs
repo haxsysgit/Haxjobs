@@ -198,8 +198,8 @@ test('011.5: the first run has a skippable Connect your email step that calls ma
 
 // ---- Plan 032 S1: the shell. Eight places in DSH's own left column, a main panel per place, no chats listed ----
 
-function applied(extra = {}) {
-  const plugin = loadClient({}, { document: { title: '', head: null } })
+function applied(extra = {}, windowExtra = {}) {
+  const plugin = loadClient(windowExtra, { document: { title: '', head: null } })
   const regs = []
   const calls = []
   const eventRegs = []
@@ -223,13 +223,13 @@ function applied(extra = {}) {
   return { plugin, regs, calls, eventRegs, panels }
 }
 
-test('033 S1/S6: the rail is Today, Track team, Jobs, People; You opens from the bottom profile row (and the phone bar); every place has its panel', () => {
+test('033 S1/S6: the rail is Hax, Track team, Jobs, People; You opens from the bottom profile row (and the phone bar); every place has its panel', () => {
   const { plugin, regs } = applied()
   const { PLACES, COLUMN, MOBILE_PLACES } = plugin.shape
-  assert.deepEqual(plain(COLUMN.map((p) => p.label)), ['Today', 'Track team', 'Jobs', 'People'])
-  assert.deepEqual(plain(PLACES.map((p) => p.label)), ['Today', 'Track team', 'Jobs', 'People', 'You', 'A job', 'Under the desk'])
+  assert.deepEqual(plain(COLUMN.map((p) => p.label)), ['Hax', 'Track team', 'Jobs', 'People'])
+  assert.deepEqual(plain(PLACES.map((p) => p.label)), ['Hax', 'Track team', 'Jobs', 'People', 'You', 'A job', 'Under the desk'])
   assert.equal(COLUMN.some((p) => p.id === 'job' || p.id === 'desk' || p.id === 'you'), false, 'You is not a rail row')
-  assert.deepEqual(plain(MOBILE_PLACES.map((p) => p.label)), ['Today', 'Track team', 'Jobs', 'People', 'You'], 'the phone bar keeps a direct way into You')
+  assert.deepEqual(plain(MOBILE_PLACES.map((p) => p.label)), ['Hax', 'Track team', 'Jobs', 'People', 'You'], 'the phone bar keeps a direct way into You')
   // The bottom profile row opens You and the You panel still exists.
   const foot = regs.find((r) => r.name === 'sidebar.settings')
   assert.ok(foot, 'the footer profile row is registered')
@@ -237,12 +237,13 @@ test('033 S1/S6: the rail is Today, Track team, Jobs, People; You opens from the
   assert.equal(regs.filter((r) => r.name === 'sidebar.panellist').length, 0, 'the rail is our sidebar.workspaces occupant')
   const panels = new Set(regs.filter((r) => r.name === 'main').map((r) => r.key))
   for (const p of PLACES) assert.ok(panels.has(p.key), `${p.key} has its panel`)
-  assert.ok(PLACES.every((p) => p.key.startsWith('haxjobs-')))
-  // Only Today holds a session; it gives the session-scoped seat the conversation is drawn in.
-  const today = regs.find((r) => r.name === 'main' && r.key === 'haxjobs-search')
-  assert.equal(today.children['haxjobs.app'].scope, 'session')
+  assert.ok(PLACES.every((p) => p.key.startsWith('hj-')), 'our own page keys are hj-*')
+  assert.equal(PLACES.find((p) => p.id === 'search').key, 'hj-hax')
+  // `hj-hax` is the unused fallback for first-run setup and the old thread; it still holds a session-scoped seat.
+  const fallback = regs.find((r) => r.name === 'main' && r.key === 'hj-hax')
+  assert.equal(fallback.children['hj-hax.app'].scope, 'session')
   // The v3 You panel is registered as its own main panel.
-  assert.ok(regs.some((r) => r.name === 'main' && r.key === 'haxjobs-you'))
+  assert.ok(regs.some((r) => r.name === 'main' && r.key === 'hj-you'))
 })
 
 test('032 H1: DSH\'s conversation panel is not shadowed, and our column, brand and foot fill its seats', () => {
@@ -266,15 +267,43 @@ test('032 H1: DSH\'s conversation panel is not shadowed, and our column, brand a
   assert.equal(one('sidebar.panellist.trailing').length, 0)
 })
 
+test('033 Hax switch: the rail Hax row selects DSH conversation and opens the home session; other rows keep their panels and New session stays DSH\'s', async () => {
+  const list = {
+    getSnapshot: () => ({ byId: { home: { id: 'home', blank: false, updatedAt: 2 } }, ids: ['home'] }),
+    subscribe: () => () => {},
+  }
+  const requested = []
+  const fetch = async (url) => {
+    requested.push(String(url))
+    return { ok: true, status: 200, json: async () => ({ ok: true, homeId: 'home' }) }
+  }
+  const { regs, panels, calls } = applied({ sessions: { list } }, { fetch })
+  const rail = regs.find((r) => r.name === 'sidebar.workspaces').inject()
+  await rail.selectPanel('hj-hax')
+  assert.deepEqual(panels, [null], 'Hax selects DSH\'s conversation main panel, not a custom page')
+  assert.deepEqual(calls, [['open', 'home']], 'Hax opens the noted home session through uiWorkspace')
+  assert.equal(requested[0], '/haxjobs/home', 'the home session comes from the host note, never a guess')
+  // A different rail row still opens its own main panel and leaves the conversation alone.
+  panels.length = 0
+  calls.length = 0
+  rail.selectPanel('hj-team')
+  assert.deepEqual(panels, ['hj-team'])
+  assert.deepEqual(calls, [])
+  // DSH's New session button stays DSH's: nothing registers over sidebar.session.action, and startSession still works.
+  assert.equal(regs.filter((r) => r.name === 'sidebar.session.action').length, 0)
+  rail.startSession()
+  assert.deepEqual(calls, [['new', undefined]])
+})
+
 test('033 S1: A job belongs to Jobs and Under the desk to Track team; there is no subnav', () => {
   const shape = loadClient().shape
   assert.deepEqual(plain(shape.placeSubnav('jobs')), [])
   assert.deepEqual(plain(shape.placeSubnav('you')), [])
-  assert.equal(shape.columnSectionOf('haxjobs-job'), 'jobs')
-  assert.equal(shape.columnSectionOf('haxjobs-desk'), 'team')
-  assert.equal(shape.columnSectionOf('haxjobs-jobs'), 'jobs')
-  assert.equal(shape.columnSectionOf('haxjobs-you'), 'you')
-  assert.equal(shape.columnSectionOf('haxjobs-team'), 'team')
+  assert.equal(shape.columnSectionOf('hj-job'), 'jobs')
+  assert.equal(shape.columnSectionOf('hj-desk'), 'team')
+  assert.equal(shape.columnSectionOf('hj-jobs'), 'jobs')
+  assert.equal(shape.columnSectionOf('hj-you'), 'you')
+  assert.equal(shape.columnSectionOf('hj-team'), 'team')
 })
 
 test('033 S1: a path belongs to one place, and a link into another place opens that place', () => {
@@ -776,8 +805,8 @@ test('032 H2: applied ctx registers the run header, every hj and browser tool ro
   const { plugin, regs, panels } = applied({ sessions })
 
   // The run header: session-scoped list entry beside DSH's own title, with openJob and stopRun injected per session.
-  const headers = regs.filter((r) => r.name === 'conversation.session.header.actions' && r.id === 'haxjobs-run')
-  assert.equal(headers.length, 1, 'the run header takes the haxjobs-run entry of conversation.session.header.actions')
+  const headers = regs.filter((r) => r.name === 'conversation.session.header.actions' && r.id === 'hj-run')
+  assert.equal(headers.length, 1, 'the run header takes the hj-run entry of conversation.session.header.actions')
   assert.equal(headers[0].order, 10)
   assert.equal(headers[0].locale, 'haxjobs')
   assert.equal(typeof headers[0].C, 'function')
@@ -785,14 +814,14 @@ test('032 H2: applied ctx registers the run header, every hj and browser tool ro
   assert.equal(typeof injected.openJob, 'function', 'the injected face opens a job')
   assert.equal(typeof injected.stopRun, 'function', 'the injected face stops this session')
   injected.openJob('2026-12-08-london-ambulance-assistant-digital-support-analyst')
-  assert.deepEqual(panels, ['haxjobs-job'], 'a job link opens A job')
+  assert.deepEqual(panels, ['hj-job'], 'a job link opens A job')
   await injected.stopRun()
   assert.deepEqual(plain(used), [
     { id: 'sess-1', options: { source: 'haxjobsApp' } },
     { cancel: 'sess-1' },
   ], 'Stop cancels the session turn through the session service')
   const bare = applied()
-  const bareHeader = bare.regs.find((r) => r.name === 'conversation.session.header.actions' && r.id === 'haxjobs-run')
+  const bareHeader = bare.regs.find((r) => r.name === 'conversation.session.header.actions' && r.id === 'hj-run')
   await assert.rejects(bareHeader.inject('sess-1').stopRun(), /session service is not ready/)
 
   // Every hj and browser tool gets a row in the person's words; ask_user_question keeps its own row.
@@ -809,15 +838,28 @@ test('032 H2: applied ctx registers the run header, every hj and browser tool ro
   assert.deepEqual(plain([...keys].sort()), plain([...shape.toolTools()].sort()), 'every toolTools() key has its row')
   assert.ok(shape.hjTools().length > 0 && shape.browserTools().length > 0)
 
-  // The receipt under the run's last turn.
-  const tails = regs.filter((r) => r.name === 'conversation.chat.turnTail' && r.id === 'haxjobs-receipt')
-  assert.equal(tails.length, 1)
-  assert.equal(tails[0].order, 50)
-  assert.equal(tails[0].locale, 'haxjobs')
-  assert.equal(typeof tails[0].C, 'function')
-
-  // No second composer is registered over DSH's own.
-  assert.equal(regs.filter((r) => /^conversation\.(composer|input)/.test(r.name)).length, 0)
+  // The plan/close seat and the receipt under the run's last turn.
+  const tails = regs.filter((r) => r.name === 'conversation.chat.turnTail')
+  const receipt = tails.find((r) => r.id === 'hj-receipt')
+  assert.ok(receipt, 'the receipt takes the hj-receipt entry of conversation.chat.turnTail')
+  assert.equal(receipt.order, 50)
+  assert.equal(receipt.locale, 'haxjobs')
+  assert.equal(typeof receipt.C, 'function')
+  const planTail = tails.find((r) => r.id === 'hj-plan')
+  assert.ok(planTail, 'the plan and close take the hj-plan turnTail entry')
+  assert.equal(planTail.order, 40)
+  assert.equal(typeof planTail.C, 'function')
+  // The live working step above the composer; no second composer is registered over DSH's own.
+  const dock = regs.filter((r) => r.name === 'conversation.input.dock')
+  assert.equal(dock.length, 1)
+  assert.equal(dock[0].id, 'hj-working')
+  assert.equal(typeof dock[0].C, 'function')
+  assert.equal(regs.filter((r) => /^conversation\.composer/.test(r.name)).length, 0)
+  // The quiet folded report at the top of Hax's conversation.
+  const report = regs.filter((r) => r.name === 'conversation.hero.frame')
+  assert.equal(report.length, 1)
+  assert.equal(report[0].id, 'hj-report')
+  assert.equal(typeof report[0].C, 'function')
 })
 
 test('032 H2: the run header reads run state, links the job and stops the run, never repeating DSH\'s title', () => {
@@ -849,7 +891,7 @@ test('032 H2: the run header reads run state, links the job and stops the run, n
   assert.match(run, /useApp\(\)/)
   assert.match(run, /appStore\.ensure\(\)/)
   assert.match(entrySrc, /conversation\.session\.header\.actions/)
-  assert.match(entrySrc, /id: 'haxjobs-run', order: 10, locale: NS/)
+  assert.match(entrySrc, /id: 'hj-run', order: 10, locale: NS/)
   assert.match(entrySrc, /const openJob = \(appId\) => go\(`\/t\/\$\{encodeURIComponent\(appId\)\}`, select\)/)
   assert.match(entrySrc, /sessionsService\.using\(sessionId, \{ source: 'haxjobsApp' \}, \(ref\) => ref\.binding\.session\.cancel\(\)\)/)
   assert.match(entrySrc, /inject: \(sessionId\) => \(\{ openJob, stopRun: \(\) => stopRun\(sessionId\) \}\)/)
@@ -905,7 +947,8 @@ test('032 H2: the receipt fires only under the run\'s last turn, lists what chan
   assert.match(run, />For you</)
   assert.match(run, /Answer in the run/)
   assert.match(entrySrc, /conversation\.chat\.turnTail/)
-  assert.match(entrySrc, /id: 'haxjobs-receipt', order: 50, locale: NS/)
+  assert.match(entrySrc, /id: 'hj-receipt', order: 50, locale: NS/)
+  assert.match(entrySrc, /id: 'hj-plan', order: 40, locale: NS/)
   const place = source('Place.jsx')
   assert.match(place, /haxjobs:open-foryou/)
 })
@@ -933,7 +976,8 @@ test('032 H2: the run sheet uses DSH tokens only, with the urgent red pair as it
   assert.ok(!/from '@deepseek-ai\/|require\('@deepseek-ai\//.test(run), 'no DSH client package imports')
   assert.ok(!/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/.test(run), 'no literal colours in JS')
   assert.ok(!/document\.createElement|document\.head|appendChild|innerHTML/.test(run), 'no DOM outside the component')
-  assert.ok(!/conversation\.(composer|input)/.test(entrySrc), 'no second composer')
+  assert.ok(!/conversation\.composer/.test(entrySrc), 'no second composer')
+  assert.match(entrySrc, /conversation\.input\.dock/, 'the working step uses the input dock, not a composer')
   // The run sheet loads once with the conversation header's own prefixed rules.
   assert.match(place, /import CSS_RUN from '\.\/run\.css'/)
   assert.match(place, /<style>\{CSS_PLACES \+ CONVO_CSS \+ CSS_RUN\}<\/style>/)
@@ -953,12 +997,12 @@ test('032 H2: the shape exposes the pure run helpers for tests', () => {
 
 test('032 S4: A job has its own main panel, kept out of the column, and Jobs and A job take their routes', () => {
   const { plugin, regs } = applied()
-  const jobPanels = regs.filter((r) => r.name === 'main' && r.key === 'haxjobs-job')
+  const jobPanels = regs.filter((r) => r.name === 'main' && r.key === 'hj-job')
   assert.equal(jobPanels.length, 1, 'the job panel is registered once')
   assert.equal(typeof jobPanels[0].C, 'function')
-  assert.equal(plugin.shape.PLACES.find((p) => p.id === 'job').key, 'haxjobs-job')
+  assert.equal(plugin.shape.PLACES.find((p) => p.id === 'job').key, 'hj-job')
   assert.ok(!plugin.shape.COLUMN.some((p) => p.id === 'job'), 'A job stays out of the left column')
-  assert.equal(plugin.shape.columnSectionOf('haxjobs-job'), 'jobs')
+  assert.equal(plugin.shape.columnSectionOf('hj-job'), 'jobs')
   assert.ok(regs.every((r) => r.name === 'main' || typeof r.C === 'function'), 'every registration has a component')
   const place = readFileSync(join(DIR, 'app', 'Place.jsx'), 'utf8')
   assert.match(place, /<Route path="\/roles" element=\{<JobsPage select=\{select\} \/>\} \/>/)
@@ -1009,7 +1053,7 @@ test('033 S3: Under the desk stops, resumes and reads a run through DSH sessions
     }),
   }
   const { regs } = applied({ sessions })
-  const desk = regs.find((r) => r.name === 'main' && r.key === 'haxjobs-desk')
+  const desk = regs.find((r) => r.name === 'main' && r.key === 'hj-desk')
   const injected = desk.inject()
   assert.equal(typeof injected.runStop, 'function')
   assert.equal(typeof injected.runResume, 'function')
@@ -1024,12 +1068,12 @@ test('033 S3: Under the desk stops, resumes and reads a run through DSH sessions
   assert.equal(snap.entries[0].event.type, 'session/title')
   // A remote refusal is an error, not a quiet success.
   const refuses = applied({ sessions: { using: async () => ({ ok: false, error: { message: 'the run was already over' } }) } })
-  const refused = refuses.regs.find((r) => r.name === 'main' && r.key === 'haxjobs-desk').inject()
+  const refused = refuses.regs.find((r) => r.name === 'main' && r.key === 'hj-desk').inject()
   await assert.rejects(refused.runStop('s1'), /already over/)
   await assert.rejects(refused.runResume('s1'), /already over/)
   // Without the sessions service the buttons say so instead of pretending.
   const bare = applied()
-  const bareDesk = bare.regs.find((r) => r.name === 'main' && r.key === 'haxjobs-desk').inject()
+  const bareDesk = bare.regs.find((r) => r.name === 'main' && r.key === 'hj-desk').inject()
   await assert.rejects(bareDesk.runStop('s1'), /session service is not ready/)
   await assert.rejects(bareDesk.readRunEvents('s1'), /session service is not ready/)
 })

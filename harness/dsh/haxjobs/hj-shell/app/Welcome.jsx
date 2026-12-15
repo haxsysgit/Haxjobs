@@ -444,7 +444,7 @@ function FirstThree({ view, onDeck, onFinish, busy, error }) {
           </motion.p>
         )}
       </AnimatePresence>
-      {!left.length && <Next onClick={onFinish} disabled={busy}>Go to Today</Next>}
+      {!left.length && <Next onClick={onFinish} disabled={busy}>Go to Hax</Next>}
       {error ? <p className="ob2-why" role="alert">{error}</p> : null}
     </>
   )

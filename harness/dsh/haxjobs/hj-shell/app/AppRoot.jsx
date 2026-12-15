@@ -107,7 +107,7 @@ export function AppRoot({ useSessions, useWorkspaces, useSessionStatus, useTheme
   if (!ref) return <PlaceFrame place={placeById('search')} useTheme={useTheme} select={selectPanel} useDocumentPortal={useDocumentPortal} useDocumentViewport={useDocumentViewport}><div className="hx-loading"><span className="hx-pulse" /><span>Opening your search…</span></div></PlaceFrame>
   return (
     <SessionProvider session={ref}>
-      {renderSlot('haxjobs.app', { currentId: current, onSelect: selectChat, onNew: newChat, workspace, renderSlot, selectPanel, useDocumentPortal, useDocumentViewport })}
+      {renderSlot('hj-hax.app', { currentId: current, onSelect: selectChat, onNew: newChat, workspace, renderSlot, selectPanel, useDocumentPortal, useDocumentViewport })}
     </SessionProvider>
   )
 }

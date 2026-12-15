@@ -3,32 +3,32 @@
   "rows": [
     {
       "surface": "app",
-      "id": "haxjobs-shell",
-      "name": "file://$HOME/Haxjobs/harness/dsh/haxjobs/haxjobs-shell/index.js",
+      "id": "hj-shell",
+      "name": "file://$HOME/Haxjobs/harness/dsh/haxjobs/hj-shell/index.js",
       "why": "the window: places, pages, thread, views"
     },
     {
       "surface": "app",
-      "id": "haxjobs-data",
-      "name": "file://$HOME/Haxjobs/harness/dsh/haxjobs/haxjobs-data/index.js",
+      "id": "hj-data",
+      "name": "file://$HOME/Haxjobs/harness/dsh/haxjobs/hj-data/index.js",
       "why": "reads (including the morning), ops, answer route, home-session note and gated morning event append, agent creation"
     },
     {
       "surface": "app",
-      "id": "haxjobs-tasks",
-      "name": "file://$HOME/Haxjobs/harness/dsh/haxjobs/haxjobs-tasks/index.js",
+      "id": "hj-tasks",
+      "name": "file://$HOME/Haxjobs/harness/dsh/haxjobs/hj-tasks/index.js",
       "why": "the task and receipt projections (the receipt also covers For you updates and staged applications, Plan 032 H2)"
     },
     {
       "surface": "app",
-      "id": "haxjobs-sites",
-      "name": "file://$HOME/Haxjobs/harness/dsh/haxjobs/haxjobs-sites/index.js",
+      "id": "hj-sites",
+      "name": "file://$HOME/Haxjobs/harness/dsh/haxjobs/hj-sites/index.js",
       "why": "site_fill"
     },
     {
       "surface": "app",
-      "id": "haxjobs-context",
-      "name": "file://$HOME/Haxjobs/harness/dsh/haxjobs/haxjobs-context/index.js",
+      "id": "hj-context",
+      "name": "file://$HOME/Haxjobs/harness/dsh/haxjobs/hj-context/index.js",
       "why": "site guidance by action"
     },
     {
@@ -99,9 +99,9 @@
     },
     {
       "surface": "foundation",
-      "id": "ui-conversation",
-      "name": "@deepseek-ai/dsh-client-ui-conversation",
-      "why": "provides the conversation assembly we retain, the event registry the morning registers its log-only event with, and the header actions seat the run header layer uses (Plan 032 H2)"
+      "id": "hj-conversation",
+      "name": "file://$HOME/Haxjobs/harness/dsh/hj-conversation/lib/index.js",
+      "why": "HaxJobs' fork of dsh-client-ui-conversation 0.3.0-rc.1 (Plan 033): the conversation assembly, compact composer, hero, event registry the morning registers its log-only event with, and the header actions seat the run header layer uses"
     },
     {
       "surface": "foundation",
@@ -185,7 +185,7 @@
   "services": [
     {
       "surface": "foundation",
-      "plugin": "ui-conversation",
+      "plugin": "hj-conversation",
       "service": "uiConversation",
       "why": "the conversation assembly our thread reads and uiConversation.events for the morning event definition (Plan 032 S3)"
     },
@@ -221,49 +221,49 @@
     },
     {
       "surface": "app",
-      "plugin": "haxjobs-shell",
+      "plugin": "hj-shell",
       "service": "webServer",
       "why": "the fonts route and the index injection"
     },
     {
       "surface": "app",
-      "plugin": "haxjobs-data",
+      "plugin": "hj-data",
       "service": "agentPresets",
       "why": "mounting the hax preset on a chat"
     },
     {
       "surface": "app",
-      "plugin": "haxjobs-data",
+      "plugin": "hj-data",
       "service": "permissionPresets",
       "why": "the campaign permission on a chat"
     },
     {
       "surface": "app",
-      "plugin": "haxjobs-data",
+      "plugin": "hj-data",
       "service": "sessionTitle",
       "why": "naming a chat"
     },
     {
       "surface": "app",
-      "plugin": "haxjobs-data",
+      "plugin": "hj-data",
       "service": "workspaceRegistry",
       "why": "the person's folder as a workspace"
     },
     {
       "surface": "app",
-      "plugin": "haxjobs-data",
+      "plugin": "hj-data",
       "service": "agentDefaultModel",
       "why": "the model a chat runs"
     },
     {
       "surface": "app",
-      "plugin": "haxjobs-tasks",
+      "plugin": "hj-tasks",
       "service": "sessionProjections",
       "why": "the task and receipt projections"
     },
     {
       "surface": "app",
-      "plugin": "haxjobs-context",
+      "plugin": "hj-context",
       "service": "skills",
       "why": "the site guidance skills"
     }
@@ -276,8 +276,8 @@
     },
     {
       "surface": "app",
-      "slot": "haxjobs.app",
-      "why": "the app's own session-scoped seat"
+      "slot": "hj-hax.app",
+      "why": "the app's own session-scoped seat (the retired custom Hax page, kept as the fallback seat while Hax moves to the conversation panel)"
     },
     {
       "surface": "app",
@@ -316,6 +316,16 @@
     },
     {
       "surface": "app",
+      "slot": "conversation.input.dock",
+      "why": "the dock above the composer: the folded plan and live working step plus the native todo/queue rows (Plan 033)"
+    },
+    {
+      "surface": "app",
+      "slot": "conversation.hero.frame",
+      "why": "the layer around the Hax hero and scroll body: the folded report line at the top of Hax (Plan 033)"
+    },
+    {
+      "surface": "app",
       "slot": "conversation.chat.node",
       "why": "the morning's row, keyed haxjobs-morning, drawn from GET /haxjobs/read?q=morning; registered but dormant while the event append is gated off (Plan 032 S3; seat checked in S0)"
     },
@@ -325,6 +335,14 @@
       "why": "tool rows in the person's words for every hj and browser tool, with the raw call one fold below (Plan 032 H2)"
     }
   ],
-  "forks": [],
-  "forksNote": "No fork is loaded today: 018.5 retired haxjobs-base, and the three retired forks (haxjobs-base, haxjobs-conversation, haxjobs-layout) were deleted on 2026-12-13 with 031; haxjobs-web's list is generated. A fork comes back only with the owner's word, and then with a declared line budget here."
+  "forks": [
+    {
+      "path": "harness/dsh/hj-conversation",
+      "package": "@deepseek-ai/dsh-client-ui-conversation",
+      "installedVersion": "0.3.0-rc.1",
+      "budgetLines": 250,
+      "why": "Plan 033: the conversation/composer stack is DSH's, forked and fitted to HaxJobs' compact composer (owner direction 2026-12-15)"
+    }
+  ],
+  "forksNote": "One fork is loaded with the owner's word (2026-12-15): harness/dsh/hj-conversation, the conversation plugin mounted as row hj-conversation in the generated haxjobs-web roster. The 018.5 forks stay retired (haxjobs-base, haxjobs-conversation, haxjobs-layout deleted 2026-12-13 with 031); any further fork needs a declared line budget here."
 }

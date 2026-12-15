@@ -16,12 +16,26 @@
 import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 export const OUT = join(REPO, 'harness', 'dsh', 'haxjobs-web', 'cordis.patch.yml')
 export const INSTALL = process.env.DSH_APP || '/opt/DSH NEXT'
 export const SHIPPED = 'node_modules/@deepseek-ai/dsh-web-app/cordis.patch.yml'
+
+/**
+ * Rows this bundle mounts in place of a shipped plugin (Plan 033): the conversation is HaxJobs' own fork of
+ * `@deepseek-ai/dsh-client-ui-conversation` 0.3.0-rc.1, mounted by the checkout's file URL so no profile dependency
+ * or link is needed. The row id keeps the `hj-*` convention; the client module id is the fork's package name.
+ */
+export const FORK_ROWS = [
+  {
+    replaces: 'ui-conversation',
+    id: 'hj-conversation',
+    url: pathToFileURL(join(REPO, 'harness', 'dsh', 'hj-conversation', 'lib', 'index.js')).href,
+    why: 'DSH 0.3.0-rc.1 conversation fork with the HaxJobs compact composer (harness/dsh/hj-conversation)',
+  },
+]
 
 /** The rows HaxJobs does not carry, and why. A row here leaves the roster completely. */
 export const CUTS = [
@@ -44,6 +58,8 @@ export const CUTS = [
   ['plugin-recommendations', 'DSH\'s plugin recommendations'],
   ['client-ui-plugin-recommendations', 'their card renderer'],
   ['ui-workflow-run', 'workflow runs drawn as chat nodes; Hax runs its own tasks'],
+  ['ui-deliverables', 'the coding changed-files card; HaxJobs draws its own receipts and does not review code diffs'],
+  ['workspace-changes', 'git working-tree snapshots for that card; the app does not review code changes'],
   ['ui-agent-team', 'agent teams; Hax does not use DSH teams'],
   ['ui-session-panel', 'the session panel; the app\'s own pages take its place'],
   ['ui-agent-preset', 'the preset chip; Hax is the only mode'],
@@ -97,7 +113,7 @@ function blocks(lines) {
 }
 
 /** The bundle text for a given installed patch. Pure, so the test can compare without touching the disk. */
-export function build(installed, { version = 'unknown' } = {}) {
+export function build(installed, { version = 'unknown', forkRows = FORK_ROWS } = {}) {
   const lines = installed.split('\n')
   const at = lines.findIndex((l) => l === '- insert:')
   if (at < 0) throw new Error('web-bundle: the installed patch has no "- insert:" section')
@@ -128,6 +144,17 @@ export function build(installed, { version = 'unknown' } = {}) {
     }
     if (inTail) {
       out.push(...part.lines)
+      continue
+    }
+    const fork = forkRows.find((row) => row.replaces === part.id)
+    if (fork !== undefined) {
+      flush()
+      out.push(`    # Forked by HaxJobs (Plan 033): ${part.id} -> ${fork.id}. ${fork.why}.`)
+      for (const line of part.lines) {
+        if (/^\s*- id:\s*/.test(line)) out.push(line.replace(`- id: ${part.id}`, `- id: ${fork.id}`))
+        else if (/^\s+name:\s*/.test(line)) out.push(`      name: '${fork.url}'`)
+        else out.push(line)
+      }
       continue
     }
     if (why.has(part.id)) {

@@ -104,13 +104,13 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
 
   if (!appId) {
     return (
-      <V3Frame title="A job" sub="No job was named" back="Jobs" onBack={() => goPlace('haxjobs-jobs')} place="job" pageClass="jobpage">
-        <p className="empty">No job was named. <button type="button" className="link" onClick={() => goPlace('haxjobs-jobs')}>Back to Jobs</button></p>
+      <V3Frame title="A job" sub="No job was named" back="Jobs" onBack={() => goPlace('hj-jobs')} place="job" pageClass="jobpage">
+        <p className="empty">No job was named. <button type="button" className="link" onClick={() => goPlace('hj-jobs')}>Back to Jobs</button></p>
       </V3Frame>
     )
   }
 
-  const back = () => goPlace('haxjobs-jobs')
+  const back = () => goPlace('hj-jobs')
 
   const runAction = async (action) => {
     if (busy || running) return

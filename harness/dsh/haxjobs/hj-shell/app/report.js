@@ -1,0 +1,167 @@
+// Plan 033: the folded report seat's pure shaping. There is no report read yet, so the seat speaks only from the
+// existing reads (watch, foryou, today, jobsNew): what the watch recorded today or last, what roles are new to check,
+// what was scored, replied or sent in the last day, and what waits on the person. Nothing is invented; a read that is
+// missing or failed simply contributes no line. `shapeReport` is pure so it is tested on fixtures.
+import { shapeForyou } from './foryou.js'
+
+const clean = (value) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '')
+const num = (value) => {
+  const n = Number(value)
+  return Number.isFinite(n) ? n : null
+}
+const strList = (value) => (Array.isArray(value) ? value.map(clean).filter(Boolean) : [])
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+const rowLabel = (row) => {
+  const company = clean(row?.company) || clean(row?.employer)
+  const role = clean(row?.role) || clean(row?.title)
+  if (company && role) return `${company} (${role})`
+  return role || company || clean(row?.app_id)
+}
+
+/**
+ * Shape the quiet report line and its opened lines from existing reads.
+ * States stay distinct: `loading` (no read back yet), `not_yet` (no watch look recorded), `quiet` (looked, nothing
+ * new), `waiting` (found/work waits on the person), `changed` (something new is recorded).
+ */
+export function shapeReport({ watch = null, foryou = null, today = null, jobsNew = null, loaded = true, errors = {} } = {}) {
+  const anyRead = Boolean(watch || foryou || today || jobsNew)
+  const loading = loaded === false && !anyRead
+  const shapedForyou = shapeForyou(foryou)
+  const needs = shapedForyou.counts.needs
+  const urgent = shapedForyou.counts.urgent
+  const unread = shapedForyou.counts.updates_unread
+
+  const record = watch && typeof watch.today === 'object' && watch.today && typeof watch.today.record === 'object' ? watch.today.record : null
+  const watchFound = record ? num(record.found) : null
+  const boards = num(record?.read?.boards)
+  const matching = num(record?.matching)
+  const lastLook = [clean(watch?.last_day), clean(watch?.last_run_when)].filter(Boolean).join(' ')
+  const looked = Boolean(record || watch?.last_run || lastLook)
+  const lastFound = num(watch?.last_found)
+
+  const rows = Array.isArray(jobsNew?.rows) ? jobsNew.rows.filter((row) => row && typeof row === 'object') : []
+  const jobsCount = rows.length
+  const jobNames = rows.map(rowLabel).filter(Boolean).slice(0, 3)
+
+  const report = today && typeof today.report === 'object' && today.report ? today.report : null
+  const scored = report ? num(report.roles?.found) : null
+  const fitAll = strList(report?.roles?.fit)
+  const fit = fitAll.slice(0, 3)
+  const maybe = report ? num(report.roles?.maybe) : null
+  const passed = report ? num(report.roles?.passed) : null
+  const replyTotal = report ? num(report.replies?.total) : null
+  const interviews = strList(report?.replies?.interviews)
+  const rejections = strList(report?.replies?.rejections)
+  const acknowledged = strList(report?.replies?.acknowledged)
+  const sent = strList(report?.sent)
+
+  const lines = []
+  if (record) {
+    let text
+    if (watchFound !== null) {
+      const bits = [`${plural(watchFound, 'new role')} in today's inbox`]
+      if (boards !== null && boards > 0) bits.push(`${plural(boards, 'board')}`)
+      text = bits.join(' from ')
+    } else {
+      text = boards !== null && boards > 0 ? `looked at ${plural(boards, 'board')} today` : 'looked at the boards today'
+    }
+    lines.push({
+      key: 'watch',
+      label: 'The watch today',
+      text: `${text}${matching !== null && watchFound !== null && matching > watchFound ? `, ${matching} matching` : ''}`,
+    })
+  } else if (looked) {
+    const bits = [`last looked ${lastLook || 'earlier'}`]
+    if (lastFound !== null) bits.push(lastFound > 0 ? `${plural(lastFound, 'new role')}` : 'nothing new')
+    lines.push({ key: 'watch', label: 'The watch', text: bits.join(', ') })
+  } else if (watch) {
+    lines.push({ key: 'watch', label: 'The watch', text: 'no look recorded yet' })
+  }
+
+  if (jobsCount) {
+    lines.push({
+      key: 'jobs',
+      label: 'In Jobs, to decide',
+      text: `${plural(jobsCount, 'new role')}${jobNames.length ? `: ${jobNames.join('; ')}${jobsCount > jobNames.length ? `; +${jobsCount - jobNames.length} more` : ''}` : ''}`,
+    })
+  }
+
+  if (scored !== null || fitAll.length || (maybe ?? 0) > 0 || (passed ?? 0) > 0) {
+    const count = scored ?? 0
+    const fitBit = fitAll.length ? `${fitAll.length} fit (${fit.join(', ')}${fitAll.length > fit.length ? ', …' : ''})` : '0 fit'
+    lines.push({
+      key: 'scored',
+      label: 'Scored in the last day',
+      text: `${plural(count, 'role')} (${fitBit}, ${maybe ?? 0} maybe, ${passed ?? 0} passed)`,
+    })
+  }
+
+  if (replyTotal !== null && replyTotal > 0) {
+    const bits = []
+    if (interviews.length) bits.push(`interviews: ${interviews.join(', ')}`)
+    if (rejections.length) bits.push(`${plural(rejections.length, 'no')}: ${rejections.join(', ')}`)
+    if (acknowledged.length) bits.push(`${plural(acknowledged.length, 'acknowledgement')}: ${acknowledged.join(', ')}`)
+    lines.push({ key: 'replies', label: 'Replies in the last day', text: `${plural(replyTotal, 'reply', 'replies')}${bits.length ? `: ${bits.join('; ')}` : ''}` })
+  }
+
+  if (sent.length) {
+    lines.push({ key: 'sent', label: 'Sent in the last day', text: `${plural(sent.length, 'application')}: ${sent.slice(0, 4).join(', ')}${sent.length > 4 ? ', …' : ''}` })
+  }
+
+  if (needs > 0) {
+    lines.push({ key: 'needs', label: 'Waiting on you', text: `${plural(needs, 'thing')}${urgent ? `, ${urgent} urgent` : ''}` })
+  }
+
+  if (unread > 0) {
+    lines.push({ key: 'updates', label: 'New from Hax', text: `${plural(unread, 'update')} in For you` })
+  }
+
+  const bits = []
+  const shownFound = record && watchFound !== null ? watchFound : null
+  if (shownFound && shownFound > 0) bits.push(`${plural(shownFound, 'new role')}`)
+  else if (!shownFound && jobsCount > 0) bits.push(`${plural(jobsCount, 'new role')}`)
+  else if (!shownFound && !jobsCount && scored && scored > 0) bits.push(`${plural(scored, 'role')} scored`)
+  if (replyTotal && replyTotal > 0) bits.push(`${plural(replyTotal, 'reply', 'replies')}`)
+  if (sent.length) bits.push(`${plural(sent.length, 'application')} sent`)
+  if (needs > 0) bits.push(`${plural(needs, 'thing')} ${needs === 1 ? 'needs' : 'need'} you`)
+  if (unread > 0) bits.push(`${plural(unread, 'update')} from Hax`)
+
+  let state
+  let summary
+  if (loading) {
+    state = 'loading'
+    summary = 'reading…'
+  } else if (needs > 0) {
+    state = 'waiting'
+    summary = bits.join(' · ')
+  } else if (bits.length) {
+    state = 'changed'
+    summary = bits.join(' · ')
+  } else if (!looked && !jobsCount && !report && !shapedForyou.counts.needs) {
+    state = 'not_yet'
+    summary = 'no report yet'
+  } else if (looked || jobsCount || report) {
+    state = 'quiet'
+    summary = looked ? 'nothing new since the last look' : 'nothing new recorded today'
+  } else {
+    state = 'quiet'
+    summary = 'nothing new recorded today'
+  }
+
+  return {
+    state,
+    summary,
+    lines,
+    looked,
+    lastLook: lastLook || null,
+    found: shownFound ?? (jobsCount || null),
+    jobsCount,
+    scored: scored ?? 0,
+    needs,
+    urgent,
+    unread,
+    errors: Object.keys(errors ?? {}).filter((key) => Boolean(errors[key])),
+  }
+}
+
+export default shapeReport

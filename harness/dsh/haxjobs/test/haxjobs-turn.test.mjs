@@ -52,6 +52,19 @@ const PLAN = [
   { content: 'Draft the note', status: 'pending' },
 ]
 
+test('the tool parameter and output schemas use only the single types DSH accepts', () => {
+  const walk = (node, path = '') => {
+    if (!node || typeof node !== 'object') return
+    if (Array.isArray(node.type)) assert.fail(`${path || 'schema'} uses a type array`)
+    if (node.type !== undefined) assert.equal(typeof node.type, 'string', `${path || 'schema'} type must be a string`)
+    for (const [key, value] of Object.entries(node)) walk(value, `${path}.${key}`)
+  }
+  for (const tool of [updatePlanTool(), wrapUpTool()]) {
+    walk(tool.parameters, `${tool.name}.parameters`)
+    walk(tool.output?.schema, `${tool.name}.output.schema`)
+  }
+})
+
 test('the plugin names itself, needs the tool and projection registries, and exports its key', () => {
   assert.equal(name, 'hj-turn')
   assert.deepEqual(inject, ['tools', 'sessionProjections'])

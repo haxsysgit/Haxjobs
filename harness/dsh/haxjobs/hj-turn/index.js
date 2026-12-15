@@ -107,17 +107,9 @@ export function updatePlanTool() {
       additionalProperties: false,
     },
     output: {
-      schema: {
-        type: 'object',
-        additionalProperties: true,
-        properties: {
-          ok: { type: 'boolean' },
-          steps: { type: 'array' },
-          scope: { type: ['string', 'null'] },
-          counts: { type: 'object' },
-          current: { type: ['string', 'null'] },
-        },
-      },
+      // DSH's tool schema checker accepts only single type strings, not type unions; the free object shape is enough
+      // for the result Hax reads, and the render function is the contract it sees.
+      schema: { type: 'object', additionalProperties: true },
       render: (_args, value) => [{ type: 'text', text: `Plan updated: ${value.steps?.length ? countsLine(value.steps) : 'no steps'}${value.current ? `. Now: ${value.current}.` : '.'}` }],
     },
     async execute(rawArgs, exec) {
@@ -176,17 +168,7 @@ export function wrapUpTool() {
       additionalProperties: false,
     },
     output: {
-      schema: {
-        type: 'object',
-        additionalProperties: true,
-        properties: {
-          ok: { type: 'boolean' },
-          recap: { type: 'string' },
-          question: { type: ['string', 'null'] },
-          options: { type: 'array' },
-          steps: { type: 'array' },
-        },
-      },
+      schema: { type: 'object', additionalProperties: true },
       render: (_args, value) => [{
         type: 'text',
         text: `Turn closed${value.question ? `, waiting on the person: ${value.question}` : ''}. Recap: ${value.recap}`,

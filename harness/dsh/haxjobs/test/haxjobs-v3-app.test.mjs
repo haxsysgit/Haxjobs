@@ -50,17 +50,20 @@ test('033 S1: You reads model, rules, bank and documents from the server; every 
   assert.ok(!/infinity|sandbox|lorem/i.test(you), 'no prototype or invented data in You')
 })
 
-test('033 S1: the rail names Today, Track team, Jobs, People and You and opens the app panels', () => {
+test('033 S1: the rail names Hax, Track team, Jobs, People and You and opens the app panels', () => {
   const rail = src('v3/Rail.jsx')
   assert.match(rail, /COLUMN\.map/)
   assert.match(rail, /selectPanel\?\.\(place\.key\)/)
+  assert.match(rail, /Hax, Track team, Jobs, People/)
+  assert.ok(!/selectPanel\?\('haxjobs-search'\)/.test(rail), 'the rail no longer redirects to the old custom page')
   assert.match(rail, /setV3Theme/)
   assert.match(rail, /data-theme=\{state\.theme\}/, 'the rail follows dark and light')
   const places = src('places.js')
-  assert.match(places, /\{ id: 'search', label: 'Today'/)
+  assert.match(places, /\{ id: 'search', label: 'Hax', icon: 'today', home: '\/', rail: true, key: 'hj-hax' \}/)
   assert.match(places, /\{ id: 'team', label: 'Track team'/)
   assert.match(places, /\{ id: 'you', label: 'You'/)
   assert.match(places, /\{ id: 'desk', label: 'Under the desk'/)
+  assert.match(places, /export const PANEL_PREFIX = 'hj-'/)
   assert.ok(!places.includes('Paths') && !places.includes('Your brief'), 'the old places are gone')
 })
 
@@ -269,7 +272,7 @@ test('033 S4: openJob carries A job to its own panel, and Today, For you and Und
   assert.match(store, /jobAppId: null/)
   assert.match(store, /jobTab: 'decide'/)
   assert.match(store, /export function openJob\(appId\)/)
-  assert.match(store, /goPlace\('haxjobs-job'\)/)
+  assert.match(store, /goPlace\('hj-job'\)/)
   assert.match(store, /export function markJobTask/)
   const today = src('v3/Hax.jsx')
   assert.match(today, /openJob\(row\.app_id\)/)

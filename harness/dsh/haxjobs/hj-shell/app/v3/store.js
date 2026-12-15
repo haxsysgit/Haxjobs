@@ -82,7 +82,7 @@ export function openJob(appId) {
   if (typeof appId !== 'string' || !appId) return
   v3.jobAppId = appId
   emit()
-  goPlace('haxjobs-job')
+  goPlace('hj-job')
 }
 export function setJobTab(tab) {
   if (typeof tab === 'string' && tab) { v3.jobTab = tab; emit() }

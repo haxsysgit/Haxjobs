@@ -198,7 +198,7 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
           {state.rawTrail ? (
             <p className="ins-subnote"><Icon name="eye" size={13} /> Raw event trail is on. <button type="button" className="link" onClick={() => setRawTrail(false)}>Turn it off</button> in Settings.</p>
           ) : (
-            <p className="ins-subnote"><Icon name="eye" size={13} /> Raw event trail is off. Turn it on in <button type="button" className="link" onClick={() => goPlace('haxjobs-you')}>You → Settings</button> or open the Raw trail tab.</p>
+            <p className="ins-subnote"><Icon name="eye" size={13} /> Raw event trail is off. Turn it on in <button type="button" className="link" onClick={() => goPlace('hj-you')}>You → Settings</button> or open the Raw trail tab.</p>
           )}
         </div>
       </details>
@@ -243,7 +243,7 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
       <div className="ins-overview">
         <div className="ov-head"><h3>Your lead</h3><span>Today</span></div>
         <div className="ov-list">
-          <button type="button" className="ov-row" onClick={() => { if (leadRow.sessionId) openRun(leadRow.sessionId); else { goPlace('haxjobs-search') } }}>
+          <button type="button" className="ov-row" onClick={() => { if (leadRow.sessionId) openRun(leadRow.sessionId); else { goPlace('hj-hax') } }}>
             <span className="ins-row-ic" aria-hidden="true"><Mark size={16} /></span>
             <span className="ov-main"><b>Hax</b><span>{leadRow.doing}</span></span>
             <span className="ov-state"><span className={`sdot is-${leadRow.state === 'working' ? 'working' : leadRow.state === 'waiting' ? 'waiting' : 'listening'}`} aria-hidden="true" />{leadRow.stateText}</span>
@@ -273,7 +273,7 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
             </React.Fragment>
           )
         })}
-        <p className="ov-note"><Icon name="eye" size={13} /> Track agents are on <button type="button" className="link" onClick={() => { setDeskTarget(null); goPlace('haxjobs-team') }}>Track team</button>. Pick Hax or a run to look closer; everything technical is under Under the hood.</p>
+        <p className="ov-note"><Icon name="eye" size={13} /> Track agents are on <button type="button" className="link" onClick={() => { setDeskTarget(null); goPlace('hj-team') }}>Track team</button>. Pick Hax or a run to look closer; everything technical is under Under the hood.</p>
       </div>
     )
   }

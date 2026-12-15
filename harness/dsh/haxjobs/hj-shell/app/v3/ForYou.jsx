@@ -10,7 +10,7 @@ import { homeSession } from '../store.js'
 import { showUndo } from './undo.js'
 
 const KIND_LABEL = { yes: 'Approve', question: 'Answer', errand: 'Your task' }
-const PLACE_KEY = { search: 'haxjobs-search', jobs: 'haxjobs-jobs', job: 'haxjobs-job', people: 'haxjobs-people', you: 'haxjobs-you', work: 'haxjobs-desk', team: 'haxjobs-team' }
+const PLACE_KEY = { search: 'hj-hax', jobs: 'hj-jobs', job: 'hj-job', people: 'hj-people', you: 'hj-you', work: 'hj-desk', team: 'hj-team' }
 
 /** One action that answers a For you need; shared with Today's ask card so both behave the same way. */
 export async function answerForYouNeed(need, answer, { setReply, openPaper } = {}) {
@@ -164,7 +164,7 @@ export function ForYouSheet({ onClose }) {
                 {answers.map((a, i) => (
                   <button key={`${need.id}-a-${i}`} type="button" disabled={busy} className={`btn small ${a?.primary ? 'primary' : 'ghost'}`} onClick={() => answer(need, a)}>{a?.label ?? a?.reply ?? 'Send'}</button>
                 ))}
-                {go ? <button type="button" className="btn small quiet" onClick={() => { onClose?.(); if (need.go.place === 'job' && need.go.app_id) openJob(need.go.app_id); else goPlace(PLACE_KEY[need.go.place] || 'haxjobs-jobs') }}>{need.go.place === 'job' ? 'Open the job' : 'Open'} <Icon name="arrow" size={12} /></button> : null}
+                {go ? <button type="button" className="btn small quiet" onClick={() => { onClose?.(); if (need.go.place === 'job' && need.go.app_id) openJob(need.go.app_id); else goPlace(PLACE_KEY[need.go.place] || 'hj-jobs') }}>{need.go.place === 'job' ? 'Open the job' : 'Open'} <Icon name="arrow" size={12} /></button> : null}
               </div>
             ) : null}
             {need.reply_hint ? (
@@ -176,7 +176,7 @@ export function ForYouSheet({ onClose }) {
             ) : null}
             <div className="need-foot">
               <button className="link quiet" type="button" onClick={() => putAway(need)}>Put away for now</button>
-              <button className="link quiet" type="button" onClick={() => { onClose?.(); goPlace('haxjobs-desk') }}>See the work <Icon name="arrow" size={12} /></button>
+              <button className="link quiet" type="button" onClick={() => { onClose?.(); goPlace('hj-desk') }}>See the work <Icon name="arrow" size={12} /></button>
             </div>
           </div>
         ) : null}

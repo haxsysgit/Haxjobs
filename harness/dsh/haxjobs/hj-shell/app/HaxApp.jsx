@@ -19,7 +19,7 @@ const SEARCH = placeById('search')
  * while setup is open, and a role's own page with its talk. The column, the other places and their pages are no
  * longer drawn here: each is its own `main` panel.
  */
-export function HaxApp({ useTheme, useChat, useSession, useProjection, inputActions, renderSlot, currentId, onSelect, onNew, selectPanel, useDocumentPortal, useDocumentViewport }) {
+export function HaxApp({ useTheme, useChat, useSession, inputActions, renderSlot, currentId, onSelect, onNew, selectPanel, useDocumentPortal, useDocumentViewport }) {
   const { data, error: readError } = useApp()
   const [setup, setSetup] = useState(undefined)
   const [skipped, setSkipped] = useState(false)
@@ -135,7 +135,7 @@ export function HaxApp({ useTheme, useChat, useSession, useProjection, inputActi
   if (setup === undefined || !data) return frame(<Loading />)
   if (setup && setup.state !== 'done' && !skipped) return frame(<Welcome theme={scheme} view={setup} onAnswer={saveAnswer} onFinish={finish} onSkip={() => setSkipped(true)} busy={busy} error={error} onUpload={uploadDoc} onStartRead={startRead} mail={data?.mail ?? null} onMailConnect={connectMail} />)
 
-  return <HjHax useChat={useChat} useSession={useSession} useProjection={useProjection} inputActions={inputActions} currentId={currentId} onSelect={onSelect} onNew={onNew} selectPanel={selectPanel} />
+  return <HjHax useChat={useChat} useSession={useSession} inputActions={inputActions} currentId={currentId} onSelect={onSelect} onNew={onNew} selectPanel={selectPanel} />
 }
 
 /** The browser Hax is driving, while it is (Plan 029: a status, not a pane). */

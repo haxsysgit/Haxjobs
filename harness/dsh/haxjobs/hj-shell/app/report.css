@@ -1,0 +1,63 @@
+/* Plan 033: the folded report at the top of Hax's conversation. One quiet line when closed; the opened body is a
+   small list, never a card or dashboard. DSH tokens only, so light and dark follow the conversation. */
+
+.hj-report-slot {
+  flex: none;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 16px 0;
+  font-family: var(--dsw-font-family, "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-tertiary);
+}
+/* Only Hax's main conversation carries the report; an embedded conversation (a helper in the right sidebar) stays
+   exactly as DSH draws it. */
+[data-conversation-variant='embedded'] .hj-report-slot { display: none; }
+.hj-report-slot * { box-sizing: border-box; }
+.hj-report-slot svg { flex: none; display: block; }
+.hj-report {
+  width: 100%;
+  max-width: var(--dsh-chat-content-width, 880px);
+  margin: 0 auto;
+}
+.hj-report > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 4px;
+  border-radius: var(--dsw-radius-sm, 6px);
+  cursor: pointer;
+  color: var(--dsw-alias-label-tertiary);
+}
+.hj-report > summary::-webkit-details-marker { display: none; }
+.hj-report > summary:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-secondary); }
+.hj-report > summary:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
+.hj-report-title { flex: none; font-weight: 500; color: var(--dsw-alias-label-secondary); }
+.hj-report-sep { flex: none; color: var(--dsw-alias-label-tertiary); }
+.hj-report-sum { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-label-tertiary); }
+.hj-report-chev { flex: none; margin-left: auto; color: var(--dsw-alias-label-tertiary); transition: transform .15s ease; }
+.hj-report[open] .hj-report-chev { transform: rotate(180deg); }
+.hj-report-body {
+  margin: 4px 4px 2px;
+  padding: 6px 0 4px 2px;
+  max-height: min(36vh, 300px);
+  overflow: auto;
+  border-top: 1px solid var(--dsw-alias-border-l1);
+}
+.hj-report-list { margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.hj-report-list > div { display: flex; align-items: flex-start; gap: 8px; }
+.hj-report-list dt { flex: none; width: 152px; color: var(--dsw-alias-label-tertiary); }
+.hj-report-list dd { margin: 0; min-width: 0; color: var(--dsw-alias-label-secondary); overflow-wrap: anywhere; }
+.hj-report-zero { margin: 0; color: var(--dsw-alias-label-tertiary); }
+.hj-report-note { margin: 6px 0 0; color: var(--dsw-alias-state-error-primary); }
+@media (prefers-reduced-motion: reduce) {
+  .hj-report-chev { transition: none; }
+}
+@media (max-width: 760px) {
+  .hj-report-slot { padding: 8px 12px 0; }
+  .hj-report-list > div { flex-direction: column; gap: 0; }
+  .hj-report-list dt { width: auto; }
+}

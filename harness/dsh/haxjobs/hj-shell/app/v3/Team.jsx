@@ -28,7 +28,7 @@ export function TeamPage({ useSessions, useWorkspaces, useSessionStatus, workspa
 
   const openHax = () => {
     setDeskTarget(null)
-    goPlace('haxjobs-search')
+    goPlace('hj-hax')
   }
   const openAgent = (row) => {
     if (row.sessionId) {
@@ -37,10 +37,10 @@ export function TeamPage({ useSessions, useWorkspaces, useSessionStatus, workspa
     } else {
       setDeskTarget(null)
     }
-    goPlace('haxjobs-desk')
+    goPlace('hj-desk')
   }
-  const openDesk = () => { setDeskTarget(null); goPlace('haxjobs-desk') }
-  const openModel = () => { goPlace('haxjobs-you') }
+  const openDesk = () => { setDeskTarget(null); goPlace('hj-desk') }
+  const openModel = () => { goPlace('hj-you') }
   const trackAction = async (p, kind) => {
     try {
       if (kind === 'agree') {
@@ -63,7 +63,7 @@ export function TeamPage({ useSessions, useWorkspaces, useSessionStatus, workspa
       </>
     )
     if (row.kind === 'hax') {
-      return <button key={row.key} type="button" className={`trow is-${row.state}`} onClick={openHax} aria-label={`${row.name}: ${row.doing} (${row.stateText}). Open Today.`}>{content}</button>
+      return <button key={row.key} type="button" className={`trow is-${row.state}`} onClick={openHax} aria-label={`${row.name}: ${row.doing} (${row.stateText}). Open Hax.`}>{content}</button>
     }
     return <button key={row.key} type="button" className={`trow is-${row.state}`} onClick={() => openAgent(row)} aria-label={`${row.name}: ${row.doing} (${row.stateText}). Open Under the desk.`}>{content}</button>
   }
