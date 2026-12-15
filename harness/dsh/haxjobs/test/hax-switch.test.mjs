@@ -222,7 +222,7 @@ test('034 S4: shapeReport says who Network is talking to and which way-ins are o
   assert.ok(line, 'a Network line')
   assert.equal(line.label, 'Job people')
   assert.match(line.text, /talking to Ada Example at Acme/)
-  assert.match(line.text, /1 way in overdue/)
+  assert.match(line.text, /1 job people step overdue/)
   assert.match(r.summary, /1 company talking/)
   assert.equal(r.state, 'changed')
 })

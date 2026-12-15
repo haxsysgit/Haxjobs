@@ -200,7 +200,7 @@ export function teamRoster({ rows = [], tracks = [], leadId = null, ways = [] } 
   const activeIds = new Set(trackList.filter((t) => t && t.id && t.removed !== true && t.proposed !== true && t.state !== 'proposed').map((t) => String(t.id)))
   const haxWork = work.filter((w) => !w.trackId || !activeIds.has(w.trackId))
   const haxDoing = haxState === 'listening' && haxWork.length
-    ? (haxWork.length === 1 ? haxWork[0].title : `${haxWork.length} way-ins waiting`)
+    ? (haxWork.length === 1 ? haxWork[0].title : `${haxWork.length} jobs need people`)
     : haxBase
   const hax = { key: 'hax', kind: 'hax', id: 'hax', name: 'Hax', tag: null, tagId: null, doing: haxDoing, state: haxState, stateText: STATE_WORD[haxState], sessionId: lead?.id ?? null, icon: 'mark', work: haxWork }
   const trackRows = []
@@ -218,7 +218,7 @@ export function teamRoster({ rows = [], tracks = [], leadId = null, ways = [] } 
     const doing = match && (match.state === 'running' || match.state === 'waiting')
       ? match.doing
       : wayWork.length
-        ? (wayWork.length === 1 ? wayWork[0].title : `${wayWork.length} way-ins waiting`)
+        ? (wayWork.length === 1 ? wayWork[0].title : `${wayWork.length} jobs need people`)
         : match ? 'Quiet' : (clean(t.now) || (state === 'quiet' ? 'Quiet, no run yet' : STATE_WORD[state]))
     trackRows.push({
       key: `track:${id}`, kind: 'track', id, name, tag: clean(t.name) || titleCase(id), tagId: id,
@@ -235,7 +235,7 @@ export function teamRoster({ rows = [], tracks = [], leadId = null, ways = [] } 
     const wayWork = work.filter((w) => w.trackId === id)
     trackRows.push({
       key: `track:${id}`, kind: 'track', id, name: `${titleCase(id)} agent`, tag: titleCase(id), tagId: id,
-      doing: r.state === 'running' || r.state === 'waiting' ? r.doing : wayWork.length ? (wayWork.length === 1 ? wayWork[0].title : `${wayWork.length} way-ins waiting`) : 'Quiet', state, stateText: STATE_WORD[state] ?? 'Quiet',
+      doing: r.state === 'running' || r.state === 'waiting' ? r.doing : wayWork.length ? (wayWork.length === 1 ? wayWork[0].title : `${wayWork.length} jobs need people`) : 'Quiet', state, stateText: STATE_WORD[state] ?? 'Quiet',
       sessionId: r.id, icon: iconForTrack(id, id), work: wayWork,
     })
   }

@@ -122,8 +122,8 @@ export function shapeReport({ watch = null, foryou = null, today = null, jobsNew
   if (network && (openWays.length || ways.length)) {
     const bitsN = []
     if (talkingWays.length) bitsN.push(`talking to ${talkingWords}`)
-    if (overdueWays.length) bitsN.push(`${overdueWays.length} ${overdueWays.length === 1 ? 'way in' : 'ways in'} overdue`)
-    if (!bitsN.length) bitsN.push(`${openWays.length} ${openWays.length === 1 ? 'way in' : 'ways in'} open`)
+    if (overdueWays.length) bitsN.push(`${overdueWays.length} ${overdueWays.length === 1 ? 'job people step' : 'job people steps'} overdue`)
+    if (!bitsN.length) bitsN.push(`${openWays.length} ${openWays.length === 1 ? 'job people step' : 'job people steps'} open`)
     lines.push({ key: 'jobpeople', label: 'Job people', text: bitsN.join('; ') })
   }
 
@@ -143,7 +143,7 @@ export function shapeReport({ watch = null, foryou = null, today = null, jobsNew
   if (replyTotal && replyTotal > 0) bits.push(`${plural(replyTotal, 'reply', 'replies')}`)
   if (sent.length) bits.push(`${plural(sent.length, 'application')} sent`)
   if (talkingWays.length) bits.push(`${plural(talkingWays.length, 'company', 'companies')} talking`)
-  else if (overdueWays.length) bits.push(`${overdueWays.length} ${overdueWays.length === 1 ? 'way in' : 'ways in'} overdue`)
+  else if (overdueWays.length) bits.push(`${overdueWays.length} ${overdueWays.length === 1 ? 'job people step' : 'job people steps'} overdue`)
   if (needs > 0) bits.push(`${plural(needs, 'thing')} ${needs === 1 ? 'needs' : 'need'} you`)
   if (unread > 0) bits.push(`${plural(unread, 'update')} from Hax`)
 

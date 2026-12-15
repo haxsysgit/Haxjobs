@@ -196,7 +196,7 @@ test('033 S3: Under the desk has two levels, Stop and Undo, Resume, the raw swit
   assert.match(desk, /Open the job/)
   assert.match(desk, /waysFrom\(state\.data\.wayin\)/)
   assert.match(desk, /wayWorkRows\(ways\)/)
-  assert.match(desk, /Way in work/)
+  assert.match(desk, /Job people/)
   assert.ok(!desk.includes('\u2014'), 'no em dashes in the Under the desk copy')
   assert.ok(!/ai-agents|Lovable|Basecamp|London Ambulance|Anabas/.test(desk), 'no prototype sandbox names in Under the desk')
   const entry = readFileSync(join(DIR, 'entry.jsx'), 'utf8')

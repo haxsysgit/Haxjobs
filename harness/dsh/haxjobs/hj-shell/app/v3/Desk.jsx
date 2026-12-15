@@ -256,7 +256,7 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
         </div>
         {wayRows.length ? (
           <>
-            <div className="ov-head"><h3>Way in work</h3><span>{wayRows.length} open</span></div>
+            <div className="ov-head"><h3>Job people</h3><span>{wayRows.length} open</span></div>
             <div className="ov-list">
               {wayRows.map((w) => (
                 <button type="button" className="ov-run" key={w.key} onClick={() => openJob(w.app_id)} aria-label={`${w.title}: ${w.agentName} · ${w.summary}${w.due ? `, due ${w.due}` : ''}. Open the job.`}>

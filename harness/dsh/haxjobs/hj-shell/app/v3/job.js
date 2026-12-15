@@ -52,14 +52,14 @@ export function rowStatus(row, { running = null, taskLabel = '', way = null } = 
   if (hot) return { kind: 'urgent', label: clean(hot.label), title: clean(hot.label), urgent: true }
   const answer = clean(row.answer) || clean(row.state)
   if (row.verdict === 'SKIP' || row.tab === 'aside') return { kind: 'quiet', label: answer || 'Not for you', title: answer || 'Not for you' }
-  if (NEEDS.test(answer)) return { kind: 'needs', label: answer, title: answer }
   if (way && !row.ended && ['packed', 'sent'].includes(clean(row.stage).toLowerCase())) {
     const people = jobPeopleStatus(way)
     if (people) {
       const label = answer ? `${answer} · ${people}` : people
-      return { kind: 'word', label, title: label }
+      return { kind: NEEDS.test(answer) ? 'needs' : 'word', label, title: label }
     }
   }
+  if (NEEDS.test(answer)) return { kind: 'needs', label: answer, title: answer }
   if (answer) return { kind: 'word', label: answer, title: answer }
   return { kind: 'none', label: '', title: '' }
 }
