@@ -56,6 +56,22 @@ test('report counts the last day: roles scored by verdict, replies by kind, with
   assert.equal(r.replies.total, 1)
 })
 
+test('report honours corrections: a voided submission and a repeated score count once or not at all', () => {
+  const roles = new Map([['a', { company: 'Acme', role: 'AI Engineer' }], ['b', { company: 'Beta', role: 'Analyst' }]])
+  const events = [
+    { ts: '2026-12-01T19:00:00Z', event: 'application/submitted', app_id: 'a', submitted_at: '2026-12-01' },
+    { ts: '2026-12-01T19:00:05Z', event: 'timeline/corrected', app_id: 'a', corrects_ts: '2026-12-01T19:00:00Z', corrects_event: 'application/submitted', void: true, reason: 'undone' },
+    { ts: '2026-12-01T19:30:00Z', event: 'role/scored', app_id: 'a', verdict: 'MAYBE' },
+    { ts: '2026-12-01T20:30:00Z', event: 'role/scored', app_id: 'a', verdict: 'MAYBE' },
+    { ts: '2026-12-01T21:00:00Z', event: 'role/scored', app_id: 'b', verdict: 'SKIP' },
+  ]
+  const r = report(events, roles, { now: NOW })
+  assert.deepEqual(r.sent, [], 'a voided submission is not an application sent')
+  assert.equal(r.roles.found, 2, 'a role scored twice in the day is one role')
+  assert.equal(r.roles.maybe, 1)
+  assert.equal(r.roles.passed, 1)
+})
+
 test('every kind has a label a person reads', () => {
   for (const [k, label] of Object.entries(KINDS)) assert.ok(label && !/_/.test(label), k)
 })

@@ -7,7 +7,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { paths } from './root.mjs'
-import { readTimeline, roleStates } from './timeline.mjs'
+import { effective, readTimeline, roleStates } from './timeline.mjs'
 import { nextSteps } from './next.mjs'
 import { readHandoff } from './state.mjs'
 
@@ -178,9 +178,14 @@ export function order(list, now = new Date()) {
 /** What the agent did in the last day, as counts and names. */
 export function report(events, roles, { now = new Date(), hours = 24 } = {}) {
   const since = new Date(now.getTime() - hours * 3600000).toISOString()
-  const recent = events.filter((e) => (e.ts ?? '') >= since)
+  const recent = effective(events).filter((e) => (e.ts ?? '') >= since)
   const company = (id) => roles.get(id)?.company ?? id
-  const scored = recent.filter((e) => e.event === 'role/scored')
+  const scoredByRole = new Map()
+  for (const e of recent.filter((e) => e.event === 'role/scored')) {
+    const prior = scoredByRole.get(e.app_id)
+    if (!prior || String(e.ts ?? '') >= String(prior.ts ?? '')) scoredByRole.set(e.app_id, e)
+  }
+  const scored = [...scoredByRole.values()]
   const verdict = (v) => scored.filter((e) => e.verdict === v)
   const replies = recent.filter((e) => e.event === 'response/received')
   const of = (k) => replies.filter((e) => e.kind === k).map((e) => company(e.app_id))

@@ -462,3 +462,21 @@ test('032 S3: CLI morning build/read, dry runs with --dry-run and HJ_DRY_RUN=1, 
   assert.match(JSON.parse(badAt.stdout).error, /ISO time/)
   assert.equal(cli('morning', '--id', '2099-01-01').status, 1)
 })
+
+test('033 interface: the morning counts live timeline lines, not voided submissions or repeated scores', () => {
+  const root = tempRoot()
+  const a = '2026-12-14-acme-analyst'
+  const b = '2026-12-14-beta-analyst'
+  writeTimeline(root, [
+    { ts: '2026-12-13T18:00:00Z', event: 'role/scored', app_id: a, company: 'Acme', role: 'Analyst', url: 'https://x.test/a', first_seen_at: '2026-12-14', verdict: 'MAYBE', score: 50 },
+    { ts: '2026-12-13T18:30:00Z', event: 'role/scored', app_id: a, company: 'Acme', role: 'Analyst', url: 'https://x.test/a', first_seen_at: '2026-12-14', verdict: 'MAYBE', score: 50 },
+    { ts: '2026-12-13T19:00:00Z', event: 'role/scored', app_id: b, company: 'Beta', role: 'Analyst', url: 'https://x.test/b', first_seen_at: '2026-12-14', verdict: 'SKIP', score: 10 },
+    { ts: '2026-12-13T19:30:00Z', event: 'application/submitted', app_id: a, submitted_at: '2026-12-14', treatment: 'T1', source: 'x.test', first_seen_at: '2026-12-14' },
+    { ts: '2026-12-13T19:30:05Z', event: 'timeline/corrected', app_id: a, corrects_ts: '2026-12-13T19:30:00Z', corrects_event: 'application/submitted', void: true, reason: 'undone' },
+  ])
+  buildMorning(root, { at: '2026-12-14T08:00:00Z' })
+  const r = readMorning(root, { id: '2026-12-14', now: new Date('2026-12-14T08:00:00Z') })
+  assert.equal(r.came_in.found, 2, 'two roles scored, not three lines')
+  assert.equal(r.came_in.put_aside, 1)
+  assert.deepEqual(r.did, [], 'a voided submission is not a job sent')
+})

@@ -28,7 +28,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { display, paths } from './root.mjs'
-import { readTimeline, roleStates } from './timeline.mjs'
+import { effective, readTimeline, roleStates } from './timeline.mjs'
 import { readWatchInbox } from './watchinbox.mjs'
 import { inboxAppId } from './jobs.mjs'
 import { today, shortTitle } from './today.mjs'
@@ -205,12 +205,13 @@ export function buildMorning(root, { at = undefined, now = new Date(), dryRun = 
 
   const p = paths(root)
   const { events } = readTimeline(p.timeline)
+  const liveEvents = effective(events)
   const states = roleStates(events, builtAt)
   const roles = new Map((Array.isArray(states) ? states : Object.values(states)).map((r) => [r.app_id, r]))
   const day = today(root, { now: builtAt })
   const rep = day.report
   const since = rep.since
-  const recent = events.filter((e) => String(e.ts ?? '') >= since)
+  const recent = liveEvents.filter((e) => String(e.ts ?? '') >= since)
 
   const replies = recent.filter((e) => e.event === 'response/received').map((e) => {
     const company = e.company ?? roles.get(e.app_id)?.company ?? e.app_id
