@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { writePerson } from './helpers.mjs'
 import { readTimeline } from '../lib/timeline.mjs'
-import { openWayIn, binWayIn, restoreWayIn, readWayIns, showWayIn, careerSentJob, trackForRole, wayInBrief, rule29Role, wayInFile } from '../lib/wayin.mjs'
+import { openWayIn, binWayIn, restoreWayIn, readWayIns, showWayIn, planWayIn, careerSentJob, trackForRole, wayInBrief, rule29Role, wayInFile } from '../lib/wayin.mjs'
 import { addContact, researchContact } from '../lib/contact.mjs'
 import { runOp, planOp } from '../lib/ops.mjs'
 
@@ -26,6 +26,8 @@ function rootWith(lines = [], tracks = []) {
   made.push(root)
   const m = writePerson(root)
   writeFileSync(join(root, m.paths.timeline), lines.join('\n') + (lines.length ? '\n' : ''))
+  mkdirSync(join(root, 'campaign', 'surfaces'), { recursive: true })
+  writeFileSync(join(root, 'campaign', 'surfaces', 'policy.json'), JSON.stringify({ retired_emails: [], never_reintroduce: [] }))
   if (tracks.length) {
     mkdirSync(join(root, 'model', 'track'), { recursive: true })
     for (const t of tracks) writeFileSync(join(root, 'model', 'track', `${t.id}.json`), JSON.stringify({ id: `track/${t.id}`, values: t.values, meta: {}, history: [] }, null, 2))
@@ -156,8 +158,64 @@ test('034 S2: people recorded for the job and their research come back on the wa
   assert.equal(p.title, 'Way in: Acme, Data Engineer')
   assert.equal(p.way.app_id, app)
   assert.match(p.prompt, /hj contact research/)
+  assert.match(p.prompt, /hj way plan/)
+  assert.match(p.prompt, /connection_request\|message\|email\|event/)
   const r = runOp(root, 'way_start', { app_id: app }, { by: 'owner', model: 'haxjobs-app', now: NOW })
   assert.equal(r.wrote, false)
   assert.equal(r.prompt, p.prompt)
   assert.ok(!r.prompt.includes('\u2014'))
+  const change = planOp(root, 'way_change', { app_id: app }, { now: NOW })
+  assert.equal(change.kind, 'task')
+  assert.match(change.prompt, /way_plan/)
+  assert.match(change.prompt, /who should go first/)
+})
+
+test('034 S3: way plan records who first, the channel, the linted opener and its reason, and the next step due day', () => {
+  const app = '2026-11-20-acme-data-engineer'
+  const root = rootWith([scored(app, 'Acme', 'Data Engineer', { class: 'career' }), sent(app)], [DATA_TRACK])
+  const sam = addContact(root, { name: 'Sam Example', role: 'Engineering Manager', company: 'Acme', kind: 'hiring_manager', foundVia: 'company_people', reason: 'leads the data team', apps: [app], by: 'agent', model: 'deepseek-flash', now: NOW })
+  const good = 'Hi Sam, your post on review agents stuck with me, especially how your team tests them against real tickets. I build AI systems that run real operations and I am looking at data engineering roles. Could I ask how you measure an agent\'s answers?'
+  // A generic opener and a how-found opener are refused before anything is written.
+  assert.throws(() => planWayIn(root, app, { first: sam.id, channel: 'connection_request', opener: 'Hi Sam, I came across your profile and would love to connect. We are hiring.', why: 'leads the team', now: NOW }), /did not lint.*generic opener/s)
+  assert.throws(() => planWayIn(root, app, { first: sam.id, channel: 'connection_request', opener: 'Hi Sam, I was going through my connections and saw your work.', why: 'leads the team', now: NOW }), /did not lint.*how they were found/s)
+  assert.equal(showWayIn(root, app, { now: NOW }).plan, null, 'a refused plan writes nothing')
+  // The rest of the plan is checked too.
+  assert.throws(() => planWayIn(root, app, { first: sam.id, channel: 'message', opener: good, why: 'x', now: NOW }), /not connected/)
+  assert.throws(() => planWayIn(root, app, { first: sam.id, channel: 'fax', opener: good, why: 'x', now: NOW }), /channel must be one of/)
+  assert.throws(() => planWayIn(root, app, { first: 'nobody', channel: 'connection_request', opener: good, why: 'x', now: NOW }), /no contact/)
+  assert.throws(() => planWayIn(root, app, { first: sam.id, channel: 'connection_request', opener: good, why: ' ', now: NOW }), /why is required/)
+  assert.throws(() => planWayIn(root, app, { first: sam.id, channel: 'connection_request', opener: good, why: 'x', due: 'tomorrow', now: NOW }), /due must be YYYY-MM-DD/)
+  const out = planWayIn(root, app, { first: sam.id, channel: 'connection_request', opener: `Hi Sam, your post on review agents stuck with me, especially how your team tests them against real tickets.\n\nCould I ask how you measure an agent's answers?`, why: 'Sam leads the team the job sits in and wrote about review agents.', due: '2026-12-17', by: 'agent', now: NOW })
+  assert.equal(out.plan.first_contact, sam.id)
+  assert.equal(out.plan.channel, 'connection_request')
+  assert.equal(out.plan.next.action, 'Send the connection request to Sam Example')
+  assert.equal(out.plan.next.due, '2026-12-17')
+  assert.equal(out.plan.next.owner, false)
+  assert.equal(out.plan.lint.ok, true)
+  assert.doesNotMatch(out.plan.opener, /<!--/)
+  const way = showWayIn(root, app, { now: NOW })
+  assert.equal(way.plan.opener, out.plan.opener)
+  assert.equal(way.plan.why, 'Sam leads the team the job sits in and wrote about review agents.')
+  assert.equal(way.plan.first_contact, sam.id)
+  assert.equal(way.due, '2026-12-17')
+  assert.deepEqual(way.history.map((h) => h.what), ['opened', 'planned'])
+  // Hax or the owner can change the plan; an email waits for the owner and is recorded as plan changed.
+  const changed = planWayIn(root, app, { first: sam.id, channel: 'email', opener: good, why: 'Email is public and the team is small.', due: '2026-12-18', by: 'owner', now: NOW })
+  assert.equal(changed.plan.channel, 'email')
+  assert.equal(changed.plan.next.owner, true)
+  assert.equal(changed.plan.next.actor, 'owner')
+  assert.equal(changed.plan.next.action, 'Send the email to Sam Example')
+  assert.deepEqual(showWayIn(root, app, { now: NOW }).history.map((h) => h.what), ['opened', 'planned', 'plan changed'])
+  const openerFile = join(root, 'opener.txt')
+  writeFileSync(openerFile, `${good}\n`)
+  const cli = (args) => JSON.parse(execFileSync(process.execPath, [HJ, 'way', ...args, '--json'], { cwd: root, encoding: 'utf8', env: { ...process.env, HJ_ROOT: root, HAXJOBS_HOME: '' } }))
+  const cliPlan = cli(['plan', app, '--first', sam.id, '--channel', 'email', '--opener-file', openerFile, '--why', 'Email is public.', '--due', '2026-12-19', '--model', 'deepseek-flash'])
+  assert.equal(cliPlan.plan.channel, 'email')
+  assert.equal(cliPlan.plan.next.due, '2026-12-19')
+  // A connected person can be planned a message; a closed bin refuses planning.
+  const connected = addContact(root, { name: 'Jo Connector', role: 'Recruiter', company: 'Acme', kind: 'in_house_recruiter', foundVia: 'my_connection', reason: 'connected on LinkedIn', connected: true, apps: [app], by: 'agent', model: 'deepseek-flash', now: NOW })
+  const msg = planWayIn(root, app, { first: connected.id, channel: 'message', opener: 'Hi Jo, I saw your team is building data agents. I build AI systems that run real operations and am looking at data engineering roles. Are you the right person to ask about the data team?', why: 'Jo recruits for the data team and is a connection.', now: NOW })
+  assert.equal(msg.plan.next.action, 'Send the message to Jo Connector')
+  binWayIn(root, app, { reason: 'not now', by: 'owner', now: NOW })
+  assert.throws(() => planWayIn(root, app, { first: sam.id, channel: 'connection_request', opener: good, why: 'x', now: NOW }), /in the bin/)
 })

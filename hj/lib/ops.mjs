@@ -741,6 +741,26 @@ export const OPS = Object.freeze({
       return { says: `Start the way in for ${nameOf(r)}`, title: `Way in: ${nameOf(r)}`, prompt: wayInBrief(way), way }
     },
   },
+  way_change: {
+    label: 'Change the way in', kind: 'task', needs: ['app_id'], result: 'way-in.md',
+    does: 'Hax, as lead, reconsiders the way in for this company: who goes first, the channel, the opener and its reason, and the next step and due day, then records the change with way_plan. Nothing is sent.',
+    plan: (root, r) => {
+      const way = showWayIn(root, r.app_id)
+      if (!way) throw new Error(`way_change: ${r.app_id} has no way in (not a sent career job, or in the bin)`)
+      return {
+        says: `Change the way in for ${nameOf(r)}`,
+        title: `Way in: ${nameOf(r)}`,
+        prompt: [
+          `Reconsider the way in for ${nameOf(r)} (${r.app_id}), as Hax the lead.`,
+          `Read it first: hj way show ${r.app_id} --json. Read the people and what they posted or built.`,
+          'Think about who should go first (hiring manager, recruiter or someone on the team), the channel (connection_request, message, email or event), the opener written for this person, its reason, and the next step with its due day.',
+          'Keep the person rules: short, concrete, no generic opener, no how-found line, no invented facts, no claims without the applicant model. Do not send or message anything.',
+          `Record the change with way_plan for ${r.app_id} (first, channel, opener, why, action, due, by agent, model deepseek-flash). The lint refuses a generic opener or one that says how you found them.`,
+          'Say in one line what changed and why. End with log_entry when a hand edit was made; way_plan records itself.',
+        ].join('\n'),
+      }
+    },
+  },
   check_dispute: {
     label: 'That\'s not right', kind: 'instant', needs: ['app_id', 'check', 'words'], caller: 'person',
     does: 'The person\'s "That\'s not right" on a failed check: a failed or doubtful gate is contested with --gate (gate and legitimacy) and any other failed check with --check (for example score); their words become their own role/scored line and the check stops stopping the role. Only the person can press this.',

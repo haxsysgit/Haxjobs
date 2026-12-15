@@ -388,7 +388,7 @@ function shapeWay(raw, rolesById, day) {
     channel,
     channelLabel: CHANNEL_LABELS[channel] ?? (channel ? titleWords(channel) : ''),
     opener: clean(planRaw.opener),
-    openerReason: clean(planRaw.opener_reason ?? planRaw.reason),
+    openerReason: clean(planRaw.opener_reason ?? planRaw.why ?? planRaw.reason),
     why: clean(planRaw.why),
     next,
     decidedOn: validDate(planRaw.decided_on) || cleanOrNull(planRaw.decided_on),

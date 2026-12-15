@@ -159,7 +159,7 @@ import { modelAudit, asAuditText } from '../lib/modelaudit.mjs'
 import { viewModel } from '../lib/modelview.mjs'
 import { leaseAcquire, leaseRelease, leaseShow, asLeaseText } from '../lib/modellease.mjs'
 import { addContact, stageContact, showContacts, dueContacts, importContacts, hiringManagerRoute, researchContact } from '../lib/contact.mjs'
-import { readWayIns, showWayIn, binWayIn, restoreWayIn, wayInFile } from '../lib/wayin.mjs'
+import { readWayIns, showWayIn, binWayIn, restoreWayIn, planWayIn, wayInFile } from '../lib/wayin.mjs'
 import { rightToWorkDates, postingGates, asGatesText } from '../lib/gates.mjs'
 import { seniorityCheck, asSeniorityText, postingTitle } from '../lib/seniority.mjs'
 import { savePosting } from '../lib/posting.mjs'
@@ -338,6 +338,8 @@ const USAGE = `usage:
   hj contact import <contacts.jsonl> --model <id> [--dry-run]
   hj contact research <contact_id> --what <what they posted or built> [--url <where read>] [--on YYYY-MM-DD] --model <id> [--dry-run]
   hj way show [<app_id>] [--json]      the way in for every sent career job: people, plan, next step, due day (Plan 034)
+  hj way plan <app_id> --first <contact_id> --channel connection_request|message|email|event --opener <text>|--opener-file <file> --why <reason> [--action <next step>] [--due YYYY-MM-DD] --model <id>|--by owner [--dry-run]
+                         who goes first, by which channel, with the linted opener and the next step's due day (Plan 034)
   hj way bin <app_id> --reason <words> --by owner --model <id> [--dry-run]
   hj way restore <app_id> --by owner --model <id> [--dry-run]
   hj bank set question/<slug> --why "<the owner's words>" [--autonomy <level>] [--answer-from ...] [--rule ...] [--render ...] [--notes ...] [--pending ...] [--remove-wording "<text>" ... [--move-to question/<slug>]] [--dry-run] [--json]
@@ -1524,6 +1526,20 @@ function wayCmd(sub, { pos, opt }) {
         const agent = w.track?.name ? `${w.track.name} agent` : 'Hax'
         console.log(`${w.app_id}  ${w.company ?? 'Unknown employer'}${w.role ? `, ${w.role}` : ''}  [${w.state}${w.binned ? ', binned' : ''}; ${agent}; next: ${w.next?.action ?? 'none'}${w.due ? ` by ${w.due}` : ''}]${w.people.length ? `  people: ${w.people.length}` : ''}`)
       }
+      return
+    }
+    if (sub === 'plan') {
+      if (!pos[0]) usage('way plan needs <app_id>')
+      if (!opt.model && !opt.by) usage('way plan needs --model <id> or --by owner')
+      const opener = opt['opener-file'] ? readFileSync(resolve(opt['opener-file']), 'utf8') : opt.opener
+      const r = refused(() => planWayIn(root, pos[0], {
+        first: opt.first, channel: opt.channel, opener, why: opt.why,
+        action: opt.action ?? null, due: opt.due ?? null,
+        by: opt.by ?? 'agent', now, dryRun: dry(opt),
+      }))
+      if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+      if (r.dry_run) { console.log(`dry run: the opener lints and the plan would be: ${r.plan.first_contact} first by ${r.plan.channel}, next ${r.plan.next.action} by ${r.plan.next.due}; nothing written`); return }
+      console.log(`${r.said}: ${r.plan.first_contact} first by ${r.plan.channel}, next ${r.plan.next.action} by ${r.plan.next.due}${r.file ? ` (${r.file})` : ''}`)
       return
     }
     if (sub === 'bin') {

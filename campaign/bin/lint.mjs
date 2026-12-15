@@ -112,12 +112,34 @@ export function lint(text, { formAnswers = false, voice = false, cover = false }
 export function openerProblems(body) {
   const out = []
   const openers = []
+  const text = String(body ?? '')
+  if (/^(?:Hi|Hello|Hey)\s+[^,\n]{0,40},?$/.test(text.trim())) {
+    out.push('generic opener: a greeting with no reason to answer')
+  }
+  const generic = [
+    [/^(?:I|I've|I have)\s+(?:just\s+)?(?:wanted|would like|'d love|would love)\s+to\s+(?:reach out|connect|chat|learn more|say hello)\b/i, 'an empty wish to connect'],
+    [/^(?:I\s+(?:was\s+|am\s+)?(?:going|looking|scrolling|went|go|look)\s+(?:through|thru|over)|I\s+came\s+across|I\s+saw|I\s+stumbled\s+(?:up)?on|I\s+found)\s+(?:your|ur)\s+(?:profile|linkedin|page|background)\b/i, 'reads like a template'],
+    [/^(?:I\s+(?:was\s+|am\s+)?(?:impressed|blown away)\s+by\s+your|I(?:'ve| have)\s+been\s+following\s+your|I(?:'m| am)\s+a\s+(?:big\s+)?fan|love\s+your\s+work|admire\s+your\s+work)\b/i, 'flattery without a fact'],
+    [/^(?:Hope\s+(?:this|that)\s+(?:message\s+|email\s+)?finds\s+you|Hope\s+you(?:'re|\s+are)\s+well|I\s+hope\s+(?:this|you))\b/i, 'a filler greeting'],
+    [/^(?:Quick question|Just a quick question|Can I pick your brain|Would you be open to|Do you have any (?:openings?|roles?|vacancies?)|Any (?:openings?|roles?|opportunities?))\b/i, 'a vague ask with no reason for this person'],
+    [/^(?:I(?:'m| am)\s+(?:reaching out|getting in touch)|I\s+wanted\s+to\s+reach out|Reaching out)\b/i, 'says only that you are reaching out'],
+    [/^(?:My name is|I am a|I'm a)\b/i, 'introduces the sender instead of the reason this person would answer'],
+  ]
   for (const m of body.matchAll(/^(?:Hi|Hello|Hey)\s+[^,\n]{1,40},\s*(.+)$/gim)) {
     const first = m[1].trim()
     if (/^(?:I|I've|I have)\s+(?:was\s+|went\s+|been\s+)?(?:going|looking|scrolling|went|go|look)\s+(?:through|thru|over)\b/i.test(first)) {
       out.push(`opener says how they were found ("${first.split(/\s+/).slice(0, 7).join(' ')} ..."): open on why they would answer`)
     }
+    for (const [re, why] of generic) {
+      if (re.test(first)) out.push(`generic opener ("${first.split(/\s+/).slice(0, 8).join(' ')} ..."): ${why}; write the first line for this person`)
+    }
     openers.push(first.toLowerCase().replace(/[^a-z' ]/g, '').split(/\s+/).slice(0, 4).join(' '))
+  }
+  if (!openers.length) {
+    const first = text.trim().split(/\n+/)[0]?.trim() ?? ''
+    if (first && !/^(?:Hi|Hello|Hey)\b/i.test(first)) {
+      for (const [re, why] of generic) if (re.test(first)) out.push(`generic opener ("${first.split(/\s+/).slice(0, 8).join(' ')} ..."): ${why}; write the first line for this person`)
+    }
   }
   const seen = new Map()
   for (const o of openers) seen.set(o, (seen.get(o) ?? 0) + 1)
@@ -152,6 +174,9 @@ function selfTest() {
   assert.ok(lint('Pharmacy work. <!-- claims: project/pharmax -->').errors.some((e) => e.includes('history_only')))
   assert.deepEqual(lint('Mobile. <!-- claims: person/contact.phone.type -->', { formAnswers: true }).errors, [])
   assert.ok(lint('Hi Sam, I was going through my connections and saw your work.').errors.some((e) => e.includes('how they were found')))
+  assert.ok(lint('Hi Sam, I came across your profile and would love to connect. We are hiring.').errors.some((e) => e.includes('generic opener')))
+  assert.ok(lint('Hi Sam, Hope this finds you well. Are you hiring?').errors.some((e) => e.includes('generic opener')))
+  assert.ok(lint('Hi Sam,').errors.some((e) => e.includes('generic opener')))
   assert.ok(lint('Hi Sam, are you hiring for the agents team?\n\nHi Jo, are you hiring for the data team?').errors.some((e) => e.includes('open the same way')))
   assert.ok(!lint('Hi Sam, how do you test your review agents?\n\nHi Jo, is Seccl hiring engineers?').errors.some((e) => /opener|open the same/.test(e)))
   assert.ok(lint('A bad turn is broken code someone has to live with, not a poor sentence.').errors.some((e) => e.includes('"a, not b"')))

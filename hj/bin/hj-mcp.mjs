@@ -47,7 +47,7 @@ import { recordFill } from '../lib/fill.mjs'
 import { planRefill } from '../lib/refill.mjs'
 import { siteSet, bankAdd, bankSet, logEntry, recordWrite } from '../lib/write.mjs'
 import { addContact, stageContact, showContacts, dueContacts, hiringManagerRoute, researchContact } from '../lib/contact.mjs'
-import { readWayIns, showWayIn } from '../lib/wayin.mjs'
+import { readWayIns, showWayIn, planWayIn, WAYIN_CHANNELS } from '../lib/wayin.mjs'
 import { recordReview, checkReview } from '../lib/review.mjs'
 import { checkLive, liveChecksDue } from '../lib/surface.mjs'
 import { checkMap, where } from '../lib/repomap.mjs'
@@ -409,6 +409,11 @@ const TOOLS = [
     name: 'way_show',
     description: 'The way in for every sent career job (Plan 034): the job, its track and track agent, the people recorded for it, the plan (who first, the channel, the linted opener with its reason), the next step and its due day, and its bin state. With app_id, one job. Read-only.',
     inputSchema: { type: 'object', properties: { app_id: { type: 'string', description: 'One role, YYYY-MM-DD-company-role' } } },
+  },
+  {
+    name: 'way_plan',
+    description: 'Plan 034: decide and map the way in for a sent career job: who goes first (a contact id linked to the job or company), the channel (connection request with a note, message to a connection, email where one is public, event where they will be), the opener and why, and the next step with its due day. The opener is linted with the voice and opener rules and a generic one is refused. Hax, the track agent or the owner can change the plan by calling it again. Writes campaign/network/way-in/<app_id>.json only.',
+    inputSchema: { type: 'object', required: ['app_id', 'first', 'channel', 'opener', 'why', 'by', 'model'], properties: { app_id: { type: 'string', description: 'The role, YYYY-MM-DD-company-role' }, first: { type: 'string', description: 'The contact id who goes first' }, channel: { type: 'string', enum: [...WAYIN_CHANNELS] }, opener: { type: 'string', description: 'The drafted opener, written for this person, in the person voice' }, why: { type: 'string', description: 'The reason for this way in' }, action: { type: 'string', description: 'The next step in words; default by channel' }, due: { type: 'string', description: 'YYYY-MM-DD the next step is due; default the next working day' }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
   },
   {
     name: 'log_entry',
@@ -1089,6 +1094,7 @@ async function run(name, a = {}) {
     case 'contact_route': if (typeof a.app_id !== 'string' || !a.app_id) fail('app_id is required'); try { return hiringManagerRoute(root, a.app_id) } catch (err) { fail(err.message) } break
     case 'contact_research': try { return researchContact(root, a.id, { what: a.what, url: a.url ?? null, on: a.on ?? null, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'way_show': try { return a.app_id ? { at: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), way: showWayIn(root, a.app_id, { now: new Date() }) } : readWayIns(root, { now: new Date() }) } catch (err) { fail(err.message) } break
+    case 'way_plan': try { return planWayIn(root, a.app_id, { first: a.first, channel: a.channel, opener: a.opener, why: a.why, action: a.action ?? null, due: a.due ?? null, by: a.by, now: new Date(), dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'log_entry': try { return logEntry(root, { title: a.title, agent: a.agent, asked: a.asked, done: a.done ?? [], files: a.files ?? [], check: a.check, undo: a.undo, notDone: a.not_done, replication: a.replication, date: a.date, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'model_usable': return usableView(root, { all: a.all === true, type: a.type ?? null, theme: a.theme ?? null })
     case 'next': return forAgent(nextSteps(root))

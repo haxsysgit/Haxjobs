@@ -162,3 +162,37 @@ test('034 S2: a person carries what they posted or built, with the day and a saf
   assert.equal(p.research[1].url, null)
   assert.doesNotMatch(JSON.stringify(p.research), /sam@acme\.test|07700/)
 })
+
+test('034 S3: a planned company carries who goes first, the channel, the opener, its reason and the next step due day', () => {
+  const wayins = { ways: [{
+    app_id: '2026-11-22-acme-product-engineer', company: 'Acme', role: 'Product Engineer', state: 'open',
+    plan: {
+      first_contact: 'a1', channel: 'connection_request',
+      opener: 'Hi Ann Example, your post on review agents stuck with me.\n\nCould I ask how you measure an answer?',
+      why: 'Ann leads the team the job sits in and wrote about review agents.',
+      next: { action: 'Send the connection request to Ann Example', due: '2026-12-16', owner: false },
+    },
+    people: ['a1'], next: { action: 'Send the connection request to Ann Example', due: '2026-12-16' },
+  }] }
+  const net = shapeNetwork({
+    people: { contacts: [contact('a1', { apps: ['2026-11-22-acme-product-engineer'], stage: 'found' })] },
+    roles, agencies: [], events: [], wayins, today: TODAY,
+  })
+  const acme = shapeCompanies(net, TODAY).find((r) => r.company === 'Acme')
+  assert.equal(acme.way.plan.firstContact, 'a1')
+  assert.equal(acme.way.plan.channelLabel, 'Connection request with a note')
+  assert.match(acme.way.plan.opener, /review agents/)
+  assert.equal(acme.way.plan.openerReason, 'Ann leads the team the job sits in and wrote about review agents.')
+  assert.equal(acme.way.plan.next.action, 'Send the connection request to Ann Example')
+  const s = statusOf(acme, TODAY)
+  assert.equal(s.sub, 'Next step: Send the connection request to Ann Example.')
+  assert.equal(s.due, 'Due 16 Dec, tomorrow.')
+  assert.equal(s.late, false)
+  // The plan's due day puts an owed step in Hax owes a step when it has passed.
+  const late = shapeCompanies(shapeNetwork({
+    people: { contacts: [contact('a1', { apps: ['2026-11-22-acme-product-engineer'], stage: 'found' })] },
+    roles, agencies: [], events: [], wayins, today: '2026-12-17',
+  }), '2026-12-17')
+  assert.equal(late.find((r) => r.company === 'Acme').group, 'due')
+  assert.equal(statusOf(late.find((r) => r.company === 'Acme'), '2026-12-17').late, true)
+})

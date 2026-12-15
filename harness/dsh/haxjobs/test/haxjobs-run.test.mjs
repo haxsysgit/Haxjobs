@@ -55,7 +55,7 @@ test('H2 words: run.js is pure ESM with the H2 API and no em dashes', () => {
 })
 
 test('H2 words: every hj tool offered by hj-mcp has words, and old today is gone', () => {
-  assert.equal(offeredHj.length, 121, 'the offered hj tool count')
+  assert.equal(offeredHj.length, 122, 'the offered hj tool count')
   assert.deepEqual(hjTools().slice().sort(), offeredHj.slice().sort(), 'HJ_WORDS covers exactly the offered tools')
   assert.equal(HJ_WORDS.today, undefined, 'today is no longer offered')
   for (const name of offeredHj) {

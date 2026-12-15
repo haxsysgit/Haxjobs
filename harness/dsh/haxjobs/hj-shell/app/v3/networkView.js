@@ -48,14 +48,17 @@ const WAITING = new Set(['asked', 'requested', 'messaged'])
 function makeRow({ id, appId, company, title, active, closed, agencies, events, today, way = null }) {
   const withDue = active.filter((p) => p.due).sort((a, b) => a.due.localeCompare(b.due))
   const focus = withDue[0] || active[0] || null
+  const planDue = way?.state === 'open' && /^\d{4}-\d{2}-\d{2}$/.test(String(way?.plan?.next?.due ?? '')) ? way.plan.next.due : null
+  const dueList = [withDue[0]?.due, planDue].filter(Boolean).sort()
+  const due = dueList[0] || null
   let group = 'start'
   if (!active.length) group = 'closed'
   else if (active.some((p) => p.stageKey === 'talking')) group = 'talking'
-  else if (withDue[0] && withDue[0].due <= today) group = 'due'
+  else if (due && due <= today) group = 'due'
   else if (active.some((p) => WAITING.has(p.stageKey))) group = 'waiting'
   if (way && way.state === 'binned') group = 'closed'
   else if (!active.length && !closed.length && way) group = 'start'
-  return { id, appId, company, title, active, closed, agencies, events, focus, due: withDue[0]?.due || null, group, way }
+  return { id, appId, company, title, active, closed, agencies, events, focus, due, group, way }
 }
 
 /** One row per company with a job (its people, agencies and events), then one per company whose people serve no job. */
@@ -148,10 +151,13 @@ export function statusOf(row, today) {
   else if (p.stageKey === 'messaged') head = `Hax messaged ${who}${on(['messaged'])}. No reply yet.`
   else if (p.stageKey === 'asked' || p.stageKey === 'requested') head = `Hax asked ${who} to connect${on(['asked', 'requested'])}. No answer yet.`
   else head = `Hax found ${who} and has not reached out yet.`
-  const sub = p.next?.action ? `Next step: ${p.next.action}.` : ''
-  const when = p.due ? dueWords(p.due, today) : ''
-  const due = p.due ? `Due ${day(p.due)}${when ? `, ${when}` : ''}.` : ''
-  return { head, sub, due, late: Boolean(p.due && today && p.due < today) }
+  const planNext = row.way?.plan?.next && typeof row.way.plan.next === 'object' ? row.way.plan.next : null
+  const nextAction = planNext?.action || p.next?.action || ''
+  const nextDue = /^\d{4}-\d{2}-\d{2}$/.test(String(planNext?.due ?? '')) ? planNext.due : p.due
+  const sub = nextAction ? `Next step: ${nextAction}.` : ''
+  const when = nextDue ? dueWords(nextDue, today) : ''
+  const due = nextDue ? `Due ${day(nextDue)}${when ? `, ${when}` : ''}.` : ''
+  return { head, sub, due, late: Boolean(nextDue && today && nextDue < today) }
 }
 
 /** The furthest of the five way-in steps any open contact at the company has reached (0 when none). */

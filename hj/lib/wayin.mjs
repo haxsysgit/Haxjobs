@@ -10,10 +10,11 @@ import { loadProfiles, profileOf, route } from './profile.mjs'
 import { readTracks } from './tracks.mjs'
 import { showContacts } from './contact.mjs'
 import { withLock } from './lock.mjs'
+import { lintOpener } from './lint.mjs'
 
 export const WAYIN_SCHEMA = 'hax.wayin/1'
 export const WAYIN_DIR = 'campaign/network/way-in'
-export const WAYIN_CHANNELS = Object.freeze(['connection_request', 'message', 'email', 'event', 'comment'])
+export const WAYIN_CHANNELS = Object.freeze(['connection_request', 'message', 'email', 'event'])
 
 const DAY = 864e5
 const dayOf = (d) => d.toISOString().slice(0, 10)
@@ -284,6 +285,67 @@ export function restoreWayIn(root, appId, { by = 'owner', now = new Date(), dryR
   return writeRecord(root, rec)
 }
 
+/**
+ * Plan 034 S3: decide and map the way in for one open way-in record. Options: first (contact id), channel
+ * (connection_request, message, email or event), opener (text, linted with the voice and opener rules), why (the
+ * reason for this way in), action (next step, default by channel), due (YYYY-MM-DD, default the next working day),
+ * by, now, dryRun. Hax, the track agent or the owner can change it by calling this again.
+ */
+export function planWayIn(root, appId, { first, channel, opener, why, action = null, due = null, by = 'agent', now = new Date(), dryRun = false } = {}) {
+  const way = showWayIn(root, appId, { now })
+  if (!way) throw new Error(`way plan: ${appId} has no way in (not a sent career job, or not in the timeline)`)
+  if (way.state !== 'open') throw new Error(`way plan: ${appId} is in the bin; bring it back before planning it`)
+  const ch = clean(channel)
+  if (!WAYIN_CHANNELS.includes(ch)) throw new Error(`way plan: channel must be one of ${WAYIN_CHANNELS.join(', ')}`)
+  const reason = String(why ?? '').replace(/\s+/g, ' ').trim()
+  if (!reason) throw new Error('way plan: why is required (the reason for this way in)')
+  if (reason.length > 1200) throw new Error('way plan: why must be at most 1200 characters')
+  const rawOpener = String(opener ?? '').trim()
+  if (!rawOpener) throw new Error('way plan: the opener is required')
+  if (rawOpener.length > 4000) throw new Error('way plan: the opener must be at most 4000 characters')
+  const lint = lintOpener(root, rawOpener)
+  if (!lint.ok) throw new Error(`way plan: the opener did not lint: ${lint.errors.join('; ') || lint.report}`)
+  const contacts = showContacts(root).contacts
+  const contact = contacts.find((c) => c.id === clean(first))
+  if (!contact) throw new Error(`way plan: no contact ${first ?? ''}`)
+  if (!clean(contact.name)) throw new Error(`way plan: ${contact.id} has no named person yet; find one first`)
+  const companyMatch = norm(contact.company) === norm(way.company)
+  const appMatch = Array.isArray(contact.apps) && contact.apps.includes(appId)
+  if (!companyMatch && !appMatch) throw new Error(`way plan: ${contact.name} is not linked to this job or company`)
+  if (ch === 'message' && contact.connected !== true) throw new Error(`way plan: ${contact.name} is not connected, so a message cannot go yet; choose connection_request or email`)
+  if (ch === 'connection_request' && contact.connected === true) throw new Error(`way plan: ${contact.name} is already connected; choose message or email`)
+  const dueDay = due ? clean(due) : dayOf(addWorkingDays(now, 1))
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDay)) throw new Error('way plan: due must be YYYY-MM-DD')
+  const owner = ch === 'email' || ch === 'event'
+  const defaultAction = ch === 'connection_request' ? `Send the connection request to ${contact.name}`
+    : ch === 'message' ? `Send the message to ${contact.name}`
+      : ch === 'email' ? `Send the email to ${contact.name}`
+        : `Meet ${contact.name} at the event`
+  const actionText = clean(action) || defaultAction
+  if (actionText.length > 160) throw new Error('way plan: action must be at most 160 characters')
+  const openerText = rawOpener.replace(/<!--[\s\S]*?-->/g, '').replace(/\r\n/g, '\n').trim()
+  const rec = openWayIn(root, appId, { now, by, dryRun })
+  if (!rec) throw new Error(`way plan: ${appId} has no way in`)
+  const hadPlan = Boolean(rec.plan)
+  const plan = {
+    first_contact: contact.id,
+    channel: ch,
+    opener: openerText,
+    why: reason,
+    next: { action: actionText, due: dueDay, actor: owner ? 'owner' : 'agent', owner },
+    decided_on: dayOf(now),
+    decided_by: by,
+    lint: { ok: true, warnings: lint.warnings ?? [] },
+  }
+  rec.plan = plan
+  rec.people = [...new Set([...(Array.isArray(rec.people) ? rec.people : []), contact.id])]
+  rec.history = [...(Array.isArray(rec.history) ? rec.history : []), { on: dayOf(now), at: noMs(now), by, what: hadPlan ? 'plan changed' : 'planned', detail: `${contact.name} first by ${ch}` }]
+  rec.updated_at = noMs(now)
+  if (dryRun) return { app_id: appId, plan, record: rec, dry_run: true }
+  writeRecord(root, rec)
+  return { app_id: appId, said: `Planned the way in for ${way.company ?? appId}`, plan, way: showWayIn(root, appId, { now }), file: display(root, wayInFile(root, appId)), dry_run: false }
+}
+
 function shapeWay(rec, job, { contacts, now, today }) {
   const base = normaliseRecord(rec, job, { now })
   const plan = base.plan && typeof base.plan === 'object' ? base.plan : null
@@ -378,8 +440,9 @@ export function wayInBrief(way, permissions = null) {
     'Read each person\'s public page in human mode only, at a person\'s pace; stop at any CAPTCHA, security check or warning and tell the owner; never touch a real site in a test run.',
     'Read what each has posted or built so the opener can be about their work.',
     `Record each person with hj contact add (their name, role, company, kind, found-via, why this person, where read, and --app ${way?.app_id ?? '<app_id>'}), then record what they posted or built with hj contact research <contact_id> --what "..." --url <where read>.`,
-    'Say in one short note who goes first and why. Do not send, submit, message, post or apply in this turn: the plan and its linted opener come next.',
-    'Keep to one short turn and list your steps with todo_write.',
+    `Decide the way in and map it with hj way plan ${way?.app_id ?? '<app_id>'} --first <contact_id> --channel connection_request|message|email|event --opener-file <file> --why "<reason>" --due YYYY-MM-DD --model <id>: who goes first, by which channel, the opener drafted for this person from the model and what you read, and the next step with its due day. The lint refuses a generic opener or one that says how you found them.`,
+    'Send LinkedIn connection requests and messages yourself within the caps in campaign/network/network.json (person rule 20), typing in human mode and recording each step with hj contact stage; one follow-up at most, then close. Posts, comments, email and Easy Apply wait for the owner\'s yes.',
+    'List your steps with todo_write and keep them current as you work.',
     permLine,
   ].join('\n')
 }

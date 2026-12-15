@@ -259,7 +259,7 @@ const FILE_OF = {
   assess_override: 'campaign/timeline.jsonl', draft_plan: 'campaign/applications/', draft_company: 'campaign/applications/',
   draft_write: 'campaign/applications/', draft_read: 'campaign/applications/', draft_commit: 'campaign/applications/',
   pack_cv: 'campaign/applications/', pack_tailor: 'campaign/applications/', pack_reword: 'campaign/applications/', pack_commit: 'campaign/timeline.jsonl',
-  foryou_tell: 'campaign/foryou.jsonl',
+  foryou_tell: 'campaign/foryou.jsonl', way_plan: 'campaign/network/way-in/',
   mail_label_create: 'connected Gmail mailbox (labels)', mail_file: 'connected Gmail mailbox (labels)',
   mail_draft: 'connected Gmail mailbox (drafts)', mail_notify: 'campaign/mail/notify.jsonl',
 }
@@ -315,6 +315,7 @@ const UNDO = {
   pack_tailor: 'rewrite the CV again with hj pack tailor', pack_reword: 'run hj pack reword again with the old lines',
   pack_commit: 'a timeline/corrected line by the owner; the send folder stays',
   foryou_tell: 'campaign/foryou.jsonl is append only; tell a correcting update, or dismiss it from For you',
+  way_plan: 'plan the way in again with the earlier plan, or git checkout of the person folder',
   mail_label_create: 'delete the label in Gmail (labels themselves change no message)',
   mail_file: 'mail_file again with the opposite add_labels and remove_labels lists',
   mail_draft: 'the person deletes the draft in Gmail; Hax never sends it',

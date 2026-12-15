@@ -45,6 +45,9 @@ function Company({ row, today }) {
   const status = statusOf(row, today)
   const step = wayStep(row)
   const people = [...row.active, ...row.closed]
+  const plan = row.way?.plan ?? null
+  const firstPerson = plan?.firstContact ? people.find((p) => p.id === plan.firstContact) : null
+  const firstLabel = firstPerson ? (firstPerson.name || firstPerson.role) : ''
   return (
     <article className="ne-detail" aria-label={row.company}>
       <div className="ne-kicker">
@@ -61,6 +64,14 @@ function Company({ row, today }) {
           <div className="jp-bar" aria-hidden="true">{WAY_STEPS.map((s, i) => <span key={s.id} className={i + 1 < step ? 'done' : i + 1 === step ? 'now' : ''} />)}</div>
           <span className="jp-label">Step {step} of {WAY_STEPS.length} · {WAY_STEPS[step - 1].label}</span>
         </div>
+      ) : null}
+      {plan && (plan.opener || plan.why) ? (
+        <section className="ne-sec ne-wayplan" aria-label="The way in">
+          <div className="sec-head"><h3 className="h2">The way in</h3><span className="sec-note">{[firstLabel ? `${firstLabel} first` : '', plan.channelLabel].filter(Boolean).join(' · ')}</span></div>
+          {plan.why ? <p className="ne-sub">Why: {plan.why}</p> : null}
+          {plan.opener ? <blockquote className="ne-opener">{plan.opener}</blockquote> : null}
+          {plan.openerReason && plan.openerReason !== plan.why ? <p className="ne-quiet">Why this opener: {plan.openerReason}</p> : null}
+        </section>
       ) : null}
       <section className="ne-sec" aria-label="People">
         <div className="sec-head"><h3 className="h2">People</h3><span className="sec-note">{people.length} {people.length === 1 ? 'person' : 'people'}</span></div>
