@@ -588,3 +588,34 @@ test('033 S2: the v3 For you ops and their reverses keep every put away, read, d
   assert.throws(() => runOp(root, 'update_read', { id: 'bad\nid' }, W), /id/)
   assert.throws(() => runOp(root, 'need_put_away', { id: '' }, W), /id/)
 })
+
+test('033 S5: a proposed track is a yes/no need in For you, with Agree and Not now carrying the track ops', () => {
+  const root = tempRoot()
+  writePerson(root)
+  writeFileSync(join(root, 'campaign', 'tracks.json'), JSON.stringify({ schema: 'hax.tracks/1', proposals: [
+    { id: 'ai-operations', name: 'AI operations', aim: 'Next', branches: ['AI operations', 'Agent operations'], why: 'Hax proposed it.', proposed_on: '2026-12-14', state: 'proposed' },
+    { id: 'support', name: 'Technical support', aim: 'Paying the way', branches: ['IT support'], proposed_on: '2026-12-14', state: 'declined' },
+  ] }, null, 2))
+  let r = foryou(root, { now: NOW })
+  const need = r.needs.find((n) => n.id === 'track:ai-operations')
+  assert.ok(need, 'the proposed track is a need')
+  assert.deepEqual(Object.keys(need).sort(), NEED_KEYS)
+  assert.equal(need.kind, 'yes')
+  assert.equal(need.kind_label, 'Approve')
+  assert.equal(need.title, 'Agree to the AI operations track?')
+  assert.match(need.say, /start only when you say yes/)
+  assert.match(need.say, /AI operations, Agent operations/)
+  assert.deepEqual(need.answers.map((a) => [a.label, a.op?.name, a.op?.id]), [['Agree', 'track_agree', 'ai-operations'], ['Not now', 'track_decline', 'ai-operations']])
+  assert.deepEqual(need.go, { place: 'team' })
+  assert.equal(r.needs.some((n) => n.id === 'track:support'), false, 'a declined proposal is not a need')
+  // Not now from the need: the need leaves For you; reopen brings it back.
+  runOp(root, 'track_decline', { id: 'ai-operations' }, W)
+  assert.equal(foryou(root, { now: NOW }).needs.some((n) => n.id === 'track:ai-operations'), false)
+  runOp(root, 'track_reopen', { id: 'ai-operations' }, W)
+  assert.equal(foryou(root, { now: NOW }).needs.some((n) => n.id === 'track:ai-operations'), true)
+  // A need can be put away and brought back like any other need.
+  runOp(root, 'need_put_away', { id: 'track:ai-operations' }, W)
+  assert.equal(foryou(root, { now: NOW }).needs.find((n) => n.id === 'track:ai-operations').put_away, true)
+  runOp(root, 'need_bring_back', { id: 'track:ai-operations' }, W)
+  assert.equal(foryou(root, { now: NOW }).needs.find((n) => n.id === 'track:ai-operations').put_away, false)
+})

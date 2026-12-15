@@ -28,6 +28,8 @@ export async function answerForYouNeed(need, answer, { setReply, openPaper } = {
   if (spec && typeof spec === 'object' && typeof spec.name === 'string') {
     const { name, ...rest } = spec
     await runV3Op({ op: name, ...rest })
+    // A track answer changes the track tree too, not only For you; reload it so Track team and You are current.
+    if (String(name).startsWith('track_')) await reloadV3(['tracks'])
     return { ok: true }
   }
   if (typeof spec === 'string' && spec) {

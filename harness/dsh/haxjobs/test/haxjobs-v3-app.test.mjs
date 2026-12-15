@@ -297,6 +297,8 @@ test('033 S5: You has the track tree and permissions rows; Track team proposes t
   assert.match(you, /Not now/)
   assert.match(you, /Bring it back/)
   assert.match(you, /permissions\.json|permissions file/)
+  const fy = src('v3/ForYou.jsx')
+  assert.match(fy, /startsWith\('track_'\)/)
   assert.match(team, /trackAction\(p, 'agree'\)/)
   assert.match(team, /trackAction\(p, 'decline'\)/)
   assert.match(team, /proposal-acts/)

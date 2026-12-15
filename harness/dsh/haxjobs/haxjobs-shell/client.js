@@ -16637,6 +16637,7 @@ async function answerForYouNeed(need, answer2, { setReply, openPaper } = {}) {
   if (spec && typeof spec === "object" && typeof spec.name === "string") {
     const { name, ...rest } = spec;
     await runV3Op({ op: name, ...rest });
+    if (String(name).startsWith("track_")) await reloadV3(["tracks"]);
     return { ok: true };
   }
   if (typeof spec === "string" && spec) {

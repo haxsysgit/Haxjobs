@@ -124,6 +124,8 @@ export function foryouState(root) {
   return { putAway, seen, dismissed, cleared, clearedMs }
 }
 
+import { readTrackProposals } from './tracks.mjs'
+
 const answerOf = (a) => ({
   label: a?.label ?? '',
   reply: a?.reply ?? null,
@@ -286,6 +288,32 @@ function gatherNeeds(root, { now, state }) {
       answers: [{ label: "I've checked it", reply: `I've checked my ${work}.`, primary: true }],
       reply_hint: null,
       go: null,
+    })
+  }
+  // Plan 033 S5: a proposed track is a yes/no need: Agree adds it to the model and starts its track agent; Not now
+  // leaves it out, with the proposal kept for reopen. Agreed, declined and removed tracks are not needs.
+  let trackDoc = []
+  try { trackDoc = readTrackProposals(root).proposals } catch { trackDoc = [] }
+  for (const p of trackDoc) {
+    if (p.state !== 'proposed') continue
+    const branches = Array.isArray(p.branches) && p.branches.length ? ` Branches: ${p.branches.join(', ')}.` : ''
+    raw.push({
+      id: uniqueId(`track:${p.id}`, p.name),
+      kind: 'yes',
+      title: `Agree to the ${p.name} track?`,
+      work: `${p.name} track`,
+      app_id: null,
+      say: `A new track and its track agent start only when you say yes.${branches}`,
+      more: p.why ? `Hax's reason: ${p.why}` : null,
+      meanwhile: 'Not now leaves it out; you can reopen it later from your tracks.',
+      due: null,
+      when: null,
+      answers: [
+        { label: 'Agree', reply: `Agree to the ${p.name} track.`, primary: true, op: { name: 'track_agree', id: p.id } },
+        { label: 'Not now', reply: 'Not now.', op: { name: 'track_decline', id: p.id } },
+      ],
+      reply_hint: null,
+      go: { place: 'team' },
     })
   }
   // Email accounts that need the person to sign in again.
