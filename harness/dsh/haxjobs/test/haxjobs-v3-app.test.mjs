@@ -458,3 +458,9 @@ test('033 interface: the phone tab bar tracks A job and Under the desk, and the 
   assert.match(src('entry.jsx'), /openYou: \(\) => \{ setYouTab\('model'\); select\('hj-you'\) \}/)
   assert.match(src('v3/ForYou.jsx'), /if \(dest\.key === 'hj-you'\) setYouTab\('model'\)/)
 })
+
+test('033 interface: Hax\'s header follows the app theme choice, not a separately changing DSH theme', () => {
+  const header = src('HaxHeader.jsx')
+  assert.match(header, /const state = useV3\(\)/)
+  assert.match(header, /data-theme=\{state\.theme \|\| theme\}/)
+})

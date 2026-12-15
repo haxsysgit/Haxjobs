@@ -69,7 +69,7 @@ export function HaxHeader({ theme, select = null, startNew = null }) {
   }
 
   return (
-    <div className="hj3 hax-shell" data-theme={theme}>
+    <div className="hj3 hax-shell" data-theme={state.theme || theme}>
       <style>{CSS_V3 + CSS_HEADER + CSS_MOBILE}</style>
       <header className="hax-head" aria-label="Hax">
         <div className="hax-head-id">
