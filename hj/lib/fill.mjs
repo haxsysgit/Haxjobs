@@ -1,14 +1,14 @@
 // A fill record (Plan 008 slice 2): one fill.json per role, in the role's application folder,
 // so a form filled before a restart comes back in one step instead of a rebuild.
 //
-// It records what went into a form and nothing else: no browser, no submit, no ledger line,
+// It records what went into a form and nothing else: no browser, no submit, no timeline line,
 // nothing in logs/. Personal values stay in the application folder, where SEND.md already
 // keeps them. A role the owner has sent is refused: a fill record is for a form still open.
 import { existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs'
 import { withLock } from './lock.mjs'
 import { join } from 'node:path'
 import { display, paths } from './root.mjs'
-import { readLedger } from './ledger.mjs'
+import { readTimeline, effective } from './timeline.mjs'
 
 export const FILL_SCHEMA = 'hax.fill/1'
 const APP_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -22,7 +22,7 @@ const isText = (v) => typeof v === 'string' && v.trim() !== ''
 // squeezed: a newline in a textarea answer is part of what was filled.
 const clean = (v) => String(v).replace(CLAIM_TAG, '').replace(/[ \t]{2,}/g, ' ').trim()
 
-/** The latest ledger event for a role: ties go to the later line, as hj ledger status does. */
+/** The latest timeline event for a role: ties go to the later line, as hj timeline status does. */
 function latestEvent(events, appId) {
   let last = null
   for (const e of events) {
@@ -100,7 +100,7 @@ export function recordFill(root, { appId, url, pageTitle = null, site = null, sk
   const folder = join(person.applications, app)
   if (!existsSync(folder)) throw new Error(`fill record: no folder for ${app} in the applications folder; a fill record lives with its role`)
 
-  const { events } = readLedger(person.ledger)
+  const events = effective(readTimeline(person.timeline).events)
   const latest = latestEvent(events, app)
   if (latest?.event === 'application/submitted') {
     throw new Error(`fill record: ${app} was already submitted on ${latest.ts.slice(0, 10)}; a fill record is for a form still open`)
@@ -122,7 +122,7 @@ export function recordFill(root, { appId, url, pageTitle = null, site = null, sk
     skill: isText(skill) ? skill.trim() : null,
     skill_version: isText(skillVersion) ? skillVersion.trim() : null,
     filled_at: now.toISOString().replace(/\.\d{3}Z$/, 'Z'),
-    ledger_event: latest,
+    timeline_event: latest,
     fields: cleanFields,
   }
 

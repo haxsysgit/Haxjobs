@@ -8,12 +8,14 @@ import { readFileSync, existsSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { join, dirname } from 'node:path'
+import { homedir } from 'node:os'
 import { fileURLToPath } from 'node:url'
-import { TOOLS } from '../lib/tools.mjs'
+import { TOOLS, HAXJOBS_TOOLS } from '../lib/tools.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REF = JSON.parse(readFileSync(join(HERE, 'reference-tools.json'), 'utf8')).tools
-const INSTALLED = 'C:/Users/example/hax-tools/node_modules/chrome-devtools-mcp/build/src/bin/chrome-devtools-mcp.js'
+// The lasting tools folder in the home folder, on any OS (2026-11-18).
+const INSTALLED = join(homedir(), 'hax-tools', 'node_modules', 'chrome-devtools-mcp', 'build', 'src', 'bin', 'chrome-devtools-mcp.js')
 // The flags the Hax bundle mounts it with (harness/dsh/hax/cordis.patch.yml), which decide the list.
 const FLAGS = ['--headless=false', '--isolated', '--usageStatistics=false', '--performanceCrux=false', '--categoryPerformance=false', '--categoryNetwork=false', '--categoryEmulation=false', '--categoryMemory=false']
 
@@ -23,7 +25,8 @@ const shape = (tools) => Object.fromEntries(tools.map((t) => [t.name, {
 }]))
 
 function compare(ours, theirs, label) {
-  assert.deepEqual(Object.keys(ours).sort(), Object.keys(theirs).sort(), `tool names drifted from ${label}`)
+  // Plan 012.6: HaxJobs adds exactly the tools in HAXJOBS_TOOLS; every other name matches chrome-devtools-mcp.
+  assert.deepEqual(Object.keys(ours).filter((n) => !HAXJOBS_TOOLS.includes(n)).sort(), Object.keys(theirs).sort(), `tool names drifted from ${label}`)
   for (const [name, t] of Object.entries(theirs)) {
     assert.deepEqual(ours[name].required, t.required, `${name}: required arguments drifted from ${label}`)
     for (const [arg, type] of Object.entries(t.properties)) {

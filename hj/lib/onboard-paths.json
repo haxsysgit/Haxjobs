@@ -1,0 +1,769 @@
+{
+  "schema": "haxjobs.onboarding.paths/1",
+  "about": "The first question's paths, the questions each one adds, the lines of work Hax offers, and the doors a person may hold (Plan 016). The page and Hax both read this file through hj onboard view --json, so no question text lives in the page.",
+  "screens": [
+    "hello",
+    "path",
+    "name",
+    "where",
+    "rtw",
+    "path-questions",
+    "done",
+    "want",
+    "when",
+    "doors",
+    "understood",
+    "may",
+    "deck"
+  ],
+  "questions": [
+    {
+      "key": "name",
+      "screen": "name",
+      "kind": "text",
+      "question": "What should I call you?",
+      "placeholder": "First name",
+      "required": true
+    },
+    {
+      "key": "email",
+      "screen": "name",
+      "kind": "email",
+      "question": "Where can I email you?",
+      "placeholder": "Email",
+      "optional_note": "For forms and your account. Nothing is sent to it in setup."
+    },
+    {
+      "key": "place",
+      "screen": "where",
+      "kind": "text",
+      "question": "Where are you?",
+      "placeholder": "Town or postcode area, like Barking",
+      "required": true
+    },
+    {
+      "key": "travel",
+      "screen": "where",
+      "kind": "choice",
+      "question": "How far will you travel?",
+      "options": [
+        {
+          "id": "30-minutes",
+          "name": "30 minutes"
+        },
+        {
+          "id": "1-hour",
+          "name": "1 hour"
+        },
+        {
+          "id": "anywhere-in-london",
+          "name": "Anywhere in London"
+        },
+        {
+          "id": "remote-only",
+          "name": "Remote only"
+        }
+      ],
+      "required": true
+    },
+    {
+      "key": "rtw",
+      "screen": "rtw",
+      "kind": "choice",
+      "question": "Can you work in the UK without sponsorship?",
+      "why": "I ask because employers can only take some people on. It decides which roles I show you.",
+      "options": [
+        {
+          "id": "yes",
+          "name": "Yes"
+        },
+        {
+          "id": "limits",
+          "name": "Yes, with limits",
+          "note": "For example student term-time hours"
+        },
+        {
+          "id": "no",
+          "name": "No, I need sponsorship"
+        }
+      ],
+      "required": true
+    },
+    {
+      "key": "want",
+      "screen": "want",
+      "kind": "lines",
+      "question": "What kind of work should I look for?",
+      "why": "Pick any. I've marked the ones your answers point to.",
+      "required": true
+    },
+    {
+      "key": "when",
+      "screen": "when",
+      "kind": "choice",
+      "question": "When can you work?",
+      "options": [
+        {
+          "id": "full-time",
+          "name": "Full time"
+        },
+        {
+          "id": "part-time",
+          "name": "Part time"
+        },
+        {
+          "id": "around-studies",
+          "name": "Around my studies"
+        },
+        {
+          "id": "shifts",
+          "name": "Shifts"
+        }
+      ],
+      "required": true
+    },
+    {
+      "key": "start",
+      "screen": "when",
+      "kind": "choice",
+      "question": "When could you start?",
+      "options": [
+        {
+          "id": "now",
+          "name": "Now"
+        },
+        {
+          "id": "few-weeks",
+          "name": "In a few weeks"
+        },
+        {
+          "id": "after-exams",
+          "name": "After my exams"
+        }
+      ]
+    },
+    {
+      "key": "doors",
+      "screen": "doors",
+      "kind": "multi",
+      "question": "Anything that opens doors?",
+      "why": "Optional. Some jobs need one of these.",
+      "options_from": "doors"
+    },
+    {
+      "key": "never",
+      "screen": "doors",
+      "kind": "text",
+      "question": "Anything I should never apply for?",
+      "placeholder": "For example night shifts, or sales",
+      "optional_note": "Optional."
+    },
+    {
+      "key": "understood",
+      "screen": "understood",
+      "kind": "confirm",
+      "question": "Here's what I understood.",
+      "required": true
+    },
+    {
+      "key": "may",
+      "screen": "may",
+      "kind": "confirm",
+      "question": "I'll ask before I do anything.",
+      "required": true
+    },
+    {
+      "key": "cv",
+      "screen": "done",
+      "kind": "text",
+      "question": "Upload your CV, or use your LinkedIn",
+      "optional_note": "A CV is quickest. I read it while we carry on."
+    },
+    {
+      "key": "linkedin",
+      "screen": "done",
+      "kind": "text",
+      "question": "Paste your LinkedIn link",
+      "optional_note": "Optional: a CV is quicker to read."
+    },
+    {
+      "key": "last_role",
+      "screen": "done",
+      "kind": "text",
+      "question": "Your last job, school or project",
+      "placeholder": "For example Barista at Costa"
+    },
+    {
+      "key": "did_what",
+      "screen": "done",
+      "kind": "text",
+      "question": "What did you do there?",
+      "placeholder": "What you did, in your own words"
+    },
+    {
+      "key": "proud_of",
+      "screen": "done",
+      "kind": "text",
+      "question": "Anything you are proud of?",
+      "optional": true,
+      "optional_note": "Optional."
+    }
+  ],
+  "paths": [
+    {
+      "id": "school",
+      "title": "At school or college",
+      "note": "Weekend work, apprenticeships",
+      "first": [
+        "customer-service",
+        "kitchen",
+        "events"
+      ],
+      "questions": [
+        {
+          "key": "age18",
+          "question": "Are you 18 yet?",
+          "kind": "choice",
+          "options": [
+            {
+              "id": "yes",
+              "name": "Yes"
+            },
+            {
+              "id": "no",
+              "name": "Not yet"
+            }
+          ]
+        },
+        {
+          "key": "finish",
+          "question": "When do you finish?",
+          "kind": "choice",
+          "options": [
+            {
+              "id": "this-summer",
+              "name": "This summer"
+            },
+            {
+              "id": "next-year",
+              "name": "Next year"
+            },
+            {
+              "id": "later",
+              "name": "Later"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "uni",
+      "title": "At university",
+      "note": "Part-time work, internships, graduate schemes",
+      "first": [
+        "analysis",
+        "support"
+      ],
+      "questions": [
+        {
+          "key": "year",
+          "question": "Which year are you in?",
+          "kind": "choice",
+          "options": [
+            {
+              "id": "first",
+              "name": "First"
+            },
+            {
+              "id": "second",
+              "name": "Second"
+            },
+            {
+              "id": "penultimate",
+              "name": "Penultimate"
+            },
+            {
+              "id": "final",
+              "name": "Final"
+            },
+            {
+              "id": "masters",
+              "name": "Masters"
+            }
+          ]
+        },
+        {
+          "key": "international",
+          "question": "Are you an international student?",
+          "kind": "choice",
+          "options": [
+            {
+              "id": "no",
+              "name": "No"
+            },
+            {
+              "id": "yes",
+              "name": "Yes"
+            }
+          ]
+        },
+        {
+          "key": "visa_until",
+          "question": "When does your visa end?",
+          "kind": "date",
+          "optional": true,
+          "when": {
+            "key": "international",
+            "equals": [
+              "yes"
+            ]
+          },
+          "optional_note": "Kept private: it goes only into form fields that ask for it."
+        }
+      ]
+    },
+    {
+      "id": "grad",
+      "title": "Just finished studying",
+      "note": "Graduate schemes and first jobs",
+      "first": [
+        "analysis",
+        "software",
+        "support"
+      ],
+      "questions": [
+        {
+          "key": "finished",
+          "question": "When did you finish?",
+          "kind": "choice",
+          "options": [
+            {
+              "id": "this-year",
+              "name": "This year"
+            },
+            {
+              "id": "last-year",
+              "name": "Last year"
+            },
+            {
+              "id": "earlier",
+              "name": "Earlier"
+            }
+          ]
+        },
+        {
+          "key": "money_now",
+          "question": "Do you need money coming in now?",
+          "kind": "choice",
+          "options": [
+            {
+              "id": "soon",
+              "name": "Yes, soon"
+            },
+            {
+              "id": "can-wait",
+              "name": "I can wait"
+            }
+          ]
+        },
+        {
+          "key": "visa_until",
+          "question": "If you are international, when does your visa end?",
+          "kind": "date",
+          "optional": true,
+          "optional_note": "Kept private: it goes only into form fields that ask for it."
+        }
+      ]
+    },
+    {
+      "id": "better",
+      "title": "Working, want something better",
+      "note": "Better roles in your line",
+      "first": [],
+      "questions": [
+        {
+          "key": "notice",
+          "question": "What is your notice period?",
+          "kind": "choice",
+          "options": [
+            {
+              "id": "none",
+              "name": "None"
+            },
+            {
+              "id": "one-week",
+              "name": "1 week"
+            },
+            {
+              "id": "one-month",
+              "name": "1 month"
+            },
+            {
+              "id": "longer",
+              "name": "Longer"
+            }
+          ]
+        },
+        {
+          "key": "private",
+          "question": "Keep this private from your employer?",
+          "kind": "choice",
+          "options": [
+            {
+              "id": "yes",
+              "name": "Yes"
+            },
+            {
+              "id": "no",
+              "name": "No need"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "change",
+      "title": "Changing career",
+      "note": "Roles that use what transfers",
+      "first": [
+        "analysis",
+        "support"
+      ],
+      "questions": [
+        {
+          "key": "towards",
+          "question": "Have you done anything towards it?",
+          "kind": "choice",
+          "options": [
+            {
+              "id": "course",
+              "name": "A course"
+            },
+            {
+              "id": "project",
+              "name": "A project"
+            },
+            {
+              "id": "not-yet",
+              "name": "Not yet"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "now",
+      "title": "Out of work, need a job soon",
+      "note": "Roles that hire quickly",
+      "first": [
+        "customer-service",
+        "cleaning",
+        "kitchen",
+        "warehouse"
+      ],
+      "questions": [
+        {
+          "key": "soon",
+          "question": "How soon do you need to start?",
+          "kind": "choice",
+          "options": [
+            {
+              "id": "this-week",
+              "name": "This week"
+            },
+            {
+              "id": "this-month",
+              "name": "This month"
+            },
+            {
+              "id": "no-rush",
+              "name": "No rush"
+            }
+          ]
+        },
+        {
+          "key": "jobcentre",
+          "question": "Should Hax keep a list of applications for the Jobcentre?",
+          "kind": "choice",
+          "options": [
+            {
+              "id": "yes",
+              "name": "Yes please"
+            },
+            {
+              "id": "no",
+              "name": "No thanks"
+            }
+          ],
+          "optional_note": "Optional."
+        }
+      ]
+    },
+    {
+      "id": "back",
+      "title": "Coming back after a break",
+      "note": "Returner and flexible roles",
+      "first": [
+        "customer-service",
+        "support"
+      ],
+      "questions": [
+        {
+          "key": "gap",
+          "question": "How should Hax word the break?",
+          "kind": "choice",
+          "options": [
+            {
+              "id": "caring",
+              "name": "Caring for family"
+            },
+            {
+              "id": "health",
+              "name": "Health"
+            },
+            {
+              "id": "travel",
+              "name": "Travel"
+            },
+            {
+              "id": "rather-not",
+              "name": "Rather not say"
+            }
+          ]
+        },
+        {
+          "key": "care_hours",
+          "question": "Hours around care?",
+          "kind": "choice",
+          "options": [
+            {
+              "id": "school-hours",
+              "name": "School hours"
+            },
+            {
+              "id": "part-time",
+              "name": "Part time"
+            },
+            {
+              "id": "any",
+              "name": "Any"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "lines": [
+    {
+      "id": "customer-service",
+      "name": "Customer service",
+      "note": "Serving and helping people",
+      "kind": "hands_on",
+      "covers": [
+        "Customer Service Assistant",
+        "Retail Assistant",
+        "Sales Assistant",
+        "Call Centre Advisor",
+        "Receptionist"
+      ]
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen and food",
+      "note": "Food, drink and the people who serve it",
+      "kind": "hands_on",
+      "covers": [
+        "Kitchen Porter",
+        "Commis Chef",
+        "Catering Assistant",
+        "Barista",
+        "Food Service Assistant"
+      ]
+    },
+    {
+      "id": "warehouse",
+      "name": "Warehouse and driving",
+      "note": "Picking, packing and getting things there",
+      "kind": "hands_on",
+      "covers": [
+        "Warehouse Operative",
+        "Picker Packer",
+        "Delivery Driver",
+        "Forklift Operative"
+      ]
+    },
+    {
+      "id": "cleaning",
+      "name": "Cleaning and facilities",
+      "note": "Keeping places clean and running",
+      "kind": "hands_on",
+      "covers": [
+        "Cleaner",
+        "Facilities Assistant",
+        "Housekeeper",
+        "Security Officer"
+      ]
+    },
+    {
+      "id": "care",
+      "name": "Care and support",
+      "note": "Looking after people day to day",
+      "kind": "hands_on",
+      "covers": [
+        "Care Assistant",
+        "Support Worker",
+        "Teaching Assistant",
+        "Healthcare Assistant"
+      ]
+    },
+    {
+      "id": "events",
+      "name": "Events and hospitality",
+      "note": "Events, venues and crowds",
+      "kind": "hands_on",
+      "covers": [
+        "Event Assistant",
+        "Steward",
+        "Hospitality Assistant",
+        "Bar Staff"
+      ]
+    },
+    {
+      "id": "admin",
+      "name": "Office and admin",
+      "note": "Keeping an office and its paperwork going",
+      "kind": "office",
+      "covers": [
+        "Administrator",
+        "Data Entry Assistant",
+        "Personal Assistant",
+        "Office Assistant"
+      ]
+    },
+    {
+      "id": "analysis",
+      "name": "Data and analysis",
+      "note": "Numbers, reports and what they say",
+      "kind": "office",
+      "covers": [
+        "Data Analyst",
+        "Junior Analyst",
+        "Reporting Analyst",
+        "BI Assistant"
+      ]
+    },
+    {
+      "id": "support",
+      "name": "IT and tech support",
+      "note": "Helping people with their computers",
+      "kind": "office",
+      "covers": [
+        "IT Support Technician",
+        "Service Desk Analyst",
+        "Application Support Analyst",
+        "Technical Support Engineer"
+      ]
+    },
+    {
+      "id": "software",
+      "name": "Software and AI",
+      "note": "Building software, including with AI",
+      "kind": "office",
+      "covers": [
+        "Junior Software Engineer",
+        "AI Engineer",
+        "Data Engineer",
+        "QA Engineer"
+      ]
+    }
+  ],
+  "doors": [
+    {
+      "id": "driving-licence",
+      "name": "Driving licence"
+    },
+    {
+      "id": "food-hygiene",
+      "name": "Food hygiene"
+    },
+    {
+      "id": "sia-licence",
+      "name": "SIA licence"
+    },
+    {
+      "id": "cscs-card",
+      "name": "CSCS card"
+    },
+    {
+      "id": "another-language",
+      "name": "Another language"
+    }
+  ],
+  "copy": {
+    "hello": {
+      "title": "Hi, I'm Hax.",
+      "lead": "I find jobs that fit you, check them, and get them ready to send. A few questions, then I start your search.",
+      "cta": "Let's start",
+      "cv_link": "I have a CV"
+    },
+    "path": {
+      "title": "Which sounds most like you right now?"
+    },
+    "name": {
+      "title": "What should I call you?",
+      "email_note": "For forms and your account. Nothing is sent to it in setup."
+    },
+    "where": {
+      "title": "Where are you",
+      "travel": "How far will you travel?"
+    },
+    "done": {
+      "title": "What have you done so far?",
+      "why": "A CV is quickest. I will read it while we carry on.",
+      "upload": "Upload my CV",
+      "upload_note": "PDF or Word",
+      "linkedin": "Use my LinkedIn",
+      "linkedin_note": "Paste the link",
+      "none": "I don't have one",
+      "none_note": "Three quick questions instead",
+      "three_title": "No problem. Three quick ones.",
+      "reading": "Reading your CV...",
+      "read": "Got it. Hax is reading your CV."
+    },
+    "want": {
+      "title": "What kind of work should I look for?",
+      "why": "Pick any. I have marked the ones your answers point to.",
+      "help": "Help me decide"
+    },
+    "when": {
+      "title": "When can you work?",
+      "start": "When could you start?"
+    },
+    "doors": {
+      "title": "Anything that opens doors?",
+      "why": "Optional. Some jobs need one of these.",
+      "never": "Anything I should never apply for?"
+    },
+    "understood": {
+      "title": "Here's what I understood.",
+      "cta": "That's right"
+    },
+    "may": {
+      "title": "I'll ask before I do anything.",
+      "lead": "I won't send or apply for anything without your yes. You can let me do more later, on your profile.",
+      "cta": "Finish setup",
+      "rows": [
+        "Apply for roles",
+        "Message people",
+        "Chase employers"
+      ],
+      "note": "Ask me first"
+    },
+    "deck": {
+      "title": "Your first three.",
+      "lead": "Swipe right to go ahead, left for not now, down if it is never your kind of thing.",
+      "done": "That's me set up.",
+      "done_lead": "I will keep looking and tell you when something needs you."
+    }
+  }
+}

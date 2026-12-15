@@ -1,70 +1,34 @@
 ---
 name: site-indeed-apply
-description: Fill an Indeed Apply form in the owner's signed-in Chrome, step by step, up to "Review your application", the safe way. Use when a role is applied for through Indeed and the owner has asked for the form. Never submits without the owner's yes.
-metadata:
-  site: uk.indeed.com
-  platform: indeed
-  kind: job_board
-  process: apply
-  bot_sensitivity: high
-  version: 2
-  proven:
-    - date: 2026-11-01
-      app_id: 2026-11-01-rwa-ai-product-engineer
-      outcome: filled by Claude to Review; submitted by the owner
+description: Apply through Indeed Apply where site_fill fills at a human pace; this is the judgement around the adapter. Use when a role's apply is on Indeed.
+adapter: hj/sites/indeed.mjs
 ---
 
-# Indeed: apply
+# Indeed Apply: what the adapter leaves to you
 
-## Before the browser
+Call `site_fill` with the role's `app_id` and your answers. It fills the form and the screeners at the site's pace, never
+uploads the CV, follows Next to Review and stops there. This is for when it stops.
 
-- The owner is signed in to Indeed in their Chrome. The built-in browser blocks Indeed's sign-in pop-up;
-  use Claude in Chrome.
-- One Indeed tab only. A second tab met a Cloudflare check (MetaMindz, 2026-11-01).
+## When the adapter stops
 
-## Procedure
+- `owner_presses`: Review reached; the owner uploads the CV and presses Submit. Name the CV file in the handover.
+- `sign_in`: a password-only page; the person signs in, then call `site_fill` again. Never type a password.
+- `question`: answer from the model, the pack and the bank; only a fact only the person holds, or a binding declaration,
+  goes to them. Record it with `bank_add`, then call again.
+- `unknown_page`: read it, use the rules, keep going, and tell the owner.
+- `mismatch`: read the field and the page; fix or ask; never submit through it.
+- `declaration`: a credit or fraud check, a scheme or licence eligibility, a contract or a fee. Stop and ask.
+- `upload`: not Hax's on Indeed; the owner uploads the role's CV.
 
-1. Open the posting link, read it once, then click **Apply now**. Indeed Apply opens in steps.
-2. **Contact:** name and email come prefilled from the account. Phone: leave it unless the owner says.
-3. **CV:** Indeed preselects a stored CV. The stored one (`Sam_Okafor_TCS_CV.pdf`, 31 Aug) names a
-   removed employer: always replace it with the role's `send/Sam_Okafor_CV.pdf`, then check the
-   parsed text Indeed shows matches the tailored CV.
-4. **Screeners:** look each up with `hj answer`. Seen: authorised to work in the UK (Yes, question/right-to-work), highest
-   education (Bachelor's), commute or relocate to a London area (Yes).
-5. **Supporting documents / cover letter:** only if the form asks. The box can be prefilled with unrelated
-   text: clear it (ctrl+a, Delete), then type the cover letter as plain paragraphs.
-6. Stop at **Review your application**. Leave the job-alert toggle off.
-7. Submit only on the owner's yes for that role.
+## What this site never allows
 
-**Record the fill.** As soon as the review page appears, record what went in with
-`node hj/bin/hj.mjs fill record <app_id> --url "<apply url>" --title "<page title>" --site <site>
---skill site-indeed-apply --skill-version <v> --field "<label>=<value>" ...` (or MCP `fill_record`), one
-`--field` per field filled. That record is what `hj refill` brings back after a restart, so a
-restart costs one step instead of retyping the form; a value missing from it stays blank and is
-named rather than guessed. Never record a field you did not fill.
-Say how each field was answered (owner, 2026-11-05: the bank must show whether an answer was typed or picked
-from the form's options): pass the fields as objects (MCP `fill_record` `fields`, or `--fields-file` with a JSON
-list) with `kind` (text, choice, yes_no, checkbox, number, file ...), every `options` the form offered for a
-choice, `bank` (the entry `answer` named) and `by` (agent, or owner when the owner gave the answer); `given_as`
-(typed, picked, ticked, uploaded, left_blank) is worked out when left out. After the fill, or after "sent",
-run `hj bank seen <app_id>` (MCP `bank_seen`) to write them into the bank and add any question it names as
-unknown.
+- A password, a CAPTCHA or a security check worked around (AGENTS.md, Sending: signed-in sites).
+- An upload, or the stored CV accepted: the old stored CV is the wrong CV; the owner attaches the tailored one.
+- Submit, the job-alert toggle, a save or a message on the owner's account.
+- An equality answer other than "prefer not to say" unless the person said otherwise (rules 9).
 
+## What a strange page means
 
-## Stop signs
-
-- Any CAPTCHA or check: touch nothing; hand it to the owner, wait, carry on after.
-- A sign-in prompt: the owner signs in.
-
-## Pitfalls
-
-- The owner's Indeed profile shows an old pay preference; the owner updates it (bank platform notes).
-- Recruiter roles (T4) on Indeed often come with a recruiter message afterwards; check the inbox.
-
-## Safety
-
-- Human pace: a few seconds between steps; no page scripts; one tab.
-
-## Verification
-
-- At Review, read the page text and compare each answer with `SEND.md`.
+- Screeners prefilled by Indeed are guesses; answer from the bank and the model, not the prefilled number.
+- The review page's job-alert toggle stays off; read every answer back against `SEND.md` before handing over.
+- A check page stops the day for that site and goes to the owner; a check is not a form.

@@ -1,0 +1,30 @@
+{
+  "id": "person/contact",
+  "values": {
+    "email": "ada@example.test",
+    "phone": {
+      "number": "7700 900123",
+      "country_code": "+44",
+      "type": "mobile"
+    },
+    "postal_address": {
+      "line1": "1 Example Street",
+      "line2": null,
+      "city": "Testtown",
+      "postcode": "TE1 1ST",
+      "country": "United Kingdom"
+    },
+    "city": "Testtown",
+    "links": {
+      "github": "https://github.com/ada-example"
+    }
+  },
+  "meta": {
+    "default": {
+      "source": "source/owner-2027-01-01",
+      "status": "user_reported",
+      "usage": "usable"
+    }
+  },
+  "history": []
+}

@@ -1,0 +1,9 @@
+{
+  "name": "haxjobs-lab-playwright",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Playwright and its MCP server, pinned and local for lab runs: public pages, the app's own screens, screenshots and console checks. Never a signed-in or high-sensitivity site.",
+  "dependencies": {
+    "@playwright/mcp": "0.0.87"
+  }
+}

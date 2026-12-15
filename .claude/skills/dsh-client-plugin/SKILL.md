@@ -28,22 +28,23 @@ the host logs nothing, and the UI only says "Failed to load plugins".
 
 ## Verify before claiming done
 
-    cd ~/HJharness/haxjobs && npm run verify
+For the HaxJobs bundle (the `haxjobs-build` skill has the rest):
 
-`npm test` covers the host tools and the client contract tests; `verify:client` boots
-the profile in headless Chrome and fails on the banner. Both are required.
+    node --test "harness/dsh/haxjobs/test/*.test.mjs"
+    node harness/dsh/haxjobs/haxjobs-shell/build.mjs --check
 
-This boots the profile on a spare port, loads it in headless Chrome over CDP, and
-fails on the "Failed to load plugins" banner. Never report a client plugin as
-working from the host log alone.
+Then open the profile in a browser (HaxjobsDev: launch entry `haxjobs-dev`, port 3182) and read the console. The
+contract tests load the client in a VM; only a real page proves there is no "Failed to load plugins" banner. Never
+report a client plugin as working from the host log alone.
 
 ## Diagnosing a failed entry
 
-1. Run the verifier first; it prints the banner text.
+1. Open the page and read the banner text and the console.
 2. For the exception, re-run the same page and capture the browser console. The
    ad-hoc recipe is in the repo history: headless Chrome with
    `--remote-debugging-port`, connect over WebSocket, enable `Runtime`, reload,
    read `Runtime.consoleAPICalled`.
 3. Read the exact API shape from an installed package rather than guessing:
-   `~/.local/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-client-ui-*/lib/client.js`.
-   Shipped bundles are the contract examples.
+   the packages inside `/opt/DSH NEXT/resources/app.asar/node_modules/@deepseek-ai/`, read with Electron's Node
+   (`ELECTRON_RUN_AS_NODE=1 "/opt/DSH NEXT/dsh-desktop-next" script.cjs`; `lab/REPLICATION.md`). Shipped bundles are the
+   contract examples.

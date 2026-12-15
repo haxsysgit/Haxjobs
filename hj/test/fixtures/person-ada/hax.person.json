@@ -20,7 +20,7 @@
     "cv_dir": "campaign/cv",
     "cv_style": "campaign/cv/cv-style.html",
     "applications": "campaign/applications",
-    "ledger": "campaign/ledger.jsonl",
+    "timeline": "campaign/timeline.jsonl",
     "watch_inbox": "campaign/watch/inbox"
   }
 }

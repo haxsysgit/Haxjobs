@@ -1,0 +1,45 @@
+{
+  "name": "@local/dsh-haxjobs-shell",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "HaxJobs' window: its places as DSH sidebar rows and main panels, the column's occupants, over the campaign's reads (Plans 017a S5, 017b, 032).",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "app",
+    "build.mjs",
+    "package.json"
+  ],
+  "dsh": {
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-api-workspace-controller",
+        "@deepseek-ai/dsh-client-ui-workspace",
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-client-ui-theme",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  },
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "framer-motion": "11.18.2"
+  },
+  "dependencies": {
+    "react-router-dom": "6.30.6"
+  }
+}

@@ -4,6 +4,15 @@
   "private": true,
   "type": "module",
   "description": "HaxJobs campaign tools (Plan 005): the mechanical steps every agent calls the same way.",
-  "bin": { "hj": "bin/hj.mjs" },
-  "scripts": { "test": "node --test test/*.test.mjs" }
+  "bin": {
+    "hj": "bin/hj.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "google-auth-library": "11.4.0",
+    "imapflow": "2.10.0",
+    "mailparser": "3.14.1"
+  }
 }

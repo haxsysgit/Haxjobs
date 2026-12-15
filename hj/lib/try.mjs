@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { readLedger } from './ledger.mjs'
+import { readTimeline } from './timeline.mjs'
 import { pdfPages } from './pack.mjs'
 import { paths } from './root.mjs'
 
@@ -24,9 +24,9 @@ export function isPeak(d, prices) {
 const norm = (u) => String(u ?? '').split(/[?#]/)[0].replace(/\/+$/, '').toLowerCase()
 export const cleanUrl = (u) => String(u).split(/[?#]/)[0]
 
-/** The app_id of a role already in the ledger with this posting URL, or null. */
+/** The app_id of a role already in the timeline with this posting URL, or null. */
 export function findRole(root, url) {
-  const { events } = readLedger(paths(root).ledger)
+  const { events } = readTimeline(paths(root).timeline)
   return events.find((e) => e.url && norm(e.url) === norm(url))?.app_id ?? null
 }
 
@@ -61,10 +61,10 @@ function lines(path) {
   return existsSync(path) ? readFileSync(path, 'utf8').split('\n').filter((l) => l.trim()) : []
 }
 
-/** What the run did in the copy: new ledger lines, the send folder, and the story. */
+/** What the run did in the copy: new timeline lines, the send folder, and the story. */
 export function summarise(ws, baseline, story) {
   const person = paths(ws)
-  const added = lines(person.ledger).slice(baseline).map((l) => { try { return JSON.parse(l) } catch { return {} } })
+  const added = lines(person.timeline).slice(baseline).map((l) => { try { return JSON.parse(l) } catch { return {} } })
   const scored = added.filter((e) => e.event === 'role/scored').at(-1)
   const app = scored?.app_id ?? added.at(-1)?.app_id ?? null
   const send = app ? join(person.applications, app, 'send') : null
@@ -74,7 +74,7 @@ export function summarise(ws, baseline, story) {
     app_id: app, company: scored?.company ?? null, role: scored?.role ?? null,
     verdict: scored?.verdict ?? null, score: scored?.score ?? null,
     staged: added.some((e) => e.event === 'application/staged'),
-    ledger_lines_added: added.length, send_files: files,
+    timeline_lines_added: added.length, send_files: files,
     pdf_pages: pdf ? pdfPages(readFileSync(join(send, pdf))) : null,
     ...parseStory(existsSync(story) ? readFileSync(story, 'utf8') : ''),
   }
@@ -144,6 +144,9 @@ export function haxOverridePatch(ws, root) {
     cwd: ${fwd(ws)}
     toolCallTimeoutMs: 180000
     failOnStartupError: true
+- insert:
+    - id: haxjobs-context
+      name: file://${fwd(join(root, 'harness', 'dsh', 'haxjobs', 'haxjobs-context', 'index.js'))}
 `
 }
 
@@ -180,7 +183,7 @@ export async function tryRun(root, url, opts = {}) {
   try {
     say(`hj try ${id}: a throwaway copy of the campaign in ${fwd(base)}${hide ? `, with ${hide} hidden so DeepSeek starts fresh` : ''}.`)
     await (opts.maker ?? defaultMaker(root))(ws, hide)
-    const baseline = lines(paths(ws).ledger).length
+    const baseline = lines(paths(ws).timeline).length
     const exit = await (opts.runner ?? defaultRunner(root))({ ws, brief, name: id, id, now, runs, hax, haxOverride, haxBundle })
     res = { ok: true, id, url: cleanUrl(url), hidden: hide, hax, dsh_exit: exit ?? null, ...summarise(ws, baseline, join(runs, `${id}.story.txt`)) }
     let narration = null

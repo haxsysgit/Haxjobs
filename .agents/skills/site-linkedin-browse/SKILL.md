@@ -1,50 +1,29 @@
 ---
 name: site-linkedin-browse
-description: Find and read jobs on LinkedIn in the owner's signed-in Chrome at a human pace, read-only. Use when searching LinkedIn Jobs, reading a LinkedIn posting, or looking up an employer there. Never applies, saves, messages, connects or follows.
-metadata:
-  site: www.linkedin.com/jobs
-  platform: linkedin
-  kind: job_board
-  process: browse
-  bot_sensitivity: high
-  version: 1
-  proven:
-    - date: 2026-11-04
-      run: supervised DeepSeek read (Plan 006, test6b), 5 postings with 6-second pauses, 0 checks
+description: Read LinkedIn jobs at a human pace, read-only; this is the judgement around the human-mode tools. Use when searching LinkedIn Jobs or reading a posting.
 ---
 
-# LinkedIn: browse like a person
+# LinkedIn browse: read, never touch
 
-The owner allowed read-only job discovery in their signed-in browser at a human pace (owner,
-2026-11-02). Messages, connection requests, posts, profile edits and Easy Apply submissions each need the
-owner's yes.
+Read job searches, postings and company pages in human mode. Fit and save through the normal tools; never apply, save,
+message, connect or follow from here.
 
-## Procedure
+## When the run stops
 
-1. Claude in Chrome, one new tab. Search by URL:
-   `https://www.linkedin.com/jobs/search/?keywords=AI%20Engineer&location=London` (proven 2026-11-04).
-   LinkedIn's standard filters `&f_TPR=r86400` (last 24 hours), `&f_E=2` (entry level) and `&f_WT=2,3`
-   (remote, hybrid) are not yet tried here.
-2. Read the results list with `get_page_text`. Note "Promoted" and "Easy Apply" labels; never click them.
-3. Before each posting, wait about 6 seconds. Click the job title in the list; it opens in the right-hand
-   pane. Read the pane in full.
-4. Note: title, company, location, workplace type, pay if shown, key requirements, right-to-work wording,
-   applicant count and age, and whether the poster is the employer or an agency.
-5. Five to ten postings a session. Close the tab.
+- A CAPTCHA, security check or warning (AGENTS.md, Sending: signed-in sites): stop for the day and tell the owner;
+  never solve or get round it.
+- The pace block or caps refuse an action: wait until they say, or stop; do not hurry.
+- A posting gone or changed: keep what was read, flag it, and tell the owner.
+- A page that will not load in human mode: report it; do not switch to another route.
 
-## Stop signs
+## What this site never allows
 
-- "Let's do a quick security check", a CAPTCHA or any check: touch nothing, tell the owner in one line,
-  wait, carry on once cleared.
-- A sign-in prompt: stop.
+- An Easy Apply, a save, a message, a connection or a follow on the owner's account.
+- A password, a check solved, or a page script beyond what human mode permits.
+- A reading pace faster than the site's: one action at a time, the gaps the site asks for.
 
-## Pitfalls
+## What a strange page means
 
-- Pop-ups: read around them; use only a plain Close button if one blocks the page.
-- The same role appears as the employer's post and as agency reposts; keep the employer's.
-- Applicant counts climb fast; note the time read.
-
-## Safety
-
-- Read only: never click Apply, Easy Apply, Save, Dismiss, Message, Connect, Follow or Set alert; never
-  type into the page.
+- A sign-in wall: stop and tell the owner; the reads need their signed-in Chrome.
+- A "people also viewed" or cookie wall: read it as part of the page, not a new target.
+- A search that changes its own filters: report the URL and filters; do not fight it.

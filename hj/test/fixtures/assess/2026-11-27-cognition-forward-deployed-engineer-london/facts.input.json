@@ -1,0 +1,94 @@
+{
+ "employer": {
+  "name": "Cognition",
+  "domain": "cognition.com",
+  "board": "ashby:cognition"
+ },
+ "title": "Forward Deployed Engineer - London",
+ "duties": [
+  {
+   "text": "Own all technical aspects of the customer lifecycle—from deployment through activation, making sure our customers are successful using Devin",
+   "type": "support"
+  },
+  {
+   "text": "Work closely with customers to understand their technical challenges and identify the best use cases for Devin to be a productive contributor",
+   "type": "support"
+  },
+  {
+   "text": "Build deep relationships with our customers' engineering teams to ensure smooth product integration and adoption, activating top users and driving product utilization",
+   "type": "support"
+  },
+  {
+   "text": "Build! Always listen to customer feedback, have a bias towards implementing requested features yourself, and advocate for the customers' needs with the rest of the team",
+   "type": "build"
+  },
+  {
+   "text": "Be the customer oracle! Exercise your product instincts to help set the roadmap",
+   "type": "decide"
+  }
+ ],
+ "requirements": [
+  {
+   "text": "Strong engineering foundation from a rigorous technical environment"
+  },
+  {
+   "text": "Demonstrated track record of exceptional performance in whatever you've pursued, whether academic, athletic, professional, or entrepreneurial"
+  },
+  {
+   "text": "Self-directed by default. You don't need a manager to tell you what to do next or how to prioritize."
+  },
+  {
+   "text": "Strong communication skills. You can hold your own with senior engineers and executives alike."
+  },
+  {
+   "text": "Willingness to travel 25–50%"
+  },
+  {
+   "text": "On-site in the London office 5 days a week"
+  }
+ ],
+ "entry_bar": {
+  "quote": "Strong engineering foundation from a rigorous technical environment",
+  "value": "low"
+ },
+ "pay": {
+  "quote": null,
+  "source": null
+ },
+ "hours": {
+  "quote": null
+ },
+ "schedule": {
+  "quote": null,
+  "shifts": [],
+  "rota": false
+ },
+ "contract": {
+  "quote": "Employment type: FullTime",
+  "value": "permanent"
+ },
+ "workplace": {
+  "quote": "Workplace: OnSite",
+  "value": "on-site",
+  "site": "office"
+ },
+ "place": {
+  "quote": "Location: London",
+  "city": "London"
+ },
+ "travel_away": {
+  "quote": "Willingness to travel 25–50%",
+  "value": "required"
+ },
+ "terms_quote": null,
+ "contact_quote": null,
+ "process": {
+  "quote": null,
+  "unpaid_task_hours": null
+ },
+ "reviews": {
+  "source": null,
+  "quote": null,
+  "count_quote": null
+ }
+}

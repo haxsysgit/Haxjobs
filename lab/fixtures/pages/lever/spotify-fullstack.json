@@ -1,0 +1,128 @@
+{
+  "url": "https://jobs.lever.co/spotify/ac7b1bb0-2300-47a4-8d9d-f80e9392bd19/apply",
+  "title": "Spotify - Fullstack Engineer - Backstage",
+  "root": {
+    "ref": "root",
+    "role": "RootWebArea",
+    "name": "Spotify - Fullstack Engineer - Backstage",
+    "props": {
+      "url": "https://jobs.lever.co/spotify/ac7b1bb0-2300-47a4-8d9d-f80e9392bd19/apply"
+    },
+    "children": [
+      {
+        "ref": "h1",
+        "role": "heading",
+        "name": "Spotify - Fullstack Engineer - Backstage",
+        "props": {
+          "level": 1
+        }
+      },
+      {
+        "ref": "f0",
+        "role": "combobox",
+        "name": "Are you interested in working out of any of the following office locations?",
+        "props": {}
+      },
+      {
+        "ref": "f1",
+        "role": "button",
+        "name": "Resume/CV",
+        "props": {
+          "file": true
+        }
+      },
+      {
+        "ref": "f2",
+        "role": "textbox",
+        "name": "Full name",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f3",
+        "role": "textbox",
+        "name": "Email",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f4",
+        "role": "textbox",
+        "name": "Phone",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f5",
+        "role": "combobox",
+        "name": "Current location",
+        "props": {}
+      },
+      {
+        "ref": "f6",
+        "role": "textbox",
+        "name": "Current company",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f7",
+        "role": "textbox",
+        "name": "LinkedIn URL",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f8",
+        "role": "textbox",
+        "name": "GitHub URL",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f9",
+        "role": "combobox",
+        "name": "Have you ever been previously employed by Spotify?",
+        "props": {}
+      },
+      {
+        "ref": "f10",
+        "role": "combobox",
+        "name": "What is your location? (demographic survey)",
+        "props": {}
+      },
+      {
+        "ref": "f11",
+        "role": "combobox",
+        "name": "What best describes your gender?",
+        "props": {}
+      },
+      {
+        "ref": "f12",
+        "role": "combobox",
+        "name": "What best describes your ethnicity?",
+        "props": {}
+      },
+      {
+        "ref": "f13",
+        "role": "checkbox",
+        "name": "Spotify has my consent to contact me about future job opportunities.",
+        "props": {
+          "checked": false
+        }
+      },
+      {
+        "ref": "submit",
+        "role": "button",
+        "name": "Submit",
+        "props": {}
+      }
+    ]
+  }
+}

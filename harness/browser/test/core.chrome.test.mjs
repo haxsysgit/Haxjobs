@@ -145,6 +145,64 @@ test('upload_file puts a campaign file in the file input; a file outside is refu
   assert.match(r.text, /outside the folders uploads may come from/)
 })
 
+test('upload_file reaches a hidden file input far from its link when the page has only one; two are refused', async (t) => {
+  // Plan 013.5 K, first piece (2026-11-27): Mitie's full application form has an "Upload CV" link and a hidden file
+  // input elsewhere on the page, more than six levels away, so the upload failed with "no file input at or near".
+  if (needsChrome(t)) return
+  const deep = (inner, n) => (n ? `<div>${deep(inner, n - 1)}</div>` : inner)
+  const far = (inputs) => `<!doctype html><title>Far upload</title><main>${deep('<a href="#" id=up>Upload CV</a>', 8)}</main>${inputs}`
+  writeFileSync(join(work, 'far.html'), far('<form><input type=file id=hidden style="display:none"></form>'))
+  writeFileSync(join(work, 'far2.html'), far('<input type=file id=a style="display:none"><input type=file id=b style="display:none">'))
+  await call('navigate_page', { pageId: page, type: 'url', url: pathToFileURL(join(work, 'far.html')).href, leaveForm: true })
+  let s = (await call('take_snapshot', { pageId: page })).text
+  let r = await call('upload_file', { pageId: page, uid: uidOf(s, 'Upload CV', 'link'), filePaths: [cv] })
+  assert.equal(r.isError, false, r.text)
+  assert.equal(await value(page, 'document.getElementById("hidden").files[0].name'), 'cv.pdf')
+  await call('navigate_page', { pageId: page, type: 'url', url: pathToFileURL(join(work, 'far2.html')).href, leaveForm: true })
+  s = (await call('take_snapshot', { pageId: page })).text
+  r = await call('upload_file', { pageId: page, uid: uidOf(s, 'Upload CV', 'link'), filePaths: [cv] })
+  assert.equal(r.isError, true)
+  assert.match(r.text, /2 file inputs on the page/)
+  await call('navigate_page', { pageId: page, type: 'url', url: FORM, leaveForm: true })
+})
+
+test('upload_file catches the file chooser a link opens with an input that exists only during the click', async (t) => {
+  // Plan 013.5 K (2026-11-27): Mitie's "Upload CV" link makes a file input, clicks it and removes it, so no input is
+  // ever on the page for upload_file to find. The chooser the click opens is caught instead, and never shown.
+  if (needsChrome(t)) return
+  writeFileSync(join(work, 'chooser.html'), `<!doctype html><title>Chooser</title><p id=got>none</p>
+<a href="#" id=up onclick="event.preventDefault(); const i = document.createElement('input'); i.type = 'file';
+i.onchange = () => { document.getElementById('got').textContent = i.files[0].name }; document.body.appendChild(i); i.click(); i.remove()">Upload CV</a>`)
+  await call('navigate_page', { pageId: page, type: 'url', url: pathToFileURL(join(work, 'chooser.html')).href, leaveForm: true })
+  const s = (await call('take_snapshot', { pageId: page })).text
+  const r = await call('upload_file', { pageId: page, uid: uidOf(s, 'Upload CV', 'link'), filePaths: [cv] })
+  assert.equal(r.isError, false, r.text)
+  assert.equal(await value(page, 'document.getElementById("got").textContent'), 'cv.pdf')
+  await call('navigate_page', { pageId: page, type: 'url', url: FORM, leaveForm: true })
+})
+
+test('upload_file with drop drops the file on a drop box, as a person drags a file onto it', async (t) => {
+  // 2026-11-27: Mitie's CV box takes a file dropped anywhere on it and posts it itself; its Upload CV button (AjaxUpload
+  // 3.1) defeated the input, the far input and the chooser catch. Its "Drop files here" line is hidden until a drag, so
+  // the drop is aimed at something visible inside the box: the file already there. A real drop needs no input.
+  if (needsChrome(t)) return
+  writeFileSync(join(work, 'drop.html'), `<!doctype html><title>Drop</title><p id=got>none</p>
+<div id=box style="width:300px;height:120px;border:1px dashed"><div>Uploaded Files</div><a href="#">old-cv.pdf</a></div>
+<script>const box = document.getElementById('box')
+box.addEventListener('dragover', (e) => e.preventDefault())
+box.addEventListener('drop', (e) => { e.preventDefault(); document.getElementById('got').textContent = [...e.dataTransfer.files].map((f) => f.name + ':' + f.size).join(',') })</script>`)
+  try {
+    await call('navigate_page', { pageId: page, type: 'url', url: pathToFileURL(join(work, 'drop.html')).href, leaveForm: true })
+    const s = (await call('take_snapshot', { pageId: page })).text
+    const r = await call('upload_file', { pageId: page, uid: uidOf(s, 'old-cv.pdf', 'link'), filePaths: [cv], drop: true })
+    assert.equal(r.isError, false, r.text)
+    assert.match(r.text, /Dropped 1 file/)
+    assert.equal(await value(page, 'document.getElementById("got").textContent'), 'cv.pdf:13')
+  } finally {
+    await call('navigate_page', { pageId: page, type: 'url', url: FORM, leaveForm: true })
+  }
+})
+
 test('a click that opens a dialog comes back at once; the dialog is dismissed, never accepted', async (t) => {
   if (needsChrome(t)) return
   const s = (await call('take_snapshot', { pageId: page })).text
@@ -196,6 +254,71 @@ test('type_text sends a key down and up for every character, and never presses E
   await core.evaluate(page, { fn: '() => { document.getElementById("keys").remove(); return true }' })
 })
 
+// Plan 012.5 S3 (proof 2): in human mode a page sees a person's input. Keys come one at a time, each held, with
+// gaps in the owner's range (from 150 ms, the odd pause up to a second), capitals with Shift; the pointer travels
+// several steps to a point inside the element, not its exact centre, and every event is trusted.
+test('human mode: typing has uneven gaps from 150 ms, and the pointer travels a path to a varied point', async (t) => {
+  if (needsChrome(t)) return
+  await core.evaluate(page, { fn: `() => { window.__h = []; const i = document.createElement('input'); i.id = 'hum'; i.style = 'position:absolute;left:200px;top:300px;width:240px;height:40px';
+    for (const ty of ['keydown', 'keyup', 'pointermove', 'pointerdown', 'click']) document.addEventListener(ty, (e) => window.__h.push({ ty, t: e.timeStamp, k: e.key, x: e.clientX, y: e.clientY, tr: e.isTrusted }), true);
+    document.body.append(i); return true }` })
+  const box = await value(page, 'JSON.stringify(document.getElementById("hum").getBoundingClientRect())').then(JSON.parse)
+  const { root } = await chrome.browser.send(page, 'DOM.getDocument', { depth: 0 })
+  const { nodeId } = await chrome.browser.send(page, 'DOM.querySelector', { nodeId: root.nodeId, selector: '#hum' })
+  const { node } = await chrome.browser.send(page, 'DOM.describeNode', { nodeId })
+  const fast = { typing: { gap_ms: [150, 380], pause_ms: [450, 1000], pause_chance: 0.12, hold_ms: [40, 110] }, pointer: { move_ms: [200, 300] } }
+  await core.click(page, node.backendNodeId, { human: fast })
+  await core.typeText(page, 'Hi Jane', undefined, { human: fast })
+  const h = await value(page, 'window.__h')
+  assert.equal(await value(page, 'document.getElementById("hum").value'), 'Hi Jane')
+  assert.ok(h.every((e) => e.tr), 'every event the page saw is trusted')
+  const down = h.findIndex((e) => e.ty === 'pointerdown')
+  const moves = h.slice(0, down).filter((e) => e.ty === 'pointermove')
+  assert.ok(moves.length >= 8, `${moves.length} pointer moves before the press`)
+  const press = h[down]
+  assert.ok(press.x > box.left && press.x < box.right && press.y > box.top && press.y < box.bottom, 'the press lands inside the element')
+  const keys = h.filter((e) => e.ty === 'keydown' && e.k !== 'Shift').map((e) => e.t)
+  const gaps = keys.slice(1).map((t, i) => t - keys[i])
+  assert.equal(keys.length, 7)
+  assert.ok(gaps.every((g) => g >= 150), `gaps ${gaps.map(Math.round).join(', ')} ms`)
+  assert.ok(new Set(gaps.map((g) => Math.round(g / 10))).size > 2, 'the gaps are uneven')
+  assert.ok(h.some((e) => e.ty === 'keydown' && e.k === 'Shift'), 'a capital is typed with Shift')
+  await core.evaluate(page, { fn: '() => { document.getElementById("hum").remove(); return true }' })
+})
+
+// Plan 012.5, live Indeed run (2026-11-17): with smooth scrolling the page kept moving after the wheel step and the
+// press landed on the next card down. The pointer now aims once the element has stopped, and re-aims if it moved.
+test('human mode: on a smooth-scrolling list the click lands on the card asked for', async (t) => {
+  if (needsChrome(t)) return
+  // The page eases each wheel step over 400 ms itself, as smooth scrolling does in a real window (headless Chrome
+  // jumps at once, which hid the bug).
+  await core.evaluate(page, { fn: `() => { window.__picked = null;
+    window.__ease = (e) => { e.preventDefault(); const from = scrollY, by = e.deltaY, t0 = performance.now();
+      const step = (t) => { const k = Math.min(1, (t - t0) / 400); window.scrollTo(0, from + by * k); if (k < 1) requestAnimationFrame(step) }; requestAnimationFrame(step) };
+    addEventListener('wheel', window.__ease, { passive: false });
+    const list = document.createElement('div'); list.id = 'cards';
+    for (let i = 0; i < 40; i++) { const b = document.createElement('button'); b.textContent = 'Card ' + i; b.style = 'display:block;width:300px;height:70px;margin:4px';
+      b.onclick = () => { window.__picked = i }; list.append(b) }
+    document.body.append(list); window.scrollTo({ top: 0, behavior: 'instant' }); return true }` })
+  const { root } = await chrome.browser.send(page, 'DOM.getDocument', { depth: 0 })
+  const { nodeId } = await chrome.browser.send(page, 'DOM.querySelector', { nodeId: root.nodeId, selector: '#cards button:nth-child(31)' })
+  const { node } = await chrome.browser.send(page, 'DOM.describeNode', { nodeId })
+  await core.click(page, node.backendNodeId, { human: { pointer: { move_ms: [150, 250] } } })
+  assert.equal(await value(page, 'window.__picked'), 30)
+  await core.evaluate(page, { fn: '() => { document.getElementById("cards").remove(); removeEventListener("wheel", window.__ease); return true }' })
+})
+
+// Plan 012.5 (owner, 2026-11-17: "less scripts, i didnt say no scripts"): a quiet read runs in a world of its own. It
+// reads the page's DOM; the page's own globals are not visible to it, and nothing it sets is visible to the page.
+test('human mode: a quiet read sees the DOM, and the page sees nothing of it', async (t) => {
+  if (needsChrome(t)) return
+  await core.evaluate(page, { fn: '() => { window.__pageSecret = "page"; return true }' })
+  const r = await core.evaluate(page, { fn: '() => { window.__readerMark = 1; return { title: document.title, h1: document.querySelector("h1")?.textContent, pageGlobal: typeof window.__pageSecret } }', isolated: true })
+  assert.equal(r.value.pageGlobal, 'undefined', 'the page globals are not shared')
+  assert.ok(r.value.title)
+  assert.equal(await value(page, 'typeof window.__readerMark'), 'undefined', 'the page cannot see what the read set')
+})
+
 // Plan 009 slice 8 (PolyAI rematch, 2026-11-14): two fills took 5.1 and 3.9 s with Chrome behind another
 // window, after the click fix. The helper log said only "fill 5071 ms". Each slow browser call is now kept, so
 // the log names the call that held a command up.
@@ -227,7 +350,15 @@ test('a tab outside the group is never listed or touched; another group is not o
 
 test('navigate, back, a new page in the same group, and close one', async (t) => {
   if (needsChrome(t)) return
+  // 2026-11-29: a filled Elm AI form left for the owner was lost when the same tab went on to BJAK. A page
+  // holding a filled form is not left unless the call says so; the next form opens with new_page.
+  // As React does (Gem, 2026-11-29), the typed value is mirrored into defaultValue: still a filled form.
+  await value(page, "(['name', 'why'].forEach((id) => { const e = document.getElementById(id); e.value = 'typed'; e.defaultValue = 'typed' }), true)")
   let r = await call('navigate_page', { pageId: page, type: 'url', url: NEXT })
+  assert.equal(r.isError, true, r.text)
+  assert.match(r.text, /holds a filled form \(\d+ fields\).*new_page.*leaveForm/s)
+  assert.match(await value(page, 'location.href'), /form\.html/, 'the form is still there')
+  r = await call('navigate_page', { pageId: page, type: 'url', url: NEXT, leaveForm: true })
   assert.equal(r.isError, false, r.text)
   assert.match(r.text, /next\.html/)
   r = await call('navigate_page', { pageId: page, type: 'back' })
@@ -243,16 +374,27 @@ test('navigate, back, a new page in the same group, and close one', async (t) =>
   assert.equal((await core.pages()).length, 1)
 })
 
-test('after midnight a new tab goes into the new day\'s group', async (t) => {
+// 2026-11-19, the hang: a tab opened behind another was frozen by Chrome, so a script that waited on a page
+// timer never finished, the call never came back, and every later call queued behind it for an hour.
+const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(`no answer within ${ms} ms`)), ms))])
+
+test('a script that waits on a timer finishes on a page Chrome has frozen', async (t) => {
   if (needsChrome(t)) return
-  const tomorrow = new Date(Date.now() + 86400e3)
-  const later = createCore({ browser: chrome.browser, now: () => tomorrow })
-  const { pageId } = await later.newPage({ url: NEXT })
-  const titles = [...chrome.groups.values()].map((g) => g.title)
-  assert.ok(titles.includes(dayTitle(new Date())))
-  assert.ok(titles.includes(dayTitle(tomorrow)))
-  assert.equal(chrome.groups.get(chrome.tabs.get(pageId).groupId).title, dayTitle(tomorrow))
-  await later.detachAll()
+  const own = createCore({ browser: chrome.browser, scriptLimitMs: 3000 })
+  const { pageId } = await own.newPage({ url: NEXT })
+  await chrome.browser.send(pageId, 'Page.setWebLifecycleState', { state: 'frozen' })
+  const r = await within(own.evaluate(pageId, { fn: 'async () => { await new Promise((r) => setTimeout(r, 200)); return "timer fired" }' }), 8000)
+  assert.equal(r.value, 'timer fired')
+  await own.detachAll()
+})
+
+test('a script that never finishes is ended at the time limit, with the reason, and the next call runs', async (t) => {
+  if (needsChrome(t)) return
+  const own = createCore({ browser: chrome.browser, scriptLimitMs: 1500 })
+  const { pageId } = await own.newPage({ url: NEXT })
+  await assert.rejects(within(own.evaluate(pageId, { fn: '() => new Promise(() => {})' }), 8000), /did not finish within 2 seconds/)
+  assert.equal((await within(own.evaluate(pageId, { fn: '() => document.title' }), 8000)).value, 'Next page')
+  await own.detachAll()
 })
 
 test('Cancel on Chrome\'s debugging bar is a Stop; detachAll lets go of every tab', async (t) => {
@@ -269,4 +411,65 @@ test('Cancel on Chrome\'s debugging bar is a Stop; detachAll lets go of every ta
   await core.detachAll()
   assert.equal(core.attached.size, 0)
   assert.equal(chrome.tabs.get(page).sessionId, null)
+})
+
+// 2026-11-29 (owner): "the date is 30/11/26 ... the tab group of today is still open 29/11/26, dsh uses it ...
+// instead of closing the tab group and opening it ... the rule for the tab group only exist in prose". Only the
+// day's own group is the agent's; on a new day the old day's group is closed the first time the agent acts.
+test('on a new day the old day\'s group is closed, and only the new day\'s tabs are listed or touched', async (t) => {
+  if (needsChrome(t)) return
+  core.startSession('today')
+  await core.navigate(page, { type: 'url', url: NEXT, leaveForm: true }) // the shared page still holds an earlier test's typing
+  const { pageId: old } = await core.newPage({ url: NEXT })
+  const tomorrow = new Date(Date.now() + 86400e3)
+  const later = createCore({ browser: chrome.browser, now: () => tomorrow })
+  assert.deepEqual(await later.pages(), [], 'yesterday\'s tabs are not listed')
+  assert.equal(chrome.tabs.has(old), false, 'and they are closed')
+  assert.equal(chrome.tabs.has(page), false)
+  const { pageId } = await later.newPage({ url: NEXT })
+  const titles = [...chrome.groups.values()].filter((g) => [...chrome.tabs.values()].some((x) => chrome.groups.get(x.groupId) === g)).map((g) => g.title).filter((x) => x.startsWith('Hax: '))
+  assert.deepEqual(titles, [dayTitle(tomorrow)])
+  assert.deepEqual((await later.pages()).map((p) => p.pageId), [pageId])
+  await later.detachAll()
+})
+
+test('on a new day a tab holding a filled form moves into the new day\'s group instead of closing', async (t) => {
+  if (needsChrome(t)) return
+  const day1 = new Date(Date.now() + 2 * 86400e3), day2 = new Date(Date.now() + 3 * 86400e3)
+  const first = createCore({ browser: chrome.browser, now: () => day1 })
+  const { pageId: form } = await first.newPage({ url: FORM })
+  const { pageId: plain } = await first.newPage({ url: NEXT })
+  await first.evaluate(form, { fn: "() => { document.getElementById('name').value = 'Sam'; document.getElementById('email').value = 'a@b.test' }" })
+  await first.detachAll()
+  const second = createCore({ browser: chrome.browser, now: () => day2 })
+  const listed = (await second.pages()).map((p) => p.pageId)
+  assert.deepEqual(listed, [form], 'the filled form is kept and listed')
+  assert.equal(chrome.groups.get(chrome.tabs.get(form).groupId).title, dayTitle(day2))
+  assert.equal(chrome.tabs.has(plain), false, 'the empty tab is closed')
+  assert.equal((await second.evaluate(form, { fn: "() => document.getElementById('name').value" })).value, 'Sam', 'with what was typed')
+  await second.detachAll()
+})
+
+// 2026-12-07 (owner, of the summit entry left open after its Submit): "make the extension close submitted form tabs".
+test('a filled form whose page says it was submitted closes on a new day and can be left without leaveForm', async (t) => {
+  if (needsChrome(t)) return
+  const day1 = new Date(Date.now() + 4 * 86400e3), day2 = new Date(Date.now() + 5 * 86400e3)
+  const first = createCore({ browser: chrome.browser, now: () => day1 })
+  const { pageId: sent } = await first.newPage({ url: FORM })
+  const { pageId: draft } = await first.newPage({ url: FORM })
+  const fill = "() => { document.getElementById('name').value = 'Sam'; document.getElementById('email').value = 'a@b.test' }"
+  await first.evaluate(sent, { fn: fill })
+  await first.evaluate(draft, { fn: fill })
+  // An instruction about pressing Submit is not a sending; a status line saying Submitted is.
+  await first.evaluate(draft, { fn: "() => { document.body.append(Object.assign(document.createElement('p'), { textContent: 'Nothing is sent for review until you press Submit application.' })) }" })
+  await first.evaluate(sent, { fn: "() => { document.body.prepend(Object.assign(document.createElement('p'), { textContent: 'Submitted' })) }" })
+  await first.detachAll()
+  const second = createCore({ browser: chrome.browser, now: () => day2 })
+  const listed = (await second.pages()).map((p) => p.pageId).filter((id) => id === sent || id === draft) // an earlier test's form rides along
+  assert.deepEqual(listed, [draft], 'the unsent form is kept')
+  assert.equal(chrome.tabs.has(sent), false, 'the submitted one is closed')
+  await second.evaluate(draft, { fn: "() => { document.body.append(Object.assign(document.createElement('h1'), { textContent: 'Thank you for applying' })) }" })
+  await second.navigate(draft, { type: 'url', url: NEXT })
+  assert.match((await second.evaluate(draft, { fn: '() => location.href' })).value, /next\.html/, 'a sent form is left without leaveForm')
+  await second.detachAll()
 })

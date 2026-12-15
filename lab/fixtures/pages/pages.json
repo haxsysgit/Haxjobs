@@ -1,0 +1,64 @@
+{
+  "pages": [
+    {
+      "match": "jobs.ashbyhq.com/juro/*/application",
+      "file": "ashby/juro-ai-engineer.json"
+    },
+    {
+      "match": "jobs.ashbyhq.com/juro/*",
+      "file": "ashby/juro-browse.json"
+    },
+    {
+      "match": "jobs.ocs.com/vacancies/*/*",
+      "file": "eploy/ocs-cleaner-dagenham.json"
+    },
+    {
+      "match": "jobs.ashbyhq.com/lendable/*/application",
+      "file": "ashby/lendable-strategy-analyst.json"
+    },
+    {
+      "match": "careers.bidvestnoonan.com/vacancies/complete-form.aspx",
+      "file": "eploy/bidvest-register-form.json"
+    },
+    {
+      "match": "jobs.ocs.com/registration.aspx",
+      "file": "eploy/registration.json"
+    },
+    {
+      "match": "careers.mitie.com/jobs/vacancy/*/*/description",
+      "file": "mitie/cleaner-107831.json"
+    },
+    {
+      "match": "job-boards.eu.greenhouse.io/wirelesslogic/jobs/*",
+      "file": "greenhouse/wireless-logic-l1.json"
+    },
+    {
+      "match": "jobs.workable.com/view/*",
+      "file": "workable/stalis-graduate.json"
+    },
+    {
+      "match": "wlt.wd3.myworkdayjobs.com/*",
+      "file": "workday/williams-lea-operator.json"
+    },
+    {
+      "match": "jobs.lever.co/*",
+      "file": "lever/spotify-fullstack.json"
+    },
+    {
+      "match": "jobs.smartrecruiters.com/*",
+      "file": "smartrecruiters/version1-business-analyst.json"
+    },
+    {
+      "match": "uk.indeed.com/jobs",
+      "file": "indeed/muji-form.json"
+    },
+    {
+      "match": "www.linkedin.com/jobs",
+      "file": "linkedin/easy-apply-form.json"
+    },
+    {
+      "match": "smartapply.indeed.com/beta/indeedapply/form/review",
+      "file": "indeed/muji-review.json"
+    }
+  ]
+}

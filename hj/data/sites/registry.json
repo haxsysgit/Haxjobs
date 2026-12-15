@@ -1,0 +1,1479 @@
+{
+  "about": "What kind of site each careers system or job site is, how to watch it for new roles, how an application goes in, and which skill to load. Kept by hand; classify a new site with the site-classify skill and add it here.",
+  "updated": "2026-11-23",
+  "kinds": {
+    "ats": "A careers system many employers use; one skill serves every employer on it",
+    "company_careers": "An employer's own careers page; read it to find the careers system behind it",
+    "job_board": "A site listing many employers' roles, often with its own apply flow and an account",
+    "agency": "A recruitment agency; roles are for unnamed clients (treatment T4)",
+    "job_list": "A list of roles kept by someone else (for example a GitHub README); points to the employers' own forms",
+    "graduate_portal": "A scheme's own application portal with an account and staged tests"
+  },
+  "trust": {
+    "ats": "by_construction",
+    "company_careers": "by_construction",
+    "graduate_portal": "by_construction",
+    "agency": "check_first",
+    "job_board": "never_alone",
+    "job_list": "never_alone"
+  },
+  "trust_levels": {
+    "by_construction": "Only the employer can post here, so a role is real once the employer is",
+    "check_first": "Checked before use: Companies House and its own website (hj source check)",
+    "never_alone": "Never trusted alone: each role is traced to the employer before assess"
+  },
+  "sites": [
+    {
+      "platform": "ashby",
+      "kind": "ats",
+      "hosts": [
+        "jobs.ashbyhq.com"
+      ],
+      "access": "public_api",
+      "bot_sensitivity": "low",
+      "watch": "api: https://api.ashbyhq.com/posting-api/job-board/<board> (read by saved boards); form questions via the public GraphQL ApiJobPosting",
+      "apply": "own_form, no account",
+      "skills": [
+        "site-ats-watch",
+        "site-ashby-apply"
+      ],
+      "match": [
+        {
+          "host": "jobs.ashbyhq.com"
+        }
+      ],
+      "default_action": "browse",
+      "actions": {
+        "browse": {
+          "skills": [],
+          "paths": []
+        },
+        "apply": {
+          "skills": [
+            "site-ashby-apply"
+          ],
+          "paths": [
+            "/*/*/application"
+          ]
+        },
+        "watch": {
+          "skills": [
+            "site-ats-watch"
+          ]
+        }
+      },
+      "sign_in": "none"
+    },
+    {
+      "platform": "greenhouse",
+      "kind": "ats",
+      "hosts": [
+        "boards.greenhouse.io",
+        "job-boards.greenhouse.io",
+        "job-boards.eu.greenhouse.io",
+        "boards.eu.greenhouse.io"
+      ],
+      "access": "public_api",
+      "bot_sensitivity": "low",
+      "watch": "api: https://boards-api.greenhouse.io/v1/boards/<board>/jobs (read by saved boards)",
+      "apply": "own_form, no account",
+      "skills": [
+        "site-ats-watch",
+        "site-greenhouse-apply"
+      ],
+      "match": [
+        {
+          "host": "boards.greenhouse.io"
+        },
+        {
+          "host": "job-boards.greenhouse.io"
+        },
+        {
+          "host": "job-boards.eu.greenhouse.io"
+        },
+        {
+          "host": "boards.eu.greenhouse.io"
+        }
+      ],
+      "default_action": "browse",
+      "actions": {
+        "browse": {
+          "skills": [],
+          "paths": []
+        },
+        "apply": {
+          "skills": [
+            "site-greenhouse-apply"
+          ],
+          "paths": [
+            "/*/jobs/*"
+          ]
+        },
+        "watch": {
+          "skills": [
+            "site-ats-watch"
+          ]
+        }
+      },
+      "sign_in": "none"
+    },
+    {
+      "platform": "lever",
+      "kind": "ats",
+      "hosts": [
+        "jobs.lever.co",
+        "jobs.eu.lever.co"
+      ],
+      "access": "public_api",
+      "bot_sensitivity": "low",
+      "watch": "api: https://api.lever.co/v0/postings/<board>?mode=json, else api.eu.lever.co (read by saved boards)",
+      "apply": "own_form, no account",
+      "skills": [
+        "site-ats-watch",
+        "site-lever-apply"
+      ],
+      "match": [
+        {
+          "host": "jobs.lever.co"
+        },
+        {
+          "host": "jobs.eu.lever.co"
+        }
+      ],
+      "default_action": "browse",
+      "actions": {
+        "browse": {
+          "skills": [],
+          "paths": []
+        },
+        "apply": {
+          "skills": [
+            "site-lever-apply"
+          ],
+          "paths": [
+            "/*/*/apply"
+          ]
+        },
+        "watch": {
+          "skills": [
+            "site-ats-watch"
+          ]
+        }
+      },
+      "sign_in": "none"
+    },
+    {
+      "platform": "workday",
+      "kind": "ats",
+      "hosts": [
+        "*.wd<N>.myworkdayjobs.com"
+      ],
+      "access": "public_api",
+      "bot_sensitivity": "low",
+      "watch": "api: POST https://<host>.myworkdayjobs.com/wday/cxs/<tenant>/<site>/jobs with {appliedFacets:{}, limit:20, offset:0, searchText:''}, paged by 20. Saved boards can read the shape, but on 2026-12-24 Workday refused them (429) (board \"<host>/<tenant>/<site>\", e.g. \"osv-chegg.wd5/osv_chegg/Busuu\"; the tenant is written as the careers page has it, \"tenant:\" in its HTML, and may use an underscore; 422 means the tenant or site is wrong)",
+      "apply": "account_form (the owner signs in per employer)",
+      "skills": [
+        "site-ats-watch",
+        "site-workday-apply"
+      ],
+      "match": [
+        {
+          "host": "*.wd*.myworkdayjobs.com"
+        }
+      ],
+      "default_action": "browse",
+      "actions": {
+        "browse": {
+          "skills": [],
+          "paths": []
+        },
+        "apply": {
+          "skills": [
+            "site-workday-apply"
+          ],
+          "paths": [
+            "/*/job/*/apply",
+            "/*/*/job/*/apply"
+          ]
+        },
+        "watch": {
+          "skills": [
+            "site-ats-watch"
+          ]
+        }
+      },
+      "sign_in": "account"
+    },
+    {
+      "platform": "workable",
+      "kind": "ats",
+      "hosts": [
+        "apply.workable.com",
+        "<board>.workable.com"
+      ],
+      "access": "public_api",
+      "bot_sensitivity": "low",
+      "watch": "api: https://apply.workable.com/api/v1/widget/accounts/<board>. Read by saved boards",
+      "apply": "own_form, no account",
+      "skills": [
+        "site-ats-watch",
+        "site-workable-apply"
+      ],
+      "match": [
+        {
+          "host": "apply.workable.com"
+        },
+        {
+          "host": "*.workable.com"
+        }
+      ],
+      "default_action": "browse",
+      "actions": {
+        "browse": {
+          "skills": [],
+          "paths": []
+        },
+        "apply": {
+          "skills": [
+            "site-workable-apply"
+          ],
+          "paths": [
+            "/*/j/*/apply",
+            "/j/*/apply"
+          ]
+        },
+        "watch": {
+          "skills": [
+            "site-ats-watch"
+          ]
+        }
+      },
+      "sign_in": "none"
+    },
+    {
+      "platform": "smartrecruiters",
+      "kind": "ats",
+      "hosts": [
+        "jobs.smartrecruiters.com",
+        "careers.smartrecruiters.com",
+        "aecom.jobs"
+      ],
+      "access": "public_api",
+      "bot_sensitivity": "low",
+      "watch": "api: https://api.smartrecruiters.com/v1/companies/<board>/postings?limit=100. Read by saved boards",
+      "apply": "own_form",
+      "skills": [
+        "site-ats-watch",
+        "site-smartrecruiters-apply"
+      ],
+      "match": [
+        {
+          "host": "jobs.smartrecruiters.com"
+        },
+        {
+          "host": "careers.smartrecruiters.com"
+        }
+      ],
+      "default_action": "browse",
+      "actions": {
+        "browse": {
+          "skills": [],
+          "paths": []
+        },
+        "apply": {
+          "skills": [
+            "site-smartrecruiters-apply"
+          ],
+          "paths": [
+            "/*/*"
+          ]
+        },
+        "watch": {
+          "skills": [
+            "site-ats-watch"
+          ]
+        }
+      },
+      "sign_in": "none"
+    },
+    {
+      "platform": "pinpoint",
+      "kind": "ats",
+      "hosts": [
+        "<board>.pinpointhq.com"
+      ],
+      "access": "public_api",
+      "bot_sensitivity": "low",
+      "watch": "api: https://<board>.pinpointhq.com/postings.json (no dates, location is a city only). Read by saved boards",
+      "apply": "own_form, no account; apply URL from the posting page's Apply Now link",
+      "skills": [
+        "site-ats-watch",
+        "site-pinpoint-apply"
+      ],
+      "match": [
+        {
+          "host": "*.pinpointhq.com"
+        }
+      ],
+      "default_action": "browse",
+      "actions": {
+        "browse": {
+          "skills": [],
+          "paths": []
+        },
+        "apply": {
+          "skills": [
+            "site-pinpoint-apply"
+          ],
+          "paths": []
+        },
+        "watch": {
+          "skills": [
+            "site-ats-watch"
+          ]
+        }
+      },
+      "sign_in": "none"
+    },
+    {
+      "platform": "bamboohr",
+      "kind": "ats",
+      "hosts": [
+        "<board>.bamboohr.com"
+      ],
+      "access": "public_api",
+      "bot_sensitivity": "low",
+      "watch": "api: https://<board>.bamboohr.com/careers/list (no dates). Read by saved boards",
+      "apply": "own_form",
+      "skills": [
+        "site-ats-watch"
+      ],
+      "match": [
+        {
+          "host": "*.bamboohr.com"
+        }
+      ],
+      "default_action": "browse",
+      "actions": {
+        "browse": {
+          "skills": [],
+          "paths": []
+        },
+        "watch": {
+          "skills": [
+            "site-ats-watch"
+          ]
+        }
+      },
+      "sign_in": "none"
+    },
+    {
+      "platform": "recruitee",
+      "kind": "ats",
+      "hosts": [
+        "<board>.recruitee.com"
+      ],
+      "access": "public_api",
+      "bot_sensitivity": "low",
+      "watch": "api: https://<board>.recruitee.com/api/offers/. Read by saved boards",
+      "apply": "own_form, no account",
+      "skills": [
+        "site-ats-watch",
+        "site-recruitee-apply"
+      ],
+      "match": [
+        {
+          "host": "*.recruitee.com"
+        }
+      ],
+      "default_action": "browse",
+      "actions": {
+        "browse": {
+          "skills": [],
+          "paths": []
+        },
+        "apply": {
+          "skills": [
+            "site-recruitee-apply"
+          ],
+          "paths": []
+        },
+        "watch": {
+          "skills": [
+            "site-ats-watch"
+          ]
+        }
+      },
+      "sign_in": "none"
+    },
+    {
+      "platform": "personio",
+      "kind": "ats",
+      "hosts": [
+        "<board>.jobs.personio.de",
+        "<board>.jobs.personio.com"
+      ],
+      "access": "public_feed",
+      "bot_sensitivity": "low",
+      "watch": "xml: https://<board>.jobs.personio.de/xml; saved boards do not read it",
+      "apply": "own_form",
+      "skills": [
+        "site-ats-watch"
+      ],
+      "match": [
+        {
+          "host": "*.jobs.personio.de"
+        },
+        {
+          "host": "*.jobs.personio.com"
+        }
+      ],
+      "default_action": "browse",
+      "actions": {
+        "browse": {
+          "skills": [],
+          "paths": []
+        },
+        "watch": {
+          "skills": [
+            "site-ats-watch"
+          ]
+        }
+      },
+      "sign_in": "none"
+    },
+    {
+      "platform": "breezy",
+      "kind": "ats",
+      "hosts": [
+        "<board>.breezy.hr"
+      ],
+      "access": "public_api",
+      "bot_sensitivity": "low",
+      "watch": "api: https://<board>.breezy.hr/json; saved boards do not read it",
+      "apply": "own_form",
+      "skills": [
+        "site-ats-watch"
+      ],
+      "match": [
+        {
+          "host": "*.breezy.hr"
+        }
+      ],
+      "default_action": "browse",
+      "actions": {
+        "browse": {
+          "skills": [],
+          "paths": []
+        },
+        "watch": {
+          "skills": [
+            "site-ats-watch"
+          ]
+        }
+      },
+      "sign_in": "none"
+    },
+    {
+      "platform": "rippling",
+      "kind": "ats",
+      "hosts": [
+        "ats.rippling.com"
+      ],
+      "access": "public_api",
+      "bot_sensitivity": "low",
+      "watch": "api: https://ats.rippling.com/api/v2/board/<board>/jobs; saved boards do not read it",
+      "apply": "own_form",
+      "skills": [
+        "site-ats-watch"
+      ],
+      "match": [
+        {
+          "host": "ats.rippling.com"
+        }
+      ],
+      "default_action": "browse",
+      "actions": {
+        "browse": {
+          "skills": [],
+          "paths": []
+        },
+        "watch": {
+          "skills": [
+            "site-ats-watch"
+          ]
+        }
+      },
+      "sign_in": "none"
+    },
+    {
+      "platform": "teamtailor",
+      "kind": "ats",
+      "hosts": [
+        "<board>.teamtailor.com",
+        "careers pages served by Teamtailor"
+      ],
+      "access": "public_feed",
+      "bot_sensitivity": "low",
+      "watch": "rss: https://<board>.teamtailor.com/jobs.rss, or <custom careers host>/jobs.rss when that host answers (careers.finova.tech did not; finova.teamtailor.com did). Read by saved boards (board is the subdomain or the host)",
+      "apply": "own_form",
+      "skills": [
+        "site-ats-watch",
+        "site-teamtailor-apply"
+      ],
+      "match": [
+        {
+          "host": "*.teamtailor.com"
+        }
+      ],
+      "default_action": "browse",
+      "actions": {
+        "browse": {
+          "skills": [],
+          "paths": []
+        },
+        "apply": {
+          "skills": [
+            "site-teamtailor-apply"
+          ],
+          "paths": []
+        },
+        "watch": {
+          "skills": [
+            "site-ats-watch"
+          ]
+        }
+      },
+      "sign_in": "none"
+    },
+    {
+      "platform": "hibob",
+      "kind": "ats",
+      "hosts": [
+        "<board>.careers.hibob.com"
+      ],
+      "access": "public_page",
+      "bot_sensitivity": "low",
+      "watch": "page_read (its API answered 401)",
+      "apply": "own_form",
+      "skills": [],
+      "match": [
+        {
+          "host": "*.careers.hibob.com"
+        }
+      ],
+      "sign_in": "none"
+    },
+    {
+      "platform": "jazzhr",
+      "kind": "ats",
+      "hosts": [
+        "<board>.applytojob.com"
+      ],
+      "access": "public_page",
+      "bot_sensitivity": "low",
+      "watch": "page_read (the feed redirected)",
+      "apply": "own_form",
+      "skills": [],
+      "match": [
+        {
+          "host": "*.applytojob.com"
+        }
+      ],
+      "sign_in": "none"
+    },
+    {
+      "platform": "github_job_list",
+      "kind": "job_list",
+      "hosts": [
+        "github.com",
+        "raw.githubusercontent.com"
+      ],
+      "access": "public_page",
+      "bot_sensitivity": "low",
+      "watch": "readme: raw README, HTML table rows filtered to UK locations (SimplifyJobs/New-Grad-Positions, about 150 UK rows on 2026-11-05)",
+      "apply": "redirect to the employer's own form",
+      "skills": [
+        "site-github-joblist-watch"
+      ],
+      "match": [
+        {
+          "host": "github.com",
+          "path": "/SimplifyJobs/"
+        },
+        {
+          "host": "raw.githubusercontent.com",
+          "path": "/SimplifyJobs/"
+        }
+      ],
+      "default_action": "browse",
+      "actions": {
+        "browse": {
+          "skills": [],
+          "paths": []
+        },
+        "watch": {
+          "skills": [
+            "site-github-joblist-watch"
+          ]
+        }
+      },
+      "sign_in": "none"
+    },
+    {
+      "platform": "indeed",
+      "kind": "job_board",
+      "hosts": [
+        "uk.indeed.com",
+        "to.indeed.com",
+        "secure.indeed.com"
+      ],
+      "access": "signed_in",
+      "bot_sensitivity": "high",
+      "watch": "signed_in_read at a human pace (Cloudflare checks appear); the Indeed connector in cloud sessions",
+      "apply": "account_form (Indeed Apply)",
+      "skills": [
+        "site-indeed-browse",
+        "site-indeed-apply"
+      ],
+      "pace": {
+        "domains": [
+          "indeed.com"
+        ],
+        "hours": [
+          8,
+          22
+        ],
+        "gap_ms": [
+          500,
+          2000
+        ],
+        "read_ms_per_100_words": 600,
+        "read_cap_ms": 4000,
+        "typing": {
+          "gap_ms": [
+            40,
+            120
+          ],
+          "pause_ms": [
+            200,
+            600
+          ],
+          "pause_chance": 0.04,
+          "hold_ms": [
+            20,
+            60
+          ]
+        },
+        "break": {
+          "after_min": 30,
+          "for_min": 5
+        },
+        "caps": {
+          "hour": {
+            "actions": [
+              90,
+              130
+            ],
+            "page_views": [
+              30,
+              55
+            ],
+            "profiles": [
+              8,
+              16
+            ],
+            "searches": [
+              6,
+              18
+            ]
+          },
+          "day": {
+            "actions": [
+              300,
+              399
+            ],
+            "page_views": [
+              110,
+              149
+            ],
+            "profiles": [
+              26,
+              39
+            ],
+            "searches": [
+              14,
+              29
+            ]
+          }
+        },
+        "navigate_allow": [
+          "^https://uk\\.indeed\\.com/(\\?.*)?$",
+          "^https://uk\\.indeed\\.com/(jobs|q-[^/]+-jobs\\.html)(\\?.*)?$",
+          "^https://myjobs\\.indeed\\.com/.*$"
+        ],
+        "pointer": {
+          "move_ms": [
+            180,
+            450
+          ],
+          "hesitate_ms": [
+            40,
+            140
+          ],
+          "press_ms": [
+            40,
+            100
+          ]
+        },
+        "caps_note": "Ranges, drawn fresh each day and each hour so no day stops at the same count; every daily cap sits under the old fixed one."
+      },
+      "match": [
+        {
+          "host": "uk.indeed.com"
+        },
+        {
+          "host": "to.indeed.com"
+        },
+        {
+          "host": "secure.indeed.com"
+        },
+        {
+          "host": "smartapply.indeed.com"
+        }
+      ],
+      "default_action": "browse",
+      "actions": {
+        "browse": {
+          "skills": [
+            "site-indeed-browse"
+          ],
+          "paths": []
+        },
+        "apply": {
+          "skills": [
+            "site-indeed-apply"
+          ],
+          "paths": [
+            "/beta/indeedapply/",
+            "/applystart"
+          ]
+        }
+      },
+      "sign_in": "account"
+    },
+    {
+      "platform": "linkedin",
+      "kind": "job_board",
+      "hosts": [
+        "www.linkedin.com/jobs"
+      ],
+      "access": "signed_in",
+      "bot_sensitivity": "high",
+      "watch": "signed_in_read at a human pace",
+      "apply": "easy_apply or redirect",
+      "skills": [
+        "site-linkedin-browse",
+        "site-linkedin-apply",
+        "site-linkedin-connect",
+        "site-linkedin-people",
+        "site-linkedin-message"
+      ],
+      "pace": {
+        "domains": [
+          "linkedin.com"
+        ],
+        "hours": [
+          8,
+          22
+        ],
+        "gap_ms": [
+          500,
+          2000
+        ],
+        "read_ms_per_100_words": 600,
+        "read_cap_ms": 4000,
+        "typing": {
+          "gap_ms": [
+            40,
+            120
+          ],
+          "pause_ms": [
+            200,
+            600
+          ],
+          "pause_chance": 0.04,
+          "hold_ms": [
+            20,
+            60
+          ]
+        },
+        "break": {
+          "after_min": 30,
+          "for_min": 5
+        },
+        "caps": {
+          "hour": {
+            "actions": [
+              90,
+              130
+            ],
+            "page_views": [
+              30,
+              55
+            ],
+            "profiles": [
+              8,
+              16
+            ],
+            "searches": [
+              6,
+              18
+            ]
+          },
+          "day": {
+            "actions": [
+              300,
+              399
+            ],
+            "page_views": [
+              110,
+              149
+            ],
+            "profiles": [
+              26,
+              39
+            ],
+            "searches": [
+              14,
+              29
+            ]
+          }
+        },
+        "navigate_allow": [
+          "^https://www\\.linkedin\\.com/(feed/?|jobs/?|jobs/(search|collections)/.*|search/results/.*|mynetwork/.*|in/[^/?#]+/?.*)$"
+        ],
+        "pointer": {
+          "move_ms": [
+            180,
+            450
+          ],
+          "hesitate_ms": [
+            40,
+            140
+          ],
+          "press_ms": [
+            40,
+            100
+          ]
+        },
+        "caps_note": "Ranges, drawn fresh each day and each hour so no day stops at the same count; every daily cap sits under the old fixed one."
+      },
+      "match": [
+        {
+          "host": "www.linkedin.com"
+        },
+        {
+          "host": "linkedin.com"
+        }
+      ],
+      "default_action": "browse",
+      "actions": {
+        "browse": {
+          "skills": [
+            "site-linkedin-browse"
+          ],
+          "paths": [
+            "/jobs/"
+          ]
+        },
+        "apply": {
+          "skills": [
+            "site-linkedin-apply"
+          ],
+          "paths": [
+            "/jobs/view/*/apply",
+            "/job-apply/"
+          ]
+        },
+        "connect": {
+          "skills": [
+            "site-linkedin-connect"
+          ],
+          "paths": [
+            "/in/"
+          ]
+        },
+        "people": {
+          "skills": [
+            "site-linkedin-people"
+          ],
+          "paths": [
+            "/search/results/people/",
+            "/company/*/people/"
+          ]
+        },
+        "message": {
+          "skills": [
+            "site-linkedin-message"
+          ],
+          "paths": [
+            "/messaging/"
+          ]
+        }
+      },
+      "sign_in": "account"
+    },
+    {
+      "platform": "glassdoor",
+      "kind": "job_board",
+      "hosts": [
+        "www.glassdoor.co.uk"
+      ],
+      "access": "signed_in",
+      "bot_sensitivity": "high",
+      "watch": "signed_out_read at a human pace (site-glassdoor-browse)",
+      "apply": "redirect or Easy Apply",
+      "skills": [
+        "site-glassdoor-browse"
+      ],
+      "pace": {
+        "domains": [
+          "glassdoor.co.uk",
+          "glassdoor.com"
+        ],
+        "hours": [
+          8,
+          22
+        ],
+        "gap_ms": [
+          500,
+          2000
+        ],
+        "read_ms_per_100_words": 600,
+        "read_cap_ms": 4000,
+        "typing": {
+          "gap_ms": [
+            40,
+            120
+          ],
+          "pause_ms": [
+            200,
+            600
+          ],
+          "pause_chance": 0.04,
+          "hold_ms": [
+            20,
+            60
+          ]
+        },
+        "break": {
+          "after_min": 30,
+          "for_min": 5
+        },
+        "caps": {
+          "hour": {
+            "actions": [
+              90,
+              130
+            ],
+            "page_views": [
+              30,
+              55
+            ],
+            "profiles": [
+              8,
+              16
+            ],
+            "searches": [
+              6,
+              18
+            ]
+          },
+          "day": {
+            "actions": [
+              300,
+              399
+            ],
+            "page_views": [
+              110,
+              149
+            ],
+            "profiles": [
+              26,
+              39
+            ],
+            "searches": [
+              14,
+              29
+            ]
+          }
+        },
+        "navigate_allow": [
+          "^https://www\\.glassdoor\\.co\\.uk/(index\\.htm|Job/.*|Search/.*)?$"
+        ],
+        "pointer": {
+          "move_ms": [
+            180,
+            450
+          ],
+          "hesitate_ms": [
+            40,
+            140
+          ],
+          "press_ms": [
+            40,
+            100
+          ]
+        },
+        "caps_note": "Ranges, drawn fresh each day and each hour so no day stops at the same count; every daily cap sits under the old fixed one."
+      },
+      "match": [
+        {
+          "host": "www.glassdoor.co.uk"
+        }
+      ],
+      "default_action": "browse",
+      "actions": {
+        "browse": {
+          "skills": [
+            "site-glassdoor-browse"
+          ],
+          "paths": []
+        }
+      },
+      "sign_in": "account"
+    },
+    {
+      "platform": "totaljobs",
+      "kind": "job_board",
+      "hosts": [
+        "www.totaljobs.com"
+      ],
+      "access": "signed_in",
+      "bot_sensitivity": "high",
+      "watch": "not yet used",
+      "apply": "account_form",
+      "skills": [],
+      "pace": {
+        "domains": [
+          "totaljobs.com"
+        ],
+        "hours": [
+          8,
+          22
+        ],
+        "gap_ms": [
+          500,
+          2000
+        ],
+        "read_ms_per_100_words": 600,
+        "read_cap_ms": 4000,
+        "typing": {
+          "gap_ms": [
+            40,
+            120
+          ],
+          "pause_ms": [
+            200,
+            600
+          ],
+          "pause_chance": 0.04,
+          "hold_ms": [
+            20,
+            60
+          ]
+        },
+        "break": {
+          "after_min": 30,
+          "for_min": 5
+        },
+        "caps": {
+          "hour": {
+            "actions": [
+              90,
+              130
+            ],
+            "page_views": [
+              30,
+              55
+            ],
+            "profiles": [
+              8,
+              16
+            ],
+            "searches": [
+              6,
+              18
+            ]
+          },
+          "day": {
+            "actions": [
+              300,
+              399
+            ],
+            "page_views": [
+              110,
+              149
+            ],
+            "profiles": [
+              26,
+              39
+            ],
+            "searches": [
+              14,
+              29
+            ]
+          }
+        },
+        "navigate_allow": [
+          "^https://www\\.totaljobs\\.com/(jobs/.*)?(\\?.*)?$"
+        ],
+        "pointer": {
+          "move_ms": [
+            180,
+            450
+          ],
+          "hesitate_ms": [
+            40,
+            140
+          ],
+          "press_ms": [
+            40,
+            100
+          ]
+        },
+        "caps_note": "Ranges, drawn fresh each day and each hour so no day stops at the same count; every daily cap sits under the old fixed one."
+      },
+      "match": [
+        {
+          "host": "www.totaljobs.com"
+        }
+      ],
+      "sign_in": "account"
+    },
+    {
+      "platform": "reed",
+      "kind": "job_board",
+      "hosts": [
+        "www.reed.co.uk"
+      ],
+      "access": "signed_in",
+      "bot_sensitivity": "medium",
+      "watch": "not yet used for searches; its value now is the candidate database recruiters search",
+      "apply": "account_form",
+      "skills": [
+        "site-reed-profile"
+      ],
+      "match": [
+        {
+          "host": "www.reed.co.uk"
+        }
+      ],
+      "default_action": "browse",
+      "actions": {
+        "browse": {
+          "skills": [],
+          "paths": []
+        },
+        "profile": {
+          "skills": [
+            "site-reed-profile"
+          ],
+          "paths": [
+            "/candidate-profile"
+          ]
+        }
+      },
+      "sign_in": "account"
+    },
+    {
+      "platform": "jobvite",
+      "kind": "ats",
+      "hosts": [
+        "jobs.jobvite.com"
+      ],
+      "access": "public_page",
+      "bot_sensitivity": "low",
+      "watch": "page_read (feed not checked)",
+      "apply": "own_form",
+      "skills": [],
+      "match": [
+        {
+          "host": "jobs.jobvite.com"
+        }
+      ],
+      "sign_in": "none"
+    },
+    {
+      "platform": "ukg",
+      "kind": "ats",
+      "hosts": [
+        "recruiting.ultipro.com / recruiting2.ultipro.com"
+      ],
+      "access": "public_page",
+      "bot_sensitivity": "low",
+      "watch": "page_read (feed not checked)",
+      "apply": "own_form",
+      "skills": [],
+      "match": [
+        {
+          "host": "recruiting.ultipro.com"
+        },
+        {
+          "host": "recruiting2.ultipro.com"
+        }
+      ],
+      "sign_in": "none"
+    },
+    {
+      "platform": "paycom",
+      "kind": "ats",
+      "hosts": [
+        "paycomonline.net"
+      ],
+      "access": "public_page",
+      "bot_sensitivity": "low",
+      "watch": "page_read",
+      "apply": "own_form",
+      "skills": [],
+      "match": [
+        {
+          "host": "paycomonline.net"
+        }
+      ],
+      "sign_in": "none"
+    },
+    {
+      "platform": "icims",
+      "kind": "ats",
+      "hosts": [
+        "<board>.icims.com"
+      ],
+      "access": "public_page",
+      "bot_sensitivity": "low",
+      "watch": "page_read",
+      "apply": "own_form",
+      "skills": [],
+      "match": [
+        {
+          "host": "*.icims.com"
+        }
+      ],
+      "sign_in": "none"
+    },
+    {
+      "platform": "oracle",
+      "kind": "ats",
+      "hosts": [
+        "<tenant>.fa.<region>.oraclecloud.com/hcmUI/CandidateExperience"
+      ],
+      "access": "public_page",
+      "bot_sensitivity": "low",
+      "watch": "page_read",
+      "apply": "own_form",
+      "skills": [],
+      "match": [
+        {
+          "host": "*.fa.*.oraclecloud.com",
+          "path": "/hcmUI/CandidateExperience"
+        }
+      ],
+      "sign_in": "none"
+    },
+    {
+      "platform": "yello",
+      "kind": "ats",
+      "hosts": [
+        "<tenant>.recsolu.com/app/collect/form/<id>"
+      ],
+      "access": "public_page",
+      "bot_sensitivity": "low",
+      "watch": "none",
+      "apply": "own_form",
+      "skills": [],
+      "match": [
+        {
+          "host": "*.recsolu.com",
+          "path": "/app/collect/form/"
+        }
+      ],
+      "sign_in": "none"
+    },
+    {
+      "platform": "recruiterflow",
+      "kind": "ats",
+      "hosts": [
+        "recruiterflow.com/<board>/jobs-page-widget",
+        "recruiterflow.com/<board>/jobs/<id>"
+      ],
+      "access": "public_page",
+      "bot_sensitivity": "low",
+      "watch": "page_read",
+      "apply": "own_form",
+      "skills": [],
+      "match": [
+        {
+          "host": "recruiterflow.com"
+        }
+      ],
+      "sign_in": "none"
+    },
+    {
+      "platform": "eploy",
+      "kind": "ats",
+      "hosts": [
+        "jobs.ocs.com",
+        "careers.bidvestnoonan.com",
+        "careers.anabas.co.uk",
+        "<employer careers host>/vacancies/vacancy-search-results.aspx",
+        "<employer careers host>/vacancies/<id>/<slug>.html",
+        "careers.alzheimers.org.uk",
+        "eploy.co.uk"
+      ],
+      "access": "public_page",
+      "bot_sensitivity": "low",
+      "watch": "feed",
+      "apply": "own_form_with_account",
+      "skills": [
+        "site-eploy-apply"
+      ],
+      "match": [
+        {
+          "host": "jobs.ocs.com"
+        },
+        {
+          "host": "careers.bidvestnoonan.com"
+        },
+        {
+          "host": "careers.anabas.co.uk"
+        },
+        {
+          "host": "careers.alzheimers.org.uk"
+        },
+        {
+          "host": "*",
+          "path": "/vacancies/*/"
+        },
+        {
+          "host": "*",
+          "path": "/vacancies/vacancy-search-results.aspx"
+        }
+      ],
+      "default_action": "browse",
+      "actions": {
+        "browse": {
+          "skills": [],
+          "paths": []
+        },
+        "apply": {
+          "skills": [
+            "site-eploy-apply"
+          ],
+          "paths": [
+            "/vacancies/"
+          ]
+        }
+      },
+      "sign_in": "google"
+    },
+    {
+      "platform": "peoplehr",
+      "kind": "ats",
+      "hosts": [
+        "anabas.peoplehr.net",
+        "<employer>.peoplehr.net/Pages/JobBoard/Opening.aspx?v=<guid>"
+      ],
+      "access": "public_page",
+      "bot_sensitivity": "low",
+      "watch": "page_read",
+      "apply": "own_form_no_account",
+      "skills": [],
+      "match": [
+        {
+          "host": "anabas.peoplehr.net"
+        },
+        {
+          "host": "*.peoplehr.net",
+          "path": "/Pages/JobBoard/"
+        }
+      ],
+      "sign_in": "none"
+    },
+    {
+      "platform": "mitie_careers",
+      "kind": "company_careers",
+      "hosts": [
+        "careers.mitie.com"
+      ],
+      "access": "public_page",
+      "bot_sensitivity": "medium",
+      "watch": "page_read",
+      "apply": "own_form_no_account",
+      "skills": [
+        "site-mitie-apply"
+      ],
+      "match": [
+        {
+          "host": "careers.mitie.com"
+        }
+      ],
+      "default_action": "browse",
+      "actions": {
+        "browse": {
+          "skills": [],
+          "paths": []
+        },
+        "apply": {
+          "skills": [
+            "site-mitie-apply"
+          ],
+          "paths": [
+            "/job/"
+          ]
+        }
+      },
+      "sign_in": "google"
+    },
+    {
+      "platform": "gem",
+      "kind": "ats",
+      "hosts": [
+        "jobs.gem.com"
+      ],
+      "access": "public_page",
+      "bot_sensitivity": "low",
+      "watch": "not watched yet: an employer's board is jobs.gem.com/<board> (Elm AI: elm-ai-com); its public API is not known",
+      "apply": "own_form, no account needed (Apply without saving), or Apply and save to keep the details with Gem",
+      "skills": [],
+      "match": [
+        {
+          "host": "jobs.gem.com"
+        }
+      ],
+      "sign_in": "none"
+    },
+    {
+      "platform": "tal",
+      "kind": "ats",
+      "hosts": [
+        "*.tal.net"
+      ],
+      "access": "public_page",
+      "bot_sensitivity": "low",
+      "watch": "not watched: no feed read; a vacancy page is /vx/candidate/apply/<id> and is public",
+      "apply": "own_form_with_account (the candidate registers or logs in on the employer's TAL site)",
+      "skills": [],
+      "match": [
+        {
+          "host": "*.tal.net"
+        }
+      ],
+      "sign_in": "account"
+    }
+  ],
+  "pace_about": "Human mode: on a site with a pace block the browser tools wait gap_ms between actions plus reading time, type with typing.gap_ms between keys and the odd pause, stop for a break after break.after_min minutes, keep to the caps per hour and per day (counted in logs/browser/human-<date>.json), open directly only the URLs in navigate_allow, and leave the buttons in owner_presses to the owner. The owner may lower any number.",
+  "schema": "hax.sites/2",
+  "match_about": "match is the machine-readable host list: { host, path? }. A star is exactly one DNS label, a bare host also matches www. in front of it, a lone star host means any host, and path is a prefix with a star for one segment. hosts stays for people.",
+  "action_about": "actions maps each action (browse, apply, watch, connect, people, message, profile) to its skills and the URL path prefixes that mean it; the longest matching prefix wins, then default_action. watch is chosen by the task, never by a URL. skills stays as the union for the readers that use it."
+}

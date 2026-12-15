@@ -69,8 +69,10 @@ test('helpers for two browsers run side by side, each on its own pipe, and log t
   try {
     await sleep(600)
     const reach = (path) => new Promise((r) => { const s = net.connect(path); s.on('connect', () => { s.destroy(); r(true) }); s.on('error', () => r(false)) })
-    assert.equal(await reach(defaultPipe({}, 'chrome') + suffix), true, 'Chrome\'s helper is on its pipe')
-    assert.equal(await reach(defaultPipe({}, 'edge') + suffix), true, 'Edge\'s helper is on its own pipe at the same time')
+    // The suffix goes where the helper puts it: before .sock on Linux, at the end on Windows.
+    const pipeOf = (browser) => defaultPipe({ HJ_BROWSER_PIPE_SUFFIX: suffix }, browser)
+    assert.equal(await reach(pipeOf('chrome')), true, 'Chrome\'s helper is on its pipe')
+    assert.equal(await reach(pipeOf('edge')), true, 'Edge\'s helper is on its own pipe at the same time')
     assert.equal(chrome.exitCode, null)
     assert.equal(edge.exitCode, null)
   } finally {

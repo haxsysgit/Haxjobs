@@ -19,6 +19,26 @@ import { OVERLAY_SOURCE } from './overlay.js'
 
 export const GROUP_COLOR = 'blue' // Chrome's named colour nearest the HaxJobs Sky (#0EA5E9)
 export const DAY_GROUP = /^Hax: \d{2}\/\d{2}\/\d{4}$/
+// How many fields hold something on the page: text, a picked option, a ticked box, a chosen file. A page's own
+// prefill counts too, so the bar is two fields. Hidden fields and passwords do not count.
+// A page that says the form was sent counts as none (owner, 2026-12-07, of the summit entry that stayed open after
+// its Submit: "make the extension close submitted form tabs"), so a sent form's tab closes on a new day and can be
+// left without leaveForm. Only plain statements of a sending count, never instructions about pressing Submit.
+export const SUBMITTED = [
+  /^\s*(submitted|(application|entry|form) (submitted|sent|received))\s*[.!]?\s*$/im, // a bare "Sent" is a mail folder
+  /\b(application|entry|form|submission)\s+(has been|was)\s+(successfully\s+)?(submitted|received|sent)\b/i,
+  /\bthank(s| you) for (applying|your application|submitting)\b/i,
+]
+export const FILLED_FIELDS = `(() => [${SUBMITTED.map(String).join(', ')}].some((re) => re.test(document.body?.innerText ?? '')) ? 0 : [...document.querySelectorAll('input, textarea, select')].filter((e) => {
+  if (e.disabled || ['hidden', 'password', 'search', 'submit', 'button'].includes(e.type)) return false
+  if (e.type === 'file') return e.files && e.files.length > 0
+  const r = e.getBoundingClientRect()
+  if (!r.width && !r.height) return false
+  if (e.type === 'checkbox' || e.type === 'radio') return e.checked
+  if (e.tagName === 'SELECT') return e.selectedIndex > 0
+  // Not compared with defaultValue: React keeps defaultValue equal to what was typed (Gem, 2026-11-29).
+  return e.value.trim() !== ''
+}).length)()`
 export const dayTitle = (d = new Date()) => `Hax: ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
 
 const DROP = new Set(['InlineTextBox', 'LineBreak', 'none', 'presentation', 'generic', 'ListMarker'])
@@ -36,11 +56,54 @@ const KEYS = {
 }
 const MODS = { Alt: 1, Control: 2, Ctrl: 2, Meta: 4, Shift: 8 }
 
-export const STOPPED = 'Stopped by the owner. The browser stays detached until a new session starts.'
+export const STOPPED = 'Stopped by the owner. The agent has let go and waits for your next instruction.'
+
+// Plan 012.5 (human mode). The sites marked bot_sensitivity high in the shared site registry, by domain;
+// test/human.test.mjs checks this list against the registry. On them no overlay is drawn (owner, 2026-11-17:
+// a page can find <haxjobs-overlay> by name), and the server asks for human input (below).
+export const HUMAN_DOMAINS = ['linkedin.com', 'indeed.com', 'glassdoor.co.uk', 'glassdoor.com', 'totaljobs.com']
+export const isHumanUrl = (url) => {
+  try { const h = new URL(url).hostname; return HUMAN_DOMAINS.some((d) => h === d || h.endsWith(`.${d}`)) } catch { return false }
+}
+export const HIDDEN_WAIT = 'Chrome is covered, minimised or the screen is locked, so human mode waits: a click or key on a page nobody can see is a giveaway. Put Chrome where it can be seen (sharing the screen with another window is fine) and call again.'
+const rand = (a, b) => a + Math.random() * (b - a)
+const pick = (r, skew = 1) => r[0] + (r[1] - r[0]) * Math.random() ** skew
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
+const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v) }
+const SHIFTED = new Set('~!@#$%^&*()_+{}|:"<>?£'.split(''))
+// Defaults when the server sends `human: true` with no numbers; the pace block in the registry overrides them.
+export const HUMAN_INPUT = {
+  typing: { gap_ms: [150, 380], pause_ms: [450, 1000], pause_chance: 0.12, hold_ms: [40, 110] },
+  pointer: { step_px: 18, steps: [10, 40], move_ms: [250, 700], hesitate_ms: [60, 220], press_ms: [50, 130], land: [0.22, 0.78] },
+  scroll: { step_px: [90, 260], gap_ms: [60, 180], margin_px: 90 },
+  visible_wait_ms: 30000,
+}
+const humanOf = (h) => (h ? { ...HUMAN_INPUT, ...(h === true ? {} : h), typing: { ...HUMAN_INPUT.typing, ...(h.typing ?? {}) }, pointer: { ...HUMAN_INPUT.pointer, ...(h.pointer ?? {}) }, scroll: { ...HUMAN_INPUT.scroll, ...(h.scroll ?? {}) } } : null)
+// 2026-11-19, after the hang: how long the extension waits for a command before it answers with the reason. A
+// base for the work itself, plus the waits the command was asked for: its own load or wait timeout, and in human
+// mode the wait for the window to be seen and a person's pace for every character typed. It catches a command
+// that will never finish; it is not a target.
+const LIMITED = ['newPage', 'selectPage', 'closePage', 'navigate', 'snapshot', 'click', 'hover', 'drag', 'fill', 'upload', 'typeText', 'pressKey', 'waitFor', 'screenshot', 'dialog', 'consoleMessages', 'consoleMessage', 'cssStyles']
+const OWN_TIMEOUT = { newPage: (a) => a[0]?.timeout ?? 15000, navigate: (a) => a[1]?.timeout ?? 15000, waitFor: (a) => a[2]?.timeout ?? 10000 }
+const HUMAN_ARG = { click: 2, hover: 2, typeText: 3, pressKey: 2 }
+export function commandLimit(name, args = [], { baseMs = 60000 } = {}) {
+  let ms = baseMs + (OWN_TIMEOUT[name]?.(args) ?? 0)
+  const h = humanOf(args[HUMAN_ARG[name]]?.human)
+  if (h) ms += h.visible_wait_ms
+  if (name === 'typeText') {
+    const chars = [...String(args[1] ?? '')].length
+    ms += chars * (h ? h.typing.gap_ms[1] + h.typing.hold_ms[1] + h.typing.pause_ms[1] + 100 : 20)
+  }
+  return ms
+}
+// Frames a recording keeps between two takes by the server (about two minutes of a busy page); more are counted, not kept.
+const CAST_BUFFER = 600
+// The least time between two frames kept (Plan 013.5 L, 2026-11-30): about four a second.
+const CAST_GAP_MS = 250
 const WORLD = 'haxjobs'
 const STOP_BINDING = '__hjStop'
 
-export function createCore({ browser: raw, now = () => new Date(), onStopped = () => {}, slowMs = 800 }) {
+export function createCore({ browser: raw, now = () => new Date(), onStopped = () => {}, slowMs = 800, scriptLimitMs = 30000, commandLimitMs = 60000 }) {
   // Every browser call is timed; one over slowMs is kept until the background worker takes it, so the
   // helper log names the call that held a command up (slice 8: "fill 5071 ms" said nothing more).
   let slowCalls = []
@@ -56,20 +119,47 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
   const worlds = new Map() // tabId -> execution context id of the overlay's private world
   const session = { label: null, stopped: false, waiting: '' }
   const dialogs = new Map() // tabId -> message
+  const choosers = new Map() // tabId -> resolves with the backendNodeId of a caught file chooser's input
   const dialogWaiters = new Map() // tabId -> [resolve] for a click waiting to see whether a dialog opens
   const consoles = new Map() // tabId -> [{ msgid, type, text }]
+  const urls = new Map() // tabId -> top frame URL, so a high site gets no overlay
+  const pointers = new Map() // tabId -> where human mode left the pointer
+  const casts = new Map() // tabId -> { frames: [{ data, t }], dropped } while a recording runs (Plan 013.5 L)
   let msgid = 0
   const say = (m) => { throw new Error(m) }
 
+  // Only the day's own group is the agent's (owner, 2026-11-29: the rule lived in prose, and an agent kept using
+  // yesterday's group). A group of an earlier day is closed the first time the agent acts on a new day.
   async function groupTabs() {
-    const groups = new Map((await browser.listGroups()).filter((g) => DAY_GROUP.test(g.title ?? '')).map((g) => [g.groupId, g]))
-    return (await browser.listTabs()).filter((t) => groups.has(t.groupId))
+    const today = dayTitle(now())
+    const all = (await browser.listGroups()).filter((g) => DAY_GROUP.test(g.title ?? ''))
+    const tabs = await browser.listTabs()
+    const old = new Set(all.filter((g) => g.title !== today).map((g) => g.groupId))
+    let todayId = all.find((g) => g.title === today)?.groupId ?? null
+    if (old.size) {
+      for (const t of tabs.filter((x) => old.has(x.groupId))) {
+        // A tab still holding a filled form (one left for the owner) moves into the new day's group; the rest close.
+        let filled = 0
+        try {
+          if (!attached.has(t.tabId)) await browser.attach(t.tabId)
+          filled = (await browser.send(t.tabId, 'Runtime.evaluate', { expression: FILLED_FIELDS, returnByValue: true }))?.result?.value ?? 0
+        } catch { /* unreadable: treated as empty */ }
+        try { await browser.detach(t.tabId) } catch { /* not attached */ }
+        attached.delete(t.tabId); worlds.delete(t.tabId)
+        if (filled >= 2) { todayId = await browser.addToGroup(t.tabId, todayId, { title: today, color: GROUP_COLOR }); t.groupId = todayId; continue }
+        try { await browser.closeTab(t.tabId) } catch { /* already gone */ }
+        t.groupId = -2
+      }
+    }
+    return tabs.filter((t) => todayId !== null && t.groupId === todayId)
   }
   async function ensure(tabId) {
     const tabs = await groupTabs()
     if (!tabs.some((t) => t.tabId === tabId)) say(`tab ${tabId} is not in the HaxJobs tab group`)
     if (session.stopped) say(STOPPED)
     if (attached.has(tabId)) return
+    const tab = tabs.find((t) => t.tabId === tabId)
+    if (tab?.url) urls.set(tabId, tab.url)
     await browser.attach(tabId)
     attached.add(tabId)
     for (const d of ['Page.enable', 'Runtime.enable', 'Accessibility.enable']) await browser.send(tabId, d, {})
@@ -80,6 +170,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
 
   // Runs one call on the overlay in its private world, making the world first if the page is new.
   async function overlay(tabId, call) {
+    if (isHumanUrl(urls.get(tabId))) return null // human mode: nothing of ours in a high site's page
     for (let attempt = 0; attempt < 2; attempt++) {
       let ctx = worlds.get(tabId)
       if (!ctx) {
@@ -133,6 +224,32 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
     if (r.exceptionDetails) say(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
     return r.result?.value
   }
+  // The evaluate_script tool's script, run in the page or, in human mode, in a world of its own.
+  async function runScript(tabId, { fn, format = 'function', args = [], isolated = false } = {}) {
+    // Human mode (owner, 2026-11-17: "less scripts, i didnt say no scripts"): a read runs in a world of its own, so
+    // the page's scripts share no globals with it and see nothing of it.
+    if (isolated) {
+      const { frameTree } = await send(tabId, 'Page.getFrameTree', {})
+      const ctx = (await send(tabId, 'Page.createIsolatedWorld', { frameId: frameTree.frame.id, worldName: 'haxjobs-read' })).executionContextId
+      if (format === 'script' || !args.length) {
+        const r = await send(tabId, 'Runtime.evaluate', { expression: format === 'script' ? fn : `(${fn})()`, contextId: ctx, returnByValue: true, awaitPromise: true })
+        if (r.exceptionDetails) say(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
+        return { value: r.result?.value }
+      }
+      const objs = []
+      for (const ref of args) objs.push((await send(tabId, 'DOM.resolveNode', { backendNodeId: ref, executionContextId: ctx })).object.objectId)
+      const r = await send(tabId, 'Runtime.callFunctionOn', { objectId: objs[0], functionDeclaration: `function (...a) { return (${fn})(...a) }`, arguments: objs.map((objectId) => ({ objectId })), returnByValue: true, awaitPromise: true })
+      if (r.exceptionDetails) say(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
+      return { value: r.result?.value }
+    }
+    if (format === 'script') return { value: await evaluate(tabId, fn) }
+    if (!args.length) return { value: await evaluate(tabId, `(${fn})()`) }
+    const objs = []
+    for (const ref of args) objs.push(await objectOf(tabId, ref))
+    const r = await send(tabId, 'Runtime.callFunctionOn', { objectId: objs[0], functionDeclaration: `function (...a) { return (${fn})(...a) }`, arguments: objs.map((objectId) => ({ objectId })), returnByValue: true, awaitPromise: true })
+    if (r.exceptionDetails) say(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
+    return { value: r.result?.value }
+  }
   async function waitLoad(tabId, timeout = 15000) {
     const end = Date.now() + timeout
     while (Date.now() < end) {
@@ -175,6 +292,19 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
     this.dispatchEvent(new PointerEvent('pointerup', p)); this.dispatchEvent(new MouseEvent('mouseup', o))
     if (typeof this.click === 'function') this.click(); else this.dispatchEvent(new MouseEvent('click', o))
   }`
+  // Plan 013.5 K: a control whose file input exists only while it is clicked (Mitie's "Upload CV" makes one, clicks it
+  // and removes it). Clicking it with the chooser intercepted gives the input without showing the owner a dialog.
+  async function catchChooser(tabId, ref, ms = 4000) {
+    await send(tabId, 'Page.setInterceptFileChooserDialog', { enabled: true })
+    try {
+      const caught = new Promise((res) => { choosers.set(tabId, res); setTimeout(() => res(null), ms) })
+      await clickAt(tabId, ref)
+      return await caught
+    } finally {
+      choosers.delete(tabId)
+      await send(tabId, 'Page.setInterceptFileChooserDialog', { enabled: false }).catch(() => {})
+    }
+  }
   async function clickAt(tabId, ref, clickCount = 1) {
     const { x, y } = await point(tabId, ref)
     overlay(tabId, 'press()').catch(() => {})
@@ -207,6 +337,141 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
     await send(tabId, 'Input.dispatchKeyEvent', { type: withText ? 'keyDown' : 'rawKeyDown', key: keyName, code: name, windowsVirtualKeyCode: code, modifiers, ...(withText ? { text } : {}) })
     await send(tabId, 'Input.dispatchKeyEvent', { type: 'keyUp', key: keyName, code: name, windowsVirtualKeyCode: code, modifiers })
   }
+  // Human mode (Plan 012.5 S3). Input waits until the page can be seen, the page is scrolled to the element in
+  // wheel steps, the pointer travels a curved path to a varied point inside it, and keys go one at a time with
+  // a hold and an uneven gap (owner, 2026-11-17: "usually between 1 sec to 150ms").
+  async function visibleOrWait(tabId, h) {
+    const end = Date.now() + h.visible_wait_ms
+    while (await hiddenPage(tabId)) { if (Date.now() >= end) say(HIDDEN_WAIT); await sleep(500) }
+  }
+  const boxOf = async (tabId, ref) => {
+    let model
+    try { ({ model } = await send(tabId, 'DOM.getBoxModel', { backendNodeId: ref })) } catch { say('the element has no box on the page (it may be hidden); take a new snapshot') }
+    const xs = [0, 2, 4, 6].map((i) => model.border[i]), ys = [1, 3, 5, 7].map((i) => model.border[i])
+    return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }
+  }
+  const moveTo = (tabId, x, y) => {
+    const m = send(tabId, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+    m.catch(() => {})
+    return Promise.race([m, sleep(100)])
+  }
+  async function humanPoint(tabId, ref, h) {
+    await ensure(tabId)
+    await visibleOrWait(tabId, h)
+    const { cssLayoutViewport: vp } = await send(tabId, 'Page.getLayoutMetrics')
+    let at = pointers.get(tabId) ?? { x: vp.clientWidth * rand(0.35, 0.65), y: vp.clientHeight * rand(0.35, 0.65) }
+    let box = await boxOf(tabId, ref)
+    const m = h.scroll.margin_px
+    for (let i = 0; i < 40; i++) {
+      const cy = (box.y0 + box.y1) / 2
+      const need = cy < m ? cy - m * 2 : cy > vp.clientHeight - m ? cy - vp.clientHeight + m * 2 : 0
+      if (!need) break
+      const step = Math.sign(need) * Math.min(Math.abs(need), pick(h.scroll.step_px))
+      await send(tabId, 'Input.dispatchMouseEvent', { type: 'mouseWheel', x: at.x, y: at.y, deltaX: 0, deltaY: step })
+      await sleep(pick(h.scroll.gap_ms))
+      box = await boxOf(tabId, ref)
+    }
+    // Smooth scrolling keeps moving the page after a wheel step, so the element is aimed at only once it has stopped
+    // (live Indeed run, 2026-11-17: the press landed on the next card down).
+    box = await settled(tabId, ref, box)
+    const [lo, hi] = h.pointer.land
+    const fx = clamp(0.5 + gauss() * 0.14, lo, hi), fy = clamp(0.5 + gauss() * 0.14, lo, hi)
+    const to = { x: box.x0 + (box.x1 - box.x0) * fx, y: box.y0 + (box.y1 - box.y0) * fy }
+    const dx = to.x - at.x, dy = to.y - at.y, dist = Math.hypot(dx, dy)
+    const bend = rand(-0.3, 0.3) * dist
+    const c = { x: (at.x + to.x) / 2 - (dy / (dist || 1)) * bend, y: (at.y + to.y) / 2 + (dx / (dist || 1)) * bend }
+    const steps = clamp(Math.round(dist / h.pointer.step_px), h.pointer.steps[0], h.pointer.steps[1])
+    const each = pick(h.pointer.move_ms) / steps
+    for (let i = 1; i <= steps; i++) {
+      const t0 = i / steps, t = t0 < 0.5 ? 2 * t0 * t0 : 1 - (-2 * t0 + 2) ** 2 / 2
+      const jitter = i === steps ? 0 : rand(-0.6, 0.6)
+      const x = (1 - t) ** 2 * at.x + 2 * (1 - t) * t * c.x + t * t * to.x + jitter
+      const y = (1 - t) ** 2 * at.y + 2 * (1 - t) * t * c.y + t * t * to.y + jitter
+      await moveTo(tabId, x, y)
+      await sleep(each)
+    }
+    pointers.set(tabId, to)
+    await sleep(pick(h.pointer.hesitate_ms))
+    // Before the press, the element must still be under the pointer; if the page moved, aim again, at most twice.
+    const now = await boxOf(tabId, ref)
+    if (to.x < now.x0 || to.x > now.x1 || to.y < now.y0 || to.y > now.y1) {
+      if ((h._reaim ?? 0) >= 2) say('the element kept moving under the pointer; take a new snapshot and try again')
+      return humanPoint(tabId, ref, { ...h, _reaim: (h._reaim ?? 0) + 1 })
+    }
+    return to
+  }
+  // The element's box once two reads 120 ms apart agree (or after about 1.5 s).
+  async function settled(tabId, ref, box) {
+    for (let i = 0; i < 12; i++) {
+      await sleep(120)
+      const next = await boxOf(tabId, ref)
+      if (Math.abs(next.y0 - box.y0) < 1 && Math.abs(next.x0 - box.x0) < 1) return next
+      box = next
+    }
+    return box
+  }
+  async function humanClick(tabId, ref, clickCount, h) {
+    const { x, y } = await humanPoint(tabId, ref, h)
+    for (let c = 1; c <= clickCount; c++) {
+      const opened = dialogOpened(tabId)
+      const done = (async () => {
+        await send(tabId, 'Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: c })
+        await sleep(pick(h.pointer.press_ms))
+        await send(tabId, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: c })
+      })()
+      done.catch(() => {})
+      const first = await Promise.race([done.then(() => null), opened])
+      dialogWaiters.delete(tabId)
+      if (first) return { dialog: first }
+      if (c < clickCount) await sleep(rand(80, 160))
+    }
+    return {}
+  }
+  async function humanType(tabId, text, h) {
+    await visibleOrWait(tabId, h)
+    const k = h.typing
+    let prev = ''
+    for (const ch of String(text)) {
+      if (ch === '\n' || ch === '\r') { if (ch === '\n') await send(tabId, 'Input.insertText', { text: '\n' }); prev = ch; continue }
+      // A thinking pause comes more often after a word or a sentence than inside one.
+      const boundary = /[\s.,;!?]/.test(prev)
+      if (prev && Math.random() < (boundary ? k.pause_chance * 1.6 : k.pause_chance * 0.4)) await sleep(pick(k.pause_ms))
+      if (boundary && /\S/.test(ch)) await visibleOrWait(tabId, h)
+      const letter = /[a-z]/i.test(ch), digit = /\d/.test(ch)
+      const shifted = /[A-Z]/.test(ch) || SHIFTED.has(ch)
+      const code = letter ? `Key${ch.toUpperCase()}` : digit ? `Digit${ch}` : ch === ' ' ? 'Space' : ''
+      const vk = letter ? ch.toUpperCase().charCodeAt(0) : digit || ch === ' ' ? ch.charCodeAt(0) : 0
+      if (shifted) { await send(tabId, 'Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Shift', code: 'ShiftLeft', windowsVirtualKeyCode: 16, modifiers: MODS.Shift }); await sleep(rand(20, 60)) }
+      const mods = shifted ? MODS.Shift : 0
+      await send(tabId, 'Input.dispatchKeyEvent', { type: 'keyDown', key: ch, code, windowsVirtualKeyCode: vk, text: ch, unmodifiedText: ch, modifiers: mods })
+      await sleep(pick(k.hold_ms))
+      await send(tabId, 'Input.dispatchKeyEvent', { type: 'keyUp', key: ch, code, windowsVirtualKeyCode: vk, modifiers: mods })
+      if (shifted) { await sleep(rand(10, 40)); await send(tabId, 'Input.dispatchKeyEvent', { type: 'keyUp', key: 'Shift', code: 'ShiftLeft', windowsVirtualKeyCode: 16 }) }
+      await sleep(pick(k.gap_ms, 1.7))
+      prev = ch
+    }
+  }
+  async function humanKey(tabId, combo, h) {
+    await visibleOrWait(tabId, h)
+    const parts = String(combo).split('+').filter(Boolean)
+    const held = parts.slice(0, -1)
+    const codes = { Alt: [18, 'AltLeft'], Control: [17, 'ControlLeft'], Ctrl: [17, 'ControlLeft'], Meta: [91, 'MetaLeft'], Shift: [16, 'ShiftLeft'] }
+    let mods = 0
+    for (const m of held) {
+      const [vk, code] = codes[m] ?? say(`unknown modifier ${m}`)
+      mods |= MODS[m]
+      await send(tabId, 'Input.dispatchKeyEvent', { type: 'rawKeyDown', key: m === 'Ctrl' ? 'Control' : m, code, windowsVirtualKeyCode: vk, modifiers: mods })
+      await sleep(rand(30, 80))
+    }
+    await key(tabId, combo)
+    for (const m of held.reverse()) {
+      const [vk, code] = codes[m]
+      mods &= ~MODS[m]
+      await sleep(rand(20, 60))
+      await send(tabId, 'Input.dispatchKeyEvent', { type: 'keyUp', key: m === 'Ctrl' ? 'Control' : m, code, windowsVirtualKeyCode: vk, modifiers: mods })
+    }
+  }
+
   async function describe(tabId, ref) {
     try {
       const { node } = await send(tabId, 'DOM.describeNode', { backendNodeId: ref })
@@ -254,7 +519,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
     return convert(root, '')[0] ?? { ref: null, role: 'RootWebArea', name: '', props: {}, children: [] }
   }
 
-  return {
+  const api = {
     // The slow browser calls since the last time they were taken (see the top of createCore).
     takeSlow() { const s = slowCalls; slowCalls = []; return s },
     // Exposed so the background worker can route debugger events and the Stop path here.
@@ -280,6 +545,20 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       // A new page in a driven tab gets the glow back as soon as it has loaded. The old page's world was
       // dropped when its contexts were cleared; the same page keeps its world, so no second overlay.
       else if (method === 'Page.loadEventFired' && attached.has(tabId) && !session.stopped) showOverlay(tabId)
+      if (method === 'Page.frameNavigated' && !params.frame?.parentId && params.frame?.url) { urls.set(tabId, params.frame.url); pointers.delete(tabId) }
+      // Plan 013.5 L: a frame of a recording. Kept until the server takes it, and acknowledged so Chrome sends the next.
+      if (method === 'Page.screencastFrame') {
+        const c = casts.get(tabId)
+        if (c) {
+          const t = Math.round((params.metadata?.timestamp ?? Date.now() / 1000) * 1000)
+          // About four frames a second: a busy page sends dozens, and passing them all on restarted the worker (2026-11-30).
+          if (c.lastT != null && t - c.lastT < CAST_GAP_MS) c.thinned += 1
+          else if (c.frames.length < CAST_BUFFER) { c.frames.push({ data: params.data, t }); c.lastT = t }
+          else c.dropped += 1
+        }
+        browser.send(tabId, 'Page.screencastFrameAck', { sessionId: params.sessionId }).catch(() => {})
+      }
+      if (method === 'Page.fileChooserOpened') { choosers.get(tabId)?.(params.backendNodeId ?? null); choosers.delete(tabId) }
       if (method === 'Page.javascriptDialogOpening') {
         dialogs.set(tabId, params.message)
         for (const w of dialogWaiters.get(tabId) ?? []) w(params.message || '(no message)')
@@ -302,7 +581,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       // The owner pressed Cancel on Chrome's own "started debugging this browser" bar: that is a Stop.
       if (reason === 'canceled_by_user') stop('owner')
     },
-    onTabClosed(tabId) { attached.delete(tabId); worlds.delete(tabId); dialogs.delete(tabId); consoles.delete(tabId) },
+    onTabClosed(tabId) { casts.delete(tabId); attached.delete(tabId); worlds.delete(tabId); dialogs.delete(tabId); consoles.delete(tabId); urls.delete(tabId); pointers.delete(tabId) },
     async detachAll() { await Promise.all([...attached].map(letGo)) },
 
     async pages() {
@@ -326,7 +605,14 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       try { await browser.detach(tabId) } catch { /* closing anyway */ }
       await browser.closeTab(tabId)
     },
-    async navigate(tabId, { type = 'url', url, ignoreCache, timeout } = {}) {
+    async navigate(tabId, { type = 'url', url, ignoreCache, timeout, leaveForm = false } = {}) {
+      // 2026-11-29: a form filled for the owner was lost when its tab went on to the next form. A page holding a
+      // filled form is left only when the call says so (it was sent, or is not wanted); otherwise use new_page.
+      if (type !== 'reload' && !leaveForm) {
+        let filled = 0
+        try { filled = await evaluate(tabId, FILLED_FIELDS) } catch { /* a page that cannot be read holds no form we know of */ }
+        if (filled >= 2) say(`page ${tabId} holds a filled form (${filled} fields) that would be lost: open the next page with new_page so this one stays for the owner, or pass leaveForm: true if the form was sent or is not wanted`)
+      }
       if (type === 'url') {
         const r = await send(tabId, 'Page.navigate', { url })
         if (r.errorText) say(`could not open ${url}: ${r.errorText}`)
@@ -377,8 +663,11 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       return { url: frameTree.frame.url, title, root }
     },
 
-    async click(tabId, ref, { dblClick = false } = {}) { return clickAt(tabId, ref, dblClick ? 2 : 1) },
-    async hover(tabId, ref) { await point(tabId, ref) },
+    async click(tabId, ref, { dblClick = false, human } = {}) {
+      const h = humanOf(human)
+      return h ? humanClick(tabId, ref, dblClick ? 2 : 1, h) : clickAt(tabId, ref, dblClick ? 2 : 1)
+    },
+    async hover(tabId, ref, { human } = {}) { const h = humanOf(human); if (h) await humanPoint(tabId, ref, h); else await point(tabId, ref) },
     async drag(tabId, from, to) {
       const a = await point(tabId, from)
       await send(tabId, 'Input.dispatchMouseEvent', { type: 'mousePressed', x: a.x, y: a.y, button: 'left', clickCount: 1 })
@@ -404,18 +693,32 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       if (value === '') await key(tabId, 'Delete')
       else await send(tabId, 'Input.insertText', { text: value })
     },
-    async upload(tabId, ref, paths) {
+    async upload(tabId, ref, paths, { drop = false } = {}) {
       // The helper has already checked every path is inside the upload folders (it can read the disk).
+      if (drop) {
+        // A drop box (Mitie's "Drop files here to upload", 2026-11-27) takes the files from the drop itself, as when a
+        // person drags a CV from their file manager: enter, over, drop at the element, with the files in the drag data.
+        const { x, y } = await point(tabId, ref)
+        const data = { items: [], files: paths, dragOperationsMask: 1 }
+        for (const type of ['dragEnter', 'dragOver', 'drop']) await send(tabId, 'Input.dispatchDragEvent', { type, x, y, data })
+        return
+      }
       const obj = await objectOf(tabId, ref)
-      const r = await send(tabId, 'Runtime.callFunctionOn', { objectId: obj, functionDeclaration: 'function () { if (this.matches && this.matches("input[type=file]")) return this; let el = this; for (let i = 0; i < 6 && el; i++, el = el.parentElement) { const f = el.querySelector && el.querySelector("input[type=file]"); if (f) return f } return null }' })
-      if (!r.result?.objectId) say('there is no file input at or near this element')
-      const { node } = await send(tabId, 'DOM.describeNode', { objectId: r.result.objectId })
-      await point(tabId, ref).catch(() => {})
-      await send(tabId, 'DOM.setFileInputFiles', { files: paths, backendNodeId: node.backendNodeId })
+      // The input at or near the element; failing that, the page's only file input (Plan 013.5 K: Mitie's "Upload CV"
+      // link and its hidden input sit far apart). Two or more far away is ambiguous, and refused.
+      const r = await send(tabId, 'Runtime.callFunctionOn', { objectId: obj, functionDeclaration: 'function () { if (this.matches && this.matches("input[type=file]")) return this; let el = this; for (let i = 0; i < 6 && el; i++, el = el.parentElement) { const f = el.querySelector && el.querySelector("input[type=file]"); if (f) return f } const all = this.ownerDocument.querySelectorAll("input[type=file]"); return all.length === 1 ? all[0] : all.length }' })
+      let backendNodeId = r.result?.objectId ? (await send(tabId, 'DOM.describeNode', { objectId: r.result.objectId })).node.backendNodeId : null
+      if (!backendNodeId) backendNodeId = await catchChooser(tabId, ref)
+      if (!backendNodeId && typeof r.result?.value === 'number' && r.result.value > 1) say(`there is no file input near this element, and ${r.result.value} file inputs on the page; name the one to use`)
+      if (!backendNodeId) say('there is no file input at or near this element, and clicking it opened no file chooser')
+      if (r.result?.objectId) await point(tabId, ref).catch(() => {})
+      await send(tabId, 'DOM.setFileInputFiles', { files: paths, backendNodeId })
     },
-    async typeText(tabId, text, submitKey) {
+    async typeText(tabId, text, submitKey, { human } = {}) {
       const focused = await evaluate(tabId, '(() => { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; while (a && a.tagName === "IFRAME") { try { a = a.contentDocument.activeElement } catch { break } } return a ? { tag: a.tagName, type: (a.type || "").toLowerCase() } : null })()')
       if (focused?.type === 'password') say('the focused field is a password field; HaxJobs never types into one')
+      const h = humanOf(human)
+      if (h) { await humanType(tabId, text, h); if (submitKey) { await sleep(pick(h.typing.pause_ms)); await humanKey(tabId, submitKey, h) } return }
       // Key by key, as a person types, so pages that listen for key-up see the typing (Lever's location
       // suggestions, slice 8). A newline is inserted, never pressed as Enter, which could submit a form.
       for (const ch of String(text)) {
@@ -428,7 +731,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       }
       if (submitKey) await key(tabId, submitKey)
     },
-    async pressKey(tabId, combo) { await key(tabId, combo) },
+    async pressKey(tabId, combo, { human } = {}) { const h = humanOf(human); if (h) await humanKey(tabId, combo, h); else await key(tabId, combo) },
     async waitFor(tabId, texts, { timeout = 10000, visible = false } = {}) {
       const end = Date.now() + timeout
       const probe = `(() => { const t = ${visible ? 'document.body ? document.body.innerText : ""' : 'document.documentElement ? document.documentElement.textContent : ""'}; return ${JSON.stringify(texts)}.find((x) => t.includes(x)) ?? null })()`
@@ -464,14 +767,40 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       dialogs.delete(tabId)
       return { message }
     },
-    async evaluate(tabId, { fn, format = 'function', args = [] } = {}) {
-      if (format === 'script') return { value: await evaluate(tabId, fn) }
-      if (!args.length) return { value: await evaluate(tabId, `(${fn})()`) }
-      const objs = []
-      for (const ref of args) objs.push(await objectOf(tabId, ref))
-      const r = await send(tabId, 'Runtime.callFunctionOn', { objectId: objs[0], functionDeclaration: `function (...a) { return (${fn})(...a) }`, arguments: objs.map((objectId) => ({ objectId })), returnByValue: true, awaitPromise: true })
-      if (r.exceptionDetails) say(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
-      return { value: r.result?.value }
+    async evaluate(tabId, opts = {}) {
+      // 2026-11-19, the hang: Chrome froze a tab opened behind another, so a script that waited on a page
+      // timer never finished and the call never came back (an hour, until the owner pressed Stop). A frozen
+      // page still runs a script, but none of its timers or promises move on. So the page is woken first,
+      // and a script still running at the limit is ended with the reason, so the next call can run.
+      await ensure(tabId)
+      await browser.send(tabId, 'Page.setWebLifecycleState', { state: 'active' }).catch(() => {})
+      let timer
+      const limit = new Promise((_, no) => { timer = setTimeout(() => no(new Error(`the script did not finish within ${Math.round(scriptLimitMs / 1000)} seconds, so it was ended. A script that waits (a timer, a promise) does not finish on a page Chrome holds in the background; read the page without waiting, or bring the tab to the front.`)), scriptLimitMs) })
+      try { return await Promise.race([runScript(tabId, opts), limit]) } finally { clearTimeout(timer) }
+    },
+    // Plan 013.5 L: record the driven tab while the owner watches a run. Chrome sends a frame each time the page
+    // changes; the page itself sees nothing. The server takes the frames as they come and writes them to disk.
+    async screencastStart(tabId, { quality = 60, maxWidth = 1280, everyNthFrame = 1 } = {}) {
+      await ensure(tabId)
+      if (casts.has(tabId)) say(`page ${tabId} is already being recorded`)
+      casts.set(tabId, { frames: [], dropped: 0, thinned: 0, lastT: null })
+      try { await send(tabId, 'Page.startScreencast', { format: 'jpeg', quality, maxWidth, everyNthFrame }) } catch (e) { casts.delete(tabId); throw e }
+      return { started: true }
+    },
+    async screencastFrames(tabId) {
+      const c = casts.get(tabId)
+      if (!c) return { frames: [], dropped: 0, recording: false }
+      const out = { frames: c.frames, dropped: c.dropped, recording: true }
+      c.frames = []
+      c.dropped = 0
+      return out
+    },
+    async screencastStop(tabId) {
+      const c = casts.get(tabId)
+      if (!c) say(`page ${tabId} is not being recorded`)
+      if (attached.has(tabId)) await browser.send(tabId, 'Page.stopScreencast').catch(() => {})
+      casts.delete(tabId)
+      return { frames: c.frames, dropped: c.dropped }
     },
     async consoleMessages(tabId) { await ensure(tabId); return consoles.get(tabId) ?? [] },
     async consoleMessage(tabId, id) {
@@ -487,4 +816,17 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       return { styles: Object.fromEntries(computedStyle.slice(from, from + pageSize).map((s) => [s.name, s.value])) }
     },
   }
+  // Every page command answers within its limit (commandLimit). The work may still land on the page later, so the
+  // reason says to look before doing it again: a second click could press Submit twice.
+  for (const name of LIMITED) {
+    const run = api[name]
+    api[name] = async (...args) => {
+      const ms = commandLimit(name, args, { baseMs: commandLimitMs })
+      const s = Math.max(1, Math.round(ms / 1000))
+      let timer
+      const limit = new Promise((_, no) => { timer = setTimeout(() => no(new Error(`${name} did not finish within ${s} second${s === 1 ? '' : 's'}, so the browser stopped waiting for it. The page may be frozen in the background or waiting for something that never comes, and the action may still land: take a new snapshot to see where the page stands before doing it again.`)), ms) })
+      try { return await Promise.race([run.apply(api, args), limit]) } finally { clearTimeout(timer) }
+    }
+  }
+  return api
 }

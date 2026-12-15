@@ -7,7 +7,7 @@
 # the profile's link and the scan finds no client half at all, so the notice never appears.
 - insert:
     - id: profile-watch
-      name: file:///C:/Users/example/HJharness/harness/dsh/profile-watch/index.js
+      name: file://$HAXJOBS_ROOT/harness/dsh/profile-watch/index.js
       config:
         # The pill stays until it is acted on. The automatic reload is opt-in: off here, and the
         # panel's checkbox turns it on for this profile (stored in .profile-watch/settings.json

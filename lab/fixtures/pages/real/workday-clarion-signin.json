@@ -1,0 +1,260 @@
+{
+  "url": "https://clarionhg.wd3.myworkdayjobs.com/en-US/Clarion_External_Careers/login",
+  "title": "Sign In",
+  "root": {
+    "ref": "1_0",
+    "role": "RootWebArea",
+    "name": "Sign In",
+    "props": {
+      "url": "https://clarionhg.wd3.myworkdayjobs.com/en-US/Clarion_External_Careers/login"
+    },
+    "depth": 0,
+    "children": [
+      {
+        "ref": "1_1",
+        "role": "link",
+        "name": "Skip to main content",
+        "props": {
+          "url": "https://clarionhg.wd3.myworkdayjobs.com/en-US/Clarion_External_Careers/login"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_2",
+        "role": "StaticText",
+        "name": "We use cookies to give you the best experience on our websites. If you continue without changing your settings, we’ll assume you’re happy to receive cookies. You can change your cookie settings at any time.",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_3",
+        "role": "button",
+        "name": "Decline",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_4",
+        "role": "button",
+        "name": "Accept Cookies",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_5",
+        "role": "banner",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_6",
+            "role": "link",
+            "name": " careers home",
+            "props": {
+              "url": "https://www.clarionhg.com/careers"
+            },
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_7",
+                "role": "image",
+                "name": " careers home",
+                "props": {
+                  "url": "https://clarionhg.wd3.myworkdayjobs.com/Clarion_External_Careers/assets/logo"
+                },
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_8",
+            "role": "heading",
+            "name": "",
+            "props": {
+              "level": "1"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_9",
+            "role": "navigation",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_10",
+                "role": "button",
+                "name": "Home",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_11",
+                "role": "button",
+                "name": "Search for Jobs",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "ref": "1_12",
+        "role": "image",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_13",
+        "role": "main",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_14",
+            "role": "heading",
+            "name": "Sign In",
+            "props": {
+              "level": "2"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_15",
+            "role": "StaticText",
+            "name": "By signing in with your Google or LinkedIn account, you consent to the creation of your candidate account.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_16",
+            "role": "button",
+            "name": "Sign in with Google",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_17",
+                "role": "image",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_18",
+            "role": "button",
+            "name": "Sign in with LinkedIn",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_19",
+                "role": "image",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_20",
+            "role": "StaticText",
+            "name": "OR",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_21",
+            "role": "button",
+            "name": "Sign in with email",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_22",
+            "role": "StaticText",
+            "name": "Follow Us",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_23",
+            "role": "button",
+            "name": "LinkedIn",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_24",
+            "role": "button",
+            "name": "X",
+            "props": {},
+            "depth": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "ref": "1_25",
+        "role": "contentinfo",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_26",
+            "role": "StaticText",
+            "name": "© 2026 Workday, Inc. All rights reserved.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "ref": "1_27",
+        "role": "RootWebArea",
+        "name": "",
+        "props": {
+          "url": "about:blank"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_28",
+        "role": "RootWebArea",
+        "name": "",
+        "props": {
+          "url": "https://clarionhg.wd3.myworkdayjobs.com/en-US/Clarion_External_Careers/login"
+        },
+        "depth": 1,
+        "children": []
+      }
+    ]
+  }
+}

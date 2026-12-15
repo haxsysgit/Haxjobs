@@ -1,0 +1,5 @@
+# Plan 024 slice 8: the PTC transport in place of the native one, so the throwaway profile's agent has run_code.
+- id: tool-executor-native
+  disabled: true
+- id: tool-executor-ptc
+  disabled: false

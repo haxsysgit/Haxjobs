@@ -1,0 +1,25 @@
+{
+  "schema": "hax.assess.no-bar/1",
+  "about": "Phrases in an entry-bar quote that say the role asks for no experience, no qualification and gives its training. Code reads these to check the agent's entry_bar value.",
+  "phrases": [
+    "no experience",
+    "no prior experience",
+    "no experience necessary",
+    "no experience required",
+    "no technical background",
+    "no formal education",
+    "no degree",
+    "no qualifications",
+    "full training",
+    "full training is provided",
+    "training provided",
+    "all training will be provided",
+    "we will train",
+    "you will be trained",
+    "entry level",
+    "entry-level",
+    "no skills required",
+    "no specific degree",
+    "you do not need a specific degree"
+  ]
+}

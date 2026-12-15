@@ -3,9 +3,9 @@
 // person (hj/test/fixtures/person-ada) proves the tools do not fall back to Sam's names.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve, sep } from 'node:path'
+import { join, relative, resolve, sep } from 'node:path'
 import { MANIFEST, PATH_KEYS, SCHEMA, loadPerson } from '../lib/person.mjs'
 import { findRoot } from '../lib/root.mjs'
 
@@ -25,7 +25,7 @@ const valid = () => ({
     cv_dir: 'campaign/cv',
     cv_style: 'campaign/cv/cv-style.html',
     applications: 'campaign/applications',
-    ledger: 'campaign/ledger.jsonl',
+    timeline: 'campaign/timeline.jsonl',
     watch_inbox: 'campaign/watch/inbox',
   },
 })
@@ -45,7 +45,7 @@ const throws = (root, pattern) => assert.throws(() => loadPerson(root), (err) =>
 test('loadPerson: the schema and the constant names the tools rely on', () => {
   assert.equal(SCHEMA, 'hax.person/1')
   assert.equal(MANIFEST, 'hax.person.json')
-  assert.deepEqual(PATH_KEYS, ['applicant_model', 'model_sources', 'answer_bank', 'targeting', 'decisions', 'person_rules', 'owner_actions', 'policy', 'cv_dir', 'cv_style', 'applications', 'ledger', 'watch_inbox'])
+  assert.deepEqual(PATH_KEYS, ['applicant_model', 'model_sources', 'answer_bank', 'targeting', 'decisions', 'person_rules', 'owner_actions', 'policy', 'cv_dir', 'cv_style', 'applications', 'timeline', 'watch_inbox'])
 })
 
 test('loadPerson: the person and campaign blocks are read as given', () => {
@@ -116,24 +116,24 @@ test('loadPerson: the name, the file stem and the campaign id are required and n
 })
 
 test('loadPerson: a path that leaves the folder is refused, and the key is named', () => {
-  for (const bad of ['../ledger.jsonl', '../../etc/passwd', 'campaign/../../outside.jsonl']) {
-    const root = campaign((m) => ({ ...m, paths: { ...m.paths, ledger: bad } }))
-    throws(root, /paths\.ledger .*leaves the folder/)
+  for (const bad of ['../timeline.jsonl', '../../etc/passwd', 'campaign/../../outside.jsonl']) {
+    const root = campaign((m) => ({ ...m, paths: { ...m.paths, timeline: bad } }))
+    throws(root, /paths\.timeline .*leaves the folder/)
     rmSync(root, { recursive: true, force: true })
   }
 })
 
 test('loadPerson: an absolute path is refused even when it points inside the folder', () => {
   const root = campaign()
-  const inner = join(root, 'campaign', 'ledger.jsonl')
-  writeFileSync(join(root, MANIFEST), JSON.stringify({ ...valid(), paths: { ...valid().paths, ledger: inner } }))
-  throws(root, /paths\.ledger .*(relative|leaves the folder)/)
+  const inner = join(root, 'campaign', 'timeline.jsonl')
+  writeFileSync(join(root, MANIFEST), JSON.stringify({ ...valid(), paths: { ...valid().paths, timeline: inner } }))
+  throws(root, /paths\.timeline .*(relative|leaves the folder)/)
   rmSync(root, { recursive: true, force: true })
 })
 
 test('loadPerson: a path that only looks odd but stays inside is allowed', () => {
-  const root = campaign((m) => ({ ...m, paths: { ...m.paths, ledger: 'campaign/../campaign/ledger.jsonl' } }))
-  assert.equal(loadPerson(root).paths.ledger, join(root, 'campaign', 'ledger.jsonl'))
+  const root = campaign((m) => ({ ...m, paths: { ...m.paths, timeline: 'campaign/../campaign/timeline.jsonl' } }))
+  assert.equal(loadPerson(root).paths.timeline, join(root, 'campaign', 'timeline.jsonl'))
   rmSync(root, { recursive: true, force: true })
 })
 
@@ -170,5 +170,18 @@ test('findRoot: with no manifest anywhere the error says so', () => {
   } finally {
     if (saved !== undefined) process.env.HJ_ROOT = saved
     rmSync(lonely, { recursive: true, force: true })
+  }
+})
+
+test('the engine names no person and no person file (Plan 021): a second person needs no code change', () => {
+  const dirs = [join(import.meta.dirname, '..', 'lib'), join(import.meta.dirname, '..', 'bin'), join(import.meta.dirname, '..', 'model')]
+  const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const path = join(dir, e.name)
+    return e.isDirectory() ? walk(path) : /\.(mjs|json|md)$/.test(e.name) ? [path] : []
+  })
+  for (const file of dirs.flatMap(walk)) {
+    if (file.includes(join('model', 'test'))) continue
+    const text = readFileSync(file, 'utf8')
+    assert.ok(!/Sam|Okafor/.test(text), `${relative(join(import.meta.dirname, '..', '..'), file)} names the owner; a second person must need no code change`)
   }
 })

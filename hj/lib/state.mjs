@@ -7,12 +7,19 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { display, modelRevision, paths } from './root.mjs'
-import { readLedger, status } from './ledger.mjs'
+import { readTimeline, status, effective, roleStates } from './timeline.mjs'
 import { usable } from './model.mjs'
 import { readFill } from './fill.mjs'
+import { nextSteps, urgentSteps, forAgent } from './next.mjs'
+import { checkMap } from './repomap.mjs'
+import { loadAccounts, readCursor, listRecords } from './mail/store.mjs'
+import { accountStatus } from './mail/provider.mjs'
+import { mailPropose } from './mail/index.mjs'
+import { where as onboardingWhere, asText as onboardingText, gaps as onboardingGaps } from './onboard.mjs'
+import { modellingDue } from './modelling.mjs'
 
 export const HANDOFF_SCHEMA = 'hax.handoff/1'
-export const CAP = { roles: 5, inbox: 3, questions: 5, outcomes: 3, midFill: 3 }
+export const CAP = { urgent: 8, questions: 5, outcomes: 3 }
 
 export const handoffPath = (root) => join(root, 'state', 'handoff.json')
 
@@ -67,11 +74,11 @@ export function inboxFor(root, now = new Date()) {
     const hit = line.match(/^- \[ \] (.+?)(?: \||$)/)
     if (hit) roles.push(hit[1].trim())
   }
-  return { path: display(root, file), exists: true, count: roles.length, roles: roles.slice(0, CAP.inbox), roles_total: roles.length }
+  return { path: display(root, file), exists: true, count: roles.length, roles_total: roles.length }
 }
 
 /**
- * Roles whose fill record is newer than their latest ledger event (Plan 008 slice 4): a form was
+ * Roles whose fill record is newer than their latest timeline event (Plan 008 slice 4): a form was
  * filled and nothing has moved on since, so the next session says so instead of starting blind.
  * A sent or closed role is finished, not half-filled. An unreadable record is reported, never
  * fatal: a brief that cannot be read is worse than one with a warning.
@@ -90,7 +97,7 @@ function midFillFor(root, events) {
     if (last && ['application/submitted', 'outcome/recorded'].includes(last.event)) continue
     const filled = record.filled_at ?? ''
     if (last && !(filled > last.ts)) continue
-    rows.push({ app_id: name, filled_at: filled || null, ledger_event: last?.event ?? null, ledger_ts: last?.ts ?? null })
+    rows.push({ app_id: name, filled_at: filled || null, timeline_event: last?.event ?? null, timeline_ts: last?.ts ?? null })
   }
   rows.sort((a, b) => ((a.filled_at ?? '') < (b.filled_at ?? '') ? 1 : -1))
   return { rows, errors, total: rows.length }
@@ -100,11 +107,11 @@ function midFillFor(root, events) {
 function questionsFromFiles(applications, appIds) {
   const out = []
   for (const app of appIds) {
-    for (const name of ['answers.md', 'cover.md', 'outreach.md', 'fit.md']) {
+    for (const name of ['assess.md', 'answers.md', 'cover.md', 'outreach.md', 'fit.md']) {
       const file = join(applications, app, name)
       if (!existsSync(file)) continue
       const lines = readFileSync(file, 'utf8').split(/\r?\n/)
-      const start = lines.findIndex((l) => /^## Questions for owner/.test(l))
+      const start = lines.findIndex((l) => /^## (Questions for owner|Open questions)/.test(l))
       if (start < 0) continue
       for (const line of lines.slice(start + 1)) {
         if (/^#{1,6} /.test(line)) break
@@ -134,11 +141,52 @@ export function ownerActionsFor(root) {
 
 const RECENT = new Set(['response/received', 'interview/scheduled', 'outcome/recorded'])
 
+const DUE_KINDS = new Set(['task', 'intro_call', 'interview', 'offer'])
+const REPLY = new Set(['acknowledged', 'task', 'intro_call', 'interview', 'rejection', 'offer'])
+
+/**
+ * Plan 011 slice 7: the health of the mail reading: messages waiting for a decision, lines waiting for the owner's yes,
+ * and when each inbox was last read, flagged when more than a day ago (stale context). Counts and labels only. The
+ * deadlines a reply gives are hj next's (tidy, 2026-12-01), so the brief and next can never disagree about them.
+ */
+export function mailFor(root, events, now = new Date()) {
+  const p = paths(root)
+  let accounts = []
+  try { accounts = loadAccounts(p.mail) } catch (err) { return { configured: false, error: err.message, due: [], to_decide: 0, to_approve: 0, accounts: [] } }
+  let toDecide = 0
+  for (const r of listRecords(p.mail)) {
+    const k = r.recognised?.kind, m = r.match?.status
+    if (k === 'unknown' || (r.recognised?.suspicious && String(r.recognised?.decided_by ?? 'rule:').startsWith('rule:')) || (REPLY.has(k) && m && !['matched', 'confirmed'].includes(m))) toDecide++
+  }
+  // Matched replies the live read was not sure enough to write: they wait for the owner's yes.
+  let toApprove = 0
+  try { toApprove = mailPropose(root, { model: 'brief', write: false, now }).events.length } catch { toApprove = 0 }
+  return {
+    configured: accounts.length > 0,
+    to_decide: toDecide,
+    to_approve: toApprove,
+    accounts: accounts.map((a) => {
+      const at = readCursor(p.mail, a.label)?.synced_at ?? null
+      let status = null
+      try { status = accountStatus(root, a) } catch { status = null }
+      return {
+        label: a.label,
+        provider: a.provider ?? 'imap',
+        synced_at: at,
+        stale: !at || now.getTime() - Date.parse(at) > 864e5,
+        connected: status?.connected ?? null,
+        needs_reconnect: status?.needs_reconnect ?? false,
+        reconnect_reason: status?.reconnect_reason ?? null,
+      }
+    }),
+  }
+}
+
 /** One short briefing object. `now` is injectable so the tests are deterministic. */
 export function brief(root, { now = new Date() } = {}) {
   const person = paths(root)
   const model = usable(root)
-  const { events } = readLedger(person.ledger)
+  const events = effective(readTimeline(person.timeline).events)
   const s = status(events, now)
   const inFlight = [...s.overdue, ...s.open]
   let last = null, handoffError = null
@@ -165,78 +213,75 @@ export function brief(root, { now = new Date() } = {}) {
   for (const e of recent) latestOutcome.set(e.app_id, { ts: e.ts, event: e.event, app_id: e.app_id, detail: e.kind ?? e.outcome ?? e.stage ?? '' })
   const outcomes = [...latestOutcome.values()].slice(-CAP.outcomes).reverse()
 
-  const mid = midFillFor(root, events)
-  const latest = new Map()
-  for (const e of events) if (!latest.has(e.app_id) || e.ts >= latest.get(e.app_id).ts) latest.set(e.app_id, e)
-  const active = [...latest.values()].filter((e) => e.event !== 'application/submitted' && e.event !== 'outcome/recorded').length
-
+  // Tidy (2026-12-01): the steps are hj next's; the brief shows only the next 48 hours of them and the count.
+  // Plan 021: how many gaps still wait on the person; a role that needs one asks it, one or two at a time.
+  let gapsOpen = 0
+  try { gapsOpen = onboardingGaps(root).filter((g) => g.open).length } catch { /* an unreadable model has no gaps */ }
+  const queue = nextSteps(root, { now })
+  const acting = forAgent(queue).steps.filter((x) => x.state !== 'saved')
+  const fills = midFillFor(root, events)
+  let modelling = null, modellingError = null
+  try { modelling = modellingDue(root, { now }) } catch (err) { modellingError = err.message }
   return {
     at: now.toISOString().replace(/\.\d{3}Z$/, 'Z'),
     person: { ...person.person },
     campaign: { ...person.campaign },
     model_revision: model.revision,
     usable_values: model.items.length,
-    in_flight: active,
-    others_in_flight: Math.max(0, active - s.overdue.length - s.open.length),
-    overdue: s.overdue,
-    open: s.open,
-    mid_fill: mid.rows.slice(0, CAP.midFill),
-    mid_fill_total: mid.total,
-    fill_errors: mid.errors,
-    inbox: inboxFor(root, now),
+    // Plan 021: a person folder in its first session says where it stands; the repo's pack has no file and reads null.
+    onboarding: onboardingWhere(root),
+    gaps_open: gapsOpen,
+    roles: roleCounts(roleStates(readTimeline(person.timeline).events, now)),
+    urgent: urgentSteps(queue, now).slice(0, CAP.urgent),
+    steps_waiting: acting.length,
+    fill_errors: fills.errors,
+    inbox: (({ path, exists, count }) => ({ path, exists, count }))(inboxFor(root, now)),
     questions,
     questions_total: seenQuestions.size,
     outcomes,
     outcomes_total: latestOutcome.size,
     owner_actions: ownerActionsFor(root),
+    mail: mailFor(root, events, now),
     handoff: last,
     handoff_error: handoffError,
+    // The repo map that keeps itself true (2026-12-01): drift is named at the start of a session, not found by a reader.
+    repo_map: (() => { try { const c = checkMap(root); return c.ok ? null : { problems: c.problems.length, first: c.problems[0] } } catch { return null } })(),
+    modelling,
+    modelling_error: modellingError,
   }
 }
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
+// Plan 012.6: every role in one plain state, counted (review R21 asked for this in 2026-11; "100 in other states" said nothing).
+function roleCounts(rows) {
+  const c = { total: rows.length, to_send: 0, overdue: 0, waiting: 0, replied: 0, skipped: 0, closed: 0, held: 0, saved: 0, other: 0 }
+  for (const r of rows) { c[r.state]++; if (r.overdue) c.overdue++ }
+  return c
+}
+const rolesLine = (c) => `Roles: ${c.total} in the timeline: ${c.to_send} to send${c.overdue ? ` (${c.overdue} past the 72-hour deadline)` : ''}, ${c.waiting} sent and waiting for a reply, ${c.replied} with a reply, ${c.skipped} skipped, ${c.closed} closed${c.held ? `, ${c.held} in the bin` : ''}${c.saved ? `, ${c.saved} saved` : ''}${c.other ? `, ${c.other} leads or outreach with no score` : ''}.`
 const capLine = (shown, total, what) => (total > shown ? `    (+${total - shown} more ${what})` : null)
 
-/** The briefing as short plain text. */
+/** The briefing as short plain text: who, the next 48 hours, counts, then what only the start of a session needs. */
 export function asBriefText(r) {
-  const groups = []
-  if (r.overdue.length) groups.push(`${r.overdue.length} past the 72-hour deadline`)
-  if (r.open.length) groups.push(`${r.open.length} still open`)
-  if (r.others_in_flight) groups.push(`${r.others_in_flight} in other states (SKIP, submitted and waiting, or a reply already logged)`)
   const lines = [
     `Hax briefing, ${r.at}`,
     `Person: ${r.person.full_name} (${r.person.id}), campaign ${r.campaign.id}. Model revision ${r.model_revision}, ${plural(r.usable_values, 'usable value', 'usable values')}.`,
-    `Roles in flight: ${r.in_flight}${groups.length ? `, ${groups.join(', ')}` : ''}.`,
   ]
-  if (r.overdue.length) {
-    lines.push('  Past the deadline:')
-    for (const row of r.overdue.slice(0, CAP.roles)) lines.push(`    ${row.app_id}  ${row.verdict} ${row.score}  due ${row.due}`)
-    const more = capLine(Math.min(r.overdue.length, CAP.roles), r.overdue.length, 'roles')
-    if (more) lines.push(more)
+  if (r.onboarding) lines.push(onboardingText(r.onboarding))
+  if (r.modelling_error) lines.push(`Modelling: unreadable (${r.modelling_error}).`)
+  else if (r.modelling?.due) lines.push(`Modelling: due (${r.modelling.reasons[0].message}); run the modelling skill, then hj modelling show.`)
+  else if (r.modelling?.plan && r.modelling.plan.agreed !== 'person') lines.push('Modelling: not agreed yet; ask the person before acting unwatched.')
+  if (r.gaps_open) lines.push(`Open gaps: ${r.gaps_open} (Hax asks one or two when a role needs them).`)
+  if (r.urgent.length) {
+    // First, because a task or an invitation missed costs the role (Plan 011).
+    lines.push('Due in the next 48 hours:', ...r.urgent.map((u) => `  !! ${u.app_id}: ${u.step}`))
   }
-  if (r.open.length) {
-    lines.push('  Still open:')
-    for (const row of r.open.slice(0, CAP.roles)) lines.push(`    ${row.app_id}  ${row.verdict} ${row.score}  due ${row.due}`)
-    const more = capLine(Math.min(r.open.length, CAP.roles), r.open.length, 'roles')
-    if (more) lines.push(more)
-  }
-  if (!r.overdue.length && !r.open.length) lines.push('  None waiting.')
-  if (r.mid_fill_total) {
-    lines.push(`Left mid-fill before a restart: ${r.mid_fill_total}.`)
-    for (const m of r.mid_fill) {
-      const when = m.filled_at ? `form recorded ${m.filled_at}` : 'form recorded at an unknown time'
-      lines.push(`  - ${m.app_id}: ${when}${m.ledger_event ? `, last ledger event ${m.ledger_event}` : ''}`)
-    }
-    const moreMid = capLine(r.mid_fill.length, r.mid_fill_total, 'mid-fill')
-    if (moreMid) lines.push(moreMid)
-  }
+  lines.push(rolesLine(r.roles))
+  lines.push(r.steps_waiting ? `Steps waiting: ${r.steps_waiting} (hj next lists them, most urgent first).` : 'Steps waiting: none.')
   if (r.fill_errors.length) lines.push(`Fill records unreadable: ${r.fill_errors.length} (${r.fill_errors[0]}).`)
   lines.push(r.inbox.exists
     ? `Inbox today: ${r.inbox.path}, ${plural(r.inbox.count, 'new role', 'new roles')}.`
     : `Inbox today: none at ${r.inbox.path}.`)
-  for (const role of r.inbox.roles) lines.push(`  - ${role}`)
-  const inboxMore = capLine(r.inbox.roles.length, r.inbox.roles_total, 'in the inbox')
-  if (inboxMore) lines.push(inboxMore)
   if (r.questions.length) {
     lines.push(`Questions waiting for the person: ${r.questions_total}${r.questions_total > r.questions.length ? ` (first ${r.questions.length})` : ''}.`)
     for (const q of r.questions) lines.push(`  - ${q.app_id === 'handoff' ? 'handoff' : q.app_id}: ${q.text}`)
@@ -261,6 +306,17 @@ export function asBriefText(r) {
   } else {
     lines.push('Recent outcomes (last 14 days): none.')
   }
+  if (r.mail) {
+    if (r.mail.error) lines.push(`Mail: ${r.mail.error}`)
+    else if (!r.mail.configured) lines.push('Mail: not set up yet (deliverables/011-mail-for-hax/setup.md).')
+    else {
+      const reads = r.mail.accounts.map((a) => `${a.label} ${a.synced_at ?? 'never'}${a.stale ? ' (STALE, run hj mail sync)' : ''}`).join('; ')
+      lines.push(`Mail: last read ${reads}. ${r.mail.to_decide ? `${plural(r.mail.to_decide, 'message waits', 'messages wait')} for a decision (hj mail review).` : 'Nothing waits for a decision.'}${r.mail.to_approve ? ` ${plural(r.mail.to_approve, 'timeline line waits', 'timeline lines wait')} for the owner's yes (hj mail propose).` : ''}`)
+      const reconnect = r.mail.accounts.filter((a) => a.needs_reconnect)
+      if (reconnect.length) lines.push(`Mail: sign-in needed for ${reconnect.map((a) => `${a.label}${a.reconnect_reason ? ` (${a.reconnect_reason})` : ''}`).join(', ')}; reconnect in the app (or hj mail connect).`)
+    }
+  }
+  if (r.repo_map) lines.push(`Repo map drifted (${r.repo_map.problems}): ${r.repo_map.first}. Run hj map check.`)
   if (r.handoff_error) lines.push(`Last handoff: unreadable (${r.handoff_error}).`)
   else if (!r.handoff) lines.push('Last handoff: none yet; the next session starts fresh.')
   else {

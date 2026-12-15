@@ -1,0 +1,84 @@
+# HaxjobsDev: the building copy of the app, on a person folder under ~/.haxjobs-dev (Plan 021).
+#
+# Passed by the `haxjobs-dev` launch entry with --patch, after the profile's own patch. Each row restates its whole
+# config, as a patch replaces it; the test checks that the held list and the names match the bundle's.
+#
+# Plan 021: the app works in the open person's folder, not the sandbox copy. `harness/dsh/bin/serve.mjs` sets
+# HAXJOBS_HOME=~/.haxjobs-dev, HAXJOBS_WORKSPACE to the open person and HJ_CODE to this checkout before DSH starts; the
+# rows read those variables. To make a person: `HAXJOBS_HOME=~/.haxjobs-dev node hj/bin/hj.mjs init "<name>"`. The
+# sandbox copy (~/.dsh/haxjobs-sandbox/ws) stays for rehearsals of the owner's existing campaign (`hj try`), not here.
+#
+# Dev and live (Plan 020, owner 2026-12-08: "yes set it up"): HaxjobsDev runs the code of the dev worktree,
+# $HAXJOBS_ROOT-dev (branch dev); Haxjobs runs the live checkout, $HAXJOBS_ROOT (branch campaign), on
+# the real search. Every plugin row here names the dev worktree, so nothing in Dev loads live code; a change reaches
+# Haxjobs only through `node harness/dsh/bin/promote.mjs` and a restart.
+
+- id: mcp-hj
+  name: '@deepseek-ai/dsh-mcp-client'
+  config:
+    serverName: hj
+    transport: stdio
+    command: node
+    args:
+      - $HAXJOBS_ROOT/hj/bin/hj-mcp.mjs
+    env: {}
+    cwd: !!js "process.env.HAXJOBS_WORKSPACE || '/tmp/haxjobs-dev'"
+    toolCallTimeoutMs: 180000
+    failOnStartupError: true
+
+# Dev has its own browser: the Hax bundle's chrome-devtools-mcp row, in its own throwaway Chrome profile, no sign-ins.
+# The app bundle switches that row off for the owner's Chrome; here it is switched back on, and the owner's Chrome row
+# stays off (Plan 020 slice 2, Plan 029 browser work).
+- id: mcp-browser
+  name: '@deepseek-ai/dsh-mcp-client'
+  disabled: false
+
+- id: mcp-browser-owner
+  name: '@deepseek-ai/dsh-mcp-client'
+  disabled: true
+
+- id: hax-activity
+  name: file://$HAXJOBS_ROOT/harness/dsh/hax/hax-activity/index.js
+  config:
+    logDir: !!js "(process.env.HAXJOBS_WORKSPACE || '/tmp/haxjobs-dev') + '/logs/hax'"
+
+- id: hax-label
+  name: file://$HAXJOBS_ROOT/harness/dsh/hax/hax-label/index.js
+  config:
+    label: Dev, a person folder
+
+- id: haxjobs-tasks
+  name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-tasks/index.js
+
+- id: haxjobs-data
+  name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-data/index.js
+  config:
+    root: !!js "process.env.HAXJOBS_WORKSPACE || '/tmp/haxjobs-dev'"
+    code: $HAXJOBS_ROOT
+    workspace: !!js "process.env.HAXJOBS_WORKSPACE || '/tmp/haxjobs-dev'"
+    agentPreset: hax
+    permissionPreset: campaign
+    title: Today
+
+- id: haxjobs-shell
+  name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-shell/index.js
+  config:
+    callKey: null
+    appName: HaxJobs
+    workspace: !!js "process.env.HAXJOBS_WORKSPACE || '/tmp/haxjobs-dev'"
+    held:
+      - match: 2026-11-23-mitie-
+        why: the Mitie batch (owner, 2026-11-23, "i already told you to keep these on hold")
+      - match: 2026-11-23-trainline-
+        why: Trainline (owner, 2026-11-23, same words)
+
+# Plan 024: site_fill, the site adapters as one HaxJobs tool. In Dev it is present, but Dev has no browser row, so it
+# stops with no_page; the recorded-browser contract test is where it drives a page.
+- insert:
+    - id: haxjobs-sites
+      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-sites/index.js
+
+# Plan 024: the context engine, which gives Hax the site guidance for the action in hand.
+- insert:
+    - id: haxjobs-context
+      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-context/index.js

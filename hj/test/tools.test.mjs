@@ -62,8 +62,10 @@ test('answer: an answer still waiting for the owner (pending) says ask, whatever
 })
 
 test('answer: tells the agent what to do for each autonomy level', () => {
-  // Ethnicity became agent_fills on the owner's instruction (bank e07, now form.monitoring.03, 2026-11-06); adjustments stay owner_only.
-  assert.match(answer(bank, 'Do you require any reasonable adjustments?').best.todo, /leave .*blank/i)
+  // Ethnicity became agent_fills on the owner's instruction (bank e07, now form.monitoring.03, 2026-11-06); adjustments
+  // followed on 2026-11-16 (no disability); caring responsibilities stay owner_only.
+  assert.match(answer(bank, 'Do you have caring responsibilities?').best.todo, /leave .*blank/i)
+  assert.match(answer(bank, 'Do you require any reasonable adjustments?').best.todo, /fill/i)
   assert.match(answer(bank, 'Ethnicity').best.todo, /fill/i)
   assert.match(answer(bank, 'Expected salary').best.todo, /fill/i)
   assert.match(answer(bank, 'Years of Python experience').best.todo, /owner re-checks/i)
@@ -83,8 +85,8 @@ test('answer with options: the five-way right-to-work choice picks "temporary, w
   assert.equal(pickOption(bank.entries.find((e) => e.id === 'question/sponsorship-now-or-future'), ['Yes', 'No']), null) // plain yes/no: use the answer
 })
 
-test('model usable: same claims as model/build.mjs --usable', () => {
-  const ref = JSON.parse(execFileSync(process.execPath, [join(ROOT, 'model', 'build.mjs'), '--usable'], { cwd: ROOT, encoding: 'utf8' }))
+test('model usable: same claims as hj/model/build.mjs --usable', () => {
+  const ref = JSON.parse(execFileSync(process.execPath, [join(ROOT, 'hj', 'model', 'build.mjs'), '--usable'], { cwd: ROOT, encoding: 'utf8' }))
   const mine = usable(ROOT)
   assert.equal(mine.revision, ref.revision)
   assert.deepEqual(mine.claims, ref.claims)

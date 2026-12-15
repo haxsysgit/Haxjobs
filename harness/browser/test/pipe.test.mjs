@@ -201,12 +201,12 @@ test('a call in flight when the link drops is answered, not left hanging', async
   backend.close()
 })
 
-test('Stop pressed by the owner ends the session: this call and every later one say so', async () => {
+test('Stop pressed by the owner ends the task in hand: this call and any call in the hold say so; after the hold the browser comes back', async () => {
   const path = pipeName()
   const browser = fakeBrowser()
   browser.waitFor = () => new Promise(() => {})
   const h = fakeHelper(path, browser); await h.listen()
-  const backend = pipeBackend({ path, driver: 'hax', label: 'Hax' })
+  const backend = pipeBackend({ path, driver: 'hax', label: 'Hax', stopHoldMs: 300 })
   const server = createBrowserServer({ backend })
   await server.call('list_pages', {})
   const pending = server.call('wait_for', { pageId: 101, text: ['x'] })
@@ -215,8 +215,15 @@ test('Stop pressed by the owner ends the session: this call and every later one 
   let r = await pending
   assert.equal(r.isError, true)
   assert.match(text(r), /Stopped by the owner/)
+  assert.match(text(r), /new instruction/)
+  // a retry straight away is refused: the agent cannot carry the stopped task on
   r = await server.call('list_pages', {})
+  assert.equal(r.isError, true)
   assert.match(text(r), /Stopped by the owner/)
-  assert.match(text(r), /until a new session starts/)
+  // after the hold, the next call (the owner's next instruction) connects again, with no restart
+  await sleep(350)
+  r = await server.call('list_pages', {})
+  assert.notEqual(r.isError, true)
+  assert.equal(h.hellos.length, 2)
   backend.close(); await h.close()
 })

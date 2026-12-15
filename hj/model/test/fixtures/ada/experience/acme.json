@@ -1,0 +1,19 @@
+{
+  "id": "experience/acme",
+  "values": {
+    "employer": "Acme",
+    "nameable": true,
+    "title": "Engineer",
+    "start": "2025-01",
+    "end": "present",
+    "location": "Testtown"
+  },
+  "meta": {
+    "default": {
+      "source": "source/owner-2027-01-01",
+      "status": "user_reported",
+      "usage": "usable"
+    }
+  },
+  "history": []
+}

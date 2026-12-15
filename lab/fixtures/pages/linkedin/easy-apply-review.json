@@ -1,0 +1,16 @@
+{
+  "url": "https://www.linkedin.com/jobs/view/1234567890/apply/review/",
+  "title": "Review your application - Agentic AI Platform Engineer",
+  "root": {
+    "ref": "root",
+    "role": "RootWebArea",
+    "name": "Review your application - Agentic AI Platform Engineer",
+    "props": {
+      "url": "https://www.linkedin.com/jobs/view/1234567890/apply/review/"
+    },
+    "children": [
+      { "ref": "h1", "role": "heading", "name": "Review your application", "props": { "level": 2 } },
+      { "ref": "submit", "role": "button", "name": "Submit application", "props": {} }
+    ]
+  }
+}

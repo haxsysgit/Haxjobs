@@ -7,9 +7,14 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
-import { join, delimiter } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { dirname, join, delimiter } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { display, paths } from './root.mjs'
+import { readTimeline } from './timeline.mjs'
+import { traceGate } from './trace.mjs'
+
+// Plan 021: the linter is code, at the checkout's fixed place; the person folder is passed as --root.
+const LINTER = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'campaign', 'bin', 'lint.mjs')
 
 export const SOURCES = ['cv', 'cover', 'answers', 'outreach'] // the files that go out
 const QUESTIONS = /^## Questions for owner/
@@ -75,7 +80,7 @@ export function lintOutgoing(root, dir, sources) {
       writeFileSync(p, outgoing(readFileSync(join(dir, `${f}.md`), 'utf8')))
       return p
     })
-    const r = spawnSync(process.execPath, [join(root, 'campaign', 'bin', 'lint.mjs'), ...files], { cwd: root, encoding: 'utf8' })
+    const r = spawnSync(process.execPath, [LINTER, '--root', root, ...files], { cwd: root, encoding: 'utf8' })
     const report = `${r.stdout ?? ''}${r.stderr ?? ''}`.split(tmp).join('').replace(/^[\\/]/gm, '').trim()
     return { ok: r.status === 0, report }
   } finally {
@@ -124,12 +129,52 @@ async function build(app, opts) {
   const sources = SOURCES.filter((f) => existsSync(join(dir, `${f}.md`)))
   if (!sources.includes('cv')) return { ...res, error: `no cv.md in ${display(root, dir)}` }
 
+  // Plan 014 S5: the same gate as application/staged. A plausible role with no open trace is not packed.
+  const gate = traceGate(readTimeline(person.timeline).events, app)
+  if (!gate.ok) return { ...res, error: gate.error }
+
   const lint = (opts.lint ?? ((s) => lintOutgoing(root, dir, s)))(sources)
   res.lint = lint.report
   if (!lint.ok) return { ...res, error: `lint failed on the outgoing text; nothing written.\n${lint.report}` }
 
-  const names = sendNames(person.person.file_stem)
-  const out = opts.out ?? join(dir, 'send')
+  return render(root, dir, sources, opts.out ?? join(dir, 'send'), sendNames(person.person.file_stem), opts, res)
+}
+
+/**
+ * Plan 013.5 D: builds a base CV from the CV folder (`hj pack --cv hands-on.md`), with no role folder: the same
+ * lint, send copy, docx, html and one-page PDF, into <cv folder>/send/<cv name>/ unless out names another folder.
+ * label puts a word in the file names (<file_stem>_Cleaning_CV.pdf).
+ */
+export async function packCv(name, opts = {}) {
+  const root = opts.root
+  const dryRun = opts.dryRun ?? process.env.HJ_DRY_RUN === '1'
+  return safe(name, (async () => {
+    const person = paths(root)
+    const res = { ok: false, cv: name, files: [], warnings: [] }
+    if (!name || /[\\/]/.test(name) || !name.endsWith('.md')) return { ...res, error: `--cv needs a base CV file name in the CV folder, such as hands-on.md, got ${name}` }
+    const file = join(person.cvDir, name)
+    if (!existsSync(file)) return { ...res, error: `no ${name} in ${display(root, person.cvDir)}` }
+    const work = mkdtempSync(join(tmpdir(), 'hj-pack-cv-'))
+    const tmpOut = dryRun && !opts.keep ? mkdtempSync(join(tmpdir(), 'hj-dry-pack-')) : null
+    try {
+      writeFileSync(join(work, 'cv.md'), readFileSync(file, 'utf8'))
+      const lint = (opts.lint ?? ((s) => lintOutgoing(root, work, s)))(['cv'])
+      res.lint = lint.report
+      if (!lint.ok) return { ...res, error: `lint failed on ${name}; nothing written.\n${lint.report}` }
+      const stem = person.person.file_stem
+      const names = opts.label ? { cv: `${stem}_${opts.label}_CV`, cover: `${stem}_${opts.label}_Cover_Letter` } : sendNames(stem)
+      const out = tmpOut ?? opts.keep ?? opts.out ?? join(person.cvDir, 'send', name.replace(/\.md$/, ''))
+      const r = await render(root, work, ['cv'], out, names, opts, res)
+      return { ...r, out: tmpOut ? null : display(root, out), ...(dryRun ? { dry_run: true, kept: opts.keep ?? null } : {}) }
+    } finally {
+      rmSync(work, { recursive: true, force: true })
+      if (tmpOut) rmSync(tmpOut, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+    }
+  })())
+}
+
+async function render(root, dir, sources, out, names, opts, res) {
+  const person = paths(root)
   mkdirSync(out, { recursive: true })
   for (const f of sources) {
     writeFileSync(join(out, `${f}.md`), strip(readFileSync(join(dir, `${f}.md`), 'utf8')))

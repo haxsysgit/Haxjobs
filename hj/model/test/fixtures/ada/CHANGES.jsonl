@@ -1,0 +1,2 @@
+{"revision":1,"date":"2027-01-01","action":"added","paths":["person/identity","person/contact","experience/acme","achievement/acme-billing"],"source":"source/owner-2027-01-01","why":"Ada first gave her details."}
+{"revision":2,"date":"2027-01-02","action":"corrected","paths":["preference/pay.floor"],"source":"source/owner-2027-01-01","why":"Ada lowered her floor."}

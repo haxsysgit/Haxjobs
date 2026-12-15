@@ -1,0 +1,22 @@
+{
+  "url": "https://jobs.ocs.com/registration.aspx?ReturnUrl=%2Fvacancies%2F68796%2Fcleaner.html",
+  "title": "Register or log in - OCS Group",
+  "next": {
+    "google": "eploy/ocs-cleaner-dagenham.json"
+  },
+  "root": {
+    "ref": "root",
+    "role": "RootWebArea",
+    "name": "Register or log in - OCS Group",
+    "props": {
+      "url": "https://jobs.ocs.com/registration.aspx?ReturnUrl=%2Fvacancies%2F68796%2Fcleaner.html"
+    },
+    "children": [
+      { "ref": "h1", "role": "heading", "name": "Register or log in to start your application", "props": { "level": 1 } },
+      { "ref": "email", "role": "textbox", "name": "Email address", "props": { "value": "" } },
+      { "ref": "password", "role": "textbox", "name": "Password", "props": { "password": true, "value": "" } },
+      { "ref": "google", "role": "button", "name": "Register with Google", "props": {} },
+      { "ref": "signin", "role": "link", "name": "Sign in", "props": {} }
+    ]
+  }
+}

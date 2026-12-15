@@ -1,0 +1,20 @@
+{
+  "url": "https://jobs.ashbyhq.com/juro/572a6fb9-7a31-455f-a701-ab6dd8598f66",
+  "title": "AI Engineer @ Juro",
+  "next": {
+    "apply": "ashby/juro-ai-engineer.json"
+  },
+  "root": {
+    "ref": "root",
+    "role": "RootWebArea",
+    "name": "AI Engineer @ Juro",
+    "props": {
+      "url": "https://jobs.ashbyhq.com/juro/572a6fb9-7a31-455f-a701-ab6dd8598f66"
+    },
+    "children": [
+      { "ref": "h1", "role": "heading", "name": "AI Engineer @ Juro", "props": { "level": 1 } },
+      { "ref": "body", "role": "paragraph", "name": "Build the contract intelligence platform with a small team.", "props": {} },
+      { "ref": "apply", "role": "link", "name": "Apply for this job", "props": {} }
+    ]
+  }
+}

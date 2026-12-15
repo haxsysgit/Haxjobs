@@ -1,0 +1,17 @@
+{
+  "schema": "hax.draft.levels/1",
+  "about": "Words in a heading or lead-in line that make the requirements under it desirable rather than essential. Any other heading or lead-in is essential.",
+  "desirable": [
+    "nice to have",
+    "nice-to-have",
+    "desirable",
+    "bonus",
+    "a plus",
+    "plus",
+    "ideally",
+    "preferred",
+    "advantageous",
+    "good to have",
+    "would be great"
+  ]
+}

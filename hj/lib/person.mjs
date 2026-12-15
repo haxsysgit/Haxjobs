@@ -22,8 +22,13 @@ export const SCHEMA = 'hax.person/1'
 /** Every path the tools ask for, in the order the manifest lists them. */
 export const PATH_KEYS = [
   'applicant_model', 'model_sources', 'answer_bank', 'targeting', 'decisions', 'person_rules',
-  'owner_actions', 'policy', 'cv_dir', 'cv_style', 'applications', 'ledger', 'watch_inbox',
+  'owner_actions', 'policy', 'cv_dir', 'cv_style', 'applications', 'timeline', 'watch_inbox',
 ]
+
+// Paths a pack may leave out; the default is used then (Plan 011: the mail store; Plan 012: the site records and
+// the owner's work files; Plan 013.5: the employment profiles). Secrets are not one of them: since Plan 021 they live
+// in the app's home folder, outside every person folder, and `hj/lib/root.mjs` resolves them there.
+export const OPTIONAL_PATHS = { mail: 'campaign/mail', sites: 'campaign/sites', network: 'campaign/network', profiles: 'campaign/profiles.json' }
 
 const isText = (v) => typeof v === 'string' && v.trim() !== ''
 const bad = (msg) => { throw new Error(`hj: ${MANIFEST} ${msg}`) }
@@ -56,9 +61,12 @@ export function loadPerson(root = process.cwd()) {
   }
 
   if (!raw.paths || typeof raw.paths !== 'object' || Array.isArray(raw.paths)) bad('has no "paths" object')
+  // Plan 011: the ledger became the timeline (owner, 2026-11-15). The old key was read until the plan closed
+  // (2026-11-16); now a pack that still names it is refused with the fix.
+  if (raw.paths.timeline === undefined && raw.paths.ledger !== undefined) throw new Error('hax.person.json: paths.ledger was renamed paths.timeline (Plan 011); rename the key')
   const paths = {}
-  for (const key of PATH_KEYS) {
-    const value = raw.paths[key]
+  for (const key of [...PATH_KEYS, ...Object.keys(OPTIONAL_PATHS)]) {
+    const value = raw.paths[key] ?? OPTIONAL_PATHS[key]
     if (value === undefined) bad(`is missing paths.${key}`)
     if (!isText(value)) bad(`paths.${key} must be a non-empty string, got ${JSON.stringify(value)}`)
     if (isAbsolute(value)) bad(`paths.${key} must be relative to the folder holding it, got ${JSON.stringify(value)}`)

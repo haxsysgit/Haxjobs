@@ -7,16 +7,23 @@
 //   - a password field is never filled; a dialog is dismissed, never accepted;
 //   - no injected scripts, and page scripts never read cookies, storage or credentials.
 import { tmpdir } from 'node:os'
-import { resolve, isAbsolute, dirname, sep } from 'node:path'
-import { existsSync, realpathSync, mkdirSync, writeFileSync } from 'node:fs'
+import { resolve, isAbsolute, dirname, sep, join } from 'node:path'
+import { existsSync, realpathSync, mkdirSync, writeFileSync, appendFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import { RECORDING_PLAYER } from './player.mjs'
 import { TOOLS } from './tools.mjs'
 import { render } from './snapshot.mjs'
+import { createHuman, HumanRefusal, searchOf, SCRIPT_WRITES } from './human.mjs'
 
 export class ToolRefusal extends Error {}
 // Errors the link raises (not running, busy, went away, stopped by the owner) are already one plain line.
 export class LinkError extends Error {}
 
 const SECRET_READS = /\bdocument\s*\.\s*cookie\b|\bcookieStore\b|\b(?:local|session)Storage\b|\bindexedDB\b|\bcaches\s*\.|\bnavigator\s*\.\s*credentials\b/
+// Plan 012.6: what an interactive snapshot keeps, and what a batch may hold.
+const INTERACTIVE = new Set(['button', 'link', 'textbox', 'searchbox', 'combobox', 'listbox', 'option', 'checkbox', 'radio', 'switch', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'tab', 'spinbutton', 'slider'])
+const BATCHABLE = new Set(['click', 'fill', 'hover', 'press_key', 'type_text', 'wait_for', 'upload_file'])
 const NOT_HERE = 'is not available in the HaxJobs browser extension; use take_snapshot to read a page and take_screenshot to see it'
 
 const norm = (p) => {
@@ -26,7 +33,13 @@ const norm = (p) => {
 const under = (p, root) => { const a = norm(p), b = norm(root); return a === b || a.startsWith(b.endsWith(sep) ? b : b + sep) }
 const refuse = (msg) => { throw new ToolRefusal(msg) }
 
-export function createBrowserServer({ backend, roots = [], tempDir = tmpdir() } = {}) {
+// Plan 013.5 L: recordings of watched runs stay on this machine, beside the logs, and out of git.
+export const DEFAULT_RECORD_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'logs', 'recordings')
+const hasFfmpeg = () => { try { return spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0 } catch { return false } }
+
+export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), human, recordDir = DEFAULT_RECORD_DIR, sessionId = process.env.HJ_SESSION_ID || process.env.DSH_SESSION_ID || 'session', pullMs = 5000, minFrameMs = 250, ffmpeg = hasFfmpeg, now = () => new Date() } = {}) {
+  // Plan 012.5: human mode on the high sites of the registry; `human: null` turns it off (tests of other things).
+  const H = human === undefined ? createHuman() : human
   const byName = new Map(TOOLS.map((t) => [t.name, t]))
   const snaps = new Map() // pageId -> uid map of the latest snapshot
   let snapNo = 0
@@ -37,11 +50,55 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir() } 
     return pages
   }
   const pagesText = (pages) => ['## Pages', ...pages.map((p) => `${p.pageId}: ${p.url}${p.selected ? ' [selected]' : ''}`)].join('\n')
-  async function snapshot(pageId) {
+  async function snapshot(pageId) { return (await read(pageId)).shown }
+  // Plan 012.6: a snapshot that can be narrowed. `full` is the whole page (for the check-page test in human mode),
+  // `shown` what the agent gets. Every uid of the page stays valid whichever view was shown.
+  async function read(pageId, o = {}) {
+    const rootRef = o.root_uid !== undefined ? element(pageId, o.root_uid).ref : undefined
     const s = await backend.snapshot(pageId)
-    const { text, uids } = render(++snapNo, s.root)
+    const { text, uids, rows } = render(++snapNo, s.root)
     snaps.set(pageId, uids)
-    return text
+    if (o.query !== undefined) return { full: text, shown: found(pageId, rows, o.query, o.limit) }
+    if (rootRef === undefined && !o.interactive && !o.max_lines) return { full: text, shown: text }
+    let view = rows
+    const notes = []
+    if (rootRef !== undefined) {
+      const at = rows.findIndex((r) => r.node.ref === rootRef)
+      if (at < 0) refuse(`element ${o.root_uid} is no longer on page ${pageId}; take_snapshot again`)
+      const end = rows.findIndex((r, i) => i > at && r.depth <= rows[at].depth)
+      view = rows.slice(at, end < 0 ? rows.length : end)
+      notes.push(`inside ${o.root_uid}`)
+    }
+    const lines = o.interactive
+      ? view.filter((r) => INTERACTIVE.has(r.node.role) || r.node.role === 'heading').map((r) => r.line)
+      : view.map((r) => `${'  '.repeat(r.depth - (view[0]?.depth ?? 0))}${r.line}`)
+    if (o.interactive) notes.push('controls and headings only')
+    let shown = lines
+    if (o.max_lines && lines.length > o.max_lines) {
+      shown = lines.slice(0, o.max_lines)
+      shown.push(`... ${lines.length - o.max_lines} more lines. Narrow it with interactive, root_uid or the find tool.`)
+    }
+    return { full: text, shown: [`## Latest page snapshot (${notes.join(', ') || 'cut'})`, ...shown].join('\n') }
+  }
+  function found(pageId, rows, query, limit = 15) {
+    const words = String(query).toLowerCase().split(/\s+/).filter(Boolean)
+    const hay = (r) => `${r.node.role} ${r.node.name ?? ''} ${r.node.props?.value ?? ''}`.toLowerCase()
+    const hits = rows.filter((r) => r.depth > 0 && words.every((w) => hay(r).includes(w)))
+    if (!hits.length) return `Nothing on page ${pageId} matches "${query}". Try other words, or take_snapshot with interactive: true.`
+    const shown = hits.slice(0, limit).map((r) => r.line)
+    const more = hits.length - shown.length
+    return [`## Found ${hits.length} element(s) for "${query}" on page ${pageId} (uids from this latest snapshot)`, ...shown, ...(more > 0 ? [`... ${more} more; add words to narrow it.`] : [])].join('\n')
+  }
+  // The page's readable text: one element's, else the main part's, else the body's. It only reads.
+  const PAGE_TEXT = `(el) => { const t = el ?? document.querySelector('main, [role=main], article') ?? document.body; return t ? t.innerText : '' }`
+  async function pageText(pageId, a, extra = {}) {
+    const refs = a.uid !== undefined ? [element(pageId, a.uid).ref] : []
+    const r = await backend.evaluate(pageId, { fn: PAGE_TEXT, format: 'function', args: refs, ...extra })
+    let text = String(r?.value ?? '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
+    const max = a.maxChars ?? 20000
+    if (text.length > max) text = `${text.slice(0, max)}\n[cut at ${max} characters; pass a larger maxChars or a uid]`
+    if (a.filePath) { const file = allowedFile(a.filePath, 'the text file'); writeFileSync(file, text + '\n'); return { text, out: `Saved the text of page ${pageId} (${text.length} characters) to ${file}.` } }
+    return { text, out: `## Text of page ${pageId}\n${text}` }
   }
   function element(pageId, uid) {
     const hit = snaps.get(pageId)?.get(String(uid))
@@ -69,6 +126,142 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir() } 
     if (!roots.some((r) => under(real, existsSync(r) ? realpathSync(r) : r))) outside()
     return real
   }
+  // Plan 013.5 H: compose, one call that types a message and reads it back. `site` is null outside human mode.
+  const normText = (s) => String(s ?? '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').trim()
+  const nodeOf = (node, ref) => {
+    if (node.ref === ref) return node
+    for (const c of node.children ?? []) { const f = nodeOf(c, ref); if (f) return f }
+    return null
+  }
+  const nodesWhere = (node, ok, out = []) => { if (ok(node)) out.push(node); for (const c of node.children ?? []) nodesWhere(c, ok, out); return out }
+  async function boxNow(pageId, ref, uid) {
+    const node = nodeOf((await backend.snapshot(pageId)).root, ref)
+    if (!node) refuse(`element ${uid} is no longer on page ${pageId}; find the box again`)
+    return { focused: !!node.props?.focused, value: node.props?.value ?? '' }
+  }
+  async function compose(site, a, pages) {
+    const hit = fillable(a.pageId, a.uid)
+    const name = hit.node.name
+    if (!['textbox', 'searchbox', 'combobox'].includes(hit.node.role)) refuse(`element ${a.uid} is a ${hit.node.role} ("${name}"), not a text box; compose types only into a text box`)
+    const text = String(a.text ?? '')
+    if (!normText(text)) refuse('compose needs the text of the message')
+    const sendName = a.send === undefined ? null : String(a.send).trim()
+    if (site && sendName) H.ownerPresses(site, sendName) // refused before anything is typed
+    const input = site ? { human: H.input(site) } : {} // never undefined: over the pipe it arrives as null
+    const act = async (fn, scale = 1) => { if (site) { H.gate(site); await H.pause(site, scale) } const r = await fn(); if (site) H.count(site); return r }
+    const clear = async (why) => {
+      await act(() => backend.pressKey(a.pageId, 'Control+a', input), 0.5)
+      await act(() => backend.pressKey(a.pageId, 'Backspace', input), 0.3)
+      const now = await boxNow(a.pageId, hit.ref, a.uid)
+      if (normText(now.value)) refuse(`the box "${name}" could not be cleared ${why}; it still holds "${now.value}". Nothing was sent`)
+    }
+    const lines = []
+    let box
+    for (let i = 0; i < 2; i += 1) {
+      await act(() => backend.click(a.pageId, hit.ref, input))
+      box = await boxNow(a.pageId, hit.ref, a.uid)
+      if (box.focused) break
+    }
+    if (!box.focused) refuse(`the box "${name}" did not take focus after two clicks, so nothing was typed. Find the box again, click it, and check the find shows it focused`)
+    if (normText(box.value)) { await clear('before typing'); lines.push(`Cleared ${normText(box.value).length} character(s) already in the box.`) }
+    for (let attempt = 1; ; attempt += 1) {
+      await act(() => backend.typeText(a.pageId, text, undefined, input))
+      box = await boxNow(a.pageId, hit.ref, a.uid)
+      if (normText(box.value) === normText(text)) break
+      if (attempt === 2) refuse(`the message was typed twice and the box still does not match, so it was not sent. The box holds: "${box.value}"`)
+      lines.push(`The first read-back did not match (the box held ${normText(box.value).length} of ${normText(text).length} characters); cleared it and typed again.`)
+      await clear('after a mismatch')
+    }
+    lines.push(`Typed ${text.length} character(s) into ${hit.node.role} "${name}" (uid=${a.uid})${site ? ' key by key, in human mode' : ''}. Read back: matches.`)
+    if (!sendName) return `${lines.join('\n')}\nNot sent: no send button was named.`
+    const buttons = nodesWhere((await backend.snapshot(a.pageId)).root, (n) => n.role === 'button' && String(n.name ?? '').trim() === sendName)
+    if (buttons.length !== 1) refuse(`the message is typed and checked, but ${buttons.length ? `${buttons.length} buttons are` : 'no button is'} named "${sendName}", so nothing was pressed. Find the button and click it`)
+    const before = pages?.find((p) => p.pageId === a.pageId)?.url ?? (await pageOf(a.pageId)).url
+    if (site) { H.gate(site, ['actions', 'page_views']); await H.pause(site) }
+    const r = await backend.click(a.pageId, buttons[0].ref, site ? { human: H.input(site) } : {})
+    lines.push(`Clicked button "${sendName}".`)
+    if (r?.dialog) { if (site) H.count(site); lines.push(`A dialog opened: "${r.dialog}". Dismiss it with handle_dialog, or ask the owner if it needs a yes.`); return lines.join('\n') }
+    const stop = site ? await afterAction(site, a.pageId, before) : ''
+    snaps.delete(a.pageId)
+    return `${lines.join('\n')}\nThe page has changed: find before the next click.${stop}`
+  }
+  // Plan 013.5 L: screen recording of a watched run. Frames are taken from the extension every few seconds and
+  // written as they come, with a player page (index.html) that works even if the run ends without a stop. Off by
+  // default: a recording starts only when screencast_start is called for a run the owner asked to record.
+  const casts = new Map() // pageId -> { dir, n, t0, timer, until, stopped, dropped }
+  const stamp = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\..*$/, '').replace('T', '-')
+  const safe = (x) => String(x).replace(/[^A-Za-z0-9._-]+/g, '-').slice(0, 60)
+  function writeFrames(c, frames) {
+    for (const f of frames) {
+      // About four frames a second at most: a page that repaints all the time sends dozens (3,224 in 46 s, 2026-11-30).
+      if (c.lastT != null && f.t - c.lastT < minFrameMs) { c.thinned = (c.thinned ?? 0) + 1; continue }
+      c.lastT = f.t
+      c.n += 1
+      c.t0 ??= f.t
+      const file = `${String(c.n).padStart(6, '0')}.jpg`
+      writeFileSync(join(c.dir, file), Buffer.from(f.data, 'base64'))
+      c.list.push([file, f.t - c.t0])
+    }
+    if (frames.length || !c.listed) { writeFileSync(join(c.dir, 'frames.js'), `window.FRAMES = ${JSON.stringify(c.list)}\n`); c.listed = true }
+  }
+  async function pull(pageId) {
+    const c = casts.get(pageId)
+    if (!c || c.stopped || c.pulling) return
+    c.pulling = true
+    try {
+      const r = await backend.screencastFrames(pageId)
+      c.dropped += r?.dropped ?? 0
+      writeFrames(c, r?.frames ?? [])
+      if (now() >= c.until) await finish(pageId, 'the time limit was reached')
+    } catch (err) { c.error = err?.message ?? String(err) } finally { c.pulling = false }
+  }
+  async function finish(pageId, why) {
+    const c = casts.get(pageId)
+    if (!c || c.stopped) return c
+    c.stopped = true
+    clearInterval(c.timer)
+    try { const r = await backend.screencastStop(pageId); c.dropped += r?.dropped ?? 0; writeFrames(c, r?.frames ?? []) } catch (err) { c.error = err?.message ?? String(err) }
+    const secs = c.list.length ? Math.round(c.list[c.list.length - 1][1] / 1000) : 0
+    if (c.list.length > 1 && ffmpeg()) {
+      const lines = c.list.flatMap(([file, t], i) => [`file '${file}'`, `duration ${(((c.list[i + 1]?.[1] ?? t + 1000) - t) / 1000).toFixed(3)}`])
+      writeFileSync(join(c.dir, 'frames.txt'), [...lines, `file '${c.list[c.list.length - 1][0]}'`].join('\n') + '\n')
+      const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', 'frames.txt', '-vsync', 'vfr', '-pix_fmt', 'yuv420p', '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2', 'recording.mp4'], { cwd: c.dir, encoding: 'utf8' })
+      c.video = r.status === 0 ? join(c.dir, 'recording.mp4') : null
+    }
+    c.summary = `Recording of page ${pageId} stopped (${why}): ${c.n} frame(s), about ${secs} s${c.dropped ? `, ${c.dropped} frame(s) dropped while the page changed fast` : ''}${c.thinned ? `, ${c.thinned} left out to keep about ${Math.round(1000 / minFrameMs)} a second` : ''}. Open ${join(c.dir, 'index.html')} to play it${c.video ? `, or ${c.video}` : ''}. It stays on this machine.${c.error ? ` Last error: ${c.error}.` : ''}`
+    mkdirSync(recordDir, { recursive: true })
+    appendFileSync(join(recordDir, 'recordings.jsonl'), JSON.stringify({ at: now().toISOString(), session: sessionId, page: pageId, dir: c.dir, frames: c.n, seconds: secs, dropped: c.dropped, why, video: c.video ?? null }) + '\n')
+    return c
+  }
+  async function screencastStart(a, pages) {
+    if (casts.get(a.pageId) && !casts.get(a.pageId).stopped) refuse(`page ${a.pageId} is already being recorded; screencast_stop it first`)
+    const page = pages?.find((p) => p.pageId === a.pageId)
+    const t = now()
+    let dir
+    if (a.filePath) {
+      const p = String(a.filePath)
+      if (!isAbsolute(p) || ![...roots, tempDir, recordDir].some((r) => under(p, r))) refuse(`the recording folder ${p} is outside the folders it may be written to (${[...roots, tempDir, recordDir].join(', ')})`)
+      dir = resolve(p)
+    } else dir = join(recordDir, `${stamp(t)}-${safe(sessionId)}-page${a.pageId}`)
+    mkdirSync(dir, { recursive: true })
+    const minutes = Math.min(Math.max(Number(a.maxMinutes) || 30, 1), 120)
+    const c = { dir, n: 0, t0: null, list: [], dropped: 0, stopped: false, until: new Date(t.getTime() + minutes * 60000) }
+    writeFileSync(join(dir, 'index.html'), RECORDING_PLAYER({ title: `HaxJobs recording, ${sessionId}, ${t.toISOString().slice(0, 16).replace('T', ' ')} UTC`, url: page?.url ?? '' }))
+    writeFrames(c, [])
+    await backend.screencastStart(a.pageId, { quality: 60, maxWidth: 1280 })
+    c.timer = setInterval(() => { pull(a.pageId) }, pullMs)
+    c.timer.unref?.()
+    casts.set(a.pageId, c)
+    return `Recording page ${a.pageId} into ${dir} (stops by itself after ${minutes} minutes). The page sees nothing of it, and it never leaves this machine. Call screencast_stop when the run is done.`
+  }
+  async function screencastStop(a) {
+    const c = casts.get(a.pageId)
+    if (!c) refuse(`page ${a.pageId} is not being recorded`)
+    await pull(a.pageId)
+    await finish(a.pageId, 'asked to stop')
+    casts.delete(a.pageId)
+    return c.summary
+  }
   const withSnapshot = async (pageId, args, line) => args.includeSnapshot ? `${line}\n${await snapshot(pageId)}` : line
 
   const handlers = {
@@ -88,12 +281,36 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir() } 
       if (a.initScript) refuse('initScript is not supported: HaxJobs injects no script into a page')
       const type = a.type ?? 'url'
       if (type === 'url' && !a.url) refuse('navigate_page needs url when type is url')
-      const r = await backend.navigate(a.pageId, { type, url: a.url, ignoreCache: a.ignoreCache, handleBeforeUnload: a.handleBeforeUnload, timeout: a.timeout })
+      const r = await backend.navigate(a.pageId, { type, url: a.url, ignoreCache: a.ignoreCache, handleBeforeUnload: a.handleBeforeUnload, timeout: a.timeout, leaveForm: !!a.leaveForm })
       snaps.delete(a.pageId)
       return `Page ${a.pageId} is now at ${r?.url ?? a.url}.\n${pagesText(await backend.pages())}`
     },
+    async find(a) { return (await read(a.pageId, { query: a.query, limit: a.limit })).shown },
+    async page_text(a) { return (await pageText(a.pageId, a)).out },
+    async batch(a) {
+      const steps = Array.isArray(a.actions) ? a.actions : []
+      if (!steps.length) refuse('batch needs at least one action')
+      // Checked as a whole first, like fill_form: a bad step means nothing runs.
+      steps.forEach((st, i) => {
+        const at = `step ${i + 1} (${st?.tool})`
+        if (!BATCHABLE.has(st?.tool)) refuse(`${at}: a batch may hold ${[...BATCHABLE].join(', ')} only`)
+        for (const r of byName.get(st.tool).inputSchema.required) if (r !== 'pageId' && st[r] === undefined) refuse(`${at} needs ${r}`)
+        if (st.uid !== undefined) (st.tool === 'fill' ? fillable : element)(a.pageId, st.uid)
+      })
+      const done = []
+      for (const [i, st] of steps.entries()) {
+        let line
+        try { line = await handlers[st.tool]({ ...st, pageId: a.pageId, includeSnapshot: false }) } catch (err) {
+          const why = err?.message ?? String(err)
+          return { content: [{ type: 'text', text: [`${done.length} of ${steps.length} steps done; step ${i + 1} (${st.tool}) failed: ${why}. The steps after it were not run.`, ...done].join('\n') }], isError: true }
+        }
+        done.push(`${i + 1}. ${line}`)
+        if (/A dialog opened/.test(line)) return [`${done.length} of ${steps.length} steps done; stopped at a dialog.`, ...done].join('\n')
+      }
+      return withSnapshot(a.pageId, a, [`${done.length} of ${steps.length} steps done.`, ...done].join('\n'))
+    },
     async take_snapshot(a) {
-      const text = await snapshot(a.pageId)
+      const text = (await read(a.pageId, a)).shown
       if (!a.filePath) return text
       const file = allowedFile(a.filePath, 'the snapshot file')
       writeFileSync(file, text)
@@ -131,6 +348,10 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir() } 
     async upload_file(a) {
       const { ref, node } = element(a.pageId, a.uid)
       const files = (Array.isArray(a.filePaths) ? a.filePaths : [a.filePaths]).map(uploadable)
+      if (a.drop === true) {
+        await backend.upload(a.pageId, ref, files, { drop: true })
+        return withSnapshot(a.pageId, a, `Dropped ${files.length} file(s) on "${node.name}" (uid=${a.uid}).`)
+      }
       await backend.upload(a.pageId, ref, files)
       return withSnapshot(a.pageId, a, `Uploaded ${files.length} file(s) through "${node.name}" (uid=${a.uid}).`)
     },
@@ -184,9 +405,164 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir() } 
       const r = await backend.cssStyles(a.pageId, ref, { pageSize: a.pageSize, pageIdx: a.pageIdx })
       return JSON.stringify(r.styles, null, 1)
     },
+    async compose(a, pages) { return compose(null, a, pages) },
     async lighthouse_audit() { refuse(`lighthouse_audit ${NOT_HERE}`) },
-    async screencast_start() { refuse(`screencast_start ${NOT_HERE}`) },
-    async screencast_stop() { refuse(`screencast_stop ${NOT_HERE}`) },
+    async screencast_start(a, pages) { return screencastStart(a, pages) },
+    async screencast_stop(a) { return screencastStop(a) },
+  }
+
+  // Human mode (Plan 012.5). The site a call acts on: the URL it opens, or the page it acts on.
+  function humanSite(name, a, pages) {
+    if (!H) return null
+    if ((name === 'navigate_page' && (a.type ?? 'url') === 'url') || name === 'new_page') return a.url ? H.siteOf(a.url) : null
+    const page = pages?.find((p) => p.pageId === a.pageId)
+    return page ? H.siteOf(page.url) : null
+  }
+  const pageOf = async (pageId) => (await backend.pages()).find((p) => (pageId === undefined ? p.selected : p.pageId === pageId)) ?? {}
+  const stopLine = (site, reason) => reason ? `\nSTOP: human mode stopped ${site.platform} for today (${reason}). Hand it to the owner; nothing more is done on ${site.platform} today unless the owner clears it and says carry on.` : ''
+  // A page is counted as viewed when it is read (LinkedIn changes the page after a click has returned, so a URL
+  // read right after the click undercounted: live run, 2026-11-17). `seen` keeps the last URL counted per page.
+  // A search counts once: opening postings from its results changes the URL but not the search (live Indeed run).
+  const seen = new Map(), searched = new Map()
+  function viewed(site, pageId, url) {
+    if (!url || seen.get(pageId) === url) return
+    seen.set(pageId, url)
+    H.count(site, H.kindsOf(url, searched.get(pageId)), { acted: false })
+    const q = searchOf(url)
+    if (q) searched.set(pageId, q)
+  }
+  // Reading in human mode: time for the words shown, the page counted as viewed, and the check-page test on all of it.
+  async function humanRead(site, pageId, full, shown) {
+    H.read(site, String(shown).split(/\s+/).length)
+    const page = await pageOf(pageId)
+    viewed(site, pageId, page.url)
+    return stopLine(site, H.inspect(site, { url: page.url ?? '', title: page.title ?? '', text: full }))
+  }
+  async function afterAction(site, pageId, before, kinds = ['actions']) {
+    void before
+    const now = await pageOf(pageId)
+    H.count(site, kinds)
+    return stopLine(site, H.inspect(site, { url: now.url ?? '', title: now.title ?? '' }))
+  }
+  async function humanType(site, pageId, hit, value) {
+    const input = { human: H.input(site) }
+    await backend.click(pageId, hit.ref, input)
+    if (hit.node.props?.value) { await backend.pressKey(pageId, 'Control+a', input); await backend.pressKey(pageId, 'Backspace', input) }
+    if (value !== '') await backend.typeText(pageId, value, undefined, input)
+  }
+  async function humanFill(site, pageId, hit, value) {
+    const role = hit.node.role
+    if (['checkbox', 'radio', 'switch'].includes(role)) {
+      if ((value === 'true') !== !!hit.node.props?.checked) await backend.click(pageId, hit.ref, { human: H.input(site) })
+      return
+    }
+    await humanType(site, pageId, hit, value)
+  }
+  const humanHandlers = {
+    async compose(site, a, pages) { return compose(site, a, pages) },
+    async evaluate_script(site, a) {
+      const fn = String(a.function ?? '')
+      if (!fn.trim()) refuse('evaluate_script needs function')
+      if (SECRET_READS.test(fn)) refuse('the script reads cookies, storage or credentials, which HaxJobs never reads')
+      const w = fn.match(SCRIPT_WRITES)
+      if (w) refuse(`on ${site.platform} a script may only read the page; "${w[0]}" acts on it. Click and type with the tools instead`)
+      const refs = (a.args ?? []).map((u) => element(a.pageId, u).ref)
+      const r = await backend.evaluate(a.pageId, { fn, format: a.format ?? 'function', args: refs, isolated: true })
+      return `Script read page ${a.pageId} quietly (its own world, human mode). Returned:\n${JSON.stringify(r?.value ?? null, null, 1)}`
+    },
+    async find(site, a) {
+      const { full, shown } = await read(a.pageId, { query: a.query, limit: a.limit })
+      return shown + await humanRead(site, a.pageId, full, shown)
+    },
+    async page_text(site, a) {
+      const { text, out } = await pageText(a.pageId, a, { isolated: true })
+      return out + await humanRead(site, a.pageId, text, text)
+    },
+    async take_snapshot(site, a) {
+      const { full, shown: text } = await read(a.pageId, a)
+      const stop = await humanRead(site, a.pageId, full, text)
+      if (!a.filePath) return text + stop
+      const file = allowedFile(a.filePath, 'the snapshot file')
+      writeFileSync(file, text)
+      return `Saved the snapshot of page ${a.pageId} to ${file}.${stop}`
+    },
+    async navigate_page(site, a, pages) {
+      if (a.initScript) refuse('initScript is not supported: HaxJobs injects no script into a page')
+      const type = a.type ?? 'url'
+      if (type === 'url') H.navigable(site, a.url)
+      H.gate(site, ['actions', ...(type === 'url' ? H.kindsOf(a.url) : ['page_views'])])
+      await H.pause(site)
+      const before = pages?.find((p) => p.pageId === a.pageId)?.url ?? (await pageOf(a.pageId)).url
+      const r = await backend.navigate(a.pageId, { type, url: a.url, ignoreCache: a.ignoreCache, handleBeforeUnload: a.handleBeforeUnload, timeout: a.timeout, leaveForm: !!a.leaveForm })
+      snaps.delete(a.pageId)
+      const stop = await afterAction(site, a.pageId, before)
+      viewed(site, a.pageId, (await pageOf(a.pageId)).url)
+      return `Page ${a.pageId} is now at ${r?.url ?? a.url}.\n${pagesText(await backend.pages())}${stop}`
+    },
+    async new_page(site, a) {
+      H.navigable(site, a.url)
+      H.gate(site, ['actions', ...H.kindsOf(a.url)])
+      await H.pause(site)
+      const r = await backend.newPage({ url: a.url, background: a.background, timeout: a.timeout })
+      const stop = await afterAction(site, r?.pageId, '')
+      viewed(site, r?.pageId, (await pageOf(r?.pageId)).url || a.url)
+      return pagesText(await backend.pages()) + stop
+    },
+    async click(site, a, pages) {
+      const { ref, node } = element(a.pageId, a.uid)
+      H.ownerPresses(site, node.name)
+      H.gate(site, ['actions', 'page_views'])
+      await H.pause(site)
+      const before = pages?.find((p) => p.pageId === a.pageId)?.url ?? (await pageOf(a.pageId)).url
+      const r = await backend.click(a.pageId, ref, { dblClick: !!a.dblClick, human: H.input(site) })
+      const line = `${a.dblClick ? 'Double-clicked' : 'Clicked'} ${node.role} "${node.name}" (uid=${a.uid}), in human mode.`
+      if (r?.dialog) { H.count(site); return `${line} A dialog opened: "${r.dialog}". Dismiss it with handle_dialog, or ask the owner if it needs a yes.` }
+      const stop = await afterAction(site, a.pageId, before)
+      return stop ? line + stop : withSnapshot(a.pageId, a, line)
+    },
+    async hover(site, a) {
+      const { ref, node } = element(a.pageId, a.uid)
+      H.gate(site)
+      await H.pause(site, 0.3)
+      await backend.hover(a.pageId, ref, { human: H.input(site) })
+      H.count(site)
+      return withSnapshot(a.pageId, a, `Hovered over ${node.role} "${node.name}" (uid=${a.uid}), in human mode.`)
+    },
+    async fill(site, a) {
+      const hit = fillable(a.pageId, a.uid)
+      H.gate(site)
+      await H.pause(site)
+      await humanFill(site, a.pageId, hit, String(a.value))
+      H.count(site)
+      return withSnapshot(a.pageId, a, `Typed into ${hit.node.role} "${hit.node.name}" (uid=${a.uid}) key by key, in human mode.`)
+    },
+    async fill_form(site, a) {
+      if (!Array.isArray(a.elements) || !a.elements.length) refuse('fill_form needs at least one element')
+      const plan = a.elements.map((e) => ({ hit: fillable(a.pageId, e.uid), value: String(e.value) }))
+      for (const p of plan) {
+        H.gate(site)
+        await H.pause(site)
+        await humanFill(site, a.pageId, p.hit, p.value)
+        H.count(site)
+      }
+      return withSnapshot(a.pageId, a, `Typed into ${plan.length} element(s) key by key, in human mode: ${plan.map((p) => `"${p.hit.node.name}"`).join(', ')}.`)
+    },
+    async type_text(site, a, pages) {
+      H.gate(site)
+      await H.pause(site)
+      const before = pages?.find((p) => p.pageId === a.pageId)?.url ?? (await pageOf(a.pageId)).url
+      await backend.typeText(a.pageId, String(a.text), a.submitKey, { human: H.input(site) })
+      const stop = await afterAction(site, a.pageId, before)
+      return `Typed ${String(a.text).length} character(s) into the focused element key by key${a.submitKey ? ` and pressed ${a.submitKey}` : ''}, in human mode.${stop}`
+    },
+    async press_key(site, a, pages) {
+      H.gate(site)
+      await H.pause(site, 0.5)
+      const before = pages?.find((p) => p.pageId === a.pageId)?.url ?? (await pageOf(a.pageId)).url
+      await backend.pressKey(a.pageId, String(a.key), { human: H.input(site) })
+      const stop = await afterAction(site, a.pageId, before)
+      return stop ? `Pressed ${a.key}.${stop}` : withSnapshot(a.pageId, a, `Pressed ${a.key}, in human mode.`)
+    },
   }
 
   async function call(name, args = {}) {
@@ -196,10 +572,12 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir() } 
     for (const r of t.inputSchema.required) if (args[r] === undefined || args[r] === null) return fail(`${name} needs ${r}`)
     try {
       const pages = 'pageId' in args && name !== 'new_page' ? await inGroup(args.pageId) : null
-      const out = await handlers[name](args, pages)
-      return typeof out === 'string' ? { content: [{ type: 'text', text: out }], isError: false } : { ...out, isError: false }
+      const site = humanSite(name, args, pages)
+      if (site) H.refuseTool(site, name)
+      const out = site && humanHandlers[name] ? await humanHandlers[name](site, args, pages) : await handlers[name](args, pages)
+      return typeof out === 'string' ? { content: [{ type: 'text', text: out }], isError: false } : { isError: false, ...out }
     } catch (err) {
-      if (err instanceof ToolRefusal) return fail(`${name} refused: ${err.message}`)
+      if (err instanceof ToolRefusal || err instanceof HumanRefusal) return fail(`${name} refused: ${err.message}`)
       if (err instanceof LinkError || err?.link) return fail(err.message)
       return fail(`${name} failed: ${err?.message ?? err}`)
     }

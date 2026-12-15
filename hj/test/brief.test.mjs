@@ -7,6 +7,7 @@ import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFile
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
+import { nextSteps } from '../lib/next.mjs'
 import { brief, asBriefText, handoff, readHandoff, handoffPath } from '../lib/state.mjs'
 import { writePerson } from './helpers.mjs'
 
@@ -39,7 +40,8 @@ test('brief: an empty campaign still says who, which model, and that nothing is 
     assert.equal(r.campaign.id, 'c1')
     assert.equal(r.model_revision, 7)
     assert.equal(r.usable_values, 0)
-    assert.equal(r.in_flight, 0)
+    assert.equal(r.roles.total, 0)
+    assert.deepEqual(r.urgent, [])
     assert.equal(r.inbox.exists, false)
     assert.equal(r.handoff, null)
     const text = asBriefText(r)
@@ -53,15 +55,15 @@ test('brief: an empty campaign still says who, which model, and that nothing is 
 test('brief: roles in flight, deadlines, today\'s inbox, unanswered questions and recent outcomes', () => {
   const root = campaign()
   try {
-    const ledger = join(root, 'campaign', 'ledger.jsonl')
-    appendFileSync(ledger, line(scored(APP_A, '2026-11-01', 'APPLY', 80, 'Acme')) +
+    const timeline = join(root, 'campaign', 'timeline.jsonl')
+    appendFileSync(timeline, line(scored(APP_A, '2026-11-01', 'APPLY', 80, 'Acme')) +
       line(scored(APP_B, '2026-11-03', 'MAYBE', 60, 'Beta', 'Python Developer')) +
       line({ ts: '2026-11-02T10:00:00Z', event: 'response/received', app_id: APP_C, campaign_id: 'c1', model_revision: 7, by: 'agent', model: 'deepseek-flash', kind: 'rejection', received_at: '2026-11-02' }) +
       line({ ts: '2026-11-03T09:00:00Z', event: 'outcome/recorded', app_id: APP_C, campaign_id: 'c1', model_revision: 7, by: 'owner', model: 'owner', outcome: 'rejection', reason: 'closed' }) +
       line({ ts: '2026-11-03T10:00:00Z', event: 'outcome/recorded', app_id: APP_D, campaign_id: 'c1', model_revision: 7, by: 'owner', model: 'owner', outcome: 'offer', reason: 'verbal offer' }) +
       line({ ts: '2026-11-03T11:00:00Z', event: 'strategy/observed', app_id: APP_E, campaign_id: 'c1', model_revision: 7, by: 'agent', model: 'deepseek-flash', observation: 'waiting for a reply' }))
     // A submitted role with an open question must not appear: it is no longer in flight.
-    appendFileSync(ledger, line(scored('2026-11-02-submitted-role', '2026-11-02', 'APPLY', 90)) +
+    appendFileSync(timeline, line(scored('2026-11-02-submitted-role', '2026-11-02', 'APPLY', 90)) +
       line({ ts: '2026-11-04T09:30:00Z', event: 'application/submitted', app_id: '2026-11-02-submitted-role', campaign_id: 'c1', model_revision: 7, by: 'owner', model: 'owner', submitted_at: '2026-11-04', treatment: 'T1', source: 'ashby', first_seen_at: '2026-11-02' }))
 
     const inbox = join(root, 'campaign', 'watch', 'inbox')
@@ -90,13 +92,14 @@ test('brief: roles in flight, deadlines, today\'s inbox, unanswered questions an
 
     handoff(root, { doing: 'Drafting Acme answers', next: 'Pack Acme tomorrow', questions: ['Ask about the start date'], files: ['answers.md'], now: NOW })
     const r = brief(root, { now: NOW })
-    assert.equal(r.in_flight, 3)
-    assert.equal(r.others_in_flight, 1)
-    assert.deepEqual(r.overdue.map((x) => x.app_id), [APP_A])
-    assert.deepEqual(r.open.map((x) => x.app_id), [APP_B])
+    // Tidy (2026-12-01): brief counts the roles and the waiting steps; the steps themselves are hj next's.
+    assert.equal(r.roles.to_send, 2)
+    assert.equal(r.roles.overdue, 1)
+    assert.ok(r.steps_waiting >= 2)
+    assert.equal(r.overdue, undefined)
     assert.equal(r.inbox.exists, true)
     assert.equal(r.inbox.count, 2)
-    assert.deepEqual(r.inbox.roles, ['acme: AI Engineer', 'beta: Python Developer'])
+    assert.equal(r.inbox.roles, undefined)
     assert.ok(r.questions.some((q) => q.text === 'Confirm the start date.' && q.app_id === APP_A))
     assert.ok(r.questions.some((q) => q.text === 'Ask about the start date' && q.app_id === 'handoff'))
     assert.equal(r.questions.some((q) => /must not appear/.test(q.text)), false)
@@ -110,8 +113,9 @@ test('brief: roles in flight, deadlines, today\'s inbox, unanswered questions an
     assert.equal(r.handoff.doing, 'Drafting Acme answers')
 
     const text = asBriefText(r)
-    assert.match(text, /Past the .*deadline/)
-    assert.match(text, new RegExp(APP_A))
+    assert.match(text, /1 past the 72-hour deadline/)
+    assert.match(text, /Steps waiting: \d+ \(hj next lists them/)
+    assert.doesNotMatch(text, /Past the deadline:/)
     assert.match(text, /Inbox today: .*2 new roles/)
     assert.match(text, /Confirm the start date/)
     assert.match(text, /Owner actions open: 1/)
@@ -151,21 +155,20 @@ test('handoff: requires doing and next, writes the record, reads it back, and a 
 test('brief: a large campaign still gives a short briefing', () => {
   const root = campaign()
   try {
-    const ledger = join(root, 'campaign', 'ledger.jsonl')
+    const timeline = join(root, 'campaign', 'timeline.jsonl')
     let text = ''
     for (let i = 0; i < 40; i += 1) {
       const app = `2026-11-${String((i % 5) + 1).padStart(2, '0')}-company-${i}-engineer`
       text += line(scored(app, '2026-11-01', i % 2 ? 'MAYBE' : 'APPLY', 60 + (i % 30), `Company ${i}`))
     }
-    appendFileSync(ledger, text)
+    appendFileSync(timeline, text)
     const inbox = join(root, 'campaign', 'watch', 'inbox')
     mkdirSync(inbox, { recursive: true })
     writeFileSync(join(inbox, '2026-11-04.md'), Array.from({ length: 40 }, (_, i) => `- [ ] company-${i}: Role ${i} | London | 1h old | https://jobs.example.com/${i}`).join('\n'))
     const r = brief(root, { now: NOW })
     const out = asBriefText(r)
     assert.ok(out.length < 4000, `brief is ${out.length} characters`)
-    assert.match(out, /more role/)
-    assert.match(out, /more question|more in the inbox/)
+    assert.match(out, /Steps waiting: 40 \(hj next/)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
@@ -183,11 +186,11 @@ test('cli: hj brief and hj handoff work from a campaign folder', () => {
     assert.match(text, /CLI question/)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
-test('brief: a form recorded after its role\'s last ledger event shows as left mid-fill', () => {
+test('brief: a form recorded after its role\'s last timeline event shows as left mid-fill', () => {
   const root = campaign()
   try {
-    const ledger = join(root, 'campaign', 'ledger.jsonl')
-    appendFileSync(ledger, line(scored(APP_A, '2026-11-01', 'APPLY', 80, 'Acme')) +
+    const timeline = join(root, 'campaign', 'timeline.jsonl')
+    appendFileSync(timeline, line(scored(APP_A, '2026-11-01', 'APPLY', 80, 'Acme')) +
       line(scored(APP_B, '2026-11-03', 'MAYBE', 60, 'Beta', 'Python Developer')))
     const apps = join(root, 'campaign', 'applications')
     const fill = (app, filledAt) => {
@@ -195,35 +198,32 @@ test('brief: a form recorded after its role\'s last ledger event shows as left m
       writeFileSync(join(apps, app, 'fill.json'), JSON.stringify({
         schema: 'hax.fill/1', app_id: app, url: 'https://jobs.example.com/apply', page_title: 'Apply',
         site: 'ashby', skill: 'site-ashby-apply', skill_version: '2', filled_at: filledAt,
-        ledger_event: { event: 'role/scored', ts: '2026-11-04T09:00:00Z' }, fields: [{ label: 'Full name', value: 'A' }],
+        timeline_event: { event: 'role/scored', ts: '2026-11-04T09:00:00Z' }, fields: [{ label: 'Full name', value: 'A' }],
       }))
     }
     fill(APP_A, '2026-11-04T09:30:00Z') // newer than the role's last event: left mid-fill
     fill(APP_B, '2026-11-01T09:00:00Z') // older: nothing is waiting
     // A sent role with a record is finished, not half-filled.
-    appendFileSync(ledger, line({ ts: '2026-11-04T10:00:00Z', event: 'application/submitted', app_id: APP_C, campaign_id: 'c1', model_revision: 7, by: 'owner', model: 'owner', submitted_at: '2026-11-04', treatment: 'T1', source: 'ashby', first_seen_at: '2026-11-01' }))
+    appendFileSync(timeline, line({ ts: '2026-11-04T10:00:00Z', event: 'application/submitted', app_id: APP_C, campaign_id: 'c1', model_revision: 7, by: 'owner', model: 'owner', submitted_at: '2026-11-04', treatment: 'T1', source: 'ashby', first_seen_at: '2026-11-01' }))
     fill(APP_C, '2026-11-04T11:00:00Z')
 
+    // Tidy (2026-12-01): a half-filled form is a step, so hj next names it; the brief no longer lists it a second time.
+    const steps = nextSteps(root, { now: NOW }).steps
+    assert.match(steps.find((s) => s.app_id === APP_A).step, /form filled 2026-11-04T09:30/)
     const r = brief(root, { now: NOW })
-    assert.deepEqual(r.mid_fill.map((m) => m.app_id), [APP_A])
-    assert.equal(r.mid_fill[0].filled_at, '2026-11-04T09:30:00Z')
-    assert.equal(r.mid_fill[0].ledger_event, 'role/scored')
-    const text = asBriefText(r)
-    assert.match(text, /Left mid-fill before a restart: 1/)
-    assert.match(text, new RegExp(APP_A))
-    assert.ok(text.length < 4000, `brief is ${text.length} characters`)
+    assert.equal(r.mid_fill, undefined)
+    assert.ok(asBriefText(r).length < 4000)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
 test('brief: an unreadable fill record is reported, not fatal', () => {
   const root = campaign()
   try {
-    appendFileSync(join(root, 'campaign', 'ledger.jsonl'), line(scored(APP_A, '2026-11-01', 'APPLY', 80, 'Acme')))
+    appendFileSync(join(root, 'campaign', 'timeline.jsonl'), line(scored(APP_A, '2026-11-01', 'APPLY', 80, 'Acme')))
     const dir = join(root, 'campaign', 'applications', APP_A)
     mkdirSync(dir, { recursive: true })
     writeFileSync(join(dir, 'fill.json'), '{broken')
     const r = brief(root, { now: NOW })
-    assert.deepEqual(r.mid_fill, [])
     assert.equal(r.fill_errors.length, 1)
     assert.match(r.fill_errors[0], /fill\.json/)
     assert.match(asBriefText(r), /unreadable/)

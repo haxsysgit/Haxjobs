@@ -7,7 +7,7 @@
 //   - it logs every command, without the values typed, to the campaign's logs/browser/ folder.
 // Chrome's native messaging on stdio: a 4-byte little-endian length, then JSON. The pipe: lines of JSON.
 import net from 'node:net'
-import { readFileSync, existsSync, realpathSync, mkdirSync, appendFileSync, watch } from 'node:fs'
+import { readFileSync, existsSync, realpathSync, mkdirSync, appendFileSync, watch, statSync, unlinkSync } from 'node:fs'
 import { resolve, isAbsolute, sep, join, dirname, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defaultPipe, browserOf, METHODS } from '../lib/pipe-backend.mjs'
@@ -181,5 +181,43 @@ const server = net.createServer((sock) => {
     }
   })
 })
-server.on('error', (e) => { log('pipe_error', { code: e.code }); process.exit(e.code === 'EADDRINUSE' ? 3 : 1) })
-server.listen(PIPE, () => log('started', { pipe: PIPE, uploadRoots: uploadRoots.length }))
+// Linux and macOS (2026-11-18): the pipe is a socket file, and it outlives a helper that exits (a
+// Windows pipe does not). Left behind, it made every later helper fail with EADDRINUSE, so the browser
+// was down until someone deleted the file. Now a helper removes its own file when it exits, and a new
+// helper that finds a file nothing answers on removes it and listens; a live helper's file is left
+// alone and the new helper stops with 3, as on Windows.
+const UNIX = process.platform !== 'win32'
+let ownInode = null
+let retried = false
+const answers = (path) => new Promise((r) => {
+  const s = net.connect(path)
+  s.on('connect', () => { s.destroy(); r(true) })
+  s.on('error', () => r(false))
+})
+// One 'listening' handler for the helper's life: a callback given to listen() stays attached after a
+// failed try, so the retry logged `started` twice (seen live, 2026-11-18 12:09:41).
+server.once('listening', () => {
+  if (UNIX) { try { ownInode = statSync(PIPE).ino } catch { /* gone already */ } }
+  log('started', { pipe: PIPE, uploadRoots: uploadRoots.length })
+})
+function listen() { server.listen(PIPE) }
+server.on('error', async (e) => {
+  if (UNIX && e.code === 'EADDRINUSE' && !retried) {
+    retried = true
+    if (!(await answers(PIPE))) {
+      try { unlinkSync(PIPE) } catch { /* someone else removed it */ }
+      log('stale_pipe_removed', { pipe: PIPE })
+      listen()
+      return
+    }
+  }
+  log('pipe_error', { code: e.code })
+  process.exit(e.code === 'EADDRINUSE' ? 3 : 1)
+})
+// Only the file this helper made: a newer helper may already have its own at the same path.
+process.on('exit', () => {
+  if (!UNIX || ownInode === null) return
+  try { if (statSync(PIPE).ino === ownInode) unlinkSync(PIPE) } catch { /* already gone */ }
+})
+for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(signal, () => process.exit(0))
+listen()

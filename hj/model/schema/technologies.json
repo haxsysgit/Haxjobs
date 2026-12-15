@@ -1,0 +1,15 @@
+{
+  "about": "Technology names lint looks for in outgoing sentences, the same for every person (Plan 010 design section 8, check 3). A sentence that names one must cite a path whose skills include it; a technology the person has no skill object for can never be backed, so it cannot be padded into a CV. Match is case-sensitive on whole words. The person's own skill/* names and aliases are added to this list at lint time.",
+  "names": [
+    "Python", "TypeScript", "JavaScript", "Java", "Kotlin", "Scala", "Rust", "Golang", "C++", "C#", "Ruby", "PHP", "Swift", "Elixir", "Haskell", "SQL",
+    "FastAPI", "Django", "Flask", "NestJS", "Next.js", "Node.js", "React", "Vue", "Angular", "Svelte", "Flutter", "Rails", ".NET",
+    "PostgreSQL", "Postgres", "MySQL", "SQLite", "MongoDB", "Redis", "DynamoDB", "Elasticsearch", "Snowflake", "BigQuery", "Cassandra", "Neo4j",
+    "Pinecone", "Weaviate", "Qdrant", "pgvector", "Chroma", "FAISS",
+    "AWS", "GCP", "Azure", "EC2", "Lambda", "S3", "Kubernetes", "Docker", "Terraform", "Ansible", "Helm", "Vercel", "Heroku",
+    "GitHub Actions", "GitLab", "Jenkins", "CircleCI",
+    "Kafka", "RabbitMQ", "Airflow", "Spark", "dbt", "Pandas", "NumPy",
+    "PyTorch", "TensorFlow", "scikit-learn", "Keras", "Hugging Face", "LangChain", "LangGraph", "LlamaIndex", "DSPy", "vLLM",
+    "OpenTelemetry", "Datadog", "Grafana", "Prometheus", "Sentry",
+    "GraphQL", "gRPC", "Celery", "SQLAlchemy", "Alembic", "Pydantic", "pytest", "Jest", "Vitest", "Playwright", "Cypress", "Selenium"
+  ]
+}

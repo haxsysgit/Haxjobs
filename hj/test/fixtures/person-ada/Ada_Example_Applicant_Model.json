@@ -1,327 +1,375 @@
 {
-  "schema": "hax.model/2",
-  "model_id": "ada-example",
-  "person": "Ada Example",
-  "revision": 2,
-  "as_of": "2027-01-02",
-  "about": "A made-up person for the schema tests (Plan 010 B4). Nothing here is about a real job seeker.",
-  "themes": [
-    "ai-agents",
-    "llm-applications",
-    "evaluation",
-    "retrieval",
-    "machine-learning",
-    "statistics",
-    "production",
-    "end-to-end",
-    "backend",
-    "frontend",
-    "data",
-    "cloud-devops",
-    "testing",
-    "observability",
-    "security",
-    "workflow-automation",
-    "document-processing",
-    "developer-tools",
-    "public-work",
-    "system-design",
-    "performance",
-    "stakeholders",
-    "communication",
-    "product",
-    "ownership",
-    "collaboration",
-    "ai-assisted-development",
-    "domain-finance",
-    "domain-healthcare",
-    "domain-other"
-  ],
-  "objects": {
-    "person/availability": {
-      "id": "person/availability",
-      "values": {
-        "earliest_start": "Four weeks from an offer."
-      },
-      "meta": {
-        "default": {
-          "source": "source/owner-2027-01-01",
-          "status": "user_reported",
-          "usage": "usable"
-        }
-      },
-      "history": []
-    },
-    "person/contact": {
-      "id": "person/contact",
-      "values": {
-        "email": "ada@example.test",
-        "phone": {
-          "number": "7700 900123",
-          "country_code": "+44",
-          "type": "mobile"
-        },
-        "postal_address": {
-          "line1": "1 Example Street",
-          "line2": null,
-          "city": "Testtown",
-          "postcode": "TE1 1ST",
-          "country": "United Kingdom"
-        },
-        "city": "Testtown",
-        "links": {
-          "github": "https://github.com/ada-example"
-        }
-      },
-      "meta": {
-        "default": {
-          "source": "source/owner-2027-01-01",
-          "status": "user_reported",
-          "usage": "usable"
-        }
-      },
-      "history": []
-    },
-    "person/equality": {
-      "id": "person/equality",
-      "values": {
-        "gender": "Female",
-        "disability": null
-      },
-      "meta": {
-        "default": {
-          "source": "source/owner-2027-01-01",
-          "status": "user_reported",
-          "usage": "usable"
-        },
-        "disability": {
-          "status": "unknown"
-        }
-      },
-      "history": []
-    },
-    "person/identity": {
-      "id": "person/identity",
-      "values": {
-        "full_name": "Ada Example",
-        "given_name": "Ada",
-        "family_name": "Example",
-        "prefix": "Dr",
-        "nationality": "Examplish"
-      },
-      "meta": {
-        "default": {
-          "source": "source/owner-2027-01-01",
-          "status": "user_reported",
-          "usage": "usable"
-        }
-      },
-      "history": []
-    },
-    "preference/pay": {
-      "id": "preference/pay",
-      "values": {
-        "currency": "GBP",
-        "floor": 40000,
-        "on_forms": "Open to discussion"
-      },
-      "meta": {
-        "default": {
-          "source": "source/owner-2027-01-01",
-          "status": "user_reported",
-          "usage": "usable"
-        }
-      },
-      "history": [
-        {
-          "on": "2027-01-02",
-          "field": "floor",
-          "was": 45000,
-          "now": 40000,
-          "source": "source/owner-2027-01-01",
-          "why": "Ada lowered her floor"
-        }
-      ]
-    },
-    "experience/acme": {
-      "id": "experience/acme",
-      "values": {
-        "employer": "Acme",
-        "nameable": true,
-        "title": "Engineer",
-        "start": "2025-01",
-        "end": "present",
-        "location": "Testtown"
-      },
-      "meta": {
-        "default": {
-          "source": "source/owner-2027-01-01",
-          "status": "user_reported",
-          "usage": "usable"
-        }
-      },
-      "history": [],
-      "linked": {
-        "achievements": [
-          "achievement/acme-billing"
-        ],
-        "skills": [
-          "skill/python",
-          "skill/fastapi"
-        ]
-      }
-    },
-    "achievement/acme-billing": {
-      "id": "achievement/acme-billing",
-      "values": {
-        "of": "experience/acme",
-        "title": "Built the billing service",
-        "summary": "Built the service Acme bills customers with.",
-        "details": [
-          {
-            "key": "invoice-api",
-            "text": "Built the invoice API that 3 teams use",
-            "skills": [
-              "skill/python",
-              "skill/fastapi"
-            ],
-            "themes": [
-              "backend",
-              "production"
-            ],
-            "numbers": [
-              "3"
-            ],
-            "used_by": "staff",
-            "in_production": true,
-            "measured": null
-          },
-          {
-            "key": "old-report",
-            "text": "Wrote a report for 7 managers",
-            "skills": [
-              "skill/python"
-            ],
-            "themes": [
-              "communication"
-            ],
-            "numbers": [
-              "7"
-            ]
-          }
-        ]
-      },
-      "meta": {
-        "default": {
-          "source": "source/owner-2027-01-01",
-          "status": "user_reported",
-          "usage": "usable"
-        },
-        "details.old-report": {
-          "usage": "history_only",
-          "usage_note": "Ada says the report was someone else's."
-        }
-      },
-      "history": [],
-      "linked": {
-        "skills": [
-          "skill/python",
-          "skill/fastapi"
-        ]
-      }
-    },
-    "skill/fastapi": {
-      "id": "skill/fastapi",
-      "values": {
-        "name": "FastAPI",
-        "kind": "framework",
-        "aliases": [],
-        "themes": [
-          "backend"
-        ]
-      },
-      "meta": {
-        "default": {
-          "source": "source/owner-2027-01-01",
-          "status": "user_reported",
-          "usage": "usable"
-        }
-      },
-      "history": [],
-      "linked": {
-        "evidenced_by": [
-          "achievement/acme-billing#invoice-api"
-        ]
-      }
-    },
-    "skill/python": {
-      "id": "skill/python",
-      "values": {
-        "name": "Python",
-        "kind": "language",
-        "aliases": [
-          "Python 3"
-        ],
-        "themes": [
-          "backend"
-        ]
-      },
-      "meta": {
-        "default": {
-          "source": "source/owner-2027-01-01",
-          "status": "user_reported",
-          "usage": "usable"
-        }
-      },
-      "history": [],
-      "linked": {
-        "evidenced_by": [
-          "achievement/acme-billing#invoice-api",
-          "achievement/acme-billing#old-report"
-        ]
-      }
-    },
-    "source/owner-2027-01-01": {
-      "id": "source/owner-2027-01-01",
-      "values": {
-        "kind": "owner_said",
-        "date": "2027-01-01",
-        "where": "chat",
-        "summary": "Ada gave her details for the fixture."
-      },
-      "meta": {
-        "default": {
-          "source": "source/owner-2027-01-01",
-          "status": "user_reported",
-          "usage": "history_only"
-        }
-      },
-      "history": []
+ "schema": "hax.model/3",
+ "model_id": "ada-example",
+ "person": "Ada Example",
+ "revision": 3,
+ "as_of": "2027-01-03",
+ "about": "A made-up person for the schema tests (Plan 010 B4). Nothing here is about a real job seeker.",
+ "themes": [
+  "ai-agents",
+  "llm-applications",
+  "evaluation",
+  "retrieval",
+  "machine-learning",
+  "statistics",
+  "production",
+  "end-to-end",
+  "backend",
+  "frontend",
+  "data",
+  "cloud-devops",
+  "testing",
+  "observability",
+  "security",
+  "workflow-automation",
+  "document-processing",
+  "developer-tools",
+  "public-work",
+  "system-design",
+  "performance",
+  "stakeholders",
+  "communication",
+  "product",
+  "ownership",
+  "collaboration",
+  "ai-assisted-development",
+  "domain-finance",
+  "domain-healthcare",
+  "domain-other"
+ ],
+ "objects": {
+  "person/availability": {
+   "id": "person/availability",
+   "values": {
+    "earliest_start": "Four weeks from an offer."
+   },
+   "meta": {
+    "default": {
+     "source": "source/owner-2027-01-01",
+     "status": "user_reported",
+     "usage": "usable"
     }
+   },
+   "history": []
   },
-  "changes": [
-    {
-      "revision": 1,
-      "date": "2027-01-01",
-      "action": "added",
-      "paths": [
-        "person/identity",
-        "person/contact",
-        "experience/acme",
-        "achievement/acme-billing"
-      ],
-      "source": "source/owner-2027-01-01",
-      "why": "Ada first gave her details."
+  "person/contact": {
+   "id": "person/contact",
+   "values": {
+    "email": "ada@example.test",
+    "phone": {
+     "number": "7700 900123",
+     "country_code": "+44",
+     "type": "mobile"
     },
-    {
-      "revision": 2,
-      "date": "2027-01-02",
-      "action": "corrected",
-      "paths": [
-        "preference/pay.floor"
-      ],
-      "source": "source/owner-2027-01-01",
-      "why": "Ada lowered her floor."
+    "postal_address": {
+     "line1": "1 Example Street",
+     "line2": null,
+     "city": "Testtown",
+     "postcode": "TE1 1ST",
+     "country": "United Kingdom"
+    },
+    "city": "Testtown",
+    "links": {
+     "github": "https://github.com/ada-example"
     }
-  ]
+   },
+   "meta": {
+    "default": {
+     "source": "source/owner-2027-01-01",
+     "status": "user_reported",
+     "usage": "usable"
+    }
+   },
+   "history": []
+  },
+  "person/equality": {
+   "id": "person/equality",
+   "values": {
+    "gender": "Female",
+    "disability": null
+   },
+   "meta": {
+    "default": {
+     "source": "source/owner-2027-01-01",
+     "status": "user_reported",
+     "usage": "usable"
+    },
+    "disability": {
+     "status": "unknown"
+    }
+   },
+   "history": []
+  },
+  "person/identity": {
+   "id": "person/identity",
+   "values": {
+    "full_name": "Ada Example",
+    "given_name": "Ada",
+    "family_name": "Example",
+    "prefix": "Dr",
+    "nationality": "Examplish"
+   },
+   "meta": {
+    "default": {
+     "source": "source/owner-2027-01-01",
+     "status": "user_reported",
+     "usage": "usable"
+    }
+   },
+   "history": []
+  },
+  "preference/pay": {
+   "id": "preference/pay",
+   "values": {
+    "currency": "GBP",
+    "floor": 40000,
+    "on_forms": "Open to discussion"
+   },
+   "meta": {
+    "default": {
+     "source": "source/owner-2027-01-01",
+     "status": "user_reported",
+     "usage": "usable"
+    }
+   },
+   "history": [
+    {
+     "on": "2027-01-02",
+     "field": "floor",
+     "was": 45000,
+     "now": 40000,
+     "source": "source/owner-2027-01-01",
+     "why": "Ada lowered her floor"
+    }
+   ]
+  },
+  "experience/acme": {
+   "id": "experience/acme",
+   "values": {
+    "employer": "Acme",
+    "nameable": true,
+    "title": "Engineer",
+    "start": "2025-01",
+    "end": "present",
+    "location": "Testtown"
+   },
+   "meta": {
+    "default": {
+     "source": "source/owner-2027-01-01",
+     "status": "user_reported",
+     "usage": "usable"
+    }
+   },
+   "history": [],
+   "linked": {
+    "achievements": [
+     "achievement/acme-billing"
+    ],
+    "skills": [
+     "skill/python",
+     "skill/fastapi"
+    ]
+   }
+  },
+  "achievement/acme-billing": {
+   "id": "achievement/acme-billing",
+   "values": {
+    "of": "experience/acme",
+    "title": "Built the billing service",
+    "summary": "Built the service Acme bills customers with.",
+    "details": [
+     {
+      "key": "invoice-api",
+      "text": "Built the invoice API that 3 teams use",
+      "skills": [
+       "skill/python",
+       "skill/fastapi"
+      ],
+      "themes": [
+       "backend",
+       "production"
+      ],
+      "numbers": [
+       "3"
+      ],
+      "used_by": "staff",
+      "in_production": true,
+      "measured": null
+     },
+     {
+      "key": "old-report",
+      "text": "Wrote a report for 7 managers",
+      "skills": [
+       "skill/python"
+      ],
+      "themes": [
+       "communication"
+      ],
+      "numbers": [
+       "7"
+      ]
+     }
+    ]
+   },
+   "meta": {
+    "default": {
+     "source": "source/owner-2027-01-01",
+     "status": "user_reported",
+     "usage": "usable"
+    },
+    "details.old-report": {
+     "usage": "history_only",
+     "usage_note": "Ada says the report was someone else's."
+    }
+   },
+   "history": [],
+   "linked": {
+    "skills": [
+     "skill/python",
+     "skill/fastapi"
+    ]
+   }
+  },
+  "skill/fastapi": {
+   "id": "skill/fastapi",
+   "values": {
+    "name": "FastAPI",
+    "kind": "framework",
+    "aliases": [],
+    "themes": [
+     "backend"
+    ]
+   },
+   "meta": {
+    "default": {
+     "source": "source/owner-2027-01-01",
+     "status": "user_reported",
+     "usage": "usable"
+    }
+   },
+   "history": [],
+   "linked": {
+    "evidenced_by": [
+     "achievement/acme-billing#invoice-api"
+    ]
+   }
+  },
+  "skill/python": {
+   "id": "skill/python",
+   "values": {
+    "name": "Python",
+    "kind": "language",
+    "aliases": [
+     "Python 3"
+    ],
+    "themes": [
+     "backend"
+    ]
+   },
+   "meta": {
+    "default": {
+     "source": "source/owner-2027-01-01",
+     "status": "user_reported",
+     "usage": "usable"
+    }
+   },
+   "history": [],
+   "linked": {
+    "evidenced_by": [
+     "achievement/acme-billing#invoice-api",
+     "achievement/acme-billing#old-report"
+    ]
+   }
+  },
+  "source/owner-2027-01-01": {
+   "id": "source/owner-2027-01-01",
+   "values": {
+    "kind": "owner_said",
+    "date": "2027-01-01",
+    "where": "chat",
+    "summary": "Ada gave her details for the fixture."
+   },
+   "meta": {
+    "default": {
+     "source": "source/owner-2027-01-01",
+     "status": "user_reported",
+     "usage": "history_only"
+    }
+   },
+   "history": []
+  },
+  "preference/shifts": {
+   "id": "preference/shifts",
+   "values": {
+    "preferred": [
+     [
+      "22:00",
+      "05:00"
+     ],
+     [
+      "06:00",
+      "15:00"
+     ]
+    ],
+    "late": [
+     [
+      "14:00",
+      "22:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ],
+     [
+      "19:50",
+      "23:50"
+     ]
+    ],
+    "held": []
+   },
+   "meta": {
+    "default": {
+     "source": "source/owner-2027-01-01",
+     "status": "user_reported",
+     "usage": "usable"
+    }
+   },
+   "history": []
+  }
+ },
+ "changes": [
+  {
+   "revision": 1,
+   "date": "2027-01-01",
+   "action": "added",
+   "paths": [
+    "person/identity",
+    "person/contact",
+    "experience/acme",
+    "achievement/acme-billing"
+   ],
+   "source": "source/owner-2027-01-01",
+   "why": "Ada first gave her details."
+  },
+  {
+   "revision": 2,
+   "date": "2027-01-02",
+   "action": "corrected",
+   "paths": [
+    "preference/pay.floor"
+   ],
+   "source": "source/owner-2027-01-01",
+   "why": "Ada lowered her floor."
+  },
+  {
+   "revision": 3,
+   "date": "2027-01-03",
+   "action": "added",
+   "paths": [
+    "preference/shifts"
+   ],
+   "source": "source/owner-2027-01-01",
+   "why": "Ada's shift preference, for the Plan 015 fixtures."
+  }
+ ]
 }

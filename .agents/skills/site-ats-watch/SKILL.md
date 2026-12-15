@@ -1,6 +1,6 @@
 ---
 name: site-ats-watch
-description: Watch employers' careers systems for new roles through their public feeds. The watch tower reads Ashby, Greenhouse, Lever, Workable, Pinpoint, Recruitee, SmartRecruiters, BambooHR, Teamtailor and Workday. Use when running the watch tower, adding a board, or checking one employer's open roles.
+description: Watch employers' careers systems for new roles through their public feeds. The watch tower reads Ashby, Greenhouse, Lever, Workable, Pinpoint, Recruitee, SmartRecruiters, BambooHR, Teamtailor, Workday and Eploy (OCS). Use when running the watch tower, adding a board, or checking one employer's open roles.
 metadata:
   process: watch
   bot_sensitivity: low
@@ -17,7 +17,7 @@ metadata:
 ## When to use
 
 - The scheduled watch tower run, or the owner asks what is new.
-- An employer's platform is known (`campaign/sites/registry.json`, `employers.json`).
+- An employer's platform is known (the site registry, `hj site find <host>`; `campaign/sites/employers.json`).
 
 ## Procedure
 
@@ -46,7 +46,7 @@ metadata:
    watch tower: no relevant employer used them on 2026-11-05.
 4. **No feed** (HiBob answered 401, JazzHR redirected, employers' own pages): read the careers page in
    the browser at normal pace.
-5. **One posting's full text and form questions, for fit** (proven 2026-11-05 on 19 roles, no browser):
+5. **One posting's full text and form questions, for assess** (proven 2026-11-05 on 19 roles, no browser):
    - Greenhouse: `boards-api.greenhouse.io/v1/boards/<b>/jobs/<id>?questions=true` (`content` is
      HTML-escaped HTML; `questions` lists the form, sponsorship questions included).
    - Ashby: the board feed with `?includeCompensation=true` gives `descriptionPlain` and pay; the form comes
@@ -97,3 +97,12 @@ metadata:
 
 - `node --test campaign/test/feeds.test.mjs` passes.
 - The run line: `<checked>/<total> boards checked, <n> new matching roles` with no unexpected unreachable.
+
+## Eploy (added 2026-11-20)
+
+OCS Group's careers site (jobs.ocs.com) has no feed. `ATS.eploy("jobs.ocs.com", { known })` reads the results page
+(12 cards, newest first) and pages by ASP.NET postback with the page's hidden fields and session cookie, 1.5 s apart,
+stopping at the first page whose roles are all in `seen.json`. The first read is every page (about 113). A source can
+carry its own `filters` in `sources.json` (merged over the shared ones): OCS takes cleaning and kitchen porter titles in
+London, `min_hours` 20 and `drop_driving_licence`. Run one source alone with `--only <slug>`. Inbox lines show hours a
+week and pay.

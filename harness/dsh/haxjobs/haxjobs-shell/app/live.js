@@ -1,0 +1,94 @@
+// Plan 029: every read is GET /haxjobs/read and every change POST /haxjobs/op, exactly as Hax and the old pages did.
+const json = async (r) => {
+  const body = await r.json().catch(() => null)
+  if (!r.ok || body?.ok === false) throw new Error(body?.error || `the app could not read (${r.status})`)
+  return body?.data ?? body
+}
+
+export async function read(q, params = '') {
+  if (typeof globalThis.fetch !== 'function') throw new Error('the page cannot read')
+  return json(await globalThis.fetch(`/haxjobs/read?q=${encodeURIComponent(q)}${params}`, { headers: { accept: 'application/json' } }))
+}
+
+export async function op(body) {
+  const r = await globalThis.fetch('/haxjobs/op', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body) })
+  return json(r)
+}
+
+/** POST /haxjobs/answer: a reply in a chat, or a structured answer to a waiting question. */
+export async function answer(body) {
+  const r = await globalThis.fetch('/haxjobs/answer', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body) })
+  return json(r)
+}
+
+/** Answer one waiting For you question through ctx.userQuestions.answer's route. */
+export async function answerQuestion({ sessionId, callId, text, selected }) {
+  return answer({
+    sessionId, callId,
+    ...(typeof text === 'string' && text.trim() ? { text } : {}),
+    ...(Array.isArray(selected) && selected.length ? { selected } : {}),
+  })
+}
+
+/** Send a plain reply from a For you need in the person's own words, to the chat the person has open if any. */
+export async function sendReply(text, sessionId) {
+  return answer({ ...(typeof sessionId === 'string' && sessionId.trim() ? { sessionId } : {}), text })
+}
+
+/** One read of everything the window draws. A part that fails is null, never invented. */
+export async function loadApp() {
+  const brief = await read('brief')
+  // The setup view also carries the one table of lines and their names; it is read even when setup is done, so Roles
+  // and You use the pack's words. A pack without the file simply has none.
+  const onboarding = await read('onboarding').catch(() => null)
+  const [today, roles, profiles, people, next, profile, saves, holds, bank, accounts, needs, mail, foryou, jobs] = await Promise.all([
+    read('today').catch(() => null), read('roles').catch(() => null), read('profiles').catch(() => null),
+    read('people').catch(() => null), read('next').catch(() => null), read('profile').catch(() => null),
+    read('saves').catch(() => null), read('holds').catch(() => null), read('bank').catch(() => null),
+    read('accounts').catch(() => null), read('needs').catch(() => null), read('mail').catch(() => null),
+    read('foryou').catch(() => null), read('jobs').catch(() => null),
+  ])
+  return { brief, onboarding, today, roles, profiles, people, next, profile, saves, holds, bank, accounts, needs, mail, foryou, jobs }
+}
+
+/** The same read of the setup alone, after an answer, so the next card is the pack's own next. */
+export async function loadOnboarding() {
+  return read('onboarding')
+}
+
+/** The mail connection alone, after connecting or disconnecting, so a screen is never left with a stale status. */
+export async function loadMail() {
+  return read('mail')
+}
+
+/** For you alone, after a seen, put away, bring back, dismiss, clear or answer, without reading the rest again. */
+export async function loadForyou() {
+  return read('foryou')
+}
+
+/** One role's papers and story, for a For you answer that opens a paper ("Open your prep"). */
+export async function loadRole(appId) {
+  return read('role', `&app=${encodeURIComponent(appId)}`)
+}
+
+/** Plan 032 S4: one tab of Jobs (its watch strip, tab counts and rows); with no tab, the watch strip and counts. */
+export async function loadJobs(tab) {
+  const suffix = typeof tab === 'string' && tab ? `&tab=${encodeURIComponent(tab)}` : ''
+  return read('jobs', suffix)
+}
+
+/** Plan 032 S3: one morning by its day id, read live through the app's read route. */
+export async function loadMorning(id) {
+  return read('morning', `&id=${encodeURIComponent(id)}`)
+}
+
+/** Plan 032 S3: note the lead talk (the home session) for the host's morning append; never a session event. */
+export async function noteHome(sessionId) {
+  if (typeof sessionId !== 'string' || !sessionId.trim()) return null
+  const r = await globalThis.fetch('/haxjobs/home', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ sessionId: sessionId.trim() }),
+  })
+  return json(r)
+}

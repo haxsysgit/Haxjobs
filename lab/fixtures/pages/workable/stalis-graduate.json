@@ -1,0 +1,126 @@
+{
+  "url": "https://jobs.workable.com/view/asjK5bm6C9CJ2FMeYv6TR4/remote-data-science-%26-ai-graduate-in-united-kingdom-at-stalis",
+  "title": "Data Science & AI Graduate at Stalis",
+  "root": {
+    "ref": "root",
+    "role": "RootWebArea",
+    "name": "Data Science & AI Graduate at Stalis",
+    "props": {
+      "url": "https://jobs.workable.com/view/asjK5bm6C9CJ2FMeYv6TR4/remote-data-science-%26-ai-graduate-in-united-kingdom-at-stalis"
+    },
+    "children": [
+      {
+        "ref": "h1",
+        "role": "heading",
+        "name": "Data Science & AI Graduate at Stalis",
+        "props": {
+          "level": 1
+        }
+      },
+      {
+        "ref": "f0",
+        "role": "textbox",
+        "name": "First name",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f1",
+        "role": "textbox",
+        "name": "Last name",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f2",
+        "role": "textbox",
+        "name": "Email",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f3",
+        "role": "textbox",
+        "name": "Phone",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f4",
+        "role": "textbox",
+        "name": "Address",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f5",
+        "role": "button",
+        "name": "Resume",
+        "props": {
+          "file": true
+        }
+      },
+      {
+        "ref": "f6",
+        "role": "radiogroup",
+        "name": "Do you have right to work in the UK or Ireland?",
+        "props": {},
+        "children": [
+          {
+            "ref": "f6a",
+            "role": "radio",
+            "name": "Yes",
+            "props": {
+              "checked": false
+            }
+          },
+          {
+            "ref": "f6b",
+            "role": "radio",
+            "name": "No",
+            "props": {
+              "checked": false
+            }
+          }
+        ]
+      },
+      {
+        "ref": "f7",
+        "role": "textbox",
+        "name": "What is your current notice period?",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f8",
+        "role": "textbox",
+        "name": "Did you use AI to help write this application? If so, how?",
+        "props": {
+          "multiline": true,
+          "value": ""
+        }
+      },
+      {
+        "ref": "f9",
+        "role": "textbox",
+        "name": "Was there anything in this job description that gave you pause, or that you disagreed with?",
+        "props": {
+          "multiline": true,
+          "value": ""
+        }
+      },
+      {
+        "ref": "submit",
+        "role": "button",
+        "name": "Submit",
+        "props": {}
+      }
+    ]
+  }
+}

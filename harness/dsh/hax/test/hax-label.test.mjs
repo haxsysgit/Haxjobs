@@ -6,13 +6,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { GLOBAL_NAME, apply as hostApply } from '../hax-label/index.js'
 
 const HERE = import.meta.dirname
 const DIR = join(HERE, '..')
 const PLUGIN_DIR = join(DIR, 'hax-label')
-const PATCH = readFileSync(join(DIR, 'cordis.patch.yml'), 'utf8')
+// This checkout's root as a file URL, so the row is checked on any OS (2026-11-18).
+const ROOT_URL = pathToFileURL(resolve(DIR, '..', '..', '..')).href
+const PATCH = readFileSync(join(DIR, 'cordis.patch.yml'), 'utf8').replaceAll(ROOT_URL, 'file://<ROOT>')
 const BUNDLE = JSON.parse(readFileSync(join(DIR, 'package.json'), 'utf8'))
 const PACKAGE = JSON.parse(readFileSync(join(PLUGIN_DIR, 'package.json'), 'utf8'))
 const HOST = readFileSync(join(PLUGIN_DIR, 'index.js'), 'utf8')
@@ -90,7 +93,7 @@ function clientContext() {
 
 test('the bundle patch carries the label row with label HaxJobs', () => {
   assert.equal((PATCH.match(/- id: hax-label\n/g) ?? []).length, 1, 'exactly one hax-label row')
-  assert.match(ROW, /- id: hax-label\n\s+name: file:\/\/\/C:\/Users\/haxsy\/HJharness\/harness\/dsh\/hax\/hax-label\/index\.js\n/)
+  assert.match(ROW, /- id: hax-label\n\s+name: file:\/\/<ROOT>\/harness\/dsh\/hax\/hax-label\/index\.js\n/)
   assert.match(ROW, /\n\s+config:\n\s+label: HaxJobs\n/)
 })
 

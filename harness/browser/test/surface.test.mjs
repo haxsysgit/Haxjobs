@@ -29,9 +29,9 @@ const setup = () => {
 }
 const uidOf = (text, label) => text.match(new RegExp(`uid=(\\S+) \\S+ "${label.replace(/[*?]/g, '\\$&')}"`))?.[1]
 
-test('the server lists 24 tools', () => {
+test('the server lists 28 tools (chrome-devtools-mcp\'s 24 and HaxJobs\' find, page_text, batch, compose)', () => {
   const { server } = setup()
-  assert.equal(server.tools.length, 24)
+  assert.equal(server.tools.length, 28)
 })
 
 test('list_pages shows the pages in the HaxJobs group', async () => {
@@ -189,9 +189,9 @@ test('a page script may read the page, but not cookies, storage or local files',
   assert.equal(backend.log.filter((l) => l[0] === 'evaluate').length, 1)
 })
 
-test('lighthouse and screencast keep their names but say they are not available', async () => {
+test('lighthouse keeps its name but says it is not available (screencast works since Plan 013.5 L)', async () => {
   const { call, page } = setup()
-  for (const t of ['lighthouse_audit', 'screencast_start', 'screencast_stop']) {
+  for (const t of ['lighthouse_audit']) {
     const r = await call(t, { pageId: page })
     assert.equal(r.isError, true, t)
     assert.match(r.text, /not available in the HaxJobs browser extension/)

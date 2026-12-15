@@ -1,0 +1,8 @@
+{
+  "name": "@local/dsh-haxjobs-data",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "description": "HaxJobs' host half: GET /haxjobs/read runs one of four read-only hj commands (Plan 017a S3)."
+}

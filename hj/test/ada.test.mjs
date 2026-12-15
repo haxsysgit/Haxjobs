@@ -1,7 +1,7 @@
 // Plan 007 slice 3: a made-up second person, Ada Example, runs end to end with no Sam
 // file present. Written before the code.
 //
-// The fixture is a whole person pack in one folder: manifest, model, answer bank, ledger,
+// The fixture is a whole person pack in one folder: manifest, model, answer bank, timeline,
 // one role folder, a CV style sheet and its own stand-in linter (the linter is engine code
 // and stays out of the manifest). Every tool here must work from the manifest alone.
 import { test } from 'node:test'
@@ -17,7 +17,7 @@ import { usable, loadModel } from '../lib/model.mjs'
 import { answer, loadBank } from '../lib/answer.mjs'
 import { lint } from '../lib/lint.mjs'
 import { findChrome, findPandoc, pack } from '../lib/pack.mjs'
-import { check as checkLedger, readLedger } from '../lib/ledger.mjs'
+import { check as checkTimeline, readTimeline } from '../lib/timeline.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ADA = join(HERE, 'fixtures', 'person-ada')
@@ -55,15 +55,15 @@ test('findRoot and paths: the Ada folder is found from a nested role folder', ()
     const nested = join(dir, 'campaign', 'applications', APP)
     assert.equal(findRoot(nested), dir)
     const p = paths(dir)
-    assert.equal(p.ledger, join(dir, 'campaign', 'ledger.jsonl'))
+    assert.equal(p.timeline, join(dir, 'campaign', 'timeline.jsonl'))
     assert.equal(p.model, join(dir, 'Ada_Example_Applicant_Model.json'))
     assert.equal(p.applications, join(dir, 'campaign', 'applications'))
   } finally { rmSync(dirname(dir), { recursive: true, force: true }) }
 })
 
-test('model usable: Ada revision 2, only her usable values', () => {
+test('model usable: Ada revision 3, only her usable values', () => {
   const u = usable(ADA)
-  assert.equal(u.revision, 2)
+  assert.equal(u.revision, 3)
   const paths = u.items.map((c) => c.path)
   assert.ok(paths.includes('achievement/acme-billing#invoice-api'))
   assert.ok(paths.includes('person/contact.email'))
@@ -97,36 +97,36 @@ test('lint: a role lints through the folder own linter, and a banned word is rep
   } finally { rmSync(dirname(dir), { recursive: true, force: true }) }
 })
 
-test('ledger add: campaign t1 from the manifest, dry run first, and the fixture stays empty', () => {
+test('timeline add: campaign t1 from the manifest, dry run first, and the fixture stays empty', () => {
   const dir = copy()
-  const ledger = join(dir, 'campaign', 'ledger.jsonl')
-  const before = readFileSync(ledger, 'utf8')
+  const timeline = join(dir, 'campaign', 'timeline.jsonl')
+  const before = readFileSync(timeline, 'utf8')
   try {
-    const fields = ['--field', 'company=Example', '--field', 'role=AI Engineer', '--field', 'url=https://jobs.example.com/ada/1',
-      '--field', 'first_seen_at=2027-01-05', '--field', 'verdict=APPLY', '--field', 'score=70']
-    const dry = run(dir, ['ledger', 'add', 'role/scored', '--app', APP, '--by', 'agent', '--model', 'deepseek-flash', ...fields, '--dry-run'])
+    const fields = ['--field', 'ts=2026-11-01T00:00:00Z', '--field', 'company=Example', '--field', 'role=AI Engineer', '--field', 'url=https://jobs.example.com/ada/1',
+      '--field', 'first_seen_at=2027-01-05', '--field', 'verdict=APPLY', '--field', 'score=70', '--field', 'profile=ai', '--field', 'found_via=feed:ashby']
+    const dry = run(dir, ['timeline', 'add', 'role/scored', '--app', APP, '--by', 'agent', '--model', 'deepseek-flash', ...fields, '--dry-run'])
     assert.match(dry, /nothing written/)
     assert.match(dry, /"campaign_id":"t1"/)
-    assert.match(dry, /"model_revision":2/)
-    assert.equal(readFileSync(ledger, 'utf8'), before)
-    run(dir, ['ledger', 'add', 'role/scored', '--app', APP, '--by', 'agent', '--model', 'deepseek-flash', ...fields])
-    const [line] = readLedger(ledger).events
+    assert.match(dry, /"model_revision":3/)
+    assert.equal(readFileSync(timeline, 'utf8'), before)
+    run(dir, ['timeline', 'add', 'role/scored', '--app', APP, '--by', 'agent', '--model', 'deepseek-flash', ...fields])
+    const [line] = readTimeline(timeline).events
     assert.equal(line.campaign_id, 't1')
-    assert.equal(line.model_revision, 2)
+    assert.equal(line.model_revision, 3)
     assert.equal(line.app_id, APP)
-    assert.deepEqual(checkLedger(ledger, 't1').errors, [])
-    assert.equal(readFileSync(join(ADA, 'campaign', 'ledger.jsonl'), 'utf8'), '')
+    assert.deepEqual(checkTimeline(timeline, 't1').errors, [])
+    assert.equal(readFileSync(join(ADA, 'campaign', 'timeline.jsonl'), 'utf8'), '')
   } finally { rmSync(dirname(dir), { recursive: true, force: true }) }
 })
 
-test('ledger check: a line with the wrong campaign id is refused, and says which id is right', () => {
+test('timeline check: a line with the wrong campaign id is refused, and says which id is right', () => {
   const dir = copy()
   try {
     const line = { ts: '2027-01-05T09:00:00Z', event: 'role/scored', app_id: APP, campaign_id: 'c1', model_revision: 3,
       by: 'agent', model: 'deepseek-flash', company: 'Example', role: 'AI Engineer', url: 'https://jobs.example.com/ada/1',
       first_seen_at: '2027-01-05', verdict: 'APPLY', score: 70 }
-    writeFileSync(join(dir, 'campaign', 'ledger.jsonl'), JSON.stringify(line) + '\n')
-    const r = checkLedger(join(dir, 'campaign', 'ledger.jsonl'), 't1')
+    writeFileSync(join(dir, 'campaign', 'timeline.jsonl'), JSON.stringify(line) + '\n')
+    const r = checkTimeline(join(dir, 'campaign', 'timeline.jsonl'), 't1')
     assert.equal(r.errors.length, 1)
     assert.match(r.errors[0].error, /campaign_id must be "t1"/)
   } finally { rmSync(dirname(dir), { recursive: true, force: true }) }

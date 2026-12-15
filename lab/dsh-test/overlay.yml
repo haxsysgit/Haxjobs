@@ -16,17 +16,30 @@
 - id: credentials
   name: '@deepseek-ai/dsh-credentials-local'
   disabled: false
+# The package was called dsh-deepseek-account-platform before DSH Next 0.2.2; with the old name the
+# loader skipped this row ("name mismatch") and every headless run stopped at ACCOUNT_SIGN_IN_REQUIRED
+# (2026-11-26 and 27), although the stored sign-in was valid.
 - id: deepseek-account
-  name: '@deepseek-ai/dsh-deepseek-account-platform'
+  name: '@deepseek-ai/dsh-deepseek-account'
   disabled: false
   config:
     desktopPlatform: null
-# Read AGENTS.md (rules for every agent) and not CLAUDE.md (Claude Code notes). Plan 003.
+# Read AGENTS.md (rules for every agent) and PERSON.md (the person's pack, Plan 020), not CLAUDE.md (Claude Code
+# notes). Plan 003; PERSON.md added with Plan 021, when the workspace became one person's folder.
+# Plan 021: the Hax preset needs the preset registry. The headless template has none, so preset-hax stayed
+# "pending (waiting for service: agentPresets)" and neither the persona nor the campaign skills loaded, though the
+# tools and instruction files did (found in the Plan 021 slice 5 run, 2026-12-08).
+- insert:
+    - id: agent-preset-registry
+      name: '@deepseek-ai/dsh-agent-preset-registry'
+      config:
+        default: hax
+        selectedDefault: hax
 - id: agent-instructions
   name: '@deepseek-ai/dsh-agent-instructions'
   config:
     maxBytes: 65536
-    instructionFileCandidates: [AGENTS.md]
+    instructionFileCandidates: [AGENTS.md, PERSON.md]
     localInstructionFileCandidates: [AGENTS.local.md]
 # hj-policy (Plan 004) used to be inserted here. Not mounted since 2026-11-14 (owner: "remove it
 # entirely ... for now it's in development, sandbox and policy is a blocker"); its code stays in

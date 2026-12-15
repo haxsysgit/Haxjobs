@@ -1,0 +1,435 @@
+// The campaign timeline: validate, append, read, report.
+// Append-only: this module never rewrites or reorders a line (AGENTS.md, Timeline).
+// Event vocabulary: campaign/targeting.md §7, plus role/scored (the assess skill).
+// The campaign id is not a constant: it comes from hax.person.json (campaign.id, Plan 007
+// slice 3), so the same code serves a second person with a different campaign.
+import { readFileSync, appendFileSync, existsSync, statSync, openSync, readSync, closeSync } from 'node:fs'
+import { withLock } from './lock.mjs'
+import { traceGate } from './trace.mjs'
+
+// Lines before this date were written by hand or by jq under older rules (by "claude", no
+// model, fewer fields). They stay as written; only their structure is checked.
+export const LEGACY_BEFORE = '2026-11-03T00:00:00Z'
+
+// Plan 013.5 A4: from this time a role/scored or application/staged line names its employment profile (campaign
+// profiles.json); an application/staged line no longer needs a track. Lines before it stand as written and are read
+// through their track (hj/lib/profile.mjs profileOf).
+export const PROFILE_FROM = '2026-11-26T18:00:00Z'
+// Plan 015: from this moment a role/scored line comes from the assess chain and carries its class, parts, weights and
+// ledger hash; null until the owner settles the replay and the cutover is set (slice 19). Tests pass assessFrom instead.
+export const ASSESS_FROM = '2026-12-11T23:45:00Z'
+// Plan 015 Part C: from this moment application/staged and application/submitted carry the pack hash. The owner set the
+// cutover on 2026-12-11; slice 19 remains the skills and names. Tests can pass assessFrom/packFrom instead.
+export const PACK_FROM = '2026-12-11T23:45:00Z'
+const PROFILED = new Set(['role/scored', 'application/staged'])
+
+const oneOf = (...xs) => (v) => xs.includes(v) || `must be one of ${xs.join(', ')}`
+const text = (v) => (typeof v === 'string' && v.trim() !== '') || 'must be non-empty text'
+const utc = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(v)) || 'must be a UTC time like 2026-11-30T12:00:00Z'
+const cid = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(v)) || 'must look like YYYY-MM-DD-company-name (a contact id)'
+const int = (lo, hi) => (v) => (Number.isInteger(v) && v >= lo && v <= hi) || `must be a whole number from ${lo} to ${hi}`
+const num01 = (v) => (typeof v === 'number' && v >= 0 && v <= 1) || 'must be a number from 0 to 1'
+const states = (v) => (Array.isArray(v) && v.length > 0 && v.every((s) => ['user_reported', 'document_reported', 'derived'].includes(s))) ||
+  'must be a list of claim statuses (user_reported, document_reported, derived)'
+
+// Required fields per event, each with its check. Other fields (note, reason, source,
+// deadline, ...) are allowed and kept as given.
+export const EVENTS = {
+  'role/scored': { company: text, role: text, url: text, first_seen_at: text, verdict: oneOf('APPLY', 'MAYBE', 'SKIP'), score: int(0, 100) },
+  // Plan 014 S5: a role found outside the employer's own system, read there. status is open, gone or changed; changes
+  // is required when it is gone or changed, and says what differs or why the posting is gone.
+  'role/traced': { url: text, status: oneOf('open', 'gone', 'changed'), checked_at: utc },
+  'application/staged': { company: text, role: text, url: text, cv_variant: text, claim_states_used: states },
+  'application/submitted': { submitted_at: text, treatment: oneOf('T1', 'T2', 'T3', 'T4'), source: text, first_seen_at: text },
+  'outreach/sent': { channel: text, recipient_role: text, referenced_project: text, message_id: text },
+  // Plan 011 slice 2 (owner, 2026-11-15): acknowledged, task (an exercise or test, with a deadline when it gives
+  // one), intro_call (an initial or introductory call) and offer. "screen" is the older word for intro_call: old
+  // lines keep it and it is still accepted.
+  // Plan 013: "reply" is a person's answer to outreach (not to an application).
+  'response/received': { kind: oneOf('acknowledged', 'task', 'intro_call', 'interview', 'rejection', 'offer', 'no_response', 'screen', 'reply'), received_at: text },
+  'interview/scheduled': { stage: oneOf('intro_call', 'technical', 'hiring_manager', 'final', 'other'), date: text, interviewer_role: text },
+  'outcome/recorded': { outcome: oneOf('offer', 'rejection', 'withdrawn', 'ghosted'), reason: text },
+  'strategy/observed': { observation: text },
+  // Plan 013.5 E: a role or contact put aside, and back (owner, 2026-11-23: "a term or mechanism for things that we can
+  // put aside to not pollute our timelines and briefs"). Optional: until (a date the hold ends by itself).
+  'hold/set': { reason: text },
+  'hold/lifted': { reason: text },
+  // Plan 013.5 G: a role saved to come back to, kept in view (owner, 2026-11-27: "saving roles is like a book mark for
+  // apply later ... it could act as saving applications we filled halfway"). kind: apply_later or mid_fill. Optional:
+  // by_date (come back by), filled_at (the fill record's time), and company, role, url, first_seen_at for a role saved
+  // before it was scored. role/unsaved ends a save; sending the role ends it too.
+  'role/saved': { reason: text, kind: oneOf('apply_later', 'mid_fill') },
+  'role/unsaved': { reason: text },
+  // A recruiter or company writes first about a role not applied to; the app_id is the role's own new id.
+  'lead/received': { company: text, role: text, received_at: text },
+  // A later line that says an earlier one was wrong: which line (its ts and event, same app_id), why, and either the
+  // fields that are right (set) or that the line should not count at all (void: true). Nothing is edited.
+  'timeline/corrected': { corrects_ts: text, corrects_event: text, reason: text },
+  // Plan 013, the network: a person recorded with why they were picked, a request accepted, a contact closed, and a
+  // referral a contact gave. The app_id of a contact's own lines is its contact_id; outreach/sent, response/received,
+  // interview/scheduled and lead/received carry contact_id when a person is behind them.
+  'contact/found': { contact_id: cid, found_via: oneOf('my_connection', 'company_people', 'people_search', 'post', 'public_source', 'owner', 'event', 'job_thread', 'funding_round'), kind: oneOf('hiring_manager', 'technical_lead', 'senior_engineer', 'founder', 'in_house_recruiter', 'agency_recruiter', 'other'), reason: text },
+  'contact/connected': { contact_id: cid, connected_at: text },
+  'contact/closed': { contact_id: cid, reason: text },
+  'referral/received': { contact_id: cid, company: text, role: text, received_at: text },
+}
+
+// Every event written from mail (Plan 011) says where it came from, so any line can be traced to its message.
+export const MAIL_FIELDS = { message_id: text, account: text, from_domain: text, decided_by: text, confidence: num01 }
+
+// Plan 015 A: a role/scored line's found_via (a contact/found line has its own list, above).
+export const FOUND_VIA = /^(?:(?:feed|sweep|traverse|xray|board|agency|notice):[a-z0-9][a-z0-9_.-]*|owner|relative|outreach)$/
+// Plan 014 S1: from this moment fit must say how a role was found, so no new line falls into "not recorded".
+export const FOUND_VIA_FROM = '2026-11-30T21:00:00Z'
+const FOUND_VIA_HELP = 'must be feed:<ats>, sweep:<ats>, traverse:<employer>, xray:<query id>, board:<board>, agency:<name>, notice:<source> (contracts-finder or find-a-tender), owner, relative or outreach (lower case, for example traverse:mitie)'
+
+const TS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/
+const APP_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/
+
+/**
+ * Returns a list of problems; empty means the event may go in the timeline. `campaignId` comes from the manifest;
+ * `profiles`, when given, is the person's profile ids, and a line's profile must be one of them.
+ */
+export function validate(e, campaignId, { profiles = null, assessFrom = ASSESS_FROM, packFrom = PACK_FROM } = {}) {
+  const errs = []
+  if (!e || typeof e !== 'object' || Array.isArray(e)) return ['not a JSON object']
+  if (typeof campaignId !== 'string' || campaignId.trim() === '') errs.push('the campaign id is missing (it comes from hax.person.json)')
+  if (!TS.test(e.ts ?? '')) errs.push('ts must be a UTC time like 2026-11-04T09:00:00Z')
+  if (!EVENTS[e.event]) errs.push(`unknown event "${e.event}" (allowed: ${Object.keys(EVENTS).join(', ')})`)
+  if (!APP_ID.test(e.app_id ?? '')) errs.push('app_id must look like YYYY-MM-DD-company-role (lower case, hyphens)')
+  if (e.campaign_id !== campaignId) errs.push(`campaign_id must be "${campaignId}"`)
+  if (!Number.isInteger(e.model_revision)) errs.push('model_revision must be a whole number')
+  const legacy = TS.test(e.ts ?? '') && e.ts < LEGACY_BEFORE
+  if (legacy) {
+    if (!['claude', 'owner', 'agent'].includes(e.by)) errs.push('by must be claude, agent or owner')
+    return errs
+  }
+  if (e.by !== 'agent' && e.by !== 'owner') errs.push('by must be "agent" or "owner"')
+  if (typeof e.model !== 'string' || !e.model.trim()) errs.push('model must name the agent model (for example deepseek-flash), or "owner"')
+  else if (e.by === 'owner' && e.model !== 'owner') errs.push('model must be "owner" when by is "owner"')
+  else if (e.by === 'agent' && e.model === 'owner') errs.push('model must name the agent model when by is "agent"')
+  for (const [field, ok] of Object.entries(EVENTS[e.event] ?? {})) {
+    if (e[field] === undefined || e[field] === null) { errs.push(`${field} is required for ${e.event}`); continue }
+    const r = ok(e[field])
+    if (r !== true) errs.push(`${field} ${r}`)
+  }
+  // Plan 014 S5: a gone or changed trace must say what differs or why it is gone; an open one need not.
+  if (e.event === 'role/traced' && ['gone', 'changed'].includes(e.status) && text(e.changes ?? '') !== true) {
+    errs.push(`changes is required when role/traced is ${e.status}: say what differs or why the posting is gone`)
+  }
+  if (PROFILED.has(e.event)) {
+    const ownerOverride = e.event === 'role/scored' && e.override === true && e.by === 'owner'
+    if (e.ts >= PROFILE_FROM && !ownerOverride) {
+      if (text(e.profile ?? '') !== true) errs.push(`profile is required for ${e.event} (from ${PROFILE_FROM}): the employment profile, from hj profile route`)
+    } else if (e.event === 'application/staged' && text(e.track ?? '') !== true) errs.push('track is required for application/staged written before profiles')
+  }
+  if (e.profile !== undefined && Array.isArray(profiles) && !profiles.includes(e.profile)) errs.push(`profile "${e.profile}" is not one of ${profiles.join(', ')}`)
+  // Plan 015: after the cutover a role/scored line carries what the chain decided, so a typed verdict and score cannot pass
+  // timeline check. A correction of a verdict or score after it is the owner's alone.
+  if (e.event === 'role/scored' && assessFrom && TS.test(e.ts ?? '') && e.ts >= assessFrom) {
+    const ownerOverride = e.override === true && e.by === 'owner'
+    if (!ownerOverride) {
+      if (!['career', 'operator', 'hands-on', 'gig', 'scam', 'uncertain'].includes(e.class)) errs.push('class is required for role/scored after the assess cutover (career, operator, hands-on, gig, scam or uncertain)')
+      if (!e.parts || typeof e.parts !== 'object' || Array.isArray(e.parts) || Object.keys(e.parts).length === 0) errs.push('parts is required for role/scored after the assess cutover (the points of each part)')
+      if (text(e.weights_version ?? '') !== true) errs.push('weights_version is required for role/scored after the assess cutover')
+    } else if (text(e.owner_words ?? '') !== true) errs.push('owner_words is required for an owner override after the assess cutover')
+    if (text(e.assess_sha ?? '') !== true) errs.push('assess_sha is required for role/scored after the assess cutover (role/scored is written by hj assess commit)')
+  }
+  if (e.event === 'timeline/corrected' && assessFrom && TS.test(e.ts ?? '') && e.ts >= assessFrom && e.set && typeof e.set === 'object' && ('verdict' in e.set || 'score' in e.set) && e.by !== 'owner') {
+    errs.push('a correction of verdict or score after the assess cutover must be by owner')
+  }
+  if ((e.event === 'application/staged' || e.event === 'application/submitted') && packFrom && TS.test(e.ts ?? '') && e.ts >= packFrom) {
+    if (text(e.pack_sha ?? '') !== true) errs.push('pack_sha is required for ' + e.event + ' after the pack cutover (written by hj pack commit)')
+  }
+  if (e.source === 'mail') {
+    for (const [field, ok] of Object.entries(MAIL_FIELDS)) {
+      if (e[field] === undefined || e[field] === null) { errs.push(`${field} is required for an event from mail`); continue }
+      const r = ok(e[field])
+      if (r !== true) errs.push(`${field} ${r}`)
+    }
+    if (typeof e.account === 'string' && e.account.includes('@')) errs.push('account must be a label such as "apply", never an address')
+  }
+  // Plan 013: a person behind any line is named by contact id; an outreach line says what kind it was.
+  if (e.contact_id !== undefined && cid(e.contact_id) !== true) errs.push(`contact_id ${cid(e.contact_id)}`)
+  if (e.event === 'outreach/sent' && e.kind !== undefined && !['connection_request', 'message', 'email', 'comment'].includes(e.kind)) errs.push('kind must be one of connection_request, message, email, comment')
+  // Plan 015 A: how a role was found, so the report can count calls per way in.
+  if (e.event === 'role/scored' && e.found_via !== undefined && !FOUND_VIA.test(String(e.found_via))) errs.push(`found_via ${FOUND_VIA_HELP}`)
+  else if (e.event === 'role/scored' && e.found_via === undefined && e.ts >= FOUND_VIA_FROM) errs.push(`found_via is required for role/scored (from ${FOUND_VIA_FROM}): how the role was found; it ${FOUND_VIA_HELP}`)
+  // Plan 012: when a line carries the posting check's verdict, it must be one of the three.
+  if (e.source_verdict !== undefined && !['verified', 'plausible', 'suspect'].includes(e.source_verdict)) errs.push('source_verdict must be verified, plausible or suspect')
+  if (e.deadline !== undefined && !/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?Z?)?$/.test(String(e.deadline))) errs.push('deadline must be a date like 2026-11-20 or 2026-11-20T17:00Z')
+  // Many roles of one title at one employer are told apart in mail by when each was sent (2026-11-26): the moment Submit
+  // was pressed, which a line written later for a batch does not show.
+  if (e.submitted_time !== undefined && !TS.test(String(e.submitted_time))) errs.push('submitted_time must be a UTC time like 2026-11-20T13:50:10Z (or "now" when the line is written right after Submit)')
+  if (e.until !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(String(e.until))) errs.push('until must be a date like 2026-12-01')
+  if (e.event === 'timeline/corrected') {
+    const hasSet = e.set && typeof e.set === 'object' && !Array.isArray(e.set) && Object.keys(e.set).length > 0
+    if (!hasSet && e.void !== true) errs.push('timeline/corrected needs the right fields in "set" or "void": true')
+    if (hasSet && ['ts', 'event', 'app_id', 'campaign_id'].some((k) => k in e.set)) errs.push('set may not change ts, event, app_id or campaign_id')
+  }
+  return errs
+}
+
+/** Reads every line. CRLF endings are fine; a line that is not JSON is reported, not dropped. */
+export function readTimeline(path) {
+  const raw = existsSync(path) ? readFileSync(path, 'utf8') : ''
+  const events = [], bad = []
+  raw.split('\n').forEach((line, i) => {
+    const l = line.replace(/\r$/, '').replace(/^﻿/, '')
+    if (!l.trim()) return
+    try { events.push(JSON.parse(l)) } catch (err) { bad.push({ line: i + 1, error: `not valid JSON: ${err.message}` }) }
+  })
+  return { events, bad }
+}
+
+/** Checks the whole timeline without changing it. */
+export function check(path, campaignId, { assessFrom = ASSESS_FROM, packFrom = PACK_FROM } = {}) {
+  const raw = existsSync(path) ? readFileSync(path, 'utf8') : ''
+  const errors = [], legacy = { lines: 0 }
+  let lines = 0
+  raw.split('\n').forEach((line, i) => {
+    const l = line.replace(/\r$/, '')
+    if (!l.trim()) return
+    lines++
+    let e
+    try { e = JSON.parse(l.replace(/^﻿/, '')) } catch (err) { errors.push({ line: i + 1, error: `not valid JSON: ${err.message}` }); return }
+    const errs = validate(e, campaignId, { assessFrom, packFrom })
+    if (errs.length) errors.push({ line: i + 1, app_id: e.app_id, event: e.event, error: errs.join('; ') })
+    else if (e.ts < LEGACY_BEFORE) legacy.lines++
+  })
+  return { path, lines, legacy: legacy.lines, errors }
+}
+
+const same = (a, b) => {
+  const strip = ({ ts, ...rest }) => JSON.stringify(Object.keys(rest).sort().map((k) => [k, rest[k]]))
+  return strip(a) === strip(b)
+}
+
+function endsWithNewline(path) {
+  const size = existsSync(path) ? statSync(path).size : 0
+  if (size === 0) return true
+  const fd = openSync(path, 'r')
+  const b = Buffer.alloc(1)
+  readSync(fd, b, 0, 1, size - 1)
+  closeSync(fd)
+  return b[0] === 0x0a
+}
+
+/**
+ * Validates the event and appends it as one UTF-8 line ending in LF. Throws (and writes
+ * nothing) if the event is invalid or repeats the role's latest event field for field.
+ * `campaignId`, from the manifest, is the only campaign id this timeline accepts.
+ * Returns the line written (without its newline). With { dryRun: true } it runs every check
+ * and returns the line it would write, but writes nothing (Plan 005.5).
+ */
+export function append(path, e, { dryRun = false, campaignId, profiles = null, assessFrom = ASSESS_FROM, packFrom = PACK_FROM, verifyAssess = null, verifyPack = null } = {}) {
+  if (e && e.event === 'application/submitted' && e.submitted_time === 'now') e = { ...e, submitted_time: e.ts }
+  // What the owner reports is the owner's line whichever agent typed it (2026-12-01 eval: hold_set and save_role with
+  // by owner were refused for the agent's model name in every run). The rule still holds for lines already written.
+  if (e && e.by === 'owner' && e.model !== 'owner') e = { ...e, model: 'owner' }
+  const errs = validate(e, campaignId, { profiles, assessFrom, packFrom })
+  if (errs.length) throw new Error(`timeline: event refused, nothing written: ${errs.join('; ')}`)
+  // A verifier belongs to the cutover: a line written before it is legacy, not a failure of the new chain.
+  const after = (from) => !from || (typeof e?.ts === 'string' && e.ts >= from)
+  if (verifyAssess && e && e.event === 'role/scored' && after(assessFrom)) verifyAssess(e)
+  if (verifyPack && e && (e.event === 'application/staged' || e.event === 'application/submitted') && after(packFrom)) verifyPack(e)
+  const write = () => {
+    const { events } = readTimeline(path)
+    // Plan 014 S5: a plausible role may be staged only once a trace written after its score says it is open there.
+    if (e.event === 'application/staged') {
+      const gate = traceGate(events, e.app_id)
+      if (!gate.ok) throw new Error(`timeline: ${gate.error}; nothing written`)
+    }
+    const last = events.filter((x) => x.app_id === e.app_id).at(-1)
+    if (last && same(last, e)) throw new Error(`timeline: duplicate of the latest ${e.event} for ${e.app_id}; nothing written`)
+    // Log once (Plan 011): a message already behind a line makes no second one.
+    if (e.source === 'mail' && events.some((x) => x.source === 'mail' && x.message_id === e.message_id)) {
+      throw new Error(`timeline: message ${e.message_id} is already logged; nothing written`)
+    }
+    if (e.event === 'timeline/corrected' && !events.some((x) => x.app_id === e.app_id && x.ts === e.corrects_ts && x.event === e.corrects_event)) {
+      throw new Error(`timeline: no ${e.corrects_event} at ${e.corrects_ts} for ${e.app_id} to correct; nothing written`)
+    }
+    const line = JSON.stringify(e)
+    if (dryRun) return line
+    appendFileSync(path, (endsWithNewline(path) ? '' : '\n') + line + '\n', 'utf8')
+    return line
+  }
+  // Two agents may add at once (Plan 009 slice 3): the read, the duplicate check and the write are
+  // one step under the timeline's lock. A rehearsal writes nothing, so it takes no lock.
+  return dryRun ? write() : withLock(path, write)
+}
+
+/**
+ * The events as they stand once corrections are applied: a corrected line takes its "set" fields, a voided one is
+ * left out, and the correction lines themselves are not events of the role. The file is never changed.
+ */
+export function effective(events) {
+  const fixes = new Map()
+  for (const c of events) {
+    if (c.event !== 'timeline/corrected') continue
+    const key = `${c.app_id}|${c.corrects_ts}|${c.corrects_event}`
+    fixes.set(key, { ...(fixes.get(key) ?? {}), ...(c.set ?? {}), ...(c.void === true ? { __void: true } : {}) })
+  }
+  const out = []
+  for (const e of events) {
+    if (e.event === 'timeline/corrected') continue
+    const fix = fixes.get(`${e.app_id}|${e.ts}|${e.event}`)
+    if (fix?.__void) continue
+    out.push(fix ? { ...e, ...fix, corrected: true } : e)
+  }
+  return out
+}
+
+/** Latest event per role, as in the AGENTS.md jq query (ties: the later line wins). Corrections applied. */
+export function inFlight(events) {
+  events = effective(events)
+  const latest = new Map()
+  for (const e of events) {
+    const cur = latest.get(e.app_id)
+    if (!cur || e.ts >= cur.ts) latest.set(e.app_id, e)
+  }
+  return [...latest.values()]
+    .sort((a, b) => (a.app_id < b.app_id ? -1 : a.app_id > b.app_id ? 1 : 0))
+    .map(({ app_id, event, ts }) => ({ app_id, event, ts }))
+}
+
+const HOUR = 3600e3
+
+// A reply, an interview or an outcome after a hold puts the role back in view: what the employer sends is never hidden.
+const ANSWERED = new Set(['response/received', 'interview/scheduled', 'outcome/recorded', 'lead/received', 'referral/received'])
+/** The ids (roles or contacts) on hold now: latest hold/set not lifted, not past its until, not answered since. */
+export function heldIds(events, now = new Date()) {
+  const last = new Map(), answered = new Map()
+  for (const e of effective(events)) {
+    if (e.event === 'hold/set' || e.event === 'hold/lifted') { const c = last.get(e.app_id); if (!c || e.ts >= c.ts) last.set(e.app_id, e) }
+    else if (ANSWERED.has(e.event)) { const t = answered.get(e.app_id); if (!t || e.ts > t) answered.set(e.app_id, e.ts) }
+  }
+  const today = now.toISOString().slice(0, 10)
+  const out = new Set()
+  for (const [id, e] of last) {
+    if (e.event !== 'hold/set') continue
+    if (e.until && e.until <= today) continue
+    if ((answered.get(id) ?? '') > e.ts) continue
+    out.add(id)
+  }
+  return out
+}
+/**
+ * The roles saved now (Plan 013.5 G), each with its latest role/saved line: saved and not unsaved since, and not sent
+ * or closed since. A hold over a save is the hold's business (roleStates shows it as held).
+ */
+export function savedLines(events) {
+  const last = new Map(), ended = new Map()
+  for (const e of effective(events)) {
+    if (e.event === 'role/saved' || e.event === 'role/unsaved') { const c = last.get(e.app_id); if (!c || e.ts >= c.ts) last.set(e.app_id, e) }
+    else if (e.event === 'application/submitted' || e.event === 'outcome/recorded') { const t = ended.get(e.app_id); if (!t || e.ts > t) ended.set(e.app_id, e.ts) }
+  }
+  const out = new Map()
+  for (const [id, e] of last) if (e.event === 'role/saved' && !((ended.get(id) ?? '') >= e.ts)) out.set(id, e)
+  return out
+}
+const savedOf = (e) => ({ kind: e.kind, reason: e.reason, since: e.ts, by_date: e.by_date ?? null, filled_at: e.filled_at ?? null, by: e.by })
+const day = (s) => (/^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T00:00:00Z` : s)
+
+/**
+ * Roles scored APPLY or MAYBE (by their latest score) and not yet submitted, with the
+ * deadline first_seen_at + 72 hours (targeting §6). Split into overdue and open.
+ */
+export function status(events, now = new Date()) {
+  events = effective(events)
+  const roles = new Map()
+  for (const e of events) {
+    const r = roles.get(e.app_id) ?? { app_id: e.app_id, events: [] }
+    r.events.push(e)
+    roles.set(e.app_id, r)
+  }
+  const overdue = [], open = [], held = [], saved = []
+  const onHold = heldIds(events, now)
+  const saves = savedLines(events)
+  for (const r of roles.values()) {
+    const kinds = new Set(r.events.map((e) => e.event))
+    if (onHold.has(r.app_id)) { held.push(r.app_id); continue }
+    if (kinds.has('application/submitted') || kinds.has('outcome/recorded')) continue
+    if (saves.has(r.app_id)) { saved.push({ app_id: r.app_id, ...savedOf(saves.get(r.app_id)) }); continue }
+    const score = r.events.filter((e) => e.event === 'role/scored').at(-1)
+    if (!score || !['APPLY', 'MAYBE'].includes(score.verdict)) continue
+    const seen = r.events.map((e) => e.first_seen_at).find(Boolean) ?? r.app_id.slice(0, 10)
+    const start = Date.parse(day(seen))
+    if (Number.isNaN(start)) continue
+    const due = new Date(start + 72 * HOUR).toISOString().replace('.000Z', 'Z')
+    const row = { app_id: r.app_id, company: score.company, role: score.role, verdict: score.verdict, score: score.score, track: score.track ?? null, profile: score.profile ?? null, latest: r.events.at(-1).event, due }
+    ;(Date.parse(due) < now.getTime() ? overdue : open).push(row)
+  }
+  const byDue = (a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0)
+  return { overdue: overdue.sort(byDue), open: open.sort(byDue), held: held.sort(), saved: saved.sort((a, b) => a.app_id.localeCompare(b.app_id)) }
+}
+
+const SENT = new Set(['application/submitted'])
+const REPLY = new Set(['interview/scheduled'])
+/**
+ * Every role in one plain state (Plan 012.6), corrections applied: closed (an outcome), replied (a reply other than an
+ * acknowledgement, or an interview), waiting (sent, no reply yet), to_send (scored APPLY or MAYBE, not sent), skipped
+ * (scored SKIP), held (put aside, Plan 013.5 E), saved (kept to come back to, Plan 013.5 G), other (a lead or outreach with no
+ * score). Each row carries what the next step needs.
+ */
+export function roleStates(events, now = new Date()) {
+  const onHold = heldIds(events, now)
+  const saves = savedLines(events)
+  events = effective(events)
+  const roles = new Map()
+  for (const e of events) { const r = roles.get(e.app_id) ?? []; r.push(e); roles.set(e.app_id, r) }
+  const out = []
+  for (const [app_id, evs] of roles) {
+    if (evs.every((e) => e.contact_id !== undefined)) continue // a person (Plan 013), not a role
+    const kinds = new Set(evs.map((e) => e.event))
+    const score = evs.filter((e) => e.event === 'role/scored').at(-1)
+    const sent = evs.find((e) => SENT.has(e.event))
+    const replies = evs.filter((e) => (e.event === 'response/received' && e.kind !== 'acknowledged' && e.kind !== 'no_response') || REPLY.has(e.event))
+    // A rejection that came as a reply closes the role as surely as an outcome line does (real timeline, 2026-11-20).
+    const rejected = replies.at(-1)?.kind === 'rejection'
+    const seen = evs.map((e) => e.first_seen_at).find(Boolean) ?? app_id.slice(0, 10)
+    const start = Date.parse(day(seen))
+    const due = Number.isNaN(start) ? null : new Date(start + 72 * HOUR).toISOString().replace('.000Z', 'Z')
+    const save = saves.get(app_id)
+    const state = kinds.has('outcome/recorded') || rejected ? 'closed' : onHold.has(app_id) ? 'held' : replies.length ? 'replied' : sent ? 'waiting'
+      : save ? 'saved' : score && ['APPLY', 'MAYBE'].includes(score.verdict) ? 'to_send' : score?.verdict === 'SKIP' ? 'skipped' : 'other'
+    // A saved role is not held to the 72 hours: the owner chose to come back to it, by its by_date when it gives one.
+    const until = state === 'saved' ? (save.by_date ? `${save.by_date}T23:59:00Z` : null) : due
+    const first = evs.find((e) => e.company)
+    out.push({
+      app_id, state, verdict: score?.verdict ?? null, score: score?.score ?? null, track: score?.track ?? null, profile: score?.profile ?? null,
+      company: score?.company ?? first?.company ?? null, role: score?.role ?? first?.role ?? null, url: score?.url ?? first?.url ?? null,
+      // Plan 014 S5: how the role's source was checked, and whether it is already staged (the trace gate's two facts).
+      source_verdict: score?.source_verdict ?? null, staged: kinds.has('application/staged'),
+      due: until, overdue: state === 'to_send' && due !== null && Date.parse(due) < now.getTime(),
+      saved: state === 'saved' ? savedOf(save) : null,
+      sent_at: sent ? (sent.submitted_at ?? sent.ts) : null, reply: replies.at(-1) ?? null, latest: evs.at(-1),
+      // The booked date stays with the role when a reply is logged after it (Anabas, 2026-11-30).
+      interview_at: evs.filter((e) => e.event === 'interview/scheduled').at(-1)?.date ?? null,
+    })
+  }
+  return out.sort((a, b) => (a.app_id < b.app_id ? -1 : 1))
+}
+
+export const STATES = ['to_send', 'waiting', 'replied', 'saved', 'held', 'skipped', 'closed', 'other']
+const STATUS_CAP = 30
+/**
+ * The state of the roles named (tidy, 2026-12-01: one job, and never the whole timeline at once, which was 81,000
+ * characters). With no filter: counts by state and a hint. app_id gives one role with its events; url answers "is this
+ * posting already in the timeline?"; company and state give the matching rows, the first 30.
+ */
+export function roleStatus(events, { app_id = null, url = null, company = null, state = null } = {}, now = new Date()) {
+  if (state && !STATES.includes(state)) throw new Error(`state must be one of ${STATES.join(', ')}`)
+  const rows = roleStates(events, now)
+  const counts = Object.fromEntries(STATES.map((s) => [s, 0]))
+  for (const r of rows) counts[r.state]++
+  counts.overdue = rows.filter((r) => r.overdue).length
+  if (!app_id && !url && !company && !state) return { counts, hint: 'name an app_id, url, company or state to see those roles' }
+  const want = (v) => String(v ?? '').trim().toLowerCase()
+  const match = rows.filter((r) => (!app_id || r.app_id === app_id) && (!url || want(r.url) === want(url))
+    && (!company || want(r.company).includes(want(company))) && (!state || r.state === state))
+  const slim = ({ app_id, state, verdict, score, profile, company, role, url, due, overdue, sent_at, reply, latest }) =>
+    ({ app_id, state, verdict, score, profile, company, role, url, due: ['to_send', 'saved'].includes(state) ? due : null, overdue, sent_at, reply: reply ? { event: reply.event, kind: reply.kind ?? null, ts: reply.ts } : null, latest: { event: latest.event, ts: latest.ts } })
+  const out = match.slice(0, STATUS_CAP).map((r) => (app_id ? { ...slim(r), events: effective(events).filter((e) => e.app_id === r.app_id) } : slim(r)))
+  return { counts, roles: out, ...(match.length > STATUS_CAP ? { more: match.length - STATUS_CAP, hint: 'narrow it with company or app_id' } : {}) }
+}

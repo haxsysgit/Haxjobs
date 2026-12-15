@@ -1,0 +1,1085 @@
+{
+  "url": "https://jobs.ashbyhq.com/masabi/2116054b-a9c9-482f-8ee2-84add76cefd0/application",
+  "title": "Data Engineer, AI & Analytics (FTC) @ Masabi",
+  "root": {
+    "ref": "1_0",
+    "role": "RootWebArea",
+    "name": "Data Engineer, AI & Analytics (FTC) @ Masabi",
+    "props": {
+      "url": "https://jobs.ashbyhq.com/masabi/2116054b-a9c9-482f-8ee2-84add76cefd0/application"
+    },
+    "depth": 0,
+    "children": [
+      {
+        "ref": "1_1",
+        "role": "link",
+        "name": "Masabi",
+        "props": {
+          "url": "https://www.masabi.com/company/careers/"
+        },
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_2",
+            "role": "image",
+            "name": "Masabi",
+            "props": {
+              "url": "https://app.ashbyhq.com/api/images/org-theme-wordmark/be3ff8e3-f9b5-4a45-9069-c71c963b467c/3c615b52-db97-4bc0-97f8-b0639b355553/bb795a43-4c37-4c60-abc9-bbc99f1e225a.png"
+            },
+            "depth": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "ref": "1_3",
+        "role": "link",
+        "name": "Back to Masabi’s Job Listings",
+        "props": {
+          "url": "https://jobs.ashbyhq.com/masabi"
+        },
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_4",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "ref": "1_5",
+        "role": "heading",
+        "name": "Data Engineer, AI & Analytics (FTC)",
+        "props": {
+          "level": "1"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_6",
+        "role": "heading",
+        "name": "Location",
+        "props": {
+          "level": "2"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_7",
+        "role": "StaticText",
+        "name": "United Kingdom - Remote",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_8",
+        "role": "heading",
+        "name": "Employment Type",
+        "props": {
+          "level": "2"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_9",
+        "role": "StaticText",
+        "name": "Full time",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_10",
+        "role": "heading",
+        "name": "Location Type",
+        "props": {
+          "level": "2"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_11",
+        "role": "StaticText",
+        "name": "Remote",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_12",
+        "role": "heading",
+        "name": "Department",
+        "props": {
+          "level": "2"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_13",
+        "role": "StaticText",
+        "name": "Engineering",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_14",
+        "role": "tablist",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_15",
+            "role": "tab",
+            "name": "Overview",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_16",
+            "role": "tab",
+            "name": "Application",
+            "props": {},
+            "depth": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "ref": "1_17",
+        "role": "tabpanel",
+        "name": "Application",
+        "props": {},
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_18",
+            "role": "button",
+            "name": "Choose file",
+            "props": {
+              "value": "",
+              "file": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_19",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_20",
+            "role": "heading",
+            "name": "Autofill from resume",
+            "props": {
+              "level": "3"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_21",
+            "role": "StaticText",
+            "name": "Upload your resume here to autofill key",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_22",
+            "role": "StaticText",
+            "name": "application",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_23",
+            "role": "StaticText",
+            "name": "fields.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_24",
+            "role": "button",
+            "name": "Upload file",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_25",
+            "role": "StaticText",
+            "name": "Name",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_26",
+            "role": "StaticText",
+            "name": "*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_27",
+            "role": "textbox",
+            "name": "Name*",
+            "props": {
+              "required": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_28",
+            "role": "StaticText",
+            "name": "Email",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_29",
+            "role": "StaticText",
+            "name": "*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_30",
+            "role": "textbox",
+            "name": "Email*",
+            "props": {
+              "required": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_31",
+            "role": "StaticText",
+            "name": "Resume",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_32",
+            "role": "StaticText",
+            "name": "*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_33",
+            "role": "button",
+            "name": "Resume*",
+            "props": {
+              "value": "",
+              "file": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_34",
+            "role": "button",
+            "name": "Upload File",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_35",
+                "role": "image",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_36",
+            "role": "StaticText",
+            "name": "or drag and drop here",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_37",
+            "role": "StaticText",
+            "name": "Linkedin profile",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_38",
+            "role": "StaticText",
+            "name": "*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_39",
+            "role": "StaticText",
+            "name": "You can also add your portfolio or Github if you don't have LinkedIn.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_40",
+            "role": "textbox",
+            "name": "Linkedin profile*",
+            "props": {
+              "required": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_41",
+            "role": "StaticText",
+            "name": "Location and right to work",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_42",
+            "role": "StaticText",
+            "name": "*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_43",
+            "role": "StaticText",
+            "name": "I confirm that I currently live in the country this role is advertised in and that I have the legal right to work there. I understand that if I’m offered a role, Masabi will carry out thorough vetting, which may include government-backed right-to-work and identity checks, and that I’ll need to pass these to proceed.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_44",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_45",
+            "role": "checkbox",
+            "name": "I confirm and understand",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_46",
+            "role": "StaticText",
+            "name": "What are your salary requirements for this role?",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_47",
+            "role": "StaticText",
+            "name": "*",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_48",
+            "role": "StaticText",
+            "name": "Please enter yearly gross salary in GBP",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_49",
+            "role": "textbox",
+            "name": "What are your salary requirements for this role?*",
+            "props": {
+              "required": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_50",
+            "role": "heading",
+            "name": "Diversity Survey",
+            "props": {
+              "level": "2"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_51",
+            "role": "emphasis",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_52",
+                "role": "StaticText",
+                "name": "This optional survey helps us evaluate our diversity and inclusion efforts. Participation is completely voluntary.",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_53",
+            "role": "emphasis",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_54",
+                "role": "StaticText",
+                "name": "The answers to these questions are not seen on an individualized basis, but only as a collection of data that we use to improve our efforts. We are very grateful for your participation in helping us make Masabi a more diverse and inclusive place.",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_55",
+            "role": "StaticText",
+            "name": "What is your current age?",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_56",
+            "role": "radio",
+            "name": "Under 30",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_57",
+            "role": "radio",
+            "name": "30-39",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_58",
+            "role": "radio",
+            "name": "40-49",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_59",
+            "role": "radio",
+            "name": "50-59",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_60",
+            "role": "radio",
+            "name": "60 or older",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_61",
+            "role": "radio",
+            "name": "I prefer not to answer",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_62",
+            "role": "StaticText",
+            "name": "What is your gender identity?",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_63",
+            "role": "radio",
+            "name": "Woman",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_64",
+            "role": "radio",
+            "name": "Man",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_65",
+            "role": "radio",
+            "name": "Non-Binary",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_66",
+            "role": "radio",
+            "name": "Trans",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_67",
+            "role": "radio",
+            "name": "Another Gender Identity",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_68",
+            "role": "radio",
+            "name": "I prefer not to answer",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_69",
+            "role": "StaticText",
+            "name": "How do you identify your sexual orientation? Please select all that apply.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_70",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_71",
+            "role": "checkbox",
+            "name": "Bisexual",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_72",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_73",
+            "role": "checkbox",
+            "name": "Lesbian",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_74",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_75",
+            "role": "checkbox",
+            "name": "Gay",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_76",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_77",
+            "role": "checkbox",
+            "name": "Queer",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_78",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_79",
+            "role": "checkbox",
+            "name": "Heterosexual / straight",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_80",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_81",
+            "role": "checkbox",
+            "name": "Other",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_82",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_83",
+            "role": "checkbox",
+            "name": "I prefer not to answer",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_84",
+            "role": "StaticText",
+            "name": "Which ethnicity(ies) do you identify with? Please select all that apply.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_85",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_86",
+            "role": "checkbox",
+            "name": "Asian/Asian British",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_87",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_88",
+            "role": "checkbox",
+            "name": "Black/African/Caribbean",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_89",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_90",
+            "role": "checkbox",
+            "name": "Hispanic/Latino",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_91",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_92",
+            "role": "checkbox",
+            "name": "Native American/American Indian",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_93",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_94",
+            "role": "checkbox",
+            "name": "White/Caucasian",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_95",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_96",
+            "role": "checkbox",
+            "name": "Mixed/Multiracial",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_97",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_98",
+            "role": "checkbox",
+            "name": "Other",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_99",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_100",
+            "role": "checkbox",
+            "name": "I prefer not to say",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_101",
+            "role": "StaticText",
+            "name": "Which of the following communities do you belong to? Please select all that apply.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_102",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_103",
+            "role": "checkbox",
+            "name": "Person with disability",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_104",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_105",
+            "role": "checkbox",
+            "name": "Neurodiverse",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_106",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_107",
+            "role": "checkbox",
+            "name": "Veteran",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_108",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_109",
+            "role": "checkbox",
+            "name": "Parent",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_110",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_111",
+            "role": "checkbox",
+            "name": "Refugee",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_112",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_113",
+            "role": "checkbox",
+            "name": "Immigrant",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_114",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_115",
+            "role": "checkbox",
+            "name": "None of the above",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_116",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_117",
+            "role": "checkbox",
+            "name": "I prefer not to answer",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_118",
+            "role": "button",
+            "name": "Submit Application",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_119",
+                "role": "image",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "ref": "1_120",
+        "role": "contentinfo",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_121",
+            "role": "link",
+            "name": "Learn more about Ashby",
+            "props": {
+              "url": "https://www.ashbyhq.com/"
+            },
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_122",
+                "role": "StaticText",
+                "name": "Powered by ",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_123",
+                "role": "image",
+                "name": "Ashby",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_124",
+            "role": "link",
+            "name": "Privacy Policy",
+            "props": {
+              "url": "https://www.ashbyhq.com/privacy"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_125",
+            "role": "link",
+            "name": "Security",
+            "props": {
+              "url": "https://www.ashbyhq.com/security"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_126",
+            "role": "link",
+            "name": "Vulnerability Disclosure",
+            "props": {
+              "url": "https://www.ashbyhq.com/disclosure"
+            },
+            "depth": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "ref": "1_127",
+        "role": "RootWebArea",
+        "name": "",
+        "props": {
+          "url": "about:blank"
+        },
+        "depth": 1,
+        "children": []
+      }
+    ]
+  }
+}

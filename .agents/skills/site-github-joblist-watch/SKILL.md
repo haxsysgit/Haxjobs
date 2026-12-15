@@ -16,7 +16,7 @@ metadata:
 # GitHub job lists
 
 These are lists, not employers: each row links to the employer's own form. A good row is a lead; score
-it with fit from the employer's posting, never from the list.
+it with assess from the employer's posting, never from the list.
 
 ## Lists worth reading
 
@@ -34,15 +34,15 @@ it with fit from the employer's posting, never from the list.
 3. Keep rows whose location says London, United Kingdom or UK. Drop titles the watch tower's
    `title_exclude` would drop.
 4. Rows marked closed (a lock, or no link) are gone. A fire emoji marks a well-known company; it says
-   nothing about fit.
-5. Check each kept row's company against `campaign/watch/sources.json` and the ledger, so the same role
+   nothing about the assessment.
+5. Check each kept row's company against `campaign/watch/sources.json` and the timeline, so the same role
    is not reported twice. Report the rest with company, role, age and link; follow the link to score.
 
 ## Pitfalls
 
 - The table HTML changes now and then; if the split finds no rows, read the file and adjust.
 - Ages are relative ("2d", "1mo"); convert to dates the day you read them.
-- Some links go through Simplify's own site first; prefer the employer's own posting URL for fit.
+- Some links go through Simplify's own site first; prefer the employer's own posting URL for assess.
 
 ## Safety
 

@@ -1,0 +1,71 @@
+{
+  "url": "https://uk.indeed.com/jobs",
+  "title": "Apply to Muji - Python Developer",
+  "next": {
+    "next": "indeed/muji-review.json"
+  },
+  "root": {
+    "ref": "root",
+    "role": "RootWebArea",
+    "name": "Apply to Muji - Python Developer",
+    "props": {
+      "url": "https://uk.indeed.com/jobs"
+    },
+    "children": [
+      {
+        "ref": "h1",
+        "role": "heading",
+        "name": "Apply to Muji - Python Developer",
+        "props": {
+          "level": 1
+        }
+      },
+      {
+        "ref": "first",
+        "role": "textbox",
+        "name": "First name",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "last",
+        "role": "textbox",
+        "name": "Last name",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "phone",
+        "role": "textbox",
+        "name": "Phone number",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "cv",
+        "role": "button",
+        "name": "Upload CV",
+        "props": {
+          "file": true
+        }
+      },
+      {
+        "ref": "updates",
+        "role": "checkbox",
+        "name": "Get email updates for the latest python developer jobs in London",
+        "props": {
+          "checked": false
+        }
+      },
+      {
+        "ref": "next",
+        "role": "button",
+        "name": "Next",
+        "props": {}
+      }
+    ]
+  }
+}

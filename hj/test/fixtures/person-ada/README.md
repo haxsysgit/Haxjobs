@@ -8,7 +8,7 @@ from the live campaign present. Nothing here is about a real job seeker.
 - `Ada_Example_Applicant_Model.json` is built from `model/test/fixtures/ada/` (typed objects, Plan 010); it
   has usable values, form-only ones and one unresolved one.
 - `Ada_Example_Answer_Bank.json` has questions answered from model paths and one the owner answers.
-- `campaign/ledger.jsonl` is empty; the tests append to a throwaway copy, never to this file.
+- `campaign/timeline.jsonl` is empty; the tests append to a throwaway copy, never to this file.
 - `campaign/person-rules.md` is the standing-decisions file the manifest names
   (`paths.person_rules`); it is a stub, because the tools in this slice do not read it yet.
 - `campaign/applications/2027-01-05-example-ai-engineer/` holds a CV and answers.

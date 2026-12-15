@@ -1,0 +1,124 @@
+# The HaxJobs bundle: the app, run as the `Haxjobs` profile (owner, 2026-12-07: "the true profile will be ... Haxjobs";
+# not the `HaxJobs` workbench profile). Plans 017a, 017b, 017g, 017h, 017i and 017j add its rows.
+#
+# Rules for this file (root 017 "Data rule", changed by the owner on 2026-12-07; test/bundle.test.mjs checks them):
+# - no row may disable ui-chat or ui-conversation: the chat's plumbing (session log, assembly, input actions) stays
+#   DSH's, and HaxJobs draws over it through seats (017h);
+# - no shipped window row is switched off here: what the app does not use is not in its own bundle (harness/dsh/haxjobs-web,
+#   Plan 018 and rebuilt for DSH 0.2.3 in 018.5), DSH's sidebar among them, since HaxJobs draws the left column itself
+#   (017b S1); the base is the shipped @deepseek-ai/dsh-base since 018.5, because our copy of it held no decision;
+# - Hax works on the real search through the hj tools and their checks (owner, 2026-12-07: "yes, write the real search
+#   through hj"), so the Hax bundle's own mcp-hj and hax-activity rows stand. The sandbox copy is for rehearsals only:
+#   `dev.patch.yml`, which the HaxjobsDev launch entry passes with --patch;
+# - the browser is the owner's own Chrome through the HaxJobs extension (Plan 020 slice 2, owner 2026-12-08: "I NEED TO HAVE
+#   A FULLY FUNCTIONAL AGENT"): the day's tab group only, human mode on bot-sensitive sites, his Stop ends the task.
+#   Hax submits and sends only what the person rules let it; the sandbox (dev.patch.yml) has no browser.
+
+# Plan 020 slice 2: Hax uses the owner's Chrome (the HaxJobs extension), whatever HJ_BROWSER says; the headless harness
+# browser stays off.
+- id: mcp-browser
+  name: '@deepseek-ai/dsh-mcp-client'
+  disabled: true
+- id: mcp-browser-owner
+  name: '@deepseek-ai/dsh-mcp-client'
+  disabled: false
+
+# The label in the chat header says where the chat runs.
+- id: hax-label
+  name: file://$HAXJOBS_ROOT/harness/dsh/hax/hax-label/index.js
+  config:
+    label: HaxJobs
+
+# A chat in the app may write only inside its workspace (the campaign folder; the sandbox copy in HaxjobsDev) and is
+# never asked to allow more: DSH's own confinement (bwrap on Linux). The campaign's writes go through hj, which checks
+# them; no full-access preset is offered.
+- id: permission
+  name: '@deepseek-ai/dsh-permission-presets'
+  config:
+    presets:
+      campaign:
+        name: HaxJobs
+        description: Writes only inside the campaign folder, through the campaign tools; nothing to approve.
+        sandbox: workspace-write
+        approval: never
+      read-only:
+        name: Read only
+        sandbox: read-only
+        approval: never
+    defaultPreset: campaign
+
+# A new chat starts in Hax mode, as in the HaxJobs profile.
+- id: agent-preset-registry
+  name: '@deepseek-ai/dsh-agent-preset-registry'
+  config:
+    default: hax
+    selectedDefault: hax
+
+- insert:
+    # 017b S4: a Hax chat as a task: its to-do list as steps, its tool calls as the actions under them. A session
+    # projection over the log, so nothing is written; the window reads it with useProjection('haxjobs.task').
+    - id: haxjobs-tasks
+      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-tasks/index.js
+
+    # The page's reads (read-only hj commands behind GET /haxjobs/read), the one answer route, the CV files and the brand.
+    - id: haxjobs-data
+      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-data/index.js
+      config:
+        # Plan 021: the person's folder is the data; the code is separate, so the reads run the checkout's hj.
+        root: !!js "process.env.HAXJOBS_WORKSPACE || '$HAXJOBS_ROOT'"
+        code: $HAXJOBS_ROOT
+        # 017i slice 3: the chat an answer starts when none is open, in the app's workspace, under the app's permission.
+        workspace: !!js "process.env.HAXJOBS_WORKSPACE || '$HAXJOBS_ROOT'"
+        agentPreset: hax
+        permissionPreset: campaign
+        title: Today
+
+    # The window: the rail in the sidebar seat, one page per place in main, our composer bar and conversation.
+    # held: roles put on hold by the owner's word, by app_id prefix; only a role still to send is held. A stand-in
+    # until holds become timeline events (Plan 014.5). callKey: unset (root decision 15).
+    - id: haxjobs-shell
+      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-shell/index.js
+      config:
+        callKey: null
+        # The name the window shows. Change it here only.
+        appName: HaxJobs
+        # The folder the app's chats run in, which the rail adds as the workspace (Plan 021: the open person).
+        workspace: !!js "process.env.HAXJOBS_WORKSPACE || '$HAXJOBS_ROOT'"
+        held:
+          - match: 2026-11-23-mitie-
+            why: the Mitie batch (owner, 2026-11-23, "i already told you to keep these on hold")
+          - match: 2026-11-23-trainline-
+            why: Trainline (owner, 2026-11-23, same words)
+
+# Plan 024: site_fill, the site adapters as one HaxJobs tool, driving the owner's Chrome through mcp-browser-owner, and
+# the context engine, which gives Hax the site guidance for the action in hand. Missing from the app until 2026-12-09
+# (only the contract tests inserted them); test/plugins-loaded.test.mjs holds them.
+- insert:
+    - id: haxjobs-sites
+      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-sites/index.js
+    - id: haxjobs-context
+      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-context/index.js
+
+# Plan 018.5 (2026-12-13): the PII mask's scope is the app's decision, not the plugin's default. `dsh-mask` 0.2.31 ships
+# `[messages, tools]`, which would also put placeholders in front of Hax for every `hj` read: the person's phone, email
+# and address are what Hax drafts with, and the plugin cannot rewrite tool arguments, only results. Messages only: what
+# the person types is masked before it reaches the model, and the restore table stays on this machine. The bundle is
+# listed before `@local/dsh-haxjobs` in both profiles so this row is patched, not skipped.
+- id: mask
+  config:
+    enabled: true
+    mode: regex
+    entities:
+      - phone
+      - email
+      - id-card
+      - bank-card
+      - key
+    scope:
+      - messages
+    registerCommand: true
+    registerTools: true
+    persistRestoreTable: true
+    maxRestoreEntriesPerSession: 500
+    maxSessions: 1000
+    maskClientEnabled: false

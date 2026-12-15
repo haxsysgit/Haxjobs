@@ -5,7 +5,7 @@
 import { readdirSync, statSync, rmSync, readFileSync, existsSync } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
 
-export const PREFIXES = ['hj-try-', 'hj-dry-', 'hj-lint-', 'hj-chrome-', 'hj-pack-', 'hj-ledger-', 'hj-mcp-', 'hj-tryroot-', 'hj-act-', 'tidy-base-', 'tidy-root-']
+export const PREFIXES = ['hj-try-', 'hj-dry-', 'hj-lint-', 'hj-chrome-', 'hj-pack-', 'hj-timeline-', 'hj-ledger-', 'hj-mcp-', 'hj-tryroot-', 'hj-act-', 'tidy-base-', 'tidy-root-']
 const HOUR = 3600e3
 
 function size(p) {

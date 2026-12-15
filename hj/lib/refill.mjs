@@ -6,12 +6,12 @@
 // record, one page, one list. It never types, never writes, never submits, and never borrows a
 // value from another role or from the answer bank.
 import { paths } from './root.mjs'
-import { readLedger } from './ledger.mjs'
+import { readTimeline, effective } from './timeline.mjs'
 import { readFill } from './fill.mjs'
 
 const isText = (v) => typeof v === 'string' && v.trim() !== ''
 
-/** The latest ledger event for a role: ties go to the later line, as hj ledger status does. */
+/** The latest timeline event for a role: ties go to the later line, as hj timeline status does. */
 function latestEvent(events, appId) {
   let last = null
   for (const e of events) {
@@ -34,7 +34,7 @@ export function planRefill(root, appId) {
   if (record.app_id !== app) throw new Error(`refill: the record is for ${record.app_id}, not ${app}; nothing filled`)
   if (!isText(record.url)) throw new Error('refill: the record has no url, so there is no page to open; nothing filled')
 
-  const { events } = readLedger(paths(root).ledger)
+  const events = effective(readTimeline(paths(root).timeline).events)
   const latest = latestEvent(events, app)
   if (latest?.event === 'application/submitted') {
     throw new Error(`refill: ${app} was already submitted on ${latest.ts.slice(0, 10)}; a refill fills a form still open`)
@@ -53,7 +53,7 @@ export function planRefill(root, appId) {
     skill: isText(record.skill) ? record.skill.trim() : null,
     skill_version: isText(record.skill_version) ? record.skill_version.trim() : null,
     filled_at: record.filled_at ?? null,
-    ledger_event: record.ledger_event ?? (latest ? { event: latest.event, ts: latest.ts } : null),
+    timeline_event: record.timeline_event ?? record.ledger_event /* fill records written before 2026-11-15 stay as written */ ?? (latest ? { event: latest.event, ts: latest.ts } : null),
     fields,
     blanks,
     count: fields.length,

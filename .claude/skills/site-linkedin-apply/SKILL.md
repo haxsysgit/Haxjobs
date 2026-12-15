@@ -1,61 +1,33 @@
 ---
 name: site-linkedin-apply
-description: Fill a LinkedIn Easy Apply form in the owner's signed-in Chrome up to the review step, with the owner doing the CV upload and pressing Submit. Use when a role's apply button on LinkedIn is Easy Apply and the owner has asked for the form.
-metadata:
-  site: www.linkedin.com/jobs
-  platform: linkedin
-  kind: job_board
-  process: apply
-  bot_sensitivity: high
-  version: 2
-  proven:
-    - date: 2026-11-02
-      app_id: 2026-11-02-ec1-agentic-ai-platform-engineer
-      outcome: submitted by the owner (recruiter, T4)
+description: Fill a LinkedIn Easy Apply form at a human pace where site_fill fills it; this is the judgement around the adapter. Use when a role's apply button is Easy Apply.
+adapter: hj/sites/linkedin.mjs
 ---
 
-# LinkedIn: Easy Apply
+# LinkedIn Easy Apply: what the adapter leaves to you
 
-## Before the browser
+Call `site_fill` with the role's `app_id` and your answers. It fills the contact fields and screeners at the site's pace,
+never touches the saved CV, follows Next to Review and stops there. This is for when it stops.
 
-- Easy Apply is a submission on the owner's account: the owner's yes is needed for the exact role
-  (AGENTS.md). Opening the form needs it too.
-- Read the screeners before investing: recruiters add years-of-experience questions that work as
-  knock-outs (Sure Exec, 2026-11-02: three "3+ years" screeners, scored SKIP).
+## When the adapter stops
 
-## Procedure
+- `owner_presses`: Review reached; the owner uploads the tailored CV and presses Submit. Name the file in the handover.
+- `sign_in`: a password-only page; the person signs in, then call `site_fill` again. Never type a password.
+- `question`: answer from the model, the pack and the bank; only a fact only the person holds, or a binding declaration,
+  goes to them. Record it with `bank_add`, then call again.
+- `unknown_page`: read it, use the rules, keep going, and tell the owner.
+- `mismatch`: read the field and the page; fix or ask; never submit through it.
+- `declaration`: a credit or fraud check, a scheme or licence eligibility, a contract or a fee. Stop and ask.
+- `upload`: not Hax's on LinkedIn; the saved CV is the owner's upload, never the stored old one.
 
-1. Open the posting in one tab at a human pace (`site-linkedin-browse`); click **Easy Apply** only with the
-   owner's yes.
-2. **Contact:** the email offered is the LinkedIn account's (pentacker@gmail.com, retired for outgoing
-   text) and the phone is prefilled. The owner checks both; the form may not allow the canonical email.
-3. **Resume:** LinkedIn preselects an old stored CV. The upload input appears only after "Upload resume",
-   which opens the system file dialog: the owner uploads the tailored PDF.
-4. **Screeners:** years questions take whole numbers and come prefilled with LinkedIn's guesses (it
-   showed 5 for Python): replace them from bank question/years-of-experience. Other screeners: `hj answer` with the options.
-5. **Review:** read the page text; compare with `SEND.md`. The owner presses Submit.
+## What this site never allows
 
-**Record the fill.** As soon as the review page appears, record what went in with
-`node hj/bin/hj.mjs fill record <app_id> --url "<apply url>" --title "<page title>" --site <site>
---skill site-linkedin-apply --skill-version <v> --field "<label>=<value>" ...` (or MCP `fill_record`), one
-`--field` per field filled. That record is what `hj refill` brings back after a restart, so a
-restart costs one step instead of retyping the form; a value missing from it stays blank and is
-named rather than guessed. Never record a field you did not fill.
-Say how each field was answered (owner, 2026-11-05: the bank must show whether an answer was typed or picked
-from the form's options): pass the fields as objects (MCP `fill_record` `fields`, or `--fields-file` with a JSON
-list) with `kind` (text, choice, yes_no, checkbox, number, file ...), every `options` the form offered for a
-choice, `bank` (the entry `answer` named) and `by` (agent, or owner when the owner gave the answer); `given_as`
-(typed, picked, ticked, uploaded, left_blank) is worked out when left out. After the fill, or after "sent",
-run `hj bank seen <app_id>` (MCP `bank_seen`) to write them into the bank and add any question it names as
-unknown.
+- A password, a CAPTCHA or a security check worked around (AGENTS.md, Sending: signed-in sites).
+- An upload, Submit, a message, a connection or a follow on the owner's account.
+- An equality answer other than "prefer not to say" unless the person said otherwise (rules 9).
 
+## What a strange page means
 
-## Pitfalls
-
-- Short recruiter forms have no cover-note field; keep the cover letter for a follow-up message.
-- Not yet seen here: a "follow company" box at review. If one is ticked, leave it for the owner.
-
-## Safety
-
-- Human pace; one tab; no messages, connections or follows.
-- Any security check: hand it to the owner.
+- Screeners prefilled by LinkedIn (years of experience) are guesses; answer from the bank, not the prefilled number.
+- The contact email offered is the LinkedIn account's; the owner checks it and the phone before review.
+- A check page stops the day for that site and goes to the owner; a check is not a form.

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# dsh-next: the DeepSeek Harness command line on Linux (owner, 2026-11-26: "we need to set up dsh command line in this
+# system"). The desktop app (/opt/DSH NEXT) ships the CLI, @deepseek-ai/dsh, inside its app.asar with a private
+# run-as-Node entry (lib/desktop-cli.js); this runs that entry, so the CLI is always the app's own version and nothing
+# is installed. Same name as the Windows shim (dsh-next.cmd) the run scripts were written for.
+#   dsh-next --version
+#   dsh-next --profile headless --patch harness/dsh/hax/cordis.patch.yml --json - < brief.md
+# DSH_APP overrides the app folder.
+APP="${DSH_APP:-/opt/DSH NEXT}"
+[ -x "$APP/dsh-desktop-next" ] || { echo "dsh-next: DeepSeek Harness NEXT not found at $APP (set DSH_APP)" >&2; exit 127; }
+ELECTRON_RUN_AS_NODE=1 exec "$APP/dsh-desktop-next" "$APP/resources/app.asar/lib/desktop-cli.js" "$@"

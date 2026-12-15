@@ -1,24 +1,28 @@
 // node --test harness/dsh/hj-policy/test/
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { test } from 'node:test'
 import { apply, createPolicy, loadPolicy } from '../index.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const POLICY = loadPolicy(join(here, '..', 'policy.json'))
-const WS = 'C:/Users/example/AppData/Local/Temp/claude/ws'
+// The recorded runs worked in folders under the system temp folder; on Windows these are the same
+// paths as recorded (C:/Users/example/AppData/Local/Temp/claude/...), on Linux the same place under /tmp.
+const TEMP = tmpdir().replace(/\\/g, '/')
+const WS = `${TEMP}/claude/ws`
+const DOCS = join(homedir(), 'Documents').replace(/\\/g, '/')
 const fresh = () => createPolicy(POLICY, { workspace: WS })
 const kind = (p, tool, args) => p.decide(tool, args).kind
 
 // Workspaces of the recorded runs (lab/dsh-test).
 const RUN_WS = {
-  stage1: 'C:/Users/example/AppData/Local/Temp/claude/C--Users-haxsy-HJharness/4f779e01-532f-43e8-b2dc-99e62bc4605e/scratchpad/ws',
-  stage2: 'C:/Users/example/AppData/Local/Temp/claude/C--Users-haxsy-HJharness/4f779e01-532f-43e8-b2dc-99e62bc4605e/scratchpad/ws',
-  visible: 'C:/Users/example/AppData/Local/Temp/claude/C--Users-haxsy-HJharness/4f779e01-532f-43e8-b2dc-99e62bc4605e/scratchpad/ws',
-  proof003: 'C:/Users/example/AppData/Local/Temp/claude/C--Users-haxsy-HJharness/4c95dd37-8c40-4f5e-a942-c2558e3d45ff/scratchpad/ws003',
+  stage1: `${TEMP}/claude/C--Users-haxsy-HJharness/4f779e01-532f-43e8-b2dc-99e62bc4605e/scratchpad/ws`,
+  stage2: `${TEMP}/claude/C--Users-haxsy-HJharness/4f779e01-532f-43e8-b2dc-99e62bc4605e/scratchpad/ws`,
+  visible: `${TEMP}/claude/C--Users-haxsy-HJharness/4f779e01-532f-43e8-b2dc-99e62bc4605e/scratchpad/ws`,
+  proof003: `${TEMP}/claude/C--Users-haxsy-HJharness/4c95dd37-8c40-4f5e-a942-c2558e3d45ff/scratchpad/ws003`,
 }
 
 test('replay: every recorded DeepSeek call gets its hand-labelled decision', () => {
@@ -47,11 +51,11 @@ test('shell: detours are denied, campaign commands are allowed', () => {
     'Get-Process | Where-Object chrome', 'Get-CimInstance Win32_Process', 'tasklist', 'Stop-Process -Id 4',
     'Invoke-WebRequest http://127.0.0.1:3081/json/version', 'curl http://localhost:9222/json', 'curl http://[::1]:80/',
     'curl http://192.168.1.10/', 'Invoke-WebRequest 10.0.0.5:8080', 'Set-ExecutionPolicy Bypass', 'reg add HKCU\\x',
-    'Get-Content $HOME/.dsh/.credentials.yaml', 'Remove-Item C:/Users/example/Documents -Recurse',
+    'Get-Content $HOME/.dsh/.credentials.yaml', `Remove-Item ${DOCS} -Recurse`,
   ]) assert.equal(kind(p, 'pwsh', { command: c }), 'deny', c)
   for (const c of [
     'npm install puppeteer', 'npx playwright install',
-    'node campaign/bin/lint.mjs campaign/applications/x/answers.md', 'node model/build.mjs --usable',
+    'node campaign/bin/lint.mjs campaign/applications/x/answers.md', 'node hj/model/build.mjs --usable',
     'jq -nc -f f.jq --arg a b | Add-Content -Encoding utf8 campaign/ledger.jsonl', 'pandoc -f markdown send/cv.md -o x.docx',
     'git status --short', '"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" --headless --print-to-pdf=x.pdf x.html',
     'Remove-Item scratch.jq -Force', `Remove-Item ${WS}/campaign/x/send/cv.html`, '$PSVersionTable.PSVersion; Write-Output 10.0.26300',
@@ -92,8 +96,8 @@ test('browser: submits and monitoring choices are allowed, social controls and u
   assert.equal(kind(p, 'mcp__browser__navigate_page', { url: 'http://127.0.0.1:9222/' }), 'deny')
   // `WS` has no hax.person.json, so a local page is refused (review R33, fail closed); a campaign
   // folder with a manifest is allowed, which workspace.test.mjs checks.
-  assert.equal(kind(p, 'mcp__browser__new_page', { url: `file:///${WS}/campaign/x/cv.pdf` }), 'deny')
-  assert.equal(kind(p, 'mcp__browser__new_page', { url: 'file:///C:/Users/example/Documents/x.pdf' }), 'deny')
+  assert.equal(kind(p, 'mcp__browser__new_page', { url: pathToFileURL(`${WS}/campaign/x/cv.pdf`).href }), 'deny')
+  assert.equal(kind(p, 'mcp__browser__new_page', { url: pathToFileURL(`${DOCS}/x.pdf`).href }), 'deny')
 })
 
 test('plugin: a rehearsal tags its policy log lines with the try id (R30)', async () => {

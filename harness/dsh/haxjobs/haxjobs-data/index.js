@@ -1,0 +1,1737 @@
+// haxjobs-data: the host half that answers HaxJobs' reads (Plan 017a S3).
+//
+// The page asks `GET /haxjobs/read?q=<name>`; this runs one of the read-only hj commands below and returns its JSON:
+//   brief  -> hj brief --json
+//   next   -> hj next --json
+//   status -> hj timeline status --json
+//   people -> hj contact show --json
+//   today  -> hj today --json   (the Today page, 2026-12-01)
+//   role   -> one role's papers by a fixed list of file names (q=role&app=<app_id>; Plan 017g slice 2)
+//   mail   -> hj mail accounts --json   (Plan 011.5: the email connection, never an address or a token)
+//   jobs   -> hj jobs --json [--tab <tab>]   (Plan 032 S4: the Jobs tabs)
+//   watch_inbox -> hj watch inbox --json [--day <day>]   (Plan 032 S4: the watch tower's day inbox)
+// Anything else is refused by name before a process starts. No command that writes (timeline add, mail apply,
+// contact stage, bank, log, handoff, pack, fill ...) can be reached: the table below is the whole list.
+//
+// Three guards keep the route to this server's own page:
+// - the webserver answers 405 to any method but GET and HEAD for a resource route, so no body is ever read;
+// - the Host header must be this server's loopback address and port (no DNS rebinding);
+// - a request that says it came from another site (Origin or Sec-Fetch-Site) is refused, and no CORS header is sent.
+// A local process can still read the route, as it can read the campaign files themselves.
+//
+// The repo root is configuration (`config.root`, pinned in cordis.patch.yml), never the working folder: the dsh
+// process runs from wherever it was started.
+import { execFile } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { access as fsAccess, readFile as fsReadFile, readdir as fsReaddir } from 'node:fs/promises'
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { promisify } from 'node:util'
+
+export const name = 'haxjobs-data'
+export const inject = ['webServer', 'agents', 'agentPresets', 'permissionPresets', 'sessionTitle', 'workspaceRegistry', 'agentDefaultModel']
+export const ROUTE = '/haxjobs/read'
+// Plan 017i slice 3: the answer route. A consultation answer is the client's message to Hax, sent to the agent that
+// already owns the home chat. Plan 021 adds one more: the owner's own document upload, which runs hj document add (the
+// checked tool). Everything else the app writes stays the agent's alone.
+export const ANSWER_ROUTE = '/haxjobs/answer'
+// Plan 032 S3: the client's note naming the lead talk (the home session), and the morning event's host seam.
+export const HOME_ROUTE = '/haxjobs/home'
+export const MORNING_EVENT = 'haxjobs/morning'
+export const MORNING_RETRY_MS = 60000
+export const CV_ROUTE = '/haxjobs/cv'
+// Plan 021: the owner adds a document from the first-session screen, without typing a path into the chat.
+export const DOCUMENT_ROUTE = '/haxjobs/document'
+export const DOCUMENT_MAX = 25 * 1024 * 1024
+// Plan 029: the same browser Hax drives, as a picture for the app's browser pane.
+export const BROWSER_ROUTE = '/haxjobs/browser'
+/**
+ * C4: the answer bank as question rows, for You > Answers. The questions and the model paths an answer comes from;
+ * nothing is answered here, and the bank is read only.
+ */
+export async function readBank({ root, readFile = (p) => fsReadFile(p, 'utf8') } = {}) {
+  if (!root) throw new Error('haxjobs-data: config.root (the person folder) is not set')
+  const person = JSON.parse(await readFile(join(root, 'hax.person.json')))
+  const rel = person?.paths?.answer_bank
+  if (!rel) throw new Error('hax.person.json names no answer bank')
+  let bank
+  try { bank = JSON.parse(await readFile(join(root, rel))) } catch (error) { if (error?.code === 'ENOENT') return { revision: 0, entries: [] }; throw error }
+  const entries = (Array.isArray(bank.entries) ? bank.entries : []).map((e) => ({
+    id: e.id, question: (e.wordings ?? []).find((w) => typeof w === 'string') ?? '', wordings: (e.wordings ?? []).filter((w) => typeof w === 'string').slice(0, 3),
+    answer_from: Array.isArray(e.answer_from) ? e.answer_from.filter((p) => typeof p === 'string') : [], autonomy: e.autonomy ?? null,
+  }))
+  return { revision: bank.revision ?? 0, entries }
+}
+
+/**
+ * C4: the accounts Hax made, for You > Accounts. The site, how to sign in, the day; never a password (the file holds
+ * none, and this read returns only these fields).
+ */
+export async function readAccounts({ root, readFile = (p) => fsReadFile(p, 'utf8') } = {}) {
+  if (!root) throw new Error('haxjobs-data: config.root (the person folder) is not set')
+  let data
+  try { data = JSON.parse(await readFile(join(root, 'campaign', 'sites', 'accounts.json'))) } catch (error) {
+    if (error?.code === 'ENOENT') return { accounts: [] }
+    throw error
+  }
+  const accounts = (Array.isArray(data.accounts) ? data.accounts : []).map((a) => ({
+    site: String(a.site ?? a.host ?? ''), host: String(a.host ?? ''), kind: String(a.kind ?? ''), platform: String(a.platform ?? ''),
+    method: String(a.method ?? ''), created: String(a.created ?? ''),
+  })).filter((a) => a.site || a.host)
+  return { accounts }
+}
+
+// Plan 017k: the operations route. The app's buttons run hj operations here: an instant one is `hj op run` (a checked
+// write, logged with the app as caller); a task one is Hax, started in the background on the brief `hj op plan` gives,
+// in a chat of its own that the card shows and the person can open. The operation itself lives in hj, never here.
+export const OP_ROUTE = '/haxjobs/op'
+export const OP_CALLER = Object.freeze({ by: 'owner', model: 'haxjobs-app', client: 'HaxJobs app' })
+const OP_NAME = /^[a-z][a-z_]{0,39}$/
+const OP_DATE = /^\d{4}-\d{2}-\d{2}$/
+const ANSWER_MAX = 4000
+const SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/
+const cleanRecordId = (value) => {
+  if (typeof value !== 'string') return null
+  const id = value.trim()
+  if (!id || id.length > 240) return null
+  if (/[\u0000-\u001f\u007f<>]/.test(id)) return null
+  return id
+}
+
+export const READS = Object.freeze({
+  brief: Object.freeze(['brief', '--json']),
+  next: Object.freeze(['next', '--json']),
+  status: Object.freeze(['timeline', 'status', '--json']),
+  people: Object.freeze(['contact', 'show', '--json']),
+  today: Object.freeze(['today', '--json']),
+  onboarding: Object.freeze(['onboard', 'view', '--json']),
+  profile: Object.freeze(['model', 'view', '--json']),
+  profiles: Object.freeze(['profile', 'list', '--json']),
+  saves: Object.freeze(['save', 'list', '--json']),
+  holds: Object.freeze(['hold', 'list', '--json']),
+  needs: Object.freeze(['onboard', 'needs', '--json']),
+  modelling: Object.freeze(['modelling', 'show', '--json']),
+  mail: Object.freeze(['mail', 'accounts', '--json']),
+  foryou: Object.freeze(['foryou', '--json']),
+  morning: Object.freeze(['morning', '--json']),
+  jobs: Object.freeze(['jobs', '--json']),
+  watch_inbox: Object.freeze(['watch', 'inbox', '--json']),
+})
+
+// Plan 032 S4: the Jobs tabs, in the contract's order. A tab read names one of these; no tab reads the strip and tabs.
+export const JOB_TABS = Object.freeze(['new', 'worth', 'ready', 'sent', 'back', 'later', 'aside'])
+const JOB_TAB_SET = new Set(JOB_TABS)
+
+// Plan 017g slice 2: one role's papers for the canvas. Only these names, only inside that role's folder.
+export const PAPERS = Object.freeze([
+  Object.freeze({ name: 'SEND.md', label: 'What goes out' }),
+  Object.freeze({ name: 'assess.md', label: 'The assessment' }),
+  Object.freeze({ name: 'fit.md', label: 'Why it fits' }),
+  Object.freeze({ name: 'interview.md', label: 'Interview notes' }),
+  Object.freeze({ name: 'cv.md', label: 'Your CV for this' }),
+  Object.freeze({ name: 'cover.md', label: 'Cover note' }),
+  Object.freeze({ name: 'answers.md', label: 'Form answers' }),
+  Object.freeze({ name: 'posting.md', label: 'The advert' }),
+])
+const ROLE_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/
+const PAPER_MAX = 200 * 1024
+
+// Plan 032 S4: A job detail comes from hj's jobs library, the same code `hj jobs` uses. Loaded lazily so the host
+// still starts and a role read stays its papers and pack when the library is absent or fails.
+let jobDetailPromise = null
+async function loadJobDetail() {
+  if (!jobDetailPromise) {
+    jobDetailPromise = import('../../../../hj/lib/jobs.mjs')
+      .then((mod) => (typeof mod.jobDetail === 'function' ? mod.jobDetail : null))
+      .catch(() => { jobDetailPromise = null; return null })
+  }
+  return jobDetailPromise
+}
+
+/**
+ * One role's papers that exist, in PAPERS order, each cut at 200 kB. A bad id throws before any file is read.
+ * Plan 032 S4: merges `jobDetail(root, appId)` over the papers and pack (stage, facts, state, assess, timeline story,
+ * applying, after, people, row fields). When the detail is unavailable the base read is returned unchanged.
+ */
+export async function readRole(appId, { root, readFile = (p) => fsReadFile(p, 'utf8'), jobDetail = null } = {}) {
+  if (typeof appId !== 'string' || !ROLE_ID.test(appId)) throw Object.assign(new Error(`haxjobs-data: "${appId}" is not a role id`), { status: 400 })
+  if (!root) throw new Error('haxjobs-data: config.root (the HaxJobs repo folder) is not set')
+  const dir = join(root, 'campaign', 'applications', appId)
+  const papers = []
+  for (const { name, label } of PAPERS) {
+    let text
+    try { text = await readFile(join(dir, name)) } catch (error) { if (error?.code === 'ENOENT') continue; throw error }
+    const cut = text.length > PAPER_MAX
+    papers.push({ name, label, text: cut ? text.slice(0, PAPER_MAX) : text, ...(cut ? { cut: true } : {}) })
+  }
+  // Plan 015: the pack the assess, draft and pack chain wrote: the score, the CV plan, the pieces and their evidence,
+  // the company facts, the reader's doubts and SEND.md. One read, so the view does not run the CLI per field.
+  const readJson = async (rel) => { try { return JSON.parse(await readFile(join(dir, rel))) } catch { return null } }
+  const pack = {
+    score: (await readJson('assess/score.json'))?.data ?? null,
+    cv: (await readJson('pack/cv-plan.json'))?.data ?? null,
+    plan: (await readJson('draft/plan.json'))?.data ?? null,
+    company: (await readJson('draft/company.json'))?.data ?? null,
+    read: (await readJson('draft/read.json'))?.data ?? null,
+    send: papers.find((p) => p.name === 'SEND.md')?.text ?? null,
+  }
+  const base = { app_id: appId, papers, pack, ...(await readStory(appId, { root, readFile })) }
+  let detail = null
+  try {
+    const fn = typeof jobDetail === 'function' ? jobDetail : await loadJobDetail()
+    if (fn) detail = await fn(root, appId)
+  } catch {
+    detail = null
+  }
+  if (!detail || typeof detail !== 'object' || Array.isArray(detail)) return base
+  // An error-only answer (no role fields) leaves the papers read as it was.
+  if (typeof detail.error === 'string' && !detail.app_id && !detail.stage) return base
+  const merged = { ...base, ...detail }
+  if (!Object.hasOwn(detail, 'story')) merged.story = base.story
+  for (const key of ['company', 'role', 'url']) {
+    if ((detail[key] === undefined || detail[key] === null || detail[key] === '') && base[key]) merged[key] = base[key]
+  }
+  merged.app_id = appId
+  merged.papers = base.papers
+  merged.pack = base.pack
+  return merged
+}
+
+// Plan 017j S5: what a role object in the chat shows, from the role's own timeline lines. Corrections are honoured: a
+// voided line is dropped, a corrected one takes its `set` fields.
+const STORY_MAX = 40
+const STORY_KEEP = ['ts', 'event', 'kind', 'verdict', 'score', 'treatment', 'stage', 'date', 'reason', 'until', 'received_at', 'submitted_at']
+export async function readStory(appId, { root, readFile = (p) => fsReadFile(p, 'utf8') } = {}) {
+  let text = ''
+  try { text = await readFile(join(root, 'campaign', 'timeline.jsonl')) } catch (error) { if (error?.code !== 'ENOENT') throw error }
+  const lines = []
+  for (const line of String(text).split('\n')) {
+    if (!line.trim() || !line.includes(appId)) continue
+    let e
+    try { e = JSON.parse(line) } catch { continue }
+    if (e?.app_id === appId) lines.push(e)
+  }
+  const fixes = lines.filter((e) => e.event === 'timeline/corrected')
+  const role = { company: null, role: null, url: null }
+  const story = []
+  for (const e of lines) {
+    if (e.event === 'timeline/corrected') continue
+    const fix = fixes.filter((f) => f.corrects_ts === e.ts && f.corrects_event === e.event)
+    if (fix.some((f) => f.void)) continue
+    const merged = Object.assign({}, e, ...fix.map((f) => (f.set && typeof f.set === 'object' ? f.set : {})))
+    for (const k of ['company', 'role', 'url']) if (merged[k] && !role[k]) role[k] = merged[k]
+    const kept = {}
+    for (const k of STORY_KEEP) if (merged[k] !== undefined && merged[k] !== null && merged[k] !== '') kept[k] = merged[k]
+    story.push(kept)
+  }
+  return { ...role, story: story.slice(-STORY_MAX) }
+}
+
+const TIMEOUT_MS = 30000
+// Plan 011.5: `mail_connect` opens Google sign-in in the person's browser and waits for them to finish, so the route
+// gives it four minutes; every other operation keeps the short timeout.
+export const MAIL_CONNECT_TIMEOUT_MS = 240000
+export const opTimeoutMs = (op) => (op === 'mail_connect' ? MAIL_CONNECT_TIMEOUT_MS : TIMEOUT_MS)
+const MAX_BUFFER = 16 * 1024 * 1024
+const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]'])
+
+const MORNING_ID = /^\d{4}-\d{2}-\d{2}$/
+
+/** Whether one value is a real calendar day in YYYY-MM-DD form. */
+export function validMorningId(id) {
+  if (typeof id !== 'string' || !MORNING_ID.test(id)) return false
+  const [year, month, day] = id.split('-').map(Number)
+  const date = new Date(Date.UTC(year, month - 1, day))
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+}
+
+/** The morning id for one instant: its calendar day in Europe/London, where the watch tower runs. */
+export function morningIdFor(now = new Date()) {
+  const date = now instanceof Date ? now : new Date(now)
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(date)
+  const part = (type) => parts.find((p) => p.type === type)?.value ?? ''
+  return `${part('year')}-${part('month')}-${part('day')}`
+}
+
+/** The hj arguments for one read, or null when the name is not one of the reads. */
+export function planRead(q, input = {}) {
+  if (typeof q !== 'string' || !Object.hasOwn(READS, q)) return null
+  if (q === 'morning') {
+    const id = typeof input === 'string' ? input : input?.id
+    if (!validMorningId(id)) return null
+    return [...READS.morning, '--id', id]
+  }
+  if (q === 'jobs') {
+    const hasTab = input != null && typeof input === 'object' && Object.hasOwn(input, 'tab')
+    if (typeof input === 'string') return JOB_TAB_SET.has(input) ? [...READS.jobs, '--tab', input] : null
+    if (!hasTab) return [...READS.jobs]
+    const tab = input.tab
+    if (!JOB_TAB_SET.has(tab)) return null
+    return [...READS.jobs, '--tab', tab]
+  }
+  if (q === 'watch_inbox') {
+    const hasDay = input != null && typeof input === 'object' && Object.hasOwn(input, 'day')
+    if (typeof input === 'string') return validMorningId(input) ? [...READS.watch_inbox, '--day', input] : null
+    if (!hasDay) return [...READS.watch_inbox]
+    const day = input.day
+    if (!validMorningId(day)) return null
+    return [...READS.watch_inbox, '--day', day]
+  }
+  return [...READS[q]]
+}
+
+/** Runs one read in the person's folder and returns its parsed JSON. A name not in the table never starts a process. */
+export async function runRead(q, { root, code = root, exec = promisify(execFile), timeout = TIMEOUT_MS, id, tab, day } = {}) {
+  const input = {}
+  if (id !== undefined) input.id = id
+  if (tab !== undefined) input.tab = tab
+  if (day !== undefined) input.day = day
+  const args = planRead(q, input)
+  if (!args) {
+    if (q === 'morning') throw Object.assign(new Error('haxjobs-data: morning needs a day id (YYYY-MM-DD)'), { status: 400 })
+    if (q === 'jobs') throw Object.assign(new Error('haxjobs-data: jobs tab must be one of new, worth, ready, sent, back, later, aside'), { status: 400 })
+    if (q === 'watch_inbox') throw Object.assign(new Error('haxjobs-data: watch inbox day must be a calendar day (YYYY-MM-DD)'), { status: 400 })
+    throw new Error(`haxjobs-data: "${q}" is not a read`)
+  }
+  if (!root) throw new Error('haxjobs-data: config.root (the person folder) is not set')
+  try {
+    const { stdout } = await exec(process.execPath, [join(code, 'hj', 'bin', 'hj.mjs'), ...args], { cwd: root, timeout, maxBuffer: MAX_BUFFER })
+    return JSON.parse(stdout)
+  } catch (error) {
+    // hj prints `{ "error": "<words>" }` to stdout before exiting non-zero; keep its clear words.
+    const said = hjJsonError(error)
+    if (said) throw Object.assign(new Error(said), { status: q === 'morning' ? 404 : 500, hj: true, cause: error })
+    throw error
+  }
+}
+
+/** Read hj's JSON `{ error }` from a rejected exec/read error's stdout (or a JSON line there), or null. */
+function hjJsonError(error) {
+  const candidates = [error?.stdout, error?.stderr]
+  for (const raw of candidates) {
+    if (typeof raw !== 'string' || !raw.trim()) continue
+    const lines = raw.trim().split('\n').map((line) => line.trim()).filter(Boolean)
+    for (const line of [raw.trim(), ...lines.reverse()]) {
+      try {
+        const parsed = JSON.parse(line)
+        if (parsed && typeof parsed === 'object' && typeof parsed.error === 'string' && parsed.error.trim()) return parsed.error.trim()
+      } catch {}
+    }
+  }
+  return null
+}
+
+/** One morning, read through hj's read-only CLI. Missing/bad ids and failed reads throw with a status. */
+export async function readMorning(id, { root, code = root, read = runRead } = {}) {
+  if (!root) throw new Error('haxjobs-data: config.root (the person folder) is not set')
+  if (!validMorningId(id)) throw Object.assign(new Error('id is not a morning day (YYYY-MM-DD)'), { status: 400 })
+  let out
+  try {
+    out = await read('morning', { root, code, id })
+  } catch (error) {
+    if (error?.hj === true) throw Object.assign(new Error(String(error.message ?? error)), { status: error.status ?? 404, cause: error })
+    const saidFromHj = hjJsonError(error)
+    if (saidFromHj) throw Object.assign(new Error(saidFromHj), { status: 404, cause: error })
+    const said = String(error?.message ?? error)
+    throw Object.assign(new Error(`could not read the morning: ${said}`), { status: error?.status === 400 ? 400 : 500, cause: error })
+  }
+  if (out && typeof out === 'object' && !Array.isArray(out) && typeof out.error === 'string' && out.error.trim()) {
+    throw Object.assign(new Error(out.error.trim()), { status: 500 })
+  }
+  return out
+}
+
+// Plan 032 S2: For you. hj gathers the dated errands and its own `campaign/foryou.jsonl`; the host adds every live root
+// Hax session's pending timed questions from the `userQuestions` projection, then joins both into the read contract.
+const FORYOU_EVENTS = Object.freeze(new Set(['item/seen', 'item/put_away', 'item/brought_back']))
+
+/** The state carried by `campaign/foryou.jsonl` event lines: seen ids (new ends) and the latest put-away choice. */
+export function foryouStateFromLines(lines = []) {
+  const seen = new Set()
+  const putAway = new Set()
+  const explicitPutAway = new Map()
+  const rows = Array.isArray(lines) ? lines : String(lines ?? '').split('\n')
+  for (const raw of rows) {
+    let e = raw
+    if (typeof raw === 'string') {
+      const text = raw.trim()
+      if (!text) continue
+      try { e = JSON.parse(text) } catch { continue }
+    }
+    if (!e || typeof e !== 'object' || typeof e.event !== 'string') continue
+    if (!FORYOU_EVENTS.has(e.event)) continue
+    const id = typeof e.id === 'string' ? e.id : ''
+    if (!id) continue
+    if (e.event === 'item/seen') seen.add(id)
+    else if (e.event === 'item/put_away') { putAway.add(id); explicitPutAway.set(id, true) }
+    else if (e.event === 'item/brought_back') { putAway.delete(id); explicitPutAway.set(id, false) }
+  }
+  return { seen, putAway, explicitPutAway }
+}
+
+/** Sessions from a store, an array or a getter; a missing store is an empty list. */
+export function sessionListOf(source) {
+  let value = source
+  if (typeof value === 'function') { try { value = value() } catch { return [] } }
+  if (!value) return []
+  if (Array.isArray(value)) return value
+  if (typeof value.list === 'function') {
+    try { const list = value.list(); return Array.isArray(list) ? list : [] } catch { return [] }
+  }
+  return []
+}
+
+const emptyQuestionView = () => ({ active: [], settled: [] })
+function questionViewShape(value) {
+  if (!value || typeof value !== 'object') return null
+  if (value.questions && typeof value.questions === 'object') return value.questions
+  if (Array.isArray(value.active) || Array.isArray(value.settled)) return value
+  return null
+}
+function questionViewOf(session, projections = null) {
+  if (!session) return emptyQuestionView()
+  try {
+    if (projections && typeof projections.getProjections === 'function') {
+      const snap = projections.getProjections(session, ['userQuestions'])
+      const wire = snap?.values?.userQuestions
+      const view = questionViewShape(wire)
+      if (view) return { active: Array.isArray(view.active) ? view.active : [], settled: Array.isArray(view.settled) ? view.settled : [] }
+    }
+  } catch {}
+  try {
+    const readonly = typeof session.readonlyView === 'function' ? session.readonlyView() : null
+    const entry = readonly?.getState?.('userQuestions')
+    if (entry) {
+      const state = entry && typeof entry === 'object' && 'value' in entry ? entry.value : entry
+      const view = questionViewShape(state)
+      if (view) return { active: Array.isArray(view.active) ? view.active : [], settled: Array.isArray(view.settled) ? view.settled : [] }
+    }
+  } catch {}
+  try {
+    const view = questionViewShape(session.userQuestions)
+    if (view) return { active: Array.isArray(view.active) ? view.active : [], settled: Array.isArray(view.settled) ? view.settled : [] }
+  } catch {}
+  return emptyQuestionView()
+}
+
+/** Whether a session is a live root Hax session (not a subagent child and not another preset). */
+export function isRootHaxSession(session) {
+  if (!session || typeof session !== 'object') return false
+  const meta = session.header && typeof session.header === 'object' ? session.header : {}
+  const origin = meta.origin ?? session.origin
+  if (origin === 'subagent' || origin === 'side') return false
+  const preset = meta.agentPreset ?? session.agentPreset
+  if (typeof preset === 'string' && preset && preset !== 'hax') return false
+  return true
+}
+
+/** The active question call for one session and callId, or null. */
+export function activeQuestionOf(session, callId, projections = null) {
+  if (!session || typeof callId !== 'string' || !callId) return null
+  const view = questionViewOf(session, projections)
+  return view.active.find((item) => item && item.callId === callId) ?? null
+}
+
+/** Pending timed questions from every live root Hax session, as For you needs. */
+// The assistant's options may carry the ask_user_question recommendation marker; the Web card shows and submits the
+// label without it (dsh-client-ui-user-questions parseRecommendedLabel), and so does For you.
+const RECOMMENDED_SUFFIX = /\s*(?:\((?:recommended|推荐)\)|（(?:recommended|推荐)）)\s*$/i
+export function questionOptions(question) {
+  const raw = Array.isArray(question?.options) ? question.options.filter((o) => o && typeof o.label === 'string') : []
+  const labels = raw.map((o) => o.label)
+  return raw.map((option, i) => {
+    const display = option.label.replace(RECOMMENDED_SUFFIX, '')
+    // Mirrors submittedLabel: if stripping would collide with another offered label, keep the original label.
+    const submitted = labels.includes(display) ? option.label : display
+    return { label: display, submitted }
+  })
+}
+
+export function pendingQuestionNeeds({ sessions = [], projections = null, sessionTitle = null, state = null, events = null } = {}) {
+  const stateValue = Array.isArray(state) || typeof state === 'string' ? foryouStateFromLines(state) : state
+  const source = stateValue ?? (events ? foryouStateFromLines(events) : null)
+  const seen = source?.seen instanceof Set ? source.seen : new Set(Array.isArray(source?.seen) ? source.seen : [])
+  const putAway = source?.putAway instanceof Set ? source.putAway : new Set(Array.isArray(source?.putAway) ? source.putAway : [])
+  const needs = []
+  for (const session of sessionListOf(sessions)) {
+    if (!isRootHaxSession(session)) continue
+    const sessionId = typeof session.id === 'string' ? session.id : typeof session.header?.id === 'string' ? session.header.id : ''
+    if (!sessionId) continue
+    let title = ''
+    try {
+      const snap = sessionTitle?.get?.(session)
+      title = typeof snap?.title === 'string' ? snap.title.trim() : ''
+    } catch {}
+    const view = questionViewOf(session, projections)
+    for (const item of view.active) {
+      if (!item || typeof item.callId !== 'string' || !item.callId) continue
+      // Only a question whose foreground timed wait has ended (continued) can be answered through
+      // ctx.userQuestions.answer; an open call is still being asked by the chat's own card.
+      if (item.state === 'open') continue
+      const questions = Array.isArray(item.questions) ? item.questions.filter((q) => q && typeof q === 'object') : []
+      if (!questions.length) continue
+      // A batch of several questions needs one answer batch for all of them; the sheet holds one question per card,
+      // so those are answered in their chat rather than shown here and silently skipping the rest.
+      if (questions.length !== 1) continue
+      const first = questions[0]
+      const questionText = typeof first.question === 'string' ? first.question : ''
+      const header = typeof first.header === 'string' ? first.header.trim() : ''
+      const urgent = header ? /^urgent\b/i.test(header) : false
+      const urgentWhy = urgent ? (header.replace(/^urgent\b[\s:-]*/i, '').trim() || header) : null
+      const id = `question:${sessionId}:${item.callId}`
+      const options = questionOptions(first)
+      needs.push({
+        id,
+        kind: 'question',
+        kind_label: 'Answer',
+        urgent,
+        urgent_why: urgentWhy,
+        title: questionText,
+        say: questionText,
+        work: title || header || 'Hax',
+        more: null,
+        meanwhile: null,
+        due: null,
+        when: null,
+        group: urgent ? 'now' : 'later',
+        answers: options.map((o, i) => ({ label: o.label, reply: o.submitted, primary: i === 0 })),
+        reply_hint: 'Your answer',
+        app_id: null,
+        new: !seen.has(id),
+        put_away: putAway.has(id),
+        go: null,
+      })
+    }
+  }
+  return needs
+}
+
+const dueMsOf = (need) => {
+  if (typeof need?.due !== 'string' || !need.due.trim()) return null
+  const ms = Date.parse(need.due)
+  return Number.isFinite(ms) ? ms : null
+}
+
+/** For you order: urgent first, then due ascending with no due last, then id. */
+export function compareForyouNeeds(a, b) {
+  const au = a?.urgent === true ? 0 : 1
+  const bu = b?.urgent === true ? 0 : 1
+  if (au !== bu) return au - bu
+  const ad = dueMsOf(a)
+  const bd = dueMsOf(b)
+  if (ad !== null && bd !== null && ad !== bd) return ad - bd
+  if (ad !== null && bd === null) return -1
+  if (ad === null && bd !== null) return 1
+  return String(a?.id ?? '').localeCompare(String(b?.id ?? ''))
+}
+
+/** Merge hj's read with the host's question needs and recompute the For you counts. */
+export function joinForyou(hjRead = {}, questionNeeds = [], state = null) {
+  const base = hjRead && typeof hjRead === 'object' && !Array.isArray(hjRead) ? hjRead : {}
+  const stateValue = Array.isArray(state) || typeof state === 'string' ? foryouStateFromLines(state) : state
+  const source = stateValue && typeof stateValue === 'object' ? stateValue : null
+  const seen = source?.seen instanceof Set ? source.seen : new Set(Array.isArray(source?.seen) ? source.seen : [])
+  const putAway = source?.putAway instanceof Set ? source.putAway : new Set(Array.isArray(source?.putAway) ? source.putAway : [])
+  const explicitPutAway = source?.explicitPutAway instanceof Map ? source.explicitPutAway : null
+  const mergeOne = (raw, isQuestion) => {
+    if (!raw || typeof raw !== 'object' || typeof raw.id !== 'string' || !raw.id) return null
+    const id = raw.id
+    let isNew = raw.new === false ? false : true
+    let away = raw.put_away === true
+    if (source) {
+      if (isQuestion || id.startsWith('question:')) {
+        isNew = !seen.has(id)
+        away = putAway.has(id)
+      } else {
+        if (seen.has(id)) isNew = false
+        if (explicitPutAway?.has(id)) away = Boolean(explicitPutAway.get(id))
+      }
+    }
+    return { ...raw, new: isNew, put_away: away }
+  }
+  const hjNeeds = Array.isArray(base.needs) ? base.needs.map((n) => mergeOne(n, false)).filter(Boolean) : []
+  const extra = Array.isArray(questionNeeds) ? questionNeeds.map((n) => mergeOne(n, true)).filter(Boolean) : []
+  const byId = new Map()
+  for (const n of hjNeeds) byId.set(n.id, n)
+  for (const n of extra) byId.set(n.id, n)
+  const needs = [...byId.values()].sort(compareForyouNeeds)
+  const updates = Array.isArray(base.updates) ? base.updates.filter((u) => u && typeof u === 'object') : []
+  const counts = {
+    needs: needs.filter((n) => n.put_away !== true).length,
+    urgent: needs.filter((n) => n.put_away !== true && n.urgent === true).length,
+    put_away: needs.filter((n) => n.put_away === true).length,
+    updates: typeof base.counts?.updates === 'number' ? base.counts.updates : updates.length,
+    updates_unread: typeof base.counts?.updates_unread === 'number'
+      ? base.counts.updates_unread
+      : updates.filter((u) => u.read !== true).length,
+  }
+  return {
+    at: typeof base.at === 'string' ? base.at : new Date().toISOString(),
+    needs,
+    updates,
+    counts,
+  }
+}
+
+/** GET q=foryou: hj's read joined with Hax's pending timed questions and the campaign/foryou.jsonl state. */
+export async function readForyou({
+  root, code = root, sessions = [], projections = null, sessionTitle = null,
+  read = runRead, run = null, runRead: injectedRunRead = null, readFile = (p) => fsReadFile(p, 'utf8'),
+} = {}) {
+  if (!root) throw new Error('haxjobs-data: config.root (the person folder) is not set')
+  const readFn = typeof injectedRunRead === 'function' ? injectedRunRead : typeof run === 'function' ? run : read
+  let hjRead
+  try {
+    hjRead = await readFn('foryou', { root, code })
+  } catch (error) {
+    const said = String(error?.message ?? error)
+    throw Object.assign(new Error(`could not read For you: ${said}`), { status: error?.status ?? 500, cause: error })
+  }
+  let text = ''
+  try { text = await readFile(join(root, 'campaign', 'foryou.jsonl')) } catch (error) { if (error?.code !== 'ENOENT') throw error }
+  const state = foryouStateFromLines(String(text).split('\n'))
+  const questions = pendingQuestionNeeds({ sessions, projections, sessionTitle, state })
+  return joinForyou(hjRead, questions, state)
+}
+
+/** Read an optional service through Cordis's ctx.get(), which needs no inject declaration. Never touch ctx[name] directly. */
+export function serviceOf(ctx, name) {
+  if (!ctx || typeof ctx.get !== 'function') return null
+  try { return ctx.get(name) ?? null } catch { return null }
+}
+
+// ---- Plan 032 S3: the morning event and the home session ----
+//
+// The morning is one log-only session event, `haxjobs/morning { id }`, appended to the lead talk between turns:
+// - the host only checks that today's morning file (campaign/mornings/<YYYY-MM-DD>.json, read-only) exists; it never
+//   writes campaign files;
+// - the home session is the client-noted lead talk (POST /haxjobs/home), the chat the answer route creates or answers,
+//   else the app workspace's live root Hax session titled `config.title` (Today), else the only live root Hax session
+//   in the app workspace;
+// - an append waits while a turn is open (`ctx.agents.turnBoundaryOf(session).openTurnStartSeq !== null`), and is
+//   deferred outside every event dispatch (session/created, turn/end) so it never reenters an append;
+// - it is idempotent: a session that already has `haxjobs/morning` with the same id is never given another one.
+// Restore caveat: DSH's persistence read path refuses stored event types outside its generated known list unless
+// `ignorable: true`; Session.append cannot set that marker. See haxjobs-on-dsh.md for the proof and the limitation.
+// Because of that, the live append is GATED OFF by default (`config.morningEvent === true` is needed to enable it,
+// only in a throwaway temp profile until DSH has a restore-safe seam). The keeper still exists and the read does not
+// depend on it; without the flag no timer, listener or append touches a home session.
+const samePath = (a, b) => {
+  if (typeof a !== 'string' || !a || typeof b !== 'string' || !b) return false
+  const norm = (p) => { try { return realpathSync(p) } catch { return resolve(p) } }
+  return norm(a) === norm(b)
+}
+
+/** Read-only existence check for one day's morning file; never writes anything. */
+export async function morningFileExists(root, id, { access = fsAccess } = {}) {
+  if (!root || !validMorningId(id)) return false
+  try {
+    await access(join(root, 'campaign', 'mornings', `${id}.json`))
+    return true
+  } catch (error) {
+    if (error?.code === 'ENOENT' || error?.code === 'ENOTDIR') return false
+    throw error
+  }
+}
+
+async function sessionEventsOf(session) {
+  if (!session || typeof session !== 'object') return []
+  try {
+    if (typeof session.readEvents === 'function') return await session.readEvents()
+    const view = typeof session.readonlyView === 'function' ? session.readonlyView() : null
+    if (view && typeof view.readEvents === 'function') return await view.readEvents()
+    if (typeof session.snapshotEvents === 'function') return session.snapshotEvents()
+  } catch {}
+  return []
+}
+
+/** Whether a session already carries the morning event for this id. */
+export async function sessionHasMorning(session, id) {
+  if (!session || typeof id !== 'string' || !id) return false
+  const events = await sessionEventsOf(session)
+  return events.some((event) => event?.type === MORNING_EVENT && event?.data?.id === id)
+}
+
+/** Whether a session has an open turn: the agent turn-boundary projection first, else the committed turn events. */
+export async function sessionTurnIsOpen(session, agents = null) {
+  if (!session) return false
+  if (agents && typeof agents.turnBoundaryOf === 'function') {
+    try {
+      const boundary = agents.turnBoundaryOf(session)
+      if (boundary && typeof boundary === 'object' && 'openTurnStartSeq' in boundary) {
+        return boundary.openTurnStartSeq !== null && boundary.openTurnStartSeq !== undefined
+      }
+    } catch {}
+  }
+  let open = false
+  for (const event of await sessionEventsOf(session)) {
+    if (event?.type === 'turn/start') open = true
+    else if (event?.type === 'turn/end') open = false
+  }
+  return open
+}
+
+/** Title words of one session from the title service, or ''. */
+function sessionTitleOf(session, sessionTitle) {
+  if (!sessionTitle || !session) return ''
+  try {
+    const snap = typeof sessionTitle.get === 'function' ? sessionTitle.get(session) : null
+    return typeof snap?.title === 'string' ? snap.title.trim() : ''
+  } catch { return '' }
+}
+
+/** The app workspace's live root Hax sessions, newest first. */
+export function homeCandidates({ sessions = [], workspace, sessionTitle = null } = {}) {
+  const rows = sessionListOf(sessions)
+    .filter((session) => isRootHaxSession(session))
+    .filter((session) => {
+      const cwd = session?.header?.cwd ?? session?.cwd ?? null
+      return cwd ? samePath(cwd, workspace) : false
+    })
+  return rows.slice().sort((a, b) => {
+    const ac = Number(a?.header?.createdAt ?? a?.createdAt ?? 0)
+    const bc = Number(b?.header?.createdAt ?? b?.createdAt ?? 0)
+    return bc - ac
+  })
+}
+
+/**
+ * The home session for the morning, or null when none can be named yet. Deterministic rule:
+ * 1. the client-noted lead talk (or chat the answer route created/answered) when it is live;
+ * 2. else a live root Hax session in the app workspace titled config.title (Today), newest first;
+ * 3. else the only live root Hax session in the app workspace;
+ * 4. else null: wait for session/created, the client's lead note, a read, or the retry timer.
+ */
+export function homeSessionOf({ homeId = null, sessions = [], workspace, sessionTitle = null, title = 'Today' } = {}) {
+  const live = sessionListOf(sessions)
+  const byId = new Map(live.map((session) => [session?.id ?? session?.header?.id, session]))
+  if (homeId && byId.has(homeId)) {
+    const noted = byId.get(homeId)
+    if (isRootHaxSession(noted)) return noted
+  }
+  const candidates = homeCandidates({ sessions: live, workspace, sessionTitle })
+  const titled = candidates.filter((session) => sessionTitleOf(session, sessionTitle) === title)
+  if (titled.length) return titled[0]
+  if (candidates.length === 1) return candidates[0]
+  return null
+}
+
+/** Append one morning event to one session: never while a turn is open, never twice for one id. */
+export async function appendMorning({ session, id, agents = null, flush = null, log = null } = {}) {
+  if (!session) return { appended: false, reason: 'no-session' }
+  if (!validMorningId(id)) return { appended: false, reason: 'bad-id' }
+  if (await sessionHasMorning(session, id)) return { appended: false, reason: 'already', sessionId: session.id }
+  if (await sessionTurnIsOpen(session, agents)) return { appended: false, reason: 'turn-open', sessionId: session.id }
+  let event
+  try {
+    event = session.append(MORNING_EVENT, { id })
+  } catch (error) {
+    return { appended: false, reason: 'append-failed', sessionId: session.id, error }
+  }
+  if (typeof flush === 'function') {
+    try { await flush(session) } catch (error) {
+      if (typeof log === 'function') log(`haxjobs-data: could not flush the morning append on ${session.id}`, error)
+    }
+  }
+  return { appended: true, id, sessionId: session.id, event }
+}
+
+/**
+ * The morning keeper: state for the noted home session, event trigger scheduling, and the idempotent append.
+ * Services are read through getters so the keeper can be tested with fixtures and sees live services in the host.
+ */
+export function createMorningKeeper({
+  root, workspace = root, title = 'Today',
+  enabled = false,
+  now = () => new Date(), access = fsAccess,
+  getSessions = () => null, getAgents = () => null, getSessionTitle = () => null,
+  log = (message, error) => { try { console.warn(message, error ?? '') } catch {} },
+} = {}) {
+  let homeId = null
+  let disposed = false
+  let tail = Promise.resolve()
+  let scheduled = null
+  let deferredTimer = null
+  const finished = new Set()
+
+  const sessionList = () => {
+    const value = getSessions()
+    return sessionListOf(value)
+  }
+
+  async function attempt(reason) {
+    if (!enabled) return { appended: false, reason: 'disabled' }
+    if (disposed) return { appended: false, reason: 'disposed' }
+    const id = morningIdFor(now())
+    let exists = false
+    try { exists = await morningFileExists(root, id, { access }) } catch (error) {
+      log(`haxjobs-data: could not check the morning file ${id}`, error)
+      return { appended: false, reason: 'check-failed', id }
+    }
+    if (!exists) return { appended: false, reason: 'no-file', id }
+    const sessions = sessionList()
+    const session = homeSessionOf({
+      homeId, sessions, workspace, title,
+      sessionTitle: typeof getSessionTitle === 'function' ? getSessionTitle() : null,
+    })
+    if (!session) return { appended: false, reason: 'no-session', id }
+    const key = `${session.id}\0${id}`
+    if (finished.has(key)) return { appended: false, reason: 'already', id, sessionId: session.id }
+    if (disposed) return { appended: false, reason: 'disposed', id, sessionId: session.id }
+    const result = await appendMorning({
+      session, id,
+      agents: typeof getAgents === 'function' ? getAgents() : null,
+      flush: async (target) => {
+        const service = getSessions()
+        if (service && typeof service.flush === 'function') await service.flush(target)
+      },
+      log,
+    })
+    if (result.appended) finished.add(key)
+    if (result.reason === 'already') finished.add(key)
+    if (result.reason === 'append-failed') log(`haxjobs-data: could not append the morning to ${session.id}`, result.error)
+    return { ...result, id, reason: result.appended ? 'appended' : result.reason }
+  }
+
+  const check = (reason = 'manual') => {
+    if (!enabled) return Promise.resolve({ appended: false, reason: 'disabled' })
+    if (disposed) return Promise.resolve({ appended: false, reason: 'disposed' })
+    const run = tail.catch(() => {}).then(() => attempt(reason))
+    tail = run.catch(() => {})
+    return run
+  }
+
+  return {
+    get enabled() { return enabled },
+    get homeId() { return homeId },
+    /** Remember the lead talk (the client's note, or the answer route's chat). */
+    noteHome(sessionId) {
+      if (typeof sessionId !== 'string' || !SESSION_ID.test(sessionId)) return false
+      homeId = sessionId
+      return true
+    },
+    forgetHome(sessionId) {
+      if (sessionId && homeId === sessionId) homeId = null
+    },
+    /** Run one check now, serialized with any other check. */
+    check,
+    /** Schedule one check just outside the current event dispatch; repeated calls coalesce. */
+    schedule(reason = 'scheduled') {
+      if (!enabled) return Promise.resolve({ appended: false, reason: 'disabled' })
+      if (disposed) return Promise.resolve({ appended: false, reason: 'disposed' })
+      if (scheduled) return scheduled
+      scheduled = new Promise((resolveDone) => {
+        deferredTimer = setTimeout(() => {
+          deferredTimer = null
+          const pending = check(reason)
+          scheduled = null
+          pending.then(resolveDone, (error) => resolveDone({ appended: false, reason: 'error', error }))
+        }, 0)
+        deferredTimer?.unref?.()
+      })
+      return scheduled
+    },
+    dispose() {
+      disposed = true
+      if (deferredTimer !== null) { clearTimeout(deferredTimer); deferredTimer = null }
+      scheduled = null
+      finished.clear()
+    },
+  }
+}
+
+/** Wire the morning keeper's triggers on the plugin context: lifecycle events, lead note and the gentle retry timer. */
+export function attachMorningHost(ctx, keeper, { retryMs = MORNING_RETRY_MS, setTimer = setInterval, clearTimer = clearInterval } = {}) {
+  // The keeper is disabled unless the host explicitly opts in (config.morningEvent); attach nothing without it.
+  if (!keeper || keeper.enabled === false) return () => {}
+  const offs = []
+  if (typeof ctx?.on === 'function') {
+    const offCreated = ctx.on('session/created', () => { keeper.schedule('session/created') })
+    if (typeof offCreated === 'function') offs.push(offCreated)
+    const offEvent = ctx.on('session/event', (_session, event) => {
+      if (event?.type === 'turn/end') keeper.schedule('turn/end')
+    })
+    if (typeof offEvent === 'function') offs.push(offEvent)
+    const offDisposed = ctx.on('session/disposed', (session) => { keeper.forgetHome(session?.id) })
+    if (typeof offDisposed === 'function') offs.push(offDisposed)
+  }
+  const timer = setTimer(() => { keeper.schedule('timer') }, retryMs)
+  timer?.unref?.()
+  const started = keeper.schedule('start')
+  return () => {
+    try { clearTimer(timer) } catch {}
+    for (const off of offs) { try { off() } catch {} }
+    keeper.dispose()
+    void started?.catch?.(() => {})
+  }
+}
+
+/** POST /haxjobs/home, a Node handler: the client notes which session is its lead talk (Hax's home). */
+export function makeHomeNote({ port, keeper }) {
+  return async (req, res) => {
+    const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
+    if (why) return sendNode(res, 403, { ok: false, error: why })
+    if (req.method !== 'POST') return sendNode(res, 405, { ok: false, error: 'POST only' })
+    const length = Number(req.headers?.['content-length'] ?? 0)
+    if (length > 4096) return sendNode(res, 413, { ok: false, error: 'the body is too large' })
+    let body
+    try { body = JSON.parse(await readBody(req, 4096)) } catch (error) {
+      return sendNode(res, error?.status === 413 ? 413 : 400, { ok: false, error: error instanceof SyntaxError ? 'the body must be JSON' : String(error?.message ?? error) })
+    }
+    const sessionId = typeof body?.sessionId === 'string' ? body.sessionId.trim() : ''
+    if (!SESSION_ID.test(sessionId)) return sendNode(res, 400, { ok: false, error: 'sessionId is not a session id' })
+    if (!keeper || typeof keeper.noteHome !== 'function') return sendNode(res, 409, { ok: false, error: 'the home session cannot be noted on this server right now' })
+    keeper.noteHome(sessionId)
+    if (typeof keeper.schedule === 'function') keeper.schedule('lead-note')
+    return sendNode(res, 200, { ok: true, sessionId })
+  }
+}
+
+/** Why a request is refused, or null when it comes from this server's own page. */
+export function guard(request, { port }) {
+  const host = (request.headers.get('host') ?? '').toLowerCase()
+  const at = host.lastIndexOf(':')
+  const hostname = at > 0 ? host.slice(0, at) : host
+  const hostPort = at > 0 ? Number(host.slice(at + 1)) : NaN
+  if (!LOOPBACK.has(hostname) || hostPort !== Number(port)) return `host "${host}" is not this server`
+  const origin = request.headers.get('origin')
+  if (origin && origin.toLowerCase() !== `http://${host}`) return `origin "${origin}" is not this server`
+  const site = request.headers.get('sec-fetch-site')
+  if (site && site !== 'same-origin' && site !== 'none') return `a ${site} request`
+  return null
+}
+
+const json = (status, body) => new Response(JSON.stringify(body), {
+  status,
+  headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' },
+})
+
+/**
+ * The answer body: plain { sessionId, text } for a chat, or a structured question answer
+ * { sessionId, callId, text?, selected? } for a For you question. Throws a 400-shaped error.
+ */
+export function parseAnswer(body) {
+  const sessionId = typeof body?.sessionId === 'string' ? body.sessionId.trim() : ''
+  if (sessionId && !SESSION_ID.test(sessionId)) throw Object.assign(new Error('sessionId is not a session id'), { status: 400 })
+  const hasCallId = body?.callId !== undefined && body?.callId !== null && body?.callId !== ''
+  if (hasCallId) {
+    if (typeof body.callId !== 'string') throw Object.assign(new Error('callId is not a question call id'), { status: 400 })
+    const callId = cleanRecordId(body.callId)
+    if (!callId) throw Object.assign(new Error('callId is not a question call id'), { status: 400 })
+    if (!sessionId) throw Object.assign(new Error('sessionId is required to answer a question'), { status: 400 })
+    const text = typeof body?.text === 'string' ? body.text.trim() : ''
+    if (text.length > ANSWER_MAX) throw Object.assign(new Error(`the answer is longer than ${ANSWER_MAX} characters`), { status: 400 })
+    let selected = []
+    if (body?.selected !== undefined) {
+      if (!Array.isArray(body.selected)) throw Object.assign(new Error('selected is a list of option labels'), { status: 400 })
+      if (body.selected.length > 200) throw Object.assign(new Error('selected has too many option labels'), { status: 400 })
+      selected = body.selected.map((s) => (typeof s === 'string' ? s : null))
+      if (selected.some((s) => !s || !s.trim())) throw Object.assign(new Error('selected is a list of option labels'), { status: 400 })
+    }
+    if (!text && !selected.length) throw Object.assign(new Error('the answer is empty'), { status: 400 })
+    return { sessionId, callId, text, selected }
+  }
+  if (body?.selected !== undefined) throw Object.assign(new Error('selected answers a question and needs a callId'), { status: 400 })
+  const text = typeof body?.text === 'string' ? body.text.trim() : ''
+  if (!text) throw Object.assign(new Error('the answer is empty'), { status: 400 })
+  if (text.length > ANSWER_MAX) throw Object.assign(new Error(`the answer is longer than ${ANSWER_MAX} characters`), { status: 400 })
+  return { sessionId, text }
+}
+
+/** The complete answer batch for one question call: the first answer carries the reply, the rest are skipped. */
+export function buildQuestionAnswers(question, { text = '', selected = [] } = {}) {
+  const questions = Array.isArray(question?.questions) ? question.questions : []
+  const chosen = Array.isArray(selected) ? selected : []
+  return questions.map((item, i) => (i === 0
+    ? { id: item.id, selected: text ? [] : chosen, ...(text ? { custom: text } : {}) }
+    : { id: item.id, selected: [] }))
+}
+
+// Plan 017i slice 7: the base CVs, and the real PDFs that exist for three of them.
+export const CV_PDFS = Object.freeze({
+  'hands-on': 'send/Sam_Okafor_Cleaning_CV.pdf',
+  analysis: 'send/analysis/Sam_Okafor_CV.pdf',
+  'front-of-house': 'send/front-of-house/Sam_Okafor_CV.pdf',
+})
+const CV_NAME = /^[a-z0-9-]+$/
+const CV_LABEL = {
+  'ai-agents': 'AI engineering', analysis: 'Data analysis', 'data-analysis': 'Data analysis',
+  'front-of-house': 'Front of house', 'hands-on': 'Cleaning and warehouse', software: 'Software', support: 'Technical support',
+}
+const labelOf = (name) => CV_LABEL[name] ?? name.replace(/-/g, ' ')
+
+/** The base CVs as a list: name, label, and whether a real PDF exists for it. */
+export async function readDocuments({ root, readdir = fsReaddir, access = fsAccess } = {}) {
+  const dir = join(root, 'campaign', 'cv')
+  const files = (await readdir(dir)).filter((f) => f.endsWith('.md')).sort()
+  const items = []
+  for (const f of files) {
+    const name = f.replace(/\.md$/, '')
+    const pdf = CV_PDFS[name] ?? null
+    let hasPdf = false
+    if (pdf) { try { await access(join(dir, pdf)); hasPdf = true } catch {} }
+    items.push({ name, label: labelOf(name), pdf: hasPdf })
+  }
+  return { items }
+}
+
+/** One base CV: its markdown, and where its PDF is when there is one. */
+export async function readCv({ root, name, readFile = (p) => fsReadFile(p, 'utf8'), access = fsAccess } = {}) {
+  if (typeof name !== 'string' || !CV_NAME.test(name)) throw Object.assign(new Error('not a CV name'), { status: 400 })
+  const dir = join(root, 'campaign', 'cv')
+  let markdown
+  try { markdown = await readFile(join(dir, `${name}.md`)) } catch { throw Object.assign(new Error('no such CV'), { status: 404 }) }
+  const pdf = CV_PDFS[name] ?? null
+  let hasPdf = false
+  if (pdf) { try { await access(join(dir, pdf)); hasPdf = true } catch {} }
+  return { name, label: labelOf(name), markdown, pdf: hasPdf, pdfUrl: hasPdf ? `${CV_ROUTE}?name=${encodeURIComponent(name)}` : null }
+}
+
+/** One base CV's PDF bytes, for the iframe beside the markdown. */
+export async function readCvPdf({ root, name, readFile = fsReadFile } = {}) {
+  if (typeof name !== 'string' || !CV_NAME.test(name)) throw Object.assign(new Error('not a CV name'), { status: 400 })
+  const rel = CV_PDFS[name]
+  if (!rel) throw Object.assign(new Error('no PDF for this CV'), { status: 404 })
+  const body = await readFile(join(root, 'campaign', 'cv', rel))
+  return { body, file: rel.split('/').pop() }
+}
+
+/** GET /haxjobs/cv?name=<name>: the PDF inline. */
+export function makeCvRoute({ port, pdf }) {
+  return async (request) => {
+    const why = guard(request, { port: typeof port === 'function' ? port() : port })
+    if (why) return json(403, { ok: false, error: why })
+    const name = new URL(request.url).searchParams.get('name') ?? ''
+    try {
+      const out = await pdf(name)
+      return new Response(out.body, {
+        status: 200,
+        headers: { 'content-type': 'application/pdf', 'content-disposition': `inline; filename="${out.file}"`, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' },
+      })
+    } catch (error) {
+      return json(error?.status === 400 ? 400 : 404, { ok: false, error: String(error?.message ?? error) })
+    }
+  }
+}
+
+/**
+ * The role index for titles (Plan 017i): company and role per app id, from the timeline's own lines. Read-only.
+ */
+async function postingSummary(root, app_id, readFile) {
+  try {
+    const text = await readFile(join(root, 'campaign', 'applications', app_id, 'posting.md'))
+    const head = String(text).split(/\n---\n/)[0]
+    const field = (name) => (head.match(new RegExp(`^${name}:\\s*(.+)$`, 'mi')) ?? [])[1]?.trim() ?? ''
+    const salary = (String(text).match(/^(?:Salary|Pay|Compensation|Rate)[^\n]{0,120}/mi) ?? [])[0]
+    return { location: field('Location'), workplace: field('Workplace'), employment: field('Employment type'), posted_at: field('Posted') || field('Published') || field('Date posted') || '', fetched_at: field('Fetched'), source: field('Source'), salary: salary ? salary.trim() : '' }
+  } catch { return null }
+}
+
+export async function readRoles({ root, readFile = (p) => fsReadFile(p, 'utf8') } = {}) {
+  if (!root) throw new Error('haxjobs-data: config.root (the HaxJobs repo folder) is not set')
+  const text = await readFile(join(root, 'campaign', 'timeline.jsonl'))
+  const roles = {}
+  for (const line of String(text).split('\n')) {
+    if (!line.trim()) continue
+    let e
+    try { e = JSON.parse(line) } catch { continue }
+    if (!e?.app_id) continue
+    if (e.event === 'role/scored') {
+      roles[e.app_id] = { app_id: e.app_id, company: e.company, role: e.role, url: e.url, verdict: e.verdict, score: e.score, first_seen_at: e.first_seen_at, track: e.track ?? null, profile: e.profile ?? null }
+    }
+    if (e.event === 'application/submitted' && roles[e.app_id]) roles[e.app_id].submitted = true
+    else if (e.event === 'application/staged' && !roles[e.app_id]) {
+      roles[e.app_id] = { app_id: e.app_id, company: e.company, role: e.role, url: e.url, track: e.track ?? null }
+    }
+  }
+  await Promise.all(Object.values(roles).map(async (r) => { if (r.app_id) r.posting = await postingSummary(root, r.app_id, readFile) }))
+  return { roles, count: Object.keys(roles).length }
+}
+
+/**
+ * The person's record for the You page (Plan 017i slice 6): a small, readable set of facts from the built model, each
+ * with where it came from and how sure it is. Read-only; the model itself is never changed here.
+ */
+export async function readModel({ root, readFile = (p) => fsReadFile(p, 'utf8') } = {}) {
+  if (!root) throw new Error('haxjobs-data: config.root (the HaxJobs repo folder) is not set')
+  const person = JSON.parse(await readFile(join(root, 'hax.person.json')))
+  const rel = person?.paths?.applicant_model
+  if (!rel) throw new Error('haxjobs-data: hax.person.json names no applicant model')
+  const model = JSON.parse(await readFile(join(root, rel)))
+  const objects = model.objects ?? {}
+  const sourceLabel = (source, status) => {
+    if (!source) return status === 'derived' ? 'Hax worked it out' : 'Your record'
+    const slug = String(source).replace(/^source\//, '')
+    const day = slug.match(/(\d{4})-(\d{2})-(\d{2})/)
+    const when = day ? new Date(`${day[0]}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''
+    if (/^owner/.test(slug)) return when ? `You told Hax, ${when}` : 'You told Hax'
+    if (/^cv|document|reference|decisions/.test(slug)) return when ? `A document, ${when}` : 'A document'
+    if (/^form/.test(slug)) return when ? `A form, ${when}` : 'A form'
+    return status === 'derived' ? 'Hax worked it out' : 'Your record'
+  }
+  const facts = []
+  const add = (id, field, label, format = (v) => v) => {
+    const object = objects[id]
+    if (!object) return
+    const value = object.values?.[field]
+    if (value === undefined || value === null || value === '') return
+    const meta = object.meta?.[field] ?? object.meta?.default ?? {}
+    const text = Array.isArray(value) ? value.join(', ') : typeof value === 'object' ? JSON.stringify(value) : String(value)
+    if (!text) return
+    facts.push({
+      path: `${id}.${field}`, label, value: format(text), source: sourceLabel(meta.source, meta.status),
+      status: meta.status ?? '', guess: meta.status === 'derived' || meta.usage === 'confirm_first',
+    })
+  }
+  add('person/identity', 'full_name', 'Name')
+  add('person/identity', 'preferred_name', 'Called')
+  add('person/identity', 'pronouns', 'Pronouns')
+  add('person/contact', 'email', 'Email')
+  add('person/contact', 'city', 'City')
+  add('person/right-to-work', 'public_wording', 'Right to work')
+  add('person/availability', 'earliest_start', 'Can start')
+  add('person/availability', 'interview_times', 'Interview times')
+  add('person/background', 'languages', 'Languages')
+  const experiences = Object.keys(objects).filter((id) => id.startsWith('experience/'))
+  for (const id of experiences.slice(0, 3)) {
+    const o = objects[id]
+    const v = o.values ?? {}
+    if (!v.employer) continue
+    const span = [v.start, v.end].filter(Boolean).join(' to ')
+    facts.push({ path: `${id}.title`, label: v.employer, value: [v.title, span].filter(Boolean).join(' · '), source: sourceLabel(o.meta?.employer?.source ?? o.meta?.default?.source, o.meta?.default?.status), status: o.meta?.default?.status ?? '', guess: false })
+  }
+  const education = Object.keys(objects).filter((id) => id.startsWith('education/'))
+  for (const id of education.slice(0, 2)) {
+    const o = objects[id]
+    const v = o.values ?? {}
+    if (!v.institution) continue
+    facts.push({ path: `${id}.qualification`, label: v.institution, value: [v.qualification, v.subject].filter(Boolean).join(', '), source: sourceLabel(o.meta?.qualification?.source ?? o.meta?.default?.source, o.meta?.default?.status), status: o.meta?.default?.status ?? '', guess: false })
+  }
+  add('preference/pay', 'target_min', 'Pay target from')
+  add('preference/pay', 'target_max', 'Pay target to')
+  add('preference/location', 'home', 'Home')
+  add('preference/location', 'commute_ok', 'Will commute')
+  add('preference/contract', 'type', 'Contract')
+  const gaps = Object.keys(objects).filter((id) => id.startsWith('gap/')).map((id) => {
+    const v = objects[id].values ?? {}
+    return { id, what: v.what ?? id.replace(/^gap\//, '').replace(/-/g, ' '), kind: v.kind ?? '', themes: Array.isArray(v.themes) ? v.themes.slice(0, 3) : [] }
+  })
+  return {
+    revision: model.revision, as_of: model.as_of, about: model.about,
+    facts, gaps, counts: { objects: Object.keys(objects).length, facts: facts.length, gaps: gaps.length },
+  }
+}
+/**
+ * Start the home chat for an answer when none is open (Plan 017i). The recipe is DSH's own webhook one: create the
+ * agent in the app's workspace, mount the Hax preset, set the permission, name it, then hand it to the route.
+ * Only the services the profile actually has are used; without them the route answers 409 instead.
+ */
+export function makeCreator(ctx, config = {}, hooks = {}) {
+  const agentPresets = ctx.agentPresets ?? ctx.get?.('agentPresets')
+  const workspaceRegistry = ctx.workspaceRegistry ?? ctx.get?.('workspaceRegistry')
+  const permissionPresets = ctx.permissionPresets ?? ctx.get?.('permissionPresets')
+  const sessionTitle = ctx.sessionTitle ?? ctx.get?.('sessionTitle')
+  const defaults = ctx.agentDefaultModel ?? ctx.get?.('agentDefaultModel')
+  if (!config.workspace || !agentPresets || !workspaceRegistry || !permissionPresets || !sessionTitle) return null
+  return async ({ title } = {}) => {
+    const preset = await agentPresets.resolve(config.agentPreset ?? 'hax')
+    const scope = await agentPresets.acquireScope(preset.id)
+    try {
+      const workspace = await workspaceRegistry.create(config.workspace)
+      const sessionId = `haxjobs-${randomUUID()}`
+      const controller = new AbortController()
+      const handle = await ctx.agents.create({
+        sessionId,
+        signal: controller.signal,
+        // 017k: the model DSH's own chats get (the session controller's recipe): the person's saved default, read at
+        // each call. Without it the agent has no provider and its first turn ends in an error.
+        ...(agentOptionsFrom(defaults) ? { agentOptions: agentOptionsFrom(defaults) } : {}),
+        meta: { cwd: workspace.path, agentPreset: preset.id },
+        setup: async (agentCtx) => { await agentPresets.mount(agentCtx, preset.id) },
+      })
+      await workspace.attachSession(sessionId)
+      permissionPresets.set(handle.agent.session, config.permissionPreset ?? 'campaign')
+      sessionTitle.rename(handle.agent.session, title ?? config.title ?? 'Today')
+      // Plan 032 S3: a chat the answer route starts (no explicit task title) is the lead talk, so it is noted as home.
+      if (title === undefined && typeof hooks.onHome === 'function') {
+        try { hooks.onHome(sessionId) } catch {}
+      }
+      return { sessionId, agent: handle.agent }
+    } finally {
+      scope?.[Symbol.dispose]?.()
+    }
+  }
+}
+
+export const MODEL_OPS = Object.freeze(new Set(['edit_fact', 'change_fact', 'agree_proposal']))
+// Plan 016: the setup flow's two operations. They name no role: the path picks the questions, and each answer names
+// the question it answers and the value the person gave (a word, a list of words, a date, or true for a confirmation).
+export const ONBOARD_OPS = Object.freeze(new Set(['onboard_path', 'onboard_answer', 'onboard_finish', 'onboard_read', 'onboard_first', 'onboard_linkedin', 'onboard_needs_answer']))
+// Plan 011.5: the Gmail connection. Neither names a role or a path; connect opens the browser sign-in and disconnect
+// revokes the sign-in and removes the account entry.
+export const MAIL_OPS = Object.freeze(new Set(['mail_connect', 'mail_disconnect']))
+// Plan 032 S2: For you's own ops, each a line in campaign/foryou.jsonl, none naming a role.
+export const FORYOU_OPS = Object.freeze(new Set(['put_away', 'bring_back_item', 'dismiss_update', 'clear_updates', 'seen_foryou']))
+const ANSWER_KEY = /^[a-z][a-z0-9_]{0,31}$/
+const PATH_ID = /^[a-z][a-z0-9-]{0,31}$/
+// Plan 032 S4: a gate name is a lower-case word (place, pay, hours ...); the person's words are bounded.
+const GATE_NAME = /^[a-z][a-z0-9_]{0,39}$/
+const WORDS_MAX = 1000
+
+/** The op body: { op, app_id } or { op, path, ... } to run one, or { stop: sessionId } to stop a task. */
+export function parseOp(body) {
+  const bad = (m) => Object.assign(new Error(m), { status: 400 })
+  if (body?.stop !== undefined) {
+    if (typeof body.stop !== 'string' || !SESSION_ID.test(body.stop)) throw bad('stop names no session')
+    return { stop: body.stop }
+  }
+  if (typeof body?.op !== 'string' || !OP_NAME.test(body.op)) throw bad('op is not an operation name')
+  if (MAIL_OPS.has(body.op)) return { op: body.op }
+  if (FORYOU_OPS.has(body.op)) {
+    if (body.op === 'clear_updates') return { op: body.op }
+    if (body.op === 'seen_foryou') {
+      if (!Array.isArray(body.ids) || body.ids.length < 1 || body.ids.length > 200) throw bad('ids is a list of 1 to 200 item ids')
+      const ids = body.ids.map((v) => cleanRecordId(v))
+      if (ids.some((v) => !v)) throw bad('each id is a non-empty id of at most 240 characters, with no control characters or angle brackets')
+      return { op: body.op, ids }
+    }
+    const id = cleanRecordId(body.id)
+    if (!id) throw bad('id is a non-empty id of at most 240 characters, with no control characters or angle brackets')
+    return { op: body.op, id }
+  }
+  if (ONBOARD_OPS.has(body.op)) {
+    // Three setup ops name no role and no value: the end of setup, the CV reading, and the first three.
+    if (body.op === 'onboard_finish' || body.op === 'onboard_read' || body.op === 'onboard_first' || body.op === 'onboard_linkedin') return { op: body.op }
+    if (body.op === 'onboard_needs_answer') {
+      if (typeof body.id !== 'string' || !/^(note-\d+|gap\/[a-z0-9-]+)$/.test(body.id)) throw bad('id is not one of the cards waiting')
+      if (typeof body.value !== 'string' || !body.value.trim()) throw bad('value is the person\'s answer')
+      return { op: body.op, id: body.id, value: body.value }
+    }
+    if (body.op === 'onboard_path') {
+      if (typeof body.path !== 'string' || !PATH_ID.test(body.path)) throw bad('path is not one of the setup paths')
+      return { op: body.op, path: body.path }
+    }
+    if (typeof body.key !== 'string' || !ANSWER_KEY.test(body.key)) throw bad('key is not a setup answer')
+    if (body.value === undefined) throw bad('value is required')
+    const ok = Array.isArray(body.value) ? body.value.every((v) => typeof v === 'string') : ['string', 'boolean', 'number'].includes(typeof body.value)
+    if (!ok) throw bad('value is a word, a list of words, a date or true')
+    return { op: body.op, key: body.key, value: body.value }
+  }
+  if (MODEL_OPS.has(body.op)) {
+    if (body.op === 'agree_proposal') {
+      const id = body.id ?? (Number.isInteger(body.index) ? body.index : null)
+      if (typeof id !== 'string' && !Number.isInteger(id)) throw bad('agree_proposal needs an id or an index')
+      if (typeof body.agree !== 'boolean') throw bad('agree must be true or false')
+      return { op: body.op, id: typeof id === 'string' ? id : undefined, ...(Number.isInteger(id) ? { index: id } : {}), agree: body.agree, ...(typeof body.words === 'string' ? { words: body.words } : {}) }
+    }
+    if (typeof body.path !== 'string' || !body.path.includes('/')) throw bad('path is not a model path')
+    return {
+      op: body.op, path: body.path,
+      ...(body.value !== undefined ? { value: body.value } : {}),
+      ...(body.expect !== undefined ? { expect: body.expect } : {}),
+      ...(typeof body.words === 'string' ? { words: body.words } : {}),
+      ...(typeof body.quote === 'string' ? { quote: body.quote } : {}),
+      ...(typeof body.ask === 'string' ? { ask: body.ask } : {}),
+    }
+  }
+  // Plan 032 S4: the person says why a stopped or doubt gate is not right. hj runs the override as the owner.
+  if (body.op === 'contest_gate') {
+    if (typeof body.app_id !== 'string' || !ROLE_ID.test(body.app_id)) throw bad('app_id is not a role id')
+    if (typeof body.gate !== 'string' || !GATE_NAME.test(body.gate)) throw bad('gate is a gate name (a lower-case word)')
+    if (typeof body.words !== 'string' || !body.words.trim()) throw bad('words is not empty')
+    const words = body.words.trim()
+    if (words.length > WORDS_MAX) throw bad(`words is at most ${WORDS_MAX} characters`)
+    return { op: body.op, app_id: body.app_id, gate: body.gate, words }
+  }
+  if (typeof body?.app_id !== 'string' || !ROLE_ID.test(body.app_id)) throw bad('app_id is not a role id')
+  if (body.by_date !== undefined && (typeof body.by_date !== 'string' || !OP_DATE.test(body.by_date))) throw bad('by_date must be YYYY-MM-DD')
+  return { op: body.op, app_id: body.app_id, ...(body.by_date ? { by_date: body.by_date } : {}) }
+}
+
+/** The hj arguments for an op: plan (read-only) or run (as the app, the owner's caller). */
+export function opArgs(kind, opBody) {
+  const { op, app_id, by_date, path, value, expect, words, quote, ask, id, ids, index, agree, key, gate } = opBody
+  const base = ['op', kind, op, '--json']
+  if (app_id) base.splice(3, 0, '--app', app_id)
+  if (path) base.splice(3, 0, '--path', path)
+  if (key) base.splice(3, 0, '--key', key)
+  if (value !== undefined) base.splice(base.length - 1, 0, typeof value === 'string' ? '--value' : '--value-json', typeof value === 'string' ? value : JSON.stringify(value))
+  if (expect !== undefined) base.splice(base.length - 1, 0, typeof expect === 'string' ? '--expect' : '--expect-json', typeof expect === 'string' ? expect : JSON.stringify(expect))
+  if (gate) base.splice(base.length - 1, 0, '--gate', gate)
+  if (words) base.splice(base.length - 1, 0, '--words', words)
+  if (quote) base.splice(base.length - 1, 0, '--quote', quote)
+  if (ask) base.splice(base.length - 1, 0, '--ask', ask)
+  if (id) base.splice(base.length - 1, 0, '--id', id)
+  // JSON keeps ids that hold a comma (a handoff question can); `--ids` stays for the CLI's own comma-joined form.
+  if (Array.isArray(ids) && ids.length) base.splice(base.length - 1, 0, '--ids-json', JSON.stringify(ids))
+  if (Number.isInteger(index)) base.splice(base.length - 1, 0, '--index', String(index))
+  if (typeof agree === 'boolean') base.splice(base.length - 1, 0, '--agree', agree ? 'yes' : 'no')
+  if (kind === 'plan') return base
+  return [...base, '--by', OP_CALLER.by, '--model', OP_CALLER.model, '--client', OP_CALLER.client, ...(by_date ? ['--by-date', by_date] : [])]
+}
+
+/** Run hj from the root and parse its JSON; a refusal comes back as an error carrying hj's own words. */
+export async function runHj(args, { root, code = root, exec = promisify(execFile), timeout = TIMEOUT_MS } = {}) {
+  if (!root) throw new Error('haxjobs-data: config.root (the person folder) is not set')
+  try {
+    const { stdout } = await exec(process.execPath, [join(code, 'hj', 'bin', 'hj.mjs'), ...args], { cwd: root, timeout, maxBuffer: MAX_BUFFER })
+    return JSON.parse(stdout)
+  } catch (error) {
+    const said = String(error?.stderr ?? '').trim().split('\n').filter(Boolean).at(-1)
+    throw Object.assign(new Error(said || String(error?.message ?? error)), { status: said ? 422 : 500 })
+  }
+}
+
+/**
+ * POST /haxjobs/op, a Node handler: run an operation, or stop a task the app started. `hj(args, { timeout })` is the
+ * subprocess runner; `mail_connect` gets the longer sign-in timeout, every other op the short one.
+ */
+export function makeOp({ port, hj, create, agents, started = new Map() }) {
+  return async (req, res) => {
+    const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
+    if (why) return sendNode(res, 403, { ok: false, error: why })
+    if (req.method !== 'POST') return sendNode(res, 405, { ok: false, error: 'POST only' })
+    let parsed
+    try { parsed = parseOp(JSON.parse(await readBody(req, 4 * 1024))) } catch (error) {
+      return sendNode(res, error?.status === 413 ? 413 : 400, { ok: false, error: error instanceof SyntaxError ? 'the body must be JSON' : String(error?.message ?? error) })
+    }
+    if (parsed.stop) {
+      const agent = agents?.get?.(parsed.stop)
+      if (!agent || !started.has(parsed.stop)) return sendNode(res, 404, { ok: false, error: 'that task is not one the app started, or it has ended' })
+      try { agent.cancel({ kind: 'user' }) } catch (error) { return sendNode(res, 500, { ok: false, error: String(error?.message ?? error).slice(0, 300) }) }
+      return sendNode(res, 200, { ok: true, stopped: parsed.stop })
+    }
+    const timeout = opTimeoutMs(parsed.op)
+    let plan
+    try { plan = await hj(opArgs('plan', parsed), { timeout }) } catch (error) { return sendNode(res, error?.status ?? 500, { ok: false, error: String(error?.message ?? error).slice(0, 500) }) }
+    if (plan.kind === 'instant') {
+      try {
+        const done = await hj(opArgs('run', parsed), { timeout })
+        // Plan 029 C3: an operation that refused says so and keeps what it knows (the value changed under the page, or
+        // the model is busy), instead of reporting success for a write that did not happen.
+        if (done.ok === false) return sendNode(res, 409, { ok: false, error: done.error, changed: done.changed === true, current: done.current, busy: done.busy === true })
+        return sendNode(res, 200, { ok: true, kind: 'instant', op: parsed.op, app_id: parsed.app_id, said: done.said, undo: done.undo ?? null })
+      } catch (error) { return sendNode(res, error?.status ?? 500, { ok: false, error: String(error?.message ?? error).slice(0, 500) }) }
+    }
+    if (plan.kind !== 'task' || !plan.prompt) return sendNode(res, 500, { ok: false, error: `hj gave no brief for ${parsed.op}` })
+    if (!create) return sendNode(res, 409, { ok: false, error: 'this profile cannot start Hax in the background' })
+    let made
+    try { made = await create({ title: plan.title }) } catch (error) {
+      return sendNode(res, 500, { ok: false, error: `could not start Hax: ${String(error?.message ?? error).slice(0, 300)}` })
+    }
+    try {
+      made.agent.followup({ role: 'user', id: randomUUID(), content: [{ type: 'text', text: plan.prompt }], source: { kind: 'user' } })
+    } catch (error) { return sendNode(res, 500, { ok: false, error: String(error?.message ?? error).slice(0, 500) }) }
+    started.set(made.sessionId, { op: parsed.op, app_id: parsed.app_id, at: Date.now() })
+    return sendNode(res, 200, { ok: true, kind: 'task', op: parsed.op, app_id: parsed.app_id, sessionId: made.sessionId, title: plan.title, result: plan.result })
+  }
+}
+
+/** The agent options DSH's session controller gives a new chat: the saved default model, read live. */
+export function agentOptionsFrom(defaults) {
+  if (typeof defaults?.currentSelection !== 'function') return null
+  return {
+    get provider() { return defaults.currentSelection().provider },
+    get model() { return defaults.currentSelection().model },
+    get reasoningEffort() { return defaults.currentSelection().reasoningEffort },
+  }
+}
+
+/** Node response helper for the one write route. */
+function sendNode(res, status, body) {
+  res.statusCode = status
+  res.setHeader('content-type', 'application/json; charset=utf-8')
+  res.setHeader('cache-control', 'no-store')
+  res.setHeader('x-content-type-options', 'nosniff')
+  res.end(JSON.stringify(body))
+}
+
+/** Read a request body up to a bound; rejects with status 413 when it is larger. */
+function readBody(req, max) {
+  return new Promise((resolve, reject) => {
+    let size = 0
+    const chunks = []
+    req.on('data', (chunk) => {
+      size += chunk.length
+      if (size > max) { reject(Object.assign(new Error('the body is too large'), { status: 413 })); req.destroy?.(); return }
+      chunks.push(chunk)
+    })
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')))
+    req.on('error', reject)
+  })
+}
+
+/** A Node request's headers through the Fetch-shaped getter the guard uses. */
+function headerGetter(req) {
+  return { get: (name) => { const v = req.headers?.[String(name).toLowerCase()]; return Array.isArray(v) ? v[0] ?? null : v ?? null } }
+}
+
+/**
+ * POST /haxjobs/answer, a Node handler: the client's answer to Hax, or the first message of the chat it starts. A
+ * structured question answer ({ sessionId, callId, ... }) goes through ctx.userQuestions.answer, never an op.
+ */
+export function makeAnswer({ port, agents, create, userQuestions = null, projections = null, sessionProjections = null, onHome = null }) {
+  return async (req, res) => {
+    const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
+    if (why) return sendNode(res, 403, { ok: false, error: why })
+    if (req.method !== 'POST') return sendNode(res, 405, { ok: false, error: 'POST only' })
+    const length = Number(req.headers?.['content-length'] ?? 0)
+    if (length > 16 * 1024) return sendNode(res, 413, { ok: false, error: 'the body is too large' })
+    let raw
+    try { raw = await readBody(req, 16 * 1024) } catch (error) {
+      return sendNode(res, error?.status === 413 ? 413 : 400, { ok: false, error: String(error?.message ?? error) })
+    }
+    let body
+    try { body = JSON.parse(raw) } catch { return sendNode(res, 400, { ok: false, error: 'the body must be JSON' }) }
+    let parsed
+    try { parsed = parseAnswer(body) } catch (error) { return sendNode(res, 400, { ok: false, error: String(error?.message ?? error) }) }
+    if (parsed.callId) {
+      const agent = agents?.get?.(parsed.sessionId)
+      if (!agent) return sendNode(res, 409, { ok: false, error: 'that chat is not open, so the question cannot be answered from here' })
+      const origin = agent.session?.header?.origin ?? agent.session?.origin
+      if (origin === 'subagent') return sendNode(res, 409, { ok: false, error: 'that question belongs to a helper session and is answered from there' })
+      const service = typeof userQuestions === 'function' ? userQuestions() : userQuestions
+      if (!service || typeof service.answer !== 'function') return sendNode(res, 409, { ok: false, error: 'questions cannot be answered on this server right now' })
+      const projectionOption = projections ?? sessionProjections
+      const projectionRegistry = typeof projectionOption === 'function' ? projectionOption() : projectionOption
+      const question = activeQuestionOf(agent.session, parsed.callId, projectionRegistry)
+      if (!question) return sendNode(res, 409, { ok: false, error: 'that question is no longer waiting' })
+      if (question.state === 'open') {
+        return sendNode(res, 409, { ok: false, error: 'that question is still being asked in its chat; it can be answered here once it is waiting' })
+      }
+      if (!Array.isArray(question.questions) || question.questions.length !== 1) {
+        return sendNode(res, 409, { ok: false, error: 'that run asked several questions at once; answer them in its chat' })
+      }
+      const answers = buildQuestionAnswers(question, parsed)
+      let answered
+      try { answered = await service.answer(agent, parsed.callId, { answers }) } catch (error) {
+        return sendNode(res, error?.status === 422 ? 422 : 409, { ok: false, error: String(error?.message ?? error).slice(0, 500) })
+      }
+      if (answered === false) return sendNode(res, 409, { ok: false, error: 'that question is no longer waiting' })
+      return sendNode(res, 200, { ok: true, sessionId: parsed.sessionId, callId: parsed.callId, answered: true })
+    }
+    let sessionId = parsed.sessionId
+    let agent = sessionId ? agents?.get?.(sessionId) : undefined
+    const existingChat = Boolean(agent && sessionId)
+    if (!agent && create) {
+      try {
+        const made = await create()
+        sessionId = made.sessionId
+        agent = made.agent
+      } catch (error) {
+        return sendNode(res, 500, { ok: false, error: `could not start the chat: ${String(error?.message ?? error).slice(0, 300)}` })
+      }
+    }
+    if (!agent) return sendNode(res, 409, { ok: false, error: 'that chat is not open; open it and the answer will go' })
+    if (existingChat && typeof onHome === 'function') { try { onHome(sessionId) } catch {} }
+    try {
+      agent.followup({ role: 'user', id: randomUUID(), content: [{ type: 'text', text: parsed.text }], source: { kind: 'user' } })
+    } catch (error) {
+      return sendNode(res, 500, { ok: false, error: String(error?.message ?? error).slice(0, 500) })
+    }
+    return sendNode(res, 200, { ok: true, sessionId })
+  }
+}
+
+/** One uploaded document, checked before anything is written: a name with no folder, base64 of at most 25 MB. */
+export function parseDocument(body) {
+  const bad = (msg, status = 400) => {
+    const e = new Error(msg)
+    e.status = status
+    throw e
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) bad('the body must be a JSON object')
+  const name = typeof body.name === 'string' ? body.name.trim() : ''
+  if (!name) bad('name is required')
+  if (name.length > 160) bad('the name is too long')
+  if (/[\\/]|[\u0000-\u001f]/.test(name) || name === '.' || name === '..') bad('the name may not hold a folder or control characters')
+  const base64 = typeof body.base64 === 'string' ? body.base64.trim() : ''
+  if (!base64) bad('base64 is required')
+  if (!/^[A-Za-z0-9+/=]+$/.test(base64)) bad('base64 is not base64')
+  const bytes = Math.floor((base64.length * 3) / 4) - (base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0)
+  if (bytes > DOCUMENT_MAX) bad(`the file is ${(bytes / 1048576).toFixed(1)} MB, over the 25 MB limit`, 413)
+  const what = typeof body.what === 'string' && body.what.trim() ? body.what.trim().slice(0, 300) : null
+  return { name, base64, bytes, what }
+}
+
+/** POST /haxjobs/document, a Node handler: the owner's document goes through hj document add, then its text is read. */
+export function makeDocument({ port, hj }) {
+  return async (req, res) => {
+    const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
+    if (why) return sendNode(res, 403, { ok: false, error: why })
+    if (req.method !== 'POST') return sendNode(res, 405, { ok: false, error: 'POST only' })
+    const max = DOCUMENT_MAX * 1.4 + 4096
+    const length = Number(req.headers?.['content-length'] ?? 0)
+    if (length > max) return sendNode(res, 413, { ok: false, error: 'the body is too large' })
+    let parsed
+    try {
+      parsed = parseDocument(JSON.parse(await readBody(req, max)))
+    } catch (error) {
+      return sendNode(res, error?.status === 413 ? 413 : 400, { ok: false, error: error instanceof SyntaxError ? 'the body must be JSON' : String(error?.message ?? error) })
+    }
+    if (!hj) return sendNode(res, 500, { ok: false, error: 'the app cannot run hj here' })
+    const dir = mkdtempSync(join(tmpdir(), 'haxjobs-doc-'))
+    const file = join(dir, parsed.name)
+    try {
+      writeFileSync(file, Buffer.from(parsed.base64, 'base64'))
+      const added = await hj(['document', 'add', file, '--json', ...(parsed.what ? ['--what', parsed.what] : [])])
+      let text = null
+      let text_error = null
+      try { text = await hj(['document', 'text', added.stored, '--json']) } catch (error) { text_error = String(error?.message ?? error).slice(0, 300) }
+      return sendNode(res, 200, { ok: true, document: added, text, ...(text_error ? { text_error } : {}) })
+    } catch (error) {
+      return sendNode(res, error?.status === 422 ? 422 : 500, { ok: false, error: String(error?.message ?? error).slice(0, 500) })
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  }
+}
+
+/** The route's resource: GET /haxjobs/read?q=<name>. */
+/**
+ * What Hax's browser is doing, for the thread's browser view. It reads the hax-activity log (the same record the owner
+ * reads) for the current session, so it shows the real calls, their duration and their errors. No screenshot, no second
+ * driver: the extension remains the only browser.
+ */
+const BROWSER_WORDS = {
+  new_page: 'Opened a page', navigate_page: 'Went to a page', list_pages: 'Listed the pages', select_page: 'Chose a page',
+  take_snapshot: 'Read the page', take_screenshot: 'Looked at the page', click: 'Clicked', fill: 'Filled a field',
+  fill_form: 'Filled the form', upload_file: 'Uploaded a file', type_text: 'Typed', press_key: 'Pressed a key',
+  wait_for: 'Waited for the page', evaluate_script: 'Read the page', compose: 'Typed a message',
+  handle_dialog: 'Dismissed a dialog', close_page: 'Closed a page', get_console_message: 'Read the console',
+  list_console_messages: 'Read the console', drag: 'Dragged', hover: 'Hovered', get_css_styles: 'Read the styles',
+}
+const BROWSER_HUMAN_HOSTS = /(^|\.)(linkedin\.com|indeed\.com|glassdoor\.co\.uk|totaljobs\.com)$/i
+const BROWSER_ERR = /(stopped by the owner|captcha|security check|refused|denied|not allowed|failed)/i
+
+export function browserStatusFrom(lines, { session = null, now = Date.now() } = {}) {
+  const rows = lines.map((line) => { try { return JSON.parse(line) } catch { return null } }).filter(Boolean)
+    .filter((row) => /^mcp__browser__/.test(row.tool ?? ''))
+  const sessions = [...new Set(rows.map((row) => row.session).filter(Boolean))]
+  const chosen = session && sessions.includes(session) ? session : sessions.at(-1)
+  const mine = rows.filter((row) => !chosen || row.session === chosen)
+  const actions = mine.slice(-12).map((row) => {
+    const tool = String(row.tool).replace(/^mcp__browser__/, '')
+    const result = String(row.result ?? '')
+    const input = (() => { try { return JSON.parse(row.input ?? '{}') } catch { return {} } })()
+    const url = String(input.url ?? (result.match(/https?:\/\/[^\s"']+/) ?? [])[0] ?? '')
+    return { at: row.ts, tool, label: BROWSER_WORDS[tool] ?? tool.replace(/_/g, ' '), url,
+      detail: String(input.url ?? '').replace(/^https?:\/\//, '').slice(0, 120), ok: row.ok !== false && !BROWSER_ERR.test(result), ms: row.ms ?? null, error: row.ok === false || BROWSER_ERR.test(result) ? result.slice(0, 200) : '' }
+  })
+  if (!actions.length) return { ok: true, active: false, actions: [], session: chosen ?? null }
+  const last = actions.at(-1)
+  const at = Date.parse(last.at) || 0
+  const host = (() => { try { return new URL(actions.map((a) => a.url).filter(Boolean).at(-1) ?? '').hostname.replace(/^www\./, '') } catch { return '' } })()
+  const human = BROWSER_HUMAN_HOSTS.test(host)
+  const stopped = /stopped by the owner/i.test(last.error)
+  const blocked = !last.ok
+  const fresh = now - at < 120000
+  const status = stopped ? 'stopped' : blocked ? 'blocked' : fresh ? 'working' : /compose|fill_form|upload/.test(last.tool) ? 'waiting' : 'idle'
+  const pages = (() => {
+    const list = [...mine].reverse().find((row) => /list_pages|new_page/.test(row.tool ?? ''))
+    return (String(list?.result ?? '').match(/\b\d+:\s+(?:https?|about):/g) ?? []).length
+  })()
+  return { ok: true, active: true, session: chosen, status, human, host, page: { url: actions.map((a) => a.url).filter(Boolean).at(-1) ?? '', host },
+    action: { label: last.label, detail: last.detail, tool: last.tool, at: last.at, ok: last.ok, ms: last.ms }, actions,
+    calls: mine.length, errors: mine.filter((row) => row.ok === false || BROWSER_ERR.test(String(row.result ?? ''))).length, pages }
+}
+
+export function makeBrowserStatus({ port, root }) {
+  return async (req, res) => {
+    const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
+    if (why) return sendNode(res, 403, { ok: false, error: why })
+    if (req.method !== 'GET') return sendNode(res, 405, { ok: false, error: 'GET only' })
+    try {
+      const session = new URL(req.url, 'http://127.0.0.1').searchParams.get('session')
+      const days = [new Date(), new Date(Date.now() - 86400000)]
+      let lines = []
+      for (const day of days) {
+        const file = join(root, 'logs', 'hax', `${day.toISOString().slice(0, 10)}.jsonl`)
+        try { lines = readFileSync(file, 'utf8').split('\n').filter(Boolean); if (lines.some((l) => /mcp__browser__/.test(l))) break } catch {}
+      }
+      const status = browserStatusFrom(lines, { session })
+      return sendNode(res, 200, status)
+    } catch (error) {
+      return sendNode(res, 200, { ok: false, error: String(error?.message ?? error).slice(0, 400) })
+    }
+  }
+}
+
+export function makeResource({ port, read, role, model, roles, documents, cv, bank, accounts, foryou = null, morning = null }) {
+  return async (request) => {
+    const why = guard(request, { port: typeof port === 'function' ? port() : port })
+    if (why) return json(403, { ok: false, error: why })
+    const params = new URL(request.url).searchParams
+    const q = params.get('q') ?? ''
+    if (q === 'documents') {
+      try {
+        return json(200, { ok: true, q, data: await documents() })
+      } catch (error) {
+        return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
+      }
+    }
+    if (q === 'cv') {
+      try {
+        return json(200, { ok: true, q, data: await cv(params.get('name') ?? '') })
+      } catch (error) {
+        return json(error?.status === 400 ? 400 : 500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
+      }
+    }
+    if (q === 'accounts') {
+      try {
+        return json(200, { ok: true, q, data: await accounts() })
+      } catch (error) {
+        return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
+      }
+    }
+    if (q === 'bank') {
+      try {
+        return json(200, { ok: true, q, data: await bank() })
+      } catch (error) {
+        return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
+      }
+    }
+    if (q === 'morning') {
+      const id = params.get('id') ?? ''
+      if (!validMorningId(id)) return json(400, { ok: false, q, error: 'id must be a morning day (YYYY-MM-DD)' })
+      if (!morning) return json(500, { ok: false, q, error: 'the morning read is not set up here' })
+      try {
+        return json(200, { ok: true, q, data: await morning(id) })
+      } catch (error) {
+        const status = error?.status === 400 || error?.status === 404 ? error.status : 500
+        return json(status, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
+      }
+    }
+    if (q === 'foryou' && foryou) {
+      try {
+        const data = await (typeof foryou === 'function' ? foryou() : foryou)
+        return json(200, { ok: true, q, data })
+      } catch (error) {
+        return json(error?.status === 400 ? 400 : 500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
+      }
+    }
+    // Plan 032 S4: Jobs tab reads and the watch inbox take their fixed query fields to the read.
+    if (q === 'jobs' || q === 'watch_inbox') {
+      const input = {}
+      if (q === 'jobs') {
+        const tab = params.get('tab')
+        if (tab !== null) input.tab = tab
+        if (!planRead(q, input)) return json(400, { ok: false, q, error: `tab must be one of ${JOB_TABS.join(', ')}` })
+      } else {
+        const day = params.get('day')
+        if (day !== null) input.day = day
+        if (!planRead(q, input)) return json(400, { ok: false, q, error: 'day must be a calendar day (YYYY-MM-DD)' })
+      }
+      try {
+        return json(200, { ok: true, q, data: await read(q, input) })
+      } catch (error) {
+        return json(error?.status === 400 ? 400 : 500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
+      }
+    }
+    if (q === 'roles') {
+      try {
+        return json(200, { ok: true, q, data: await roles() })
+      } catch (error) {
+        return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
+      }
+    }
+    if (q === 'role') {
+      try {
+        return json(200, { ok: true, q, data: await role(params.get('app') ?? '') })
+      } catch (error) {
+        return json(error?.status === 400 ? 400 : 500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
+      }
+    }
+    if (q === 'model') {
+      try {
+        return json(200, { ok: true, q, data: await model() })
+      } catch (error) {
+        return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
+      }
+    }
+    if (!planRead(q)) return json(400, { ok: false, error: `"${q}" is not a read; the reads are ${Object.keys(READS).join(', ')}, role, model` })
+    try {
+      return json(200, { ok: true, q, data: await read(q) })
+    } catch (error) {
+      return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
+    }
+  }
+}
+
+export function apply(ctx, config = {}) {
+  try {
+    const root = config.root
+    if (!root) throw new Error('haxjobs-data: config.root is required (the person folder)')
+    const code = config.code ?? root
+    // These services are not in `inject`: read them through ctx.get(), which Cordis allows without a declaration.
+    // Reading ctx.sessions directly throws "cannot get property ... without inject" at request time.
+    const sessions = () => serviceOf(ctx, 'sessions')
+    const projections = () => serviceOf(ctx, 'sessionProjections')
+    const userQuestions = () => serviceOf(ctx, 'userQuestions')
+    const sessionTitle = () => ctx.sessionTitle ?? ctx.get?.('sessionTitle')
+    const morningEvent = config.morningEvent === true
+    const keeper = createMorningKeeper({
+      root,
+      workspace: config.workspace ?? root,
+      title: config.title ?? 'Today',
+      enabled: morningEvent,
+      now: config.now,
+      access: config.morningAccess,
+      getSessions: sessions,
+      getAgents: () => ctx.agents,
+      getSessionTitle: sessionTitle,
+    })
+    const resource = makeResource({
+      port: () => ctx.webServer.port,
+      read: (q, input = {}) => runRead(q, { root, code, ...input }),
+      role: (id) => readRole(id, { root }),
+      model: () => readModel({ root }),
+      roles: () => readRoles({ root }),
+      documents: () => readDocuments({ root }),
+      cv: (name) => readCv({ root, name }),
+      bank: () => readBank({ root }),
+      accounts: () => readAccounts({ root }),
+      foryou: () => readForyou({
+        root, code,
+        sessions: sessions(),
+        projections: projections(),
+        sessionTitle: sessionTitle(),
+      }),
+      morning: async (id) => {
+        const out = await readMorning(id, { root, code })
+        keeper.schedule('morning-read')
+        return out
+      },
+    })
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: ROUTE, resource }))
+    // Plan 017i slice 3: the one write, and it is a message to Hax, not a campaign write.
+    const onHome = (sessionId) => { keeper.noteHome(sessionId); keeper.schedule('answer-chat') }
+    const create = makeCreator(ctx, config, { onHome })
+    const answer = makeAnswer({ port: () => ctx.webServer.port, agents: ctx.agents, create, userQuestions, projections, onHome })
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: ANSWER_ROUTE, handler: answer }))
+    // Plan 032 S3: the client's note naming the lead talk, the morning's home session.
+    const homeNote = makeHomeNote({ port: () => ctx.webServer.port, keeper })
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: HOME_ROUTE, handler: homeNote }))
+    // Gated off by default: DSH 0.3.0-rc.1 cannot reopen a session with the event (see haxjobs-on-dsh.md).
+    if (morningEvent) ctx.effect(() => attachMorningHost(ctx, keeper))
+    // Plan 021: the owner's own document, added from the first-session screen through the checked tool.
+    const document = makeDocument({ port: () => ctx.webServer.port, hj: (args) => runHj(args, { root, code }) })
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: DOCUMENT_ROUTE, handler: document }))
+    // Plan 017k: the operations, which live in hj.
+    const op = makeOp({ port: () => ctx.webServer.port, agents: ctx.agents, create, hj: (args, opts) => runHj(args, { root, code, ...opts }) })
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: OP_ROUTE, handler: op }))
+    // Plan 017i slice 7: the base CV's PDF, inline beside its markdown.
+    const cvRoute = makeCvRoute({ port: () => ctx.webServer.port, pdf: (name) => readCvPdf({ root, name }) })
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: CV_ROUTE, resource: cvRoute }))
+    // Plan 029: the app's browser pane reads the selected page and its picture; it never drives it.
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: BROWSER_ROUTE, handler: makeBrowserStatus({ port: () => ctx.webServer.port, root }) }))
+    ctx.logger?.info?.(`haxjobs-data: GET ${ROUTE}?q=${Object.keys(READS).join('|')} POST ${ANSWER_ROUTE} and POST ${OP_ROUTE} from ${root} (code ${code})`)
+  } catch (error) {
+    // Cordis marks a failed apply without printing why (dsh-client-plugin skill, rule 4).
+    console.error('haxjobs-data: apply failed', error)
+    throw error
+  }
+}
