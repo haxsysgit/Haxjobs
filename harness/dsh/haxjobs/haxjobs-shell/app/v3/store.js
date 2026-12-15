@@ -17,6 +17,9 @@ export const v3 = {
   data: Object.fromEntries(KEYS.map((k) => [k, null])),
   errors: {},
   theme: 'dark',
+  rawTrail: false,
+  deskTarget: null,
+  stoppedRuns: [],
   person: { id: 'person', fullName: 'You', first: 'You' },
   setSchemeBridge: null,
   navBridge: null,
@@ -31,6 +34,13 @@ export function useV3() { useSyncExternalStore(subscribeV3, () => v3.tick); retu
 export const getV3 = () => v3
 
 const storageKey = (id) => `haxjobs.theme.${id || 'person'}`
+const rawKey = (id) => `haxjobs.raw.${id || 'person'}`
+function readStoredRaw(id) {
+  try { return globalThis.localStorage?.getItem(rawKey(id)) === 'on' } catch { return false }
+}
+function storeRaw(id, on) {
+  try { globalThis.localStorage?.setItem(rawKey(id), on ? 'on' : 'off') } catch { /* storage may be off */ }
+}
 function readStoredTheme(id) {
   try {
     const value = globalThis.localStorage?.getItem(storageKey(id))
@@ -53,6 +63,28 @@ export function bindScheme(setter) {
   emit()
 }
 
+/** Plan 033 S3: the raw event trail is a power switch, off by default, stored per person. */
+export function setRawTrail(on) {
+  v3.rawTrail = on === true
+  storeRaw(v3.themePerson, v3.rawTrail)
+  emit()
+}
+
+/** Plan 033 S3: which session Under the desk opens; null is the overview. */
+export function setDeskTarget(id) {
+  v3.deskTarget = typeof id === 'string' && id ? id : null
+  emit()
+}
+
+/** Plan 033 S3: a run this app just stopped, so its row reads Stopped until it resumes or DSH says otherwise. */
+export function markRunStopped(id, stopped) {
+  const set = new Set(v3.stoppedRuns)
+  if (stopped === false) set.delete(id)
+  else set.add(id)
+  v3.stoppedRuns = [...set]
+  emit()
+}
+
 export function setV3Theme(theme) {
   if (theme !== 'light' && theme !== 'dark') return
   v3.theme = theme
@@ -72,6 +104,7 @@ function setPerson(data) {
     v3.themePerson = id
     const theme = readStoredTheme(id)
     v3.theme = theme
+    v3.rawTrail = readStoredRaw(id)
     try { v3.setSchemeBridge?.(theme) } catch { /* ignore */ }
   }
 }

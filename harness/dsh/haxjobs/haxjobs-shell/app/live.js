@@ -82,6 +82,15 @@ export async function loadMorning(id) {
   return read('morning', `&id=${encodeURIComponent(id)}`)
 }
 
+/** Plan 033 S3: read the noted lead talk, so a page load opens the lead rather than the newest run. */
+export async function loadHome() {
+  try {
+    const r = await globalThis.fetch('/haxjobs/home', { headers: { accept: 'application/json' } })
+    const out = await json(r)
+    return typeof out?.homeId === 'string' && out.homeId ? out.homeId : null
+  } catch { return null }
+}
+
 /** Plan 032 S3: note the lead talk (the home session) for the host's morning append; never a session event. */
 export async function noteHome(sessionId) {
   if (typeof sessionId !== 'string' || !sessionId.trim()) return null

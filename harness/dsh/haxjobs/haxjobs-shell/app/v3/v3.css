@@ -1554,3 +1554,23 @@
   .hj3 .dock { bottom: 58px; }
   .hj3.v3-root .scroll { padding-bottom: 136px; }
 }
+
+.hj3 .v3-desk { max-width: 900px; margin: 0 auto; }
+.hj3 .v3-desk .inspect-body.levels { display: block; overflow: visible; }
+.hj3 .v3-desk .ins-overview { max-width: none; padding: 2px 0 20px; }
+.hj3 .v3-desk .ins-head { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 8px 0 10px; }
+.hj3 .ins-toprow { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.hj3 .ins-toprow .ins-head-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.hj3 .v3-desk .ins-tabs { padding: 0; }
+.hj3 .v3-desk .ins-scroll { padding: 14px 0 26px; }
+.hj3 .v3-desk .ins-block { padding: 10px 0; border-top: 1px solid var(--rule); }
+.hj3 .v3-desk .ins-block:first-child { border-top: 0; }
+.hj3 .v3-desk .ins-level-detail { background: none; }
+.hj3 .team-empty, .hj3 .ov-empty { display: flex; align-items: flex-start; gap: 7px; font-size: 12px; color: var(--ink-3); margin: 10px 2px 0; line-height: 1.5; }
+.hj3 .v3-file { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink-2); padding: 4px 0; font-family: var(--font-mono); overflow-wrap: anywhere; }
+.hj3 .ov-row { display: flex; align-items: center; gap: 9px; width: 100%; border: 0; background: transparent; text-align: left; padding: 9px 12px; color: var(--ink); }
+.hj3 .ov-row:hover { background: var(--wash); }
+.hj3 .ov-row .ov-main { flex: 1; min-width: 0; }
+.hj3 .v3-desk .ov-list { border-top: 0; }
+.hj3 .v3-desk .ov-list .ov-run:first-child { border-top: 0; }
+.hj3 .team-note { display: flex; align-items: flex-start; gap: 7px; font-size: 11.5px; color: var(--ink-3); margin-top: 14px; line-height: 1.5; }

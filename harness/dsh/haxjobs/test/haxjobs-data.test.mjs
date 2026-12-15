@@ -1307,7 +1307,20 @@ test('032 S3: POST /haxjobs/home notes the lead talk and is guarded like the oth
   const bad = await call({ sessionId: 'not a session!' })
   assert.equal(bad.status, 400)
   assert.match(bad.body.error, /sessionId/)
-  assert.equal((await call(null, 'GET')).status, 405)
+  // Plan 033 S3: GET reads the noted home back; a note with no home reads null.
+  const read = await call(null, 'GET')
+  assert.equal(read.status, 200)
+  assert.deepEqual(read.body, { ok: true, homeId: null })
+  const notedKeeper = { noteHome: () => true, homeId: 'haxjobs-lead-1' }
+  const withHome = await new Promise(async (resolve) => {
+    const h = makeHomeNote({ port: 3199, keeper: notedKeeper })
+    const req = Readable.from([])
+    req.method = 'GET'
+    req.headers = { host: '127.0.0.1:3199', 'sec-fetch-site': 'same-origin' }
+    const res = { statusCode: 0, headers: {}, setHeader(k, v) { this.headers[k] = v }, end(text) { resolve({ status: this.statusCode, body: JSON.parse(text) }) } }
+    await h(req, res)
+  })
+  assert.deepEqual(withHome.body, { ok: true, homeId: 'haxjobs-lead-1' })
   assert.equal((await call({ sessionId: 'x' }, 'POST', { origin: 'http://evil.test' })).status, 403)
 })
 

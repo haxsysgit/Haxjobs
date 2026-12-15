@@ -854,11 +854,15 @@ export function attachMorningHost(ctx, keeper, { retryMs = MORNING_RETRY_MS, set
   }
 }
 
-/** POST /haxjobs/home, a Node handler: the client notes which session is its lead talk (Hax's home). */
+/**
+ * /haxjobs/home, a Node handler: POST notes which session is the lead talk (Hax's home); GET reads it back, so a page
+ * load can open the lead talk rather than whichever run is newest. Guarded like the other routes.
+ */
 export function makeHomeNote({ port, keeper }) {
   return async (req, res) => {
     const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
     if (why) return sendNode(res, 403, { ok: false, error: why })
+    if (req.method === 'GET') return sendNode(res, 200, { ok: true, homeId: typeof keeper?.homeId === 'string' ? keeper.homeId : null })
     if (req.method !== 'POST') return sendNode(res, 405, { ok: false, error: 'POST only' })
     const length = Number(req.headers?.['content-length'] ?? 0)
     if (length > 4096) return sendNode(res, 413, { ok: false, error: 'the body is too large' })

@@ -1,0 +1,309 @@
+// Plan 033 S3: Under the desk, two levels. Level 1 is the work: Hax first, then every run by day (time, agent, title,
+// summary, state) with the runs newest first. Level 2 is one session: back to all work, Stop or Resume, In words or the
+// Raw trail behind the power switch, what it was for, what it may do, what it did, messages, helpers, files, the job and
+// Under the hood. Sessions, statuses and events come from DSH; nothing here invents an agent or a run.
+import React, { useEffect, useMemo, useState } from 'react'
+import { V3Frame } from './Frame.jsx'
+import { Icon, Mark } from './icons.jsx'
+import { useV3, goPlace, setDeskTarget, setRawTrail, markRunStopped } from './store.js'
+import { homeSession } from '../store.js'
+import { showUndo } from './undo.js'
+import { sessionRows, leadSessionId, teamRoster, runsByDay, eventsOf, detailOf, iconForTrack } from './team.js'
+
+const STATE_DOT = { running: 'is-running', waiting: 'is-waiting', done: 'is-done', stopped: 'is-stopped' }
+
+function runGlyph(row) {
+  if (!row || row.worker?.kind === 'hax') return <Mark size={16} />
+  if (row.worker?.kind === 'track') return <Icon name={iconForTrack(row.worker.trackId, row.trackName)} size={15} />
+  return <Mark size={16} />
+}
+
+export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspace, openSession, readRunEvents, runStop, runResume }) {
+  const state = useV3()
+  const list = typeof useSessions === 'function' ? useSessions((s) => s) : null
+  const workspaces = typeof useWorkspaces === 'function' ? useWorkspaces((s) => s) : null
+  const statuses = typeof useSessionStatus === 'function' ? useSessionStatus((s) => s) : null
+  const stoppedIds = useMemo(() => new Set(state.stoppedRuns ?? []), [state.stoppedRuns])
+  const rows = useMemo(() => sessionRows({ list, workspaces, statuses, workspace, stoppedIds, tracks: state.data.tracks ?? [] }),
+    [list, workspaces, statuses, workspace, stoppedIds, state.data.tracks])
+  const leadId = useMemo(() => leadSessionId(rows, homeSession.chosen()), [rows])
+  const roster = useMemo(() => teamRoster({ rows, tracks: state.data.tracks ?? [], leadId }), [rows, state.data.tracks, leadId])
+  const days = useMemo(() => runsByDay({ rows, leadId }), [rows, leadId])
+  const target = state.deskTarget
+  const selected = target ? rows.find((r) => r.id === target) ?? null : null
+  const [events, setEvents] = useState({ id: null, list: [], loading: false, error: null })
+  const [tab, setTab] = useState('words')
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState(null)
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  useEffect(() => { setTab('words'); setNote(null) }, [target])
+
+  // Read the session's event window for the raw trail and the helpers/messages. Re-read when the session changes or
+  // after Stop/Resume, so the trail follows the run.
+  useEffect(() => {
+    if (!target || typeof readRunEvents !== 'function') { setEvents({ id: null, list: [], loading: false, error: null }); return undefined }
+    let live = true
+    setEvents((prev) => ({ ...prev, id: target, loading: true, error: null }))
+    Promise.resolve(readRunEvents(target)).then((snap) => {
+      if (!live) return
+      setEvents({ id: target, list: eventsOf(snap), loading: false, error: null })
+    }).catch((error) => {
+      if (!live) return
+      setEvents({ id: target, list: [], loading: false, error: String(error?.message ?? error) })
+    })
+    return () => { live = false }
+  }, [target, refreshKey, selected?.state, selected?.updatedAt])
+
+  const detail = useMemo(() => detailOf({ row: selected, events: events.id === target ? events.list : [], trackName: selected?.trackName ?? null, rawTrail: state.rawTrail === true, isLead: selected?.id === leadId }), [selected, events, target, state.rawTrail, leadId])
+
+  // Opening a run stays on Under the desk: only DSH's session list and status feed the detail; the main chat stays put.
+  const openRun = (id) => { setDeskTarget(id) }
+  const allWork = () => { setDeskTarget(null) }
+  const openJob = () => { if (detail?.job) { setDeskTarget(null); goPlace('haxjobs-jobs') } }
+
+  const stop = async () => {
+    if (busy || !selected || typeof runStop !== 'function') return
+    setBusy(true); setNote(null)
+    try {
+      await runStop(selected.id)
+      markRunStopped(selected.id, true)
+      let undone = false
+      showUndo({
+        text: 'Run stopped.',
+        undo: async () => {
+          undone = true
+          await runResume?.(selected.id)
+          markRunStopped(selected.id, false)
+          setRefreshKey((k) => k + 1)
+        },
+      })
+      setRefreshKey((k) => k + 1)
+      // The Undo window is the only undo: nothing else changes the run back. If Undo runs, the run is resumed above.
+      void undone
+    } catch (error) {
+      console.warn('haxjobs: could not stop this run', error)
+      setNote('Could not stop this run. Try again.')
+    } finally { setBusy(false) }
+  }
+  const resume = async () => {
+    if (busy || !selected || typeof runResume !== 'function') return
+    setBusy(true); setNote(null)
+    try {
+      await runResume(selected.id)
+      markRunStopped(selected.id, false)
+      setRefreshKey((k) => k + 1)
+    } catch (error) {
+      console.warn('haxjobs: could not resume this run', error)
+      setNote('Could not resume this run. Try again.')
+    } finally { setBusy(false) }
+  }
+
+  const stepMark = (status, runState) => {
+    if (status === 'done') return <span className="mk pass"><Icon name="check" size={11} /></span>
+    if (status === 'running') {
+      if (runState === 'stopped') return <span className="mk wait"><Icon name="minus" size={11} /></span>
+      return <span className="mk running"><span className="jwork spin" aria-hidden="true" /></span>
+    }
+    return <span className="mk todo"><Icon name="minus" size={11} /></span>
+  }
+
+  const headFor = (detail) => (
+    <>
+      <div className="ins-toprow">
+        <button type="button" className="link ins-back" onClick={allWork}><Icon name="back" size={13} /> All work</button>
+        <div className="ins-head-actions">
+          {detail.canStop ? <button type="button" className="btn ghost small" disabled={busy} onClick={stop}><Icon name="stop" size={12} /> {busy ? 'Stopping…' : 'Stop'}</button> : null}
+          {detail.canResume ? <button type="button" className="btn ghost small" disabled={busy} onClick={resume}><Icon name="play" size={12} /> {busy ? 'Resuming…' : 'Resume'}</button> : null}
+          <span className={`state-pill is-${detail.state}`}><span className={`sdot ${STATE_DOT[detail.state] ?? 'is-stopped'}`} aria-hidden="true" />{detail.stateText}</span>
+        </div>
+      </div>
+      {note ? <p className="need-say urgent-text" role="alert">{note}</p> : null}
+      <div className="ins-who">
+        <span className="ins-mark" aria-hidden="true">{detail.worker.kind === 'hax' ? <Mark size={18} /> : <Icon name={iconForTrack(detail.worker.trackId, selected?.trackName)} size={17} />}</span>
+        <div><h3>{detail.title}</h3><p>{detail.kindLine}</p></div>
+      </div>
+    </>
+  )
+
+  const wordsPane = () => (
+    <>
+      {detail.canResume ? (
+        <div className="ins-block ins-stopped">
+          <p><Icon name="stop" size={14} /><span>You stopped this at {selected?.time || 'this turn'}. What it already did stays done. Resume sends it on from the next step.</span></p>
+          <button type="button" className="btn ghost small" disabled={busy} onClick={resume}><Icon name="play" size={12} /> Resume</button>
+        </div>
+      ) : null}
+      <div className="ins-block"><h4>What this is for</h4><p className="ins-intent">{detail.whatFor}</p></div>
+      <div className="ins-block"><h4>What it may do</h4><p className="ins-boundary">{detail.whatMay}</p></div>
+      <div className="ins-block">
+        <h4>What it did</h4>
+        {detail.steps.length ? (
+          <ol className="steps">
+            {detail.steps.map((s, i) => (
+              <li className={`step ${s.status}`} key={i}>
+                {stepMark(s.status, detail.state)}
+                <span className="step-main">
+                  <b>{s.text}</b>
+                  {s.actions.map((a, j) => <span key={j} className={a.failed ? 'urgent-text' : undefined}>{a.failed ? `Failed: ${a.say}` : a.say}</span>)}
+                  {s.more ? <span>+{s.more} more earlier</span> : null}
+                </span>
+              </li>
+            ))}
+          </ol>
+        ) : <p className="ins-subnote">{events.loading ? 'Reading what this session did…' : 'No steps recorded in this session’s log yet.'}</p>}
+      </div>
+      {detail.messages.length ? (
+        <div className="ins-block">
+          <h4>Messages between them</h4>
+          <div className="ins-notes">
+            {detail.messages.map((m, i) => (
+              <div className="ins-note" key={i}>
+                <span className="msg-route"><b>{m.from}</b><Icon name="arrow" size={11} /><b>{m.to}</b></span>
+                <p>{m.text}</p><time>{m.time}</time>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      {detail.team.length ? (
+        <div className="ins-block">
+          <h4>Team inside this session</h4>
+          <div className="team-list">
+            {detail.team.map((t, i) => <div className="team-row" key={i}><span className="team-glyph" aria-hidden="true" /><div><b>{t.name}</b><span>{t.what}</span></div></div>)}
+          </div>
+        </div>
+      ) : null}
+      {detail.files.length ? (
+        <div className="ins-block">
+          <h4>Files written</h4>
+          <div className="ins-files">{detail.files.map((f) => <div className="v3-file" key={f}><Icon name="file" size={13} /><span>{f}</span></div>)}</div>
+        </div>
+      ) : null}
+      {detail.job ? <div className="ins-joblink"><button type="button" className="btn ghost small" onClick={openJob}>Open the job <Icon name="arrow" size={12} /></button></div> : null}
+      <details className="ins-more">
+        <summary>Under the hood <Icon name="chev" size={14} /></summary>
+        <div className="ins-more-body">
+          <dl className="facts">
+            <div><dt>Session</dt><dd><code>{detail.underHood.sessionId}</code></dd></div>
+            <div><dt>Agent</dt><dd>{detail.underHood.agent}</dd></div>
+            <div><dt>Preset</dt><dd><code>{detail.underHood.preset}</code></dd></div>
+            <div><dt>Started</dt><dd>{detail.underHood.started || 'Not recorded'}</dd></div>
+            <div><dt>Steps</dt><dd>{detail.underHood.steps} steps · {detail.underHood.actions} actions</dd></div>
+            {detail.underHood.tokens !== null && detail.underHood.tokens !== undefined ? <div><dt>Tokens</dt><dd>{detail.underHood.tokens}</dd></div> : null}
+            <div><dt>Updated</dt><dd>{detail.underHood.updated || 'Not recorded'}</dd></div>
+          </dl>
+          {state.rawTrail ? (
+            <p className="ins-subnote"><Icon name="eye" size={13} /> Raw event trail is on. <button type="button" className="link" onClick={() => setRawTrail(false)}>Turn it off</button> in Settings.</p>
+          ) : (
+            <p className="ins-subnote"><Icon name="eye" size={13} /> Raw event trail is off. Turn it on in <button type="button" className="link" onClick={() => goPlace('haxjobs-you')}>You → Settings</button> or open the Raw trail tab.</p>
+          )}
+        </div>
+      </details>
+    </>
+  )
+
+  const rawPane = () => {
+    if (!state.rawTrail) {
+      return (
+        <div className="rawgate">
+          <span className="rawgate-ic" aria-hidden="true"><Icon name="lock" size={16} /></span>
+          <h3>Raw event trail is off</h3>
+          <p>It is a power view: the same facts as the words here, before HaxJobs shaped them. Turn it on and every session will show its raw trail.</p>
+          <button type="button" className="btn primary" onClick={() => setRawTrail(true)}>Turn on raw trail</button>
+          <span className="rawgate-note">You can turn it off again in You → Settings.</span>
+        </div>
+      )
+    }
+    return (
+      <>
+        <div className="ins-rawhead">
+          <span><Icon name="eye" size={13} /> The raw event trail for this session, before HaxJobs shaped it.</span>
+          <span className="rawtag">{detail.underHood.sessionId} · {detail.underHood.preset}</span>
+        </div>
+        {events.loading ? <p className="ins-subnote">Reading the raw trail…</p> : null}
+        {events.error ? <p className="ins-subnote urgent-text" role="alert">{events.error}</p> : null}
+        {detail.raw.truncated ? <p className="ins-subnote">Showing the last {detail.raw.shownCount} of {detail.raw.lineCount} events; the rest stays in the session’s own log.</p> : null}
+        {!events.loading && !events.error ? (
+          detail.raw.text
+            ? <pre className="rawtrail" tabIndex={0}>{detail.raw.text}</pre>
+            : <p className="ins-subnote">No events recorded in this session yet.</p>
+        ) : null}
+      </>
+    )
+  }
+
+  const overview = () => {
+    const leadRow = roster.hax
+    const running = rows.filter((r) => r.id !== leadId && r.state === 'running').length
+    const waiting = rows.filter((r) => r.id !== leadId && r.state === 'waiting').length
+    return (
+      <div className="ins-overview">
+        <div className="ov-head"><h3>Your lead</h3><span>Today</span></div>
+        <div className="ov-list">
+          <button type="button" className="ov-row" onClick={() => { if (leadRow.sessionId) openRun(leadRow.sessionId); else { goPlace('haxjobs-search') } }}>
+            <span className="ins-row-ic" aria-hidden="true"><Mark size={16} /></span>
+            <span className="ov-main"><b>Hax</b><span>{leadRow.doing}</span></span>
+            <span className="ov-state"><span className={`sdot is-${leadRow.state === 'working' ? 'working' : leadRow.state === 'waiting' ? 'waiting' : 'listening'}`} aria-hidden="true" />{leadRow.stateText}</span>
+            <span className="ov-chev"><Icon name="chevR" size={14} /></span>
+          </button>
+        </div>
+        {days.map((group) => {
+          if (!group.rows.length && group.key !== 'today') return null
+          const count = group.rows.length
+          return (
+            <React.Fragment key={group.key}>
+              <div className="ov-head">
+                <h3>{group.label}</h3>
+                <span>{count} session{count === 1 ? '' : 's'}{group.key === 'today' && running ? ` · ${running} running now` : ''}{group.key === 'today' && waiting ? ` · ${waiting} waiting on you` : ''}</span>
+              </div>
+              <div className="ov-list">
+                {count ? group.rows.map((r) => (
+                  <button type="button" className="ov-run" key={r.id} onClick={() => openRun(r.id)} aria-label={`${r.title}: ${r.agentName} · ${r.summary} (${r.stateText})`}>
+                    <time className="ov-time">{r.state === 'running' ? 'now' : r.time}</time>
+                    <span className="ins-row-ic" aria-hidden="true">{runGlyph(r)}</span>
+                    <span className="ov-main"><b>{r.title}</b><span>{r.agentName} · {r.summary}</span></span>
+                    <span className="ov-state"><span className={`sdot ${STATE_DOT[r.state] ?? 'is-stopped'}`} aria-hidden="true" />{r.stateText}</span>
+                    <span className="ov-chev"><Icon name="chevR" size={14} /></span>
+                  </button>
+                )) : <p className="ov-empty">No runs yet. Hax’s work shows here as it runs.</p>}
+              </div>
+            </React.Fragment>
+          )
+        })}
+        <p className="ov-note"><Icon name="eye" size={13} /> Track agents are on <button type="button" className="link" onClick={() => { setDeskTarget(null); goPlace('haxjobs-team') }}>Track team</button>. Pick Hax or a run to look closer; everything technical is under Under the hood.</p>
+      </div>
+    )
+  }
+
+  return (
+    <V3Frame title="Under the desk" sub="The work behind your search" place="desk" pageClass="desk-page">
+      <div className="v3-desk levels">
+        <div className="inspect-body levels">
+          {target ? (
+            selected ? (
+              <section className="inspect-detail ins-level-detail" aria-label="Selected session">
+                <div className="ins-head">{headFor(detail)}</div>
+                <div className="ins-tabs" role="tablist" aria-label="View">
+                  <button type="button" role="tab" aria-selected={tab === 'words'} className={tab === 'words' ? 'on' : ''} onClick={() => setTab('words')}>In words</button>
+                  <button type="button" role="tab" aria-selected={tab === 'raw'} className={tab === 'raw' ? 'on' : ''} onClick={() => setTab('raw')}>Raw trail {state.rawTrail ? '' : <Icon name="lock" size={11} />}</button>
+                </div>
+                <div className="ins-scroll">{tab === 'raw' ? rawPane() : wordsPane()}</div>
+              </section>
+            ) : (
+              <section className="inspect-detail ins-level-detail" aria-label="Selected session">
+                <div className="ins-head">
+                  <div className="ins-toprow"><button type="button" className="link ins-back" onClick={allWork}><Icon name="back" size={13} /> All work</button></div>
+                  <div className="ins-who"><div><h3>That session is not here any more</h3><p>It may have been a blank session that DSH dropped, or one outside this folder.</p></div></div>
+                </div>
+                <div className="ins-scroll"><p className="ins-subnote">Go back to all work to see the sessions DSH holds now.</p></div>
+              </section>
+            )
+          ) : overview()}
+        </div>
+      </div>
+    </V3Frame>
+  )
+}
+
+export default DeskPage

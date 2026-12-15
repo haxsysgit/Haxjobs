@@ -6,7 +6,8 @@ import { MorningNode } from './Morning.jsx'
 import { RunHeader, ToolRowView, Receipt } from './Run.jsx'
 import { V3Rail, V3BrandMark, V3BrandName, V3Foot } from './v3/Rail.jsx'
 import { YouPage } from './v3/You.jsx'
-import { TeamPage, DeskPage } from './v3/Places.jsx'
+import { TeamPage } from './v3/Team.jsx'
+import { DeskPage } from './v3/Desk.jsx'
 import { bindScheme, bindNav } from './v3/store.js'
 import { COLUMN, PLACES, placeById, ownerOf, forYouCount, runningCount, columnSectionOf, placeSubnav } from './places.js'
 import { atWorkGroups, atWorkRows, shownWorkRows, workStatus, workLabel, workTaskOf, createLeadTalk, AT_WORK_LIMIT, AT_WORK_GROUPS } from './atwork.js'
@@ -143,6 +144,29 @@ export function apply(ctx, config = {}) {
     if (!sessionsService || typeof sessionsService.using !== 'function') throw new Error('the session service is not ready')
     await sessionsService.using(sessionId, { source: 'haxjobsApp' }, (ref) => ref.binding.session.cancel())
   }
+  // Plan 033 S3: run_stop and run_resume for Under the desk. Stop cancels the current turn; Undo (or Resume) sends the
+  // session on from the next step with one short message, as a person would in its chat. Neither writes search data.
+  const runStop = async (sessionId) => {
+    if (!sessionsService || typeof sessionsService.using !== 'function') throw new Error('the session service is not ready')
+    const out = await sessionsService.using(sessionId, { source: 'haxjobsApp' }, (ref) => ref.binding.session.cancel())
+    if (out && typeof out === 'object' && out.ok === false) throw new Error(out.error?.message || 'the run did not stop')
+    return out
+  }
+  const runResume = async (sessionId) => {
+    if (!sessionsService || typeof sessionsService.using !== 'function') throw new Error('the session service is not ready')
+    const out = await sessionsService.using(sessionId, { source: 'haxjobsApp' }, (ref) => ref.binding.session.prompt([{ type: 'text', text: 'Continue from where you stopped.' }], 'queue'))
+    if (out && typeof out === 'object' && out.ok === false) throw new Error(out.error?.message || 'the run did not resume')
+    return out
+  }
+  // The raw event trail and the tool rows behind Under the desk: read the session's event window through a short
+  // retained conversation reference; nothing is kept open after the read.
+  const readRunEvents = async (sessionId) => {
+    if (!sessionsService || typeof sessionsService.using !== 'function') throw new Error('the session service is not ready')
+    return sessionsService.using(sessionId, { source: 'haxjobsApp', facets: { conversation: true } }, async (ref) => {
+      try { await ref.ready } catch { /* the snapshot still tells what opened */ }
+      return ref.binding?.eventSource?.getSnapshot?.() ?? null
+    })
+  }
 
   // Plan 032 S1: Your search holds Hax's conversation, so its panel retains a Session and gives the session-scoped seat
   // below it. Every other place is a panel of its own over the shared reads.
@@ -164,7 +188,7 @@ export function apply(ctx, config = {}) {
     if (place.id !== 'you' && place.id !== 'team' && place.id !== 'desk') Panel.displayName = `Place(${place.id})`
     ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
       name: 'main', key: place.key, locale: NS,
-      inject: () => ({ select, setScheme }),
+      inject: () => ({ select, setScheme, workspace, openSession, startSession, runStop, runResume, readRunEvents }),
     }, Panel)))
   }
 

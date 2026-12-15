@@ -3,6 +3,7 @@ import { appWorkspace, chatRows, mainViewSession } from './sessions.js'
 import { PlaceFrame } from './Place.jsx'
 import { placeById } from './places.js'
 import { homeSession, placePaths } from './store.js'
+import { loadHome, noteHome } from './live.js'
 
 /**
  * Your search's panel: one Session retained, its own SessionProvider, and the app's session-scoped seat inside it.
@@ -17,6 +18,7 @@ export function AppRoot({ useSessions, useWorkspaces, useSessionStatus, useTheme
   const ws = appWorkspace(workspaces?.items, workspace)
   const [current, setCurrent] = useState(null)
   const [ref, setRef] = useState(null)
+  const [homeReady, setHomeReady] = useState(false)
   const creating = useRef(false)
   const ready = Boolean(ws?.workspaceId)
   const main = useMemo(() => mainViewSession(list, ws), [list, ws])
@@ -37,20 +39,38 @@ export function AppRoot({ useSessions, useWorkspaces, useSessionStatus, useTheme
   const reveals = useSyncExternalStore(homeSession.subscribe, homeSession.get)
   const told = useRef(null)
   const alive = (id) => Boolean(id && list?.byId?.[id] && !(workspaces?.archivedSessionIds ?? []).includes(id))
+  // Plan 033 S3: the lead talk is the session noted as home, not whichever run was newest. Read it first, then choose.
   useEffect(() => {
-    if (!ready) return
+    let live = true
+    Promise.resolve(loadHome()).then((id) => {
+      if (!live) return
+      if (id) homeSession.choose(id)
+      setHomeReady(true)
+    }).catch(() => { if (live) setHomeReady(true) })
+    return () => { live = false }
+  }, [])
+  useEffect(() => {
+    if (!ready || !homeReady) return
     const next = homeSession.follow(main)
     if (next) { told.current = next; if (current !== next) setCurrent(next); return }
     if (alive(current)) return
     const kept = homeSession.chosen()
     if (!current && alive(kept)) { setCurrent(kept); return }
+    // Before any lead talk is noted, DSH's main view is a better guess than the newest session: a background run
+    // created by an op can be newest, and it must not take Today away from the person's lead talk.
+    if (!current && main && alive(main)) { setCurrent(main); return }
     if (rows.length) { setCurrent(rows[0].id); return }
     if (current || creating.current || list?.phase !== 'ready') return
     if (blank) { setCurrent(blank); return }
     creating.current = true
     Promise.resolve(create?.(ws.workspaceId)).then((id) => { if (id) setCurrent(id) }).catch((e) => console.warn('haxjobs: could not start a chat', e)).finally(() => { creating.current = false })
-  }, [current, ready, rows, ws, create, list, workspaces, main, reveals])
+  }, [current, ready, homeReady, rows, ws, create, list, workspaces, main, reveals])
   useEffect(() => { if (current) homeSession.choose(current) }, [current])
+  // The session shown in Today is the lead talk: note it as home so the morning keeper and Under the desk know it.
+  useEffect(() => {
+    if (!current) return
+    Promise.resolve(noteHome(current)).catch((error) => console.warn('haxjobs: could not note the lead talk', error))
+  }, [current])
 
   useEffect(() => {
     if (!ready || !current || told.current === current || !list?.byId?.[current]) return

@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { V3Frame } from './Frame.jsx'
 import { Icon } from './icons.jsx'
-import { useV3, loadV3, setV3Theme } from './store.js'
+import { useV3, loadV3, setV3Theme, setRawTrail } from './store.js'
 import { read } from '../live.js'
 
 const STATUS_LABEL = { user_reported: 'You told Hax', document_reported: 'From a document', derived: 'Hax worked it out', unresolved: 'Unresolved', unknown: 'Unknown' }
@@ -493,11 +493,17 @@ function YouPermissions() {
 }
 
 function YouSettings({ theme }) {
+  const state = useV3()
+  const raw = state.rawTrail === true
   return (
-    <section className="plan-sec first" aria-label="Look and motion">
+    <section className="plan-sec first" aria-label="Look, motion and the raw trail">
       <div className="toggle-row">
         <div className="perm-main"><b>Dark theme</b><span>On by default. Turn it off for a light page.</span></div>
         <button className={`switch${theme === 'dark' ? ' on' : ''}`} type="button" role="switch" aria-checked={theme === 'dark'} onClick={() => setV3Theme(theme === 'dark' ? 'light' : 'dark')} aria-label="Dark theme"><i /></button>
+      </div>
+      <div className="toggle-row">
+        <div className="perm-main"><b>Raw event trail</b><span>Off by default. Shows each session's own log, before HaxJobs shaped it, under Under the desk. It is a power view for you only.</span></div>
+        <button className={`switch${raw ? ' on' : ''}`} type="button" role="switch" aria-checked={raw} onClick={() => setRawTrail(!raw)} aria-label="Raw event trail"><i /></button>
       </div>
       <p className="team-note"><Icon name="eye" size={14} /> HaxJobs v3, Plan 033. Your applicant model, person rules and answer bank come from your own folder; personal values are summarised before they reach this page.</p>
     </section>

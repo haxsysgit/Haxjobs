@@ -1,0 +1,88 @@
+// Plan 033 S3: Track team, the roster only. Hax first (your lead and representative), then one row per active track
+// agent, with the live state from DSH's session status and the task projection. A track proposed for a yes appears as a
+// dashed row that opens For you; it starts no agent. The work itself is Under the desk.
+import React, { useMemo } from 'react'
+import { V3Frame } from './Frame.jsx'
+import { Icon, Mark } from './icons.jsx'
+import { useV3, goPlace, setDeskTarget } from './store.js'
+import { homeSession } from '../store.js'
+import { sessionRows, leadSessionId, teamRoster } from './team.js'
+
+const openForYou = () => { try { globalThis.dispatchEvent?.(new CustomEvent('haxjobs:open-foryou')) } catch { /* ignore */ } }
+
+export function TeamPage({ useSessions, useWorkspaces, useSessionStatus, workspace, openSession }) {
+  const state = useV3()
+  const list = typeof useSessions === 'function' ? useSessions((s) => s) : null
+  const workspaces = typeof useWorkspaces === 'function' ? useWorkspaces((s) => s) : null
+  const statuses = typeof useSessionStatus === 'function' ? useSessionStatus((s) => s) : null
+  const stoppedIds = useMemo(() => new Set(state.stoppedRuns ?? []), [state.stoppedRuns])
+  const rows = useMemo(() => sessionRows({ list, workspaces, statuses, workspace, stoppedIds, tracks: state.data.tracks ?? [] }),
+    [list, workspaces, statuses, workspace, stoppedIds, state.data.tracks])
+  const leadId = useMemo(() => leadSessionId(rows, homeSession.chosen()), [rows])
+  const roster = useMemo(() => teamRoster({ rows, tracks: state.data.tracks ?? [], leadId }), [rows, state.data.tracks, leadId])
+
+  const openHax = () => {
+    setDeskTarget(null)
+    goPlace('haxjobs-search')
+  }
+  const openAgent = (row) => {
+    if (row.sessionId) {
+      if (typeof openSession === 'function') { try { openSession(row.sessionId) } catch { /* the desk still opens */ } }
+      setDeskTarget(row.sessionId)
+    } else {
+      setDeskTarget(null)
+    }
+    goPlace('haxjobs-desk')
+  }
+  const openDesk = () => { setDeskTarget(null); goPlace('haxjobs-desk') }
+  const openModel = () => { goPlace('haxjobs-you') }
+
+  const teamRow = (row) => {
+    const content = (
+      <>
+        <span className="trow-ic" aria-hidden="true">{row.kind === 'hax' ? <Mark size={18} /> : <Icon name={row.icon} size={18} />}</span>
+        <span className="trow-main"><b>{row.name}</b><span>{row.doing}</span></span>
+        <span className="trow-state"><span className={`sdot is-${row.state}`} aria-hidden="true" />{row.stateText}</span>
+        <span className="trow-chev"><Icon name="chevR" size={15} /></span>
+      </>
+    )
+    if (row.kind === 'hax') {
+      return <button key={row.key} type="button" className={`trow is-${row.state}`} onClick={openHax} aria-label={`${row.name}: ${row.doing} (${row.stateText}). Open Today.`}>{content}</button>
+    }
+    return <button key={row.key} type="button" className={`trow is-${row.state}`} onClick={() => openAgent(row)} aria-label={`${row.name}: ${row.doing} (${row.stateText}). Open Under the desk.`}>{content}</button>
+  }
+
+  const proposed = roster.proposed.length ? `; ${roster.proposed.length === 1 ? 'one more track is' : `${roster.proposed.length} more tracks are`} proposed and waiting for your yes` : ''
+
+  return (
+    <V3Frame title="Track team" sub="Who is on the team" place="team" pageClass="team-page">
+      <p className="team-intro">Hax leads. One track agent works each track in your applicant model{proposed}.</p>
+      <div className="team-list" aria-label="The team">{teamRow(roster.hax)}{roster.tracks.map(teamRow)}</div>
+      {roster.tracks.length === 0 ? (
+        <p className="team-empty"><Icon name="eye" size={14} /> No track agents yet. Each track you agree gets its agent; Hax holds the work until then.</p>
+      ) : null}
+      {roster.proposed.map((p) => (
+        <button key={p.key} type="button" className="proposal-row" onClick={openForYou}>
+          <span className="proposal-ic" aria-hidden="true"><Icon name="plus" size={14} /></span>
+          <span className="proposal-main"><b>{p.name} is proposed</b><span>{p.note}</span></span>
+          <span className="link">Review in For you <Icon name="arrow" size={12} /></span>
+        </button>
+      ))}
+      <div className="team-links">
+        <button type="button" className="team-link" onClick={openDesk}>
+          <span className="team-link-ic" aria-hidden="true"><Icon name="eye" size={15} /></span>
+          <span className="team-link-main"><b>Under the desk</b><span>The work behind the team: Hax, every run, and the raw trail.</span></span>
+          <Icon name="chevR" size={15} />
+        </button>
+        <button type="button" className="team-link" onClick={openModel}>
+          <span className="team-link-ic" aria-hidden="true"><Icon name="trackAi" size={15} /></span>
+          <span className="team-link-main"><b>Applicant model</b><span>Where the tracks and the track agents come from.</span></span>
+          <Icon name="chevR" size={15} />
+        </button>
+      </div>
+      <p className="team-note"><Icon name="lock" size={13} /> The team is a roster: Hax and the track agents. What they did is Under the desk.</p>
+    </V3Frame>
+  )
+}
+
+export default TeamPage

@@ -986,3 +986,45 @@ test('032 S4: the Jobs and A job copy has no em dashes and their sheets use DSH 
     assert.ok(!/from '@deepseek-ai\/|require\('@deepseek-ai\//.test(source(file)), `no DSH client package imports in ${file}`)
   }
 })
+
+// ---- Plan 033 S3: Track team and Under the desk ----
+
+test('033 S3: Under the desk stops, resumes and reads a run through DSH sessions, never a queue', async () => {
+  const calls = []
+  const sessions = {
+    using: async (id, opts, fn) => fn({
+      ready: Promise.resolve(),
+      binding: {
+        session: {
+          cancel: async () => { calls.push(['cancel', id]); return { ok: true } },
+          prompt: async (content, mode) => { calls.push(['prompt', id, content?.[0]?.text, mode]); return { ok: true } },
+        },
+        eventSource: { getSnapshot: () => ({ entries: [{ type: 'event', event: { type: 'session/title', seq: 0, time: 1, data: { title: 'One run' } } }], revision: 1 }) },
+      },
+    }),
+  }
+  const { regs } = applied({ sessions })
+  const desk = regs.find((r) => r.name === 'main' && r.key === 'haxjobs-desk')
+  const injected = desk.inject()
+  assert.equal(typeof injected.runStop, 'function')
+  assert.equal(typeof injected.runResume, 'function')
+  assert.equal(typeof injected.readRunEvents, 'function')
+  await injected.runStop('s1')
+  await injected.runResume('s1')
+  const snap = await injected.readRunEvents('s1')
+  assert.deepEqual(calls, [
+    ['cancel', 's1'],
+    ['prompt', 's1', 'Continue from where you stopped.', 'queue'],
+  ])
+  assert.equal(snap.entries[0].event.type, 'session/title')
+  // A remote refusal is an error, not a quiet success.
+  const refuses = applied({ sessions: { using: async () => ({ ok: false, error: { message: 'the run was already over' } }) } })
+  const refused = refuses.regs.find((r) => r.name === 'main' && r.key === 'haxjobs-desk').inject()
+  await assert.rejects(refused.runStop('s1'), /already over/)
+  await assert.rejects(refused.runResume('s1'), /already over/)
+  // Without the sessions service the buttons say so instead of pretending.
+  const bare = applied()
+  const bareDesk = bare.regs.find((r) => r.name === 'main' && r.key === 'haxjobs-desk').inject()
+  await assert.rejects(bareDesk.runStop('s1'), /session service is not ready/)
+  await assert.rejects(bareDesk.readRunEvents('s1'), /session service is not ready/)
+})
