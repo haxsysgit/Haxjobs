@@ -609,12 +609,19 @@ test('Plan 029: the browser view reads the real activity log, without a picture'
 // ---- Plan 032 S2: For you, its ops, the host question join and the structured answer route ----
 
 test('032 S2: For you ops name an id or ids, and send --id or comma-joined --ids to hj', () => {
-  assert.deepEqual([...FORYOU_OPS].sort(), ['bring_back_item', 'clear_updates', 'dismiss_update', 'put_away', 'seen_foryou'])
+  assert.deepEqual([...FORYOU_OPS].sort(), ['bring_back_item', 'clear_updates', 'dismiss_update', 'need_bring_back', 'need_put_away', 'put_away', 'seen_foryou', 'update_dismiss', 'update_read', 'update_restore', 'update_unread', 'updates_clear', 'updates_restore'])
   assert.deepEqual(parseOp({ op: 'put_away', id: '  question:sess-1:call-1  ' }), { op: 'put_away', id: 'question:sess-1:call-1' })
   assert.deepEqual(parseOp({ op: 'bring_back_item', id: 'action:2026-12-08-x' }), { op: 'bring_back_item', id: 'action:2026-12-08-x' })
   assert.deepEqual(parseOp({ op: 'dismiss_update', id: 'update:2026-12-14T07:31:00Z:1' }), { op: 'dismiss_update', id: 'update:2026-12-14T07:31:00Z:1' })
   assert.deepEqual(parseOp({ op: 'clear_updates' }), { op: 'clear_updates' })
   assert.deepEqual(parseOp({ op: 'seen_foryou', ids: ['a', 'update:1'] }), { op: 'seen_foryou', ids: ['a', 'update:1'] })
+  // Plan 033 S2: the v3 names, with the same id rules and their no-id undo pairs.
+  assert.deepEqual(parseOp({ op: 'need_put_away', id: 'action:x' }), { op: 'need_put_away', id: 'action:x' })
+  assert.deepEqual(parseOp({ op: 'update_read', id: 'update:1' }), { op: 'update_read', id: 'update:1' })
+  assert.deepEqual(parseOp({ op: 'update_dismiss', id: 'update:1' }), { op: 'update_dismiss', id: 'update:1' })
+  assert.deepEqual(parseOp({ op: 'updates_clear' }), { op: 'updates_clear' })
+  assert.deepEqual(parseOp({ op: 'updates_restore' }), { op: 'updates_restore' })
+  assert.throws(() => parseOp({ op: 'need_put_away', id: '' }), /id is a non-empty/)
   for (const id of ['', '   ', 'x'.repeat(241), 'a\u0000b', 'a<b', 'a>b', null, 6, undefined]) {
     assert.throws(() => parseOp({ op: 'put_away', id }), /id is a non-empty/, JSON.stringify(id))
   }

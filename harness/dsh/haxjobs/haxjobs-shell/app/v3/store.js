@@ -3,7 +3,12 @@
 import { useSyncExternalStore } from 'react'
 import { read, op } from '../live.js'
 
-const KEYS = ['brief', 'model', 'rules', 'bank', 'documents', 'accounts', 'foryou', 'today', 'roles', 'profiles', 'people', 'next', 'saves', 'holds', 'onboarding', 'mail', 'jobs']
+const KEYS = ['brief', 'model', 'rules', 'bank', 'documents', 'accounts', 'foryou', 'today', 'roles', 'profiles', 'people', 'next', 'saves', 'holds', 'onboarding', 'mail', 'jobs', 'jobsNew', 'morning']
+const READ_ARGS = {
+  jobsNew: ['jobs', '&tab=new'],
+  morning: ['morning', null],
+}
+const londonDay = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()) } catch { return new Date().toISOString().slice(0, 10) } }
 
 export const v3 = {
   loaded: false,
@@ -73,7 +78,10 @@ function setPerson(data) {
 
 async function readOne(key) {
   try {
-    const value = await read(key)
+    const args = READ_ARGS[key]
+    const value = args
+      ? await read(args[0], args[0] === 'morning' ? `&id=${londonDay()}&optional=1` : args[1])
+      : await read(key)
     v3.data[key] = value
     delete v3.errors[key]
   } catch (error) {

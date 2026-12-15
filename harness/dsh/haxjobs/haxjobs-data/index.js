@@ -1085,8 +1085,13 @@ export const ONBOARD_OPS = Object.freeze(new Set(['onboard_path', 'onboard_answe
 // Plan 011.5: the Gmail connection. Neither names a role or a path; connect opens the browser sign-in and disconnect
 // revokes the sign-in and removes the account entry.
 export const MAIL_OPS = Object.freeze(new Set(['mail_connect', 'mail_disconnect']))
-// Plan 032 S2: For you's own ops, each a line in campaign/foryou.jsonl, none naming a role.
-export const FORYOU_OPS = Object.freeze(new Set(['put_away', 'bring_back_item', 'dismiss_update', 'clear_updates', 'seen_foryou']))
+// Plan 032 S2: For you's own ops, each a line in campaign/foryou.jsonl, none naming a role. Plan 033 S2 adds the v3
+// names, each with its reverse for Undo.
+export const FORYOU_OPS = Object.freeze(new Set([
+  'put_away', 'bring_back_item', 'dismiss_update', 'clear_updates', 'seen_foryou',
+  'need_put_away', 'need_bring_back', 'update_read', 'update_unread', 'update_dismiss', 'update_restore',
+  'updates_clear', 'updates_restore',
+]))
 const ANSWER_KEY = /^[a-z][a-z0-9_]{0,31}$/
 const PATH_ID = /^[a-z][a-z0-9-]{0,31}$/
 // Plan 032 S4: a gate name is a lower-case word (place, pay, hours ...); the person's words are bounded.
@@ -1103,7 +1108,7 @@ export function parseOp(body) {
   if (typeof body?.op !== 'string' || !OP_NAME.test(body.op)) throw bad('op is not an operation name')
   if (MAIL_OPS.has(body.op)) return { op: body.op }
   if (FORYOU_OPS.has(body.op)) {
-    if (body.op === 'clear_updates') return { op: body.op }
+    if (body.op === 'clear_updates' || body.op === 'updates_clear' || body.op === 'updates_restore') return { op: body.op }
     if (body.op === 'seen_foryou') {
       if (!Array.isArray(body.ids) || body.ids.length < 1 || body.ids.length > 200) throw bad('ids is a list of 1 to 200 item ids')
       const ids = body.ids.map((v) => cleanRecordId(v))
@@ -1520,6 +1525,9 @@ export function makeResource({ port, read, role, model, roles, documents, cv, ba
       try {
         return json(200, { ok: true, q, data: await morning(id) })
       } catch (error) {
+        // Plan 033 S2: the v3 app asks for today's morning before it exists; optional=1 makes that an empty answer, not
+        // a failed request. A morning that exists but cannot be read is still an error.
+        if (params.get('optional') === '1' && error?.status === 404) return json(200, { ok: true, q, data: null })
         const status = error?.status === 400 || error?.status === 404 ? error.status : 500
         return json(status, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
       }

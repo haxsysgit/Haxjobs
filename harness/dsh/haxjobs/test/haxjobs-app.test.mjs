@@ -176,7 +176,8 @@ test('011.5: the first run has a skippable Connect your email step that calls ma
   assert.match(app, /onMailConnect=\{connectMail\}/)
   assert.match(app, /op\(\{ op: 'mail_connect' \}\)/)
   assert.match(app, /loadMail\(\)/)
-  assert.match(app, /onRefresh=\{reload\}/)
+  assert.match(app, /<V3Today/, 'Plan 033: the app renders the v3 Today')
+  assert.match(source(join('v3', 'Today.jsx')), /answerForYouNeed|reloadV3/)
   assert.match(live, /read\('mail'\)/)
   assert.match(live, /export async function loadMail/)
   // Today: the reconnect card carries a Reconnect choice whose op is mail_connect; the card can run it.

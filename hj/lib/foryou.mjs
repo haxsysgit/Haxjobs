@@ -105,20 +105,22 @@ export function foryouState(root) {
   const putAway = new Map()
   const seen = new Set()
   const dismissed = new Set()
-  let cleared = null
-  let clearedMs = -Infinity
+  // Plan 033 S2: every clear is stacked and can be undone, so a later clear does not hide an earlier undo target.
+  const clears = []
   for (const e of readForyouLines(root)) {
     const id = typeof e.id === 'string' ? e.id : null
     if (e.event === 'item/put_away' && id) putAway.set(id, true)
     else if (e.event === 'item/brought_back' && id) putAway.set(id, false)
     else if (e.event === 'item/seen' && id) seen.add(id)
+    else if (e.event === 'item/unseen' && id) seen.delete(id)
     else if (e.event === 'update/dismissed' && id) dismissed.add(id)
-    else if (e.event === 'updates/cleared' && e.ts) {
-      const ms = timeMs(String(e.ts))
-      const after = cleared === null || (Number.isFinite(ms) && Number.isFinite(clearedMs) ? ms > clearedMs : String(e.ts) > cleared)
-      if (after) { cleared = String(e.ts); clearedMs = ms }
-    }
+    else if (e.event === 'update/restored' && id) dismissed.delete(id)
+    else if (e.event === 'updates/cleared' && e.ts) clears.push({ ts: String(e.ts), ms: timeMs(String(e.ts)) })
+    else if (e.event === 'updates/uncleared') clears.pop()
   }
+  const top = clears.length ? clears[clears.length - 1] : null
+  const cleared = top ? top.ts : null
+  const clearedMs = top ? top.ms : -Infinity
   return { putAway, seen, dismissed, cleared, clearedMs }
 }
 

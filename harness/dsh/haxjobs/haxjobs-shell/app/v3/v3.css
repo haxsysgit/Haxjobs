@@ -1509,9 +1509,9 @@
 
 
 .hj3 .doc-md { margin: 0; font-family: var(--font-ui); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; background: transparent; border: 0; padding: 0; color: inherit; }
-.hj3 .v3-root { height: 100%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-.hj3 .v3-root .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; height: auto; }
-.hj3 .v3-root .scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 26px 24px 46px; }
+.hj3.v3-root { height: 100%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.hj3.v3-root .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; height: auto; }
+.hj3.v3-root .scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 26px 24px 46px; }
 
 .v3-mobile-nav { display: none; }
 @media (max-width: 900px) {
@@ -1519,5 +1519,38 @@
   .v3-mobile-nav button { flex: 1; min-width: 0; border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 500; color: var(--ink-3); cursor: pointer; }
   .v3-mobile-nav button.on { color: var(--action); font-weight: 600; }
   .v3-mobile-nav button svg { flex: none; }
-  .hj3 .v3-root .scroll { padding: 14px 12px 80px; }
+  .hj3.v3-root .scroll { padding: 14px 12px 80px; }
+}
+
+.hj3 .v3-act { align-self: flex-start; max-width: 100%; }
+.hj3 .v3-act summary { list-style: none; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-size: 12px; color: var(--ink-3); padding: 4px 9px; border: 1px solid var(--rule); border-radius: 999px; background: var(--card); }
+.hj3 .v3-act summary::-webkit-details-marker { display: none; }
+.hj3 .v3-act summary:hover { color: var(--ink); border-color: var(--rule-2); }
+.hj3 .v3-act-body { margin-top: 8px; border: 1px solid var(--rule); border-radius: 10px; background: var(--card); padding: 8px 12px; display: flex; flex-direction: column; gap: 7px; }
+.hj3 .v3-act-line { display: flex; flex-direction: column; gap: 1px; font-size: 12px; color: var(--ink-2); }
+.hj3 .v3-act-line b { font-weight: 600; color: var(--ink); }
+.hj3 .v3-act-line p { margin: 2px 0 0; font-size: 11px; color: var(--ink-3); white-space: pre-wrap; overflow-wrap: anywhere; }
+.hj3 .v3-time { display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--ink-3); }
+.hj3 .v3-time::before, .hj3 .v3-time::after { content: ''; flex: 1; height: 1px; background: var(--rule); }
+.hj3 .v3-view { display: flex; flex-direction: column; gap: 8px; }
+.hj3 .v3-fence { margin: 0; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--card); font-family: var(--font-mono); font-size: 11.5px; line-height: 1.5; color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.hj3 .v3-snack { position: fixed; right: 20px; bottom: 22px; z-index: 96; }
+@media (max-width: 900px) { .v3-snack { left: 12px; right: 12px; bottom: 74px; } }
+.hj3 .fy-note { margin: 8px 0; padding: 8px 10px; border-radius: 8px; background: var(--red-wash); color: var(--red); font-size: 12px; }
+.hj3 .fy-chev { display: inline-flex; transition: transform .15s ease; color: var(--ink-3); }
+.hj3 .fy-chev.is-open { transform: rotate(180deg); }
+.hj3 .fy-paper { margin: 8px 0 12px; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--paper); overflow: hidden; }
+.hj3 .fy-paper-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--rule); font-size: 12px; }
+.hj3 .fy-paper-head strong { font-weight: 600; }
+.hj3 .fy-paper-text { margin: 0; padding: 10px 12px; max-height: 320px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-ui); font-size: 12px; line-height: 1.55; color: var(--ink-2); }
+.hj3 .reply { display: flex; gap: 6px; margin-top: 10px; }
+.hj3 .reply input { flex: 1; min-width: 0; border: 1px solid var(--rule-2); border-radius: 9px; padding: 7px 9px; font-size: 12.5px; background: var(--paper); color: var(--ink); }
+.hj3 .reply input:focus { outline: none; border-color: var(--action); box-shadow: 0 0 0 3px var(--blue-wash); }
+.hj3 .ask-meta .due.quiet { color: var(--ink-3); font-weight: 500; }
+.hj3 .need.away { background: var(--paper-2); }
+.hj3 .chat-page { padding-top: 6px; }
+
+@media (max-width: 900px) {
+  .hj3 .dock { bottom: 58px; }
+  .hj3.v3-root .scroll { padding-bottom: 136px; }
 }

@@ -519,3 +519,72 @@ test('032 S2: MCP foryou_tell adds an update, honours dry_run, and refuses empty
     p.kill()
   }
 })
+
+test('033 S2: the v3 For you ops and their reverses keep every put away, read, dismiss and clear undoable', () => {
+  const root = tempRoot()
+  writeFileSync(join(root, 'campaign', 'owner-actions.md'), '- [ ] 2026-12-20 12:00 | 2026-12-09-delta-analyst | Do the thing. | | source: note\n')
+  const needId = 'action:2026-12-09-delta-analyst'
+  foryouTell(root, { text: 'First update', now: new Date('2026-12-14T07:30:00Z') })
+  foryouTell(root, { text: 'Second update', now: new Date('2026-12-14T07:40:00Z') })
+  const ops = Object.fromEntries(listOps().map((o) => [o.name, o]))
+  for (const [name, needs, undo] of [
+    ['need_put_away', ['id'], 'need_bring_back'],
+    ['need_bring_back', ['id'], 'need_put_away'],
+    ['update_read', ['id'], 'update_unread'],
+    ['update_unread', ['id'], 'update_read'],
+    ['update_dismiss', ['id'], 'update_restore'],
+    ['update_restore', ['id'], 'update_dismiss'],
+    ['updates_clear', [], 'updates_restore'],
+    ['updates_restore', [], 'updates_clear'],
+  ]) {
+    assert.ok(ops[name], name)
+    assert.equal(ops[name].kind, 'instant', name)
+    assert.deepEqual(ops[name].needs, needs, name)
+    assert.equal(ops[name].undo, undo, name)
+  }
+  // Need: put away and bring back.
+  let r = foryou(root, { now: NOW })
+  assert.equal(r.counts.needs, 1)
+  assert.equal(runOp(root, 'need_put_away', { id: needId }, W).undo, 'need_bring_back')
+  r = foryou(root, { now: NOW })
+  assert.equal(r.needs.find((n) => n.id === needId).put_away, true)
+  assert.equal(r.counts.put_away, 1)
+  assert.equal(runOp(root, 'need_bring_back', { id: needId }, W).undo, 'need_put_away')
+  r = foryou(root, { now: NOW })
+  assert.equal(r.needs.find((n) => n.id === needId).put_away, false)
+  assert.equal(r.counts.needs, 1)
+
+  // Updates: read, unread; dismiss, restore; clear, restore.
+  const first = r.updates.find((u) => u.text === 'First update')
+  const second = r.updates.find((u) => u.text === 'Second update')
+  assert.equal(first.read, false)
+  runOp(root, 'update_read', { id: first.id }, W)
+  r = foryou(root, { now: NOW })
+  assert.equal(r.updates.find((u) => u.id === first.id).read, true)
+  assert.equal(r.counts.updates_unread, 1)
+  runOp(root, 'update_unread', { id: first.id }, W)
+  r = foryou(root, { now: NOW })
+  assert.equal(r.updates.find((u) => u.id === first.id).read, false)
+  assert.equal(r.counts.updates_unread, 2)
+
+  runOp(root, 'update_dismiss', { id: second.id }, W)
+  r = foryou(root, { now: NOW })
+  assert.deepEqual(r.updates.map((u) => u.id), [first.id])
+  assert.equal(r.counts.updates, 1)
+  runOp(root, 'update_restore', { id: second.id }, W)
+  r = foryou(root, { now: NOW })
+  assert.deepEqual(r.updates.map((u) => u.id).sort(), [first.id, second.id].sort())
+
+  const cleared = runOp(root, 'updates_clear', {}, { ...W, now: new Date('2026-12-14T07:45:00Z') })
+  assert.equal(cleared.file, 'campaign/foryou.jsonl')
+  r = foryou(root, { now: NOW })
+  assert.equal(r.counts.updates, 0)
+  runOp(root, 'updates_restore', {}, W)
+  r = foryou(root, { now: NOW })
+  assert.equal(r.counts.updates, 2, 'the clear is undone and both updates show again')
+  assert.deepEqual(r.updates.map((u) => u.id).sort(), [first.id, second.id].sort())
+
+  // Bad ids are refused before any write.
+  assert.throws(() => runOp(root, 'update_read', { id: 'bad\nid' }, W), /id/)
+  assert.throws(() => runOp(root, 'need_put_away', { id: '' }, W), /id/)
+})

@@ -551,6 +551,86 @@ export const OPS = Object.freeze({
       return { said: `Marked ${ids.length} For you item${ids.length === 1 ? '' : 's'} seen`, ids, file: FORYOU_FILE }
     },
   },
+  // Plan 033 S2: the v3 For you operations, each with its own reverse so the app can offer Undo. They write the
+  // same campaign/foryou.jsonl lines as the 032 operations, under the names the v3 plan uses.
+  need_put_away: {
+    label: 'Put it away', kind: 'instant', needs: ['id'], undo: 'need_bring_back',
+    does: 'Puts one For you need away for now: an item/put_away line in campaign/foryou.jsonl. The work still waits; need_bring_back brings it back.',
+    plan: (root, r, a) => { const id = validateForyouId(a.id, 'id'); return { says: `Put ${id} away`, id } },
+    run: (root, _r, a, w) => {
+      const id = validateForyouId(a.id, 'id')
+      appendForyouEvent(root, { event: 'item/put_away', id, by: w.by, now: w.now, dryRun: w.dryRun })
+      return { said: `Put ${id} away`, id, file: FORYOU_FILE }
+    },
+  },
+  need_bring_back: {
+    label: 'Bring it back', kind: 'instant', needs: ['id'], undo: 'need_put_away',
+    does: 'Brings a For you need put away back into the list: an item/brought_back line in campaign/foryou.jsonl.',
+    plan: (root, r, a) => { const id = validateForyouId(a.id, 'id'); return { says: `Bring ${id} back`, id } },
+    run: (root, _r, a, w) => {
+      const id = validateForyouId(a.id, 'id')
+      appendForyouEvent(root, { event: 'item/brought_back', id, by: w.by, now: w.now, dryRun: w.dryRun })
+      return { said: `Brought ${id} back`, id, file: FORYOU_FILE }
+    },
+  },
+  update_read: {
+    label: 'Read update', kind: 'instant', needs: ['id'], undo: 'update_unread',
+    does: 'Marks one For you update read: an item/seen line in campaign/foryou.jsonl. update_unread undoes it.',
+    plan: (root, r, a) => { const id = validateForyouId(a.id, 'id'); return { says: `Mark update ${id} read`, id } },
+    run: (root, _r, a, w) => {
+      const id = validateForyouId(a.id, 'id')
+      appendForyouEvent(root, { event: 'item/seen', id, by: w.by, now: w.now, dryRun: w.dryRun })
+      return { said: `Marked update ${id} read`, id, file: FORYOU_FILE }
+    },
+  },
+  update_unread: {
+    label: 'Mark update unread', kind: 'instant', needs: ['id'], undo: 'update_read',
+    does: 'Marks one For you update unread again: an item/unseen line in campaign/foryou.jsonl, the undo of update_read.',
+    plan: (root, r, a) => { const id = validateForyouId(a.id, 'id'); return { says: `Mark update ${id} unread`, id } },
+    run: (root, _r, a, w) => {
+      const id = validateForyouId(a.id, 'id')
+      appendForyouEvent(root, { event: 'item/unseen', id, by: w.by, now: w.now, dryRun: w.dryRun })
+      return { said: `Marked update ${id} unread`, id, file: FORYOU_FILE }
+    },
+  },
+  update_dismiss: {
+    label: 'Dismiss update', kind: 'instant', needs: ['id'], undo: 'update_restore',
+    does: 'Dismisses one For you update: an update/dismissed line in campaign/foryou.jsonl. The update stays in the record; update_restore brings it back.',
+    plan: (root, r, a) => { const id = validateForyouId(a.id, 'id'); return { says: `Dismiss update ${id}`, id } },
+    run: (root, _r, a, w) => {
+      const id = validateForyouId(a.id, 'id')
+      appendForyouEvent(root, { event: 'update/dismissed', id, by: w.by, now: w.now, dryRun: w.dryRun })
+      return { said: `Dismissed update ${id}`, id, file: FORYOU_FILE }
+    },
+  },
+  update_restore: {
+    label: 'Bring update back', kind: 'instant', needs: ['id'], undo: 'update_dismiss',
+    does: 'Brings a dismissed For you update back into the list: an update/restored line in campaign/foryou.jsonl.',
+    plan: (root, r, a) => { const id = validateForyouId(a.id, 'id'); return { says: `Bring update ${id} back`, id } },
+    run: (root, _r, a, w) => {
+      const id = validateForyouId(a.id, 'id')
+      appendForyouEvent(root, { event: 'update/restored', id, by: w.by, now: w.now, dryRun: w.dryRun })
+      return { said: `Brought update ${id} back`, id, file: FORYOU_FILE }
+    },
+  },
+  updates_clear: {
+    label: 'Clear updates', kind: 'instant', needs: [], undo: 'updates_restore',
+    does: 'Clears every For you update up to now: an updates/cleared line in campaign/foryou.jsonl. The updates stay in the record; updates_restore undoes the last clear.',
+    plan: () => ({ says: 'Clear updates' }),
+    run: (root, _r, _a, w) => {
+      appendForyouEvent(root, { event: 'updates/cleared', id: null, by: w.by, now: w.now, dryRun: w.dryRun })
+      return { said: 'Cleared the updates', id: null, file: FORYOU_FILE }
+    },
+  },
+  updates_restore: {
+    label: 'Restore updates', kind: 'instant', needs: [], undo: 'updates_clear',
+    does: 'Undoes the last Clear updates: an updates/uncleared line in campaign/foryou.jsonl, so the updates cleared then show again.',
+    plan: () => ({ says: 'Restore updates' }),
+    run: (root, _r, _a, w) => {
+      appendForyouEvent(root, { event: 'updates/uncleared', id: null, by: w.by, now: w.now, dryRun: w.dryRun })
+      return { said: 'Restored the updates', id: null, file: FORYOU_FILE }
+    },
+  },
   // Plan 032 S4: the person's "That's not right" on a stopped or doubtful gate. Person only: Hax's op_run refuses it.
   contest_gate: {
     label: 'That\'s not right', kind: 'instant', needs: ['app_id', 'gate', 'words'], caller: 'person',

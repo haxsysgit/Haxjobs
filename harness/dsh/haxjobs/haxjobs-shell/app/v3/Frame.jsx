@@ -5,8 +5,9 @@ import React, { useEffect, useMemo, useState } from 'react'
 import CSS_V3 from './v3.css'
 import { Icon } from './icons.jsx'
 import { useV3, setV3Theme, goPlace } from './store.js'
-import { shapeForyou } from '../foryou.js'
 import { forYouCount, COLUMN } from '../places.js'
+import { ForYouSheet } from './ForYou.jsx'
+import { UndoHost } from './undo.js'
 
 export function V3Theme() {
   const { theme } = useV3()
@@ -24,52 +25,13 @@ function ThemeButton() {
   )
 }
 
-/** The For you sheet (Plan 033 S2 carries the full sheet and its writes; S1 shows the read). */
-export function ForYouSheet({ shape, onClose }) {
-  return (
-    <div className="scrim scrim-fy anim" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.() }}>
-      <aside className="fy-sheet anim" role="dialog" aria-modal="true" aria-label="For you">
-        <div className="fy-head">
-          <h2>For you</h2>
-          <button className="iconbtn" type="button" onClick={onClose} aria-label="Close For you"><Icon name="x" size={14} /></button>
-        </div>
-        <div className="fy-body">
-          <section aria-label="Needs you">
-            <h3>Needs you <span className="n">{shape.counts.needs}</span></h3>
-            {shape.needsActive.length ? shape.needsActive.map((n) => (
-              <div className="need" key={n.id}>
-                <div className="need-main">
-                  <b>{n.title ?? n.work ?? n.id}</b>
-                  {n.say ? <span>{n.say}</span> : null}
-                </div>
-                {n.urgent ? <span className="need-due urgent-text">{n.when ?? n.urgent_why ?? 'Urgent'}</span> : n.when ? <span className="need-due">{n.when}</span> : null}
-              </div>
-            )) : <p className="empty-line">Nothing needs you right now.</p>}
-          </section>
-          <section aria-label="Updates">
-            <h3>Updates <span className="n">{shape.counts.updates}</span></h3>
-            {shape.updates.length ? shape.updates.map((u) => (
-              <div className={`update${u.read === true ? '' : ' is-unread'}`} key={u.id}>
-                <span className="update-dot" aria-hidden="true" />
-                <b>{u.title ?? u.text ?? u.kind ?? 'Update'}</b>
-                {u.say ? <span>{u.say}</span> : null}
-              </div>
-            )) : <p className="empty-line">No updates yet.</p>}
-          </section>
-        </div>
-      </aside>
-    </div>
-  )
-}
-
 /**
  * One place's shell. `title` and `sub` are the top bar; `back` adds a back link to another place; `actions` are
  * extra top-bar controls; `children` is the page.
  */
-export function V3Frame({ title, sub, back = null, onBack = null, actions = null, pageClass = '', place = null, children }) {
+export function V3Frame({ title, sub, back = null, onBack = null, actions = null, dock = null, pageClass = '', place = null, children }) {
   const state = useV3()
   const [sheet, setSheet] = useState(false)
-  const shape = useMemo(() => shapeForyou(state.data.foryou), [state.data.foryou])
   const { items, urgent, unread } = forYouCount(state.data.foryou)
   useEffect(() => {
     const open = () => setSheet(true)
@@ -103,6 +65,7 @@ export function V3Frame({ title, sub, back = null, onBack = null, actions = null
         <div className="scroll">
           <div className={`page ${pageClass}`}>{children}</div>
         </div>
+        {dock}
       </div>
       <nav className="v3-mobile-nav" aria-label="Places">
         {COLUMN.map((p) => (
@@ -111,7 +74,8 @@ export function V3Frame({ title, sub, back = null, onBack = null, actions = null
           </button>
         ))}
       </nav>
-      {sheet ? <ForYouSheet shape={shape} onClose={() => setSheet(false)} /> : null}
+      {sheet ? <ForYouSheet onClose={() => setSheet(false)} /> : null}
+      <UndoHost />
     </div>
   )
 }

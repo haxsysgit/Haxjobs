@@ -23,13 +23,16 @@ test('033 S1: the v3 design system is scoped under .hj3, dark by default, with n
 
 test('033 S1: the frame carries the top bar, the theme switch and the For you button; the sheet is a sheet', () => {
   const frame = src('v3/Frame.jsx')
+  const foryou = src('v3/ForYou.jsx')
   assert.match(frame, /className="top"/)
   assert.match(frame, /className=\{`foryou/)
   assert.match(frame, /For you/)
-  assert.match(frame, /scrim scrim-fy/)
-  assert.match(frame, /fy-sheet/)
+  assert.match(frame, /ForYouSheet/)
   assert.match(frame, /setV3Theme/)
+  assert.match(foryou, /scrim scrim-fy/)
+  assert.match(foryou, /fy-sheet/)
   assert.ok(!frame.includes('\u2014'), 'no em dashes in the frame copy')
+  assert.ok(!foryou.includes('\u2014'), 'no em dashes in the For you copy')
 })
 
 test('033 S1: You reads model, rules, bank and documents from the server; every tab is there', () => {
@@ -70,4 +73,71 @@ test('033 S1: You draws the real model counts and never calls any of it sandbox 
   assert.match(you, /BANK_AUTO_SHORT/)
   assert.match(you, /StatusBadge/)
   assert.match(you, /UsageBadge/)
+})
+
+
+test('033 S2: Today is the morning, the one ask, the opportunity cards and Hax\'s own messages, with a composer', () => {
+  const today = src('v3/Today.jsx')
+  assert.match(today, /data\.morning/)
+  assert.match(today, /shapeForyou\(data\.foryou\)/)
+  assert.match(today, /data\.jobsNew/)
+  assert.match(today, /needsActive\[0\]/)
+  assert.match(today, /threadItems\(\{ order, node:/)
+  assert.match(today, /inputActions\.setDraft\(clean\)/)
+  assert.match(today, /inputActions\.submit\(\)/)
+  assert.match(today, /answerForYouNeed/)
+  assert.match(today, /parseQuestionId/)
+  assert.match(today, /className="ask-card"/)
+  assert.match(today, /className="job-card"/)
+  assert.match(today, /Message Hax/)
+  assert.match(today, /ask-card[\s\S]*primary/)
+  assert.ok(!today.includes('\u2014'), 'no em dashes in the Today copy')
+  assert.ok(!/lorem|infinity|sandbox/i.test(today), 'no prototype data in Today')
+  // The app puts the v3 Today in the session slot and keeps setup on the old first-run screen.
+  const app = readFileSync(join(DIR, 'HaxApp.jsx'), 'utf8')
+  assert.match(app, /import \{ V3Today \} from '\.\/v3\/Today\.jsx'/)
+  assert.match(app, /return <V3Today useChat=\{useChat\}/)
+  const store = src('v3/store.js')
+  assert.match(store, /jobsNew: \['jobs', '&tab=new'\]/)
+  assert.match(store, /morning: \['morning', null\]/)
+  assert.match(store, /optional=1/)
+})
+
+test('033 S2: For you puts away, brings back, reads, dismisses and clears with the v3 ops and Undo', () => {
+  const foryou = src('v3/ForYou.jsx')
+  for (const op of ['need_put_away', 'need_bring_back', 'update_read', 'update_unread', 'update_dismiss', 'update_restore', 'updates_clear', 'updates_restore']) {
+    assert.ok(foryou.includes(`'${op}'`) || foryou.includes(`op: '${op}'`), op)
+  }
+  assert.match(foryou, /showUndo\(/)
+  assert.match(foryou, /answerForYouNeed/)
+  assert.match(foryou, /replyForYouNeed/)
+  assert.match(foryou, /answerQuestion\(/)
+  assert.match(foryou, /sendReply\(/)
+  assert.match(foryou, /parseQuestionId/)
+  assert.match(foryou, /isPrefixReply/)
+  assert.match(foryou, /role="dialog" aria-modal="true" aria-label="For you"/)
+  assert.match(foryou, /className="fy-sheet anim"/)
+  assert.match(foryou, /Put away for now/)
+  assert.match(foryou, /Bring it back/)
+  assert.match(foryou, /Clear all/)
+  assert.ok(!foryou.includes('\u2014'), 'no em dashes in the For you copy')
+  assert.ok(!/lorem|infinity|sandbox/i.test(foryou), 'no prototype data in For you')
+})
+
+test('033 S2: the Undo window runs the reverse op and re-reads For you, Today and the jobs', () => {
+  const undo = src('v3/undo.js')
+  assert.match(undo, /const WINDOW_MS = 6500/)
+  assert.match(undo, /await current\.undo\?\.\(\)/)
+  assert.match(undo, /await reloadV3\(\['foryou', 'today', 'jobsNew'\]\)/)
+  assert.match(undo, /role="status" aria-live="polite"/)
+  assert.match(undo, /Undo/)
+})
+
+test('033 S2: the For you answer path covers a question, an operation and a reply, with no age of data invented', () => {
+  const foryou = src('v3/ForYou.jsx')
+  assert.match(foryou, /answer\.op/)
+  assert.match(foryou, /startsWith\('question:'\)/)
+  assert.match(foryou, /answerQuestion\(\{ \.\.\.q, selected: \[label\] \}\)/)
+  assert.match(foryou, /await sendReply\(text, homeSession\.chosen\(\)\)/)
+  assert.ok(!/new Date\(/.test(foryou), 'For you never invents a time; the read gives when')
 })
