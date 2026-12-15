@@ -8,6 +8,7 @@ import { today, whenLabel } from './today.mjs'
 import { nextSteps } from './next.mjs'
 import { liveChecksDue } from './surface.mjs'
 import { mailAccounts } from './mail/index.mjs'
+import { mailNeeds } from './mail/places.mjs'
 import { withLock } from './lock.mjs'
 
 export const FORYOU_FILE = 'campaign/foryou.jsonl'
@@ -197,6 +198,7 @@ function finishNeed(raw, { now, state }) {
     new: !state.seen.has(id),
     put_away: state.putAway.get(id) === true,
     go: raw.go ?? null,
+    ...(raw.mail ? { mail: raw.mail } : {}),
   }
 }
 
@@ -337,6 +339,11 @@ function gatherNeeds(root, { now, state }) {
       go: null,
     })
   }
+  // Plan 011.5 M3: mail that asks something of the person and is not in the timeline yet (an interview, an intro
+  // call or an offer to answer, a task and its deadline). Logged mail already shows through today's consultations.
+  let fromMail = []
+  try { fromMail = mailNeeds(root, { now }) } catch { fromMail = [] }
+  for (const m of fromMail) raw.push({ ...m, id: uniqueId(m.id, m.title) })
   return raw.map((r) => finishNeed(r, { now, state }))
 }
 

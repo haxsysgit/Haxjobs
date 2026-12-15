@@ -185,6 +185,18 @@ export function gmailViewUrl(threadId, { user = null, messageId = null } = {}) {
   return `https://mail.google.com/mail/${who}#all/thread-f:${t}${m ? `|msg-f:${m}` : ''}`
 }
 
+/**
+ * A message's date: its Date header, unless Gmail's own receive time (internalDate) shows the header is wrong (a sender
+ * once wrote the year 2612). The header wins within two days after and a year before the receive time; otherwise, or
+ * when it cannot be read, the receive time is used.
+ */
+export function messageDate(header, internalDate) {
+  const received = internalDate !== undefined && internalDate !== null && Number.isFinite(Number(internalDate)) ? Number(internalDate) : NaN
+  const said = header ? Date.parse(header) : NaN
+  if (Number.isFinite(said) && (!Number.isFinite(received) || (said <= received + 2 * 864e5 && said >= received - 365 * 864e5))) return new Date(said)
+  return Number.isFinite(received) ? new Date(received) : new Date()
+}
+
 /** The message formats mail_thread and mail_message accept: plain (default), metadata (no body) and full (adds html). */
 export const MESSAGE_FORMATS = ['plain', 'metadata', 'full']
 
@@ -203,8 +215,7 @@ export function gmailMessageView(message, { account = null, format = 'plain' } =
   const headers = headerMap(message?.payload?.headers)
   const fromList = parseAddressList(headers.from ?? '')
   const from = fromList[0] ?? { name: '', address: '' }
-  const dateValue = headers.date && !Number.isNaN(Date.parse(headers.date)) ? new Date(headers.date)
-    : message?.internalDate && !Number.isNaN(Number(message.internalDate)) ? new Date(Number(message.internalDate)) : new Date()
+  const dateValue = messageDate(headers.date, message?.internalDate)
   const { text, html } = gmailBody(message)
   const cut = text.slice(0, TEXT_LIMIT)
   const own = Boolean(account?.user && from.address && from.address === String(account.user).toLowerCase())

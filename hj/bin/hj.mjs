@@ -146,6 +146,7 @@ import { checkSource, asSourceText, checkSavedPosting, asPostingText, traceSaved
 import { asTraceText } from '../lib/trace.mjs'
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
 import { mailSearch, mailThread, mailMessage, mailAttachment, mailLabels, mailLabelCreate, mailFile, mailDraft } from '../lib/mail/tools.mjs'
+import { mailForJob, mailNeeds, mailPeople, mailActivity } from '../lib/mail/places.mjs'
 import { mailNotify, NOTIFY_KINDS } from '../lib/mail/notify.mjs'
 import { siteSet, bankAdd, bankSet, logEntry, recordWrite } from '../lib/write.mjs'
 import { listOps, planOp, runOp } from '../lib/ops.mjs'
@@ -343,6 +344,10 @@ const USAGE = `usage:
   hj mail live --model <id> [--min-confidence 0.8] [--json]
   hj mail propose --model <id> [--min-confidence 0.8] [--json]
   hj mail apply <proposals file> [--only 1,2,5] [--json]
+  hj mail job <app_id> [--json]   a job's mail: kind, date, sender name and domain, subject, deadline, Gmail link
+  hj mail needs [--json]   mail that asks something of you and is not in the timeline yet (as For you shows it)
+  hj mail people [--json]   people who wrote in person, with their kinds of mail and jobs
+  hj mail activity [--since YYYY-MM-DD] [--json]   what Hax did with mail, by day
   hj mail search "<query>" [--account <label>] [--max 20] [--page-token <token>] [--json]
   hj mail thread <thread_id> [--format plain|metadata|full] [--account <label>] [--json]
   hj mail message <message_id> [--format plain|metadata|full] [--account <label>] [--json]
@@ -1767,6 +1772,38 @@ async function mailCmd(sub, { pos, opt }) {
     for (const x of r.refused) console.log(`  refused ${x.n}: ${x.error}`)
     console.log(`${r.waiting} lines wait for the owner's yes (hj mail propose); ${r.to_decide} messages wait for a decision (hj mail review).`)
     process.exit(0)
+  }
+  if (sub === 'job') {
+    const id = opt.app ?? pos[0]
+    if (!id) usage('mail job needs an app_id')
+    const rows = mailForJob(root, id)
+    if (opt.json) { console.log(JSON.stringify({ app_id: id, mail: rows }, null, 2)); return }
+    if (!rows.length) console.log('No mail tied to this job.')
+    for (const m of rows) console.log(`${m.when ?? '?'}  ${m.kind_label.padEnd(14)} ${m.from.name} (${m.from.domain})  "${m.subject}"${m.deadline ? `  due ${m.deadline_when}` : ''}  [${m.how}]`)
+    return
+  }
+  if (sub === 'needs') {
+    const needs = mailNeeds(root, { now: new Date() })
+    if (opt.json) { console.log(JSON.stringify({ needs }, null, 2)); return }
+    if (!needs.length) console.log('No mail waits on you.')
+    for (const n of needs) console.log(`${n.title}\n  ${n.say}${n.due ? `\n  due ${n.due.slice(0, 10)}` : ''}`)
+    return
+  }
+  if (sub === 'people') {
+    const people = mailPeople(root)
+    if (opt.json) { console.log(JSON.stringify({ people }, null, 2)); return }
+    if (!people.length) console.log('No one has written in person yet.')
+    for (const p of people) console.log(`${p.last_when ?? '?'}  ${p.name} (${p.domain})  ${p.messages} message${p.messages === 1 ? '' : 's'}: ${Object.entries(p.kinds).map(([k, n]) => `${n} ${k}`).join(', ')}${p.apps.length ? `  jobs: ${p.apps.join(', ')}` : ''}`)
+    return
+  }
+  if (sub === 'activity') {
+    if (opt.since && !/^\d{4}-\d{2}-\d{2}$/.test(opt.since)) usage('mail activity --since takes YYYY-MM-DD')
+    const r = mailActivity(root, { since: opt.since ?? null })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    const t = r.total
+    console.log(`${t.read} read, ${t.noise} noise, ${t.tied} tied to a job (${t.by_timeline} through the timeline), ${t.ambiguous} could be several jobs, ${t.unsorted} not sorted yet.`)
+    for (const d of r.days) console.log(`${d.on}  ${d.read} read, ${d.noise} noise${d.tied ? `, ${d.tied} tied` : ''}${d.ambiguous ? `, ${d.ambiguous} unclear` : ''}${d.unsorted ? `, ${d.unsorted} not sorted` : ''}`)
+    return
   }
   if (sub === 'search') {
     const q = opt.q ?? pos[0]

@@ -111,6 +111,7 @@ export function score(record, app) {
 }
 
 const CLOSES = ['rejection', 'offer', 'closed']
+const SAME_STAGE = new Set(['offer', 'interview', 'intro_call', 'task'])
 const ACK_BEFORE = 30 * 6e4, ACK_AFTER = 2 * 6e4
 
 /**
@@ -140,6 +141,12 @@ function tieBreak(record, tied, apps) {
     return { open }
   }
   if (REPLY_TO_SENT.has(kind) && open.length === 1) return { pick: open[0], how: 'only_open', reason: `the only one of ${tied.length} like it still open`, open }
+  // A follow-up to a stage one tied role is already at (an offer's expiry reminder, a second interview message, a task
+  // reminder) goes to that role (Mitie's offer reminder, 2026-12-06, was read as 13 open roles and not the one offered).
+  if (SAME_STAGE.has(kind)) {
+    const atStage = tied.filter((s) => had(s, [kind]))
+    if (atStage.length === 1) return { pick: atStage[0], how: 'same_stage', reason: `the only one of ${tied.length} like it already at ${kind === 'intro_call' ? 'intro call' : kind}`, open }
+  }
   return { open }
 }
 

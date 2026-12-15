@@ -8,6 +8,7 @@
 // line is found in the watch inbox JSON, with a deterministic derived app_id (inboxAppId), and matched to the timeline
 // by app_id or URL so a scored role is never shown twice. No score or verdict goes in UI copy; the row still carries
 // both fields for the builder. All wording is hj's (British English, no em dashes).
+import { mailForJob } from './mail/places.mjs'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { display, paths } from './root.mjs'
@@ -1202,6 +1203,11 @@ function afterOf(role) {
   return out
 }
 
+/** Plan 011.5 M3: the job's mail (kind, date, sender name and domain, subject, deadline, Gmail link); [] on any failure. */
+function mailOf(root, appId) {
+  try { return mailForJob(root, appId) } catch { return [] }
+}
+
 function peopleOf(root, appId, evs) {
   const ids = new Set()
   try {
@@ -1318,6 +1324,7 @@ export function jobDetail(root, appId, { now = new Date() } = {}) {
       applying: null,
       after: [],
       people: [],
+      mail: [],
     }
   }
   const contests = contestedGates(root, role.app_id)
@@ -1333,6 +1340,7 @@ export function jobDetail(root, appId, { now = new Date() } = {}) {
     applying: applyingOf(root, role, { now: ctxNow }),
     after: afterOf(role),
     people: peopleOf(root, role.app_id, role._events),
+    mail: mailOf(root, role.app_id),
   }
 }
 
