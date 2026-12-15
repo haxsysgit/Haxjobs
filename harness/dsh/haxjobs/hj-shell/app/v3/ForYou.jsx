@@ -1,10 +1,10 @@
 // Plan 033 S2: For you, the sheet over the window. Needs you and Updates from the `foryou` read; every action is a
 // checked hj operation, each with its reverse behind one Undo window. Answers go through the same routes as the app's
 // chat (a question through the user-questions route, a reply to the chat, an operation as the owner).
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Icon } from './icons.jsx'
-import { useV3, runV3Op, reloadV3, goPlace, openJob } from './store.js'
-import { shapeForyou, parseQuestionId, isPrefixReply, goPath } from '../foryou.js'
+import { useV3, runV3Op, reloadV3, goPlace, openJob, setJobTab } from './store.js'
+import { shapeForyou, parseQuestionId, isPrefixReply, goPath, loadFolds, saveFolds, updateDestination } from '../foryou.js'
 import { answerQuestion, sendReply, loadRole } from '../live.js'
 import { homeSession } from '../store.js'
 import { showUndo } from './undo.js'
@@ -75,7 +75,7 @@ export function ForYouSheet({ onClose }) {
   const state = useV3()
   const shape = useMemo(() => shapeForyou(state.data.foryou), [state.data.foryou])
   const [openId, setOpenId] = useState(null)
-  const [folds, setFolds] = useState({ needs: true, updates: true })
+  const [folds, setFolds] = useState(() => loadFolds())
   const [showAway, setShowAway] = useState(false)
   const [replies, setReplies] = useState({})
   const [note, setNote] = useState(null)
@@ -101,12 +101,41 @@ export function ForYouSheet({ onClose }) {
     const out = await doOp({ op: 'updates_clear' })
     if (out.ok) showUndo({ text: 'Updates cleared.', undo: () => doOp({ op: 'updates_restore' }) })
   }
-  const readUpdate = async (update) => {
-    // Plan 033 S2: reading an update marks it read and offers Undo; following its job link waits for A job in S4.
-    if (update.read === true) return
-    const out = await doOp({ op: 'update_read', id: update.id })
-    if (out.ok) showUndo({ text: 'Marked read.', undo: () => doOp({ op: 'update_unread', id: update.id }) })
+  const toggleFold = (key) => setFolds((prev) => {
+    const next = { ...prev, [key]: !prev[key] }
+    return saveFolds(undefined, next)
+  })
+  const followUpdate = (update) => {
+    const dest = updateDestination(update)
+    if (!dest) return
+    onClose?.()
+    if (dest.type === 'job') { openJob(dest.appId); return }
+    if (dest.tab) {
+      const tab = dest.tab === 'new' || dest.tab === 'worth' ? 'decide' : dest.tab
+      if (['decide', 'ready', 'sent', 'back', 'later', 'aside'].includes(tab)) setJobTab(tab)
+    }
+    goPlace(dest.key)
   }
+  const readUpdate = async (update) => {
+    // Reading an update marks it read with Undo, then follows its job link when it has one.
+    if (update.read === true) { followUpdate(update); return }
+    const out = await doOp({ op: 'update_read', id: update.id })
+    if (out.ok) {
+      showUndo({ text: 'Marked read.', undo: () => doOp({ op: 'update_unread', id: update.id }) })
+      followUpdate(update)
+    }
+  }
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation?.()
+      if (paper) setPaper(null)
+      else onClose?.()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [paper, onClose])
 
   const answer = async (need, a) => {
     setNote(null); setBusy(true)
@@ -205,7 +234,7 @@ export function ForYouSheet({ onClose }) {
             </section>
           ) : null}
           <div className="fy-sec-head">
-            <button className="fy-fold" type="button" aria-expanded={folds.needs} onClick={() => setFolds((f) => ({ ...f, needs: !f.needs }))}>
+            <button className="fy-fold" type="button" aria-expanded={folds.needs} onClick={() => toggleFold('needs')}>
               <span className={`fy-chev${folds.needs ? ' is-open' : ''}`}><Icon name="chev" size={14} /></span>
               <span>Needs you</span><span className="fy-n">{shape.needsActive.length}</span>
               {shape.urgent ? <span className="fy-urgent">{shape.urgent} urgent</span> : null}
@@ -230,7 +259,7 @@ export function ForYouSheet({ onClose }) {
             </div>
           ) : null}
           <div className="fy-sec-head second">
-            <button className="fy-fold" type="button" aria-expanded={folds.updates} onClick={() => setFolds((f) => ({ ...f, updates: !f.updates }))}>
+            <button className="fy-fold" type="button" aria-expanded={folds.updates} onClick={() => toggleFold('updates')}>
               <span className={`fy-chev${folds.updates ? ' is-open' : ''}`}><Icon name="chev" size={14} /></span>
               <span>Updates</span><span className="fy-n">{shape.unread ? `${shape.unread} new` : shape.updates.length}</span>
             </button>

@@ -1,7 +1,7 @@
 // Plan 033 S6: the Watch tower sheet. Shows where the watch is configured, when it last and next looks, today's inbox,
 // and lets the person run the board check now or build today's morning. Configuration comes from the watch read; the
 // Run now button calls the host, which runs campaign/bin/watch.mjs and returns counts only.
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Icon } from './icons.jsx'
 import { useV3, reloadV3 } from './store.js'
 import { op, watchRun } from '../live.js'
@@ -17,6 +17,16 @@ export function WatchSheet({ onClose }) {
   const w = state.data.watch
   const [busy, setBusy] = useState(null)
   const [note, setNote] = useState(null)
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation?.()
+      onClose?.()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
 
   const refresh = async () => { await reloadV3(['watch', 'morning', 'today', 'foryou', 'jobsNew', 'jobs']) }
 

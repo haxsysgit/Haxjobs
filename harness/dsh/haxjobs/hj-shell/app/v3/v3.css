@@ -1535,7 +1535,7 @@
 .hj3 .v3-view { display: flex; flex-direction: column; gap: 8px; }
 .hj3 .v3-fence { margin: 0; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--card); font-family: var(--font-mono); font-size: 11.5px; line-height: 1.5; color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
 .hj3 .v3-snack { position: fixed; right: 20px; bottom: 22px; z-index: 96; }
-@media (max-width: 900px) { .v3-snack { left: 12px; right: 12px; bottom: 74px; } }
+@media (max-width: 900px) { .hj3 .v3-snack { left: 12px; right: 12px; bottom: 74px; } }
 .hj3 .fy-note { margin: 8px 0; padding: 8px 10px; border-radius: 8px; background: var(--red-wash); color: var(--red); font-size: 12px; }
 .hj3 .fy-chev { display: inline-flex; transition: transform .15s ease; color: var(--ink-3); }
 .hj3 .fy-chev.is-open { transform: rotate(180deg); }

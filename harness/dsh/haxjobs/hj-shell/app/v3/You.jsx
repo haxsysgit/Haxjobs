@@ -469,6 +469,16 @@ function YouDocs({ data, error, onOpen }) {
 function DocSheet({ name, state, onClose }) {
   const d = state?.data
   const markdown = String(d?.markdown || '').replace(/<!--[\s\S]*?-->/g, '').trim()
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation?.()
+      onClose?.()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
   return (
     <div className="scrim scrim-doc anim" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.() }}>
       <aside className="doc-sheet anim" role="dialog" aria-modal="true" aria-label={d?.label || name}>

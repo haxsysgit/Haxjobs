@@ -88,6 +88,17 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
     setLoading(true)
     load()
   }, [appId, load, clearTimers, refreshKey])
+  useEffect(() => {
+    if (!paper) return undefined
+    const onKey = (event) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation?.()
+      setPaper(null)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [paper])
 
   const refreshSoon = useCallback(() => {
     clearTimers()

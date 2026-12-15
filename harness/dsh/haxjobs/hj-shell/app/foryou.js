@@ -104,6 +104,22 @@ export function goPath(go) {
   return null
 }
 
+/** Where an update's `go` points inside the v3 app, or null when it names nowhere. */
+export function updateDestination(update) {
+  const go = update && typeof update === 'object' ? update.go : null
+  if (!go || typeof go !== 'object') return null
+  const appId = typeof go.app_id === 'string' && go.app_id ? go.app_id : null
+  if (go.place === 'job') return appId ? { type: 'job', appId } : null
+  if (go.place === 'jobs') return { type: 'place', key: 'hj-jobs', tab: typeof go.tab === 'string' && go.tab ? go.tab : null }
+  if (go.place === 'people') return { type: 'place', key: 'hj-people' }
+  if (go.place === 'you') return { type: 'place', key: 'hj-you' }
+  if (go.place === 'work') return { type: 'place', key: 'hj-desk' }
+  if (go.place === 'team') return { type: 'place', key: 'hj-team' }
+  if (go.place === 'search') return { type: 'place', key: 'hj-hax' }
+  if (appId) return { type: 'job', appId }
+  return null
+}
+
 function resolveStorage(storage) {
   if (storage !== undefined) return storage
   try { return globalThis.localStorage ?? null } catch { return null }

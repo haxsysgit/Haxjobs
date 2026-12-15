@@ -407,3 +407,28 @@ test('034 S5: A job shows its people, routes and way in, and lets the person act
   const store = src('v3/store.js')
   assert.match(store, /'wayin'/)
 })
+
+test('033 interface: a For you update follows its link, folds persist, and sheets close on Escape above the phone bar', async () => {
+  const { updateDestination } = await import('../hj-shell/app/foryou.js')
+  const plain = (v) => JSON.parse(JSON.stringify(v))
+  assert.deepEqual(plain(updateDestination({ go: { place: 'job', app_id: 'role-1' } })), { type: 'job', appId: 'role-1' })
+  assert.deepEqual(plain(updateDestination({ go: { place: 'jobs', tab: 'ready' } })), { type: 'place', key: 'hj-jobs', tab: 'ready' })
+  assert.deepEqual(plain(updateDestination({ go: { place: 'people' } })), { type: 'place', key: 'hj-people' })
+  assert.deepEqual(plain(updateDestination({ go: { app_id: 'role-2' } })), { type: 'job', appId: 'role-2' })
+  assert.equal(updateDestination({ go: null }), null)
+  assert.equal(updateDestination(null), null)
+
+  const foryou = src('v3/ForYou.jsx')
+  assert.match(foryou, /updateDestination/)
+  assert.match(foryou, /followUpdate\(update\)/)
+  assert.match(foryou, /update\.read === true\) \{ followUpdate\(update\); return \}/, 'an already-read update still follows its link')
+  assert.match(foryou, /loadFolds\(\)/)
+  assert.match(foryou, /saveFolds\(/)
+  assert.match(foryou, /event\.key !== 'Escape'/)
+  assert.match(src('v3/WatchSheet.jsx'), /event\.key !== 'Escape'/)
+  assert.match(src('v3/You.jsx'), /function DocSheet[\s\S]*event\.key !== 'Escape'/)
+  assert.match(src('v3/Job.jsx'), /if \(!paper\) return undefined[\s\S]*event\.key !== 'Escape'/)
+
+  const css = src('v3/v3.css')
+  assert.match(css, /@media \(max-width: 900px\) \{ \.hj3 \.v3-snack \{ left: 12px; right: 12px; bottom: 74px; \} \}/, 'the phone snack clears the 58px tab bar')
+})
