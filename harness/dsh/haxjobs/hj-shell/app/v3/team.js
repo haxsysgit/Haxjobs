@@ -309,7 +309,7 @@ export function messagesBetween(events = [], { agentName = 'the agent' } = {}) {
     } else if (e.type === 'agent/message' || e.type === 'session/message') {
       const text = textBlocks(data.content ?? data.message?.content ?? data.text)
       if (text) push(e.time, data.from ?? 'Hax', text)
-    } else if (e.type === 'assistant/message' && data.final === true) {
+    } else if (e.type === 'assistant/message') {
       const text = textBlocks(data.message?.content ?? data.content)
       if (text) push(e.time, agentName, text)
     }

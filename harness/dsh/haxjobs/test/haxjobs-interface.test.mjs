@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { jobPeopleSummary } from '../hj-shell/app/v3/people.js'
 import { currentPerson } from '../hj-shell/app/v3/networkView.js'
+import { messagesBetween } from '../hj-shell/app/v3/team.js'
 
 const APP = join(import.meta.dirname, '..', 'hj-shell', 'app')
 const src = (p) => readFileSync(join(APP, p), 'utf8')
@@ -43,4 +44,17 @@ test('033 interface: Network keeps the chosen person inside the active filter', 
   const network = src('v3/Network.jsx')
   assert.match(network, /import \{[^}]*\bcurrentPerson\b[^}]*\} from '\.\/networkView\.js'/)
   assert.match(network, /const current = currentPerson\(list, selected\)/)
+})
+
+test('033 interface: Under the desk shows the run\'s final answer from DSH assistant messages without a final flag', () => {
+  const t = new Date('2026-12-15T19:37:21Z').getTime()
+  const events = [
+    { type: 'assistant/message', seq: 1, time: t - 1000, data: { turn: 1, step: 1, message: { role: 'assistant', content: [{ type: 'reasoning', text: 'Working out the answer.' }, { type: 'tool-call', name: 'run_code', arguments: '{}' }] } } },
+    { type: 'assistant/message', seq: 2, time: t, data: { turn: 1, step: 2, message: { role: 'assistant', content: [{ type: 'reasoning', text: 'Now answer.' }, { type: 'text', text: '**Maya Chen** matters most for this job.' }] } } },
+  ]
+  const messages = messagesBetween(events, { agentName: 'the run' })
+  assert.deepEqual(messages.map((m) => [m.from, m.to, m.text]), [['the run', 'the run', '**Maya Chen** matters most for this job.']])
+  const team = src('v3/team.js')
+  assert.match(team, /e\.type === 'assistant\/message'\)/)
+  assert.doesNotMatch(team, /e\.type === 'assistant\/message' && data\.final === true/)
 })
