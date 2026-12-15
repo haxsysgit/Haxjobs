@@ -26,6 +26,8 @@ import { verifyPack } from './pack/commit.mjs'
 import { appendForyouEvent, appendForyouEvents, validateForyouId, FORYOU_FILE } from './foryou.mjs'
 import { contestCheck, contestGate, checkContestNeeds, disputeCheck, checkDisputeNeeds } from './assess/contest.mjs'
 import { syntheticRole } from './jobs.mjs'
+import { proposeTrack, agreeTrack, declineTrack, reopenTrack, removeTrack, readTrackProposals, readModelTrack, TRACK_ID } from './tracks.mjs'
+import { setPermission, PERMISSION_ROWS, PERMISSION_VALUES } from './permissions.mjs'
 
 const ROLE_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -747,6 +749,83 @@ export const OPS = Object.freeze({
         ...(out.contest ? { contest: out.contest } : {}), ...(out.line ? { line: out.line } : {}), ...(out.file ? { file: out.file } : {}),
       }
     },
+  },
+  // Plan 033 S5: tracks. A proposal waits in campaign/tracks.json; agreeing joins the track to the model through
+  // modelAdd and starts its track agent (the app host starts hax-track-<id>); removing stops the agent and keeps the
+  // track as removed so it can be brought back; Not now keeps a declined proposal for reopen.
+  track_propose: {
+    label: 'Propose a track', kind: 'instant', needs: ['id', 'name'],
+    does: 'Proposes a career track and changes nothing else until the person agrees: one proposal in campaign/tracks.json. Agreeing adds it to the applicant model.',
+    plan: (_root, _r, a) => {
+      if (!TRACK_ID.test(String(a.id ?? ''))) throw new Error('track_propose: id is a lower-case track id')
+      if (!String(a.name ?? '').trim()) throw new Error('track_propose: a track needs a name')
+      return { says: `Propose the ${String(a.name).trim()} track`, id: a.id, name: String(a.name).trim(), aim: a.aim ?? 'Next', branches: Array.isArray(a.branches) ? a.branches : [] }
+    },
+    run: (root, _r, a, w) => proposeTrack(root, a, { now: w.now, dryRun: w.dryRun }),
+  },
+  track_agree: {
+    label: 'Agree to the track', kind: 'instant', needs: ['id'], undo: 'track_remove',
+    does: 'Adds a proposed track to the applicant model through modelAdd, with its aim and branches, and starts its track agent (hax-track-<id>). The proposal leaves the waiting list.',
+    plan: (root, _r, a) => {
+      if (!TRACK_ID.test(String(a.id ?? ''))) throw new Error('track_agree: id is a track id')
+      const p = readTrackProposals(root).proposals.find((x) => x.id === a.id && x.state === 'proposed')
+      if (!p) throw new Error(`track_agree: ${a.id} is not a track waiting for your yes`)
+      return { says: `Agree to the ${p.name} track`, id: a.id, name: p.name }
+    },
+    run: (root, _r, a, w) => {
+      const out = agreeTrack(root, a.id, { now: w.now, dryRun: w.dryRun })
+      return { ...out, agentPreset: out.agent }
+    },
+  },
+  track_decline: {
+    label: 'Not now', kind: 'instant', needs: ['id'], undo: 'track_reopen',
+    does: 'Declines a proposed track for now: nothing joins the model and no agent starts; the proposal stays in campaign/tracks.json as declined so it can be reopened.',
+    plan: (root, _r, a) => {
+      const p = readTrackProposals(root).proposals.find((x) => x.id === a.id && x.state === 'proposed')
+      if (!p) throw new Error(`track_decline: ${a.id} is not a track waiting for your yes`)
+      return { says: `Not now for the ${p.name} track`, id: a.id, name: p.name }
+    },
+    run: (root, _r, a, w) => declineTrack(root, a.id, { now: w.now, dryRun: w.dryRun }),
+  },
+  track_reopen: {
+    label: 'Bring it back', kind: 'instant', needs: ['id'],
+    does: 'Brings a removed track back into the model and restarts its agent, or reopens a declined proposal for a yes. Undo is track_remove for a returned track and track_decline for a reopened proposal.',
+    plan: (root, _r, a) => {
+      if (!TRACK_ID.test(String(a.id ?? ''))) throw new Error('track_reopen: id is a track id')
+      const track = readModelTrack(root, a.id)
+      if (track && track.values.state === 'removed') return { says: `Bring the ${track.values.name ?? a.id} track back`, id: a.id, name: track.values.name ?? a.id, state: 'track' }
+      const p = readTrackProposals(root).proposals.find((x) => x.id === a.id && x.state === 'declined')
+      if (p) return { says: `Reopen the ${p.name} track`, id: a.id, name: p.name, state: 'proposal' }
+      throw new Error(`track_reopen: ${a.id} is not a declined proposal or a removed track`)
+    },
+    run: (root, _r, a, w) => {
+      const out = reopenTrack(root, a.id, { now: w.now, dryRun: w.dryRun })
+      return { ...out, undo: out.kind === 'track' ? 'track_remove' : 'track_decline' }
+    },
+  },
+  track_remove: {
+    label: 'Remove the track', kind: 'instant', needs: ['id'], undo: 'track_reopen',
+    does: 'Removes an active track: its state becomes removed in the model and its track agent stops. The track stays in the model as Removed and can be brought back.',
+    plan: (root, _r, a) => {
+      const track = readModelTrack(root, a.id)
+      if (!track) throw new Error(`track_remove: track/${a.id} is not in your applicant model`)
+      if (track.values.state === 'removed') throw new Error(`track_remove: ${track.values.name ?? a.id} is already removed`)
+      return { says: `Remove the ${track.values.name ?? a.id} track`, id: a.id, name: track.values.name ?? a.id }
+    },
+    run: (root, _r, a, w) => removeTrack(root, a.id, { now: w.now, dryRun: w.dryRun }),
+  },
+  // Plan 033 S5: the You Permissions rows. Send an application is locked to Only when I name it.
+  permission_set: {
+    label: 'Change a permission', kind: 'instant', needs: ['id', 'value'],
+    does: 'Sets one permission row to always, ask or never in campaign/permissions.json. The Send an application row is locked to Only when I name it and never moves.',
+    plan: (_root, _r, a) => {
+      const row = PERMISSION_ROWS.find((r) => r.id === a.id)
+      if (!row) throw new Error(`permission_set: "${a.id ?? ''}" is not one of the permissions`)
+      if (row.locked) throw new Error('permission_set: "Send an application" is locked to Only when I name it; it never moves')
+      if (!PERMISSION_VALUES.includes(a.value)) throw new Error('permission_set: value must be always, ask or never')
+      return { says: `Set ${row.label} to ${a.value}`, id: a.id, label: row.label, value: a.value }
+    },
+    run: (root, _r, a, w) => setPermission(root, { id: a.id, value: a.value, now: w.now, dryRun: w.dryRun }),
   },
   // Plan 032 S4: the person's "That's not right" on a stopped or doubtful gate. Person only: Hax's op_run refuses it.
   contest_gate: {

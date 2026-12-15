@@ -9,6 +9,7 @@ import { useV3, goPlace, setDeskTarget, setRawTrail, markRunStopped, openJob } f
 import { homeSession } from '../store.js'
 import { showUndo } from './undo.js'
 import { sessionRows, leadSessionId, teamRoster, runsByDay, eventsOf, detailOf, iconForTrack } from './team.js'
+import { tracksFrom } from './tracks.js'
 
 const STATE_DOT = { running: 'is-running', waiting: 'is-waiting', done: 'is-done', stopped: 'is-stopped' }
 
@@ -24,10 +25,11 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
   const workspaces = typeof useWorkspaces === 'function' ? useWorkspaces((s) => s) : null
   const statuses = typeof useSessionStatus === 'function' ? useSessionStatus((s) => s) : null
   const stoppedIds = useMemo(() => new Set(state.stoppedRuns ?? []), [state.stoppedRuns])
-  const rows = useMemo(() => sessionRows({ list, workspaces, statuses, workspace, stoppedIds, tracks: state.data.tracks ?? [] }),
-    [list, workspaces, statuses, workspace, stoppedIds, state.data.tracks])
+  const tr = useMemo(() => tracksFrom(state.data.tracks), [state.data.tracks])
+  const rows = useMemo(() => sessionRows({ list, workspaces, statuses, workspace, stoppedIds, tracks: tr.tracks }),
+    [list, workspaces, statuses, workspace, stoppedIds, tr.tracks])
   const leadId = useMemo(() => leadSessionId(rows, homeSession.chosen()), [rows])
-  const roster = useMemo(() => teamRoster({ rows, tracks: state.data.tracks ?? [], leadId }), [rows, state.data.tracks, leadId])
+  const roster = useMemo(() => teamRoster({ rows, tracks: tr.forRoster, leadId }), [rows, tr.forRoster, leadId])
   const days = useMemo(() => runsByDay({ rows, leadId }), [rows, leadId])
   const target = state.deskTarget
   const selected = target ? rows.find((r) => r.id === target) ?? null : null

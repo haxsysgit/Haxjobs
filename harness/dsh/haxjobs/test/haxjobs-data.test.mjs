@@ -1561,3 +1561,16 @@ test('033 S4: parseOp carries the app job ops and the person-only check dispute'
   assert.deepEqual(parseOp({ op: 'check_dispute', app_id: '2026-12-12-acme-data-engineer', gate: 'place', words: ' It is in London. ' }), { op: 'check_dispute', app_id: '2026-12-12-acme-data-engineer', gate: 'place', words: 'It is in London.' })
   assert.throws(() => parseOp({ op: 'check_dispute', app_id: '2026-12-12-acme-data-engineer', gate: 'place', words: '   ' }), /words is not empty/)
 })
+
+test('033 S5: parseOp carries the track ops and the permission row, and refuses a locked send row', () => {
+  assert.deepEqual(parseOp({ op: 'track_propose', id: 'ai-operations', name: '  AI operations ', aim: 'Next', branches: [' AI operations ', 'Agent operations'], why: 'Hax proposed it.' }), { op: 'track_propose', id: 'ai-operations', name: 'AI operations', aim: 'Next', branches: ['AI operations', 'Agent operations'], why: 'Hax proposed it.' })
+  assert.deepEqual(parseOp({ op: 'track_agree', id: 'ai-operations' }), { op: 'track_agree', id: 'ai-operations' })
+  assert.deepEqual(parseOp({ op: 'track_decline', id: 'ai-operations' }), { op: 'track_decline', id: 'ai-operations' })
+  assert.deepEqual(parseOp({ op: 'track_remove', id: 'ai-operations' }), { op: 'track_remove', id: 'ai-operations' })
+  assert.deepEqual(parseOp({ op: 'track_reopen', id: 'ai-operations' }), { op: 'track_reopen', id: 'ai-operations' })
+  assert.deepEqual(parseOp({ op: 'permission_set', id: 'messages', value: 'always' }), { op: 'permission_set', id: 'messages', value: 'always' })
+  assert.throws(() => parseOp({ op: 'permission_set', id: 'submit', value: 'always' }), /locked to Only when I name it/)
+  assert.throws(() => parseOp({ op: 'permission_set', id: 'messages', value: 'named' }), /always, ask or never/)
+  assert.throws(() => parseOp({ op: 'track_agree', id: 'Bad Id' }), /not a track id/)
+  assert.throws(() => parseOp({ op: 'track_propose', id: 'ai-operations', name: 'AI operations', aim: 'Sideways' }), /aim must be one of/)
+})

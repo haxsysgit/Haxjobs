@@ -3,8 +3,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { V3Frame } from './Frame.jsx'
 import { Icon } from './icons.jsx'
-import { useV3, loadV3, setV3Theme, setRawTrail } from './store.js'
-import { read } from '../live.js'
+import { useV3, loadV3, setV3Theme, setRawTrail, reloadV3 } from './store.js'
+import { read, op } from '../live.js'
+import { showUndo } from './undo.js'
+import { tracksFrom } from './tracks.js'
+import { iconForTrack } from './team.js'
 
 const STATUS_LABEL = { user_reported: 'You told Hax', document_reported: 'From a document', derived: 'Hax worked it out', unresolved: 'Unresolved', unknown: 'Unknown' }
 const USAGE_LABEL = { usable: 'Can go out', qualify_if_used: 'Qualify first', form_only: 'Form only', confirm_first: 'Confirm first', history_only: 'History only', unknown: 'Unknown' }
@@ -122,9 +125,12 @@ export function YouPage() {
 
         {tab === 'model' ? (
           !model ? <p className="empty-line">{state.loading ? 'Opening your record…' : state.errors.model || 'Your applicant model could not be read.'}</p> : (
-            <YouModel model={model} bank={bank} meta={modal} openGroups={openGroups}
-              toggleGroup={(i) => setOpenGroups((prev) => { const next = new Set(prev); if (next.has(i)) next.delete(i); else next.add(i); return next })}
-              onBankPath={(path) => { setBankQ(path); setBankAuto('all'); setTab('bank') }} onModelPath={jumpToModel} foundPath={foundPath} />
+            <>
+              <YouModel model={model} bank={bank} meta={modal} openGroups={openGroups}
+                toggleGroup={(i) => setOpenGroups((prev) => { const next = new Set(prev); if (next.has(i)) next.delete(i); else next.add(i); return next })}
+                onBankPath={(path) => { setBankQ(path); setBankAuto('all'); setTab('bank') }} onModelPath={jumpToModel} foundPath={foundPath} />
+              <YouTracks />
+            </>
           )
         ) : null}
         {tab === 'rules' ? (
@@ -483,11 +489,93 @@ function DocSheet({ name, state, onClose }) {
   )
 }
 
+function YouTracks() {
+  const state = useV3()
+  const [note, setNote] = useState(null)
+  const [busy, setBusy] = useState(null)
+  const tr = useMemo(() => tracksFrom(state.data.tracks), [state.data.tracks])
+  const run = async (key, body, undoBody, text) => {
+    if (busy) return
+    setBusy(key); setNote(null)
+    try {
+      await op(body)
+      await reloadV3(['tracks'])
+      if (undoBody) showUndo({ text, undo: async () => { await op(undoBody); await reloadV3(['tracks']) } })
+    } catch (e) { setNote('That did not finish. Try again when you can.'); console.warn('haxjobs: track action failed', e) } finally { setBusy(null) }
+  }
+  const row = (t, kind) => {
+    const status = kind === 'active' ? `${t.aim}${t.why ? ` · ${t.why}` : ''}` : kind === 'removed' ? `Removed${t.removed_on ? ` ${t.removed_on}` : ''}` : kind === 'proposed' ? `Proposed${t.proposed_on ? ` ${t.proposed_on}` : ''} · ${t.aim}` : `Declined${t.declined_on ? ` ${t.declined_on}` : ''} · ${t.aim}`
+    const branch = Array.isArray(t.branches) && t.branches.length ? ` · ${t.branches.join(', ')}` : ''
+    return (
+      <div key={`${kind}-${t.id}`} className={`track-row is-${kind}`}>
+        <span className="track-ic" aria-hidden="true"><Icon name={iconForTrack(t.id, t.name)} size={16} /></span>
+        <span className="track-main"><b>{t.name}</b><span>{status}{branch}</span></span>
+        <span className="track-acts">
+          {kind === 'proposed' ? (
+            <>
+              <button type="button" className="btn small primary" disabled={Boolean(busy)} onClick={() => run(`agree:${t.id}`, { op: 'track_agree', id: t.id }, { op: 'track_remove', id: t.id }, 'Track added.')}>{busy === `agree:${t.id}` ? 'Adding…' : 'Agree'}</button>
+              <button type="button" className="btn small ghost" disabled={Boolean(busy)} onClick={() => run(`decline:${t.id}`, { op: 'track_decline', id: t.id }, { op: 'track_reopen', id: t.id }, 'Not now.')}>Not now</button>
+            </>
+          ) : null}
+          {kind === 'active' ? <button type="button" className="btn small ghost" disabled={Boolean(busy)} onClick={() => run(`remove:${t.id}`, { op: 'track_remove', id: t.id }, { op: 'track_reopen', id: t.id }, 'Track removed.')}>{busy === `remove:${t.id}` ? 'Removing…' : 'Remove'}</button> : null}
+          {kind === 'removed' ? <button type="button" className="btn small ghost" disabled={Boolean(busy)} onClick={() => run(`reopen:${t.id}`, { op: 'track_reopen', id: t.id }, { op: 'track_remove', id: t.id }, 'Track brought back.')}>Bring it back</button> : null}
+          {kind === 'declined' ? <button type="button" className="btn small ghost" disabled={Boolean(busy)} onClick={() => run(`reopen:${t.id}`, { op: 'track_reopen', id: t.id }, { op: 'track_decline', id: t.id }, 'Reopened.')}>Reopen</button> : null}
+        </span>
+      </div>
+    )
+  }
+  const all = tr.active.map((t) => [t, 'active']).concat(tr.proposed.map((t) => [t, 'proposed']), tr.removed.map((t) => [t, 'removed']), tr.declined.map((t) => [t, 'declined']))
+  return (
+    <section className="plan-sec" aria-label="Tracks">
+      <div className="sec-head"><h2 className="h2">Tracks</h2><span className="sec-note">{tr.active.length} active{tr.proposed.length ? ` · ${tr.proposed.length} proposed` : ''}{tr.removed.length ? ` · ${tr.removed.length} removed` : ''}</span></div>
+      <p className="tab-note"><span>A track is a line of work you are going for, and each active track has one track agent. Hax proposes; a proposed track starts nothing until you agree. Removing a track stops its agent and keeps it for Bring it back.</span></p>
+      {note ? <p className="fy-note" role="alert">{note}</p> : null}
+      {state.errors.tracks ? <p className="empty-line" role="alert">{state.errors.tracks}</p> : null}
+      {all.length ? <div className="track-list">{all.map(([t, kind]) => row(t, kind))}</div> : (
+        <p className="empty-line">{state.data.tracks ? 'No tracks yet. When Hax proposes one from your applicant model, it waits here for your yes.' : 'Reading your tracks…'}</p>
+      )}
+    </section>
+  )
+}
+
 function YouPermissions() {
+  const state = useV3()
+  const [note, setNote] = useState(null)
+  const [busy, setBusy] = useState(null)
+  const data = state.data.permissions
+  const set = async (row, value) => {
+    if (busy || row.locked || row.value === value) return
+    const prev = row.value
+    setBusy(row.id); setNote(null)
+    try {
+      await op({ op: 'permission_set', id: row.id, value })
+      await reloadV3(['permissions'])
+      showUndo({ text: 'Permission saved.', undo: async () => { await op({ op: 'permission_set', id: row.id, value: prev }); await reloadV3(['permissions']) } })
+    } catch (e) { setNote('That did not save. Try again when you can.'); console.warn('haxjobs: permission did not save', e) } finally { setBusy(null) }
+  }
   return (
     <section className="plan-sec first" aria-label="What Hax may do">
-      <div className="sec-head"><h2 className="h2">What Hax may do</h2><span className="sec-note">Hax works inside your folder.</span></div>
-      <p className="tab-note">Permissions map to your policy in Plan 033 S5, with the application rule locked to Only when I name it. Until then Hax prepares and fills freely, asks before acting, and never sends or submits anything you have not named.</p>
+      <div className="sec-head"><h2 className="h2">What Hax may do</h2><span className="sec-note">This rule never moves: send an application only when you name it.</span></div>
+      <p className="tab-note"><span>Eight plain rules. Each maps to a lever in your safety policy; the send rule stays locked to <b>Only when I name it</b>. Anything that leaves still asks unless your rules say otherwise.</span></p>
+      {note ? <p className="fy-note" role="alert">{note}</p> : null}
+      {state.errors.permissions ? <p className="empty-line" role="alert">{state.errors.permissions}</p> : null}
+      {!data ? <p className="empty-line">{state.loading ? 'Reading your permissions…' : 'Your permissions could not be read.'}</p> : (
+        <div className="perm-list">
+          {data.rows.map((row) => (
+            <div className="permrow" key={row.id}>
+              <div className="perm-main"><b>{row.label}</b><span>{row.say}</span></div>
+              {row.locked ? <span className="seg locked" aria-label={`Fixed rule: ${row.options[0]?.label || 'Only when I name it'}`}><Icon name="lock" size={11} /><span>{row.options[0]?.label || 'Only when I name it'}</span></span> : (
+                <div className="seg" role="group" aria-label={row.label}>
+                  {row.options.map((o) => (
+                    <button key={o.key} type="button" className={row.value === o.key ? 'on' : ''} aria-pressed={row.value === o.key} disabled={Boolean(busy)} onClick={() => set(row, o.key)}>{o.label}</button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      <p className="team-note"><Icon name="shield" size={13} /><span>The rows are stored in your permissions file and map to the levers in <code>harness/dsh/hj-policy/policy.json</code>. That policy is unmounted until the public release.</span></p>
     </section>
   )
 }

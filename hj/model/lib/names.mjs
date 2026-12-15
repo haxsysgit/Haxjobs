@@ -101,6 +101,8 @@ export function nameOf(obj, { groups = new Map() } = {}) {
     canonical = isText(v.title) ? v.title : humanize(suffix)
   } else if (type === 'view') {
     canonical = isText(v.topic) ? humanize(v.topic) : humanize(suffix)
+  } else if (type === 'track') {
+    canonical = isText(v.name) ? v.name : humanize(suffix)
   } else if (type === 'gap') {
     canonical = isText(v.what) ? v.what : humanize(suffix)
   } else if (type === 'source') {

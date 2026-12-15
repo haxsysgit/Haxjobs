@@ -3,10 +3,14 @@
 // dashed row that opens For you; it starts no agent. The work itself is Under the desk.
 import React, { useMemo } from 'react'
 import { V3Frame } from './Frame.jsx'
+import { op } from '../live.js'
+import { reloadV3 } from './store.js'
+import { showUndo } from './undo.js'
 import { Icon, Mark } from './icons.jsx'
 import { useV3, goPlace, setDeskTarget } from './store.js'
 import { homeSession } from '../store.js'
 import { sessionRows, leadSessionId, teamRoster } from './team.js'
+import { tracksFrom } from './tracks.js'
 
 const openForYou = () => { try { globalThis.dispatchEvent?.(new CustomEvent('haxjobs:open-foryou')) } catch { /* ignore */ } }
 
@@ -16,10 +20,11 @@ export function TeamPage({ useSessions, useWorkspaces, useSessionStatus, workspa
   const workspaces = typeof useWorkspaces === 'function' ? useWorkspaces((s) => s) : null
   const statuses = typeof useSessionStatus === 'function' ? useSessionStatus((s) => s) : null
   const stoppedIds = useMemo(() => new Set(state.stoppedRuns ?? []), [state.stoppedRuns])
-  const rows = useMemo(() => sessionRows({ list, workspaces, statuses, workspace, stoppedIds, tracks: state.data.tracks ?? [] }),
-    [list, workspaces, statuses, workspace, stoppedIds, state.data.tracks])
+  const tr = useMemo(() => tracksFrom(state.data.tracks), [state.data.tracks])
+  const rows = useMemo(() => sessionRows({ list, workspaces, statuses, workspace, stoppedIds, tracks: tr.tracks }),
+    [list, workspaces, statuses, workspace, stoppedIds, tr.tracks])
   const leadId = useMemo(() => leadSessionId(rows, homeSession.chosen()), [rows])
-  const roster = useMemo(() => teamRoster({ rows, tracks: state.data.tracks ?? [], leadId }), [rows, state.data.tracks, leadId])
+  const roster = useMemo(() => teamRoster({ rows, tracks: tr.forRoster, leadId }), [rows, tr.forRoster, leadId])
 
   const openHax = () => {
     setDeskTarget(null)
@@ -36,6 +41,17 @@ export function TeamPage({ useSessions, useWorkspaces, useSessionStatus, workspa
   }
   const openDesk = () => { setDeskTarget(null); goPlace('haxjobs-desk') }
   const openModel = () => { goPlace('haxjobs-you') }
+  const trackAction = async (p, kind) => {
+    try {
+      if (kind === 'agree') {
+        await op({ op: 'track_agree', id: p.id }); await reloadV3(['tracks'])
+        showUndo({ text: 'Track added.', undo: async () => { await op({ op: 'track_remove', id: p.id }); await reloadV3(['tracks']) } })
+      } else {
+        await op({ op: 'track_decline', id: p.id }); await reloadV3(['tracks'])
+        showUndo({ text: 'Not now.', undo: async () => { await op({ op: 'track_reopen', id: p.id }); await reloadV3(['tracks']) } })
+      }
+    } catch (e) { console.warn('haxjobs: track proposal action failed', e) }
+  }
 
   const teamRow = (row) => {
     const content = (
@@ -62,11 +78,14 @@ export function TeamPage({ useSessions, useWorkspaces, useSessionStatus, workspa
         <p className="team-empty"><Icon name="eye" size={14} /> No track agents yet. Each track you agree gets its agent; Hax holds the work until then.</p>
       ) : null}
       {roster.proposed.map((p) => (
-        <button key={p.key} type="button" className="proposal-row" onClick={openForYou}>
+        <div key={p.key} className="proposal-row">
           <span className="proposal-ic" aria-hidden="true"><Icon name="plus" size={14} /></span>
           <span className="proposal-main"><b>{p.name} is proposed</b><span>{p.note}</span></span>
-          <span className="link">Review in For you <Icon name="arrow" size={12} /></span>
-        </button>
+          <span className="proposal-acts">
+            <button type="button" className="btn small primary" onClick={() => trackAction(p, 'agree')}>Agree</button>
+            <button type="button" className="btn small ghost" onClick={() => trackAction(p, 'decline')}>Not now</button>
+          </span>
+        </div>
       ))}
       <div className="team-links">
         <button type="button" className="team-link" onClick={openDesk}>

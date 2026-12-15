@@ -101,6 +101,12 @@ export const TYPES = {
   },
   skill: { fields: { name: 'text', kind: 'text', aliases: 'list', themes: 'list', since: 'date', summary: 'text' }, form: [] },
   view: { fields: { topic: 'text', words: 'text', said_on: 'date' }, form: [] },
+  // Plan 033 S5: a track the person is going for. Proposed tracks wait in campaign/tracks.json and join the model
+  // only when the person agrees; state active or removed; agent names the DSH preset for its track agent.
+  track: {
+    fields: { name: 'text', aim: 'text', branches: 'list', profile: 'text', why: 'text', state: 'text', agent: 'text', order: 'number', agreed_on: 'date', removed_on: 'date' },
+    form: [],
+  },
   // Plan 021: about is the model path a gap is about. It may not exist yet: that is what makes the gap open.
   gap: { fields: { what: 'text', kind: 'text', themes: 'list', seen_in: 'list', about: 'modelpath' }, form: [] },
   source: { fields: { kind: 'text', date: 'date', where: 'text', summary: 'text' }, form: [] },

@@ -265,3 +265,29 @@ test('033 S3: the raw trail is capped by count and size and says when the log is
   assert.equal(small.raw.truncated, false)
   assert.equal(small.raw.shownCount, 2)
 })
+
+test('033 S5: a track agent session titled "<track> agent" is that track agent, and a proposed track is a roster row', () => {
+  // The app starts a track agent on the Hax preset today, titled "<track> agent"; a hax-track-<id> preset matches too.
+  const list = { byId: {
+    lead: summary('lead', { title: 'Today', updatedAt: T0, retainedBy: { mainView: 1 } }),
+    'agent-ai': summary('agent-ai', { title: 'AI engineering agent', agentPreset: 'hax', updatedAt: T0 - 10 * 60 * 1000, projectionValues: { 'haxjobs.task': task({ title: 'AI engineering agent', steps: [{ content: 'Watch the AI boards', status: 'in_progress', actions: [], more: 0 }], ended: null, running: true }) } }),
+    'agent-soft': summary('agent-soft', { title: 'Software and support agent', agentPreset: 'hax-track-software', updatedAt: T0 - 20 * 60 * 1000 }),
+  }, ids: ['lead', 'agent-ai', 'agent-soft'], projectionsBySession: {} }
+  const workspaces = { items: [{ path: '/p', workspaceId: 'w1', sessionIds: ['lead', 'agent-ai', 'agent-soft'] }], archivedSessionIds: [] }
+  const statuses = new Map([['agent-ai', status({ running: true })]])
+  const tracks = [{ id: 'ai', name: 'AI engineering' }, { id: 'software', name: 'Software and support' }]
+  const rows = sessionRows({ list, workspaces, statuses, workspace: '/p', tracks })
+  const ai = rows.find((r) => r.id === 'agent-ai')
+  assert.equal(ai.worker.kind, 'track')
+  assert.equal(ai.worker.trackId, 'ai', 'the title maps the session to its track')
+  assert.equal(ai.agentName, 'AI engineering agent')
+  assert.equal(ai.state, 'running')
+  const soft = rows.find((r) => r.id === 'agent-soft')
+  assert.equal(soft.worker.trackId, 'software', 'a hax-track-<id> preset matches by preset as before')
+  const roster = teamRoster({ rows, tracks: [...tracks, { id: 'ops', name: 'AI operations', proposed: true }], leadId: 'lead' })
+  assert.deepEqual(roster.tracks.map((t) => [t.id, t.state, t.sessionId, t.doing]), [
+    ['ai', 'working', 'agent-ai', 'Watch the AI boards'],
+    ['software', 'quiet', 'agent-soft', 'Quiet'],
+  ])
+  assert.deepEqual(roster.proposed.map((p) => p.name), ['AI operations'])
+})

@@ -29,6 +29,8 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { readModel, readBank, readRules } from './v3read.mjs'
+import { TRACK_OPS, TRACK_ID, TRACK_AIMS, readTracks } from '../../../../hj/lib/tracks.mjs'
+import { PERMISSION_ROWS, readPermissions } from '../../../../hj/lib/permissions.mjs'
 
 export { readModel, readBank, readRules }
 
@@ -1172,6 +1174,31 @@ export function parseOp(body) {
     if (typeof body.check !== 'string' || !GATE_NAME.test(body.check)) throw bad('check is a check name (a lower-case word)')
     return { op: body.op, app_id: body.app_id, check: body.check, words }
   }
+  // Plan 033 S5: track and permission ops name no role. A track op takes an id and, for a proposal, a name, aim,
+  // branches, profile and why; a permission op takes a row id and always/ask/never.
+  if (TRACK_OPS.has(body.op)) {
+    if (typeof body.id !== 'string' || !TRACK_ID.test(body.id)) throw bad('id is not a track id')
+    const aim = body.aim === undefined ? undefined : String(body.aim)
+    if (aim !== undefined && !TRACK_AIMS.includes(aim)) throw bad(`aim must be one of ${TRACK_AIMS.join(', ')}`)
+    if (body.name !== undefined && (typeof body.name !== 'string' || !body.name.trim() || body.name.trim().length > 80)) throw bad('name is a track name of at most 80 characters')
+    if (body.branches !== undefined && (!Array.isArray(body.branches) || body.branches.length > 12 || body.branches.some((b) => typeof b !== 'string' || !b.trim() || b.length > 80))) throw bad('branches is a list of up to 12 names')
+    if (body.profile !== undefined && body.profile !== null && (typeof body.profile !== 'string' || !GATE_NAME.test(body.profile))) throw bad('profile is a profile id')
+    if (body.why !== undefined && body.why !== null && (typeof body.why !== 'string' || body.why.length > 600)) throw bad('why is at most 600 characters')
+    return {
+      op: body.op, id: body.id,
+      ...(body.name !== undefined ? { name: body.name.trim() } : {}),
+      ...(aim !== undefined ? { aim } : {}),
+      ...(body.branches !== undefined ? { branches: body.branches.map((b) => b.trim()) } : {}),
+      ...(body.profile !== undefined ? { profile: body.profile } : {}),
+      ...(body.why !== undefined ? { why: body.why } : {}),
+    }
+  }
+  if (body.op === 'permission_set') {
+    if (typeof body.id !== 'string' || !PERMISSION_ROWS.some((r) => r.id === body.id)) throw bad('id is not one of the permission rows')
+    if (!['always', 'ask', 'never'].includes(body.value)) throw bad('value must be always, ask or never')
+    if (body.id === 'submit') throw bad('Send an application is locked to Only when I name it; it never moves')
+    return { op: body.op, id: body.id, value: body.value }
+  }
   if (typeof body?.app_id !== 'string' || !ROLE_ID.test(body.app_id)) throw bad('app_id is not a role id')
   if (body.by_date !== undefined && (typeof body.by_date !== 'string' || !OP_DATE.test(body.by_date))) throw bad('by_date must be YYYY-MM-DD')
   return { op: body.op, app_id: body.app_id, ...(body.by_date ? { by_date: body.by_date } : {}) }
@@ -1179,7 +1206,7 @@ export function parseOp(body) {
 
 /** The hj arguments for an op: plan (read-only) or run (as the app, the owner's caller). */
 export function opArgs(kind, opBody) {
-  const { op, app_id, by_date, path, value, expect, words, quote, ask, id, ids, index, agree, key, gate, check } = opBody
+  const { op, app_id, by_date, path, value, expect, words, quote, ask, id, ids, index, agree, key, gate, check, name, aim, branches, profile, why } = opBody
   const base = ['op', kind, op, '--json']
   if (app_id) base.splice(3, 0, '--app', app_id)
   if (path) base.splice(3, 0, '--path', path)
@@ -1188,6 +1215,11 @@ export function opArgs(kind, opBody) {
   if (expect !== undefined) base.splice(base.length - 1, 0, typeof expect === 'string' ? '--expect' : '--expect-json', typeof expect === 'string' ? expect : JSON.stringify(expect))
   if (gate) base.splice(base.length - 1, 0, '--gate', gate)
   if (check) base.splice(base.length - 1, 0, '--check', check)
+  if (name) base.splice(base.length - 1, 0, '--name', name)
+  if (aim) base.splice(base.length - 1, 0, '--aim', aim)
+  if (Array.isArray(branches)) base.splice(base.length - 1, 0, '--branches-json', JSON.stringify(branches))
+  if (profile) base.splice(base.length - 1, 0, '--profile', profile)
+  if (why) base.splice(base.length - 1, 0, '--why', why)
   if (words) base.splice(base.length - 1, 0, '--words', words)
   if (quote) base.splice(base.length - 1, 0, '--quote', quote)
   if (ask) base.splice(base.length - 1, 0, '--ask', ask)
@@ -1240,7 +1272,28 @@ export function makeOp({ port, hj, create, agents, started = new Map() }) {
         // Plan 029 C3: an operation that refused says so and keeps what it knows (the value changed under the page, or
         // the model is busy), instead of reporting success for a write that did not happen.
         if (done.ok === false) return sendNode(res, 409, { ok: false, error: done.error, changed: done.changed === true, current: done.current, busy: done.busy === true })
-        return sendNode(res, 200, { ok: true, kind: 'instant', op: parsed.op, app_id: parsed.app_id, said: done.said, undo: done.undo ?? null })
+        const extra = {}
+        // Plan 033 S5: agreeing to a track (or bringing one back) starts a track agent session in the app's workspace.
+        // The session runs the Hax preset today, titled "<track> agent"; the track records hax-track-<id>.
+        if ((parsed.op === 'track_agree' || parsed.op === 'track_reopen') && done.track && done.track.state === 'active' && create) {
+          try {
+            const made = await create({ title: `${done.track.name} agent` })
+            const brief = `You are the track agent for the ${done.track.name} track (aim: ${done.track.aim || 'Next'}${Array.isArray(done.track.branches) && done.track.branches.length ? `; branches: ${done.track.branches.join(', ')}` : ''}). Say in one line what you will watch for on this track. Do not use tools or change anything now; Hax will assign work to you.`
+            made.agent.followup({ role: 'user', id: randomUUID(), content: [{ type: 'text', text: brief }], source: { kind: 'user' } })
+            started.set(made.sessionId, { op: parsed.op, track: done.track.id, at: Date.now() })
+            extra.trackSessionId = made.sessionId
+          } catch (error) { console.warn('haxjobs-data: could not start the track agent', error?.message ?? error) }
+        }
+        if (parsed.op === 'track_remove' && done.track?.id) {
+          let stopped = 0
+          for (const [sid, info] of [...started.entries()]) {
+            if (info?.track !== done.track.id) continue
+            try { agents?.get?.(sid)?.cancel?.({ kind: 'user' }); stopped += 1 } catch (error) { console.warn('haxjobs-data: could not stop the track agent', error?.message ?? error) }
+            started.delete(sid)
+          }
+          extra.trackAgentsStopped = stopped
+        }
+        return sendNode(res, 200, { ok: true, kind: 'instant', op: parsed.op, app_id: parsed.app_id, said: done.said, undo: done.undo ?? null, ...(done.track ? { track: done.track } : {}), ...(done.agent ? { agent: done.agent } : {}), ...(done.proposal ? { proposal: done.proposal } : {}), ...extra })
       } catch (error) { return sendNode(res, error?.status ?? 500, { ok: false, error: String(error?.message ?? error).slice(0, 500) }) }
     }
     if (plan.kind !== 'task' || !plan.prompt) return sendNode(res, 500, { ok: false, error: `hj gave no brief for ${parsed.op}` })
@@ -1487,7 +1540,7 @@ export function makeBrowserStatus({ port, root }) {
   }
 }
 
-export function makeResource({ port, read, role, model, roles, documents, cv, bank, rules, accounts, foryou = null, morning = null }) {
+export function makeResource({ port, read, role, model, roles, documents, cv, bank, rules, accounts, foryou = null, morning = null, tracks = null, permissions = null }) {
   return async (request) => {
     const why = guard(request, { port: typeof port === 'function' ? port() : port })
     if (why) return json(403, { ok: false, error: why })
@@ -1527,6 +1580,13 @@ export function makeResource({ port, read, role, model, roles, documents, cv, ba
       } catch (error) {
         return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
       }
+    }
+    // Plan 033 S5: tracks (model tracks plus proposals) and the You Permissions rows.
+    if (q === 'tracks' && tracks) {
+      try { return json(200, { ok: true, q, data: await tracks() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) }
+    }
+    if (q === 'permissions' && permissions) {
+      try { return json(200, { ok: true, q, data: await permissions() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) }
     }
     if (q === 'morning') {
       const id = params.get('id') ?? ''
@@ -1632,6 +1692,8 @@ export function apply(ctx, config = {}) {
       bank: () => readBank({ root }),
       rules: () => readRules({ root }),
       accounts: () => readAccounts({ root }),
+      tracks: () => readTracks(root),
+      permissions: () => readPermissions(root),
       foryou: () => readForyou({
         root, code,
         sessions: sessions(),

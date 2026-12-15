@@ -1607,3 +1607,22 @@
 
 .hj3 a.btn { text-decoration: none; }
 .hj3 .job-acts a.btn { display: inline-flex; align-items: center; gap: 5px; }
+
+.hj3 .track-list, .hj3 .perm-list { display: flex; flex-direction: column; border-top: 1px solid var(--rule); }
+.hj3 .track-row { display: flex; align-items: center; gap: 10px; padding: 11px 2px; border-bottom: 1px solid var(--rule); }
+.hj3 .track-ic { width: 30px; height: 30px; border-radius: 50%; background: var(--paper-2); display: grid; place-items: center; color: var(--ink-2); flex: none; }
+.hj3 .track-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.hj3 .track-main b { font-family: var(--font-display); font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+.hj3 .track-main span { font-size: 11.5px; color: var(--ink-3); line-height: 1.4; overflow-wrap: anywhere; }
+.hj3 .track-acts { display: flex; align-items: center; gap: 5px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+.hj3 .track-row.is-removed .track-main b, .hj3 .track-row.is-declined .track-main b { color: var(--ink-3); }
+.hj3 .track-row.is-proposed { background: var(--card); border: 1px dashed var(--rule-2); border-radius: 12px; padding: 11px 12px; margin-top: 8px; border-bottom: 1px dashed var(--rule-2); }
+.hj3 .proposal-acts { display: inline-flex; align-items: center; gap: 5px; flex: none; flex-wrap: wrap; }
+.hj3 .plan-sec .track-list, .hj3 .plan-sec .perm-list { margin-top: 6px; }
+@media (max-width: 900px) {
+  .hj3 .track-row { flex-wrap: wrap; }
+  .hj3 .track-acts { flex-basis: 100%; justify-content: flex-start; padding-left: 40px; }
+  .hj3 .proposal-acts { flex-basis: 100%; padding-left: 38px; }
+  .hj3 .permrow .seg { width: 100%; }
+  .hj3 .permrow .seg button { flex: 1; }
+}

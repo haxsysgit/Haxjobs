@@ -79,10 +79,10 @@ export function doingNow(task, state, worker) {
 }
 
 /** One session as the roster and the runs list read it. */
-export function sessionRow({ summary, task, status, stoppedIds = new Set(), trackName = null, agentName = null } = {}) {
+export function sessionRow({ summary, task, status, stoppedIds = new Set(), trackName = null, agentName = null, worker: givenWorker = null } = {}) {
   const id = summary?.id ?? ''
   const preset = summary?.agentPreset ?? summary?.preset ?? task?.preset ?? 'hax'
-  const worker = workerOf(preset)
+  const worker = givenWorker ?? workerOf(preset)
   let state = workStatus(summary, status, task)
   if (state !== 'running' && state !== 'waiting' && (stoppedIds?.has?.(id) || (typeof task?.ended?.reason === 'string' && STOP_REASONS.has(task.ended.reason)) || status?.completionFailed === true)) state = 'stopped'
   const updatedAt = Number.isFinite(summary?.updatedAt) ? summary.updatedAt : 0
@@ -117,7 +117,14 @@ export function sessionRows({ list, workspaces, statuses, workspace, stoppedIds 
   const ids = ws ? (ws.sessionIds ?? []) : (workspace ? [] : (list?.ids ?? Object.keys(byId)))
   const statusOf = (id) => (typeof statuses?.get === 'function' ? statuses.get(id) : statuses?.[id])
   const trackNames = new Map()
-  for (const t of Array.isArray(tracks) ? tracks : []) if (t && t.id) trackNames.set(String(t.id), clean(t.name) || titleCase(t.id))
+  const titleTracks = new Map()
+  for (const t of Array.isArray(tracks) ? tracks : []) if (t && t.id) {
+    const name = clean(t.name) || titleCase(t.id)
+    trackNames.set(String(t.id), name)
+    // Plan 033 S5: a track agent session started by the app runs the Hax preset today and is titled "<track> agent";
+    // a session on a hax-track-<id> preset matches by preset instead. Both read as the track's agent here.
+    titleTracks.set(`${name} agent`.toLowerCase(), { trackId: String(t.id), trackName: name })
+  }
   const rows = []
   for (const id of ids) {
     const summary = byId[id]
@@ -125,10 +132,14 @@ export function sessionRows({ list, workspaces, statuses, workspace, stoppedIds 
     if (summary.origin === 'subagent' || summary.origin === 'side') continue
     const task = workTaskOf(summary, list, id)
     const preset = summary.agentPreset ?? summary.preset ?? task?.preset ?? 'hax'
-    const worker = workerOf(preset)
-    const trackName = worker.kind === 'track' ? (trackNames.get(worker.trackId) ?? titleCase(worker.trackId)) : null
+    let worker = workerOf(preset)
+    let trackName = worker.kind === 'track' ? (trackNames.get(worker.trackId) ?? titleCase(worker.trackId)) : null
+    if (worker.kind !== 'track') {
+      const byTitle = titleTracks.get(clean(summary.title).toLowerCase())
+      if (byTitle) { worker = { kind: 'track', trackId: byTitle.trackId, preset }; trackName = byTitle.trackName }
+    }
     const agentName = worker.kind === 'hax' ? 'Hax' : (worker.kind === 'track' ? `${trackName} agent` : `${trackName ? `${trackName} ` : ''}run`)
-    rows.push(sessionRow({ summary, task, status: statusOf(id), stoppedIds, trackName, agentName }))
+    rows.push(sessionRow({ summary, task, status: statusOf(id), stoppedIds, trackName, agentName, worker }))
   }
   return rows.sort((a, b) => (b.updatedAt - a.updatedAt) || String(a.id).localeCompare(String(b.id)))
 }
@@ -369,9 +380,12 @@ export function detailOf({ row, events = [], trackName = null, rawTrail = false,
   const files = filesOf(events)
   const job = row.item && APP_ID.test(row.item) ? row.item : null
   const prompt = clean(row.task?.prompt)
-  const whatFor = isLead && !row.task
-    ? 'Your conversation with Hax: the morning, the one ask, and whatever you bring.'
-    : (prompt ? clip(prompt, 520) : (job ? `The work on ${job}.` : (row.title ? `The work in this session: ${row.title}.` : 'The work in this session.')))
+  const trackLabel = trackName ?? (worker.kind === 'track' ? titleCase(worker.trackId) : null)
+  const whatFor = worker.kind === 'track'
+    ? `The ${agentName} for the ${trackLabel} track: it reads your applicant model and watches this track's branches. Hax assigns work; anything that leaves asks you first.`
+    : (isLead && !row.task
+      ? 'Your conversation with Hax: the morning, the one ask, and whatever you bring.'
+      : (prompt ? clip(prompt, 520) : (job ? `The work on ${job}.` : (row.title ? `The work in this session: ${row.title}.` : 'The work in this session.'))))
   const whatMay = worker.kind === 'track'
     ? 'Read your folder and the sites for this track; run the checked tools your rules allow; stop and ask through Hax when a step needs your yes. Nothing is sent or submitted unless you named it.'
     : 'Read your folder and the sites you have allowed; run the checked tools your rules allow; stop and ask when a step needs your yes. Nothing is sent or submitted unless you named it.'
