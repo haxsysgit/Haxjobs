@@ -1072,6 +1072,18 @@ Talk plainly, briefly, in British English. No flattery, no filler, no emoji, no 
 Your workspace is the person's folder: their manifest, model, documents and campaign. The code that runs the tools is elsewhere and the app sets HJ_CODE to it; node "$HJ_CODE/hj/bin/hj.mjs" where code prints it. Run a code script as node "$HJ_CODE/campaign/bin/<script>".`
 }
 
+/** The first message a new track agent gets: a bounded first assignment and the person's current permissions. */
+export function trackAgentBrief(track = {}, permissions = null) {
+  const name = String(track.name ?? track.id ?? '').trim() || 'track'
+  const aim = String(track.aim ?? 'Next').trim() || 'Next'
+  const branches = Array.isArray(track.branches) && track.branches.length ? track.branches.join(', ') : 'the branches of this track'
+  const rows = Array.isArray(permissions?.rows) ? permissions.rows.map((r) => `${r.label}: ${r.locked ? 'Only when I name it' : r.value === 'ask' ? 'Ask first' : r.value === 'always' ? 'Always' : r.value === 'never' ? 'Never' : r.value}`) : []
+  const permLine = rows.length
+    ? `The person's permissions right now: ${rows.join('; ')}. Follow them: Ask first means ask the person; Never and Only when I name it mean do not do it.`
+    : 'The person\'s permissions are in campaign/permissions.json; follow them: Ask first means ask the person, Never and Only when I name it mean do not do it.'
+  return `You are the ${name} agent, the track agent for the ${name} track (aim: ${aim}; branches: ${branches}). Your first assignment: read the applicant model for this track's branches and the jobs already found for them (hj jobs); then tell Hax in one short note which roles are worth a look and why, and what you will watch on this track. Keep it to one short turn and at most six tool calls: do not use the browser; do not change any files or records; do not send, submit or message anything. ${permLine} Hax assigns the next work.`
+}
+
 function clonePlugins(plugins) {
   try { return structuredClone(plugins) } catch { try { return JSON.parse(JSON.stringify(plugins)) } catch { return null } }
 }
@@ -1321,7 +1333,7 @@ export async function runHj(args, { root, code = root, exec = promisify(execFile
  * POST /haxjobs/op, a Node handler: run an operation, or stop a task the app started. `hj(args, { timeout })` is the
  * subprocess runner; `mail_connect` gets the longer sign-in timeout, every other op the short one.
  */
-export function makeOp({ port, hj, create, agents, started = new Map(), trackPreset = null }) {
+export function makeOp({ port, hj, create, agents, started = new Map(), trackPreset = null, trackBrief = null }) {
   return async (req, res) => {
     const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
     if (why) return sendNode(res, 403, { ok: false, error: why })
@@ -1353,7 +1365,7 @@ export function makeOp({ port, hj, create, agents, started = new Map(), trackPre
             let presetId = null
             if (typeof trackPreset === 'function') { try { presetId = await trackPreset(done.track) } catch (error) { console.warn('haxjobs-data: could not prepare the track preset', error?.message ?? error) } }
             const made = await create({ title: `${done.track.name} agent`, ...(presetId ? { agentPreset: presetId } : {}) })
-            const brief = `You are the track agent for the ${done.track.name} track (aim: ${done.track.aim || 'Next'}${Array.isArray(done.track.branches) && done.track.branches.length ? `; branches: ${done.track.branches.join(', ')}` : ''}). Say in one line what you will watch for on this track. Do not use tools or change anything now; Hax will assign work to you.`
+            const brief = typeof trackBrief === 'function' ? await trackBrief(done.track) : trackAgentBrief(done.track)
             made.agent.followup({ role: 'user', id: randomUUID(), content: [{ type: 'text', text: brief }], source: { kind: 'user' } })
             started.set(made.sessionId, { op: parsed.op, track: done.track.id, at: Date.now() })
             extra.trackSessionId = made.sessionId
@@ -1798,7 +1810,10 @@ export function apply(ctx, config = {}) {
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: DOCUMENT_ROUTE, handler: document }))
     // Plan 017k: the operations, which live in hj. Plan 033 S5: a track answer also starts its hax-track-<id> agent.
     const trackPreset = (track) => ensureTrackPreset(ctx.agentPresets, track)
-    const op = makeOp({ port: () => ctx.webServer.port, agents: ctx.agents, create, hj: (args, opts) => runHj(args, { root, code, ...opts }), trackPreset })
+    // Plan 033 S5/S6: the first track assignment names the person's permissions so a row set to Ask first or Never reaches
+    // the agent that would otherwise act on it. The full DSH tool guard (hj-policy) stays unmounted until public release.
+    const trackBrief = async (track) => trackAgentBrief(track, readPermissions(root, { now: config.now ? new Date(config.now) : new Date() }))
+    const op = makeOp({ port: () => ctx.webServer.port, agents: ctx.agents, create, hj: (args, opts) => runHj(args, { root, code, ...opts }), trackPreset, trackBrief })
     // Register a preset per track already in the model, so a track agent resumed or reopened after a restart resolves.
     ctx.effect(() => {
       registerTrackPresets(ctx.agentPresets, root).catch((error) => console.warn('haxjobs-data: track presets did not all register', error?.message ?? error))

@@ -33,6 +33,7 @@
 //   hj today [--json]               what the agent needs from its client and what it did in the last day (HaxApp's Today)
 //   hj foryou [--json]              For you: what needs the person, Hax's updates, and the sheet's own state (Plan 032)
 //   hj foryou tell --text <words> [--app <app_id>] [--place <place>] [--dry-run] [--json]   Hax's own update for For you
+//   hj permissions show [--json]    the eight permission rows and their values (Plan 033 S5 S6)
 //   hj morning [--json] [--id YYYY-MM-DD]   the morning: the message built for that day, with its needs read live (Plan 032)
 //   hj morning build [--at <ISO>] [--dry-run] [--json]   build that day's morning file and print its id
 //   hj jobs [--tab new|worth|ready|sent|back|later|aside] [--json] [--now <ISO time>]   every role by stage: the watch strip, tabs, rows (Plan 032)
@@ -179,6 +180,7 @@ import { briefFor, saveSecond, asSecondText } from '../lib/assess/second.mjs'
 import { saveLegitimacy, asLegitimacyText } from '../lib/assess/legitimacy.mjs'
 import { saveClass, asClassText } from '../lib/assess/class.mjs'
 import { saveGates, asGatesText as asAssessGatesText } from '../lib/assess/gates.mjs'
+import { readPermissions, LEVERS } from '../lib/permissions.mjs'
 import { saveEvidence, asEvidenceText } from '../lib/assess/evidence.mjs'
 import { saveScore, asScoreText } from '../lib/assess/score.mjs'
 import { saveAgainst, asAgainstText } from '../lib/assess/against.mjs'
@@ -225,6 +227,7 @@ const USAGE = `usage:
   hj today [--json]
   hj foryou [--json]
   hj foryou tell --text <words> [--app <app_id>] [--place <place>] [--dry-run] [--json]
+  hj permissions show [--json]
   hj morning [--json] [--id <YYYY-MM-DD>]
   hj morning build [--at <ISO time>] [--dry-run] [--json]
   hj jobs [--tab new|worth|ready|sent|back|later|aside] [--json] [--now <ISO time>]
@@ -2082,6 +2085,13 @@ else if (cmd === 'site') siteCmd(sub, parse(rest))
 else if (cmd === 'scripts') { const o = parse(all).opt; const r = scriptsReport(findRoot(), { date: o.date, session: o.session ?? null }); console.log(o.json ? JSON.stringify(r, null, 2) : asScriptsText(r)) }
 else if (cmd === 'today') { const o = parse(all).opt; const r = today(findRoot()); console.log(o.json ? JSON.stringify(r, null, 2) : asTodayText(r)) }
 else if (cmd === 'next') { const o = parse(all).opt; const r = nextSteps(findRoot()); console.log(o.json ? JSON.stringify(forAgent(r), null, 2) : asNextText(r)) }
+else if (cmd === 'permissions') {
+  if (process.argv.slice(2).includes('--help')) { console.log(USAGE); process.exit(0) }
+  const { pos, opt } = parse(all)
+  if (pos[0] !== 'show') usage('permissions show [--json]')
+  const r = readPermissions(findRoot())
+  console.log(opt.json ? JSON.stringify(r, null, 2) : `What Hax may do (${r.at}):\n` + r.rows.map((row) => `  ${row.label.padEnd(36)} ${row.locked ? `${LEVERS.named} (locked)` : LEVERS[row.value] ?? row.value}`).join('\n'))
+}
 else if (cmd === 'foryou') {
   if (process.argv.slice(2).includes('--help')) { console.log(USAGE); process.exit(0) }
   foryouCmd(parse(all))

@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { Readable } from 'node:stream'
 import { test } from 'node:test'
-import { READS, ROUTE, PAPERS, JOB_TABS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, makeCvRoute, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, ensureTrackPreset, trackPresetId, trackPersona, registerTrackPresets, agentOptionsFrom, parseDocument, makeDocument, DOCUMENT_ROUTE, browserStatusFrom, BROWSER_ROUTE, MAIL_CONNECT_TIMEOUT_MS, opTimeoutMs, foryouStateFromLines, pendingQuestionNeeds, joinForyou, readForyou, activeQuestionOf, buildQuestionAnswers, FORYOU_OPS, questionOptions, serviceOf, MORNING_EVENT, HOME_ROUTE, validMorningId, morningIdFor, readMorning, morningFileExists, sessionHasMorning, sessionTurnIsOpen, homeCandidates, homeSessionOf, appendMorning, createMorningKeeper, attachMorningHost, makeHomeNote } from '../haxjobs-data/index.js'
+import { READS, ROUTE, PAPERS, JOB_TABS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, makeCvRoute, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, ensureTrackPreset, trackPresetId, trackPersona, trackAgentBrief, registerTrackPresets, agentOptionsFrom, parseDocument, makeDocument, DOCUMENT_ROUTE, browserStatusFrom, BROWSER_ROUTE, MAIL_CONNECT_TIMEOUT_MS, opTimeoutMs, foryouStateFromLines, pendingQuestionNeeds, joinForyou, readForyou, activeQuestionOf, buildQuestionAnswers, FORYOU_OPS, questionOptions, serviceOf, MORNING_EVENT, HOME_ROUTE, validMorningId, morningIdFor, readMorning, morningFileExists, sessionHasMorning, sessionTurnIsOpen, homeCandidates, homeSessionOf, appendMorning, createMorningKeeper, attachMorningHost, makeHomeNote } from '../haxjobs-data/index.js'
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..')
 
@@ -1624,4 +1624,60 @@ test('033 S5: hax-track-<id> composes the hax preset plugins with a track person
   // Without the registry internals or a hax preset, it declines rather than guessing.
   assert.equal(await ensureTrackPreset({ register: async () => {}, resolve: async () => ({}) }, track), null)
   assert.equal(await ensureTrackPreset({ definitions: new Map(), register: async () => {}, resolve: async () => ({}) }, track), null)
+})
+
+
+test('033 S5/S6: a new track agent gets a first assignment and the person\'s permissions, on hax-track-<id>', async () => {
+  const brief = trackAgentBrief({ id: 'ai-operations', name: 'AI operations', aim: 'Next', branches: ['AI operations', 'Agent operations'] }, { rows: [
+    { id: 'find', label: 'Find and check jobs', value: 'always' },
+    { id: 'submit', label: 'Send an application', value: 'named', locked: true },
+    { id: 'messages', label: 'Message employers and agencies', value: 'ask' },
+    { id: 'docs', label: 'Edit my documents', value: 'never' },
+  ] })
+  assert.match(brief, /You are the AI operations agent/)
+  assert.match(brief, /Your first assignment: read the applicant model for this track's branches and the jobs already found/)
+  assert.match(brief, /hj jobs/)
+  assert.match(brief, /one short turn and at most six tool calls/)
+  assert.match(brief, /do not use the browser; do not change any files or records; do not send, submit or message/)
+  assert.match(brief, /Find and check jobs: Always/)
+  assert.match(brief, /Send an application: Only when I name it/)
+  assert.match(brief, /Message employers and agencies: Ask first/)
+  assert.match(brief, /Edit my documents: Never/)
+  assert.match(brief, /Hax assigns the next work/)
+  assert.ok(!brief.includes('\u2014'), 'no em dash in the track agent brief')
+  assert.match(trackAgentBrief({ id: 'x', name: 'X' }), /campaign\/permissions\.json/, 'without the read it still points at the permissions file')
+
+  const sent = [], created = [], cancelled = []
+  const made = { sessionId: 'haxjobs-track-1', agent: { followup: (m) => sent.push(m), cancel: (c) => cancelled.push(c) } }
+  const hj = async (args) => args[1] === 'plan'
+    ? { kind: 'instant', label: 'Agree to the track' }
+    : { said: 'Added the AI operations track to your applicant model', undo: 'track_remove', track: { id: 'ai-operations', name: 'AI operations', aim: 'Next', branches: ['AI operations'], state: 'active' }, agent: 'hax-track-ai-operations' }
+  const agents = { get: (id) => (id === 'haxjobs-track-1' ? made.agent : undefined) }
+  const handler = makeOp({ port: 3199, hj, agents, create: async (opts) => { created.push(opts); return made }, trackPreset: async (track) => `hax-track-${track.id}`, trackBrief: async (track) => `BRIEF ${track.name}` })
+  const req = Readable.from([Buffer.from(JSON.stringify({ op: 'track_agree', id: 'ai-operations' }))])
+  req.method = 'POST'
+  req.headers = { host: '127.0.0.1:3199', origin: 'http://127.0.0.1:3199', 'sec-fetch-site': 'same-origin' }
+  let resolve
+  const done = new Promise((r) => { resolve = r })
+  const res = { statusCode: 0, headers: {}, setHeader(k, v) { this.headers[k] = v }, end(text) { this.body = text; resolve() } }
+  await handler(req, res)
+  await done
+  const body = JSON.parse(res.body)
+  assert.equal(res.statusCode, 200)
+  assert.deepEqual(created, [{ title: 'AI operations agent', agentPreset: 'hax-track-ai-operations' }], 'the host starts the track agent on its own preset')
+  assert.equal(sent.length, 1)
+  assert.deepEqual(sent[0].content, [{ type: 'text', text: 'BRIEF AI operations' }])
+  assert.equal(body.trackAgentPreset, 'hax-track-ai-operations')
+  assert.equal(body.trackSessionId, 'haxjobs-track-1')
+  // Remove stops the agent the app started for that track.
+  const stopReq = Readable.from([Buffer.from(JSON.stringify({ stop: 'haxjobs-track-1' }))])
+  stopReq.method = 'POST'
+  stopReq.headers = req.headers
+  let resolve2
+  const done2 = new Promise((r) => { resolve2 = r })
+  const res2 = { statusCode: 0, headers: {}, setHeader(k, v) { this.headers[k] = v }, end(text) { this.body = text; resolve2() } }
+  await handler(stopReq, res2)
+  await done2
+  assert.equal(res2.statusCode, 200)
+  assert.deepEqual(cancelled, [{ kind: 'user' }])
 })

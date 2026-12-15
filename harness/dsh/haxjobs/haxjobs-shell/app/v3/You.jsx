@@ -575,7 +575,7 @@ function YouPermissions() {
           ))}
         </div>
       )}
-      <p className="team-note"><Icon name="shield" size={13} /><span>The rows are stored in your permissions file and map to the levers in <code>harness/dsh/hj-policy/policy.json</code>. That policy is unmounted until the public release.</span></p>
+      <p className="team-note"><Icon name="shield" size={13} /><span>The rows are stored in your permissions file and map to the levers in <code>harness/dsh/hj-policy/policy.json</code>. Hax and every track agent are told these rows before they act, and the send rule is locked in the app; the full tool guard waits for that policy to be mounted at the public release.</span></p>
     </section>
   )
 }
