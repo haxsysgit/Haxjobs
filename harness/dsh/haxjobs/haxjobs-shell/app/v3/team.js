@@ -81,7 +81,8 @@ export function doingNow(task, state, worker) {
 /** One session as the roster and the runs list read it. */
 export function sessionRow({ summary, task, status, stoppedIds = new Set(), trackName = null, agentName = null, worker: givenWorker = null } = {}) {
   const id = summary?.id ?? ''
-  const preset = summary?.agentPreset ?? summary?.preset ?? task?.preset ?? 'hax'
+  // DSH 0.3.0-rc.1 session summaries carry the preset in projectionValues.agentPreset; older fixtures put it at the top.
+  const preset = summary?.projectionValues?.agentPreset ?? summary?.agentPreset ?? summary?.preset ?? task?.preset ?? 'hax'
   const worker = givenWorker ?? workerOf(preset)
   let state = workStatus(summary, status, task)
   if (state !== 'running' && state !== 'waiting' && (stoppedIds?.has?.(id) || (typeof task?.ended?.reason === 'string' && STOP_REASONS.has(task.ended.reason)) || status?.completionFailed === true)) state = 'stopped'
@@ -131,7 +132,7 @@ export function sessionRows({ list, workspaces, statuses, workspace, stoppedIds 
     if (!summary || summary.blank === true || archived.has(id)) continue
     if (summary.origin === 'subagent' || summary.origin === 'side') continue
     const task = workTaskOf(summary, list, id)
-    const preset = summary.agentPreset ?? summary.preset ?? task?.preset ?? 'hax'
+    const preset = summary.projectionValues?.agentPreset ?? summary.agentPreset ?? summary.preset ?? task?.preset ?? 'hax'
     let worker = workerOf(preset)
     let trackName = worker.kind === 'track' ? (trackNames.get(worker.trackId) ?? titleCase(worker.trackId)) : null
     if (worker.kind !== 'track') {

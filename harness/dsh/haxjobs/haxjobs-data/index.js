@@ -1047,6 +1047,79 @@ export async function readRoles({ root, readFile = (p) => fsReadFile(p, 'utf8') 
  * agent in the app's workspace, mount the Hax preset, set the permission, name it, then hand it to the route.
  * Only the services the profile actually has are used; without them the route answers 409 instead.
  */
+// Plan 033 S5: track agents. A track owns the preset id hax-track-<id>. DSH asks that new presets arrive as bundle
+// rows, but tracks are made per person at runtime, so the app registers one per track by composing the same child
+// plugin list as the profile's own hax preset (read from the registry's loaded definitions on DSH 0.3.0-rc.1) with a
+// track agent persona in place of Hax's. If DSH's registry shape changes, ensureTrackPreset returns null and the
+// caller falls back to the hax preset rather than breaking the agree. The track agent still reads AGENTS.md and
+// PERSON.md and still gets the same hj and browser tools; only its prompt and identity differ.
+export function trackPresetId(id) { return `hax-track-${id}` }
+
+export function trackPersona(track = {}) {
+  const name = String(track.name ?? track.id ?? '').trim() || String(track.id ?? 'track')
+  const aim = String(track.aim ?? 'Next').trim() || 'Next'
+  const branches = Array.isArray(track.branches) && track.branches.length ? track.branches.join(', ') : 'the branches of this track'
+  return `# ${name} agent
+
+You are the ${name} agent, the track agent for the ${name} track (aim: ${aim}; branches: ${branches}) in HaxJobs. You work for one person, the applicant, on this one track of their job search. Hax is the lead and your representative; Hax assigns work and answers for the whole search. Report what you did and found back to Hax and the person plainly.
+
+Your job is to watch this track's branches, read the applicant model before acting, check roles against the person's rules, and prepare the work Hax assigns. The applicant model is the centre: every claim in outgoing text names a model path, and nothing is invented.
+
+The boundaries are the person's rules and AGENTS.md. You prepare, check and fill freely; you never send, submit, message, post or apply to anything yourself, and you never present yourself as the applicant. Anything that leaves, binds or needs a yes goes to Hax and the person. Do not edit the code or a file an hj tool covers; all writes go through the hj tools in your folder.
+
+Talk plainly, briefly, in British English. No flattery, no filler, no emoji, no em dashes. Say when something is uncertain. When a number matters it comes from the applicant model, never from memory.
+
+Your workspace is the person's folder: their manifest, model, documents and campaign. The code that runs the tools is elsewhere and the app sets HJ_CODE to it; node "$HJ_CODE/hj/bin/hj.mjs" where code prints it. Run a code script as node "$HJ_CODE/campaign/bin/<script>".`
+}
+
+function clonePlugins(plugins) {
+  try { return structuredClone(plugins) } catch { try { return JSON.parse(JSON.stringify(plugins)) } catch { return null } }
+}
+
+/** Register hax-track-<id> for one track, composed from the hax preset's plugins; returns the id or null if it cannot. */
+export async function ensureTrackPreset(agentPresets, track = {}) {
+  if (!agentPresets || typeof agentPresets.register !== 'function' || !track || !track.id) return null
+  const id = trackPresetId(track.id)
+  const defs = agentPresets.definitions
+  if (!defs || typeof defs.get !== 'function') { console.warn('haxjobs-data: the preset registry does not expose its definitions; track agents will use hax'); return null }
+  if (defs.has(id)) {
+    try {
+      const preset = await agentPresets.resolve(id)
+      return preset && !preset.broken ? id : null
+    } catch { return null }
+  }
+  const hax = defs.get('hax')?.config
+  if (!hax || !Array.isArray(hax.plugins)) { console.warn('haxjobs-data: the hax preset has no plugin list; track agents will use hax'); return null }
+  const plugins = clonePlugins(hax.plugins)
+  if (!Array.isArray(plugins)) return null
+  const persona = plugins.find((p) => p && (p.id === 'persona' || p.name === '@deepseek-ai/dsh-persona'))
+  if (!persona) return null
+  persona.config = { ...(persona.config ?? {}), prefix: trackPersona(track) }
+  let unregister = null
+  try {
+    unregister = await agentPresets.register({ id, name: `${String(track.name ?? track.id)} agent`, description: `Track agent for the ${String(track.name ?? track.id)} track (${String(track.aim ?? 'Next')}).`, order: 20, plugins })
+    const preset = await agentPresets.resolve(id)
+    if (preset && !preset.broken) return id
+    console.warn('haxjobs-data: track preset was not usable', id, preset?.broken ?? 'resolve failed')
+    if (typeof unregister === 'function') await unregister()
+    return null
+  } catch (error) {
+    console.warn('haxjobs-data: could not register a track preset', id, error?.message ?? error)
+    return null
+  }
+}
+
+/** Register presets for every track in the model (active and removed), so a reopened or resumed track agent resolves. */
+export async function registerTrackPresets(agentPresets, root, { now = new Date() } = {}) {
+  let read = []
+  try { read = (await import('../../../../hj/lib/tracks.mjs')).readTracks(root, { now }).tracks } catch { read = [] }
+  const out = []
+  for (const track of read) {
+    try { if (await ensureTrackPreset(agentPresets, track)) out.push(trackPresetId(track.id)) } catch (error) { console.warn('haxjobs-data: track preset failed', track.id, error?.message ?? error) }
+  }
+  return out
+}
+
 export function makeCreator(ctx, config = {}, hooks = {}) {
   const agentPresets = ctx.agentPresets ?? ctx.get?.('agentPresets')
   const workspaceRegistry = ctx.workspaceRegistry ?? ctx.get?.('workspaceRegistry')
@@ -1054,8 +1127,8 @@ export function makeCreator(ctx, config = {}, hooks = {}) {
   const sessionTitle = ctx.sessionTitle ?? ctx.get?.('sessionTitle')
   const defaults = ctx.agentDefaultModel ?? ctx.get?.('agentDefaultModel')
   if (!config.workspace || !agentPresets || !workspaceRegistry || !permissionPresets || !sessionTitle) return null
-  return async ({ title } = {}) => {
-    const preset = await agentPresets.resolve(config.agentPreset ?? 'hax')
+  return async ({ title, agentPreset } = {}) => {
+    const preset = await agentPresets.resolve(agentPreset ?? config.agentPreset ?? 'hax')
     const scope = await agentPresets.acquireScope(preset.id)
     try {
       const workspace = await workspaceRegistry.create(config.workspace)
@@ -1248,7 +1321,7 @@ export async function runHj(args, { root, code = root, exec = promisify(execFile
  * POST /haxjobs/op, a Node handler: run an operation, or stop a task the app started. `hj(args, { timeout })` is the
  * subprocess runner; `mail_connect` gets the longer sign-in timeout, every other op the short one.
  */
-export function makeOp({ port, hj, create, agents, started = new Map() }) {
+export function makeOp({ port, hj, create, agents, started = new Map(), trackPreset = null }) {
   return async (req, res) => {
     const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
     if (why) return sendNode(res, 403, { ok: false, error: why })
@@ -1277,11 +1350,14 @@ export function makeOp({ port, hj, create, agents, started = new Map() }) {
         // The session runs the Hax preset today, titled "<track> agent"; the track records hax-track-<id>.
         if ((parsed.op === 'track_agree' || parsed.op === 'track_reopen') && done.track && done.track.state === 'active' && create) {
           try {
-            const made = await create({ title: `${done.track.name} agent` })
+            let presetId = null
+            if (typeof trackPreset === 'function') { try { presetId = await trackPreset(done.track) } catch (error) { console.warn('haxjobs-data: could not prepare the track preset', error?.message ?? error) } }
+            const made = await create({ title: `${done.track.name} agent`, ...(presetId ? { agentPreset: presetId } : {}) })
             const brief = `You are the track agent for the ${done.track.name} track (aim: ${done.track.aim || 'Next'}${Array.isArray(done.track.branches) && done.track.branches.length ? `; branches: ${done.track.branches.join(', ')}` : ''}). Say in one line what you will watch for on this track. Do not use tools or change anything now; Hax will assign work to you.`
             made.agent.followup({ role: 'user', id: randomUUID(), content: [{ type: 'text', text: brief }], source: { kind: 'user' } })
             started.set(made.sessionId, { op: parsed.op, track: done.track.id, at: Date.now() })
             extra.trackSessionId = made.sessionId
+            if (presetId) extra.trackAgentPreset = presetId
           } catch (error) { console.warn('haxjobs-data: could not start the track agent', error?.message ?? error) }
         }
         if (parsed.op === 'track_remove' && done.track?.id) {
@@ -1720,8 +1796,14 @@ export function apply(ctx, config = {}) {
     // Plan 021: the owner's own document, added from the first-session screen through the checked tool.
     const document = makeDocument({ port: () => ctx.webServer.port, hj: (args) => runHj(args, { root, code }) })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: DOCUMENT_ROUTE, handler: document }))
-    // Plan 017k: the operations, which live in hj.
-    const op = makeOp({ port: () => ctx.webServer.port, agents: ctx.agents, create, hj: (args, opts) => runHj(args, { root, code, ...opts }) })
+    // Plan 017k: the operations, which live in hj. Plan 033 S5: a track answer also starts its hax-track-<id> agent.
+    const trackPreset = (track) => ensureTrackPreset(ctx.agentPresets, track)
+    const op = makeOp({ port: () => ctx.webServer.port, agents: ctx.agents, create, hj: (args, opts) => runHj(args, { root, code, ...opts }), trackPreset })
+    // Register a preset per track already in the model, so a track agent resumed or reopened after a restart resolves.
+    ctx.effect(() => {
+      registerTrackPresets(ctx.agentPresets, root).catch((error) => console.warn('haxjobs-data: track presets did not all register', error?.message ?? error))
+      return () => {}
+    })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: OP_ROUTE, handler: op }))
     // Plan 017i slice 7: the base CV's PDF, inline beside its markdown.
     const cvRoute = makeCvRoute({ port: () => ctx.webServer.port, pdf: (name) => readCvPdf({ root, name }) })

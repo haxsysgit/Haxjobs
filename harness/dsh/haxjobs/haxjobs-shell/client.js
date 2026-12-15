@@ -18483,7 +18483,7 @@ function doingNow(task, state3, worker) {
 }
 function sessionRow({ summary, task, status, stoppedIds = /* @__PURE__ */ new Set(), trackName = null, agentName = null, worker: givenWorker = null } = {}) {
   const id = summary?.id ?? "";
-  const preset = summary?.agentPreset ?? summary?.preset ?? task?.preset ?? "hax";
+  const preset = summary?.projectionValues?.agentPreset ?? summary?.agentPreset ?? summary?.preset ?? task?.preset ?? "hax";
   const worker = givenWorker ?? workerOf(preset);
   let state3 = workStatus(summary, status, task);
   if (state3 !== "running" && state3 !== "waiting" && (stoppedIds?.has?.(id) || typeof task?.ended?.reason === "string" && STOP_REASONS.has(task.ended.reason) || status?.completionFailed === true)) state3 = "stopped";
@@ -18535,7 +18535,7 @@ function sessionRows({ list, workspaces, statuses, workspace, stoppedIds = /* @_
     if (!summary || summary.blank === true || archived.has(id)) continue;
     if (summary.origin === "subagent" || summary.origin === "side") continue;
     const task = workTaskOf(summary, list, id);
-    const preset = summary.agentPreset ?? summary.preset ?? task?.preset ?? "hax";
+    const preset = summary.projectionValues?.agentPreset ?? summary.agentPreset ?? summary.preset ?? task?.preset ?? "hax";
     let worker = workerOf(preset);
     let trackName = worker.kind === "track" ? trackNames.get(worker.trackId) ?? titleCase(worker.trackId) : null;
     if (worker.kind !== "track") {

@@ -284,6 +284,18 @@ test('033 S5: a track agent session titled "<track> agent" is that track agent, 
   assert.equal(ai.state, 'running')
   const soft = rows.find((r) => r.id === 'agent-soft')
   assert.equal(soft.worker.trackId, 'software', 'a hax-track-<id> preset matches by preset as before')
+  assert.equal(soft.preset, 'hax-track-software', 'the preset comes from projectionValues.agentPreset on a DSH summary')
+  // A DSH 0.3.0-rc.1 summary carries the preset only in projectionValues.agentPreset (no top-level field).
+  const realShape = sessionRows({ list: { byId: {
+    lead: summary('lead', { title: 'Today', updatedAt: T0, retainedBy: { mainView: 1 } }),
+    'agent-proj': summary('agent-proj', { title: 'Software and support agent', updatedAt: T0 - 5 * 60 * 1000, projectionValues: { agentPreset: 'hax-track-software' } }),
+  }, ids: ['lead', 'agent-proj'], projectionsBySession: {} }, workspaces: { items: [{ path: '/p', workspaceId: 'w1', sessionIds: ['lead', 'agent-proj'] }], archivedSessionIds: [] }, statuses: new Map(), workspace: '/p', tracks })
+  const proj = realShape.find((r) => r.id === 'agent-proj')
+  assert.equal(proj.worker.kind, 'track')
+  assert.equal(proj.worker.trackId, 'software')
+  assert.equal(proj.preset, 'hax-track-software')
+  const projDetail = detailOf({ row: proj, events: [] })
+  assert.equal(projDetail.underHood.preset, 'hax-track-software')
   const roster = teamRoster({ rows, tracks: [...tracks, { id: 'ops', name: 'AI operations', proposed: true }], leadId: 'lead' })
   assert.deepEqual(roster.tracks.map((t) => [t.id, t.state, t.sessionId, t.doing]), [
     ['ai', 'working', 'agent-ai', 'Watch the AI boards'],

@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { Readable } from 'node:stream'
 import { test } from 'node:test'
-import { READS, ROUTE, PAPERS, JOB_TABS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, makeCvRoute, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, agentOptionsFrom, parseDocument, makeDocument, DOCUMENT_ROUTE, browserStatusFrom, BROWSER_ROUTE, MAIL_CONNECT_TIMEOUT_MS, opTimeoutMs, foryouStateFromLines, pendingQuestionNeeds, joinForyou, readForyou, activeQuestionOf, buildQuestionAnswers, FORYOU_OPS, questionOptions, serviceOf, MORNING_EVENT, HOME_ROUTE, validMorningId, morningIdFor, readMorning, morningFileExists, sessionHasMorning, sessionTurnIsOpen, homeCandidates, homeSessionOf, appendMorning, createMorningKeeper, attachMorningHost, makeHomeNote } from '../haxjobs-data/index.js'
+import { READS, ROUTE, PAPERS, JOB_TABS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, makeCvRoute, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, ensureTrackPreset, trackPresetId, trackPersona, registerTrackPresets, agentOptionsFrom, parseDocument, makeDocument, DOCUMENT_ROUTE, browserStatusFrom, BROWSER_ROUTE, MAIL_CONNECT_TIMEOUT_MS, opTimeoutMs, foryouStateFromLines, pendingQuestionNeeds, joinForyou, readForyou, activeQuestionOf, buildQuestionAnswers, FORYOU_OPS, questionOptions, serviceOf, MORNING_EVENT, HOME_ROUTE, validMorningId, morningIdFor, readMorning, morningFileExists, sessionHasMorning, sessionTurnIsOpen, homeCandidates, homeSessionOf, appendMorning, createMorningKeeper, attachMorningHost, makeHomeNote } from '../haxjobs-data/index.js'
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..')
 
@@ -1573,4 +1573,55 @@ test('033 S5: parseOp carries the track ops and the permission row, and refuses 
   assert.throws(() => parseOp({ op: 'permission_set', id: 'messages', value: 'named' }), /always, ask or never/)
   assert.throws(() => parseOp({ op: 'track_agree', id: 'Bad Id' }), /not a track id/)
   assert.throws(() => parseOp({ op: 'track_propose', id: 'ai-operations', name: 'AI operations', aim: 'Sideways' }), /aim must be one of/)
+})
+
+
+test('033 S5: hax-track-<id> composes the hax preset plugins with a track persona and falls back cleanly', async () => {
+  assert.equal(trackPresetId('ai-operations'), 'hax-track-ai-operations')
+  const persona = trackPersona({ id: 'ai-operations', name: 'AI operations', aim: 'Next', branches: ['AI operations', 'Agent operations'] })
+  assert.match(persona, /You are the AI operations agent/)
+  assert.match(persona, /AI operations, Agent operations/)
+  assert.match(persona, /never send, submit, message, post or apply/)
+  assert.ok(!persona.includes('\u2014'), 'no em dash in the track persona')
+  const haxPlugins = [
+    { id: 'persona', name: '@deepseek-ai/dsh-persona', config: { prefix: '# Hax\n\nYou are Hax.' } },
+    { id: 'tool-web', name: '@deepseek-ai/dsh-tool-web', config: { fetch: true } },
+  ]
+  const defs = new Map([['hax', { config: { id: 'hax', plugins: haxPlugins } }]])
+  const registered = []
+  let unregistered = 0
+  const fake = {
+    definitions: defs,
+    async register(def) {
+      registered.push(def)
+      defs.set(def.id, { config: def })
+      return async () => { unregistered += 1; defs.delete(def.id) }
+    },
+    async resolve(id) { const r = defs.get(id); return r ? { id, ...(r.broken ? { broken: r.broken } : {}) } : null },
+  }
+  const track = { id: 'ai-operations', name: 'AI operations', aim: 'Next', branches: ['AI operations', 'Agent operations'] }
+  assert.equal(await ensureTrackPreset(fake, track), 'hax-track-ai-operations')
+  assert.equal(registered.length, 1)
+  assert.equal(registered[0].id, 'hax-track-ai-operations')
+  assert.equal(registered[0].name, 'AI operations agent')
+  assert.match(registered[0].description, /Track agent for the AI operations track/)
+  assert.match(registered[0].plugins[0].config.prefix, /You are the AI operations agent/)
+  assert.equal(registered[0].plugins[1].name, '@deepseek-ai/dsh-tool-web')
+  assert.equal(haxPlugins[0].config.prefix, '# Hax\n\nYou are Hax.', 'the hax preset plugins are not mutated')
+  // A second call reuses the registered preset.
+  assert.equal(await ensureTrackPreset(fake, track), 'hax-track-ai-operations')
+  assert.equal(registered.length, 1)
+  // A broken composition is unregistered and reported as unavailable, so the caller falls back to hax.
+  const defs2 = new Map([['hax', { config: { id: 'hax', plugins: haxPlugins } }]])
+  let undoBroken = 0
+  const broken = {
+    definitions: defs2,
+    async register(def) { defs2.set(def.id, { config: def, broken: 'the composition cannot be installed' }); return async () => { undoBroken += 1; defs2.delete(def.id) } },
+    async resolve(id) { const r = defs2.get(id); return r ? { id, ...(r.broken ? { broken: r.broken } : {}) } : null },
+  }
+  assert.equal(await ensureTrackPreset(broken, track), null)
+  assert.equal(undoBroken, 1)
+  // Without the registry internals or a hax preset, it declines rather than guessing.
+  assert.equal(await ensureTrackPreset({ register: async () => {}, resolve: async () => ({}) }, track), null)
+  assert.equal(await ensureTrackPreset({ definitions: new Map(), register: async () => {}, resolve: async () => ({}) }, track), null)
 })

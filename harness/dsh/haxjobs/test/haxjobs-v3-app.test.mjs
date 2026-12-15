@@ -319,5 +319,8 @@ test('033 S5: the entry and parse know the track and permission ops; the Host st
   assert.match(data, /could not start the track agent/)
   assert.match(data, /could not stop the track agent/)
   assert.match(data, /title: `\$\{done\.track\.name\} agent`/)
+  assert.match(data, /agentPreset: presetId/)
+  assert.match(data, /export async function ensureTrackPreset/)
+  assert.match(data, /hax-track-\$\{id\}/)
   assert.match(data, /trackAgentsStopped/)
 })
