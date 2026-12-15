@@ -1,0 +1,359 @@
+// Plan 033 S4: A job. One job through the whole chain, on real reads only: header, state, the check alert with That's
+// not right, one primary action, the eight-step progress, the papers, and closed folds for Why it fits, How Hax checked
+// it, Applying, History and runs, and The advert. Actions are the app's job ops; sent and aside carry Undo; a task Undo
+// stops the run it started.
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { V3Frame } from './Frame.jsx'
+import { Icon } from './icons.jsx'
+import { useV3, goPlace, markJobTask } from './store.js'
+import { loadRole, loadJobs, op } from '../live.js'
+import { sessionRows } from './team.js'
+import { JOB_TAB_IDS, shapeJobs } from '../jobs.js'
+import { jobView } from './job.js'
+import { showUndo } from './undo.js'
+
+const MARK = { pass: 'check', fail: 'fail', warn: 'wait', note: 'minus', skip: 'minus', todo: 'minus' }
+const clean = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '')
+
+function Prose({ text }) {
+  const parts = String(text ?? '').replace(/<!--[\s\S]*?-->/g, '').split(/\n{2,}/).map((p) => p.trim()).filter(Boolean)
+  return parts.map((p, i) => <p className="fold-p v3-prose" key={i}>{p}</p>)
+}
+
+export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus, workspace }) {
+  const state = useV3()
+  const appId = state.jobAppId || ''
+  const [role, setRole] = useState(null)
+  const [row, setRow] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const [busy, setBusy] = useState(null)
+  const [note, setNote] = useState(null)
+  const [actionError, setActionError] = useState(null)
+  const [openDispute, setOpenDispute] = useState(null)
+  const [words, setWords] = useState('')
+  const [gate, setGate] = useState('')
+  const [paper, setPaper] = useState(null)
+  const [refreshKey, setRefreshKey] = useState(0)
+  const timers = useRef([])
+  const seq = useRef(0)
+  const checksRef = useRef(null)
+
+  const list = typeof useSessions === 'function' ? useSessions((s) => s) : null
+  const workspaces = typeof useWorkspaces === 'function' ? useWorkspaces((s) => s) : null
+  const statuses = typeof useSessionStatus === 'function' ? useSessionStatus((s) => s) : null
+  const stoppedIds = useMemo(() => new Set(state.stoppedRuns ?? []), [state.stoppedRuns])
+  const runningByApp = useMemo(() => {
+    const map = new Map()
+    for (const s of sessionRows({ list, workspaces, statuses, workspace, stoppedIds })) if (s.state === 'running' && s.item && !map.has(s.item)) map.set(s.item, s)
+    return map
+  }, [list, workspaces, statuses, workspace, stoppedIds])
+  const running = appId ? runningByApp.has(appId) : false
+  const runningLabel = state.jobTasks?.[appId]?.label || (running ? 'Hax is on it' : '')
+
+  const clearTimers = useCallback(() => { for (const t of timers.current) clearTimeout(t); timers.current = [] }, [])
+  useEffect(() => () => clearTimers(), [clearTimers])
+
+  const load = useCallback(async () => {
+    const ticket = ++seq.current
+    if (!appId) { setRole(null); setRow(null); setError('No job was named.'); setLoading(false); return }
+    try {
+      const read = await loadRole(appId)
+      if (ticket !== seq.current) return
+      if (!read || typeof read !== 'object' || Array.isArray(read)) throw new Error('This job could not be read right now.')
+      if (typeof read.error === 'string' && !read.app_id && !read.stage) throw new Error(read.error)
+      const next = { ...read, app_id: read.app_id || appId }
+      setRole(next)
+      setError(null)
+      const hasPath = Boolean(next.path_name || next.path)
+      const hasFacts = Array.isArray(next.facts) && next.facts.length > 0
+      if (!hasPath || !hasFacts) {
+        const tabName = typeof next.tab === 'string' && JOB_TAB_IDS.includes(next.tab) ? next.tab : 'new'
+        try {
+          const snap = shapeJobs(await loadJobs(tabName))
+          if (ticket === seq.current) setRow(snap.rows.find((r) => r && r.app_id === appId) || null)
+        } catch { if (ticket === seq.current) setRow(null) }
+      } else if (ticket === seq.current) setRow(null)
+    } catch (e) {
+      if (ticket !== seq.current) return
+      setRole(null); setRow(null); setError(String(e?.message ?? e) || 'This job could not be read right now.')
+    } finally { if (ticket === seq.current) setLoading(false) }
+  }, [appId])
+
+  useEffect(() => {
+    clearTimers(); seq.current += 1
+    setRole(null); setRow(null); setError(null); setNote(null); setActionError(null); setBusy(null); setOpenDispute(null); setWords(''); setGate(''); setPaper(null)
+    setLoading(true)
+    load()
+  }, [appId, load, clearTimers, refreshKey])
+
+  const refreshSoon = useCallback(() => {
+    clearTimers()
+    timers.current.push(setTimeout(() => { load().catch(() => {}) }, 6000))
+    timers.current.push(setTimeout(() => { load().catch(() => {}) }, 15000))
+  }, [clearTimers, load])
+
+  // While Hax works on this job, read it again every few seconds so the page moves to Getting ready when the pack lands.
+  useEffect(() => {
+    if (!running || !appId) return undefined
+    const id = setInterval(() => { load().catch(() => {}) }, 6000)
+    return () => clearInterval(id)
+  }, [running, appId, load])
+
+  const view = useMemo(() => jobView(role, row), [role, row])
+
+  if (!appId) {
+    return (
+      <V3Frame title="A job" sub="No job was named" back="Jobs" onBack={() => goPlace('haxjobs-jobs')} place="job" pageClass="jobpage">
+        <p className="empty">No job was named. <button type="button" className="link" onClick={() => goPlace('haxjobs-jobs')}>Back to Jobs</button></p>
+      </V3Frame>
+    )
+  }
+
+  const back = () => goPlace('haxjobs-jobs')
+
+  const runAction = async (action) => {
+    if (busy || running) return
+    setBusy(action.id); setActionError(null); setNote(null)
+    try {
+      const out = await op({ op: action.op, app_id: appId })
+      if (action.kind === 'task') {
+        const sid = out?.sessionId
+        markJobTask(appId, { sessionId: sid, label: action.id === 'check' ? 'Checking it' : 'Getting it ready', at: Date.now() })
+        setNote('Hax is on it. Watch it in Under the desk.')
+        showUndo({
+          text: action.id === 'check' ? 'Hax is checking it.' : 'Hax is getting it ready.',
+          undo: async () => {
+            if (sid && typeof runStop === 'function') { try { await runStop(sid) } catch (e) { console.warn('haxjobs: could not stop the task', e) } }
+            markJobTask(appId, null)
+            await load()
+          },
+        })
+        refreshSoon()
+      } else if (action.op === 'job_sent') {
+        showUndo({ text: 'Marked as sent.', undo: async () => { await op({ op: 'job_unsent', app_id: appId }); await load() } })
+        setNote('Marked as sent. It is under Sent.')
+        await load()
+      } else if (action.op === 'job_aside') {
+        showUndo({ text: 'Put aside.', undo: async () => { await op({ op: 'job_restore', app_id: appId }); await load() } })
+        setNote('Put aside.')
+        await load()
+      } else if (action.op === 'job_restore') {
+        showUndo({ text: 'Brought back.', undo: async () => { await op({ op: 'job_aside', app_id: appId }); await load() } })
+        setNote('Brought back into play.')
+        await load()
+      } else {
+        await load()
+      }
+    } catch (e) {
+      setActionError('That did not finish. Try again when you can.')
+      console.warn('haxjobs: job action failed', e)
+    } finally { setBusy(null) }
+  }
+
+  const startDispute = (step, gateId) => {
+    setOpenDispute(step.key); setWords(''); setGate(gateId || step.failed?.[0]?.id || '')
+    setActionError(null); setNote(null)
+    // The form lives inside How Hax checked it; open that fold when the alert strip (outside it) starts the dispute.
+    if (checksRef.current) checksRef.current.open = true
+  }
+  const submitDispute = async (step, event) => {
+    event?.preventDefault()
+    const text = words.trim()
+    const chosen = step.failed.length ? (step.failed.some((g) => g.id === gate) ? gate : step.failed[0].id) : null
+    if ((!chosen && !step.step) || !text || busy) return
+    setBusy('dispute'); setActionError(null)
+    try {
+      if (chosen) await op({ op: 'check_dispute', app_id: appId, gate: chosen, words: text })
+      else await op({ op: 'check_dispute', app_id: appId, check: step.step, words: text })
+      setOpenDispute(null); setWords(''); setGate('')
+      setNote('Your words are recorded. Hax will look again at that check.')
+      await load()
+    } catch (e) {
+      setActionError('That did not finish. Try again when you can.')
+      console.warn('haxjobs: could not record the dispute', e)
+    } finally { setBusy(null) }
+  }
+
+  const canDispute = (step) => step.showDispute
+  const passed = view ? view.checks.steps.filter((s) => s.result.key === 'pass').length : 0
+  const totalSteps = view ? view.checks.steps.length : 0
+  const alert = view?.checks.alert
+  const alertStep = alert ? view.checks.steps.find((s) => s.result.key === 'fail' && !s.contested) : null
+  const checksSummary = alert ? `Stopped: ${alert.stepLabel}` : view?.checks.contested ? 'Your words recorded' : totalSteps ? `${passed} of ${totalSteps} passed` : 'Not checked yet'
+
+  return (
+    <V3Frame title="A job" sub={view ? `${view.company}${view.pathName ? ` · ${view.pathName}` : ''}` : ''} back="Jobs" onBack={back} place="job" pageClass="jobpage">
+      {error ? <div className="jobhead"><p className="job-alert" role="alert">{error}</p><button type="button" className="btn small" onClick={() => { setLoading(true); setRefreshKey((k) => k + 1) }}>Try again</button></div> : null}
+      {!error && !role && loading ? <p className="empty-line">Reading the job…</p> : null}
+      {view ? (
+        <>
+          <div className="jobhead">
+            <div className="jobhead-top">
+              <span className="jobco">{view.company}</span>
+              {view.pathName ? <><span className="ws-dot" aria-hidden="true">·</span><span>{view.pathName}</span></> : null}
+            </div>
+            <h1 className="job-title">{view.role}</h1>
+            {view.facts.length ? <p className="job-facts">{view.facts.map((f) => f.value).join(' · ')}</p> : null}
+            {view.ended ? <p className="job-state">Ended: {view.ended.words}{view.ended.when ? ` · ${view.ended.when}` : ''}</p> : null}
+            {view.stateText ? <p className={`job-state${alert ? ' urgent' : ''}`}>{view.stateText}</p> : null}
+            {alert ? (
+              <div className="job-alert" role="note">
+                <Icon name="fail" size={15} />
+                <span>The {String(alert.gate?.label || alert.stepLabel).toLowerCase()} check looks wrong. {alert.detail || 'Hax stopped at this check.'}</span>
+                {alertStep && canDispute(alertStep) ? <button type="button" className="link" onClick={() => startDispute(alertStep, alert.gate?.id)}>That&apos;s not right</button> : null}
+              </div>
+            ) : view.checks.contested ? (
+              <p className="job-small">You said: “{view.checks.contested.words}” That check no longer stops it.</p>
+            ) : view.stageLabel === 'Found' ? (
+              <p className="job-small">{view.foundText ? `Found ${view.foundText}.` : 'Found by the watch; not checked yet.'}</p>
+            ) : null}
+            <div className="job-acts">
+              {running ? <span className="v3-running" role="status"><span className="jwork spin" aria-hidden="true" /> {runningLabel}…</span> : null}
+              {view.actions.map((a) => (
+                <button key={a.id} type="button" className={`btn${a.primary ? ' primary' : a.quiet ? ' quiet' : ''}`} disabled={Boolean(busy) || running || (a.id === 'sent' && busy === 'sent')} onClick={() => runAction(a)}>
+                  {busy === a.id ? (a.kind === 'task' ? 'Starting…' : 'Working…') : a.label}
+                </button>
+              ))}
+              {view.url ? <a className="btn quiet" href={view.url} target="_blank" rel="noreferrer noopener"><Icon name="external" size={13} /> Open the advert</a> : null}
+            </div>
+            {note ? <p className="job-small" role="status">{note}</p> : null}
+            {actionError ? <p className="job-alert" role="alert">{actionError}</p> : null}
+            <div className="job-progress" aria-label={`Stage: ${view.stageLabel}, step ${view.stepOf} of 8`}>
+              <div className="jp-bar" aria-hidden="true">{view.track.map((s) => <span key={s.id} className={s.state === 'done' ? 'done' : s.state === 'now' ? 'now' : ''} />)}</div>
+              <span className="jp-label">Step {view.stepOf} of {view.track.length} · {view.stageLabel}</span>
+            </div>
+          </div>
+
+          {view.papers.length ? (
+            <section className="job-sec" aria-label="What goes out">
+              <div className="sec-head"><h2 className="h2">What goes out</h2><span className="sec-note">{view.papers.length} {view.papers.length === 1 ? 'paper' : 'papers'}</span></div>
+              <div className="files">
+                {view.papers.map((p) => (
+                  <div className="filerow" key={p.name}>
+                    <span className="filerow-ic" aria-hidden="true"><Icon name="file" size={15} /></span>
+                    <span className="filerow-main"><b>{p.title}</b><span>{p.name}{p.cut ? ' · cut at 200 kB' : ''}</span></span>
+                    <button type="button" className="link" onClick={() => setPaper({ title: p.title, name: p.name, text: p.text || '' })}>Read</button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          <div className="folds">
+            <details className="fold">
+              <summary><span className="fold-title">Why it fits</span><span className="fold-sum">{view.fitText ? 'Hax\'s view' : view.stateText ? 'From the check' : 'Not written yet'}</span><Icon name="chev" size={16} /></summary>
+              <div className="fold-body">
+                {view.fitText ? <Prose text={view.fitText} /> : view.assessText ? <Prose text={view.assessText} /> : <p className="fold-p">{view.stateText || 'Hax has not written why this fits yet.'}</p>}
+              </div>
+            </details>
+            <details className="fold" ref={checksRef}>
+              <summary><span className="fold-title">How Hax checked it</span><span className={`fold-sum${alert ? ' urgent-text' : ''}`}>{checksSummary}</span><Icon name="chev" size={16} /></summary>
+              <div className="fold-body">
+                {view.checks.steps.length ? (
+                  <ul className="checks">
+                    {view.checks.steps.map((s) => {
+                      const open = openDispute === s.key
+                      return (
+                        <li key={s.key} className={s.result.key === 'fail' ? 'is-fail' : undefined}>
+                          <span className={`mk ${s.result.key === 'warn' ? 'wait' : s.result.key === 'fail' ? 'fail' : s.result.key === 'pass' ? 'pass' : s.result.key === 'note' ? 'note' : 'todo'}`} aria-hidden="true"><Icon name={MARK[s.result.key] || 'minus'} size={11} /></span>
+                          <span className="check-main">
+                            <b>{s.label} <span className="v3-check-res">{s.result.label}</span></b>
+                            {s.detail ? <span>{s.detail}</span> : null}
+                            {s.meta ? <span className="v3-check-meta">{s.meta}</span> : null}
+                            {s.contested ? <span className="v3-contested"><b>Your words:</b> {s.contested}</span> : null}
+                            {s.gates.length ? (
+                              <ul className="v3-gates">
+                                {s.gates.map((g) => (
+                                  <li key={g.id} className={g.result.key === 'fail' ? 'is-fail' : undefined}>
+                                    <span><b>{g.label}</b> · {g.result.label}{g.detail ? ` · ${g.detail}` : ''}</span>
+                                    {g.contested ? <span className="v3-contested"><b>Your words:</b> {g.contested}</span> : null}
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : null}
+                            <span className="v3-check-acts">
+                              {canDispute(s) ? <button type="button" className="link" onClick={() => startDispute(s, s.failed[0]?.id)}>That&apos;s not right</button> : null}
+                              {s.record ? <details className="v3-record"><summary>Show the record</summary><pre>{s.record}</pre></details> : null}
+                            </span>
+                            {open && canDispute(s) ? (
+                              <form className="v3-dispute" onSubmit={(e) => submitDispute(s, e)}>
+                                {s.failed.length > 1 ? (
+                                  <select aria-label="Which check is not right" value={gate} onChange={(e) => setGate(e.target.value)}>
+                                    {s.failed.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+                                  </select>
+                                ) : null}
+                                <input value={words} onChange={(e) => setWords(e.target.value)} placeholder="In your words: what is not right?" aria-label={`What is not right about ${s.label}`} maxLength={1000} />
+                                <button type="submit" className="btn small primary" disabled={!words.trim() || Boolean(busy)}>{busy === 'dispute' ? 'Sending…' : 'Send to Hax'}</button>
+                                <button type="button" className="btn small quiet" onClick={() => { setOpenDispute(null); setWords(''); setGate('') }}>Cancel</button>
+                              </form>
+                            ) : null}
+                          </span>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                ) : (
+                  <div>
+                    <p className="fold-p">{view.notChecked ? 'Not checked yet. Hax reads the advert into facts, checks the gates, your evidence and the score before anything is drafted.' : 'Hax kept no check record for this job; its notes predate the assess records.'}</p>
+                    {view.actions.some((a) => a.id === 'check') ? <div className="job-acts"><button type="button" className="btn primary small" disabled={Boolean(busy) || running} onClick={() => runAction(view.actions.find((a) => a.id === 'check'))}>{busy === 'check' ? 'Starting…' : 'Check it'}</button></div> : null}
+                  </div>
+                )}
+              </div>
+            </details>
+            {view.applying.cards.length || view.applying.steps.length ? (
+              <details className="fold">
+                <summary><span className="fold-title">Applying</span><span className="fold-sum">{view.applying.cards.find((c) => c.label === 'Where')?.value || `${view.applying.steps.length} steps`}</span><Icon name="chev" size={16} /></summary>
+                <div className="fold-body">
+                  {view.applying.cards.length ? <dl className="facts">{view.applying.cards.map((c) => <div key={c.label}><dt>{c.label}</dt><dd>{c.value}</dd></div>)}</dl> : null}
+                  {view.applying.steps.length ? (
+                    <ul className="checks">
+                      {view.applying.steps.map((s, i) => (
+                        <li key={i}>
+                          <span className={`mk ${s.key === 'pass' ? 'pass' : s.key === 'wait' ? 'wait' : s.key === 'warn' ? 'running' : 'todo'}`} aria-hidden="true"><Icon name={s.key === 'pass' ? 'check' : s.key === 'warn' ? 'clock' : s.key === 'wait' ? 'wait' : 'minus'} size={11} /></span>
+                          <span className="check-main"><b>{s.text}</b><span>{s.label}</span></span>
+                          {s.when ? <time>{s.when}</time> : null}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
+              </details>
+            ) : null}
+            {view.story.length || view.after.length ? (
+              <details className="fold">
+                <summary><span className="fold-title">History and runs</span><span className="fold-sum">{view.story.length + view.after.length} events</span><Icon name="chev" size={16} /></summary>
+                <div className="fold-body">
+                  <ul className="checks history">
+                    {view.story.map((s, i) => <li key={`s${i}`}><span className="mk note" aria-hidden="true"><Icon name="minus" size={11} /></span><span className="check-main"><b>{s.text}</b></span><time>{s.when}</time></li>)}
+                    {view.after.map((a, i) => <li key={`a${i}`}><span className="mk note" aria-hidden="true"><Icon name="minus" size={11} /></span><span className="check-main"><b>{a.text || a.kind}</b></span><time>{a.when}</time></li>)}
+                  </ul>
+                </div>
+              </details>
+            ) : null}
+            {view.postingText ? (
+              <details className="fold">
+                <summary><span className="fold-title">The advert</span><span className="fold-sum">As saved</span><Icon name="chev" size={16} /></summary>
+                <div className="fold-body"><Prose text={view.postingText} /></div>
+              </details>
+            ) : null}
+          </div>
+        </>
+      ) : null}
+      {paper ? (
+        <div className="scrim scrim-doc anim" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setPaper(null) }}>
+          <aside className="doc-sheet anim" role="dialog" aria-modal="true" aria-label={paper.title}>
+            <div className="doc-head">
+              <div className="doc-head-main"><span className="doc-head-ic"><Icon name="file" size={14} /></span><div><h2>{paper.title}</h2><p>{paper.name} · this job’s folder</p></div></div>
+              <div className="doc-actions"><button type="button" className="iconbtn" onClick={() => setPaper(null)} aria-label="Close the paper"><Icon name="close" size={14} /></button></div>
+            </div>
+            <div className="doc-body"><div className="doc-paper"><pre className="doc-md">{String(paper.text || '').replace(/<!--[\s\S]*?-->/g, '').trim()}</pre></div></div>
+            <div className="doc-foot"><span><Icon name="lock" size={12} /> Prepared inside your folder. Nothing is sent from here.</span></div>
+          </aside>
+        </div>
+      ) : null}
+    </V3Frame>
+  )
+}
+
+export default JobPage

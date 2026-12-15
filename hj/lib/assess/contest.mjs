@@ -26,6 +26,13 @@ export const GATE_LABELS = Object.freeze({
 export const gateLabel = (gate) => GATE_LABELS[gate] ?? String(gate ?? '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())
 
 const GATE = /^[a-z][a-z0-9_]{0,39}$/
+// Plan 033 S4: a failed check that is not a gate (for example the score) can be disputed too; these are the step ids.
+export const CHECK_LABELS = Object.freeze({
+  posting: 'A real posting', form: 'The application form', facts: 'The advert, read into facts', second: 'A second reader',
+  legitimacy: 'A real job', class: 'The kind of work', gates: 'Your rules', evidence: 'Your evidence',
+  score: 'Worth applying', against: 'The case against', review: 'A fresh review', commit: 'Recorded', fit: 'The fit check',
+})
+export const checkLabel = (check) => CHECK_LABELS[check] ?? String(check ?? '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())
 const noMs = (d) => d.toISOString().replace(/\.\d{3}Z$/, 'Z')
 const contestsPath = (root, appId) => join(paths(root).applications, appId, 'assess', 'contests.json')
 const readJson = (file) => {
@@ -37,13 +44,20 @@ export function readContests(root, appId) {
   const file = contestsPath(root, appId)
   if (!existsSync(file)) return []
   const doc = readJson(file)
-  return Array.isArray(doc?.contests) ? doc.contests.filter((c) => c && typeof c.gate === 'string') : []
+  return Array.isArray(doc?.contests) ? doc.contests.filter((c) => c && (typeof c.gate === 'string' || typeof c.check === 'string')) : []
 }
 
 /** The latest contest for each gate, keyed by gate id. */
 export function contestedGates(root, appId) {
   const out = new Map()
-  for (const c of readContests(root, appId)) out.set(c.gate, c)
+  for (const c of readContests(root, appId)) if (typeof c.gate === 'string') out.set(c.gate, c)
+  return out
+}
+
+/** The latest contest for each non-gate check, keyed by step id. */
+export function contestedChecks(root, appId) {
+  const out = new Map()
+  for (const c of readContests(root, appId)) if (typeof c.check === 'string') out.set(c.check, c)
   return out
 }
 
@@ -115,4 +129,40 @@ export function contestGate(root, appId, { gate, words, by = 'owner', now = new 
     renameSync(temp, file)
   })
   return { wrote: true, dry_run: false, said, gate: clean.gate, label: check.label, words: clean.words, verdict, contest, line, file: display(root, file) }
+}
+
+
+/** A check id and the person's words; checks that are gates use the gate path instead. */
+export function checkDisputeNeeds(check, words) {
+  if (typeof check !== 'string' || !GATE.test(check)) throw new Error('check_dispute: --check must name a check, for example score')
+  if (!Object.hasOwn(CHECK_LABELS, check) || check === 'gates' || check === 'legitimacy') throw new Error(`check_dispute: "${check}" is not a check this path records; a gate is contested with --gate`)
+  if (typeof words !== 'string' || !words.trim()) throw new Error('check_dispute: --words is what the person said')
+  if (words.trim().length > 1000) throw new Error('check_dispute: --words can be at most 1000 characters')
+  return { check, words: words.trim() }
+}
+
+/**
+ * Plan 033 S4: the person disputes a failed check that is not a gate (for example the score). Their words become
+ * their own role/scored line (an owner override), the latest contest for that check is recorded in
+ * assess/contests.json, and A job shows the check as contested instead of stopping at it. Person only.
+ */
+export function disputeCheck(root, appId, { check, words, by = 'owner', now = new Date(), dryRun = false } = {}) {
+  if (by !== 'owner') throw new Error('check_dispute is the person\'s own press; it is recorded by owner only')
+  const clean = checkDisputeNeeds(check, words)
+  const label = checkLabel(clean.check)
+  const verdict = verdictFor(root, appId)
+  const said = `Recorded your words on the ${label.toLowerCase()} check and wrote your own score line; the check no longer stops this role`
+  if (dryRun) return { wrote: false, dry_run: true, said, check: clean.check, label, words: clean.words, verdict }
+  const { line } = overrideAssessment(root, appId, { verdict, words: clean.words, model: 'owner' })
+  const file = contestsPath(root, appId)
+  const contest = { check: clean.check, label, words: clean.words, at: noMs(now), by: 'owner', verdict, line_ts: line.ts }
+  mkdirSync(join(paths(root).applications, appId, 'assess'), { recursive: true })
+  withLock(file, () => {
+    const existing = readContests(root, appId)
+    const doc = { schema: 'hax.assess/contests/1', app_id: appId, contests: [...existing, contest] }
+    const temp = `${file}.${process.pid}.tmp`
+    writeFileSync(temp, JSON.stringify(doc, null, 2) + '\n')
+    renameSync(temp, file)
+  })
+  return { wrote: true, dry_run: false, said, check: clean.check, label, words: clean.words, verdict, contest, line, file: display(root, file) }
 }

@@ -1553,3 +1553,11 @@ test('032 S4: contest_gate checks a role, gate and words, sends them to hj, and 
   assert.deepEqual(reply.body, { ok: true, kind: 'instant', op: 'contest_gate', app_id: id, said: 'Recorded what you said; the role is checked again.', undo: null })
   assert.deepEqual(calls, [plan, run])
 })
+
+test('033 S4: parseOp carries the app job ops and the person-only check dispute', () => {
+  assert.deepEqual(parseOp({ op: 'job_sent', app_id: '2026-12-12-acme-data-engineer' }), { op: 'job_sent', app_id: '2026-12-12-acme-data-engineer' })
+  assert.deepEqual(parseOp({ op: 'job_aside', app_id: '2026-12-12-acme-data-engineer' }), { op: 'job_aside', app_id: '2026-12-12-acme-data-engineer' })
+  assert.deepEqual(parseOp({ op: 'job_get_ready', app_id: '2026-12-12-acme-data-engineer' }), { op: 'job_get_ready', app_id: '2026-12-12-acme-data-engineer' })
+  assert.deepEqual(parseOp({ op: 'check_dispute', app_id: '2026-12-12-acme-data-engineer', gate: 'place', words: ' It is in London. ' }), { op: 'check_dispute', app_id: '2026-12-12-acme-data-engineer', gate: 'place', words: 'It is in London.' })
+  assert.throws(() => parseOp({ op: 'check_dispute', app_id: '2026-12-12-acme-data-engineer', gate: 'place', words: '   ' }), /words is not empty/)
+})

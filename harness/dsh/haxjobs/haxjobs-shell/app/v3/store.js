@@ -20,6 +20,9 @@ export const v3 = {
   rawTrail: false,
   deskTarget: null,
   stoppedRuns: [],
+  jobAppId: null,
+  jobTab: 'decide',
+  jobTasks: {},
   person: { id: 'person', fullName: 'You', first: 'You' },
   setSchemeBridge: null,
   navBridge: null,
@@ -67,6 +70,26 @@ export function bindScheme(setter) {
 export function setRawTrail(on) {
   v3.rawTrail = on === true
   storeRaw(v3.themePerson, v3.rawTrail)
+  emit()
+}
+
+/** Plan 033 S4: open A job for one app id, and remember the Jobs stage tab. */
+export function openJob(appId) {
+  if (typeof appId !== 'string' || !appId) return
+  v3.jobAppId = appId
+  emit()
+  goPlace('haxjobs-job')
+}
+export function setJobTab(tab) {
+  if (typeof tab === 'string' && tab) { v3.jobTab = tab; emit() }
+}
+/** A task this app just started for a job, so its row can show a spinner and Undo can stop it. */
+export function markJobTask(appId, task) {
+  if (typeof appId !== 'string' || !appId) return
+  const next = { ...(v3.jobTasks ?? {}) }
+  if (task) next[appId] = task
+  else delete next[appId]
+  v3.jobTasks = next
   emit()
 }
 

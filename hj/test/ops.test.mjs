@@ -350,3 +350,48 @@ test('032 S4: bring_back ends a save from Later, while a held role still lifts i
   assert.deepEqual(lifted.lifted, [TO_SEND])
   assert.equal(state(root, TO_SEND), 'to_send')
 })
+
+test('033 S4: the app job ops: aside/restore, the get-ready brief, sent/unsent and the dispute name', () => {
+  const root = campaign()
+  const aside = runOp(root, 'job_aside', { app_id: TO_SEND }, W)
+  assert.equal(aside.undo, 'job_restore')
+  assert.match(aside.said, /Put Acme, Analyst aside/)
+  assert.equal(state(root, TO_SEND), 'held')
+  const back = runOp(root, 'job_restore', { app_id: TO_SEND }, W)
+  assert.equal(back.undo, 'job_aside')
+  assert.equal(state(root, TO_SEND), 'to_send')
+
+  const ready = planOp(root, 'job_get_ready', { app_id: TO_SEND }, { now: NOW })
+  assert.equal(ready.kind, 'task')
+  assert.equal(ready.label, 'Get it ready')
+  assert.match(ready.result, /SEND\.md$/)
+  assert.match(ready.title, /^Getting it ready: Acme, Analyst$/)
+  assert.match(ready.prompt, /tailored CV|pack/i)
+
+  // A staged pack is needed before sent; after sent, unsent voids that line and sent can be pressed again.
+  assert.throws(() => runOp(root, 'job_sent', { app_id: TO_SEND }, W), /no staged pack/)
+  append(join(root, 'campaign', 'timeline.jsonl'), { ts: '2026-12-05T12:00:00Z', event: 'application/staged', app_id: TO_SEND, campaign_id: 'c1', model_revision: 18, by: 'agent', model: 'deepseek-flash', company: 'Acme', role: 'Analyst', url: 'https://x.test/' + TO_SEND, profile: 'analysis', cv_variant: 'analysis', claim_states_used: ['user_reported'], draft_sha: 'd', pack_sha: 'p' }, { campaignId: 'c1', packFrom: null, profiles: ['analysis'] })
+  const sent = runOp(root, 'job_sent', { app_id: TO_SEND }, W)
+  assert.equal(sent.undo, 'job_unsent')
+  assert.equal(sent.submitted_at, '2026-12-06')
+  assert.throws(() => runOp(root, 'job_sent', { app_id: TO_SEND }, W), /already marked sent/)
+  const unsent = runOp(root, 'job_unsent', { app_id: TO_SEND }, W)
+  assert.equal(unsent.undo, 'job_sent')
+  const lines = readTimeline(join(root, 'campaign', 'timeline.jsonl')).events
+  const correction = lines.find((e) => e.event === 'timeline/corrected' && e.app_id === TO_SEND)
+  assert.equal(correction.corrects_event, 'application/submitted')
+  assert.equal(correction.void, true)
+  assert.equal(correction.by, 'owner')
+  assert.equal(lines.filter((e) => e.event === 'application/submitted' && e.app_id === TO_SEND).length, 1, 'the record stays in the file')
+  // Sent again after the undo (a later moment), and undone again.
+  const W2 = { ...W, now: new Date('2026-12-06T11:00:00Z') }
+  assert.equal(runOp(root, 'job_sent', { app_id: TO_SEND }, W2).undo, 'job_unsent')
+  assert.equal(runOp(root, 'job_unsent', { app_id: TO_SEND }, { ...W2, now: new Date('2026-12-06T11:01:00Z') }).undo, 'job_sent')
+  // A role not marked sent now cannot be unsent.
+  assert.throws(() => runOp(root, 'job_unsent', { app_id: TO_SEND }, W2), /not marked sent/)
+  // The dispute op has the person's caller and needs; it is tested against the assess fixture in contest-gate.test.mjs.
+  const dispute = listOps().find((o) => o.name === 'check_dispute')
+  assert.equal(dispute.kind, 'instant')
+  assert.equal(dispute.caller, 'person')
+  assert.deepEqual(dispute.needs, ['app_id', 'check', 'words'])
+})

@@ -3,7 +3,7 @@
 // chat (a question through the user-questions route, a reply to the chat, an operation as the owner).
 import React, { useMemo, useState } from 'react'
 import { Icon } from './icons.jsx'
-import { useV3, runV3Op, reloadV3, goPlace } from './store.js'
+import { useV3, runV3Op, reloadV3, goPlace, openJob } from './store.js'
 import { shapeForyou, parseQuestionId, isPrefixReply, goPath } from '../foryou.js'
 import { answerQuestion, sendReply, loadRole } from '../live.js'
 import { homeSession } from '../store.js'
@@ -162,7 +162,7 @@ export function ForYouSheet({ onClose }) {
                 {answers.map((a, i) => (
                   <button key={`${need.id}-a-${i}`} type="button" disabled={busy} className={`btn small ${a?.primary ? 'primary' : 'ghost'}`} onClick={() => answer(need, a)}>{a?.label ?? a?.reply ?? 'Send'}</button>
                 ))}
-                {go ? <button type="button" className="btn small quiet" onClick={() => { onClose?.(); goPlace(PLACE_KEY[need.go.place] || 'haxjobs-jobs') }}>{need.go.place === 'job' ? 'Open the job' : 'Open'} <Icon name="arrow" size={12} /></button> : null}
+                {go ? <button type="button" className="btn small quiet" onClick={() => { onClose?.(); if (need.go.place === 'job' && need.go.app_id) openJob(need.go.app_id); else goPlace(PLACE_KEY[need.go.place] || 'haxjobs-jobs') }}>{need.go.place === 'job' ? 'Open the job' : 'Open'} <Icon name="arrow" size={12} /></button> : null}
               </div>
             ) : null}
             {need.reply_hint ? (

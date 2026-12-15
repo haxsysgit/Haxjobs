@@ -15,7 +15,7 @@ import { effective, heldIds, readTimeline, savedLines } from './timeline.mjs'
 import { loadProfiles, profileOf } from './profile.mjs'
 import { inboxIndex, foundViaOf } from './report.mjs'
 import { inboxDayList, readWatchInbox } from './watchinbox.mjs'
-import { contestedGates, gateLabel } from './assess/contest.mjs'
+import { contestedGates, contestedChecks, gateLabel } from './assess/contest.mjs'
 import { readChain } from './assess/records.mjs'
 import { findSite } from './sites.mjs'
 
@@ -862,6 +862,7 @@ function assessSteps(root, appId, evs, profiles, gates, contests) {
   const gatesData = rec('gates.json').data
   const legitimacyData = rec('legitimacy.json').data
   const scoreData = rec('score.json').data
+  const checkContests = contestedChecks(root, appId)
 
   // posting
   const posting = postingDetail(root, appId)
@@ -1007,6 +1008,12 @@ function assessSteps(root, appId, evs, profiles, gates, contests) {
   else if (scoreData?.verdict) verdict = scoreData.verdict
   else if (scoreLine?.verdict) verdict = scoreLine.verdict
   else if (gatesData?.verdict) verdict = gatesData.verdict
+  // Plan 033 S4: a non-gate check the person disputed (for example the score) carries their words, so A job shows the
+  // check as contested and stops treating it as a reason to stop.
+  for (const s of steps) {
+    const c = checkContests.get(s.step)
+    if (c && !s.contested) s.contested = { check: c.check, words: c.words, at: c.at, by: c.by }
+  }
   // The assess step where the chain stopped (the contract's "gates"), not the gate id inside the gates record.
   const stopped_at = (gatesData && (gatesData.verdict === 'fail' || gatesData.stopped_at)) ? 'gates' : (legitimacyData?.verdict === 'fail' ? 'legitimacy' : null)
   return { verdict, stopped_at, steps }

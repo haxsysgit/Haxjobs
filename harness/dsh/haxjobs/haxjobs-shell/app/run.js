@@ -140,6 +140,12 @@ const OP_WORDS = {
   dismiss_update: 'Dismissed an update',
   clear_updates: 'Cleared updates',
   seen_foryou: 'Marked For you as seen',
+  job_sent: 'Marked the job as sent',
+  job_unsent: 'Undid sent on the job',
+  job_aside: 'Put the job aside',
+  job_restore: 'Brought the job back',
+  job_get_ready: 'Got the job ready',
+  check_dispute: 'Challenged a check',
 }
 
 /** One mail filing line: labels added, archived, or labels removed. */

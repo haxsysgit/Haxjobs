@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { V3Frame } from './Frame.jsx'
 import { Icon, Mark } from './icons.jsx'
-import { useV3, loadV3, reloadV3, goPlace } from './store.js'
+import { useV3, loadV3, reloadV3, goPlace, openJob } from './store.js'
 import { shapeForyou, parseQuestionId, isPrefixReply } from '../foryou.js'
 import { answerQuestion } from '../live.js'
 import { threadItems } from '../thread.js'
@@ -167,7 +167,7 @@ function JobCard({ row }) {
       {row.found ? <div className="job-card-sub">Found {row.found.when || row.found.on}{row.found.via_label ? ` · ${row.found.via_label}` : ''}</div> : null}
       {chips.length ? <div className="chips">{chips.map((c, i) => <span className="chip" key={i}>{c}</span>)}</div> : null}
       <div className="job-card-acts">
-        <button className="btn primary" type="button" onClick={() => OPEN_PLACE('jobs')}>Open the job</button>
+        <button className="btn primary" type="button" onClick={() => (row.app_id ? openJob(row.app_id) : OPEN_PLACE('jobs'))}>Open the job</button>
         <button className="btn quiet" type="button" aria-expanded={why} onClick={() => setWhy((v) => !v)}>{why ? 'Less' : 'Why'}</button>
       </div>
       {why ? <p className="job-card-why">{whyText || 'The check and the facts are on the job.'}</p> : null}

@@ -14,6 +14,7 @@ import { readJobs, jobDetail, inboxAppId } from '../lib/jobs.mjs'
 import { writeWatchInbox } from '../lib/watchinbox.mjs'
 import { readContests } from '../lib/assess/contest.mjs'
 import { check as timelineCheck } from '../lib/timeline.mjs'
+import { contestedChecks } from '../lib/assess/contest.mjs'
 
 const HJ = join(import.meta.dirname, '..', 'bin', 'hj.mjs')
 const MCP = join(import.meta.dirname, '..', 'bin', 'hj-mcp.mjs')
@@ -331,4 +332,51 @@ test('032 S4: a found inbox role can be put aside or kept for later, and brought
   const returned = runOp(root, 'bring_back', { app_id: id }, W)
   assert.equal(returned.wrote, true)
   assert.ok(readJobs(root, { tab: 'new', now: NOW }).rows.some((r) => r.app_id === id))
+})
+
+test('033 S4: check_dispute is the app\'s name for the same person-only "That\'s not right" on a failed check', () => {
+  const { root, STOPPED } = fixture()
+  const plan = planOp(root, 'check_dispute', { app_id: STOPPED, gate: 'place', words: 'The advert says London, so the check is wrong.' }, { now: NOW })
+  assert.equal(plan.kind, 'instant')
+  assert.equal(plan.gate, 'place')
+  assert.equal(plan.label, 'Place')
+  const out = runOp(root, 'check_dispute', { app_id: STOPPED, gate: 'place', words: 'The advert says London, so the check is wrong.' }, W)
+  assert.equal(out.wrote, true)
+  assert.equal(out.gate, 'place')
+  assert.equal(out.verdict, 'MAYBE')
+  assert.match(out.said, /Recorded your words on the place/)
+  assert.throws(() => runOp(root, 'check_dispute', { app_id: STOPPED, gate: 'place', words: 'Again' }, { ...W, by: 'agent' }), /the person/)
+})
+
+
+test('033 S4: check_dispute records a non-gate failed check (the MDX-style score fail), and the check reads as contested', () => {
+  const { root, FOLDER } = fixture()
+  const dir = join(root, 'campaign', 'applications', FOLDER, 'assess')
+  writeFileSync(join(dir, 'score.json'), JSON.stringify({
+    schema: 'hax.assess/1', app_id: FOLDER, step: 'score', ts: '2026-12-13T08:15:00Z', by: 'agent', model: 'deepseek-flash',
+    data: { class: 'career', profile: 'software', kind: 'career', score: 15, verdict: 'SKIP', parts: { E: { points: 10, why: 'no requirement to answer' }, S: { points: 0, why: 'no title overlap' } }, open_questions: ['what is the pay?', 'the posting gives no requirements to match'], gate_fail: false, legitimacy_fail: false },
+  }, null, 2))
+  const before = jobDetail(root, FOLDER)
+  const scoreBefore = before.assess.steps.find((s) => s.step === 'score')
+  assert.equal(scoreBefore.result, 'fail')
+  assert.match(scoreBefore.detail, /Not for you; 2 questions left open/)
+  assert.equal(scoreBefore.contested, undefined, 'not disputed at first')
+
+  const plan = planOp(root, 'check_dispute', { app_id: FOLDER, check: 'score', words: 'The pay is £43,811 in the advert; the score is wrong.' }, { now: NOW })
+  assert.equal(plan.check, 'score')
+  assert.equal(plan.kind, 'instant')
+  const out = runOp(root, 'check_dispute', { app_id: FOLDER, check: 'score', words: 'The pay is £43,811 in the advert; the score is wrong.' }, W)
+  assert.equal(out.wrote, true)
+  assert.equal(out.check, 'score')
+  assert.equal(out.verdict, 'MAYBE')
+  assert.match(out.said, /worth applying check/)
+  const after = jobDetail(root, FOLDER)
+  const scoreAfter = after.assess.steps.find((s) => s.step === 'score')
+  assert.equal(scoreAfter.contested.words, 'The pay is £43,811 in the advert; the score is wrong.')
+  assert.equal(contestedChecks(root, FOLDER).get('score').words, 'The pay is £43,811 in the advert; the score is wrong.')
+  // Errors: unknown check, a gate sent to the check path, empty words, and an agent caller.
+  assert.throws(() => runOp(root, 'check_dispute', { app_id: FOLDER, check: 'nonsense', words: 'x' }, W), /not a check this path records/)
+  assert.throws(() => runOp(root, 'check_dispute', { app_id: FOLDER, check: 'gates', words: 'x' }, W), /a gate is contested/)
+  assert.throws(() => runOp(root, 'check_dispute', { app_id: FOLDER, check: 'score', words: '   ' }, W), /words is what the person said/)
+  assert.throws(() => runOp(root, 'check_dispute', { app_id: FOLDER, check: 'score', words: 'x' }, { ...W, by: 'agent' }), /the person/)
 })

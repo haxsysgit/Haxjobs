@@ -1574,3 +1574,36 @@
 .hj3 .v3-desk .ov-list { border-top: 0; }
 .hj3 .v3-desk .ov-list .ov-run:first-child { border-top: 0; }
 .hj3 .team-note { display: flex; align-items: flex-start; gap: 7px; font-size: 11.5px; color: var(--ink-3); margin-top: 14px; line-height: 1.5; }
+
+.hj3 .jobhead-top { display: flex; align-items: center; gap: 6px; }
+.hj3 .jobco { font-weight: 600; }
+.hj3 .v3-running { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--ink-2); }
+.hj3 .v3-check-res { font-weight: 500; color: var(--ink-3); font-size: 11px; margin-left: 4px; }
+.hj3 .v3-check-meta { font-size: 11px; color: var(--ink-3); }
+.hj3 .v3-contested { display: block; font-size: 12px; color: var(--ink-2); background: var(--blue-wash); border-radius: 8px; padding: 6px 8px; margin-top: 5px; }
+.hj3 .v3-gates { margin: 6px 0 0; padding: 0; list-style: none; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+.hj3 .v3-gates li { padding: 6px 8px; font-size: 11.5px; color: var(--ink-2); border-top: 1px solid var(--rule); }
+.hj3 .v3-gates li:first-child { border-top: 0; }
+.hj3 .v3-gates li.is-fail { background: var(--red-wash); color: var(--red); }
+.hj3 .v3-check-acts { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.hj3 .v3-record summary { cursor: pointer; font-size: 11px; color: var(--ink-3); list-style: none; display: inline-flex; min-height: 24px; align-items: center; }
+.hj3 .v3-record summary::-webkit-details-marker { display: none; }
+.hj3 .v3-record pre { margin: 6px 0 0; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); font-family: var(--font-mono); font-size: 10.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow: auto; }
+.hj3 .v3-dispute { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
+.hj3 .v3-dispute select, .hj3 .v3-dispute input { border: 1px solid var(--rule-2); border-radius: 9px; padding: 7px 9px; font-size: 12.5px; background: var(--paper); color: var(--ink); min-width: 0; }
+.hj3 .v3-dispute input { flex: 1; min-width: 180px; }
+.hj3 .v3-dispute input:focus, .hj3 .v3-dispute select:focus { outline: none; border-color: var(--action); box-shadow: 0 0 0 3px var(--blue-wash); }
+.hj3 .v3-prose { white-space: pre-wrap; overflow-wrap: anywhere; }
+.hj3 .jstate-word.is-urgent, .hj3 .jstate-word.is-needs { font-weight: 600; color: var(--ink); display: inline-flex; align-items: center; gap: 5px; }
+.hj3 .jstate-word.is-urgent { color: var(--red); }
+.hj3 .jstate-word.muted { color: var(--ink-3); }
+.hj3 .jrow.is-working { cursor: pointer; }
+.hj3 .joblist .jrow { border-radius: 0; }
+.hj3 .jobpage .job-alert .link { white-space: nowrap; }
+@media (max-width: 900px) {
+  .hj3 .jobhead { padding-top: 4px; }
+  .hj3 .v3-dispute input { min-width: 0; flex-basis: 100%; }
+}
+
+.hj3 a.btn { text-decoration: none; }
+.hj3 .job-acts a.btn { display: inline-flex; align-items: center; gap: 5px; }

@@ -1,0 +1,157 @@
+// Plan 033 S4: the words and pure shaping for Jobs and A job. Real `jobs` and `role` reads in; the v3 stage tabs, the
+// rows' one status, the check list with its failed detail and alert, the primary actions and the paper list out.
+import {
+  JOB_TAB_IDS, activeJobTab, afterEvents, applyingCards, applyingSteps, assessSteps, claimCounts, contestedWords,
+  endedLabel, failedGates, foundText, outPapers, paperOf, recordOf, rolePathName, safeUrl, shapeFacts, shapeJobs,
+  stepLabel, stepMeta, stepResult, storyLines, trackSteps, whenText,
+} from '../jobs.js'
+
+const clean = (value) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '')
+const asList = (v) => (Array.isArray(v) ? v : [])
+
+/** The v3 stage tabs: four main tabs and More. To decide holds the watch's new roles and the checked ones worth a look. */
+export const V3_TABS = Object.freeze([
+  Object.freeze({ id: 'decide', label: 'To decide', loads: ['new', 'worth'], main: true, about: 'Found by the watch, and the checked roles worth a look.' }),
+  Object.freeze({ id: 'ready', label: 'Getting ready', loads: ['ready'], main: true, about: 'Being drafted and packed, or packed and waiting on you.' }),
+  Object.freeze({ id: 'sent', label: 'Sent', loads: ['sent'], main: true, about: 'Sent and waiting for a reply.' }),
+  Object.freeze({ id: 'back', label: 'Replies', loads: ['back'], main: true, about: 'Replies, tasks and interviews.' }),
+  Object.freeze({ id: 'later', label: 'Later', loads: ['later'], main: false, about: 'Kept to come back to.' }),
+  Object.freeze({ id: 'aside', label: 'Put aside', loads: ['aside'], main: false, about: 'Not for you, each with why. Bring any back.' }),
+])
+export const V3_MORE = V3_TABS.filter((t) => !t.main)
+export const v3Tab = (id) => V3_TABS.find((t) => t.id === id) ?? V3_TABS[0]
+
+/** Real tab counts, folded into the v3 tabs. */
+export function countFor(tabId, tabs = []) {
+  const by = new Map(asList(tabs).filter((t) => t && t.id).map((t) => [t.id, Number(t.count) || 0]))
+  const spec = v3Tab(tabId)
+  return spec.loads.reduce((n, id) => n + (by.get(id) ?? 0), 0)
+}
+
+/** The rows for one v3 tab: worth-it rows first under To decide, else the tab's own rows. */
+export function rowsFor(tabId, rowsByReal = {}) {
+  const spec = v3Tab(tabId)
+  if (spec.loads.length === 1) return asList(rowsByReal[spec.loads[0]])
+  const out = []
+  for (const id of [...spec.loads].reverse()) out.push(...asList(rowsByReal[id]))
+  return out
+}
+
+const HOT = /clos|deadline|due|stop|gate/i
+const NEEDS = /for you|looks wrong|needs an account|referees needed|their task|question for you|your turn/i
+
+/**
+ * A row's one status: a spinner while Hax is working on it, a deadline or stopped check in red, needs-you words bold
+ * with a blue dot, else the read's own state words. The words are the tooltip and the accessible name.
+ */
+export function rowStatus(row, { running = null, taskLabel = '' } = {}) {
+  if (!row || typeof row !== 'object') return { kind: 'none', label: '', title: '' }
+  if (running) return { kind: 'running', label: taskLabel || 'Being checked', title: taskLabel || 'Hax is working on it' }
+  const flags = asList(row.flags).filter((f) => f && typeof f === 'object')
+  const hot = flags.find((f) => HOT.test(String(f.kind ?? '')) || /^(clos|due|deadline|stopped|stops)/i.test(String(f.label ?? '')))
+  if (hot) return { kind: 'urgent', label: clean(hot.label), title: clean(hot.label), urgent: true }
+  const answer = clean(row.answer) || clean(row.state)
+  if (row.verdict === 'SKIP' || row.tab === 'aside') return { kind: 'quiet', label: answer || 'Not for you', title: answer || 'Not for you' }
+  if (NEEDS.test(answer)) return { kind: 'needs', label: answer, title: answer }
+  if (answer) return { kind: 'word', label: answer, title: answer }
+  return { kind: 'none', label: '', title: '' }
+}
+
+/** One gate's words from the read. */
+function gateRow(gate) {
+  const result = stepResult(gate)
+  return {
+    id: clean(gate?.gate) || clean(gate?.id) || clean(gate?.label) || 'gate',
+    label: clean(gate?.label) || clean(gate?.gate) || 'Gate',
+    result, detail: clean(gate?.detail), contested: contestedWords(gate),
+  }
+}
+
+/** The assess chain as check rows, with each step's gates, record and the person's words where they contested one. */
+export function checksOf(role) {
+  const steps = assessSteps(role).map((step, index) => {
+    const result = stepResult(step)
+    const gates = asList(step?.gates).filter((g) => g && typeof g === 'object').map(gateRow)
+    const failed = failedGates(step).map((g) => ({ id: g.id, label: g.label }))
+    const contested = contestedWords(step) || gates.map((g) => g.contested).filter(Boolean)[0] || ''
+    return {
+      key: `${step?.step ?? 'step'}-${index}`, step: clean(step?.step), label: stepLabel(step), result,
+      detail: clean(step?.detail), meta: stepMeta(step), record: recordOf(step),
+      gates, failed, contested,
+      showDispute: result.key === 'fail' && !contested,
+    }
+  })
+  const failedStep = steps.find((s) => s.result.key === 'fail' && !s.contested) ?? null
+  const failedGate = failedStep ? (failedStep.gates.find((g) => g.result.key === 'fail' && !g.contested) ?? null) : null
+  const contestedStep = steps.find((s) => s.result.key === 'fail' && s.contested) ?? null
+  const contestedGate = contestedStep ? (contestedStep.gates.find((g) => g.contested) ?? null) : null
+  const alert = failedStep ? {
+    stepLabel: failedStep.label,
+    gate: failedGate ? { id: failedGate.id, label: failedGate.label } : (failedStep.failed[0] ?? null),
+    detail: (failedGate ? failedGate.detail : failedStep.detail) || '',
+  } : null
+  return { steps, alert, contested: contestedStep ? { stepLabel: contestedStep.label, words: contestedStep.contested } : (contestedGate ? { stepLabel: contestedStep?.label ?? 'check', words: contestedGate.contested } : null) }
+}
+
+/** The A job actions: end a role, bring it back, check it, get it ready, or mark it sent. */
+export function actionsOf(role) {
+  if (!role || typeof role !== 'object' || !clean(role.app_id)) return []
+  const stage = clean(role.stage).toLowerCase()
+  const ended = Boolean(role.ended)
+  const packed = stage === 'packed' || stage === 'drafted'
+  if (ended) return [{ id: 'restore', label: 'Bring it back', op: 'job_restore', kind: 'instant', primary: true }]
+  if (packed) return [
+    { id: 'sent', label: 'I sent it', op: 'job_sent', kind: 'instant', primary: true },
+    { id: 'aside', label: 'Not for me', op: 'job_aside', kind: 'instant', quiet: true },
+  ]
+  if (stage === 'found') return [
+    { id: 'check', label: 'Check it', op: 'check_role', kind: 'task', primary: true },
+    { id: 'aside', label: 'Not for me', op: 'job_aside', kind: 'instant', quiet: true },
+  ]
+  if (stage === 'checked') return [
+    { id: 'ready', label: 'Get it ready', op: 'job_get_ready', kind: 'task', primary: true },
+    { id: 'aside', label: 'Not for me', op: 'job_aside', kind: 'instant', quiet: true },
+  ]
+  return []
+}
+
+/** Everything A job draws, from the role read and an optional jobs row for the fields the role read lacks. */
+export function jobView(role, row = null, lines = []) {
+  if (!role || typeof role !== 'object') return null
+  const facts = shapeFacts(role, row).filter((f) => !/^(not given|not set|not known|unknown|none|n\/a|undefined)$/i.test(String(f.value ?? '').trim()))
+  const track = trackSteps(role)
+  const n = Math.min(8, track.filter((s) => s.state !== 'todo').length || 1)
+  const steps = assessSteps(role)
+  const checks = checksOf(role)
+  const ended = role.ended && typeof role.ended === 'object' ? role.ended : null
+  const endedWhen = ended && ended.on ? whenText(ended.on) : ''
+  const papers = outPapers(role)
+  const story = storyLines(role)
+  return {
+    appId: clean(role.app_id),
+    company: clean(role.company) || clean(row?.company) || 'This employer',
+    role: clean(role.role) || clean(row?.role) || clean(role.app_id),
+    url: safeUrl(role.url),
+    pathName: rolePathName(role, row, lines),
+    facts,
+    track,
+    stepOf: n,
+    stageLabel: track[Math.min(track.length - 1, Math.max(0, n - 1))]?.label || 'Found',
+    stateText: ended ? '' : (clean(role.state) || clean(row?.answer)),
+    ended: ended ? { words: endedLabel(ended), when: endedWhen } : null,
+    checks,
+    papers,
+    claims: claimCounts(role),
+    story,
+    fitText: paperOf(role, 'fit.md')?.text || '',
+    assessText: paperOf(role, 'assess.md')?.text || '',
+    postingText: paperOf(role, 'posting.md')?.text || '',
+    applying: { cards: applyingCards(role.applying), steps: applyingSteps(role.applying) },
+    after: afterEvents(role),
+    actions: actionsOf(role),
+    notChecked: !ended && clean(role.stage).toLowerCase() === 'found' && steps.length === 0,
+    foundText: foundText(role.found ?? row?.found),
+  }
+}
+
+export { JOB_TAB_IDS, activeJobTab, shapeJobs }

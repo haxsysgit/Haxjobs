@@ -5,7 +5,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { V3Frame } from './Frame.jsx'
 import { Icon, Mark } from './icons.jsx'
-import { useV3, goPlace, setDeskTarget, setRawTrail, markRunStopped } from './store.js'
+import { useV3, goPlace, setDeskTarget, setRawTrail, markRunStopped, openJob } from './store.js'
 import { homeSession } from '../store.js'
 import { showUndo } from './undo.js'
 import { sessionRows, leadSessionId, teamRoster, runsByDay, eventsOf, detailOf, iconForTrack } from './team.js'
@@ -60,7 +60,7 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
   // Opening a run stays on Under the desk: only DSH's session list and status feed the detail; the main chat stays put.
   const openRun = (id) => { setDeskTarget(id) }
   const allWork = () => { setDeskTarget(null) }
-  const openJob = () => { if (detail?.job) { setDeskTarget(null); goPlace('haxjobs-jobs') } }
+  const openJobRun = () => { if (detail?.job) { setDeskTarget(null); openJob(detail.job) } }
 
   const stop = async () => {
     if (busy || !selected || typeof runStop !== 'function') return
@@ -180,7 +180,7 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
           <div className="ins-files">{detail.files.map((f) => <div className="v3-file" key={f}><Icon name="file" size={13} /><span>{f}</span></div>)}</div>
         </div>
       ) : null}
-      {detail.job ? <div className="ins-joblink"><button type="button" className="btn ghost small" onClick={openJob}>Open the job <Icon name="arrow" size={12} /></button></div> : null}
+      {detail.job ? <div className="ins-joblink"><button type="button" className="btn ghost small" onClick={openJobRun}>Open the job <Icon name="arrow" size={12} /></button></div> : null}
       <details className="ins-more">
         <summary>Under the hood <Icon name="chev" size={14} /></summary>
         <div className="ins-more-body">

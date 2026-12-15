@@ -13,7 +13,7 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { modelRevision, paths } from './root.mjs'
-import { append, readTimeline, roleStates } from './timeline.mjs'
+import { append, effective, readTimeline, roleStates } from './timeline.mjs'
 import { setHold, liftHold } from './hold.mjs'
 import { saveRoles, unsaveRoles } from './save.mjs'
 import { get as modelGet, loadModel } from './model.mjs'
@@ -24,7 +24,7 @@ import { modellingShow, modellingAgree } from './modelling.mjs'
 import { answer as answerOnboarding, answerNeed, finish as finishOnboarding, neverKind as recordNeverKind, setPath as setOnboardingPath } from './onboard.mjs'
 import { verifyPack } from './pack/commit.mjs'
 import { appendForyouEvent, appendForyouEvents, validateForyouId, FORYOU_FILE } from './foryou.mjs'
-import { contestCheck, contestGate, checkContestNeeds } from './assess/contest.mjs'
+import { contestCheck, contestGate, checkContestNeeds, disputeCheck, checkDisputeNeeds } from './assess/contest.mjs'
 import { syntheticRole } from './jobs.mjs'
 
 const ROLE_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/
@@ -629,6 +629,123 @@ export const OPS = Object.freeze({
     run: (root, _r, _a, w) => {
       appendForyouEvent(root, { event: 'updates/uncleared', id: null, by: w.by, now: w.now, dryRun: w.dryRun })
       return { said: 'Restored the updates', id: null, file: FORYOU_FILE }
+    },
+  },
+  // Plan 033 S4: the app's job operations. job_aside and job_restore are the v3 names for putting a role aside and
+  // bringing it back; job_get_ready starts Hax's pack; job_sent marks it sent and job_unsent voids that line; check_dispute
+  // is the person's "That's not right" on a failed check. All writes go through the checked timeline and hold tools.
+  job_aside: {
+    label: 'Not for me', kind: 'instant', needs: ['app_id'], undo: 'job_restore',
+    does: 'Puts a role aside at the person\'s word: a hold/set line, so it leaves the brief, next and Today. job_restore brings it back.',
+    plan: (root, r, a) => ({ says: `Put ${nameOf(r)} aside`, reason: a.reason || 'Not this one (the owner, from the app)' }),
+    run: (root, r, a, w) => {
+      const reason = a.reason || 'Not this one (the owner, from the app)'
+      if (r.synthetic) {
+        const p = paths(root)
+        const now = w.now ?? new Date()
+        const line = {
+          ts: now.toISOString().replace(/\.\d{3}Z$/, 'Z'), event: 'hold/set', app_id: r.app_id,
+          campaign_id: p.campaign.id, model_revision: modelRevision(root), by: w.by, model: w.model, reason,
+          ...(r.company ? { company: r.company } : {}), ...(r.role ? { role: r.role } : {}),
+          ...(r.url ? { url: r.url } : {}), ...(r.first_seen_at ? { first_seen_at: r.first_seen_at } : {}),
+        }
+        const written = append(p.timeline, line, { dryRun: w.dryRun, campaignId: p.campaign.id })
+        return { said: `Put ${nameOf(r)} aside`, held: [r.app_id], ...(w.dryRun ? { lines: [written] } : {}) }
+      }
+      const out = setHold(root, { ids: [r.app_id], reason, by: w.by, model: w.model, dryRun: w.dryRun, now: w.now })
+      if (!out.held.length) throw new Error(`hj op: ${r.app_id} is ${out.skipped[0]?.why ?? 'not in the bin'}`)
+      return { said: `Put ${nameOf(r)} aside`, held: out.held, lines: out.lines }
+    },
+  },
+  job_restore: {
+    label: 'Bring it back', kind: 'instant', needs: ['app_id'], undo: 'job_aside',
+    does: 'Brings a role back into view: a held role is lifted (hold/lifted), and a role kept for later ends its save (role/unsaved).',
+    plan: (root, r) => ({ says: `Bring ${nameOf(r)} back` }),
+    run: (root, r, a, w) => {
+      const reason = a.reason || 'Brought back (the owner, from the app)'
+      if (r.state === 'saved') {
+        const saved = unsaveRoles(root, { ids: [r.app_id], reason, by: w.by, model: w.model, dryRun: w.dryRun, now: w.now })
+        return { said: `Brought ${nameOf(r)} back`, lifted: saved.unsaved, unsaved: saved.unsaved }
+      }
+      const out = liftHold(root, { ids: [r.app_id], reason, by: w.by, model: w.model, dryRun: w.dryRun, now: w.now })
+      return { said: `Brought ${nameOf(r)} back`, lifted: out.lifted }
+    },
+  },
+  job_get_ready: {
+    label: 'Get it ready', kind: 'task', needs: ['app_id'], result: 'SEND.md',
+    does: 'Hax gets one role ready to send: the tailored CV, the answers and SEND.md, packed and linted. Nothing is applied for or sent.',
+    plan: (root, r) => ({ says: `Get ${nameOf(r)} ready`, title: `Getting it ready: ${nameOf(r)}`, prompt: onboardPackBrief(root, r) }),
+  },
+  job_sent: {
+    label: 'I sent it', kind: 'instant', needs: ['app_id'], undo: 'job_unsent',
+    does: 'Records that the person submitted this application themselves: an application/submitted line with the day and source. It does not send anything. job_unsent voids the line again.',
+    plan: (root, r) => ({ says: 'Mark ' + nameOf(r) + ' as sent' }),
+    run: (root, r, _a, w) => {
+      const p = paths(root)
+      const events = effective(readTimeline(p.timeline).events)
+      if (events.some((e) => e.app_id === r.app_id && e.event === 'application/submitted')) throw new Error('hj op: ' + r.app_id + ' is already marked sent')
+      const staged = events.filter((e) => e.app_id === r.app_id && e.event === 'application/staged').at(-1)
+      if (!staged?.pack_sha) throw new Error('hj op: ' + r.app_id + ' has no staged pack; run the pack before marking it sent')
+      const source = (() => { try { return new URL(r.url ?? '').hostname.replace(/^www\./, '') || 'the app' } catch { return 'the app' } })()
+      const date = w.date ?? w.now.toISOString().slice(0, 10)
+      let revision = 0
+      try { revision = loadModel(root)?.revision ?? 0 } catch { revision = 0 }
+      const line = {
+        ts: w.now.toISOString(), event: 'application/submitted', app_id: r.app_id, campaign_id: p.campaign?.id ?? null,
+        model_revision: revision, by: w.by, model: w.model, submitted_at: date, treatment: r.treatment ?? 'T1',
+        source, first_seen_at: r.first_seen_at ?? date, owner_words: 'Sent by the person from their application walkthrough.',
+        pack_sha: staged.pack_sha,
+      }
+      if (!w.dryRun) append(p.timeline, line, { campaignId: p.campaign?.id ?? undefined, verifyPack: (x) => verifyPack(root, x) })
+      return { said: 'Marked ' + nameOf(r) + ' as sent', app_id: r.app_id, submitted_at: date, file: 'campaign/timeline.jsonl' }
+    },
+  },
+  job_unsent: {
+    label: 'Undo sent', kind: 'instant', needs: ['app_id'], undo: 'job_sent',
+    does: 'Voids the latest application/submitted line for a role with a timeline/corrected line, so the role goes back to Getting ready. The record stays in the file.',
+    plan: (root, r) => ({ says: 'Undo sent on ' + nameOf(r) }),
+    run: (root, r, _a, w) => {
+      const p = paths(root)
+      const events = effective(readTimeline(p.timeline).events)
+      const sent = events.filter((e) => e.app_id === r.app_id && e.event === 'application/submitted').at(-1)
+      if (!sent) throw new Error('hj op: ' + r.app_id + ' is not marked sent')
+      const now = w.now ?? new Date()
+      const line = {
+        ts: now.toISOString(), event: 'timeline/corrected', app_id: r.app_id,
+        campaign_id: p.campaign?.id ?? null, model_revision: modelRevision(root), by: w.by, model: w.model,
+        corrects_ts: sent.ts, corrects_event: 'application/submitted', void: true,
+        reason: 'Sent by mistake: undone from A job by the owner.',
+      }
+      if (!w.dryRun) append(p.timeline, line, { campaignId: p.campaign?.id ?? undefined })
+      return { said: 'Undid sent on ' + nameOf(r), app_id: r.app_id, file: 'campaign/timeline.jsonl' }
+    },
+  },
+  check_dispute: {
+    label: 'That\'s not right', kind: 'instant', needs: ['app_id', 'check', 'words'], caller: 'person',
+    does: 'The person\'s "That\'s not right" on a failed check: a failed or doubtful gate is contested with --gate (gate and legitimacy) and any other failed check with --check (for example score); their words become their own role/scored line and the check stops stopping the role. Only the person can press this.',
+    plan: (root, r, a) => {
+      if (a.gate) {
+        const clean = checkContestNeeds(a.gate, a.words)
+        const check = contestCheck(root, r.app_id, { gate: clean.gate })
+        return { says: `Record your words on the ${check.label.toLowerCase()} check for ${nameOf(r)}`, gate: clean.gate, label: check.label, words: clean.words }
+      }
+      const clean = checkDisputeNeeds(a.check, a.words)
+      return { says: `Record your words on the ${clean.check} check for ${nameOf(r)}`, check: clean.check, label: clean.check, words: clean.words }
+    },
+    run: (root, r, a, w) => {
+      if (w.by !== 'owner') throw new Error('hj op: check_dispute is the person\'s own press; run it with --by owner')
+      if (a.gate) {
+        const out = contestGate(root, r.app_id, { gate: a.gate, words: a.words, by: w.by, now: w.now, dryRun: w.dryRun })
+        return {
+          said: out.said, gate: out.gate, label: out.label, words: out.words, verdict: out.verdict,
+          ...(out.contest ? { contest: out.contest } : {}), ...(out.line ? { line: out.line } : {}), ...(out.file ? { file: out.file } : {}),
+        }
+      }
+      const out = disputeCheck(root, r.app_id, { check: a.check, words: a.words, by: w.by, now: w.now, dryRun: w.dryRun })
+      return {
+        said: out.said, check: out.check, label: out.label, words: out.words, verdict: out.verdict,
+        ...(out.contest ? { contest: out.contest } : {}), ...(out.line ? { line: out.line } : {}), ...(out.file ? { file: out.file } : {}),
+      }
     },
   },
   // Plan 032 S4: the person's "That's not right" on a stopped or doubtful gate. Person only: Hax's op_run refuses it.

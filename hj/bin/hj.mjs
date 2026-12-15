@@ -243,7 +243,7 @@ const USAGE = `usage:
   hj save list [--json]
   hj op list [--json]   the operations: one thing the person asks for, with the app's button and Hax's tool as callers
   hj op plan <name> [--app <app_id> | --path <model path>] [--json]   what it would do; a task gives Hax's brief
-  hj op run <name> [--app <app_id> | --path <model path>] [--value <v>|--value-json <json>] [--expect <v>|--expect-json <json>] [--words <w>] [--gate <g>] --by owner|agent --model <id> [--client <who>] [--reason <words>] [--by-date YYYY-MM-DD] [--dry-run] [--json]
+  hj op run <name> [--app <app_id> | --path <model path>] [--value <v>|--value-json <json>] [--expect <v>|--expect-json <json>] [--words <w>] [--gate <g>] [--check <c>] --by owner|agent --model <id> [--client <who>] [--reason <words>] [--by-date YYYY-MM-DD] [--dry-run] [--json]
   hj unsave <app_id ...> --reason <words> --by agent|owner --model <id> [--dry-run]
   hj posting gates <app_id>|--file <posting> [--profile <profile>] [--json]
   hj posting save <app_id> --url <posting url> [--file <text read in the browser>] [--force] [--dry-run] [--json]
@@ -886,6 +886,7 @@ async function opCmd(sub, { pos, opt }) {
       ...(expect !== undefined ? { expect } : {}),
       ...(opt.words ? { words: opt.words } : {}),
       ...(opt.gate ? { gate: opt.gate } : {}),
+      ...(opt.check ? { check: opt.check } : {}),
       ...(opt.quote ? { quote: opt.quote } : {}),
       ...(opt.ask ? { ask: opt.ask } : {}),
       ...(opt.id ? { id: opt.id } : {}),

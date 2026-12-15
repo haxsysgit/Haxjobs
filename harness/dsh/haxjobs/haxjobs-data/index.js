@@ -1159,13 +1159,18 @@ export function parseOp(body) {
     }
   }
   // Plan 032 S4: the person says why a stopped or doubt gate is not right. hj runs the override as the owner.
-  if (body.op === 'contest_gate') {
+  // Plan 033 S4: check_dispute also takes a non-gate failed check (a check name, no gate).
+  if (body.op === 'contest_gate' || body.op === 'check_dispute') {
     if (typeof body.app_id !== 'string' || !ROLE_ID.test(body.app_id)) throw bad('app_id is not a role id')
-    if (typeof body.gate !== 'string' || !GATE_NAME.test(body.gate)) throw bad('gate is a gate name (a lower-case word)')
     if (typeof body.words !== 'string' || !body.words.trim()) throw bad('words is not empty')
     const words = body.words.trim()
     if (words.length > WORDS_MAX) throw bad(`words is at most ${WORDS_MAX} characters`)
-    return { op: body.op, app_id: body.app_id, gate: body.gate, words }
+    if (body.gate !== undefined || body.op === 'contest_gate') {
+      if (typeof body.gate !== 'string' || !GATE_NAME.test(body.gate)) throw bad('gate is a gate name (a lower-case word)')
+      return { op: body.op, app_id: body.app_id, gate: body.gate, words }
+    }
+    if (typeof body.check !== 'string' || !GATE_NAME.test(body.check)) throw bad('check is a check name (a lower-case word)')
+    return { op: body.op, app_id: body.app_id, check: body.check, words }
   }
   if (typeof body?.app_id !== 'string' || !ROLE_ID.test(body.app_id)) throw bad('app_id is not a role id')
   if (body.by_date !== undefined && (typeof body.by_date !== 'string' || !OP_DATE.test(body.by_date))) throw bad('by_date must be YYYY-MM-DD')
@@ -1174,7 +1179,7 @@ export function parseOp(body) {
 
 /** The hj arguments for an op: plan (read-only) or run (as the app, the owner's caller). */
 export function opArgs(kind, opBody) {
-  const { op, app_id, by_date, path, value, expect, words, quote, ask, id, ids, index, agree, key, gate } = opBody
+  const { op, app_id, by_date, path, value, expect, words, quote, ask, id, ids, index, agree, key, gate, check } = opBody
   const base = ['op', kind, op, '--json']
   if (app_id) base.splice(3, 0, '--app', app_id)
   if (path) base.splice(3, 0, '--path', path)
@@ -1182,6 +1187,7 @@ export function opArgs(kind, opBody) {
   if (value !== undefined) base.splice(base.length - 1, 0, typeof value === 'string' ? '--value' : '--value-json', typeof value === 'string' ? value : JSON.stringify(value))
   if (expect !== undefined) base.splice(base.length - 1, 0, typeof expect === 'string' ? '--expect' : '--expect-json', typeof expect === 'string' ? expect : JSON.stringify(expect))
   if (gate) base.splice(base.length - 1, 0, '--gate', gate)
+  if (check) base.splice(base.length - 1, 0, '--check', check)
   if (words) base.splice(base.length - 1, 0, '--words', words)
   if (quote) base.splice(base.length - 1, 0, '--quote', quote)
   if (ask) base.splice(base.length - 1, 0, '--ask', ask)
