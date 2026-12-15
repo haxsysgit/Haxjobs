@@ -10,7 +10,7 @@ import { PersonItem, PersonOpener, CSS_PERSON } from './PersonParts.jsx'
 import { peopleFrom, peopleForJob, jobPeopleSummary } from './people.js'
 import { todayInLondon } from './network.js'
 
-const RELOAD = ['wayin', 'people', 'holds', 'roles', 'jobsNew', 'foryou']
+const RELOAD = ['wayin', 'people', 'holds', 'roles', 'jobsNew', 'jobs', 'today', 'foryou']
 
 export function JobPeople({ way, appId, runStop }) {
   const state = useV3()

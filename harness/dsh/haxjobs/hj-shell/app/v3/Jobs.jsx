@@ -5,11 +5,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { V3Frame } from './Frame.jsx'
 import { Icon } from './icons.jsx'
-import { useV3, openJob, setJobTab, goPlace, openWatch } from './store.js'
+import { useV3, openJob, setJobTab, goPlace, openWatch, markJobTask } from './store.js'
 import { loadJobs } from '../live.js'
 import { appWorkspace } from '../sessions.js'
 import { sessionRows } from './team.js'
-import { V3_TABS, V3_MORE, v3Tab, countFor, rowsFor, rowStatus } from './job.js'
+import { V3_TABS, V3_MORE, v3Tab, countFor, rowsFor, rowStatus, rowAge } from './job.js'
 import { watchSummary } from '../jobs.js'
 import { cleanLabel, jobRef, refAttrs } from './ask.js'
 
@@ -33,7 +33,9 @@ export function JobsPage({ useSessions, useWorkspaces, useSessionStatus, workspa
   const workspaces = typeof useWorkspaces === 'function' ? useWorkspaces((s) => s) : null
   const statuses = typeof useSessionStatus === 'function' ? useSessionStatus((s) => s) : null
   const stoppedIds = useMemo(() => new Set(state.stoppedRuns ?? []), [state.stoppedRuns])
-  const sessions = useMemo(() => sessionRows({ list, workspaces, statuses, workspace, stoppedIds }).filter((r) => r.state === 'running' && r.item), [list, workspaces, statuses, workspace, stoppedIds])
+  const allSessions = useMemo(() => sessionRows({ list, workspaces, statuses, workspace, stoppedIds }), [list, workspaces, statuses, workspace, stoppedIds])
+  const sessions = useMemo(() => allSessions.filter((r) => r.state === 'running' && r.item), [allSessions])
+  const sessionsById = useMemo(() => new Map(allSessions.map((r) => [r.id, r])), [allSessions])
   const runningByApp = useMemo(() => {
     const map = new Map()
     for (const s of sessions) if (s.item && !map.has(s.item)) map.set(s.item, s)
@@ -88,6 +90,20 @@ export function JobsPage({ useSessions, useWorkspaces, useSessionStatus, workspa
     const id = setInterval(() => { load(spec, { quiet: true }).catch(() => {}) }, 6000)
     return () => clearInterval(id)
   }, [runningByApp, spec, load])
+  // A task the app started is no longer running once its session row is done or stopped: drop its spinner.
+  useEffect(() => {
+    for (const [appId, task] of Object.entries(state.jobTasks ?? {})) {
+      if (!task?.sessionId) continue
+      const row = sessionsById.get(task.sessionId)
+      if (row && row.state !== 'running') markJobTask(appId, null)
+    }
+  }, [state.jobTasks, sessionsById])
+  const wasRunning = useRef(false)
+  useEffect(() => {
+    const runningNow = runningByApp.size > 0
+    if (wasRunning.current && !runningNow) load(spec, { quiet: true }).catch(() => {})
+    wasRunning.current = runningNow
+  }, [runningByApp, spec, load])
 
   const rows = rowsFor(tab, rowsByReal)
   const tracks = useMemo(() => {
@@ -108,13 +124,16 @@ export function JobsPage({ useSessions, useWorkspaces, useSessionStatus, workspa
   const row = (r, i) => {
     const appId = clean(r.app_id)
     const status = rowStatus(r, { running: runningByApp.has(appId) || Boolean(state.jobTasks?.[appId]), taskLabel: runningLabel(appId), way: waysByApp[appId] || null })
-    const quietLine = [clean(r.place), clean(r.path_name) || clean(r.path), clean(r.pay)].filter(Boolean).join(' · ')
+    // Company and place; the track is the filter above, so the row does not repeat it.
+    const quietLine = [clean(r.place), clean(r.pay)].filter(Boolean).join(' · ')
+    const age = rowAge(r)
     const open = () => { if (appId) openJob(appId) }
     const refProps = appId ? refAttrs(jobRef(appId), `Jobs · ${cleanLabel(r.company, 70) || 'Unknown employer'}, ${cleanLabel(r.role, 70) || 'Role'}`) : {}
     return (
       <div key={appId || `row-${i}`} className={`jrow click${status.kind === 'urgent' ? ' urgent' : ''}${status.kind === 'running' ? ' is-working' : ''}`} role="button" tabIndex={0}
         onClick={open} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open() } }}
-        aria-label={`${clean(r.company) || 'Unknown employer'}, ${clean(r.role) || 'Role'}${status.title ? `. ${status.title}` : ''}. Open the job.`} {...refProps}>
+        title={status.title || undefined}
+        aria-label={`${clean(r.company) || 'Unknown employer'}, ${clean(r.role) || 'Role'}${status.title ? `. ${status.title}` : ''}${age.title ? `. ${age.title}` : ''}. Open the job.`} {...refProps}>
         <span className="jmark" aria-hidden="true">{initials(r.company)}</span>
         <span className="jmain">
           <span className="jtitle">{r.stage === 'found' ? <span className="newdot" aria-label="New" /> : null}<b>{clean(r.role) || 'Role'}</b></span>
@@ -126,23 +145,24 @@ export function JobsPage({ useSessions, useWorkspaces, useSessionStatus, workspa
           {status.kind === 'needs' ? <span className="jstate-word is-needs"><span className="sdot is-new" aria-hidden="true" />{status.label}</span> : null}
           {status.kind === 'word' ? <span className="jstate-word">{status.label}</span> : null}
           {status.kind === 'quiet' ? <span className="jstate-word muted">{status.label}</span> : null}
-          {status.kind === 'none' ? <span className="jstate-word muted" /> : null}
         </span>
+        <span className="jage" title={age.title || undefined}>{age.mark}</span>
         <span className="jchev" aria-hidden="true"><Icon name="chevR" size={15} /></span>
       </div>
     )
   }
 
   return (
-    <V3Frame title="Jobs" sub="Every job, by stage" place="jobs" pageClass="jobs-page">
-      {watch ? (
-        <div className="watchline">
-          <span>{watch.last === 'Not looked yet' ? 'Watch has not looked yet' : `Watch looked at ${watch.last.replace(/^Last looked /, '')}`}{watch.read ? ` · ${watch.read}` : ''}{watch.found ? ` · ${watch.found}` : ''}</span>
-          <span className="spacer" />
-          <button type="button" className="link watch-open" onClick={openWatch}>Watch tower</button>
-          {watch.next ? <span>{watch.next}</span> : null}
-        </div>
-      ) : null}
+    <V3Frame title="Jobs" place="jobs" pageClass="jobs-page"
+      actions={watch ? (
+        <button type="button" className="watch-chip" onClick={openWatch}
+          title={[watch.last, watch.read, watch.next].filter(Boolean).join(' · ')}
+          aria-label={`Watch tower. ${[watch.last, watch.found, watch.next].filter(Boolean).join('. ')}.`}>
+          <Icon name="eye" size={14} />
+          <span>{watch.last === 'Not looked yet' ? 'Not looked yet' : watch.last.replace(/^Last looked /, '')}</span>
+          {watch.found && watch.found !== '0 new' ? <b>{watch.found}</b> : null}
+        </button>
+      ) : null}>
       <div className="jobs-bar">
         <div className="tabs" role="tablist" aria-label="Stage">
           {V3_TABS.filter((t) => t.main).map((t) => (
@@ -161,13 +181,10 @@ export function JobsPage({ useSessions, useWorkspaces, useSessionStatus, workspa
           </select>
         ) : null}
       </div>
-      {tab === 'aside' ? <p className="list-note">Not for you, each with why. Bring any back from its job.</p> : null}
-      {tab === 'later' ? <p className="list-note">Kept to come back to.</p> : null}
       {error ? <p className="empty" role="alert">{error} <button type="button" className="link" onClick={() => load(spec)}>Try again</button></p> : null}
       {loading && !error ? <p className="empty-line">Reading jobs…</p> : null}
       {!loading && !error && shown.length === 0 ? <p className="empty">{EMPTY[tab] || 'Nothing here right now.'}{track !== 'all' ? <> <button type="button" className="link" onClick={() => setTrack('all')}>Show all tracks</button></> : null}</p> : null}
       {!loading && !error && shown.length > 0 ? <div className="joblist">{shown.map(row)}</div> : null}
-      {!loading && !error && shown.length > 0 ? <p className="list-end">Showing {shown.length} {shown.length === 1 ? 'job' : 'jobs'}. A row opens its job; its action sits at the top.</p> : null}
     </V3Frame>
   )
 }

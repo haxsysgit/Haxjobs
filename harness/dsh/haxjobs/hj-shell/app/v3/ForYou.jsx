@@ -31,10 +31,12 @@ export async function answerForYouNeed(need, answer, { setReply, openPaper } = {
     await runV3Op({ op: name, ...rest })
     // A track answer changes the track tree too, not only For you; reload it so Track team and You are current.
     if (String(name).startsWith('track_')) await reloadV3(['tracks', 'foryou', 'today', 'jobsNew', 'jobs', 'wayin'])
+    else await reloadV3(['today', 'jobsNew', 'jobs', 'wayin'])
     return { ok: true }
   }
   if (typeof spec === 'string' && spec) {
     await runV3Op({ op: spec, ...(need.app_id ? { app_id: need.app_id } : {}) })
+    await reloadV3(['today', 'jobsNew', 'jobs', 'wayin'])
     return { ok: true }
   }
   if (String(need.id).startsWith('question:')) {

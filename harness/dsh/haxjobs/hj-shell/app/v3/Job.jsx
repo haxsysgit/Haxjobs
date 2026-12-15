@@ -5,7 +5,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { V3Frame } from './Frame.jsx'
 import { Icon } from './icons.jsx'
-import { useV3, goPlace, markJobTask } from './store.js'
+import { useV3, goPlace, markJobTask, reloadV3 } from './store.js'
 import { loadRole, loadJobs, op } from '../live.js'
 import { sessionRows } from './team.js'
 import { JOB_TAB_IDS, shapeJobs } from '../jobs.js'
@@ -45,13 +45,19 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
   const workspaces = typeof useWorkspaces === 'function' ? useWorkspaces((s) => s) : null
   const statuses = typeof useSessionStatus === 'function' ? useSessionStatus((s) => s) : null
   const stoppedIds = useMemo(() => new Set(state.stoppedRuns ?? []), [state.stoppedRuns])
+  const allSessions = useMemo(() => sessionRows({ list, workspaces, statuses, workspace, stoppedIds }), [list, workspaces, statuses, workspace, stoppedIds])
   const runningByApp = useMemo(() => {
     const map = new Map()
-    for (const s of sessionRows({ list, workspaces, statuses, workspace, stoppedIds })) if (s.state === 'running' && s.item && !map.has(s.item)) map.set(s.item, s)
+    for (const s of allSessions) if (s.state === 'running' && s.item && !map.has(s.item)) map.set(s.item, s)
     return map
-  }, [list, workspaces, statuses, workspace, stoppedIds])
-  const running = appId ? runningByApp.has(appId) : false
+  }, [allSessions])
+  const task = state.jobTasks?.[appId] ?? null
+  const taskRow = task?.sessionId ? allSessions.find((r) => r.id === task.sessionId) ?? null : null
+  const taskLive = Boolean(task) && (!taskRow || taskRow.state === 'running')
+  const running = appId ? runningByApp.has(appId) || taskLive : false
   const runningLabel = state.jobTasks?.[appId]?.label || (running ? 'Hax is on it' : '')
+  const refreshGlobal = useCallback(() => reloadV3(['foryou', 'today', 'jobsNew', 'jobs', 'wayin', 'people', 'holds', 'roles']), [])
+  const wasRunning = useRef(false)
 
   const clearTimers = useCallback(() => { for (const t of timers.current) clearTimeout(t); timers.current = [] }, [])
   useEffect(() => () => clearTimers(), [clearTimers])
@@ -99,6 +105,16 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [paper])
+  useEffect(() => {
+    if (task && taskRow && taskRow.state !== 'running') markJobTask(appId, null)
+  }, [appId, state.jobTasks, taskRow])
+  useEffect(() => {
+    if (wasRunning.current && !running && appId) {
+      load().catch(() => {})
+      refreshGlobal().catch(() => {})
+    }
+    wasRunning.current = running
+  }, [running, appId, load, refreshGlobal])
 
   const refreshSoon = useCallback(() => {
     clearTimers()
@@ -140,31 +156,31 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
       const out = await op({ op: action.op, app_id: appId })
       if (action.kind === 'task') {
         const sid = out?.sessionId
-        markJobTask(appId, { sessionId: sid, label: action.id === 'check' ? 'Checking it' : 'Getting it ready', at: Date.now() })
+        if (sid) markJobTask(appId, { sessionId: sid, label: action.id === 'check' ? 'Checking it' : 'Getting it ready', at: Date.now() })
         setNote('Hax is on it. Watch it in Under the desk.')
         showUndo({
           text: action.id === 'check' ? 'Hax is checking it.' : 'Hax is getting it ready.',
           undo: async () => {
             if (sid && typeof runStop === 'function') { try { await runStop(sid) } catch (e) { console.warn('haxjobs: could not stop the task', e) } }
             markJobTask(appId, null)
-            await load()
+            await Promise.all([load(), refreshGlobal()])
           },
         })
         refreshSoon()
       } else if (action.op === 'job_sent') {
-        showUndo({ text: 'Marked as sent.', undo: async () => { await op({ op: 'job_unsent', app_id: appId }); await load() } })
+        showUndo({ text: 'Marked as sent.', undo: async () => { await op({ op: 'job_unsent', app_id: appId }); await Promise.all([load(), refreshGlobal()]) } })
         setNote('Marked as sent. It is under Sent.')
-        await load()
+        await Promise.all([load(), refreshGlobal()])
       } else if (action.op === 'job_aside') {
-        showUndo({ text: 'Put aside.', undo: async () => { await op({ op: 'job_restore', app_id: appId }); await load() } })
+        showUndo({ text: 'Put aside.', undo: async () => { await op({ op: 'job_restore', app_id: appId }); await Promise.all([load(), refreshGlobal()]) } })
         setNote('Put aside.')
-        await load()
+        await Promise.all([load(), refreshGlobal()])
       } else if (action.op === 'job_restore') {
-        showUndo({ text: 'Brought back.', undo: async () => { await op({ op: 'job_aside', app_id: appId }); await load() } })
+        showUndo({ text: 'Brought back.', undo: async () => { await op({ op: 'job_aside', app_id: appId }); await Promise.all([load(), refreshGlobal()]) } })
         setNote('Brought back into play.')
-        await load()
+        await Promise.all([load(), refreshGlobal()])
       } else {
-        await load()
+        await Promise.all([load(), refreshGlobal()])
       }
     } catch (e) {
       setActionError('That did not finish. Try again when you can.')
@@ -189,7 +205,7 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
       else await op({ op: 'check_dispute', app_id: appId, check: step.step, words: text })
       setOpenDispute(null); setWords(''); setGate('')
       setNote('Your words are recorded. Hax will look again at that check.')
-      await load()
+      await Promise.all([load(), refreshGlobal()])
     } catch (e) {
       setActionError('That did not finish. Try again when you can.')
       console.warn('haxjobs: could not record the dispute', e)

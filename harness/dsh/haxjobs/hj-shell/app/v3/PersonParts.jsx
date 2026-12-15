@@ -13,7 +13,7 @@ import CSS_PERSON from './person.css'
 
 export { CSS_PERSON }
 
-const RELOAD = ['wayin', 'people', 'holds', 'roles', 'jobsNew', 'foryou']
+const RELOAD = ['wayin', 'people', 'holds', 'roles', 'jobsNew', 'jobs', 'today', 'foryou']
 const capital = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '')
 const SOCIALS = [['linkedin', 'LinkedIn'], ['github', 'GitHub'], ['x', 'X'], ['site', 'Website']]
 
