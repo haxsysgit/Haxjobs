@@ -25,7 +25,9 @@ export function jobPeopleSummary(way, people, today) {
   const talking = active.find((p) => p.stageKey === 'talking')
   const first = active.find((p) => p.wayJob?.first)
   let head
-  if (!active.length) head = 'Hax has not found the people behind this job yet.'
+  if (!active.length && people.some((p) => p.binned)) head = 'The people for this job are in the bin.'
+  else if (!active.length && people.length) head = 'Hax is not reaching anyone for this job now.'
+  else if (!active.length) head = 'Hax has not found the people behind this job yet.'
   else if (talking) head = `You are talking to ${talking.displayName}.`
   else if (first) head = `${first.displayName} goes first.`
   else head = `Hax found ${active.length} ${active.length === 1 ? 'person' : 'people'} and has not chosen who goes first.`

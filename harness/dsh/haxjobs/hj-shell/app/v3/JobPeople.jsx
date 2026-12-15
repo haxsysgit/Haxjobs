@@ -58,7 +58,7 @@ export function JobPeople({ way, appId, runStop }) {
           <button type="button" className="btn small primary" disabled={Boolean(busy)} onClick={() => act({ op: 'way_restore', app_id: appId }, 'way_bin')}>Bring back</button>
         ) : (
           <>
-            {!active.length ? <button type="button" className="btn small primary" disabled={Boolean(busy)} onClick={() => act({ op: 'way_start', app_id: appId })}>{busy === 'way_start' ? 'Starting…' : 'Find the people'}</button> : null}
+            {!active.length && !people.some((p) => p.binned) ? <button type="button" className="btn small primary" disabled={Boolean(busy)} onClick={() => act({ op: 'way_start', app_id: appId })}>{busy === 'way_start' ? 'Starting…' : 'Find the people'}</button> : null}
             <button type="button" className="btn small quiet" disabled={Boolean(busy)} onClick={() => act({ op: 'way_ask', app_id: appId })}>{busy === 'way_ask' ? 'Starting…' : 'Ask Hax about them'}</button>
             {people.length ? <button type="button" className="btn small quiet" disabled={Boolean(busy)} onClick={() => act({ op: 'way_bin', app_id: appId }, 'way_restore')}>Bin the people</button> : null}
           </>

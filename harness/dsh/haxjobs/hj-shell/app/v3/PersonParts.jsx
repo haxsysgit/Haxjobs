@@ -8,7 +8,7 @@ import { reloadV3 } from './store.js'
 import { showUndo } from './undo.js'
 import { Icon } from './icons.jsx'
 import { CHANNEL_LABELS } from './network.js'
-import { statusOf, personStory, rowWord, initials, day } from './networkView.js'
+import { statusOf, personStory, rowWord, initials, day, dueWords } from './networkView.js'
 import CSS_PERSON from './person.css'
 
 export { CSS_PERSON }
@@ -19,10 +19,10 @@ const SOCIALS = [['linkedin', 'LinkedIn'], ['github', 'GitHub'], ['x', 'X'], ['s
 
 /** How to reach someone: their email (a guess is marked), their socials and the best way in, in plain labels. */
 export function Routes({ reach }) {
-  if (!reach) return <p className="pp-quiet">No way to reach them recorded yet.</p>
+  if (!reach) return null
   const { email, socials = {}, best_label: best, why } = reach
   const links = SOCIALS.filter(([key]) => socials[key])
-  if (!email && !links.length && !best) return <p className="pp-quiet">No way to reach them recorded yet.</p>
+  if (!email && !links.length && !best) return null
   return (
     <div className="pp-routes">
       {email ? (
@@ -44,36 +44,46 @@ export function Routes({ reach }) {
       {best ? (
         <>
           <span className="pp-rlabel">Best way</span>
-          <span>{best}{why ? `. ${capital(why)}` : ''}</span>
+          <span title={why ? capital(why) : undefined}>{best}</span>
         </>
       ) : null}
     </div>
   )
 }
 
-/** The status sentence and, under it, the next step with its due day in words (red only when late). */
-export function PersonStatus({ person, today }) {
-  const s = statusOf(person, today)
+/**
+ * The one line that matters now (owner, 2026-12-15: too much text at a glance): their next step and when, the due in
+ * red when late. The row already says where they stand, so no sentence repeats it.
+ */
+export function PersonNext({ person, today }) {
+  if (person.binned) return <p className="pp-next">In the bin.</p>
+  if (person.stageKey === 'closed') return <p className="pp-next">Closed.</p>
+  if (!person.next?.action) return null
+  const when = person.due ? dueWords(person.due, today) : ''
+  const late = Boolean(person.due && today && person.due < today)
+  const action = person.next.action.charAt(0).toUpperCase() + person.next.action.slice(1)
   return (
-    <>
-      <p className="pp-status">{s.head}</p>
-      {s.sub ? <p className="pp-sub">{s.sub}{s.due ? <> <span className={s.late ? 'pp-late' : ''}>{s.due}</span></> : null}</p> : null}
-    </>
+    <p className="pp-next" title={statusOf(person, today).head}>
+      <span>{action}</span>
+      {when ? <span className={`pp-due${late ? ' late' : ''}`}>{when}</span> : null}
+    </p>
   )
 }
 
-/** Why they matter, what they posted or built, how they were found and the steps so far, and how to reach them. */
-export function PersonAbout({ person }) {
+/** Why they matter, what they posted or built and how they were found, folded: read when wanted, not on arrival. */
+export function PersonMore({ person }) {
   const story = personStory(person)
+  const research = person.research || []
+  if (!person.why && !research.length && !story) return null
   return (
-    <>
+    <details className="pp-more">
+      <summary>More about them<Icon name="chev" size={14} /></summary>
       {person.why ? <p className="pp-body">{capital(person.why)}</p> : null}
-      {(person.research || []).map((r, i) => (
-        <p key={i} className="pp-body">{r.url ? <a className="link" href={r.url} target="_blank" rel="noreferrer noopener">{r.what}</a> : r.what}{r.on ? <span className="pp-rsrc"> · read {day(r.on)}</span> : null}</p>
+      {research.map((r, i) => (
+        <p key={i} className="pp-body">{r.url ? <a className="link" href={r.url} target="_blank" rel="noreferrer noopener">{r.what}</a> : r.what}{r.on ? <span className="pp-rsrc"> · {day(r.on)}</span> : null}</p>
       ))}
       {story ? <p className="pp-quiet">{story}</p> : null}
-      <Routes reach={person.reach} />
-    </>
+    </details>
   )
 }
 
@@ -118,8 +128,8 @@ export function PersonActions({ person, appId = null }) {
   }
   const talking = person.stageKey === 'talking'
   const closed = person.stageKey === 'closed'
-  const firstJob = onJob ? appId : person.wayJob?.hasPlan ? person.wayJob.appId : null
-  const isFirst = onJob ? Boolean(person.wayJob?.first && person.wayJob.appId === appId) : Boolean(person.wayJob?.first)
+  const firstJob = person.wayJob?.hasPlan ? person.wayJob.appId : null
+  const isFirst = Boolean(person.wayJob?.first && (!onJob || person.wayJob.appId === appId))
   const bin = onJob ? ['way_bin', 'way_restore'] : ['person_bin', 'person_restore']
   return (
     <>
@@ -130,7 +140,7 @@ export function PersonActions({ person, appId = null }) {
           <>
             {!talking && !closed ? <button type="button" className="btn small" disabled={Boolean(busy)} onClick={() => act(body('replied'))}>They replied</button> : null}
             {!talking && !closed ? <button type="button" className="btn small quiet" disabled={Boolean(busy)} onClick={() => act(body('talked'))}>I talked to them</button> : null}
-            {firstJob && !isFirst && !closed && (onJob || person.wayJob?.hasPlan) ? <button type="button" className="btn small quiet" disabled={Boolean(busy)} onClick={() => act({ op: 'way_first', app_id: firstJob, contact_id: id })}>Make them first</button> : null}
+            {firstJob && !isFirst && !closed ? <button type="button" className="btn small quiet" disabled={Boolean(busy)} onClick={() => act({ op: 'way_first', app_id: firstJob, contact_id: id })}>Make them first</button> : null}
             <button type="button" className="btn small quiet" disabled={Boolean(busy)} onClick={() => act({ ...body('bin'), op: bin[0] }, bin[1])}>Bin</button>
           </>
         )}
@@ -157,9 +167,10 @@ export function PersonItem({ person, today, appId = null, open, onToggle, tag = 
       </button>
       {open ? (
         <div className="pp-detail">
-          <PersonStatus person={person} today={today} />
+          <PersonNext person={person} today={today} />
           <PersonActions person={person} appId={appId} />
-          <PersonAbout person={person} />
+          <Routes reach={person.reach} />
+          <PersonMore person={person} />
         </div>
       ) : null}
     </div>

@@ -7,9 +7,9 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { V3Frame } from './Frame.jsx'
 import { Icon } from './icons.jsx'
 import { useV3, loadV3, openJob } from './store.js'
-import { PersonStatus, PersonActions, PersonAbout, PersonOpener, CSS_PERSON } from './PersonParts.jsx'
+import { PersonNext, PersonActions, PersonMore, PersonOpener, Routes, CSS_PERSON } from './PersonParts.jsx'
 import { shapeNetwork, safeUrl, todayInLondon } from './network.js'
-import { SECTIONS, FILTERS, WAY_STEPS, shapePeople, rowWord, wayStep, subline, companyOf, initials, day } from './networkView.js'
+import { SECTIONS, FILTERS, WAY_STEPS, shapePeople, rowWord, wayStep, subline, companyOf, initials, day, currentPerson } from './networkView.js'
 import CSS_NETWORK from './network.css'
 
 const NETWORK_READS = Object.freeze(['people', 'agencies', 'events', 'roles', 'wayin', 'holds'])
@@ -36,33 +36,36 @@ function Person({ person, rows, network, today, onPick }) {
   const event = !job && person.events[0] ? person.events[0] : null
   return (
     <article className="ne-detail" aria-label={person.displayName}>
-      <div className="ne-kicker">
-        {job ? <>For {job.known ? <button type="button" className="link" onClick={() => openJob(job.appId)}>{job.title}</button> : <span>{job.title}</span>}{job.company ? ` at ${job.company}` : ''}</>
-          : event ? <span>{event.past ? 'Met at' : 'Speaking at'} {event.name}</span>
-            : <span>{person.source || 'In your network'}</span>}
-      </div>
       <h2 className="ne-title">{person.displayName}</h2>
-      {person.name && (person.role || person.company) ? <p className="ne-role">{[person.role, person.company].filter(Boolean).join(' at ')}</p> : null}
-      <PersonStatus person={person} today={today} />
+      <p className="ne-role">
+        {person.name && person.role ? <span>{person.role}{person.company ? ` at ${person.company}` : ''}</span> : null}
+        {job ? <span className="ne-from">For {job.known ? <button type="button" className="link" onClick={() => openJob(job.appId)}>{job.title}</button> : job.title}</span>
+          : event ? <span className="ne-from">{event.past ? 'Met at' : 'Speaking at'} {event.name}</span>
+            : person.source ? <span className="ne-from">{person.source}</span> : null}
+      </p>
       {step ? (
-        <div className="job-progress ne-progress" aria-label={`Step ${step} of ${WAY_STEPS.length}: ${WAY_STEPS[step - 1].label}`}>
+        <div className="job-progress ne-progress" title={`Step ${step} of ${WAY_STEPS.length}`} aria-label={`Step ${step} of ${WAY_STEPS.length}: ${WAY_STEPS[step - 1].label}`}>
           <div className="jp-bar" aria-hidden="true">{WAY_STEPS.map((s, i) => <span key={s.id} className={i + 1 < step ? 'done' : i + 1 === step ? 'now' : ''} />)}</div>
-          <span className="jp-label">Step {step} of {WAY_STEPS.length} · {WAY_STEPS[step - 1].label}</span>
+          <span className="jp-label">{WAY_STEPS[step - 1].label}</span>
         </div>
       ) : null}
+      <PersonNext person={person} today={today} />
       <PersonActions key={person.id} person={person} />
 
       {person.plan && (person.plan.opener || person.plan.why) && person.stageKey !== 'talking' ? (
         <section className="ne-sec" aria-label="The opener">
-          <div className="sec-head"><h3 className="h2">The opener</h3></div>
-          <PersonOpener plan={person.plan} forJob={`Goes first for ${person.wayJob.title}`} />
+          <div className="sec-head"><h3 className="h2">The opener</h3><span className="sec-note">{person.plan.channelLabel || ''}</span></div>
+          <PersonOpener plan={person.plan} />
         </section>
       ) : null}
 
-      <section className="ne-sec" aria-label="About them">
-        <div className="sec-head"><h3 className="h2">About them</h3>{person.kindLabel ? <span className="sec-note">{person.kindLabel}</span> : null}</div>
-        <PersonAbout person={person} />
-      </section>
+      {person.reach ? (
+        <section className="ne-sec" aria-label="How to reach them">
+          <div className="sec-head"><h3 className="h2">How to reach them</h3></div>
+          <Routes reach={person.reach} />
+        </section>
+      ) : null}
+      <PersonMore person={person} />
 
       {company.name && (company.people.length || company.jobs.length > 1 || company.events.length) ? (
         <section className="ne-sec" aria-label={`Also at ${company.name}`}>
@@ -95,7 +98,7 @@ function People({ rows, network, today, initial = null }) {
   const narrow = useNarrow()
   const counts = useMemo(() => Object.fromEntries(FILTERS.map((f) => [f.id, rows.filter((r) => r.filters.has(f.id)).length])), [rows])
   const list = rows.filter((r) => r.filters.has(filter))
-  const current = rows.find((r) => r.id === selected) || list.find((r) => r.group !== 'closed') || list[0] || null
+  const current = currentPerson(list, selected)
   if (!rows.length) return <p className="empty">The people behind your jobs and the people Hax meets for you show here.</p>
   const pick = (id) => { setSelected(id); setOpened(true) }
   if (narrow && opened && current) {

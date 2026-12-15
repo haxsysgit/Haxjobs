@@ -151,6 +151,12 @@ export function shapePeople(network, { ways = [], holds = [], today = '' } = {})
   return rows
 }
 
+/** The chosen person when they are in the filtered list, else the first open person, else the first row. */
+export function currentPerson(list = [], selected = null) {
+  const items = Array.isArray(list) ? list : []
+  return items.find((r) => r.id === selected) || items.find((r) => r.group !== 'closed') || items[0] || null
+}
+
 /** Where a person stands, in a few words, for their row. */
 export function rowWord(p) {
   if (p.binned) return 'Binned'
