@@ -132,3 +132,20 @@ test('034 S2: a person in People carries what they posted or built, with the day
   assert.equal(p.research[1].url, null)
   assert.doesNotMatch(JSON.stringify(p.research), /sam@acme\.test|07700/)
 })
+
+test('A job: its people in one sentence, the one who goes first leading, and the step of whoever is talking', async () => {
+  const { peopleForJob, jobPeopleSummary } = await import('../hj-shell/app/v3/people.js')
+  const { rows } = fixture()
+  const mine = peopleForJob(rows, APP)
+  assert.deepEqual(mine.map((p) => p.id), ['a1', 'a2'], 'Ann goes first, so she leads')
+  const way = { state: 'open', next: { action: 'Send the email to Ann Example', due: '2026-12-14', owner: true } }
+  assert.deepEqual(jobPeopleSummary(way, mine, TODAY), { head: 'Ann Example goes first.', next: 'Next step: send the email to Ann Example. Yours.', when: 'Due 14 Dec, 1 day late.', late: true })
+  // Once Ann is talking, the plan's first message is not the next step any more: hers is.
+  const talking = mine.map((p) => (p.id === 'a1' ? { ...p, stageKey: 'talking', next: { action: 'Reply to Ann', due: '2026-12-16' } } : p))
+  const s = jobPeopleSummary(way, talking, TODAY)
+  assert.equal(s.head, 'You are talking to Ann Example.')
+  assert.equal(s.next, 'Next step: reply to Ann.', 'a contact step does not guess whose it is')
+  assert.equal(s.late, false)
+  assert.equal(jobPeopleSummary(way, [], TODAY).head, 'Hax has not found the people behind this job yet.')
+  assert.equal(jobPeopleSummary({ state: 'binned' }, mine, TODAY).head, 'The people for this job are in the bin.')
+})

@@ -6,16 +6,13 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { V3Frame } from './Frame.jsx'
 import { Icon } from './icons.jsx'
-import { useV3, loadV3, reloadV3, openJob } from './store.js'
-import { op } from '../live.js'
-import { showUndo } from './undo.js'
-import { Routes } from './JobPeople.jsx'
-import { shapeNetwork, safeUrl, todayInLondon, CHANNEL_LABELS } from './network.js'
-import { SECTIONS, FILTERS, WAY_STEPS, shapePeople, rowWord, statusOf, wayStep, subline, personStory, companyOf, initials, day } from './networkView.js'
+import { useV3, loadV3, openJob } from './store.js'
+import { PersonStatus, PersonActions, PersonAbout, PersonOpener, CSS_PERSON } from './PersonParts.jsx'
+import { shapeNetwork, safeUrl, todayInLondon } from './network.js'
+import { SECTIONS, FILTERS, WAY_STEPS, shapePeople, rowWord, wayStep, subline, companyOf, initials, day } from './networkView.js'
 import CSS_NETWORK from './network.css'
 
 const NETWORK_READS = Object.freeze(['people', 'agencies', 'events', 'roles', 'wayin', 'holds'])
-const RELOAD = ['people', 'wayin', 'holds', 'foryou', 'roles']
 const capital = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '')
 const NARROW = '(max-width: 760px)'
 
@@ -32,53 +29,8 @@ function useNarrow() {
   return narrow
 }
 
-function Actions({ person }) {
-  const [busy, setBusy] = useState(null)
-  const [note, setNote] = useState(null)
-  const [error, setError] = useState(null)
-  const act = async (body, undoOp = null) => {
-    setBusy(body.op); setNote(null); setError(null)
-    try {
-      const out = await op(body)
-      await reloadV3(RELOAD)
-      if (body.op === 'person_ask') setNote('Hax is looking at them. Watch it in Under the desk.')
-      else {
-        setNote(out?.said || 'Done.')
-        if (undoOp) showUndo({ text: out?.said || 'Done.', undo: async () => { await op({ ...body, op: undoOp }); await reloadV3(RELOAD) } })
-      }
-    } catch (e) {
-      setError('That did not finish. Try again when you can.')
-      console.warn('haxjobs: could not act on the person', e)
-    } finally { setBusy(null) }
-  }
-  const id = person.id
-  const talking = person.stageKey === 'talking'
-  const closed = person.stageKey === 'closed'
-  return (
-    <>
-      <div className="ne-acts">
-        {person.binned ? (
-          <button type="button" className="btn small primary" disabled={Boolean(busy)} onClick={() => act({ op: 'person_restore', contact_id: id }, 'person_bin')}>Bring back</button>
-        ) : (
-          <>
-            {!talking && !closed ? <button type="button" className="btn small" disabled={Boolean(busy)} onClick={() => act({ op: 'person_replied', contact_id: id })}>They replied</button> : null}
-            {!talking && !closed ? <button type="button" className="btn small quiet" disabled={Boolean(busy)} onClick={() => act({ op: 'person_talked', contact_id: id })}>I talked to them</button> : null}
-            {person.wayJob?.hasPlan && !person.wayJob.first && !closed ? <button type="button" className="btn small quiet" disabled={Boolean(busy)} onClick={() => act({ op: 'way_first', app_id: person.wayJob.appId, contact_id: id })}>Make them first</button> : null}
-            <button type="button" className="btn small quiet" disabled={Boolean(busy)} onClick={() => act({ op: 'person_bin', contact_id: id }, 'person_restore')}>Bin</button>
-          </>
-        )}
-        <button type="button" className="btn small quiet" disabled={Boolean(busy)} onClick={() => act({ op: 'person_ask', contact_id: id })}>{busy === 'person_ask' ? 'Starting…' : 'Ask Hax'}</button>
-      </div>
-      {note ? <p className="ne-quiet" role="status">{note}</p> : null}
-      {error ? <p className="network-read-error" role="alert">{error}</p> : null}
-    </>
-  )
-}
-
 function Person({ person, rows, network, today, onPick }) {
-  const status = statusOf(person, today)
   const step = wayStep(person)
-  const story = personStory(person)
   const company = companyOf(rows, person, network)
   const job = person.jobs[0] || null
   const event = !job && person.events[0] ? person.events[0] : null
@@ -91,51 +43,44 @@ function Person({ person, rows, network, today, onPick }) {
       </div>
       <h2 className="ne-title">{person.displayName}</h2>
       {person.name && (person.role || person.company) ? <p className="ne-role">{[person.role, person.company].filter(Boolean).join(' at ')}</p> : null}
-      <p className="ne-status">{status.head}</p>
-      {status.sub ? <p className="ne-sub">{status.sub}{status.due ? <> <span className={status.late ? 'ne-late' : ''}>{status.due}</span></> : null}</p> : null}
+      <PersonStatus person={person} today={today} />
       {step ? (
         <div className="job-progress ne-progress" aria-label={`Step ${step} of ${WAY_STEPS.length}: ${WAY_STEPS[step - 1].label}`}>
           <div className="jp-bar" aria-hidden="true">{WAY_STEPS.map((s, i) => <span key={s.id} className={i + 1 < step ? 'done' : i + 1 === step ? 'now' : ''} />)}</div>
           <span className="jp-label">Step {step} of {WAY_STEPS.length} · {WAY_STEPS[step - 1].label}</span>
         </div>
       ) : null}
-      <Actions key={person.id} person={person} />
+      <PersonActions key={person.id} person={person} />
 
-      {person.plan && (person.plan.opener || person.plan.why) ? (
+      {person.plan && (person.plan.opener || person.plan.why) && person.stageKey !== 'talking' ? (
         <section className="ne-sec" aria-label="The opener">
-          <div className="sec-head"><h3 className="h2">The opener</h3><span className="sec-note">{[`Goes first for ${person.wayJob.title}`, CHANNEL_LABELS[person.plan.channel] || ''].filter(Boolean).join(' · ')}</span></div>
-          {person.plan.opener ? <blockquote className="ne-opener">{person.plan.opener}</blockquote> : <p className="ne-quiet">No opener yet. Hax writes one before the first step.</p>}
-          {person.plan.why || person.plan.openerReason ? <p className="ne-quiet">Why: {person.plan.openerReason || person.plan.why}</p> : null}
+          <div className="sec-head"><h3 className="h2">The opener</h3></div>
+          <PersonOpener plan={person.plan} forJob={`Goes first for ${person.wayJob.title}`} />
         </section>
       ) : null}
 
       <section className="ne-sec" aria-label="About them">
         <div className="sec-head"><h3 className="h2">About them</h3>{person.kindLabel ? <span className="sec-note">{person.kindLabel}</span> : null}</div>
-        {person.why ? <p className="ne-body">{capital(person.why)}</p> : null}
-        {person.research?.length ? person.research.map((r, i) => (
-          <p key={i} className="ne-body">{r.url ? <a className="link" href={r.url} target="_blank" rel="noreferrer noopener">{r.what}</a> : r.what}{r.on ? <span className="ne-quiet"> · read {day(r.on)}</span> : null}</p>
-        )) : null}
-        {story ? <p className="ne-quiet">{story}</p> : null}
-        {person.reach ? <Routes reach={person.reach} /> : <p className="ne-quiet">No contact routes recorded yet.</p>}
+        <PersonAbout person={person} />
       </section>
 
       {company.name && (company.people.length || company.jobs.length > 1 || company.events.length) ? (
         <section className="ne-sec" aria-label={`Also at ${company.name}`}>
           <div className="sec-head"><h3 className="h2">Also at {company.name}</h3></div>
           {company.people.length ? (
-            <div className="ne-people">
+            <div className="pp-list">
               {company.people.map((p) => (
-                <button key={p.id} type="button" className="ne-prow" onClick={() => onPick(p.id)}>
-                  <span className="ne-pinit" aria-hidden="true">{initials(p.displayName)}</span>
-                  <span className="jmain"><span className="ne-pname">{p.displayName}</span>{p.name && p.role ? <span className="jsub">{p.role}</span> : null}</span>
+                <button key={p.id} type="button" className="pp-row" onClick={() => onPick(p.id)}>
+                  <span className="pp-init" aria-hidden="true">{initials(p.displayName)}</span>
+                  <span className="jmain"><span className="pp-name">{p.displayName}</span>{p.name && p.role ? <span className="jsub">{p.role}</span> : null}</span>
                   <span className="jstate-word">{rowWord(p)}</span>
-                  <span className="ne-chev" aria-hidden="true"><Icon name="chevR" size={14} /></span>
+                  <span className="pp-chev" aria-hidden="true"><Icon name="chevR" size={14} /></span>
                 </button>
               ))}
             </div>
           ) : null}
-          {company.jobs.length > 1 ? <p className="ne-quiet">Jobs here: {company.jobs.map((j, i) => <React.Fragment key={j.appId}>{i ? ', ' : ''}{j.known ? <button type="button" className="link" onClick={() => openJob(j.appId)}>{j.title}</button> : j.title}</React.Fragment>)}.</p> : null}
-          {company.events.length ? <p className="ne-quiet">Events: {company.events.map((e) => `${e.name}${e.date ? ` (${day(e.date)})` : ''}`).join(', ')}.</p> : null}
+          {company.jobs.length > 1 ? <p className="pp-quiet">Jobs here: {company.jobs.map((j, i) => <React.Fragment key={j.appId}>{i ? ', ' : ''}{j.known ? <button type="button" className="link" onClick={() => openJob(j.appId)}>{j.title}</button> : j.title}</React.Fragment>)}.</p> : null}
+          {company.events.length ? <p className="pp-quiet">Events: {company.events.map((e) => `${e.name}${e.date ? ` (${day(e.date)})` : ''}`).join(', ')}.</p> : null}
         </section>
       ) : null}
     </article>
@@ -170,7 +115,7 @@ function People({ rows, network, today, initial = null }) {
       </div>
       <div className="ne-split">
         <nav className="ne-list" aria-label="People">
-          {!list.length ? <p className="ne-quiet ne-empty">No one here yet.</p> : null}
+          {!list.length ? <p className="pp-quiet ne-empty">No one here yet.</p> : null}
           {SECTIONS.map((s) => {
             const group = list.filter((r) => r.group === s.key)
             if (!group.length) return null
@@ -225,9 +170,9 @@ function Events({ network, rows, onPerson }) {
         {isOpen ? (
           <div className="ne-edetail">
             {e.why ? <p>{e.why}</p> : null}
-            {e.speakers?.length ? <p className="ne-quiet">Speaking: {e.speakers.join(', ')}.</p> : e.speakersNote ? <p className="ne-quiet">{e.speakersNote}</p> : null}
-            {e.hiring ? <p className="ne-quiet">Hiring: {e.hiring}.</p> : null}
-            {people.length ? <p className="ne-quiet">{e.past ? 'People you met' : 'People you could meet'}: {people.map((p, i) => <React.Fragment key={p.id}>{i ? ', ' : ''}<button type="button" className="link" onClick={() => onPerson(p.id)}>{p.displayName}</button></React.Fragment>)}.</p> : null}
+            {e.speakers?.length ? <p className="pp-quiet">Speaking: {e.speakers.join(', ')}.</p> : e.speakersNote ? <p className="pp-quiet">{e.speakersNote}</p> : null}
+            {e.hiring ? <p className="pp-quiet">Hiring: {e.hiring}.</p> : null}
+            {people.length ? <p className="pp-quiet">{e.past ? 'People you met' : 'People you could meet'}: {people.map((p, i) => <React.Fragment key={p.id}>{i ? ', ' : ''}<button type="button" className="link" onClick={() => onPerson(p.id)}>{p.displayName}</button></React.Fragment>)}.</p> : null}
             {link ? <a className="link" href={link} target="_blank" rel="noreferrer noopener">Open the event page</a> : null}
           </div>
         ) : null}
@@ -314,6 +259,7 @@ export function NetworkPage() {
   return (
     <V3Frame title="Network" sub={loading ? undefined : subline(rows, network.eventsUpcoming, today)} place="people" pageClass="network-page">
       <style>{CSS_NETWORK}</style>
+      <style>{CSS_PERSON}</style>
       {loading ? <p className="network-loading" role="status">Reading the network…</p> : (
         <div className="ne">
           {readError ? <p className="network-read-error" role="status">{readError}</p> : null}
