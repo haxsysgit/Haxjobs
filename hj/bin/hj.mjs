@@ -158,7 +158,7 @@ import { modelCheck, modelStatus, modelNames } from '../lib/modelmanage.mjs'
 import { modelAudit, asAuditText } from '../lib/modelaudit.mjs'
 import { viewModel } from '../lib/modelview.mjs'
 import { leaseAcquire, leaseRelease, leaseShow, asLeaseText } from '../lib/modellease.mjs'
-import { addContact, stageContact, showContacts, dueContacts, importContacts, hiringManagerRoute } from '../lib/contact.mjs'
+import { addContact, stageContact, showContacts, dueContacts, importContacts, hiringManagerRoute, researchContact } from '../lib/contact.mjs'
 import { readWayIns, showWayIn, binWayIn, restoreWayIn, wayInFile } from '../lib/wayin.mjs'
 import { rightToWorkDates, postingGates, asGatesText } from '../lib/gates.mjs'
 import { seniorityCheck, asSeniorityText, postingTitle } from '../lib/seniority.mjs'
@@ -336,6 +336,7 @@ const USAGE = `usage:
   hj contact due [--json]
   hj contact route <app_id> [--json]
   hj contact import <contacts.jsonl> --model <id> [--dry-run]
+  hj contact research <contact_id> --what <what they posted or built> [--url <where read>] [--on YYYY-MM-DD] --model <id> [--dry-run]
   hj way show [<app_id>] [--json]      the way in for every sent career job: people, plan, next step, due day (Plan 034)
   hj way bin <app_id> --reason <words> --by owner --model <id> [--dry-run]
   hj way restore <app_id> --by owner --model <id> [--dry-run]
@@ -1491,6 +1492,13 @@ function contactCmd(sub, { pos, opt }) {
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     if (!r.length) { console.log('Nothing due in the network.'); return }
     for (const d of r) console.log(`${d.due}  ${d.action}: ${d.name ?? '(no name yet)'}, ${d.company} (${d.id})`)
+    return
+  }
+  if (sub === 'research') {
+    if (!pos[0] || !opt.what) usage('contact research needs <contact_id> --what <what they posted or built>')
+    const r = refused(() => researchContact(root, pos[0], { what: opt.what, url: opt.url ?? null, on: opt.on ?? null, ...who }))
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(`${r.dry_run ? 'dry run: would record' : 'recorded'} research for ${r.id} on ${r.entry.on}: ${r.entry.what}`)
     return
   }
   if (sub === 'import') {

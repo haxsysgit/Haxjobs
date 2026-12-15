@@ -19221,6 +19221,7 @@ var OP_WORDS = {
   onboard_finish: "Finished setup",
   walk_application: "Started walking you through the application",
   mark_sent: "Marked it as sent",
+  way_start: "Started the way in",
   prepare_interview: "Took up the interview prep",
   mail_connect: "Started connecting your email",
   mail_disconnect: "Started disconnecting your email",
@@ -19319,6 +19320,7 @@ var HJ_WORDS = {
   unsave_role: { say: (a, roles2) => joinBits("Took off the later list", role$(a, roles2)) },
   saved_list: { read: true, say: () => "Listed the roles kept for later" },
   contact_add: { say: (a) => joinBits("Added a person to your book", a?.name ?? a?.contact_id ?? "") },
+  contact_research: { say: (a) => joinBits("Recorded what they posted or built", a?.id ?? "") },
   contact_stage: { say: (a) => joinBits("Logged a message to", a?.contact_id ?? "") },
   contact_due: { read: true, say: () => "Checked who is due a follow-up" },
   contact_show: { read: true, say: () => "Read your people book" },
@@ -22549,6 +22551,11 @@ function shapePerson(contact, rolesById, today2) {
   const rawWithout = Number(contact.messages_without_reply ?? contact.messagesWithoutReply);
   const messagesWithoutReply = Number.isFinite(rawWithout) ? Math.max(0, Math.trunc(rawWithout)) : 0;
   const due = nextDue;
+  const research = asList5(contact.research).map((r) => ({
+    on: validDate(r?.on) || cleanOrNull(r?.on),
+    url: safeUrl2(r?.url),
+    what: clean8(r?.what)
+  })).filter((r) => r.what);
   return {
     id,
     name: rawName,
@@ -22573,7 +22580,8 @@ function shapePerson(contact, rolesById, today2) {
     messages,
     messagesWithoutReply,
     jobs: jobs2,
-    appIds
+    appIds,
+    research
   };
 }
 function shapeAgency(branch, rolesById) {
@@ -23044,7 +23052,7 @@ var NETWORK_READS = Object.freeze(["people", "agencies", "events", "roles", "way
 var capital = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
 function Person({ person: person2, open, onToggle }) {
   const story = personStory(person2);
-  return /* @__PURE__ */ import_react41.default.createElement("div", { className: `ne-person${open ? " open" : ""}` }, /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "ne-prow", "aria-expanded": open, onClick: onToggle }, /* @__PURE__ */ import_react41.default.createElement("span", { className: "ne-pinit", "aria-hidden": "true" }, initials2(person2.name || person2.role)), /* @__PURE__ */ import_react41.default.createElement("span", { className: "jmain" }, /* @__PURE__ */ import_react41.default.createElement("span", { className: "ne-pname" }, person2.name || person2.role), person2.name && person2.role ? /* @__PURE__ */ import_react41.default.createElement("span", { className: "jsub" }, person2.role) : null), /* @__PURE__ */ import_react41.default.createElement("span", { className: "jstate-word" }, person2.stageLabel), /* @__PURE__ */ import_react41.default.createElement("span", { className: `ne-chev${open ? " open" : ""}`, "aria-hidden": "true" }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "chev", size: 14 }))), open ? /* @__PURE__ */ import_react41.default.createElement("div", { className: "ne-pdetail" }, person2.why ? /* @__PURE__ */ import_react41.default.createElement("p", null, capital(person2.why)) : null, story ? /* @__PURE__ */ import_react41.default.createElement("p", { className: "ne-quiet" }, story) : null) : null);
+  return /* @__PURE__ */ import_react41.default.createElement("div", { className: `ne-person${open ? " open" : ""}` }, /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "ne-prow", "aria-expanded": open, onClick: onToggle }, /* @__PURE__ */ import_react41.default.createElement("span", { className: "ne-pinit", "aria-hidden": "true" }, initials2(person2.name || person2.role)), /* @__PURE__ */ import_react41.default.createElement("span", { className: "jmain" }, /* @__PURE__ */ import_react41.default.createElement("span", { className: "ne-pname" }, person2.name || person2.role), person2.name && person2.role ? /* @__PURE__ */ import_react41.default.createElement("span", { className: "jsub" }, person2.role) : null), /* @__PURE__ */ import_react41.default.createElement("span", { className: "jstate-word" }, person2.stageLabel), /* @__PURE__ */ import_react41.default.createElement("span", { className: `ne-chev${open ? " open" : ""}`, "aria-hidden": "true" }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "chev", size: 14 }))), open ? /* @__PURE__ */ import_react41.default.createElement("div", { className: "ne-pdetail" }, person2.why ? /* @__PURE__ */ import_react41.default.createElement("p", null, capital(person2.why)) : null, person2.research?.length ? person2.research.map((r, i) => /* @__PURE__ */ import_react41.default.createElement("p", { key: i }, r.what, r.on ? /* @__PURE__ */ import_react41.default.createElement("span", { className: "ne-quiet" }, " \xB7 read ", day(r.on)) : null)) : null, story ? /* @__PURE__ */ import_react41.default.createElement("p", { className: "ne-quiet" }, story) : null) : null);
 }
 function Company({ row, today: today2 }) {
   const [openId, setOpenId] = (0, import_react41.useState)(row.focus?.id || null);

@@ -6,7 +6,7 @@ description: Write and send a first message to one 1st-degree LinkedIn connectio
 # LinkedIn message: one person, one message
 
 Write the message from the model and send it in human mode. Person rules 20 let the agent press Send for a first
-message; a second message waits for the owner. Record it with `hj contact stage`.
+message and one follow-up at most, then close (Plan 034). Record it with `hj contact stage`.
 
 ## When the run stops
 
@@ -18,7 +18,7 @@ message; a second message waits for the owner. Record it with `hj contact stage`
 
 ## What this site never allows
 
-- A message to a stranger, a bulk send, or a follow-up without the owner's say.
+- A message to a stranger, a bulk send, a second follow-up, or a message over the daily cap.
 - Pressing anything but Send for the one message, or a check solved.
 - A claim not in the model: no invented role, meeting, referral or connection.
 - A password, or a page script beyond what human mode permits.

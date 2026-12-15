@@ -30,6 +30,9 @@ function Person({ person, open, onToggle }) {
       {open ? (
         <div className="ne-pdetail">
           {person.why ? <p>{capital(person.why)}</p> : null}
+          {person.research?.length ? person.research.map((r, i) => (
+            <p key={i}>{r.what}{r.on ? <span className="ne-quiet"> · read {day(r.on)}</span> : null}</p>
+          )) : null}
           {story ? <p className="ne-quiet">{story}</p> : null}
         </div>
       ) : null}

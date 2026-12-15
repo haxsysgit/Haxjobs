@@ -1699,7 +1699,9 @@ test('033 S5: hax-track-<id> composes the hax preset plugins with a track person
   const persona = trackPersona({ id: 'ai-operations', name: 'AI operations', aim: 'Next', branches: ['AI operations', 'Agent operations'] })
   assert.match(persona, /You are the AI operations agent/)
   assert.match(persona, /AI operations, Agent operations/)
-  assert.match(persona, /never send, submit, message, post or apply/)
+  assert.match(persona, /send LinkedIn connection requests and messages yourself within the caps/)
+  assert.match(persona, /one follow-up at most, then close/)
+  assert.match(persona, /never submit an application/)
   assert.ok(!persona.includes('\u2014'), 'no em dash in the track persona')
   const haxPlugins = [
     { id: 'persona', name: '@deepseek-ai/dsh-persona', config: { prefix: '# Hax\n\nYou are Hax.' } },
@@ -1847,6 +1849,46 @@ test('034 S1: job_sent starts the track agent of the job track on the way-in bri
     handler2(req, res)
   })
   assert.deepEqual(created2, [{ title: 'Way in: Acme' }])
+})
+
+test('034 S2: way_start is a task that starts the job track agent on the way-in brief; wayin read scrubs details', async () => {
+  const way = { app_id: '2026-12-12-acme-data-engineer', company: 'Acme', role: 'Data Engineer', track: { id: 'data-analysis', name: 'Data and analysis', agent: 'hax-track-data-analysis' }, agent: 'hax-track-data-analysis', next: { action: 'Find the people behind the job', due: '2026-12-16' }, people: [] }
+  const created = [], sent = [], cancelled = []
+  const made = { sessionId: 'haxjobs-way-task', agent: { followup: (m) => sent.push(m), cancel: (c) => cancelled.push(c) } }
+  const handler = makeOp({
+    port: 3199,
+    hj: async (args) => args[1] === 'plan'
+      ? { kind: 'task', label: 'Start the way in', title: 'Way in: Acme, Data Engineer', prompt: 'PLAN PROMPT', result: 'campaign/applications/2026-12-12-acme-data-engineer/way-in.md', way }
+      : { said: 'should not run' },
+    agents: { get: (id) => (id === made.sessionId ? made.agent : undefined) },
+    create: async (opts) => { created.push(opts); return made },
+    trackPreset: async (track) => `hax-track-${track.id}`,
+    wayBrief: async (w) => `WAY BRIEF ${w.app_id}`,
+  })
+  const call = async (body) => {
+    const req = Readable.from([Buffer.from(JSON.stringify(body))])
+    req.method = 'POST'
+    req.headers = { host: '127.0.0.1:3199', origin: 'http://127.0.0.1:3199', 'sec-fetch-site': 'same-origin' }
+    return new Promise(async (resolve) => {
+      const res = { statusCode: 0, headers: {}, setHeader(k, v) { this.headers[k] = v }, end(text) { resolve({ status: this.statusCode, body: JSON.parse(text) }) } }
+      await handler(req, res)
+    })
+  }
+  const out = await call({ op: 'way_start', app_id: '2026-12-12-acme-data-engineer' })
+  assert.equal(out.status, 200)
+  assert.deepEqual(created, [{ title: 'Data and analysis agent', agentPreset: 'hax-track-data-analysis' }])
+  assert.equal(out.body.title, 'Data and analysis agent')
+  assert.equal(out.body.wayAgentPreset, 'hax-track-data-analysis')
+  assert.deepEqual(sent[0].content, [{ type: 'text', text: 'WAY BRIEF 2026-12-12-acme-data-engineer' }])
+  assert.equal((await call({ stop: 'haxjobs-way-task' })).status, 200)
+  assert.deepEqual(cancelled, [{ kind: 'user' }])
+
+  // The wayin read is scrubbed like people: no email or phone leaves the route.
+  const resource = makeResource({ port: 3181, read: async () => ({ ways: [{ app_id: 'a', plan: { opener: 'Mail me at sam@acme.test or 07700 900123' } }] }) })
+  const res = await resource(new Request(`http://placeholder${ROUTE}?q=wayin`, { headers: { host: '127.0.0.1:3181' } }))
+  const body = await res.json()
+  assert.equal(body.ok, true)
+  assert.doesNotMatch(JSON.stringify(body.data), /sam@acme\.test|07700/)
 })
 
 test('033 S6: parseOp carries morning_build; the watch route runs one sweep at a time; the clock runs 08:00/20:00 once', async () => {

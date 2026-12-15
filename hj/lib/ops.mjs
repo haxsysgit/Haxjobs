@@ -29,7 +29,7 @@ import { syntheticRole } from './jobs.mjs'
 import { proposeTrack, agreeTrack, declineTrack, reopenTrack, removeTrack, readTrackProposals, readModelTrack, TRACK_ID } from './tracks.mjs'
 import { setPermission, PERMISSION_ROWS, PERMISSION_VALUES } from './permissions.mjs'
 import { buildMorning } from './morning.mjs'
-import { openWayIn, showWayIn } from './wayin.mjs'
+import { openWayIn, showWayIn, wayInBrief } from './wayin.mjs'
 
 const ROLE_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -730,6 +730,15 @@ export const OPS = Object.freeze({
       }
       if (!w.dryRun) append(p.timeline, line, { campaignId: p.campaign?.id ?? undefined })
       return { said: 'Undid sent on ' + nameOf(r), app_id: r.app_id, file: 'campaign/timeline.jsonl' }
+    },
+  },
+  way_start: {
+    label: 'Start the way in', kind: 'task', needs: ['app_id'], result: 'way-in.md',
+    does: 'Starts the track agent for this job\'s track on the way in: finds two or three people behind the job, researches what they posted or built, and records them with hj contact add and hj contact research.',
+    plan: (root, r) => {
+      const way = showWayIn(root, r.app_id)
+      if (!way) throw new Error(`way_start: ${r.app_id} has no way in (not a sent career job, or in the bin)`)
+      return { says: `Start the way in for ${nameOf(r)}`, title: `Way in: ${nameOf(r)}`, prompt: wayInBrief(way), way }
     },
   },
   check_dispute: {

@@ -3,14 +3,16 @@ name: site-linkedin-connect
 description: Prepare a LinkedIn connection request to a recruiter or hiring lead at a human pace; this is the judgement around the human-mode tools. Use when the owner asks to reach a recruiter or lead.
 ---
 
-# LinkedIn connect: prepare, the owner sends
+# LinkedIn connect: prepare and send within the caps
 
-Find the person and prepare a short note in human mode. The owner presses Send; Hax never does. Record who was reached
-with `hj contact` after the request is sent.
+Find the person, write the note and send it in human mode within the caps in `campaign/network/network.json`
+(person rules 20; Plan 034). The first line carries the reason this person would answer, never how they were found.
+Record who was reached with `hj contact stage` after the request is sent. Posts and comments still wait for the
+owner's yes.
 
 ## When the run stops
 
-- The Send button is the owner's press: stop there and hand over the note and the person's profile.
+- The daily or weekly invitation cap is reached: stop and tell the owner; it resets on its own.
 - A CAPTCHA, security check or warning (AGENTS.md, Sending: signed-in sites): stop for the day and tell the owner;
   never solve or get round it.
 - The pace block or caps refuse an action: wait until they say, or stop; do not hurry.
@@ -18,7 +20,7 @@ with `hj contact` after the request is sent.
 
 ## What this site never allows
 
-- Pressing Send, a message beyond the connection note, or a follow-up without the owner's say.
+- A request over the cap, a message beyond the connection note, or a second follow-up (one at most, then close).
 - Mass invites, the same note to many people, or a note that flatters without a fact.
 - A password, a check solved, or a page script beyond what human mode permits.
 

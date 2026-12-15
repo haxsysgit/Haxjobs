@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { writePerson } from './helpers.mjs'
 import { validate, readTimeline, roleStates } from '../lib/timeline.mjs'
-import { contactId, addContact, stageContact, showContacts, dueContacts, importContacts } from '../lib/contact.mjs'
+import { contactId, addContact, stageContact, showContacts, dueContacts, importContacts, researchContact } from '../lib/contact.mjs'
 
 const made = []
 test.after(() => { for (const d of made) rmSync(d, { recursive: true, force: true }) })
@@ -202,4 +202,25 @@ test('a team with no named person yet: the next step is to find the person, not 
   const { id } = addContact(c.root, { ...kiran, name: null, role: 'Engineering lead, Automations team', company: 'ElevenLabs', kind: 'technical_lead', foundVia: 'public_source', profileUrl: null, now: at('2026-11-22T10:00:00Z') })
   assert.equal(c.record(id).next.action, 'find a named person')
   assert.throws(() => stageContact(c.root, id, 'requested', { by: 'owner', model: 'owner' }), /no named person/)
+})
+
+test('034 S2: contact research records what a person posted or built, with its source and day, and nothing else changes', () => {
+  const c = campaign()
+  const { id } = addContact(c.root, { ...kiran, now: at('2026-12-15T09:00:00Z') })
+  const r = researchContact(c.root, id, { what: '  Posted about running evals for agent teams.  ', url: 'https://example.test/post', on: '2026-12-14', now: at('2026-12-15T10:00:00Z'), by: 'agent' })
+  assert.equal(r.entry.what, 'Posted about running evals for agent teams.')
+  assert.equal(r.entry.on, '2026-12-14')
+  assert.equal(r.entry.url, 'https://example.test/post')
+  const rec = c.record(id)
+  assert.equal(rec.research.length, 1)
+  assert.equal(rec.stage, 'found')
+  assert.deepEqual(rec.read_at, [{ url: 'https://example.test/post', on: '2026-12-14' }])
+  // A dry run and bad input write nothing.
+  const before = JSON.stringify(rec)
+  assert.equal(researchContact(c.root, id, { what: 'Another note', now: at('2026-12-15T10:01:00Z'), dryRun: true }).dry_run, true)
+  assert.equal(JSON.stringify(c.record(id)), before)
+  assert.throws(() => researchContact(c.root, id, { what: '   ' }), /what is required/)
+  assert.throws(() => researchContact(c.root, id, { what: 'x', url: 'ftp://example.test/a' }), /http\(s\) link/)
+  assert.throws(() => researchContact(c.root, id, { what: 'x', on: 'yesterday' }), /YYYY-MM-DD/)
+  assert.throws(() => researchContact(c.root, 'nobody', { what: 'x' }), /no contact nobody/)
 })

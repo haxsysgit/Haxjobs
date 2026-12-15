@@ -46,7 +46,7 @@ import { brief, handoff } from '../lib/state.mjs'
 import { recordFill } from '../lib/fill.mjs'
 import { planRefill } from '../lib/refill.mjs'
 import { siteSet, bankAdd, bankSet, logEntry, recordWrite } from '../lib/write.mjs'
-import { addContact, stageContact, showContacts, dueContacts, hiringManagerRoute } from '../lib/contact.mjs'
+import { addContact, stageContact, showContacts, dueContacts, hiringManagerRoute, researchContact } from '../lib/contact.mjs'
 import { readWayIns, showWayIn } from '../lib/wayin.mjs'
 import { recordReview, checkReview } from '../lib/review.mjs'
 import { checkLive, liveChecksDue } from '../lib/surface.mjs'
@@ -378,11 +378,11 @@ const TOOLS = [
   {
     name: 'contact_add',
     description: "Record a person the campaign will reach (Plan 013): who they are, why they were picked (found_via: my_connection, company_people, people_search, post, public_source, owner, event, job_thread, funding_round; reason: the post, the team, the role in flight), and whether they are already a 1st-degree connection. Writes campaign/network/people/<id>.json and a contact/found line; refuses a person already recorded.",
-    inputSchema: { type: 'object', required: ['role', 'company', 'kind', 'found_via', 'reason', 'by', 'model'], properties: { name: { type: 'string' }, role: { type: 'string' }, company: { type: 'string' }, kind: { type: 'string', enum: ['hiring_manager', 'technical_lead', 'senior_engineer', 'founder', 'in_house_recruiter', 'agency_recruiter', 'other'] }, found_via: { type: 'string', enum: ['my_connection', 'company_people', 'people_search', 'post', 'public_source', 'owner'] }, reason: { type: 'string' }, profile_url: { type: 'string' }, url: { type: 'string', description: 'Where the facts were read' }, connected: { type: 'boolean' }, apps: { type: 'array', items: { type: 'string' } }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
+    inputSchema: { type: 'object', required: ['role', 'company', 'kind', 'found_via', 'reason', 'by', 'model'], properties: { name: { type: 'string' }, role: { type: 'string' }, company: { type: 'string' }, kind: { type: 'string', enum: ['hiring_manager', 'technical_lead', 'senior_engineer', 'founder', 'in_house_recruiter', 'agency_recruiter', 'other'] }, found_via: { type: 'string', enum: ['my_connection', 'company_people', 'people_search', 'post', 'public_source', 'owner', 'event', 'job_thread', 'funding_round'] }, reason: { type: 'string' }, profile_url: { type: 'string' }, url: { type: 'string', description: 'Where the facts were read' }, connected: { type: 'boolean' }, apps: { type: 'array', items: { type: 'string' } }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
   },
   {
     name: 'contact_stage',
-    description: "Move a contact on one step and write its timeline line (Plan 013): requested (a connection request, with_note or not), connected, messaged (message, email or comment; one follow-up only), replied, led_to (a referral), closed (with reason). Steps out of order are refused, and the invitation and message caps in campaign/network/network.json hold from the timeline. existing links a line already written instead of writing one. Sending stays the owner's: record what was sent.",
+    description: "Move a contact on one step and write its timeline line (Plan 013): requested (a connection request, with_note or not), connected, messaged (message, email or comment; one follow-up only), replied, led_to (a referral), closed (with reason). Steps out of order are refused, and the invitation and message caps in campaign/network/network.json hold from the timeline. existing links a line already written instead of writing one. For a sent job's way in the track agent sends LinkedIn requests and messages itself within the caps (person rules 20; Plan 034); posts, comments and email wait for the owner's yes.",
     inputSchema: { type: 'object', required: ['id', 'stage', 'by', 'model'], properties: { id: { type: 'string' }, stage: { type: 'string', enum: ['requested', 'connected', 'messaged', 'replied', 'led_to', 'closed'] }, note: { type: 'boolean' }, referenced_project: { type: 'string' }, channel: { type: 'string' }, kind: { type: 'string', enum: ['message', 'email', 'comment'] }, message_id: { type: 'string' }, received_at: { type: 'string' }, reason: { type: 'string' }, company: { type: 'string' }, role: { type: 'string' }, app: { type: 'string' }, existing: { type: 'object', properties: { ts: { type: 'string' }, app_id: { type: 'string' } } }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
   },
   {
@@ -399,6 +399,11 @@ const TOOLS = [
     name: 'contact_route',
     description: "How to find the hiring manager for one role: the LinkedIn people search at the employer's company id when its site record has one, else its company page, then the hj contact add line that records the person. hj next names a role that needs one. Read-only.",
     inputSchema: { type: 'object', required: ['app_id'], properties: { app_id: { type: 'string', description: 'The role, YYYY-MM-DD-company-role' } } },
+  },
+  {
+    name: 'contact_research',
+    description: 'Plan 034: record what one person has posted or built on their contact record, with its source URL and date, so the way-in opener can be about their work. Appends to research and read_at; changes nothing else. Never put an address or phone in it.',
+    inputSchema: { type: 'object', required: ['id', 'what', 'by', 'model'], properties: { id: { type: 'string', description: 'The contact id' }, what: { type: 'string', description: 'What they posted or built, as read' }, url: { type: 'string', description: 'Where it was read (http or https)' }, on: { type: 'string', description: 'YYYY-MM-DD the day it was read or posted' }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
   },
   {
     name: 'way_show',
@@ -1082,6 +1087,7 @@ async function run(name, a = {}) {
     case 'contact_show': return showContacts(root, { id: a.id, stage: a.stage })
     case 'contact_due': return { due: dueContacts(root) }
     case 'contact_route': if (typeof a.app_id !== 'string' || !a.app_id) fail('app_id is required'); try { return hiringManagerRoute(root, a.app_id) } catch (err) { fail(err.message) } break
+    case 'contact_research': try { return researchContact(root, a.id, { what: a.what, url: a.url ?? null, on: a.on ?? null, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'way_show': try { return a.app_id ? { at: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), way: showWayIn(root, a.app_id, { now: new Date() }) } : readWayIns(root, { now: new Date() }) } catch (err) { fail(err.message) } break
     case 'log_entry': try { return logEntry(root, { title: a.title, agent: a.agent, asked: a.asked, done: a.done ?? [], files: a.files ?? [], check: a.check, undo: a.undo, notDone: a.not_done, replication: a.replication, date: a.date, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'model_usable': return usableView(root, { all: a.all === true, type: a.type ?? null, theme: a.theme ?? null })

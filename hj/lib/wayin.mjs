@@ -289,7 +289,17 @@ function shapeWay(rec, job, { contacts, now, today }) {
   const plan = base.plan && typeof base.plan === 'object' ? base.plan : null
   const next = plan?.next && typeof plan.next === 'object' ? plan.next : defaultNext(base.opened_on, now)
   const due = /^\d{4}-\d{2}-\d{2}$/.test(String(next?.due ?? '')) ? next.due : null
-  const people = contacts.filter((c) => !c.held && (Array.isArray(c.apps) ? c.apps.includes(base.app_id) : false)).map((c) => c.id)
+  const people = contacts
+    .filter((c) => !c.held && (Array.isArray(c.apps) ? c.apps.includes(base.app_id) : false))
+    .map((c) => ({
+      id: c.id,
+      name: c.name ?? null,
+      role: c.role ?? null,
+      kind: c.kind ?? 'other',
+      stage: c.stage ?? 'found',
+      research: (Array.isArray(c.research) ? c.research : []).map((r) => ({ on: clean(r?.on) || null, url: clean(r?.url) || null, what: clean(r?.what) })).filter((r) => r.what),
+    }))
+  const personIds = people.map((p) => p.id)
   return {
     app_id: base.app_id,
     company: base.company,
@@ -306,6 +316,7 @@ function shapeWay(rec, job, { contacts, now, today }) {
     due,
     overdue: Boolean(due && today && due < today),
     people,
+    person_ids: personIds,
     history: base.history ?? [],
   }
 }
@@ -363,10 +374,12 @@ export function wayInBrief(way, permissions = null) {
   return [
     `You are the ${name}. A job was sent and its way in is now work on your track: ${who} (${way?.app_id ?? 'the job'}).`,
     `Read the way in with: hj way show ${way?.app_id ?? '<app_id>'} --json.`,
-    'Find the people behind the job: run hj contact route <app_id> for the route, then use the site-linkedin-people skill. Hiring manager first, then the in-house recruiter, then someone on the team; two or three people.',
-    'Read what each has posted or built so the opener can be about their work. Public pages only, in human mode at a person\'s pace; stop at any CAPTCHA, security check or warning and tell the owner; never touch a real site in a test run.',
-    'Record each person with hj contact add (their name, role, company, kind, found-via, why this person, where read, and --app ' + (way?.app_id ?? '<app_id>') + ').',
-    'Keep to one short turn and list your steps with todo_write. Do not send, submit, message, post or apply in this turn; the plan and its linted opener come next.',
+    `Find two or three people who matter for the job, hiring manager first, then the in-house recruiter, then someone on the team. Run hj contact route ${way?.app_id ?? '<app_id>'} for the route and follow the site-linkedin-people skill; use public sources too such as posts, talks, engineering blogs and events.`,
+    'Read each person\'s public page in human mode only, at a person\'s pace; stop at any CAPTCHA, security check or warning and tell the owner; never touch a real site in a test run.',
+    'Read what each has posted or built so the opener can be about their work.',
+    `Record each person with hj contact add (their name, role, company, kind, found-via, why this person, where read, and --app ${way?.app_id ?? '<app_id>'}), then record what they posted or built with hj contact research <contact_id> --what "..." --url <where read>.`,
+    'Say in one short note who goes first and why. Do not send, submit, message, post or apply in this turn: the plan and its linted opener come next.',
+    'Keep to one short turn and list your steps with todo_write.',
     permLine,
   ].join('\n')
 }

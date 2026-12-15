@@ -6,7 +6,10 @@ description: Find and read the people worth reaching on LinkedIn at a human pace
 # LinkedIn people: find, read, record
 
 Start with the owner's own connections who recruit, hire or lead; then a company's People tab and post authors.
-Read-only: no messages, connections or follows. Record each person worth reaching with `hj contact`.
+Read-only: no messages, connections or follows. For a sent job's way in (Plan 034), find two or three people:
+hiring manager first, then the in-house recruiter, then someone on the team. Record each person worth reaching
+with `hj contact add` (why this person, how found, `--app <app_id>`), then record what they have posted or built
+with `hj contact research <contact_id> --what "..." --url <where read>` so the opener can be about their work.
 
 ## When the run stops
 

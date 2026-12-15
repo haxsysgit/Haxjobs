@@ -9,7 +9,8 @@ import { execFileSync } from 'node:child_process'
 import { writePerson } from './helpers.mjs'
 import { readTimeline } from '../lib/timeline.mjs'
 import { openWayIn, binWayIn, restoreWayIn, readWayIns, showWayIn, careerSentJob, trackForRole, wayInBrief, rule29Role, wayInFile } from '../lib/wayin.mjs'
-import { runOp } from '../lib/ops.mjs'
+import { addContact, researchContact } from '../lib/contact.mjs'
+import { runOp, planOp } from '../lib/ops.mjs'
 
 const HJ = join(import.meta.dirname, '..', 'bin', 'hj.mjs')
 const made = []
@@ -138,4 +139,25 @@ test('034 S1: a sent job opens its way in through the job_sent operation and the
   assert.match(brief, /--app 2026-11-20-acme-data-engineer/)
   assert.match(brief, /Message employers and agencies: Ask first/)
   assert.ok(!brief.includes('\u2014'))
+})
+
+test('034 S2: people recorded for the job and their research come back on the way in; way_start is a task for the track agent', () => {
+  const app = '2026-11-20-acme-data-engineer'
+  const root = rootWith([scored(app, 'Acme', 'Data Engineer', { class: 'career' }), sent(app)], [DATA_TRACK])
+  const added = addContact(root, { name: 'Sam Example', role: 'Engineering Manager', company: 'Acme', kind: 'hiring_manager', foundVia: 'company_people', reason: 'leads the data team', apps: [app], by: 'agent', model: 'deepseek-flash', now: NOW })
+  researchContact(root, added.id, { what: 'Wrote about evaluation sets for agents.', url: 'https://example.test/post', on: '2026-12-14', by: 'agent', model: 'deepseek-flash', now: NOW })
+  const way = showWayIn(root, app, { now: NOW })
+  assert.equal(way.people.length, 1)
+  assert.equal(way.people[0].name, 'Sam Example')
+  assert.equal(way.people[0].research[0].what, 'Wrote about evaluation sets for agents.')
+  assert.deepEqual(way.person_ids, [added.id])
+  const p = planOp(root, 'way_start', { app_id: app }, { now: NOW })
+  assert.equal(p.kind, 'task')
+  assert.equal(p.title, 'Way in: Acme, Data Engineer')
+  assert.equal(p.way.app_id, app)
+  assert.match(p.prompt, /hj contact research/)
+  const r = runOp(root, 'way_start', { app_id: app }, { by: 'owner', model: 'haxjobs-app', now: NOW })
+  assert.equal(r.wrote, false)
+  assert.equal(r.prompt, p.prompt)
+  assert.ok(!r.prompt.includes('\u2014'))
 })

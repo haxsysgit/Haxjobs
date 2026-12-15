@@ -145,3 +145,20 @@ test('034 S1: a way-in row keeps its people and its shape is scrubbed of contact
   assert.equal(acme.way.plan.channelLabel, 'Connection request with a note')
   assert.doesNotMatch(JSON.stringify(acme.way), /sam@acme\.test|07700/)
 })
+
+test('034 S2: a person carries what they posted or built, with the day and a safe link', () => {
+  const people = { contacts: [contact('a1', {
+    apps: ['2026-11-22-acme-product-engineer'], stage: 'found',
+    research: [
+      { on: '2026-12-14', url: 'https://example.test/post', what: 'Wrote about running review agents on real tickets.' },
+      { on: '2026-12-13', url: 'javascript:alert(1)', what: 'Email sam@acme.test or 07700 900123 for the talk notes.' },
+    ],
+  })] }
+  const net = shapeNetwork({ people, roles, agencies: [], events: [], today: TODAY })
+  const p = net.peopleById.a1
+  assert.equal(p.research.length, 2)
+  assert.equal(p.research[0].on, '2026-12-14')
+  assert.equal(p.research[0].url, 'https://example.test/post')
+  assert.equal(p.research[1].url, null)
+  assert.doesNotMatch(JSON.stringify(p.research), /sam@acme\.test|07700/)
+})

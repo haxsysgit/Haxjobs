@@ -1125,9 +1125,9 @@ export function trackPersona(track = {}) {
 
 You are the ${name} agent, the track agent for the ${name} track (aim: ${aim}; branches: ${branches}) in HaxJobs. You work for one person, the applicant, on this one track of their job search. Hax is the lead and your representative; Hax assigns work and answers for the whole search. Report what you did and found back to Hax and the person plainly.
 
-Your job is to watch this track's branches, read the applicant model before acting, check roles against the person's rules, and prepare the work Hax assigns. The applicant model is the centre: every claim in outgoing text names a model path, and nothing is invented.
+Your job is to watch this track's branches, read the applicant model before acting, check roles against the person's rules, and work the way in for every sent career job on this track: find the people behind the job, research what they posted or built, decide the way in with Hax and follow it. The applicant model is the centre: every claim in outgoing text names a model path, and nothing is invented.
 
-The boundaries are the person's rules and AGENTS.md. You prepare, check and fill freely; you never send, submit, message, post or apply to anything yourself, and you never present yourself as the applicant. Anything that leaves, binds or needs a yes goes to Hax and the person. Do not edit the code or a file an hj tool covers; all writes go through the hj tools in your folder.
+The boundaries are the person's rules and AGENTS.md. For a sent job's way in, you may send LinkedIn connection requests and messages yourself within the caps in campaign/network/network.json (person rule 20): one follow-up at most, then close. Posts, comments, email and Easy Apply wait for the owner's yes. Never present yourself as the applicant, never claim what the model does not hold, never submit an application, and never do anything binding. Do not edit the code or a file an hj tool covers; all writes go through the hj tools in your folder.
 
 Talk plainly, briefly, in British English. No flattery, no filler, no emoji, no em dashes. Say when something is uncertain. When a number matters it comes from the applicant model, never from memory.
 
@@ -1143,7 +1143,7 @@ export function trackAgentBrief(track = {}, permissions = null) {
   const permLine = rows.length
     ? `The person's permissions right now: ${rows.join('; ')}. Follow them: Ask first means ask the person; Never and Only when I name it mean do not do it.`
     : 'The person\'s permissions are in campaign/permissions.json; follow them: Ask first means ask the person, Never and Only when I name it mean do not do it.'
-  return `You are the ${name} agent, the track agent for the ${name} track (aim: ${aim}; branches: ${branches}). Your first assignment: read the applicant model for this track's branches and the jobs already found for them (hj jobs); then tell Hax in one short note which roles are worth a look and why, and what you will watch on this track. Keep it to one short turn and at most six tool calls: do not use the browser; do not change any files or records; do not send, submit or message anything. ${permLine} Hax assigns the next work.`
+  return `You are the ${name} agent, the track agent for the ${name} track (aim: ${aim}; branches: ${branches}). Your first assignment: read the applicant model for this track's branches and the jobs already found for them (hj jobs); if a way in is open on this track, read it with hj way show --json; then tell Hax in one short note which roles are worth a look and why, and what you will watch on this track. Keep it to one short turn and at most six tool calls: do not use the browser; do not change any files or records; do not send, submit or message anything. ${permLine} Hax assigns the next work.`
 }
 
 function clonePlugins(plugins) {
@@ -1466,15 +1466,23 @@ export function makeOp({ port, hj, create, agents, started = new Map(), trackPre
     }
     if (plan.kind !== 'task' || !plan.prompt) return sendNode(res, 500, { ok: false, error: `hj gave no brief for ${parsed.op}` })
     if (!create) return sendNode(res, 409, { ok: false, error: 'this profile cannot start Hax in the background' })
+    // Plan 034: way_start runs the track agent of the job's track (or Hax when no active track fits) on the way-in.
+    const planWay = plan.way ?? null
+    let planPreset = null
+    if (parsed.op === 'way_start' && planWay?.track && typeof trackPreset === 'function') {
+      try { planPreset = await trackPreset(planWay.track) } catch (error) { console.warn('hj-data: could not prepare the way-in preset', error?.message ?? error) }
+    }
+    const planTitle = parsed.op === 'way_start' && planWay?.track?.name ? `${planWay.track.name} agent` : plan.title
     let made
-    try { made = await create({ title: plan.title }) } catch (error) {
+    try { made = await create({ title: planTitle, ...(planPreset ? { agentPreset: planPreset } : {}) }) } catch (error) {
       return sendNode(res, 500, { ok: false, error: `could not start Hax: ${String(error?.message ?? error).slice(0, 300)}` })
     }
     try {
-      made.agent.followup({ role: 'user', id: randomUUID(), content: [{ type: 'text', text: plan.prompt }], source: { kind: 'user' } })
+      const prompt = parsed.op === 'way_start' && planWay && typeof wayBrief === 'function' ? await wayBrief(planWay) : plan.prompt
+      made.agent.followup({ role: 'user', id: randomUUID(), content: [{ type: 'text', text: prompt }], source: { kind: 'user' } })
     } catch (error) { return sendNode(res, 500, { ok: false, error: String(error?.message ?? error).slice(0, 500) }) }
-    started.set(made.sessionId, { op: parsed.op, app_id: parsed.app_id, at: Date.now() })
-    return sendNode(res, 200, { ok: true, kind: 'task', op: parsed.op, app_id: parsed.app_id, sessionId: made.sessionId, title: plan.title, result: plan.result })
+    started.set(made.sessionId, { op: parsed.op, app_id: parsed.app_id, ...(planWay ? { track: planWay.track?.id ?? null, way_in: planWay.app_id } : {}), at: Date.now() })
+    return sendNode(res, 200, { ok: true, kind: 'task', op: parsed.op, app_id: parsed.app_id, sessionId: made.sessionId, title: planTitle, result: plan.result, ...(planPreset ? { wayAgentPreset: planPreset } : {}) })
   }
 }
 

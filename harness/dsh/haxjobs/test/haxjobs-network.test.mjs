@@ -435,6 +435,7 @@ test('Network is one page: the frame, its reads, three tabs and the places label
   assert.match(network, /shapeNetwork\(/)
   assert.match(network, /shapeCompanies\(/)
   assert.match(network, /wayin/)
+  assert.match(network, /person\.research/)
   assert.match(src('v3/networkView.js'), /Not reached yet/)
   assert.match(network, /state\.errors/)
   assert.match(network, /network-read-error/)

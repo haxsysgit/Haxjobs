@@ -283,6 +283,11 @@ function shapePerson(contact, rolesById, today) {
   const rawWithout = Number(contact.messages_without_reply ?? contact.messagesWithoutReply)
   const messagesWithoutReply = Number.isFinite(rawWithout) ? Math.max(0, Math.trunc(rawWithout)) : 0
   const due = nextDue
+  const research = asList(contact.research).map((r) => ({
+    on: validDate(r?.on) || cleanOrNull(r?.on),
+    url: safeUrl(r?.url),
+    what: clean(r?.what),
+  })).filter((r) => r.what)
   return {
     id,
     name: rawName,
@@ -308,6 +313,7 @@ function shapePerson(contact, rolesById, today) {
     messagesWithoutReply,
     jobs,
     appIds,
+    research,
   }
 }
 

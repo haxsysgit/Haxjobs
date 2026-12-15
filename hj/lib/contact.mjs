@@ -197,6 +197,42 @@ export function stageContact(root, id, stage, { by = 'agent', model, now = new D
   return dryRun ? run() : locked(root, run)
 }
 
+/**
+ * Plan 034: what one person has posted or built, recorded on their contact record with its source and date, so the
+ * opener can be about their work. Options: what (the reading), url (where it was read), on (YYYY-MM-DD), by, now,
+ * dryRun. Appends to research[] and read_at[] and changes nothing else.
+ */
+export function researchContact(root, id, { what, url = null, on = null, by = 'agent', now = new Date(), dryRun = false } = {}) {
+  const text = String(what ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim()
+  if (!text) throw new Error('contact research: what is required (what they posted or built)')
+  if (text.length > 2000) throw new Error('contact research: what must be at most 2000 characters')
+  const link = url === null || url === undefined || url === '' ? null : String(url).trim()
+  if (link) {
+    let parsed
+    try { parsed = new URL(link) } catch { throw new Error('contact research: url must be an http(s) link') }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error('contact research: url must be an http(s) link')
+  }
+  const day = on ?? now.toISOString().slice(0, 10)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day))) throw new Error('contact research: on must be YYYY-MM-DD')
+  const { people } = where(root)
+  const file = join(people, `${id}.json`)
+  if (!existsSync(file)) throw new Error(`contact research: no contact ${id}`)
+  const run = () => {
+    const rec = readJson(file)
+    const entry = { on: day, at: tsOf(now), by, ...(link ? { url: link } : {}), what: text }
+    const research = Array.isArray(rec.research) ? rec.research : []
+    if (research.length >= 30) throw new Error('contact research: this person has 30 notes already; keep only what the opener needs')
+    rec.research = [...research, entry]
+    if (link) {
+      const reads = Array.isArray(rec.read_at) ? rec.read_at : []
+      if (!reads.some((r) => r.url === link && r.on === day)) rec.read_at = [...reads, { url: link, on: day }]
+    }
+    if (!dryRun) writeFileSync(file, JSON.stringify(rec, null, 2) + '\n')
+    return { id, entry, record: rec, dry_run: dryRun }
+  }
+  return dryRun ? run() : locked(root, run)
+}
+
 /** One contact (id), those at a stage, or all, newest first. */
 export function showContacts(root, { id, stage } = {}) {
   let all = loadAll(root)
