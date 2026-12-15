@@ -11,7 +11,7 @@ import { DeskPage } from './v3/Desk.jsx'
 import { JobsPage as V3JobsPage } from './v3/Jobs.jsx'
 import { JobPage as V3JobPage } from './v3/Job.jsx'
 import { bindScheme, bindNav } from './v3/store.js'
-import { COLUMN, PLACES, placeById, ownerOf, forYouCount, runningCount, columnSectionOf, placeSubnav } from './places.js'
+import { COLUMN, MOBILE_PLACES, PLACES, placeById, ownerOf, forYouCount, runningCount, columnSectionOf, placeSubnav } from './places.js'
 import { atWorkGroups, atWorkRows, shownWorkRows, workStatus, workLabel, workTaskOf, createLeadTalk, AT_WORK_LIMIT, AT_WORK_GROUPS } from './atwork.js'
 import { go } from './store.js'
 import { threadItems, sendWords } from './thread.js'
@@ -195,8 +195,8 @@ export function apply(ctx, config = {}) {
     }, Panel)))
   }
 
-  // Plan 033: the rail fills the sidebar's rows: Today, Track team, Jobs, People, You. Track team is the roster; Under
-  // the desk is the work behind it.
+  // Plan 033: the rail fills the sidebar's rows: Today, Track team, Jobs, People. You opens from the profile row at the
+  // bottom (V3Foot); Track team is the roster and Under the desk is the work behind it.
   ctx.effect(() => ctx.slots.inject('sidebar.workspaces', () => ctx.slots.register({
     name: 'sidebar.workspaces', priority: OURS,
     inject: () => ({ workspace, selectPanel: select, openSession, startSession, setScheme }),
@@ -238,7 +238,7 @@ export function apply(ctx, config = {}) {
 
 export const shape = {
   threadItems, sendWords, chatRows, appWorkspace, mainViewSession, fill, mailStatus, mailConnected, mailNeedsReconnect, setupScreens, setupTarget,
-  PLACES, COLUMN, ownerOf, forYouCount, runningCount, columnSectionOf, placeSubnav,
+  PLACES, COLUMN, MOBILE_PLACES, ownerOf, forYouCount, runningCount, columnSectionOf, placeSubnav,
   atWorkGroups, atWorkRows, shownWorkRows, workStatus, workLabel, workTaskOf, createLeadTalk, AT_WORK_LIMIT, AT_WORK_GROUPS,
   shapeForyou, compareNeeds, compareUpdates, parseQuestionId, unseenIds, isPrefixReply, goPath, loadFolds, saveFolds, loadPopped, savePopped, markPopped, urgentPopup, popupOnce,
   morningDefinition, shapeMorning, MORNING_KIND, MORNING_EVENT,

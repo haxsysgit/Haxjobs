@@ -5,8 +5,9 @@ import React, { useEffect, useMemo, useState } from 'react'
 import CSS_V3 from './v3.css'
 import { Icon } from './icons.jsx'
 import { useV3, setV3Theme, goPlace } from './store.js'
-import { forYouCount, COLUMN } from '../places.js'
+import { forYouCount, MOBILE_PLACES } from '../places.js'
 import { ForYouSheet } from './ForYou.jsx'
+import { WatchSheet } from './WatchSheet.jsx'
 import { UndoHost } from './undo.js'
 
 export function V3Theme() {
@@ -32,11 +33,17 @@ function ThemeButton() {
 export function V3Frame({ title, sub, back = null, onBack = null, actions = null, dock = null, pageClass = '', place = null, children }) {
   const state = useV3()
   const [sheet, setSheet] = useState(false)
+  const [watch, setWatch] = useState(false)
   const { items, urgent, unread } = forYouCount(state.data.foryou)
   useEffect(() => {
     const open = () => setSheet(true)
     globalThis.addEventListener?.('haxjobs:open-foryou', open)
     return () => globalThis.removeEventListener?.('haxjobs:open-foryou', open)
+  }, [])
+  useEffect(() => {
+    const open = () => setWatch(true)
+    globalThis.addEventListener?.('haxjobs:open-watch', open)
+    return () => globalThis.removeEventListener?.('haxjobs:open-watch', open)
   }, [])
   return (
     <div className={`hj3 v3-root`} data-theme={state.theme}>
@@ -68,13 +75,14 @@ export function V3Frame({ title, sub, back = null, onBack = null, actions = null
         {dock}
       </div>
       <nav className="v3-mobile-nav" aria-label="Places">
-        {COLUMN.map((p) => (
+        {MOBILE_PLACES.map((p) => (
           <button key={p.id} type="button" className={place === p.id ? 'on' : ''} onClick={() => goPlace(p.key)} aria-current={place === p.id ? 'page' : undefined} aria-label={p.label}>
             <Icon name={p.icon} size={18} /><span>{p.id === 'team' ? 'Team' : p.label}</span>
           </button>
         ))}
       </nav>
       {sheet ? <ForYouSheet onClose={() => setSheet(false)} /> : null}
+      {watch ? <WatchSheet onClose={() => setWatch(false)} /> : null}
       <UndoHost />
     </div>
   )

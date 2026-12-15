@@ -6,9 +6,10 @@ import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { Readable } from 'node:stream'
 import { test } from 'node:test'
-import { READS, ROUTE, PAPERS, JOB_TABS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, makeCvRoute, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, ensureTrackPreset, trackPresetId, trackPersona, trackAgentBrief, registerTrackPresets, agentOptionsFrom, parseDocument, makeDocument, DOCUMENT_ROUTE, browserStatusFrom, BROWSER_ROUTE, MAIL_CONNECT_TIMEOUT_MS, opTimeoutMs, foryouStateFromLines, pendingQuestionNeeds, joinForyou, readForyou, activeQuestionOf, buildQuestionAnswers, FORYOU_OPS, questionOptions, serviceOf, MORNING_EVENT, HOME_ROUTE, validMorningId, morningIdFor, readMorning, morningFileExists, sessionHasMorning, sessionTurnIsOpen, homeCandidates, homeSessionOf, appendMorning, createMorningKeeper, attachMorningHost, makeHomeNote } from '../haxjobs-data/index.js'
+import { READS, ROUTE, PAPERS, JOB_TABS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, makeCvRoute, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, ensureTrackPreset, trackPresetId, trackPersona, trackAgentBrief, registerTrackPresets, runWatchSweep, makeWatchRoute, startWatchScheduler, WATCH_ROUTE, agentOptionsFrom, parseDocument, makeDocument, DOCUMENT_ROUTE, browserStatusFrom, BROWSER_ROUTE, MAIL_CONNECT_TIMEOUT_MS, opTimeoutMs, foryouStateFromLines, pendingQuestionNeeds, joinForyou, readForyou, activeQuestionOf, buildQuestionAnswers, FORYOU_OPS, questionOptions, serviceOf, MORNING_EVENT, HOME_ROUTE, validMorningId, morningIdFor, readMorning, morningFileExists, sessionHasMorning, sessionTurnIsOpen, homeCandidates, homeSessionOf, appendMorning, createMorningKeeper, attachMorningHost, makeHomeNote } from '../haxjobs-data/index.js'
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..')
+import { writePerson } from '../../../../hj/test/helpers.mjs'
 
 test('exactly seventeen reads (today 2026-12-01, onboarding Plan 021, profile Plan 029, profiles saves holds C2, modelling C4, needs Plan 016, mail Plan 011.5, foryou Plan 032 S2, morning Plan 032 S3, jobs watch_inbox Plan 032 S4), each an hj command ending in --json', () => {
   assert.deepEqual(Object.keys(READS).sort(), ['brief', 'foryou', 'holds', 'jobs', 'mail', 'modelling', 'morning', 'needs', 'next', 'onboarding', 'people', 'profile', 'profiles', 'saves', 'status', 'today', 'watch_inbox'])
@@ -1680,4 +1681,97 @@ test('033 S5/S6: a new track agent gets a first assignment and the person\'s per
   await done2
   assert.equal(res2.statusCode, 200)
   assert.deepEqual(cancelled, [{ kind: 'user' }])
+})
+
+test('033 S6: parseOp carries morning_build; the watch route runs one sweep at a time; the clock runs 08:00/20:00 once', async () => {
+  assert.deepEqual(parseOp({ op: 'morning_build' }), { op: 'morning_build' })
+  // The watch route: POST runs the host's sweep and returns counts only, and a non-POST is refused.
+  const route = makeWatchRoute({ port: 3199, root: '/r', run: async () => ({ ok: true, day: '2026-12-15', boards: 194, found: 3, took_ms: 12 }) })
+  const call = async (method, body) => {
+    const req = Readable.from(body === undefined ? [] : [Buffer.from(JSON.stringify(body))])
+    req.method = method
+    req.headers = { host: '127.0.0.1:3199', origin: 'http://127.0.0.1:3199', 'sec-fetch-site': 'same-origin' }
+    let resolve
+    const done = new Promise((r) => { resolve = r })
+    const res = { statusCode: 0, headers: {}, setHeader(k, v) { this.headers[k] = v }, end(text) { this.body = text; resolve() } }
+    await route(req, res)
+    await done
+    return { status: res.statusCode, body: JSON.parse(res.body) }
+  }
+  const ran = await call('POST', { run: true })
+  assert.equal(ran.status, 200)
+  assert.equal(ran.body.ok, true)
+  assert.deepEqual(ran.body.watch, { ok: true, day: '2026-12-15', boards: 194, found: 3, took_ms: 12 })
+  assert.equal((await call('GET')).status, 405)
+  // A failing sweep is reported, not hidden.
+  const bad = makeWatchRoute({ port: 3199, root: '/r', run: async () => ({ ok: false, error: 'no network', found: 0 }) })
+  const req = Readable.from([Buffer.from('{}')]); req.method = 'POST'; req.headers = { host: '127.0.0.1:3199', origin: 'http://127.0.0.1:3199', 'sec-fetch-site': 'same-origin' }
+  let resolve; const done = new Promise((r) => { resolve = r })
+  const res = { statusCode: 0, headers: {}, setHeader() {}, end(text) { this.body = text; resolve() } }
+  await bad(req, res); await done
+  assert.equal(res.statusCode, 502)
+  assert.match(JSON.parse(res.body).error, /no network/)
+
+  // The scheduler: due at 08:00 London, runs the sweep and builds the morning once; a second tick does not repeat.
+  const { startWatchScheduler } = await import('../haxjobs-data/index.js')
+  const { readScheduleState } = await import('../../../../hj/lib/watchstate.mjs')
+  const root = mkdtempSync(join(tmpdir(), 'hj-sched-'))
+  writePerson(root)
+  mkdirSync(join(root, 'campaign', 'watch'), { recursive: true })
+  const swept = [], built = []
+  let tick = null
+  const stop = startWatchScheduler({
+    root, watchAuto: true, now: () => new Date('2026-12-15T08:00:30Z'),
+    runSweep: async () => { swept.push(1); return { ok: true, found: 2 } },
+    build: async () => { built.push(1); return { id: '2026-12-15' } },
+    setTimer: (fn) => { tick = fn; return { unref() {} } }, clearTimer: () => {}, everyMs: 50, log: () => {},
+  })
+  await new Promise((r) => setTimeout(r, 30))
+  assert.equal(swept.length, 1)
+  assert.equal(built.length, 1, 'the 08:00 slot builds the morning')
+  assert.deepEqual(readScheduleState(root), { schema: 'hax.watch-schedule/1', last_slot: '2026-12-15T08', last_at: '2026-12-15T08:00:30Z', last_ok: true, found: 2, morning_id: '2026-12-15' })
+  await tick()
+  await new Promise((r) => setTimeout(r, 20))
+  assert.equal(swept.length, 1, 'one run per slot')
+  stop()
+  // The 20:00 slot only looks; it does not build the morning.
+  const root2 = mkdtempSync(join(tmpdir(), 'hj-sched2-'))
+  writePerson(root2)
+  mkdirSync(join(root2, 'campaign', 'watch'), { recursive: true })
+  const swept2 = [], built2 = []
+  const stop2 = startWatchScheduler({
+    root: root2, watchAuto: true, now: () => new Date('2026-12-15T20:00:10Z'),
+    runSweep: async () => { swept2.push(1); return { ok: true, found: 0 } },
+    build: async () => { built2.push(1); return { id: '2026-12-15' } },
+    setTimer: () => ({ unref() {} }), clearTimer: () => {}, log: () => {},
+  })
+  await new Promise((r) => setTimeout(r, 30))
+  assert.equal(swept2.length, 1)
+  assert.equal(built2.length, 0, 'the evening slot does not build the morning')
+  stop2()
+  // With the profile's watchSchedule off, the clock attaches nothing.
+  const off = startWatchScheduler({ root: root2, watchAuto: false, runSweep: async () => { swept2.push(1); return { ok: true } }, setTimer: () => { throw new Error('no timer when off') } })
+  assert.equal(typeof off, 'function'); off()
+  // A failed sweep still records the slot (so it does not hammer the boards) with last_ok false and found null.
+  const root3 = mkdtempSync(join(tmpdir(), 'hj-sched3-')); writePerson(root3); mkdirSync(join(root3, 'campaign', 'watch'), { recursive: true })
+  const stop3 = startWatchScheduler({ root: root3, watchAuto: true, now: () => new Date('2026-12-15T08:00:05Z'), runSweep: async () => ({ ok: false, error: 'no network' }), build: async () => ({ id: '2026-12-15' }), setTimer: () => ({ unref() {} }), clearTimer: () => {}, log: () => {} })
+  await new Promise((r) => setTimeout(r, 30))
+  assert.deepEqual(readScheduleState(root3), { schema: 'hax.watch-schedule/1', last_slot: '2026-12-15T08', last_at: '2026-12-15T08:00:05Z', last_ok: false, found: null, morning_id: '2026-12-15' }, 'the morning still builds when the sweep fails')
+  stop3()
+  // A shared gate keeps Run now and the clock apart: a busy gate refuses the route with 409 and skips the tick.
+  let gateRuns = 0
+  const gatedRoute = makeWatchRoute({ port: 3199, root: '/r', gate: { running: true }, run: async () => { gateRuns += 1; return { ok: true, found: 1 } } })
+  const gReq = Readable.from([Buffer.from('{}')]); gReq.method = 'POST'; gReq.headers = { host: '127.0.0.1:3199', origin: 'http://127.0.0.1:3199', 'sec-fetch-site': 'same-origin' }
+  let gResolve; const gDone = new Promise((r) => { gResolve = r })
+  const gRes = { statusCode: 0, headers: {}, setHeader() {}, end(text) { this.body = text; gResolve() } }
+  await gatedRoute(gReq, gRes); await gDone
+  assert.equal(gRes.statusCode, 409)
+  assert.equal(gateRuns, 0)
+  const gate = { running: true }
+  let clockRuns = 0
+  const stop4 = startWatchScheduler({ root: root3, watchAuto: true, now: () => new Date('2026-12-15T20:00:05Z'), gate, runSweep: async () => { clockRuns += 1; return { ok: true, found: 0 } }, setTimer: () => ({ unref() {} }), clearTimer: () => {}, log: () => {} })
+  await new Promise((r) => setTimeout(r, 30))
+  assert.equal(clockRuns, 0, 'the clock waits while another run holds the gate')
+  stop4()
+  rmSync(root, { recursive: true, force: true }); rmSync(root2, { recursive: true, force: true }); rmSync(root3, { recursive: true, force: true })
 })

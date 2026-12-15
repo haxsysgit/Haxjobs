@@ -2,7 +2,9 @@
 const json = async (r) => {
   const body = await r.json().catch(() => null)
   if (!r.ok || body?.ok === false) throw new Error(body?.error || `the app could not read (${r.status})`)
-  return body?.data ?? body
+  // A read that has no record answers data: null (an optional morning that is not built yet); keep that null rather
+  // than treating the envelope as the value, or Today thinks a morning exists.
+  return body && typeof body === 'object' && Object.hasOwn(body, 'data') ? body.data : body
 }
 
 export async function read(q, params = '') {
@@ -13,6 +15,13 @@ export async function read(q, params = '') {
 export async function op(body) {
   const r = await globalThis.fetch('/haxjobs/op', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body) })
   return json(r)
+}
+
+/** Plan 033 S6: run the watch's board check now; the host returns counts, and the page reloads the watch and inbox reads. */
+export async function watchRun() {
+  const r = await globalThis.fetch('/haxjobs/watch', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ run: true }) })
+  const body = await json(r)
+  return body?.watch ?? body
 }
 
 /** POST /haxjobs/answer: a reply in a chat, or a structured answer to a waiting question. */

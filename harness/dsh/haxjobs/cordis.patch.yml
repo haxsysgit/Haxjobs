@@ -72,6 +72,9 @@
         agentPreset: hax
         permissionPreset: campaign
         title: Today
+        # Plan 033 S6: the app runs the watch itself at 08:00 and 20:00 Europe/London (the sweep, and the morning at
+        # 08:00); Run now on the Watch tower sheet runs the same sweep on demand.
+        watchSchedule: true
 
     # The window: the rail in the sidebar seat, one page per place in main, our composer bar and conversation.
     # held: roles put on hold by the owner's word, by app_id prefix; only a role still to send is held. A stand-in

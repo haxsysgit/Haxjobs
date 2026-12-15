@@ -223,12 +223,17 @@ function applied(extra = {}) {
   return { plugin, regs, calls, eventRegs, panels }
 }
 
-test('033 S1: the rail is Today, Track team, Jobs, People, You; every place has its panel', () => {
+test('033 S1/S6: the rail is Today, Track team, Jobs, People; You opens from the bottom profile row (and the phone bar); every place has its panel', () => {
   const { plugin, regs } = applied()
-  const { PLACES, COLUMN } = plugin.shape
-  assert.deepEqual(plain(COLUMN.map((p) => p.label)), ['Today', 'Track team', 'Jobs', 'People', 'You'])
+  const { PLACES, COLUMN, MOBILE_PLACES } = plugin.shape
+  assert.deepEqual(plain(COLUMN.map((p) => p.label)), ['Today', 'Track team', 'Jobs', 'People'])
   assert.deepEqual(plain(PLACES.map((p) => p.label)), ['Today', 'Track team', 'Jobs', 'People', 'You', 'A job', 'Under the desk'])
-  assert.equal(COLUMN.some((p) => p.id === 'job' || p.id === 'desk' || p.id === 'you' && false), false)
+  assert.equal(COLUMN.some((p) => p.id === 'job' || p.id === 'desk' || p.id === 'you'), false, 'You is not a rail row')
+  assert.deepEqual(plain(MOBILE_PLACES.map((p) => p.label)), ['Today', 'Track team', 'Jobs', 'People', 'You'], 'the phone bar keeps a direct way into You')
+  // The bottom profile row opens You and the You panel still exists.
+  const foot = regs.find((r) => r.name === 'sidebar.settings')
+  assert.ok(foot, 'the footer profile row is registered')
+  assert.equal(typeof foot.inject().openYou, 'function')
   assert.equal(regs.filter((r) => r.name === 'sidebar.panellist').length, 0, 'the rail is our sidebar.workspaces occupant')
   const panels = new Set(regs.filter((r) => r.name === 'main').map((r) => r.key))
   for (const p of PLACES) assert.ok(panels.has(p.key), `${p.key} has its panel`)

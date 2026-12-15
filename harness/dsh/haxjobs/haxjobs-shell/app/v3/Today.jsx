@@ -3,9 +3,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { V3Frame } from './Frame.jsx'
 import { Icon, Mark } from './icons.jsx'
-import { useV3, loadV3, reloadV3, goPlace, openJob } from './store.js'
+import { useV3, loadV3, reloadV3, goPlace, openJob, openWatch } from './store.js'
 import { shapeForyou, parseQuestionId, isPrefixReply } from '../foryou.js'
-import { answerQuestion } from '../live.js'
+import { answerQuestion, op } from '../live.js'
 import { threadItems } from '../thread.js'
 import { answerForYouNeed } from './ForYou.jsx'
 
@@ -180,6 +180,8 @@ export function V3Today({ useChat, useSession, inputActions, currentId, onSelect
   const data = state.data
   const [draft, setDraft] = useState('')
   const [note, setNote] = useState(null)
+  const [building, setBuilding] = useState(false)
+  const [morningError, setMorningError] = useState(null)
   const endRef = useRef(null)
   const shape = useMemo(() => shapeForyou(data.foryou), [data.foryou])
   const useChatSafe = typeof useChat === 'function' ? useChat : () => null
@@ -195,6 +197,7 @@ export function V3Today({ useChat, useSession, inputActions, currentId, onSelect
   }, [order, nodes, running])
 
   const morning = data.morning
+  const morningReady = state.loaded || morning != null
   const ask = shape.needsActive[0] ?? null
   const newJobs = Array.isArray(data.jobsNew?.rows) ? data.jobsNew.rows : []
   const opportunity = newJobs.find((r) => r.verdict !== 'SKIP') ?? newJobs[0] ?? null
@@ -220,12 +223,25 @@ export function V3Today({ useChat, useSession, inputActions, currentId, onSelect
     if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); submit(event) }
   }
 
+  const buildMorning = async () => {
+    if (building) return
+    setBuilding(true); setMorningError(null)
+    try {
+      await op({ op: 'morning_build' })
+      await reloadV3(['morning', 'today', 'foryou', 'jobsNew', 'watch'])
+    } catch (e) { setMorningError('The morning could not be built. Try again when you can.'); console.warn('haxjobs: morning build failed', e) } finally { setBuilding(false) }
+  }
+
   const first = state.person.first || 'You'
   let morningText = morning?.text
   if (!morningText) {
-    const found = data.today?.report?.roles?.found
+    // The watch's own inbox for today is the count of roles that came in (the fallback says nothing when no watch has
+    // looked); report.roles.found counts roles scored in the last day, a different thing.
+    const watchToday = Number(data.watch?.today?.record?.found ?? 0) || 0
+    const scored = Number(data.today?.report?.roles?.found ?? 0) || 0
+    const found = watchToday || scored
     const bits = []
-    if (typeof found === 'number') bits.push(`${found} new role${found === 1 ? '' : 's'} came in`)
+    if (found) bits.push(`${found} new role${found === 1 ? '' : 's'} came in`)
     if (shape.counts.needs) bits.push(`${shape.counts.needs} ${shape.counts.needs === 1 ? 'thing needs' : 'things need'} you`)
     morningText = `Morning, ${first}.${bits.length ? ` ${bits.join('; ')}.` : ''}`
   }
@@ -257,6 +273,35 @@ export function V3Today({ useChat, useSession, inputActions, currentId, onSelect
         </button>
         <div className="thread">
           <HaxMessage text={morningText} time={morning?.when || null} />
+          {morning ? (
+            <>
+              <div className="morning-tools">
+                <span>Watch tower checks your boards at 08:00 and 20:00</span>
+                <button className="link" type="button" onClick={openWatch}>Watch tower</button>
+                <button className="link" type="button" onClick={buildMorning} disabled={building}>{building ? 'Rebuilding…' : 'Rebuild morning'}</button>
+              </div>
+              {morningError ? <p className="need-say urgent-text" role="alert">{morningError}</p> : null}
+            </>
+          ) : !morningReady ? (
+            <p className="calm-line">Opening your morning…</p>
+          ) : (
+            <section className="morning-start" aria-label="Your morning">
+              <div className="morning-start-head">
+                <span className="morning-start-ic" aria-hidden="true"><Icon name="today" size={16} /></span>
+                <div>
+                  <h2>Your morning is not built yet</h2>
+                  <p>Hax builds it from your rules, what needs you and the watch inbox. Build it now to see what needs you and which jobs are worth a look.</p>
+                </div>
+              </div>
+              <div className="morning-start-acts">
+                <button className="btn primary" type="button" onClick={buildMorning} disabled={building}>{building ? 'Building your morning…' : "Build today's morning"}</button>
+                <button className="btn ghost" type="button" onClick={openWatch}>Watch tower</button>
+                <button className="btn quiet" type="button" onClick={openForYou}>For you</button>
+              </div>
+              <p className="morning-start-note"><b>How your morning works:</b> the watch checks your boards at 08:00 and 20:00 and new roles land in Jobs; the morning gathers what needs you; then ask Hax anything in the box below.</p>
+              {morningError || state.errors.morning ? <p className="need-say urgent-text" role="alert">{morningError || 'Your morning could not be read. Build it again to refresh it.'}</p> : null}
+            </section>
+          )}
           <AskCard need={ask} onChanged={() => reloadV3(['foryou', 'today', 'jobsNew'])} />
           {opportunity ? (
             <HaxMessage text="One worth your time:">

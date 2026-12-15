@@ -1,4 +1,5 @@
-// Plan 033: the rail inside DSH's left column. Today, Track team, Jobs, People, You; the For you sheet lives in the
+// Plan 033: the rail inside DSH's left column. Today, Track team, Jobs, People; You opens from the profile row at the
+// bottom (the account/settings pattern the owner asked for, like Claude Code's bottom row); the For you sheet lives in the
 // top bar of every place. DSH keeps the sidebar wrapper and its collapse; this fills the rows, brand and foot.
 import React, { useEffect } from 'react'
 import { Icon, Mark } from './icons.jsx'
@@ -21,8 +22,10 @@ const CSS_RAIL = `
 .v3-brand-word { font-family: 'Archivo', 'Public Sans', system-ui, sans-serif; font-weight: 700; font-size: 20px; letter-spacing: -.02em; line-height: 1; color: var(--v3-ink); }
 .v3-brand-word span { color: var(--v3-accent); }
 .v3-foot { display: flex; align-items: center; gap: 8px; padding: 6px 8px; }
-.v3-foot-person { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 4px 6px; border-radius: 8px; cursor: pointer; text-align: left; }
+.v3-foot-person { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 4px 6px; border-radius: 8px; cursor: pointer; text-align: left; color: var(--v3-ink); }
 .v3-foot-person:hover { background: var(--v3-hover); }
+.v3-foot-person.on { background: var(--v3-on); box-shadow: inset 0 0 0 1px var(--v3-line, rgba(255,255,255,.07)); }
+.v3-foot-chev { margin-left: auto; display: inline-flex; align-items: center; color: var(--v3-muted); flex: none; }
 .v3-foot-avatar { width: 26px; height: 26px; border-radius: 50%; background: #1C9CE5; color: #fff; display: grid; place-items: center; font-family: 'Archivo', sans-serif; font-size: 12px; font-weight: 700; flex: none; }
 .v3-foot-text { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
 .v3-foot-text b { font-family: 'Public Sans', sans-serif; font-size: 12px; font-weight: 600; color: var(--v3-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -79,15 +82,19 @@ export function V3Rail({ wide = true, usePanelInfo, selectPanel, useSessions, us
   )
 }
 
-export function V3Foot({ wide = true, openYou }) {
+export function V3Foot({ wide = true, openYou, usePanelInfo }) {
   const state = useV3()
   const first = state.person.first || 'You'
+  const activePanel = typeof usePanelInfo === 'function' ? usePanelInfo((s) => s?.activePanelId ?? null) : null
+  const on = activePanel === 'haxjobs-you' || (activePanel ? columnSectionOf(activePanel) === 'you' : false)
   return (
     <div className={`v3-foot${wide === false ? ' rail' : ''}`} data-theme={state.theme}>
       <style>{CSS_RAIL}</style>
-      <button type="button" className="v3-foot-person" onClick={() => openYou?.()} title="You">
+      <button type="button" className={`v3-foot-person${on ? ' on' : ''}`} onClick={() => openYou?.()} title="You: your applicant model and settings"
+        aria-label={`${first}, your search. Open You and settings`} aria-current={on ? 'page' : undefined}>
         <span className="v3-foot-avatar" aria-hidden="true">{String(first)[0]?.toUpperCase() || 'Y'}</span>
         {wide === false ? null : <span className="v3-foot-text"><b>{first}</b><span>Your search</span></span>}
+        {wide === false ? null : <span className="v3-foot-chev" aria-hidden="true"><Icon name="chevR" size={13} /></span>}
       </button>
       {wide === false ? null : (
         <button type="button" className="v3-foot-theme" onClick={() => setV3Theme(state.theme === 'dark' ? 'light' : 'dark')}

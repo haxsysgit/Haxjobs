@@ -29,6 +29,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { display, paths } from './root.mjs'
 import { readTimeline, roleStates } from './timeline.mjs'
+import { readWatchInbox } from './watchinbox.mjs'
+import { inboxAppId } from './jobs.mjs'
 import { today, shortTitle } from './today.mjs'
 import { foryou, readForyouLines } from './foryou.mjs'
 import { loadAgencies } from './agency.mjs'
@@ -116,6 +118,13 @@ const dayWord = (value) => {
 
 const isHaxBy = (by) => ['hax', 'agent', 'claude'].includes(String(by ?? '').toLowerCase())
 
+/** The calendar day and clock in Europe/London, where the watch tower and the morning run. */
+function londonDayClock(date) {
+  const f = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  const p = Object.fromEntries(f.formatToParts(date).map((x) => [x.type, x.value]))
+  return { day: `${p.year}-${p.month}-${p.day}`, when: `${p.hour}:${p.minute}` }
+}
+
 function morningText(person, urgent) {
   const first = person || 'there'
   if (!urgent) return `Morning, ${first}. Nothing is urgent today.`
@@ -188,8 +197,11 @@ function didItems(recent, roles) {
 export function buildMorning(root, { at = undefined, now = new Date(), dryRun = false } = {}) {
   const builtAt = parseMorningAt(at, { now })
   const atIso = noMs(builtAt)
-  const id = atIso.slice(0, 10)
-  const when = atIso.slice(11, 16)
+  // Plan 033 S6: the morning id and its clock are Europe/London's day, the same day the app requests and the watch
+  // tower's inbox uses; the stored `at` stays UTC.
+  const london = londonDayClock(builtAt)
+  const id = london.day
+  const when = london.when
 
   const p = paths(root)
   const { events } = readTimeline(p.timeline)
@@ -205,8 +217,18 @@ export function buildMorning(root, { at = undefined, now = new Date(), dryRun = 
     const kind = e.kind ?? 'reply'
     return { app_id: e.app_id, company, kind, kind_label: replyLabel(kind), text: replyText(company, kind, e) }
   })
+  // Plan 033 S6: roles the watch found in today's inbox are "came in" too, even before anyone scores them; a role
+  // already in the timeline (the watch marks it "already in the timeline") or scored today is counted once.
+  let watchNew = 0
+  try {
+    const rec = readWatchInbox(root, { day: id })
+    watchNew = (rec?.roles ?? []).filter((r) => {
+      if (/^already in the timeline/.test(String(r.note ?? ''))) return false
+      try { return !roles.has(inboxAppId(id, r.company ?? '', r.role ?? '')) } catch { return true }
+    }).length
+  } catch { watchNew = 0 }
   const came_in = {
-    found: rep.roles.found,
+    found: rep.roles.found + watchNew,
     // worth_it is APPLY and put_aside is SKIP; MAYBE is counted in found and in neither bucket.
     worth_it: rep.roles.fit.length,
     put_aside: rep.roles.passed,
@@ -349,7 +371,7 @@ function settlementEvidence(ctx, snap) {
 
 /** Read a built morning, with its needs re-checked against current data. Read-only. */
 export function readMorning(root, { id = null, now = new Date() } = {}) {
-  const day = id === null || id === undefined ? now.toISOString().slice(0, 10) : id
+  const day = id === null || id === undefined ? londonDayClock(now).day : id
   if (!isMorningId(day)) throw new Error(`morning id "${day}" is not a day such as 2026-12-14`)
   const file = morningPath(root, day)
   const shown = display(root, file)

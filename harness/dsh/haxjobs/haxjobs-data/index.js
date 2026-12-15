@@ -31,6 +31,9 @@ import { promisify } from 'node:util'
 import { readModel, readBank, readRules } from './v3read.mjs'
 import { TRACK_OPS, TRACK_ID, TRACK_AIMS, readTracks } from '../../../../hj/lib/tracks.mjs'
 import { PERMISSION_ROWS, readPermissions } from '../../../../hj/lib/permissions.mjs'
+import { readWatchState, watchSlotDue, readScheduleState, writeScheduleState, londonParts } from '../../../../hj/lib/watchstate.mjs'
+import { readWatchInbox } from '../../../../hj/lib/watchinbox.mjs'
+import { buildMorning } from '../../../../hj/lib/morning.mjs'
 
 export { readModel, readBank, readRules }
 
@@ -73,6 +76,7 @@ export async function readAccounts({ root, readFile = (p) => fsReadFile(p, 'utf8
 // write, logged with the app as caller); a task one is Hax, started in the background on the brief `hj op plan` gives,
 // in a chat of its own that the card shows and the person can open. The operation itself lives in hj, never here.
 export const OP_ROUTE = '/haxjobs/op'
+export const WATCH_ROUTE = '/haxjobs/watch'
 export const OP_CALLER = Object.freeze({ by: 'owner', model: 'haxjobs-app', client: 'HaxJobs app' })
 const OP_NAME = /^[a-z][a-z_]{0,39}$/
 const OP_DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -1284,6 +1288,8 @@ export function parseOp(body) {
     if (body.id === 'submit') throw bad('Send an application is locked to Only when I name it; it never moves')
     return { op: body.op, id: body.id, value: body.value }
   }
+  // Plan 033 S6: building today's morning names no role.
+  if (body.op === 'morning_build') return { op: 'morning_build' }
   if (typeof body?.app_id !== 'string' || !ROLE_ID.test(body.app_id)) throw bad('app_id is not a role id')
   if (body.by_date !== undefined && (typeof body.by_date !== 'string' || !OP_DATE.test(body.by_date))) throw bad('by_date must be YYYY-MM-DD')
   return { op: body.op, app_id: body.app_id, ...(body.by_date ? { by_date: body.by_date } : {}) }
@@ -1628,7 +1634,86 @@ export function makeBrowserStatus({ port, root }) {
   }
 }
 
-export function makeResource({ port, read, role, model, roles, documents, cv, bank, rules, accounts, foryou = null, morning = null, tracks = null, permissions = null }) {
+// Plan 033 S6: the watch tower run. The app's own sweep runs the campaign's board check (the same script the watch
+// tower's Find step runs), which writes its inbox; the host returns counts, never the role lines, so the page reads
+// them from the inbox read. The scheduled slot builds the morning too at 08:00. Nothing is sent or submitted.
+const watchExec = promisify(execFile)
+const londonDay = (now = new Date()) => { const p = londonParts(now); return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}` }
+
+/** Run the watch's board check for this person folder. Returns counts and whether it finished. */
+export async function runWatchSweep({ root, code = root, timeout = 300000, now = new Date() } = {}) {
+  const started = Date.now()
+  const script = join(code, 'campaign', 'bin', 'watch.mjs')
+  try {
+    await watchExec(process.execPath, [script, '--person', root], { cwd: root, timeout, maxBuffer: 8 * 1024 * 1024, env: { ...process.env, HJ_ROOT: root, HJ_CODE: code } })
+    const rec = readWatchInbox(root, { day: londonDay(now) }) ?? readWatchInbox(root)
+    const roles = rec?.roles ?? []
+    const fresh = roles.filter((r) => !/^already in the timeline/.test(String(r.note ?? ''))).length
+    return { ok: true, day: rec?.day ?? null, boards: rec?.read?.boards ?? 0, found: fresh, matching: roles.length, took_ms: Date.now() - started }
+  } catch (error) {
+    const rec = (() => { try { return readWatchInbox(root, { day: londonDay(now) }) ?? readWatchInbox(root) } catch { return null } })()
+    const roles = rec?.roles ?? []
+    return { ok: false, error: String(error?.stderr || error?.message || error).slice(-300), exit: typeof error?.code === 'number' ? error.code : null, day: rec?.day ?? null, boards: rec?.read?.boards ?? 0, found: roles.filter((r) => !/^already in the timeline/.test(String(r.note ?? ''))).length, matching: roles.length, took_ms: Date.now() - started }
+  }
+}
+
+/** POST /haxjobs/watch: run the watch now (one run at a time). Guarded like the op route. */
+export function makeWatchRoute({ port, root, code = root, run = runWatchSweep, timeout = 300000, gate = { running: false } }) {
+  return async (req, res) => {
+    const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
+    if (why) return sendNode(res, 403, { ok: false, error: why })
+    if (req.method !== 'POST') return sendNode(res, 405, { ok: false, error: 'POST only' })
+    if (gate.running) return sendNode(res, 409, { ok: false, error: 'the watch is already looking at the boards' })
+    gate.running = true
+    try {
+      const out = await run({ root, code, timeout })
+      if (!out?.ok) return sendNode(res, 502, { ok: false, error: out?.error || 'the watch did not finish', ...out })
+      return sendNode(res, 200, { ok: true, watch: out })
+    } catch (error) {
+      return sendNode(res, 500, { ok: false, error: String(error?.message ?? error).slice(0, 300) })
+    } finally { gate.running = false }
+  }
+}
+
+/**
+ * Plan 033 S6: the app's own watch clock. Every tick it asks whether the London 08:00 or 20:00 slot is due and not yet
+ * run (state in campaign/watch/app-schedule.json); if so it runs the sweep and, for 08:00, builds the morning. The
+ * first few minutes of the hour count so a late start still runs once. Disabled unless the profile sets watchSchedule.
+ */
+export function startWatchScheduler({
+  root, code = root, watchAuto = false,
+  runSweep = (args) => runWatchSweep(args), build = (r, now) => buildMorning(r, { now }),
+  now = () => new Date(), setTimer = setInterval, clearTimer = clearInterval, everyMs = 30000,
+  gate = { running: false },
+  log = (message, error) => { try { console.warn(message, error ?? '') } catch {} },
+} = {}) {
+  if (!watchAuto) return () => {}
+  const tick = async () => {
+    if (gate.running) return
+    const at = now()
+    const state = readScheduleState(root)
+    const due = watchSlotDue(at, state.last_slot)
+    if (!due) return
+    gate.running = true
+    try {
+      // The slot is written only after the attempt, so a crash or kill mid-run leaves it to retry; a failure marks it
+      // done for the slot rather than hammering the boards. The shared gate keeps Run now and the clock apart.
+      const out = await runSweep({ root, code })
+      let morning = null
+      if (due.hour === 8) { try { morning = await build(root, at) } catch (error) { log('haxjobs-data: the scheduled morning build failed', error) } }
+      writeScheduleState(root, { ...state, last_slot: due.slot, last_at: due.at, last_ok: out?.ok === true, found: out && typeof out.found === 'number' && Number.isFinite(out.found) ? out.found : null, morning_id: morning?.id ?? null })
+    } catch (error) {
+      log('haxjobs-data: the scheduled watch failed', error)
+      try { writeScheduleState(root, { ...state, last_slot: due.slot, last_at: due.at, last_ok: false, found: null, morning_id: null }) } catch {}
+    } finally { gate.running = false }
+  }
+  const timer = setTimer(() => { tick().catch((error) => log('haxjobs-data: the scheduled watch tick failed', error)) }, everyMs)
+  timer?.unref?.()
+  tick().catch((error) => log('haxjobs-data: the scheduled watch failed', error))
+  return () => { try { clearTimer(timer) } catch {} }
+}
+
+export function makeResource({ port, read, role, model, roles, documents, cv, bank, rules, accounts, foryou = null, morning = null, tracks = null, permissions = null, watch = null }) {
   return async (request) => {
     const why = guard(request, { port: typeof port === 'function' ? port() : port })
     if (why) return json(403, { ok: false, error: why })
@@ -1675,6 +1760,10 @@ export function makeResource({ port, read, role, model, roles, documents, cv, ba
     }
     if (q === 'permissions' && permissions) {
       try { return json(200, { ok: true, q, data: await permissions() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) }
+    }
+    // Plan 033 S6: the watch tower (schedule, configured sources, last/next look, today's inbox).
+    if (q === 'watch' && watch) {
+      try { return json(200, { ok: true, q, data: await watch() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) }
     }
     if (q === 'morning') {
       const id = params.get('id') ?? ''
@@ -1769,6 +1858,7 @@ export function apply(ctx, config = {}) {
       getAgents: () => ctx.agents,
       getSessionTitle: sessionTitle,
     })
+    const watchAuto = config.watchSchedule === true
     const resource = makeResource({
       port: () => ctx.webServer.port,
       read: (q, input = {}) => runRead(q, { root, code, ...input }),
@@ -1782,6 +1872,7 @@ export function apply(ctx, config = {}) {
       accounts: () => readAccounts({ root }),
       tracks: () => readTracks(root),
       permissions: () => readPermissions(root),
+      watch: () => readWatchState(root, { now: new Date(), auto: watchAuto }),
       foryou: () => readForyou({
         root, code,
         sessions: sessions(),
@@ -1812,6 +1903,7 @@ export function apply(ctx, config = {}) {
     const trackPreset = (track) => ensureTrackPreset(ctx.agentPresets, track)
     // Plan 033 S5/S6: the first track assignment names the person's permissions so a row set to Ask first or Never reaches
     // the agent that would otherwise act on it. The full DSH tool guard (hj-policy) stays unmounted until public release.
+    const sweepGate = { running: false }
     const trackBrief = async (track) => trackAgentBrief(track, readPermissions(root, { now: config.now ? new Date(config.now) : new Date() }))
     const op = makeOp({ port: () => ctx.webServer.port, agents: ctx.agents, create, hj: (args, opts) => runHj(args, { root, code, ...opts }), trackPreset, trackBrief })
     // Register a preset per track already in the model, so a track agent resumed or reopened after a restart resolves.
@@ -1820,6 +1912,9 @@ export function apply(ctx, config = {}) {
       return () => {}
     })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: OP_ROUTE, handler: op }))
+    // Plan 033 S6: the watch tower's Run now route and its 08:00/20:00 clock (only when the profile turns it on).
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: WATCH_ROUTE, handler: makeWatchRoute({ port: () => ctx.webServer.port, root, code, gate: sweepGate }) }))
+    ctx.effect(() => startWatchScheduler({ root, code, watchAuto, gate: sweepGate, log: (message, error) => console.warn(message, error?.message ?? error ?? '') }))
     // Plan 017i slice 7: the base CV's PDF, inline beside its markdown.
     const cvRoute = makeCvRoute({ port: () => ctx.webServer.port, pdf: (name) => readCvPdf({ root, name }) })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: CV_ROUTE, resource: cvRoute }))

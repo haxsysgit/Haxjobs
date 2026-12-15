@@ -761,7 +761,7 @@ export function watchStrip(root, inboxAll = null, now = new Date()) {
     next_run: next.iso,
     next_run_when: next.when,
     read: { boards: latest?.read?.boards ?? 0, sites: latest?.read?.sites ?? 0, notices: latest?.read?.notices ?? 0 },
-    found: latest?.roles?.length ?? 0,
+    found: (latest?.roles ?? []).filter((r) => !/^already in the timeline/.test(String(r.note ?? ''))).length,
   }
 }
 

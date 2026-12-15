@@ -100,7 +100,8 @@ const knownRole = timelineIndex(existsSync(timelineFile) ? readFileSync(timeline
 for (const j of fresh) j.known = knownRole(j.url)
 
 writeFileSync(seenFile, JSON.stringify(seen, null, 1) + '\n')
-const day = new Date(now).toISOString().slice(0, 10)
+// Plan 033 S6: the inbox day is the Europe/London calendar day, the same day the morning and the app read.
+const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now))
 mkdirSync(join(dir, 'inbox'), { recursive: true })
 const lines = fresh.map((j) => `- [ ] ${j.company}: ${j.title} | ${j.location} | ${j.ageH === null ? 'age ?' : `${j.ageH.toFixed(1)}h old`}${j.hours !== undefined ? ` | ${j.hours ?? '?'} h/wk` : ''}${j.pay ? ` | ${j.pay}` : ''}${j.knockouts?.length ? ` | KNOCKOUT? ${j.knockouts.join(' ; ').slice(0, 160)}` : ''} | ${j.source}${j.known ? ` | ${j.known}` : ''} | ${j.url}`)
 appendFileSync(join(dir, 'inbox', `${day}.md`), `\n## ${new Date(now).toISOString()} (${checked} boards, ${fresh.length} new${failed.length ? `, unreachable: ${failed.join(' ')}` : ''})\n${lines.join('\n') || '- nothing new'}\n`)

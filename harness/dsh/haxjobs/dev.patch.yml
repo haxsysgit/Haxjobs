@@ -58,6 +58,8 @@
     agentPreset: hax
     permissionPreset: campaign
     title: Today
+    # Plan 033 S6: the same automatic watch clock as the live app (08:00 and 20:00 London); the sheet can also Run now.
+    watchSchedule: true
 
 - id: haxjobs-shell
   name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-shell/index.js

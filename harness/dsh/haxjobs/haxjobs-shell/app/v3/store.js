@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react'
 import { read, op } from '../live.js'
 
-const KEYS = ['brief', 'model', 'rules', 'bank', 'documents', 'accounts', 'foryou', 'today', 'roles', 'profiles', 'people', 'next', 'saves', 'holds', 'onboarding', 'mail', 'jobs', 'jobsNew', 'morning', 'tracks', 'permissions']
+const KEYS = ['brief', 'model', 'rules', 'bank', 'documents', 'accounts', 'foryou', 'today', 'roles', 'profiles', 'people', 'next', 'saves', 'holds', 'onboarding', 'mail', 'jobs', 'jobsNew', 'morning', 'tracks', 'permissions', 'watch']
 const READ_ARGS = {
   jobsNew: ['jobs', '&tab=new'],
   morning: ['morning', null],
@@ -74,6 +74,10 @@ export function setRawTrail(on) {
 }
 
 /** Plan 033 S4: open A job for one app id, and remember the Jobs stage tab. */
+/** Plan 033 S6: open the Watch tower sheet from Today or Jobs. */
+export function openWatch() {
+  try { globalThis.dispatchEvent?.(new CustomEvent('haxjobs:open-watch')) } catch { /* ignore */ }
+}
 export function openJob(appId) {
   if (typeof appId !== 'string' || !appId) return
   v3.jobAppId = appId

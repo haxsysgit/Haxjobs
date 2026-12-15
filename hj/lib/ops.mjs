@@ -28,6 +28,7 @@ import { contestCheck, contestGate, checkContestNeeds, disputeCheck, checkDisput
 import { syntheticRole } from './jobs.mjs'
 import { proposeTrack, agreeTrack, declineTrack, reopenTrack, removeTrack, readTrackProposals, readModelTrack, TRACK_ID } from './tracks.mjs'
 import { setPermission, PERMISSION_ROWS, PERMISSION_VALUES } from './permissions.mjs'
+import { buildMorning } from './morning.mjs'
 
 const ROLE_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -747,6 +748,20 @@ export const OPS = Object.freeze({
       return {
         said: out.said, check: out.check, label: out.label, words: out.words, verdict: out.verdict,
         ...(out.contest ? { contest: out.contest } : {}), ...(out.line ? { line: out.line } : {}), ...(out.file ? { file: out.file } : {}),
+      }
+    },
+  },
+  // Plan 033 S6: build today's morning from the campaign's own sources (the same write as `hj morning build`), so
+  // Today can show the morning without waiting for the 08:00 watch tower step.
+  morning_build: {
+    label: "Build today's morning", kind: 'instant', needs: [],
+    does: "Builds today's morning file from your rules, needs and the watch inbox (campaign/mornings/<day>.json), the same build as hj morning build. Writes through hj; Today reads it on the next load.",
+    plan: () => ({ says: "Build today's morning" }),
+    run: (root, _r, a, w) => {
+      const out = buildMorning(root, { now: w.now, dryRun: w.dryRun })
+      return {
+        said: out.wrote ? `Built the morning for ${out.id}` : `Dry run: would build the morning for ${out.id}`,
+        id: out.id, at: out.at, when: out.when, file: out.file, wrote: out.wrote,
       }
     },
   },

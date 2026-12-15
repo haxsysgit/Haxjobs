@@ -5,7 +5,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { V3Frame } from './Frame.jsx'
 import { Icon } from './icons.jsx'
-import { useV3, openJob, setJobTab, goPlace } from './store.js'
+import { useV3, openJob, setJobTab, goPlace, openWatch } from './store.js'
 import { loadJobs } from '../live.js'
 import { appWorkspace } from '../sessions.js'
 import { sessionRows } from './team.js'
@@ -131,8 +131,9 @@ export function JobsPage({ useSessions, useWorkspaces, useSessionStatus, workspa
     <V3Frame title="Jobs" sub="Every job, by stage" place="jobs" pageClass="jobs-page">
       {watch ? (
         <div className="watchline">
-          <span>Watch looked at {watch.last.replace(/^Last looked /, '')}{watch.read ? ` · ${watch.read}` : ''}{watch.found ? ` · ${watch.found}` : ''}</span>
+          <span>{watch.last === 'Not looked yet' ? 'Watch has not looked yet' : `Watch looked at ${watch.last.replace(/^Last looked /, '')}`}{watch.read ? ` · ${watch.read}` : ''}{watch.found ? ` · ${watch.found}` : ''}</span>
           <span className="spacer" />
+          <button type="button" className="link watch-open" onClick={openWatch}>Watch tower</button>
           {watch.next ? <span>{watch.next}</span> : null}
         </div>
       ) : null}
