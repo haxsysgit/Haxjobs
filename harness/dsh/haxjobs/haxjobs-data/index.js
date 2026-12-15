@@ -28,6 +28,9 @@ import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from '
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
+import { readModel, readBank, readRules } from './v3read.mjs'
+
+export { readModel, readBank, readRules }
 
 export const name = 'haxjobs-data'
 export const inject = ['webServer', 'agents', 'agentPresets', 'permissionPresets', 'sessionTitle', 'workspaceRegistry', 'agentDefaultModel']
@@ -46,24 +49,6 @@ export const DOCUMENT_ROUTE = '/haxjobs/document'
 export const DOCUMENT_MAX = 25 * 1024 * 1024
 // Plan 029: the same browser Hax drives, as a picture for the app's browser pane.
 export const BROWSER_ROUTE = '/haxjobs/browser'
-/**
- * C4: the answer bank as question rows, for You > Answers. The questions and the model paths an answer comes from;
- * nothing is answered here, and the bank is read only.
- */
-export async function readBank({ root, readFile = (p) => fsReadFile(p, 'utf8') } = {}) {
-  if (!root) throw new Error('haxjobs-data: config.root (the person folder) is not set')
-  const person = JSON.parse(await readFile(join(root, 'hax.person.json')))
-  const rel = person?.paths?.answer_bank
-  if (!rel) throw new Error('hax.person.json names no answer bank')
-  let bank
-  try { bank = JSON.parse(await readFile(join(root, rel))) } catch (error) { if (error?.code === 'ENOENT') return { revision: 0, entries: [] }; throw error }
-  const entries = (Array.isArray(bank.entries) ? bank.entries : []).map((e) => ({
-    id: e.id, question: (e.wordings ?? []).find((w) => typeof w === 'string') ?? '', wordings: (e.wordings ?? []).filter((w) => typeof w === 'string').slice(0, 3),
-    answer_from: Array.isArray(e.answer_from) ? e.answer_from.filter((p) => typeof p === 'string') : [], autonomy: e.autonomy ?? null,
-  }))
-  return { revision: bank.revision ?? 0, entries }
-}
-
 /**
  * C4: the accounts Hax made, for You > Accounts. The site, how to sign in, the day; never a password (the file holds
  * none, and this read returns only these fields).
@@ -1052,79 +1037,6 @@ export async function readRoles({ root, readFile = (p) => fsReadFile(p, 'utf8') 
 }
 
 /**
- * The person's record for the You page (Plan 017i slice 6): a small, readable set of facts from the built model, each
- * with where it came from and how sure it is. Read-only; the model itself is never changed here.
- */
-export async function readModel({ root, readFile = (p) => fsReadFile(p, 'utf8') } = {}) {
-  if (!root) throw new Error('haxjobs-data: config.root (the HaxJobs repo folder) is not set')
-  const person = JSON.parse(await readFile(join(root, 'hax.person.json')))
-  const rel = person?.paths?.applicant_model
-  if (!rel) throw new Error('haxjobs-data: hax.person.json names no applicant model')
-  const model = JSON.parse(await readFile(join(root, rel)))
-  const objects = model.objects ?? {}
-  const sourceLabel = (source, status) => {
-    if (!source) return status === 'derived' ? 'Hax worked it out' : 'Your record'
-    const slug = String(source).replace(/^source\//, '')
-    const day = slug.match(/(\d{4})-(\d{2})-(\d{2})/)
-    const when = day ? new Date(`${day[0]}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''
-    if (/^owner/.test(slug)) return when ? `You told Hax, ${when}` : 'You told Hax'
-    if (/^cv|document|reference|decisions/.test(slug)) return when ? `A document, ${when}` : 'A document'
-    if (/^form/.test(slug)) return when ? `A form, ${when}` : 'A form'
-    return status === 'derived' ? 'Hax worked it out' : 'Your record'
-  }
-  const facts = []
-  const add = (id, field, label, format = (v) => v) => {
-    const object = objects[id]
-    if (!object) return
-    const value = object.values?.[field]
-    if (value === undefined || value === null || value === '') return
-    const meta = object.meta?.[field] ?? object.meta?.default ?? {}
-    const text = Array.isArray(value) ? value.join(', ') : typeof value === 'object' ? JSON.stringify(value) : String(value)
-    if (!text) return
-    facts.push({
-      path: `${id}.${field}`, label, value: format(text), source: sourceLabel(meta.source, meta.status),
-      status: meta.status ?? '', guess: meta.status === 'derived' || meta.usage === 'confirm_first',
-    })
-  }
-  add('person/identity', 'full_name', 'Name')
-  add('person/identity', 'preferred_name', 'Called')
-  add('person/identity', 'pronouns', 'Pronouns')
-  add('person/contact', 'email', 'Email')
-  add('person/contact', 'city', 'City')
-  add('person/right-to-work', 'public_wording', 'Right to work')
-  add('person/availability', 'earliest_start', 'Can start')
-  add('person/availability', 'interview_times', 'Interview times')
-  add('person/background', 'languages', 'Languages')
-  const experiences = Object.keys(objects).filter((id) => id.startsWith('experience/'))
-  for (const id of experiences.slice(0, 3)) {
-    const o = objects[id]
-    const v = o.values ?? {}
-    if (!v.employer) continue
-    const span = [v.start, v.end].filter(Boolean).join(' to ')
-    facts.push({ path: `${id}.title`, label: v.employer, value: [v.title, span].filter(Boolean).join(' · '), source: sourceLabel(o.meta?.employer?.source ?? o.meta?.default?.source, o.meta?.default?.status), status: o.meta?.default?.status ?? '', guess: false })
-  }
-  const education = Object.keys(objects).filter((id) => id.startsWith('education/'))
-  for (const id of education.slice(0, 2)) {
-    const o = objects[id]
-    const v = o.values ?? {}
-    if (!v.institution) continue
-    facts.push({ path: `${id}.qualification`, label: v.institution, value: [v.qualification, v.subject].filter(Boolean).join(', '), source: sourceLabel(o.meta?.qualification?.source ?? o.meta?.default?.source, o.meta?.default?.status), status: o.meta?.default?.status ?? '', guess: false })
-  }
-  add('preference/pay', 'target_min', 'Pay target from')
-  add('preference/pay', 'target_max', 'Pay target to')
-  add('preference/location', 'home', 'Home')
-  add('preference/location', 'commute_ok', 'Will commute')
-  add('preference/contract', 'type', 'Contract')
-  const gaps = Object.keys(objects).filter((id) => id.startsWith('gap/')).map((id) => {
-    const v = objects[id].values ?? {}
-    return { id, what: v.what ?? id.replace(/^gap\//, '').replace(/-/g, ' '), kind: v.kind ?? '', themes: Array.isArray(v.themes) ? v.themes.slice(0, 3) : [] }
-  })
-  return {
-    revision: model.revision, as_of: model.as_of, about: model.about,
-    facts, gaps, counts: { objects: Object.keys(objects).length, facts: facts.length, gaps: gaps.length },
-  }
-}
-/**
  * Start the home chat for an answer when none is open (Plan 017i). The recipe is DSH's own webhook one: create the
  * agent in the app's workspace, mount the Hax preset, set the permission, name it, then hand it to the route.
  * Only the services the profile actually has are used; without them the route answers 409 instead.
@@ -1560,7 +1472,7 @@ export function makeBrowserStatus({ port, root }) {
   }
 }
 
-export function makeResource({ port, read, role, model, roles, documents, cv, bank, accounts, foryou = null, morning = null }) {
+export function makeResource({ port, read, role, model, roles, documents, cv, bank, rules, accounts, foryou = null, morning = null }) {
   return async (request) => {
     const why = guard(request, { port: typeof port === 'function' ? port() : port })
     if (why) return json(403, { ok: false, error: why })
@@ -1590,6 +1502,13 @@ export function makeResource({ port, read, role, model, roles, documents, cv, ba
     if (q === 'bank') {
       try {
         return json(200, { ok: true, q, data: await bank() })
+      } catch (error) {
+        return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
+      }
+    }
+    if (q === 'rules') {
+      try {
+        return json(200, { ok: true, q, data: await rules() })
       } catch (error) {
         return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
       }
@@ -1652,7 +1571,7 @@ export function makeResource({ port, read, role, model, roles, documents, cv, ba
         return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
       }
     }
-    if (!planRead(q)) return json(400, { ok: false, error: `"${q}" is not a read; the reads are ${Object.keys(READS).join(', ')}, role, model` })
+    if (!planRead(q)) return json(400, { ok: false, error: `"${q}" is not a read; the reads are ${Object.keys(READS).join(', ')}, role, model, bank, rules, documents, accounts` })
     try {
       return json(200, { ok: true, q, data: await read(q) })
     } catch (error) {
@@ -1693,6 +1612,7 @@ export function apply(ctx, config = {}) {
       documents: () => readDocuments({ root }),
       cv: (name) => readCv({ root, name }),
       bank: () => readBank({ root }),
+      rules: () => readRules({ root }),
       accounts: () => readAccounts({ root }),
       foryou: () => readForyou({
         root, code,

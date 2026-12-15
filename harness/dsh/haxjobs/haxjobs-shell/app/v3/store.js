@@ -1,0 +1,117 @@
+// Plan 033: the v3 window's data and theme state. Every read is GET /haxjobs/read (live.js); nothing here invents a
+// value. A read that fails is kept as an error for its surface, never shown as data.
+import { useSyncExternalStore } from 'react'
+import { read, op } from '../live.js'
+
+const KEYS = ['brief', 'model', 'rules', 'bank', 'documents', 'accounts', 'foryou', 'today', 'roles', 'profiles', 'people', 'next', 'saves', 'holds', 'onboarding', 'mail', 'jobs']
+
+export const v3 = {
+  loaded: false,
+  loading: false,
+  error: null,
+  data: Object.fromEntries(KEYS.map((k) => [k, null])),
+  errors: {},
+  theme: 'dark',
+  person: { id: 'person', fullName: 'You', first: 'You' },
+  setSchemeBridge: null,
+  navBridge: null,
+  themePerson: null,
+  tick: 0,
+}
+
+const listeners = new Set()
+const emit = () => { v3.tick += 1; for (const l of listeners) l() }
+export function subscribeV3(listener) { listeners.add(listener); return () => listeners.delete(listener) }
+export function useV3() { useSyncExternalStore(subscribeV3, () => v3.tick); return v3 }
+export const getV3 = () => v3
+
+const storageKey = (id) => `haxjobs.theme.${id || 'person'}`
+function readStoredTheme(id) {
+  try {
+    const value = globalThis.localStorage?.getItem(storageKey(id))
+    return value === 'light' || value === 'dark' ? value : 'dark'
+  } catch { return 'dark' }
+}
+function storeTheme(id, theme) {
+  try { globalThis.localStorage?.setItem(storageKey(id), theme) } catch { /* storage may be off */ }
+}
+
+/** Bind the DSH theme setter (entry.jsx passes ctx.theme.setTheme) so the rail and panels change together. */
+export function bindNav(go) { v3.navBridge = typeof go === 'function' ? go : null }
+export function goPlace(key) { try { v3.navBridge?.(key) } catch { /* layout not ready */ } }
+
+export function bindScheme(setter) {
+  v3.setSchemeBridge = typeof setter === 'function' ? setter : null
+  const theme = readStoredTheme(v3.themePerson)
+  v3.theme = theme
+  try { v3.setSchemeBridge?.(theme) } catch { /* DSH theme may not be ready */ }
+  emit()
+}
+
+export function setV3Theme(theme) {
+  if (theme !== 'light' && theme !== 'dark') return
+  v3.theme = theme
+  storeTheme(v3.themePerson, theme)
+  try { v3.setSchemeBridge?.(theme) } catch { /* ignore */ }
+  emit()
+}
+
+function setPerson(data) {
+  const brief = data.brief ?? {}
+  const modelMeta = data.model?.meta ?? {}
+  const info = brief.person ?? brief.person_info ?? {}
+  const fullName = modelMeta.person || info.full_name || info.name || 'You'
+  const id = info.id || info.person_id || 'person'
+  v3.person = { id, fullName, first: String(fullName).trim().split(/\s+/)[0] || 'You' }
+  if (v3.themePerson !== id) {
+    v3.themePerson = id
+    const theme = readStoredTheme(id)
+    v3.theme = theme
+    try { v3.setSchemeBridge?.(theme) } catch { /* ignore */ }
+  }
+}
+
+async function readOne(key) {
+  try {
+    const value = await read(key)
+    v3.data[key] = value
+    delete v3.errors[key]
+  } catch (error) {
+    v3.errors[key] = String(error?.message ?? error)
+  }
+}
+
+/** Load every v3 read once; a second call re-reads only what is missing unless forced. */
+export async function loadV3({ force = false } = {}) {
+  if (v3.loading) return v3
+  if (v3.loaded && !force) return v3
+  v3.loading = true
+  v3.error = null
+  emit()
+  try {
+    const keys = force ? KEYS : KEYS.filter((k) => v3.data[k] == null && !v3.errors[k])
+    await Promise.all(keys.map((k) => readOne(k)))
+    setPerson(v3.data)
+    v3.loaded = true
+  } catch (error) {
+    v3.error = String(error?.message ?? error)
+  } finally {
+    v3.loading = false
+    emit()
+  }
+  return v3
+}
+
+export async function reloadV3(keys = KEYS) {
+  await Promise.all(keys.map((k) => readOne(k)))
+  setPerson(v3.data)
+  emit()
+  return v3
+}
+
+/** One For you action through the app's op route, then a For you re-read. */
+export async function runV3Op(body) {
+  const out = await op(body)
+  await reloadV3(['foryou'])
+  return out
+}

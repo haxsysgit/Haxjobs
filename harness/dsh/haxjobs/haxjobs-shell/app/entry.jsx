@@ -4,7 +4,10 @@ import { HaxApp } from './HaxApp.jsx'
 import { PlacePanel, ConversationForYou } from './Place.jsx'
 import { MorningNode } from './Morning.jsx'
 import { RunHeader, ToolRowView, Receipt } from './Run.jsx'
-import { Column, BrandMark, BrandName, Foot } from './column.jsx'
+import { V3Rail, V3BrandMark, V3BrandName, V3Foot } from './v3/Rail.jsx'
+import { YouPage } from './v3/You.jsx'
+import { TeamPage, DeskPage } from './v3/Places.jsx'
+import { bindScheme, bindNav } from './v3/store.js'
 import { COLUMN, PLACES, placeById, ownerOf, forYouCount, runningCount, columnSectionOf, placeSubnav } from './places.js'
 import { atWorkGroups, atWorkRows, shownWorkRows, workStatus, workLabel, workTaskOf, createLeadTalk, AT_WORK_LIMIT, AT_WORK_GROUPS } from './atwork.js'
 import { go } from './store.js'
@@ -131,6 +134,8 @@ export function apply(ctx, config = {}) {
 
   const select = (id) => ctx.layout.selectPanel(id)
   const setScheme = (scheme) => { try { ctx.theme?.setTheme?.(scheme) } catch (e) { console.warn('haxjobs: could not change the theme', e) } }
+  // Plan 033: dark is the default (15 December); the choice is stored per person and keeps DSH's chrome in step.
+  ctx.effect(() => { bindScheme(setScheme); bindNav(select) })
   // Plan 032 H2: a run you can read. A job link opens the job's place; Stop cancels the session turn through the
   // session service, never through an app-owned queue.
   const openJob = (appId) => go(`/t/${encodeURIComponent(appId)}`, select)
@@ -153,20 +158,22 @@ export function apply(ctx, config = {}) {
 
   for (const place of PLACES) {
     if (place.id === SEARCH.id) continue
-    const Panel = (props) => <PlacePanel {...props} place={place} />
-    Panel.displayName = `Place(${place.id})`
+    // Plan 033: You, Track team and Under the desk are the v3 pages; Jobs, A job and People keep their panels until
+    // their slices replace them.
+    const Panel = place.id === 'you' ? YouPage : place.id === 'team' ? TeamPage : place.id === 'desk' ? DeskPage : (props) => <PlacePanel {...props} place={place} />
+    if (place.id !== 'you' && place.id !== 'team' && place.id !== 'desk') Panel.displayName = `Place(${place.id})`
     ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
       name: 'main', key: place.key, locale: NS,
       inject: () => ({ select, setScheme }),
     }, Panel)))
   }
 
-  // Plan 032 H1: DSH's own `conversation` panel is not shadowed. It is the talk with Hax, and At work opens every
-  // session there to be inspected. The column's rows and its At work section fill the `sidebar.workspaces` seat.
+  // Plan 033: the rail fills the sidebar's rows: Today, Track team, Jobs, People, You. Track team is the roster; Under
+  // the desk is the work behind it.
   ctx.effect(() => ctx.slots.inject('sidebar.workspaces', () => ctx.slots.register({
     name: 'sidebar.workspaces', priority: OURS,
-    inject: () => ({ workspace, selectPanel: select, openSession, startSession }),
-  }, Column)))
+    inject: () => ({ workspace, selectPanel: select, openSession, startSession, setScheme }),
+  }, V3Rail)))
   // Plan 032 S2: the Hax place is DSH's conversation panel, so For you sits in its one leading header seat; the
   // occupant draws the profile label too, because the seat is single and hax-label's own registration is the fallback.
   ctx.effect(() => ctx.slots.inject('conversation.header.leading', () => ctx.slots.register({
@@ -194,12 +201,12 @@ export function apply(ctx, config = {}) {
   ctx.effect(() => ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({
     name: 'conversation.chat.node', key: MORNING_KIND,
   }, MorningNode)))
-  ctx.effect(() => ctx.slots.inject('sidebar.brand.mark', () => ctx.slots.register({ name: 'sidebar.brand.mark', priority: OURS }, BrandMark)))
-  ctx.effect(() => ctx.slots.inject('sidebar.brand.name', () => ctx.slots.register({ name: 'sidebar.brand.name', priority: OURS }, BrandName)))
+  ctx.effect(() => ctx.slots.inject('sidebar.brand.mark', () => ctx.slots.register({ name: 'sidebar.brand.mark', priority: OURS }, V3BrandMark)))
+  ctx.effect(() => ctx.slots.inject('sidebar.brand.name', () => ctx.slots.register({ name: 'sidebar.brand.name', priority: OURS }, V3BrandName)))
   ctx.effect(() => ctx.slots.inject('sidebar.settings', () => ctx.slots.register({
     name: 'sidebar.settings', priority: OURS,
-    inject: () => ({ setScheme, openYou: () => go('/you', select) }),
-  }, Foot)))
+    inject: () => ({ setScheme, openYou: () => select('haxjobs-you') }),
+  }, V3Foot)))
 }
 
 export const shape = {

@@ -1,0 +1,507 @@
+// Plan 033 S1: You on real data. Applicant model, Person rules, Answer bank and Documents, plus Permissions (S5) and
+// Settings. Every value comes from the reads: model, rules, bank, documents. Nothing is invented; a failed read says so.
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { V3Frame } from './Frame.jsx'
+import { Icon } from './icons.jsx'
+import { useV3, loadV3, setV3Theme } from './store.js'
+import { read } from '../live.js'
+
+const STATUS_LABEL = { user_reported: 'You told Hax', document_reported: 'From a document', derived: 'Hax worked it out', unresolved: 'Unresolved', unknown: 'Unknown' }
+const USAGE_LABEL = { usable: 'Can go out', qualify_if_used: 'Qualify first', form_only: 'Form only', confirm_first: 'Confirm first', history_only: 'History only', unknown: 'Unknown' }
+const USAGE_MEANING = {
+  usable: 'May go in outgoing text and forms.',
+  qualify_if_used: 'May go out only with its qualifier.',
+  form_only: 'Form fields only. Never prose, CVs, letters or public text.',
+  confirm_first: 'Wait for you before using it.',
+  history_only: 'A record of what was true then. Never a current fact.',
+  unknown: 'Not known.',
+}
+const BANK_GROUPS = [
+  ['about', 'About you', 'Identity, contact, profile and photo'],
+  ['eligibility', 'Eligibility and declarations', 'Right to work, declarations, consent'],
+  ['diversity', 'Diversity and equality', 'Monitoring questions and how they are answered'],
+  ['preferences', 'Availability and preferences', 'Start dates, shifts, pay and contract'],
+  ['experience', 'Experience and written answers', 'Work history, education, drafts and long answers'],
+  ['other', 'Everything else', 'Employer-specific, documents and source questions'],
+]
+const BANK_AUTO_SHORT = { agent_fills: 'Agent fills', agent_drafts: 'Agent drafts', owner_confirms: 'You confirm', owner_only: 'Only you' }
+const TABS = [
+  ['model', 'Applicant model'], ['rules', 'Person rules'], ['bank', 'Answer bank'], ['docs', 'Documents'],
+  ['permissions', 'Permissions'], ['settings', 'Settings'],
+]
+const MODEL_GROUP_OF = { person: 0, preference: 1, experience: 2, education: 2, project: 2, achievement: 2, skill: 3, gap: 4, view: 5 }
+
+function shortDay(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '')
+  if (!m) return iso || ''
+  const d = new Date(`${m[1]}-${m[2]}-${m[3]}T00:00:00Z`)
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+}
+
+export function YouPage() {
+  const state = useV3()
+  const data = state.data
+  const [tab, setTab] = useState('model')
+  const [ruleQ, setRuleQ] = useState('')
+  const [bankQ, setBankQ] = useState('')
+  const [bankAuto, setBankAuto] = useState('all')
+  const [openGroups, setOpenGroups] = useState(() => new Set())
+  const [foundPath, setFoundPath] = useState(null)
+  const [doc, setDoc] = useState(null)
+  const [docState, setDocState] = useState(null)
+  const pageRef = useRef(null)
+
+  useEffect(() => { loadV3().catch(() => {}) }, [])
+
+  const model = data.model
+  const rules = data.rules
+  const bank = data.bank
+  const docs = data.documents
+  const modal = useMemo(() => model?.meta ?? null, [model])
+
+  const jumpToModel = (path) => {
+    const type = String(path).split('/')[0].split('.')[0]
+    const group = MODEL_GROUP_OF[type] ?? 0
+    setTab('model')
+    setOpenGroups((prev) => new Set(prev).add(group))
+    setFoundPath(path)
+  }
+  useEffect(() => {
+    if (!foundPath || tab !== 'model') return undefined
+    const timer = setTimeout(() => {
+      try {
+        const rows = [...(pageRef.current?.querySelectorAll('[data-path]') ?? [])]
+        const row = rows.find((r) => r.dataset.path === foundPath) || rows.find((r) => r.dataset.path.split('.')[0] === foundPath.split('.')[0])
+        if (!row) return
+        let el = row
+        while (el && el !== pageRef.current) {
+          if (el.tagName === 'DETAILS') el.open = true
+          el = el.parentElement
+        }
+        const group = row.closest('.model-group')
+        if (group && group.tagName === 'DETAILS') group.open = true
+        row.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+      } catch { /* the row is not drawn */ }
+    }, 60)
+    return () => clearTimeout(timer)
+  }, [foundPath, tab, openGroups])
+
+  const openDoc = async (name) => {
+    setDoc(name)
+    setDocState({ loading: true })
+    try {
+      const out = await read('cv', `&name=${encodeURIComponent(name)}`)
+      setDocState({ loading: false, data: out })
+    } catch (error) {
+      setDocState({ loading: false, error: String(error?.message ?? error) })
+    }
+  }
+
+  const name = state.person.fullName
+  const initial = String(name).trim()[0]?.toUpperCase() || 'Y'
+  const personError = state.errors.model || state.errors.rules || state.errors.bank || state.errors.documents
+
+  return (
+    <V3Frame title="You" sub="Your applicant model and settings" place="you">
+      <div className="you-page" ref={pageRef}>
+        <div className="you-head">
+          <span className="you-avatar">{initial}</span>
+          <div>
+            <h2 className="you-name">{name}</h2>
+            <p className="you-sub">Your applicant model, rules, answers and papers. Everything Hax and the track agents do comes from here.</p>
+          </div>
+        </div>
+        <div className="tabs you-tabs" role="tablist" aria-label="You">
+          {TABS.map(([id, label]) => (
+            <button key={id} role="tab" aria-selected={tab === id} className={`tab${tab === id ? ' on' : ''}`} onClick={() => setTab(id)}>{label}</button>
+          ))}
+        </div>
+
+        {personError ? <p className="empty-line" role="alert">{personError}</p> : null}
+        {!state.loaded && state.loading ? <p className="empty-line">Opening your record…</p> : null}
+
+        {tab === 'model' ? (
+          !model ? <p className="empty-line">{state.loading ? 'Opening your record…' : state.errors.model || 'Your applicant model could not be read.'}</p> : (
+            <YouModel model={model} bank={bank} meta={modal} openGroups={openGroups}
+              toggleGroup={(i) => setOpenGroups((prev) => { const next = new Set(prev); if (next.has(i)) next.delete(i); else next.add(i); return next })}
+              onBankPath={(path) => { setBankQ(path); setBankAuto('all'); setTab('bank') }} onModelPath={jumpToModel} foundPath={foundPath} />
+          )
+        ) : null}
+        {tab === 'rules' ? (
+          !rules ? <p className="empty-line">{state.loading ? 'Reading the rules…' : state.errors.rules || 'The person rules could not be read.'}</p> : (
+            <YouRules rules={rules} q={ruleQ} setQ={setRuleQ} />
+          )
+        ) : null}
+        {tab === 'bank' ? (
+          !bank ? <p className="empty-line">{state.loading ? 'Reading the answer bank…' : state.errors.bank || 'The answer bank could not be read.'}</p> : (
+            <YouBank bank={bank} q={bankQ} setQ={setBankQ} auto={bankAuto} setAuto={setBankAuto} onModelPath={jumpToModel} onRules={() => setTab('rules')} />
+          )
+        ) : null}
+        {tab === 'docs' ? <YouDocs data={docs} error={state.errors.documents} onOpen={openDoc} /> : null}
+        {tab === 'permissions' ? <YouPermissions /> : null}
+        {tab === 'settings' ? <YouSettings theme={state.theme} /> : null}
+      </div>
+      {doc ? <DocSheet name={doc} state={docState} onClose={() => { setDoc(null); setDocState(null) }} /> : null}
+    </V3Frame>
+  )
+}
+
+/* ---------- Applicant model ---------- */
+
+function StatusBadge({ status }) { return <span className={`badge st-${status}`}>{STATUS_LABEL[status] || status}</span> }
+function UsageBadge({ usage }) { return <span className={`badge use-${usage}`}>{USAGE_LABEL[usage] || usage}</span> }
+
+function bankReaders(bank, path) {
+  const obj = String(path).split('.')[0]
+  return (bank?.entries ?? []).filter((e) => (e.answer_from ?? []).some((p) => p === path || (!String(path).includes('.') && String(p).split('.')[0] === obj))).length
+}
+
+function ModelField({ f, readers, onBankPath }) {
+  const statusGuess = ['derived', 'unresolved', 'unknown'].includes(f.status)
+  return (
+    <details className="field" data-path={f.path}>
+      <summary>
+        <span className="field-main"><b>{f.label}</b><span>{f.value}</span></span>
+        <span className="field-badges">{statusGuess ? <StatusBadge status={f.status} /> : null}<UsageBadge usage={f.usage} /></span>
+      </summary>
+      <div className="field-more">
+        <code className="field-path">{f.path}</code>
+        <dl>
+          <div><dt>Source</dt><dd>{f.source}</dd></div>
+          <div><dt>Status</dt><dd>{STATUS_LABEL[f.status] || f.status}</dd></div>
+          <div><dt>Usage</dt><dd>{USAGE_LABEL[f.usage] || f.usage}: {USAGE_MEANING[f.usage] || ''}{f.modelUsage ? ` The model's own label is ${USAGE_LABEL[f.modelUsage] || f.modelUsage}; Hax follows the stricter limit in ${f.limitedBy}.` : ''}</dd></div>
+          {f.note ? <div><dt>Why</dt><dd>{f.note}</dd></div> : null}
+          {readers ? <div><dt>Forms</dt><dd>{readers} answer-bank question{readers === 1 ? '' : 's'} read this. <button className="link" type="button" onClick={() => onBankPath(f.path)}>See them</button></dd></div> : null}
+        </dl>
+      </div>
+    </details>
+  )
+}
+
+function ModelAcc({ title, summary, count, open, onToggle, children, groupIndex }) {
+  return (
+    <details className="acc model-group" open={open} onToggle={(e) => { if (e.currentTarget.open !== open) onToggle?.(groupIndex, e.currentTarget.open) }}>
+      <summary><span className="acc-main"><b>{title}</b><span>{summary}</span></span><span className="acc-side">{String(count)}</span><span className="acc-chev"><Icon name="chev" size={14} /></span></summary>
+      <div className="acc-body">{children}</div>
+    </details>
+  )
+}
+
+function YouModel({ model: M, bank, meta, openGroups, toggleGroup, onBankPath, onModelPath, foundPath }) {
+  const read = (f) => bankReaders(bank, f.path)
+  const roles = M.experience.roles.map((r) => (
+    <div className={`ev-row${foundPath === `experience/${r.id}` ? ' is-found' : ''}`} data-path={`experience/${r.id}`} key={r.id}>
+      <div className="ev-main">
+        <b>{r.title}{r.lead ? <> <span className="lead-tag">Lead evidence</span></> : null}{r.usage !== 'usable' ? <> <UsageBadge usage={r.usage} /></> : null}</b>
+        <span>{[r.employer, r.span, r.place].filter(Boolean).join(' · ')}</span>
+        {r.summary ? <p>{r.summary}</p> : null}
+        {r.note ? <p className="ev-note">{r.note}</p> : null}
+      </div>
+      <span className="ev-src">{r.source}</span>
+    </div>
+  ))
+  const edu = M.experience.education.map((e) => (
+    <div className="ev-row" data-path={`education/${e.id}`} key={e.id}>
+      <div className="ev-main"><b>{e.qualification}</b><span>{[e.institution, e.span, e.place].filter(Boolean).join(' · ')}</span><p className="ev-note">{e.note}</p></div>
+      <span className="ev-src">{e.source}</span>
+    </div>
+  ))
+  const projects = M.experience.projects.map((p) => (
+    <div className="ev-row" data-path={`project/${p.id}`} key={p.id}>
+      <div className="ev-main"><b>{p.name}</b>{p.purpose ? <p>{p.purpose}</p> : null}{p.outcome ? <p className="ev-note">{p.outcome}</p> : null}</div>
+      <span className="ev-src">{p.source}</span>
+    </div>
+  ))
+  const achs = M.experience.achievements.map((a, i) => <div className="ach-row" key={`${a.ofId}-${i}`}><b>{a.title}</b><span>{a.of}</span></div>)
+  const skills = M.skills.groups.map((g) => (
+    <div className="skill-group" key={g.kind}><b>{g.label} <span>{g.names.length}</span></b><div className="chips">{g.names.map((n) => <span className="chip" key={n}>{n}</span>)}</div></div>
+  ))
+  const gaps = M.gaps.groups.map((g) => (
+    <div className="gap-sec" key={g.kind}>
+      <h5>{g.label} <span>{g.items.length}</span></h5>
+      {g.items.map((it) => <div className="gap-item" data-path={it.id} key={it.id}><b>{it.what}</b>{it.themes.length ? <span className="gap-themes">{it.themes.map((t) => <span className="chip" key={t}>{t}</span>)}</span> : null}</div>)}
+    </div>
+  ))
+  const views = M.views.items.map((v) => (
+    <details className="subacc" data-path={`view/${v.id}`} key={v.id}>
+      <summary><b>{v.topic}</b><span className="subacc-side">{v.source}</span><Icon name="chev" size={14} /></summary>
+      <div className="subacc-body"><p>{v.words}</p></div>
+    </details>
+  ))
+  const changes = M.changes.items.map((c, i) => (
+    <div className="change-row" key={`${c.on}-${c.path}-${c.field}-${i}`}>
+      <time>{c.on}</time>
+      <div><b>{c.field.replace(/_/g, ' ')}</b><span className="change-path">{c.path}</span><p>{c.why || ''}</p><span className="change-was">{c.was} <em>to</em> {c.now}</span></div>
+    </div>
+  ))
+  const asOf = String(M.meta.asOf || '').split(' ').slice(0, 2).join(' ')
+  const open = (i) => openGroups.has(i)
+  return (
+    <>
+      <div className="model-head">
+        <div><h3>Your applicant model</h3><p>{M.person.summary}</p></div>
+        <span className="model-updated">Revision {M.meta.revision} · as of {asOf}</span>
+      </div>
+      <p className="model-from"><Icon name="check" size={12} /> {M.meta.objects} records, {M.meta.facts} facts from {M.meta.sources} sources. Hax and the track agents read this before they act; you can correct anything.</p>
+      <details className="legend"><summary>What the labels mean <Icon name="chev" size={14} /></summary><div className="legend-body"><div><b>Can go out</b><span>{USAGE_MEANING.usable}</span></div><div><b>Qualify first</b><span>{USAGE_MEANING.qualify_if_used}</span></div><div><b>Form only</b><span>{USAGE_MEANING.form_only}</span></div><div><b>Confirm first</b><span>{USAGE_MEANING.confirm_first}</span></div><div><b>History only</b><span>{USAGE_MEANING.history_only}</span></div><p>Tapping a fact opens its path, source, status and why it is limited.</p></div></details>
+      <section className="model-sec" aria-label="Model detail">
+        <div className="sec-head"><h2 className="h2">The model</h2><span className="sec-note">open a group for detail; closed by default</span></div>
+        <ModelAcc groupIndex={0} title="Who you are" summary={M.person.summary} count={M.person.fields.length} open={open(0)} onToggle={toggleGroup}>
+          {M.person.fields.map((f) => <ModelField key={f.path} f={f} readers={read(f)} onBankPath={onBankPath} />)}
+        </ModelAcc>
+        <ModelAcc groupIndex={1} title="What you want" summary={M.wants.summary} count={M.wants.fields.length} open={open(1)} onToggle={toggleGroup}>
+          {M.wants.fields.map((f) => <ModelField key={f.path} f={f} readers={read(f)} onBankPath={onBankPath} />)}
+        </ModelAcc>
+        <ModelAcc groupIndex={2} title="Experience and evidence" summary={M.experience.summary} count={M.experience.roles.length} open={open(2)} onToggle={toggleGroup}>
+          <div className="sub-head">Work history</div>
+          {roles}
+          <details className="subacc" open={Boolean(foundPath && foundPath.startsWith('education/'))}><summary><b>Education</b><span className="subacc-side">{M.experience.education.length}</span><Icon name="chev" size={14} /></summary><div className="subacc-body">{edu}</div></details>
+          <details className="subacc" open={Boolean(foundPath && foundPath.startsWith('project/'))}><summary><b>Projects</b><span className="subacc-side">{M.experience.projects.length}</span><Icon name="chev" size={14} /></summary><div className="subacc-body">{projects}</div></details>
+          <details className="subacc" open={Boolean(foundPath && foundPath.startsWith('achievement/'))}><summary><b>Achievements</b><span className="subacc-side">{M.experience.achievements.length}</span><Icon name="chev" size={14} /></summary><div className="subacc-body">{achs}</div></details>
+        </ModelAcc>
+        <ModelAcc groupIndex={3} title="Skills" summary={M.skills.summary} count={M.skills.groups.reduce((n, g) => n + g.names.length, 0)} open={open(3)} onToggle={toggleGroup}>{skills}</ModelAcc>
+        <ModelAcc groupIndex={4} title="Gaps to close" summary={M.gaps.summary} count={M.gaps.total} open={open(4)} onToggle={toggleGroup}>{gaps}</ModelAcc>
+        <ModelAcc groupIndex={5} title="How you work" summary={M.views.summary} count={M.views.items.length} open={open(5)} onToggle={toggleGroup}>{views}</ModelAcc>
+        <ModelAcc groupIndex={6} title="Recently changed" summary={M.changes.summary} count={M.changes.items.length} open={open(6)} onToggle={toggleGroup}>{changes}</ModelAcc>
+      </section>
+      <p className="model-note"><Icon name="eye" size={14} /> To change anything here, tell Hax or select a line and say that's not right. Every run reads this model before it acts.</p>
+    </>
+  )
+}
+
+/* ---------- Person rules ---------- */
+
+function ruleWords(said) {
+  if (!said || !/:/.test(said)) return []
+  return String(said).split(/;\s*(?=\d{4}-\d{2}-\d{2})/).map((part) => {
+    const m = /^(\d{4}-\d{2}-\d{2})(?:,[^:]*)?:\s*(.*)$/s.exec(part.trim())
+    const words = (m ? m[2] : part).trim().replace(/^["'\u201c]|["'\u201d]$/g, '')
+    return { when: m ? shortDay(m[1]) : '', words }
+  }).filter((q) => q.words)
+}
+
+function RuleRow({ it }) {
+  const words = ruleWords(it.said)
+  return (
+    <details className="rule">
+      <summary><span className="rule-title"><b><span className="rulenum">{it.n}</span>{it.title}</b><span>{it.date ? `You decided, ${it.date}` : 'You decided'}</span></span><Icon name="chev" size={14} /></summary>
+      <div className="rule-body">
+        <p>{it.text}</p>
+        {words.length ? (
+          <details className="rule-words"><summary>In your words <span className="n">{words.length}</span><Icon name="chev" size={14} /></summary>
+            <ul>{words.map((q, i) => <li key={i}>{q.when ? <time>{q.when}</time> : null}<q>{q.words}</q></li>)}</ul>
+          </details>
+        ) : null}
+      </div>
+    </details>
+  )
+}
+
+function YouRules({ rules: R, q, setQ }) {
+  const needle = q.trim().toLowerCase()
+  const total = R.sections.reduce((n, s) => n + s.items.length, 0)
+  const head = (
+    <>
+      <div className="model-head"><div><h3>Person rules</h3><p>What is true of you, what you have already decided, and how you sound. Hax reads these before acting, so it does not ask again.</p></div><span className="model-updated">{R.sections.length} sections · read first</span></div>
+      <p className="model-from"><Icon name="check" size={12} /> From your person pack: standing decisions, right to work, voice and what may be named in public.</p>
+    </>
+  )
+  const search = (
+    <div className="rules-bar">
+      <div className="rules-search">
+        <input className="search" placeholder="Search rules" aria-label="Search person rules" value={q} onChange={(e) => setQ(e.target.value)} />
+        {q ? <button className="iconbtn" type="button" onClick={() => setQ('')} aria-label="Clear search"><Icon name="x" size={14} /></button> : null}
+      </div>
+    </div>
+  )
+  if (needle) {
+    const hits = []
+    R.sections.forEach((sec) => sec.items.forEach((it) => {
+      const title = typeof it === 'object' ? it.title : sec.title
+      const text = typeof it === 'object' ? it.text : it
+      const hay = `${sec.title} ${title} ${text}`.toLowerCase()
+      if (hay.includes(needle) || (it.said || '').toLowerCase().includes(needle)) hits.push({ sec: sec.title, title, text, n: it.n, date: it.date || '' })
+    }))
+    return (
+      <>
+        {head}{search}
+        {hits.length ? (
+          <div className="rule-results">
+            {hits.slice(0, 40).map((h, i) => (
+              <details className="rule" key={i}>
+                <summary><span className="rule-title"><b>{h.n ? <span className="rulenum">{h.n}</span> : null}{h.title}</b><span>{h.sec}{h.date ? ` · ${h.date}` : ''}</span></span><Icon name="chev" size={14} /></summary>
+                <div className="rule-body">{h.text}</div>
+              </details>
+            ))}
+          </div>
+        ) : <p className="empty-line">No rule says that.</p>}
+        {hits.length > 40 ? <p className="model-note">Showing 40 of {hits.length}. Narrow the search.</p> : null}
+      </>
+    )
+  }
+  return (
+    <>
+      {head}{search}
+      {R.sections.map((sec) => (
+        <details className="acc rule-group" key={sec.id}>
+          <summary><span className="acc-main"><b>{sec.title}</b><span>{sec.summary}</span></span><span className="acc-side">{sec.count}</span><span className="acc-chev"><Icon name="chev" size={14} /></span></summary>
+          <div className="acc-body">
+            {sec.id === 'standing' ? sec.items.map((it) => <RuleRow key={it.n} it={it} />) : sec.items.map((it, i) => <div className="rule-plain" key={i}>{it}</div>)}
+          </div>
+        </details>
+      ))}
+      <p className="model-note"><Icon name="eye" size={14} /> These live in your person pack. Hax follows them until you change them, and asks when one needs revisiting.</p>
+    </>
+  )
+}
+
+/* ---------- Answer bank ---------- */
+
+function BankEntry({ e, onModelPath, onRules }) {
+  const w = e.wordings?.[0] || e.question || String(e.id).replace('question/', '').replace(/-/g, ' ')
+  return (
+    <details className="bank-entry">
+      <summary>
+        <span className="bank-q"><b>{w}</b><span>{String(e.category).replace(/_/g, ' ')} · {String(e.type || '').replace(/_/g, ' ')}</span></span>
+        <span className={`aut aut-${e.autonomy}`}>{BANK_AUTO_SHORT[e.autonomy] || e.autonomy}</span>
+        <Icon name="chev" size={14} />
+      </summary>
+      <div className="bank-more">
+        {e.wordings.length > 1 ? <div className="bank-wordings"><b>Asked as</b>{e.wordings.map((x, i) => <span key={i}>“{x}”</span>)}</div> : null}
+        <dl>
+          <div>
+            <dt>Answer from</dt>
+            <dd>
+              {e.answer_from.map((p) => <button key={p} className="pathlink" type="button" onClick={() => onModelPath(p)} title="Show this in your applicant model">{p}</button>)}
+              {e.fromRule ? <>{e.answer_from.length ? ' and ' : ''}a standing rule, not a fact about you (<button className="link" type="button" onClick={onRules}>Person rules</button>)</> : null}
+              {!e.answer_from.length && !e.fromRule ? 'Not mapped yet' : null}
+            </dd>
+          </div>
+          {e.render ? <div><dt>How</dt><dd>{e.render}</dd></div> : null}
+          {e.rule ? <div><dt>Rule</dt><dd>{e.rule}</dd></div> : null}
+          {e.notes ? <div><dt>Note</dt><dd>{e.notes}</dd></div> : null}
+          <div><dt>Seen</dt><dd>{e.seen ? `On ${e.seen} application${e.seen === 1 ? '' : 's'}` : 'Not seen on an application yet'}</dd></div>
+        </dl>
+      </div>
+    </details>
+  )
+}
+
+function YouBank({ bank: B, q, setQ, auto, setAuto, onModelPath, onRules }) {
+  const needle = q.trim().toLowerCase()
+  const filtered = B.entries.filter((e) => (auto === 'all' || e.autonomy === auto) && (!needle || [e.id, e.category, ...(e.wordings ?? []), e.render, e.notes, ...(e.answer_from ?? [])].join(' ').toLowerCase().includes(needle)))
+  const counts = { all: B.entries.length }
+  Object.keys(BANK_AUTO_SHORT).forEach((k) => { counts[k] = B.entries.filter((e) => e.autonomy === k).length })
+  const filters = [['all', 'All'], ['agent_fills', 'Agent fills'], ['agent_drafts', 'Agent drafts'], ['owner_confirms', 'You confirm'], ['owner_only', 'Only you']]
+  const active = Boolean(needle || auto !== 'all')
+  const groups = BANK_GROUPS.map(([id, title, sub]) => {
+    const list = filtered.filter((e) => e.group === id)
+    if (!list.length) return null
+    return (
+      <details className="acc bank-group" key={id} open={active ? true : undefined}>
+        <summary><span className="acc-main"><b>{title}</b><span>{sub}</span></span><span className="acc-side">{list.length}</span><span className="acc-chev"><Icon name="chev" size={14} /></span></summary>
+        <div className="acc-body">{list.map((e) => <BankEntry key={e.id} e={e} onModelPath={onModelPath} onRules={onRules} />)}</div>
+      </details>
+    )
+  })
+  const asOf = String(B.asOf || '').split(' ').slice(0, 2).join(' ')
+  return (
+    <>
+      <div className="model-head">
+        <div><h3>Answer bank</h3><p>How forms ask, and where the answer comes from. The bank holds no facts about you; it points at your applicant model.</p></div>
+        <span className="model-updated">Revision {B.revision} · as of {asOf}</span>
+      </div>
+      <p className="model-from"><Icon name="check" size={12} /> {B.total} questions across {new Set(B.entries.map((e) => e.category)).size} categories, met on real applications. It grows with each one, so you are asked less.</p>
+      <div className="bank-controls">
+        <div className="bank-filters" role="group" aria-label="Filter by who answers">
+          {filters.map(([k, l]) => <button key={k} className={`fpill${auto === k ? ' on' : ''}`} type="button" onClick={() => setAuto(k)} aria-pressed={auto === k}>{l} <b>{counts[k] || 0}</b></button>)}
+        </div>
+        <div className="rules-search">
+          <input className="search" placeholder="Search questions" aria-label="Search answer bank" value={q} onChange={(e) => setQ(e.target.value)} />
+          {q ? <button className="iconbtn" type="button" onClick={() => setQ('')} aria-label="Clear search"><Icon name="x" size={14} /></button> : null}
+        </div>
+      </div>
+      <details className="legend"><summary>What the four levels mean <Icon name="chev" size={14} /></summary><div className="legend-body">{Object.entries(B.autonomy).map(([k, v]) => <div key={k}><b>{BANK_AUTO_SHORT[k] || k} <span>{counts[k] || 0}</span></b><span>{v}</span></div>)}</div></details>
+      {active ? <p className="bank-count">Showing {filtered.length} of {B.total} questions.</p> : null}
+      {groups.some(Boolean) ? groups : <p className="empty-line">No question matches that.</p>}
+      <details className="acc">
+        <summary><span className="acc-main"><b>Platform quirks</b><span>How sites behave when a form is filled</span></span><span className="acc-side">{B.platformNotes.length}</span><span className="acc-chev"><Icon name="chev" size={14} /></span></summary>
+        <div className="acc-body">{B.platformNotes.map((p) => <div className="plat" key={p.platform}><b>{String(p.platform).replace(/_/g, ' ')}</b>{p.notes.map((n, i) => <p key={i}>{n}</p>)}</div>)}</div>
+      </details>
+      <p className="model-note"><Icon name="eye" size={14} /> Open a question for its wordings, the fact it reads, how Hax answers and how often it has come up. Tap a model path to see that fact in your applicant model.</p>
+    </>
+  )
+}
+
+/* ---------- Documents, permissions, settings ---------- */
+
+function YouDocs({ data, error, onOpen }) {
+  const items = data?.items ?? []
+  return (
+    <>
+      <p className="tab-note"><Icon name="file" size={14} /> All in your folder. Your track agents draft these from your applicant model; nothing is sent from here.</p>
+      {error ? <p className="empty-line" role="alert">{error}</p> : null}
+      {!data && !error ? <p className="empty-line">Reading your documents…</p> : null}
+      {items.length ? (
+        <div className="doclist">
+          {items.map((d) => (
+            <div className="docrow" key={d.name}>
+              <span className="docrow-ic"><Icon name="file" size={14} /></span>
+              <span className="docrow-main"><b>{d.label}</b><span>{`campaign/cv/${d.name}.md`}</span></span>
+              <span className="docrow-meta"><span className="kind">{d.pdf ? 'PDF and text' : 'Base CV'}</span></span>
+              <button className="btn small ghost" type="button" onClick={() => onOpen(d.name)}>Open</button>
+            </div>
+          ))}
+        </div>
+      ) : (!error && data ? <p className="empty-line">No documents in your folder yet.</p> : null)}
+    </>
+  )
+}
+
+function DocSheet({ name, state, onClose }) {
+  const d = state?.data
+  const markdown = String(d?.markdown || '').replace(/<!--[\s\S]*?-->/g, '').trim()
+  return (
+    <div className="scrim scrim-doc anim" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.() }}>
+      <aside className="doc-sheet anim" role="dialog" aria-modal="true" aria-label={d?.label || name}>
+        <div className="doc-head">
+          <div className="doc-head-main">
+            <span className="doc-head-ic"><Icon name="file" size={14} /></span>
+            <div><h2>{d?.label || name}</h2><p>{`campaign/cv/${name}.md`}{d?.pdf ? ' · Base CV · PDF' : ' · Base CV'}</p></div>
+          </div>
+          <div className="doc-actions">
+            {d?.pdfUrl ? <a className="btn ghost small" href={d.pdfUrl} target="_blank" rel="noreferrer"><Icon name="external" size={12} /> Open PDF</a> : null}
+            <button className="iconbtn" type="button" onClick={onClose} aria-label="Close document"><Icon name="close" size={14} /></button>
+          </div>
+        </div>
+        <div className="doc-body">
+          {state?.loading ? <p className="empty-line">Opening…</p> : state?.error ? <p className="empty-line" role="alert">{state.error}</p> : <div className="doc-paper"><pre className="doc-md">{markdown}</pre></div>}
+        </div>
+        <div className="doc-foot"><span><Icon name="lock" size={12} /> From your folder. Nothing is sent from here.</span></div>
+      </aside>
+    </div>
+  )
+}
+
+function YouPermissions() {
+  return (
+    <section className="plan-sec first" aria-label="What Hax may do">
+      <div className="sec-head"><h2 className="h2">What Hax may do</h2><span className="sec-note">Hax works inside your folder.</span></div>
+      <p className="tab-note">Permissions map to your policy in Plan 033 S5, with the application rule locked to Only when I name it. Until then Hax prepares and fills freely, asks before acting, and never sends or submits anything you have not named.</p>
+    </section>
+  )
+}
+
+function YouSettings({ theme }) {
+  return (
+    <section className="plan-sec first" aria-label="Look and motion">
+      <div className="toggle-row">
+        <div className="perm-main"><b>Dark theme</b><span>On by default. Turn it off for a light page.</span></div>
+        <button className={`switch${theme === 'dark' ? ' on' : ''}`} type="button" role="switch" aria-checked={theme === 'dark'} onClick={() => setV3Theme(theme === 'dark' ? 'light' : 'dark')} aria-label="Dark theme"><i /></button>
+      </div>
+      <p className="team-note"><Icon name="eye" size={14} /> HaxJobs v3, Plan 033. Your applicant model, person rules and answer bank come from your own folder; personal values are summarised before they reach this page.</p>
+    </section>
+  )
+}
+
+export default YouPage

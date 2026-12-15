@@ -222,18 +222,21 @@ function applied(extra = {}) {
   return { plugin, regs, calls, eventRegs, panels }
 }
 
-test('032 H1: the column is Hax, At work, Jobs, People, You; the old place routes keep their panels', () => {
+test('033 S1: the rail is Today, Track team, Jobs, People, You; every place has its panel', () => {
   const { plugin, regs } = applied()
   const { PLACES, COLUMN } = plugin.shape
-  assert.deepEqual(plain(COLUMN.map((p) => p.label)), ['Hax', 'At work', 'Jobs', 'People', 'You'])
-  assert.deepEqual(plain(PLACES.map((p) => p.label)), ['Your search', 'Jobs', 'A job', 'Paths', 'People', 'Where Hax looks', 'What Hax did', 'You', 'Your brief'])
-  assert.equal(regs.filter((r) => r.name === 'sidebar.panellist').length, 0, 'the column is our sidebar.workspaces occupant')
+  assert.deepEqual(plain(COLUMN.map((p) => p.label)), ['Today', 'Track team', 'Jobs', 'People', 'You'])
+  assert.deepEqual(plain(PLACES.map((p) => p.label)), ['Today', 'Track team', 'Jobs', 'People', 'You', 'A job', 'Under the desk'])
+  assert.equal(COLUMN.some((p) => p.id === 'job' || p.id === 'desk' || p.id === 'you' && false), false)
+  assert.equal(regs.filter((r) => r.name === 'sidebar.panellist').length, 0, 'the rail is our sidebar.workspaces occupant')
   const panels = new Set(regs.filter((r) => r.name === 'main').map((r) => r.key))
   for (const p of PLACES) assert.ok(panels.has(p.key), `${p.key} has its panel`)
   assert.ok(PLACES.every((p) => p.key.startsWith('haxjobs-')))
-  // Only Your search holds a session; it gives the session-scoped seat the conversation is drawn in.
-  const search = regs.find((r) => r.name === 'main' && r.key === 'haxjobs-search')
-  assert.equal(search.children['haxjobs.app'].scope, 'session')
+  // Only Today holds a session; it gives the session-scoped seat the conversation is drawn in.
+  const today = regs.find((r) => r.name === 'main' && r.key === 'haxjobs-search')
+  assert.equal(today.children['haxjobs.app'].scope, 'session')
+  // The v3 You panel is registered as its own main panel.
+  assert.ok(regs.some((r) => r.name === 'main' && r.key === 'haxjobs-you'))
 })
 
 test('032 H1: DSH\'s conversation panel is not shadowed, and our column, brand and foot fill its seats', () => {
@@ -257,26 +260,20 @@ test('032 H1: DSH\'s conversation panel is not shadowed, and our column, brand a
   assert.equal(one('sidebar.panellist.trailing').length, 0)
 })
 
-test('032 H1: Paths and Where Hax looks open from inside Jobs, Your brief from inside You', () => {
+test('033 S1: A job belongs to Jobs and Under the desk to Track team; there is no subnav', () => {
   const shape = loadClient().shape
-  assert.deepEqual(plain(shape.placeSubnav('jobs').map((l) => l.label)), ['Paths', 'Where Hax looks'], 'the Jobs title is already in the header')
-  assert.deepEqual(plain(shape.placeSubnav('paths').map((l) => l.label)), ['Jobs', 'Paths', 'Where Hax looks'])
-  assert.deepEqual(plain(shape.placeSubnav('you').map((l) => l.label)), ['You', 'Your brief'])
-  assert.deepEqual(plain(shape.placeSubnav('people')), [])
-  assert.deepEqual(plain(shape.placeSubnav('job')), [], 'A job is a detail page with its own back to Jobs')
-  assert.equal(shape.columnSectionOf('haxjobs-paths'), 'jobs')
-  assert.equal(shape.columnSectionOf('haxjobs-looks'), 'jobs')
-  assert.equal(shape.columnSectionOf('haxjobs-brief'), 'you')
-  assert.equal(shape.columnSectionOf('haxjobs-jobs'), 'jobs')
+  assert.deepEqual(plain(shape.placeSubnav('jobs')), [])
+  assert.deepEqual(plain(shape.placeSubnav('you')), [])
   assert.equal(shape.columnSectionOf('haxjobs-job'), 'jobs')
-  const place = readFileSync(join(DIR, 'app', 'Place.jsx'), 'utf8')
-  assert.match(place, /export function PlaceSubnav/)
-  assert.match(place, /placeSubnav\(place\.id\)/)
+  assert.equal(shape.columnSectionOf('haxjobs-desk'), 'team')
+  assert.equal(shape.columnSectionOf('haxjobs-jobs'), 'jobs')
+  assert.equal(shape.columnSectionOf('haxjobs-you'), 'you')
+  assert.equal(shape.columnSectionOf('haxjobs-team'), 'team')
 })
 
-test('032 S1: a path belongs to one place, and a link into another place opens that place', () => {
+test('033 S1: a path belongs to one place, and a link into another place opens that place', () => {
   const { ownerOf } = loadClient().shape
-  const cases = { '/': 'search', '/t/2026-12-08-x-y': 'job', '/t': 'job', '/roles': 'jobs', '/roles/apply': 'jobs', '/list/x': 'jobs', '/paths': 'paths', '/line/ai-agents': 'paths', '/people': 'people', '/p/acme': 'people', '/you': 'you', '/you/pay': 'you', '/looks': 'looks', '/work': 'work', '/brief': 'brief', '/nowhere': 'search' }
+  const cases = { '/': 'search', '/t/2026-12-08-x-y': 'job', '/t': 'job', '/roles': 'jobs', '/roles/apply': 'jobs', '/list/x': 'jobs', '/people': 'people', '/p/acme': 'people', '/you': 'you', '/you/pay': 'you', '/team': 'team', '/work': 'desk', '/paths': 'search', '/nowhere': 'search' }
   for (const [path, place] of Object.entries(cases)) assert.equal(ownerOf(path), place, path)
 })
 
