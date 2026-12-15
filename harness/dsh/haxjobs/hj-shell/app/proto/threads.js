@@ -79,7 +79,7 @@ export const lists = {
 export const sidebar = {
   places: [
     { id: 'roles', title: 'Roles', icon: 'doc', to: '/roles' },
-    { id: 'people', title: 'People', icon: 'person', to: '/people' },
+    { id: 'people', title: 'Network', icon: 'person', to: '/people' },
   ],
   pinned: [],
   recents: [],

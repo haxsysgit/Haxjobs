@@ -38,6 +38,7 @@
 //   hj morning build [--at <ISO>] [--dry-run] [--json]   build that day's morning file and print its id
 //   hj jobs [--tab new|worth|ready|sent|back|later|aside] [--json] [--now <ISO time>]   every role by stage: the watch strip, tabs, rows (Plan 032)
 //   hj watch inbox [--day YYYY-MM-DD] [--json]   the watch's inbox for a day (latest when no day): read counts, roles, dropped
+//   hj events [list] [--json]   upcoming events from campaign/events/upcoming.md and their folders (read-only)
 //   hj agency list|show <id>|add|call|register|due   agency branches as records; calls due this week (Plan 014 S2)
 //   hj scripts [--date YYYY-MM-DD] [--session <id>] [--json]   every script of a day, sorted: page scripts, one-off
 //                                  edits of campaign files (with the command that covers them), reads, commands
@@ -165,6 +166,7 @@ import { modelSet, modelAdd, modelHistory, modelRename, modelMerge, modelMigrate
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds, asHoldList } from '../lib/hold.mjs'
 import { loadAgencies, addBranch, recordCall, setRegistration, dueCalls, asAgencyList, asAgencyShow, asAgencyDue } from '../lib/agency.mjs'
+import { readEvents, asEventsText } from '../lib/events.mjs'
 import { saveRoles, unsaveRoles, listSaved, asSavedList } from '../lib/save.mjs'
 import { recordReview, checkReview } from '../lib/review.mjs'
 import { checkLive, liveChecksDue, asCheckText } from '../lib/surface.mjs'
@@ -232,6 +234,7 @@ const USAGE = `usage:
   hj morning build [--at <ISO time>] [--dry-run] [--json]
   hj jobs [--tab new|worth|ready|sent|back|later|aside] [--json] [--now <ISO time>]
   hj watch inbox [--day YYYY-MM-DD] [--json]
+  hj events [list] [--json]
   hj agency list [--json]
   hj agency show <id> [--json]
   hj agency add --agency <a> --branch <b> --phone <number> [--email <email>] --desks a,b --checked-url <url> [--checked-at YYYY-MM-DD] [--put-forward app_id,...] [--dry-run] [--json]
@@ -992,6 +995,21 @@ function watchCmd(sub, { pos, opt }) {
     console.log(`Watch inbox${r.day ? ` for ${r.day}` : ''}${r.run ? ` (${r.run})` : ''}: ${r.roles.length} role${r.roles.length === 1 ? '' : 's'}, read ${r.read.boards} boards, ${r.read.sites} sites, ${r.read.notices} notices.`)
     for (const role of r.roles) console.log(`  ${role.company ?? ''}${role.role ? `: ${role.role}` : ''}${role.place ? ` | ${role.place}` : ''}${role.url ? ` | ${role.url}` : ''}`)
     for (const d of r.dropped) console.log(`  dropped: ${d.count} (${d.reason})`)
+  } catch (err) {
+    if (json) console.log(JSON.stringify({ error: err.message }))
+    else console.error(err.message)
+    process.exit(1)
+  }
+}
+
+// Upcoming events: the read-only view of campaign/events/upcoming.md and its matched folders.
+function eventsCmd(sub, { pos, opt }) {
+  const json = opt.json === true
+  try {
+    if (sub && sub !== 'list' && !String(sub).startsWith('--')) usage(`unknown events command "${sub}": hj events [list] [--json]`)
+    if (pos.some((part) => part !== 'list')) usage('events takes no arguments beyond list and --json')
+    const r = readEvents(findRoot())
+    console.log(json ? JSON.stringify(r, null, 2) : asEventsText(r))
   } catch (err) {
     if (json) console.log(JSON.stringify({ error: err.message }))
     else console.error(err.message)
@@ -2107,6 +2125,10 @@ else if (cmd === 'jobs') {
 else if (cmd === 'watch') {
   if (process.argv.slice(2).includes('--help')) { console.log(USAGE); process.exit(0) }
   watchCmd(sub, parse(rest))
+}
+else if (cmd === 'events') {
+  if (process.argv.slice(2).includes('--help')) { console.log(USAGE); process.exit(0) }
+  eventsCmd(sub, parse(all))
 }
 else if (cmd === 'log') logCmd(parse(all, [], ['done', 'file']))
 else if (cmd === 'refill') refillCmd(parse(all))

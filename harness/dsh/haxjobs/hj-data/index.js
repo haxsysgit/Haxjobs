@@ -5,6 +5,8 @@
 //   next   -> hj next --json
 //   status -> hj timeline status --json
 //   people -> hj contact show --json
+//   agencies -> hj agency list --json
+//   events -> hj events list --json
 //   today  -> hj today --json   (the Today page, 2026-12-01)
 //   role   -> one role's papers by a fixed list of file names (q=role&app=<app_id>; Plan 017g slice 2)
 //   mail   -> hj mail accounts --json   (Plan 011.5: the email connection, never an address or a token)
@@ -95,6 +97,8 @@ export const READS = Object.freeze({
   next: Object.freeze(['next', '--json']),
   status: Object.freeze(['timeline', 'status', '--json']),
   people: Object.freeze(['contact', 'show', '--json']),
+  agencies: Object.freeze(['agency', 'list', '--json']),
+  events: Object.freeze(['events', 'list', '--json']),
   today: Object.freeze(['today', '--json']),
   onboarding: Object.freeze(['onboard', 'view', '--json']),
   profile: Object.freeze(['model', 'view', '--json']),
@@ -109,6 +113,58 @@ export const READS = Object.freeze({
   jobs: Object.freeze(['jobs', '--json']),
   watch_inbox: Object.freeze(['watch', 'inbox', '--json']),
 })
+
+// Plan 033 decision 8: phone numbers, email addresses and raw emails never reach the UI. The reads below are
+// scrubbed on the host before the JSON leaves the route, and the shaping on the page scrubs again.
+const SCRUBBED_READS = new Set(['people', 'agencies', 'events'])
+const DROP_KEYS = new Set(['phone', 'phones', 'mobile', 'mobiles', 'tel', 'telephone', 'email', 'emails', 'rawemail', 'rawemails', 'account', 'profileurl'])
+const EMAIL_ADDRESS = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g
+const ISO_DATE_TIME = /\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?Z?)?\b/g
+const PHONE_RUN = /\+?\d(?:[ \t().-]*\d){8,}/g
+const URL_SPAN = /https?:\/\/[^\s)"']+/g
+
+function privateKey(key) {
+  const norm = String(key ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')
+  if (!norm) return false
+  if (DROP_KEYS.has(norm)) return true
+  if (norm.endsWith('email') || norm.endsWith('emails')) return true
+  if (norm.includes('phone') || norm.includes('mobile')) return true
+  if (norm.includes('linkedin')) return true
+  if (norm.endsWith('url') && (norm.includes('profile') || norm.includes('professional') || norm.includes('personal'))) return true
+  if (norm.startsWith('account')) return true
+  if (norm === 'answeredby') return true
+  if (norm === 'migratedfrom') return true
+  return false
+}
+
+function scrubString(value) {
+  let text = String(value).replace(EMAIL_ADDRESS, '')
+  const urls = []
+  text = text.replace(URL_SPAN, (match) => { urls.push(match); return `\uE000${urls.length - 1}\uE001` })
+  const dates = []
+  text = text.replace(ISO_DATE_TIME, (match) => { dates.push(match); return `\uE002${dates.length - 1}\uE003` })
+  text = text.replace(PHONE_RUN, (match) => (match.replace(/\D/g, '').length >= 9 ? '' : match))
+  text = text.replace(/\uE002(\d+)\uE003/g, (_m, index) => dates[Number(index)])
+  text = text.replace(/\uE000(\d+)\uE001/g, (_m, index) => urls[Number(index)])
+  return text.replace(/[ \t]{2,}/g, ' ').replace(/\s+([,.;:])/g, '$1').trim()
+}
+
+/**
+ * A recursive UI scrub: drop private keys and scrub email addresses and phone-like digit runs from every string,
+ * keeping names, roles, dates, links and the rest of the record.
+ */
+export function scrubForUi(value) {
+  if (value === null || value === undefined) return value
+  if (typeof value === 'string') return scrubString(value)
+  if (typeof value !== 'object') return value
+  if (Array.isArray(value)) return value.map((item) => scrubForUi(item))
+  const out = {}
+  for (const [key, item] of Object.entries(value)) {
+    if (privateKey(key)) continue
+    out[key] = scrubForUi(item)
+  }
+  return out
+}
 
 // Plan 032 S4: the Jobs tabs, in the contract's order. A tab read names one of these; no tab reads the strip and tabs.
 export const JOB_TABS = Object.freeze(['new', 'worth', 'ready', 'sent', 'back', 'later', 'aside'])
@@ -1828,7 +1884,8 @@ export function makeResource({ port, read, role, model, roles, documents, cv, ba
     }
     if (!planRead(q)) return json(400, { ok: false, error: `"${q}" is not a read; the reads are ${Object.keys(READS).join(', ')}, role, model, bank, rules, documents, accounts` })
     try {
-      return json(200, { ok: true, q, data: await read(q) })
+      const data = await read(q)
+      return json(200, { ok: true, q, data: SCRUBBED_READS.has(q) ? scrubForUi(data) : data })
     } catch (error) {
       return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
     }

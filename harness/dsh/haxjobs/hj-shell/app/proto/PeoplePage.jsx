@@ -11,7 +11,7 @@ export function PeoplePage() {
   const byCo = Object.entries(people.reduce((m, p) => ((m[p.company] ??= []).push(p), m), {}))
   return (
     <div className="hx-list">
-      <div className="hx-list-head"><h1>People</h1><span className="hx-side-count">{people.length}</span></div>
+      <div className="hx-list-head"><h1>Network</h1><span className="hx-side-count">{people.length}</span></div>
       {byCo.map(([co, ps], i) => (
         <motion.button key={co} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }} className="hx-list-main hx-list-row" onClick={() => nav(`/p/${slug(co)}`)}>
           <span className="hx-tile">{co[0]}</span>

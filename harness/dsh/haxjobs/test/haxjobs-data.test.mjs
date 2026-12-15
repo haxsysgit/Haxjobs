@@ -6,17 +6,21 @@ import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { Readable } from 'node:stream'
 import { test } from 'node:test'
-import { READS, ROUTE, PAPERS, JOB_TABS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, makeCvRoute, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, ensureTrackPreset, trackPresetId, trackPersona, trackAgentBrief, registerTrackPresets, runWatchSweep, makeWatchRoute, startWatchScheduler, WATCH_ROUTE, agentOptionsFrom, parseDocument, makeDocument, DOCUMENT_ROUTE, browserStatusFrom, BROWSER_ROUTE, MAIL_CONNECT_TIMEOUT_MS, opTimeoutMs, foryouStateFromLines, pendingQuestionNeeds, joinForyou, readForyou, activeQuestionOf, buildQuestionAnswers, FORYOU_OPS, questionOptions, serviceOf, MORNING_EVENT, HOME_ROUTE, validMorningId, morningIdFor, readMorning, morningFileExists, sessionHasMorning, sessionTurnIsOpen, homeCandidates, homeSessionOf, appendMorning, createMorningKeeper, attachMorningHost, makeHomeNote } from '../hj-data/index.js'
+import { READS, ROUTE, PAPERS, JOB_TABS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, makeCvRoute, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, ensureTrackPreset, trackPresetId, trackPersona, trackAgentBrief, registerTrackPresets, runWatchSweep, makeWatchRoute, startWatchScheduler, WATCH_ROUTE, agentOptionsFrom, parseDocument, makeDocument, DOCUMENT_ROUTE, browserStatusFrom, BROWSER_ROUTE, MAIL_CONNECT_TIMEOUT_MS, opTimeoutMs, foryouStateFromLines, pendingQuestionNeeds, joinForyou, readForyou, activeQuestionOf, buildQuestionAnswers, FORYOU_OPS, questionOptions, serviceOf, MORNING_EVENT, HOME_ROUTE, validMorningId, morningIdFor, readMorning, morningFileExists, sessionHasMorning, sessionTurnIsOpen, homeCandidates, homeSessionOf, appendMorning, createMorningKeeper, attachMorningHost, makeHomeNote, scrubForUi } from '../hj-data/index.js'
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..')
 import { writePerson } from '../../../../hj/test/helpers.mjs'
 
-test('exactly seventeen reads (today 2026-12-01, onboarding Plan 021, profile Plan 029, profiles saves holds C2, modelling C4, needs Plan 016, mail Plan 011.5, foryou Plan 032 S2, morning Plan 032 S3, jobs watch_inbox Plan 032 S4), each an hj command ending in --json', () => {
-  assert.deepEqual(Object.keys(READS).sort(), ['brief', 'foryou', 'holds', 'jobs', 'mail', 'modelling', 'morning', 'needs', 'next', 'onboarding', 'people', 'profile', 'profiles', 'saves', 'status', 'today', 'watch_inbox'])
+test('exactly nineteen reads (today 2026-12-01, onboarding Plan 021, profile Plan 029, profiles saves holds C2, modelling C4, needs Plan 016, mail Plan 011.5, foryou Plan 032 S2, morning Plan 032 S3, jobs watch_inbox Plan 032 S4, agencies events Network), each an hj command ending in --json', () => {
+  assert.deepEqual(Object.keys(READS).sort(), ['agencies', 'brief', 'events', 'foryou', 'holds', 'jobs', 'mail', 'modelling', 'morning', 'needs', 'next', 'onboarding', 'people', 'profile', 'profiles', 'saves', 'status', 'today', 'watch_inbox'])
   assert.deepEqual(planRead('brief'), ['brief', '--json'])
   assert.deepEqual(planRead('next'), ['next', '--json'])
   assert.deepEqual(planRead('status'), ['timeline', 'status', '--json'])
   assert.deepEqual(planRead('people'), ['contact', 'show', '--json'])
+  assert.deepEqual(READS.agencies, ['agency', 'list', '--json'])
+  assert.deepEqual(planRead('agencies'), ['agency', 'list', '--json'])
+  assert.deepEqual(READS.events, ['events', 'list', '--json'])
+  assert.deepEqual(planRead('events'), ['events', 'list', '--json'])
   assert.deepEqual(planRead('onboarding'), ['onboard', 'view', '--json'])
   assert.deepEqual(planRead('profile'), ['model', 'view', '--json'])
   assert.deepEqual(planRead('profiles'), ['profile', 'list', '--json'])
@@ -84,6 +88,117 @@ test('a failing read is a 500 with the reason, not a crash', async () => {
   const res = await resource(new Request(`http://placeholder${ROUTE}?q=next`, { headers: { host: '127.0.0.1:3181' } }))
   assert.equal(res.status, 500)
   assert.match((await res.json()).error, /hj exited 2/)
+})
+
+test('scrubForUi drops private keys and scrubs emails and phone runs while keeping dates, links and names', () => {
+  const out = scrubForUi({
+    name: 'Rebecca Green', role: 'Talent Partner',
+    phone: '020 8852 7494', email: 'rebecca@xelix.example', raw_email: 'raw@xelix.example',
+    profile_url: 'https://www.linkedin.com/in/rebecca',
+    nested: [{ account: 'MyAdecco (someone@example.com)', mobile: '07700 900123', keep: 'Call 020 7946 0958 or someone@example.com on 2026-11-30' }],
+    calls: [{ answered_by: 'Jo 07700 900123', said: 'call back' }],
+    linkedin_url: 'https://www.linkedin.com/in/someone',
+    profileUrl: 'https://www.linkedin.com/in/someone-else',
+    migrated_from: { professional_url: 'https://www.linkedin.com/company/acme/', next_action: 'Hold; same as c02' },
+    link: 'https://www.eventbrite.co.uk/e/example-2026-tickets-1286011839029',
+  })
+  assert.equal(out.name, 'Rebecca Green')
+  assert.equal(out.role, 'Talent Partner')
+  assert.equal('phone' in out, false)
+  assert.equal('email' in out, false)
+  assert.equal('raw_email' in out, false)
+  assert.equal('profile_url' in out, false)
+  assert.equal('account' in out.nested[0], false)
+  assert.equal('mobile' in out.nested[0], false)
+  assert.equal('answered_by' in out.calls[0], false)
+  assert.equal('linkedin_url' in out, false)
+  assert.equal('profileUrl' in out, false)
+  assert.equal('migrated_from' in out, false)
+  assert.doesNotMatch(JSON.stringify(out), /@|020 7946|020 8852|07700/)
+  assert.match(out.nested[0].keep, /2026-11-30/)
+  assert.equal(out.link, 'https://www.eventbrite.co.uk/e/example-2026-tickets-1286011839029')
+})
+
+test('the resource answers q=people, q=agencies and q=events scrubbed, keeping the fields the Network needs', async () => {
+  const people = { contacts: [{
+    id: '2026-11-22-xelix-rebecca-green', name: 'Rebecca Green', role: 'Talent Partner', company: 'Xelix',
+    kind: 'in_house_recruiter', profile_url: 'https://www.linkedin.com/in/rebecca',
+    phone: '020 8852 7494', phones: ['07700 900123'], email: 'rebecca@xelix.example', emails: ['two@xelix.example'],
+    raw_email: 'raw@xelix.example', raw_emails: ['rawtwo@xelix.example'],
+    found: { via: 'people_search', reason: 'Reach her on rebecca@xelix.example or 020 8852 7494; named in the posting', on: '2026-11-22' },
+    connected: false, apps: [], stage: 'requested', messages_without_reply: 1,
+    history: [{ stage: 'found', at: '2026-11-22T18:45:55Z' }, { stage: 'requested', at: '2026-11-23T10:00:00Z' }],
+    next: { action: 'wait for the acceptance', due: '2026-12-08' },
+  }] }
+  const agencies = [{
+    id: 'adecco-barking', agency: 'Adecco', branch: 'Barking', desks: ['cleaning', 'facilities'],
+    phone: '020 8594 9225', email: 'barking@adecco.example', checked_at: '2026-11-30', checked_url: 'https://www.adecco.example/barking',
+    registration: { status: 'started', account: 'MyAdecco (someone@example.com)', step: 'Step 3 of 6', documents_asked: ['passport'] },
+    calls: [{ date: '2026-11-30', answered_by: 'Jo 07700 900123', said: 'Call 020 7946 0958 tomorrow', next_step: 'ring back' }],
+    put_forward: ['2026-11-28-blue-arrow-dbs-kitchen-porter'],
+  }]
+  const events = { file: 'campaign/events/upcoming.md', exists: true, events: [{
+    id: '2026-12-09-ai-good-company', date: '2026-12-09', date_text: 'Wed 9 Dec 2026', time: '10:00 to 12:00',
+    name: 'AI + Good Company', venue: 'Founders and Coders offices, London',
+    link: 'https://luma.com/anrn9b4a', listing: 'https://allai.events/event/ai--good-company-2',
+    speakers: ['Jane Doe'], sponsors: ['Acme'], hiring: 'No hiring stated', hires: false,
+    why: 'Write to jane@example.com or ring 07700 900123', details: 'Run by Codefully, found on 2026-11-27',
+    cost: 'Free', found_via: 'the watch tower', found_on: '2026-11-27', slug: 'ai-good-company', folder: null, files: [],
+  }] }
+  const reads = { people, agencies, events }
+  const resource = makeResource({ port: 3181, read: async (q) => reads[q] })
+  const get = (q) => resource(new Request(`http://placeholder${ROUTE}?q=${encodeURIComponent(q)}`, { headers: { host: '127.0.0.1:3181' } }))
+
+  const peopleRes = await get('people')
+  assert.equal(peopleRes.status, 200)
+  const pRaw = await peopleRes.text()
+  assert.doesNotMatch(pRaw, /@|020 8852|07700/)
+  const pOut = JSON.parse(pRaw).data.contacts[0]
+  assert.equal(pOut.name, 'Rebecca Green')
+  assert.equal(pOut.role, 'Talent Partner')
+  assert.equal(pOut.company, 'Xelix')
+  assert.equal(pOut.stage, 'requested')
+  assert.equal(pOut.messages_without_reply, 1)
+  assert.equal(pOut.next.due, '2026-12-08')
+  assert.equal(pOut.history.length, 2)
+  assert.match(pOut.found.reason, /named in the posting/)
+  for (const key of ['phone', 'phones', 'email', 'emails', 'raw_email', 'raw_emails', 'profile_url']) assert.equal(key in pOut, false, key)
+
+  const agencyRes = await get('agencies')
+  assert.equal(agencyRes.status, 200)
+  const aRaw = await agencyRes.text()
+  assert.doesNotMatch(aRaw, /@|020 8594|020 7946|07700/)
+  const aOut = JSON.parse(aRaw).data[0]
+  assert.equal(aOut.agency, 'Adecco')
+  assert.equal(aOut.branch, 'Barking')
+  assert.deepEqual(aOut.desks, ['cleaning', 'facilities'])
+  assert.equal(aOut.registration.status, 'started')
+  assert.equal(aOut.registration.step, 'Step 3 of 6')
+  assert.equal('account' in aOut.registration, false)
+  assert.equal(aOut.calls.length, 1)
+  assert.equal(aOut.calls[0].date, '2026-11-30')
+  assert.deepEqual(aOut.put_forward, ['2026-11-28-blue-arrow-dbs-kitchen-porter'])
+  for (const key of ['phone', 'email']) assert.equal(key in aOut, false, key)
+
+  const eventsRes = await get('events')
+  assert.equal(eventsRes.status, 200)
+  const eRaw = await eventsRes.text()
+  assert.doesNotMatch(eRaw, /@|07700/)
+  const eOut = JSON.parse(eRaw).data.events[0]
+  assert.equal(eOut.name, 'AI + Good Company')
+  assert.equal(eOut.date, '2026-12-09')
+  assert.equal(eOut.link, 'https://luma.com/anrn9b4a')
+  assert.equal(eOut.listing, 'https://allai.events/event/ai--good-company-2')
+  assert.deepEqual(eOut.speakers, ['Jane Doe'])
+  assert.deepEqual(eOut.sponsors, ['Acme'])
+  assert.equal(eOut.hiring, 'No hiring stated')
+  assert.equal(eOut.hires, false)
+  assert.match(eOut.why, /Write to/)
+  assert.match(eOut.details, /2026-11-27/)
+  assert.equal(eOut.cost, 'Free')
+  assert.equal(eOut.found_on, '2026-11-27')
+
+  assert.equal((await get('timeline add')).status, 400)
 })
 
 test('live: hj next --json from the real campaign parses and leaves the timeline as it was', async () => {

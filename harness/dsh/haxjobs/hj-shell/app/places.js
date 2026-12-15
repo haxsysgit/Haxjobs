@@ -1,4 +1,4 @@
-// Plan 033: the HaxJobs v3 places. The rail is Hax, Track team, Jobs and People; You is opened from the profile at
+// Plan 033: the HaxJobs v3 places. The rail is Hax, Track team, Jobs and Network; You is opened from the profile at
 // the bottom of the rail (like an account/settings row), and For you is a sheet over the window. Hax is DSH's own
 // conversation panel (selected as null); its `hj-hax` key keeps the unused onboarding/old-page fallback reachable by
 // key only. A job, Under the desk and the You tabs are panels reached from inside those places, so they have panels
@@ -11,7 +11,7 @@ export const PLACES = Object.freeze([
   { id: 'search', label: 'Hax', icon: 'today', home: '/', rail: true, key: 'hj-hax' },
   { id: 'team', label: 'Track team', icon: 'team', home: '/team', rail: true },
   { id: 'jobs', label: 'Jobs', icon: 'jobs', home: '/roles', rail: true },
-  { id: 'people', label: 'People', icon: 'people', home: '/people', rail: true },
+  { id: 'people', label: 'Network', icon: 'people', home: '/people', rail: true },
   { id: 'you', label: 'You', icon: 'you', home: '/you', rail: false },
   { id: 'job', label: 'A job', icon: 'jobs', home: '/t', rail: false },
   { id: 'desk', label: 'Under the desk', icon: 'work', home: '/work', rail: false },
@@ -20,7 +20,7 @@ export const PLACES = Object.freeze([
 export const placeById = (id) => PLACES.find((p) => p.id === id) ?? null
 export const placeByKey = (key) => PLACES.find((p) => p.key === key) ?? null
 
-/** The rail, in order: Hax, Track team, Jobs, People. You opens from the profile row below it. */
+/** The rail, in order: Hax, Track team, Jobs, Network. You opens from the profile row below it. */
 export const COLUMN = Object.freeze(PLACES.filter((p) => p.rail))
 
 /** The phone's bottom bar keeps a direct way into You, since the rail's profile row is hidden there. */

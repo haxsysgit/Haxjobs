@@ -14,6 +14,7 @@ import { TeamPage } from './v3/Team.jsx'
 import { DeskPage } from './v3/Desk.jsx'
 import { JobsPage as V3JobsPage } from './v3/Jobs.jsx'
 import { JobPage as V3JobPage } from './v3/Job.jsx'
+import { NetworkPage } from './v3/Network.jsx'
 import { bindScheme, bindNav } from './v3/store.js'
 import { COLUMN, MOBILE_PLACES, PLACES, placeById, ownerOf, forYouCount, runningCount, columnSectionOf, placeSubnav } from './places.js'
 import { atWorkGroups, atWorkRows, shownWorkRows, workStatus, workLabel, workTaskOf, createLeadTalk, AT_WORK_LIMIT, AT_WORK_GROUPS } from './atwork.js'
@@ -229,18 +230,16 @@ export function apply(ctx, config = {}) {
 
   for (const place of PLACES) {
     if (place.id === SEARCH.id) continue
-    // Plan 033: You, Track team and Under the desk are the v3 pages; Jobs, A job and People keep their panels until
-    // their slices replace them.
-    // Plan 033 S4: Jobs and A job are v3 too; only People keeps its 032 panel until a later slice.
-    const Panel = place.id === 'you' ? YouPage : place.id === 'team' ? TeamPage : place.id === 'desk' ? DeskPage : place.id === 'jobs' ? V3JobsPage : place.id === 'job' ? V3JobPage : (props) => <PlacePanel {...props} place={place} />
-    if (place.id === 'people') Panel.displayName = `Place(${place.id})`
+    // Plan 033: You, Track team, Under the desk, Jobs, A job and Network are the v3 pages; the legacy PlacePanel stays
+    // only as a fallback for a place with no v3 page yet.
+    const Panel = place.id === 'you' ? YouPage : place.id === 'team' ? TeamPage : place.id === 'desk' ? DeskPage : place.id === 'jobs' ? V3JobsPage : place.id === 'job' ? V3JobPage : place.id === 'people' ? NetworkPage : (props) => <PlacePanel {...props} place={place} />
     ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
       name: 'main', key: place.key, locale: NS,
       inject: () => ({ select, setScheme, workspace, openSession, startSession, runStop, runResume, readRunEvents }),
     }, Panel)))
   }
 
-  // Plan 033: the rail fills the sidebar's rows: Hax, Track team, Jobs, People. You opens from the profile row at the
+  // Plan 033: the rail fills the sidebar's rows: Hax, Track team, Jobs, Network. You opens from the profile row at the
   // bottom (V3Foot); Track team is the roster and Under the desk is the work behind it. The Hax row's key `hj-hax` is
   // answered by `select` as DSH's conversation panel plus the home session.
   ctx.effect(() => ctx.slots.inject('sidebar.workspaces', () => ctx.slots.register({

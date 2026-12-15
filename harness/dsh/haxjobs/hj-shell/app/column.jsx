@@ -15,7 +15,7 @@ const leadTalk = createLeadTalk()
 let notedLead = null
 
 // Plan 032 H1: what HaxJobs puts in DSH's own left column (`ui-sidebar`). The column is Hax, the At work section,
-// then Jobs, People and You. DSH draws the brand, New Session, the collapse and the foot; this occupant fills the
+// then Jobs, Network and You. DSH draws the brand, New Session, the collapse and the foot; this occupant fills the
 // `sidebar.workspaces` seat, keeping its column's row metrics and using only `--dsw-alias-*` tokens.
 
 /** The brand: Hax's mark (artwork, in its own colours) and the name. */

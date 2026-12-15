@@ -1,4 +1,4 @@
-// Plan 033: the rail inside DSH's left column. Hax, Track team, Jobs, People; You opens from the profile row at the
+// Plan 033: the rail inside DSH's left column. Hax, Track team, Jobs, Network; You opens from the profile row at the
 // bottom (the account/settings pattern the owner asked for, like Claude Code's bottom row); the For you sheet lives in
 // the conversation header on Hax and in each place's top bar. DSH keeps the sidebar wrapper, its New session button and
 // its collapse; this fills the rows, brand and foot. Hax's key (`hj-hax`) selects DSH's conversation panel and opens

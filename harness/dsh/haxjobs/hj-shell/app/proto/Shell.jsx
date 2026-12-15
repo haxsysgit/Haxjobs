@@ -16,9 +16,11 @@ export function DayPage() {
 
 export function PersonPage() {
   const { id } = useParams()
+  const nav = useNavigate()
   const t = personThread(id)
-  if (!t) return <div className="hx-col"><p className="hx-say">No one here yet.</p></div>
-  return <Thread thread={t} />
+  const back = <div className="hx-list-head"><button className="link" type="button" onClick={() => nav('/people')}>Back to Network</button></div>
+  if (!t) return <div className="hx-col">{back}<p className="hx-say">No one here yet.</p></div>
+  return <div className="hx-person-page">{back}<Thread thread={t} /></div>
 }
 
 export function TodayPage() {

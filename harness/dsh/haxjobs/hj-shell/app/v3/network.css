@@ -1,0 +1,67 @@
+/* Network (design E): the page frame and the companies, agencies and events views. Reuses the Jobs and A job
+   vocabulary (jobs-bar, tabs, jrow, jmark, job-progress, fold); only what is new is here. v3 tokens, light and dark. */
+.hj3 .network-page, .hj3 .page.network-page { width: 100%; max-width: none; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.hj3 .network-page > * { min-width: 0; }
+.hj3 .network-page .network-loading { font-size: 12.5px; color: var(--ink-3); padding: 8px 0; }
+.hj3 .network-page .network-read-error { margin: 0; padding: 8px 12px; border: 1px solid var(--red); border-radius: 10px; background: var(--red-wash); color: var(--ink-2); font-size: 12.5px; line-height: 1.4; }
+.hj3 .ne { display: flex; flex-direction: column; gap: 16px; }
+
+.hj3 .ne-split { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 32px; align-items: start; }
+
+/* The list: one row per company */
+.hj3 .ne-list { position: sticky; top: 0; max-height: calc(100vh - 150px); overflow-y: auto; padding-right: 6px; }
+.hj3 .ne-list section + section { margin-top: 14px; }
+.hj3 .ne-group { display: flex; align-items: baseline; gap: 6px; padding: 6px 8px; font-size: 11.5px; font-weight: 600; color: var(--ink-3); }
+.hj3 .ne-group b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.hj3 .ne-row { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 11px; align-items: start; width: 100%; padding: 10px 8px; border: 0; border-radius: 10px; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.hj3 .ne-row:hover { background: var(--wash); }
+.hj3 .ne-row.on { background: var(--blue-wash); }
+.hj3 .ne-row.on .jmark { border-color: var(--action); }
+.hj3 .ne-row:focus-visible, .hj3 .ne-prow:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }
+.hj3 .ne-rtop { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
+.hj3 .ne-rname { font-family: var(--font-display); font-size: 14.5px; font-weight: 600; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hj3 .ne-rword { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--ink-2); }
+.hj3 .ne-rpeople { font-size: 12px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 3px; }
+
+/* The company */
+.hj3 .ne-detail { min-width: 0; max-width: 720px; padding-top: 6px; }
+.hj3 .ne-kicker { font-size: 13px; color: var(--ink-2); }
+.hj3 .ne-kicker .link { font-size: 13px; }
+.hj3 .ne-title { font-family: var(--font-display); font-size: 32px; font-weight: 700; letter-spacing: -.03em; line-height: 1.08; margin: 6px 0 14px; }
+.hj3 .ne-status { font-size: 16px; font-weight: 600; line-height: 1.4; color: var(--ink); max-width: 60ch; }
+.hj3 .ne-sub { margin-top: 4px; font-size: 13.5px; color: var(--ink-2); max-width: 65ch; }
+.hj3 .ne-late { color: var(--red); }
+.hj3 .ne-progress { margin-top: 16px; }
+.hj3 .ne-sec { margin-top: 30px; }
+.hj3 .ne-sec .sec-head { margin-bottom: 4px; }
+.hj3 .ne-sec .h2 { font-size: 17px; }
+.hj3 .ne-people { border-top: 1px solid var(--rule); }
+.hj3 .ne-person { border-bottom: 1px solid var(--rule); }
+.hj3 .ne-prow { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto 16px; gap: 12px; align-items: center; width: 100%; padding: 11px 2px; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.hj3 .ne-prow:hover { background: var(--wash); }
+.hj3 .ne-pinit { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--paper-2); color: var(--ink-2); font-size: 11px; font-weight: 700; }
+.hj3 .ne-pname { font-size: 14px; font-weight: 600; }
+.hj3 .ne-chev { color: var(--ink-3); display: grid; place-items: center; transition: transform .16s ease; }
+.hj3 .ne-chev.open { transform: rotate(180deg); }
+.hj3 .ne-pdetail { padding: 0 2px 14px 46px; }
+.hj3 .ne-pdetail p { font-size: 13px; line-height: 1.55; color: var(--ink); max-width: 62ch; }
+.hj3 .ne-pdetail p + p { margin-top: 6px; }
+.hj3 .ne-quiet { color: var(--ink-3) !important; font-size: 12.5px !important; }
+.hj3 .ne-detail .fold:first-of-type { margin-top: 18px; }
+
+/* Agencies and events: single column, Jobs rows */
+.hj3 .ne-narrow { max-width: 860px; }
+.hj3 .ne-static { cursor: default; grid-template-columns: 36px minmax(0, 1fr) 190px; }
+.hj3 .ne-static:hover { background: none; }
+.hj3 .ne-erow { width: 100%; border: 0; border-bottom: 1px solid var(--rule); background: none; color: var(--ink); text-align: left; font: inherit; }
+.hj3 .ne-event:last-child .ne-erow { border-bottom: 0; }
+.hj3 .ne-date { font-family: var(--font-display); font-size: 10px; line-height: 1.1; text-align: center; padding: 2px; }
+.hj3 .ne-edetail { padding: 2px 8px 16px 56px; border-bottom: 1px solid var(--rule); }
+.hj3 .ne-edetail p { font-size: 13px; line-height: 1.55; max-width: 68ch; margin-bottom: 6px; }
+.hj3 .ne-more { margin-top: 12px; }
+.hj3 .ne-past { margin-top: 8px; opacity: .72; }
+
+@media (max-width: 1180px) {
+  .hj3 .ne-split { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); gap: 22px; }
+  .hj3 .ne-title { font-size: 28px; }
+}
