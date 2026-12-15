@@ -3,7 +3,7 @@
 // chat (a question through the user-questions route, a reply to the chat, an operation as the owner).
 import React, { useEffect, useMemo, useState } from 'react'
 import { Icon } from './icons.jsx'
-import { useV3, runV3Op, reloadV3, goPlace, openJob, setJobTab } from './store.js'
+import { useV3, runV3Op, reloadV3, goPlace, openJob, setJobTab, setYouTab } from './store.js'
 import { shapeForyou, parseQuestionId, isPrefixReply, goPath, loadFolds, saveFolds, updateDestination } from '../foryou.js'
 import { answerQuestion, sendReply, loadRole } from '../live.js'
 import { homeSession } from '../store.js'
@@ -114,6 +114,7 @@ export function ForYouSheet({ onClose }) {
       const tab = dest.tab === 'new' || dest.tab === 'worth' ? 'decide' : dest.tab
       if (['decide', 'ready', 'sent', 'back', 'later', 'aside'].includes(tab)) setJobTab(tab)
     }
+    if (dest.key === 'hj-you') setYouTab('model')
     goPlace(dest.key)
   }
   const readUpdate = async (update) => {

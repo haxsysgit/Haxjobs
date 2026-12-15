@@ -35,6 +35,13 @@ export function columnSectionOf(panelKey) {
   return place.id
 }
 
+/** Which mobile tab owns a place id: A job belongs to Jobs and Under the desk to Track team. */
+export function sectionOfPlace(placeId) {
+  if (placeId === 'job') return 'jobs'
+  if (placeId === 'desk') return 'team'
+  return placeId
+}
+
 export function placeSubnav() { return [] }
 
 export function ownerOf(path = '/') {

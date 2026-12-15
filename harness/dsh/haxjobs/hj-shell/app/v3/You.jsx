@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { V3Frame } from './Frame.jsx'
 import { Icon } from './icons.jsx'
-import { useV3, loadV3, setV3Theme, setRawTrail, reloadV3 } from './store.js'
+import { useV3, loadV3, setV3Theme, setRawTrail, reloadV3, setYouTab } from './store.js'
 import { read, op } from '../live.js'
 import { showUndo } from './undo.js'
 import { tracksFrom } from './tracks.js'
@@ -45,7 +45,8 @@ function shortDay(iso) {
 export function YouPage() {
   const state = useV3()
   const data = state.data
-  const [tab, setTab] = useState('model')
+  const tab = state.youTab || 'model'
+  const setTab = setYouTab
   const [ruleQ, setRuleQ] = useState('')
   const [bankQ, setBankQ] = useState('')
   const [bankAuto, setBankAuto] = useState('all')

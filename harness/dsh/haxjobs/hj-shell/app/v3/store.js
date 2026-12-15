@@ -22,6 +22,7 @@ export const v3 = {
   stoppedRuns: [],
   jobAppId: null,
   jobTab: 'decide',
+  youTab: 'model',
   jobTasks: {},
   person: { id: 'person', fullName: 'You', first: 'You' },
   setSchemeBridge: null,
@@ -86,6 +87,10 @@ export function openJob(appId) {
 }
 export function setJobTab(tab) {
   if (typeof tab === 'string' && tab) { v3.jobTab = tab; emit() }
+}
+/** Open You on a named tab: the profile row starts on the model and Under the desk's Settings link goes to Settings. */
+export function setYouTab(tab) {
+  if (['model', 'rules', 'bank', 'docs', 'permissions', 'settings'].includes(tab)) { v3.youTab = tab; emit() }
 }
 /** A task this app just started for a job, so its row can show a spinner and Undo can stop it. */
 export function markJobTask(appId, task) {

@@ -5,7 +5,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { V3Frame } from './Frame.jsx'
 import { Icon, Mark } from './icons.jsx'
-import { useV3, goPlace, setDeskTarget, setRawTrail, markRunStopped, openJob } from './store.js'
+import { useV3, goPlace, setDeskTarget, setRawTrail, markRunStopped, openJob, setYouTab } from './store.js'
 import { homeSession } from '../store.js'
 import { showUndo } from './undo.js'
 import { sessionRows, leadSessionId, teamRoster, runsByDay, eventsOf, detailOf, iconForTrack, waysFrom, wayWorkRows } from './team.js'
@@ -201,7 +201,7 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
           {state.rawTrail ? (
             <p className="ins-subnote"><Icon name="eye" size={13} /> Raw event trail is on. <button type="button" className="link" onClick={() => setRawTrail(false)}>Turn it off</button> in Settings.</p>
           ) : (
-            <p className="ins-subnote"><Icon name="eye" size={13} /> Raw event trail is off. Turn it on in <button type="button" className="link" onClick={() => goPlace('hj-you')}>You → Settings</button> or open the Raw trail tab.</p>
+            <p className="ins-subnote"><Icon name="eye" size={13} /> Raw event trail is off. Turn it on in <button type="button" className="link" onClick={() => { setYouTab('settings'); goPlace('hj-you') }}>You → Settings</button> or open the Raw trail tab.</p>
           )}
         </div>
       </details>

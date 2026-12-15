@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import CSS_V3 from './v3.css'
 import { Icon, Mark } from './icons.jsx'
 import { useV3, setV3Theme, goPlace } from './store.js'
-import { forYouCount, MOBILE_PLACES } from '../places.js'
+import { forYouCount, MOBILE_PLACES, sectionOfPlace } from '../places.js'
 import { ForYouSheet } from './ForYou.jsx'
 import { WatchSheet } from './WatchSheet.jsx'
 import { UndoHost } from './undo.js'
@@ -37,6 +37,7 @@ export function V3Frame({ title, sub, back = null, onBack = null, actions = null
   const [sheet, setSheet] = useState(false)
   const [watch, setWatch] = useState(false)
   const { items, urgent, unread } = forYouCount(state.data.foryou)
+  const section = sectionOfPlace(place)
   useEffect(() => {
     const open = () => setSheet(true)
     globalThis.addEventListener?.('haxjobs:open-foryou', open)
@@ -78,7 +79,7 @@ export function V3Frame({ title, sub, back = null, onBack = null, actions = null
       </div>
       <nav className="v3-mobile-nav" aria-label="Places">
         {MOBILE_PLACES.map((p) => (
-          <button key={p.id} type="button" className={place === p.id ? 'on' : ''} onClick={() => goPlace(p.key)} aria-current={place === p.id ? 'page' : undefined} aria-label={p.label}>
+          <button key={p.id} type="button" className={section === p.id ? 'on' : ''} onClick={() => goPlace(p.key)} aria-current={section === p.id ? 'page' : undefined} aria-label={p.label}>
             {p.id === 'search' ? <Mark size={18} /> : <Icon name={p.icon} size={18} />}<span>{p.id === 'team' ? 'Team' : p.label}</span>
           </button>
         ))}

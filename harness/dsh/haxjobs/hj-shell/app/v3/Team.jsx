@@ -7,7 +7,7 @@ import { op } from '../live.js'
 import { reloadV3 } from './store.js'
 import { showUndo } from './undo.js'
 import { Icon, Mark } from './icons.jsx'
-import { useV3, goPlace, setDeskTarget } from './store.js'
+import { useV3, goPlace, setDeskTarget, setYouTab } from './store.js'
 import { homeSession } from '../store.js'
 import { sessionRows, leadSessionId, teamRoster, waysFrom } from './team.js'
 import { tracksFrom } from './tracks.js'
@@ -42,7 +42,7 @@ export function TeamPage({ useSessions, useWorkspaces, useSessionStatus, workspa
     goPlace('hj-desk')
   }
   const openDesk = () => { setDeskTarget(null); goPlace('hj-desk') }
-  const openModel = () => { goPlace('hj-you') }
+  const openModel = () => { setYouTab('model'); goPlace('hj-you') }
   const trackAction = async (p, kind) => {
     try {
       if (kind === 'agree') {

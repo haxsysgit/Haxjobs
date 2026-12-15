@@ -15,7 +15,7 @@ import { DeskPage } from './v3/Desk.jsx'
 import { JobsPage as V3JobsPage } from './v3/Jobs.jsx'
 import { JobPage as V3JobPage } from './v3/Job.jsx'
 import { NetworkPage } from './v3/Network.jsx'
-import { bindScheme, bindNav } from './v3/store.js'
+import { bindScheme, bindNav, setYouTab } from './v3/store.js'
 import { COLUMN, MOBILE_PLACES, PLACES, placeById, ownerOf, forYouCount, runningCount, columnSectionOf, placeSubnav } from './places.js'
 import { atWorkGroups, atWorkRows, shownWorkRows, workStatus, workLabel, workTaskOf, createLeadTalk, AT_WORK_LIMIT, AT_WORK_GROUPS } from './atwork.js'
 import { go } from './store.js'
@@ -298,7 +298,7 @@ export function apply(ctx, config = {}) {
   ctx.effect(() => ctx.slots.inject('sidebar.brand.name', () => ctx.slots.register({ name: 'sidebar.brand.name', priority: OURS }, V3BrandName)))
   ctx.effect(() => ctx.slots.inject('sidebar.settings', () => ctx.slots.register({
     name: 'sidebar.settings', priority: OURS,
-    inject: () => ({ setScheme, openYou: () => select('hj-you') }),
+    inject: () => ({ setScheme, openYou: () => { setYouTab('model'); select('hj-you') } }),
   }, V3Foot)))
   homeKeeper?.touch?.()
 }
