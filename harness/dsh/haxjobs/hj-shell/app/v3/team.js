@@ -90,6 +90,7 @@ export function sessionRow({ summary, task, status, stoppedIds = new Set(), trac
   const startedAt = Number.isFinite(task?.startedAt) ? task.startedAt : updatedAt
   const steps = Array.isArray(task?.steps) ? task.steps : []
   const actions = steps.flatMap((s) => (Array.isArray(s?.actions) ? s.actions : []))
+  const beforeActions = steps.length ? [] : (Array.isArray(task?.before?.actions) ? task.before.actions : [])
   const doing = doingNow(task, state, worker)
   return {
     id, worker, preset, state, stateText: RUN_WORD[state] ?? 'Done', doing,
@@ -102,7 +103,7 @@ export function sessionRow({ summary, task, status, stoppedIds = new Set(), trac
     current: (summary?.retainedBy?.mainView ?? 0) > 0,
     trackName, agentName: agentName ?? (worker.kind === 'hax' ? 'Hax' : (trackName ? `${trackName} agent` : `${titleCase(worker.trackId ?? 'track')} agent`)),
     stepCount: steps.length,
-    actionCount: actions.length,
+    actionCount: actions.length + beforeActions.length,
     tokens: Number.isFinite(summary?.tokenUsage?.totalTokens) ? summary.tokenUsage.totalTokens
       : Number.isFinite(summary?.tokens) ? summary.tokens : null,
     summaryRaw: summary,
@@ -396,7 +397,16 @@ export function stepsOf(task, events = []) {
       more: Number.isInteger(s?.more) ? s.more : 0,
     }))
   }
-  const actions = actionsFromEvents(events)
+  const before = (Array.isArray(task?.before?.actions) ? task.before.actions : []).map((a) => {
+    let say = ''
+    try {
+      const words = toolSay(`mcp__hj__${String(a?.verb ?? '')}`, { app_id: a?.target, contact_id: a?.target, name: a?.target })
+      say = clean(words?.say)
+    } catch { say = '' }
+    if (!say) say = `${VERB_SAY[a?.verb] ?? titleCase(a?.verb ?? 'Worked')}${a?.target ? `: ${a.target}` : ''}`
+    return { say: clip(say, 140), failed: a?.failed === true }
+  })
+  const actions = before.length ? before : actionsFromEvents(events)
   return actions.length ? [{ text: 'What it did', status: 'done', actions, more: 0 }] : []
 }
 
@@ -422,7 +432,7 @@ export function detailOf({ row, events = [], trackName = null, rawTrail = false,
   const trackLabel = trackName ?? (worker.kind === 'track' ? titleCase(worker.trackId) : null)
   const whatFor = worker.kind === 'track'
     ? `The ${agentName} for the ${trackLabel} track: it reads your applicant model and watches this track's branches. Hax assigns work; anything that leaves asks you first.`
-    : (isLead && !row.task
+    : (isLead
       ? 'Your conversation with Hax: the morning, the one ask, and whatever you bring.'
       : (prompt ? clip(prompt, 520) : (job ? `The work on ${job}.` : (row.title ? `The work in this session: ${row.title}.` : 'The work in this session.'))))
   const whatMay = worker.kind === 'track'

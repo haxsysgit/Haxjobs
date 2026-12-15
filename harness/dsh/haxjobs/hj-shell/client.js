@@ -22763,6 +22763,7 @@ function sessionRow({ summary, task, status, stoppedIds = /* @__PURE__ */ new Se
   const startedAt = Number.isFinite(task?.startedAt) ? task.startedAt : updatedAt;
   const steps = Array.isArray(task?.steps) ? task.steps : [];
   const actions = steps.flatMap((s) => Array.isArray(s?.actions) ? s.actions : []);
+  const beforeActions = steps.length ? [] : Array.isArray(task?.before?.actions) ? task.before.actions : [];
   const doing = doingNow(task, state3, worker);
   return {
     id,
@@ -22782,7 +22783,7 @@ function sessionRow({ summary, task, status, stoppedIds = /* @__PURE__ */ new Se
     trackName,
     agentName: agentName ?? (worker.kind === "hax" ? "Hax" : trackName ? `${trackName} agent` : `${titleCase(worker.trackId ?? "track")} agent`),
     stepCount: steps.length,
-    actionCount: actions.length,
+    actionCount: actions.length + beforeActions.length,
     tokens: Number.isFinite(summary?.tokenUsage?.totalTokens) ? summary.tokenUsage.totalTokens : Number.isFinite(summary?.tokens) ? summary.tokens : null,
     summaryRaw: summary,
     task
@@ -23072,7 +23073,18 @@ function stepsOf(task, events = []) {
       more: Number.isInteger(s?.more) ? s.more : 0
     }));
   }
-  const actions = actionsFromEvents(events);
+  const before = (Array.isArray(task?.before?.actions) ? task.before.actions : []).map((a) => {
+    let say = "";
+    try {
+      const words2 = toolSay(`mcp__hj__${String(a?.verb ?? "")}`, { app_id: a?.target, contact_id: a?.target, name: a?.target });
+      say = clean5(words2?.say);
+    } catch {
+      say = "";
+    }
+    if (!say) say = `${VERB_SAY[a?.verb] ?? titleCase(a?.verb ?? "Worked")}${a?.target ? `: ${a.target}` : ""}`;
+    return { say: clip3(say, 140), failed: a?.failed === true };
+  });
+  const actions = before.length ? before : actionsFromEvents(events);
   return actions.length ? [{ text: "What it did", status: "done", actions, more: 0 }] : [];
 }
 function detailOf({ row, events = [], trackName = null, rawTrail = false, isLead = false } = {}) {
@@ -23088,7 +23100,7 @@ function detailOf({ row, events = [], trackName = null, rawTrail = false, isLead
   const job = row.item && APP_ID.test(row.item) ? row.item : null;
   const prompt = clean5(row.task?.prompt);
   const trackLabel = trackName ?? (worker.kind === "track" ? titleCase(worker.trackId) : null);
-  const whatFor = worker.kind === "track" ? `The ${agentName} for the ${trackLabel} track: it reads your applicant model and watches this track's branches. Hax assigns work; anything that leaves asks you first.` : isLead && !row.task ? "Your conversation with Hax: the morning, the one ask, and whatever you bring." : prompt ? clip3(prompt, 520) : job ? `The work on ${job}.` : row.title ? `The work in this session: ${row.title}.` : "The work in this session.";
+  const whatFor = worker.kind === "track" ? `The ${agentName} for the ${trackLabel} track: it reads your applicant model and watches this track's branches. Hax assigns work; anything that leaves asks you first.` : isLead ? "Your conversation with Hax: the morning, the one ask, and whatever you bring." : prompt ? clip3(prompt, 520) : job ? `The work on ${job}.` : row.title ? `The work in this session: ${row.title}.` : "The work in this session.";
   const whatMay = worker.kind === "track" ? "Read your folder and the sites for this track; run the checked tools your rules allow; stop and ask through Hax when a step needs your yes. Nothing is sent or submitted unless you named it." : "Read your folder and the sites you have allowed; run the checked tools your rules allow; stop and ask when a step needs your yes. Nothing is sent or submitted unless you named it.";
   const RAW_EVENTS = 220;
   const RAW_CHARS = 12e4;

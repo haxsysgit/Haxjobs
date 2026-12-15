@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { jobPeopleSummary } from '../hj-shell/app/v3/people.js'
 import { currentPerson } from '../hj-shell/app/v3/networkView.js'
-import { messagesBetween } from '../hj-shell/app/v3/team.js'
+import { detailOf, messagesBetween, sessionRow, stepsOf } from '../hj-shell/app/v3/team.js'
 import { bankReaders } from '../hj-shell/app/v3/bank.js'
 
 const APP = join(import.meta.dirname, '..', 'hj-shell', 'app')
@@ -86,4 +86,23 @@ test('033 interface: a dotted model field counts the answer-bank questions that 
   const you = src('v3/You.jsx')
   assert.match(you, /import \{ bankReaders \} from '\.\/bank\.js'/)
   assert.doesNotMatch(you, /function bankReaders\(/)
+})
+
+test('033 interface: Under the desk counts the actions before a task and lead detail always says what Hax is for', () => {
+  const task = {
+    title: 'People: Acme, Analyst', prompt: 'the prompt', running: false, ended: { reason: 'completed' }, turn: 1,
+    steps: [], before: { actions: [
+      { id: 'a1', verb: 'way_show', target: 'role-1' },
+      { id: 'a2', verb: 'contact_show', target: 'person-1' },
+    ], more: 0 },
+  }
+  const row = sessionRow({ summary: { id: 'run-1', title: 'People: Acme, Analyst', updatedAt: 1 }, task })
+  assert.equal(row.stepCount, 0)
+  assert.equal(row.actionCount, 2, 'actions before the first step are counted')
+  const steps = stepsOf(task, [])
+  assert.deepEqual(steps[0].actions.map((a) => a.say), ['Read the way into the job', 'Read your people book'])
+  const lead = detailOf({ row: { ...row, task, worker: { kind: 'hax', trackId: null, preset: 'hax' } }, isLead: true, events: [] })
+  assert.equal(lead.whatFor, 'Your conversation with Hax: the morning, the one ask, and whatever you bring.')
+  const run = detailOf({ row: { ...row, task, worker: { kind: 'hax', trackId: null, preset: 'hax' } }, isLead: false, events: [] })
+  assert.equal(run.whatFor, 'the prompt')
 })
