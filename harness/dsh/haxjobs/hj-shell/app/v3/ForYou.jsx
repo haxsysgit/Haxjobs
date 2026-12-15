@@ -160,7 +160,7 @@ export function ForYouSheet({ onClose }) {
             {need.say && need.say !== (need.title || need.work) ? <p className="need-say">{need.say}</p> : null}
             {need.more ? <p className="need-say">{need.more}</p> : null}
             {need.meanwhile ? <p className="need-say">{need.meanwhile}</p> : null}
-            {answers.length ? (
+            {answers.length || go ? (
               <div className="need-acts">
                 {answers.map((a, i) => (
                   <button key={`${need.id}-a-${i}`} type="button" disabled={busy} className={`btn small ${a?.primary ? 'primary' : 'ghost'}`} onClick={() => answer(need, a)}>{a?.label ?? a?.reply ?? 'Send'}</button>

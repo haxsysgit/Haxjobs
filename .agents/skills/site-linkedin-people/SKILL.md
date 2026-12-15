@@ -9,7 +9,9 @@ Start with the owner's own connections who recruit, hire or lead; then a company
 Read-only: no messages, connections or follows. For a sent job's way in (Plan 034), find two or three people:
 hiring manager first, then the in-house recruiter, then someone on the team. Record each person worth reaching
 with `hj contact add` (why this person, how found, `--app <app_id>`), then record what they have posted or built
-with `hj contact research <contact_id> --what "..." --url <where read>` so the opener can be about their work.
+with `hj contact research <contact_id> --what "..." --url <where read>` so the opener can be about their work. Record
+their public work email where a public source gives one, their socials and how best to reach them with
+`hj contact reach <contact_id>`; mark a pattern-derived address as a guess, never as found.
 
 ## When the run stops
 

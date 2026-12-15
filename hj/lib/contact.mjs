@@ -25,7 +25,7 @@ export const DEFAULT_CAPS = { invitations: { day: 10, week: 50 }, messages: { da
 const NEXT = {
   found: ['requested', 'connected', 'messaged', 'closed'],
   requested: ['connected', 'closed'],
-  connected: ['messaged', 'closed'],
+  connected: ['messaged', 'replied', 'closed'],
   messaged: ['messaged', 'replied', 'closed'],
   replied: ['messaged', 'led_to', 'closed'],
   led_to: ['messaged', 'led_to', 'closed'],
@@ -140,7 +140,7 @@ function countSent(events, kind, from, to) {
  * comment), messageId, referencedProject; for replied: receivedAt; for led_to: company, role, receivedAt; for closed:
  * reason; app (a role's app_id the line belongs to); existing ({ ts, app_id }: link a line already in the timeline).
  */
-export function stageContact(root, id, stage, { by = 'agent', model, now = new Date(), dryRun = false, note = false, referencedProject, channel, kind, messageId, receivedAt, reason, company, role, app, existing } = {}) {
+export function stageContact(root, id, stage, { by = 'agent', model, now = new Date(), dryRun = false, note = false, referencedProject, channel, kind, messageId, receivedAt, reason, company, role, app, existing, mail = null } = {}) {
   if (!EVENT_OF[stage]) throw new Error(`contact stage: the stage must be one of ${Object.keys(EVENT_OF).join(', ')}`)
   const { p, people } = where(root)
   const file = join(people, `${id}.json`)
@@ -180,6 +180,7 @@ export function stageContact(root, id, stage, { by = 'agent', model, now = new D
       }[stage]
       if (stage === 'closed' && !String(reason ?? '').trim()) throw new Error('contact stage: closed needs --reason')
       const e = event(root, now, by, model, { app_id: appId, contact_id: id, ...fields })
+      if (mail && typeof mail === 'object') Object.assign(e, { source: 'mail', message_id: mail.message_id, account: mail.account, from_domain: mail.from_domain, decided_by: mail.decided_by, confidence: mail.confidence })
       append(p.timeline, e, { dryRun, campaignId: p.campaign.id })
       line = { ts: e.ts, app_id: e.app_id, event: e.event }
     }
@@ -193,6 +194,24 @@ export function stageContact(root, id, stage, { by = 'agent', model, now = new D
     rec.next = nextFor(rec, when, caps(root))
     if (!dryRun) writeFileSync(file, JSON.stringify(rec, null, 2) + '\n')
     return { id, stage, line, record: rec, dry_run: dryRun }
+  }
+  return dryRun ? run() : locked(root, run)
+}
+
+/** Plan 034: remember that a mail message was already moved onto a contact, so a later read does not move it twice. */
+export function noteContactMail(root, id, messageId, { now = new Date(), dryRun = false } = {}) {
+  const { people } = where(root)
+  const file = join(people, `${id}.json`)
+  if (!existsSync(file)) throw new Error(`contact mail: no contact ${id}`)
+  const run = () => {
+    const rec = readJson(file)
+    const mid = String(messageId ?? '')
+    if (!mid) throw new Error('contact mail: message_id is required')
+    const moved = Array.isArray(rec.mail_moved) ? rec.mail_moved : []
+    if (moved.includes(mid)) return { id, already: true, record: rec, dry_run: dryRun }
+    rec.mail_moved = [...moved, mid].slice(-50)
+    if (!dryRun) writeFileSync(file, JSON.stringify(rec, null, 2) + '\n')
+    return { id, already: false, record: rec, dry_run: dryRun }
   }
   return dryRun ? run() : locked(root, run)
 }
@@ -229,6 +248,89 @@ export function researchContact(root, id, { what, url = null, on = null, by = 'a
     }
     if (!dryRun) writeFileSync(file, JSON.stringify(rec, null, 2) + '\n')
     return { id, entry, record: rec, dry_run: dryRun }
+  }
+  return dryRun ? run() : locked(root, run)
+}
+
+export const REACH_BEST = Object.freeze(['linkedin_request', 'linkedin_message', 'email', 'event', 'other'])
+const EMAIL_SHAPE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/
+const httpLink = (value, name) => {
+  const text = String(value ?? '').trim()
+  let parsed
+  try { parsed = new URL(text) } catch { throw new Error(`contact reach: ${name} must be an http(s) link`) }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error(`contact reach: ${name} must be an http(s) link`)
+  return text
+}
+
+/**
+ * Plan 034: how to reach one person. Records their public work email where one was found from a public source (a
+ * pattern-derived address is marked guessed, never shown as found), their socials (LinkedIn, GitHub, X, a personal
+ * site) and how best to reach them, with why. Options: email, emailGuessed, emailSource, linkedin, github, x, site,
+ * best (linkedin_request, linkedin_message, email, event or other), why, by, now, dryRun. Only fields passed are
+ * changed; null clears a field.
+ */
+export function reachContact(root, id, opts = {}) {
+  const { email, emailGuessed, emailSource, linkedin, github, x, site, best, why, by = 'agent', now = new Date(), dryRun = false } = opts
+  const { people } = where(root)
+  const file = join(people, `${id}.json`)
+  if (!existsSync(file)) throw new Error(`contact reach: no contact ${id}`)
+  const given = ['email', 'emailGuessed', 'emailSource', 'linkedin', 'github', 'x', 'site', 'best', 'why'].some((k) => opts[k] !== undefined)
+  if (!given) throw new Error('contact reach: name at least one route (email, linkedin, github, x, site, best or why)')
+  const run = () => {
+    const rec = readJson(file)
+    const old = rec.reach && typeof rec.reach === 'object' ? rec.reach : {}
+    const oldEmail = old.email && typeof old.email === 'object' ? old.email : null
+    const oldSocials = old.socials && typeof old.socials === 'object' ? old.socials : {}
+    let nextEmail = oldEmail
+    if (email !== undefined) {
+      if (email === null || email === '') nextEmail = null
+      else {
+        const address = String(email).trim()
+        if (!EMAIL_SHAPE.test(address)) throw new Error('contact reach: email must look like an address')
+        const source = emailSource !== undefined ? emailSource : (oldEmail && oldEmail.address === address ? oldEmail.source ?? null : null)
+        if (!source) throw new Error('contact reach: a public work email needs emailSource, the page it was found on')
+        const sourceUrl = httpLink(source, 'emailSource')
+        nextEmail = { address, guessed: emailGuessed === true || (emailGuessed === undefined && oldEmail?.guessed === true), source: sourceUrl, on: now.toISOString().slice(0, 10), by }
+      }
+    } else if (emailGuessed !== undefined && nextEmail) {
+      nextEmail = { ...nextEmail, guessed: emailGuessed === true }
+    } else if (emailSource !== undefined && nextEmail) {
+      nextEmail = { ...nextEmail, source: emailSource === null ? null : httpLink(emailSource, 'emailSource') }
+    }
+    const nextSocials = { ...oldSocials }
+    for (const [key, value] of [['linkedin', linkedin], ['github', github], ['x', x], ['site', site]]) {
+      if (value === undefined) continue
+      if (value === null || value === '') nextSocials[key] = null
+      else {
+        const url = httpLink(value, key)
+        const host = new URL(url).hostname.replace(/^www\./, '').toLowerCase()
+        if (key === 'linkedin' && !/(^|\.)linkedin\.com$/.test(host)) throw new Error('contact reach: linkedin must be a linkedin.com link')
+        if (key === 'github' && !/(^|\.)github\.com$/.test(host)) throw new Error('contact reach: github must be a github.com link')
+        if (key === 'x' && !/(^|\.)(x|twitter)\.com$/.test(host)) throw new Error('contact reach: x must be an x.com or twitter.com link')
+        nextSocials[key] = url
+      }
+    }
+    let nextBest = old.best ?? null
+    if (best !== undefined) {
+      if (best === null || best === '') nextBest = null
+      else if (!REACH_BEST.includes(best)) throw new Error(`contact reach: best must be one of ${REACH_BEST.join(', ')}`)
+      else nextBest = best
+    }
+    let nextWhy = old.why ?? null
+    if (why !== undefined) {
+      if (why === null || why === '') nextWhy = null
+      else {
+        const text = String(why).replace(/\s+/g, ' ').trim()
+        if (text.length > 600) throw new Error('contact reach: why must be at most 600 characters')
+        nextWhy = text
+      }
+    }
+    const socials = { linkedin: nextSocials.linkedin ?? null, github: nextSocials.github ?? null, x: nextSocials.x ?? null, site: nextSocials.site ?? null }
+    const reach = { email: nextEmail ? { address: nextEmail.address, guessed: nextEmail.guessed === true, source: nextEmail.source ?? null } : null, socials, best: nextBest, why: nextWhy, updated_on: now.toISOString().slice(0, 10) }
+    rec.reach = reach
+    if (reach.socials.linkedin && !rec.profile_url) rec.profile_url = reach.socials.linkedin
+    if (!dryRun) writeFileSync(file, JSON.stringify(rec, null, 2) + '\n')
+    return { id, reach, record: rec, dry_run: dryRun }
   }
   return dryRun ? run() : locked(root, run)
 }

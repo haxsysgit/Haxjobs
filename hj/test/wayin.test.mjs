@@ -8,9 +8,10 @@ import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { writePerson } from './helpers.mjs'
 import { readTimeline } from '../lib/timeline.mjs'
-import { openWayIn, binWayIn, restoreWayIn, readWayIns, showWayIn, planWayIn, careerSentJob, trackForRole, wayInBrief, rule29Role, wayInFile } from '../lib/wayin.mjs'
-import { addContact, researchContact } from '../lib/contact.mjs'
+import { openWayIn, binWayIn, restoreWayIn, readWayIns, showWayIn, planWayIn, advanceContact, careerSentJob, trackForRole, wayInBrief, rule29Role, wayInFile } from '../lib/wayin.mjs'
+import { addContact, researchContact, reachContact } from '../lib/contact.mjs'
 import { runOp, planOp } from '../lib/ops.mjs'
+import { foryou } from '../lib/foryou.mjs'
 
 const HJ = join(import.meta.dirname, '..', 'bin', 'hj.mjs')
 const made = []
@@ -148,10 +149,16 @@ test('034 S2: people recorded for the job and their research come back on the wa
   const root = rootWith([scored(app, 'Acme', 'Data Engineer', { class: 'career' }), sent(app)], [DATA_TRACK])
   const added = addContact(root, { name: 'Sam Example', role: 'Engineering Manager', company: 'Acme', kind: 'hiring_manager', foundVia: 'company_people', reason: 'leads the data team', apps: [app], by: 'agent', model: 'deepseek-flash', now: NOW })
   researchContact(root, added.id, { what: 'Wrote about evaluation sets for agents.', url: 'https://example.test/post', on: '2026-12-14', by: 'agent', model: 'deepseek-flash', now: NOW })
+  reachContact(root, added.id, { email: 'sam@acme.example', emailSource: 'https://acme.example/team', emailGuessed: true, linkedin: 'https://www.linkedin.com/in/sam-example', github: 'https://github.com/sam', best: 'linkedin_request', why: 'Active on LinkedIn.', now: NOW })
   const way = showWayIn(root, app, { now: NOW })
   assert.equal(way.people.length, 1)
   assert.equal(way.people[0].name, 'Sam Example')
   assert.equal(way.people[0].research[0].what, 'Wrote about evaluation sets for agents.')
+  assert.equal(way.people[0].reach.email.address, 'sam@acme.example')
+  assert.equal(way.people[0].reach.email.guessed, true)
+  assert.equal(way.people[0].reach.socials.linkedin, 'https://www.linkedin.com/in/sam-example')
+  assert.equal(way.people[0].reach.socials.github, 'https://github.com/sam')
+  assert.equal(way.people[0].reach.best_label, 'Connection request')
   assert.deepEqual(way.person_ids, [added.id])
   const p = planOp(root, 'way_start', { app_id: app }, { now: NOW })
   assert.equal(p.kind, 'task')
@@ -168,6 +175,21 @@ test('034 S2: people recorded for the job and their research come back on the wa
   assert.equal(change.kind, 'task')
   assert.match(change.prompt, /way_plan/)
   assert.match(change.prompt, /who should go first/)
+})
+
+test('034 correction: a job packed (staged) opens its people work before it is sent', () => {
+  const app = '2026-11-20-acme-data-engineer'
+  const root = rootWith([
+    scored(app, 'Acme', 'Data Engineer', { class: 'career' }),
+    line('application/staged', app, { company: 'Acme', role: 'Data Engineer', url: 'https://x.test/' + app, cv_variant: 'analysis', claim_states_used: ['user_reported'], profile: 'analysis', pack_sha: 'p1' }),
+  ], [DATA_TRACK])
+  const read = readWayIns(root, { now: NOW })
+  assert.deepEqual(read.ways.map((w) => w.app_id), [app])
+  assert.equal(read.ways[0].state, 'open')
+  assert.equal(read.ways[0].track.id, 'data-analysis')
+  assert.equal(read.ways[0].next.action, 'Find the people behind the job')
+  assert.equal(read.ways[0].opened_on, '2026-11-20')
+  assert.equal(careerSentJob(root, app, { now: NOW })?.submitted_on, null)
 })
 
 test('034 S3: way plan records who first, the channel, the linted opener and its reason, and the next step due day', () => {
@@ -218,4 +240,50 @@ test('034 S3: way plan records who first, the channel, the linted opener and its
   assert.equal(msg.plan.next.action, 'Send the message to Jo Connector')
   binWayIn(root, app, { reason: 'not now', by: 'owner', now: NOW })
   assert.throws(() => planWayIn(root, app, { first: sam.id, channel: 'connection_request', opener: good, why: 'x', now: NOW }), /in the bin/)
+})
+
+test('034 S4: a reply moves the company to Talking and says so in For you and the way read; overdue owner steps become needs', () => {
+  const app = '2026-11-20-acme-data-engineer'
+  const root = rootWith([scored(app, 'Acme', 'Data Engineer', { class: 'career' }), sent(app)], [DATA_TRACK])
+  const sam = addContact(root, { name: 'Sam Example', role: 'Engineering Manager', company: 'Acme', kind: 'hiring_manager', foundVia: 'company_people', reason: 'leads the data team', apps: [app], by: 'agent', model: 'deepseek-flash', now: NOW })
+  const good = 'Hi Sam, your post on review agents stuck with me, especially how your team tests them against real tickets. I could ask how you measure an agent\'s answers?'
+  planWayIn(root, app, { first: sam.id, channel: 'connection_request', opener: good, why: 'Sam leads the team.', due: '2026-12-16', now: NOW })
+  // Move the contact through request, acceptance, message, follow-up and reply.
+  advanceContact(root, sam.id, 'requested', { by: 'agent', model: 'deepseek-flash', now: NOW, note: true })
+  assert.equal(showWayIn(root, app, { now: NOW }).plan.next.action, 'Wait for Sam Example to accept')
+  advanceContact(root, sam.id, 'connected', { by: 'agent', model: 'deepseek-flash', now: NOW })
+  assert.equal(showWayIn(root, app, { now: NOW }).plan.next.action, 'Send the first message to Sam Example')
+  advanceContact(root, sam.id, 'messaged', { by: 'agent', model: 'deepseek-flash', now: NOW })
+  assert.match(showWayIn(root, app, { now: NOW }).plan.next.action, /follow up once/i)
+  const replied = advanceContact(root, sam.id, 'replied', { by: 'agent', model: 'deepseek-flash', now: new Date('2026-12-16T09:00:00Z') })
+  assert.equal(replied.stage, 'replied')
+  assert.equal(replied.way_progress.length, 1)
+  const way = showWayIn(root, app, { now: NOW })
+  assert.equal(way.talking, true)
+  assert.deepEqual(way.talking_names, ['Sam Example'])
+  assert.equal(way.plan.next.action, 'Answer Sam Example')
+  assert.equal(way.plan.next.due, '2026-12-16')
+  assert.ok(way.history.some((h) => h.what === 'contact replied'))
+  const fy = foryou(root, { now: NOW })
+  assert.ok(fy.updates.some((u) => /Talking to Sam Example at Acme after their reply\./.test(u.text)))
+  // An overdue owner step (email) is a For you need, with its opener reason, and it can be put away.
+  const emailWay = '2026-11-20-beta-data-engineer'
+  const root2 = rootWith([
+    scored(emailWay, 'Beta', 'Data Engineer', { class: 'career' }), sent(emailWay),
+  ], [DATA_TRACK])
+  const sam2 = addContact(root2, { name: 'Dee Example', role: 'Hiring Manager', company: 'Beta', kind: 'hiring_manager', foundVia: 'company_people', reason: 'leads the team', apps: [emailWay], by: 'agent', model: 'deepseek-flash', now: NOW })
+  planWayIn(root2, emailWay, { first: sam2.id, channel: 'email', opener: 'Hi Dee Example, your team builds data agents and I write about evaluation. Could I ask how you test them?', why: 'Dee leads the team and is public to email.', due: '2026-12-14', now: NOW })
+  const read2 = readWayIns(root2, { now: NOW })
+  assert.deepEqual(read2.due.map((x) => [x.app_id, x.actor, x.due]), [[emailWay, 'owner', '2026-12-14']])
+  const fy2 = foryou(root2, { now: NOW })
+  const need = fy2.needs.find((n) => n.id === `wayin:${emailWay}`)
+  assert.ok(need, 'the overdue email step is a For you need')
+  assert.equal(need.app_id, emailWay)
+  assert.equal(need.title, 'Send the email to Dee Example')
+  assert.equal(need.urgent, true)
+  assert.match(need.say, /The way in for Beta is due 2026-12-14/)
+  assert.match(need.more, /Dee leads the team and is public to email\./)
+  assert.deepEqual(need.go, { place: 'job', app_id: emailWay })
+  runOp(root2, 'need_put_away', { id: need.id }, { by: 'owner', model: 'haxjobs-app', now: NOW })
+  assert.equal(foryou(root2, { now: NOW }).needs.find((n) => n.id === `wayin:${emailWay}`).put_away, true)
 })

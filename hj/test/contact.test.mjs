@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { writePerson } from './helpers.mjs'
 import { validate, readTimeline, roleStates } from '../lib/timeline.mjs'
-import { contactId, addContact, stageContact, showContacts, dueContacts, importContacts, researchContact } from '../lib/contact.mjs'
+import { contactId, addContact, stageContact, showContacts, dueContacts, importContacts, researchContact, reachContact } from '../lib/contact.mjs'
 
 const made = []
 test.after(() => { for (const d of made) rmSync(d, { recursive: true, force: true }) })
@@ -223,4 +223,35 @@ test('034 S2: contact research records what a person posted or built, with its s
   assert.throws(() => researchContact(c.root, id, { what: 'x', url: 'ftp://example.test/a' }), /http\(s\) link/)
   assert.throws(() => researchContact(c.root, id, { what: 'x', on: 'yesterday' }), /YYYY-MM-DD/)
   assert.throws(() => researchContact(c.root, 'nobody', { what: 'x' }), /no contact nobody/)
+})
+
+test('034 correction: contact reach records a public work email found or marked a guess, socials and the best route', () => {
+  const c = campaign()
+  const { id } = addContact(c.root, { ...kiran, now: at('2026-12-15T09:00:00Z') })
+  const found = reachContact(c.root, id, {
+    email: 'kiran@harnham.example', emailSource: 'https://harnham.example/team', linkedin: 'https://www.linkedin.com/in/kiran-example',
+    github: 'https://github.com/kiran', x: 'https://x.com/kiran', site: 'https://kiran.example', best: 'linkedin_message', why: 'Answers messages in a day.',
+    now: at('2026-12-15T10:00:00Z'), by: 'agent',
+  })
+  assert.equal(found.reach.email.address, 'kiran@harnham.example')
+  assert.equal(found.reach.email.guessed, false)
+  assert.equal(found.reach.email.source, 'https://harnham.example/team')
+  assert.equal(found.reach.socials.linkedin, 'https://www.linkedin.com/in/kiran-example')
+  assert.equal(found.reach.socials.github, 'https://github.com/kiran')
+  assert.equal(found.reach.best, 'linkedin_message')
+  assert.equal(found.reach.why, 'Answers messages in a day.')
+  const rec = c.record(id)
+  assert.equal(rec.profile_url, 'https://www.linkedin.com/in/kiran-example/')
+  // A pattern-derived address is marked as a guess, never presented as found; a source is still required.
+  const guessed = reachContact(c.root, id, { email: 'k.ramasamy@harnham.example', emailGuessed: true, emailSource: 'https://harnham.example/team', now: at('2026-12-15T10:01:00Z') })
+  assert.equal(guessed.reach.email.guessed, true)
+  assert.equal(guessed.reach.socials.linkedin, 'https://www.linkedin.com/in/kiran-example', 'other routes stay')
+  assert.throws(() => reachContact(c.root, id, { email: 'x@harnham.example' }), /needs emailSource/)
+  assert.throws(() => reachContact(c.root, id, { email: 'not-an-email', emailSource: 'https://harnham.example/team' }), /must look like an address/)
+  assert.throws(() => reachContact(c.root, id, { linkedin: 'https://example.test/me' }), /linkedin\.com link/)
+  assert.throws(() => reachContact(c.root, id, { best: 'carrier pigeon' }), /best must be one of/)
+  assert.throws(() => reachContact(c.root, id, {}), /name at least one route/)
+  const before = JSON.stringify(c.record(id))
+  assert.equal(reachContact(c.root, id, { site: 'https://kiran.example', now: at('2026-12-15T10:02:00Z'), dryRun: true }).dry_run, true)
+  assert.equal(JSON.stringify(c.record(id)), before)
 })

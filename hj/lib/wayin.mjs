@@ -8,13 +8,22 @@ import { paths, display } from './root.mjs'
 import { readTimeline, effective, heldIds } from './timeline.mjs'
 import { loadProfiles, profileOf, route } from './profile.mjs'
 import { readTracks } from './tracks.mjs'
-import { showContacts } from './contact.mjs'
+import { showContacts, stageContact, noteContactMail, REACH_BEST } from './contact.mjs'
 import { withLock } from './lock.mjs'
 import { lintOpener } from './lint.mjs'
+import { appendWayUpdate } from './wayin-for-you.mjs'
 
 export const WAYIN_SCHEMA = 'hax.wayin/1'
 export const WAYIN_DIR = 'campaign/network/way-in'
 export const WAYIN_CHANNELS = Object.freeze(['connection_request', 'message', 'email', 'event'])
+export const REACH_BEST_LABELS = Object.freeze({ linkedin_request: 'Connection request', linkedin_message: 'LinkedIn message', email: 'Email', event: 'An event', other: 'Other' })
+const safeHttp = (value) => {
+  if (typeof value !== 'string' || !value.trim()) return null
+  try {
+    const url = new URL(value.trim())
+    return url.protocol === 'http:' || url.protocol === 'https:' ? value.trim() : null
+  } catch { return null }
+}
 
 const DAY = 864e5
 const dayOf = (d) => d.toISOString().slice(0, 10)
@@ -119,8 +128,9 @@ function routeKind(profiles, title) {
 }
 
 /**
- * Whether a submitted role is a sent career job: not a hands-on stopgap, operator work, a gig or scam, a role rule
- * 29 rules out, and not in the bin. Returns the facts of the job, or null.
+ * Whether a packed or sent role is a career job with people work: not a hands-on stopgap, operator work, a gig or
+ * scam, a role rule 29 rules out, and not in the bin. Finding the people starts when the job is packed (staged) and
+ * carries on when it is sent (submitted). Returns the facts of the job, or null.
  */
 export function careerSentJob(root, appId, { now = new Date(), events = null, profiles = undefined, tracks = undefined } = {}) {
   const evs = events ?? readTimeline(paths(root).timeline).events
@@ -128,7 +138,7 @@ export function careerSentJob(root, appId, { now = new Date(), events = null, pr
   if (onHold.has(appId)) return null
   const list = roleEvents(evs).get(appId) ?? []
   const lines = linesOf(list)
-  if (!lines.submitted) return null
+  if (!lines.submitted && !lines.staged) return null
   const title = cleanOrNull(lines.scored?.role ?? lines.staged?.role ?? lines.submitted?.role) ?? titleFromAppId(appId)
   const company = cleanOrNull(lines.scored?.company ?? lines.staged?.company ?? lines.submitted?.company)
   if (rule29Role({ role: title, company: company ?? '' })) return null
@@ -157,8 +167,10 @@ export function careerSentJob(root, appId, { now = new Date(), events = null, pr
     class: cls,
     track,
     agent: track?.agent ?? 'hax',
-    submitted_at: lines.submitted.submitted_at ?? lines.submitted.ts,
-    submitted_on: submittedOn(lines.submitted),
+    submitted_at: lines.submitted ? (lines.submitted.submitted_at ?? lines.submitted.ts) : null,
+    submitted_on: lines.submitted ? submittedOn(lines.submitted) : null,
+    staged_on: lines.staged ? String(lines.staged.ts ?? '').slice(0, 10) : null,
+    opened_on: (lines.submitted ? submittedOn(lines.submitted) : null) ?? (lines.staged ? String(lines.staged.ts ?? '').slice(0, 10) : null),
   }
 }
 
@@ -207,7 +219,7 @@ function defaultNext(openedOn, now) {
 }
 
 function blankRecord(job, { now = new Date(), by = 'agent' } = {}) {
-  const openedOn = job.submitted_on ?? dayOf(now)
+  const openedOn = job.opened_on ?? job.submitted_on ?? dayOf(now)
   return {
     schema: WAYIN_SCHEMA,
     app_id: job.app_id,
@@ -349,7 +361,7 @@ export function planWayIn(root, appId, { first, channel, opener, why, action = n
 function shapeWay(rec, job, { contacts, now, today }) {
   const base = normaliseRecord(rec, job, { now })
   const plan = base.plan && typeof base.plan === 'object' ? base.plan : null
-  const next = plan?.next && typeof plan.next === 'object' ? plan.next : defaultNext(base.opened_on, now)
+  const next = plan ? (plan.next && typeof plan.next === 'object' ? plan.next : null) : defaultNext(base.opened_on, now)
   const due = /^\d{4}-\d{2}-\d{2}$/.test(String(next?.due ?? '')) ? next.due : null
   const people = contacts
     .filter((c) => !c.held && (Array.isArray(c.apps) ? c.apps.includes(base.app_id) : false))
@@ -360,8 +372,30 @@ function shapeWay(rec, job, { contacts, now, today }) {
       kind: c.kind ?? 'other',
       stage: c.stage ?? 'found',
       research: (Array.isArray(c.research) ? c.research : []).map((r) => ({ on: clean(r?.on) || null, url: clean(r?.url) || null, what: clean(r?.what) })).filter((r) => r.what),
+      reach: (() => {
+        const reach = c.reach && typeof c.reach === 'object' ? c.reach : {}
+        const socials = reach.socials && typeof reach.socials === 'object' ? reach.socials : {}
+        const email = reach.email && typeof reach.email === 'object' && typeof reach.email.address === 'string' && reach.email.address
+          ? { address: reach.email.address, guessed: reach.email.guessed === true, source: safeHttp(reach.email.source) }
+          : null
+        const best = REACH_BEST.includes(clean(reach.best)) ? clean(reach.best) : null
+        return {
+          email,
+          socials: {
+            linkedin: safeHttp(socials.linkedin) ?? safeHttp(c.profile_url),
+            github: safeHttp(socials.github),
+            x: safeHttp(socials.x),
+            site: safeHttp(socials.site),
+          },
+          best,
+          best_label: best ? REACH_BEST_LABELS[best] : null,
+          why: clean(reach.why) || null,
+          updated_on: clean(reach.updated_on) || null,
+        }
+      })(),
     }))
   const personIds = people.map((p) => p.id)
+  const talkingPeople = people.filter((p) => p.stage === 'replied' || p.stage === 'led_to')
   return {
     app_id: base.app_id,
     company: base.company,
@@ -374,11 +408,13 @@ function shapeWay(rec, job, { contacts, now, today }) {
     state: base.state,
     binned: base.binned ?? null,
     plan,
-    next: plan?.next ? { ...plan.next, ...(due ? { due } : {}) } : next,
+    next: next ? { ...next, ...(due ? { due } : {}) } : null,
     due,
     overdue: Boolean(due && today && due < today),
     people,
     person_ids: personIds,
+    talking: talkingPeople.length > 0,
+    talking_names: talkingPeople.map((p) => p.name || p.role).filter(Boolean),
     history: base.history ?? [],
   }
 }
@@ -409,15 +445,119 @@ export function readWayIns(root, { now = new Date(), includeBinned = true } = {}
     ways.push(shapeWay(rec, job, { contacts, now, today }))
   }
   ways.sort((a, b) => (a.due || '9999-99-99').localeCompare(b.due || '9999-99-99') || String(a.company ?? '').localeCompare(String(b.company ?? '')) || a.app_id.localeCompare(b.app_id))
+  const due = ways
+    .filter((w) => w.state === 'open' && w.due && w.due <= today && w.next?.action)
+    .map((w) => ({
+      app_id: w.app_id, company: w.company, role: w.role,
+      action: w.next.action, due: w.due, actor: w.next.owner === true || w.next.actor === 'owner' ? 'owner' : 'agent',
+      overdue: Boolean(w.overdue), contact_id: w.plan?.first_contact ?? null,
+    }))
   return {
     at: noMs(now),
     ways,
+    due,
     counts: {
       open: ways.filter((w) => w.state === 'open').length,
       binned: ways.filter((w) => w.state === 'binned').length,
       overdue: ways.filter((w) => w.state === 'open' && w.overdue).length,
     },
   }
+}
+
+/** The plan next step after a contact moves: the step follows the contact's stage, and replies move to Talking. */
+export function planNextAfterStage(stage, contact, plan, now) {
+  const name = clean(contact?.name) || clean(contact?.role) || 'them'
+  const owner = ['email', 'event', 'comment'].includes(plan?.channel)
+  if (stage === 'requested') return { action: `Wait for ${name} to accept`, due: contact?.next?.due ?? dayOf(now), actor: 'agent', owner: false }
+  if (stage === 'connected') return { action: `Send the first message to ${name}`, due: dayOf(now), actor: 'agent', owner: false }
+  if (stage === 'messaged') return { action: clean(contact?.next?.action) || 'Follow up once if no reply', due: contact?.next?.due ?? dayOf(now), actor: 'agent', owner: false }
+  if (stage === 'replied') return { action: `Answer ${name}`, due: dayOf(now), actor: owner ? 'owner' : 'agent', owner }
+  if (stage === 'led_to') return { action: `Follow the referral from ${name}`, due: dayOf(now), actor: owner ? 'owner' : 'agent', owner }
+  if (stage === 'closed') return null
+  return plan?.next ?? null
+}
+
+/**
+ * Plan 034 S4: after a contact's stage moves, move the plan's next step with it, record the change on the way in, and
+ * for a reply or referral write Hax's update in For you so the company shows as Talking there too. Returns the ways
+ * that moved.
+ */
+export function syncWayAfterContact(root, contact, { stage, now = new Date(), by = 'agent', dryRun = false } = {}) {
+  if (!contact || typeof contact !== 'object' || !contact.id) return []
+  if (!['requested', 'connected', 'messaged', 'replied', 'led_to', 'closed'].includes(stage)) return []
+  const openWays = readWayIns(root, { now }).ways.filter((w) => w.state === 'open')
+  const apps = Array.isArray(contact.apps) ? contact.apps : []
+  let matches = apps.length ? openWays.filter((w) => apps.includes(w.app_id)) : []
+  if (!matches.length) matches = openWays.filter((w) => norm(w.company) === norm(contact.company))
+  const out = []
+  for (const way of matches) {
+    const rec = openWayIn(root, way.app_id, { now, by, dryRun })
+    if (!rec) continue
+    if (rec.plan && typeof rec.plan === 'object') {
+      rec.plan = { ...rec.plan, next: planNextAfterStage(stage, contact, rec.plan, now) }
+    }
+    rec.history = [...(Array.isArray(rec.history) ? rec.history : []), { on: dayOf(now), at: noMs(now), by, what: `contact ${stage}`, detail: clean(contact.name) || contact.id }]
+    rec.updated_at = noMs(now)
+    if (!dryRun) writeRecord(root, rec)
+    let update = null
+    if (stage === 'replied' || stage === 'led_to') {
+      const who = clean(contact.name) || clean(contact.role) || 'your contact'
+      const company = clean(way.company) || clean(contact.company) || 'the company'
+      const text = stage === 'led_to' ? `Talking to ${who} at ${company} after their referral.` : `Talking to ${who} at ${company} after their reply.`
+      update = appendWayUpdate(root, { text, appId: way.app_id, now, dryRun })
+    }
+    out.push({ app_id: way.app_id, next: rec.plan?.next ?? null, talking: stage === 'replied' || stage === 'led_to', update })
+  }
+  return out
+}
+
+/** Move a contact on one step and carry the way in with it (used by the tools and the app's buttons). */
+export function advanceContact(root, id, stage, opts = {}) {
+  const out = stageContact(root, id, stage, opts)
+  if (opts?.mail?.message_id) {
+    try { noteContactMail(root, id, opts.mail.message_id, { now: opts.now ?? new Date(), dryRun: opts.dryRun === true }) } catch { /* the stage stands even if the note cannot be kept */ }
+  }
+  const contact = showContacts(root, { id }).contacts[0] ?? out.record
+  const way_progress = syncWayAfterContact(root, contact, { stage, now: opts.now ?? new Date(), by: opts.by ?? 'agent', dryRun: opts.dryRun === true })
+  return { ...out, way_progress }
+}
+
+/**
+ * Plan 034 S4: overdue way-in steps the agent cannot take (email, an event, a post or comment, anything the plan marks
+ * as the owner's) become raw For you needs. The agent's own due steps are worked by the agent and stay out of this list.
+ */
+export function overdueWayNeeds(root, { now = new Date() } = {}) {
+  const today = dayOf(now)
+  const out = []
+  for (const way of readWayIns(root, { now }).ways) {
+    if (way.state !== 'open') continue
+    const plan = way.plan && typeof way.plan === 'object' ? way.plan : null
+    if (!plan) continue
+    const next = plan.next && typeof plan.next === 'object' ? plan.next : null
+    if (!next || !next.action) continue
+    const ownerStep = next.owner === true || next.actor === 'owner' || ['email', 'event', 'comment'].includes(plan.channel)
+    if (!ownerStep) continue
+    const due = /^\d{4}-\d{2}-\d{2}$/.test(String(next.due ?? '')) ? next.due : null
+    if (!due || due > today) continue
+    const company = clean(way.company) || 'Unknown employer'
+    const work = way.role ? `${company}, ${way.role}` : company
+    out.push({
+      id: `wayin:${way.app_id}`,
+      kind: 'errand',
+      title: next.action,
+      work,
+      app_id: way.app_id,
+      say: `The way in for ${company} is due ${due}: ${next.action}. The opener is ready on the job page.`,
+      more: plan.why ? `Why: ${plan.why}` : null,
+      meanwhile: null,
+      due: `${due}T23:59:00Z`,
+      when: null,
+      answers: [],
+      reply_hint: null,
+      go: { place: 'job', app_id: way.app_id },
+    })
+  }
+  return out
 }
 
 /** One way in by app id, or null. */
@@ -434,12 +574,13 @@ export function wayInBrief(way, permissions = null) {
     ? `The person's permissions right now: ${rows.join('; ')}. Follow them: Ask first means ask the person; Never and Only when I name it mean do not do it.`
     : 'The person\'s permissions are in campaign/permissions.json; follow them: Ask first means ask the person, Never and Only when I name it mean do not do it.'
   return [
-    `You are the ${name}. A job was sent and its way in is now work on your track: ${who} (${way?.app_id ?? 'the job'}).`,
+    `You are the ${name}. A job is packed or sent and the people behind it are now work on your track: ${who} (${way?.app_id ?? 'the job'}).`,
     `Read the way in with: hj way show ${way?.app_id ?? '<app_id>'} --json.`,
     `Find two or three people who matter for the job, hiring manager first, then the in-house recruiter, then someone on the team. Run hj contact route ${way?.app_id ?? '<app_id>'} for the route and follow the site-linkedin-people skill; use public sources too such as posts, talks, engineering blogs and events.`,
     'Read each person\'s public page in human mode only, at a person\'s pace; stop at any CAPTCHA, security check or warning and tell the owner; never touch a real site in a test run.',
     'Read what each has posted or built so the opener can be about their work.',
     `Record each person with hj contact add (their name, role, company, kind, found-via, why this person, where read, and --app ${way?.app_id ?? '<app_id>'}), then record what they posted or built with hj contact research <contact_id> --what "..." --url <where read>.`,
+    'Record how to reach each person with hj contact reach <contact_id>: their public work email with --email and --email-source <the page it was found on> (add --email-guessed when it is derived from a pattern, never presented as found), their socials (--linkedin, --github, --x, --site) and --best linkedin_request|linkedin_message|email|event with --why.',
     `Decide the way in and map it with hj way plan ${way?.app_id ?? '<app_id>'} --first <contact_id> --channel connection_request|message|email|event --opener-file <file> --why "<reason>" --due YYYY-MM-DD --model <id>: who goes first, by which channel, the opener drafted for this person from the model and what you read, and the next step with its due day. The lint refuses a generic opener or one that says how you found them.`,
     'Send LinkedIn connection requests and messages yourself within the caps in campaign/network/network.json (person rule 20), typing in human mode and recording each step with hj contact stage; one follow-up at most, then close. Posts, comments, email and Easy Apply wait for the owner\'s yes.',
     'List your steps with todo_write and keep them current as you work.',

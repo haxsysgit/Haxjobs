@@ -23,8 +23,8 @@ const rowLabel = (row) => {
  * States stay distinct: `loading` (no read back yet), `not_yet` (no watch look recorded), `quiet` (looked, nothing
  * new), `waiting` (found/work waits on the person), `changed` (something new is recorded).
  */
-export function shapeReport({ watch = null, foryou = null, today = null, jobsNew = null, loaded = true, errors = {} } = {}) {
-  const anyRead = Boolean(watch || foryou || today || jobsNew)
+export function shapeReport({ watch = null, foryou = null, today = null, jobsNew = null, network = null, loaded = true, errors = {} } = {}) {
+  const anyRead = Boolean(watch || foryou || today || jobsNew || network)
   const loading = loaded === false && !anyRead
   const shapedForyou = shapeForyou(foryou)
   const needs = shapedForyou.counts.needs
@@ -54,6 +54,17 @@ export function shapeReport({ watch = null, foryou = null, today = null, jobsNew
   const rejections = strList(report?.replies?.rejections)
   const acknowledged = strList(report?.replies?.acknowledged)
   const sent = strList(report?.sent)
+  const ways = Array.isArray(network?.ways) ? network.ways.filter((w) => w && typeof w === 'object') : []
+  const openWays = ways.filter((w) => w.state === 'open')
+  const talkingWays = openWays.filter((w) => w.talking === true)
+  const overdueWays = openWays.filter((w) => w.overdue === true)
+
+  const talkingWords = talkingWays.slice(0, 3).map((w) => {
+    const who = Array.isArray(w.talking_names) && w.talking_names[0] ? clean(w.talking_names[0]) : null
+    const company = clean(w.company)
+    if (who && company) return `${who} at ${company}`
+    return who || company || 'a contact'
+  }).join(', ') + (talkingWays.length > 3 ? ', …' : '')
 
   const lines = []
   if (record) {
@@ -108,6 +119,14 @@ export function shapeReport({ watch = null, foryou = null, today = null, jobsNew
     lines.push({ key: 'sent', label: 'Sent in the last day', text: `${plural(sent.length, 'application')}: ${sent.slice(0, 4).join(', ')}${sent.length > 4 ? ', …' : ''}` })
   }
 
+  if (network && (openWays.length || ways.length)) {
+    const bitsN = []
+    if (talkingWays.length) bitsN.push(`talking to ${talkingWords}`)
+    if (overdueWays.length) bitsN.push(`${overdueWays.length} ${overdueWays.length === 1 ? 'way in' : 'ways in'} overdue`)
+    if (!bitsN.length) bitsN.push(`${openWays.length} ${openWays.length === 1 ? 'way in' : 'ways in'} open`)
+    lines.push({ key: 'jobpeople', label: 'Job people', text: bitsN.join('; ') })
+  }
+
   if (needs > 0) {
     lines.push({ key: 'needs', label: 'Waiting on you', text: `${plural(needs, 'thing')}${urgent ? `, ${urgent} urgent` : ''}` })
   }
@@ -123,6 +142,8 @@ export function shapeReport({ watch = null, foryou = null, today = null, jobsNew
   else if (!shownFound && !jobsCount && scored && scored > 0) bits.push(`${plural(scored, 'role')} scored`)
   if (replyTotal && replyTotal > 0) bits.push(`${plural(replyTotal, 'reply', 'replies')}`)
   if (sent.length) bits.push(`${plural(sent.length, 'application')} sent`)
+  if (talkingWays.length) bits.push(`${plural(talkingWays.length, 'company', 'companies')} talking`)
+  else if (overdueWays.length) bits.push(`${overdueWays.length} ${overdueWays.length === 1 ? 'way in' : 'ways in'} overdue`)
   if (needs > 0) bits.push(`${plural(needs, 'thing')} ${needs === 1 ? 'needs' : 'need'} you`)
   if (unread > 0) bits.push(`${plural(unread, 'update')} from Hax`)
 

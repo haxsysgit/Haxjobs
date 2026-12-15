@@ -73,6 +73,7 @@ import { applications, match } from './match.mjs'
 import { updateRecord } from './store.mjs'
 import { readTimeline, validate, append } from '../timeline.mjs'
 import { modelRevision } from '../root.mjs'
+import { advanceContactsFromMail } from '../wayin-mail.mjs'
 
 /** Kinds that become a response/received line once matched. */
 export const REPLY_KINDS = ['acknowledged', 'task', 'intro_call', 'interview', 'rejection', 'offer']
@@ -212,7 +213,7 @@ export function mailPropose(root, { model, by = 'agent', minConfidence = 0, writ
 }
 
 /** Stage 6: writes the approved lines of a proposals file through the timeline's own append (its checks and log-once). */
-export function mailApply(root, file, { only = null } = {}) {
+export function mailApply(root, file, { only = null, now = new Date() } = {}) {
   const p = paths(root)
   if (!_exists(file)) throw new Error(`mail: no proposals file ${file}`)
   const { events } = JSON.parse(_read(file, 'utf8'))
@@ -223,7 +224,10 @@ export function mailApply(root, file, { only = null } = {}) {
     try { append(p.timeline, { ...e, ts: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') }, { campaignId: p.campaign.id }); added.push(i + 1) }
     catch (err) { refused.push({ n: i + 1, error: err.message }) }
   })
-  return { added, refused }
+  // Plan 034 S4: mail from a recorded contact moves that contact to replied and the company to Talking.
+  let contact_mail = []
+  try { contact_mail = advanceContactsFromMail(root, { now, model: events.find((e) => typeof e.model === 'string' && e.model !== 'owner')?.model ?? 'deepseek-flash', by: 'agent' }) } catch { contact_mail = [] }
+  return { added, refused, ...(contact_mail.length ? { contact_mail } : {}) }
 }
 
 /**
@@ -245,7 +249,7 @@ export async function mailLive(root, { model, minConfidence = 0.8, makeClient = 
   if (bad) return { reads, stopped: bad.error ?? `the unread count changed in ${bad.account}: stop and tell the owner`, written: [], refused: [], waiting: null, to_decide: null }
   const review = mailReview(root)
   const sure = mailPropose(root, { model, minConfidence, now })
-  const applied = sure.file ? mailApply(root, sure.file) : { added: [], refused: [] }
+  const applied = sure.file ? mailApply(root, sure.file, { now }) : { added: [], refused: [] }
   const written = applied.added.map((n) => sure.events[n - 1]).map((e) => ({ app_id: e.app_id, kind: e.kind, received_at: e.received_at, ...(e.deadline ? { deadline: e.deadline } : {}), confidence: e.confidence }))
   const waiting = mailPropose(root, { model, write: false, now }).events.length
   return { reads, stopped: null, written, refused: applied.refused, waiting, to_decide: review.questions.length }

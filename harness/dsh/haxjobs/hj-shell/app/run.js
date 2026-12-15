@@ -240,6 +240,7 @@ export const HJ_WORDS = {
   saved_list: { read: true, say: () => 'Listed the roles kept for later' },
   contact_add: { say: (a) => joinBits('Added a person to your book', a?.name ?? a?.contact_id ?? '') },
   contact_research: { say: (a) => joinBits('Recorded what they posted or built', a?.id ?? '') },
+  contact_reach: { say: (a) => joinBits('Recorded how to reach them', a?.id ?? '') },
   contact_stage: { say: (a) => joinBits('Logged a message to', a?.contact_id ?? '') },
   contact_due: { read: true, say: () => 'Checked who is due a follow-up' },
   contact_show: { read: true, say: () => 'Read your people book' },

@@ -158,8 +158,8 @@ import { modelCheck, modelStatus, modelNames } from '../lib/modelmanage.mjs'
 import { modelAudit, asAuditText } from '../lib/modelaudit.mjs'
 import { viewModel } from '../lib/modelview.mjs'
 import { leaseAcquire, leaseRelease, leaseShow, asLeaseText } from '../lib/modellease.mjs'
-import { addContact, stageContact, showContacts, dueContacts, importContacts, hiringManagerRoute, researchContact } from '../lib/contact.mjs'
-import { readWayIns, showWayIn, binWayIn, restoreWayIn, planWayIn, wayInFile } from '../lib/wayin.mjs'
+import { addContact, stageContact, showContacts, dueContacts, importContacts, hiringManagerRoute, researchContact, reachContact } from '../lib/contact.mjs'
+import { readWayIns, showWayIn, binWayIn, restoreWayIn, planWayIn, wayInFile, advanceContact } from '../lib/wayin.mjs'
 import { rightToWorkDates, postingGates, asGatesText } from '../lib/gates.mjs'
 import { seniorityCheck, asSeniorityText, postingTitle } from '../lib/seniority.mjs'
 import { savePosting } from '../lib/posting.mjs'
@@ -337,6 +337,8 @@ const USAGE = `usage:
   hj contact route <app_id> [--json]
   hj contact import <contacts.jsonl> --model <id> [--dry-run]
   hj contact research <contact_id> --what <what they posted or built> [--url <where read>] [--on YYYY-MM-DD] --model <id> [--dry-run]
+  hj contact reach <contact_id> [--email <address> --email-source <url> [--email-guessed]] [--linkedin <url>] [--github <url>] [--x <url>] [--site <url>] [--best linkedin_request|linkedin_message|email|event|other] [--why <text>] --model <id> [--dry-run]
+                         how to reach one person: public work email found or marked a guess, socials, best route (Plan 034)
   hj way show [<app_id>] [--json]      the way in for every sent career job: people, plan, next step, due day (Plan 034)
   hj way plan <app_id> --first <contact_id> --channel connection_request|message|email|event --opener <text>|--opener-file <file> --why <reason> [--action <next step>] [--due YYYY-MM-DD] --model <id>|--by owner [--dry-run]
                          who goes first, by which channel, with the linted opener and the next step's due day (Plan 034)
@@ -1471,7 +1473,7 @@ function contactCmd(sub, { pos, opt }) {
     const [id, stage] = pos
     if (!id || !stage) usage('contact stage <id> <requested|connected|messaged|replied|led_to|closed>')
     const existing = opt['existing-ts'] ? { ts: opt['existing-ts'], app_id: opt['existing-app'] ?? id } : undefined
-    const r = refused(() => stageContact(root, id, stage, { ...who, note: opt.note === true, referencedProject: opt.project, channel: opt.channel, kind: opt.kind, messageId: opt['message-id'], receivedAt: opt['received-at'], reason: opt.reason, company: opt.company, role: opt.role, app: opt.app[0], existing }))
+    const r = refused(() => advanceContact(root, id, stage, { ...who, note: opt.note === true, referencedProject: opt.project, channel: opt.channel, kind: opt.kind, messageId: opt['message-id'], receivedAt: opt['received-at'], reason: opt.reason, company: opt.company, role: opt.role, app: opt.app[0], existing }))
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     console.log(`${r.dry_run ? 'dry run: ' : ''}${r.id}: ${r.stage} (${r.line.event} at ${r.line.ts}${existing ? ', linked' : ''}); next: ${r.record.next?.action ?? 'none'}${r.record.next?.due ? ` by ${r.record.next.due}` : ''}`)
     return
@@ -1501,6 +1503,21 @@ function contactCmd(sub, { pos, opt }) {
     const r = refused(() => researchContact(root, pos[0], { what: opt.what, url: opt.url ?? null, on: opt.on ?? null, ...who }))
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     console.log(`${r.dry_run ? 'dry run: would record' : 'recorded'} research for ${r.id} on ${r.entry.on}: ${r.entry.what}`)
+    return
+  }
+  if (sub === 'reach') {
+    if (!pos[0]) usage('contact reach needs <contact_id>')
+    const r = refused(() => reachContact(root, pos[0], {
+      ...who,
+      email: opt.email,
+      emailGuessed: opt['email-guessed'] === true ? true : undefined,
+      emailSource: opt['email-source'],
+      linkedin: opt.linkedin, github: opt.github, x: opt.x, site: opt.site,
+      best: opt.best, why: opt.why,
+    }))
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    const bits = [r.reach.email ? `${r.reach.email.address}${r.reach.email.guessed ? ' (guess)' : ''}` : '', r.reach.socials.linkedin ? 'LinkedIn' : '', r.reach.best ? `best ${r.reach.best}` : ''].filter(Boolean)
+    console.log(`${r.dry_run ? 'dry run: would record' : 'recorded'} reach for ${r.id}: ${bits.join(', ') || 'updated'}`)
     return
   }
   if (sub === 'import') {
@@ -2251,7 +2268,7 @@ else if (cmd === 'review') reviewCmd(sub, parse(rest, ['fresh-context'], ['read-
 else if (cmd === 'surface') surfaceCmd(sub, parse(rest, [], ['live']))
 else if (cmd === 'map') mapCmd(parse(all, ['write', 'json']))
 else if (cmd === 'instructions') instructionsCmd(parse(all, ['write', 'json']))
-else if (cmd === 'contact') contactCmd(sub, parse(rest, ['connected', 'note'], ['app']))
+else if (cmd === 'contact') contactCmd(sub, parse(rest, ['connected', 'note', 'email-guessed'], ['app']))
 else if (cmd === 'way') wayCmd(sub, parse(rest))
 else if (cmd === 'mail') mailCmd(sub, parse(rest, ['list', 'all', 'archive'], ['add', 'remove'])).catch((err) => { console.error(err.message); process.exit(1) })
 else if (cmd === 'help' || cmd === '--help' || cmd === '-h') { console.log(USAGE); process.exit(0) }

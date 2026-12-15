@@ -10,6 +10,7 @@ import { liveChecksDue } from './surface.mjs'
 import { mailAccounts } from './mail/index.mjs'
 import { mailNeeds } from './mail/places.mjs'
 import { withLock } from './lock.mjs'
+import { overdueWayNeeds } from './wayin.mjs'
 
 export const FORYOU_FILE = 'campaign/foryou.jsonl'
 const ROLE_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -344,6 +345,10 @@ function gatherNeeds(root, { now, state }) {
   let fromMail = []
   try { fromMail = mailNeeds(root, { now }) } catch { fromMail = [] }
   for (const m of fromMail) raw.push({ ...m, id: uniqueId(m.id, m.title) })
+  // Plan 034 S4: overdue way-in steps the agent cannot take (email, event, post or comment) become needs here.
+  let wayNeeds = []
+  try { wayNeeds = overdueWayNeeds(root, { now }) } catch { wayNeeds = [] }
+  for (const w of wayNeeds) raw.push({ ...w, id: uniqueId(w.id, w.title) })
   return raw.map((r) => finishNeed(r, { now, state }))
 }
 

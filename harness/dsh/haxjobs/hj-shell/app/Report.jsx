@@ -8,7 +8,7 @@ import { shapeReport } from './report.js'
 import { Icon } from './v3/icons.jsx'
 import CSS_REPORT from './report.css'
 
-const READ_LABEL = { watch: 'the watch', foryou: 'For you', today: 'today', jobsNew: 'Jobs' }
+const READ_LABEL = { watch: 'the watch', foryou: 'For you', today: 'today', jobsNew: 'Jobs', wayin: 'the job people' }
 
 /** `conversation.hero.frame` layer: the quiet report line before the scroll body, then the children unchanged. */
 export function ReportFrame({ hero = false, children }) {
@@ -26,18 +26,19 @@ export function ReportLine({ hero = false }) {
     const run = async () => {
       try {
         // The first Hax open loads the window's reads; a return to Hax only refreshes the four the report speaks from.
-        if (getV3().loaded) await reloadV3(['watch', 'foryou', 'today', 'jobsNew'])
+        if (getV3().loaded) await reloadV3(['watch', 'foryou', 'today', 'jobsNew', 'wayin'])
         else await loadV3()
       } catch { /* a failed read leaves its zero state, never a guess */ }
     }
     run()
   }, [])
-  const errors = { watch: state.errors.watch, foryou: state.errors.foryou, today: state.errors.today, jobsNew: state.errors.jobsNew }
+  const errors = { watch: state.errors.watch, foryou: state.errors.foryou, today: state.errors.today, jobsNew: state.errors.jobsNew, wayin: state.errors.wayin }
   const report = shapeReport({
     watch: state.data.watch,
     foryou: state.data.foryou,
     today: state.data.today,
     jobsNew: state.data.jobsNew,
+    network: state.data.wayin,
     loaded: state.loaded,
     errors,
   })

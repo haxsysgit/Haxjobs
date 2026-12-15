@@ -17876,7 +17876,7 @@ function ForYouSheet({ onClose }) {
     const answers = need.answers ?? [];
     const path = goPath(need.go);
     const go2 = path && need.go?.place;
-    return /* @__PURE__ */ import_react22.default.createElement("div", { key: need.id, className: `need${expanded ? " open" : ""}${need.urgent ? " urgent" : ""}`, ...refAttrs(needRef(need.id), `For you \xB7 Need: ${cleanLabel(need.title || need.say || need.work || need.id, 90)}`) }, /* @__PURE__ */ import_react22.default.createElement("button", { className: "need-line", type: "button", "aria-expanded": expanded, onClick: () => open(need) }, /* @__PURE__ */ import_react22.default.createElement("span", { className: `sdot is-${need.urgent ? "urgent" : "wait"}`, "aria-hidden": "true" }), /* @__PURE__ */ import_react22.default.createElement("span", { className: "need-main" }, /* @__PURE__ */ import_react22.default.createElement("span", { className: "need-ask" }, need.title || need.say || need.work), /* @__PURE__ */ import_react22.default.createElement("span", { className: "need-work" }, [need.kind_label || KIND_LABEL2[need.kind] || "Waiting", need.work && need.work !== need.title ? need.work : null].filter(Boolean).join(" \xB7 "))), need.when ? /* @__PURE__ */ import_react22.default.createElement("span", { className: `need-when${need.urgent ? " urgent-text" : ""}` }, need.when) : null), expanded ? /* @__PURE__ */ import_react22.default.createElement("div", { className: "need-body" }, need.urgent && need.urgent_why && need.urgent_why !== need.when ? /* @__PURE__ */ import_react22.default.createElement("p", { className: "need-say urgent-text" }, need.urgent_why) : null, need.say && need.say !== (need.title || need.work) ? /* @__PURE__ */ import_react22.default.createElement("p", { className: "need-say" }, need.say) : null, need.more ? /* @__PURE__ */ import_react22.default.createElement("p", { className: "need-say" }, need.more) : null, need.meanwhile ? /* @__PURE__ */ import_react22.default.createElement("p", { className: "need-say" }, need.meanwhile) : null, answers.length ? /* @__PURE__ */ import_react22.default.createElement("div", { className: "need-acts" }, answers.map((a, i) => /* @__PURE__ */ import_react22.default.createElement("button", { key: `${need.id}-a-${i}`, type: "button", disabled: busy, className: `btn small ${a?.primary ? "primary" : "ghost"}`, onClick: () => answer2(need, a) }, a?.label ?? a?.reply ?? "Send")), go2 ? /* @__PURE__ */ import_react22.default.createElement("button", { type: "button", className: "btn small quiet", onClick: () => {
+    return /* @__PURE__ */ import_react22.default.createElement("div", { key: need.id, className: `need${expanded ? " open" : ""}${need.urgent ? " urgent" : ""}`, ...refAttrs(needRef(need.id), `For you \xB7 Need: ${cleanLabel(need.title || need.say || need.work || need.id, 90)}`) }, /* @__PURE__ */ import_react22.default.createElement("button", { className: "need-line", type: "button", "aria-expanded": expanded, onClick: () => open(need) }, /* @__PURE__ */ import_react22.default.createElement("span", { className: `sdot is-${need.urgent ? "urgent" : "wait"}`, "aria-hidden": "true" }), /* @__PURE__ */ import_react22.default.createElement("span", { className: "need-main" }, /* @__PURE__ */ import_react22.default.createElement("span", { className: "need-ask" }, need.title || need.say || need.work), /* @__PURE__ */ import_react22.default.createElement("span", { className: "need-work" }, [need.kind_label || KIND_LABEL2[need.kind] || "Waiting", need.work && need.work !== need.title ? need.work : null].filter(Boolean).join(" \xB7 "))), need.when ? /* @__PURE__ */ import_react22.default.createElement("span", { className: `need-when${need.urgent ? " urgent-text" : ""}` }, need.when) : null), expanded ? /* @__PURE__ */ import_react22.default.createElement("div", { className: "need-body" }, need.urgent && need.urgent_why && need.urgent_why !== need.when ? /* @__PURE__ */ import_react22.default.createElement("p", { className: "need-say urgent-text" }, need.urgent_why) : null, need.say && need.say !== (need.title || need.work) ? /* @__PURE__ */ import_react22.default.createElement("p", { className: "need-say" }, need.say) : null, need.more ? /* @__PURE__ */ import_react22.default.createElement("p", { className: "need-say" }, need.more) : null, need.meanwhile ? /* @__PURE__ */ import_react22.default.createElement("p", { className: "need-say" }, need.meanwhile) : null, answers.length || go2 ? /* @__PURE__ */ import_react22.default.createElement("div", { className: "need-acts" }, answers.map((a, i) => /* @__PURE__ */ import_react22.default.createElement("button", { key: `${need.id}-a-${i}`, type: "button", disabled: busy, className: `btn small ${a?.primary ? "primary" : "ghost"}`, onClick: () => answer2(need, a) }, a?.label ?? a?.reply ?? "Send")), go2 ? /* @__PURE__ */ import_react22.default.createElement("button", { type: "button", className: "btn small quiet", onClick: () => {
       onClose?.();
       if (need.go.place === "job" && need.go.app_id) openJob(need.go.app_id);
       else goPlace(PLACE_KEY[need.go.place] || "hj-jobs");
@@ -19322,6 +19322,7 @@ var HJ_WORDS = {
   saved_list: { read: true, say: () => "Listed the roles kept for later" },
   contact_add: { say: (a) => joinBits("Added a person to your book", a?.name ?? a?.contact_id ?? "") },
   contact_research: { say: (a) => joinBits("Recorded what they posted or built", a?.id ?? "") },
+  contact_reach: { say: (a) => joinBits("Recorded how to reach them", a?.id ?? "") },
   contact_stage: { say: (a) => joinBits("Logged a message to", a?.contact_id ?? "") },
   contact_due: { read: true, say: () => "Checked who is due a follow-up" },
   contact_show: { read: true, say: () => "Read your people book" },
@@ -19938,8 +19939,8 @@ var rowLabel = (row) => {
   if (company && role) return `${company} (${role})`;
   return role || company || clean4(row?.app_id);
 };
-function shapeReport({ watch = null, foryou: foryou2 = null, today: today2 = null, jobsNew = null, loaded = true, errors = {} } = {}) {
-  const anyRead = Boolean(watch || foryou2 || today2 || jobsNew);
+function shapeReport({ watch = null, foryou: foryou2 = null, today: today2 = null, jobsNew = null, network = null, loaded = true, errors = {} } = {}) {
+  const anyRead = Boolean(watch || foryou2 || today2 || jobsNew || network);
   const loading = loaded === false && !anyRead;
   const shapedForyou = shapeForyou(foryou2);
   const needs2 = shapedForyou.counts.needs;
@@ -19966,6 +19967,16 @@ function shapeReport({ watch = null, foryou: foryou2 = null, today: today2 = nul
   const rejections = strList(report?.replies?.rejections);
   const acknowledged = strList(report?.replies?.acknowledged);
   const sent = strList(report?.sent);
+  const ways = Array.isArray(network?.ways) ? network.ways.filter((w) => w && typeof w === "object") : [];
+  const openWays = ways.filter((w) => w.state === "open");
+  const talkingWays = openWays.filter((w) => w.talking === true);
+  const overdueWays = openWays.filter((w) => w.overdue === true);
+  const talkingWords = talkingWays.slice(0, 3).map((w) => {
+    const who = Array.isArray(w.talking_names) && w.talking_names[0] ? clean4(w.talking_names[0]) : null;
+    const company = clean4(w.company);
+    if (who && company) return `${who} at ${company}`;
+    return who || company || "a contact";
+  }).join(", ") + (talkingWays.length > 3 ? ", \u2026" : "");
   const lines2 = [];
   if (record) {
     let text;
@@ -20014,6 +20025,13 @@ function shapeReport({ watch = null, foryou: foryou2 = null, today: today2 = nul
   if (sent.length) {
     lines2.push({ key: "sent", label: "Sent in the last day", text: `${plural(sent.length, "application")}: ${sent.slice(0, 4).join(", ")}${sent.length > 4 ? ", \u2026" : ""}` });
   }
+  if (network && (openWays.length || ways.length)) {
+    const bitsN = [];
+    if (talkingWays.length) bitsN.push(`talking to ${talkingWords}`);
+    if (overdueWays.length) bitsN.push(`${overdueWays.length} ${overdueWays.length === 1 ? "way in" : "ways in"} overdue`);
+    if (!bitsN.length) bitsN.push(`${openWays.length} ${openWays.length === 1 ? "way in" : "ways in"} open`);
+    lines2.push({ key: "jobpeople", label: "Job people", text: bitsN.join("; ") });
+  }
   if (needs2 > 0) {
     lines2.push({ key: "needs", label: "Waiting on you", text: `${plural(needs2, "thing")}${urgent ? `, ${urgent} urgent` : ""}` });
   }
@@ -20027,6 +20045,8 @@ function shapeReport({ watch = null, foryou: foryou2 = null, today: today2 = nul
   else if (!shownFound && !jobsCount && scored && scored > 0) bits.push(`${plural(scored, "role")} scored`);
   if (replyTotal && replyTotal > 0) bits.push(`${plural(replyTotal, "reply", "replies")}`);
   if (sent.length) bits.push(`${plural(sent.length, "application")} sent`);
+  if (talkingWays.length) bits.push(`${plural(talkingWays.length, "company", "companies")} talking`);
+  else if (overdueWays.length) bits.push(`${overdueWays.length} ${overdueWays.length === 1 ? "way in" : "ways in"} overdue`);
   if (needs2 > 0) bits.push(`${plural(needs2, "thing")} ${needs2 === 1 ? "needs" : "need"} you`);
   if (unread > 0) bits.push(`${plural(unread, "update")} from Hax`);
   let state3;
@@ -20068,7 +20088,7 @@ function shapeReport({ watch = null, foryou: foryou2 = null, today: today2 = nul
 
 // app/Report.jsx
 var import_report2 = __toESM(require_report(), 1);
-var READ_LABEL = { watch: "the watch", foryou: "For you", today: "today", jobsNew: "Jobs" };
+var READ_LABEL = { watch: "the watch", foryou: "For you", today: "today", jobsNew: "Jobs", wayin: "the job people" };
 function ReportFrame({ hero = false, children }) {
   return /* @__PURE__ */ import_react30.default.createElement(import_react30.default.Fragment, null, /* @__PURE__ */ import_react30.default.createElement(ReportLine, { hero }), children);
 }
@@ -20077,19 +20097,20 @@ function ReportLine({ hero = false }) {
   (0, import_react30.useEffect)(() => {
     const run = async () => {
       try {
-        if (getV3().loaded) await reloadV3(["watch", "foryou", "today", "jobsNew"]);
+        if (getV3().loaded) await reloadV3(["watch", "foryou", "today", "jobsNew", "wayin"]);
         else await loadV3();
       } catch {
       }
     };
     run();
   }, []);
-  const errors = { watch: state3.errors.watch, foryou: state3.errors.foryou, today: state3.errors.today, jobsNew: state3.errors.jobsNew };
+  const errors = { watch: state3.errors.watch, foryou: state3.errors.foryou, today: state3.errors.today, jobsNew: state3.errors.jobsNew, wayin: state3.errors.wayin };
   const report = shapeReport({
     watch: state3.data.watch,
     foryou: state3.data.foryou,
     today: state3.data.today,
     jobsNew: state3.data.jobsNew,
+    network: state3.data.wayin,
     loaded: state3.loaded,
     errors
   });

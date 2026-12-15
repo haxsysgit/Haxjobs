@@ -46,8 +46,8 @@ import { brief, handoff } from '../lib/state.mjs'
 import { recordFill } from '../lib/fill.mjs'
 import { planRefill } from '../lib/refill.mjs'
 import { siteSet, bankAdd, bankSet, logEntry, recordWrite } from '../lib/write.mjs'
-import { addContact, stageContact, showContacts, dueContacts, hiringManagerRoute, researchContact } from '../lib/contact.mjs'
-import { readWayIns, showWayIn, planWayIn, WAYIN_CHANNELS } from '../lib/wayin.mjs'
+import { addContact, stageContact, showContacts, dueContacts, hiringManagerRoute, researchContact, reachContact, REACH_BEST } from '../lib/contact.mjs'
+import { readWayIns, showWayIn, planWayIn, WAYIN_CHANNELS, advanceContact } from '../lib/wayin.mjs'
 import { recordReview, checkReview } from '../lib/review.mjs'
 import { checkLive, liveChecksDue } from '../lib/surface.mjs'
 import { checkMap, where } from '../lib/repomap.mjs'
@@ -404,6 +404,11 @@ const TOOLS = [
     name: 'contact_research',
     description: 'Plan 034: record what one person has posted or built on their contact record, with its source URL and date, so the way-in opener can be about their work. Appends to research and read_at; changes nothing else. Never put an address or phone in it.',
     inputSchema: { type: 'object', required: ['id', 'what', 'by', 'model'], properties: { id: { type: 'string', description: 'The contact id' }, what: { type: 'string', description: 'What they posted or built, as read' }, url: { type: 'string', description: 'Where it was read (http or https)' }, on: { type: 'string', description: 'YYYY-MM-DD the day it was read or posted' }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
+  },
+  {
+    name: 'contact_reach',
+    description: 'Plan 034: record how to reach one person: their public work email where one was found from a public source (a pattern-derived address is marked guessed, never shown as found; email_source is required), their socials (linkedin, github, x, site) and how best to reach them, with why. Only fields passed are changed. Never record a personal email or phone.',
+    inputSchema: { type: 'object', required: ['id', 'by', 'model'], properties: { id: { type: 'string', description: 'The contact id' }, email: { type: ['string', 'null'], description: 'The public work email found, or null to clear' }, email_guessed: { type: 'boolean', description: 'True when the address is derived from a pattern rather than found written down' }, email_source: { type: 'string', description: 'The public page the address was found on (http or https)' }, linkedin: { type: ['string', 'null'] }, github: { type: ['string', 'null'] }, x: { type: ['string', 'null'] }, site: { type: ['string', 'null'], description: 'A personal site (http or https)' }, best: { type: ['string', 'null'], enum: [...REACH_BEST, null] }, why: { type: ['string', 'null'], description: 'Why that route is best for this person' }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
   },
   {
     name: 'way_show',
@@ -1088,11 +1093,12 @@ async function run(name, a = {}) {
     case 'bank_add': try { return bankAdd(root, { id: a.id, wordings: a.wordings ?? [], answerFrom: a.answer_from, rule: a.rule, pending: a.pending, render: a.render, autonomy: a.autonomy, category: a.category, answerType: a.answer_type, notes: a.notes, sentences: a.answer_sentences, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'bank_set': try { return bankSet(root, { id: a.id, why: a.why, answerFrom: a.answer_from, rule: a.rule, pending: a.pending, render: a.render, autonomy: a.autonomy, category: a.category, answerType: a.answer_type, notes: a.notes, sentences: a.answer_sentences, removeWordings: a.remove_wordings ?? [], moveTo: a.move_to, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'contact_add': try { return addContact(root, { name: a.name ?? null, role: a.role, company: a.company, kind: a.kind, foundVia: a.found_via, reason: a.reason, profileUrl: a.profile_url ?? null, url: a.url ?? null, connected: a.connected === true, apps: a.apps ?? [], by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
-    case 'contact_stage': try { return stageContact(root, a.id, a.stage, { note: a.note === true, referencedProject: a.referenced_project, channel: a.channel, kind: a.kind, messageId: a.message_id, receivedAt: a.received_at, reason: a.reason, company: a.company, role: a.role, app: a.app, existing: a.existing, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'contact_stage': try { return advanceContact(root, a.id, a.stage, { note: a.note === true, referencedProject: a.referenced_project, channel: a.channel, kind: a.kind, messageId: a.message_id, receivedAt: a.received_at, reason: a.reason, company: a.company, role: a.role, app: a.app, existing: a.existing, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'contact_show': return showContacts(root, { id: a.id, stage: a.stage })
     case 'contact_due': return { due: dueContacts(root) }
     case 'contact_route': if (typeof a.app_id !== 'string' || !a.app_id) fail('app_id is required'); try { return hiringManagerRoute(root, a.app_id) } catch (err) { fail(err.message) } break
     case 'contact_research': try { return researchContact(root, a.id, { what: a.what, url: a.url ?? null, on: a.on ?? null, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'contact_reach': try { return reachContact(root, a.id, { email: a.email, emailGuessed: a.email_guessed, emailSource: a.email_source, linkedin: a.linkedin, github: a.github, x: a.x, site: a.site, best: a.best, why: a.why, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'way_show': try { return a.app_id ? { at: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), way: showWayIn(root, a.app_id, { now: new Date() }) } : readWayIns(root, { now: new Date() }) } catch (err) { fail(err.message) } break
     case 'way_plan': try { return planWayIn(root, a.app_id, { first: a.first, channel: a.channel, opener: a.opener, why: a.why, action: a.action ?? null, due: a.due ?? null, by: a.by, now: new Date(), dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'log_entry': try { return logEntry(root, { title: a.title, agent: a.agent, asked: a.asked, done: a.done ?? [], files: a.files ?? [], check: a.check, undo: a.undo, notDone: a.not_done, replication: a.replication, date: a.date, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break

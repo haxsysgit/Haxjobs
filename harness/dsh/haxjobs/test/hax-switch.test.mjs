@@ -151,14 +151,17 @@ test('033 Hax switch: the folded report is at the top of Hax, closed by default,
   assert.ok(!/<details className="hj-report"[^>]*\bopen\b/.test(report), 'the report starts folded')
   assert.match(report, /useV3\(\)/)
   assert.match(report, /loadV3\(\)/)
-  assert.match(report, /reloadV3\(\['watch', 'foryou', 'today', 'jobsNew'\]\)/)
+  assert.match(report, /reloadV3\(\['watch', 'foryou', 'today', 'jobsNew', 'wayin'\]\)/)
   assert.match(report, /shapeReport\(\{/)
   assert.match(report, /state\.data\.watch/)
   assert.match(report, /state\.data\.foryou/)
   assert.match(report, /state\.data\.today/)
   assert.match(report, /state\.data\.jobsNew/)
+  assert.match(report, /state\.data\.wayin/)
   assert.match(shape, /import \{ shapeForyou \} from '\.\/foryou\.js'/)
   for (const read of ['watch', 'foryou', 'today', 'jobsNew']) assert.ok(shape.includes(read), `report reads ${read}`)
+  assert.match(shape, /network/)
+  assert.match(report, /wayin/)
   assert.ok(!/morning_build|Build today's morning|Watch tower|morning dashboard/i.test(report), 'no morning dashboard or build card')
   assert.ok(!report.includes('\u2014') && !shape.includes('\u2014') && !css.includes('\u2014'), 'no em dashes in the report seat')
   assert.match(css, /--dsw-alias-/)
@@ -204,4 +207,22 @@ test('033 Hax switch: shapeReport keeps the three zero states distinct and inven
   assert.ok(waiting.lines.some((line) => line.key === 'replies' && /interviews: Beta/.test(line.text)))
   assert.ok(waiting.lines.some((line) => line.key === 'sent' && /Gamma/.test(line.text)))
   assert.ok(waiting.lines.some((line) => line.key === 'jobs' && /1 new role: Acme \(Analyst\)/.test(line.text)))
+})
+
+test('034 S4: shapeReport says who Network is talking to and which way-ins are overdue', () => {
+  const r = shapeReport({
+    network: { ways: [
+      { app_id: 'a', company: 'Acme', state: 'open', talking: true, talking_names: ['Ada Example'], overdue: false },
+      { app_id: 'b', company: 'Beta', state: 'open', talking: false, overdue: true },
+      { app_id: 'c', company: 'Gamma', state: 'binned', overdue: false },
+    ] },
+    loaded: true,
+  })
+  const line = r.lines.find((x) => x.key === 'jobpeople')
+  assert.ok(line, 'a Network line')
+  assert.equal(line.label, 'Job people')
+  assert.match(line.text, /talking to Ada Example at Acme/)
+  assert.match(line.text, /1 way in overdue/)
+  assert.match(r.summary, /1 company talking/)
+  assert.equal(r.state, 'changed')
 })
