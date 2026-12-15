@@ -160,6 +160,7 @@ test('034 S2: people recorded for the job and their research come back on the wa
   assert.equal(way.people[0].reach.socials.github, 'https://github.com/sam')
   assert.equal(way.people[0].reach.best_label, 'Connection request')
   assert.deepEqual(way.person_ids, [added.id])
+  assert.equal(way.next.action, 'Choose who goes first', 'people found and no plan: the next step is choosing who goes first')
   const p = planOp(root, 'way_start', { app_id: app }, { now: NOW })
   assert.equal(p.kind, 'task')
   assert.equal(p.title, 'Way in: Acme, Data Engineer')
@@ -341,4 +342,28 @@ test('034 S5: the job people ops: talked, replied, who goes first, bin and bring
   const dry = runOp(root, 'way_bin', { app_id: app }, { ...W, dryRun: true })
   assert.equal(dry.dry_run, true)
   assert.equal(showWayIn(root, app, { now: NOW }).state, 'open')
+})
+
+test('033 distill: an ended job (rejected, withdrawn, ghosted) closes its people work; an offer and an acknowledgement do not', () => {
+  const rejected = '2026-11-20-acme-data-engineer'
+  const withdrawn = '2026-11-20-beta-data-analyst'
+  const acked = '2026-11-20-gamma-data-engineer'
+  const offer = '2026-11-20-delta-data-engineer'
+  const root = rootWith([
+    scored(rejected, 'Acme', 'Data Engineer', { class: 'career' }), sent(rejected),
+    line('response/received', rejected, { kind: 'acknowledged', received_at: '2026-11-21' }),
+    line('response/received', rejected, { kind: 'rejection', received_at: '2026-11-25' }),
+    line('response/received', rejected, { kind: 'acknowledged', received_at: '2026-11-26' }),
+    scored(withdrawn, 'Beta', 'Data Analyst', { class: 'career' }), sent(withdrawn),
+    line('outcome/recorded', withdrawn, { outcome: 'withdrawn', reason: 'Took another role' }),
+    scored(acked, 'Gamma', 'Data Engineer', { class: 'career' }), sent(acked),
+    line('response/received', acked, { kind: 'acknowledged', received_at: '2026-11-21' }),
+    scored(offer, 'Delta', 'Data Engineer', { class: 'career' }), sent(offer),
+    line('outcome/recorded', offer, { outcome: 'offer' }),
+  ])
+  assert.equal(careerSentJob(root, rejected, { now: NOW, profiles: null }), null)
+  assert.equal(careerSentJob(root, withdrawn, { now: NOW, profiles: null }), null)
+  assert.equal(careerSentJob(root, acked, { now: NOW, profiles: null })?.company, 'Gamma')
+  assert.equal(careerSentJob(root, offer, { now: NOW, profiles: null })?.company, 'Delta')
+  assert.deepEqual(readWayIns(root, { now: NOW }).ways.map((w) => w.company).sort(), ['Delta', 'Gamma'])
 })

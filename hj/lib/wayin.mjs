@@ -144,6 +144,11 @@ export function careerSentJob(root, appId, { now = new Date(), events = null, pr
   const list = roleEvents(evs).get(appId) ?? []
   const lines = linesOf(list)
   if (!lines.submitted && !lines.staged) return null
+  // An ended job has no people work left: an outcome that is not an offer, or a rejection as the last real reply (the
+  // same rule as the job's own ended state in jobs.mjs).
+  if (lines.outcome && lines.outcome.outcome !== 'offer') return null
+  const lastReply = list.filter((e) => e.event === 'response/received' && !['acknowledged', 'no_response'].includes(e.kind)).at(-1)
+  if (lastReply?.kind === 'rejection' && !(lines.outcome?.outcome === 'offer')) return null
   const title = cleanOrNull(lines.scored?.role ?? lines.staged?.role ?? lines.submitted?.role) ?? titleFromAppId(appId)
   const company = cleanOrNull(lines.scored?.company ?? lines.staged?.company ?? lines.submitted?.company)
   if (rule29Role({ role: title, company: company ?? '' })) return null
@@ -418,8 +423,6 @@ export function changeWayFirst(root, appId, contactId, { by = 'owner', now = new
 function shapeWay(rec, job, { contacts, now, today }) {
   const base = normaliseRecord(rec, job, { now })
   const plan = base.plan && typeof base.plan === 'object' ? base.plan : null
-  const next = plan ? (plan.next && typeof plan.next === 'object' ? plan.next : null) : defaultNext(base.opened_on, now)
-  const due = /^\d{4}-\d{2}-\d{2}$/.test(String(next?.due ?? '')) ? next.due : null
   const people = contacts
     .filter((c) => (Array.isArray(c.apps) && c.apps.includes(base.app_id)) || base.plan?.first_contact === c.id || (Array.isArray(base.people) && base.people.includes(c.id)))
     .map((c) => ({
@@ -457,6 +460,11 @@ function shapeWay(rec, job, { contacts, now, today }) {
       })(),
     }))
     .sort((a, b) => (KIND_ORDER[a.kind] ?? 9) - (KIND_ORDER[b.kind] ?? 9) || String(a.name ?? a.role ?? '').localeCompare(String(b.name ?? b.role ?? '')))
+  // With no plan, the next step follows what is known: find the people, or, once some are found, choose who goes first.
+  const found = people.some((p) => !p.binned)
+  const next = plan ? (plan.next && typeof plan.next === 'object' ? plan.next : null)
+    : found ? { ...defaultNext(base.opened_on, now), action: 'Choose who goes first' } : defaultNext(base.opened_on, now)
+  const due = /^\d{4}-\d{2}-\d{2}$/.test(String(next?.due ?? '')) ? next.due : null
   const personIds = people.map((p) => p.id)
   const talkingPeople = people.filter((p) => !p.binned && (p.stage === 'replied' || p.stage === 'led_to'))
   return {
