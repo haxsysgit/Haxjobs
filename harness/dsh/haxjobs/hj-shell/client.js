@@ -16918,11 +16918,11 @@ function recordOf(step) {
 function whoAnswers(autonomy) {
   const raw = String(autonomy ?? "").trim();
   if (!raw) return "";
-  const norm = raw.toLowerCase().replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
-  if (norm.includes("only you") || norm.includes("only me") || norm === "you only" || norm === "owner only") return "only you";
-  if (norm.startsWith("agent") || norm === "hax" || norm === "ai") return "Hax";
-  if (norm.includes("confirm") || norm.includes("decid") || norm.includes("owner") || norm.includes("you")) return "you confirm";
-  if (norm.includes("only")) return "only you";
+  const norm2 = raw.toLowerCase().replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
+  if (norm2.includes("only you") || norm2.includes("only me") || norm2 === "you only" || norm2 === "owner only") return "only you";
+  if (norm2.startsWith("agent") || norm2 === "hax" || norm2 === "ai") return "Hax";
+  if (norm2.includes("confirm") || norm2.includes("decid") || norm2.includes("owner") || norm2.includes("you")) return "you confirm";
+  if (norm2.includes("only")) return "only you";
   return raw;
 }
 var tableRow = (line) => /^\s*\|.*\|\s*$/.test(line);
@@ -23136,6 +23136,20 @@ function detailOf({ row, events = [], trackName = null, rawTrail = false, isLead
   };
 }
 
+// app/v3/bank.js
+var norm = (value) => typeof value === "string" ? value.trim() : "";
+function bankReaders(bank2, path) {
+  const target = norm(path);
+  if (!target) return 0;
+  const branch = target.split(".")[0];
+  const dotted = target.includes(".");
+  return (bank2?.entries ?? []).filter((e) => (e.answer_from ?? []).some((raw) => {
+    const p = norm(raw);
+    if (!p) return false;
+    return p === target || p.startsWith(`${target}.`) || !dotted && p.split(".")[0] === branch;
+  })).length;
+}
+
 // app/v3/You.jsx
 var STATUS_LABEL = { user_reported: "You told Hax", document_reported: "From a document", derived: "Hax worked it out", unresolved: "Unresolved", unknown: "Unknown" };
 var USAGE_LABEL = { usable: "Can go out", qualify_if_used: "Qualify first", form_only: "Form only", confirm_first: "Confirm first", history_only: "History only", unknown: "Unknown" };
@@ -23264,10 +23278,6 @@ function StatusBadge({ status }) {
 }
 function UsageBadge({ usage }) {
   return /* @__PURE__ */ import_react36.default.createElement("span", { className: `badge use-${usage}` }, USAGE_LABEL[usage] || usage);
-}
-function bankReaders(bank2, path) {
-  const obj = String(path).split(".")[0];
-  return (bank2?.entries ?? []).filter((e) => (e.answer_from ?? []).some((p) => p === path || !String(path).includes(".") && String(p).split(".")[0] === obj)).length;
 }
 function ModelField({ f, readers, onBankPath }) {
   const statusGuess = ["derived", "unresolved", "unknown"].includes(f.status);
@@ -24468,8 +24478,8 @@ function eventMentionsPerson(event, person2) {
     if (!candidate) continue;
     const raw = String(candidate).toLowerCase();
     if (raw.length >= 3 && reasonRaw.includes(raw)) return true;
-    const norm = normKey(candidate);
-    if (norm.length >= 3 && reasonNorm.includes(` ${norm} `)) return true;
+    const norm2 = normKey(candidate);
+    if (norm2.length >= 3 && reasonNorm.includes(` ${norm2} `)) return true;
   }
   return false;
 }

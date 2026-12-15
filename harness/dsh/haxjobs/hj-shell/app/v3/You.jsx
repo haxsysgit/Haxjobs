@@ -9,6 +9,7 @@ import { showUndo } from './undo.js'
 import { tracksFrom } from './tracks.js'
 import { iconForTrack } from './team.js'
 import { bankRef, cleanLabel, modelRef, permissionRef, refAttrs, ruleRef, trackRef } from './ask.js'
+import { bankReaders } from './bank.js'
 
 const STATUS_LABEL = { user_reported: 'You told Hax', document_reported: 'From a document', derived: 'Hax worked it out', unresolved: 'Unresolved', unknown: 'Unknown' }
 const USAGE_LABEL = { usable: 'Can go out', qualify_if_used: 'Qualify first', form_only: 'Form only', confirm_first: 'Confirm first', history_only: 'History only', unknown: 'Unknown' }
@@ -158,11 +159,6 @@ export function YouPage() {
 
 function StatusBadge({ status }) { return <span className={`badge st-${status}`}>{STATUS_LABEL[status] || status}</span> }
 function UsageBadge({ usage }) { return <span className={`badge use-${usage}`}>{USAGE_LABEL[usage] || usage}</span> }
-
-function bankReaders(bank, path) {
-  const obj = String(path).split('.')[0]
-  return (bank?.entries ?? []).filter((e) => (e.answer_from ?? []).some((p) => p === path || (!String(path).includes('.') && String(p).split('.')[0] === obj))).length
-}
 
 function ModelField({ f, readers, onBankPath }) {
   const statusGuess = ['derived', 'unresolved', 'unknown'].includes(f.status)
