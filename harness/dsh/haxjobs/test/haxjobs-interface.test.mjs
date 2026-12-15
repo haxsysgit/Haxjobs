@@ -54,7 +54,7 @@ test('033 interface: Under the desk shows the run\'s final answer from DSH assis
     { type: 'assistant/message', seq: 2, time: t, data: { turn: 1, step: 2, message: { role: 'assistant', content: [{ type: 'reasoning', text: 'Now answer.' }, { type: 'text', text: '**Maya Chen** matters most for this job.' }] } } },
   ]
   const messages = messagesBetween(events, { agentName: 'the run' })
-  assert.deepEqual(messages.map((m) => [m.from, m.to, m.text]), [['the run', 'the run', '**Maya Chen** matters most for this job.']])
+  assert.deepEqual(messages.map((m) => [m.from, m.to, m.text]), [['the run', 'Hax', '**Maya Chen** matters most for this job.']])
   const team = src('v3/team.js')
   assert.match(team, /e\.type === 'assistant\/message'\)/)
   assert.doesNotMatch(team, /e\.type === 'assistant\/message' && data\.final === true/)

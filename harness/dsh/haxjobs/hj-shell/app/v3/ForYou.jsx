@@ -224,7 +224,6 @@ export function ForYouSheet({ onClose }) {
         <div className="sheet-head">
           <div>
             <h2>For you</h2>
-            <p>{urgent ? `${urgent} urgent · ` : ''}{shape.counts.needs} waiting on you, {shape.counts.updates} update{shape.counts.updates === 1 ? '' : 's'}.</p>
           </div>
           <button className="iconbtn" type="button" onClick={onClose} aria-label="Close For you"><Icon name="close" size={14} /></button>
         </div>

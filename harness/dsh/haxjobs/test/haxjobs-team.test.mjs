@@ -123,7 +123,7 @@ test('033 S3: Track team is Hax first and one row per active track with its live
   assert.equal(roster.hax.state, 'listening')
   assert.equal(roster.hax.stateText, 'Listening')
   assert.equal(roster.hax.sessionId, 'lead')
-  assert.equal(roster.hax.doing, 'Your lead and representative · Listening')
+  assert.equal(roster.hax.doing, 'Your lead')
   assert.deepEqual(roster.tracks.map((t) => [t.id, t.name, t.tag, t.state, t.stateText, t.sessionId]),
     [
       ['ai', 'AI engineering agent', 'AI engineering', 'working', 'Working', 'track-ai'],
@@ -132,7 +132,7 @@ test('033 S3: Track team is Hax first and one row per active track with its live
     ])
   assert.equal(roster.tracks[0].doing, 'Check the new AI roles')
   assert.equal(roster.tracks[1].doing, 'Waiting for you')
-  assert.equal(roster.tracks[2].doing, 'Quiet, no run yet')
+  assert.equal(roster.tracks[2].doing, 'No runs yet')
   assert.deepEqual(roster.proposed.map((p) => p.id), ['cleaning'])
   assert.equal(roster.tracks.some((t) => t.id === 'cleaning' || t.id === 'old'), false)
   // Without the tracks read, a track agent session still gets a row so a working agent is never hidden.
@@ -187,7 +187,7 @@ test('034 S1: open way-ins show under their track agent in Track team and as wor
   const data = roster.tracks.find((t) => t.id === 'data')
   assert.equal(data.doing, 'People: Acme, Data Engineer')
   assert.equal(data.work.length, 1)
-  assert.equal(roster.tracks.find((t) => t.id === 'ops').doing, 'Quiet, no run yet')
+  assert.equal(roster.tracks.find((t) => t.id === 'ops').doing, 'No runs yet')
   assert.equal(roster.hax.doing, 'People: Beta, Analyst')
   assert.deepEqual(roster.hax.work.map((x) => x.company), ['Beta'])
 })
@@ -216,7 +216,7 @@ test('033 S3: recorded-session shapes: messages, helpers, files, steps and the r
     ['Hax', 'the run', 'Check the role against the record. S'],
     ['Helper', 'the run', 'Background subagent second-reader fi'],
     ['Hax', 'the run', 'Continue from where you stopped.'],
-    ['the run', 'the run', 'Checked the role; it stands at MAYBE'],
+    ['the run', 'Hax', 'Checked the role; it stands at MAYBE'],
   ])
   assert.equal(messages.some((m) => /system-reminder/.test(m.text)), false, 'system reminders are not messages between them')
   const team = helpersOf(EVENTS)
@@ -328,7 +328,14 @@ test('033 S5: a track agent session titled "<track> agent" is that track agent, 
   const roster = teamRoster({ rows, tracks: [...tracks, { id: 'ops', name: 'AI operations', proposed: true }], leadId: 'lead' })
   assert.deepEqual(roster.tracks.map((t) => [t.id, t.state, t.sessionId, t.doing]), [
     ['ai', 'working', 'agent-ai', 'Watch the AI boards'],
-    ['software', 'quiet', 'agent-soft', 'Quiet'],
+    ['software', 'quiet', 'agent-soft', `Last ran ${rows.find((r) => r.id === 'agent-soft').time}`],
   ])
   assert.deepEqual(roster.proposed.map((p) => p.name), ['AI operations'])
+})
+
+test('033 distill: the watch says when it last looked as a time today, else a short date', async () => {
+  const { watchClock } = await import('../hj-shell/app/v3/team.js')
+  assert.equal(watchClock({ last_run: 'x', last_day: '2026-12-15', last_run_when: '13:17' }, '2026-12-15'), '13:17')
+  assert.equal(watchClock({ last_run: 'x', last_day: '2026-12-14', last_run_when: '20:00' }, '2026-12-15'), '14 Dec 20:00')
+  assert.equal(watchClock({ last_run: null }, '2026-12-15'), '')
 })

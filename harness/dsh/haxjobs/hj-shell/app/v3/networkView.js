@@ -51,7 +51,7 @@ export const SECTIONS = Object.freeze([
   Object.freeze({ key: 'talking', label: 'Talking' }),
   Object.freeze({ key: 'waiting', label: 'Waiting on them' }),
   Object.freeze({ key: 'start', label: 'Not reached yet' }),
-  Object.freeze({ key: 'closed', label: 'Closed' }),
+  Object.freeze({ key: 'closed', label: 'Closed and binned' }),
 ])
 
 /** The filter over the people list. A person can match more than one. */

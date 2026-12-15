@@ -57,6 +57,26 @@ const phoneWords = (p) => (p && typeof p === 'object' ? [p.country_code, p.numbe
 const addressWords = (a) => (a && typeof a === 'object' ? [a.line1, a.line2, a.city, a.postcode, a.country].filter(Boolean).join(', ') : String(a || ''))
 
 /** The text tidy and note wording for one person's model (no scrub: the UI is the person's own). */
+
+/** 033 distill: the equality answers in words, with each pointer to the model read as its value, never a path. */
+export function equalityAnswerWords(set, get) {
+  if (!set || typeof set !== 'object') return ''
+  const valueAt = (ref) => {
+    const m = /^([a-z-]+\/[a-z0-9-]+)\.([a-z_]+)$/.exec(String(ref || ''))
+    if (!m) return ''
+    const v = get(m[1])?.values?.[m[2]]
+    return Array.isArray(v) ? v.join(', ') : (v == null ? '' : String(v))
+  }
+  return Object.entries(set).map(([k, v]) => {
+    const label = k.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())
+    const first = Array.isArray(v?.first_choice) ? v.first_choice[0] : ''
+    const then = valueAt(v?.then)
+    const answer = typeof v?.answer === 'string' ? v.answer : ''
+    const words = answer || [first, then].filter(Boolean).join(', else ')
+    return words ? `${label}: ${words}` : ''
+  }).filter(Boolean).join(' · ')
+}
+
 function privacy() {
   // Shown as saved: only the markdown backticks are tidied away.
   const scrub = (input) => (input == null ? input : String(input).replace(/`/g, ''))
@@ -164,7 +184,7 @@ export async function readModel({ root, readFile = (p) => fsReadFile(p, 'utf8') 
     fact('Contract', 'preference/contract', 'on_forms'),
     fact('Tie-ins', 'preference/contract', 'tie_ins'),
     fact('Shifts', 'preference/shifts', 'preferred', { value: shifts.preferred ? `Prefers ${pairs(shifts.preferred)}` : '', note: shifts.late ? `Late shifts also open: ${pairs(shifts.late)}.` : '' }),
-    fact('Equality answers', 'preference/equality-answers', 'set', { usage: 'form_only', limitedBy: 'person rules 5 and 9', source: 'You told Hax on forms', note: 'Only the monitoring questions you set; any other monitoring question is yours to answer.' }),
+    fact('Equality answers', 'preference/equality-answers', 'set', { value: equalityAnswerWords(get('preference/equality-answers')?.values?.set, get), usage: 'form_only', limitedBy: 'person rules 5 and 9', source: 'You told Hax on forms', note: 'Only the monitoring questions you set; any other monitoring question is yours to answer.' }),
   ]
   const wantsSummary = [
     placeText.length ? `${placeText.slice(0, 2).join(', ')}${placeText.length > 2 ? ' and more' : ''}` : '',

@@ -5,7 +5,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { V3Frame } from './Frame.jsx'
 import { Icon } from './icons.jsx'
-import { useV3, openJob, setJobTab, goPlace, openWatch, markJobTask } from './store.js'
+import { useV3, openJob, setJobTab, goPlace, markJobTask } from './store.js'
 import { loadJobs } from '../live.js'
 import { appWorkspace } from '../sessions.js'
 import { sessionRows } from './team.js'
@@ -111,8 +111,10 @@ export function JobsPage({ useSessions, useWorkspaces, useSessionStatus, workspa
     for (const r of rows) { const id = clean(r.path); if (id && !found.has(id)) found.set(id, clean(r.path_name) || id) }
     return [...found.entries()]
   }, [rows])
-  useEffect(() => { if (track !== 'all' && !tracks.some(([id]) => id === track)) setTrack('all') }, [track, tracks])
-  const shown = rows.filter((r) => track === 'all' || clean(r.path) === track)
+  // Roles with no track stay reachable: a "No track" choice shows them, so a track filter never hides a role silently.
+  const untracked = rows.filter((r) => !clean(r.path)).length
+  useEffect(() => { if (track !== 'all' && !(track === 'none' ? untracked : tracks.some(([id]) => id === track))) setTrack('all') }, [track, tracks, untracked])
+  const shown = rows.filter((r) => track === 'all' || (track === 'none' ? !clean(r.path) : clean(r.path) === track))
   const tabs = read?.tabs ?? []
   const watch = watchSummary(read?.watch)
   const runningLabel = (appId) => {
@@ -154,13 +156,12 @@ export function JobsPage({ useSessions, useWorkspaces, useSessionStatus, workspa
 
   return (
     <V3Frame title="Jobs" place="jobs" pageClass="jobs-page"
-      actions={watch ? (
-        <button type="button" className="watch-chip" onClick={openWatch}
-          title={[watch.last, watch.read, watch.next].filter(Boolean).join(' · ')}
-          aria-label={`Watch tower. ${[watch.last, watch.found, watch.next].filter(Boolean).join('. ')}.`}>
+      actions={watch && watch.found && watch.found !== '0 new' ? (
+        <button type="button" className="watch-chip" onClick={() => setJobTab('decide')}
+          title={[watch.last, watch.next].filter(Boolean).join(' · ')}
+          aria-label={`${watch.found} roles to check from the watch. ${watch.last}. Show To decide.`}>
           <Icon name="eye" size={14} />
-          <span>{watch.last === 'Not looked yet' ? 'Not looked yet' : watch.last.replace(/^Last looked /, '')}</span>
-          {watch.found && watch.found !== '0 new' ? <b>{watch.found}</b> : null}
+          <b>{watch.found.replace(/ new$/, '')}</b><span>new to check</span>
         </button>
       ) : null}>
       <div className="jobs-bar">
@@ -174,10 +175,11 @@ export function JobsPage({ useSessions, useWorkspaces, useSessionStatus, workspa
             {V3_MORE.map((t) => <option key={t.id} value={t.id}>{t.label} ({countFor(t.id, tabs)})</option>)}
           </select>
         </div>
-        {tracks.length > 1 ? (
+        {tracks.length > 1 || (tracks.length && untracked) ? (
           <select className="plain trackselect" aria-label="Track" value={track} onChange={(e) => setTrack(e.target.value)}>
             <option value="all">All tracks</option>
             {tracks.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            {untracked ? <option value="none">No track ({untracked})</option> : null}
           </select>
         ) : null}
       </div>

@@ -5,6 +5,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { V3Frame } from './Frame.jsx'
 import { Icon } from './icons.jsx'
+import { Markdown } from '../markdown.jsx'
 import { useV3, goPlace, markJobTask, reloadV3 } from './store.js'
 import { loadRole, loadJobs, op } from '../live.js'
 import { sessionRows } from './team.js'
@@ -249,7 +250,7 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
             {alert ? (
               <div className="job-alert" role="note" {...refAttrs(askJob('verdict'), askPart('Verdict'))}>
                 <Icon name="fail" size={15} />
-                <span>The {String(alert.gate?.label || alert.stepLabel).toLowerCase()} check looks wrong. {alert.detail || 'Hax stopped at this check.'}</span>
+                <span>The {String(alert.gate?.label || alert.stepLabel).toLowerCase().replace(/^the\s+/, '').replace(/\s+check$/, '')} check looks wrong. {alert.detail || 'Hax stopped at this check.'}</span>
                 {alertStep && canDispute(alertStep) ? <button type="button" className="link" onClick={() => startDispute(alertStep, alert.gate?.id)}>That&apos;s not right</button> : null}
               </div>
             ) : view.checks.contested ? (
@@ -291,9 +292,9 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
 
           <div className="folds">
             <details className="fold">
-              <summary><span className="fold-title">Why it fits</span><span className="fold-sum">{view.fitText ? 'Hax\'s view' : view.stateText ? 'From the check' : 'Not written yet'}</span><Icon name="chev" size={16} /></summary>
+              <summary><span className="fold-title">Why it fits</span><span className="fold-sum">{view.fitText ? 'Hax\'s view' : view.assessText ? 'From the check' : 'Not written yet'}</span><Icon name="chev" size={16} /></summary>
               <div className="fold-body" {...refAttrs(askJob('reason'), askPart('Why it fits'))}>
-                {view.fitText ? <Prose text={view.fitText} /> : view.assessText ? <Prose text={view.assessText} /> : <p className="fold-p">{view.stateText || 'Hax has not written why this fits yet.'}</p>}
+                {view.fitText ? <Prose text={view.fitText} /> : view.assessText ? <Prose text={view.assessText} /> : <p className="fold-p">Hax has not written why this fits yet.</p>}
               </div>
             </details>
             <details className="fold" ref={checksRef}>
@@ -396,7 +397,7 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
               <div className="doc-head-main"><span className="doc-head-ic"><Icon name="file" size={14} /></span><div><h2>{paper.title}</h2><p>{paper.name} · this job’s folder</p></div></div>
               <div className="doc-actions"><button type="button" className="iconbtn" onClick={() => setPaper(null)} aria-label="Close the paper"><Icon name="close" size={14} /></button></div>
             </div>
-            <div className="doc-body"><div className="doc-paper"><pre className="doc-md" {...refAttrs(askJob('paper', paper.name), askPart(`Paper: ${paper.title}`))}>{String(paper.text || '').replace(/<!--[\s\S]*?-->/g, '').trim()}</pre></div></div>
+            <div className="doc-body"><div className="doc-paper" {...refAttrs(askJob('paper', paper.name), askPart(`Paper: ${paper.title}`))}><Markdown text={String(paper.text || '').replace(/<!--[\s\S]*?-->/g, '').trim()} /></div></div>
             <div className="doc-foot"><span><Icon name="lock" size={12} /> Prepared inside your folder. Nothing is sent from here.</span></div>
           </aside>
         </div>

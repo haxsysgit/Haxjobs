@@ -224,3 +224,11 @@ test('033 S1: the read route serves model, bank and rules and refuses an unknown
   assert.equal(bad.status, 400)
   assert.match(bad.body.error, /is not a read/)
 })
+
+test('033 distill: the equality answers read as words, each pointer resolved to its value, never a model path', async () => {
+  const m = await readModel({ root: fixture() })
+  const f = m.wants.fields.find((x) => x.label === 'Equality answers')
+  assert.ok(f, 'the field is there')
+  assert.equal(f.value, 'Ethnic origin: Prefer not to say, else Black / African · Household occupation at 14: Modern professional and traditional professional occupations')
+  assert.doesNotMatch(f.value, /person\/equality|first_choice|\{/)
+})

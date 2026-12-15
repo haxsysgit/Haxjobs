@@ -73,11 +73,8 @@ export function TeamPage({ useSessions, useWorkspaces, useSessionStatus, workspa
     return <button key={row.key} type="button" className={`trow is-${row.state}`} onClick={() => openAgent(row)} aria-label={`${row.name}: ${row.doing} (${row.stateText}). Open Under the desk.`} {...refProps}>{content}</button>
   }
 
-  const proposed = roster.proposed.length ? `; ${roster.proposed.length === 1 ? 'one more track is' : `${roster.proposed.length} more tracks are`} proposed and waiting for your yes` : ''
-
   return (
-    <V3Frame title="Track team" sub="Who is on the team" place="team" pageClass="team-page">
-      <p className="team-intro">Hax leads. One track agent works each track in your applicant model{proposed}.</p>
+    <V3Frame title="Track team" place="team" pageClass="team-page">
       <div className="team-list" aria-label="The team">{teamRow(roster.hax)}{roster.tracks.map(teamRow)}</div>
       {roster.tracks.length === 0 ? (
         <p className="team-empty"><Icon name="eye" size={14} /> No track agents yet. Each track you agree gets its agent; Hax holds the work until then.</p>
@@ -85,7 +82,7 @@ export function TeamPage({ useSessions, useWorkspaces, useSessionStatus, workspa
       {roster.proposed.map((p) => (
         <div key={p.key} className="proposal-row" {...refAttrs(trackRef(p.id), `Track team · Proposed track: ${cleanLabel(p.name, 90)}`)}>
           <span className="proposal-ic" aria-hidden="true"><Icon name="plus" size={14} /></span>
-          <span className="proposal-main"><b>{p.name} is proposed</b><span>{p.note}</span></span>
+          <span className="proposal-main" title={p.note}><b>{p.name}</b><span>Proposed track</span></span>
           <span className="proposal-acts">
             <button type="button" className="btn small primary" onClick={() => trackAction(p, 'agree')}>Agree</button>
             <button type="button" className="btn small ghost" onClick={() => trackAction(p, 'decline')}>Not now</button>
@@ -95,16 +92,15 @@ export function TeamPage({ useSessions, useWorkspaces, useSessionStatus, workspa
       <div className="team-links">
         <button type="button" className="team-link" onClick={openDesk}>
           <span className="team-link-ic" aria-hidden="true"><Icon name="eye" size={15} /></span>
-          <span className="team-link-main"><b>Under the desk</b><span>The work behind the team: Hax, every run, and the raw trail.</span></span>
+          <span className="team-link-main"><b>Under the desk</b><span>Every run, step by step</span></span>
           <Icon name="chevR" size={15} />
         </button>
         <button type="button" className="team-link" onClick={openModel}>
           <span className="team-link-ic" aria-hidden="true"><Icon name="trackAi" size={15} /></span>
-          <span className="team-link-main"><b>Applicant model</b><span>Where the tracks and the track agents come from.</span></span>
+          <span className="team-link-main"><b>Applicant model</b><span>Where the tracks come from</span></span>
           <Icon name="chevR" size={15} />
         </button>
       </div>
-      <p className="team-note"><Icon name="lock" size={13} /> The team is a roster: Hax and the track agents. What they did is Under the desk.</p>
     </V3Frame>
   )
 }

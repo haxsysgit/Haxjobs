@@ -5,10 +5,10 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { V3Frame } from './Frame.jsx'
 import { Icon, Mark } from './icons.jsx'
-import { useV3, goPlace, setDeskTarget, setRawTrail, markRunStopped, openJob, setYouTab } from './store.js'
+import { useV3, goPlace, setDeskTarget, setRawTrail, markRunStopped, openJob, setYouTab, openWatch } from './store.js'
 import { homeSession } from '../store.js'
 import { showUndo } from './undo.js'
-import { sessionRows, leadSessionId, teamRoster, runsByDay, eventsOf, detailOf, iconForTrack, waysFrom, wayWorkRows } from './team.js'
+import { sessionRows, leadSessionId, teamRoster, runsByDay, eventsOf, detailOf, iconForTrack, waysFrom, wayWorkRows, watchClock } from './team.js'
 import { tracksFrom } from './tracks.js'
 import { cleanLabel, refAttrs, runRef } from './ask.js'
 
@@ -139,8 +139,6 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
           <button type="button" className="btn ghost small" disabled={busy} onClick={resume}><Icon name="play" size={12} /> Resume</button>
         </div>
       ) : null}
-      <div className="ins-block"><h4>What this is for</h4><p className="ins-intent">{detail.whatFor}</p></div>
-      <div className="ins-block"><h4>What it may do</h4><p className="ins-boundary">{detail.whatMay}</p></div>
       <div className="ins-block">
         <h4>What it did</h4>
         {detail.steps.length ? (
@@ -149,7 +147,7 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
               <li className={`step ${s.status}`} key={i} {...refAttrs(runRef(selected.id, i + 1), `Under the desk · Run: ${cleanLabel(detail.title, 90)} · Step ${i + 1}`)}>
                 {stepMark(s.status, detail.state)}
                 <span className="step-main">
-                  <b>{s.text}</b>
+                  {s.text ? <b>{s.text}</b> : null}
                   {s.actions.map((a, j) => <span key={j} className={a.failed ? 'urgent-text' : undefined}>{a.failed ? `Failed: ${a.say}` : a.say}</span>)}
                   {s.more ? <span>+{s.more} more earlier</span> : null}
                 </span>
@@ -185,10 +183,17 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
           <div className="ins-files">{detail.files.map((f) => <div className="v3-file" key={f}><Icon name="file" size={13} /><span>{f}</span></div>)}</div>
         </div>
       ) : null}
+      {selected?.id === leadId ? null : (
+        <details className="ins-fold">
+          <summary>What this is for <Icon name="chev" size={13} /></summary>
+          <p className="ins-intent">{detail.whatFor}</p>
+        </details>
+      )}
       {detail.job ? <div className="ins-joblink"><button type="button" className="btn ghost small" onClick={openJobRun}>Open the job <Icon name="arrow" size={12} /></button></div> : null}
       <details className="ins-more">
         <summary>Under the hood <Icon name="chev" size={14} /></summary>
         <div className="ins-more-body">
+          <p className="ins-boundary"><b>What it may do</b> {detail.whatMay}</p>
           <dl className="facts">
             <div><dt>Session</dt><dd><code>{detail.underHood.sessionId}</code></dd></div>
             <div><dt>Agent</dt><dd>{detail.underHood.agent}</dd></div>
@@ -240,12 +245,14 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
 
   const overview = () => {
     const leadRow = roster.hax
+    const w = state.data.watch
+    const watch = w ? { last: watchClock(w), next: w.next_run_when || '', found: Number(w.last_found) || 0 } : null
     const running = rows.filter((r) => r.id !== leadId && r.state === 'running').length
     const waiting = rows.filter((r) => r.id !== leadId && r.state === 'waiting').length
     const leadRef = leadRow.sessionId ? refAttrs(runRef(leadRow.sessionId), 'Under the desk · Run: Hax, your lead') : {}
     return (
       <div className="ins-overview">
-        <div className="ov-head"><h3>Your lead</h3><span>Today</span></div>
+        <div className="ov-head"><h3>Your lead</h3></div>
         <div className="ov-list">
           <button type="button" className="ov-row" onClick={() => { if (leadRow.sessionId) openRun(leadRow.sessionId); else { goPlace('hj-hax') } }} {...leadRef}>
             <span className="ins-row-ic" aria-hidden="true"><Mark size={16} /></span>
@@ -253,23 +260,15 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
             <span className="ov-state"><span className={`sdot is-${leadRow.state === 'working' ? 'working' : leadRow.state === 'waiting' ? 'waiting' : 'listening'}`} aria-hidden="true" />{leadRow.stateText}</span>
             <span className="ov-chev"><Icon name="chevR" size={14} /></span>
           </button>
+          {watch ? (
+            <button type="button" className="ov-row" onClick={openWatch} title={watch.next ? `Next look ${watch.next}` : undefined}>
+              <span className="ins-row-ic" aria-hidden="true"><Icon name="eye" size={15} /></span>
+              <span className="ov-main"><b>The watch</b><span>{watch.last ? `Last look ${watch.last}` : 'Not looked yet'}{watch.next ? ` · next ${watch.next}` : ''}</span></span>
+              <span className="ov-state">{watch.found ? `${watch.found} new` : ''}</span>
+              <span className="ov-chev"><Icon name="chevR" size={14} /></span>
+            </button>
+          ) : null}
         </div>
-        {wayRows.length ? (
-          <>
-            <div className="ov-head"><h3>Job people</h3><span>{wayRows.length} open</span></div>
-            <div className="ov-list">
-              {wayRows.map((w) => (
-                <button type="button" className="ov-run" key={w.key} onClick={() => openJob(w.app_id)} aria-label={`${w.title}: ${w.agentName} · ${w.summary}${w.due ? `, due ${w.due}` : ''}. Open the job.`}>
-                  <time className="ov-time">{w.overdue ? 'late' : 'way in'}</time>
-                  <span className="ins-row-ic" aria-hidden="true"><Icon name={w.trackId ? iconForTrack(w.trackId, w.agentName) : 'eye'} size={15} /></span>
-                  <span className="ov-main"><b>{w.title}</b><span>{w.agentName} · {w.summary}{w.due ? ` · due ${w.due}` : ''}</span></span>
-                  <span className="ov-state"><span className={`sdot ${w.overdue ? 'is-waiting' : 'is-done'}`} aria-hidden="true" />Open</span>
-                  <span className="ov-chev"><Icon name="chevR" size={14} /></span>
-                </button>
-              ))}
-            </div>
-          </>
-        ) : null}
         {days.map((group) => {
           if (!group.rows.length && group.key !== 'today') return null
           const count = group.rows.length
@@ -277,29 +276,43 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
             <React.Fragment key={group.key}>
               <div className="ov-head">
                 <h3>{group.label}</h3>
-                <span>{count} session{count === 1 ? '' : 's'}{group.key === 'today' && running ? ` · ${running} running now` : ''}{group.key === 'today' && waiting ? ` · ${waiting} waiting on you` : ''}</span>
+                <span>{count}{group.key === 'today' && running ? ` · ${running} running` : ''}{group.key === 'today' && waiting ? ` · ${waiting} waiting on you` : ''}</span>
               </div>
               <div className="ov-list">
                 {count ? group.rows.map((r) => (
-                  <button type="button" className="ov-run" key={r.id} onClick={() => openRun(r.id)} aria-label={`${r.title}: ${r.agentName} · ${r.summary} (${r.stateText})`} {...refAttrs(runRef(r.id), `Under the desk · Run: ${cleanLabel(r.title, 90)}`)}>
+                  <button type="button" className="ov-run" key={r.id} onClick={() => openRun(r.id)} aria-label={`${r.title}: ${r.agentName}${r.summary ? ` · ${r.summary}` : ''} (${r.stateText})`} {...refAttrs(runRef(r.id), `Under the desk · Run: ${cleanLabel(r.title, 90)}`)}>
                     <time className="ov-time">{r.state === 'running' ? 'now' : r.time}</time>
                     <span className="ins-row-ic" aria-hidden="true">{runGlyph(r)}</span>
-                    <span className="ov-main"><b>{r.title}</b><span>{r.agentName} · {r.summary}</span></span>
+                    <span className="ov-main"><b>{r.title}</b><span>{r.summary ? `${r.agentName} · ${r.summary}` : r.agentName}</span></span>
                     <span className="ov-state"><span className={`sdot ${STATE_DOT[r.state] ?? 'is-stopped'}`} aria-hidden="true" />{r.stateText}</span>
                     <span className="ov-chev"><Icon name="chevR" size={14} /></span>
                   </button>
-                )) : <p className="ov-empty">No runs yet. Hax’s work shows here as it runs.</p>}
+                )) : <p className="ov-empty">No runs yet today.</p>}
               </div>
             </React.Fragment>
           )
         })}
-        <p className="ov-note"><Icon name="eye" size={13} /> Track agents are on <button type="button" className="link" onClick={() => { setDeskTarget(null); goPlace('hj-team') }}>Track team</button>. Pick Hax or a run to look closer; everything technical is under Under the hood.</p>
+        {wayRows.length ? (
+          <details className="ov-fold">
+            <summary className="ov-head"><h3>People to find</h3><span>{wayRows.length} job{wayRows.length === 1 ? '' : 's'}</span><Icon name="chev" size={13} /></summary>
+            <div className="ov-list">
+              {wayRows.map((w) => (
+                <button type="button" className="ov-run" key={w.key} onClick={() => openJob(w.app_id)} title={w.due ? `Next: ${w.summary}, by ${w.due}` : `Next: ${w.summary}`} aria-label={`${w.company}${w.role ? `, ${w.role}` : ''}: ${w.agentName}, ${w.summary}. Open the job.`}>
+                  <span className="ins-row-ic" aria-hidden="true"><Icon name={w.trackId ? iconForTrack(w.trackId, w.agentName) : 'eye'} size={15} /></span>
+                  <span className="ov-main"><b>{w.company}{w.role ? ` · ${w.role}` : ''}</b><span>{w.summary}</span></span>
+                  <span className="ov-state">{w.agentName}</span>
+                  <span className="ov-chev"><Icon name="chevR" size={14} /></span>
+                </button>
+              ))}
+            </div>
+          </details>
+        ) : null}
       </div>
     )
   }
 
   return (
-    <V3Frame title="Under the desk" sub="The work behind your search" place="desk" pageClass="desk-page">
+    <V3Frame title="Under the desk" place="desk" pageClass="desk-page">
       <div className="v3-desk levels">
         <div className="inspect-body levels">
           {target ? (

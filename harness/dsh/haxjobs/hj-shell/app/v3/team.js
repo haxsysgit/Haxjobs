@@ -75,6 +75,8 @@ export function doingNow(task, state, worker) {
   if (stepText && (state === 'running' || state === 'done' || state === 'stopped')) return stepText
   if (state === 'running') return 'Working'
   if (state === 'stopped') return 'Stopped'
+  // A finished run with no steps has nothing more to say than its state, which the row already shows.
+  if (state === 'done') return ''
   return worker.kind === 'hax' ? 'Listening for your next word' : 'Quiet'
 }
 
@@ -196,7 +198,7 @@ export function teamRoster({ rows = [], tracks = [], leadId = null, ways = [] } 
   const haxBase = !lead ? 'Listening for your next word'
     : lead.state === 'running' ? lead.doing
       : lead.state === 'waiting' ? 'Waiting for you'
-        : 'Your lead and representative · Listening'
+        : 'Your lead'
   const trackList = Array.isArray(tracks) ? tracks : []
   const activeIds = new Set(trackList.filter((t) => t && t.id && t.removed !== true && t.proposed !== true && t.state !== 'proposed').map((t) => String(t.id)))
   const haxWork = work.filter((w) => !w.trackId || !activeIds.has(w.trackId))
@@ -220,7 +222,7 @@ export function teamRoster({ rows = [], tracks = [], leadId = null, ways = [] } 
       ? match.doing
       : wayWork.length
         ? (wayWork.length === 1 ? wayWork[0].title : `${wayWork.length} jobs need people`)
-        : match ? 'Quiet' : (clean(t.now) || (state === 'quiet' ? 'Quiet, no run yet' : STATE_WORD[state]))
+        : match ? (match.time ? `Last ran ${match.time}` : '') : (clean(t.now) || (state === 'quiet' ? 'No runs yet' : STATE_WORD[state]))
     trackRows.push({
       key: `track:${id}`, kind: 'track', id, name, tag: clean(t.name) || titleCase(id), tagId: id,
       doing, state, stateText: STATE_WORD[state] ?? 'Quiet', sessionId: match?.id ?? null, work: wayWork,
@@ -236,7 +238,7 @@ export function teamRoster({ rows = [], tracks = [], leadId = null, ways = [] } 
     const wayWork = work.filter((w) => w.trackId === id)
     trackRows.push({
       key: `track:${id}`, kind: 'track', id, name: `${titleCase(id)} agent`, tag: titleCase(id), tagId: id,
-      doing: r.state === 'running' || r.state === 'waiting' ? r.doing : wayWork.length ? (wayWork.length === 1 ? wayWork[0].title : `${wayWork.length} jobs need people`) : 'Quiet', state, stateText: STATE_WORD[state] ?? 'Quiet',
+      doing: r.state === 'running' || r.state === 'waiting' ? r.doing : wayWork.length ? (wayWork.length === 1 ? wayWork[0].title : `${wayWork.length} jobs need people`) : (r.time ? `Last ran ${r.time}` : ''), state, stateText: STATE_WORD[state] ?? 'Quiet',
       sessionId: r.id, icon: iconForTrack(id, id), work: wayWork,
     })
   }
@@ -285,17 +287,17 @@ const textBlocks = (content) => {
 const iso = (ms) => { try { return Number.isFinite(ms) ? new Date(ms).toISOString() : '' } catch { return '' } }
 
 /** Messages delivered between sessions or helpers, from the session's own log: inbox messages and reports. */
-export function messagesBetween(events = [], { agentName = 'the agent' } = {}) {
+export function messagesBetween(events = [], { agentName = 'the agent', writer = 'Hax', answersTo = 'Hax' } = {}) {
   const out = []
   const seen = new Set()
-  const push = (time, from, text) => {
+  const push = (time, from, text, to = agentName) => {
     const cleanText = clean(text)
     if (!cleanText || /^<system-reminder>/i.test(cleanText) || /^Instructions from:/i.test(cleanText)) return
     if (/^The following workspace instructions/i.test(cleanText) || /^The following information describes your current session/i.test(cleanText)) return
     const key = `${time}|${from}|${cleanText.slice(0, 80)}`
     if (seen.has(key)) return
     seen.add(key)
-    out.push({ time: timeOf(time), from, to: agentName, text: clip(cleanText, 260) })
+    out.push({ time: timeOf(time), from, to, text: clip(cleanText, 260) })
   }
   for (const e of events) {
     if (!e || typeof e !== 'object') continue
@@ -304,15 +306,15 @@ export function messagesBetween(events = [], { agentName = 'the agent' } = {}) {
       for (const m of Array.isArray(data.inserted) ? data.inserted : []) {
         const text = textBlocks(m?.content ?? m)
         if (!text) continue
-        const from = /^Background subagent|^Subagent|^A subagent/i.test(clean(text)) ? 'Helper' : 'Hax'
+        const from = /^Background subagent|^Subagent|^A subagent/i.test(clean(text)) ? 'Helper' : writer
         push(e.time, from, text)
       }
     } else if (e.type === 'agent/message' || e.type === 'session/message') {
       const text = textBlocks(data.content ?? data.message?.content ?? data.text)
-      if (text) push(e.time, data.from ?? 'Hax', text)
+      if (text) push(e.time, data.from ?? writer, text)
     } else if (e.type === 'assistant/message') {
       const text = textBlocks(data.message?.content ?? data.content)
-      if (text) push(e.time, agentName, text)
+      if (text) push(e.time, agentName, text, answersTo)
     }
   }
   return out.slice(0, 12)
@@ -407,7 +409,8 @@ export function stepsOf(task, events = []) {
     return { say: clip(say, 140), failed: a?.failed === true }
   })
   const actions = before.length ? before : actionsFromEvents(events)
-  return actions.length ? [{ text: 'What it did', status: 'done', actions, more: 0 }] : []
+  // One unlabelled step: the section heading already says what it did.
+  return actions.length ? [{ text: '', status: 'done', actions, more: 0 }] : []
 }
 
 /**
@@ -424,7 +427,8 @@ export function detailOf({ row, events = [], trackName = null, rawTrail = false,
   const steps = stepsOf(row.task, events)
   // The route a message shows: Hax writes to the run or the track agent; a run under Hax is not another Hax.
   const sessionName = worker.kind === 'track' ? agentName : (isLead ? 'Hax' : 'the run')
-  const messages = messagesBetween(events, { agentName: sessionName })
+  // Who writes in and who the answer goes back to: you and Hax in the lead talk; Hax and the run or agent elsewhere.
+  const messages = messagesBetween(events, isLead ? { agentName: 'Hax', writer: 'You', answersTo: 'You' } : { agentName: sessionName, writer: 'Hax', answersTo: 'Hax' })
   const team = helpersOf(events)
   const files = filesOf(events)
   const job = row.item && APP_ID.test(row.item) ? row.item : null
@@ -468,4 +472,18 @@ export function detailOf({ row, events = [], trackName = null, rawTrail = false,
       updated: row.updatedAt ? iso(row.updatedAt) : null,
     },
   }
+}
+
+// 033 distill: the watch row on Under the desk and the watch sheet say when it last looked in the same words.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const londonToday = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date()) } catch { return '' } }
+
+/** When the watch last looked, in words: the time today, else "14 Dec 20:00". */
+export function watchClock(w, today = londonToday()) {
+  if (!w || !w.last_run) return ''
+  const day = String(w.last_day ?? '')
+  const time = String(w.last_run_when ?? '')
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day)
+  if (!m || day === today) return time || 'today'
+  return `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]}${time ? ` ${time}` : ''}`
 }

@@ -1699,3 +1699,54 @@
 .hj3 .paper-chip:hover { border-color: var(--ink-3); }
 .hj3 .paper-chip:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 .hj3 .job-people .pp-next { margin-top: 2px; }
+
+/* 033 distill: Under the desk keeps the people work folded under the runs; Hax's own clocks never turn red. */
+.hj3 .ov-fold { margin-top: 4px; }
+.hj3 .ov-fold > summary { list-style: none; cursor: pointer; border-radius: 8px; }
+.hj3 .ov-fold > summary::-webkit-details-marker { display: none; }
+.hj3 .ov-fold > summary svg { color: var(--ink-3); margin-left: auto; transition: transform .15s ease; }
+.hj3 .ov-fold[open] > summary svg { transform: rotate(180deg); }
+.hj3 .ov-fold > summary:hover h3 { color: var(--ink); }
+.hj3 .ov-fold .ov-state { color: var(--ink-3); }
+@media (prefers-reduced-motion: reduce) { .hj3 .ov-fold > summary svg { transition: none; } }
+.hj3 .ins-fold { margin: 2px 0 10px; }
+.hj3 .ins-fold summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 500; color: var(--ink-2); }
+.hj3 .ins-fold summary::-webkit-details-marker { display: none; }
+.hj3 .ins-fold summary:hover { color: var(--ink); }
+.hj3 .ins-fold[open] summary svg { transform: rotate(180deg); }
+.hj3 .ins-fold .ins-intent { margin-top: 6px; }
+.hj3 .ins-more .ins-boundary { font-size: 11.5px; color: var(--ink-3); line-height: 1.5; margin: 0 0 10px; }
+.hj3 .ins-more .ins-boundary b { color: var(--ink-2); font-weight: 600; margin-right: 4px; }
+.hj3 .watch-now { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.hj3 .watch-now-text { flex: 1; min-width: 0; font-size: 12.5px; color: var(--ink-2); }
+.hj3 .watch-more { margin-top: 14px; font-size: 12px; color: var(--ink-3); line-height: 1.55; }
+.hj3 .watch-more summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 500; color: var(--ink-2); }
+.hj3 .watch-more summary::-webkit-details-marker { display: none; }
+.hj3 .watch-more[open] summary svg { transform: rotate(180deg); }
+.hj3 .watch-more p { margin: 8px 0 0; }
+.hj3 .watch-sheet .watch-grid { margin-top: 12px; }
+.hj3 .watch-chip b { font-variant-numeric: tabular-nums; }
+/* 033 distill: CVs and papers read as documents, not raw markdown. */
+.hj3 .doc-paper .hx-md { font-size: 13px; line-height: 1.6; color: inherit; }
+.hj3 .doc-paper .hx-md-heading { font-family: var(--font-display); font-size: 15px; font-weight: 600; margin: 18px 0 6px; }
+.hj3 .doc-paper .hx-md > .hx-md-heading:first-child { margin-top: 0; font-size: 18px; }
+.hj3 .doc-paper .hx-md-p { margin: 0 0 10px; }
+.hj3 .doc-paper .hx-md-list { margin: 0 0 10px; padding-left: 20px; }
+.hj3 .doc-paper .hx-md-rule { border: 0; border-top: 1px solid #DDD8CD; margin: 14px 0; }
+.hj3 .doc-paper a { color: #1F5FAE; }
+.hj3 .change-row .change-was { display: block; font-size: 12px; color: var(--ink-2); }
+/* 033 distill: an urgent need shows as one warm red dot by the count (prototype fy-udot), not a red outline. */
+.hj3 .foryou > .fy-udot { display: block; margin-right: -3px; }
+@media (max-width: 900px) {
+  /* 033 distill: the More picker sizes to its "More" label, not its longest option, so it never runs off a phone. */
+  .hj3 .jobs-bar .moretab { flex: none; width: 66px; max-width: 66px; }
+}
+.hj3 .doc-paper .hx-md strong, .hj3 .doc-paper .hx-md-heading { color: #172027; }
+.hj3 .doc-paper .hx-md-list li::marker { color: #6B7178; }
+.hj3 .doc-paper .hx-md-code { background: #F4F2EC; border-color: #DDD8CD; color: #172027; }
+@media (max-width: 420px) {
+  .hj3 .jobs-bar .tab { padding: 8px 4px 7px; }
+  .hj3 .jobs-bar .tab b { margin-left: 1px; }
+  .hj3 .jobs-bar .moretab { width: 54px; max-width: 54px; padding: 6px 0; }
+}
+@media (max-width: 600px) { .hj3 .ov-fold .ov-state { display: none; } }

@@ -67,6 +67,7 @@ export function V3Frame({ title, sub, back = null, onBack = null, actions = null
               aria-label={`For you: ${items} ${items === 1 ? 'need' : 'needs'} you${urgent ? `, ${urgent} urgent` : ''}, ${unread} unread updates`}>
               <Icon name="tray" size={15} />
               <span>For you</span>
+              {urgent ? <i className="fy-udot" aria-hidden="true" /> : null}
               <span className="n">{items}</span>
               {unread ? <span className="fy-unread" aria-hidden="true" /> : null}
             </button>

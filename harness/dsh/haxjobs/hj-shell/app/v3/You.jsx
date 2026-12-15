@@ -10,6 +10,7 @@ import { tracksFrom } from './tracks.js'
 import { iconForTrack } from './team.js'
 import { bankRef, cleanLabel, modelRef, permissionRef, refAttrs, ruleRef, trackRef } from './ask.js'
 import { bankReaders } from './bank.js'
+import { Markdown } from '../markdown.jsx'
 
 const STATUS_LABEL = { user_reported: 'You told Hax', document_reported: 'From a document', derived: 'Hax worked it out', unresolved: 'Unresolved', unknown: 'Unknown' }
 const USAGE_LABEL = { usable: 'Can go out', qualify_if_used: 'Qualify first', form_only: 'Form only', confirm_first: 'Confirm first', history_only: 'History only', unknown: 'Unknown' }
@@ -108,13 +109,12 @@ export function YouPage() {
   const personError = state.errors.model || state.errors.rules || state.errors.bank || state.errors.documents
 
   return (
-    <V3Frame title="You" sub="Your applicant model and settings" place="you">
+    <V3Frame title="You" place="you">
       <div className="you-page" ref={pageRef}>
         <div className="you-head">
           <span className="you-avatar">{initial}</span>
           <div>
             <h2 className="you-name">{name}</h2>
-            <p className="you-sub">Your applicant model, rules, answers and papers. Everything Hax and the track agents do comes from here.</p>
           </div>
         </div>
         <div className="tabs you-tabs" role="tablist" aria-label="You">
@@ -206,7 +206,7 @@ function YouModel({ model: M, bank, meta, openGroups, toggleGroup, onBankPath, o
   ))
   const edu = M.experience.education.map((e) => (
     <div className="ev-row" data-path={`education/${e.id}`} key={e.id} {...refAttrs(modelRef(`education/${e.id}`), `You · Model: ${cleanLabel(e.qualification || e.id, 90)}`)}>
-      <div className="ev-main"><b>{e.qualification}</b><span>{[e.institution, e.span, e.place].filter(Boolean).join(' · ')}</span><p className="ev-note">{e.note}</p></div>
+      <div className="ev-main"><b>{e.qualification}{e.grade ? <> <span className="lead-tag" title={e.grade}>{String(e.grade).split(' (')[0]}</span></> : null}</b><span>{[e.institution, e.span, e.place].filter(Boolean).join(' · ')}</span>{e.note ? <p className="ev-note">{e.note}</p> : null}</div>
       <span className="ev-src">{e.source}</span>
     </div>
   ))
@@ -234,22 +234,17 @@ function YouModel({ model: M, bank, meta, openGroups, toggleGroup, onBankPath, o
   ))
   const changes = M.changes.items.map((c, i) => (
     <div className="change-row" key={`${c.on}-${c.path}-${c.field}-${i}`}>
-      <time>{c.on}</time>
-      <div><b>{c.field.replace(/_/g, ' ')}</b><span className="change-path">{c.path}</span><p>{c.why || ''}</p><span className="change-was">{c.was} <em>to</em> {c.now}</span></div>
+      <time>{shortDay(c.on) || c.on}</time>
+      <div title={c.path}><b>{c.field.replace(/_/g, ' ')}</b><span className="change-was">{c.was} <em>to</em> {c.now}</span>{c.why ? <p>{c.why}</p> : null}</div>
     </div>
   ))
   const asOf = String(M.meta.asOf || '').split(' ').slice(0, 2).join(' ')
   const open = (i) => openGroups.has(i)
   return (
     <>
-      <div className="model-head">
-        <div><h3>Your applicant model</h3><p>{M.person.summary}</p></div>
-        <span className="model-updated">Revision {M.meta.revision} · as of {asOf}</span>
-      </div>
-      <p className="model-from"><Icon name="check" size={12} /> {M.meta.objects} records, {M.meta.facts} facts from {M.meta.sources} sources. Hax and the track agents read this before they act; you can correct anything.</p>
+      <p className="model-from" title={`Revision ${M.meta.revision}, as of ${asOf}`}>Revision {M.meta.revision} · {M.meta.objects} records · {M.meta.facts} facts · {M.meta.sources} sources</p>
       <details className="legend"><summary>What the labels mean <Icon name="chev" size={14} /></summary><div className="legend-body"><div><b>Can go out</b><span>{USAGE_MEANING.usable}</span></div><div><b>Qualify first</b><span>{USAGE_MEANING.qualify_if_used}</span></div><div><b>Form only</b><span>{USAGE_MEANING.form_only}</span></div><div><b>Confirm first</b><span>{USAGE_MEANING.confirm_first}</span></div><div><b>History only</b><span>{USAGE_MEANING.history_only}</span></div><p>Tapping a fact opens its path, source, status and why it is limited.</p></div></details>
       <section className="model-sec" aria-label="Model detail">
-        <div className="sec-head"><h2 className="h2">The model</h2><span className="sec-note">open a group for detail; closed by default</span></div>
         <ModelAcc groupIndex={0} title="Who you are" summary={M.person.summary} count={M.person.fields.length} open={open(0)} onToggle={toggleGroup}>
           {M.person.fields.map((f) => <ModelField key={f.path} f={f} readers={read(f)} onBankPath={onBankPath} />)}
         </ModelAcc>
@@ -268,7 +263,6 @@ function YouModel({ model: M, bank, meta, openGroups, toggleGroup, onBankPath, o
         <ModelAcc groupIndex={5} title="How you work" summary={M.views.summary} count={M.views.items.length} open={open(5)} onToggle={toggleGroup}>{views}</ModelAcc>
         <ModelAcc groupIndex={6} title="Recently changed" summary={M.changes.summary} count={M.changes.items.length} open={open(6)} onToggle={toggleGroup}>{changes}</ModelAcc>
       </section>
-      <p className="model-note"><Icon name="eye" size={14} /> To change anything here, tell Hax or select a line and say that's not right. Every run reads this model before it acts.</p>
     </>
   )
 }
@@ -306,8 +300,7 @@ function YouRules({ rules: R, q, setQ }) {
   const total = R.sections.reduce((n, s) => n + s.items.length, 0)
   const head = (
     <>
-      <div className="model-head"><div><h3>Person rules</h3><p>What is true of you, what you have already decided, and how you sound. Hax reads these before acting, so it does not ask again.</p></div><span className="model-updated">{R.sections.length} sections · read first</span></div>
-      <p className="model-from"><Icon name="check" size={12} /> From your person pack: standing decisions, right to work, voice and what may be named in public.</p>
+      <p className="model-from">{total} rules in {R.sections.length} sections</p>
     </>
   )
   const search = (
@@ -355,7 +348,6 @@ function YouRules({ rules: R, q, setQ }) {
           </div>
         </details>
       ))}
-      <p className="model-note"><Icon name="eye" size={14} /> These live in your person pack. Hax follows them until you change them, and asks when one needs revisiting.</p>
     </>
   )
 }
@@ -412,11 +404,7 @@ function YouBank({ bank: B, q, setQ, auto, setAuto, onModelPath, onRules }) {
   const asOf = String(B.asOf || '').split(' ').slice(0, 2).join(' ')
   return (
     <>
-      <div className="model-head">
-        <div><h3>Answer bank</h3><p>How forms ask, and where the answer comes from. The bank holds no facts about you; it points at your applicant model.</p></div>
-        <span className="model-updated">Revision {B.revision} · as of {asOf}</span>
-      </div>
-      <p className="model-from"><Icon name="check" size={12} /> {B.total} questions across {new Set(B.entries.map((e) => e.category)).size} categories, met on real applications. It grows with each one, so you are asked less.</p>
+      <p className="model-from" title={`Revision ${B.revision}, as of ${asOf}`}>{B.total} questions · {new Set(B.entries.map((e) => e.category)).size} categories</p>
       <div className="bank-controls">
         <div className="bank-filters" role="group" aria-label="Filter by who answers">
           {filters.map(([k, l]) => <button key={k} className={`fpill${auto === k ? ' on' : ''}`} type="button" onClick={() => setAuto(k)} aria-pressed={auto === k}>{l} <b>{counts[k] || 0}</b></button>)}
@@ -433,7 +421,6 @@ function YouBank({ bank: B, q, setQ, auto, setAuto, onModelPath, onRules }) {
         <summary><span className="acc-main"><b>Platform quirks</b><span>How sites behave when a form is filled</span></span><span className="acc-side">{B.platformNotes.length}</span><span className="acc-chev"><Icon name="chev" size={14} /></span></summary>
         <div className="acc-body">{B.platformNotes.map((p) => <div className="plat" key={p.platform}><b>{String(p.platform).replace(/_/g, ' ')}</b>{p.notes.map((n, i) => <p key={i}>{n}</p>)}</div>)}</div>
       </details>
-      <p className="model-note"><Icon name="eye" size={14} /> Open a question for its wordings, the fact it reads, how Hax answers and how often it has come up. Tap a model path to see that fact in your applicant model.</p>
     </>
   )
 }
@@ -444,7 +431,6 @@ function YouDocs({ data, error, onOpen }) {
   const items = data?.items ?? []
   return (
     <>
-      <p className="tab-note"><Icon name="file" size={14} /> All in your folder. Your track agents draft these from your applicant model; nothing is sent from here.</p>
       {error ? <p className="empty-line" role="alert">{error}</p> : null}
       {!data && !error ? <p className="empty-line">Reading your documents…</p> : null}
       {items.length ? (
@@ -452,8 +438,7 @@ function YouDocs({ data, error, onOpen }) {
           {items.map((d) => (
             <div className="docrow" key={d.name}>
               <span className="docrow-ic"><Icon name="file" size={14} /></span>
-              <span className="docrow-main"><b>{d.label}</b><span>{`campaign/cv/${d.name}.md`}</span></span>
-              <span className="docrow-meta"><span className="kind">{d.pdf ? 'PDF and text' : 'Base CV'}</span></span>
+              <span className="docrow-main" title={`campaign/cv/${d.name}.md`}><b>{d.label}</b><span>{d.pdf ? 'PDF and text' : 'Text'}{items.filter((x) => x.label === d.label).length > 1 ? ` · ${d.name.replace(/[-_]+/g, ' ')}` : ''}</span></span>
               <button className="btn small ghost" type="button" onClick={() => onOpen(d.name)}>Open</button>
             </div>
           ))}
@@ -482,7 +467,7 @@ function DocSheet({ name, state, onClose }) {
         <div className="doc-head">
           <div className="doc-head-main">
             <span className="doc-head-ic"><Icon name="file" size={14} /></span>
-            <div><h2>{d?.label || name}</h2><p>{`campaign/cv/${name}.md`}{d?.pdf ? ' · Base CV · PDF' : ' · Base CV'}</p></div>
+            <div title={`campaign/cv/${name}.md`}><h2>{d?.label || name}</h2><p>{d?.pdf ? 'Base CV · PDF' : 'Base CV'}</p></div>
           </div>
           <div className="doc-actions">
             {d?.pdfUrl ? <a className="btn ghost small" href={d.pdfUrl} target="_blank" rel="noreferrer"><Icon name="external" size={12} /> Open PDF</a> : null}
@@ -490,9 +475,8 @@ function DocSheet({ name, state, onClose }) {
           </div>
         </div>
         <div className="doc-body">
-          {state?.loading ? <p className="empty-line">Opening…</p> : state?.error ? <p className="empty-line" role="alert">{state.error}</p> : <div className="doc-paper"><pre className="doc-md">{markdown}</pre></div>}
+          {state?.loading ? <p className="empty-line">Opening…</p> : state?.error ? <p className="empty-line" role="alert">{state.error}</p> : <div className="doc-paper"><Markdown text={markdown} /></div>}
         </div>
-        <div className="doc-foot"><span><Icon name="lock" size={12} /> From your folder. Nothing is sent from here.</span></div>
       </aside>
     </div>
   )
@@ -537,7 +521,6 @@ function YouTracks() {
   return (
     <section className="plan-sec" aria-label="Tracks">
       <div className="sec-head"><h2 className="h2">Tracks</h2><span className="sec-note">{tr.active.length} active{tr.proposed.length ? ` · ${tr.proposed.length} proposed` : ''}{tr.removed.length ? ` · ${tr.removed.length} removed` : ''}</span></div>
-      <p className="tab-note"><span>A track is a line of work you are going for, and each active track has one track agent. Hax proposes; a proposed track starts nothing until you agree. Removing a track stops its agent and keeps it for Bring it back.</span></p>
       {note ? <p className="fy-note" role="alert">{note}</p> : null}
       {state.errors.tracks ? <p className="empty-line" role="alert">{state.errors.tracks}</p> : null}
       {all.length ? <div className="track-list">{all.map(([t, kind]) => row(t, kind))}</div> : (
@@ -564,8 +547,7 @@ function YouPermissions() {
   }
   return (
     <section className="plan-sec first" aria-label="What Hax may do">
-      <div className="sec-head"><h2 className="h2">What Hax may do</h2><span className="sec-note">This rule never moves: send an application only when you name it.</span></div>
-      <p className="tab-note"><span>Eight plain rules. Each maps to a lever in your safety policy; the send rule stays locked to <b>Only when I name it</b>. Anything that leaves still asks unless your rules say otherwise.</span></p>
+      <div className="sec-head"><h2 className="h2">What Hax may do</h2></div>
       {note ? <p className="fy-note" role="alert">{note}</p> : null}
       {state.errors.permissions ? <p className="empty-line" role="alert">{state.errors.permissions}</p> : null}
       {!data ? <p className="empty-line">{state.loading ? 'Reading your permissions…' : 'Your permissions could not be read.'}</p> : (
@@ -584,7 +566,6 @@ function YouPermissions() {
           ))}
         </div>
       )}
-      <p className="team-note"><Icon name="shield" size={13} /><span>The rows are stored in your permissions file and map to the levers in <code>harness/dsh/hj-policy/policy.json</code>. Hax and every track agent are told these rows before they act, and the send rule is locked in the app; the full tool guard waits for that policy to be mounted at the public release.</span></p>
     </section>
   )
 }
@@ -595,14 +576,13 @@ function YouSettings({ theme }) {
   return (
     <section className="plan-sec first" aria-label="Look, motion and the raw trail">
       <div className="toggle-row">
-        <div className="perm-main"><b>Dark theme</b><span>On by default. Turn it off for a light page.</span></div>
+        <div className="perm-main"><b>Dark theme</b><span>Off for a light page.</span></div>
         <button className={`switch${theme === 'dark' ? ' on' : ''}`} type="button" role="switch" aria-checked={theme === 'dark'} onClick={() => setV3Theme(theme === 'dark' ? 'light' : 'dark')} aria-label="Dark theme"><i /></button>
       </div>
       <div className="toggle-row">
-        <div className="perm-main"><b>Raw event trail</b><span>Off by default. Shows each session's own log, before HaxJobs shaped it, under Under the desk. It is a power view for you only.</span></div>
+        <div className="perm-main"><b>Raw event trail</b><span>Each run's own log in Under the desk, before HaxJobs words it.</span></div>
         <button className={`switch${raw ? ' on' : ''}`} type="button" role="switch" aria-checked={raw} onClick={() => setRawTrail(!raw)} aria-label="Raw event trail"><i /></button>
       </div>
-      <p className="team-note"><Icon name="eye" size={14} /> HaxJobs v3, Plan 033. Your applicant model, person rules and answer bank come from your own folder and show as saved.</p>
     </section>
   )
 }
