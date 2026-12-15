@@ -8,10 +8,9 @@
 # rows read those variables. To make a person: `HAXJOBS_HOME=~/.haxjobs-dev node hj/bin/hj.mjs init "<name>"`. The
 # sandbox copy (~/.dsh/haxjobs-sandbox/ws) stays for rehearsals of the owner's existing campaign (`hj try`), not here.
 #
-# Dev and live (Plan 020, owner 2026-12-08: "yes set it up"): HaxjobsDev runs the code of the dev worktree,
-# $HAXJOBS_ROOT-dev (branch dev); Haxjobs runs the live checkout, $HAXJOBS_ROOT (branch campaign), on
-# the real search. Every plugin row here names the dev worktree, so nothing in Dev loads live code; a change reaches
-# Haxjobs only through `node harness/dsh/bin/promote.mjs` and a restart.
+# Dev and live: one working copy since 2026-12-09, now branch `main`; HaxjobsDev runs this checkout on the sandbox
+# person folder (~/.haxjobs-dev), Haxjobs runs the same checkout on the real search. Haxjobs picks up a change when its
+# launch entry is restarted; Dev stays off the real search through the sandbox variables this patch sets.
 
 - id: mcp-hj
   name: '@deepseek-ai/dsh-mcp-client'
