@@ -130,7 +130,7 @@ test('034 S2: a person in People carries what they posted or built, with the day
   assert.equal(p.research[0].on, '2026-12-14')
   assert.equal(p.research[0].url, 'https://example.test/post')
   assert.equal(p.research[1].url, null)
-  assert.doesNotMatch(JSON.stringify(p.research), /sam@acme\.test|07700/)
+  assert.match(p.research[1].what, /sam@acme\.test or 07700 900123/, 'what they wrote shows as written')
 })
 
 test('A job: its people in one sentence, the one who goes first leading, and the step of whoever is talking', async () => {

@@ -168,9 +168,10 @@ test('network constants, stage mapping, kind groups and labels match the shared 
   assert.equal(kindLabel('whatever'), 'Contact')
 })
 
-test('scrubText, safeUrl, jobLabel and formatDue are defensive display helpers', () => {
+test('scrubText folds text to one line and keeps it whole; safeUrl, jobLabel and formatDue are display helpers', () => {
   const scrubbed = scrubText('Mail jane@acme.example or ring 07700 900123 on 2026-11-30 at https://luma.com/e/tickets-1286011839029')
-  assert.doesNotMatch(scrubbed, /@|07700|jane/)
+  assert.match(scrubbed, /jane@acme\.example/)
+  assert.match(scrubbed, /07700 900123/)
   assert.match(scrubbed, /2026-11-30/)
   assert.match(scrubbed, /https:\/\/luma\.com\/e\/tickets-1286011839029/)
   assert.equal(scrubText(null), '')
@@ -243,7 +244,7 @@ test('shapeNetwork joins roles, keeps unknown apps without inventing a title and
   assert.equal(recruiter.connected, true)
   assert.equal(recruiter.messages, 2)
   assert.equal(recruiter.messagesWithoutReply, 1)
-  assert.equal(recruiter.why, 'Call or email')
+  assert.equal(recruiter.why, 'Call 020 8852 7494 or email recruiter@acme.example')
   assert.equal(recruiter.jobs[0].company, 'Acme')
 
   const cara = network.peopleById.p4
@@ -340,7 +341,7 @@ test('shapeNetwork sorts events, splits past and upcoming and links event people
   assert.deepEqual(network.eventsById['2026-12-20-winter-fair'].companyIds, ['beta-ltd'])
 })
 
-test('shapeNetwork scrubs agencies and drops phone, email and account fields', () => {
+test('shapeNetwork shapes agencies, keeping what was said on calls as written', () => {
   const network = shapeNetwork(fixtures())
   const branch = network.agencies.find((a) => a.id === 'blue-arrow-lewisham')
   assert.equal(branch.agency, 'Blue Arrow')
@@ -353,7 +354,7 @@ test('shapeNetwork scrubs agencies and drops phone, email and account fields', (
   assert.equal(branch.calls.length, 2)
   assert.equal(branch.calls[0].date, '2026-11-28')
   assert.equal(branch.calls[0].nextStep, 'ring next week')
-  assert.equal(branch.calls[0].said, 'Called; no roles yet')
+  assert.equal(branch.calls[0].said, 'Called 020 7946 0958; no roles yet')
   assert.equal(branch.lastCall, '2026-11-30')
   assert.deepEqual(branch.putForward, [{ app_id: 'a3', company: 'Blue Arrow', role: 'Kitchen Porter' }])
   assert.deepEqual(branch.companies, ['Blue Arrow'])
@@ -367,7 +368,7 @@ test('shapeNetwork scrubs agencies and drops phone, email and account fields', (
   assert.deepEqual(none.companies, [])
 })
 
-test('034 S1: shapeNetwork carries the way-ins read, scrubbed of contact details', () => {
+test('034 S1: shapeNetwork carries the way-ins read', () => {
   const wayins = { ways: [
     {
       app_id: '2026-12-14-beta-data-engineer', company: 'Beta', role: 'Data Engineer', state: 'open',
@@ -384,7 +385,7 @@ test('034 S1: shapeNetwork carries the way-ins read, scrubbed of contact details
   assert.equal(beta.track.name, 'Data and analysis')
   assert.equal(beta.next.action, 'Find the people behind the job')
   assert.equal(beta.plan.openerReason, 'wrote about agents')
-  assert.doesNotMatch(JSON.stringify(net.ways), /020 7946|sam@beta\.test/)
+  assert.equal(beta.plan.opener, 'Hi Sam, call 020 7946 0958 or sam@beta.test')
   assert.equal(net.waysById['2026-12-14-gamma-analyst'].state, 'binned')
   assert.ok(!JSON.stringify(net.ways).includes('\u2014'))
   assert.doesNotMatch(JSON.stringify(net.ways), /\bhold\b/i)
@@ -395,21 +396,19 @@ test('shapeNetwork summary counts what waits, talks and comes this week', () => 
   assert.deepEqual(network.summary, { toReachToday: 2, waitingOnReply: 2, talking: 1, eventsThisWeek: 2 })
 })
 
-test('shapeNetwork carries who speaks in words and scrubs contact details from copied links', () => {
+test('shapeNetwork carries who speaks in words and copied links as written', () => {
   const fx = fixtures()
   fx.events.events[0].speakers_note = 'Data leaders from Beta Ltd'
   fx.events.events[0].link = 'https://luma.com/winter?contact=ada@acme.example'
   const network = shapeNetwork(fx)
   const fair = network.eventsById['2026-12-20-winter-fair']
   assert.equal(fair.speakersNote, 'Data leaders from Beta Ltd')
-  assert.doesNotMatch(fair.link, /@|ada@acme\.example/)
+  assert.equal(fair.link, 'https://luma.com/winter?contact=ada@acme.example')
 })
 
-test('shapeNetwork output has no PII, score, verdict, em dash or put-aside wording', () => {
+test('shapeNetwork output has no raw keys, score, verdict, em dash or put-aside wording', () => {
   const network = shapeNetwork(fixtures())
   const text = JSON.stringify(network)
-  assert.doesNotMatch(text, /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/)
-  assert.doesNotMatch(text, /020 8852 7494|020 7946 0958|07700 900123/)
   assert.doesNotMatch(text, /profile_url|"phone"|"email"|"account"/)
   assert.doesNotMatch(text, /"score"|"verdict"|"url":"https:\/\/x\.test/)
   assert.ok(!text.includes('\u2014'), 'no em dash in the shaped output')

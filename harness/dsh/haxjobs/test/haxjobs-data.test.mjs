@@ -121,7 +121,7 @@ test('scrubForUi drops private keys and scrubs emails and phone runs while keepi
   assert.equal(out.link, 'https://www.eventbrite.co.uk/e/example-2026-tickets-1286011839029')
 })
 
-test('the resource answers q=people, q=agencies and q=events scrubbed, keeping the fields the Network needs', async () => {
+test('the resource answers q=people, q=agencies and q=events as saved: the UI is the person\'s own (2026-12-15)', async () => {
   const people = { contacts: [{
     id: '2026-11-22-xelix-rebecca-green', name: 'Rebecca Green', role: 'Talent Partner', company: 'Xelix',
     kind: 'in_house_recruiter', profile_url: 'https://www.linkedin.com/in/rebecca',
@@ -154,7 +154,8 @@ test('the resource answers q=people, q=agencies and q=events scrubbed, keeping t
   const peopleRes = await get('people')
   assert.equal(peopleRes.status, 200)
   const pRaw = await peopleRes.text()
-  assert.doesNotMatch(pRaw, /@|020 8852|07700/)
+  assert.match(pRaw, /rebecca@xelix\.example/)
+  assert.match(pRaw, /020 8852 7494/)
   const pOut = JSON.parse(pRaw).data.contacts[0]
   assert.equal(pOut.name, 'Rebecca Green')
   assert.equal(pOut.role, 'Talent Partner')
@@ -164,28 +165,28 @@ test('the resource answers q=people, q=agencies and q=events scrubbed, keeping t
   assert.equal(pOut.next.due, '2026-12-08')
   assert.equal(pOut.history.length, 2)
   assert.match(pOut.found.reason, /named in the posting/)
-  for (const key of ['phone', 'phones', 'email', 'emails', 'raw_email', 'raw_emails', 'profile_url']) assert.equal(key in pOut, false, key)
+  for (const key of ['phone', 'email', 'profile_url']) assert.equal(key in pOut, true, key)
 
   const agencyRes = await get('agencies')
   assert.equal(agencyRes.status, 200)
   const aRaw = await agencyRes.text()
-  assert.doesNotMatch(aRaw, /@|020 8594|020 7946|07700/)
+  assert.match(aRaw, /020 8594 9225/)
   const aOut = JSON.parse(aRaw).data[0]
   assert.equal(aOut.agency, 'Adecco')
   assert.equal(aOut.branch, 'Barking')
   assert.deepEqual(aOut.desks, ['cleaning', 'facilities'])
   assert.equal(aOut.registration.status, 'started')
   assert.equal(aOut.registration.step, 'Step 3 of 6')
-  assert.equal('account' in aOut.registration, false)
+  assert.equal('account' in aOut.registration, true)
   assert.equal(aOut.calls.length, 1)
   assert.equal(aOut.calls[0].date, '2026-11-30')
   assert.deepEqual(aOut.put_forward, ['2026-11-28-blue-arrow-dbs-kitchen-porter'])
-  for (const key of ['phone', 'email']) assert.equal(key in aOut, false, key)
+  for (const key of ['phone', 'email']) assert.equal(key in aOut, true, key)
 
   const eventsRes = await get('events')
   assert.equal(eventsRes.status, 200)
   const eRaw = await eventsRes.text()
-  assert.doesNotMatch(eRaw, /@|07700/)
+  assert.match(eRaw, /jane@example\.com/)
   const eOut = JSON.parse(eRaw).data.events[0]
   assert.equal(eOut.name, 'AI + Good Company')
   assert.equal(eOut.date, '2026-12-09')

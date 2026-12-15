@@ -21626,7 +21626,7 @@ function YouPermissions() {
 function YouSettings({ theme }) {
   const state3 = useV3();
   const raw = state3.rawTrail === true;
-  return /* @__PURE__ */ import_react36.default.createElement("section", { className: "plan-sec first", "aria-label": "Look, motion and the raw trail" }, /* @__PURE__ */ import_react36.default.createElement("div", { className: "toggle-row" }, /* @__PURE__ */ import_react36.default.createElement("div", { className: "perm-main" }, /* @__PURE__ */ import_react36.default.createElement("b", null, "Dark theme"), /* @__PURE__ */ import_react36.default.createElement("span", null, "On by default. Turn it off for a light page.")), /* @__PURE__ */ import_react36.default.createElement("button", { className: `switch${theme === "dark" ? " on" : ""}`, type: "button", role: "switch", "aria-checked": theme === "dark", onClick: () => setV3Theme(theme === "dark" ? "light" : "dark"), "aria-label": "Dark theme" }, /* @__PURE__ */ import_react36.default.createElement("i", null))), /* @__PURE__ */ import_react36.default.createElement("div", { className: "toggle-row" }, /* @__PURE__ */ import_react36.default.createElement("div", { className: "perm-main" }, /* @__PURE__ */ import_react36.default.createElement("b", null, "Raw event trail"), /* @__PURE__ */ import_react36.default.createElement("span", null, "Off by default. Shows each session's own log, before HaxJobs shaped it, under Under the desk. It is a power view for you only.")), /* @__PURE__ */ import_react36.default.createElement("button", { className: `switch${raw ? " on" : ""}`, type: "button", role: "switch", "aria-checked": raw, onClick: () => setRawTrail(!raw), "aria-label": "Raw event trail" }, /* @__PURE__ */ import_react36.default.createElement("i", null))), /* @__PURE__ */ import_react36.default.createElement("p", { className: "team-note" }, /* @__PURE__ */ import_react36.default.createElement(Icon2, { name: "eye", size: 14 }), " HaxJobs v3, Plan 033. Your applicant model, person rules and answer bank come from your own folder; personal values are summarised before they reach this page."));
+  return /* @__PURE__ */ import_react36.default.createElement("section", { className: "plan-sec first", "aria-label": "Look, motion and the raw trail" }, /* @__PURE__ */ import_react36.default.createElement("div", { className: "toggle-row" }, /* @__PURE__ */ import_react36.default.createElement("div", { className: "perm-main" }, /* @__PURE__ */ import_react36.default.createElement("b", null, "Dark theme"), /* @__PURE__ */ import_react36.default.createElement("span", null, "On by default. Turn it off for a light page.")), /* @__PURE__ */ import_react36.default.createElement("button", { className: `switch${theme === "dark" ? " on" : ""}`, type: "button", role: "switch", "aria-checked": theme === "dark", onClick: () => setV3Theme(theme === "dark" ? "light" : "dark"), "aria-label": "Dark theme" }, /* @__PURE__ */ import_react36.default.createElement("i", null))), /* @__PURE__ */ import_react36.default.createElement("div", { className: "toggle-row" }, /* @__PURE__ */ import_react36.default.createElement("div", { className: "perm-main" }, /* @__PURE__ */ import_react36.default.createElement("b", null, "Raw event trail"), /* @__PURE__ */ import_react36.default.createElement("span", null, "Off by default. Shows each session's own log, before HaxJobs shaped it, under Under the desk. It is a power view for you only.")), /* @__PURE__ */ import_react36.default.createElement("button", { className: `switch${raw ? " on" : ""}`, type: "button", role: "switch", "aria-checked": raw, onClick: () => setRawTrail(!raw), "aria-label": "Raw event trail" }, /* @__PURE__ */ import_react36.default.createElement("i", null))), /* @__PURE__ */ import_react36.default.createElement("p", { className: "team-note" }, /* @__PURE__ */ import_react36.default.createElement(Icon2, { name: "eye", size: 14 }), " HaxJobs v3, Plan 033. Your applicant model, person rules and answer bank come from your own folder and show as saved."));
 }
 
 // app/v3/Team.jsx
@@ -22225,27 +22225,9 @@ var KIND_GROUPS = Object.freeze({
   founder: "founder",
   other: "other"
 });
-var EMAIL_ADDRESS = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
-var ISO_DATE_TIME = /\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?Z?)?\b/g;
-var PHONE_RUN = /\+?\d(?:[ \t().-]*\d){8,}/g;
-var URL_SPAN = /https?:\/\/[^\s)"']+/g;
 function scrubText(value) {
   if (value === null || value === void 0) return "";
-  let text = String(value).replace(EMAIL_ADDRESS, "");
-  const urls = [];
-  text = text.replace(URL_SPAN, (match) => {
-    urls.push(match);
-    return `\uE000${urls.length - 1}\uE001`;
-  });
-  const dates = [];
-  text = text.replace(ISO_DATE_TIME, (match) => {
-    dates.push(match);
-    return `\uE002${dates.length - 1}\uE003`;
-  });
-  text = text.replace(PHONE_RUN, (match) => match.replace(/\D/g, "").length >= 9 ? "" : match);
-  text = text.replace(/\uE002(\d+)\uE003/g, (_m, index) => dates[Number(index)]);
-  text = text.replace(/\uE000(\d+)\uE001/g, (_m, index) => urls[Number(index)]);
-  return text.replace(/\s+/g, " ").replace(/\s+([,.;:])/g, "$1").trim();
+  return String(value).replace(/\s+/g, " ").replace(/\s+([,.;:])/g, "$1").trim();
 }
 function safeUrl2(url) {
   const text = typeof url === "string" ? scrubText(url) : "";

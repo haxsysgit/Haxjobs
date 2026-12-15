@@ -595,7 +595,7 @@ function YouSettings({ theme }) {
         <div className="perm-main"><b>Raw event trail</b><span>Off by default. Shows each session's own log, before HaxJobs shaped it, under Under the desk. It is a power view for you only.</span></div>
         <button className={`switch${raw ? ' on' : ''}`} type="button" role="switch" aria-checked={raw} onClick={() => setRawTrail(!raw)} aria-label="Raw event trail"><i /></button>
       </div>
-      <p className="team-note"><Icon name="eye" size={14} /> HaxJobs v3, Plan 033. Your applicant model, person rules and answer bank come from your own folder; personal values are summarised before they reach this page.</p>
+      <p className="team-note"><Icon name="eye" size={14} /> HaxJobs v3, Plan 033. Your applicant model, person rules and answer bank come from your own folder and show as saved.</p>
     </section>
   )
 }

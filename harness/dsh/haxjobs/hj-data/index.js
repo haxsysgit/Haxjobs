@@ -116,11 +116,9 @@ export const READS = Object.freeze({
   watch_inbox: Object.freeze(['watch', 'inbox', '--json']),
 })
 
-// Plan 033 decision 8: the person's own contact details, phone numbers and raw emails never reach the UI. The reads
-// below are scrubbed on the host before the JSON leaves the route, and the shaping on the page scrubs again. One thing
-// passes: a contact's public work route (`reach`: the work email Hax found, where, their public profiles and the best
-// way in), which the person needs to reach them (owner, 2026-12-15: "yes, show public work emails").
-const SCRUBBED_READS = new Set(['people', 'agencies', 'events'])
+// Plan 033 decision 8 as changed 2026-12-15: the UI is the person's own, so no read is scrubbed (owner: "I'm very sure I
+// need to see my details"). scrubForUi stays for anything shown to others; a contact's public work route keeps its shape.
+const SCRUBBED_READS = new Set()
 const DROP_KEYS = new Set(['phone', 'phones', 'mobile', 'mobiles', 'tel', 'telephone', 'email', 'emails', 'rawemail', 'rawemails', 'account', 'profileurl'])
 const EMAIL_ADDRESS = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g
 const ISO_DATE_TIME = /\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?Z?)?\b/g

@@ -82,23 +82,10 @@ const KIND_GROUPS = Object.freeze({
   other: 'other',
 })
 
-const EMAIL_ADDRESS = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g
-const ISO_DATE_TIME = /\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?Z?)?\b/g
-const PHONE_RUN = /\+?\d(?:[ \t().-]*\d){8,}/g
-const URL_SPAN = /https?:\/\/[^\s)"']+/g
-
-/** Defensive display scrub: remove email addresses and phone-like digit runs, keep links and dates, fold to one line. */
+/** Display text folded to one line. Nothing is removed: the UI is the person's own (owner, 2026-12-15). */
 export function scrubText(value) {
   if (value === null || value === undefined) return ''
-  let text = String(value).replace(EMAIL_ADDRESS, '')
-  const urls = []
-  text = text.replace(URL_SPAN, (match) => { urls.push(match); return `\uE000${urls.length - 1}\uE001` })
-  const dates = []
-  text = text.replace(ISO_DATE_TIME, (match) => { dates.push(match); return `\uE002${dates.length - 1}\uE003` })
-  text = text.replace(PHONE_RUN, (match) => (match.replace(/\D/g, '').length >= 9 ? '' : match))
-  text = text.replace(/\uE002(\d+)\uE003/g, (_m, index) => dates[Number(index)])
-  text = text.replace(/\uE000(\d+)\uE001/g, (_m, index) => urls[Number(index)])
-  return text.replace(/\s+/g, ' ').replace(/\s+([,.;:])/g, '$1').trim()
+  return String(value).replace(/\s+/g, ' ').replace(/\s+([,.;:])/g, '$1').trim()
 }
 
 /** Only http(s) links are safe to show or open; anything else is null. */
