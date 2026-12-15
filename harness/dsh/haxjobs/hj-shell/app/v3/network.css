@@ -1,4 +1,4 @@
-/* Network (design E): the page frame and the companies, agencies and events views. Reuses the Jobs and A job
+/* Network: the page frame and the people, events, agencies and communities views. Reuses the Jobs and A job
    vocabulary (jobs-bar, tabs, jrow, jmark, job-progress, fold); only what is new is here. v3 tokens, light and dark. */
 .hj3 .network-page, .hj3 .page.network-page { width: 100%; max-width: none; min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .hj3 .network-page > * { min-width: 0; }
@@ -32,7 +32,7 @@
 .hj3 .ne-sub { margin-top: 4px; font-size: 13.5px; color: var(--ink-2); max-width: 65ch; }
 .hj3 .ne-late { color: var(--red); }
 .hj3 .ne-progress { margin-top: 16px; }
-.hj3 .ne-wayplan .ne-opener { margin: 10px 0 6px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper-2); color: var(--ink); font-size: 14px; line-height: 1.55; white-space: pre-wrap; max-width: 62ch; }
+.hj3 .ne-opener { margin: 10px 0 6px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper-2); color: var(--ink); font-size: 14px; line-height: 1.55; white-space: pre-wrap; max-width: 62ch; }
 .hj3 .ne-sec { margin-top: 30px; }
 .hj3 .ne-sec .sec-head { margin-bottom: 4px; }
 .hj3 .ne-sec .h2 { font-size: 17px; }
@@ -67,3 +67,28 @@
   .hj3 .ne-split { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); gap: 22px; }
   .hj3 .ne-title { font-size: 28px; }
 }
+
+/* People: the filter, round marks for people, the role line, the actions and the body text. */
+.hj3 .ne-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 16px; }
+.hj3 .ne-chip { display: inline-flex; align-items: baseline; gap: 5px; padding: 4px 11px; border: 1px solid var(--rule-2); border-radius: 999px; background: var(--card); color: var(--ink-2); font-size: 12.5px; font-weight: 500; line-height: 1.4; cursor: pointer; }
+.hj3 .ne-chip b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink-3); }
+.hj3 .ne-chip:hover:not(:disabled) { color: var(--ink); border-color: var(--ink-3); }
+.hj3 .ne-chip.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.hj3 .ne-chip.on b { color: inherit; opacity: .75; }
+.hj3 .ne-chip:disabled { opacity: .45; cursor: default; }
+.hj3 .ne-chip:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.hj3 .ne-round { border-radius: 50%; }
+.hj3 .ne-role { margin-top: -6px; margin-bottom: 10px; font-size: 14px; color: var(--ink-2); }
+.hj3 .ne-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.hj3 .ne-acts + .ne-quiet, .hj3 .ne-acts + .network-read-error { margin-top: 8px; }
+.hj3 .ne-body { font-size: 13.5px; line-height: 1.55; color: var(--ink); max-width: 65ch; margin-top: 6px; }
+.hj3 .ne-body + .ne-quiet, .hj3 .ne-sec > .ne-quiet { margin-top: 6px; }
+.hj3 .ne-fold { width: 100%; border: 0; background: none; cursor: pointer; text-align: left; }
+.hj3 .ne-fold svg { margin-left: auto; }
+.hj3 .ne-detail .job-reach { margin-top: 10px; }
+@media (max-width: 760px) {
+  .hj3 .ne-split { grid-template-columns: 1fr; gap: 20px; }
+  .hj3 .ne-list { position: static; max-height: none; }
+}
+.hj3 .ne-back { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 10px; font-size: 13px; }
+.hj3 .ne-back svg { transform: rotate(180deg); }

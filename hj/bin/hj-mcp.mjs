@@ -540,7 +540,7 @@ const TOOLS = [
     description: "Run one operation (op_list names them) on a role, exactly as the app's button does. An instant op (not_for_me, bring_back, later, not_later) writes its checked timeline line and says what it did and its undo. A task op (prepare_interview) writes nothing and returns its brief in prompt and its result file: carry the brief out in this chat. mail_connect and mail_disconnect need no app_id; they are the person's email sign-in. Use when the person asks for the thing the operation does; dry_run writes nothing.",
     inputSchema: { type: 'object', required: ['name', 'by', 'model'], properties: {
       name: { type: 'string', description: 'The operation, from op_list' }, app_id: { type: 'string', description: 'Role id, needed by operations that act on a role' },
-      contact_id: { type: 'string', description: 'A contact id, for operations that act on one person (way_talked, way_replied, way_first, way_bin, way_restore)' },
+      contact_id: { type: 'string', description: 'A contact id, for operations that act on one person (way_talked, way_replied, way_first, way_bin, way_restore, person_talked, person_replied, person_bin, person_restore, person_ask)' },
       reason: { type: 'string', description: "The owner's words, when he gave any" }, by_date: { type: 'string', description: 'YYYY-MM-DD, for later' },
       label: { type: 'string', description: 'For mail_connect or mail_disconnect: the account label (default apply)' },
       by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: { type: 'boolean' },

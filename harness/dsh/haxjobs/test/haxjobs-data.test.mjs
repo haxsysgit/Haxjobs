@@ -366,6 +366,10 @@ test('017i: the CV route serves a PDF inline and refuses a name it does not have
 test('017k: an op body names an operation and a role, or a session to stop; anything else is refused', () => {
   assert.deepEqual(parseOp({ op: 'later', app_id: '2026-12-05-acme-analyst', by_date: '2026-12-10' }), { op: 'later', app_id: '2026-12-05-acme-analyst', by_date: '2026-12-10' })
   assert.deepEqual(parseOp({ stop: 'haxjobs-1' }), { stop: 'haxjobs-1' })
+  // Network: a person op names a contact and no role, and the hj call carries --contact-id without --app.
+  assert.deepEqual(parseOp({ op: 'person_replied', contact_id: '2026-11-23-acme-ann-example' }), { op: 'person_replied', contact_id: '2026-11-23-acme-ann-example' })
+  assert.throws(() => parseOp({ op: 'person_bin' }), /contact_id/)
+  assert.deepEqual(opArgs('run', { op: 'person_bin', contact_id: 'c1' }).slice(0, 6), ['op', 'run', 'person_bin', '--contact-id', 'c1', '--json'])
   assert.throws(() => parseOp({ op: 'later; rm -rf', app_id: '2026-12-05-acme-analyst' }), /operation name/)
   assert.throws(() => parseOp({ op: 'later', app_id: '../x' }), /role id/)
   assert.throws(() => parseOp({ op: 'later', app_id: '2026-12-05-acme-analyst', by_date: 'Friday' }), /YYYY-MM-DD/)

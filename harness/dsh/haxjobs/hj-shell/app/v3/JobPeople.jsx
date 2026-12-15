@@ -15,7 +15,7 @@ const SOCIAL_WORD = { linkedin: 'LinkedIn', github: 'GitHub', x: 'X', site: 'Web
 
 const reload = () => reloadV3(['wayin', 'people', 'roles', 'jobsNew', 'foryou'])
 
-function Routes({ reach }) {
+export function Routes({ reach }) {
   if (!reach) return null
   const { email, socials = {}, best_label: best, why } = reach
   const socialsList = Object.entries(SOCIAL_WORD).filter(([key]) => socials[key])

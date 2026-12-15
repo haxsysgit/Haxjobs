@@ -1,6 +1,7 @@
-// Network's shaping (design E, chosen by the owner on 2026-12-15). Pure functions over shapeNetwork's output: one row per
-// company the person applied to (or one Hax reached with no job linked), grouped by whose move it is, and the words a
-// row and its detail say. NetworkE.jsx only arranges what this returns.
+// Network's view shaping (owner, 2026-12-15). Network is everyone Hax knows or reaches for the person: the people behind
+// their jobs (each tied to its job) and the people from the networking Hax does for them (events, LinkedIn, recruiters,
+// communities). It opens on People, as a working view of whose move it is. Pure functions over shapeNetwork's output
+// and the way-in read; Network.jsx only arranges what this returns.
 import { WAY_STEPS } from './network.js'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -34,149 +35,175 @@ export function titleFromAppId(appId, company) {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
+/** Two-letter marks: "Checkout.com" is "CC", "Dan Mason" is "DM". */
+export function initials(s) {
+  return String(s || '?').replace(/[^A-Za-z0-9 ]/g, ' ').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?'
+}
+
+/** Whose move it is, in the order the list shows them. Closed (and binned) is folded at the bottom. */
 export const SECTIONS = Object.freeze([
+  Object.freeze({ key: 'due', label: 'Due now' }),
   Object.freeze({ key: 'talking', label: 'Talking' }),
-  Object.freeze({ key: 'due', label: 'Hax owes a step' }),
   Object.freeze({ key: 'waiting', label: 'Waiting on them' }),
   Object.freeze({ key: 'start', label: 'Not reached yet' }),
-  Object.freeze({ key: 'nojob', label: 'No job linked' }),
   Object.freeze({ key: 'closed', label: 'Closed' }),
 ])
 
-const WAITING = new Set(['asked', 'requested', 'messaged'])
+/** The filter over the people list. A person can match more than one. */
+export const FILTERS = Object.freeze([
+  Object.freeze({ id: 'all', label: 'All' }),
+  Object.freeze({ id: 'jobs', label: 'Jobs' }),
+  Object.freeze({ id: 'events', label: 'Events' }),
+  Object.freeze({ id: 'linkedin', label: 'LinkedIn' }),
+  Object.freeze({ id: 'recruiters', label: 'Recruiters' }),
+  Object.freeze({ id: 'communities', label: 'Communities' }),
+])
 
-function makeRow({ id, appId, company, title, active, closed, agencies, events, today, way = null }) {
-  const withDue = active.filter((p) => p.due).sort((a, b) => a.due.localeCompare(b.due))
-  const focus = withDue[0] || active[0] || null
-  const planDue = way?.state === 'open' && /^\d{4}-\d{2}-\d{2}$/.test(String(way?.plan?.next?.due ?? '')) ? way.plan.next.due : null
-  const dueList = [withDue[0]?.due, planDue].filter(Boolean).sort()
-  const due = dueList[0] || null
-  let group = 'start'
-  if (!active.length) group = 'closed'
-  else if (active.some((p) => p.stageKey === 'talking')) group = 'talking'
-  else if (due && due <= today) group = 'due'
-  else if (active.some((p) => WAITING.has(p.stageKey))) group = 'waiting'
-  if (way && way.state === 'binned') group = 'closed'
-  else if (!active.length && !closed.length && way) group = 'start'
-  return { id, appId, company, title, active, closed, agencies, events, focus, due, group, way }
+const LINKEDIN_VIA = new Set(['my_connection', 'people_search', 'post', 'company_people'])
+const RECRUITER_KINDS = new Set(['in_house_recruiter', 'agency_recruiter'])
+const COMMUNITY_VIA = new Set(['community', 'meetup', 'slack', 'discord', 'github'])
+const VIA_WORDS = {
+  my_connection: 'Your LinkedIn connection',
+  people_search: 'Found on LinkedIn',
+  post: 'From a LinkedIn post',
+  company_people: 'Found on LinkedIn',
+  public_source: 'Found in a public source',
+  owner: 'From you',
+  job_thread: 'From a job thread',
+  funding_round: 'From a funding round',
 }
 
-/** One row per company with a job (its people, agencies and events), then one per company whose people serve no job. */
-export function shapeCompanies(network, today) {
-  const rows = []
-  const placed = new Set()
-  const placedJobs = new Set()
-  const wayByApp = network?.waysById ?? Object.fromEntries((network?.ways || []).map((w) => [w.app_id, w]))
-  for (const job of network?.jobs || []) {
-    const active = job.people || []
-    const closed = job.closedPeople || []
-    if (!active.length && !closed.length) continue
-    for (const p of [...active, ...closed]) placed.add(p.id)
-    placedJobs.add(job.app_id)
-    const company = job.company || active[0]?.company || closed[0]?.company || 'Unknown employer'
-    const way = wayByApp[job.app_id] ?? null
-    rows.push(makeRow({ id: job.app_id, appId: job.role ? job.app_id : null, company, title: job.role || titleFromAppId(job.app_id, company), active, closed, agencies: job.agencies || [], events: job.events || [], today, way }))
+const WAITING = new Set(['asked', 'messaged'])
+
+/** Which filters a person matches. */
+export function filtersOf(p) {
+  const out = new Set(['all'])
+  if (p.appIds?.length) out.add('jobs')
+  if (p.foundVia === 'event' || p.events?.length) out.add('events')
+  if (LINKEDIN_VIA.has(p.foundVia)) out.add('linkedin')
+  if (RECRUITER_KINDS.has(p.kind)) out.add('recruiters')
+  if (COMMUNITY_VIA.has(p.foundVia)) out.add('communities')
+  return out
+}
+
+/** Where a person came from, in a few words: "For Product Engineer at STRATOS", "Met at London AI Meetup". */
+export function sourceWords(p) {
+  const job = p.jobs?.[0]
+  if (job) {
+    const more = p.jobs.length > 1 ? ` and ${p.jobs.length - 1} more ${p.jobs.length === 2 ? 'job' : 'jobs'}` : ''
+    const at = job.company && String(job.company).toLowerCase() !== String(p.company || '').toLowerCase() ? ` at ${job.company}` : ''
+    return `For ${job.title}${at}${more}`
   }
-  for (const way of network?.ways || []) {
-    if (placedJobs.has(way.app_id)) continue
-    const contacts = (network?.people || []).filter((p) => (p.appIds || []).includes(way.app_id))
-    const active = contacts.filter((p) => p.stageKey !== 'closed')
-    const closed = contacts.filter((p) => p.stageKey === 'closed')
-    for (const p of contacts) placed.add(p.id)
-    placedJobs.add(way.app_id)
-    const company = way.company || active[0]?.company || closed[0]?.company || 'Unknown employer'
-    const title = way.title || titleFromAppId(way.app_id, company)
-    const row = makeRow({ id: way.app_id, appId: way.app_id, company, title, active, closed, agencies: [], events: [], today, way })
-    if (way.state === 'binned') row.group = 'closed'
-    else if (!active.length && !closed.length) row.group = 'start'
-    rows.push(row)
-  }
-  const loose = new Map()
-  for (const p of network?.people || []) {
-    if (placed.has(p.id)) continue
-    const name = p.company || 'Unknown employer'
-    const key = name.toLowerCase()
-    if (!loose.has(key)) loose.set(key, { company: name, people: [] })
-    loose.get(key).people.push(p)
-  }
-  for (const { company, people } of loose.values()) {
-    const row = makeRow({ id: `company:${company}`, appId: null, company, title: '', active: people.filter((p) => p.stageKey !== 'closed'), closed: people.filter((p) => p.stageKey === 'closed'), agencies: [], events: [], today })
-    if (row.group !== 'closed') row.group = 'nojob'
-    rows.push(row)
-  }
+  if (p.events?.length) return `${p.events[0].past ? 'Met at' : 'Speaking at'} ${p.events[0].name}`
+  if (p.foundVia === 'event') return 'Met at an event'
+  if (COMMUNITY_VIA.has(p.foundVia)) return 'From a community'
+  if (RECRUITER_KINDS.has(p.kind)) return p.kind === 'agency_recruiter' ? 'Agency recruiter' : 'Recruiter'
+  return VIA_WORDS[p.foundVia] || (p.foundViaLabel ? `Found through ${p.foundViaLabel.toLowerCase()}` : '')
+}
+
+function groupOf(p, today) {
+  if (p.binned || p.stageKey === 'closed') return 'closed'
+  if (p.stageKey === 'talking') return 'talking'
+  if (p.due && today && p.due <= today) return 'due'
+  if (WAITING.has(p.stageKey)) return 'waiting'
+  return 'start'
+}
+
+/**
+ * Everyone in Network, one row each, grouped by whose move it is. A person tied to a job carries that job's title,
+ * the job's way in (who goes first, the opener) and their contact routes from the way-in read, so Network and A job
+ * show the same person.
+ */
+export function shapePeople(network, { ways = [], holds = [], today = '' } = {}) {
+  const waysById = Object.fromEntries((Array.isArray(ways) ? ways : []).filter((w) => w?.app_id).map((w) => [w.app_id, w]))
+  const routes = new Map()
+  for (const w of Object.values(waysById)) for (const p of w.people || []) if (p?.id && p.reach && !routes.has(p.id)) routes.set(p.id, p.reach)
+  const binned = new Set((Array.isArray(holds) ? holds : []).map((h) => h?.id).filter(Boolean))
+  const jobsById = network?.jobsById || {}
+  const rows = (network?.people || []).map((person) => {
+    const jobs = (person.appIds || []).map((appId) => {
+      const job = jobsById[appId]
+      const way = waysById[appId] || null
+      const company = job?.company || way?.company || person.company || ''
+      const known = Boolean(job?.role || way?.title)
+      return { appId, title: job?.role || way?.title || titleFromAppId(appId, company), company, known, way }
+    })
+    const events = (network?.events || []).filter((e) => (e.people || []).some((x) => x.id === person.id))
+    const wayJob = jobs.find((j) => j.way && j.way.state !== 'closed') || null
+    const plan = wayJob?.way?.plan || null
+    const first = Boolean(plan && plan.first_contact === person.id)
+    const row = {
+      ...person,
+      jobs,
+      events,
+      binned: binned.has(person.id),
+      reach: routes.get(person.id) || null,
+      wayJob: wayJob ? { appId: wayJob.appId, title: wayJob.title, company: wayJob.company, hasPlan: Boolean(plan), first } : null,
+      plan: first ? { channel: plan.channel || '', opener: plan.opener || '', why: plan.why || '', openerReason: plan.opener_reason || '' } : null,
+    }
+    row.filters = filtersOf(row)
+    row.source = sourceWords(row)
+    row.group = groupOf(row, today)
+    return row
+  })
   const order = Object.fromEntries(SECTIONS.map((s, i) => [s.key, i]))
-  rows.sort((a, b) => order[a.group] - order[b.group] || (a.due || '9999').localeCompare(b.due || '9999') || a.company.localeCompare(b.company))
+  rows.sort((a, b) => order[a.group] - order[b.group] || (a.due || '9999').localeCompare(b.due || '9999') || a.displayName.localeCompare(b.displayName))
   return rows
 }
 
-const firstName = (p) => String(p?.name || '').split(/\s+/)[0] || p?.role || 'them'
-const stageAt = (p, keys) => [...(p.history || [])].reverse().find((h) => keys.includes(h.stageKey))?.at
-
-/** Where a company stands, in a few words, for its row. */
-export function rowWord(row) {
-  if (row.way?.state === 'binned') return 'Binned'
-  if (row.group === 'closed') return 'Closed'
-  if (row.way && !row.active.length) return 'Not reached yet'
-  const p = row.focus
-  if (!p) return ''
-  if (row.active.some((x) => x.stageKey === 'talking')) return `Talking to ${firstName(row.active.find((x) => x.stageKey === 'talking'))}`
+/** Where a person stands, in a few words, for their row. */
+export function rowWord(p) {
+  if (p.binned) return 'Binned'
+  if (p.stageKey === 'closed') return 'Closed'
+  if (p.stageKey === 'talking') return 'Talking'
   if (p.stageKey === 'messaged') return 'Messaged, no reply'
-  if (p.stageKey === 'asked' || p.stageKey === 'requested') return 'Asked to connect'
-  return 'To reach'
+  if (p.stageKey === 'asked') return 'Asked to connect'
+  return p.name ? 'To reach' : 'Name to find'
 }
 
-/** The sentence at the top of a company and the next-step line under it. */
-export function statusOf(row, today) {
-  if (row.way?.state === 'binned') return { head: 'Binned. Bring it back when you want to.', sub: '', due: '', late: false }
-  const p = row.focus
-  if (!p) {
-    if (row.way) {
-      const next = row.way.next
-      const dueDate = next?.due ?? row.way.due
-      const when = dueDate ? dueWords(dueDate, today) : ''
-      const late = Boolean(dueDate && today && dueDate < today)
-      return {
-        head: 'Not reached yet. Hax is finding the people behind the job.',
-        sub: next?.action ? `Next step: ${next.action}.` : '',
-        due: dueDate ? `Due ${day(dueDate)}${when ? `, ${when}` : ''}.` : '',
-        late,
-      }
-    }
-    return { head: 'Closed. Hax is not reaching anyone here now.', sub: '', due: '', late: false }
-  }
-  const who = p.name || p.role
+const stageAt = (p, keys) => [...(p.history || [])].reverse().find((h) => keys.includes(h.stageKey))?.at
+
+/** The sentence at the top of a person and the next-step line under it. */
+export function statusOf(p, today) {
+  const who = p.displayName
+  if (p.binned) return { head: `${who} is in the bin. Bring them back to pick this up again.`, sub: '', due: '', late: false }
+  if (p.stageKey === 'closed') return { head: `Closed. Hax is not reaching ${who} now.`, sub: '', due: '', late: false }
   const on = (keys) => { const at = stageAt(p, keys); return at ? ` on ${day(at)}` : '' }
   let head
   if (p.stageKey === 'talking') head = `You are talking to ${who}.`
   else if (p.stageKey === 'messaged') head = `Hax messaged ${who}${on(['messaged'])}. No reply yet.`
-  else if (p.stageKey === 'asked' || p.stageKey === 'requested') head = `Hax asked ${who} to connect${on(['asked', 'requested'])}. No answer yet.`
+  else if (p.stageKey === 'asked') head = `Hax asked ${who} to connect${on(['asked'])}. No answer yet.`
+  else if (!p.name) head = `Hax knows the role to look for${p.company ? ` at ${p.company}` : ''}, not a named person yet.`
   else head = `Hax found ${who} and has not reached out yet.`
-  const planNext = row.way?.plan?.next && typeof row.way.plan.next === 'object' ? row.way.plan.next : null
-  const nextAction = planNext?.action || p.next?.action || ''
-  const nextDue = /^\d{4}-\d{2}-\d{2}$/.test(String(planNext?.due ?? '')) ? planNext.due : p.due
-  const sub = nextAction ? `Next step: ${nextAction}.` : ''
-  const when = nextDue ? dueWords(nextDue, today) : ''
-  const due = nextDue ? `Due ${day(nextDue)}${when ? `, ${when}` : ''}.` : ''
-  return { head, sub, due, late: Boolean(nextDue && today && nextDue < today) }
+  const sub = p.next?.action ? `Next step: ${p.next.action}.` : ''
+  const when = p.due ? dueWords(p.due, today) : ''
+  const due = p.due ? `Due ${day(p.due)}${when ? `, ${when}` : ''}.` : ''
+  return { head, sub, due, late: Boolean(p.due && today && p.due < today) }
 }
 
-/** The furthest of the five way-in steps any open contact at the company has reached (0 when none). */
-export function wayStep(row) {
-  const order = Object.fromEntries(WAY_STEPS.map((s, i) => [s.id, i + 1]))
-  const best = Math.max(0, ...row.active.map((p) => order[p.wayStep] || 1))
-  return best || (row.closed.length ? 1 : 0)
+/** The step of the five-step way in a person has reached (1 to 5), or 0 when closed. */
+export function wayStep(p) {
+  if (p.binned || p.stageKey === 'closed') return 0
+  const i = WAY_STEPS.findIndex((s) => s.id === p.wayStep)
+  return i < 0 ? 1 : i + 1
 }
 
 export { WAY_STEPS }
 
-/** The top bar's line: "11 steps Hax owes · 0 talking". */
-export function subline(rows) {
-  const owed = rows.filter((r) => r.group === 'due').length
+/** The top bar's line: "3 due now · 1 talking · 2 events in the next two weeks". */
+export function subline(rows, events = [], today = '') {
+  const due = rows.filter((r) => r.group === 'due').length
   const talking = rows.filter((r) => r.group === 'talking').length
-  return [owed ? `${owed} ${owed === 1 ? 'step' : 'steps'} Hax owes` : '', `${talking} talking`].filter(Boolean).join(' · ')
+  const end = today ? new Date(Date.parse(`${today}T00:00:00Z`) + 13 * 86400000).toISOString().slice(0, 10) : ''
+  const soon = (events || []).filter((e) => e.date && today && e.date >= today && e.date <= end).length
+  return [
+    `${due} due now`,
+    `${talking} talking`,
+    soon ? `${soon} ${soon === 1 ? 'event' : 'events'} in the next two weeks` : '',
+  ].filter(Boolean).join(' · ')
 }
 
-/** A person's story under their row: how they were found, then each step once, with its day. */
+/** A person's story: how they were found, then each step once, with its day. */
 export function personStory(person) {
   const seen = new Set()
   const steps = (person.history || []).filter((h) => h.stageKey !== 'reach' && (seen.has(h.stageLabel) ? false : (seen.add(h.stageLabel), true)))
@@ -185,7 +212,13 @@ export function personStory(person) {
   return [found, after].filter(Boolean).join(' ')
 }
 
-/** Two-letter marks: "Checkout.com" is "CC", "Dan Mason" is "DM". */
-export function initials(s) {
-  return String(s || '?').replace(/[^A-Za-z0-9 ]/g, ' ').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?'
+/** The others at a person's company, and that company's jobs and events. */
+export function companyOf(rows, person, network) {
+  const key = String(person.company || '').toLowerCase().trim()
+  if (!key) return { name: '', people: [], jobs: [], events: [] }
+  const people = rows.filter((r) => r.id !== person.id && String(r.company || '').toLowerCase().trim() === key)
+  const jobs = new Map()
+  for (const r of [person, ...people]) for (const j of r.jobs || []) if (!jobs.has(j.appId)) jobs.set(j.appId, j)
+  const company = (network?.companies || []).find((c) => String(c.name || '').toLowerCase().trim() === key)
+  return { name: person.company, people, jobs: [...jobs.values()], events: company?.events || [] }
 }

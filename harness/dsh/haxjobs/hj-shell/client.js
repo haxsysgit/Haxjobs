@@ -11698,7 +11698,7 @@ var require_hax_mobile_nav = __commonJS({
 // app/v3/network.css
 var require_network = __commonJS({
   "app/v3/network.css"(exports, module2) {
-    module2.exports = "/* Network (design E): the page frame and the companies, agencies and events views. Reuses the Jobs and A job\n   vocabulary (jobs-bar, tabs, jrow, jmark, job-progress, fold); only what is new is here. v3 tokens, light and dark. */\n.hj3 .network-page, .hj3 .page.network-page { width: 100%; max-width: none; min-width: 0; margin: 0; overflow-wrap: anywhere; }\n.hj3 .network-page > * { min-width: 0; }\n.hj3 .network-page .network-loading { font-size: 12.5px; color: var(--ink-3); padding: 8px 0; }\n.hj3 .network-page .network-read-error { margin: 0; padding: 8px 12px; border: 1px solid var(--red); border-radius: 10px; background: var(--red-wash); color: var(--ink-2); font-size: 12.5px; line-height: 1.4; }\n.hj3 .ne { display: flex; flex-direction: column; gap: 16px; }\n\n.hj3 .ne-split { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 32px; align-items: start; }\n\n/* The list: one row per company */\n.hj3 .ne-list { position: sticky; top: 0; max-height: calc(100vh - 150px); overflow-y: auto; padding-right: 6px; }\n.hj3 .ne-list section + section { margin-top: 14px; }\n.hj3 .ne-group { display: flex; align-items: baseline; gap: 6px; padding: 6px 8px; font-size: 11.5px; font-weight: 600; color: var(--ink-3); }\n.hj3 .ne-group b { font-weight: 600; font-variant-numeric: tabular-nums; }\n.hj3 .ne-row { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 11px; align-items: start; width: 100%; padding: 10px 8px; border: 0; border-radius: 10px; background: none; color: var(--ink); text-align: left; cursor: pointer; }\n.hj3 .ne-row:hover { background: var(--wash); }\n.hj3 .ne-row.on { background: var(--blue-wash); }\n.hj3 .ne-row.on .jmark { border-color: var(--action); }\n.hj3 .ne-row:focus-visible, .hj3 .ne-prow:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }\n.hj3 .ne-rtop { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }\n.hj3 .ne-rname { font-family: var(--font-display); font-size: 14.5px; font-weight: 600; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.hj3 .ne-rword { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--ink-2); }\n.hj3 .ne-rpeople { font-size: 12px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 3px; }\n\n/* The company */\n.hj3 .ne-detail { min-width: 0; max-width: 720px; padding-top: 6px; }\n.hj3 .ne-kicker { font-size: 13px; color: var(--ink-2); }\n.hj3 .ne-kicker .link { font-size: 13px; }\n.hj3 .ne-title { font-family: var(--font-display); font-size: 32px; font-weight: 700; letter-spacing: -.03em; line-height: 1.08; margin: 6px 0 14px; }\n.hj3 .ne-status { font-size: 16px; font-weight: 600; line-height: 1.4; color: var(--ink); max-width: 60ch; }\n.hj3 .ne-sub { margin-top: 4px; font-size: 13.5px; color: var(--ink-2); max-width: 65ch; }\n.hj3 .ne-late { color: var(--red); }\n.hj3 .ne-progress { margin-top: 16px; }\n.hj3 .ne-wayplan .ne-opener { margin: 10px 0 6px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper-2); color: var(--ink); font-size: 14px; line-height: 1.55; white-space: pre-wrap; max-width: 62ch; }\n.hj3 .ne-sec { margin-top: 30px; }\n.hj3 .ne-sec .sec-head { margin-bottom: 4px; }\n.hj3 .ne-sec .h2 { font-size: 17px; }\n.hj3 .ne-people { border-top: 1px solid var(--rule); }\n.hj3 .ne-people .ne-empty { padding: 12px 2px; font-size: 13px; color: var(--ink-3); }\n.hj3 .ne-person { border-bottom: 1px solid var(--rule); }\n.hj3 .ne-prow { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto 16px; gap: 12px; align-items: center; width: 100%; padding: 11px 2px; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }\n.hj3 .ne-prow:hover { background: var(--wash); }\n.hj3 .ne-pinit { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--paper-2); color: var(--ink-2); font-size: 11px; font-weight: 700; }\n.hj3 .ne-pname { font-size: 14px; font-weight: 600; }\n.hj3 .ne-chev { color: var(--ink-3); display: grid; place-items: center; transition: transform .16s ease; }\n.hj3 .ne-chev.open { transform: rotate(180deg); }\n.hj3 .ne-pdetail { padding: 0 2px 14px 46px; }\n.hj3 .ne-pdetail p { font-size: 13px; line-height: 1.55; color: var(--ink); max-width: 62ch; }\n.hj3 .ne-pdetail p + p { margin-top: 6px; }\n.hj3 .ne-quiet { color: var(--ink-3) !important; font-size: 12.5px !important; }\n.hj3 .ne-detail .fold:first-of-type { margin-top: 18px; }\n\n/* Agencies and events: single column, Jobs rows */\n.hj3 .ne-narrow { max-width: 860px; }\n.hj3 .ne-static { cursor: default; grid-template-columns: 36px minmax(0, 1fr) 190px; }\n.hj3 .ne-static:hover { background: none; }\n.hj3 .ne-erow { width: 100%; border: 0; border-bottom: 1px solid var(--rule); background: none; color: var(--ink); text-align: left; font: inherit; }\n.hj3 .ne-event:last-child .ne-erow { border-bottom: 0; }\n.hj3 .ne-date { font-family: var(--font-display); font-size: 10px; line-height: 1.1; text-align: center; padding: 2px; }\n.hj3 .ne-edetail { padding: 2px 8px 16px 56px; border-bottom: 1px solid var(--rule); }\n.hj3 .ne-edetail p { font-size: 13px; line-height: 1.55; max-width: 68ch; margin-bottom: 6px; }\n.hj3 .ne-more { margin-top: 12px; }\n.hj3 .ne-past { margin-top: 8px; opacity: .72; }\n\n@media (max-width: 1180px) {\n  .hj3 .ne-split { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); gap: 22px; }\n  .hj3 .ne-title { font-size: 28px; }\n}\n";
+    module2.exports = "/* Network: the page frame and the people, events, agencies and communities views. Reuses the Jobs and A job\n   vocabulary (jobs-bar, tabs, jrow, jmark, job-progress, fold); only what is new is here. v3 tokens, light and dark. */\n.hj3 .network-page, .hj3 .page.network-page { width: 100%; max-width: none; min-width: 0; margin: 0; overflow-wrap: anywhere; }\n.hj3 .network-page > * { min-width: 0; }\n.hj3 .network-page .network-loading { font-size: 12.5px; color: var(--ink-3); padding: 8px 0; }\n.hj3 .network-page .network-read-error { margin: 0; padding: 8px 12px; border: 1px solid var(--red); border-radius: 10px; background: var(--red-wash); color: var(--ink-2); font-size: 12.5px; line-height: 1.4; }\n.hj3 .ne { display: flex; flex-direction: column; gap: 16px; }\n\n.hj3 .ne-split { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 32px; align-items: start; }\n\n/* The list: one row per company */\n.hj3 .ne-list { position: sticky; top: 0; max-height: calc(100vh - 150px); overflow-y: auto; padding-right: 6px; }\n.hj3 .ne-list section + section { margin-top: 14px; }\n.hj3 .ne-group { display: flex; align-items: baseline; gap: 6px; padding: 6px 8px; font-size: 11.5px; font-weight: 600; color: var(--ink-3); }\n.hj3 .ne-group b { font-weight: 600; font-variant-numeric: tabular-nums; }\n.hj3 .ne-row { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 11px; align-items: start; width: 100%; padding: 10px 8px; border: 0; border-radius: 10px; background: none; color: var(--ink); text-align: left; cursor: pointer; }\n.hj3 .ne-row:hover { background: var(--wash); }\n.hj3 .ne-row.on { background: var(--blue-wash); }\n.hj3 .ne-row.on .jmark { border-color: var(--action); }\n.hj3 .ne-row:focus-visible, .hj3 .ne-prow:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }\n.hj3 .ne-rtop { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }\n.hj3 .ne-rname { font-family: var(--font-display); font-size: 14.5px; font-weight: 600; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.hj3 .ne-rword { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--ink-2); }\n.hj3 .ne-rpeople { font-size: 12px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 3px; }\n\n/* The company */\n.hj3 .ne-detail { min-width: 0; max-width: 720px; padding-top: 6px; }\n.hj3 .ne-kicker { font-size: 13px; color: var(--ink-2); }\n.hj3 .ne-kicker .link { font-size: 13px; }\n.hj3 .ne-title { font-family: var(--font-display); font-size: 32px; font-weight: 700; letter-spacing: -.03em; line-height: 1.08; margin: 6px 0 14px; }\n.hj3 .ne-status { font-size: 16px; font-weight: 600; line-height: 1.4; color: var(--ink); max-width: 60ch; }\n.hj3 .ne-sub { margin-top: 4px; font-size: 13.5px; color: var(--ink-2); max-width: 65ch; }\n.hj3 .ne-late { color: var(--red); }\n.hj3 .ne-progress { margin-top: 16px; }\n.hj3 .ne-opener { margin: 10px 0 6px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper-2); color: var(--ink); font-size: 14px; line-height: 1.55; white-space: pre-wrap; max-width: 62ch; }\n.hj3 .ne-sec { margin-top: 30px; }\n.hj3 .ne-sec .sec-head { margin-bottom: 4px; }\n.hj3 .ne-sec .h2 { font-size: 17px; }\n.hj3 .ne-people { border-top: 1px solid var(--rule); }\n.hj3 .ne-people .ne-empty { padding: 12px 2px; font-size: 13px; color: var(--ink-3); }\n.hj3 .ne-person { border-bottom: 1px solid var(--rule); }\n.hj3 .ne-prow { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto 16px; gap: 12px; align-items: center; width: 100%; padding: 11px 2px; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }\n.hj3 .ne-prow:hover { background: var(--wash); }\n.hj3 .ne-pinit { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--paper-2); color: var(--ink-2); font-size: 11px; font-weight: 700; }\n.hj3 .ne-pname { font-size: 14px; font-weight: 600; }\n.hj3 .ne-chev { color: var(--ink-3); display: grid; place-items: center; transition: transform .16s ease; }\n.hj3 .ne-chev.open { transform: rotate(180deg); }\n.hj3 .ne-pdetail { padding: 0 2px 14px 46px; }\n.hj3 .ne-pdetail p { font-size: 13px; line-height: 1.55; color: var(--ink); max-width: 62ch; }\n.hj3 .ne-pdetail p + p { margin-top: 6px; }\n.hj3 .ne-quiet { color: var(--ink-3) !important; font-size: 12.5px !important; }\n.hj3 .ne-detail .fold:first-of-type { margin-top: 18px; }\n\n/* Agencies and events: single column, Jobs rows */\n.hj3 .ne-narrow { max-width: 860px; }\n.hj3 .ne-static { cursor: default; grid-template-columns: 36px minmax(0, 1fr) 190px; }\n.hj3 .ne-static:hover { background: none; }\n.hj3 .ne-erow { width: 100%; border: 0; border-bottom: 1px solid var(--rule); background: none; color: var(--ink); text-align: left; font: inherit; }\n.hj3 .ne-event:last-child .ne-erow { border-bottom: 0; }\n.hj3 .ne-date { font-family: var(--font-display); font-size: 10px; line-height: 1.1; text-align: center; padding: 2px; }\n.hj3 .ne-edetail { padding: 2px 8px 16px 56px; border-bottom: 1px solid var(--rule); }\n.hj3 .ne-edetail p { font-size: 13px; line-height: 1.55; max-width: 68ch; margin-bottom: 6px; }\n.hj3 .ne-more { margin-top: 12px; }\n.hj3 .ne-past { margin-top: 8px; opacity: .72; }\n\n@media (max-width: 1180px) {\n  .hj3 .ne-split { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); gap: 22px; }\n  .hj3 .ne-title { font-size: 28px; }\n}\n\n/* People: the filter, round marks for people, the role line, the actions and the body text. */\n.hj3 .ne-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 16px; }\n.hj3 .ne-chip { display: inline-flex; align-items: baseline; gap: 5px; padding: 4px 11px; border: 1px solid var(--rule-2); border-radius: 999px; background: var(--card); color: var(--ink-2); font-size: 12.5px; font-weight: 500; line-height: 1.4; cursor: pointer; }\n.hj3 .ne-chip b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink-3); }\n.hj3 .ne-chip:hover:not(:disabled) { color: var(--ink); border-color: var(--ink-3); }\n.hj3 .ne-chip.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }\n.hj3 .ne-chip.on b { color: inherit; opacity: .75; }\n.hj3 .ne-chip:disabled { opacity: .45; cursor: default; }\n.hj3 .ne-chip:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hj3 .ne-round { border-radius: 50%; }\n.hj3 .ne-role { margin-top: -6px; margin-bottom: 10px; font-size: 14px; color: var(--ink-2); }\n.hj3 .ne-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }\n.hj3 .ne-acts + .ne-quiet, .hj3 .ne-acts + .network-read-error { margin-top: 8px; }\n.hj3 .ne-body { font-size: 13.5px; line-height: 1.55; color: var(--ink); max-width: 65ch; margin-top: 6px; }\n.hj3 .ne-body + .ne-quiet, .hj3 .ne-sec > .ne-quiet { margin-top: 6px; }\n.hj3 .ne-fold { width: 100%; border: 0; background: none; cursor: pointer; text-align: left; }\n.hj3 .ne-fold svg { margin-left: auto; }\n.hj3 .ne-detail .job-reach { margin-top: 10px; }\n@media (max-width: 760px) {\n  .hj3 .ne-split { grid-template-columns: 1fr; gap: 20px; }\n  .hj3 .ne-list { position: static; max-height: none; }\n}\n.hj3 .ne-back { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 10px; font-size: 13px; }\n.hj3 .ne-back svg { transform: rotate(180deg); }\n";
   }
 });
 
@@ -19240,6 +19240,11 @@ var OP_WORDS = {
   way_bin: "Binned the job people",
   way_restore: "Brought the job people back",
   way_ask: "Asked Hax about the job people",
+  person_talked: "Logged that you talked to them",
+  person_replied: "Logged that they replied",
+  person_bin: "Binned them",
+  person_restore: "Brought them back",
+  person_ask: "Asked Hax about them",
   prepare_interview: "Took up the interview prep",
   mail_connect: "Started connecting your email",
   mail_disconnect: "Started disconnecting your email",
@@ -22843,6 +22848,8 @@ function companyIdOf(name) {
   return key === "unknown company" ? "unknown-company" : slugKey2(name);
 }
 function eventMentionsPerson(event, person2) {
+  const fullName = person2.name ? normKey(person2.name) : "";
+  if (fullName.includes(" ") && (event.speakers || []).some((s) => ` ${normKey(s)} `.includes(` ${fullName} `))) return true;
   if (person2.foundVia !== "event" || !person2.why) return false;
   const reasonRaw = person2.why.toLowerCase();
   const reasonNorm = ` ${normKey(person2.why)} `;
@@ -23048,108 +23055,116 @@ function titleFromAppId(appId, company) {
   const text = words2.join(" ");
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+function initials3(s) {
+  return String(s || "?").replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
+}
 var SECTIONS2 = Object.freeze([
+  Object.freeze({ key: "due", label: "Due now" }),
   Object.freeze({ key: "talking", label: "Talking" }),
-  Object.freeze({ key: "due", label: "Hax owes a step" }),
   Object.freeze({ key: "waiting", label: "Waiting on them" }),
   Object.freeze({ key: "start", label: "Not reached yet" }),
-  Object.freeze({ key: "nojob", label: "No job linked" }),
   Object.freeze({ key: "closed", label: "Closed" })
 ]);
-var WAITING = /* @__PURE__ */ new Set(["asked", "requested", "messaged"]);
-function makeRow({ id, appId, company, title, active, closed, agencies, events, today: today2, way = null }) {
-  const withDue = active.filter((p) => p.due).sort((a, b) => a.due.localeCompare(b.due));
-  const focus = withDue[0] || active[0] || null;
-  const planDue = way?.state === "open" && /^\d{4}-\d{2}-\d{2}$/.test(String(way?.plan?.next?.due ?? "")) ? way.plan.next.due : null;
-  const dueList = [withDue[0]?.due, planDue].filter(Boolean).sort();
-  const due = dueList[0] || null;
-  let group = "start";
-  if (!active.length) group = "closed";
-  else if (active.some((p) => p.stageKey === "talking")) group = "talking";
-  else if (due && due <= today2) group = "due";
-  else if (active.some((p) => WAITING.has(p.stageKey))) group = "waiting";
-  if (way && way.state === "binned") group = "closed";
-  else if (!active.length && !closed.length && way) group = "start";
-  return { id, appId, company, title, active, closed, agencies, events, focus, due, group, way };
+var FILTERS = Object.freeze([
+  Object.freeze({ id: "all", label: "All" }),
+  Object.freeze({ id: "jobs", label: "Jobs" }),
+  Object.freeze({ id: "events", label: "Events" }),
+  Object.freeze({ id: "linkedin", label: "LinkedIn" }),
+  Object.freeze({ id: "recruiters", label: "Recruiters" }),
+  Object.freeze({ id: "communities", label: "Communities" })
+]);
+var LINKEDIN_VIA = /* @__PURE__ */ new Set(["my_connection", "people_search", "post", "company_people"]);
+var RECRUITER_KINDS = /* @__PURE__ */ new Set(["in_house_recruiter", "agency_recruiter"]);
+var COMMUNITY_VIA = /* @__PURE__ */ new Set(["community", "meetup", "slack", "discord", "github"]);
+var VIA_WORDS = {
+  my_connection: "Your LinkedIn connection",
+  people_search: "Found on LinkedIn",
+  post: "From a LinkedIn post",
+  company_people: "Found on LinkedIn",
+  public_source: "Found in a public source",
+  owner: "From you",
+  job_thread: "From a job thread",
+  funding_round: "From a funding round"
+};
+var WAITING = /* @__PURE__ */ new Set(["asked", "messaged"]);
+function filtersOf(p) {
+  const out = /* @__PURE__ */ new Set(["all"]);
+  if (p.appIds?.length) out.add("jobs");
+  if (p.foundVia === "event" || p.events?.length) out.add("events");
+  if (LINKEDIN_VIA.has(p.foundVia)) out.add("linkedin");
+  if (RECRUITER_KINDS.has(p.kind)) out.add("recruiters");
+  if (COMMUNITY_VIA.has(p.foundVia)) out.add("communities");
+  return out;
 }
-function shapeCompanies(network, today2) {
-  const rows = [];
-  const placed = /* @__PURE__ */ new Set();
-  const placedJobs = /* @__PURE__ */ new Set();
-  const wayByApp = network?.waysById ?? Object.fromEntries((network?.ways || []).map((w) => [w.app_id, w]));
-  for (const job of network?.jobs || []) {
-    const active = job.people || [];
-    const closed = job.closedPeople || [];
-    if (!active.length && !closed.length) continue;
-    for (const p of [...active, ...closed]) placed.add(p.id);
-    placedJobs.add(job.app_id);
-    const company = job.company || active[0]?.company || closed[0]?.company || "Unknown employer";
-    const way = wayByApp[job.app_id] ?? null;
-    rows.push(makeRow({ id: job.app_id, appId: job.role ? job.app_id : null, company, title: job.role || titleFromAppId(job.app_id, company), active, closed, agencies: job.agencies || [], events: job.events || [], today: today2, way }));
+function sourceWords(p) {
+  const job = p.jobs?.[0];
+  if (job) {
+    const more = p.jobs.length > 1 ? ` and ${p.jobs.length - 1} more ${p.jobs.length === 2 ? "job" : "jobs"}` : "";
+    const at = job.company && String(job.company).toLowerCase() !== String(p.company || "").toLowerCase() ? ` at ${job.company}` : "";
+    return `For ${job.title}${at}${more}`;
   }
-  for (const way of network?.ways || []) {
-    if (placedJobs.has(way.app_id)) continue;
-    const contacts = (network?.people || []).filter((p) => (p.appIds || []).includes(way.app_id));
-    const active = contacts.filter((p) => p.stageKey !== "closed");
-    const closed = contacts.filter((p) => p.stageKey === "closed");
-    for (const p of contacts) placed.add(p.id);
-    placedJobs.add(way.app_id);
-    const company = way.company || active[0]?.company || closed[0]?.company || "Unknown employer";
-    const title = way.title || titleFromAppId(way.app_id, company);
-    const row = makeRow({ id: way.app_id, appId: way.app_id, company, title, active, closed, agencies: [], events: [], today: today2, way });
-    if (way.state === "binned") row.group = "closed";
-    else if (!active.length && !closed.length) row.group = "start";
-    rows.push(row);
-  }
-  const loose = /* @__PURE__ */ new Map();
-  for (const p of network?.people || []) {
-    if (placed.has(p.id)) continue;
-    const name = p.company || "Unknown employer";
-    const key = name.toLowerCase();
-    if (!loose.has(key)) loose.set(key, { company: name, people: [] });
-    loose.get(key).people.push(p);
-  }
-  for (const { company, people: people2 } of loose.values()) {
-    const row = makeRow({ id: `company:${company}`, appId: null, company, title: "", active: people2.filter((p) => p.stageKey !== "closed"), closed: people2.filter((p) => p.stageKey === "closed"), agencies: [], events: [], today: today2 });
-    if (row.group !== "closed") row.group = "nojob";
-    rows.push(row);
-  }
+  if (p.events?.length) return `${p.events[0].past ? "Met at" : "Speaking at"} ${p.events[0].name}`;
+  if (p.foundVia === "event") return "Met at an event";
+  if (COMMUNITY_VIA.has(p.foundVia)) return "From a community";
+  if (RECRUITER_KINDS.has(p.kind)) return p.kind === "agency_recruiter" ? "Agency recruiter" : "Recruiter";
+  return VIA_WORDS[p.foundVia] || (p.foundViaLabel ? `Found through ${p.foundViaLabel.toLowerCase()}` : "");
+}
+function groupOf(p, today2) {
+  if (p.binned || p.stageKey === "closed") return "closed";
+  if (p.stageKey === "talking") return "talking";
+  if (p.due && today2 && p.due <= today2) return "due";
+  if (WAITING.has(p.stageKey)) return "waiting";
+  return "start";
+}
+function shapePeople(network, { ways = [], holds = [], today: today2 = "" } = {}) {
+  const waysById = Object.fromEntries((Array.isArray(ways) ? ways : []).filter((w) => w?.app_id).map((w) => [w.app_id, w]));
+  const routes = /* @__PURE__ */ new Map();
+  for (const w of Object.values(waysById)) for (const p of w.people || []) if (p?.id && p.reach && !routes.has(p.id)) routes.set(p.id, p.reach);
+  const binned = new Set((Array.isArray(holds) ? holds : []).map((h) => h?.id).filter(Boolean));
+  const jobsById = network?.jobsById || {};
+  const rows = (network?.people || []).map((person2) => {
+    const jobs2 = (person2.appIds || []).map((appId) => {
+      const job = jobsById[appId];
+      const way = waysById[appId] || null;
+      const company = job?.company || way?.company || person2.company || "";
+      const known = Boolean(job?.role || way?.title);
+      return { appId, title: job?.role || way?.title || titleFromAppId(appId, company), company, known, way };
+    });
+    const events = (network?.events || []).filter((e) => (e.people || []).some((x) => x.id === person2.id));
+    const wayJob = jobs2.find((j) => j.way && j.way.state !== "closed") || null;
+    const plan = wayJob?.way?.plan || null;
+    const first2 = Boolean(plan && plan.first_contact === person2.id);
+    const row = {
+      ...person2,
+      jobs: jobs2,
+      events,
+      binned: binned.has(person2.id),
+      reach: routes.get(person2.id) || null,
+      wayJob: wayJob ? { appId: wayJob.appId, title: wayJob.title, company: wayJob.company, hasPlan: Boolean(plan), first: first2 } : null,
+      plan: first2 ? { channel: plan.channel || "", opener: plan.opener || "", why: plan.why || "", openerReason: plan.opener_reason || "" } : null
+    };
+    row.filters = filtersOf(row);
+    row.source = sourceWords(row);
+    row.group = groupOf(row, today2);
+    return row;
+  });
   const order = Object.fromEntries(SECTIONS2.map((s, i) => [s.key, i]));
-  rows.sort((a, b) => order[a.group] - order[b.group] || (a.due || "9999").localeCompare(b.due || "9999") || a.company.localeCompare(b.company));
+  rows.sort((a, b) => order[a.group] - order[b.group] || (a.due || "9999").localeCompare(b.due || "9999") || a.displayName.localeCompare(b.displayName));
   return rows;
 }
-var firstName = (p) => String(p?.name || "").split(/\s+/)[0] || p?.role || "them";
-var stageAt = (p, keys) => [...p.history || []].reverse().find((h) => keys.includes(h.stageKey))?.at;
-function rowWord(row) {
-  if (row.way?.state === "binned") return "Binned";
-  if (row.group === "closed") return "Closed";
-  if (row.way && !row.active.length) return "Not reached yet";
-  const p = row.focus;
-  if (!p) return "";
-  if (row.active.some((x) => x.stageKey === "talking")) return `Talking to ${firstName(row.active.find((x) => x.stageKey === "talking"))}`;
+function rowWord(p) {
+  if (p.binned) return "Binned";
+  if (p.stageKey === "closed") return "Closed";
+  if (p.stageKey === "talking") return "Talking";
   if (p.stageKey === "messaged") return "Messaged, no reply";
-  if (p.stageKey === "asked" || p.stageKey === "requested") return "Asked to connect";
-  return "To reach";
+  if (p.stageKey === "asked") return "Asked to connect";
+  return p.name ? "To reach" : "Name to find";
 }
-function statusOf(row, today2) {
-  if (row.way?.state === "binned") return { head: "Binned. Bring it back when you want to.", sub: "", due: "", late: false };
-  const p = row.focus;
-  if (!p) {
-    if (row.way) {
-      const next = row.way.next;
-      const dueDate = next?.due ?? row.way.due;
-      const when2 = dueDate ? dueWords(dueDate, today2) : "";
-      const late = Boolean(dueDate && today2 && dueDate < today2);
-      return {
-        head: "Not reached yet. Hax is finding the people behind the job.",
-        sub: next?.action ? `Next step: ${next.action}.` : "",
-        due: dueDate ? `Due ${day(dueDate)}${when2 ? `, ${when2}` : ""}.` : "",
-        late
-      };
-    }
-    return { head: "Closed. Hax is not reaching anyone here now.", sub: "", due: "", late: false };
-  }
-  const who = p.name || p.role;
+var stageAt = (p, keys) => [...p.history || []].reverse().find((h) => keys.includes(h.stageKey))?.at;
+function statusOf(p, today2) {
+  const who = p.displayName;
+  if (p.binned) return { head: `${who} is in the bin. Bring them back to pick this up again.`, sub: "", due: "", late: false };
+  if (p.stageKey === "closed") return { head: `Closed. Hax is not reaching ${who} now.`, sub: "", due: "", late: false };
   const on = (keys) => {
     const at = stageAt(p, keys);
     return at ? ` on ${day(at)}` : "";
@@ -23157,25 +23172,29 @@ function statusOf(row, today2) {
   let head;
   if (p.stageKey === "talking") head = `You are talking to ${who}.`;
   else if (p.stageKey === "messaged") head = `Hax messaged ${who}${on(["messaged"])}. No reply yet.`;
-  else if (p.stageKey === "asked" || p.stageKey === "requested") head = `Hax asked ${who} to connect${on(["asked", "requested"])}. No answer yet.`;
+  else if (p.stageKey === "asked") head = `Hax asked ${who} to connect${on(["asked"])}. No answer yet.`;
+  else if (!p.name) head = `Hax knows the role to look for${p.company ? ` at ${p.company}` : ""}, not a named person yet.`;
   else head = `Hax found ${who} and has not reached out yet.`;
-  const planNext = row.way?.plan?.next && typeof row.way.plan.next === "object" ? row.way.plan.next : null;
-  const nextAction = planNext?.action || p.next?.action || "";
-  const nextDue = /^\d{4}-\d{2}-\d{2}$/.test(String(planNext?.due ?? "")) ? planNext.due : p.due;
-  const sub = nextAction ? `Next step: ${nextAction}.` : "";
-  const when = nextDue ? dueWords(nextDue, today2) : "";
-  const due = nextDue ? `Due ${day(nextDue)}${when ? `, ${when}` : ""}.` : "";
-  return { head, sub, due, late: Boolean(nextDue && today2 && nextDue < today2) };
+  const sub = p.next?.action ? `Next step: ${p.next.action}.` : "";
+  const when = p.due ? dueWords(p.due, today2) : "";
+  const due = p.due ? `Due ${day(p.due)}${when ? `, ${when}` : ""}.` : "";
+  return { head, sub, due, late: Boolean(p.due && today2 && p.due < today2) };
 }
-function wayStep(row) {
-  const order = Object.fromEntries(WAY_STEPS.map((s, i) => [s.id, i + 1]));
-  const best = Math.max(0, ...row.active.map((p) => order[p.wayStep] || 1));
-  return best || (row.closed.length ? 1 : 0);
+function wayStep(p) {
+  if (p.binned || p.stageKey === "closed") return 0;
+  const i = WAY_STEPS.findIndex((s) => s.id === p.wayStep);
+  return i < 0 ? 1 : i + 1;
 }
-function subline(rows) {
-  const owed = rows.filter((r) => r.group === "due").length;
+function subline(rows, events = [], today2 = "") {
+  const due = rows.filter((r) => r.group === "due").length;
   const talking = rows.filter((r) => r.group === "talking").length;
-  return [owed ? `${owed} ${owed === 1 ? "step" : "steps"} Hax owes` : "", `${talking} talking`].filter(Boolean).join(" \xB7 ");
+  const end = today2 ? new Date(Date.parse(`${today2}T00:00:00Z`) + 13 * 864e5).toISOString().slice(0, 10) : "";
+  const soon = (events || []).filter((e) => e.date && today2 && e.date >= today2 && e.date <= end).length;
+  return [
+    `${due} due now`,
+    `${talking} talking`,
+    soon ? `${soon} ${soon === 1 ? "event" : "events"} in the next two weeks` : ""
+  ].filter(Boolean).join(" \xB7 ");
 }
 function personStory(person2) {
   const seen = /* @__PURE__ */ new Set();
@@ -23184,82 +23203,160 @@ function personStory(person2) {
   const after = steps.length ? `${steps.map((h) => `${h.stageLabel} ${day(h.at)}`.trim()).join(", ")}.` : "";
   return [found, after].filter(Boolean).join(" ");
 }
-function initials3(s) {
-  return String(s || "?").replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
+function companyOf(rows, person2, network) {
+  const key = String(person2.company || "").toLowerCase().trim();
+  if (!key) return { name: "", people: [], jobs: [], events: [] };
+  const people2 = rows.filter((r) => r.id !== person2.id && String(r.company || "").toLowerCase().trim() === key);
+  const jobs2 = /* @__PURE__ */ new Map();
+  for (const r of [person2, ...people2]) for (const j of r.jobs || []) if (!jobs2.has(j.appId)) jobs2.set(j.appId, j);
+  const company = (network?.companies || []).find((c) => String(c.name || "").toLowerCase().trim() === key);
+  return { name: person2.company, people: people2, jobs: [...jobs2.values()], events: company?.events || [] };
 }
 
 // app/v3/Network.jsx
 var import_network3 = __toESM(require_network(), 1);
-var NETWORK_READS = Object.freeze(["people", "agencies", "events", "roles", "wayin"]);
+var NETWORK_READS = Object.freeze(["people", "agencies", "events", "roles", "wayin", "holds"]);
+var RELOAD = ["people", "wayin", "holds", "foryou", "roles"];
 var capital = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
-function Person2({ person: person2, open, onToggle }) {
+var NARROW = "(max-width: 760px)";
+function useNarrow() {
+  const query = typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia(NARROW) : null;
+  const [narrow, setNarrow] = (0, import_react42.useState)(() => Boolean(query?.matches));
+  (0, import_react42.useEffect)(() => {
+    if (!query) return void 0;
+    const on = () => setNarrow(query.matches);
+    query.addEventListener?.("change", on);
+    return () => query.removeEventListener?.("change", on);
+  }, []);
+  return narrow;
+}
+function Actions({ person: person2 }) {
+  const [busy, setBusy] = (0, import_react42.useState)(null);
+  const [note, setNote] = (0, import_react42.useState)(null);
+  const [error, setError] = (0, import_react42.useState)(null);
+  const act = async (body, undoOp = null) => {
+    setBusy(body.op);
+    setNote(null);
+    setError(null);
+    try {
+      const out = await op(body);
+      await reloadV3(RELOAD);
+      if (body.op === "person_ask") setNote("Hax is looking at them. Watch it in Under the desk.");
+      else {
+        setNote(out?.said || "Done.");
+        if (undoOp) showUndo({ text: out?.said || "Done.", undo: async () => {
+          await op({ ...body, op: undoOp });
+          await reloadV3(RELOAD);
+        } });
+      }
+    } catch (e) {
+      setError("That did not finish. Try again when you can.");
+      console.warn("haxjobs: could not act on the person", e);
+    } finally {
+      setBusy(null);
+    }
+  };
+  const id = person2.id;
+  const talking = person2.stageKey === "talking";
+  const closed = person2.stageKey === "closed";
+  return /* @__PURE__ */ import_react42.default.createElement(import_react42.default.Fragment, null, /* @__PURE__ */ import_react42.default.createElement("div", { className: "ne-acts" }, person2.binned ? /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", className: "btn small primary", disabled: Boolean(busy), onClick: () => act({ op: "person_restore", contact_id: id }, "person_bin") }, "Bring back") : /* @__PURE__ */ import_react42.default.createElement(import_react42.default.Fragment, null, !talking && !closed ? /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", className: "btn small", disabled: Boolean(busy), onClick: () => act({ op: "person_replied", contact_id: id }) }, "They replied") : null, !talking && !closed ? /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", className: "btn small quiet", disabled: Boolean(busy), onClick: () => act({ op: "person_talked", contact_id: id }) }, "I talked to them") : null, person2.wayJob?.hasPlan && !person2.wayJob.first && !closed ? /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", className: "btn small quiet", disabled: Boolean(busy), onClick: () => act({ op: "way_first", app_id: person2.wayJob.appId, contact_id: id }) }, "Make them first") : null, /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", className: "btn small quiet", disabled: Boolean(busy), onClick: () => act({ op: "person_bin", contact_id: id }, "person_restore") }, "Bin")), /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", className: "btn small quiet", disabled: Boolean(busy), onClick: () => act({ op: "person_ask", contact_id: id }) }, busy === "person_ask" ? "Starting\u2026" : "Ask Hax")), note ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "ne-quiet", role: "status" }, note) : null, error ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "network-read-error", role: "alert" }, error) : null);
+}
+function Person2({ person: person2, rows, network, today: today2, onPick }) {
+  const status = statusOf(person2, today2);
+  const step = wayStep(person2);
   const story = personStory(person2);
-  return /* @__PURE__ */ import_react42.default.createElement("div", { className: `ne-person${open ? " open" : ""}` }, /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", className: "ne-prow", "aria-expanded": open, onClick: onToggle }, /* @__PURE__ */ import_react42.default.createElement("span", { className: "ne-pinit", "aria-hidden": "true" }, initials3(person2.name || person2.role)), /* @__PURE__ */ import_react42.default.createElement("span", { className: "jmain" }, /* @__PURE__ */ import_react42.default.createElement("span", { className: "ne-pname" }, person2.name || person2.role), person2.name && person2.role ? /* @__PURE__ */ import_react42.default.createElement("span", { className: "jsub" }, person2.role) : null), /* @__PURE__ */ import_react42.default.createElement("span", { className: "jstate-word" }, person2.stageLabel), /* @__PURE__ */ import_react42.default.createElement("span", { className: `ne-chev${open ? " open" : ""}`, "aria-hidden": "true" }, /* @__PURE__ */ import_react42.default.createElement(Icon2, { name: "chev", size: 14 }))), open ? /* @__PURE__ */ import_react42.default.createElement("div", { className: "ne-pdetail" }, person2.why ? /* @__PURE__ */ import_react42.default.createElement("p", null, capital(person2.why)) : null, person2.research?.length ? person2.research.map((r, i) => /* @__PURE__ */ import_react42.default.createElement("p", { key: i }, r.what, r.on ? /* @__PURE__ */ import_react42.default.createElement("span", { className: "ne-quiet" }, " \xB7 read ", day(r.on)) : null)) : null, story ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "ne-quiet" }, story) : null) : null);
+  const company = companyOf(rows, person2, network);
+  const job = person2.jobs[0] || null;
+  const event = !job && person2.events[0] ? person2.events[0] : null;
+  return /* @__PURE__ */ import_react42.default.createElement("article", { className: "ne-detail", "aria-label": person2.displayName }, /* @__PURE__ */ import_react42.default.createElement("div", { className: "ne-kicker" }, job ? /* @__PURE__ */ import_react42.default.createElement(import_react42.default.Fragment, null, "For ", job.known ? /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", className: "link", onClick: () => openJob(job.appId) }, job.title) : /* @__PURE__ */ import_react42.default.createElement("span", null, job.title), job.company ? ` at ${job.company}` : "") : event ? /* @__PURE__ */ import_react42.default.createElement("span", null, event.past ? "Met at" : "Speaking at", " ", event.name) : /* @__PURE__ */ import_react42.default.createElement("span", null, person2.source || "In your network")), /* @__PURE__ */ import_react42.default.createElement("h2", { className: "ne-title" }, person2.displayName), person2.name && (person2.role || person2.company) ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "ne-role" }, [person2.role, person2.company].filter(Boolean).join(" at ")) : null, /* @__PURE__ */ import_react42.default.createElement("p", { className: "ne-status" }, status.head), status.sub ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "ne-sub" }, status.sub, status.due ? /* @__PURE__ */ import_react42.default.createElement(import_react42.default.Fragment, null, " ", /* @__PURE__ */ import_react42.default.createElement("span", { className: status.late ? "ne-late" : "" }, status.due)) : null) : null, step ? /* @__PURE__ */ import_react42.default.createElement("div", { className: "job-progress ne-progress", "aria-label": `Step ${step} of ${WAY_STEPS.length}: ${WAY_STEPS[step - 1].label}` }, /* @__PURE__ */ import_react42.default.createElement("div", { className: "jp-bar", "aria-hidden": "true" }, WAY_STEPS.map((s, i) => /* @__PURE__ */ import_react42.default.createElement("span", { key: s.id, className: i + 1 < step ? "done" : i + 1 === step ? "now" : "" }))), /* @__PURE__ */ import_react42.default.createElement("span", { className: "jp-label" }, "Step ", step, " of ", WAY_STEPS.length, " \xB7 ", WAY_STEPS[step - 1].label)) : null, /* @__PURE__ */ import_react42.default.createElement(Actions, { key: person2.id, person: person2 }), person2.plan && (person2.plan.opener || person2.plan.why) ? /* @__PURE__ */ import_react42.default.createElement("section", { className: "ne-sec", "aria-label": "The opener" }, /* @__PURE__ */ import_react42.default.createElement("div", { className: "sec-head" }, /* @__PURE__ */ import_react42.default.createElement("h3", { className: "h2" }, "The opener"), /* @__PURE__ */ import_react42.default.createElement("span", { className: "sec-note" }, [`Goes first for ${person2.wayJob.title}`, CHANNEL_LABELS[person2.plan.channel] || ""].filter(Boolean).join(" \xB7 "))), person2.plan.opener ? /* @__PURE__ */ import_react42.default.createElement("blockquote", { className: "ne-opener" }, person2.plan.opener) : /* @__PURE__ */ import_react42.default.createElement("p", { className: "ne-quiet" }, "No opener yet. Hax writes one before the first step."), person2.plan.why || person2.plan.openerReason ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "ne-quiet" }, "Why: ", person2.plan.openerReason || person2.plan.why) : null) : null, /* @__PURE__ */ import_react42.default.createElement("section", { className: "ne-sec", "aria-label": "About them" }, /* @__PURE__ */ import_react42.default.createElement("div", { className: "sec-head" }, /* @__PURE__ */ import_react42.default.createElement("h3", { className: "h2" }, "About them"), person2.kindLabel ? /* @__PURE__ */ import_react42.default.createElement("span", { className: "sec-note" }, person2.kindLabel) : null), person2.why ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "ne-body" }, capital(person2.why)) : null, person2.research?.length ? person2.research.map((r, i) => /* @__PURE__ */ import_react42.default.createElement("p", { key: i, className: "ne-body" }, r.url ? /* @__PURE__ */ import_react42.default.createElement("a", { className: "link", href: r.url, target: "_blank", rel: "noreferrer noopener" }, r.what) : r.what, r.on ? /* @__PURE__ */ import_react42.default.createElement("span", { className: "ne-quiet" }, " \xB7 read ", day(r.on)) : null)) : null, story ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "ne-quiet" }, story) : null, person2.reach ? /* @__PURE__ */ import_react42.default.createElement(Routes2, { reach: person2.reach }) : /* @__PURE__ */ import_react42.default.createElement("p", { className: "ne-quiet" }, "No contact routes recorded yet.")), company.name && (company.people.length || company.jobs.length > 1 || company.events.length) ? /* @__PURE__ */ import_react42.default.createElement("section", { className: "ne-sec", "aria-label": `Also at ${company.name}` }, /* @__PURE__ */ import_react42.default.createElement("div", { className: "sec-head" }, /* @__PURE__ */ import_react42.default.createElement("h3", { className: "h2" }, "Also at ", company.name)), company.people.length ? /* @__PURE__ */ import_react42.default.createElement("div", { className: "ne-people" }, company.people.map((p) => /* @__PURE__ */ import_react42.default.createElement("button", { key: p.id, type: "button", className: "ne-prow", onClick: () => onPick(p.id) }, /* @__PURE__ */ import_react42.default.createElement("span", { className: "ne-pinit", "aria-hidden": "true" }, initials3(p.displayName)), /* @__PURE__ */ import_react42.default.createElement("span", { className: "jmain" }, /* @__PURE__ */ import_react42.default.createElement("span", { className: "ne-pname" }, p.displayName), p.name && p.role ? /* @__PURE__ */ import_react42.default.createElement("span", { className: "jsub" }, p.role) : null), /* @__PURE__ */ import_react42.default.createElement("span", { className: "jstate-word" }, rowWord(p)), /* @__PURE__ */ import_react42.default.createElement("span", { className: "ne-chev", "aria-hidden": "true" }, /* @__PURE__ */ import_react42.default.createElement(Icon2, { name: "chevR", size: 14 }))))) : null, company.jobs.length > 1 ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "ne-quiet" }, "Jobs here: ", company.jobs.map((j, i) => /* @__PURE__ */ import_react42.default.createElement(import_react42.default.Fragment, { key: j.appId }, i ? ", " : "", j.known ? /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", className: "link", onClick: () => openJob(j.appId) }, j.title) : j.title)), ".") : null, company.events.length ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "ne-quiet" }, "Events: ", company.events.map((e) => `${e.name}${e.date ? ` (${day(e.date)})` : ""}`).join(", "), ".") : null) : null);
 }
-function Company({ row, today: today2 }) {
-  const [openId, setOpenId] = (0, import_react42.useState)(row.focus?.id || null);
-  const status = statusOf(row, today2);
-  const step = wayStep(row);
-  const people2 = [...row.active, ...row.closed];
-  const plan = row.way?.plan ?? null;
-  const firstPerson = plan?.firstContact ? people2.find((p) => p.id === plan.firstContact) : null;
-  const firstLabel = firstPerson ? firstPerson.name || firstPerson.role : "";
-  return /* @__PURE__ */ import_react42.default.createElement("article", { className: "ne-detail", "aria-label": row.company }, /* @__PURE__ */ import_react42.default.createElement("div", { className: "ne-kicker" }, row.title ? /* @__PURE__ */ import_react42.default.createElement(import_react42.default.Fragment, null, "For ", row.appId ? /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", className: "link", onClick: () => openJob(row.appId) }, row.title) : /* @__PURE__ */ import_react42.default.createElement("span", null, row.title)) : /* @__PURE__ */ import_react42.default.createElement("span", null, "No job linked yet")), /* @__PURE__ */ import_react42.default.createElement("h2", { className: "ne-title" }, row.company), /* @__PURE__ */ import_react42.default.createElement("p", { className: "ne-status" }, status.head), status.sub ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "ne-sub" }, status.sub, status.due ? /* @__PURE__ */ import_react42.default.createElement(import_react42.default.Fragment, null, " ", /* @__PURE__ */ import_react42.default.createElement("span", { className: status.late ? "ne-late" : "" }, status.due)) : null) : null, row.way?.track?.name ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "ne-sub" }, "The ", row.way.track.name, " agent is on it.") : row.way ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "ne-sub" }, "Hax is on it until a track fits.") : null, step ? /* @__PURE__ */ import_react42.default.createElement("div", { className: "job-progress ne-progress", "aria-label": `Step ${step} of ${WAY_STEPS.length}: ${WAY_STEPS[step - 1].label}` }, /* @__PURE__ */ import_react42.default.createElement("div", { className: "jp-bar", "aria-hidden": "true" }, WAY_STEPS.map((s, i) => /* @__PURE__ */ import_react42.default.createElement("span", { key: s.id, className: i + 1 < step ? "done" : i + 1 === step ? "now" : "" }))), /* @__PURE__ */ import_react42.default.createElement("span", { className: "jp-label" }, "Step ", step, " of ", WAY_STEPS.length, " \xB7 ", WAY_STEPS[step - 1].label)) : null, plan && (plan.opener || plan.why) ? /* @__PURE__ */ import_react42.default.createElement("section", { className: "ne-sec ne-wayplan", "aria-label": "The way in" }, /* @__PURE__ */ import_react42.default.createElement("div", { className: "sec-head" }, /* @__PURE__ */ import_react42.default.createElement("h3", { className: "h2" }, "The way in"), /* @__PURE__ */ import_react42.default.createElement("span", { className: "sec-note" }, [firstLabel ? `${firstLabel} first` : "", plan.channelLabel].filter(Boolean).join(" \xB7 "))), plan.why ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "ne-sub" }, "Why: ", plan.why) : null, plan.opener ? /* @__PURE__ */ import_react42.default.createElement("blockquote", { className: "ne-opener" }, plan.opener) : null, plan.openerReason && plan.openerReason !== plan.why ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "ne-quiet" }, "Why this opener: ", plan.openerReason) : null) : null, /* @__PURE__ */ import_react42.default.createElement("section", { className: "ne-sec", "aria-label": "People" }, /* @__PURE__ */ import_react42.default.createElement("div", { className: "sec-head" }, /* @__PURE__ */ import_react42.default.createElement("h3", { className: "h2" }, "People"), /* @__PURE__ */ import_react42.default.createElement("span", { className: "sec-note" }, people2.length, " ", people2.length === 1 ? "person" : "people")), /* @__PURE__ */ import_react42.default.createElement("div", { className: "ne-people" }, people2.length ? people2.map((p) => /* @__PURE__ */ import_react42.default.createElement(Person2, { key: p.id, person: p, open: openId === p.id, onToggle: () => setOpenId(openId === p.id ? null : p.id) })) : /* @__PURE__ */ import_react42.default.createElement("p", { className: "ne-quiet ne-empty" }, "Hax has not found anyone yet."))), row.agencies.length ? /* @__PURE__ */ import_react42.default.createElement("details", { className: "fold" }, /* @__PURE__ */ import_react42.default.createElement("summary", null, /* @__PURE__ */ import_react42.default.createElement("span", { className: "fold-title" }, "Agencies"), /* @__PURE__ */ import_react42.default.createElement("span", { className: "fold-sum" }, row.agencies.map((a) => a.agency).join(", ")), /* @__PURE__ */ import_react42.default.createElement(Icon2, { name: "chev", size: 14 })), /* @__PURE__ */ import_react42.default.createElement("div", { className: "fold-body" }, row.agencies.map((a) => /* @__PURE__ */ import_react42.default.createElement("p", { key: a.id, className: "fold-p" }, a.agency, a.branch ? `, ${a.branch}` : "", a.registration?.statusLabel ? `. ${a.registration.statusLabel}.` : "")))) : null, row.events.length ? /* @__PURE__ */ import_react42.default.createElement("details", { className: "fold" }, /* @__PURE__ */ import_react42.default.createElement("summary", null, /* @__PURE__ */ import_react42.default.createElement("span", { className: "fold-title" }, "Events"), /* @__PURE__ */ import_react42.default.createElement("span", { className: "fold-sum" }, row.events.length, " where you could meet them"), /* @__PURE__ */ import_react42.default.createElement(Icon2, { name: "chev", size: 14 })), /* @__PURE__ */ import_react42.default.createElement("div", { className: "fold-body" }, row.events.map((e) => /* @__PURE__ */ import_react42.default.createElement("p", { key: e.id, className: "fold-p" }, day(e.date), ", ", e.name)))) : null);
+function People({ rows, network, today: today2, initial = null }) {
+  const [filter, setFilter] = (0, import_react42.useState)("all");
+  const [selected, setSelected] = (0, import_react42.useState)(initial || null);
+  const [showClosed, setShowClosed] = (0, import_react42.useState)(false);
+  const [opened, setOpened] = (0, import_react42.useState)(Boolean(initial));
+  const narrow = useNarrow();
+  const counts2 = (0, import_react42.useMemo)(() => Object.fromEntries(FILTERS.map((f) => [f.id, rows.filter((r) => r.filters.has(f.id)).length])), [rows]);
+  const list = rows.filter((r) => r.filters.has(filter));
+  const current = rows.find((r) => r.id === selected) || list.find((r) => r.group !== "closed") || list[0] || null;
+  if (!rows.length) return /* @__PURE__ */ import_react42.default.createElement("p", { className: "empty" }, "The people behind your jobs and the people Hax meets for you show here.");
+  const pick = (id) => {
+    setSelected(id);
+    setOpened(true);
+  };
+  if (narrow && opened && current) {
+    return /* @__PURE__ */ import_react42.default.createElement("div", { className: "ne-one" }, /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", className: "link ne-back", onClick: () => setOpened(false) }, /* @__PURE__ */ import_react42.default.createElement(Icon2, { name: "chevR", size: 13 }), " All people"), /* @__PURE__ */ import_react42.default.createElement(Person2, { key: current.id, person: current, rows, network, today: today2, onPick: (id) => {
+      setFilter("all");
+      pick(id);
+    } }));
+  }
+  return /* @__PURE__ */ import_react42.default.createElement(import_react42.default.Fragment, null, /* @__PURE__ */ import_react42.default.createElement("div", { className: "ne-filters", role: "group", "aria-label": "Show people from" }, FILTERS.map((f) => /* @__PURE__ */ import_react42.default.createElement("button", { key: f.id, type: "button", className: `ne-chip${filter === f.id ? " on" : ""}`, "aria-pressed": filter === f.id, disabled: !counts2[f.id] && f.id !== "all", onClick: () => setFilter(f.id) }, f.label, " ", /* @__PURE__ */ import_react42.default.createElement("b", null, counts2[f.id])))), /* @__PURE__ */ import_react42.default.createElement("div", { className: "ne-split" }, /* @__PURE__ */ import_react42.default.createElement("nav", { className: "ne-list", "aria-label": "People" }, !list.length ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "ne-quiet ne-empty" }, "No one here yet.") : null, SECTIONS2.map((s) => {
+    const group = list.filter((r) => r.group === s.key);
+    if (!group.length) return null;
+    const folded = s.key === "closed" && !showClosed;
+    return /* @__PURE__ */ import_react42.default.createElement("section", { key: s.key }, s.key === "closed" ? /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", className: "ne-group ne-fold", "aria-expanded": !folded, onClick: () => setShowClosed(!showClosed) }, s.label, " ", /* @__PURE__ */ import_react42.default.createElement("b", null, group.length), /* @__PURE__ */ import_react42.default.createElement(Icon2, { name: folded ? "chevR" : "chev", size: 13 })) : /* @__PURE__ */ import_react42.default.createElement("h3", { className: "ne-group" }, s.label, " ", /* @__PURE__ */ import_react42.default.createElement("b", null, group.length)), folded ? null : group.map((r) => /* @__PURE__ */ import_react42.default.createElement("button", { key: r.id, type: "button", className: `ne-row${current?.id === r.id ? " on" : ""}`, "aria-current": current?.id === r.id, onClick: () => pick(r.id) }, /* @__PURE__ */ import_react42.default.createElement("span", { className: "jmark ne-round", "aria-hidden": "true" }, initials3(r.displayName)), /* @__PURE__ */ import_react42.default.createElement("span", { className: "jmain" }, /* @__PURE__ */ import_react42.default.createElement("span", { className: "ne-rtop" }, /* @__PURE__ */ import_react42.default.createElement("span", { className: "ne-rname" }, r.displayName), /* @__PURE__ */ import_react42.default.createElement("span", { className: "ne-rword" }, rowWord(r))), /* @__PURE__ */ import_react42.default.createElement("span", { className: "jsub" }, [r.name ? r.role : "", r.company].filter(Boolean).join(" at ")), r.source ? /* @__PURE__ */ import_react42.default.createElement("span", { className: "ne-rpeople" }, r.source) : null))));
+  })), current && !narrow ? /* @__PURE__ */ import_react42.default.createElement(Person2, { key: current.id, person: current, rows, network, today: today2, onPick: (id) => {
+    setFilter("all");
+    pick(id);
+  } }) : null));
 }
-function Companies({ rows, today: today2 }) {
-  const [selected, setSelected] = (0, import_react42.useState)(null);
-  const current = rows.find((r) => r.id === selected) || rows[0] || null;
-  if (!rows.length) return /* @__PURE__ */ import_react42.default.createElement("p", { className: "empty" }, "When Hax finds the people behind a job you applied for, the company shows here with them.");
-  return /* @__PURE__ */ import_react42.default.createElement("div", { className: "ne-split" }, /* @__PURE__ */ import_react42.default.createElement("nav", { className: "ne-list", "aria-label": "Companies" }, SECTIONS2.map((s) => {
-    const list = rows.filter((r) => r.group === s.key);
-    if (!list.length) return null;
-    return /* @__PURE__ */ import_react42.default.createElement("section", { key: s.key }, /* @__PURE__ */ import_react42.default.createElement("h3", { className: "ne-group" }, s.label, " ", /* @__PURE__ */ import_react42.default.createElement("b", null, list.length)), list.map((r) => {
-      const names = [...r.active, ...r.closed].map((p) => p.name || p.role);
-      return /* @__PURE__ */ import_react42.default.createElement("button", { key: r.id, type: "button", className: `ne-row${current?.id === r.id ? " on" : ""}`, "aria-current": current?.id === r.id, onClick: () => setSelected(r.id) }, /* @__PURE__ */ import_react42.default.createElement("span", { className: "jmark", "aria-hidden": "true" }, initials3(r.company)), /* @__PURE__ */ import_react42.default.createElement("span", { className: "jmain" }, /* @__PURE__ */ import_react42.default.createElement("span", { className: "ne-rtop" }, /* @__PURE__ */ import_react42.default.createElement("span", { className: "ne-rname" }, r.company), /* @__PURE__ */ import_react42.default.createElement("span", { className: "ne-rword" }, rowWord(r))), /* @__PURE__ */ import_react42.default.createElement("span", { className: "jsub" }, r.title || "No job linked"), /* @__PURE__ */ import_react42.default.createElement("span", { className: "ne-rpeople" }, names.slice(0, 2).join(", "), names.length > 2 ? ` and ${names.length - 2} more` : "")));
-    }));
-  })), current ? /* @__PURE__ */ import_react42.default.createElement(Company, { key: current.id, row: current, today: today2 }) : null);
+function Events({ network, rows, onPerson }) {
+  const [open, setOpen] = (0, import_react42.useState)(null);
+  const [past, setPast] = (0, import_react42.useState)(false);
+  const up = network.eventsUpcoming || [];
+  const done = network.eventsPast || [];
+  if (!up.length && !done.length) return /* @__PURE__ */ import_react42.default.createElement("p", { className: "empty" }, "Events worth going to, found a week or two ahead, show here.");
+  const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
+  const row = (e) => {
+    const link = safeUrl2(e.link);
+    const isOpen = open === e.id;
+    const people2 = (e.people || []).map((p) => byId[p.id]).filter(Boolean);
+    return /* @__PURE__ */ import_react42.default.createElement("div", { key: e.id, className: "ne-event" }, /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", className: "jrow ne-erow", "aria-expanded": isOpen, onClick: () => setOpen(isOpen ? null : e.id) }, /* @__PURE__ */ import_react42.default.createElement("span", { className: "jmark ne-date", "aria-hidden": "true" }, day(e.date) || "?"), /* @__PURE__ */ import_react42.default.createElement("span", { className: "jmain" }, /* @__PURE__ */ import_react42.default.createElement("span", { className: "jtitle" }, /* @__PURE__ */ import_react42.default.createElement("b", null, e.name)), /* @__PURE__ */ import_react42.default.createElement("span", { className: "jsub" }, [e.time, e.venue].filter(Boolean).join(" \xB7 "))), /* @__PURE__ */ import_react42.default.createElement("span", { className: "jstate" }, /* @__PURE__ */ import_react42.default.createElement("span", { className: "jstate-word" }, e.hires ? "They hire" : e.cost ? capital(e.cost) : ""), people2.length ? /* @__PURE__ */ import_react42.default.createElement("span", { className: "jstate-word muted" }, people2.length, " ", people2.length === 1 ? "person" : "people", " you know") : null), /* @__PURE__ */ import_react42.default.createElement("span", { className: "jchev", "aria-hidden": "true" }, /* @__PURE__ */ import_react42.default.createElement(Icon2, { name: isOpen ? "chev" : "chevR", size: 15 }))), isOpen ? /* @__PURE__ */ import_react42.default.createElement("div", { className: "ne-edetail" }, e.why ? /* @__PURE__ */ import_react42.default.createElement("p", null, e.why) : null, e.speakers?.length ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "ne-quiet" }, "Speaking: ", e.speakers.join(", "), ".") : e.speakersNote ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "ne-quiet" }, e.speakersNote) : null, e.hiring ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "ne-quiet" }, "Hiring: ", e.hiring, ".") : null, people2.length ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "ne-quiet" }, e.past ? "People you met" : "People you could meet", ": ", people2.map((p, i) => /* @__PURE__ */ import_react42.default.createElement(import_react42.default.Fragment, { key: p.id }, i ? ", " : "", /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", className: "link", onClick: () => onPerson(p.id) }, p.displayName))), ".") : null, link ? /* @__PURE__ */ import_react42.default.createElement("a", { className: "link", href: link, target: "_blank", rel: "noreferrer noopener" }, "Open the event page") : null) : null);
+  };
+  return /* @__PURE__ */ import_react42.default.createElement("div", { className: "ne-narrow" }, up.length ? /* @__PURE__ */ import_react42.default.createElement("div", { className: "joblist" }, up.map(row)) : /* @__PURE__ */ import_react42.default.createElement("p", { className: "empty" }, "Nothing coming up yet."), done.length ? /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", className: "link ne-more", onClick: () => setPast(!past) }, past ? "Hide" : "Show", " ", done.length, " past ", done.length === 1 ? "event" : "events") : null, past ? /* @__PURE__ */ import_react42.default.createElement("div", { className: "joblist ne-past" }, done.map(row)) : null);
 }
 function Agencies({ network }) {
   const list = network.agencies || [];
   if (!list.length) return /* @__PURE__ */ import_react42.default.createElement("p", { className: "empty" }, "Agencies Hax registers you with show here.");
   return /* @__PURE__ */ import_react42.default.createElement("div", { className: "joblist ne-narrow" }, list.map((a) => /* @__PURE__ */ import_react42.default.createElement("div", { key: a.id, className: "jrow ne-static" }, /* @__PURE__ */ import_react42.default.createElement("span", { className: "jmark", "aria-hidden": "true" }, initials3(a.agency)), /* @__PURE__ */ import_react42.default.createElement("span", { className: "jmain" }, /* @__PURE__ */ import_react42.default.createElement("span", { className: "jtitle" }, /* @__PURE__ */ import_react42.default.createElement("b", null, a.agency, a.branch ? `, ${a.branch}` : "")), /* @__PURE__ */ import_react42.default.createElement("span", { className: "jsub" }, (a.desks || []).join(", ") || "No desks recorded")), /* @__PURE__ */ import_react42.default.createElement("span", { className: "jstate" }, /* @__PURE__ */ import_react42.default.createElement("span", { className: "jstate-word" }, a.registration?.statusLabel || "Not registered"), a.putForward?.length ? /* @__PURE__ */ import_react42.default.createElement("span", { className: "jstate-word muted" }, "Put forward for ", a.putForward.length) : null))));
 }
-function Events({ network }) {
-  const [open, setOpen] = (0, import_react42.useState)(null);
-  const [past, setPast] = (0, import_react42.useState)(false);
-  const up = network.eventsUpcoming || [];
-  const done = network.eventsPast || [];
-  if (!up.length && !done.length) return /* @__PURE__ */ import_react42.default.createElement("p", { className: "empty" }, "Events worth going to, found a week or two ahead, show here.");
-  const row = (e) => {
-    const link = safeUrl2(e.link);
-    const isOpen = open === e.id;
-    return /* @__PURE__ */ import_react42.default.createElement("div", { key: e.id, className: "ne-event" }, /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", className: "jrow ne-erow", "aria-expanded": isOpen, onClick: () => setOpen(isOpen ? null : e.id) }, /* @__PURE__ */ import_react42.default.createElement("span", { className: "jmark ne-date", "aria-hidden": "true" }, day(e.date) || "?"), /* @__PURE__ */ import_react42.default.createElement("span", { className: "jmain" }, /* @__PURE__ */ import_react42.default.createElement("span", { className: "jtitle" }, /* @__PURE__ */ import_react42.default.createElement("b", null, e.name)), /* @__PURE__ */ import_react42.default.createElement("span", { className: "jsub" }, [e.time, e.venue].filter(Boolean).join(" \xB7 "))), /* @__PURE__ */ import_react42.default.createElement("span", { className: "jstate" }, /* @__PURE__ */ import_react42.default.createElement("span", { className: "jstate-word" }, e.hires ? "They hire" : e.cost ? capital(e.cost) : "")), /* @__PURE__ */ import_react42.default.createElement("span", { className: "jchev", "aria-hidden": "true" }, /* @__PURE__ */ import_react42.default.createElement(Icon2, { name: isOpen ? "chev" : "chevR", size: 15 }))), isOpen ? /* @__PURE__ */ import_react42.default.createElement("div", { className: "ne-edetail" }, e.why ? /* @__PURE__ */ import_react42.default.createElement("p", null, e.why) : null, e.speakers?.length ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "ne-quiet" }, "Speaking: ", e.speakers.join(", "), ".") : e.speakersNote ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "ne-quiet" }, e.speakersNote) : null, link ? /* @__PURE__ */ import_react42.default.createElement("a", { className: "link", href: link, target: "_blank", rel: "noreferrer" }, "Open the event page") : null) : null);
-  };
-  return /* @__PURE__ */ import_react42.default.createElement("div", { className: "ne-narrow" }, up.length ? /* @__PURE__ */ import_react42.default.createElement("div", { className: "joblist" }, up.map(row)) : /* @__PURE__ */ import_react42.default.createElement("p", { className: "empty" }, "Nothing coming up yet."), done.length ? /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", className: "link ne-more", onClick: () => setPast(!past) }, past ? "Hide" : "Show", " ", done.length, " past ", done.length === 1 ? "event" : "events") : null, past ? /* @__PURE__ */ import_react42.default.createElement("div", { className: "joblist ne-past" }, done.map(row)) : null);
+function Communities({ rows, onPerson }) {
+  const people2 = rows.filter((r) => r.filters.has("communities"));
+  if (!people2.length) return /* @__PURE__ */ import_react42.default.createElement("p", { className: "empty" }, "Meetups, Slack and Discord groups and GitHub spaces in your tracks show here, with the people you know from each, once Hax finds them.");
+  return /* @__PURE__ */ import_react42.default.createElement("div", { className: "joblist ne-narrow" }, people2.map((p) => /* @__PURE__ */ import_react42.default.createElement("button", { key: p.id, type: "button", className: "jrow", onClick: () => onPerson(p.id) }, /* @__PURE__ */ import_react42.default.createElement("span", { className: "jmark ne-round", "aria-hidden": "true" }, initials3(p.displayName)), /* @__PURE__ */ import_react42.default.createElement("span", { className: "jmain" }, /* @__PURE__ */ import_react42.default.createElement("span", { className: "jtitle" }, /* @__PURE__ */ import_react42.default.createElement("b", null, p.displayName)), /* @__PURE__ */ import_react42.default.createElement("span", { className: "jsub" }, p.source)), /* @__PURE__ */ import_react42.default.createElement("span", { className: "jstate" }, /* @__PURE__ */ import_react42.default.createElement("span", { className: "jstate-word" }, rowWord(p))))));
 }
 function NetworkPage() {
   const state3 = useV3();
   const today2 = todayInLondon();
-  const [tab, setTab] = (0, import_react42.useState)("companies");
+  const [tab, setTab] = (0, import_react42.useState)("people");
+  const [pick, setPick] = (0, import_react42.useState)(0);
   (0, import_react42.useEffect)(() => {
     loadV3().catch(() => {
     });
   }, []);
   const data = state3.data;
+  const ways = Array.isArray(data.wayin?.ways) ? data.wayin.ways : [];
+  const holds = Array.isArray(data.holds) ? data.holds : Array.isArray(data.holds?.holds) ? data.holds.holds : [];
   const network = (0, import_react42.useMemo)(
     () => shapeNetwork({ people: data.people, roles: data.roles, agencies: data.agencies, events: data.events, wayins: data.wayin, today: today2 }),
     [data.people, data.roles, data.agencies, data.events, data.wayin, today2]
   );
-  const rows = (0, import_react42.useMemo)(() => shapeCompanies(network, today2), [network, today2]);
-  const loading = !state3.loaded && !state3.error && !network.people.length && !network.events.length && !network.companies.length;
+  const rows = (0, import_react42.useMemo)(() => shapePeople(network, { ways, holds, today: today2 }), [network, data.wayin, data.holds, today2]);
+  const loading = !state3.loaded && !state3.error && !network.people.length && !network.events.length;
   const failedReads = NETWORK_READS.filter((key) => Boolean(state3.errors?.[key]));
   const readError = failedReads.length ? `Could not read ${failedReads.join(", ")}. Network shows what could be read.` : state3.error && !state3.loaded ? `Could not read the network: ${state3.error}` : null;
+  const communities = rows.filter((r) => r.filters.has("communities")).length;
   const tabs = [
-    ["companies", "Companies", rows.length],
+    ["people", "People", rows.length],
+    ["events", "Events", (network.eventsUpcoming || []).length],
     ["agencies", "Agencies", (network.agencies || []).length],
-    ["events", "Events", (network.eventsUpcoming || []).length]
+    ["communities", "Communities", communities]
   ];
-  return /* @__PURE__ */ import_react42.default.createElement(V3Frame, { title: "Network", sub: loading ? void 0 : subline(rows), place: "people", pageClass: "network-page" }, /* @__PURE__ */ import_react42.default.createElement("style", null, import_network3.default), loading ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "network-loading", role: "status" }, "Reading the network\u2026") : /* @__PURE__ */ import_react42.default.createElement("div", { className: "ne" }, readError ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "network-read-error", role: "status" }, readError) : null, /* @__PURE__ */ import_react42.default.createElement("div", { className: "jobs-bar" }, /* @__PURE__ */ import_react42.default.createElement("div", { className: "tabs", role: "tablist", "aria-label": "Network view" }, tabs.map(([key, label, n]) => /* @__PURE__ */ import_react42.default.createElement("button", { key, type: "button", role: "tab", "aria-selected": tab === key, className: `tab${tab === key ? " on" : ""}`, onClick: () => setTab(key) }, label, " ", /* @__PURE__ */ import_react42.default.createElement("b", null, n))))), tab === "companies" ? /* @__PURE__ */ import_react42.default.createElement(Companies, { rows, today: today2 }) : tab === "agencies" ? /* @__PURE__ */ import_react42.default.createElement(Agencies, { network }) : /* @__PURE__ */ import_react42.default.createElement(Events, { network })));
+  const showPerson = (id) => {
+    setTab("people");
+    setPick(id);
+  };
+  return /* @__PURE__ */ import_react42.default.createElement(V3Frame, { title: "Network", sub: loading ? void 0 : subline(rows, network.eventsUpcoming, today2), place: "people", pageClass: "network-page" }, /* @__PURE__ */ import_react42.default.createElement("style", null, import_network3.default), loading ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "network-loading", role: "status" }, "Reading the network\u2026") : /* @__PURE__ */ import_react42.default.createElement("div", { className: "ne" }, readError ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "network-read-error", role: "status" }, readError) : null, /* @__PURE__ */ import_react42.default.createElement("div", { className: "jobs-bar" }, /* @__PURE__ */ import_react42.default.createElement("div", { className: "tabs", role: "tablist", "aria-label": "Network view" }, tabs.map(([key, label, n]) => /* @__PURE__ */ import_react42.default.createElement("button", { key, type: "button", role: "tab", "aria-selected": tab === key, className: `tab${tab === key ? " on" : ""}`, onClick: () => setTab(key) }, label, " ", /* @__PURE__ */ import_react42.default.createElement("b", null, n))))), tab === "people" ? /* @__PURE__ */ import_react42.default.createElement(People, { key: pick || "people", rows, network, today: today2, initial: pick }) : tab === "events" ? /* @__PURE__ */ import_react42.default.createElement(Events, { network, rows, onPerson: showPerson }) : tab === "agencies" ? /* @__PURE__ */ import_react42.default.createElement(Agencies, { network }) : /* @__PURE__ */ import_react42.default.createElement(Communities, { rows, onPerson: showPerson })));
 }
 
 // app/home.js

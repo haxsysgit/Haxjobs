@@ -446,6 +446,9 @@ function companyIdOf(name) {
 }
 
 function eventMentionsPerson(event, person) {
+  // A speaker named on the event is someone the person could meet there, however Hax found them.
+  const fullName = person.name ? normKey(person.name) : ''
+  if (fullName.includes(' ') && (event.speakers || []).some((s) => ` ${normKey(s)} `.includes(` ${fullName} `))) return true
   if (person.foundVia !== 'event' || !person.why) return false
   const reasonRaw = person.why.toLowerCase()
   const reasonNorm = ` ${normKey(person.why)} `
