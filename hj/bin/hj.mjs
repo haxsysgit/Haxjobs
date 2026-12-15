@@ -902,6 +902,7 @@ async function opCmd(sub, { pos, opt }) {
       : opt.ids !== undefined ? String(opt.ids).split(',').map((s) => s.trim()).filter(Boolean) : undefined
     const args = {
       ...(opt.app ? { app_id: opt.app } : {}),
+      ...(opt['contact-id'] ? { contact_id: opt['contact-id'] } : {}),
       ...(opt.key ? { key: opt.key } : {}),
       ...(opt.path ? { path: opt.path } : {}),
       ...(value !== undefined ? { value } : {}),

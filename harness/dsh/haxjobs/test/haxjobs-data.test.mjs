@@ -1883,12 +1883,16 @@ test('034 S2: way_start is a task that starts the job track agent on the way-in 
   assert.equal((await call({ stop: 'haxjobs-way-task' })).status, 200)
   assert.deepEqual(cancelled, [{ kind: 'user' }])
 
-  // The wayin read is scrubbed like people: no email or phone leaves the route.
-  const resource = makeResource({ port: 3181, read: async () => ({ ways: [{ app_id: 'a', plan: { opener: 'Mail me at sam@acme.test or 07700 900123' } }] }) })
+  // The wayin read carries the job people's recorded routes: a public work email found or marked a guess, and socials.
+  const resource = makeResource({ port: 3181, read: async () => ({ ways: [{ app_id: 'a', people: [{ reach: { email: { address: 'sam@acme.example', guessed: true, source: 'https://acme.example/team' }, socials: { linkedin: 'https://www.linkedin.com/in/sam' } } }] }] }) })
   const res = await resource(new Request(`http://placeholder${ROUTE}?q=wayin`, { headers: { host: '127.0.0.1:3181' } }))
   const body = await res.json()
   assert.equal(body.ok, true)
-  assert.doesNotMatch(JSON.stringify(body.data), /sam@acme\.test|07700/)
+  assert.equal(body.data.ways[0].people[0].reach.email.address, 'sam@acme.example')
+  assert.equal(body.data.ways[0].people[0].reach.email.guessed, true)
+  assert.equal(body.data.ways[0].people[0].reach.socials.linkedin, 'https://www.linkedin.com/in/sam')
+  assert.deepEqual(parseOp({ op: 'way_first', app_id: '2026-12-12-acme-data-engineer', contact_id: '2026-12-15-acme-sam-example' }), { op: 'way_first', app_id: '2026-12-12-acme-data-engineer', contact_id: '2026-12-15-acme-sam-example' })
+  assert.throws(() => parseOp({ op: 'way_bin', app_id: '2026-12-12-acme-data-engineer', contact_id: '<bad>' }), /contact_id/)
 })
 
 test('033 S6: parseOp carries morning_build; the watch route runs one sweep at a time; the clock runs 08:00/20:00 once', async () => {

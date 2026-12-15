@@ -17,6 +17,11 @@ export const WAYIN_SCHEMA = 'hax.wayin/1'
 export const WAYIN_DIR = 'campaign/network/way-in'
 export const WAYIN_CHANNELS = Object.freeze(['connection_request', 'message', 'email', 'event'])
 export const REACH_BEST_LABELS = Object.freeze({ linkedin_request: 'Connection request', linkedin_message: 'LinkedIn message', email: 'Email', event: 'An event', other: 'Other' })
+export const WAYIN_KIND_LABELS = Object.freeze({
+  hiring_manager: 'Hiring manager', in_house_recruiter: 'Recruiter', agency_recruiter: 'Agency recruiter',
+  technical_lead: 'Technical lead', senior_engineer: 'Engineer', founder: 'Founder', other: 'Contact',
+})
+const KIND_ORDER = { hiring_manager: 1, in_house_recruiter: 2, technical_lead: 3, senior_engineer: 3, founder: 3, other: 4, agency_recruiter: 5 }
 const safeHttp = (value) => {
   if (typeof value !== 'string' || !value.trim()) return null
   try {
@@ -358,19 +363,76 @@ export function planWayIn(root, appId, { first, channel, opener, why, action = n
   return { app_id: appId, said: `Planned the way in for ${way.company ?? appId}`, plan, way: showWayIn(root, appId, { now }), file: display(root, wayInFile(root, appId)), dry_run: false }
 }
 
+/**
+ * Plan 034 S5: change who goes first on an existing job plan. The opener and reason are cleared when the old opener
+ * named the old first person (a new opener must be written for the new one); the channel adapts when the new person
+ * is or is not a connection. Returns the updated way in.
+ */
+export function changeWayFirst(root, appId, contactId, { by = 'owner', now = new Date(), dryRun = false } = {}) {
+  const way = showWayIn(root, appId, { now })
+  if (!way) throw new Error(`way first: ${appId} has no people work (not a packed or sent career job)`)
+  if (way.state !== 'open') throw new Error(`way first: ${appId} is in the bin; bring it back first`)
+  if (!way.plan) throw new Error(`way first: ${appId} has no way-in plan yet`)
+  const contacts = showContacts(root).contacts
+  const next = contacts.find((c) => c.id === clean(contactId))
+  if (!next) throw new Error(`way first: no contact ${contactId ?? ''}`)
+  if (!clean(next.name)) throw new Error(`way first: ${next.id} has no named person yet`)
+  const linked = (Array.isArray(next.apps) && next.apps.includes(appId)) || norm(next.company) === norm(way.company)
+  if (!linked) throw new Error(`way first: ${next.name} is not linked to this job or company`)
+  if (way.plan.first_contact === next.id) throw new Error(`way first: ${next.name} already goes first`)
+  const prev = contacts.find((c) => c.id === way.plan.first_contact) ?? null
+  const prevFirst = clean(prev?.name).split(/\s+/)[0] ?? ''
+  const rec = openWayIn(root, appId, { now, by, dryRun })
+  if (!rec || !rec.plan) throw new Error(`way first: ${appId} has no way-in plan yet`)
+  const old = rec.plan
+  let channel = old.channel
+  if (channel === 'message' && next.connected !== true) channel = 'connection_request'
+  else if (channel === 'connection_request' && next.connected === true) channel = 'message'
+  const owner = channel === 'email' || channel === 'event'
+  const today = dayOf(now)
+  const oldDue = /^\d{4}-\d{2}-\d{2}$/.test(String(old.next?.due ?? '')) ? old.next.due : today
+  let opener = clean(old.opener)
+  let why = clean(old.why)
+  const namedOld = Boolean(opener && prevFirst && new RegExp(`\\b${prevFirst.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(opener))
+  if (!opener || namedOld) { opener = ''; why = '' }
+  const action = !opener
+    ? `Write the opener for ${next.name}`
+    : channel === 'connection_request' ? `Send the connection request to ${next.name}`
+      : channel === 'message' ? `Send the message to ${next.name}`
+        : channel === 'email' ? `Send the email to ${next.name}`
+          : `Meet ${next.name} at the event`
+  rec.plan = {
+    ...old, first_contact: next.id, channel, opener, why,
+    next: { action, due: opener ? oldDue : today, actor: owner ? 'owner' : 'agent', owner },
+    decided_on: dayOf(now), decided_by: by,
+    ...(opener ? {} : { lint: null }),
+  }
+  rec.people = [...new Set([...(Array.isArray(rec.people) ? rec.people : []), next.id])]
+  rec.history = [...(Array.isArray(rec.history) ? rec.history : []), { on: today, at: noMs(now), by, what: 'first changed', detail: `${next.name} goes first` }]
+  rec.updated_at = noMs(now)
+  if (dryRun) return { app_id: appId, said: `${next.name} goes first now.`, contact_id: next.id, plan: rec.plan, dry_run: true }
+  writeRecord(root, rec)
+  return { app_id: appId, said: `${next.name} goes first now.`, contact_id: next.id, plan: rec.plan, way: showWayIn(root, appId, { now }), file: display(root, wayInFile(root, appId)), dry_run: false }
+}
+
 function shapeWay(rec, job, { contacts, now, today }) {
   const base = normaliseRecord(rec, job, { now })
   const plan = base.plan && typeof base.plan === 'object' ? base.plan : null
   const next = plan ? (plan.next && typeof plan.next === 'object' ? plan.next : null) : defaultNext(base.opened_on, now)
   const due = /^\d{4}-\d{2}-\d{2}$/.test(String(next?.due ?? '')) ? next.due : null
   const people = contacts
-    .filter((c) => !c.held && (Array.isArray(c.apps) ? c.apps.includes(base.app_id) : false))
+    .filter((c) => (Array.isArray(c.apps) && c.apps.includes(base.app_id)) || base.plan?.first_contact === c.id || (Array.isArray(base.people) && base.people.includes(c.id)))
     .map((c) => ({
       id: c.id,
       name: c.name ?? null,
       role: c.role ?? null,
       kind: c.kind ?? 'other',
+      kind_label: WAYIN_KIND_LABELS[c.kind] ?? WAYIN_KIND_LABELS.other,
       stage: c.stage ?? 'found',
+      binned: c.held === true,
+      why: clean(c.found?.reason) || null,
+      found_via: clean(c.found?.via) || null,
+      found_on: clean(c.found?.on) || null,
       research: (Array.isArray(c.research) ? c.research : []).map((r) => ({ on: clean(r?.on) || null, url: clean(r?.url) || null, what: clean(r?.what) })).filter((r) => r.what),
       reach: (() => {
         const reach = c.reach && typeof c.reach === 'object' ? c.reach : {}
@@ -394,8 +456,9 @@ function shapeWay(rec, job, { contacts, now, today }) {
         }
       })(),
     }))
+    .sort((a, b) => (KIND_ORDER[a.kind] ?? 9) - (KIND_ORDER[b.kind] ?? 9) || String(a.name ?? a.role ?? '').localeCompare(String(b.name ?? b.role ?? '')))
   const personIds = people.map((p) => p.id)
-  const talkingPeople = people.filter((p) => p.stage === 'replied' || p.stage === 'led_to')
+  const talkingPeople = people.filter((p) => !p.binned && (p.stage === 'replied' || p.stage === 'led_to'))
   return {
     app_id: base.app_id,
     company: base.company,
@@ -537,6 +600,8 @@ export function overdueWayNeeds(root, { now = new Date() } = {}) {
     if (!next || !next.action) continue
     const ownerStep = next.owner === true || next.actor === 'owner' || ['email', 'event', 'comment'].includes(plan.channel)
     if (!ownerStep) continue
+    const first = plan.first_contact ? (way.people || []).find((p) => p.id === plan.first_contact) : null
+    if (first?.binned) continue
     const due = /^\d{4}-\d{2}-\d{2}$/.test(String(next.due ?? '')) ? next.due : null
     if (!due || due > today) continue
     const company = clean(way.company) || 'Unknown employer'
@@ -547,7 +612,7 @@ export function overdueWayNeeds(root, { now = new Date() } = {}) {
       title: next.action,
       work,
       app_id: way.app_id,
-      say: `The way in for ${company} is due ${due}: ${next.action}. The opener is ready on the job page.`,
+      say: `The people behind ${company} need you by ${due}: ${next.action}. The opener is ready on the job page.`,
       more: plan.why ? `Why: ${plan.why}` : null,
       meanwhile: null,
       due: `${due}T23:59:00Z`,

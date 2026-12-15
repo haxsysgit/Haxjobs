@@ -39,6 +39,10 @@ export function JobsPage({ useSessions, useWorkspaces, useSessionStatus, workspa
     for (const s of sessions) if (s.item && !map.has(s.item)) map.set(s.item, s)
     return map
   }, [sessions])
+  const waysByApp = useMemo(() => {
+    const list = Array.isArray(state.data.wayin?.ways) ? state.data.wayin.ways : []
+    return Object.fromEntries(list.map((w) => [w && w.app_id, w]).filter(([id]) => id))
+  }, [state.data.wayin])
 
   const clearTimers = useCallback(() => { for (const t of timers.current) clearTimeout(t); timers.current = [] }, [])
   useEffect(() => () => clearTimers(), [clearTimers])
@@ -103,7 +107,7 @@ export function JobsPage({ useSessions, useWorkspaces, useSessionStatus, workspa
 
   const row = (r, i) => {
     const appId = clean(r.app_id)
-    const status = rowStatus(r, { running: runningByApp.has(appId) || Boolean(state.jobTasks?.[appId]), taskLabel: runningLabel(appId) })
+    const status = rowStatus(r, { running: runningByApp.has(appId) || Boolean(state.jobTasks?.[appId]), taskLabel: runningLabel(appId), way: waysByApp[appId] || null })
     const quietLine = [clean(r.place), clean(r.path_name) || clean(r.path), clean(r.pay)].filter(Boolean).join(' · ')
     const open = () => { if (appId) openJob(appId) }
     const refProps = appId ? refAttrs(jobRef(appId), `Jobs · ${cleanLabel(r.company, 70) || 'Unknown employer'}, ${cleanLabel(r.role, 70) || 'Role'}`) : {}

@@ -176,8 +176,8 @@ test('034 S1: open way-ins show under their track agent in Track team and as wor
   assert.deepEqual(open.map((x) => x.app_id), ['2026-12-14-acme-data-engineer', '2026-12-14-beta-analyst'])
   const work = wayWorkRows(open)
   assert.deepEqual(work.map((x) => [x.kind, x.title, x.agentName, x.summary, x.due]), [
-    ['wayin', 'Way in: Acme, Data Engineer', 'Data and analysis agent', 'Find the people behind the job', '2026-12-16'],
-    ['wayin', 'Way in: Beta, Analyst', 'Hax', 'Find the people behind the job', '2026-12-17'],
+    ['wayin', 'People: Acme, Data Engineer', 'Data and analysis agent', 'Find the people behind the job', '2026-12-16'],
+    ['wayin', 'People: Beta, Analyst', 'Hax', 'Find the people behind the job', '2026-12-17'],
   ])
   const roster = teamRoster({
     rows, leadId: 'lead',
@@ -185,10 +185,10 @@ test('034 S1: open way-ins show under their track agent in Track team and as wor
     ways: open,
   })
   const data = roster.tracks.find((t) => t.id === 'data')
-  assert.equal(data.doing, 'Way in: Acme, Data Engineer')
+  assert.equal(data.doing, 'People: Acme, Data Engineer')
   assert.equal(data.work.length, 1)
   assert.equal(roster.tracks.find((t) => t.id === 'ops').doing, 'Quiet, no run yet')
-  assert.equal(roster.hax.doing, 'Way in: Beta, Analyst')
+  assert.equal(roster.hax.doing, 'People: Beta, Analyst')
   assert.deepEqual(roster.hax.work.map((x) => x.company), ['Beta'])
 })
 

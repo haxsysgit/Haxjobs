@@ -118,7 +118,7 @@ export const READS = Object.freeze({
 
 // Plan 033 decision 8: phone numbers, email addresses and raw emails never reach the UI. The reads below are
 // scrubbed on the host before the JSON leaves the route, and the shaping on the page scrubs again.
-const SCRUBBED_READS = new Set(['people', 'agencies', 'events', 'wayin'])
+const SCRUBBED_READS = new Set(['people', 'agencies', 'events'])
 const DROP_KEYS = new Set(['phone', 'phones', 'mobile', 'mobiles', 'tel', 'telephone', 'email', 'emails', 'rawemail', 'rawemails', 'account', 'profileurl'])
 const EMAIL_ADDRESS = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g
 const ISO_DATE_TIME = /\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?Z?)?\b/g
@@ -1350,12 +1350,17 @@ export function parseOp(body) {
   if (body.op === 'morning_build') return { op: 'morning_build' }
   if (typeof body?.app_id !== 'string' || !ROLE_ID.test(body.app_id)) throw bad('app_id is not a role id')
   if (body.by_date !== undefined && (typeof body.by_date !== 'string' || !OP_DATE.test(body.by_date))) throw bad('by_date must be YYYY-MM-DD')
-  return { op: body.op, app_id: body.app_id, ...(body.by_date ? { by_date: body.by_date } : {}) }
+  let contact_id
+  if (body.contact_id !== undefined) {
+    contact_id = cleanRecordId(body.contact_id)
+    if (!contact_id) throw bad('contact_id is a non-empty id of at most 240 characters, with no control characters or angle brackets')
+  }
+  return { op: body.op, app_id: body.app_id, ...(body.by_date ? { by_date: body.by_date } : {}), ...(contact_id ? { contact_id } : {}) }
 }
 
 /** The hj arguments for an op: plan (read-only) or run (as the app, the owner's caller). */
 export function opArgs(kind, opBody) {
-  const { op, app_id, by_date, path, value, expect, words, quote, ask, id, ids, index, agree, key, gate, check, name, aim, branches, profile, why } = opBody
+  const { op, app_id, by_date, contact_id, path, value, expect, words, quote, ask, id, ids, index, agree, key, gate, check, name, aim, branches, profile, why } = opBody
   const base = ['op', kind, op, '--json']
   if (app_id) base.splice(3, 0, '--app', app_id)
   if (path) base.splice(3, 0, '--path', path)
@@ -1373,6 +1378,7 @@ export function opArgs(kind, opBody) {
   if (quote) base.splice(base.length - 1, 0, '--quote', quote)
   if (ask) base.splice(base.length - 1, 0, '--ask', ask)
   if (id) base.splice(base.length - 1, 0, '--id', id)
+  if (contact_id) base.splice(base.length - 1, 0, '--contact-id', contact_id)
   // JSON keeps ids that hold a comma (a handoff question can); `--ids` stays for the CLI's own comma-joined form.
   if (Array.isArray(ids) && ids.length) base.splice(base.length - 1, 0, '--ids-json', JSON.stringify(ids))
   if (Number.isInteger(index)) base.splice(base.length - 1, 0, '--index', String(index))

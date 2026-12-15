@@ -1,5 +1,5 @@
 // Plan 033 S4: A job. One job through the whole chain, on real reads only: header, state, the check alert with That's
-// not right, one primary action, the eight-step progress, the papers, and closed folds for Why it fits, How Hax checked
+// not right, one primary action, the nine-step progress, its people and way in, the papers, and closed folds for Why it fits, How Hax checked
 // it, Applying, History and runs, and The advert. Actions are the app's job ops; sent and aside carry Undo; a task Undo
 // stops the run it started.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -10,6 +10,7 @@ import { loadRole, loadJobs, op } from '../live.js'
 import { sessionRows } from './team.js'
 import { JOB_TAB_IDS, shapeJobs } from '../jobs.js'
 import { jobView } from './job.js'
+import { JobPeople } from './JobPeople.jsx'
 import { showUndo } from './undo.js'
 import { jobRef, refAttrs, slugKey } from './ask.js'
 
@@ -101,7 +102,11 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
     return () => clearInterval(id)
   }, [running, appId, load])
 
-  const view = useMemo(() => jobView(role, row), [role, row])
+  const way = useMemo(() => {
+    const ways = Array.isArray(state.data.wayin?.ways) ? state.data.wayin.ways : []
+    return ways.find((w) => w && w.app_id === appId) || null
+  }, [state.data.wayin, appId])
+  const view = useMemo(() => jobView(role, row, [], way), [role, row, way])
   const askJobId = view?.appId || appId
   const askContext = view ? `A job · ${view.company}${view.role ? `, ${view.role}` : ''}` : ''
   const askJob = (facet = null, part = null) => jobRef(askJobId, facet, part)
@@ -236,11 +241,13 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
             </div>
             {note ? <p className="job-small" role="status">{note}</p> : null}
             {actionError ? <p className="job-alert" role="alert">{actionError}</p> : null}
-            <div className="job-progress" aria-label={`Stage: ${view.stageLabel}, step ${view.stepOf} of 8`}>
+            <div className="job-progress" aria-label={`Stage: ${view.stageLabel}, step ${view.stepOf} of ${view.track.length}`}>
               <div className="jp-bar" aria-hidden="true">{view.track.map((s) => <span key={s.id} className={s.state === 'done' ? 'done' : s.state === 'now' ? 'now' : ''} />)}</div>
               <span className="jp-label">Step {view.stepOf} of {view.track.length} · {view.stageLabel}</span>
             </div>
           </div>
+
+          <JobPeople way={way} appId={appId} runStop={runStop} />
 
           {view.papers.length ? (
             <section className="job-sec" aria-label="What goes out">

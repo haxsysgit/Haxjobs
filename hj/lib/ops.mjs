@@ -29,7 +29,8 @@ import { syntheticRole } from './jobs.mjs'
 import { proposeTrack, agreeTrack, declineTrack, reopenTrack, removeTrack, readTrackProposals, readModelTrack, TRACK_ID } from './tracks.mjs'
 import { setPermission, PERMISSION_ROWS, PERMISSION_VALUES } from './permissions.mjs'
 import { buildMorning } from './morning.mjs'
-import { openWayIn, showWayIn, wayInBrief } from './wayin.mjs'
+import { openWayIn, showWayIn, wayInBrief, advanceContact, binWayIn, restoreWayIn, changeWayFirst } from './wayin.mjs'
+import { showContacts } from './contact.mjs'
 
 const ROLE_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -43,6 +44,53 @@ function wayResult(root, appId, w) {
   const way = openWayIn(root, appId, { now: w.now, by: w.by, dryRun: w.dryRun })
   if (!way) return {}
   return { way: showWayIn(root, appId, { now: w.now }) ?? way }
+}
+
+function wayHeard(root, r, a, w, mode) {
+  const way = showWayIn(root, r.app_id, { now: w.now })
+  if (!way) throw new Error(`hj op: ${r.app_id} has no people behind it yet (packed or sent career jobs get people work)`)
+  if (way.state === 'binned') throw new Error(`hj op: the people for ${r.app_id} are in the bin; bring them back first`)
+  const cid = a.contact_id || way.plan?.first_contact || (way.people || []).find((p) => !p.binned)?.id
+  if (!cid) throw new Error('hj op: no person recorded for this job yet; find the people first')
+  const contact = showContacts(root).contacts.find((c) => c.id === cid)
+  if (!contact) throw new Error(`hj op: no contact ${cid}`)
+  if (['replied', 'led_to'].includes(contact.stage)) throw new Error(`hj op: already talking to ${contact.name ?? contact.role}`)
+  const receivedAt = w.now.toISOString().slice(0, 10)
+  if (['found', 'requested'].includes(contact.stage)) {
+    advanceContact(root, contact.id, 'connected', { by: w.by, model: w.model, now: w.now, receivedAt, dryRun: w.dryRun })
+  }
+  advanceContact(root, contact.id, 'replied', { by: w.by, model: w.model, now: w.now, receivedAt, dryRun: w.dryRun })
+  const name = contact.name ?? contact.role
+  return {
+    said: mode === 'talked' ? `Logged that you talked to ${name}.` : `Logged that ${name} replied.`,
+    app_id: r.app_id, contact_id: contact.id, stage: 'replied',
+    ...(w.dryRun ? {} : { way: showWayIn(root, r.app_id, { now: w.now }) }),
+  }
+}
+
+function wayBin(root, r, a, w, bin) {
+  const way = showWayIn(root, r.app_id, { now: w.now })
+  if (!way) throw new Error(`hj op: ${r.app_id} has no people behind it yet (packed or sent career jobs get people work)`)
+  const reason = a.reason || 'Binned from A job'
+  if (a.contact_id) {
+    const contact = showContacts(root).contacts.find((c) => c.id === a.contact_id)
+    if (!contact) throw new Error(`hj op: no contact ${a.contact_id}`)
+    const linked = (contact.apps || []).includes(r.app_id) || String(contact.company ?? '').toLowerCase().trim() === String(way.company ?? '').toLowerCase().trim()
+    if (!linked) throw new Error(`hj op: ${contact.name ?? contact.id} is not linked to this job or company`)
+    if (bin) {
+      const out = setHold(root, { ids: [contact.id], reason, by: w.by, model: w.model, dryRun: w.dryRun, now: w.now })
+      if (!out.held.length) throw new Error(`hj op: ${contact.name ?? contact.id} is ${out.skipped[0]?.why ?? 'already in the bin'}`)
+      return { said: `Binned ${contact.name ?? contact.role}.`, app_id: r.app_id, contact_id: contact.id, held: out.held, bin_kind: 'contact' }
+    }
+    const out = liftHold(root, { ids: [contact.id], reason, by: w.by, model: w.model, dryRun: w.dryRun, now: w.now })
+    return { said: `Brought back ${contact.name ?? contact.role}.`, app_id: r.app_id, contact_id: contact.id, lifted: out.lifted, bin_kind: 'contact' }
+  }
+  if (bin) {
+    const out = binWayIn(root, r.app_id, { reason, by: w.by, now: w.now, dryRun: w.dryRun })
+    return { said: `Binned the people for ${nameOf(r)}.`, app_id: r.app_id, bin_kind: 'people', state: out.state }
+  }
+  const out = restoreWayIn(root, r.app_id, { by: w.by, now: w.now, dryRun: w.dryRun })
+  return { said: `Brought back the people for ${nameOf(r)}.`, app_id: r.app_id, bin_kind: 'people', state: out.state }
 }
 
 function roleOf(root, appId, now) {
@@ -757,6 +805,61 @@ export const OPS = Object.freeze({
           'Keep the person rules: short, concrete, no generic opener, no how-found line, no invented facts, no claims without the applicant model. Do not send or message anything.',
           `Record the change with way_plan for ${r.app_id} (first, channel, opener, why, action, due, by agent, model deepseek-flash). The lint refuses a generic opener or one that says how you found them.`,
           'Say in one line what changed and why. End with log_entry when a hand edit was made; way_plan records itself.',
+        ].join('\n'),
+      }
+    },
+  },
+  way_talked: {
+    label: 'I talked to them', kind: 'instant', needs: ['app_id'],
+    does: 'Records that the person talked to someone behind this job (a call, a room, a reply): the contact moves to Talking, logged by the owner, and moves the way in and For you with it.',
+    plan: (root, r, a) => ({ says: `Log that you talked to someone at ${nameOf(r)}` }),
+    run: (root, r, a, w) => wayHeard(root, r, a, w, 'talked'),
+  },
+  way_replied: {
+    label: 'They replied', kind: 'instant', needs: ['app_id'],
+    does: 'Records that someone behind this job replied: the contact moves to Talking, logged by the owner, and moves the way in and For you with it.',
+    plan: (root, r, a) => ({ says: `Log that someone at ${nameOf(r)} replied` }),
+    run: (root, r, a, w) => wayHeard(root, r, a, w, 'replied'),
+  },
+  way_first: {
+    label: 'Change who goes first', kind: 'instant', needs: ['app_id'],
+    does: 'Changes who goes first on the way in for this job. The channel adapts to whether the new person is a connection, and the opener is cleared if it named the old first person, so a new one is written for the new person.',
+    plan: (root, r, a) => {
+      if (!a.contact_id) throw new Error('way_first: contact_id is needed')
+      return { says: `Change who goes first for ${nameOf(r)}` }
+    },
+    run: (root, r, a, w) => {
+      if (!a.contact_id) throw new Error('way_first: contact_id is needed')
+      const out = changeWayFirst(root, r.app_id, a.contact_id, { by: w.by, now: w.now, dryRun: w.dryRun })
+      return { ...out, app_id: r.app_id, ...(w.dryRun ? { way: null } : {}) }
+    },
+  },
+  way_bin: {
+    label: 'Bin', kind: 'instant', needs: ['app_id'], undo: 'way_restore',
+    does: 'Bins one person (with contact_id) or the whole job people work for this job, with a reason; a binned person or job leaves the people work, For you needs and follow-ups until way_restore. The words are bin and bring back, never hold.',
+    plan: (root, r, a) => ({ says: a.contact_id ? `Bin this person for ${nameOf(r)}` : `Bin the people for ${nameOf(r)}` }),
+    run: (root, r, a, w) => wayBin(root, r, a, w, true),
+  },
+  way_restore: {
+    label: 'Bring it back', kind: 'instant', needs: ['app_id'], undo: 'way_bin',
+    does: 'Brings back a binned person (with contact_id) or the whole job people work: the bin is lifted and the way in opens again.',
+    plan: (root, r, a) => ({ says: a.contact_id ? `Bring this person back for ${nameOf(r)}` : `Bring back the people for ${nameOf(r)}` }),
+    run: (root, r, a, w) => wayBin(root, r, a, w, false),
+  },
+  way_ask: {
+    label: 'Ask Hax about it', kind: 'task', needs: ['app_id'], result: 'way-in.md',
+    does: 'Starts Hax on a question about the people behind this job: who matters most, how best to reach them and what to do next, from the job people and their research. Nothing is sent.',
+    plan: (root, r) => {
+      const way = showWayIn(root, r.app_id)
+      if (!way) throw new Error(`way_ask: ${r.app_id} has no people work yet`)
+      return {
+        says: `Ask Hax about the people behind ${nameOf(r)}`,
+        title: `People: ${nameOf(r)}`,
+        prompt: [
+          `The person asks about the people behind ${nameOf(r)} (${r.app_id}).`,
+          `Read the job people first: hj way show ${r.app_id} --json; read the contacts and what they posted or built.`,
+          'Answer in one short message: who matters most for this job, the best way to reach each, what to do next, and what is uncertain. If they want the plan changed, say how or use way_plan or way_change.',
+          'Keep to the person rules: no invented facts, no guessed email presented as found. Do not send or message anything.',
         ].join('\n'),
       }
     },

@@ -41,6 +41,7 @@ export const JOB_TRACK = Object.freeze([
   Object.freeze({ id: 'checked', label: 'Checked' }),
   Object.freeze({ id: 'drafted', label: 'Drafted' }),
   Object.freeze({ id: 'packed', label: 'Packed' }),
+  Object.freeze({ id: 'people', label: 'People' }),
   Object.freeze({ id: 'sent', label: 'Sent' }),
   Object.freeze({ id: 'heard_back', label: 'Heard back' }),
   Object.freeze({ id: 'interview', label: 'Interview' }),
@@ -244,9 +245,22 @@ export function stageN(role) {
   return STAGE_N[key] ?? 1
 }
 
-/** The track (Found, Checked, Drafted, Packed, Sent, Heard back, Interview, Offer) with each step done, now or ahead. */
+/** Where the job's people stand, in words for its Jobs row. */
+export function jobPeopleStatus(way) {
+  if (!way || typeof way !== 'object') return ''
+  if (way.state === 'binned') return 'People binned'
+  if (way.talking) return 'Talking'
+  const active = asList(way.people).filter((p) => p && !p.binned)
+  if (textOf(way.plan?.opener) || textOf(way.plan?.first_contact)) return 'Opener ready'
+  if (active.length) return `${active.length} ${active.length === 1 ? 'person' : 'people'} found`
+  return 'People to find'
+}
+
+/** The track (Found, Checked, Drafted, Packed, People, Sent, Heard back, Interview, Offer) with each step done, now or ahead. */
 export function trackSteps(role) {
-  const n = stageN(role)
+  const raw = stageN(role)
+  // The people step sits after Packed: a packed job is working on its people, a sent job has moved past it.
+  const n = raw <= 3 ? raw : raw === 4 ? 5 : Math.min(JOB_TRACK.length + 1, raw + 1)
   return JOB_TRACK.map((step, i) => ({
     id: step.id,
     label: step.label,

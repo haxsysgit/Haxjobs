@@ -169,7 +169,7 @@ export function wayWorkOf(way) {
   const agentName = clean(way?.track?.name) ? `${clean(way.track.name)} agent` : 'Hax'
   return {
     key: `way:${way?.app_id ?? ''}`, kind: 'wayin', id: way?.app_id ?? '', app_id: way?.app_id ?? '',
-    title: `Way in: ${company}${role ? `, ${role}` : ''}`,
+    title: `People: ${company}${role ? `, ${role}` : ''}`,
     summary: clean(way?.next?.action) || 'Find the people behind the job',
     agentName, trackId: clean(way?.track?.id) || null,
     company, role: role || null,

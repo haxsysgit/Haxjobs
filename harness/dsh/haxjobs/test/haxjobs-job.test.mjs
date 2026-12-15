@@ -3,6 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { V3_TABS, V3_MORE, v3Tab, countFor, rowsFor, rowStatus, checksOf, actionsOf, jobView } from '../hj-shell/app/v3/job.js'
+import { JOB_TRACK, jobPeopleStatus } from '../hj-shell/app/jobs.js'
 
 const base = (over = {}) => ({
   app_id: '2026-12-12-acme-data-engineer', company: 'Acme', role: 'Data Engineer', url: 'https://acme.test/jobs/1',
@@ -103,15 +104,15 @@ test('033 S4: a job view for each stage: found, checked, packed, sent and ended;
     stage: 'packed', stage_n: 4, tab: 'ready', state: 'Ready to send.',
     papers: [{ name: 'cv.md', text: '# CV\n' }, { name: 'cover.md', text: 'Cover\n' }, { name: 'answers.md', text: 'Answers\n' }, { name: 'SEND.md', text: '| Field | Answer | Autonomy |\n| --- | --- | --- |\n| Name | Sam | Agent fills |\n' }],
   }))
-  assert.equal(packed.stageLabel, 'Packed')
-  assert.equal(packed.stepOf, 4)
+  assert.equal(packed.stageLabel, 'People')
+  assert.equal(packed.stepOf, 5)
   assert.deepEqual(packed.papers.map((p) => p.name), ['cv.md', 'cover.md', 'answers.md', 'SEND.md'])
   assert.deepEqual(packed.actions.map((a) => a.id), ['sent', 'aside'])
   assert.ok(packed.claims.length >= 0)
 
   const sent = jobView(base({ stage: 'sent', stage_n: 5, tab: 'sent', story: [{ when: '12 Dec, 10:00', text: 'Sent' }, { when: '13 Dec', text: 'Acknowledged' }] }))
   assert.equal(sent.stageLabel, 'Sent')
-  assert.equal(sent.stepOf, 5)
+  assert.equal(sent.stepOf, 6)
   assert.deepEqual(sent.story.map((s) => s.text), ['Sent', 'Acknowledged'])
   assert.deepEqual(sent.actions, [])
 
@@ -122,6 +123,27 @@ test('033 S4: a job view for each stage: found, checked, packed, sent and ended;
 
   const empty = jobView(null)
   assert.equal(empty, null)
+})
+
+test('034 S5: the step bar has People after Packed, and a Jobs row may say where the job people stand', () => {
+  assert.deepEqual(JOB_TRACK.map((s) => s.id), ['found', 'checked', 'drafted', 'packed', 'people', 'sent', 'heard_back', 'interview', 'offer'])
+  const packed = jobView(base({ stage: 'packed', stage_n: 4, tab: 'ready', state: 'Ready to send.' })).track
+  assert.equal(packed.length, 9)
+  assert.equal(packed.find((s) => s.id === 'people').state, 'now')
+  const sent = jobView(base({ stage: 'sent', stage_n: 5, tab: 'sent', state: 'Sent and waiting.' })).track
+  assert.equal(sent.find((s) => s.id === 'people').state, 'done')
+  assert.equal(sent.find((s) => s.id === 'sent').state, 'now')
+  assert.equal(jobPeopleStatus({ state: 'open', people: [], plan: null }), 'People to find')
+  assert.equal(jobPeopleStatus({ state: 'open', people: [{ id: 'a' }, { id: 'b' }], plan: null }), '2 people found')
+  assert.equal(jobPeopleStatus({ state: 'open', people: [{ id: 'a' }], plan: { first_contact: 'a', opener: 'Hi' } }), 'Opener ready')
+  assert.equal(jobPeopleStatus({ state: 'open', people: [{ id: 'a' }], talking: true, plan: null }), 'Talking')
+  assert.equal(jobPeopleStatus({ state: 'binned', people: [] }), 'People binned')
+  const row = { app_id: 'a', stage: 'sent', answer: 'Sent 12 Dec; waiting for a reply.' }
+  const st = rowStatus(row, { way: { state: 'open', people: [{ id: 'a' }], plan: { first_contact: 'a', opener: 'Hi' } } })
+  assert.equal(st.kind, 'word')
+  assert.match(st.label, /Opener ready/)
+  const view = jobView(base({ stage: 'sent', stage_n: 5 }), null, [], { state: 'open', people: [], plan: null })
+  assert.equal(view.peopleWords, 'People to find')
 })
 
 test('033 S4: the role read carries the papers, fit, posting, applying and after; the view keeps them for A job', () => {

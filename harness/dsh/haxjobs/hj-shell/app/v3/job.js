@@ -3,7 +3,7 @@
 import {
   JOB_TAB_IDS, activeJobTab, afterEvents, applyingCards, applyingSteps, assessSteps, claimCounts, contestedWords,
   endedLabel, failedGates, foundText, outPapers, paperOf, recordOf, rolePathName, safeUrl, shapeFacts, shapeJobs,
-  stepLabel, stepMeta, stepResult, storyLines, trackSteps, whenText,
+  stepLabel, stepMeta, stepResult, storyLines, trackSteps, whenText, jobPeopleStatus,
 } from '../jobs.js'
 
 const clean = (value) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '')
@@ -44,7 +44,7 @@ const NEEDS = /for you|looks wrong|needs an account|referees needed|their task|q
  * A row's one status: a spinner while Hax is working on it, a deadline or stopped check in red, needs-you words bold
  * with a blue dot, else the read's own state words. The words are the tooltip and the accessible name.
  */
-export function rowStatus(row, { running = null, taskLabel = '' } = {}) {
+export function rowStatus(row, { running = null, taskLabel = '', way = null } = {}) {
   if (!row || typeof row !== 'object') return { kind: 'none', label: '', title: '' }
   if (running) return { kind: 'running', label: taskLabel || 'Being checked', title: taskLabel || 'Hax is working on it' }
   const flags = asList(row.flags).filter((f) => f && typeof f === 'object')
@@ -53,6 +53,13 @@ export function rowStatus(row, { running = null, taskLabel = '' } = {}) {
   const answer = clean(row.answer) || clean(row.state)
   if (row.verdict === 'SKIP' || row.tab === 'aside') return { kind: 'quiet', label: answer || 'Not for you', title: answer || 'Not for you' }
   if (NEEDS.test(answer)) return { kind: 'needs', label: answer, title: answer }
+  if (way && !row.ended && ['packed', 'sent'].includes(clean(row.stage).toLowerCase())) {
+    const people = jobPeopleStatus(way)
+    if (people) {
+      const label = answer ? `${answer} · ${people}` : people
+      return { kind: 'word', label, title: label }
+    }
+  }
   if (answer) return { kind: 'word', label: answer, title: answer }
   return { kind: 'none', label: '', title: '' }
 }
@@ -116,11 +123,11 @@ export function actionsOf(role) {
 }
 
 /** Everything A job draws, from the role read and an optional jobs row for the fields the role read lacks. */
-export function jobView(role, row = null, lines = []) {
+export function jobView(role, row = null, lines = [], way = null) {
   if (!role || typeof role !== 'object') return null
   const facts = shapeFacts(role, row).filter((f) => !/^(not given|not set|not known|unknown|none|n\/a|undefined)$/i.test(String(f.value ?? '').trim()))
   const track = trackSteps(role)
-  const n = Math.min(8, track.filter((s) => s.state !== 'todo').length || 1)
+  const n = Math.min(track.length, track.filter((s) => s.state !== 'todo').length || 1)
   const steps = assessSteps(role)
   const checks = checksOf(role)
   const ended = role.ended && typeof role.ended === 'object' ? role.ended : null
@@ -151,6 +158,7 @@ export function jobView(role, row = null, lines = []) {
     actions: actionsOf(role),
     notChecked: !ended && clean(role.stage).toLowerCase() === 'found' && steps.length === 0,
     foundText: foundText(role.found ?? row?.found),
+    peopleWords: jobPeopleStatus(way),
   }
 }
 
