@@ -11,6 +11,7 @@ import { appWorkspace } from '../sessions.js'
 import { sessionRows } from './team.js'
 import { V3_TABS, V3_MORE, v3Tab, countFor, rowsFor, rowStatus } from './job.js'
 import { watchSummary } from '../jobs.js'
+import { cleanLabel, jobRef, refAttrs } from './ask.js'
 
 const EMPTY = { ready: 'Nothing is being got ready right now.', sent: 'Nothing sent yet.', back: 'No replies or interviews yet.', later: 'Nothing kept for later.', aside: 'Nothing put aside.', decide: 'Nothing to decide right now.' }
 const initials = (co) => String(co ?? '').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?'
@@ -105,10 +106,11 @@ export function JobsPage({ useSessions, useWorkspaces, useSessionStatus, workspa
     const status = rowStatus(r, { running: runningByApp.has(appId) || Boolean(state.jobTasks?.[appId]), taskLabel: runningLabel(appId) })
     const quietLine = [clean(r.place), clean(r.path_name) || clean(r.path), clean(r.pay)].filter(Boolean).join(' · ')
     const open = () => { if (appId) openJob(appId) }
+    const refProps = appId ? refAttrs(jobRef(appId), `Jobs · ${cleanLabel(r.company, 70) || 'Unknown employer'}, ${cleanLabel(r.role, 70) || 'Role'}`) : {}
     return (
       <div key={appId || `row-${i}`} className={`jrow click${status.kind === 'urgent' ? ' urgent' : ''}${status.kind === 'running' ? ' is-working' : ''}`} role="button" tabIndex={0}
         onClick={open} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open() } }}
-        aria-label={`${clean(r.company) || 'Unknown employer'}, ${clean(r.role) || 'Role'}${status.title ? `. ${status.title}` : ''}. Open the job.`}>
+        aria-label={`${clean(r.company) || 'Unknown employer'}, ${clean(r.role) || 'Role'}${status.title ? `. ${status.title}` : ''}. Open the job.`} {...refProps}>
         <span className="jmark" aria-hidden="true">{initials(r.company)}</span>
         <span className="jmain">
           <span className="jtitle">{r.stage === 'found' ? <span className="newdot" aria-label="New" /> : null}<b>{clean(r.role) || 'Role'}</b></span>

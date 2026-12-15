@@ -1,14 +1,15 @@
 // Plan 033: the v3 frame every place draws in: the top bar, the For you button and sheet, and the scrolling page.
 // Today, Track team and the other places each register their own `main` panel; this file is the shared shell inside
 // them. Dark is the default theme (15 December); light is one switch away and the choice is stored per person.
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import CSS_V3 from './v3.css'
-import { Icon } from './icons.jsx'
+import { Icon, Mark } from './icons.jsx'
 import { useV3, setV3Theme, goPlace } from './store.js'
 import { forYouCount, MOBILE_PLACES } from '../places.js'
 import { ForYouSheet } from './ForYou.jsx'
 import { WatchSheet } from './WatchSheet.jsx'
 import { UndoHost } from './undo.js'
+import { AskHax } from './AskHax.jsx'
 
 export function V3Theme() {
   const { theme } = useV3()
@@ -32,6 +33,7 @@ function ThemeButton() {
  */
 export function V3Frame({ title, sub, back = null, onBack = null, actions = null, dock = null, pageClass = '', place = null, children }) {
   const state = useV3()
+  const rootRef = useRef(null)
   const [sheet, setSheet] = useState(false)
   const [watch, setWatch] = useState(false)
   const { items, urgent, unread } = forYouCount(state.data.foryou)
@@ -46,7 +48,7 @@ export function V3Frame({ title, sub, back = null, onBack = null, actions = null
     return () => globalThis.removeEventListener?.('haxjobs:open-watch', open)
   }, [])
   return (
-    <div className={`hj3 v3-root`} data-theme={state.theme}>
+    <div className={`hj3 v3-root`} data-theme={state.theme} ref={rootRef}>
       <style>{CSS_V3}</style>
       <div className="stage">
         <header className="top">
@@ -77,13 +79,14 @@ export function V3Frame({ title, sub, back = null, onBack = null, actions = null
       <nav className="v3-mobile-nav" aria-label="Places">
         {MOBILE_PLACES.map((p) => (
           <button key={p.id} type="button" className={place === p.id ? 'on' : ''} onClick={() => goPlace(p.key)} aria-current={place === p.id ? 'page' : undefined} aria-label={p.label}>
-            <Icon name={p.icon} size={18} /><span>{p.id === 'team' ? 'Team' : p.label}</span>
+            {p.id === 'search' ? <Mark size={18} /> : <Icon name={p.icon} size={18} />}<span>{p.id === 'team' ? 'Team' : p.label}</span>
           </button>
         ))}
       </nav>
       {sheet ? <ForYouSheet onClose={() => setSheet(false)} /> : null}
       {watch ? <WatchSheet onClose={() => setWatch(false)} /> : null}
       <UndoHost />
+      <AskHax rootRef={rootRef} />
     </div>
   )
 }

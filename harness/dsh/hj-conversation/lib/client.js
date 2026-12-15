@@ -23914,6 +23914,20 @@ function WorkspaceChip({ buttonRef, label, menuOpen = false, onClick, t: t2 }) {
 }
 function HeroShell({ t: t2, renderSlot, headline, children }) {
   const [hovering, setHovering] = (0, import_react5.useState)(false);
+  const [personRev, setPersonRev] = (0, import_react5.useState)(0);
+  (0, import_react5.useEffect)(() => {
+    const onPerson = () => {
+      setPersonRev((value) => value + 1);
+    };
+    window.addEventListener("haxjobs:person", onPerson);
+    setPersonRev((value) => value + 1);
+    return () => {
+      window.removeEventListener("haxjobs:person", onPerson);
+    };
+  }, []);
+  void personRev;
+  const custom = globalThis.__HAXJOBS_HERO__;
+  const greeting = typeof custom === "string" && custom.trim() !== "" ? custom.trim() : void 0;
   return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: HeroShell_default.root, children: [
     /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: HeroShell_default.stack, children: [
       /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: HeroShell_default.headline, children: [
@@ -23932,7 +23946,7 @@ function HeroShell({ t: t2, renderSlot, headline, children }) {
             children: renderSlot("conversation.hero.brand.mark", { size: 40 })
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: HeroShell_default.titleGroup, children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: headline ?? t2("hero.headline") }) })
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: HeroShell_default.titleGroup, children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: headline ?? greeting ?? t2("hero.headline") }) })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: HeroShell_default.body })
     ] }),
@@ -24107,10 +24121,12 @@ function ConversationHeader({ sessionId, useSession, useConversation, renderSlot
   const session = useSession((s3) => s3);
   const conversation = useConversation((s3) => s3);
   const blank = session === void 0 || conversation === void 0 || session.blank && conversationPhase(session, conversation) === "blank";
-  return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("header", { className: clsx_default(ConversationRoot_default.header, blank && ConversationRoot_default.headerBlank), "data-window-drag": true, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: ConversationRoot_default.headerLeading, "data-conversation-header-leading": "", children: renderSlot("conversation.header.leading", {}) }),
-    sessionId === void 0 ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: ConversationRoot_default.titleRow }) : renderSlot("conversation.session.header", { hideChrome: blank })
-  ] });
+  return renderSlot("conversation.header.frame", {}, {
+    children: /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("header", { className: clsx_default(ConversationRoot_default.header, blank && ConversationRoot_default.headerBlank), "data-window-drag": true, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: ConversationRoot_default.headerLeading, "data-conversation-header-leading": "", children: renderSlot("conversation.header.leading", {}) }),
+      sessionId === void 0 ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: ConversationRoot_default.titleRow }) : renderSlot("conversation.session.header", { hideChrome: blank })
+    ] })
+  });
 }
 
 // src/client/skeleton/ConversationSession.tsx
@@ -25866,6 +25882,7 @@ function apply(ctx, config) {
   const registerHeader = () => slots.register({
     name: "conversation.header",
     children: {
+      "conversation.header.frame": { kind: "hoc", scope: "session-maybe" },
       "conversation.header.leading": { kind: "single", scope: "root" },
       "conversation.session.header": { kind: "single", scope: "session" }
     }

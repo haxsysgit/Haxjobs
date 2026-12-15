@@ -235,6 +235,12 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
     }
     /** Resident navigation container, including when no Session is selected. */
     'conversation.header': { kind: 'single'; scope: 'session-maybe' }
+    /** Layered wrapper around the resident header; HaxJobs returns its own header or the stock one. */
+    'conversation.header.frame': {
+      kind: 'hoc'
+      scope: 'session-maybe'
+      owner: ConversationHeaderFrameOwnerProps
+    }
     /** Strict per-Session title, actions, and View navigation. */
     'conversation.session.header': {
       kind: 'single'
@@ -445,6 +451,12 @@ export interface ConversationHeaderCornerOwnerProps {
 
 /** The leading seat exposes global navigation independently of a Session. */
 export interface ConversationHeaderLeadingOwnerProps {
+  /** Marker field: the occupant receives no owner-specific values. */
+  children?: never
+}
+
+/** Owner data for the Conversation header frame: none, the layer reads scope props. */
+export interface ConversationHeaderFrameOwnerProps {
   /** Marker field: the occupant receives no owner-specific values. */
   children?: never
 }
@@ -776,7 +788,7 @@ export type ConversationSessionSlotProps =
 /** Full props of the resident navigation header. */
 export type ConversationHeaderProps =
   PropsRuntime<'conversation.header'>
-  & PropsRenderSlots<'conversation.header.leading' | 'conversation.session.header'>
+  & PropsRenderSlots<'conversation.header.frame' | 'conversation.header.leading' | 'conversation.session.header'>
 
 /** Full props of the strict Session header. */
 export type ConversationSessionHeaderSlotProps =

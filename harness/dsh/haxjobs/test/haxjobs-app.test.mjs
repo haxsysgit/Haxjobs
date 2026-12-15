@@ -849,11 +849,12 @@ test('032 H2: applied ctx registers the run header, every hj and browser tool ro
   assert.ok(planTail, 'the plan and close take the hj-plan turnTail entry')
   assert.equal(planTail.order, 40)
   assert.equal(typeof planTail.C, 'function')
-  // The live working step above the composer; no second composer is registered over DSH's own.
+  // The live working step above the composer and the v3 chat/fence style host; no second composer is registered
+  // over DSH's own.
   const dock = regs.filter((r) => r.name === 'conversation.input.dock')
-  assert.equal(dock.length, 1)
-  assert.equal(dock[0].id, 'hj-working')
-  assert.equal(typeof dock[0].C, 'function')
+  assert.deepEqual(dock.map((r) => r.id).sort(), ['hj-chat-style', 'hj-working'])
+  assert.equal(typeof dock.find((r) => r.id === 'hj-working').C, 'function')
+  assert.equal(typeof dock.find((r) => r.id === 'hj-chat-style').C, 'function')
   assert.equal(regs.filter((r) => /^conversation\.composer/.test(r.name)).length, 0)
   // The quiet folded report at the top of Hax's conversation.
   const report = regs.filter((r) => r.name === 'conversation.hero.frame')

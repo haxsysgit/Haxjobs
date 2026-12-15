@@ -8,6 +8,7 @@ import { read, op } from '../live.js'
 import { showUndo } from './undo.js'
 import { tracksFrom } from './tracks.js'
 import { iconForTrack } from './team.js'
+import { bankRef, cleanLabel, modelRef, permissionRef, refAttrs, ruleRef, trackRef } from './ask.js'
 
 const STATUS_LABEL = { user_reported: 'You told Hax', document_reported: 'From a document', derived: 'Hax worked it out', unresolved: 'Unresolved', unknown: 'Unknown' }
 const USAGE_LABEL = { usable: 'Can go out', qualify_if_used: 'Qualify first', form_only: 'Form only', confirm_first: 'Confirm first', history_only: 'History only', unknown: 'Unknown' }
@@ -165,7 +166,7 @@ function bankReaders(bank, path) {
 function ModelField({ f, readers, onBankPath }) {
   const statusGuess = ['derived', 'unresolved', 'unknown'].includes(f.status)
   return (
-    <details className="field" data-path={f.path}>
+    <details className="field" data-path={f.path} {...refAttrs(modelRef(f.path), `You · Model: ${f.label}`)}>
       <summary>
         <span className="field-main"><b>{f.label}</b><span>{f.value}</span></span>
         <span className="field-badges">{statusGuess ? <StatusBadge status={f.status} /> : null}<UsageBadge usage={f.usage} /></span>
@@ -196,7 +197,7 @@ function ModelAcc({ title, summary, count, open, onToggle, children, groupIndex 
 function YouModel({ model: M, bank, meta, openGroups, toggleGroup, onBankPath, onModelPath, foundPath }) {
   const read = (f) => bankReaders(bank, f.path)
   const roles = M.experience.roles.map((r) => (
-    <div className={`ev-row${foundPath === `experience/${r.id}` ? ' is-found' : ''}`} data-path={`experience/${r.id}`} key={r.id}>
+    <div className={`ev-row${foundPath === `experience/${r.id}` ? ' is-found' : ''}`} data-path={`experience/${r.id}`} key={r.id} {...refAttrs(modelRef(`experience/${r.id}`), `You · Model: ${cleanLabel(r.title || r.id, 90)}`)}>
       <div className="ev-main">
         <b>{r.title}{r.lead ? <> <span className="lead-tag">Lead evidence</span></> : null}{r.usage !== 'usable' ? <> <UsageBadge usage={r.usage} /></> : null}</b>
         <span>{[r.employer, r.span, r.place].filter(Boolean).join(' · ')}</span>
@@ -207,13 +208,13 @@ function YouModel({ model: M, bank, meta, openGroups, toggleGroup, onBankPath, o
     </div>
   ))
   const edu = M.experience.education.map((e) => (
-    <div className="ev-row" data-path={`education/${e.id}`} key={e.id}>
+    <div className="ev-row" data-path={`education/${e.id}`} key={e.id} {...refAttrs(modelRef(`education/${e.id}`), `You · Model: ${cleanLabel(e.qualification || e.id, 90)}`)}>
       <div className="ev-main"><b>{e.qualification}</b><span>{[e.institution, e.span, e.place].filter(Boolean).join(' · ')}</span><p className="ev-note">{e.note}</p></div>
       <span className="ev-src">{e.source}</span>
     </div>
   ))
   const projects = M.experience.projects.map((p) => (
-    <div className="ev-row" data-path={`project/${p.id}`} key={p.id}>
+    <div className="ev-row" data-path={`project/${p.id}`} key={p.id} {...refAttrs(modelRef(`project/${p.id}`), `You · Model: ${cleanLabel(p.name || p.id, 90)}`)}>
       <div className="ev-main"><b>{p.name}</b>{p.purpose ? <p>{p.purpose}</p> : null}{p.outcome ? <p className="ev-note">{p.outcome}</p> : null}</div>
       <span className="ev-src">{p.source}</span>
     </div>
@@ -225,11 +226,11 @@ function YouModel({ model: M, bank, meta, openGroups, toggleGroup, onBankPath, o
   const gaps = M.gaps.groups.map((g) => (
     <div className="gap-sec" key={g.kind}>
       <h5>{g.label} <span>{g.items.length}</span></h5>
-      {g.items.map((it) => <div className="gap-item" data-path={it.id} key={it.id}><b>{it.what}</b>{it.themes.length ? <span className="gap-themes">{it.themes.map((t) => <span className="chip" key={t}>{t}</span>)}</span> : null}</div>)}
+      {g.items.map((it) => <div className="gap-item" data-path={it.id} key={it.id} {...refAttrs(modelRef(it.id), `You · Model: ${cleanLabel(it.what || it.id, 90)}`)}><b>{it.what}</b>{it.themes.length ? <span className="gap-themes">{it.themes.map((t) => <span className="chip" key={t}>{t}</span>)}</span> : null}</div>)}
     </div>
   ))
   const views = M.views.items.map((v) => (
-    <details className="subacc" data-path={`view/${v.id}`} key={v.id}>
+    <details className="subacc" data-path={`view/${v.id}`} key={v.id} {...refAttrs(modelRef(`view/${v.id}`), `You · Model: ${cleanLabel(v.topic || v.id, 90)}`)}>
       <summary><b>{v.topic}</b><span className="subacc-side">{v.source}</span><Icon name="chev" size={14} /></summary>
       <div className="subacc-body"><p>{v.words}</p></div>
     </details>
@@ -289,7 +290,7 @@ function ruleWords(said) {
 function RuleRow({ it }) {
   const words = ruleWords(it.said)
   return (
-    <details className="rule">
+    <details className="rule" {...refAttrs(ruleRef(it.n), `You · Person rule ${it.n}: ${cleanLabel(it.title, 90)}`)}>
       <summary><span className="rule-title"><b><span className="rulenum">{it.n}</span>{it.title}</b><span>{it.date ? `You decided, ${it.date}` : 'You decided'}</span></span><Icon name="chev" size={14} /></summary>
       <div className="rule-body">
         <p>{it.text}</p>
@@ -322,11 +323,12 @@ function YouRules({ rules: R, q, setQ }) {
   )
   if (needle) {
     const hits = []
-    R.sections.forEach((sec) => sec.items.forEach((it) => {
+    R.sections.forEach((sec) => sec.items.forEach((it, i) => {
       const title = typeof it === 'object' ? it.title : sec.title
       const text = typeof it === 'object' ? it.text : it
       const hay = `${sec.title} ${title} ${text}`.toLowerCase()
-      if (hay.includes(needle) || (it.said || '').toLowerCase().includes(needle)) hits.push({ sec: sec.title, title, text, n: it.n, date: it.date || '' })
+      const rid = typeof it === 'object' && it.n != null ? String(it.n) : `${sec.id}:${i + 1}`
+      if (hay.includes(needle) || (it.said || '').toLowerCase().includes(needle)) hits.push({ sec: sec.title, title, text, n: it.n, rid, date: it.date || '' })
     }))
     return (
       <>
@@ -334,7 +336,7 @@ function YouRules({ rules: R, q, setQ }) {
         {hits.length ? (
           <div className="rule-results">
             {hits.slice(0, 40).map((h, i) => (
-              <details className="rule" key={i}>
+              <details className="rule" key={i} {...refAttrs(ruleRef(h.rid), `You · Person rule ${h.n ?? h.sec}: ${cleanLabel(h.title, 90)}`)}>
                 <summary><span className="rule-title"><b>{h.n ? <span className="rulenum">{h.n}</span> : null}{h.title}</b><span>{h.sec}{h.date ? ` · ${h.date}` : ''}</span></span><Icon name="chev" size={14} /></summary>
                 <div className="rule-body">{h.text}</div>
               </details>
@@ -352,7 +354,7 @@ function YouRules({ rules: R, q, setQ }) {
         <details className="acc rule-group" key={sec.id}>
           <summary><span className="acc-main"><b>{sec.title}</b><span>{sec.summary}</span></span><span className="acc-side">{sec.count}</span><span className="acc-chev"><Icon name="chev" size={14} /></span></summary>
           <div className="acc-body">
-            {sec.id === 'standing' ? sec.items.map((it) => <RuleRow key={it.n} it={it} />) : sec.items.map((it, i) => <div className="rule-plain" key={i}>{it}</div>)}
+            {sec.id === 'standing' ? sec.items.map((it) => <RuleRow key={it.n} it={it} />) : sec.items.map((it, i) => <div className="rule-plain" key={i} {...refAttrs(ruleRef(`${sec.id}:${i + 1}`), `You · Person rule: ${cleanLabel(sec.title, 90)}`)}>{it}</div>)}
           </div>
         </details>
       ))}
@@ -366,7 +368,7 @@ function YouRules({ rules: R, q, setQ }) {
 function BankEntry({ e, onModelPath, onRules }) {
   const w = e.wordings?.[0] || e.question || String(e.id).replace('question/', '').replace(/-/g, ' ')
   return (
-    <details className="bank-entry">
+    <details className="bank-entry" {...refAttrs(bankRef(e.id), `You · Answer bank: ${cleanLabel(w, 90)}`)}>
       <summary>
         <span className="bank-q"><b>{w}</b><span>{String(e.category).replace(/_/g, ' ')} · {String(e.type || '').replace(/_/g, ' ')}</span></span>
         <span className={`aut aut-${e.autonomy}`}>{BANK_AUTO_SHORT[e.autonomy] || e.autonomy}</span>
@@ -507,7 +509,7 @@ function YouTracks() {
     const status = kind === 'active' ? `${t.aim}${t.why ? ` · ${t.why}` : ''}` : kind === 'removed' ? `Removed${t.removed_on ? ` ${t.removed_on}` : ''}` : kind === 'proposed' ? `Proposed${t.proposed_on ? ` ${t.proposed_on}` : ''} · ${t.aim}` : `Declined${t.declined_on ? ` ${t.declined_on}` : ''} · ${t.aim}`
     const branch = Array.isArray(t.branches) && t.branches.length ? ` · ${t.branches.join(', ')}` : ''
     return (
-      <div key={`${kind}-${t.id}`} className={`track-row is-${kind}`}>
+      <div key={`${kind}-${t.id}`} className={`track-row is-${kind}`} {...refAttrs(trackRef(t.id), `You · Track: ${cleanLabel(t.name || t.id, 90)}`)}>
         <span className="track-ic" aria-hidden="true"><Icon name={iconForTrack(t.id, t.name)} size={16} /></span>
         <span className="track-main"><b>{t.name}</b><span>{status}{branch}</span></span>
         <span className="track-acts">
@@ -562,7 +564,7 @@ function YouPermissions() {
       {!data ? <p className="empty-line">{state.loading ? 'Reading your permissions…' : 'Your permissions could not be read.'}</p> : (
         <div className="perm-list">
           {data.rows.map((row) => (
-            <div className="permrow" key={row.id}>
+            <div className="permrow" key={row.id} {...refAttrs(permissionRef(row.id), `You · Permission: ${cleanLabel(row.label, 90)}`)}>
               <div className="perm-main"><b>{row.label}</b><span>{row.say}</span></div>
               {row.locked ? <span className="seg locked" aria-label={`Fixed rule: ${row.options[0]?.label || 'Only when I name it'}`}><Icon name="lock" size={11} /><span>{row.options[0]?.label || 'Only when I name it'}</span></span> : (
                 <div className="seg" role="group" aria-label={row.label}>

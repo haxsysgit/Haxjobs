@@ -8,6 +8,7 @@ import { shapeForyou, parseQuestionId, isPrefixReply, goPath } from '../foryou.j
 import { answerQuestion, sendReply, loadRole } from '../live.js'
 import { homeSession } from '../store.js'
 import { showUndo } from './undo.js'
+import { cleanLabel, needRef, refAttrs, updateRef } from './ask.js'
 
 const KIND_LABEL = { yes: 'Approve', question: 'Answer', errand: 'Your task' }
 const PLACE_KEY = { search: 'hj-hax', jobs: 'hj-jobs', job: 'hj-job', people: 'hj-people', you: 'hj-you', work: 'hj-desk', team: 'hj-team' }
@@ -144,7 +145,7 @@ export function ForYouSheet({ onClose }) {
     const path = goPath(need.go)
     const go = path && need.go?.place
     return (
-      <div key={need.id} className={`need${expanded ? ' open' : ''}${need.urgent ? ' urgent' : ''}`}>
+      <div key={need.id} className={`need${expanded ? ' open' : ''}${need.urgent ? ' urgent' : ''}`} {...refAttrs(needRef(need.id), `For you · Need: ${cleanLabel(need.title || need.say || need.work || need.id, 90)}`)}>
         <button className="need-line" type="button" aria-expanded={expanded} onClick={() => open(need)}>
           <span className={`sdot is-${need.urgent ? 'urgent' : 'wait'}`} aria-hidden="true" />
           <span className="need-main">
@@ -198,7 +199,7 @@ export function ForYouSheet({ onClose }) {
         <div className="fy-body">
           {note ? <p className="fy-note" role="alert">{note}</p> : null}
           {paper ? (
-            <section className="fy-paper" aria-label={paper.title}>
+            <section className="fy-paper" aria-label={paper.title} {...(openId ? refAttrs(needRef(openId), `For you · Paper: ${paper.title}`) : {})}>
               <div className="fy-paper-head"><strong>{paper.title}</strong><button type="button" className="iconbtn" aria-label="Close the paper" onClick={() => setPaper(null)}><Icon name="x" size={14} /></button></div>
               <pre className="fy-paper-text">{paper.text}</pre>
             </section>
@@ -217,7 +218,7 @@ export function ForYouSheet({ onClose }) {
                 <>
                   <button className="link putaway" type="button" onClick={() => setShowAway((v) => !v)}>{showAway ? 'Hide' : 'Show'} {shape.needsPutAway.length} put away for now <Icon name="arrow" size={12} /></button>
                   {showAway ? shape.needsPutAway.map((need) => (
-                    <div className="need away" key={need.id}>
+                    <div className="need away" key={need.id} {...refAttrs(needRef(need.id), `For you · Need: ${cleanLabel(need.title || need.work || need.id, 90)}`)}>
                       <div className="need-body" style={{ paddingTop: 10 }}>
                         <div className="need-main"><span className="need-ask">{need.title || need.work}</span><span className="need-work">{need.kind_label || KIND_LABEL[need.kind] || 'Waiting'}</span></div>
                         <div className="need-acts"><button className="btn small ghost" type="button" onClick={() => bringBack(need)}>Bring it back</button></div>
@@ -238,7 +239,7 @@ export function ForYouSheet({ onClose }) {
           {folds.updates ? (shape.updates.length ? (
             <div className="updates">
               {shape.updates.map((u) => (
-                <div className="update" key={u.id}>
+                <div className="update" key={u.id} {...refAttrs(updateRef(u.id), `For you · Update: ${cleanLabel(u.text, 90)}`)}>
                   <button className="update-main" type="button" onClick={() => readUpdate(u)}>
                     <span className={`sdot ${u.read ? 'is-read' : 'is-new'}`} aria-hidden="true" />
                     <span className="update-text">{u.text}</span>

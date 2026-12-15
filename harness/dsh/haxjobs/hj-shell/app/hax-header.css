@@ -1,0 +1,71 @@
+/* Plan 033 S7: Hax's conversation header. Tokens and fonts come from the v3 sheet (loaded by HaxHeader); only the
+   header's own layout and quiet New session control live here. No literal colours. */
+
+.hj3.hax-shell {
+  flex: none;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  background: var(--paper);
+}
+
+.hax-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 62px;
+  padding: 0 32px;
+  box-sizing: border-box;
+  min-width: 0;
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
+}
+.hax-head-id { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.hax-head-mark { display: inline-flex; align-items: center; flex: none; }
+.hax-head-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  line-height: 1;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.hax-head-actions { display: flex; align-items: center; gap: 8px; flex: none; min-width: 0; }
+.hax-new {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.hax-new:hover { background: var(--wash); color: var(--ink); }
+.hax-new:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.hax-head .foryou { height: 34px; }
+
+@media (max-width: 900px) {
+  .hax-head { height: 56px; padding: 0 16px; gap: 8px; }
+  .hax-head-title { font-size: 20px; }
+  .hax-head .foryou { height: 36px; }
+  .hax-new { width: 36px; height: 36px; padding: 0; }
+}
+@media (max-width: 520px) {
+  .hax-new span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hax-new, .hax-head .foryou { transition: none; }
+}
+

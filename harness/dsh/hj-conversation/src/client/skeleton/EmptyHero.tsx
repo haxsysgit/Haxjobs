@@ -1,7 +1,7 @@
 // The composer remains in ConversationRoot so switching out of the blank-draft
 // phase does not remount its textarea.
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ReactNode, Ref } from 'react'
 import {
   FISH_LOGO_PATH, FISH_LOGO_VIEWBOX, IconChevronDownOutlineRegular, IconFolderCloseRegular, IconFolderOpenRegular,
@@ -133,6 +133,17 @@ function HeroFish({ hovering }: { hovering: boolean }) {
  */
 export function HeroShell({ t, renderSlot, headline, children }: HeroShellProps) {
   const [hovering, setHovering] = useState(false)
+  // HaxJobs: the app publishes a personalised greeting once its person read arrives; without it the stock headline stays.
+  const [personRev, setPersonRev] = useState(0)
+  useEffect(() => {
+    const onPerson = (): void => { setPersonRev(value => value + 1) }
+    window.addEventListener('haxjobs:person', onPerson)
+    setPersonRev(value => value + 1)
+    return () => { window.removeEventListener('haxjobs:person', onPerson) }
+  }, [])
+  void personRev
+  const custom = (globalThis as { __HAXJOBS_HERO__?: unknown }).__HAXJOBS_HERO__
+  const greeting = typeof custom === 'string' && custom.trim() !== '' ? custom.trim() : undefined
   return (
     <div className={css.root}>
       <div className={css.stack}>
@@ -153,7 +164,7 @@ export function HeroShell({ t, renderSlot, headline, children }: HeroShellProps)
           </span>
           <span className={css.titleGroup}>
             {/* Own element: keeps the headline text addressable apart from the badge. */}
-            <span>{headline ?? t('hero.headline')}</span>
+            <span>{headline ?? greeting ?? t('hero.headline')}</span>
           </span>
         </div>
         <div className={css.body}>

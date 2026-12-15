@@ -65,7 +65,11 @@ export function createHomeKeeper(options = {}) {
     const workspaces = wsSnap()
     if ((workspaces?.archivedSessionIds ?? []).includes(id)) return false
     const item = wsOf(list)
-    if (item?.sessionIds && !item.sessionIds.includes(id)) return false
+    if (item?.sessionIds && !item.sessionIds.includes(id)) {
+      // A DSH-created conversation (session-*) can be live and openable before its workspace item lists it (seen on
+      // the dev Hax talk). The home note and browser storage still name it; task runs (haxjobs-*) keep the check.
+      return String(id).startsWith('session-') && !(list.byId?.[id]?.blank === true)
+    }
     return true
   }
   const appMain = () => { const list = snap(); const item = wsOf(list); return item ? mainViewSession(list, item) : null }
@@ -101,6 +105,23 @@ export function createHomeKeeper(options = {}) {
     if (noted) { rememberHome(noted); return noted }
     return storedHome()
   }
+  /**
+   * First run after an upgrade, or a browser with no stored lead talk: DSH-created chats (`session-*`) are the
+   * person's conversations; our `haxjobs-*` sessions are task runs. Pick the newest non-blank conversation so Hax
+   * opens the lead talk rather than a restored run or a blank hero.
+   */
+  const leadCandidate = () => {
+    const list = snap()
+    const item = wsOf(list)
+    if (!list?.byId || !item) return null
+    const archived = new Set(wsSnap()?.archivedSessionIds ?? [])
+    const rows = (item.sessionIds ?? [])
+      .map((id) => list.byId[id])
+      .filter((s) => s && s.blank !== true && !archived.has(s.id) && s.origin !== 'subagent' && s.origin !== 'side')
+      .filter((s) => String(s.id).startsWith('session-'))
+      .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
+    return rows[0]?.id ?? null
+  }
   const openSession = (id) => {
     const service = uiWorkspace()
     if (!service || typeof service.openSession !== 'function') return false
@@ -131,6 +152,12 @@ export function createHomeKeeper(options = {}) {
         choose(id)
         if (main !== id && !movedToBlank) openSession(id)
         return id
+      }
+      const candidate = leadCandidate()
+      if (candidate && alive(candidate)) {
+        choose(candidate)
+        if (main !== candidate && !movedToBlank) openSession(candidate)
+        return candidate
       }
       if (main && alive(main)) {
         if (byId()[main]?.blank !== true) choose(main)
@@ -187,6 +214,12 @@ export function createHomeKeeper(options = {}) {
         if (!changed && mainNow !== id && conversationOpen()) openSession(id)
         return
       }
+      const candidate = leadCandidate()
+      if (candidate && alive(candidate)) {
+        choose(candidate, true)
+        if (!changed && mainNow !== candidate && conversationOpen()) openSession(candidate)
+        return
+      }
       if (mainNow && alive(mainNow)) {
         if (listNow?.byId?.[mainNow]?.blank !== true) choose(mainNow, true)
         return
@@ -208,6 +241,12 @@ export function createHomeKeeper(options = {}) {
         if (id && alive(id)) {
           choose(id)
           if (conversationOpen() && main !== id) openSession(id)
+          return
+        }
+        const candidate = leadCandidate()
+        if (candidate && alive(candidate)) {
+          choose(candidate, true)
+          if (conversationOpen() && main !== candidate) openSession(candidate)
           return
         }
         if (main && alive(main)) {

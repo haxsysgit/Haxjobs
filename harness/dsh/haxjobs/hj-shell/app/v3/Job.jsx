@@ -11,6 +11,7 @@ import { sessionRows } from './team.js'
 import { JOB_TAB_IDS, shapeJobs } from '../jobs.js'
 import { jobView } from './job.js'
 import { showUndo } from './undo.js'
+import { jobRef, refAttrs, slugKey } from './ask.js'
 
 const MARK = { pass: 'check', fail: 'fail', warn: 'wait', note: 'minus', skip: 'minus', todo: 'minus' }
 const clean = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '')
@@ -101,6 +102,10 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
   }, [running, appId, load])
 
   const view = useMemo(() => jobView(role, row), [role, row])
+  const askJobId = view?.appId || appId
+  const askContext = view ? `A job · ${view.company}${view.role ? `, ${view.role}` : ''}` : ''
+  const askJob = (facet = null, part = null) => jobRef(askJobId, facet, part)
+  const askPart = (suffix) => (suffix ? `${askContext} · ${suffix}` : askContext)
 
   if (!appId) {
     return (
@@ -188,17 +193,29 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
       {!error && !role && loading ? <p className="empty-line">Reading the job…</p> : null}
       {view ? (
         <>
-          <div className="jobhead">
+          <div className="jobhead" {...refAttrs(askJob(), askContext)}>
             <div className="jobhead-top">
               <span className="jobco">{view.company}</span>
               {view.pathName ? <><span className="ws-dot" aria-hidden="true">·</span><span>{view.pathName}</span></> : null}
             </div>
             <h1 className="job-title">{view.role}</h1>
-            {view.facts.length ? <p className="job-facts">{view.facts.map((f) => f.value).join(' · ')}</p> : null}
-            {view.ended ? <p className="job-state">Ended: {view.ended.words}{view.ended.when ? ` · ${view.ended.when}` : ''}</p> : null}
-            {view.stateText ? <p className={`job-state${alert ? ' urgent' : ''}`}>{view.stateText}</p> : null}
+            {view.facts.length ? (
+              <p className="job-facts">
+                {view.facts.map((f, i) => {
+                  const key = slugKey(f.label, `fact-${i + 1}`)
+                  return (
+                    <React.Fragment key={`${key}-${i}`}>
+                      {i ? ' · ' : null}
+                      <span {...refAttrs(askJob('fact', key), askPart(`Fact: ${f.label}`))}>{f.value}</span>
+                    </React.Fragment>
+                  )
+                })}
+              </p>
+            ) : null}
+            {view.ended ? <p className="job-state" {...refAttrs(askJob('verdict'), askPart('Verdict'))}>Ended: {view.ended.words}{view.ended.when ? ` · ${view.ended.when}` : ''}</p> : null}
+            {view.stateText ? <p className={`job-state${alert ? ' urgent' : ''}`} {...refAttrs(askJob('verdict'), askPart('Verdict'))}>{view.stateText}</p> : null}
             {alert ? (
-              <div className="job-alert" role="note">
+              <div className="job-alert" role="note" {...refAttrs(askJob('verdict'), askPart('Verdict'))}>
                 <Icon name="fail" size={15} />
                 <span>The {String(alert.gate?.label || alert.stepLabel).toLowerCase()} check looks wrong. {alert.detail || 'Hax stopped at this check.'}</span>
                 {alertStep && canDispute(alertStep) ? <button type="button" className="link" onClick={() => startDispute(alertStep, alert.gate?.id)}>That&apos;s not right</button> : null}
@@ -230,7 +247,7 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
               <div className="sec-head"><h2 className="h2">What goes out</h2><span className="sec-note">{view.papers.length} {view.papers.length === 1 ? 'paper' : 'papers'}</span></div>
               <div className="files">
                 {view.papers.map((p) => (
-                  <div className="filerow" key={p.name}>
+                  <div className="filerow" key={p.name} {...refAttrs(askJob('paper', p.name), askPart(`Paper: ${p.title}`))}>
                     <span className="filerow-ic" aria-hidden="true"><Icon name="file" size={15} /></span>
                     <span className="filerow-main"><b>{p.title}</b><span>{p.name}{p.cut ? ' · cut at 200 kB' : ''}</span></span>
                     <button type="button" className="link" onClick={() => setPaper({ title: p.title, name: p.name, text: p.text || '' })}>Read</button>
@@ -243,7 +260,7 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
           <div className="folds">
             <details className="fold">
               <summary><span className="fold-title">Why it fits</span><span className="fold-sum">{view.fitText ? 'Hax\'s view' : view.stateText ? 'From the check' : 'Not written yet'}</span><Icon name="chev" size={16} /></summary>
-              <div className="fold-body">
+              <div className="fold-body" {...refAttrs(askJob('reason'), askPart('Why it fits'))}>
                 {view.fitText ? <Prose text={view.fitText} /> : view.assessText ? <Prose text={view.assessText} /> : <p className="fold-p">{view.stateText || 'Hax has not written why this fits yet.'}</p>}
               </div>
             </details>
@@ -255,7 +272,7 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
                     {view.checks.steps.map((s) => {
                       const open = openDispute === s.key
                       return (
-                        <li key={s.key} className={s.result.key === 'fail' ? 'is-fail' : undefined}>
+                        <li key={s.key} className={s.result.key === 'fail' ? 'is-fail' : undefined} {...refAttrs(askJob('check', s.step || s.key), askPart(`Check: ${s.label}`))}>
                           <span className={`mk ${s.result.key === 'warn' ? 'wait' : s.result.key === 'fail' ? 'fail' : s.result.key === 'pass' ? 'pass' : s.result.key === 'note' ? 'note' : 'todo'}`} aria-hidden="true"><Icon name={MARK[s.result.key] || 'minus'} size={11} /></span>
                           <span className="check-main">
                             <b>{s.label} <span className="v3-check-res">{s.result.label}</span></b>
@@ -265,7 +282,7 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
                             {s.gates.length ? (
                               <ul className="v3-gates">
                                 {s.gates.map((g) => (
-                                  <li key={g.id} className={g.result.key === 'fail' ? 'is-fail' : undefined}>
+                                  <li key={g.id} className={g.result.key === 'fail' ? 'is-fail' : undefined} {...refAttrs(askJob('gate', g.id), askPart(`Check: ${s.label} · Gate: ${g.label}`))}>
                                     <span><b>{g.label}</b> · {g.result.label}{g.detail ? ` · ${g.detail}` : ''}</span>
                                     {g.contested ? <span className="v3-contested"><b>Your words:</b> {g.contested}</span> : null}
                                   </li>
@@ -304,7 +321,7 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
             {view.applying.cards.length || view.applying.steps.length ? (
               <details className="fold">
                 <summary><span className="fold-title">Applying</span><span className="fold-sum">{view.applying.cards.find((c) => c.label === 'Where')?.value || `${view.applying.steps.length} steps`}</span><Icon name="chev" size={16} /></summary>
-                <div className="fold-body">
+                <div className="fold-body" {...refAttrs(askJob('apply'), askPart('Applying'))}>
                   {view.applying.cards.length ? <dl className="facts">{view.applying.cards.map((c) => <div key={c.label}><dt>{c.label}</dt><dd>{c.value}</dd></div>)}</dl> : null}
                   {view.applying.steps.length ? (
                     <ul className="checks">
@@ -323,7 +340,7 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
             {view.story.length || view.after.length ? (
               <details className="fold">
                 <summary><span className="fold-title">History and runs</span><span className="fold-sum">{view.story.length + view.after.length} events</span><Icon name="chev" size={16} /></summary>
-                <div className="fold-body">
+                <div className="fold-body" {...refAttrs(askJob('story'), askPart('History and runs'))}>
                   <ul className="checks history">
                     {view.story.map((s, i) => <li key={`s${i}`}><span className="mk note" aria-hidden="true"><Icon name="minus" size={11} /></span><span className="check-main"><b>{s.text}</b></span><time>{s.when}</time></li>)}
                     {view.after.map((a, i) => <li key={`a${i}`}><span className="mk note" aria-hidden="true"><Icon name="minus" size={11} /></span><span className="check-main"><b>{a.text || a.kind}</b></span><time>{a.when}</time></li>)}
@@ -334,7 +351,7 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
             {view.postingText ? (
               <details className="fold">
                 <summary><span className="fold-title">The advert</span><span className="fold-sum">As saved</span><Icon name="chev" size={16} /></summary>
-                <div className="fold-body"><Prose text={view.postingText} /></div>
+                <div className="fold-body" {...refAttrs(askJob('paper', 'posting.md'), askPart('The advert'))}><Prose text={view.postingText} /></div>
               </details>
             ) : null}
           </div>
@@ -347,7 +364,7 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
               <div className="doc-head-main"><span className="doc-head-ic"><Icon name="file" size={14} /></span><div><h2>{paper.title}</h2><p>{paper.name} · this job’s folder</p></div></div>
               <div className="doc-actions"><button type="button" className="iconbtn" onClick={() => setPaper(null)} aria-label="Close the paper"><Icon name="close" size={14} /></button></div>
             </div>
-            <div className="doc-body"><div className="doc-paper"><pre className="doc-md">{String(paper.text || '').replace(/<!--[\s\S]*?-->/g, '').trim()}</pre></div></div>
+            <div className="doc-body"><div className="doc-paper"><pre className="doc-md" {...refAttrs(askJob('paper', paper.name), askPart(`Paper: ${paper.title}`))}>{String(paper.text || '').replace(/<!--[\s\S]*?-->/g, '').trim()}</pre></div></div>
             <div className="doc-foot"><span><Icon name="lock" size={12} /> Prepared inside your folder. Nothing is sent from here.</span></div>
           </aside>
         </div>

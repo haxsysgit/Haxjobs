@@ -11,6 +11,7 @@ import { useV3, goPlace, setDeskTarget } from './store.js'
 import { homeSession } from '../store.js'
 import { sessionRows, leadSessionId, teamRoster } from './team.js'
 import { tracksFrom } from './tracks.js'
+import { cleanLabel, refAttrs, runRef, trackRef } from './ask.js'
 
 const openForYou = () => { try { globalThis.dispatchEvent?.(new CustomEvent('haxjobs:open-foryou')) } catch { /* ignore */ } }
 
@@ -54,6 +55,9 @@ export function TeamPage({ useSessions, useWorkspaces, useSessionStatus, workspa
   }
 
   const teamRow = (row) => {
+    const refProps = row.kind === 'hax'
+      ? (row.sessionId ? refAttrs(runRef(row.sessionId), 'Track team · Hax, lead') : {})
+      : refAttrs(trackRef(row.id), `Track team · Track: ${cleanLabel(row.tag || row.name || row.id, 90)}`)
     const content = (
       <>
         <span className="trow-ic" aria-hidden="true">{row.kind === 'hax' ? <Mark size={18} /> : <Icon name={row.icon} size={18} />}</span>
@@ -63,9 +67,9 @@ export function TeamPage({ useSessions, useWorkspaces, useSessionStatus, workspa
       </>
     )
     if (row.kind === 'hax') {
-      return <button key={row.key} type="button" className={`trow is-${row.state}`} onClick={openHax} aria-label={`${row.name}: ${row.doing} (${row.stateText}). Open Hax.`}>{content}</button>
+      return <button key={row.key} type="button" className={`trow is-${row.state}`} onClick={openHax} aria-label={`${row.name}: ${row.doing} (${row.stateText}). Open Hax.`} {...refProps}>{content}</button>
     }
-    return <button key={row.key} type="button" className={`trow is-${row.state}`} onClick={() => openAgent(row)} aria-label={`${row.name}: ${row.doing} (${row.stateText}). Open Under the desk.`}>{content}</button>
+    return <button key={row.key} type="button" className={`trow is-${row.state}`} onClick={() => openAgent(row)} aria-label={`${row.name}: ${row.doing} (${row.stateText}). Open Under the desk.`} {...refProps}>{content}</button>
   }
 
   const proposed = roster.proposed.length ? `; ${roster.proposed.length === 1 ? 'one more track is' : `${roster.proposed.length} more tracks are`} proposed and waiting for your yes` : ''
@@ -78,7 +82,7 @@ export function TeamPage({ useSessions, useWorkspaces, useSessionStatus, workspa
         <p className="team-empty"><Icon name="eye" size={14} /> No track agents yet. Each track you agree gets its agent; Hax holds the work until then.</p>
       ) : null}
       {roster.proposed.map((p) => (
-        <div key={p.key} className="proposal-row">
+        <div key={p.key} className="proposal-row" {...refAttrs(trackRef(p.id), `Track team · Proposed track: ${cleanLabel(p.name, 90)}`)}>
           <span className="proposal-ic" aria-hidden="true"><Icon name="plus" size={14} /></span>
           <span className="proposal-main"><b>{p.name} is proposed</b><span>{p.note}</span></span>
           <span className="proposal-acts">

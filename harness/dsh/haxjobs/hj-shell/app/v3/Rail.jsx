@@ -69,7 +69,8 @@ export function V3Rail({ wide = true, usePanelInfo, selectPanel, useSessions, us
         return (
           <button key={place.id} type="button" className={`v3-nav-item${on ? ' on' : ''}`} onClick={() => select(place)}
             aria-current={on ? 'page' : undefined} aria-label={place.label} title={place.label}>
-            <Icon name={place.icon} size={17} />
+            {/* Plan 033 S7: Hax's row carries the Hax mark, not a generic icon. */}
+            {place.id === 'search' ? <span className="v3-brand-mark" aria-hidden="true"><Mark size={17} /></span> : <Icon name={place.icon} size={17} />}
             {wide === false ? null : <span>{place.label}</span>}
             {wide === false ? null : badge}
           </button>

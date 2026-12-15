@@ -15,7 +15,8 @@ export function ConversationHeader({ sessionId, useSession, useConversation, ren
   const blank = session === undefined || conversation === undefined
     || (session.blank && conversationPhase(session, conversation) === 'blank')
   return (
-    <header className={clsx(css.header, blank && css.headerBlank)} data-window-drag>
+    renderSlot('conversation.header.frame', {}, {
+      children: <header className={clsx(css.header, blank && css.headerBlank)} data-window-drag>
       <div className={css.headerLeading} data-conversation-header-leading="">
         {renderSlot('conversation.header.leading', {})}
       </div>
@@ -24,6 +25,7 @@ export function ConversationHeader({ sessionId, useSession, useConversation, ren
         // Hero centers its input card at the same offset before a Session exists.
         ? <div className={css.titleRow} />
         : renderSlot('conversation.session.header', { hideChrome: blank })}
-    </header>
+    </header>,
+    })
   )
 }

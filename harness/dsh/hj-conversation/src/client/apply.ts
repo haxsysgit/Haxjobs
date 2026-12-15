@@ -445,6 +445,7 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
   const registerHeader = () => slots.register({
     name: 'conversation.header',
     children: {
+      'conversation.header.frame': { kind: 'hoc', scope: 'session-maybe' },
       'conversation.header.leading': { kind: 'single', scope: 'root' },
       'conversation.session.header': { kind: 'single', scope: 'session' },
     },

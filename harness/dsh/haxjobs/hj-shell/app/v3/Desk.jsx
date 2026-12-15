@@ -10,6 +10,7 @@ import { homeSession } from '../store.js'
 import { showUndo } from './undo.js'
 import { sessionRows, leadSessionId, teamRoster, runsByDay, eventsOf, detailOf, iconForTrack } from './team.js'
 import { tracksFrom } from './tracks.js'
+import { cleanLabel, refAttrs, runRef } from './ask.js'
 
 const STATE_DOT = { running: 'is-running', waiting: 'is-waiting', done: 'is-done', stopped: 'is-stopped' }
 
@@ -143,7 +144,7 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
         {detail.steps.length ? (
           <ol className="steps">
             {detail.steps.map((s, i) => (
-              <li className={`step ${s.status}`} key={i}>
+              <li className={`step ${s.status}`} key={i} {...refAttrs(runRef(selected.id, i + 1), `Under the desk · Run: ${cleanLabel(detail.title, 90)} · Step ${i + 1}`)}>
                 {stepMark(s.status, detail.state)}
                 <span className="step-main">
                   <b>{s.text}</b>
@@ -239,11 +240,12 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
     const leadRow = roster.hax
     const running = rows.filter((r) => r.id !== leadId && r.state === 'running').length
     const waiting = rows.filter((r) => r.id !== leadId && r.state === 'waiting').length
+    const leadRef = leadRow.sessionId ? refAttrs(runRef(leadRow.sessionId), 'Under the desk · Run: Hax, your lead') : {}
     return (
       <div className="ins-overview">
         <div className="ov-head"><h3>Your lead</h3><span>Today</span></div>
         <div className="ov-list">
-          <button type="button" className="ov-row" onClick={() => { if (leadRow.sessionId) openRun(leadRow.sessionId); else { goPlace('hj-hax') } }}>
+          <button type="button" className="ov-row" onClick={() => { if (leadRow.sessionId) openRun(leadRow.sessionId); else { goPlace('hj-hax') } }} {...leadRef}>
             <span className="ins-row-ic" aria-hidden="true"><Mark size={16} /></span>
             <span className="ov-main"><b>Hax</b><span>{leadRow.doing}</span></span>
             <span className="ov-state"><span className={`sdot is-${leadRow.state === 'working' ? 'working' : leadRow.state === 'waiting' ? 'waiting' : 'listening'}`} aria-hidden="true" />{leadRow.stateText}</span>
@@ -261,7 +263,7 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
               </div>
               <div className="ov-list">
                 {count ? group.rows.map((r) => (
-                  <button type="button" className="ov-run" key={r.id} onClick={() => openRun(r.id)} aria-label={`${r.title}: ${r.agentName} · ${r.summary} (${r.stateText})`}>
+                  <button type="button" className="ov-run" key={r.id} onClick={() => openRun(r.id)} aria-label={`${r.title}: ${r.agentName} · ${r.summary} (${r.stateText})`} {...refAttrs(runRef(r.id), `Under the desk · Run: ${cleanLabel(r.title, 90)}`)}>
                     <time className="ov-time">{r.state === 'running' ? 'now' : r.time}</time>
                     <span className="ins-row-ic" aria-hidden="true">{runGlyph(r)}</span>
                     <span className="ov-main"><b>{r.title}</b><span>{r.agentName} · {r.summary}</span></span>
@@ -284,7 +286,7 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
         <div className="inspect-body levels">
           {target ? (
             selected ? (
-              <section className="inspect-detail ins-level-detail" aria-label="Selected session">
+              <section className="inspect-detail ins-level-detail" aria-label="Selected session" {...refAttrs(runRef(selected.id), `Under the desk · Run: ${cleanLabel(detail.title, 90)}`)}>
                 <div className="ins-head">{headFor(detail)}</div>
                 <div className="ins-tabs" role="tablist" aria-label="View">
                   <button type="button" role="tab" aria-selected={tab === 'words'} className={tab === 'words' ? 'on' : ''} onClick={() => setTab('words')}>In words</button>
