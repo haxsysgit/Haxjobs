@@ -9,7 +9,7 @@ import { showUndo } from './undo.js'
 import { Icon, Mark } from './icons.jsx'
 import { useV3, goPlace, setDeskTarget } from './store.js'
 import { homeSession } from '../store.js'
-import { sessionRows, leadSessionId, teamRoster } from './team.js'
+import { sessionRows, leadSessionId, teamRoster, waysFrom } from './team.js'
 import { tracksFrom } from './tracks.js'
 import { cleanLabel, refAttrs, runRef, trackRef } from './ask.js'
 
@@ -25,7 +25,8 @@ export function TeamPage({ useSessions, useWorkspaces, useSessionStatus, workspa
   const rows = useMemo(() => sessionRows({ list, workspaces, statuses, workspace, stoppedIds, tracks: tr.tracks }),
     [list, workspaces, statuses, workspace, stoppedIds, tr.tracks])
   const leadId = useMemo(() => leadSessionId(rows, homeSession.chosen()), [rows])
-  const roster = useMemo(() => teamRoster({ rows, tracks: tr.forRoster, leadId }), [rows, tr.forRoster, leadId])
+  const ways = useMemo(() => waysFrom(state.data.wayin), [state.data.wayin])
+  const roster = useMemo(() => teamRoster({ rows, tracks: tr.forRoster, leadId, ways }), [rows, tr.forRoster, leadId, ways])
 
   const openHax = () => {
     setDeskTarget(null)

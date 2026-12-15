@@ -94,3 +94,54 @@ test('the shaped rows carry no contact details', () => {
   const text = JSON.stringify(rows)
   assert.doesNotMatch(text, /07700|ann@example|x\.test/)
 })
+
+test('034 S1: a sent career job with no people yet is Not reached yet, with its next step and due day', () => {
+  const wayins = { ways: [
+    {
+      app_id: '2026-12-14-beta-data-engineer', company: 'Beta', role: 'Data Engineer', state: 'open',
+      track: { id: 'data-analysis', name: 'Data and analysis', agent: 'hax-track-data-analysis' },
+      agent: 'hax-track-data-analysis', next: { action: 'Find the people behind the job', due: '2026-12-15' }, people: [],
+    },
+    {
+      app_id: '2026-12-14-gamma-analyst', company: 'Gamma', role: 'Analyst', state: 'binned',
+      binned: { on: '2026-12-14', reason: 'not this one', by: 'owner' }, next: { action: 'Find the people behind the job', due: '2026-12-15' }, people: [],
+    },
+  ] }
+  const net = shapeNetwork({ people: { contacts: [] }, roles: [], agencies: [], events: [], wayins, today: TODAY })
+  assert.equal(net.ways.length, 2)
+  const rows = shapeCompanies(net, TODAY)
+  const beta = rows.find((r) => r.company === 'Beta')
+  assert.equal(beta.group, 'start')
+  assert.equal(beta.appId, '2026-12-14-beta-data-engineer')
+  assert.equal(beta.active.length, 0)
+  assert.equal(beta.way.track.name, 'Data and analysis')
+  assert.equal(rowWord(beta), 'Not reached yet')
+  const s = statusOf(beta, TODAY)
+  assert.equal(s.head, 'Not reached yet. Hax is finding the people behind the job.')
+  assert.equal(s.sub, 'Next step: Find the people behind the job.')
+  assert.equal(s.due, 'Due 15 Dec, today.')
+  assert.equal(s.late, false)
+  assert.equal(wayStep(beta), 0)
+  const gamma = rows.find((r) => r.company === 'Gamma')
+  assert.equal(gamma.group, 'closed')
+  assert.equal(rowWord(gamma), 'Binned')
+  assert.match(statusOf(gamma, TODAY).head, /^Binned\. Bring it back/)
+})
+
+test('034 S1: a way-in row keeps its people and its shape is scrubbed of contact details', () => {
+  const wayins = { ways: [{
+    app_id: '2026-11-22-acme-product-engineer', company: 'Acme', role: 'Product Engineer', state: 'open',
+    plan: { channel: 'connection_request', opener: 'Hi Sam, read your post on the review agents. Mail me at sam@acme.test or 07700 900123.', opener_reason: 'wrote about review agents', next: { action: 'Send the request', due: '2026-12-16' } },
+    people: ['a1'], next: { action: 'Send the request', due: '2026-12-16' },
+  }] }
+  const net = shapeNetwork({
+    people: { contacts: [contact('a1', { apps: ['2026-11-22-acme-product-engineer'], stage: 'messaged', next: { action: 'follow up once if no reply', due: '2026-11-30' } })] },
+    roles, agencies: [], events: [], wayins, today: TODAY,
+  })
+  const acme = shapeCompanies(net, TODAY).find((r) => r.company === 'Acme')
+  assert.equal(acme.way.app_id, '2026-11-22-acme-product-engineer')
+  assert.equal(acme.active[0].name, 'Ann Example')
+  assert.equal(acme.group, 'due')
+  assert.equal(acme.way.plan.channelLabel, 'Connection request with a note')
+  assert.doesNotMatch(JSON.stringify(acme.way), /sam@acme\.test|07700/)
+})

@@ -11,8 +11,8 @@ import { READS, ROUTE, PAPERS, JOB_TABS, planRead, runRead, readRole, readStory,
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..')
 import { writePerson } from '../../../../hj/test/helpers.mjs'
 
-test('exactly nineteen reads (today 2026-12-01, onboarding Plan 021, profile Plan 029, profiles saves holds C2, modelling C4, needs Plan 016, mail Plan 011.5, foryou Plan 032 S2, morning Plan 032 S3, jobs watch_inbox Plan 032 S4, agencies events Network), each an hj command ending in --json', () => {
-  assert.deepEqual(Object.keys(READS).sort(), ['agencies', 'brief', 'events', 'foryou', 'holds', 'jobs', 'mail', 'modelling', 'morning', 'needs', 'next', 'onboarding', 'people', 'profile', 'profiles', 'saves', 'status', 'today', 'watch_inbox'])
+test('exactly twenty reads (today 2026-12-01, onboarding Plan 021, profile Plan 029, profiles saves holds C2, modelling C4, needs Plan 016, mail Plan 011.5, foryou Plan 032 S2, morning Plan 032 S3, jobs watch_inbox Plan 032 S4, agencies events Network, wayin Plan 034), each an hj command ending in --json', () => {
+  assert.deepEqual(Object.keys(READS).sort(), ['agencies', 'brief', 'events', 'foryou', 'holds', 'jobs', 'mail', 'modelling', 'morning', 'needs', 'next', 'onboarding', 'people', 'profile', 'profiles', 'saves', 'status', 'today', 'watch_inbox', 'wayin'])
   assert.deepEqual(planRead('brief'), ['brief', '--json'])
   assert.deepEqual(planRead('next'), ['next', '--json'])
   assert.deepEqual(planRead('status'), ['timeline', 'status', '--json'])
@@ -21,6 +21,8 @@ test('exactly nineteen reads (today 2026-12-01, onboarding Plan 021, profile Pla
   assert.deepEqual(planRead('agencies'), ['agency', 'list', '--json'])
   assert.deepEqual(READS.events, ['events', 'list', '--json'])
   assert.deepEqual(planRead('events'), ['events', 'list', '--json'])
+  assert.deepEqual(READS.wayin, ['way', 'show', '--json'])
+  assert.deepEqual(planRead('wayin'), ['way', 'show', '--json'])
   assert.deepEqual(planRead('onboarding'), ['onboard', 'view', '--json'])
   assert.deepEqual(planRead('profile'), ['model', 'view', '--json'])
   assert.deepEqual(planRead('profiles'), ['profile', 'list', '--json'])
@@ -1796,6 +1798,55 @@ test('033 S5/S6: a new track agent gets a first assignment and the person\'s per
   await done2
   assert.equal(res2.statusCode, 200)
   assert.deepEqual(cancelled, [{ kind: 'user' }])
+})
+
+test('034 S1: job_sent starts the track agent of the job track on the way-in brief, or Hax when none fits', async () => {
+  const way = { app_id: '2026-12-12-acme-data-engineer', company: 'Acme', role: 'Data Engineer', track: { id: 'data-analysis', name: 'Data and analysis', agent: 'hax-track-data-analysis' }, agent: 'hax-track-data-analysis', next: { action: 'Find the people behind the job', due: '2026-12-16' } }
+  const sent = [], created = [], cancelled = []
+  const made = { sessionId: 'haxjobs-way-1', agent: { followup: (m) => sent.push(m), cancel: (c) => cancelled.push(c) } }
+  const hj = async (args) => args[1] === 'plan' ? { kind: 'instant', label: 'I sent it' } : { said: 'Marked Acme, Data Engineer as sent', undo: 'job_unsent', way }
+  const agents = { get: (id) => (id === 'haxjobs-way-1' ? made.agent : undefined) }
+  const handler = makeOp({
+    port: 3199, hj, agents,
+    create: async (opts) => { created.push(opts); return { ...made, sessionId: `haxjobs-way-${created.length}`, agent: { followup: (m) => sent.push(m), cancel: (c) => cancelled.push(c) } } },
+    trackPreset: async (track) => `hax-track-${track.id}`,
+    wayBrief: async (w) => `WAY BRIEF ${w.app_id} ${w.track.name}`,
+  })
+  const call = async (body) => {
+    const req = Readable.from([Buffer.from(JSON.stringify(body))])
+    req.method = 'POST'
+    req.headers = { host: '127.0.0.1:3199', origin: 'http://127.0.0.1:3199', 'sec-fetch-site': 'same-origin' }
+    return new Promise(async (resolve) => {
+      const res = { statusCode: 0, headers: {}, setHeader(k, v) { this.headers[k] = v }, end(text) { resolve({ status: this.statusCode, body: JSON.parse(text) }) } }
+      await handler(req, res)
+    })
+  }
+  const out = await call({ op: 'job_sent', app_id: '2026-12-12-acme-data-engineer' })
+  assert.equal(out.status, 200)
+  assert.deepEqual(created, [{ title: 'Data and analysis agent', agentPreset: 'hax-track-data-analysis' }])
+  assert.equal(out.body.waySessionId, 'haxjobs-way-1')
+  assert.equal(out.body.wayAgentPreset, 'hax-track-data-analysis')
+  assert.deepEqual(sent[0].content, [{ type: 'text', text: 'WAY BRIEF 2026-12-12-acme-data-engineer Data and analysis' }])
+  const stop = await call({ stop: 'haxjobs-way-1' })
+  assert.equal(stop.status, 200)
+  assert.deepEqual(cancelled, [{ kind: 'user' }])
+
+  // No active track fits: the way-in work sits with Hax on the hax preset.
+  const created2 = []
+  const handler2 = makeOp({
+    port: 3199,
+    hj: async (args) => args[1] === 'plan' ? { kind: 'instant' } : { said: 'Marked as sent', way: { ...way, track: null, agent: 'hax' } },
+    create: async (opts) => { created2.push(opts); return { sessionId: 'haxjobs-way-2', agent: { followup: () => {}, cancel: () => {} } } },
+    wayBrief: async () => 'WAY BRIEF HAX',
+  })
+  const req = Readable.from([Buffer.from(JSON.stringify({ op: 'job_sent', app_id: '2026-12-12-acme-data-engineer' }))])
+  req.method = 'POST'
+  req.headers = { host: '127.0.0.1:3199', origin: 'http://127.0.0.1:3199', 'sec-fetch-site': 'same-origin' }
+  await new Promise((resolve) => {
+    const res = { statusCode: 0, headers: {}, setHeader(k, v) { this.headers[k] = v }, end() { resolve() } }
+    handler2(req, res)
+  })
+  assert.deepEqual(created2, [{ title: 'Way in: Acme' }])
 })
 
 test('033 S6: parseOp carries morning_build; the watch route runs one sweep at a time; the clock runs 08:00/20:00 once', async () => {

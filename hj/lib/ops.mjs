@@ -29,12 +29,21 @@ import { syntheticRole } from './jobs.mjs'
 import { proposeTrack, agreeTrack, declineTrack, reopenTrack, removeTrack, readTrackProposals, readModelTrack, TRACK_ID } from './tracks.mjs'
 import { setPermission, PERMISSION_ROWS, PERMISSION_VALUES } from './permissions.mjs'
 import { buildMorning } from './morning.mjs'
+import { openWayIn, showWayIn } from './wayin.mjs'
 
 const ROLE_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const MEETING = { interview: 'interview', intro_call: 'intro call', screen: 'intro call' }
 
 const nameOf = (r) => [r?.company, r?.role].filter(Boolean).join(', ') || r?.app_id
+
+// Plan 034: a sent job opens its way in; the app host starts the track agent from the way object returned here.
+function wayResult(root, appId, w) {
+  if (w.dryRun) return {}
+  const way = openWayIn(root, appId, { now: w.now, by: w.by, dryRun: w.dryRun })
+  if (!way) return {}
+  return { way: showWayIn(root, appId, { now: w.now }) ?? way }
+}
 
 function roleOf(root, appId, now) {
   if (typeof appId !== 'string' || !ROLE_ID.test(appId)) throw new Error(`hj op: "${appId ?? ''}" is not a role id`)
@@ -467,7 +476,7 @@ export const OPS = Object.freeze({
         pack_sha: staged.pack_sha,
       }
       if (!w.dryRun) append(p.timeline, line, { campaignId: p.campaign?.id ?? undefined, verifyPack: (x) => verifyPack(root, x) })
-      return { said: 'Marked ' + nameOf(r) + ' as sent', app_id: r.app_id, submitted_at: date, file: 'campaign/timeline.jsonl' }
+      return { said: 'Marked ' + nameOf(r) + ' as sent', app_id: r.app_id, submitted_at: date, file: 'campaign/timeline.jsonl', ...wayResult(root, r.app_id, w) }
     },
   },
   prepare_interview: {
@@ -700,7 +709,7 @@ export const OPS = Object.freeze({
         pack_sha: staged.pack_sha,
       }
       if (!w.dryRun) append(p.timeline, line, { campaignId: p.campaign?.id ?? undefined, verifyPack: (x) => verifyPack(root, x) })
-      return { said: 'Marked ' + nameOf(r) + ' as sent', app_id: r.app_id, submitted_at: date, file: 'campaign/timeline.jsonl' }
+      return { said: 'Marked ' + nameOf(r) + ' as sent', app_id: r.app_id, submitted_at: date, file: 'campaign/timeline.jsonl', ...wayResult(root, r.app_id, w) }
     },
   },
   job_unsent: {

@@ -367,6 +367,29 @@ test('shapeNetwork scrubs agencies and drops phone, email and account fields', (
   assert.deepEqual(none.companies, [])
 })
 
+test('034 S1: shapeNetwork carries the way-ins read, scrubbed of contact details', () => {
+  const wayins = { ways: [
+    {
+      app_id: '2026-12-14-beta-data-engineer', company: 'Beta', role: 'Data Engineer', state: 'open',
+      track: { id: 'data-analysis', name: 'Data and analysis', agent: 'hax-track-data-analysis' },
+      next: { action: 'Find the people behind the job', due: '2026-12-16' }, people: [],
+      plan: { opener: 'Hi Sam, call 020 7946 0958 or sam@beta.test', opener_reason: 'wrote about agents' },
+    },
+    { app_id: '2026-12-14-gamma-analyst', company: 'Gamma', role: 'Analyst', state: 'binned', binned: { on: '2026-12-15', reason: 'not now', by: 'owner' }, next: null, people: [] },
+  ] }
+  const net = shapeNetwork({ ...fixtures(), wayins })
+  assert.equal(net.ways.length, 2)
+  const beta = net.waysById['2026-12-14-beta-data-engineer']
+  assert.equal(beta.company, 'Beta')
+  assert.equal(beta.track.name, 'Data and analysis')
+  assert.equal(beta.next.action, 'Find the people behind the job')
+  assert.equal(beta.plan.openerReason, 'wrote about agents')
+  assert.doesNotMatch(JSON.stringify(net.ways), /020 7946|sam@beta\.test/)
+  assert.equal(net.waysById['2026-12-14-gamma-analyst'].state, 'binned')
+  assert.ok(!JSON.stringify(net.ways).includes('\u2014'))
+  assert.doesNotMatch(JSON.stringify(net.ways), /\bhold\b/i)
+})
+
 test('shapeNetwork summary counts what waits, talks and comes this week', () => {
   const network = shapeNetwork(fixtures())
   assert.deepEqual(network.summary, { toReachToday: 2, waitingOnReply: 2, talking: 1, eventsThisWeek: 2 })
@@ -411,6 +434,8 @@ test('Network is one page: the frame, its reads, three tabs and the places label
   assert.match(network, /loadV3\(\)/)
   assert.match(network, /shapeNetwork\(/)
   assert.match(network, /shapeCompanies\(/)
+  assert.match(network, /wayin/)
+  assert.match(src('v3/networkView.js'), /Not reached yet/)
   assert.match(network, /state\.errors/)
   assert.match(network, /network-read-error/)
   for (const tab of ["'Companies'", "'Agencies'", "'Events'"]) assert.ok(network.includes(tab), tab)

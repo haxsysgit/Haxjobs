@@ -111,6 +111,8 @@
 //                 change an existing entry on the owner's word: its answer, autonomy or wordings; null removes a field
 //   hj contact add|stage|show|due|route|import
 //                 the network's people (Plan 013): why each was picked, each step a timeline line, caps and follow-ups
+//   hj way show|bin|restore
+//                 the way in for every sent career job (Plan 034): the sent job, its track agent, plan and next step
 //   hj log --title <t> --agent "<harness>, <model>" --asked <text> --done <step> ... [--file <path> ...]
 //                 [--check <how>] [--undo <how>] [--not-done <text>] [--replication <text>] [--date YYYY-MM-DD]
 //                 the work-log entry, its WORKLOG.md index line, and a replication line (Plan 012.6)
@@ -157,6 +159,7 @@ import { modelAudit, asAuditText } from '../lib/modelaudit.mjs'
 import { viewModel } from '../lib/modelview.mjs'
 import { leaseAcquire, leaseRelease, leaseShow, asLeaseText } from '../lib/modellease.mjs'
 import { addContact, stageContact, showContacts, dueContacts, importContacts, hiringManagerRoute } from '../lib/contact.mjs'
+import { readWayIns, showWayIn, binWayIn, restoreWayIn, wayInFile } from '../lib/wayin.mjs'
 import { rightToWorkDates, postingGates, asGatesText } from '../lib/gates.mjs'
 import { seniorityCheck, asSeniorityText, postingTitle } from '../lib/seniority.mjs'
 import { savePosting } from '../lib/posting.mjs'
@@ -333,6 +336,9 @@ const USAGE = `usage:
   hj contact due [--json]
   hj contact route <app_id> [--json]
   hj contact import <contacts.jsonl> --model <id> [--dry-run]
+  hj way show [<app_id>] [--json]      the way in for every sent career job: people, plan, next step, due day (Plan 034)
+  hj way bin <app_id> --reason <words> --by owner --model <id> [--dry-run]
+  hj way restore <app_id> --by owner --model <id> [--dry-run]
   hj bank set question/<slug> --why "<the owner's words>" [--autonomy <level>] [--answer-from ...] [--rule ...] [--render ...] [--notes ...] [--pending ...] [--remove-wording "<text>" ... [--move-to question/<slug>]] [--dry-run] [--json]
   hj log --title <t> --agent "<harness>, <model>" --asked <text> --done <step> ... [--file <path> ...] [--check <how>] [--undo <how>] [--not-done <text>] [--replication <text>] [--date YYYY-MM-DD] [--dry-run]
   hj mail accounts [--json]
@@ -1496,6 +1502,40 @@ function contactCmd(sub, { pos, opt }) {
   usage(`unknown contact command "${sub ?? ''}"`)
 }
 
+// Plan 034: the way in. Read-only show; bin and restore a whole company's way in.
+function wayCmd(sub, { pos, opt }) {
+  const root = findRoot()
+  try {
+    const now = opt.now ? new Date(opt.now) : new Date()
+    if (sub === 'show' || !sub) {
+      const r = pos[0] ? { at: now.toISOString().replace(/\.\d{3}Z$/, 'Z'), way: showWayIn(root, pos[0], { now }) } : readWayIns(root, { now })
+      if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+      const list = pos[0] ? (r.way ? [r.way] : []) : r.ways
+      if (!list.length) { console.log('No way in yet: a sent career job opens one.'); return }
+      for (const w of list) {
+        const agent = w.track?.name ? `${w.track.name} agent` : 'Hax'
+        console.log(`${w.app_id}  ${w.company ?? 'Unknown employer'}${w.role ? `, ${w.role}` : ''}  [${w.state}${w.binned ? ', binned' : ''}; ${agent}; next: ${w.next?.action ?? 'none'}${w.due ? ` by ${w.due}` : ''}]${w.people.length ? `  people: ${w.people.length}` : ''}`)
+      }
+      return
+    }
+    if (sub === 'bin') {
+      if (!pos[0] || !opt.reason) usage('way bin needs <app_id> --reason <words>')
+      const r = refused(() => binWayIn(root, pos[0], { reason: opt.reason, by: opt.by ?? 'owner', model: opt.model, now, dryRun: dry(opt) }))
+      if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+      console.log(`${r.dry_run ? 'dry run: would bin' : 'binned'} ${r.app_id}${r.dry_run ? ', nothing written' : ` (${display(root, wayInFile(root, r.app_id))})`}`)
+      return
+    }
+    if (sub === 'restore') {
+      if (!pos[0]) usage('way restore needs <app_id>')
+      const r = refused(() => restoreWayIn(root, pos[0], { by: opt.by ?? 'owner', model: opt.model, now, dryRun: dry(opt) }))
+      if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+      console.log(`${r.dry_run ? 'dry run: would bring back' : 'brought back'} ${r.app_id}`)
+      return
+    }
+    usage(`unknown way command "${sub ?? ''}"`)
+  } catch (err) { console.error(err.message); process.exit(1) }
+}
+
 function modellingCmd(sub, { opt }) {
   const root = findRoot()
   if (sub === 'show') {
@@ -2188,6 +2228,7 @@ else if (cmd === 'surface') surfaceCmd(sub, parse(rest, [], ['live']))
 else if (cmd === 'map') mapCmd(parse(all, ['write', 'json']))
 else if (cmd === 'instructions') instructionsCmd(parse(all, ['write', 'json']))
 else if (cmd === 'contact') contactCmd(sub, parse(rest, ['connected', 'note'], ['app']))
+else if (cmd === 'way') wayCmd(sub, parse(rest))
 else if (cmd === 'mail') mailCmd(sub, parse(rest, ['list', 'all', 'archive'], ['add', 'remove'])).catch((err) => { console.error(err.message); process.exit(1) })
 else if (cmd === 'help' || cmd === '--help' || cmd === '-h') { console.log(USAGE); process.exit(0) }
 else usage(cmd ? `unknown command "${cmd}"` : '')

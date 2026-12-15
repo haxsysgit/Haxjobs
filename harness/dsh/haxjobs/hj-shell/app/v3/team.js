@@ -156,21 +156,53 @@ export function leadSessionId(rows, homeId = null) {
   return hax[0]?.id ?? null
 }
 
+/** Plan 034: the open way-ins read for the track agents and Under the desk. */
+export function waysFrom(read) {
+  const list = Array.isArray(read?.ways) ? read.ways : []
+  return list.filter((w) => w && typeof w === 'object' && w.app_id && w.state !== 'binned' && w.state !== 'closed')
+}
+
+/** One open way-in as a work row: its job, the agent that owns it, the next step and the due day. */
+export function wayWorkOf(way) {
+  const company = clean(way?.company) || 'Unknown employer'
+  const role = clean(way?.role)
+  const agentName = clean(way?.track?.name) ? `${clean(way.track.name)} agent` : 'Hax'
+  return {
+    key: `way:${way?.app_id ?? ''}`, kind: 'wayin', id: way?.app_id ?? '', app_id: way?.app_id ?? '',
+    title: `Way in: ${company}${role ? `, ${role}` : ''}`,
+    summary: clean(way?.next?.action) || 'Find the people behind the job',
+    agentName, trackId: clean(way?.track?.id) || null,
+    company, role: role || null,
+    due: clean(way?.next?.due) || null, overdue: way?.overdue === true,
+    state: 'open',
+  }
+}
+
+export function wayWorkRows(ways = []) {
+  return (Array.isArray(ways) ? ways : []).map(wayWorkOf)
+}
+
 /**
  * Track team: Hax first, then one row per active track. Track rows come from the tracks read when it exists; a track
  * agent session (`hax-track-<id>`) without a track row still gets a row, so a working agent is never hidden. A
  * proposed track waiting for a yes is listed separately and starts no agent.
  */
-export function teamRoster({ rows = [], tracks = [], leadId = null } = {}) {
+export function teamRoster({ rows = [], tracks = [], leadId = null, ways = [] } = {}) {
   const sessions = Array.isArray(rows) ? rows : []
+  const work = wayWorkRows(ways)
   const lead = sessions.find((r) => r.id === leadId) ?? null
   const haxState = !lead ? 'listening' : lead.state === 'running' ? 'working' : lead.state === 'waiting' ? 'waiting' : 'listening'
-  const haxDoing = !lead ? 'Listening for your next word'
+  const haxBase = !lead ? 'Listening for your next word'
     : lead.state === 'running' ? lead.doing
       : lead.state === 'waiting' ? 'Waiting for you'
         : 'Your lead and representative · Listening'
-  const hax = { key: 'hax', kind: 'hax', id: 'hax', name: 'Hax', tag: null, tagId: null, doing: haxDoing, state: haxState, stateText: STATE_WORD[haxState], sessionId: lead?.id ?? null, icon: 'mark' }
   const trackList = Array.isArray(tracks) ? tracks : []
+  const activeIds = new Set(trackList.filter((t) => t && t.id && t.removed !== true && t.proposed !== true && t.state !== 'proposed').map((t) => String(t.id)))
+  const haxWork = work.filter((w) => !w.trackId || !activeIds.has(w.trackId))
+  const haxDoing = haxState === 'listening' && haxWork.length
+    ? (haxWork.length === 1 ? haxWork[0].title : `${haxWork.length} way-ins waiting`)
+    : haxBase
+  const hax = { key: 'hax', kind: 'hax', id: 'hax', name: 'Hax', tag: null, tagId: null, doing: haxDoing, state: haxState, stateText: STATE_WORD[haxState], sessionId: lead?.id ?? null, icon: 'mark', work: haxWork }
   const trackRows = []
   const seen = new Set()
   for (const t of trackList) {
@@ -182,10 +214,15 @@ export function teamRoster({ rows = [], tracks = [], leadId = null } = {}) {
     const match = sessions.filter((r) => r.worker.kind === 'track' && r.worker.trackId === id).sort((a, b) => b.updatedAt - a.updatedAt)[0] ?? null
     const name = clean(t.agent_name ?? t.agentName) || `${clean(t.name) || titleCase(id)} agent`
     const state = match ? (match.state === 'running' ? 'working' : match.state === 'waiting' ? 'waiting' : 'quiet') : (t.state === 'working' || t.state === 'waiting' ? t.state : 'quiet')
-    const doing = match ? (match.state === 'running' || match.state === 'waiting' ? match.doing : 'Quiet') : (clean(t.now) || (state === 'quiet' ? 'Quiet, no run yet' : STATE_WORD[state]))
+    const wayWork = work.filter((w) => w.trackId === id)
+    const doing = match && (match.state === 'running' || match.state === 'waiting')
+      ? match.doing
+      : wayWork.length
+        ? (wayWork.length === 1 ? wayWork[0].title : `${wayWork.length} way-ins waiting`)
+        : match ? 'Quiet' : (clean(t.now) || (state === 'quiet' ? 'Quiet, no run yet' : STATE_WORD[state]))
     trackRows.push({
       key: `track:${id}`, kind: 'track', id, name, tag: clean(t.name) || titleCase(id), tagId: id,
-      doing, state, stateText: STATE_WORD[state] ?? 'Quiet', sessionId: match?.id ?? null,
+      doing, state, stateText: STATE_WORD[state] ?? 'Quiet', sessionId: match?.id ?? null, work: wayWork,
       icon: t.icon || iconForTrack(id, t.name),
     })
   }
@@ -195,10 +232,11 @@ export function teamRoster({ rows = [], tracks = [], leadId = null } = {}) {
     seen.add(r.worker.trackId)
     const id = r.worker.trackId
     const state = r.state === 'running' ? 'working' : r.state === 'waiting' ? 'waiting' : 'quiet'
+    const wayWork = work.filter((w) => w.trackId === id)
     trackRows.push({
       key: `track:${id}`, kind: 'track', id, name: `${titleCase(id)} agent`, tag: titleCase(id), tagId: id,
-      doing: r.state === 'running' || r.state === 'waiting' ? r.doing : 'Quiet', state, stateText: STATE_WORD[state] ?? 'Quiet',
-      sessionId: r.id, icon: iconForTrack(id, id),
+      doing: r.state === 'running' || r.state === 'waiting' ? r.doing : wayWork.length ? (wayWork.length === 1 ? wayWork[0].title : `${wayWork.length} way-ins waiting`) : 'Quiet', state, stateText: STATE_WORD[state] ?? 'Quiet',
+      sessionId: r.id, icon: iconForTrack(id, id), work: wayWork,
     })
   }
   const proposed = trackList.filter((t) => t && t.id && t.removed !== true && (t.proposed === true || t.state === 'proposed')).map((t) => ({

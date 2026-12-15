@@ -11,7 +11,7 @@ import { shapeNetwork, safeUrl, todayInLondon } from './network.js'
 import { SECTIONS, WAY_STEPS, shapeCompanies, rowWord, statusOf, wayStep, subline, personStory, initials, day } from './networkView.js'
 import CSS_NETWORK from './network.css'
 
-const NETWORK_READS = Object.freeze(['people', 'agencies', 'events', 'roles'])
+const NETWORK_READS = Object.freeze(['people', 'agencies', 'events', 'roles', 'wayin'])
 const capital = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '')
 
 function Person({ person, open, onToggle }) {
@@ -52,6 +52,7 @@ function Company({ row, today }) {
       <h2 className="ne-title">{row.company}</h2>
       <p className="ne-status">{status.head}</p>
       {status.sub ? <p className="ne-sub">{status.sub}{status.due ? <> <span className={status.late ? 'ne-late' : ''}>{status.due}</span></> : null}</p> : null}
+      {row.way?.track?.name ? <p className="ne-sub">The {row.way.track.name} agent is on it.</p> : row.way ? <p className="ne-sub">Hax is on it until a track fits.</p> : null}
       {step ? (
         <div className="job-progress ne-progress" aria-label={`Step ${step} of ${WAY_STEPS.length}: ${WAY_STEPS[step - 1].label}`}>
           <div className="jp-bar" aria-hidden="true">{WAY_STEPS.map((s, i) => <span key={s.id} className={i + 1 < step ? 'done' : i + 1 === step ? 'now' : ''} />)}</div>
@@ -61,7 +62,7 @@ function Company({ row, today }) {
       <section className="ne-sec" aria-label="People">
         <div className="sec-head"><h3 className="h2">People</h3><span className="sec-note">{people.length} {people.length === 1 ? 'person' : 'people'}</span></div>
         <div className="ne-people">
-          {people.map((p) => <Person key={p.id} person={p} open={openId === p.id} onToggle={() => setOpenId(openId === p.id ? null : p.id)} />)}
+          {people.length ? people.map((p) => <Person key={p.id} person={p} open={openId === p.id} onToggle={() => setOpenId(openId === p.id ? null : p.id)} />) : <p className="ne-quiet ne-empty">Hax has not found anyone yet.</p>}
         </div>
       </section>
       {row.agencies.length ? (
@@ -184,8 +185,8 @@ export function NetworkPage() {
   useEffect(() => { loadV3().catch(() => {}) }, [])
 
   const data = state.data
-  const network = useMemo(() => shapeNetwork({ people: data.people, roles: data.roles, agencies: data.agencies, events: data.events, today }),
-    [data.people, data.roles, data.agencies, data.events, today])
+  const network = useMemo(() => shapeNetwork({ people: data.people, roles: data.roles, agencies: data.agencies, events: data.events, wayins: data.wayin, today }),
+    [data.people, data.roles, data.agencies, data.events, data.wayin, today])
   const rows = useMemo(() => shapeCompanies(network, today), [network, today])
 
   const loading = !state.loaded && !state.error && !network.people.length && !network.events.length && !network.companies.length

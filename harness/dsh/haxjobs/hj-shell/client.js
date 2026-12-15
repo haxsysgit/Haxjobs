@@ -11698,7 +11698,7 @@ var require_hax_mobile_nav = __commonJS({
 // app/v3/network.css
 var require_network = __commonJS({
   "app/v3/network.css"(exports, module2) {
-    module2.exports = "/* Network (design E): the page frame and the companies, agencies and events views. Reuses the Jobs and A job\n   vocabulary (jobs-bar, tabs, jrow, jmark, job-progress, fold); only what is new is here. v3 tokens, light and dark. */\n.hj3 .network-page, .hj3 .page.network-page { width: 100%; max-width: none; min-width: 0; margin: 0; overflow-wrap: anywhere; }\n.hj3 .network-page > * { min-width: 0; }\n.hj3 .network-page .network-loading { font-size: 12.5px; color: var(--ink-3); padding: 8px 0; }\n.hj3 .network-page .network-read-error { margin: 0; padding: 8px 12px; border: 1px solid var(--red); border-radius: 10px; background: var(--red-wash); color: var(--ink-2); font-size: 12.5px; line-height: 1.4; }\n.hj3 .ne { display: flex; flex-direction: column; gap: 16px; }\n\n.hj3 .ne-split { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 32px; align-items: start; }\n\n/* The list: one row per company */\n.hj3 .ne-list { position: sticky; top: 0; max-height: calc(100vh - 150px); overflow-y: auto; padding-right: 6px; }\n.hj3 .ne-list section + section { margin-top: 14px; }\n.hj3 .ne-group { display: flex; align-items: baseline; gap: 6px; padding: 6px 8px; font-size: 11.5px; font-weight: 600; color: var(--ink-3); }\n.hj3 .ne-group b { font-weight: 600; font-variant-numeric: tabular-nums; }\n.hj3 .ne-row { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 11px; align-items: start; width: 100%; padding: 10px 8px; border: 0; border-radius: 10px; background: none; color: var(--ink); text-align: left; cursor: pointer; }\n.hj3 .ne-row:hover { background: var(--wash); }\n.hj3 .ne-row.on { background: var(--blue-wash); }\n.hj3 .ne-row.on .jmark { border-color: var(--action); }\n.hj3 .ne-row:focus-visible, .hj3 .ne-prow:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }\n.hj3 .ne-rtop { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }\n.hj3 .ne-rname { font-family: var(--font-display); font-size: 14.5px; font-weight: 600; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.hj3 .ne-rword { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--ink-2); }\n.hj3 .ne-rpeople { font-size: 12px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 3px; }\n\n/* The company */\n.hj3 .ne-detail { min-width: 0; max-width: 720px; padding-top: 6px; }\n.hj3 .ne-kicker { font-size: 13px; color: var(--ink-2); }\n.hj3 .ne-kicker .link { font-size: 13px; }\n.hj3 .ne-title { font-family: var(--font-display); font-size: 32px; font-weight: 700; letter-spacing: -.03em; line-height: 1.08; margin: 6px 0 14px; }\n.hj3 .ne-status { font-size: 16px; font-weight: 600; line-height: 1.4; color: var(--ink); max-width: 60ch; }\n.hj3 .ne-sub { margin-top: 4px; font-size: 13.5px; color: var(--ink-2); max-width: 65ch; }\n.hj3 .ne-late { color: var(--red); }\n.hj3 .ne-progress { margin-top: 16px; }\n.hj3 .ne-sec { margin-top: 30px; }\n.hj3 .ne-sec .sec-head { margin-bottom: 4px; }\n.hj3 .ne-sec .h2 { font-size: 17px; }\n.hj3 .ne-people { border-top: 1px solid var(--rule); }\n.hj3 .ne-person { border-bottom: 1px solid var(--rule); }\n.hj3 .ne-prow { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto 16px; gap: 12px; align-items: center; width: 100%; padding: 11px 2px; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }\n.hj3 .ne-prow:hover { background: var(--wash); }\n.hj3 .ne-pinit { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--paper-2); color: var(--ink-2); font-size: 11px; font-weight: 700; }\n.hj3 .ne-pname { font-size: 14px; font-weight: 600; }\n.hj3 .ne-chev { color: var(--ink-3); display: grid; place-items: center; transition: transform .16s ease; }\n.hj3 .ne-chev.open { transform: rotate(180deg); }\n.hj3 .ne-pdetail { padding: 0 2px 14px 46px; }\n.hj3 .ne-pdetail p { font-size: 13px; line-height: 1.55; color: var(--ink); max-width: 62ch; }\n.hj3 .ne-pdetail p + p { margin-top: 6px; }\n.hj3 .ne-quiet { color: var(--ink-3) !important; font-size: 12.5px !important; }\n.hj3 .ne-detail .fold:first-of-type { margin-top: 18px; }\n\n/* Agencies and events: single column, Jobs rows */\n.hj3 .ne-narrow { max-width: 860px; }\n.hj3 .ne-static { cursor: default; grid-template-columns: 36px minmax(0, 1fr) 190px; }\n.hj3 .ne-static:hover { background: none; }\n.hj3 .ne-erow { width: 100%; border: 0; border-bottom: 1px solid var(--rule); background: none; color: var(--ink); text-align: left; font: inherit; }\n.hj3 .ne-event:last-child .ne-erow { border-bottom: 0; }\n.hj3 .ne-date { font-family: var(--font-display); font-size: 10px; line-height: 1.1; text-align: center; padding: 2px; }\n.hj3 .ne-edetail { padding: 2px 8px 16px 56px; border-bottom: 1px solid var(--rule); }\n.hj3 .ne-edetail p { font-size: 13px; line-height: 1.55; max-width: 68ch; margin-bottom: 6px; }\n.hj3 .ne-more { margin-top: 12px; }\n.hj3 .ne-past { margin-top: 8px; opacity: .72; }\n\n@media (max-width: 1180px) {\n  .hj3 .ne-split { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); gap: 22px; }\n  .hj3 .ne-title { font-size: 28px; }\n}\n";
+    module2.exports = "/* Network (design E): the page frame and the companies, agencies and events views. Reuses the Jobs and A job\n   vocabulary (jobs-bar, tabs, jrow, jmark, job-progress, fold); only what is new is here. v3 tokens, light and dark. */\n.hj3 .network-page, .hj3 .page.network-page { width: 100%; max-width: none; min-width: 0; margin: 0; overflow-wrap: anywhere; }\n.hj3 .network-page > * { min-width: 0; }\n.hj3 .network-page .network-loading { font-size: 12.5px; color: var(--ink-3); padding: 8px 0; }\n.hj3 .network-page .network-read-error { margin: 0; padding: 8px 12px; border: 1px solid var(--red); border-radius: 10px; background: var(--red-wash); color: var(--ink-2); font-size: 12.5px; line-height: 1.4; }\n.hj3 .ne { display: flex; flex-direction: column; gap: 16px; }\n\n.hj3 .ne-split { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 32px; align-items: start; }\n\n/* The list: one row per company */\n.hj3 .ne-list { position: sticky; top: 0; max-height: calc(100vh - 150px); overflow-y: auto; padding-right: 6px; }\n.hj3 .ne-list section + section { margin-top: 14px; }\n.hj3 .ne-group { display: flex; align-items: baseline; gap: 6px; padding: 6px 8px; font-size: 11.5px; font-weight: 600; color: var(--ink-3); }\n.hj3 .ne-group b { font-weight: 600; font-variant-numeric: tabular-nums; }\n.hj3 .ne-row { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 11px; align-items: start; width: 100%; padding: 10px 8px; border: 0; border-radius: 10px; background: none; color: var(--ink); text-align: left; cursor: pointer; }\n.hj3 .ne-row:hover { background: var(--wash); }\n.hj3 .ne-row.on { background: var(--blue-wash); }\n.hj3 .ne-row.on .jmark { border-color: var(--action); }\n.hj3 .ne-row:focus-visible, .hj3 .ne-prow:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }\n.hj3 .ne-rtop { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }\n.hj3 .ne-rname { font-family: var(--font-display); font-size: 14.5px; font-weight: 600; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.hj3 .ne-rword { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--ink-2); }\n.hj3 .ne-rpeople { font-size: 12px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 3px; }\n\n/* The company */\n.hj3 .ne-detail { min-width: 0; max-width: 720px; padding-top: 6px; }\n.hj3 .ne-kicker { font-size: 13px; color: var(--ink-2); }\n.hj3 .ne-kicker .link { font-size: 13px; }\n.hj3 .ne-title { font-family: var(--font-display); font-size: 32px; font-weight: 700; letter-spacing: -.03em; line-height: 1.08; margin: 6px 0 14px; }\n.hj3 .ne-status { font-size: 16px; font-weight: 600; line-height: 1.4; color: var(--ink); max-width: 60ch; }\n.hj3 .ne-sub { margin-top: 4px; font-size: 13.5px; color: var(--ink-2); max-width: 65ch; }\n.hj3 .ne-late { color: var(--red); }\n.hj3 .ne-progress { margin-top: 16px; }\n.hj3 .ne-sec { margin-top: 30px; }\n.hj3 .ne-sec .sec-head { margin-bottom: 4px; }\n.hj3 .ne-sec .h2 { font-size: 17px; }\n.hj3 .ne-people { border-top: 1px solid var(--rule); }\n.hj3 .ne-people .ne-empty { padding: 12px 2px; font-size: 13px; color: var(--ink-3); }\n.hj3 .ne-person { border-bottom: 1px solid var(--rule); }\n.hj3 .ne-prow { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto 16px; gap: 12px; align-items: center; width: 100%; padding: 11px 2px; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }\n.hj3 .ne-prow:hover { background: var(--wash); }\n.hj3 .ne-pinit { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--paper-2); color: var(--ink-2); font-size: 11px; font-weight: 700; }\n.hj3 .ne-pname { font-size: 14px; font-weight: 600; }\n.hj3 .ne-chev { color: var(--ink-3); display: grid; place-items: center; transition: transform .16s ease; }\n.hj3 .ne-chev.open { transform: rotate(180deg); }\n.hj3 .ne-pdetail { padding: 0 2px 14px 46px; }\n.hj3 .ne-pdetail p { font-size: 13px; line-height: 1.55; color: var(--ink); max-width: 62ch; }\n.hj3 .ne-pdetail p + p { margin-top: 6px; }\n.hj3 .ne-quiet { color: var(--ink-3) !important; font-size: 12.5px !important; }\n.hj3 .ne-detail .fold:first-of-type { margin-top: 18px; }\n\n/* Agencies and events: single column, Jobs rows */\n.hj3 .ne-narrow { max-width: 860px; }\n.hj3 .ne-static { cursor: default; grid-template-columns: 36px minmax(0, 1fr) 190px; }\n.hj3 .ne-static:hover { background: none; }\n.hj3 .ne-erow { width: 100%; border: 0; border-bottom: 1px solid var(--rule); background: none; color: var(--ink); text-align: left; font: inherit; }\n.hj3 .ne-event:last-child .ne-erow { border-bottom: 0; }\n.hj3 .ne-date { font-family: var(--font-display); font-size: 10px; line-height: 1.1; text-align: center; padding: 2px; }\n.hj3 .ne-edetail { padding: 2px 8px 16px 56px; border-bottom: 1px solid var(--rule); }\n.hj3 .ne-edetail p { font-size: 13px; line-height: 1.55; max-width: 68ch; margin-bottom: 6px; }\n.hj3 .ne-more { margin-top: 12px; }\n.hj3 .ne-past { margin-top: 8px; opacity: .72; }\n\n@media (max-width: 1180px) {\n  .hj3 .ne-split { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); gap: 22px; }\n  .hj3 .ne-title { font-size: 28px; }\n}\n";
   }
 });
 
@@ -17217,7 +17217,7 @@ function Mark({ size = 22, state: state3 = "idle" }) {
 
 // app/v3/store.js
 var import_react20 = require("react");
-var KEYS = ["brief", "model", "rules", "bank", "documents", "accounts", "foryou", "today", "roles", "profiles", "people", "agencies", "events", "next", "saves", "holds", "onboarding", "mail", "jobs", "jobsNew", "morning", "tracks", "permissions", "watch"];
+var KEYS = ["brief", "model", "rules", "bank", "documents", "accounts", "foryou", "today", "roles", "profiles", "people", "agencies", "events", "wayin", "next", "saves", "holds", "onboarding", "mail", "jobs", "jobsNew", "morning", "tracks", "permissions", "watch"];
 var READ_ARGS = {
   jobsNew: ["jobs", "&tab=new"],
   morning: ["morning", null]
@@ -19323,6 +19323,7 @@ var HJ_WORDS = {
   contact_due: { read: true, say: () => "Checked who is due a follow-up" },
   contact_show: { read: true, say: () => "Read your people book" },
   contact_route: { read: true, say: () => "Worked out how to reach someone" },
+  way_show: { read: true, say: () => "Read the way into the job" },
   mail_live: { read: true, say: () => "Read the apply inbox" },
   mail_propose: { read: true, say: () => "Sorted the new mail" },
   mail_review: { read: true, say: () => "Reviewed the mail decisions" },
@@ -20989,13 +20990,44 @@ function leadSessionId(rows, homeId = null) {
   const hax = list.filter((r) => r.worker.kind === "hax");
   return hax[0]?.id ?? null;
 }
-function teamRoster({ rows = [], tracks: tracks2 = [], leadId = null } = {}) {
+function waysFrom(read3) {
+  const list = Array.isArray(read3?.ways) ? read3.ways : [];
+  return list.filter((w) => w && typeof w === "object" && w.app_id && w.state !== "binned" && w.state !== "closed");
+}
+function wayWorkOf(way) {
+  const company = clean5(way?.company) || "Unknown employer";
+  const role = clean5(way?.role);
+  const agentName = clean5(way?.track?.name) ? `${clean5(way.track.name)} agent` : "Hax";
+  return {
+    key: `way:${way?.app_id ?? ""}`,
+    kind: "wayin",
+    id: way?.app_id ?? "",
+    app_id: way?.app_id ?? "",
+    title: `Way in: ${company}${role ? `, ${role}` : ""}`,
+    summary: clean5(way?.next?.action) || "Find the people behind the job",
+    agentName,
+    trackId: clean5(way?.track?.id) || null,
+    company,
+    role: role || null,
+    due: clean5(way?.next?.due) || null,
+    overdue: way?.overdue === true,
+    state: "open"
+  };
+}
+function wayWorkRows(ways = []) {
+  return (Array.isArray(ways) ? ways : []).map(wayWorkOf);
+}
+function teamRoster({ rows = [], tracks: tracks2 = [], leadId = null, ways = [] } = {}) {
   const sessions = Array.isArray(rows) ? rows : [];
+  const work = wayWorkRows(ways);
   const lead = sessions.find((r) => r.id === leadId) ?? null;
   const haxState = !lead ? "listening" : lead.state === "running" ? "working" : lead.state === "waiting" ? "waiting" : "listening";
-  const haxDoing = !lead ? "Listening for your next word" : lead.state === "running" ? lead.doing : lead.state === "waiting" ? "Waiting for you" : "Your lead and representative \xB7 Listening";
-  const hax = { key: "hax", kind: "hax", id: "hax", name: "Hax", tag: null, tagId: null, doing: haxDoing, state: haxState, stateText: STATE_WORD[haxState], sessionId: lead?.id ?? null, icon: "mark" };
+  const haxBase = !lead ? "Listening for your next word" : lead.state === "running" ? lead.doing : lead.state === "waiting" ? "Waiting for you" : "Your lead and representative \xB7 Listening";
   const trackList = Array.isArray(tracks2) ? tracks2 : [];
+  const activeIds = new Set(trackList.filter((t) => t && t.id && t.removed !== true && t.proposed !== true && t.state !== "proposed").map((t) => String(t.id)));
+  const haxWork = work.filter((w) => !w.trackId || !activeIds.has(w.trackId));
+  const haxDoing = haxState === "listening" && haxWork.length ? haxWork.length === 1 ? haxWork[0].title : `${haxWork.length} way-ins waiting` : haxBase;
+  const hax = { key: "hax", kind: "hax", id: "hax", name: "Hax", tag: null, tagId: null, doing: haxDoing, state: haxState, stateText: STATE_WORD[haxState], sessionId: lead?.id ?? null, icon: "mark", work: haxWork };
   const trackRows = [];
   const seen = /* @__PURE__ */ new Set();
   for (const t of trackList) {
@@ -21007,7 +21039,8 @@ function teamRoster({ rows = [], tracks: tracks2 = [], leadId = null } = {}) {
     const match = sessions.filter((r) => r.worker.kind === "track" && r.worker.trackId === id).sort((a, b) => b.updatedAt - a.updatedAt)[0] ?? null;
     const name = clean5(t.agent_name ?? t.agentName) || `${clean5(t.name) || titleCase(id)} agent`;
     const state3 = match ? match.state === "running" ? "working" : match.state === "waiting" ? "waiting" : "quiet" : t.state === "working" || t.state === "waiting" ? t.state : "quiet";
-    const doing = match ? match.state === "running" || match.state === "waiting" ? match.doing : "Quiet" : clean5(t.now) || (state3 === "quiet" ? "Quiet, no run yet" : STATE_WORD[state3]);
+    const wayWork = work.filter((w) => w.trackId === id);
+    const doing = match && (match.state === "running" || match.state === "waiting") ? match.doing : wayWork.length ? wayWork.length === 1 ? wayWork[0].title : `${wayWork.length} way-ins waiting` : match ? "Quiet" : clean5(t.now) || (state3 === "quiet" ? "Quiet, no run yet" : STATE_WORD[state3]);
     trackRows.push({
       key: `track:${id}`,
       kind: "track",
@@ -21019,6 +21052,7 @@ function teamRoster({ rows = [], tracks: tracks2 = [], leadId = null } = {}) {
       state: state3,
       stateText: STATE_WORD[state3] ?? "Quiet",
       sessionId: match?.id ?? null,
+      work: wayWork,
       icon: t.icon || iconForTrack(id, t.name)
     });
   }
@@ -21027,6 +21061,7 @@ function teamRoster({ rows = [], tracks: tracks2 = [], leadId = null } = {}) {
     seen.add(r.worker.trackId);
     const id = r.worker.trackId;
     const state3 = r.state === "running" ? "working" : r.state === "waiting" ? "waiting" : "quiet";
+    const wayWork = work.filter((w) => w.trackId === id);
     trackRows.push({
       key: `track:${id}`,
       kind: "track",
@@ -21034,11 +21069,12 @@ function teamRoster({ rows = [], tracks: tracks2 = [], leadId = null } = {}) {
       name: `${titleCase(id)} agent`,
       tag: titleCase(id),
       tagId: id,
-      doing: r.state === "running" || r.state === "waiting" ? r.doing : "Quiet",
+      doing: r.state === "running" || r.state === "waiting" ? r.doing : wayWork.length ? wayWork.length === 1 ? wayWork[0].title : `${wayWork.length} way-ins waiting` : "Quiet",
       state: state3,
       stateText: STATE_WORD[state3] ?? "Quiet",
       sessionId: r.id,
-      icon: iconForTrack(id, id)
+      icon: iconForTrack(id, id),
+      work: wayWork
     });
   }
   const proposed = trackList.filter((t) => t && t.id && t.removed !== true && (t.proposed === true || t.state === "proposed")).map((t) => ({
@@ -21553,7 +21589,8 @@ function TeamPage({ useSessions, useWorkspaces, useSessionStatus, workspace, ope
     [list, workspaces, statuses, workspace, stoppedIds, tr.tracks]
   );
   const leadId = (0, import_react37.useMemo)(() => leadSessionId(rows, homeSession.chosen()), [rows]);
-  const roster = (0, import_react37.useMemo)(() => teamRoster({ rows, tracks: tr.forRoster, leadId }), [rows, tr.forRoster, leadId]);
+  const ways = (0, import_react37.useMemo)(() => waysFrom(state3.data.wayin), [state3.data.wayin]);
+  const roster = (0, import_react37.useMemo)(() => teamRoster({ rows, tracks: tr.forRoster, leadId, ways }), [rows, tr.forRoster, leadId, ways]);
   const openHax = () => {
     setDeskTarget(null);
     goPlace("hj-hax");
@@ -21632,7 +21669,9 @@ function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspace, ope
     [list, workspaces, statuses, workspace, stoppedIds, tr.tracks]
   );
   const leadId = (0, import_react38.useMemo)(() => leadSessionId(rows, homeSession.chosen()), [rows]);
-  const roster = (0, import_react38.useMemo)(() => teamRoster({ rows, tracks: tr.forRoster, leadId }), [rows, tr.forRoster, leadId]);
+  const ways = (0, import_react38.useMemo)(() => waysFrom(state3.data.wayin), [state3.data.wayin]);
+  const wayRows = (0, import_react38.useMemo)(() => wayWorkRows(ways), [ways]);
+  const roster = (0, import_react38.useMemo)(() => teamRoster({ rows, tracks: tr.forRoster, leadId, ways }), [rows, tr.forRoster, leadId, ways]);
   const days = (0, import_react38.useMemo)(() => runsByDay({ rows, leadId }), [rows, leadId]);
   const target = state3.deskTarget;
   const selected = target ? rows.find((r) => r.id === target) ?? null : null;
@@ -21743,7 +21782,7 @@ function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspace, ope
       else {
         goPlace("hj-hax");
       }
-    }, ...leadRef }, /* @__PURE__ */ import_react38.default.createElement("span", { className: "ins-row-ic", "aria-hidden": "true" }, /* @__PURE__ */ import_react38.default.createElement(Mark, { size: 16 })), /* @__PURE__ */ import_react38.default.createElement("span", { className: "ov-main" }, /* @__PURE__ */ import_react38.default.createElement("b", null, "Hax"), /* @__PURE__ */ import_react38.default.createElement("span", null, leadRow.doing)), /* @__PURE__ */ import_react38.default.createElement("span", { className: "ov-state" }, /* @__PURE__ */ import_react38.default.createElement("span", { className: `sdot is-${leadRow.state === "working" ? "working" : leadRow.state === "waiting" ? "waiting" : "listening"}`, "aria-hidden": "true" }), leadRow.stateText), /* @__PURE__ */ import_react38.default.createElement("span", { className: "ov-chev" }, /* @__PURE__ */ import_react38.default.createElement(Icon2, { name: "chevR", size: 14 })))), days.map((group) => {
+    }, ...leadRef }, /* @__PURE__ */ import_react38.default.createElement("span", { className: "ins-row-ic", "aria-hidden": "true" }, /* @__PURE__ */ import_react38.default.createElement(Mark, { size: 16 })), /* @__PURE__ */ import_react38.default.createElement("span", { className: "ov-main" }, /* @__PURE__ */ import_react38.default.createElement("b", null, "Hax"), /* @__PURE__ */ import_react38.default.createElement("span", null, leadRow.doing)), /* @__PURE__ */ import_react38.default.createElement("span", { className: "ov-state" }, /* @__PURE__ */ import_react38.default.createElement("span", { className: `sdot is-${leadRow.state === "working" ? "working" : leadRow.state === "waiting" ? "waiting" : "listening"}`, "aria-hidden": "true" }), leadRow.stateText), /* @__PURE__ */ import_react38.default.createElement("span", { className: "ov-chev" }, /* @__PURE__ */ import_react38.default.createElement(Icon2, { name: "chevR", size: 14 })))), wayRows.length ? /* @__PURE__ */ import_react38.default.createElement(import_react38.default.Fragment, null, /* @__PURE__ */ import_react38.default.createElement("div", { className: "ov-head" }, /* @__PURE__ */ import_react38.default.createElement("h3", null, "Way in work"), /* @__PURE__ */ import_react38.default.createElement("span", null, wayRows.length, " open")), /* @__PURE__ */ import_react38.default.createElement("div", { className: "ov-list" }, wayRows.map((w) => /* @__PURE__ */ import_react38.default.createElement("button", { type: "button", className: "ov-run", key: w.key, onClick: () => openJob(w.app_id), "aria-label": `${w.title}: ${w.agentName} \xB7 ${w.summary}${w.due ? `, due ${w.due}` : ""}. Open the job.` }, /* @__PURE__ */ import_react38.default.createElement("time", { className: "ov-time" }, w.overdue ? "late" : "way in"), /* @__PURE__ */ import_react38.default.createElement("span", { className: "ins-row-ic", "aria-hidden": "true" }, /* @__PURE__ */ import_react38.default.createElement(Icon2, { name: w.trackId ? iconForTrack(w.trackId, w.agentName) : "eye", size: 15 })), /* @__PURE__ */ import_react38.default.createElement("span", { className: "ov-main" }, /* @__PURE__ */ import_react38.default.createElement("b", null, w.title), /* @__PURE__ */ import_react38.default.createElement("span", null, w.agentName, " \xB7 ", w.summary, w.due ? ` \xB7 due ${w.due}` : "")), /* @__PURE__ */ import_react38.default.createElement("span", { className: "ov-state" }, /* @__PURE__ */ import_react38.default.createElement("span", { className: `sdot ${w.overdue ? "is-waiting" : "is-done"}`, "aria-hidden": "true" }), "Open"), /* @__PURE__ */ import_react38.default.createElement("span", { className: "ov-chev" }, /* @__PURE__ */ import_react38.default.createElement(Icon2, { name: "chevR", size: 14 })))))) : null, days.map((group) => {
       if (!group.rows.length && group.key !== "today") return null;
       const count = group.rows.length;
       return /* @__PURE__ */ import_react38.default.createElement(import_react38.default.Fragment, { key: group.key }, /* @__PURE__ */ import_react38.default.createElement("div", { className: "ov-head" }, /* @__PURE__ */ import_react38.default.createElement("h3", null, group.label), /* @__PURE__ */ import_react38.default.createElement("span", null, count, " session", count === 1 ? "" : "s", group.key === "today" && running ? ` \xB7 ${running} running now` : "", group.key === "today" && waiting ? ` \xB7 ${waiting} waiting on you` : "")), /* @__PURE__ */ import_react38.default.createElement("div", { className: "ov-list" }, count ? group.rows.map((r) => /* @__PURE__ */ import_react38.default.createElement("button", { type: "button", className: "ov-run", key: r.id, onClick: () => openRun(r.id), "aria-label": `${r.title}: ${r.agentName} \xB7 ${r.summary} (${r.stateText})`, ...refAttrs(runRef(r.id), `Under the desk \xB7 Run: ${cleanLabel(r.title, 90)}`) }, /* @__PURE__ */ import_react38.default.createElement("time", { className: "ov-time" }, r.state === "running" ? "now" : r.time), /* @__PURE__ */ import_react38.default.createElement("span", { className: "ins-row-ic", "aria-hidden": "true" }, runGlyph(r)), /* @__PURE__ */ import_react38.default.createElement("span", { className: "ov-main" }, /* @__PURE__ */ import_react38.default.createElement("b", null, r.title), /* @__PURE__ */ import_react38.default.createElement("span", null, r.agentName, " \xB7 ", r.summary)), /* @__PURE__ */ import_react38.default.createElement("span", { className: "ov-state" }, /* @__PURE__ */ import_react38.default.createElement("span", { className: `sdot ${STATE_DOT[r.state] ?? "is-stopped"}`, "aria-hidden": "true" }), r.stateText), /* @__PURE__ */ import_react38.default.createElement("span", { className: "ov-chev" }, /* @__PURE__ */ import_react38.default.createElement(Icon2, { name: "chevR", size: 14 })))) : /* @__PURE__ */ import_react38.default.createElement("p", { className: "ov-empty" }, "No runs yet. Hax\u2019s work shows here as it runs.")));
@@ -22317,6 +22356,13 @@ var FOUND_VIA_LABELS = Object.freeze({
   job_thread: "A job thread",
   funding_round: "A funding round"
 });
+var CHANNEL_LABELS = Object.freeze({
+  connection_request: "Connection request with a note",
+  message: "Message to a connection",
+  email: "Email",
+  event: "An event where they will be",
+  comment: "A comment or post"
+});
 var REG_LABELS = Object.freeze({
   none: "Not registered",
   started: "Registering",
@@ -22574,6 +22620,65 @@ function shapeAgency(branch, rolesById) {
     companies
   };
 }
+function shapeWay(raw, rolesById, day2) {
+  if (!raw || typeof raw !== "object") return null;
+  const appId = clean8(raw.app_id);
+  if (!appId) return null;
+  const role = rolesById.get(appId) ?? null;
+  const company = clean8(raw.company ?? role?.company) || null;
+  const title = clean8(raw.role ?? raw.title ?? role?.role) || null;
+  const trackRaw = raw.track && typeof raw.track === "object" ? raw.track : null;
+  const track = trackRaw && clean8(trackRaw.id) ? {
+    id: clean8(trackRaw.id),
+    name: clean8(trackRaw.name) || clean8(trackRaw.id),
+    agent: clean8(trackRaw.agent) || `hax-track-${clean8(trackRaw.id)}`
+  } : null;
+  const planRaw = raw.plan && typeof raw.plan === "object" ? raw.plan : null;
+  const nextRaw = planRaw?.next && typeof planRaw.next === "object" ? planRaw.next : raw.next && typeof raw.next === "object" ? raw.next : null;
+  const nextAction = nextRaw ? clean8(nextRaw.action) : "";
+  const nextDue = nextRaw ? validDate(nextRaw.due) : null;
+  const next = nextAction || nextDue ? { action: nextAction, due: nextDue, actor: clean8(nextRaw?.actor) || (nextRaw?.owner === true ? "owner" : "agent"), owner: nextRaw?.owner === true } : null;
+  const binnedRaw = raw.binned && typeof raw.binned === "object" ? raw.binned : null;
+  const state3 = ["binned", "closed"].includes(clean8(raw.state)) ? clean8(raw.state) : "open";
+  const channel = clean8(planRaw?.channel);
+  const plan = planRaw ? {
+    firstContact: cleanOrNull(planRaw.first_contact ?? planRaw.first),
+    channel,
+    channelLabel: CHANNEL_LABELS[channel] ?? (channel ? titleWords(channel) : ""),
+    opener: clean8(planRaw.opener),
+    openerReason: clean8(planRaw.opener_reason ?? planRaw.reason),
+    why: clean8(planRaw.why),
+    next,
+    decidedOn: validDate(planRaw.decided_on) || cleanOrNull(planRaw.decided_on),
+    decidedBy: cleanOrNull(planRaw.decided_by)
+  } : null;
+  const due = next?.due ?? (validDate(raw.due) || null);
+  const openedOn = validDate(raw.opened_on) || cleanOrNull(raw.opened_on);
+  const history = asList5(raw.history).map((h) => ({
+    on: validDate(h?.on) || cleanOrNull(h?.on),
+    at: clean8(h?.at),
+    by: clean8(h?.by),
+    what: clean8(h?.what),
+    reason: clean8(h?.reason)
+  })).filter((h) => h.what);
+  const personIds = unique(asList5(raw.people).map(clean8).filter(Boolean));
+  return {
+    app_id: appId,
+    company,
+    title,
+    track,
+    agent: clean8(raw.agent) || track?.agent || "hax",
+    openedOn,
+    state: state3,
+    binned: binnedRaw ? { on: validDate(binnedRaw.on) || cleanOrNull(binnedRaw.on), reason: clean8(binnedRaw.reason), by: clean8(binnedRaw.by) } : null,
+    plan,
+    next,
+    due,
+    overdue: Boolean(due && day2 && due < day2 && state3 === "open"),
+    personIds,
+    history
+  };
+}
 function matchCompanyIds(fields, companies) {
   const text = ` ${normKey(fields.join(" "))} `;
   const ids = [];
@@ -22609,13 +22714,16 @@ function eventMentionsPerson(event, person2) {
   }
   return false;
 }
-function shapeNetwork({ people: people2, roles: roles2, agencies, events, today: today2 } = {}) {
+function shapeNetwork({ people: people2, roles: roles2, agencies, events, wayins, today: today2 } = {}) {
   const day2 = validDate(today2) || todayInLondon();
   const rolesById = roleMapOf2(roles2);
   const persons = contactList(people2).map((contact) => shapePerson(contact, rolesById, day2)).filter(Boolean);
   persons.sort((a, b) => a.displayName.localeCompare(b.displayName, "en", { sensitivity: "base" }) || a.id.localeCompare(b.id));
   const peopleById = Object.fromEntries(persons.map((person2) => [person2.id, person2]));
   const shapedAgencies = agencyList(agencies).map((branch) => shapeAgency(branch, rolesById)).filter(Boolean);
+  const rawWays = Array.isArray(wayins?.ways) ? wayins.ways : Array.isArray(wayins) ? wayins : [];
+  const ways = rawWays.map((raw) => shapeWay(raw, rolesById, day2)).filter(Boolean);
+  const waysById = Object.fromEntries(ways.map((way) => [way.app_id, way]));
   const companyRows = /* @__PURE__ */ new Map();
   for (const person2 of persons) {
     const key = companyKeyOf(person2.company);
@@ -22761,6 +22869,8 @@ function shapeNetwork({ people: people2, roles: roles2, agencies, events, today:
     companiesById,
     jobs: jobs2,
     jobsById,
+    ways,
+    waysById,
     agencies: shapedAgencies,
     events: shapedEvents,
     eventsUpcoming,
@@ -22803,7 +22913,7 @@ var SECTIONS2 = Object.freeze([
   Object.freeze({ key: "closed", label: "Closed" })
 ]);
 var WAITING = /* @__PURE__ */ new Set(["asked", "requested", "messaged"]);
-function makeRow({ id, appId, company, title, active, closed, agencies, events, today: today2 }) {
+function makeRow({ id, appId, company, title, active, closed, agencies, events, today: today2, way = null }) {
   const withDue = active.filter((p) => p.due).sort((a, b) => a.due.localeCompare(b.due));
   const focus = withDue[0] || active[0] || null;
   let group = "start";
@@ -22811,18 +22921,38 @@ function makeRow({ id, appId, company, title, active, closed, agencies, events, 
   else if (active.some((p) => p.stageKey === "talking")) group = "talking";
   else if (withDue[0] && withDue[0].due <= today2) group = "due";
   else if (active.some((p) => WAITING.has(p.stageKey))) group = "waiting";
-  return { id, appId, company, title, active, closed, agencies, events, focus, due: withDue[0]?.due || null, group };
+  if (way && way.state === "binned") group = "closed";
+  else if (!active.length && !closed.length && way) group = "start";
+  return { id, appId, company, title, active, closed, agencies, events, focus, due: withDue[0]?.due || null, group, way };
 }
 function shapeCompanies(network, today2) {
   const rows = [];
   const placed = /* @__PURE__ */ new Set();
+  const placedJobs = /* @__PURE__ */ new Set();
+  const wayByApp = network?.waysById ?? Object.fromEntries((network?.ways || []).map((w) => [w.app_id, w]));
   for (const job of network?.jobs || []) {
     const active = job.people || [];
     const closed = job.closedPeople || [];
     if (!active.length && !closed.length) continue;
     for (const p of [...active, ...closed]) placed.add(p.id);
+    placedJobs.add(job.app_id);
     const company = job.company || active[0]?.company || closed[0]?.company || "Unknown employer";
-    rows.push(makeRow({ id: job.app_id, appId: job.role ? job.app_id : null, company, title: job.role || titleFromAppId(job.app_id, company), active, closed, agencies: job.agencies || [], events: job.events || [], today: today2 }));
+    const way = wayByApp[job.app_id] ?? null;
+    rows.push(makeRow({ id: job.app_id, appId: job.role ? job.app_id : null, company, title: job.role || titleFromAppId(job.app_id, company), active, closed, agencies: job.agencies || [], events: job.events || [], today: today2, way }));
+  }
+  for (const way of network?.ways || []) {
+    if (placedJobs.has(way.app_id)) continue;
+    const contacts = (network?.people || []).filter((p) => (p.appIds || []).includes(way.app_id));
+    const active = contacts.filter((p) => p.stageKey !== "closed");
+    const closed = contacts.filter((p) => p.stageKey === "closed");
+    for (const p of contacts) placed.add(p.id);
+    placedJobs.add(way.app_id);
+    const company = way.company || active[0]?.company || closed[0]?.company || "Unknown employer";
+    const title = way.title || titleFromAppId(way.app_id, company);
+    const row = makeRow({ id: way.app_id, appId: way.app_id, company, title, active, closed, agencies: [], events: [], today: today2, way });
+    if (way.state === "binned") row.group = "closed";
+    else if (!active.length && !closed.length) row.group = "start";
+    rows.push(row);
   }
   const loose = /* @__PURE__ */ new Map();
   for (const p of network?.people || []) {
@@ -22844,7 +22974,9 @@ function shapeCompanies(network, today2) {
 var firstName = (p) => String(p?.name || "").split(/\s+/)[0] || p?.role || "them";
 var stageAt = (p, keys) => [...p.history || []].reverse().find((h) => keys.includes(h.stageKey))?.at;
 function rowWord(row) {
+  if (row.way?.state === "binned") return "Binned";
   if (row.group === "closed") return "Closed";
+  if (row.way && !row.active.length) return "Not reached yet";
   const p = row.focus;
   if (!p) return "";
   if (row.active.some((x) => x.stageKey === "talking")) return `Talking to ${firstName(row.active.find((x) => x.stageKey === "talking"))}`;
@@ -22853,8 +22985,23 @@ function rowWord(row) {
   return "To reach";
 }
 function statusOf(row, today2) {
+  if (row.way?.state === "binned") return { head: "Binned. Bring it back when you want to.", sub: "", due: "", late: false };
   const p = row.focus;
-  if (!p) return { head: "Closed. Hax is not reaching anyone here now.", sub: "", due: "", late: false };
+  if (!p) {
+    if (row.way) {
+      const next = row.way.next;
+      const dueDate = next?.due ?? row.way.due;
+      const when2 = dueDate ? dueWords(dueDate, today2) : "";
+      const late = Boolean(dueDate && today2 && dueDate < today2);
+      return {
+        head: "Not reached yet. Hax is finding the people behind the job.",
+        sub: next?.action ? `Next step: ${next.action}.` : "",
+        due: dueDate ? `Due ${day(dueDate)}${when2 ? `, ${when2}` : ""}.` : "",
+        late
+      };
+    }
+    return { head: "Closed. Hax is not reaching anyone here now.", sub: "", due: "", late: false };
+  }
   const who = p.name || p.role;
   const on = (keys) => {
     const at = stageAt(p, keys);
@@ -22893,7 +23040,7 @@ function initials2(s) {
 
 // app/v3/Network.jsx
 var import_network3 = __toESM(require_network(), 1);
-var NETWORK_READS = Object.freeze(["people", "agencies", "events", "roles"]);
+var NETWORK_READS = Object.freeze(["people", "agencies", "events", "roles", "wayin"]);
 var capital = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
 function Person({ person: person2, open, onToggle }) {
   const story = personStory(person2);
@@ -22904,7 +23051,7 @@ function Company({ row, today: today2 }) {
   const status = statusOf(row, today2);
   const step = wayStep(row);
   const people2 = [...row.active, ...row.closed];
-  return /* @__PURE__ */ import_react41.default.createElement("article", { className: "ne-detail", "aria-label": row.company }, /* @__PURE__ */ import_react41.default.createElement("div", { className: "ne-kicker" }, row.title ? /* @__PURE__ */ import_react41.default.createElement(import_react41.default.Fragment, null, "For ", row.appId ? /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "link", onClick: () => openJob(row.appId) }, row.title) : /* @__PURE__ */ import_react41.default.createElement("span", null, row.title)) : /* @__PURE__ */ import_react41.default.createElement("span", null, "No job linked yet")), /* @__PURE__ */ import_react41.default.createElement("h2", { className: "ne-title" }, row.company), /* @__PURE__ */ import_react41.default.createElement("p", { className: "ne-status" }, status.head), status.sub ? /* @__PURE__ */ import_react41.default.createElement("p", { className: "ne-sub" }, status.sub, status.due ? /* @__PURE__ */ import_react41.default.createElement(import_react41.default.Fragment, null, " ", /* @__PURE__ */ import_react41.default.createElement("span", { className: status.late ? "ne-late" : "" }, status.due)) : null) : null, step ? /* @__PURE__ */ import_react41.default.createElement("div", { className: "job-progress ne-progress", "aria-label": `Step ${step} of ${WAY_STEPS.length}: ${WAY_STEPS[step - 1].label}` }, /* @__PURE__ */ import_react41.default.createElement("div", { className: "jp-bar", "aria-hidden": "true" }, WAY_STEPS.map((s, i) => /* @__PURE__ */ import_react41.default.createElement("span", { key: s.id, className: i + 1 < step ? "done" : i + 1 === step ? "now" : "" }))), /* @__PURE__ */ import_react41.default.createElement("span", { className: "jp-label" }, "Step ", step, " of ", WAY_STEPS.length, " \xB7 ", WAY_STEPS[step - 1].label)) : null, /* @__PURE__ */ import_react41.default.createElement("section", { className: "ne-sec", "aria-label": "People" }, /* @__PURE__ */ import_react41.default.createElement("div", { className: "sec-head" }, /* @__PURE__ */ import_react41.default.createElement("h3", { className: "h2" }, "People"), /* @__PURE__ */ import_react41.default.createElement("span", { className: "sec-note" }, people2.length, " ", people2.length === 1 ? "person" : "people")), /* @__PURE__ */ import_react41.default.createElement("div", { className: "ne-people" }, people2.map((p) => /* @__PURE__ */ import_react41.default.createElement(Person, { key: p.id, person: p, open: openId === p.id, onToggle: () => setOpenId(openId === p.id ? null : p.id) })))), row.agencies.length ? /* @__PURE__ */ import_react41.default.createElement("details", { className: "fold" }, /* @__PURE__ */ import_react41.default.createElement("summary", null, /* @__PURE__ */ import_react41.default.createElement("span", { className: "fold-title" }, "Agencies"), /* @__PURE__ */ import_react41.default.createElement("span", { className: "fold-sum" }, row.agencies.map((a) => a.agency).join(", ")), /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "chev", size: 14 })), /* @__PURE__ */ import_react41.default.createElement("div", { className: "fold-body" }, row.agencies.map((a) => /* @__PURE__ */ import_react41.default.createElement("p", { key: a.id, className: "fold-p" }, a.agency, a.branch ? `, ${a.branch}` : "", a.registration?.statusLabel ? `. ${a.registration.statusLabel}.` : "")))) : null, row.events.length ? /* @__PURE__ */ import_react41.default.createElement("details", { className: "fold" }, /* @__PURE__ */ import_react41.default.createElement("summary", null, /* @__PURE__ */ import_react41.default.createElement("span", { className: "fold-title" }, "Events"), /* @__PURE__ */ import_react41.default.createElement("span", { className: "fold-sum" }, row.events.length, " where you could meet them"), /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "chev", size: 14 })), /* @__PURE__ */ import_react41.default.createElement("div", { className: "fold-body" }, row.events.map((e) => /* @__PURE__ */ import_react41.default.createElement("p", { key: e.id, className: "fold-p" }, day(e.date), ", ", e.name)))) : null);
+  return /* @__PURE__ */ import_react41.default.createElement("article", { className: "ne-detail", "aria-label": row.company }, /* @__PURE__ */ import_react41.default.createElement("div", { className: "ne-kicker" }, row.title ? /* @__PURE__ */ import_react41.default.createElement(import_react41.default.Fragment, null, "For ", row.appId ? /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "link", onClick: () => openJob(row.appId) }, row.title) : /* @__PURE__ */ import_react41.default.createElement("span", null, row.title)) : /* @__PURE__ */ import_react41.default.createElement("span", null, "No job linked yet")), /* @__PURE__ */ import_react41.default.createElement("h2", { className: "ne-title" }, row.company), /* @__PURE__ */ import_react41.default.createElement("p", { className: "ne-status" }, status.head), status.sub ? /* @__PURE__ */ import_react41.default.createElement("p", { className: "ne-sub" }, status.sub, status.due ? /* @__PURE__ */ import_react41.default.createElement(import_react41.default.Fragment, null, " ", /* @__PURE__ */ import_react41.default.createElement("span", { className: status.late ? "ne-late" : "" }, status.due)) : null) : null, row.way?.track?.name ? /* @__PURE__ */ import_react41.default.createElement("p", { className: "ne-sub" }, "The ", row.way.track.name, " agent is on it.") : row.way ? /* @__PURE__ */ import_react41.default.createElement("p", { className: "ne-sub" }, "Hax is on it until a track fits.") : null, step ? /* @__PURE__ */ import_react41.default.createElement("div", { className: "job-progress ne-progress", "aria-label": `Step ${step} of ${WAY_STEPS.length}: ${WAY_STEPS[step - 1].label}` }, /* @__PURE__ */ import_react41.default.createElement("div", { className: "jp-bar", "aria-hidden": "true" }, WAY_STEPS.map((s, i) => /* @__PURE__ */ import_react41.default.createElement("span", { key: s.id, className: i + 1 < step ? "done" : i + 1 === step ? "now" : "" }))), /* @__PURE__ */ import_react41.default.createElement("span", { className: "jp-label" }, "Step ", step, " of ", WAY_STEPS.length, " \xB7 ", WAY_STEPS[step - 1].label)) : null, /* @__PURE__ */ import_react41.default.createElement("section", { className: "ne-sec", "aria-label": "People" }, /* @__PURE__ */ import_react41.default.createElement("div", { className: "sec-head" }, /* @__PURE__ */ import_react41.default.createElement("h3", { className: "h2" }, "People"), /* @__PURE__ */ import_react41.default.createElement("span", { className: "sec-note" }, people2.length, " ", people2.length === 1 ? "person" : "people")), /* @__PURE__ */ import_react41.default.createElement("div", { className: "ne-people" }, people2.length ? people2.map((p) => /* @__PURE__ */ import_react41.default.createElement(Person, { key: p.id, person: p, open: openId === p.id, onToggle: () => setOpenId(openId === p.id ? null : p.id) })) : /* @__PURE__ */ import_react41.default.createElement("p", { className: "ne-quiet ne-empty" }, "Hax has not found anyone yet."))), row.agencies.length ? /* @__PURE__ */ import_react41.default.createElement("details", { className: "fold" }, /* @__PURE__ */ import_react41.default.createElement("summary", null, /* @__PURE__ */ import_react41.default.createElement("span", { className: "fold-title" }, "Agencies"), /* @__PURE__ */ import_react41.default.createElement("span", { className: "fold-sum" }, row.agencies.map((a) => a.agency).join(", ")), /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "chev", size: 14 })), /* @__PURE__ */ import_react41.default.createElement("div", { className: "fold-body" }, row.agencies.map((a) => /* @__PURE__ */ import_react41.default.createElement("p", { key: a.id, className: "fold-p" }, a.agency, a.branch ? `, ${a.branch}` : "", a.registration?.statusLabel ? `. ${a.registration.statusLabel}.` : "")))) : null, row.events.length ? /* @__PURE__ */ import_react41.default.createElement("details", { className: "fold" }, /* @__PURE__ */ import_react41.default.createElement("summary", null, /* @__PURE__ */ import_react41.default.createElement("span", { className: "fold-title" }, "Events"), /* @__PURE__ */ import_react41.default.createElement("span", { className: "fold-sum" }, row.events.length, " where you could meet them"), /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "chev", size: 14 })), /* @__PURE__ */ import_react41.default.createElement("div", { className: "fold-body" }, row.events.map((e) => /* @__PURE__ */ import_react41.default.createElement("p", { key: e.id, className: "fold-p" }, day(e.date), ", ", e.name)))) : null);
 }
 function Companies({ rows, today: today2 }) {
   const [selected, setSelected] = (0, import_react41.useState)(null);
@@ -22947,8 +23094,8 @@ function NetworkPage() {
   }, []);
   const data = state3.data;
   const network = (0, import_react41.useMemo)(
-    () => shapeNetwork({ people: data.people, roles: data.roles, agencies: data.agencies, events: data.events, today: today2 }),
-    [data.people, data.roles, data.agencies, data.events, today2]
+    () => shapeNetwork({ people: data.people, roles: data.roles, agencies: data.agencies, events: data.events, wayins: data.wayin, today: today2 }),
+    [data.people, data.roles, data.agencies, data.events, data.wayin, today2]
   );
   const rows = (0, import_react41.useMemo)(() => shapeCompanies(network, today2), [network, today2]);
   const loading = !state3.loaded && !state3.error && !network.people.length && !network.events.length && !network.companies.length;

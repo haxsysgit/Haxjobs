@@ -36,6 +36,7 @@ import { PERMISSION_ROWS, readPermissions } from '../../../../hj/lib/permissions
 import { readWatchState, watchSlotDue, readScheduleState, writeScheduleState, londonParts } from '../../../../hj/lib/watchstate.mjs'
 import { readWatchInbox } from '../../../../hj/lib/watchinbox.mjs'
 import { buildMorning } from '../../../../hj/lib/morning.mjs'
+import { wayInBrief } from '../../../../hj/lib/wayin.mjs'
 
 export { readModel, readBank, readRules }
 
@@ -99,6 +100,7 @@ export const READS = Object.freeze({
   people: Object.freeze(['contact', 'show', '--json']),
   agencies: Object.freeze(['agency', 'list', '--json']),
   events: Object.freeze(['events', 'list', '--json']),
+  wayin: Object.freeze(['way', 'show', '--json']),
   today: Object.freeze(['today', '--json']),
   onboarding: Object.freeze(['onboard', 'view', '--json']),
   profile: Object.freeze(['model', 'view', '--json']),
@@ -116,7 +118,7 @@ export const READS = Object.freeze({
 
 // Plan 033 decision 8: phone numbers, email addresses and raw emails never reach the UI. The reads below are
 // scrubbed on the host before the JSON leaves the route, and the shaping on the page scrubs again.
-const SCRUBBED_READS = new Set(['people', 'agencies', 'events'])
+const SCRUBBED_READS = new Set(['people', 'agencies', 'events', 'wayin'])
 const DROP_KEYS = new Set(['phone', 'phones', 'mobile', 'mobiles', 'tel', 'telephone', 'email', 'emails', 'rawemail', 'rawemails', 'account', 'profileurl'])
 const EMAIL_ADDRESS = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g
 const ISO_DATE_TIME = /\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?Z?)?\b/g
@@ -1395,7 +1397,7 @@ export async function runHj(args, { root, code = root, exec = promisify(execFile
  * POST /haxjobs/op, a Node handler: run an operation, or stop a task the app started. `hj(args, { timeout })` is the
  * subprocess runner; `mail_connect` gets the longer sign-in timeout, every other op the short one.
  */
-export function makeOp({ port, hj, create, agents, started = new Map(), trackPreset = null, trackBrief = null }) {
+export function makeOp({ port, hj, create, agents, started = new Map(), trackPreset = null, trackBrief = null, wayBrief = null }) {
   return async (req, res) => {
     const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
     if (why) return sendNode(res, 403, { ok: false, error: why })
@@ -1420,6 +1422,22 @@ export function makeOp({ port, hj, create, agents, started = new Map(), trackPre
         // the model is busy), instead of reporting success for a write that did not happen.
         if (done.ok === false) return sendNode(res, 409, { ok: false, error: done.error, changed: done.changed === true, current: done.current, busy: done.busy === true })
         const extra = {}
+        // Plan 034: a job sent opens a way in and starts the track agent of that job's track (or Hax when no active
+        // track fits) on the way-in brief. The way-in record itself was written by hj op job_sent.
+        if (parsed.op === 'job_sent' && done.way && create) {
+          try {
+            const way = done.way
+            const track = way.track ?? null
+            let presetId = null
+            if (track && typeof trackPreset === 'function') { try { presetId = await trackPreset(track) } catch (error) { console.warn('hj-data: could not prepare the way-in preset', error?.message ?? error) } }
+            const made = await create({ title: track ? `${track.name} agent` : `Way in: ${way.company ?? done.app_id}`, ...(presetId ? { agentPreset: presetId } : {}) })
+            const brief = typeof wayBrief === 'function' ? await wayBrief(way) : wayInBrief(way)
+            made.agent.followup({ role: 'user', id: randomUUID(), content: [{ type: 'text', text: brief }], source: { kind: 'user' } })
+            started.set(made.sessionId, { op: parsed.op, app_id: done.app_id, track: track?.id ?? null, way_in: way.app_id, at: Date.now() })
+            extra.waySessionId = made.sessionId
+            if (presetId) extra.wayAgentPreset = presetId
+          } catch (error) { console.warn('hj-data: could not start the way-in agent', error?.message ?? error) }
+        }
         // Plan 033 S5: agreeing to a track (or bringing one back) starts a track agent session in the app's workspace.
         // The session runs the Hax preset today, titled "<track> agent"; the track records hax-track-<id>.
         if ((parsed.op === 'track_agree' || parsed.op === 'track_reopen') && done.track && done.track.state === 'active' && create) {
@@ -1962,7 +1980,8 @@ export function apply(ctx, config = {}) {
     // the agent that would otherwise act on it. The full DSH tool guard (hj-policy) stays unmounted until public release.
     const sweepGate = { running: false }
     const trackBrief = async (track) => trackAgentBrief(track, readPermissions(root, { now: config.now ? new Date(config.now) : new Date() }))
-    const op = makeOp({ port: () => ctx.webServer.port, agents: ctx.agents, create, hj: (args, opts) => runHj(args, { root, code, ...opts }), trackPreset, trackBrief })
+    const wayBrief = async (way) => wayInBrief(way, readPermissions(root, { now: config.now ? new Date(config.now) : new Date() }))
+    const op = makeOp({ port: () => ctx.webServer.port, agents: ctx.agents, create, hj: (args, opts) => runHj(args, { root, code, ...opts }), trackPreset, trackBrief, wayBrief })
     // Register a preset per track already in the model, so a track agent resumed or reopened after a restart resolves.
     ctx.effect(() => {
       registerTrackPresets(ctx.agentPresets, root).catch((error) => console.warn('hj-data: track presets did not all register', error?.message ?? error))

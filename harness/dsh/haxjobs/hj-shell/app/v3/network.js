@@ -48,6 +48,14 @@ export const FOUND_VIA_LABELS = Object.freeze({
   funding_round: 'A funding round',
 })
 
+export const CHANNEL_LABELS = Object.freeze({
+  connection_request: 'Connection request with a note',
+  message: 'Message to a connection',
+  email: 'Email',
+  event: 'An event where they will be',
+  comment: 'A comment or post',
+})
+
 export const REG_LABELS = Object.freeze({
   none: 'Not registered',
   started: 'Registering',
@@ -348,6 +356,66 @@ function shapeAgency(branch, rolesById) {
   }
 }
 
+function shapeWay(raw, rolesById, day) {
+  if (!raw || typeof raw !== 'object') return null
+  const appId = clean(raw.app_id)
+  if (!appId) return null
+  const role = rolesById.get(appId) ?? null
+  const company = clean(raw.company ?? role?.company) || null
+  const title = clean(raw.role ?? raw.title ?? role?.role) || null
+  const trackRaw = raw.track && typeof raw.track === 'object' ? raw.track : null
+  const track = trackRaw && clean(trackRaw.id) ? {
+    id: clean(trackRaw.id),
+    name: clean(trackRaw.name) || clean(trackRaw.id),
+    agent: clean(trackRaw.agent) || `hax-track-${clean(trackRaw.id)}`,
+  } : null
+  const planRaw = raw.plan && typeof raw.plan === 'object' ? raw.plan : null
+  const nextRaw = (planRaw?.next && typeof planRaw.next === 'object' ? planRaw.next : raw.next && typeof raw.next === 'object' ? raw.next : null)
+  const nextAction = nextRaw ? clean(nextRaw.action) : ''
+  const nextDue = nextRaw ? validDate(nextRaw.due) : null
+  const next = nextAction || nextDue ? { action: nextAction, due: nextDue, actor: clean(nextRaw?.actor) || (nextRaw?.owner === true ? 'owner' : 'agent'), owner: nextRaw?.owner === true } : null
+  const binnedRaw = raw.binned && typeof raw.binned === 'object' ? raw.binned : null
+  const state = ['binned', 'closed'].includes(clean(raw.state)) ? clean(raw.state) : 'open'
+  const channel = clean(planRaw?.channel)
+  const plan = planRaw ? {
+    firstContact: cleanOrNull(planRaw.first_contact ?? planRaw.first),
+    channel,
+    channelLabel: CHANNEL_LABELS[channel] ?? (channel ? titleWords(channel) : ''),
+    opener: clean(planRaw.opener),
+    openerReason: clean(planRaw.opener_reason ?? planRaw.reason),
+    why: clean(planRaw.why),
+    next,
+    decidedOn: validDate(planRaw.decided_on) || cleanOrNull(planRaw.decided_on),
+    decidedBy: cleanOrNull(planRaw.decided_by),
+  } : null
+  const due = next?.due ?? (validDate(raw.due) || null)
+  const openedOn = validDate(raw.opened_on) || cleanOrNull(raw.opened_on)
+  const history = asList(raw.history).map((h) => ({
+    on: validDate(h?.on) || cleanOrNull(h?.on),
+    at: clean(h?.at),
+    by: clean(h?.by),
+    what: clean(h?.what),
+    reason: clean(h?.reason),
+  })).filter((h) => h.what)
+  const personIds = unique(asList(raw.people).map(clean).filter(Boolean))
+  return {
+    app_id: appId,
+    company,
+    title,
+    track,
+    agent: clean(raw.agent) || track?.agent || 'hax',
+    openedOn,
+    state,
+    binned: binnedRaw ? { on: validDate(binnedRaw.on) || cleanOrNull(binnedRaw.on), reason: clean(binnedRaw.reason), by: clean(binnedRaw.by) } : null,
+    plan,
+    next,
+    due,
+    overdue: Boolean(due && day && due < day && state === 'open'),
+    personIds,
+    history,
+  }
+}
+
 function matchCompanyIds(fields, companies) {
   const text = ` ${normKey(fields.join(' '))} `
   const ids = []
@@ -392,7 +460,7 @@ function eventMentionsPerson(event, person) {
  * Shape the raw reads into everything the Network designs need. All dates are YYYY-MM-DD, all strings are scrubbed
  * and one line, and no mark, judgement or profile link is ever copied.
  */
-export function shapeNetwork({ people, roles, agencies, events, today } = {}) {
+export function shapeNetwork({ people, roles, agencies, events, wayins, today } = {}) {
   const day = validDate(today) || todayInLondon()
   const rolesById = roleMapOf(roles)
 
@@ -401,6 +469,9 @@ export function shapeNetwork({ people, roles, agencies, events, today } = {}) {
   const peopleById = Object.fromEntries(persons.map((person) => [person.id, person]))
 
   const shapedAgencies = agencyList(agencies).map((branch) => shapeAgency(branch, rolesById)).filter(Boolean)
+  const rawWays = Array.isArray(wayins?.ways) ? wayins.ways : Array.isArray(wayins) ? wayins : []
+  const ways = rawWays.map((raw) => shapeWay(raw, rolesById, day)).filter(Boolean)
+  const waysById = Object.fromEntries(ways.map((way) => [way.app_id, way]))
 
   // Gather the company names and the jobs its people touch before events and jobs are linked.
   const companyRows = new Map()
@@ -557,6 +628,8 @@ export function shapeNetwork({ people, roles, agencies, events, today } = {}) {
     companiesById,
     jobs,
     jobsById,
+    ways,
+    waysById,
     agencies: shapedAgencies,
     events: shapedEvents,
     eventsUpcoming,

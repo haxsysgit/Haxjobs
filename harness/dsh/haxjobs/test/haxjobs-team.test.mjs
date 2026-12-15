@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import {
   workerOf, iconForTrack, titleCase, detailOf, sessionRow, sessionRows, leadSessionId,
   teamRoster, runsByDay, eventsOf, messagesBetween, helpersOf, filesOf, stepsOf, STATE_WORD,
+  waysFrom, wayWorkOf, wayWorkRows,
 } from '../hj-shell/app/v3/team.js'
 
 const T0 = new Date(2026, 11, 15, 10, 0, 0).getTime() // local, 15 December 2026 10:00
@@ -161,6 +162,34 @@ test('033 S3: Under the desk groups runs by day, newest first, with the lead kep
   assert.equal(today[0].id, 'run-today')
   assert.equal(today[0].time, '09:40')
   assert.equal(today[0].summary, 'Score it')
+})
+
+test('034 S1: open way-ins show under their track agent in Track team and as work rows for Under the desk', () => {
+  const w = world()
+  const rows = sessionRows(w)
+  const ways = [
+    { app_id: '2026-12-14-acme-data-engineer', company: 'Acme', role: 'Data Engineer', state: 'open', track: { id: 'data', name: 'Data and analysis' }, next: { action: 'Find the people behind the job', due: '2026-12-16' }, overdue: true },
+    { app_id: '2026-12-14-beta-analyst', company: 'Beta', role: 'Analyst', state: 'open', track: null, next: { action: 'Find the people behind the job', due: '2026-12-17' } },
+    { app_id: '2026-12-14-gamma-bin', company: 'Gamma', role: 'Engineer', state: 'binned', track: { id: 'data', name: 'Data and analysis' }, next: null },
+  ]
+  const open = waysFrom({ ways })
+  assert.deepEqual(open.map((x) => x.app_id), ['2026-12-14-acme-data-engineer', '2026-12-14-beta-analyst'])
+  const work = wayWorkRows(open)
+  assert.deepEqual(work.map((x) => [x.kind, x.title, x.agentName, x.summary, x.due]), [
+    ['wayin', 'Way in: Acme, Data Engineer', 'Data and analysis agent', 'Find the people behind the job', '2026-12-16'],
+    ['wayin', 'Way in: Beta, Analyst', 'Hax', 'Find the people behind the job', '2026-12-17'],
+  ])
+  const roster = teamRoster({
+    rows, leadId: 'lead',
+    tracks: [{ id: 'data', name: 'Data and analysis' }, { id: 'ops', name: 'Operations' }],
+    ways: open,
+  })
+  const data = roster.tracks.find((t) => t.id === 'data')
+  assert.equal(data.doing, 'Way in: Acme, Data Engineer')
+  assert.equal(data.work.length, 1)
+  assert.equal(roster.tracks.find((t) => t.id === 'ops').doing, 'Quiet, no run yet')
+  assert.equal(roster.hax.doing, 'Way in: Beta, Analyst')
+  assert.deepEqual(roster.hax.work.map((x) => x.company), ['Beta'])
 })
 
 function event(type, data, time = T0 - 20 * 60 * 1000, seq = 1) { return { type, seq, time, data } }

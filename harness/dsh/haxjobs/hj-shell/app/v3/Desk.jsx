@@ -8,7 +8,7 @@ import { Icon, Mark } from './icons.jsx'
 import { useV3, goPlace, setDeskTarget, setRawTrail, markRunStopped, openJob } from './store.js'
 import { homeSession } from '../store.js'
 import { showUndo } from './undo.js'
-import { sessionRows, leadSessionId, teamRoster, runsByDay, eventsOf, detailOf, iconForTrack } from './team.js'
+import { sessionRows, leadSessionId, teamRoster, runsByDay, eventsOf, detailOf, iconForTrack, waysFrom, wayWorkRows } from './team.js'
 import { tracksFrom } from './tracks.js'
 import { cleanLabel, refAttrs, runRef } from './ask.js'
 
@@ -30,7 +30,9 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
   const rows = useMemo(() => sessionRows({ list, workspaces, statuses, workspace, stoppedIds, tracks: tr.tracks }),
     [list, workspaces, statuses, workspace, stoppedIds, tr.tracks])
   const leadId = useMemo(() => leadSessionId(rows, homeSession.chosen()), [rows])
-  const roster = useMemo(() => teamRoster({ rows, tracks: tr.forRoster, leadId }), [rows, tr.forRoster, leadId])
+  const ways = useMemo(() => waysFrom(state.data.wayin), [state.data.wayin])
+  const wayRows = useMemo(() => wayWorkRows(ways), [ways])
+  const roster = useMemo(() => teamRoster({ rows, tracks: tr.forRoster, leadId, ways }), [rows, tr.forRoster, leadId, ways])
   const days = useMemo(() => runsByDay({ rows, leadId }), [rows, leadId])
   const target = state.deskTarget
   const selected = target ? rows.find((r) => r.id === target) ?? null : null
@@ -252,6 +254,22 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
             <span className="ov-chev"><Icon name="chevR" size={14} /></span>
           </button>
         </div>
+        {wayRows.length ? (
+          <>
+            <div className="ov-head"><h3>Way in work</h3><span>{wayRows.length} open</span></div>
+            <div className="ov-list">
+              {wayRows.map((w) => (
+                <button type="button" className="ov-run" key={w.key} onClick={() => openJob(w.app_id)} aria-label={`${w.title}: ${w.agentName} · ${w.summary}${w.due ? `, due ${w.due}` : ''}. Open the job.`}>
+                  <time className="ov-time">{w.overdue ? 'late' : 'way in'}</time>
+                  <span className="ins-row-ic" aria-hidden="true"><Icon name={w.trackId ? iconForTrack(w.trackId, w.agentName) : 'eye'} size={15} /></span>
+                  <span className="ov-main"><b>{w.title}</b><span>{w.agentName} · {w.summary}{w.due ? ` · due ${w.due}` : ''}</span></span>
+                  <span className="ov-state"><span className={`sdot ${w.overdue ? 'is-waiting' : 'is-done'}`} aria-hidden="true" />Open</span>
+                  <span className="ov-chev"><Icon name="chevR" size={14} /></span>
+                </button>
+              ))}
+            </div>
+          </>
+        ) : null}
         {days.map((group) => {
           if (!group.rows.length && group.key !== 'today') return null
           const count = group.rows.length

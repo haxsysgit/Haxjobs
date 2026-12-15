@@ -241,6 +241,7 @@ export const HJ_WORDS = {
   contact_due: { read: true, say: () => 'Checked who is due a follow-up' },
   contact_show: { read: true, say: () => 'Read your people book' },
   contact_route: { read: true, say: () => 'Worked out how to reach someone' },
+  way_show: { read: true, say: () => 'Read the way into the job' },
   mail_live: { read: true, say: () => 'Read the apply inbox' },
   mail_propose: { read: true, say: () => 'Sorted the new mail' },
   mail_review: { read: true, say: () => 'Reviewed the mail decisions' },
