@@ -17797,7 +17797,7 @@ async function answerForYouNeed(need, answer2, { setReply, openPaper } = {}) {
   if (spec && typeof spec === "object" && typeof spec.name === "string") {
     const { name, ...rest } = spec;
     await runV3Op({ op: name, ...rest });
-    if (String(name).startsWith("track_")) await reloadV3(["tracks"]);
+    if (String(name).startsWith("track_")) await reloadV3(["tracks", "foryou", "today", "jobsNew", "jobs", "wayin"]);
     return { ok: true };
   }
   if (typeof spec === "string" && spec) {
@@ -21661,10 +21661,10 @@ function YouTracks() {
     setNote(null);
     try {
       await op(body);
-      await reloadV3(["tracks"]);
+      await reloadV3(["tracks", "foryou", "today", "jobsNew", "jobs", "wayin"]);
       if (undoBody) showUndo({ text, undo: async () => {
         await op(undoBody);
-        await reloadV3(["tracks"]);
+        await reloadV3(["tracks", "foryou", "today", "jobsNew", "jobs", "wayin"]);
       } });
     } catch (e) {
       setNote("That did not finish. Try again when you can.");
@@ -21759,17 +21759,17 @@ function TeamPage({ useSessions, useWorkspaces, useSessionStatus, workspace, ope
     try {
       if (kind === "agree") {
         await op({ op: "track_agree", id: p.id });
-        await reloadV3(["tracks"]);
+        await reloadV3(["tracks", "foryou", "today", "jobsNew", "jobs", "wayin"]);
         showUndo({ text: "Track added.", undo: async () => {
           await op({ op: "track_remove", id: p.id });
-          await reloadV3(["tracks"]);
+          await reloadV3(["tracks", "foryou", "today", "jobsNew", "jobs", "wayin"]);
         } });
       } else {
         await op({ op: "track_decline", id: p.id });
-        await reloadV3(["tracks"]);
+        await reloadV3(["tracks", "foryou", "today", "jobsNew", "jobs", "wayin"]);
         showUndo({ text: "Not now.", undo: async () => {
           await op({ op: "track_reopen", id: p.id });
-          await reloadV3(["tracks"]);
+          await reloadV3(["tracks", "foryou", "today", "jobsNew", "jobs", "wayin"]);
         } });
       }
     } catch (e) {

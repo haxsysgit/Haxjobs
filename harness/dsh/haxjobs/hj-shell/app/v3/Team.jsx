@@ -46,11 +46,11 @@ export function TeamPage({ useSessions, useWorkspaces, useSessionStatus, workspa
   const trackAction = async (p, kind) => {
     try {
       if (kind === 'agree') {
-        await op({ op: 'track_agree', id: p.id }); await reloadV3(['tracks'])
-        showUndo({ text: 'Track added.', undo: async () => { await op({ op: 'track_remove', id: p.id }); await reloadV3(['tracks']) } })
+        await op({ op: 'track_agree', id: p.id }); await reloadV3(['tracks', 'foryou', 'today', 'jobsNew', 'jobs', 'wayin'])
+        showUndo({ text: 'Track added.', undo: async () => { await op({ op: 'track_remove', id: p.id }); await reloadV3(['tracks', 'foryou', 'today', 'jobsNew', 'jobs', 'wayin']) } })
       } else {
-        await op({ op: 'track_decline', id: p.id }); await reloadV3(['tracks'])
-        showUndo({ text: 'Not now.', undo: async () => { await op({ op: 'track_reopen', id: p.id }); await reloadV3(['tracks']) } })
+        await op({ op: 'track_decline', id: p.id }); await reloadV3(['tracks', 'foryou', 'today', 'jobsNew', 'jobs', 'wayin'])
+        showUndo({ text: 'Not now.', undo: async () => { await op({ op: 'track_reopen', id: p.id }); await reloadV3(['tracks', 'foryou', 'today', 'jobsNew', 'jobs', 'wayin']) } })
       }
     } catch (e) { console.warn('haxjobs: track proposal action failed', e) }
   }

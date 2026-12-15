@@ -512,8 +512,8 @@ function YouTracks() {
     setBusy(key); setNote(null)
     try {
       await op(body)
-      await reloadV3(['tracks'])
-      if (undoBody) showUndo({ text, undo: async () => { await op(undoBody); await reloadV3(['tracks']) } })
+      await reloadV3(['tracks', 'foryou', 'today', 'jobsNew', 'jobs', 'wayin'])
+      if (undoBody) showUndo({ text, undo: async () => { await op(undoBody); await reloadV3(['tracks', 'foryou', 'today', 'jobsNew', 'jobs', 'wayin']) } })
     } catch (e) { setNote('That did not finish. Try again when you can.'); console.warn('haxjobs: track action failed', e) } finally { setBusy(null) }
   }
   const row = (t, kind) => {

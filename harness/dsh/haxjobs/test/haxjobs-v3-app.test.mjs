@@ -464,3 +464,14 @@ test('033 interface: Hax\'s header follows the app theme choice, not a separatel
   assert.match(header, /const state = useV3\(\)/)
   assert.match(header, /data-theme=\{state\.theme \|\| theme\}/)
 })
+
+test('033 interface: agreeing, declining and removing a track refresh For you and Jobs as well as the tracks', () => {
+  const reads = "\\['tracks', 'foryou', 'today', 'jobsNew', 'jobs', 'wayin'\\]"
+  const team = src('v3/Team.jsx')
+  assert.match(team, new RegExp(`reloadV3\\(${reads}\\)`))
+  assert.ok((team.match(new RegExp(`reloadV3\\(${reads}\\)`, 'g')) || []).length >= 4, 'agree, decline and their undos refresh the same views')
+  const you = src('v3/You.jsx')
+  assert.ok((you.match(new RegExp(`reloadV3\\(${reads}\\)`, 'g')) || []).length >= 2, 'You track actions and undo refresh For you and Jobs')
+  const foryou = src('v3/ForYou.jsx')
+  assert.match(foryou, new RegExp(`if \\(String\\(name\\)\\.startsWith\\('track_'\\)\\) await reloadV3\\(${reads}\\)`))
+})
