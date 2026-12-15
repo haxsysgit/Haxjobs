@@ -41,27 +41,96 @@ const HOT = /clos|deadline|due|stop|gate/i
 const NEEDS = /for you|looks wrong|needs an account|referees needed|their task|question for you|your turn/i
 
 /**
- * A row's one status: a spinner while Hax is working on it, a deadline or stopped check in red, needs-you words bold
- * with a blue dot, else the read's own state words. The words are the tooltip and the accessible name.
+ * The read's status sentence, cut to the word or two that changes from row to row (owner, 2026-12-15: "too much text
+ * wall at a glance"). The default state of a tab says nothing: a new role in To decide, a sent one waiting in Sent, a
+ * role kept for later. The full sentence stays the tooltip and the accessible name.
+ */
+export function shortStatus(answer) {
+  const a = clean(answer)
+  if (!a) return ''
+  const rules = [
+    [/^found( by the watch)?; not checked yet/i, () => ''],
+    [/check the form first/i, () => 'Form first'],
+    [/^packed\b.*waiting for you to send/i, () => 'Ready to send'],
+    [/^acknowledged/i, () => ''],
+    [/^sent \d{1,2} \w{3}; waiting for a reply/i, () => ''],
+    [/^kept for later by (.+?)\.?$/i, (m) => `By ${m[1]}`],
+    [/^kept for later/i, () => ''],
+    [/^offer/i, () => 'Offer'],
+    [/interview on (\d{1,2} \w{3})/i, (m) => `Interview ${m[1]}`],
+    [/asked you to an interview/i, () => 'Interview invite'],
+    [/task from them/i, () => 'Task'],
+    [/^they said no/i, () => 'Said no'],
+    [/^not for you/i, () => ''],
+  ]
+  for (const [re, out] of rules) { const m = re.exec(a); if (m) return out(m) }
+  const first = a.split(/;/)[0].replace(/\.$/, '').trim()
+  return first.length <= 26 ? first : ''
+}
+
+/** A place in a few words: duplicates, empty parts and the country (every role here is in the UK) taken out. */
+export function shortPlace(place) {
+  const parts = clean(place).split(/\s*[\/|;]\s*/).flatMap((p) => p.split(/\s*,\s*/)).map((p) => p.trim())
+    .filter((p) => p && !/^(united kingdom|uk|england|gb|great britain)$/i.test(p))
+  const seen = new Set()
+  return parts.filter((p) => { const k = p.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true }).slice(0, 2).join(', ')
+}
+
+/** Pay as written, with a bare number read as an hourly rate in pounds (the watch keeps hands-on rates as numbers). */
+export function shortPay(pay) {
+  const p = clean(String(pay ?? ''))
+  if (/^\d+(\.\d+)?$/.test(p)) { const n = Number(p); return n < 100 ? `£${n.toFixed(2)} an hour` : `£${n.toLocaleString('en-GB')}` }
+  return p
+}
+
+const MONTH_AT = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 }
+/** How long ago, as a mark: today, 3d, 2w, 4mo. From the day it was sent when the read says, else the day it was found. */
+export function rowAge(row, today = new Date()) {
+  if (!row || typeof row !== 'object') return { mark: '', title: '' }
+  const now = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())
+  let when = null
+  let what = 'Found'
+  const sent = /^sent (\d{1,2}) (\w{3})/i.exec(clean(row.answer))
+  if (sent && MONTH_AT[sent[2].toLowerCase()] != null) {
+    let t = Date.UTC(today.getUTCFullYear(), MONTH_AT[sent[2].toLowerCase()], Number(sent[1]))
+    if (t > now) t = Date.UTC(today.getUTCFullYear() - 1, MONTH_AT[sent[2].toLowerCase()], Number(sent[1]))
+    when = t; what = 'Sent'
+  } else if (/^\d{4}-\d{2}-\d{2}/.test(clean(row.found?.on))) {
+    const [y, m, d] = clean(row.found.on).slice(0, 10).split('-').map(Number)
+    when = Date.UTC(y, m - 1, d)
+  }
+  if (when == null) return { mark: '', title: '' }
+  const days = Math.max(0, Math.round((now - when) / 86400000))
+  const mark = days === 0 ? 'today' : days < 14 ? `${days}d` : days < 60 ? `${Math.round(days / 7)}w` : `${Math.round(days / 30)}mo`
+  return { mark, title: `${what} ${days === 0 ? 'today' : `${days} ${days === 1 ? 'day' : 'days'} ago`}` }
+}
+
+/**
+ * A row's one status: a spinner while Hax is working on it, a deadline or stopped check in red, needs-you in bold with a
+ * blue dot, else the short word, or nothing for a tab's default state. The full words are the tooltip.
  */
 export function rowStatus(row, { running = null, taskLabel = '', way = null } = {}) {
   if (!row || typeof row !== 'object') return { kind: 'none', label: '', title: '' }
   if (running) return { kind: 'running', label: taskLabel || 'Being checked', title: taskLabel || 'Hax is working on it' }
   const flags = asList(row.flags).filter((f) => f && typeof f === 'object')
-  const hot = flags.find((f) => HOT.test(String(f.kind ?? '')) || /^(clos|due|deadline|stopped|stops)/i.test(String(f.label ?? '')))
-  if (hot) return { kind: 'urgent', label: clean(hot.label), title: clean(hot.label), urgent: true }
+  const hots = flags.filter((f) => HOT.test(String(f.kind ?? '')) || /^(clos|due|deadline|stopped|stops)/i.test(String(f.label ?? '')))
+  const hot = hots.find((f) => /^clos/i.test(String(f.label ?? ''))) || hots[0]
   const answer = clean(row.answer) || clean(row.state)
-  if (row.verdict === 'SKIP' || row.tab === 'aside') return { kind: 'quiet', label: answer || 'Not for you', title: answer || 'Not for you' }
+  const full = [answer, ...flags.map((f) => clean(f.label))].filter(Boolean).join(' · ')
+  if (hot) return { kind: 'urgent', label: clean(hot.label), title: full || clean(hot.label), urgent: true }
+  const short = shortStatus(answer)
+  if (row.verdict === 'SKIP' || row.tab === 'aside') return { kind: short ? 'quiet' : 'none', label: short, title: answer || 'Not for you' }
   if (way && !row.ended && ['packed', 'sent'].includes(clean(row.stage).toLowerCase())) {
-    const people = jobPeopleStatus(way)
+    // Finding the people is the default once a job is packed or sent; the row speaks when there is news.
+    const people = jobPeopleStatus(way) === 'People to find' ? '' : jobPeopleStatus(way)
     if (people) {
-      const label = answer ? `${answer} · ${people}` : people
-      return { kind: NEEDS.test(answer) ? 'needs' : 'word', label, title: label }
+      const label = short && short !== people ? `${short} · ${people}` : people
+      return { kind: NEEDS.test(answer) || /ready to send/i.test(short) ? 'needs' : 'word', label, title: `${answer}${answer ? ' ' : ''}${people}.` }
     }
   }
-  if (NEEDS.test(answer)) return { kind: 'needs', label: answer, title: answer }
-  if (answer) return { kind: 'word', label: answer, title: answer }
-  return { kind: 'none', label: '', title: '' }
+  if (NEEDS.test(answer) || short === 'Ready to send') return { kind: 'needs', label: short || answer, title: answer }
+  if (short) return { kind: 'word', label: short, title: answer }
+  return { kind: 'none', label: '', title: answer }
 }
 
 /** One gate's words from the read. */

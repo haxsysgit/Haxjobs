@@ -33,7 +33,9 @@ test('033 S4: the v3 tabs fold the real stage counts; To decide shows worth-it r
 })
 
 test('033 S4: a row shows a spinner while Hax works, red for a deadline, words for needs-you and none for quiet work', () => {
-  assert.equal(rowStatus({ app_id: 'a', answer: 'Found by the watch; not checked yet.' }).kind, 'word')
+  const quiet = rowStatus({ app_id: 'a', answer: 'Found by the watch; not checked yet.' })
+  assert.equal(quiet.kind, 'none', 'a tab\'s default state says nothing on the row')
+  assert.equal(quiet.title, 'Found by the watch; not checked yet.', 'the full words stay the tooltip')
   assert.equal(rowStatus({}, { running: true, taskLabel: 'Checking it' }).kind, 'running')
   assert.equal(rowStatus({}, { running: true }).label, 'Being checked')
   const deadline = rowStatus({ flags: [{ kind: 'deadline', label: 'Closes 6 Jan' }], answer: 'Found' })
@@ -41,8 +43,10 @@ test('033 S4: a row shows a spinner while Hax works, red for a deadline, words f
   assert.equal(deadline.urgent, true)
   assert.equal(deadline.label, 'Closes 6 Jan')
   const needs = rowStatus({ answer: 'A check looks wrong' })
+  assert.equal(rowStatus({ answer: 'Packed and read back; waiting for you to send it.' }).label, 'Ready to send')
   assert.equal(needs.kind, 'needs')
-  assert.equal(rowStatus({ tab: 'aside', answer: 'Not for you', verdict: 'SKIP' }).kind, 'quiet')
+  assert.equal(rowStatus({ tab: 'aside', answer: 'Not for you', verdict: 'SKIP' }).kind, 'none')
+  assert.equal(rowStatus({ tab: 'aside', answer: 'They said no.' }).label, 'Said no')
   assert.deepEqual(rowStatus(null), { kind: 'none', label: '', title: '' })
 })
 
@@ -159,4 +163,25 @@ test('033 S4: the role read carries the papers, fit, posting, applying and after
   assert.equal(v.applying.cards.length, 4)
   assert.deepEqual(v.applying.steps.map((s) => [s.text, s.key]), [['CV attached', 'pass'], ['Submit', 'todo']])
   assert.deepEqual(v.after.map((a) => [a.kind, a.text, a.fields.map((f) => f.label)]), [['Acknowledged', 'Acme acknowledged', ['Where']]])
+})
+
+test('the row words are short and the age is a mark (owner, 2026-12-15: too much text at a glance)', async () => {
+  const { shortStatus, rowAge } = await import('../hj-shell/app/v3/job.js')
+  for (const [a, w] of [['Found by the watch; check the form first.', 'Form first'], ['Acknowledged; waiting for a reply.', ''], ['Sent 29 Nov; waiting for a reply.', ''],
+    ['Kept for later by 6 Dec.', 'By 6 Dec'], ['Kept for later.', ''], ['Offer received.', 'Offer'], ['Interview on 7 Dec.', 'Interview 7 Dec'], ['They asked you to an interview.', 'Interview invite'],
+    ['A task from them.', 'Task'], ['pays £12.71 an hour, below the owner\'s £14.00 rate for hands-on roles (2026-11-20)', '']]) assert.equal(shortStatus(a), w, a)
+  const today = new Date('2026-12-15T12:00:00Z')
+  assert.deepEqual(rowAge({ found: { on: '2026-12-15' } }, today), { mark: 'today', title: 'Found today' })
+  assert.equal(rowAge({ found: { on: '2026-12-12' } }, today).mark, '3d')
+  assert.deepEqual(rowAge({ answer: 'Sent 29 Nov; waiting for a reply.', found: { on: '2026-11-20' } }, today), { mark: '2w', title: 'Sent 16 days ago' })
+  assert.equal(rowAge({}, today).mark, '')
+})
+
+test('a row\'s place and pay are short: no repeats, no country, a bare rate in pounds', async () => {
+  const { shortPlace, shortPay } = await import('../hj-shell/app/v3/job.js')
+  assert.equal(shortPlace('London, United Kingdom / London, United Kingdom'), 'London')
+  assert.equal(shortPlace('Melbourn, , United Kingdom'), 'Melbourn')
+  assert.equal(shortPlace('Remote, United Kingdom'), 'Remote')
+  assert.equal(shortPay('14.8'), '£14.80 an hour')
+  assert.equal(shortPay('£15.89 per hour'), '£15.89 per hour')
 })

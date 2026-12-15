@@ -1668,3 +1668,34 @@
 .hj3 .job-people { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 14px; }
 .hj3 .job-late { color: var(--red); }
 .hj3 .job-people .job-alert { margin-top: 8px; }
+
+/* Jobs, distilled (owner, 2026-12-15: "too much text wall at a glance, too much static detail"). A row is the role,
+   the company and place, one short status or nothing, and how long ago as a mark. The watch is a chip in the top bar;
+   its detail is the tooltip and the Watch tower. */
+.hj3 .watch-chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px; border: 1px solid var(--rule-2); border-radius: 999px; background: transparent; color: var(--ink-2); font-size: 12px; font-weight: 500; cursor: pointer; font-variant-numeric: tabular-nums; }
+.hj3 .watch-chip:hover { color: var(--ink); border-color: var(--ink-3); }
+.hj3 .watch-chip b { font-weight: 600; color: var(--action); }
+.hj3 .watch-chip:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.hj3 .jobs-page .jrow { grid-template-columns: 34px minmax(0, 1fr) auto 44px 14px; }
+.hj3 .jobs-page .jstate { flex-direction: row; justify-content: flex-end; }
+.hj3 .jobs-page .jstate-word { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.hj3 .jobs-page .jstate-word.is-needs { color: var(--ink); font-weight: 600; }
+.hj3 .jage { font-size: 12px; color: var(--ink-3); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 760px) {
+  .hj3 .watch-chip span { display: none; }
+  .hj3 .watch-chip { padding: 0 9px; height: 30px; }
+  .hj3 .jobs-page .jrow { grid-template-columns: 32px minmax(0, 1fr) auto 12px; grid-template-rows: auto auto; gap: 2px 10px; }
+  .hj3 .jobs-page .jmark { grid-row: 1 / span 2; }
+  .hj3 .jobs-page .jmain { grid-column: 2; grid-row: 1 / span 2; }
+  .hj3 .jobs-page .jstate { grid-column: 3; grid-row: 1; text-align: right; }
+  .hj3 .jobs-page .jage { grid-column: 3; grid-row: 2; }
+  .hj3 .jobs-page .jchev { grid-column: 4; grid-row: 1 / span 2; }
+}
+
+/* A job, distilled (2026-12-15): the papers as one row of chips that open them. */
+.hj3 .paper-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.hj3 .paper-chip { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--card); color: var(--ink); font-size: 13px; font-weight: 500; cursor: pointer; }
+.hj3 .paper-chip svg { color: var(--ink-3); }
+.hj3 .paper-chip:hover { border-color: var(--ink-3); }
+.hj3 .paper-chip:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.hj3 .job-people .pp-next { margin-top: 2px; }

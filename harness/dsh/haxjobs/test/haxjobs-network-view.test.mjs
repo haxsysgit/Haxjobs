@@ -139,7 +139,11 @@ test('A job: its people in one sentence, the one who goes first leading, and the
   const mine = peopleForJob(rows, APP)
   assert.deepEqual(mine.map((p) => p.id), ['a1', 'a2'], 'Ann goes first, so she leads')
   const way = { state: 'open', next: { action: 'Send the email to Ann Example', due: '2026-12-14', owner: true } }
-  assert.deepEqual(jobPeopleSummary(way, mine, TODAY), { head: 'Ann Example goes first.', next: 'Next step: send the email to Ann Example. Yours.', when: 'Due 14 Dec, 1 day late.', late: true })
+  const sum = jobPeopleSummary(way, mine, TODAY)
+  assert.equal(sum.head, 'Ann Example goes first.')
+  assert.equal(sum.next, 'Next step: send the email to Ann Example. Yours.')
+  assert.equal(sum.late, true)
+  assert.deepEqual([sum.action, sum.whose, sum.mark], ['Send the email to Ann Example', 'Yours', '1 day late'], 'the short form the section leads with')
   // Once Ann is talking, the plan's first message is not the next step any more: hers is.
   const talking = mine.map((p) => (p.id === 'a1' ? { ...p, stageKey: 'talking', next: { action: 'Reply to Ann', due: '2026-12-16' } } : p))
   const s = jobPeopleSummary(way, talking, TODAY)

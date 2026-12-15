@@ -49,9 +49,14 @@ export function JobPeople({ way, appId, runStop }) {
   return (
     <section className="job-sec job-people" aria-label="People behind this job">
       <style>{CSS_PERSON}</style>
-      <div className="sec-head"><h2 className="h2">People behind this job</h2><span className="sec-note">{people.length ? `${people.length} ${people.length === 1 ? 'person' : 'people'}` : 'None yet'}</span></div>
-      <p className="pp-status">{summary.head}</p>
-      {summary.next ? <p className="pp-sub">{summary.next}{summary.when ? <> <span className={summary.late ? 'pp-late' : ''}>{summary.when}</span></> : null}</p> : null}
+      <div className="sec-head"><h2 className="h2">People</h2><span className="sec-note">{people.length ? `${people.length} behind this job` : 'None found yet'}</span></div>
+      {summary.action ? (
+        <p className="pp-next" title={summary.head}>
+          <span>{summary.action}</span>
+          {summary.whose === 'Yours' ? <span className="pp-tag">yours</span> : null}
+          {summary.mark ? <span className={`pp-due${summary.late ? ' late' : ''}`}>{summary.mark}</span> : null}
+        </p>
+      ) : <p className="pp-quiet">{summary.head}</p>}
       {way.state !== 'binned' && first && first.stageKey !== 'talking' ? <PersonOpener plan={first.plan} /> : null}
       <div className="pp-acts">
         {way.state === 'binned' ? (
@@ -59,7 +64,7 @@ export function JobPeople({ way, appId, runStop }) {
         ) : (
           <>
             {!active.length && !people.some((p) => p.binned) ? <button type="button" className="btn small primary" disabled={Boolean(busy)} onClick={() => act({ op: 'way_start', app_id: appId })}>{busy === 'way_start' ? 'Starting…' : 'Find the people'}</button> : null}
-            <button type="button" className="btn small quiet" disabled={Boolean(busy)} onClick={() => act({ op: 'way_ask', app_id: appId })}>{busy === 'way_ask' ? 'Starting…' : 'Ask Hax about them'}</button>
+            <button type="button" className="btn small quiet" disabled={Boolean(busy)} onClick={() => act({ op: 'way_ask', app_id: appId })}>{busy === 'way_ask' ? 'Starting…' : 'Ask Hax'}</button>
             {people.length ? <button type="button" className="btn small quiet" disabled={Boolean(busy)} onClick={() => act({ op: 'way_bin', app_id: appId }, 'way_restore')}>Bin the people</button> : null}
           </>
         )}

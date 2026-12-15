@@ -9,12 +9,12 @@ import { useV3, openJob, setJobTab, goPlace, openWatch, markJobTask } from './st
 import { loadJobs } from '../live.js'
 import { appWorkspace } from '../sessions.js'
 import { sessionRows } from './team.js'
-import { V3_TABS, V3_MORE, v3Tab, countFor, rowsFor, rowStatus, rowAge } from './job.js'
+import { V3_TABS, V3_MORE, v3Tab, countFor, rowsFor, rowStatus, rowAge, shortPlace, shortPay } from './job.js'
 import { watchSummary } from '../jobs.js'
 import { cleanLabel, jobRef, refAttrs } from './ask.js'
 
 const EMPTY = { ready: 'Nothing is being got ready right now.', sent: 'Nothing sent yet.', back: 'No replies or interviews yet.', later: 'Nothing kept for later.', aside: 'Nothing put aside.', decide: 'Nothing to decide right now.' }
-const initials = (co) => String(co ?? '').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?'
+const initials = (co) => String(co ?? '').replace(/\(.*?\)/g, ' ').split(/[^A-Za-z0-9]+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?'
 const clean = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '')
 
 export function JobsPage({ useSessions, useWorkspaces, useSessionStatus, workspace }) {
@@ -125,7 +125,7 @@ export function JobsPage({ useSessions, useWorkspaces, useSessionStatus, workspa
     const appId = clean(r.app_id)
     const status = rowStatus(r, { running: runningByApp.has(appId) || Boolean(state.jobTasks?.[appId]), taskLabel: runningLabel(appId), way: waysByApp[appId] || null })
     // Company and place; the track is the filter above, so the row does not repeat it.
-    const quietLine = [clean(r.place), clean(r.pay)].filter(Boolean).join(' · ')
+    const quietLine = [shortPlace(r.place), shortPay(r.pay)].filter(Boolean).join(' · ')
     const age = rowAge(r)
     const open = () => { if (appId) openJob(appId) }
     const refProps = appId ? refAttrs(jobRef(appId), `Jobs · ${cleanLabel(r.company, 70) || 'Unknown employer'}, ${cleanLabel(r.role, 70) || 'Role'}`) : {}
@@ -136,7 +136,7 @@ export function JobsPage({ useSessions, useWorkspaces, useSessionStatus, workspa
         aria-label={`${clean(r.company) || 'Unknown employer'}, ${clean(r.role) || 'Role'}${status.title ? `. ${status.title}` : ''}${age.title ? `. ${age.title}` : ''}. Open the job.`} {...refProps}>
         <span className="jmark" aria-hidden="true">{initials(r.company)}</span>
         <span className="jmain">
-          <span className="jtitle">{r.stage === 'found' ? <span className="newdot" aria-label="New" /> : null}<b>{clean(r.role) || 'Role'}</b></span>
+          <span className="jtitle"><b>{clean(r.role) || 'Role'}</b></span>
           <span className="jsub">{clean(r.company) || 'Unknown employer'}{quietLine ? <> · {quietLine}</> : null}</span>
         </span>
         <span className="jstate">

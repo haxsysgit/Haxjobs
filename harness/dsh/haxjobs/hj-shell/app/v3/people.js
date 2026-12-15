@@ -39,5 +39,7 @@ export function jobPeopleSummary(way, people, today) {
   const late = Boolean(step.due && today && step.due < today)
   const when = step.due ? `Due ${day(step.due)}${dueWords(step.due, today) ? `, ${dueWords(step.due, today)}` : ''}.` : ''
   const action = step.action.charAt(0).toLowerCase() + step.action.slice(1)
-  return { head, next: `Next step: ${action}.${whose}`, when, late }
+  // The short form the section leads with: the step, whose it is, and its due as a mark (today, 2 days late).
+  const mark = step.due ? dueWords(step.due, today) : ''
+  return { head, next: `Next step: ${action}.${whose}`, when, late, action: action.charAt(0).toUpperCase() + action.slice(1), whose: whose.replace(/[ .]/g, ''), mark }
 }

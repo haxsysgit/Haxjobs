@@ -24,6 +24,11 @@ export function dueWords(due, today) {
   return n === 1 ? 'tomorrow' : `in ${n} days`
 }
 
+/** The due as a mark for a list row: today, tomorrow, 2d late, in 3d. */
+export function dueMark(due, today) {
+  return dueWords(due, today).replace(/^(\d+) days? late$/, '$1d late').replace(/^in (\d+) days$/, 'in $1d')
+}
+
 /** A job title from an app id the roles read does not know: "2026-11-17-brio-logic-ai-recruiter" at Brio Logic is "AI recruiter". */
 export function titleFromAppId(appId, company) {
   let s = String(appId || '').replace(/^\d{4}-\d{2}-\d{2}-/, '')

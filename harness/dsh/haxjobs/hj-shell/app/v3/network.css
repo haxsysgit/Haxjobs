@@ -25,8 +25,6 @@
 
 /* The chosen person */
 .hj3 .ne-detail { min-width: 0; max-width: 720px; padding-top: 6px; }
-.hj3 .ne-kicker { font-size: 13px; color: var(--ink-2); }
-.hj3 .ne-kicker .link { font-size: 13px; }
 .hj3 .ne-title { font-family: var(--font-display); font-size: 32px; font-weight: 700; letter-spacing: -.03em; line-height: 1.08; margin: 6px 0 14px; }
 .hj3 .ne-progress { margin-top: 16px; }
 .hj3 .ne-sec { margin-top: 30px; }
@@ -61,7 +59,11 @@
 .hj3 .ne-chip:disabled { opacity: .45; cursor: default; }
 .hj3 .ne-chip:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 .hj3 .ne-round { border-radius: 50%; }
-.hj3 .ne-role { margin-top: -6px; margin-bottom: 10px; font-size: 14px; color: var(--ink-2); }
+.hj3 .ne-role { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: -6px; margin-bottom: 14px; font-size: 13.5px; color: var(--ink-2); }
+.hj3 .ne-role .link { font-size: inherit; }
+.hj3 .ne-from { color: var(--ink-3); }
+.hj3 .ne-detail .pp-next { margin-top: 14px; }
+.hj3 .ne-detail .pp-acts { margin-top: 10px; }
 .hj3 .ne-fold { width: 100%; border: 0; background: none; cursor: pointer; text-align: left; }
 .hj3 .ne-fold svg { margin-left: auto; }
 @media (max-width: 760px) {
@@ -70,3 +72,9 @@
 }
 .hj3 .ne-back { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 10px; font-size: 13px; }
 .hj3 .ne-back svg { transform: rotate(180deg); }
+
+/* Distilled rows (2026-12-15): the group heading says where they stand, so a row is the name, its due as a mark, and
+   the company with the job or their role. */
+.hj3 .ne-rdue { flex: none; font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.hj3 .ne-rdue.late { color: var(--red); }
+.hj3 .ne-row { align-items: center; padding: 9px 8px; }

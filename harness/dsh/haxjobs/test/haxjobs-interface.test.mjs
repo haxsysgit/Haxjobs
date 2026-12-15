@@ -41,6 +41,6 @@ test('033 interface: Network keeps the chosen person inside the active filter', 
   assert.equal(currentPerson([rows[2]], 'b').id, 'c')
   assert.equal(currentPerson([], 'b'), null)
   const network = src('v3/Network.jsx')
-  assert.match(network, /import \{ SECTIONS, FILTERS, WAY_STEPS, shapePeople, rowWord, wayStep, subline, companyOf, initials, day, currentPerson \} from '\.\/networkView\.js'/)
+  assert.match(network, /import \{[^}]*\bcurrentPerson\b[^}]*\} from '\.\/networkView\.js'/)
   assert.match(network, /const current = currentPerson\(list, selected\)/)
 })

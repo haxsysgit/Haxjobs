@@ -38,3 +38,16 @@
   .hj3 .pp-routes { grid-template-columns: 1fr; gap: 2px; }
   .hj3 .pp-routes .pp-rlabel { margin-top: 6px; }
 }
+
+/* Distilled (2026-12-15): the next step with its due as a mark, and the rest folded under More about them. */
+.hj3 .pp-next { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 14px; font-weight: 600; color: var(--ink); max-width: 62ch; }
+.hj3 .pp-due { font-size: 12.5px; font-weight: 500; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.hj3 .pp-due.late { color: var(--red); }
+.hj3 .pp-more { margin-top: 12px; }
+.hj3 .pp-more > summary { display: inline-flex; align-items: center; gap: 4px; list-style: none; cursor: pointer; font-size: 12.5px; color: var(--ink-3); }
+.hj3 .pp-more > summary::-webkit-details-marker { display: none; }
+.hj3 .pp-more > summary:hover { color: var(--ink); }
+.hj3 .pp-more > summary svg { transition: transform .16s ease; }
+.hj3 .pp-more[open] > summary svg { transform: rotate(180deg); }
+.hj3 .pp-more > summary:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 4px; }
+.hj3 .pp-detail .pp-acts { margin-top: 10px; }

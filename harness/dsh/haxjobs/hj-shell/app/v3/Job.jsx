@@ -220,7 +220,7 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
   const checksSummary = alert ? `Stopped: ${alert.stepLabel}` : view?.checks.contested ? 'Your words recorded' : totalSteps ? `${passed} of ${totalSteps} passed` : 'Not checked yet'
 
   return (
-    <V3Frame title="A job" sub={view ? `${view.company}${view.pathName ? ` · ${view.pathName}` : ''}` : ''} back="Jobs" onBack={back} place="job" pageClass="jobpage">
+    <V3Frame title="A job" back="Jobs" onBack={back} place="job" pageClass="jobpage">
       {error ? <div className="jobhead"><p className="job-alert" role="alert">{error}</p><button type="button" className="btn small" onClick={() => { setLoading(true); setRefreshKey((k) => k + 1) }}>Try again</button></div> : null}
       {!error && !role && loading ? <p className="empty-line">Reading the job…</p> : null}
       {view ? (
@@ -268,24 +268,22 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
             </div>
             {note ? <p className="job-small" role="status">{note}</p> : null}
             {actionError ? <p className="job-alert" role="alert">{actionError}</p> : null}
-            <div className="job-progress" aria-label={`Stage: ${view.stageLabel}, step ${view.stepOf} of ${view.track.length}`}>
+            <div className="job-progress" title={`Step ${view.stepOf} of ${view.track.length}`} aria-label={`Stage: ${view.stageLabel}, step ${view.stepOf} of ${view.track.length}`}>
               <div className="jp-bar" aria-hidden="true">{view.track.map((s) => <span key={s.id} className={s.state === 'done' ? 'done' : s.state === 'now' ? 'now' : ''} />)}</div>
-              <span className="jp-label">Step {view.stepOf} of {view.track.length} · {view.stageLabel}</span>
+              <span className="jp-label">{view.stageLabel}</span>
             </div>
           </div>
 
           <JobPeople way={way} appId={appId} runStop={runStop} />
 
           {view.papers.length ? (
-            <section className="job-sec" aria-label="What goes out">
-              <div className="sec-head"><h2 className="h2">What goes out</h2><span className="sec-note">{view.papers.length} {view.papers.length === 1 ? 'paper' : 'papers'}</span></div>
-              <div className="files">
+            <section className="job-sec job-papers" aria-label="What goes out">
+              <div className="sec-head"><h2 className="h2">What goes out</h2></div>
+              <div className="paper-chips">
                 {view.papers.map((p) => (
-                  <div className="filerow" key={p.name} {...refAttrs(askJob('paper', p.name), askPart(`Paper: ${p.title}`))}>
-                    <span className="filerow-ic" aria-hidden="true"><Icon name="file" size={15} /></span>
-                    <span className="filerow-main"><b>{p.title}</b><span>{p.name}{p.cut ? ' · cut at 200 kB' : ''}</span></span>
-                    <button type="button" className="link" onClick={() => setPaper({ title: p.title, name: p.name, text: p.text || '' })}>Read</button>
-                  </div>
+                  <button type="button" className="paper-chip" key={p.name} title={`${p.name}${p.cut ? ' · cut at 200 kB' : ''}`} onClick={() => setPaper({ title: p.title, name: p.name, text: p.text || '' })} {...refAttrs(askJob('paper', p.name), askPart(`Paper: ${p.title}`))}>
+                    <Icon name="file" size={14} /><span>{p.title}</span>
+                  </button>
                 ))}
               </div>
             </section>

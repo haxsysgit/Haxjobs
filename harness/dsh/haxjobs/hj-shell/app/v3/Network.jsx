@@ -9,7 +9,7 @@ import { Icon } from './icons.jsx'
 import { useV3, loadV3, openJob } from './store.js'
 import { PersonNext, PersonActions, PersonMore, PersonOpener, Routes, CSS_PERSON } from './PersonParts.jsx'
 import { shapeNetwork, safeUrl, todayInLondon } from './network.js'
-import { SECTIONS, FILTERS, WAY_STEPS, shapePeople, rowWord, wayStep, subline, companyOf, initials, day, currentPerson } from './networkView.js'
+import { SECTIONS, FILTERS, WAY_STEPS, shapePeople, rowWord, wayStep, subline, companyOf, initials, day, currentPerson, dueMark } from './networkView.js'
 import CSS_NETWORK from './network.css'
 
 const NETWORK_READS = Object.freeze(['people', 'agencies', 'events', 'roles', 'wayin', 'holds'])
@@ -131,10 +131,12 @@ function People({ rows, network, today, initial = null }) {
                 {folded ? null : group.map((r) => (
                   <button key={r.id} type="button" className={`ne-row${current?.id === r.id ? ' on' : ''}`} aria-current={current?.id === r.id} onClick={() => pick(r.id)}>
                     <span className="jmark ne-round" aria-hidden="true">{initials(r.displayName)}</span>
-                    <span className="jmain">
-                      <span className="ne-rtop"><span className="ne-rname">{r.displayName}</span><span className="ne-rword">{rowWord(r)}</span></span>
-                      <span className="jsub">{[r.name ? r.role : '', r.company].filter(Boolean).join(' at ')}</span>
-                      {r.source ? <span className="ne-rpeople">{r.source}</span> : null}
+                    <span className="jmain" title={[rowWord(r), r.name ? r.role : '', r.source].filter(Boolean).join(' · ')}>
+                      <span className="ne-rtop">
+                        <span className="ne-rname">{r.displayName}</span>
+                        {r.due && !r.binned && r.stageKey !== 'closed' ? <span className={`ne-rdue${r.due < today ? ' late' : ''}`}>{dueMark(r.due, today)}</span> : null}
+                      </span>
+                      <span className="jsub">{[r.company, r.wayJob?.title || r.jobs[0]?.title || (r.name ? r.role : '')].filter(Boolean).join(' · ')}</span>
                     </span>
                   </button>
                 ))}
