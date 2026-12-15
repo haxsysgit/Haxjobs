@@ -1252,6 +1252,8 @@ const GATE_NAME = /^[a-z][a-z0-9_]{0,39}$/
 const WORDS_MAX = 1000
 
 /** The op body: { op, app_id } or { op, path, ... } to run one, or { stop: sessionId } to stop a task. */
+const PERSON_OPS = new Set(['person_talked', 'person_replied', 'person_bin', 'person_restore', 'person_ask'])
+
 export function parseOp(body) {
   const bad = (m) => Object.assign(new Error(m), { status: 400 })
   if (body?.stop !== undefined) {
@@ -1345,6 +1347,12 @@ export function parseOp(body) {
     if (!['always', 'ask', 'never'].includes(body.value)) throw bad('value must be always, ask or never')
     if (body.id === 'submit') throw bad('Send an application is locked to Only when I name it; it never moves')
     return { op: body.op, id: body.id, value: body.value }
+  }
+  // Network (2026-12-15): the person ops name a contact, not a role, so people with no job can be acted on too.
+  if (PERSON_OPS.has(body.op)) {
+    const contact_id = cleanRecordId(body.contact_id)
+    if (!contact_id) throw bad('contact_id is a non-empty id of at most 240 characters, with no control characters or angle brackets')
+    return { op: body.op, contact_id }
   }
   // Plan 033 S6: building today's morning names no role.
   if (body.op === 'morning_build') return { op: 'morning_build' }

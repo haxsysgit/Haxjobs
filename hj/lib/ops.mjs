@@ -93,6 +93,39 @@ function wayBin(root, r, a, w, bin) {
   return { said: `Brought back the people for ${nameOf(r)}.`, app_id: r.app_id, bin_kind: 'people', state: out.state }
 }
 
+// Network: the same actions on a person, by contact id, so people not tied to a job can be acted on too. A person tied
+// to a job moves that job's people work with them (advanceContact keeps the way in in step).
+function contactOf(root, id) {
+  if (!id) throw new Error('hj op: contact_id is needed')
+  const contact = showContacts(root).contacts.find((c) => c.id === id)
+  if (!contact) throw new Error(`hj op: no contact ${id}`)
+  return contact
+}
+
+function personHeard(root, a, w, mode) {
+  const contact = contactOf(root, a.contact_id)
+  const name = contact.name ?? contact.role
+  if (['replied', 'led_to'].includes(contact.stage)) throw new Error(`hj op: already talking to ${name}`)
+  if (contact.stage === 'closed') throw new Error(`hj op: ${name} is closed`)
+  const receivedAt = w.now.toISOString().slice(0, 10)
+  if (['found', 'requested'].includes(contact.stage)) advanceContact(root, contact.id, 'connected', { by: w.by, model: w.model, now: w.now, receivedAt, dryRun: w.dryRun })
+  advanceContact(root, contact.id, 'replied', { by: w.by, model: w.model, now: w.now, receivedAt, dryRun: w.dryRun })
+  return { said: mode === 'talked' ? `Logged that you talked to ${name}.` : `Logged that ${name} replied.`, contact_id: contact.id, stage: 'replied' }
+}
+
+function personBin(root, a, w, bin) {
+  const contact = contactOf(root, a.contact_id)
+  const name = contact.name ?? contact.role
+  const reason = a.reason || (bin ? 'Binned from Network' : 'Brought back from Network')
+  if (bin) {
+    const out = setHold(root, { ids: [contact.id], reason, by: w.by, model: w.model, dryRun: w.dryRun, now: w.now })
+    if (!out.held.length) throw new Error(`hj op: ${name} is ${out.skipped[0]?.why ?? 'already in the bin'}`)
+    return { said: `Binned ${name}.`, contact_id: contact.id, held: out.held }
+  }
+  const out = liftHold(root, { ids: [contact.id], reason, by: w.by, model: w.model, dryRun: w.dryRun, now: w.now })
+  return { said: `Brought back ${name}.`, contact_id: contact.id, lifted: out.lifted }
+}
+
 function roleOf(root, appId, now) {
   if (typeof appId !== 'string' || !ROLE_ID.test(appId)) throw new Error(`hj op: "${appId ?? ''}" is not a role id`)
   const { events } = readTimeline(paths(root).timeline)
@@ -859,6 +892,48 @@ export const OPS = Object.freeze({
           `The person asks about the people behind ${nameOf(r)} (${r.app_id}).`,
           `Read the job people first: hj way show ${r.app_id} --json; read the contacts and what they posted or built.`,
           'Answer in one short message: who matters most for this job, the best way to reach each, what to do next, and what is uncertain. If they want the plan changed, say how or use way_plan or way_change.',
+          'Keep to the person rules: no invented facts, no guessed email presented as found. Do not send or message anything.',
+        ].join('\n'),
+      }
+    },
+  },
+  person_talked: {
+    label: 'I talked to them', kind: 'instant', needs: ['contact_id'],
+    does: 'Records that the person talked to this contact (a call, a room, a reply): the contact moves to Talking, logged by the owner. A contact tied to a job moves that job\'s people work with them.',
+    plan: (root, _r, a) => ({ says: `Log that you talked to ${contactOf(root, a.contact_id).name ?? 'them'}` }),
+    run: (root, _r, a, w) => personHeard(root, a, w, 'talked'),
+  },
+  person_replied: {
+    label: 'They replied', kind: 'instant', needs: ['contact_id'],
+    does: 'Records that this contact replied: the contact moves to Talking, logged by the owner, with the job\'s people work when they are tied to a job.',
+    plan: (root, _r, a) => ({ says: `Log that ${contactOf(root, a.contact_id).name ?? 'they'} replied` }),
+    run: (root, _r, a, w) => personHeard(root, a, w, 'replied'),
+  },
+  person_bin: {
+    label: 'Bin', kind: 'instant', needs: ['contact_id'], undo: 'person_restore',
+    does: 'Bins one contact: they leave follow-ups, For you needs and any job\'s people work until person_restore brings them back.',
+    plan: (root, _r, a) => ({ says: `Bin ${contactOf(root, a.contact_id).name ?? 'this person'}` }),
+    run: (root, _r, a, w) => personBin(root, a, w, true),
+  },
+  person_restore: {
+    label: 'Bring back', kind: 'instant', needs: ['contact_id'], undo: 'person_bin',
+    does: 'Brings a binned contact back: the bin is lifted and their next step returns.',
+    plan: (root, _r, a) => ({ says: `Bring back ${contactOf(root, a.contact_id).name ?? 'this person'}` }),
+    run: (root, _r, a, w) => personBin(root, a, w, false),
+  },
+  person_ask: {
+    label: 'Ask Hax about them', kind: 'task', needs: ['contact_id'], result: 'contacts',
+    does: 'Starts Hax on a question about one contact: why they matter, the best way to reach them, and what to do next. Nothing is sent.',
+    plan: (root, _r, a) => {
+      const c = contactOf(root, a.contact_id)
+      const name = c.name ?? c.role
+      return {
+        says: `Ask Hax about ${name}`,
+        title: `Person: ${name}`,
+        prompt: [
+          `The person asks about ${name}${c.role && c.name ? `, ${c.role}` : ''}${c.company ? ` at ${c.company}` : ''} (contact ${c.id}).`,
+          `Read them first: hj contact show ${c.id} --json${(c.apps || []).length ? `, and the jobs they are tied to: ${(c.apps || []).map((x) => `hj way show ${x} --json`).join('; ')}` : ''}.`,
+          'Answer in one short message: why they matter for the person, the best way to reach them, what to do next, and what is uncertain.',
           'Keep to the person rules: no invented facts, no guessed email presented as found. Do not send or message anything.',
         ].join('\n'),
       }
