@@ -1,4 +1,4 @@
-// haxjobs-shell, Host half (Plan 017a S5): publishes the row's config to the page before it boots, the way hax-label
+// hj-shell, Host half (Plan 017a S5): publishes the row's config to the page before it boots, the way hax-label
 // publishes its label. Two values:
 // - held: the roles the owner put on hold, by app_id prefix, each with his words. Only a role still to send is held;
 //   an interview or a reply from the same employer stays in view (client.js isHeld). A stand-in until holds become
@@ -10,12 +10,12 @@
 //   (owner, 2026-12-07: "yes, write the real search through hj"). The column adds it as a workspace.
 // - brand (Plan 017j S2): the Hax box and the HaxJobs logo, read once from `../brand/` and sent inline, so the rail, the
 //   empty chat and the favicon need no route. Files the repo holds; a missing one is left out, never invented.
-// Nothing here reads the campaign: the page reads it through haxjobs-data's route.
+// Nothing here reads the campaign: the page reads it through hj-data's route.
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export const name = 'haxjobs-shell'
+export const name = 'hj-shell'
 export const inject = ['webServer']
 export const BRAND_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'brand')
 export const BRAND_FILES = Object.freeze({ mark: 'hax-mascot.svg', logo: 'haxjobs-logo.svg', logoDark: 'haxjobs-logo-on-dark.svg' })

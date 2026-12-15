@@ -1,7 +1,7 @@
 # Plan 024's two HaxJobs plugins for headless Hax runs (hax-live.sh): site_fill and the site guidance, as the app loads
 # them (harness/dsh/haxjobs/cordis.patch.yml). Added 2026-12-09 after a live run had no site_fill.
 - insert:
-    - id: haxjobs-sites
-      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-sites/index.js
-    - id: haxjobs-context
-      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-context/index.js
+    - id: hj-sites
+      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/hj-sites/index.js
+    - id: hj-context
+      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/hj-context/index.js

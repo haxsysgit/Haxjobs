@@ -16,11 +16,11 @@ presets, tools, permissions, schedule, files and models.
 |---|---|
 | `cordis.patch.yml` | The bundle's rows: DSH's sidebar off, no browser, the permission preset, and the plugins below |
 | `dev.patch.yml` | HaxjobsDev's overrides: every tool, log, read and chat on the sandbox copy |
-| `haxjobs-shell/` | The window of 017j: the rail, one page per place, our composer bar and the conversation seats. Plan 033 rewrites it for v3's places; kept running for the live app until then |
-| `haxjobs-data/` | Host half: `GET /haxjobs/read` (read-only `hj --json` commands, a role's papers and story), `POST /haxjobs/answer`, `POST /haxjobs/op` (an `hj` operation, or Hax started on one), the CV PDFs. Plan 033 S1 extends the reads: full `readModel`, `readBank` and a new `readRules`, with the server-side privacy scrub and no raw contact email |
-| `haxjobs-tasks/` | Session projections: `haxjobs.task` (a chat as steps) and `haxjobs.receipt` (each turn's hj writes). Plan 033 S3 ports it as the basis for Under the desk's run view |
-| `haxjobs-context/` | Gives Hax the site guidance for the action in hand, by URL |
-| `haxjobs-sites/` | `site_fill` and the site workflows |
+| `hj-shell/` | The window of 017j: the rail, one page per place, our composer bar and the conversation seats. Plan 033 rewrites it for v3's places; kept running for the live app until then |
+| `hj-data/` | Host half: `GET /haxjobs/read` (read-only `hj --json` commands, a role's papers and story), `POST /haxjobs/answer`, `POST /haxjobs/op` (an `hj` operation, or Hax started on one), the CV PDFs. Plan 033 S1 extends the reads: full `readModel`, `readBank` and a new `readRules`, with the server-side privacy scrub and no raw contact email |
+| `hj-tasks/` | Session projections: `haxjobs.task` (a chat as steps) and `haxjobs.receipt` (each turn's hj writes). Plan 033 S3 ports it as the basis for Under the desk's run view |
+| `hj-context/` | Gives Hax the site guidance for the action in hand, by URL |
+| `hj-sites/` | `site_fill` and the site workflows |
 | `brand/` | The Hax box and the HaxJobs logo, from the summit video's end card; sent to the page inline. Kept for v3 |
 | `contract/` | Plugin contract tests (fills, navigate, context, human sites); engine tests, not UI. Kept |
 | `sandbox.mjs` | Makes and refreshes the sandbox copy, `~/.dsh/haxjobs-sandbox/ws` |
@@ -42,10 +42,10 @@ the handoff and design docs are in `plans/discussion/haxjobs-v3/`. The plan is `
 - **Presets:** `hax-lead`; `hax-track-<track>` one per active track; run presets `hax-run-watch`, `hax-run-check`,
   `hax-run-pack`, `hax-run-followup`, `hax-run-mail`. A proposed track starts no agent until the person agrees;
   `track_remove` stops an added track's agent.
-- **Lanes:** `hj` (`hj/`, `hj/test/`), data (`haxjobs-data/`), app (this bundle's UI and `harness/dsh/hax/`); the read
+- **Lanes:** `hj` (`hj/`, `hj/test/`), data (`hj-data/`), app (this bundle's UI and `harness/dsh/hax/`); the read
   lands first in every slice.
-- **Kept from the 017 bundle:** `brand/`, `contract/`, `haxjobs-context/`, `haxjobs-sites/`, `haxjobs-data/` (extended),
-  `haxjobs-tasks/` (ported), `hax/` (persona checked against `PRODUCT.md` and the person rules' Voice), `hj-policy/`,
+- **Kept from the 017 bundle:** `brand/`, `contract/`, `hj-context/`, `hj-sites/`, `hj-data/` (extended),
+  `hj-tasks/` (ported), `hax/` (persona checked against `PRODUCT.md` and the person rules' Voice), `hj-policy/`,
   `profile-watch/` and `haxjobs-web/`.
 
 ## Two profiles: Haxjobs and HaxjobsDev

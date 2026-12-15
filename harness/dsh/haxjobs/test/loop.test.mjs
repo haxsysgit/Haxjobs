@@ -56,8 +56,8 @@ const failureLog = `WARNING: Raw diagnostics may contain configuration or creden
 
   Plugins waiting for services (2):
     Plugin                  Missing services
-    haxjobs-shell           webServer
-    haxjobs-data            webServer, agentPresets
+    hj-shell           webServer
+    hj-data            webServer, agentPresets
       at auditStartupEntries (file:///opt/DSH%20NEXT/resources/app.asar/node_modules/@deepseek-ai/dsh-app-boot/lib/index.js:12433:31)
     [cause]: AggregateError: Plugin activation failures
   plugins: [
@@ -70,8 +70,8 @@ const failureLog = `WARNING: Raw diagnostics may contain configuration or creden
       missing: [ [length]: 0 ]
     },
     {
-      id: 'include:haxjobs-shell',
-      module: 'file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-shell/index.js',
+      id: 'include:hj-shell',
+      module: 'file://$HAXJOBS_ROOT/harness/dsh/haxjobs/hj-shell/index.js',
       version: 'unknown',
       state: 'pending',
       source: 'file:///tmp/dsh/profiles/HaxjobsDev/',
@@ -88,7 +88,7 @@ const failureLog = `WARNING: Raw diagnostics may contain configuration or creden
   ],
   services: [
     {
-      consumer: 'include:haxjobs-shell',
+      consumer: 'include:hj-shell',
       service: 'webServer',
       providers: [ [length]: 0 ]
     }
@@ -103,8 +103,8 @@ test('upgrade loop: a composed tree is read as id, name and disablement, with th
 - id: tools
   name: '@deepseek-ai/dsh-tools'
   disabled: !!js "!ctx.get('profileContext')"
-- id: haxjobs-shell
-  name: file://$HOME/Haxjobs/harness/dsh/haxjobs/haxjobs-shell/index.js
+- id: hj-shell
+  name: file://$HOME/Haxjobs/harness/dsh/haxjobs/hj-shell/index.js
   config:
     held:
       - match: 2026-11-23-mitie-
@@ -113,7 +113,7 @@ test('upgrade loop: a composed tree is read as id, name and disablement, with th
 - id: preset-hax
   name: '@deepseek-ai/dsh-agent-preset'
 `)
-  assert.deepEqual(composed.rows.map((row) => row.id), ['session', 'tools', 'haxjobs-shell', 'preset-hax'])
+  assert.deepEqual(composed.rows.map((row) => row.id), ['session', 'tools', 'hj-shell', 'preset-hax'])
   assert.equal(composed.rows[0].name, '@deepseek-ai/dsh-session-store')
   assert.equal(composed.rows[0].line, 2)
   assert.equal(composed.rows[1].disabled, `!!js "!ctx.get('profileContext')"`)
@@ -140,7 +140,7 @@ test('upgrade loop: a file: name compares through realpath, because the checkout
 test('upgrade loop: a row is MISSING by no id, a changed name, or a disabled row', () => {
   const composed = parseComposedConfig(`- id: session
   name: '@deepseek-ai/dsh-session-store'
-- id: haxjobs-shell
+- id: hj-shell
   name: '@deepseek-ai/dsh-client-ui-shell'
 - id: hax-label
   name: 'file:///gone/index.js'
@@ -149,7 +149,7 @@ test('upgrade loop: a row is MISSING by no id, a changed name, or a disabled row
   const wanted = surfaces({
     rows: [
       { surface: 'foundation', id: 'session', name: '@deepseek-ai/dsh-session-store' },
-      { surface: 'app', id: 'haxjobs-shell', name: '@deepseek-ai/dsh-client-ui-shell-new' },
+      { surface: 'app', id: 'hj-shell', name: '@deepseek-ai/dsh-client-ui-shell-new' },
       { surface: 'hax', id: 'hax-label', name: 'file:///gone/index.js' },
       { surface: 'foundation', id: 'ui-chat', name: '@deepseek-ai/dsh-client-ui-chat' },
     ],
@@ -169,23 +169,23 @@ test('upgrade loop: a row is MISSING by no id, a changed name, or a disabled row
 test('upgrade loop: a service is MISSING when the startup log says its plugin failed or waits, and passes on a clean boot', () => {
   const diagnostics = parseStartupDiagnostics(failureLog)
   assert.deepEqual(diagnostics.failed.map((entry) => entry.id), ['webserver'])
-  assert.deepEqual(diagnostics.blocked.map((entry) => entry.plugin), ['haxjobs-shell', 'haxjobs-data'])
+  assert.deepEqual(diagnostics.blocked.map((entry) => entry.plugin), ['hj-shell', 'hj-data'])
   assert.deepEqual(diagnostics.blocked[1].services, ['webServer', 'agentPresets'])
-  assert.equal(diagnostics.plugins.find((entry) => entry.id === 'include:haxjobs-shell').state, 'pending')
-  assert.deepEqual(diagnostics.missingServices[0], { consumer: 'include:haxjobs-shell', service: 'webServer' })
+  assert.equal(diagnostics.plugins.find((entry) => entry.id === 'include:hj-shell').state, 'pending')
+  assert.deepEqual(diagnostics.missingServices[0], { consumer: 'include:hj-shell', service: 'webServer' })
 
   const composed = parseComposedConfig(`- id: session
   name: '@deepseek-ai/dsh-session-store'
-- id: haxjobs-shell
-  name: 'file://$HOME/Haxjobs/harness/dsh/haxjobs/haxjobs-shell/index.js'
-- id: haxjobs-data
-  name: 'file://$HOME/Haxjobs/harness/dsh/haxjobs/haxjobs-data/index.js'
+- id: hj-shell
+  name: 'file://$HOME/Haxjobs/harness/dsh/haxjobs/hj-shell/index.js'
+- id: hj-data
+  name: 'file://$HOME/Haxjobs/harness/dsh/haxjobs/hj-data/index.js'
 `)
   const wanted = surfaces({
     services: [
       { surface: 'foundation', plugin: 'session', service: 'sessions' },
-      { surface: 'app', plugin: 'haxjobs-shell', service: 'webServer' },
-      { surface: 'app', plugin: 'haxjobs-data', service: 'agentPresets' },
+      { surface: 'app', plugin: 'hj-shell', service: 'webServer' },
+      { surface: 'app', plugin: 'hj-data', service: 'agentPresets' },
     ],
   })
   const failedBoot = {
@@ -214,7 +214,7 @@ test('upgrade loop: a slot is found in the client sources that declare it, and r
   const sources = [
     { source: 'node_modules/@deepseek-ai/dsh-client-ui-layout/src/client/index.ts',
       text: `interface SlotMap {\n  'main': { kind: 'keyed'; scope: 'root' }\n}` },
-    { source: 'harness/dsh/haxjobs/haxjobs-shell/client.js',
+    { source: 'harness/dsh/haxjobs/hj-shell/client.js',
       text: `children: { "haxjobs.app": { kind: "single", scope: "session" } },` },
   ]
   const hits = findSlotDeclarations(['main', 'haxjobs.app', 'gone.app'], sources)
@@ -238,7 +238,7 @@ test('upgrade loop: a slot is found in the client sources that declare it, and r
   assert.equal(app.ok, false)
   assert.deepEqual(app.missing.map((check) => check.item), ['gone.app'])
   assert.match(app.slots[0].evidence, /installed client package source node_modules\/@deepseek-ai\/dsh-client-ui-layout/)
-  assert.match(app.slots[1].evidence, /app client source harness\/dsh\/haxjobs\/haxjobs-shell\/client.js/)
+  assert.match(app.slots[1].evidence, /app client source harness\/dsh\/haxjobs\/hj-shell\/client.js/)
 })
 
 test('upgrade loop: the surfaces registry is required', () => {

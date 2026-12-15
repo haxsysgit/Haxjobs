@@ -1,4 +1,4 @@
-// Plan 017a S3: haxjobs-data, the host half that answers the page's reads by running four read-only hj commands.
+// Plan 017a S3: hj-data, the host half that answers the page's reads by running four read-only hj commands.
 // Written before the code. Floor 1: every write command is refused by name, and the four reads run with --json.
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { Readable } from 'node:stream'
 import { test } from 'node:test'
-import { READS, ROUTE, PAPERS, JOB_TABS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, makeCvRoute, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, ensureTrackPreset, trackPresetId, trackPersona, trackAgentBrief, registerTrackPresets, runWatchSweep, makeWatchRoute, startWatchScheduler, WATCH_ROUTE, agentOptionsFrom, parseDocument, makeDocument, DOCUMENT_ROUTE, browserStatusFrom, BROWSER_ROUTE, MAIL_CONNECT_TIMEOUT_MS, opTimeoutMs, foryouStateFromLines, pendingQuestionNeeds, joinForyou, readForyou, activeQuestionOf, buildQuestionAnswers, FORYOU_OPS, questionOptions, serviceOf, MORNING_EVENT, HOME_ROUTE, validMorningId, morningIdFor, readMorning, morningFileExists, sessionHasMorning, sessionTurnIsOpen, homeCandidates, homeSessionOf, appendMorning, createMorningKeeper, attachMorningHost, makeHomeNote } from '../haxjobs-data/index.js'
+import { READS, ROUTE, PAPERS, JOB_TABS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, makeCvRoute, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, ensureTrackPreset, trackPresetId, trackPersona, trackAgentBrief, registerTrackPresets, runWatchSweep, makeWatchRoute, startWatchScheduler, WATCH_ROUTE, agentOptionsFrom, parseDocument, makeDocument, DOCUMENT_ROUTE, browserStatusFrom, BROWSER_ROUTE, MAIL_CONNECT_TIMEOUT_MS, opTimeoutMs, foryouStateFromLines, pendingQuestionNeeds, joinForyou, readForyou, activeQuestionOf, buildQuestionAnswers, FORYOU_OPS, questionOptions, serviceOf, MORNING_EVENT, HOME_ROUTE, validMorningId, morningIdFor, readMorning, morningFileExists, sessionHasMorning, sessionTurnIsOpen, homeCandidates, homeSessionOf, appendMorning, createMorningKeeper, attachMorningHost, makeHomeNote } from '../hj-data/index.js'
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..')
 import { writePerson } from '../../../../hj/test/helpers.mjs'
@@ -94,12 +94,12 @@ test('live: hj next --json from the real campaign parses and leaves the timeline
   assert.equal(readFileSync(timeline, 'utf8'), before)
 })
 
-test('the bundle mounts haxjobs-data by file path with the person folder and the code pinned, and injects webServer and agents', async () => {
-  const mod = await import('../haxjobs-data/index.js')
+test('the bundle mounts hj-data by file path with the person folder and the code pinned, and injects webServer and agents', async () => {
+  const mod = await import('../hj-data/index.js')
   assert.deepEqual(mod.inject, ['webServer', 'agents', 'agentPresets', 'permissionPresets', 'sessionTitle', 'workspaceRegistry', 'agentDefaultModel'])
   const patch = readFileSync(join(import.meta.dirname, '..', 'cordis.patch.yml'), 'utf8')
-  assert.match(patch, /- id: haxjobs-data\n\s+name: file:\/\/.*\/harness\/dsh\/haxjobs\/haxjobs-data\/index\.js\n\s+config:\n(?:\s*#[^\n]*\n)*\s+root: !!js /)
-  assert.match(patch, /- id: haxjobs-data\n(?:[\s\S]*?)\n\s+code: \//)
+  assert.match(patch, /- id: hj-data\n\s+name: file:\/\/.*\/harness\/dsh\/haxjobs\/hj-data\/index\.js\n\s+config:\n(?:\s*#[^\n]*\n)*\s+root: !!js /)
+  assert.match(patch, /- id: hj-data\n(?:[\s\S]*?)\n\s+code: \//)
 })
 
 // Plan 017g slice 2: one role's papers for the canvas, by a fixed list of names.
@@ -549,7 +549,7 @@ test('021: the upload route keeps and reads a real document, through hj on a per
 })
 
 // ---- Plan 029 slice 3: the Profile reads and the model ops ----
-import { planRead as planRead029, opArgs as opArgs029, parseOp as parseOp029 } from '../haxjobs-data/index.js'
+import { planRead as planRead029, opArgs as opArgs029, parseOp as parseOp029 } from '../hj-data/index.js'
 
 test('029: the profile read runs hj model view', async () => {
   assert.deepEqual(planRead029('profile'), ['model', 'view', '--json'])
@@ -1713,7 +1713,7 @@ test('033 S6: parseOp carries morning_build; the watch route runs one sweep at a
   assert.match(JSON.parse(res.body).error, /no network/)
 
   // The scheduler: due at 08:00 London, runs the sweep and builds the morning once; a second tick does not repeat.
-  const { startWatchScheduler } = await import('../haxjobs-data/index.js')
+  const { startWatchScheduler } = await import('../hj-data/index.js')
   const { readScheduleState } = await import('../../../../hj/lib/watchstate.mjs')
   const root = mkdtempSync(join(tmpdir(), 'hj-sched-'))
   writePerson(root)

@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import vm from 'node:vm'
 
-const DIR = join(import.meta.dirname, '..', 'haxjobs-shell')
+const DIR = join(import.meta.dirname, '..', 'hj-shell')
 const SRC = readFileSync(join(DIR, 'client.js'), 'utf8')
 const plain = (v) => JSON.parse(JSON.stringify(v))
 
@@ -496,7 +496,7 @@ test('032 S4: the Jobs and A job pages call the live reads and ops and keep the 
 })
 
 test('032 S4: loadJobs asks for the tab, and loadApp carries the jobs read', async () => {
-  const live = await import('../haxjobs-shell/app/live.js')
+  const live = await import('../hj-shell/app/live.js')
   const original = globalThis.fetch
   const gets = []
   globalThis.fetch = async (url) => {

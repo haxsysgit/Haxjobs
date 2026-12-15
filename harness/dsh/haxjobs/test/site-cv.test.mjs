@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { initPerson } from '../../../../hj/lib/init.mjs'
 import { paths } from '../../../../hj/lib/root.mjs'
-import { findCv } from '../haxjobs-sites/index.js'
+import { findCv } from '../hj-sites/index.js'
 
 test('the CV for a role is its profile\'s, copied into the role\'s folder, never the first PDF found', () => {
   const home = mkdtempSync(join(tmpdir(), 'hj-site-cv-'))
@@ -35,7 +35,7 @@ test('the CV for a role is its profile\'s, copied into the role\'s folder, never
 })
 
 test('an answer kept as an order of preference becomes its choices in order, for the question the bank matched', async () => {
-  const { orderedAnswer } = await import('../haxjobs-sites/index.js')
+  const { orderedAnswer } = await import('../hj-sites/index.js')
   const model = { objects: { 'person/equality': { id: 'person/equality', values: { ethnic_origin: 'Black / African', gender: 'Male' }, meta: { default: { usage: 'form_only' } } } } }
   const set = { 'preference/equality-answers.set': { ethnic_origin: { first_choice: ['Prefer not to say', 'Prefer not to share'], then: 'person/equality.ethnic_origin' }, gender: { then: 'person/equality.gender' } } }
   assert.deepEqual(orderedAnswer({ id: 'question/ethnic-origin', answer: set }, model), ['Prefer not to say', 'Prefer not to share', 'Black / African'])

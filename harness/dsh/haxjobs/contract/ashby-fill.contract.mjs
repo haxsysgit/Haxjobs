@@ -12,7 +12,7 @@ import { runHeadless, OVERLAY } from './run.mjs'
 const REPO = resolve(import.meta.dirname, '..', '..', '..', '..')
 const RECORDED_BIN = join(REPO, 'harness', 'browser', 'bin', 'hax-browser-recorded-mcp.mjs')
 const PAGES = join(REPO, 'lab', 'fixtures', 'pages')
-const SITES = join(REPO, 'harness', 'dsh', 'haxjobs', 'haxjobs-sites', 'index.js')
+const SITES = join(REPO, 'harness', 'dsh', 'haxjobs', 'hj-sites', 'index.js')
 const URL = 'https://jobs.ashbyhq.com/juro/572a6fb9-7a31-455f-a701-ab6dd8598f66/application'
 const APP = '2026-11-02-juro-ai-engineer'
 const ANSWERS = {
@@ -50,7 +50,7 @@ function setup() {
         cwd: ${JSON.stringify(work)}
         toolCallTimeoutMs: 60000
         failOnStartupError: true
-    - id: haxjobs-sites
+    - id: hj-sites
       name: ${JSON.stringify(`file://${SITES}`)}
       config:
         trace: ${JSON.stringify(trace)}

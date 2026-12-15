@@ -1,10 +1,10 @@
-// Plan 017b S4: haxjobs-tasks, the task projection. Written before the code. The events are hand-made in the shapes a
+// Plan 017b S4: hj-tasks, the task projection. Written before the code. The events are hand-made in the shapes a
 // real Hax session log has (plan, "Verified at"); no real session is copied into the repo.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { KEY, init, fold, view, schema, actionOf, itemOf, apply, name, inject } from '../haxjobs-tasks/index.js'
+import { KEY, init, fold, view, schema, actionOf, itemOf, apply, name, inject } from '../hj-tasks/index.js'
 
 let seq = 0
 const ev = (type, data) => ({ type, seq: seq++, time: 1795600000000 + seq * 1000, data })
@@ -38,7 +38,7 @@ const EVENTS = [
 const run = (events) => events.reduce((s, e) => fold(s, e), init({ id: 'session-x', cwd: '/sb/ws' }, 0))
 
 test('the plugin names itself and needs only the projection registry', () => {
-  assert.equal(name, 'haxjobs-tasks')
+  assert.equal(name, 'hj-tasks')
   assert.deepEqual(inject, ['sessionProjections'])
   assert.equal(KEY, 'haxjobs.task')
 })
@@ -113,6 +113,8 @@ test('actionOf: the verb table and the target', () => {
   assert.equal(actionOf('something_else', {}, 'x').verb, 'something_else')
   assert.equal(actionOf('run_code', {}, 'x'), null)
   assert.equal(actionOf('todo_write', {}, 'x'), null)
+  assert.equal(actionOf('update_plan', { items: [] }, 'x'), null)
+  assert.equal(actionOf('wrap_up', { recap: 'x' }, 'x'), null)
   assert.ok(actionOf('bash', { command: 'x'.repeat(300) }, 'x').target.length <= 81)
 })
 
@@ -144,11 +146,11 @@ test('apply registers the task and the receipt with the registry, each with a wi
 
 test('the patch mounts it', () => {
   const patch = readFileSync(join(import.meta.dirname, '..', 'cordis.patch.yml'), 'utf8')
-  assert.match(patch, /- id: haxjobs-tasks\n\s+name: file:\/\/.*\/harness\/dsh\/haxjobs\/haxjobs-tasks\/index\.js/)
+  assert.match(patch, /- id: hj-tasks\n\s+name: file:\/\/.*\/harness\/dsh\/haxjobs\/hj-tasks\/index\.js/)
 })
 
 // ---- Plan 017j S4: the receipt ----
-import { receiptInit, receiptFold, receiptView, writeOf, RECEIPT_KEY } from '../haxjobs-tasks/index.js'
+import { receiptInit, receiptFold, receiptView, writeOf, RECEIPT_KEY } from '../hj-tasks/index.js'
 
 test('017j: a receipt keeps each turn\'s successful hj writes, direct or from run_code, and nothing else', () => {
   const ev = (type, data) => ({ type, data })
@@ -183,7 +185,7 @@ test('017j: a receipt keeps each turn\'s successful hj writes, direct or from ru
 
 // 017k: Hax's op_run is a write in the receipt when the op is instant; a task op writes nothing itself.
 test('017k: an instant op_run is a receipt write, a task one is not, and the task list matches hj', async () => {
-  const { TASK_OPS, writeOf } = await import('../haxjobs-tasks/index.js')
+  const { TASK_OPS, writeOf } = await import('../hj-tasks/index.js')
   const { listOps } = await import('../../../../hj/lib/ops.mjs')
   assert.deepEqual([...TASK_OPS].sort(), listOps().filter((o) => o.kind === 'task').map((o) => o.name).sort())
   assert.deepEqual(writeOf('mcp__hj__op_run', JSON.stringify({ name: 'not_for_me', app_id: '2026-12-05-acme-analyst' })), { tool: 'op_run', args: { name: 'not_for_me', app_id: '2026-12-05-acme-analyst' } })

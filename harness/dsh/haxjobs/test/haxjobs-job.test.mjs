@@ -2,7 +2,7 @@
 // its contested state. No real role, person or sandbox value is copied here.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { V3_TABS, V3_MORE, v3Tab, countFor, rowsFor, rowStatus, checksOf, actionsOf, jobView } from '../haxjobs-shell/app/v3/job.js'
+import { V3_TABS, V3_MORE, v3Tab, countFor, rowsFor, rowStatus, checksOf, actionsOf, jobView } from '../hj-shell/app/v3/job.js'
 
 const base = (over = {}) => ({
   app_id: '2026-12-12-acme-data-engineer', company: 'Acme', role: 'Data Engineer', url: 'https://acme.test/jobs/1',

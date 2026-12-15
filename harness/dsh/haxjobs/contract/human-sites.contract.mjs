@@ -11,7 +11,7 @@ import { runHeadless, OVERLAY } from './run.mjs'
 const REPO = resolve(import.meta.dirname, '..', '..', '..', '..')
 const RECORDED_BIN = join(REPO, 'harness', 'browser', 'bin', 'hax-browser-recorded-mcp.mjs')
 const PAGES = join(REPO, 'lab', 'fixtures', 'pages')
-const SITES = join(REPO, 'harness', 'dsh', 'haxjobs', 'haxjobs-sites', 'index.js')
+const SITES = join(REPO, 'harness', 'dsh', 'haxjobs', 'hj-sites', 'index.js')
 const INDEED = JSON.parse(readFileSync(join(PAGES, 'indeed', 'muji-form.json'), 'utf8'))
 const LINKEDIN = JSON.parse(readFileSync(join(PAGES, 'linkedin', 'easy-apply-form.json'), 'utf8'))
 
@@ -36,7 +36,7 @@ function runSiteFill(t, { url, appId, answers }) {
         cwd: ${JSON.stringify(work)}
         toolCallTimeoutMs: 60000
         failOnStartupError: true
-    - id: haxjobs-sites
+    - id: hj-sites
       name: ${JSON.stringify(`file://${SITES}`)}
       config:
         trace: ${JSON.stringify(trace)}

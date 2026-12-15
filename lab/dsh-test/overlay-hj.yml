@@ -18,5 +18,5 @@
         # A broken row must stop the run, not let the model improvise without the tools.
         failOnStartupError: true
     # Plan 024: the context engine, so a test run gets the site guidance as the app does.
-    - id: haxjobs-context
-      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-context/index.js
+    - id: hj-context
+      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/hj-context/index.js

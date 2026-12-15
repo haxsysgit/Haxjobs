@@ -9,7 +9,7 @@ import { test } from 'node:test'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = join(HERE, '..', '..', '..', '..')
-const NEEDED = ['haxjobs-sites', 'haxjobs-context']
+const NEEDED = ['hj-sites', 'hj-context']
 const read = (rel) => readFileSync(join(REPO, rel), 'utf8').split('\n').filter((l) => !/^\s*#/.test(l)).join('\n')
 
 /** The plugin rows a patch file loads by id, with the file each names. */

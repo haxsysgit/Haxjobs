@@ -90,10 +90,122 @@ function ThreadItem({ it, onSend }) {
   if (it.kind === 'you') return <div className="msg you"><div className="bubble">{it.text}</div></div>
   if (it.kind === 'time') return <div className="v3-time"><span>{it.text}</span></div>
   if (it.kind === 'action') return <ActionRow it={it} />
-  if (it.kind === 'live') return <HaxMessage text={`Hax is working…${it.steps?.length ? ` (${it.steps[it.steps.length - 1]})` : ''}`} />
   if (it.kind === 'error') return <HaxMessage><p className="urgent-text">{it.text}</p></HaxMessage>
   if (it.kind === 'view') return <div className="v3-view"><Fence it={it} onSend={onSend} /></div>
   return null
+}
+
+const STEP_STATUS = new Set(['pending', 'in_progress', 'completed'])
+const STEP_WORD = { completed: 'Done', in_progress: 'In progress', pending: 'Not started' }
+
+/** The plan projection's steps, kept only when they carry words the person can read. */
+function planSteps(plan) {
+  if (!plan || !Array.isArray(plan.steps)) return []
+  return plan.steps
+    .map((step) => (step && typeof step.content === 'string' ? step : null))
+    .filter(Boolean)
+    .map((step) => ({ content: step.content.trim(), status: STEP_STATUS.has(step.status) ? step.status : 'pending' }))
+    .filter((step) => step.content)
+}
+
+/** The plan under Hax's latest reply: a small dropdown, folded by default, with step state inside. */
+function PlanList({ steps }) {
+  if (!steps.length) return null
+  const done = steps.filter((step) => step.status === 'completed').length
+  const allDone = done === steps.length
+  const current = steps.find((step) => step.status === 'in_progress') ?? steps.find((step) => step.status !== 'completed') ?? null
+  const now = allDone ? 'All steps done' : current?.content ?? ''
+  return (
+    <details className="v3-plan">
+      <summary>
+        <span className="v3-plan-title">Plan</span>
+        <span className="v3-plan-sep" aria-hidden="true">{' · '}</span>
+        <span className="v3-plan-count">{done} of {steps.length} done</span>
+        {now ? (
+          <>
+            <span className="v3-plan-sep" aria-hidden="true">{' · '}</span>
+            <span className={`v3-plan-now${allDone ? ' is-done' : ''}`}>{now}</span>
+          </>
+        ) : null}
+        <Icon name="chev" size={14} className="v3-plan-chev" />
+      </summary>
+      <ol className="v3-plan-list">
+        {steps.map((step, i) => (
+          <li
+            key={`${i}-${step.content}`}
+            className={`v3-plan-item is-${step.status}${step.status === 'in_progress' ? ' is-current' : ''}`}
+            aria-current={step.status === 'in_progress' ? 'step' : undefined}
+          >
+            <span className="v3-plan-mark" aria-hidden="true">
+              {step.status === 'completed' ? <Icon name="check" size={13} /> : step.status === 'in_progress' ? <span className="v3-spin" /> : <span className="v3-plan-dot" />}
+            </span>
+            <span className="v3-plan-n" aria-hidden="true">{i + 1}</span>
+            <span className="v3-plan-text">{step.content}</span>
+            <span className="v3-sr">{STEP_WORD[step.status] ?? STEP_WORD.pending}</span>
+          </li>
+        ))}
+      </ol>
+    </details>
+  )
+}
+
+/** The live row under Hax's reply: a spinner and the step Hax is on now. */
+function WorkingRow({ plan }) {
+  const current = planSteps(plan).find((step) => step.status === 'in_progress') ?? null
+  return (
+    <div className="v3-working" role="status" aria-live="polite">
+      <span className="v3-spin" aria-hidden="true" />
+      <span>{current ? `Hax is working on ${current.content}` : 'Hax is working…'}</span>
+    </div>
+  )
+}
+
+const closeKeyOf = (close) => `${close?.turn ?? ''}:${close?.at ?? ''}:${close?.recap ?? ''}:${close?.question ?? ''}:${(close?.options ?? []).map((option) => option?.label ?? '').join('|')}`
+
+/** The close under Hax's reply: a box with the question and its buttons, or a quiet status line with the recap. */
+function CloseBox({ close, send }) {
+  const key = closeKeyOf(close)
+  const [sent, setSent] = useState(null)
+  const recap = String(close?.recap ?? '').trim()
+  const question = String(close?.question ?? '').trim()
+  const options = (Array.isArray(close?.options) ? close.options : [])
+    .filter((option) => option && (String(option.label ?? '').trim() || String(option.reply ?? '').trim()))
+    .slice(0, 2)
+  if (!options.length) {
+    if (!recap) return null
+    return (
+      <p className="v3-status-line" role="status">
+        <Icon name="check" size={13} />
+        <span>{recap}</span>
+      </p>
+    )
+  }
+  const isSent = sent != null && sent.key === key
+  const pick = (option) => {
+    if (isSent) return
+    const reply = String(option.reply ?? option.label ?? '').trim()
+    if (!reply) return
+    if (send(reply)) setSent({ key, label: String(option.label ?? option.reply ?? '').trim() })
+  }
+  return (
+    <div className="v3-close" role="group" aria-label="What Hax asks">
+      {recap ? <p className="v3-close-recap">{recap}</p> : null}
+      {question ? <p className="v3-close-q">{question}</p> : null}
+      <div className="v3-close-acts">
+        {options.map((option, i) => (
+          <button key={`${i}-${option.label ?? ''}`} type="button" className={`btn small ${i === 0 ? 'primary' : 'ghost'}`} disabled={isSent} onClick={() => pick(option)}>
+            {String(option.label ?? option.reply ?? '').trim()}
+          </button>
+        ))}
+      </div>
+      {isSent ? (
+        <p className="v3-close-sent" role="status">
+          <Icon name="check" size={13} />
+          <span>Sent: {sent.label}</span>
+        </p>
+      ) : null}
+    </div>
+  )
 }
 
 /** The one ask in Today: the most urgent need, answerable here; the rest live in For you. */
@@ -175,7 +287,7 @@ function JobCard({ row }) {
   )
 }
 
-export function V3Today({ useChat, useSession, inputActions, currentId, onSelect, onNew }) {
+export function HjHax({ useChat, useSession, useProjection, inputActions, currentId, onSelect, onNew }) {
   const state = useV3()
   const data = state.data
   const [draft, setDraft] = useState('')
@@ -186,15 +298,22 @@ export function V3Today({ useChat, useSession, inputActions, currentId, onSelect
   const shape = useMemo(() => shapeForyou(data.foryou), [data.foryou])
   const useChatSafe = typeof useChat === 'function' ? useChat : () => null
   const useSessionSafe = typeof useSession === 'function' ? useSession : () => null
+  const useProjectionSafe = typeof useProjection === 'function' ? useProjection : () => undefined
   const order = useChatSafe((s) => s?.order) ?? []
   const nodes = useChatSafe((s) => s?.nodes) ?? null
   const running = useSessionSafe((s) => s?.running) ?? false
+  const plan = useProjectionSafe('haxjobs.plan')
 
   useEffect(() => { loadV3().catch(() => {}) }, [])
 
   const liveItems = useMemo(() => {
     try { return threadItems({ order, node: (key) => nodes?.get?.(key), running, staticThread: null }) } catch { return [] }
   }, [order, nodes, running])
+  const shownItems = liveItems.filter((it) => it.kind !== 'live')
+  const steps = planSteps(plan)
+  const working = liveItems.some((it) => it.kind === 'live') || Boolean(plan?.running)
+  const close = plan?.close && typeof plan.close === 'object' ? plan.close : null
+  const showTail = steps.length > 0 || Boolean(close)
 
   const morning = data.morning
   const morningReady = state.loaded || morning != null
@@ -204,13 +323,14 @@ export function V3Today({ useChat, useSession, inputActions, currentId, onSelect
 
   const send = (text) => {
     const clean = String(text ?? '').trim()
-    if (!clean) return
-    if (!inputActions) { setNote('The chat is not ready yet.'); return }
+    if (!clean) return false
+    if (!inputActions) { setNote('The chat is not ready yet.'); return false }
     try {
       inputActions.setDraft(clean)
       inputActions.submit()
       setNote(null)
-    } catch (e) { setNote('The message could not be sent.'); console.warn('haxjobs: could not send', e) }
+      return true
+    } catch (e) { setNote('The message could not be sent.'); console.warn('haxjobs: could not send', e); return false }
   }
   const submit = (event) => {
     event?.preventDefault()
@@ -308,7 +428,14 @@ export function V3Today({ useChat, useSession, inputActions, currentId, onSelect
               <JobCard row={opportunity} />
             </HaxMessage>
           ) : null}
-          {liveItems.map((it, i) => <ThreadItem key={i} it={it} onSend={send} />)}
+          {shownItems.map((it, i) => <ThreadItem key={i} it={it} onSend={send} />)}
+          {working ? <WorkingRow plan={plan} /> : null}
+          {showTail ? (
+            <div className="v3-turn-tail">
+              <PlanList steps={steps} />
+              {close ? <CloseBox close={close} send={send} /> : null}
+            </div>
+          ) : null}
           <div ref={endRef} />
         </div>
       </div>
@@ -316,4 +443,4 @@ export function V3Today({ useChat, useSession, inputActions, currentId, onSelect
   )
 }
 
-export default V3Today
+export default HjHax

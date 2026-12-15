@@ -4,14 +4,14 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import * as runApi from '../haxjobs-shell/app/run.js'
+import * as runApi from '../hj-shell/app/run.js'
 import {
   HJ_WORDS, hjTools, hjSay, BROWSER_WORDS, browserTools, browserSay, toolSay, toolTools,
   toolArgs, toolArgsRaw, toolResultText, toolState, receiptLines, waitingQuestions, runHeaderModel, roleTitle,
-} from '../haxjobs-shell/app/run.js'
+} from '../hj-shell/app/run.js'
 
 const ROOT = join(import.meta.dirname, '..', '..', '..', '..')
-const RUN_PATH = join(import.meta.dirname, '..', 'haxjobs-shell', 'app', 'run.js')
+const RUN_PATH = join(import.meta.dirname, '..', 'hj-shell', 'app', 'run.js')
 const RUN_SRC = readFileSync(RUN_PATH, 'utf8')
 const HJ_MCP_SRC = readFileSync(join(ROOT, 'hj', 'bin', 'hj-mcp.mjs'), 'utf8')
 const BROWSER_TOOLS_SRC = readFileSync(join(ROOT, 'harness', 'browser', 'lib', 'tools.mjs'), 'utf8')

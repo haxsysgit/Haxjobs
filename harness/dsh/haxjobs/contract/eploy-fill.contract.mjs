@@ -13,7 +13,7 @@ import { runHeadless, OVERLAY } from './run.mjs'
 const REPO = resolve(import.meta.dirname, '..', '..', '..', '..')
 const RECORDED_BIN = join(REPO, 'harness', 'browser', 'bin', 'hax-browser-recorded-mcp.mjs')
 const PAGES = join(REPO, 'lab', 'fixtures', 'pages')
-const SITES = join(REPO, 'harness', 'dsh', 'haxjobs', 'haxjobs-sites', 'index.js')
+const SITES = join(REPO, 'harness', 'dsh', 'haxjobs', 'hj-sites', 'index.js')
 const OCS = JSON.parse(readFileSync(join(PAGES, 'eploy', 'ocs-cleaner-dagenham.json'), 'utf8'))
 const REGISTER = JSON.parse(readFileSync(join(PAGES, 'eploy', 'registration.json'), 'utf8'))
 const APP = '2026-11-19-ocs-cleaner-dagenham-68796'
@@ -42,7 +42,7 @@ test('024: Eploy registers with Google, then fills the OCS form and reads it bac
         cwd: ${JSON.stringify(work)}
         toolCallTimeoutMs: 60000
         failOnStartupError: true
-    - id: haxjobs-sites
+    - id: hj-sites
       name: ${JSON.stringify(`file://${SITES}`)}
       config:
         trace: ${JSON.stringify(trace)}

@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto'
 import { loadRegistry, matchUrl } from '../../../../hj/lib/sites.mjs'
 import { decide, urlFromCall } from './lib.mjs'
 
-export const name = 'haxjobs-context'
+export const name = 'hj-context'
 // The skills service is present in the app; a test profile may lack it, and the injection must still work.
 export const inject = []
 
@@ -55,7 +55,7 @@ export function apply(ctx, config = {}) {
     const parent = !!exec.parent
     if (!decision) return trace({ url, agent: exec.agent.id, parent, platform: match?.platform ?? null, action: match?.action ?? null, nothing: true })
     try {
-      exec.agent.inject({ role: 'user', id: randomUUID(), content: [{ type: 'text', text: decision.text }], source: { kind: 'haxjobs-context' } })
+      exec.agent.inject({ role: 'user', id: randomUUID(), content: [{ type: 'text', text: decision.text }], source: { kind: 'hj-context' } })
     } catch (error) {
       return trace({ url, agent: exec.agent.id, parent, key: decision.key, injectFailed: String(error?.message ?? error).slice(0, 300) })
     }

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import {
   workerOf, iconForTrack, titleCase, detailOf, sessionRow, sessionRows, leadSessionId,
   teamRoster, runsByDay, eventsOf, messagesBetween, helpersOf, filesOf, stepsOf, STATE_WORD,
-} from '../haxjobs-shell/app/v3/team.js'
+} from '../hj-shell/app/v3/team.js'
 
 const T0 = new Date(2026, 11, 15, 10, 0, 0).getTime() // local, 15 December 2026 10:00
 const HOUR = 60 * 60 * 1000

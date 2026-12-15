@@ -45,7 +45,7 @@ function contextRun(t, { brief, fixture = 'owner', profile = null } = {}) {
         failOnStartupError: true
 `)
   const tracePatch = join(base, 'trace.patch.yml')
-  writeFileSync(tracePatch, `- id: haxjobs-context
+  writeFileSync(tracePatch, `- id: hj-context
   config:
     trace: ${JSON.stringify(trace)}
 `)

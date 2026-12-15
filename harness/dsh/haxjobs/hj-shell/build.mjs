@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-export const ID = '@local/dsh-haxjobs-shell'
+export const ID = '@local/dsh-hj-shell'
 /** The page's shared modules: never bundled, taken through the loader's require, exactly as DSH's own build. */
 const SHARED = ['react', 'react/jsx-runtime', 'react-dom', 'react-dom/client']
 const FONT_BASE = '/haxjobs/fonts/'
@@ -116,10 +116,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const next = await source()
   if (process.argv.includes('--check')) {
     const now = readFileSync(built, 'utf8')
-    if (now !== next) { console.error('haxjobs-shell: client.js is stale; run node harness/dsh/haxjobs/haxjobs-shell/build.mjs'); process.exit(1) }
-    console.log('haxjobs-shell: client.js is current')
+    if (now !== next) { console.error('hj-shell: client.js is stale; run node harness/dsh/haxjobs/hj-shell/build.mjs'); process.exit(1) }
+    console.log('hj-shell: client.js is current')
   } else {
     writeFileSync(built, next)
-    console.log(`haxjobs-shell: built client.js, ${(next.length / 1024).toFixed(0)} KiB with framer-motion and the prototype's React tree`)
+    console.log(`hj-shell: built client.js, ${(next.length / 1024).toFixed(0)} KiB with framer-motion and the prototype's React tree`)
   }
 }

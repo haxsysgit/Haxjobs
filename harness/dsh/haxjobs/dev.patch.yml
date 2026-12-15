@@ -46,11 +46,11 @@
   config:
     label: Dev, a person folder
 
-- id: haxjobs-tasks
-  name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-tasks/index.js
+- id: hj-tasks
+  name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/hj-tasks/index.js
 
-- id: haxjobs-data
-  name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-data/index.js
+- id: hj-data
+  name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/hj-data/index.js
   config:
     root: !!js "process.env.HAXJOBS_WORKSPACE || '/tmp/haxjobs-dev'"
     code: $HAXJOBS_ROOT
@@ -61,8 +61,8 @@
     # Plan 033 S6: the same automatic watch clock as the live app (08:00 and 20:00 London); the sheet can also Run now.
     watchSchedule: true
 
-- id: haxjobs-shell
-  name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-shell/index.js
+- id: hj-shell
+  name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/hj-shell/index.js
   config:
     callKey: null
     appName: HaxJobs
@@ -76,10 +76,10 @@
 # Plan 024: site_fill, the site adapters as one HaxJobs tool. In Dev it is present, but Dev has no browser row, so it
 # stops with no_page; the recorded-browser contract test is where it drives a page.
 - insert:
-    - id: haxjobs-sites
-      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-sites/index.js
+    - id: hj-sites
+      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/hj-sites/index.js
 
 # Plan 024: the context engine, which gives Hax the site guidance for the action in hand.
 - insert:
-    - id: haxjobs-context
-      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-context/index.js
+    - id: hj-context
+      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/hj-context/index.js

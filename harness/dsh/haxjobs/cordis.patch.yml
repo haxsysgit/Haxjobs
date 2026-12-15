@@ -57,12 +57,17 @@
 - insert:
     # 017b S4: a Hax chat as a task: its to-do list as steps, its tool calls as the actions under them. A session
     # projection over the log, so nothing is written; the window reads it with useProjection('haxjobs.task').
-    - id: haxjobs-tasks
-      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-tasks/index.js
+    - id: hj-tasks
+      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/hj-tasks/index.js
+
+    # Plan 033: Hax's turn plan and close (`update_plan`, `wrap_up`) and the `haxjobs.plan` projection the window
+    # reads to fold the list and close under Hax's latest reply. Built-in events only; the tools append `todo/write`.
+    - id: hj-turn
+      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/hj-turn/index.js
 
     # The page's reads (read-only hj commands behind GET /haxjobs/read), the one answer route, the CV files and the brand.
-    - id: haxjobs-data
-      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-data/index.js
+    - id: hj-data
+      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/hj-data/index.js
       config:
         # Plan 021: the person's folder is the data; the code is separate, so the reads run the checkout's hj.
         root: !!js "process.env.HAXJOBS_WORKSPACE || '$HAXJOBS_ROOT'"
@@ -79,8 +84,8 @@
     # The window: the rail in the sidebar seat, one page per place in main, our composer bar and conversation.
     # held: roles put on hold by the owner's word, by app_id prefix; only a role still to send is held. A stand-in
     # until holds become timeline events (Plan 014.5). callKey: unset (root decision 15).
-    - id: haxjobs-shell
-      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-shell/index.js
+    - id: hj-shell
+      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/hj-shell/index.js
       config:
         callKey: null
         # The name the window shows. Change it here only.
@@ -97,10 +102,10 @@
 # the context engine, which gives Hax the site guidance for the action in hand. Missing from the app until 2026-12-09
 # (only the contract tests inserted them); test/plugins-loaded.test.mjs holds them.
 - insert:
-    - id: haxjobs-sites
-      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-sites/index.js
-    - id: haxjobs-context
-      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/haxjobs-context/index.js
+    - id: hj-sites
+      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/hj-sites/index.js
+    - id: hj-context
+      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/hj-context/index.js
 
 # Plan 018.5 (2026-12-13): the PII mask's scope is the app's decision, not the plugin's default. `dsh-mask` 0.2.31 ships
 # `[messages, tools]`, which would also put placeholders in front of Hax for every `hj` read: the person's phone, email

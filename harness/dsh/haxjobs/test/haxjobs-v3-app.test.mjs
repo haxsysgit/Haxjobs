@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const DIR = join(import.meta.dirname, '..', 'haxjobs-shell', 'app')
+const DIR = join(import.meta.dirname, '..', 'hj-shell', 'app')
 const src = (p) => readFileSync(join(DIR, p), 'utf8')
 
 test('033 S1: the v3 design system is scoped under .hj3, dark by default, with no global element rules', () => {
@@ -77,7 +77,7 @@ test('033 S1: You draws the real model counts and never calls any of it sandbox 
 
 
 test('033 S2: Today is the morning, the one ask, the opportunity cards and Hax\'s own messages, with a composer', () => {
-  const today = src('v3/Today.jsx')
+  const today = src('v3/Hax.jsx')
   assert.match(today, /data\.morning/)
   assert.match(today, /shapeForyou\(data\.foryou\)/)
   assert.match(today, /data\.jobsNew/)
@@ -95,8 +95,8 @@ test('033 S2: Today is the morning, the one ask, the opportunity cards and Hax\'
   assert.ok(!/lorem|infinity|sandbox/i.test(today), 'no prototype data in Today')
   // The app puts the v3 Today in the session slot and keeps setup on the old first-run screen.
   const app = readFileSync(join(DIR, 'HaxApp.jsx'), 'utf8')
-  assert.match(app, /import \{ V3Today \} from '\.\/v3\/Today\.jsx'/)
-  assert.match(app, /return <V3Today useChat=\{useChat\}/)
+  assert.match(app, /import \{ HjHax \} from '\.\/v3\/Hax\.jsx'/)
+  assert.match(app, /return <HjHax useChat=\{useChat\}/)
   const store = src('v3/store.js')
   assert.match(store, /jobsNew: \['jobs', '&tab=new'\]/)
   assert.match(store, /morning: \['morning', null\]/)
@@ -271,7 +271,7 @@ test('033 S4: openJob carries A job to its own panel, and Today, For you and Und
   assert.match(store, /export function openJob\(appId\)/)
   assert.match(store, /goPlace\('haxjobs-job'\)/)
   assert.match(store, /export function markJobTask/)
-  const today = src('v3/Today.jsx')
+  const today = src('v3/Hax.jsx')
   assert.match(today, /openJob\(row\.app_id\)/)
   const foryou = src('v3/ForYou.jsx')
   assert.match(foryou, /need\.go\.place === 'job' && need\.go\.app_id\) openJob\(need\.go\.app_id\)/)
@@ -313,7 +313,7 @@ test('033 S5: You has the track tree and permissions rows; Track team proposes t
 })
 
 test('033 S5: the entry and parse know the track and permission ops; the Host starts a track agent on agree and stops it on remove', () => {
-  const data = readFileSync(join(DIR, '..', '..', '..', '..', '..', 'harness', 'dsh', 'haxjobs', 'haxjobs-data', 'index.js'), 'utf8')
+  const data = readFileSync(join(DIR, '..', '..', '..', '..', '..', 'harness', 'dsh', 'haxjobs', 'hj-data', 'index.js'), 'utf8')
   assert.match(data, /TRACK_OPS\.has\(body\.op\)/)
   assert.match(data, /body\.op === 'permission_set'/)
   assert.match(data, /could not start the track agent/)
@@ -326,7 +326,7 @@ test('033 S5: the entry and parse know the track and permission ops; the Host st
 })
 
 test('033 S6: Today guides the morning, the Watch tower sheet runs it, and the bottom profile opens You', () => {
-  const today = src('v3/Today.jsx')
+  const today = src('v3/Hax.jsx')
   const watch = src('v3/WatchSheet.jsx')
   const frame = src('v3/Frame.jsx')
   const jobs = src('v3/Jobs.jsx')

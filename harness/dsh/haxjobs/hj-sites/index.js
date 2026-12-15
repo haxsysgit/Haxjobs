@@ -1,4 +1,4 @@
-// haxjobs-sites: the site adapters as one HaxJobs tool (Plan 024). site_fill reads the open page through the browser's
+// hj-sites: the site adapters as one HaxJobs tool (Plan 024). site_fill reads the open page through the browser's
 // MCP tools, answers the form from the bank and Hax's answers, fills, uploads, reads every field back and stops at the
 // review page. With submit, and a reason in the person's words, it clicks Submit once and records the application.
 //
@@ -27,7 +27,7 @@ import * as smartrecruiters from '../../../../hj/sites/smartrecruiters.mjs'
 import * as indeed from '../../../../hj/sites/indeed.mjs'
 import * as linkedin from '../../../../hj/sites/linkedin.mjs'
 
-export const name = 'haxjobs-sites'
+export const name = 'hj-sites'
 export const inject = ['tools']
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..')

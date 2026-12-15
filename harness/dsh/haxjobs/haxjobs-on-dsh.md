@@ -6,7 +6,7 @@ authority; the source reads below are from
 
 ## Status in S3: gated off by default (owner decision, 14 December)
 
-Because of the restore limitation proved below, the live append is **gated off by default**. `haxjobs-data` creates
+Because of the restore limitation proved below, the live append is **gated off by default**. `hj-data` creates
 the morning keeper with `enabled: config.morningEvent === true`; neither `harness/dsh/haxjobs/cordis.patch.yml` nor
 `dev.patch.yml` sets `morningEvent`, so no listener, retry timer, home-note schedule or append can touch a real home
 session. The append code, its keeper tests and the temporary-profile proof are kept dormant for the day DSH has a
@@ -22,11 +22,11 @@ morning row is recorded as blocked on this upstream DSH gap. What is live in S3:
 payload. It is not a plugin record (`appendPluginRecord` and `plugin:` names are DSH's experimental packages' alone,
 and S0 says they are not ours).
 
-- Client definition: `haxjobs-shell/app/morning.js` registers kind `haxjobs-morning`, target `chat`, matching only
+- Client definition: `hj-shell/app/morning.js` registers kind `haxjobs-morning`, target `chat`, matching only
   `haxjobs/morning` with a non-empty string `id`, and builds one chat node whose data is `{ id }`. `entry.jsx` calls
   `ctx.uiConversation.events.register(morningDefinition)` and registers the view in the keyed
   `conversation.chat.node` slot under `haxjobs-morning`.
-- Client view: `haxjobs-shell/app/Morning.jsx` takes only the id from the event (`node.data.id`) and draws everything
+- Client view: `hj-shell/app/Morning.jsx` takes only the id from the event (`node.data.id`) and draws everything
   from `GET /haxjobs/read?q=morning&id=<id>` (`live.js` `loadMorning`). It refreshes on mount, on focus and every
   15 s; a failed refresh replaces the data with the error and never leaves stale data on screen. The pure shape is
   `shapeMorning(read)`, exposed through `entry.jsx` `shape` for the VM-loader tests.
@@ -36,7 +36,7 @@ and S0 says they are not ours).
 
 ## How the append works
 
-The host half is in `haxjobs-data/index.js`:
+The host half is in `hj-data/index.js`:
 
 - **Morning file check:** `morningFileExists(root, id)` checks read-only that
   `campaign/mornings/<YYYY-MM-DD>.json` exists for the current day in Europe/London (`morningIdFor`). The plugin never
@@ -55,7 +55,7 @@ The host half is in `haxjobs-data/index.js`:
   nothing when a `haxjobs/morning` with the same id is already present; a successful append is cached per session and
   day. There are never two events with the same morning id in one session.
 - **Gate (default off):** the keeper is created with `enabled: config.morningEvent === true` (`apply` in
-  `haxjobs-data/index.js`). With the default, `check()` and `schedule()` return `{ appended: false, reason:
+  `hj-data/index.js`). With the default, `check()` and `schedule()` return `{ appended: false, reason:
   'disabled' }`, `attachMorningHost` attaches no lifecycle listener and no retry timer, and `POST /haxjobs/home` only
   remembers the lead talk id in memory (it never writes a session event). The read route may still call
   `keeper.schedule('morning-read')`, which is a no-op while disabled. The append path is exercised only by tests and
@@ -90,7 +90,7 @@ registration API, and the `ignorable` marker is not reachable from a public appe
 A temporary profile `SeamProof` (bundle `@deepseek-ai/dsh-base`, session persistence JSONL at a temp root with
 `compression: none`) was booted twice under a temporary `DSH_HOME` scratch folder (removed after the proof) with a
 real `ctx.sessionData`/`ctx.sessions`/`ctx.agents` composition. Its host plugin imported the repository's actual
-`createMorningKeeper` and `MORNING_EVENT` from `harness/dsh/haxjobs/haxjobs-data/index.js` and created a real session
+`createMorningKeeper` and `MORNING_EVENT` from `harness/dsh/haxjobs/hj-data/index.js` and created a real session
 with `ctx.sessionData.create(id, { cwd })`, `ctx.sessions.prepare(data, { mode: 'create' })`, `data.flush()`,
 `ctx.sessions.enter(session)` and `ctx.sessions.announce(session)`; it enabled the keeper explicitly
 (`enabled: true`), as a throwaway proof must. Exact observed results:
@@ -151,8 +151,8 @@ composer change or a decision to restyle via tokens.
 
 ## Surfaces
 
-`harness/dsh/surfaces.json` keeps `haxjobs-data` (now also the morning read, home note and append), `conversation.chat.node`
+`harness/dsh/surfaces.json` keeps `hj-data` (now also the morning read, home note and append), `conversation.chat.node`
 (keyed `haxjobs-morning`) and the `uiConversation` service (now also `uiConversation.events.register` for the event
-definition). No new row, service or slot is needed: `haxjobs-data` is already an app row and `ui-conversation` already
+definition). No new row, service or slot is needed: `hj-data` is already an app row and `ui-conversation` already
 provides `uiConversation`. The event definition and the chat-node row are registered in S3 but dormant while the append
 is gated off; `surfaces.json` matches the registered rows, services and slots.

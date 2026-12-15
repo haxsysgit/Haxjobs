@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import vm from 'node:vm'
 
-const DIR = join(import.meta.dirname, '..', 'haxjobs-shell')
+const DIR = join(import.meta.dirname, '..', 'hj-shell')
 const SRC = readFileSync(join(DIR, 'client.js'), 'utf8')
 const plain = (v) => JSON.parse(JSON.stringify(v))
 
@@ -20,7 +20,7 @@ function loadClient(extra = {}, globals = {}) {
     Children: { toArray: (x) => Array.isArray(x) ? x : [] }, StrictMode: 'S', Suspense: 'S', cloneElement: (x) => x, isValidElement: () => true, Component: class {}, PureComponent: class {} }
   const jsx = { jsx: (...a) => a, jsxs: (...a) => a, Fragment: 'F' }
   vm.runInNewContext(SRC, { window, globalThis: window, setTimeout, clearTimeout, console, ...globals })
-  assert.equal(mod.id, '@local/dsh-haxjobs-shell')
+  assert.equal(mod.id, '@local/dsh-hj-shell')
   return mod.factory((name) => name === 'react/jsx-runtime' ? jsx : React)
 }
 
@@ -69,7 +69,7 @@ test('the sidebar shows the app workspace sessions, newest first, never a blank 
 })
 
 test('the live data keeps the lines a scored role names, even before profiles.json has them', async () => {
-  const mod = await import('../haxjobs-shell/app/data.js')
+  const mod = await import('../hj-shell/app/data.js')
   mod.fill({
     onboarding: { answers: { name: 'Nia' }, flow: { lines: [{ id: 'analysis', name: 'Data and analysis' }] } },
     profiles: [{ id: 'support', name: 'IT and tech support', kind: 'office', covers: [] }],
@@ -125,8 +125,8 @@ test('011.5: the first-run flow puts the email step after the review and before 
 })
 
 test('011.5: Today shows a calm reconnect card with a Reconnect op only while the mail read needs it', async () => {
-  const mod = await import('../haxjobs-shell/app/data.js')
-  const { today } = await import('../haxjobs-shell/app/proto/threads.js')
+  const mod = await import('../hj-shell/app/data.js')
+  const { today } = await import('../hj-shell/app/proto/threads.js')
   mod.fill({
     mail: { gmail_client_ready: true, accounts: [{ label: 'apply', provider: 'gmail', connected: false, needs_reconnect: true }] },
     today: { consultations: [] },
@@ -176,8 +176,8 @@ test('011.5: the first run has a skippable Connect your email step that calls ma
   assert.match(app, /onMailConnect=\{connectMail\}/)
   assert.match(app, /op\(\{ op: 'mail_connect' \}\)/)
   assert.match(app, /loadMail\(\)/)
-  assert.match(app, /<V3Today/, 'Plan 033: the app renders the v3 Today')
-  assert.match(source(join('v3', 'Today.jsx')), /answerForYouNeed|reloadV3/)
+  assert.match(app, /<HjHax/, 'Plan 033: the app renders the v3 Today')
+  assert.match(source(join('v3', 'Hax.jsx')), /answerForYouNeed|reloadV3/)
   assert.match(live, /read\('mail'\)/)
   assert.match(live, /export async function loadMail/)
   // Today: the reconnect card carries a Reconnect choice whose op is mail_connect; the card can run it.
@@ -549,7 +549,7 @@ test('032 S2: the shell loads foryou, and the sheet uses the portal, the ops and
 })
 
 test('032 S2: loadApp and the answer helpers call the foryou read and answer route as JSON', async () => {
-  const live = await import('../haxjobs-shell/app/live.js')
+  const live = await import('../hj-shell/app/live.js')
   const original = globalThis.fetch
   const gets = []
   globalThis.fetch = async (url) => {
@@ -731,7 +731,7 @@ test('032 S3: the morning node reads live from the read route, refreshes, never 
 })
 
 test('032 S3: loadMorning, noteHome and the lead note use the read and home routes as JSON', async () => {
-  const live = await import('../haxjobs-shell/app/live.js')
+  const live = await import('../hj-shell/app/live.js')
   const original = globalThis.fetch
   const gets = []
   globalThis.fetch = async (url) => {

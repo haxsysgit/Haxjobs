@@ -148,7 +148,7 @@ function privacy(modelObjects) {
   const toYou = (s) => scrub(String(s ?? '').replace(/\bthe owner's\b/gi, 'your').replace(/\b(?:the )?owner, (\d{4}-\d{2}-\d{2})/gi, (m, d) => `you said on ${shortDate(d)}`).replace(/\bthe owner\b/gi, 'you'))
   const tidyNote = (n) => cap(toYou(String(n || '').replace(/^answer_if_asked:\s*/, '').replace(/^historical_preference;?\s*/, 'Earlier preference; ').trim()))
   const assertClean = (value, what) => {
-    const bad = (path) => { throw new Error(`haxjobs-data: ${what} read would expose a restricted value at ${path}`) }
+    const bad = (path) => { throw new Error(`hj-data: ${what} read would expose a restricted value at ${path}`) }
     const checkString = (s, path) => {
       for (const v of sensitive) {
         if (v.length < 4 || v.includes('@') || v.includes('[number]') || /^\[/.test(v)) continue
@@ -188,9 +188,9 @@ const AUTONOMY_WORDS = {
 const SECTION_TITLES = ['Right to work', 'Nameable entities', 'Standing owner decisions', 'Voice']
 
 async function loadPack(root, readFile) {
-  if (!root) throw new Error('haxjobs-data: config.root (the person folder) is not set')
+  if (!root) throw new Error('hj-data: config.root (the person folder) is not set')
   const manifest = await readJson(readFile, join(root, 'hax.person.json'))
-  if (!manifest) throw new Error('haxjobs-data: hax.person.json is missing in the person folder')
+  if (!manifest) throw new Error('hj-data: hax.person.json is missing in the person folder')
   const paths = manifest.paths || {}
   const modelPath = paths.applicant_model || 'model/build.json'
   const model = await readJson(readFile, join(root, modelPath))
@@ -206,7 +206,7 @@ async function loadPack(root, readFile) {
 /** Full readModel for You: the model as typed facts, evidence, skills, gaps, views, changes and tracks. */
 export async function readModel({ root, readFile = (p) => fsReadFile(p, 'utf8') } = {}) {
   const { model, objects, rulesText, bank } = await loadPack(root, readFile)
-  if (!model) throw new Error('haxjobs-data: the applicant model file is missing')
+  if (!model) throw new Error('hj-data: the applicant model file is missing')
   const priv = privacy(objects)
   const { scrub, toYou, tidyNote, assertClean } = priv
   const get = (id) => objects[id]

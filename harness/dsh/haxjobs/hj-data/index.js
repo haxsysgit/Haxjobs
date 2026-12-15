@@ -1,4 +1,4 @@
-// haxjobs-data: the host half that answers HaxJobs' reads (Plan 017a S3).
+// hj-data: the host half that answers HaxJobs' reads (Plan 017a S3).
 //
 // The page asks `GET /haxjobs/read?q=<name>`; this runs one of the read-only hj commands below and returns its JSON:
 //   brief  -> hj brief --json
@@ -37,7 +37,7 @@ import { buildMorning } from '../../../../hj/lib/morning.mjs'
 
 export { readModel, readBank, readRules }
 
-export const name = 'haxjobs-data'
+export const name = 'hj-data'
 export const inject = ['webServer', 'agents', 'agentPresets', 'permissionPresets', 'sessionTitle', 'workspaceRegistry', 'agentDefaultModel']
 export const ROUTE = '/haxjobs/read'
 // Plan 017i slice 3: the answer route. A consultation answer is the client's message to Hax, sent to the agent that
@@ -59,7 +59,7 @@ export const BROWSER_ROUTE = '/haxjobs/browser'
  * none, and this read returns only these fields).
  */
 export async function readAccounts({ root, readFile = (p) => fsReadFile(p, 'utf8') } = {}) {
-  if (!root) throw new Error('haxjobs-data: config.root (the person folder) is not set')
+  if (!root) throw new Error('hj-data: config.root (the person folder) is not set')
   let data
   try { data = JSON.parse(await readFile(join(root, 'campaign', 'sites', 'accounts.json'))) } catch (error) {
     if (error?.code === 'ENOENT') return { accounts: [] }
@@ -146,8 +146,8 @@ async function loadJobDetail() {
  * applying, after, people, row fields). When the detail is unavailable the base read is returned unchanged.
  */
 export async function readRole(appId, { root, readFile = (p) => fsReadFile(p, 'utf8'), jobDetail = null } = {}) {
-  if (typeof appId !== 'string' || !ROLE_ID.test(appId)) throw Object.assign(new Error(`haxjobs-data: "${appId}" is not a role id`), { status: 400 })
-  if (!root) throw new Error('haxjobs-data: config.root (the HaxJobs repo folder) is not set')
+  if (typeof appId !== 'string' || !ROLE_ID.test(appId)) throw Object.assign(new Error(`hj-data: "${appId}" is not a role id`), { status: 400 })
+  if (!root) throw new Error('hj-data: config.root (the HaxJobs repo folder) is not set')
   const dir = join(root, 'campaign', 'applications', appId)
   const papers = []
   for (const { name, label } of PAPERS) {
@@ -282,12 +282,12 @@ export async function runRead(q, { root, code = root, exec = promisify(execFile)
   if (day !== undefined) input.day = day
   const args = planRead(q, input)
   if (!args) {
-    if (q === 'morning') throw Object.assign(new Error('haxjobs-data: morning needs a day id (YYYY-MM-DD)'), { status: 400 })
-    if (q === 'jobs') throw Object.assign(new Error('haxjobs-data: jobs tab must be one of new, worth, ready, sent, back, later, aside'), { status: 400 })
-    if (q === 'watch_inbox') throw Object.assign(new Error('haxjobs-data: watch inbox day must be a calendar day (YYYY-MM-DD)'), { status: 400 })
-    throw new Error(`haxjobs-data: "${q}" is not a read`)
+    if (q === 'morning') throw Object.assign(new Error('hj-data: morning needs a day id (YYYY-MM-DD)'), { status: 400 })
+    if (q === 'jobs') throw Object.assign(new Error('hj-data: jobs tab must be one of new, worth, ready, sent, back, later, aside'), { status: 400 })
+    if (q === 'watch_inbox') throw Object.assign(new Error('hj-data: watch inbox day must be a calendar day (YYYY-MM-DD)'), { status: 400 })
+    throw new Error(`hj-data: "${q}" is not a read`)
   }
-  if (!root) throw new Error('haxjobs-data: config.root (the person folder) is not set')
+  if (!root) throw new Error('hj-data: config.root (the person folder) is not set')
   try {
     const { stdout } = await exec(process.execPath, [join(code, 'hj', 'bin', 'hj.mjs'), ...args], { cwd: root, timeout, maxBuffer: MAX_BUFFER })
     return JSON.parse(stdout)
@@ -317,7 +317,7 @@ function hjJsonError(error) {
 
 /** One morning, read through hj's read-only CLI. Missing/bad ids and failed reads throw with a status. */
 export async function readMorning(id, { root, code = root, read = runRead } = {}) {
-  if (!root) throw new Error('haxjobs-data: config.root (the person folder) is not set')
+  if (!root) throw new Error('hj-data: config.root (the person folder) is not set')
   if (!validMorningId(id)) throw Object.assign(new Error('id is not a morning day (YYYY-MM-DD)'), { status: 400 })
   let out
   try {
@@ -572,7 +572,7 @@ export async function readForyou({
   root, code = root, sessions = [], projections = null, sessionTitle = null,
   read = runRead, run = null, runRead: injectedRunRead = null, readFile = (p) => fsReadFile(p, 'utf8'),
 } = {}) {
-  if (!root) throw new Error('haxjobs-data: config.root (the person folder) is not set')
+  if (!root) throw new Error('hj-data: config.root (the person folder) is not set')
   const readFn = typeof injectedRunRead === 'function' ? injectedRunRead : typeof run === 'function' ? run : read
   let hjRead
   try {
@@ -724,7 +724,7 @@ export async function appendMorning({ session, id, agents = null, flush = null, 
   }
   if (typeof flush === 'function') {
     try { await flush(session) } catch (error) {
-      if (typeof log === 'function') log(`haxjobs-data: could not flush the morning append on ${session.id}`, error)
+      if (typeof log === 'function') log(`hj-data: could not flush the morning append on ${session.id}`, error)
     }
   }
   return { appended: true, id, sessionId: session.id, event }
@@ -759,7 +759,7 @@ export function createMorningKeeper({
     const id = morningIdFor(now())
     let exists = false
     try { exists = await morningFileExists(root, id, { access }) } catch (error) {
-      log(`haxjobs-data: could not check the morning file ${id}`, error)
+      log(`hj-data: could not check the morning file ${id}`, error)
       return { appended: false, reason: 'check-failed', id }
     }
     if (!exists) return { appended: false, reason: 'no-file', id }
@@ -783,7 +783,7 @@ export function createMorningKeeper({
     })
     if (result.appended) finished.add(key)
     if (result.reason === 'already') finished.add(key)
-    if (result.reason === 'append-failed') log(`haxjobs-data: could not append the morning to ${session.id}`, result.error)
+    if (result.reason === 'append-failed') log(`hj-data: could not append the morning to ${session.id}`, result.error)
     return { ...result, id, reason: result.appended ? 'appended' : result.reason }
   }
 
@@ -1026,7 +1026,7 @@ async function postingSummary(root, app_id, readFile) {
 }
 
 export async function readRoles({ root, readFile = (p) => fsReadFile(p, 'utf8') } = {}) {
-  if (!root) throw new Error('haxjobs-data: config.root (the HaxJobs repo folder) is not set')
+  if (!root) throw new Error('hj-data: config.root (the HaxJobs repo folder) is not set')
   const text = await readFile(join(root, 'campaign', 'timeline.jsonl'))
   const roles = {}
   for (const line of String(text).split('\n')) {
@@ -1097,7 +1097,7 @@ export async function ensureTrackPreset(agentPresets, track = {}) {
   if (!agentPresets || typeof agentPresets.register !== 'function' || !track || !track.id) return null
   const id = trackPresetId(track.id)
   const defs = agentPresets.definitions
-  if (!defs || typeof defs.get !== 'function') { console.warn('haxjobs-data: the preset registry does not expose its definitions; track agents will use hax'); return null }
+  if (!defs || typeof defs.get !== 'function') { console.warn('hj-data: the preset registry does not expose its definitions; track agents will use hax'); return null }
   if (defs.has(id)) {
     try {
       const preset = await agentPresets.resolve(id)
@@ -1105,7 +1105,7 @@ export async function ensureTrackPreset(agentPresets, track = {}) {
     } catch { return null }
   }
   const hax = defs.get('hax')?.config
-  if (!hax || !Array.isArray(hax.plugins)) { console.warn('haxjobs-data: the hax preset has no plugin list; track agents will use hax'); return null }
+  if (!hax || !Array.isArray(hax.plugins)) { console.warn('hj-data: the hax preset has no plugin list; track agents will use hax'); return null }
   const plugins = clonePlugins(hax.plugins)
   if (!Array.isArray(plugins)) return null
   const persona = plugins.find((p) => p && (p.id === 'persona' || p.name === '@deepseek-ai/dsh-persona'))
@@ -1116,11 +1116,11 @@ export async function ensureTrackPreset(agentPresets, track = {}) {
     unregister = await agentPresets.register({ id, name: `${String(track.name ?? track.id)} agent`, description: `Track agent for the ${String(track.name ?? track.id)} track (${String(track.aim ?? 'Next')}).`, order: 20, plugins })
     const preset = await agentPresets.resolve(id)
     if (preset && !preset.broken) return id
-    console.warn('haxjobs-data: track preset was not usable', id, preset?.broken ?? 'resolve failed')
+    console.warn('hj-data: track preset was not usable', id, preset?.broken ?? 'resolve failed')
     if (typeof unregister === 'function') await unregister()
     return null
   } catch (error) {
-    console.warn('haxjobs-data: could not register a track preset', id, error?.message ?? error)
+    console.warn('hj-data: could not register a track preset', id, error?.message ?? error)
     return null
   }
 }
@@ -1131,7 +1131,7 @@ export async function registerTrackPresets(agentPresets, root, { now = new Date(
   try { read = (await import('../../../../hj/lib/tracks.mjs')).readTracks(root, { now }).tracks } catch { read = [] }
   const out = []
   for (const track of read) {
-    try { if (await ensureTrackPreset(agentPresets, track)) out.push(trackPresetId(track.id)) } catch (error) { console.warn('haxjobs-data: track preset failed', track.id, error?.message ?? error) }
+    try { if (await ensureTrackPreset(agentPresets, track)) out.push(trackPresetId(track.id)) } catch (error) { console.warn('hj-data: track preset failed', track.id, error?.message ?? error) }
   }
   return out
 }
@@ -1325,7 +1325,7 @@ export function opArgs(kind, opBody) {
 
 /** Run hj from the root and parse its JSON; a refusal comes back as an error carrying hj's own words. */
 export async function runHj(args, { root, code = root, exec = promisify(execFile), timeout = TIMEOUT_MS } = {}) {
-  if (!root) throw new Error('haxjobs-data: config.root (the person folder) is not set')
+  if (!root) throw new Error('hj-data: config.root (the person folder) is not set')
   try {
     const { stdout } = await exec(process.execPath, [join(code, 'hj', 'bin', 'hj.mjs'), ...args], { cwd: root, timeout, maxBuffer: MAX_BUFFER })
     return JSON.parse(stdout)
@@ -1369,20 +1369,20 @@ export function makeOp({ port, hj, create, agents, started = new Map(), trackPre
         if ((parsed.op === 'track_agree' || parsed.op === 'track_reopen') && done.track && done.track.state === 'active' && create) {
           try {
             let presetId = null
-            if (typeof trackPreset === 'function') { try { presetId = await trackPreset(done.track) } catch (error) { console.warn('haxjobs-data: could not prepare the track preset', error?.message ?? error) } }
+            if (typeof trackPreset === 'function') { try { presetId = await trackPreset(done.track) } catch (error) { console.warn('hj-data: could not prepare the track preset', error?.message ?? error) } }
             const made = await create({ title: `${done.track.name} agent`, ...(presetId ? { agentPreset: presetId } : {}) })
             const brief = typeof trackBrief === 'function' ? await trackBrief(done.track) : trackAgentBrief(done.track)
             made.agent.followup({ role: 'user', id: randomUUID(), content: [{ type: 'text', text: brief }], source: { kind: 'user' } })
             started.set(made.sessionId, { op: parsed.op, track: done.track.id, at: Date.now() })
             extra.trackSessionId = made.sessionId
             if (presetId) extra.trackAgentPreset = presetId
-          } catch (error) { console.warn('haxjobs-data: could not start the track agent', error?.message ?? error) }
+          } catch (error) { console.warn('hj-data: could not start the track agent', error?.message ?? error) }
         }
         if (parsed.op === 'track_remove' && done.track?.id) {
           let stopped = 0
           for (const [sid, info] of [...started.entries()]) {
             if (info?.track !== done.track.id) continue
-            try { agents?.get?.(sid)?.cancel?.({ kind: 'user' }); stopped += 1 } catch (error) { console.warn('haxjobs-data: could not stop the track agent', error?.message ?? error) }
+            try { agents?.get?.(sid)?.cancel?.({ kind: 'user' }); stopped += 1 } catch (error) { console.warn('hj-data: could not stop the track agent', error?.message ?? error) }
             started.delete(sid)
           }
           extra.trackAgentsStopped = stopped
@@ -1700,16 +1700,16 @@ export function startWatchScheduler({
       // done for the slot rather than hammering the boards. The shared gate keeps Run now and the clock apart.
       const out = await runSweep({ root, code })
       let morning = null
-      if (due.hour === 8) { try { morning = await build(root, at) } catch (error) { log('haxjobs-data: the scheduled morning build failed', error) } }
+      if (due.hour === 8) { try { morning = await build(root, at) } catch (error) { log('hj-data: the scheduled morning build failed', error) } }
       writeScheduleState(root, { ...state, last_slot: due.slot, last_at: due.at, last_ok: out?.ok === true, found: out && typeof out.found === 'number' && Number.isFinite(out.found) ? out.found : null, morning_id: morning?.id ?? null })
     } catch (error) {
-      log('haxjobs-data: the scheduled watch failed', error)
+      log('hj-data: the scheduled watch failed', error)
       try { writeScheduleState(root, { ...state, last_slot: due.slot, last_at: due.at, last_ok: false, found: null, morning_id: null }) } catch {}
     } finally { gate.running = false }
   }
-  const timer = setTimer(() => { tick().catch((error) => log('haxjobs-data: the scheduled watch tick failed', error)) }, everyMs)
+  const timer = setTimer(() => { tick().catch((error) => log('hj-data: the scheduled watch tick failed', error)) }, everyMs)
   timer?.unref?.()
-  tick().catch((error) => log('haxjobs-data: the scheduled watch failed', error))
+  tick().catch((error) => log('hj-data: the scheduled watch failed', error))
   return () => { try { clearTimer(timer) } catch {} }
 }
 
@@ -1838,7 +1838,7 @@ export function makeResource({ port, read, role, model, roles, documents, cv, ba
 export function apply(ctx, config = {}) {
   try {
     const root = config.root
-    if (!root) throw new Error('haxjobs-data: config.root is required (the person folder)')
+    if (!root) throw new Error('hj-data: config.root is required (the person folder)')
     const code = config.code ?? root
     // These services are not in `inject`: read them through ctx.get(), which Cordis allows without a declaration.
     // Reading ctx.sessions directly throws "cannot get property ... without inject" at request time.
@@ -1908,7 +1908,7 @@ export function apply(ctx, config = {}) {
     const op = makeOp({ port: () => ctx.webServer.port, agents: ctx.agents, create, hj: (args, opts) => runHj(args, { root, code, ...opts }), trackPreset, trackBrief })
     // Register a preset per track already in the model, so a track agent resumed or reopened after a restart resolves.
     ctx.effect(() => {
-      registerTrackPresets(ctx.agentPresets, root).catch((error) => console.warn('haxjobs-data: track presets did not all register', error?.message ?? error))
+      registerTrackPresets(ctx.agentPresets, root).catch((error) => console.warn('hj-data: track presets did not all register', error?.message ?? error))
       return () => {}
     })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: OP_ROUTE, handler: op }))
@@ -1920,10 +1920,10 @@ export function apply(ctx, config = {}) {
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: CV_ROUTE, resource: cvRoute }))
     // Plan 029: the app's browser pane reads the selected page and its picture; it never drives it.
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: BROWSER_ROUTE, handler: makeBrowserStatus({ port: () => ctx.webServer.port, root }) }))
-    ctx.logger?.info?.(`haxjobs-data: GET ${ROUTE}?q=${Object.keys(READS).join('|')} POST ${ANSWER_ROUTE} and POST ${OP_ROUTE} from ${root} (code ${code})`)
+    ctx.logger?.info?.(`hj-data: GET ${ROUTE}?q=${Object.keys(READS).join('|')} POST ${ANSWER_ROUTE} and POST ${OP_ROUTE} from ${root} (code ${code})`)
   } catch (error) {
     // Cordis marks a failed apply without printing why (dsh-client-plugin skill, rule 4).
-    console.error('haxjobs-data: apply failed', error)
+    console.error('hj-data: apply failed', error)
     throw error
   }
 }

@@ -1,4 +1,4 @@
-// haxjobs-tasks: what a Hax task is, read from its session log (Plan 017b S4).
+// hj-tasks: what a Hax task is, read from its session log (Plan 017b S4).
 //
 // A task is one Hax chat. Its steps are Hax's own to-do list (`todo_write`, logged as `todo/write` with the whole list);
 // the actions under a step are the tool calls made while that step was in progress. Nothing is written anywhere: this is
@@ -9,7 +9,7 @@
 // `todo/write`, `tool/call`, `tool/result`, `tool/ptc-dispatch-start` and `tool/ptc-dispatch` (Hax works through
 // `run_code`, whose reads, commands and hj calls are dispatched one by one), `turn/start`, `turn/end`. Any other event
 // returns the state unchanged, so the view is not sent again.
-export const name = 'haxjobs-tasks'
+export const name = 'hj-tasks'
 export const inject = ['sessionProjections']
 export const KEY = 'haxjobs.task'
 
@@ -55,7 +55,7 @@ const VERBS = [
   [/^(subagent|agent|spawn_agent|task|delegate)\w*$/, 'agent'],
   [/^(ask_user|ask|question)$/, 'ask'],
 ]
-const HIDDEN = new Set(['run_code', 'todo_write'])
+const HIDDEN = new Set(['run_code', 'todo_write', 'update_plan', 'wrap_up'])
 const TARGET_KEYS = ['file_path', 'path', 'command', 'pattern', 'query', 'url', 'app_id', 'question', 'prompt', 'theme', 'files', 'id', 'text']
 
 function bareName(toolName) {
@@ -70,7 +70,7 @@ function parseArgs(args) {
   return {}
 }
 
-/** One action row, or null for a tool that is not shown (run_code is a container; todo_write is the list itself). */
+/** One action row, or null for a tool that is not shown (run_code is a container; the plan and wrap-up tools are the list and close themselves). */
 export function actionOf(toolName, args, id) {
   const bare = bareName(toolName)
   if (HIDDEN.has(bare)) return null
@@ -293,7 +293,7 @@ export async function apply(ctx) {
     })
   } catch (error) {
     // Cordis marks a failed apply without printing why (dsh-client-plugin skill, rule 4).
-    console.error('haxjobs-tasks: apply failed', error)
+    console.error('hj-tasks: apply failed', error)
     throw error
   }
 }

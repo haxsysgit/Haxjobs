@@ -71,9 +71,9 @@ test('the app keeps the Hax bundle\'s own hj and activity rows, so Hax writes th
 
 test('the app reads and works in the open person folder, with the code kept apart', () => {
   const r = rows(PATCH)
-  assert.match(r['haxjobs-data'], workspaceOf(REPO))
-  assert.match(r['haxjobs-data'], new RegExp(`code: ${REPO}\\n`))
-  assert.match(r['haxjobs-shell'], workspaceOf(REPO))
+  assert.match(r['hj-data'], workspaceOf(REPO))
+  assert.match(r['hj-data'], new RegExp(`code: ${REPO}\\n`))
+  assert.match(r['hj-shell'], workspaceOf(REPO))
 })
 
 test('Plan 020 slice 2: Hax has the owner\'s Chrome in the app, never the headless browser, and none in the sandbox', () => {
@@ -109,9 +109,9 @@ test('HaxjobsDev: every tool, log, read and chat points at the open person folde
   assert.match(r['mcp-hj'], /failOnStartupError: true/)
   assert.match(r['hax-activity'], workspaceOf(DEV_HOME))
   assert.match(r['hax-activity'], /\/logs\/hax/)
-  assert.match(r['haxjobs-data'], workspaceOf(DEV_HOME))
-  assert.match(r['haxjobs-data'], new RegExp(`code: ${REPO}\\n`))
-  assert.match(r['haxjobs-shell'], workspaceOf(DEV_HOME))
+  assert.match(r['hj-data'], workspaceOf(DEV_HOME))
+  assert.match(r['hj-data'], new RegExp(`code: ${REPO}\\n`))
+  assert.match(r['hj-shell'], workspaceOf(DEV_HOME))
   // One working copy (2026-12-09): this checkout holds the real search, so no Dev data row may fall back to it.
   assert.doesNotMatch(DEV, new RegExp(`HAXJOBS_WORKSPACE \\|\\| '${REPO}'`))
   assert.doesNotMatch(DEV, /haxjobs-sandbox/, 'Dev no longer works in the sandbox copy')
@@ -124,8 +124,8 @@ test('HaxjobsDev restates the shell and data rows exactly, apart from the folder
     .replace(/file:\/\/\S+?\/harness\//g, 'file://<CODE>/harness/')
     .replace(/!!js "process\.env\.HAXJOBS_WORKSPACE \|\| '[^']*'"/g, '<DATA>')
     .replace(/^(code): \S+$/gm, '$1: <CODE>').trim()
-  assert.equal(norm(d['haxjobs-shell']), norm(r['haxjobs-shell']))
-  assert.equal(norm(d['haxjobs-data']), norm(r['haxjobs-data']))
+  assert.equal(norm(d['hj-shell']), norm(r['hj-shell']))
+  assert.equal(norm(d['hj-data']), norm(r['hj-data']))
 })
 
 test('one working copy (owner, 2026-12-09): every plugin row HaxjobsDev loads by path comes from this checkout', () => {
@@ -136,7 +136,7 @@ test('one working copy (owner, 2026-12-09): every plugin row HaxjobsDev loads by
 
 // Plan 020, dev and live: a profile loads only its own checkout's code. DSH refuses a patch row whose name differs from
 // the row it overrides ("name mismatch"), and then quietly keeps the other checkout's plugin; found 2026-12-08, when
-// HaxJobs Dev still ran live's haxjobs-tasks, haxjobs-data and haxjobs-shell.
+// HaxJobs Dev still ran live's hj-tasks, hj-data and hj-shell.
 test('the resolved config of this checkout\'s profile names no other checkout and has no name mismatch', async (t) => {
   const { existsSync } = await import('node:fs')
   const { execFileSync } = await import('node:child_process')
