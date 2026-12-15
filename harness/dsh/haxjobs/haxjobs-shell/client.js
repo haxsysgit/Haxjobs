@@ -17014,6 +17014,7 @@ var HJ_WORDS = {
   model_get: { read: true, say: (a) => joinBits("Read your record", pathWords(a?.path)) },
   model_find: { read: true, say: (a) => joinBits("Searched your record", a?.query ?? a?.theme ?? "") },
   model_set: { say: (a) => joinBits("Changed your record", pathWords(a?.path)) },
+  model_history: { say: (a) => joinBits("Recorded a change to your record", pathWords(a?.path)) },
   model_add: { say: (a) => joinBits("Added to your record", pathWords(a?.path)) },
   model_check: { read: true, say: () => "Checked the model is sound" },
   model_audit: { read: true, say: () => "Audited the model blocks" },
