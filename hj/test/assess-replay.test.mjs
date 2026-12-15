@@ -53,3 +53,22 @@ test('slice 10: the replay reads the role, works the fixture through and writes 
   assert.equal(existsSync(join(dir, 'assess', 'facts.json')), false)
   assert.equal(readFileSync(join(dir, 'posting.md'), 'utf8'), readFileSync(join(FIX, APP, 'posting.md'), 'utf8'))
 })
+
+test('slice 10 review: a verdict the missing parts could still change is open, not a disagreement', async () => {
+  const { root } = campaign()
+  const LAW = '2026-11-18-lawhive-data-analyst'
+  const KROO = '2026-11-30-kroo-junior-data-protection-analyst-london'
+  const line = (app, company, role, verdict, score) => append(join(root, 'campaign', 'timeline.jsonl'), { ts: '2026-11-30T12:00:00Z', event: 'role/scored', app_id: app, campaign_id: 'c1', model_revision: 18, by: 'agent', model: 'claude-opus-5-5', company, role, url: 'https://example.com/' + app, first_seen_at: '2026-11-30', verdict, score, profile: 'ai-agents', found_via: 'feed:ashby' }, { campaignId: 'c1' })
+  line(LAW, 'Lawhive', 'Data Analyst', 'APPLY', 62)
+  line(KROO, 'Kroo', 'Junior Data Protection Analyst', 'APPLY', 50)
+  const r = await replay(root)
+  const law = r.fixtures.find((f) => f.app_id === LAW)
+  // A career role's partial score has no E (up to 35) and no Q (up to 10): from its partial it can still reach APPLY.
+  assert.equal(law.partial.open, true)
+  assert.ok(law.partial.possible.includes('APPLY'))
+  assert.ok(!r.disagreements.some((d) => d.app_id === LAW))
+  // Kroo has no title or pay points: with E and Q at their most it reaches MAYBE, never APPLY, so it still disagrees.
+  assert.ok(r.disagreements.some((d) => d.app_id === KROO))
+  // Humanoid can gain only Q (10) and stays a SKIP whatever the employer check says: still a disagreement.
+  assert.ok(r.disagreements.some((d) => d.app_id === APP && d.new === 'SKIP'))
+})

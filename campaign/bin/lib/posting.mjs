@@ -23,6 +23,8 @@ export function wordCount(text) {
 }
 const sentences = text => (String(text ?? '').match(/[a-z][^.!?\n]{20,}[.!?]/g) ?? []).length
 const norm = t => String(t ?? '').toLowerCase().replace(/https?:\/\/\S+/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim()
+// One employer under two spellings: a full name ("OCS Group") and a folder slug's first word ("ocs").
+const sameEmployer = (a, b) => { const x = norm(a).replace(/ /g, ''), y = norm(b).replace(/ /g, ''); return x === y || (!!x && !!y && (x.startsWith(y) || y.startsWith(x))) }
 const days = (from, to) => Math.floor((Date.parse(to) - Date.parse(from)) / 86400000)
 
 export const RULES = [
@@ -46,7 +48,7 @@ export const RULES = [
   { id: 'fee', says: 'asks the applicant to pay (a fee, training, certification, a deposit)',
     test: c => { const m = String(c.text ?? '').match(/\b(registration|training|application|processing|onboarding|placement|admin(istration)?|enrol?ment)\s+fee\b|\b(refundable|security)\s+deposit\b|\b(candidates?|applicants?|you)\s+(must\s+|will\s+(need\s+to\s+)?)?pay\s+(for|a|an|the)\b/i); return m ? `"${m[0]}"` : null } },
   { id: 'duplicate_text', says: 'the same text appears under another company name',
-    test: c => { const me = norm(c.text).slice(0, 600); if (me.length < 200) return null; const o = (c.others ?? []).find(x => norm(x.company) !== norm(c.company) && norm(x.text).slice(0, 600) === me); return o ? `same text as a posting under "${o.company}"` : null } },
+    test: c => { const me = norm(c.text).slice(0, 600); if (me.length < 200) return null; const o = (c.others ?? []).find(x => !sameEmployer(x.company, c.company) && norm(x.text).slice(0, 600) === me); return o ? `same text as a posting under "${o.company}"` : null } },
   { id: 'stale', says: `up for more than ${STALE_DAYS} days, or posted again`,
     test: c => { if (c.reposted) return 'posted again'; if (!c.postedAt) return null; const d = days(c.postedAt, c.today); return d > STALE_DAYS ? `posted ${d} days ago (${c.postedAt})` : null } },
 ]

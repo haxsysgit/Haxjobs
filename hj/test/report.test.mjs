@@ -28,6 +28,24 @@ test('a reply that only acknowledges is not a reply; positive is a call, task, i
   assert.equal(r.groups.treatment.find((g) => g.value === 'T4').silent, 1)
 })
 
+test('Plan 015 C7: class, score band and the weekly lead, route, reader and CV order', () => {
+  const evs = [
+    ev('2026-11-02T09:00:00Z', 'role/scored', 'a', { class: 'career', score: 72, profile: 'analysis' }),
+    ev('2026-11-02T10:00:00Z', 'application/submitted', 'a', { submitted_at: '2026-11-02', treatment: 'T1', source: 'ashby' }),
+    ev('2026-11-02T11:00:00Z', 'response/received', 'a', { kind: 'interview', received_at: '2026-11-05' }),
+  ]
+  const info = () => ({ lead_detail: 'achievement/acme#built', piece_route: 'new', reader_verdict: 'agree', cv_order: 'experience first' })
+  const r = report(evs, { roleInfo: info })
+  assert.equal(r.groups.class.find((g) => g.value === 'career').sent, 1)
+  assert.equal(r.groups.score_band.find((g) => g.value === '70+').sent, 1)
+  assert.equal(r.groups.lead_detail.find((g) => g.value === 'achievement/acme#built').positive, 1)
+  assert.equal(r.weekly.length, 1)
+  assert.equal(r.weekly[0].week, '2026-11-02')
+  assert.equal(r.weekly[0].groups.piece_route.find((g) => g.value === 'new').sent, 1)
+  assert.match(asReportText(r), /By week/)
+  assert.match(asReportText(r), /by reader verdict/)
+})
+
 test('a correction is applied before counting', () => {
   const fixed = [...EVENTS, ev('2026-11-09T09:00:00Z', 'timeline/corrected', 'b', { corrects_ts: '2026-11-08T09:00:00Z', corrects_event: 'response/received', reason: 'it was a task', set: { kind: 'task' } })]
   const b = sentRows(fixed).find((r) => r.app_id === 'b')

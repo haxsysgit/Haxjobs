@@ -35,7 +35,7 @@
 //   hj foryou tell --text <words> [--app <app_id>] [--place <place>] [--dry-run] [--json]   Hax's own update for For you
 //   hj morning [--json] [--id YYYY-MM-DD]   the morning: the message built for that day, with its needs read live (Plan 032)
 //   hj morning build [--at <ISO>] [--dry-run] [--json]   build that day's morning file and print its id
-//   hj jobs [--tab new|worth|ready|sent|back|later|aside] [--json]   every role by stage: the watch strip, tabs, rows (Plan 032)
+//   hj jobs [--tab new|worth|ready|sent|back|later|aside] [--json] [--now <ISO time>]   every role by stage: the watch strip, tabs, rows (Plan 032)
 //   hj watch inbox [--day YYYY-MM-DD] [--json]   the watch's inbox for a day (latest when no day): read counts, roles, dropped
 //   hj agency list|show <id>|add|call|register|due   agency branches as records; calls due this week (Plan 014 S2)
 //   hj scripts [--date YYYY-MM-DD] [--session <id>] [--json]   every script of a day, sorted: page scripts, one-off
@@ -227,7 +227,7 @@ const USAGE = `usage:
   hj foryou tell --text <words> [--app <app_id>] [--place <place>] [--dry-run] [--json]
   hj morning [--json] [--id <YYYY-MM-DD>]
   hj morning build [--at <ISO time>] [--dry-run] [--json]
-  hj jobs [--tab new|worth|ready|sent|back|later|aside] [--json]
+  hj jobs [--tab new|worth|ready|sent|back|later|aside] [--json] [--now <ISO time>]
   hj watch inbox [--day YYYY-MM-DD] [--json]
   hj agency list [--json]
   hj agency show <id> [--json]
@@ -952,7 +952,9 @@ function jobsCmd({ opt }) {
   const json = opt.json === true
   try {
     const root = findRoot()
-    const r = readJobs(root, { tab: opt.tab ?? null })
+    const now = opt.now === undefined ? undefined : new Date(opt.now)
+    if (now && Number.isNaN(now.getTime())) throw new Error(`hj jobs: --now "${opt.now}" is not a time like 2026-12-14T09:20:00Z`)
+    const r = readJobs(root, { tab: opt.tab ?? null, now })
     if (json) { console.log(JSON.stringify(r, null, 2)); return }
     const w = r.watch
     const read = [w.read.boards ? `${w.read.boards} boards` : null, w.read.sites ? `${w.read.sites} sites` : null, w.read.notices ? `${w.read.notices} notices` : null].filter(Boolean).join(', ') || 'nothing read yet'
