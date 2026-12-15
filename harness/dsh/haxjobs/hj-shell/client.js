@@ -21908,6 +21908,17 @@ function ReportLine({ hero = false }) {
       }
     };
     run();
+    const refresh = () => {
+      run();
+    };
+    globalThis.addEventListener?.("focus", refresh);
+    const timer2 = setInterval(() => {
+      if (typeof document === "undefined" || !document.hidden) run();
+    }, 2e4);
+    return () => {
+      clearInterval(timer2);
+      globalThis.removeEventListener?.("focus", refresh);
+    };
   }, []);
   const errors = { watch: state3.errors.watch, foryou: state3.errors.foryou, today: state3.errors.today, jobsNew: state3.errors.jobsNew, wayin: state3.errors.wayin };
   const report = shapeReport({

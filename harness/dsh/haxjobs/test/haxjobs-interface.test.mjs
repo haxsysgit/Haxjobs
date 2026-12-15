@@ -58,3 +58,13 @@ test('033 interface: Under the desk shows the run\'s final answer from DSH assis
   assert.match(team, /e\.type === 'assistant\/message'\)/)
   assert.doesNotMatch(team, /e\.type === 'assistant\/message' && data\.final === true/)
 })
+
+test('033 interface: Hax\'s report refreshes on focus and gently while open', () => {
+  const report = src('Report.jsx')
+  assert.match(report, /const refresh = \(\) => \{ run\(\) \}/)
+  assert.match(report, /addEventListener\?\.\('focus', refresh\)/)
+  assert.match(report, /const timer = setInterval\(/)
+  assert.match(report, /\}, 20000\)/)
+  assert.match(report, /clearInterval\(timer\)/)
+  assert.match(report, /removeEventListener\?\.\('focus', refresh\)/)
+})

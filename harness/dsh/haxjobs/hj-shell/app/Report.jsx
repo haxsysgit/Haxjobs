@@ -31,6 +31,15 @@ export function ReportLine({ hero = false }) {
       } catch { /* a failed read leaves its zero state, never a guess */ }
     }
     run()
+    const refresh = () => { run() }
+    globalThis.addEventListener?.('focus', refresh)
+    const timer = setInterval(() => {
+      if (typeof document === 'undefined' || !document.hidden) run()
+    }, 20000)
+    return () => {
+      clearInterval(timer)
+      globalThis.removeEventListener?.('focus', refresh)
+    }
   }, [])
   const errors = { watch: state.errors.watch, foryou: state.errors.foryou, today: state.errors.today, jobsNew: state.errors.jobsNew, wayin: state.errors.wayin }
   const report = shapeReport({
