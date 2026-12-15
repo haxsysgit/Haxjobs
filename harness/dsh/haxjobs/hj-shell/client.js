@@ -22259,6 +22259,22 @@ function safeUrl2(url) {
   }
 }
 var clean8 = (value) => typeof value === "string" ? scrubText(value) : "";
+var WORK_EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+function workRoute(reach) {
+  if (!reach || typeof reach !== "object") return null;
+  const address = typeof reach.email?.address === "string" && WORK_EMAIL.test(reach.email.address.trim()) ? reach.email.address.trim() : null;
+  const email = address ? { address, guessed: reach.email.guessed === true, source: safeUrl2(reach.email.source) } : null;
+  const socials = {};
+  for (const key of ["linkedin", "github", "x", "site"]) {
+    const url = safeUrl2(reach.socials?.[key]);
+    if (url) socials[key] = url;
+  }
+  const best = clean8(reach.best_label || reach.best);
+  const why = clean8(reach.why);
+  if (!email && !Object.keys(socials).length && !best) return null;
+  return { email, socials, best, best_label: clean8(reach.best_label) || BEST_WORDS[clean8(reach.best)] || best, why };
+}
+var BEST_WORDS = Object.freeze({ email: "Email", linkedin_message: "LinkedIn message", linkedin_request: "LinkedIn connection request", event: "At an event", referral: "Through someone you know" });
 var cleanOrNull = (value) => {
   const text = clean8(value);
   return text || null;
@@ -22418,7 +22434,8 @@ function shapePerson(contact, rolesById, today2) {
     messagesWithoutReply,
     jobs: jobs2,
     appIds,
-    research
+    research,
+    reach: workRoute(contact.reach)
   };
 }
 function shapeAgency(branch, rolesById) {
@@ -22835,7 +22852,7 @@ function shapePeople(network, { ways = [], holds = [], today: today2 = "" } = {}
       jobs: jobs2,
       events,
       binned: binned.has(person2.id),
-      reach: routes.get(person2.id) || null,
+      reach: routes.get(person2.id) || person2.reach || null,
       wayJob: wayJob ? { appId: wayJob.appId, title: wayJob.title, company: wayJob.company, hasPlan: Boolean(plan), first: first2 } : null,
       plan: first2 ? { channel: plan.channel || "", opener: plan.opener || "", why: plan.why || "", openerReason: plan.opener_reason || "" } : null
     };

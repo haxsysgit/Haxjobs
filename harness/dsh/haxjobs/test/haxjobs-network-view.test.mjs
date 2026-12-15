@@ -149,3 +149,12 @@ test('A job: its people in one sentence, the one who goes first leading, and the
   assert.equal(jobPeopleSummary(way, [], TODAY).head, 'Hax has not found the people behind this job yet.')
   assert.equal(jobPeopleSummary({ state: 'binned' }, mine, TODAY).head, 'The people for this job are in the bin.')
 })
+
+test('a person found outside a job still shows their public work route', async () => {
+  const { workRoute } = await import('../hj-shell/app/v3/network.js')
+  assert.equal(workRoute(null), null)
+  const r = workRoute({ email: { address: 'sam@acme.example', guessed: false, source: 'javascript:x' }, socials: { github: 'https://github.com/sam' }, best: 'linkedin_message' })
+  assert.deepEqual(r.email, { address: 'sam@acme.example', guessed: false, source: null })
+  assert.equal(r.best_label, 'LinkedIn message')
+  assert.equal(workRoute({ email: { address: 'not an email 07700900123' } }), null)
+})

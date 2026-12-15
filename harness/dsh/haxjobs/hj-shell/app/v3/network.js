@@ -113,6 +113,25 @@ export function safeUrl(url) {
 }
 
 const clean = (value) => (typeof value === 'string' ? scrubText(value) : '')
+
+const WORK_EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/
+/**
+ * A contact's public work route, the one place an email address is shown (owner, 2026-12-15: "yes, show public work
+ * emails"): the work email Hax found or worked out (a guess says so), with where it was found, their public profiles
+ * and the best way in. Phone numbers never come through; the person's own details are not here at all.
+ */
+export function workRoute(reach) {
+  if (!reach || typeof reach !== 'object') return null
+  const address = typeof reach.email?.address === 'string' && WORK_EMAIL.test(reach.email.address.trim()) ? reach.email.address.trim() : null
+  const email = address ? { address, guessed: reach.email.guessed === true, source: safeUrl(reach.email.source) } : null
+  const socials = {}
+  for (const key of ['linkedin', 'github', 'x', 'site']) { const url = safeUrl(reach.socials?.[key]); if (url) socials[key] = url }
+  const best = clean(reach.best_label || reach.best)
+  const why = clean(reach.why)
+  if (!email && !Object.keys(socials).length && !best) return null
+  return { email, socials, best, best_label: clean(reach.best_label) || BEST_WORDS[clean(reach.best)] || best, why }
+}
+const BEST_WORDS = Object.freeze({ email: 'Email', linkedin_message: 'LinkedIn message', linkedin_request: 'LinkedIn connection request', event: 'At an event', referral: 'Through someone you know' })
 const cleanOrNull = (value) => { const text = clean(value); return text || null }
 const asList = (value) => (Array.isArray(value) ? value : [])
 const textList = (value) => asList(value).map(clean).filter(Boolean)
@@ -314,6 +333,7 @@ function shapePerson(contact, rolesById, today) {
     jobs,
     appIds,
     research,
+    reach: workRoute(contact.reach),
   }
 }
 

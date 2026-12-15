@@ -137,7 +137,7 @@ export function shapePeople(network, { ways = [], holds = [], today = '' } = {})
       jobs,
       events,
       binned: binned.has(person.id),
-      reach: routes.get(person.id) || null,
+      reach: routes.get(person.id) || person.reach || null,
       wayJob: wayJob ? { appId: wayJob.appId, title: wayJob.title, company: wayJob.company, hasPlan: Boolean(plan), first } : null,
       plan: first ? { channel: plan.channel || '', opener: plan.opener || '', why: plan.why || '', openerReason: plan.opener_reason || '' } : null,
     }

@@ -116,8 +116,10 @@ export const READS = Object.freeze({
   watch_inbox: Object.freeze(['watch', 'inbox', '--json']),
 })
 
-// Plan 033 decision 8: phone numbers, email addresses and raw emails never reach the UI. The reads below are
-// scrubbed on the host before the JSON leaves the route, and the shaping on the page scrubs again.
+// Plan 033 decision 8: the person's own contact details, phone numbers and raw emails never reach the UI. The reads
+// below are scrubbed on the host before the JSON leaves the route, and the shaping on the page scrubs again. One thing
+// passes: a contact's public work route (`reach`: the work email Hax found, where, their public profiles and the best
+// way in), which the person needs to reach them (owner, 2026-12-15: "yes, show public work emails").
 const SCRUBBED_READS = new Set(['people', 'agencies', 'events'])
 const DROP_KEYS = new Set(['phone', 'phones', 'mobile', 'mobiles', 'tel', 'telephone', 'email', 'emails', 'rawemail', 'rawemails', 'account', 'profileurl'])
 const EMAIL_ADDRESS = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g
@@ -162,10 +164,27 @@ export function scrubForUi(value) {
   if (Array.isArray(value)) return value.map((item) => scrubForUi(item))
   const out = {}
   for (const [key, item] of Object.entries(value)) {
+    if (key === 'reach' && item && typeof item === 'object' && !Array.isArray(item)) { out.reach = workRouteForUi(item); continue }
     if (privateKey(key)) continue
     out[key] = scrubForUi(item)
   }
   return out
+}
+
+const WORK_EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/
+const httpUrl = (u) => (typeof u === 'string' && /^https?:\/\/[^\s"'<>]+$/.test(u.trim()) ? u.trim() : null)
+/** A contact's public work route, kept whole except anything phone-like: email, socials, best way in and why. */
+function workRouteForUi(reach) {
+  const address = typeof reach.email?.address === 'string' && WORK_EMAIL.test(reach.email.address.trim()) ? reach.email.address.trim() : null
+  const socials = {}
+  for (const key of ['linkedin', 'github', 'x', 'site']) { const url = httpUrl(reach.socials?.[key]); if (url) socials[key] = url }
+  return {
+    email: address ? { address, guessed: reach.email.guessed === true, source: httpUrl(reach.email.source) } : null,
+    socials,
+    best: typeof reach.best === 'string' ? scrubString(reach.best) : null,
+    why: typeof reach.why === 'string' ? scrubString(reach.why) : null,
+    updated_on: typeof reach.updated_on === 'string' ? scrubString(reach.updated_on) : null,
+  }
 }
 
 // Plan 032 S4: the Jobs tabs, in the contract's order. A tab read names one of these; no tab reads the strip and tabs.

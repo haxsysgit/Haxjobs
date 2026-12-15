@@ -1991,3 +1991,15 @@ test('033 S6: parseOp carries morning_build; the watch route runs one sweep at a
   stop4()
   rmSync(root, { recursive: true, force: true }); rmSync(root2, { recursive: true, force: true }); rmSync(root3, { recursive: true, force: true })
 })
+
+test('decision 8 as changed 2026-12-15: a contact\'s public work route reaches the UI, phones and other emails do not', async () => {
+  const { scrubForUi } = await import('../hj-data/index.js')
+  const out = scrubForUi({ contacts: [{ id: 'c1', name: 'Maya Chen', email: 'maya.private@home.test', phone: '07700 900123',
+    reach: { email: { address: 'maya.chen@lovable.example', guessed: true, source: 'https://lovable.example/team' }, socials: { linkedin: 'https://www.linkedin.com/in/maya', github: 'javascript:alert(1)' }, best: 'email', why: 'Call 07700 900123 or write maya@x.test' } }] })
+  const c = out.contacts[0]
+  assert.equal(c.email, undefined)
+  assert.equal(c.phone, undefined)
+  assert.deepEqual(c.reach.email, { address: 'maya.chen@lovable.example', guessed: true, source: 'https://lovable.example/team' })
+  assert.deepEqual(c.reach.socials, { linkedin: 'https://www.linkedin.com/in/maya' })
+  assert.doesNotMatch(c.reach.why, /07700|maya@x\.test/)
+})
