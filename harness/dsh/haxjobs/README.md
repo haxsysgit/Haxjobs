@@ -30,6 +30,16 @@ presets, tools, permissions, schedule, files and models.
 
 The 017i Register mockup that the window was built from moved to `archive/2026-12/dsh-design-017i/` on 2026-12-15.
 
+## Opening it
+
+- **From the app list:** HaxJobs opens the live app on 3181; HaxJobs Dev opens HaxjobsDev on 3182. Both entries
+  (`~/.local/share/applications/haxjobs-app.desktop` and `haxjobs-dev.desktop`) call `harness/dsh/bin/haxjobs-open`,
+  which must be executable.
+- **From a terminal:** `haxjobs` opens the live app; `haxjobs dev` opens HaxjobsDev; `haxjobs --help` lists both.
+  `~/.local/bin/haxjobs` is a symlink to `harness/dsh/bin/haxjobs-open`.
+- The server must be running (its launch entry); `serve.mjs` keeps the current sign-in link in
+  `~/.dsh/haxjobs-open/<profile>.url` and removes it on stop.
+
 ## HaxJobs v3 (Plan 033)
 
 The design source is `haxjobs-design` (`PRODUCT.md`, `interface/prototype-v3/`, its `DESIGN.md`); copies of
