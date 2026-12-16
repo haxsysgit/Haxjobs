@@ -170,7 +170,7 @@ export function checksOf(role) {
   const contestedStep = steps.find((s) => s.result.key === 'fail' && s.contested) ?? null
   const contestedGate = contestedStep ? (contestedStep.gates.find((g) => g.contested) ?? null) : null
   const alert = failedStep ? {
-    stepLabel: failedStep.label,
+    stepLabel: failedStep.label, step: failedStep.step,
     gate: failedGate ? { id: failedGate.id, label: failedGate.label } : (failedStep.failed[0] ?? null),
     detail: (failedGate ? failedGate.detail : failedStep.detail) || '',
   } : null

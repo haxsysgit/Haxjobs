@@ -23,6 +23,16 @@ function Prose({ text }) {
   return parts.map((p, i) => <p className="fold-p v3-prose" key={i}>{p}</p>)
 }
 
+function alertWords(alert) {
+  const detail = String(alert.detail || '').trim()
+  if (/score|worth/i.test(`${alert.step || ''} ${alert.stepLabel || ''}`)) {
+    const rest = detail.replace(/^not for you[.;,]?\s*/i, '').replace(/\.$/, '')
+    return `Hax judged it not worth applying for${rest ? ` (${rest})` : ''}.`
+  }
+  const label = String(alert.gate?.label || alert.stepLabel || 'a check').replace(/\s+check$/i, '')
+  return `It stopped at ${label.toLowerCase()}: ${detail || 'Hax stopped at this check.'}`
+}
+
 export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus, workspace }) {
   const state = useV3()
   const appId = state.jobAppId || ''
@@ -224,7 +234,7 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
   // 16 Dec, used as the owner: a check that got partway and stopped (a restart, a dropped connection) left the page
   // saying "Not checked yet" beside "2 of 12 passed". Say what happened and offer to finish it.
   const stoppedPartway = Boolean(view) && !running && !alert && view.actions.some((x) => x.id === 'check') && passed > 0
-  const checksSummary = alert ? `Stopped: ${alert.stepLabel}` : view?.checks.contested ? 'Your words recorded' : totalSteps ? `${passed} of ${totalSteps} passed` : 'Not checked yet'
+  const checksSummary = alert ? (/score|worth/i.test(`${alert.step || ''} ${alert.stepLabel || ''}`) ? 'Not worth applying' : `Stopped: ${alert.stepLabel}`) : view?.checks.contested ? 'Your words recorded' : totalSteps ? `${passed} of ${totalSteps} passed` : 'Not checked yet'
 
   return (
     <V3Frame title="A job" back="Jobs" onBack={back} place="job" pageClass="jobpage">
@@ -258,7 +268,9 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
             {alert ? (
               <div className="job-alert" role="note" {...refAttrs(askJob('verdict'), askPart('Verdict'))}>
                 <Icon name="fail" size={15} />
-                <span>The {String(alert.gate?.label || alert.stepLabel).toLowerCase().replace(/^the\s+/, '').replace(/\s+check$/, '')} check looks wrong. {alert.detail || 'Hax stopped at this check.'}</span>
+                {/* 16 Dec, used as the owner: "The worth applying check looks wrong" read as a broken check. A low score is the
+                    verdict; a gate is a requirement the job did not meet. Say which, plainly. */}
+                <span>{alertWords(alert)}</span>
                 {alertStep && canDispute(alertStep) ? <button type="button" className="link" onClick={() => startDispute(alertStep, alert.gate?.id)}>That&apos;s not right</button> : null}
               </div>
             ) : view.checks.contested ? (
