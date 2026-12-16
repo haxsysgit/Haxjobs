@@ -148,3 +148,15 @@ test('slice 9: Humanoid scores 23 SKIP with the paid-hours question', async () =
   assert.deepEqual(Object.fromEntries(Object.entries(r.data.parts).map(([k, v]) => [k, v.points])), { R: 0, T: 12, H: 10, W: 4, Q: 2, K: -5 })
   assert.ok(r.data.open_questions.includes('how many paid hours a week?'), r.data.open_questions.join('; '))
 })
+
+test('033 owner day: a gate-passing role just under the line with open questions is a MAYBE, not a SKIP', () => {
+  const root = campaign()
+  const g = { stopgap: { profile: 'hands', hourly: 13.6, line: 13.5 }, gates: [{ gate: 'rate', result: 'pass' }] }
+  const r = score(root, { cls: 'hands-on', gates: g, facts: { schedule: { shifts: [['14:00', '22:00']] } } })
+  assert.ok(r.open_questions.length, 'the paid hours are an open question')
+  assert.ok(r.score < 45 && r.score >= 35, `score ${r.score} sits just under the MAYBE line`)
+  assert.equal(r.verdict, 'MAYBE')
+  const far = score(root, { cls: 'hands-on', gates: { stopgap: { profile: 'hands', hourly: null, line: null }, gates: [{ gate: 'rate', result: 'unknown' }] } })
+  assert.ok(far.score < 35)
+  assert.equal(far.verdict, 'SKIP', 'far below the line it stays a SKIP')
+})

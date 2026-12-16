@@ -3,13 +3,15 @@
 // Career (and uncertain scored as career): E evidence, S step, P pay, Q employer, K cost. Stopgap (operator and hands-on):
 // R rate, T site, H shift, W hours, Q employer, K cost. Every part keeps its points, the facts it came from and its why.
 // The verdict is SKIP on any gate or legitimacy fail or a gig or scam class, at most MAYBE for uncertain, else the
-// person's thresholds.
+// person's thresholds; a role below them that passes every gate but has open questions is a MAYBE, not a SKIP.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { paths } from '../root.mjs'
 import { loadProfiles } from '../profile.mjs'
 import { get } from '../model.mjs'
+
+const OPEN_MARGIN = 10
 import { writeRecord, readChain, requireStep } from './records.mjs'
 import { normalise } from './facts.mjs'
 
@@ -148,6 +150,11 @@ export function scoreOf(root, appId) {
   else if (cls.class === 'uncertain') verdict = total >= assess.thresholds.maybe ? 'MAYBE' : 'SKIP'
   else verdict = total >= assess.thresholds.apply ? 'APPLY' : total >= assess.thresholds.maybe ? 'MAYBE' : 'SKIP'
   const open = [...new Set([...(gates.open_questions ?? []), ...(parts.P?.unknown ? ['what is the pay?'] : []), ...(parts.W?.unknown ? ['how many paid hours a week?'] : []), ...(parts.E?.points === 10 && !(evidence.requirements ?? []).length ? ['the posting gives no requirements to match'] : [])])]
+  // 033 owner day (person rules 7 and 16: SKIP is for the hard gates, fit is generous, missing information is a question):
+  // a role that passes every gate and falls short only while it has open questions is a MAYBE, so the owner sees it with
+  // the questions instead of finding it in the bin.
+  // Only near the line (within OPEN_MARGIN points), where the answers could carry it over; far below it stays a SKIP.
+  if (verdict === 'SKIP' && !gateFail && !legFail && open.length && total >= assess.thresholds.maybe - OPEN_MARGIN) verdict = 'MAYBE'
   return {
     class: cls.class, profile: evidence.profile, kind,
     score: total, verdict, parts, weights_version: weightsVersion(assess),
