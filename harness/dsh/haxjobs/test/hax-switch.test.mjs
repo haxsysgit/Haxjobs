@@ -184,13 +184,14 @@ test('Plan 033 one Hax: a noted home in the person folder is alive before the wo
   keeper.stop()
 })
 
-test('033 Hax switch: the folded report is at the top of Hax, closed by default, from existing reads only', () => {
+test('033 Hax switch: the morning moved to the hub; the old folded report seat is gone and report.js keeps its pure shaper', () => {
   const entry = src('entry.jsx')
   const report = src('Report.jsx')
   const shape = src('report.js')
   const css = src('report.css')
-  assert.match(entry, /conversation\.hero\.frame/)
-  assert.match(entry, /name: 'conversation\.hero\.frame', id: 'hj-report'/)
+  assert.doesNotMatch(entry, /conversation\.hero\.frame|ReportFrame/, 'the report seat is no longer registered in Hax')
+  assert.match(src('v3/Hub.jsx'), /openingLine/)
+  assert.match(src('v3/hub.js'), /export function openingLine/)
   assert.match(report, /export function ReportFrame\(\{ hero = false, children \}\)/)
   assert.match(report, /<ReportLine hero=\{hero\} \/>/)
   assert.match(report, /\{children\}/)

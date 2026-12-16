@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react'
 import { read, op } from '../live.js'
 
-const KEYS = ['brief', 'model', 'rules', 'bank', 'documents', 'accounts', 'foryou', 'today', 'roles', 'profiles', 'people', 'agencies', 'events', 'wayin', 'next', 'saves', 'holds', 'onboarding', 'mail', 'jobs', 'jobsNew', 'morning', 'tracks', 'permissions', 'watch']
+const KEYS = ['brief', 'model', 'rules', 'bank', 'documents', 'accounts', 'foryou', 'today', 'roles', 'profiles', 'people', 'agencies', 'events', 'wayin', 'next', 'saves', 'holds', 'onboarding', 'mail', 'jobs', 'jobsNew', 'morning', 'tracks', 'permissions', 'watch', 'hub']
 const READ_ARGS = {
   jobsNew: ['jobs', '&tab=new'],
   morning: ['morning', null],
@@ -224,4 +224,12 @@ export function rememberedPlace() {
     const v = raw ? JSON.parse(raw) : null
     return v && typeof v.key === 'string' && /^hj-[a-z]+$/.test(v.key) ? { key: v.key, appId: typeof v.appId === 'string' ? v.appId : null } : null
   } catch { return null }
+}
+
+// 033 stream B: open Network on a tab (the hub's Events line opens Events). Network reads `v3.networkTab` when it opens
+// and clears it; until it does, Network opens on its own default tab.
+export function openNetwork(tab = null) {
+  v3.networkTab = typeof tab === 'string' && tab ? tab : null
+  emit()
+  goPlace('hj-people')
 }

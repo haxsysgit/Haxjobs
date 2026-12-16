@@ -50,16 +50,17 @@ test('033 S1: You reads model, rules, bank and documents from the server; every 
   assert.ok(!/infinity|sandbox|lorem/i.test(you), 'no prototype or invented data in You')
 })
 
-test('033 S1: the rail names Hax, Track team, Jobs, Network and You and opens the app panels', () => {
+test('033 S1/B: the rail names For you, Hax, Track team, Jobs, Network and You and opens the app panels', () => {
   const rail = src('v3/Rail.jsx')
   assert.match(rail, /COLUMN\.map/)
   assert.match(rail, /selectPanel\?\.\(place\.key\)/)
-  assert.match(rail, /Hax, Track team, Jobs, Network/)
+  assert.match(rail, /For you, Hax, Track team, Jobs and Network/)
   assert.ok(!/selectPanel\?\('haxjobs-search'\)/.test(rail), 'the rail no longer redirects to the old custom page')
   assert.match(rail, /setV3Theme/)
   assert.match(rail, /data-theme=\{state\.theme\}/, 'the rail follows dark and light')
   const places = src('places.js')
-  assert.match(places, /\{ id: 'search', label: 'Hax', icon: 'today', home: '\/', rail: true, key: 'hj-hax' \}/)
+  assert.match(places, /\{ id: 'hub', label: 'For you', icon: 'hub', home: '\/', rail: true, key: 'hj-hub' \}/)
+  assert.match(places, /\{ id: 'search', label: 'Hax', icon: 'today', home: '\/hax', rail: true, key: 'hj-hax' \}/)
   assert.match(places, /\{ id: 'team', label: 'Track team'/)
   assert.match(places, /\{ id: 'people', label: 'Network'/)
   assert.match(places, /\{ id: 'you', label: 'You'/)

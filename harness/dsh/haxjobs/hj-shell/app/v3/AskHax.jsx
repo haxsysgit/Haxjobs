@@ -7,10 +7,11 @@ import { createPortal } from 'react-dom'
 import CSS_ASK from './ask.css'
 import { Icon } from './icons.jsx'
 import { useV3, goPlace } from './store.js'
+import { showUndo } from './undo.js'
 import { homeSession } from '../store.js'
 import { loadHome, sendReply } from '../live.js'
 import {
-  ASK_IGNORE_ATTR, MAX_QUESTION, REF_ATTR, REF_LABEL_ATTR, cleanLabel, contextLabel, describeRef,
+  ASK_IGNORE_ATTR, MAX_QUESTION, MAX_QUOTE, REF_ATTR, REF_LABEL_ATTR, cleanLabel, contextLabel, describeRef,
   nearestRefs, parseRef, selectionSnapshot, sendAskMessage, trimQuestion,
 } from './ask.js'
 
@@ -189,6 +190,38 @@ export function AskHax({ rootRef }) {
     rangeRef.current = null
   }, [readSelection])
 
+  // Plan 033 stream B: a hub row's Ask Hax button opens the same sheet without a text selection, and with `stay` a
+  // sent question is a side question: it goes to Hax's thread while the person stays where they are.
+  useEffect(() => {
+    const onAsk = (event) => {
+      const detail = event?.detail && typeof event.detail === 'object' ? event.detail : null
+      if (!detail) return
+      const refs = []
+      for (const item of Array.isArray(detail.refs) ? detail.refs : []) {
+        const parsed = parseRef(typeof item === 'string' ? item : item?.ref)
+        if (!parsed || refs.some((r) => r.ref === parsed.raw)) continue
+        const label = cleanLabel(typeof item === 'object' ? item?.label : '') || describeRef(parsed.raw)
+        refs.push({ ref: parsed.raw, label })
+      }
+      if (!refs.length) return
+      const quote = cleanLabel(detail.quote ?? detail.label ?? '', MAX_QUOTE) || cleanLabel(contextLabel(refs), MAX_QUOTE)
+      if (!quote) return
+      sheetOpenRef.current = true
+      barBusyRef.current = false
+      setSheet({ quote, refs, context: cleanLabel(detail.label) || contextLabel(refs), stay: detail.stay === true })
+      setQuestion('')
+      setError('')
+      setSending(false)
+      sendingRef.current = false
+      setBar(null)
+      barDataRef.current = null
+      rangeRef.current = null
+      try { document.getSelection?.()?.removeAllRanges?.() } catch { /* the selection may be gone */ }
+    }
+    globalThis.addEventListener?.('haxjobs:ask-hax', onAsk)
+    return () => globalThis.removeEventListener?.('haxjobs:ask-hax', onAsk)
+  }, [])
+
   const submit = useCallback(async (event) => {
     event?.preventDefault?.()
     if (!sheet || sendingRef.current) return
@@ -227,7 +260,12 @@ export function AskHax({ rootRef }) {
       setError('')
       barDataRef.current = null
       rangeRef.current = null
-      goPlace('hj-hax')
+      if (sheet.stay === true) {
+        // A side question from the hub: the answer lands in Hax's thread but the person stays on the hub.
+        showUndo({ text: 'Sent to Hax.', undo: () => goPlace('hj-hax'), undoLabel: 'Open Hax' })
+      } else {
+        goPlace('hj-hax')
+      }
     } catch (err) {
       console.warn('haxjobs: Ask Hax could not send', err)
       sendingRef.current = false

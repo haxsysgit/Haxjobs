@@ -1,14 +1,15 @@
-// Plan 033: the HaxJobs v3 places. The rail is Hax, Track team, Jobs and Network; You is opened from the profile at
-// the bottom of the rail (like an account/settings row), and For you is a sheet over the window. Hax is DSH's own
-// conversation panel (selected as null); its `hj-hax` key keeps the unused onboarding/old-page fallback reachable by
-// key only. A job, Under the desk and the You tabs are panels reached from inside those places, so they have panels
-// of their own here but no rail row. Our own page keys are hj-*; routes and DSH packages keep their names.
+// Plan 033 stream B: the HaxJobs v3 places. For you is the hub the app opens on; the rail is For you, Hax, Track
+// team, Jobs and Network, and You opens from the profile at the bottom of the rail (like an account/settings row). Hax
+// is DSH's own conversation panel (selected as null), with its own home path `/hax` so the hub owns `/`. A job,
+// Under the desk and the You tabs are panels reached from inside those places, so they have panels of their own here
+// but no rail row. Our own page keys are hj-*; routes and DSH packages keep their names.
 import { shapeForyou } from './foryou.js'
 
 export const PANEL_PREFIX = 'hj-'
 
 export const PLACES = Object.freeze([
-  { id: 'search', label: 'Hax', icon: 'today', home: '/', rail: true, key: 'hj-hax' },
+  { id: 'hub', label: 'For you', icon: 'hub', home: '/', rail: true, key: 'hj-hub' },
+  { id: 'search', label: 'Hax', icon: 'today', home: '/hax', rail: true, key: 'hj-hax' },
   { id: 'team', label: 'Track team', icon: 'team', home: '/team', rail: true },
   { id: 'jobs', label: 'Jobs', icon: 'jobs', home: '/roles', rail: true },
   { id: 'people', label: 'Network', icon: 'people', home: '/people', rail: true },
@@ -20,7 +21,7 @@ export const PLACES = Object.freeze([
 export const placeById = (id) => PLACES.find((p) => p.id === id) ?? null
 export const placeByKey = (key) => PLACES.find((p) => p.key === key) ?? null
 
-/** The rail, in order: Hax, Track team, Jobs, Network. You opens from the profile row below it. */
+/** The rail, in order: For you, Hax, Track team, Jobs, Network. You opens from the profile row below it. */
 export const COLUMN = Object.freeze(PLACES.filter((p) => p.rail))
 
 /** The phone's bottom bar keeps a direct way into You, since the rail's profile row is hidden there. */
@@ -46,7 +47,8 @@ export function placeSubnav() { return [] }
 
 export function ownerOf(path = '/') {
   const p = String(path || '/')
-  if (p === '/' || p.startsWith('/day/')) return 'search'
+  if (p === '/') return 'hub'
+  if (p === '/hax' || p.startsWith('/hax/') || p.startsWith('/day/')) return 'search'
   if (p === '/t' || p.startsWith('/t/')) return 'job'
   if (p.startsWith('/roles') || p.startsWith('/list/')) return 'jobs'
   if (p.startsWith('/people') || p.startsWith('/p/')) return 'people'

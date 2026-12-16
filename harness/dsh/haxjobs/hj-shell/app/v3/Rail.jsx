@@ -1,11 +1,11 @@
-// Plan 033: the rail inside DSH's left column. Hax, Track team, Jobs, Network; You opens from the profile row at the
-// bottom (the account/settings pattern the owner asked for, like Claude Code's bottom row); the For you sheet lives in
-// the conversation header on Hax and in each place's top bar. DSH keeps the sidebar wrapper, its New session button and
-// its collapse; this fills the rows, brand and foot. Hax's key (`hj-hax`) selects DSH's conversation panel and opens
-// the lead/home session through the injected selectPanel wrapper.
+// Plan 033 stream B: the rail inside DSH's left column. For you, Hax, Track team, Jobs and Network; You opens from the
+// profile row at the bottom (the account/settings pattern the owner asked for, like Claude Code's bottom row). DSH
+// keeps the sidebar wrapper and its collapse; this fills the rows, brand and foot. Hax's key (`hj-hax`) selects DSH's
+// conversation panel and opens the lead/home session through the injected selectPanel wrapper; For you (`hj-hub`) is
+// the hub main panel the window opens on.
 import React from 'react'
 import { Icon, Mark } from './icons.jsx'
-import { useV3, setV3Theme } from './store.js'
+import { useV3, setV3Theme, rememberPlace } from './store.js'
 import { COLUMN, columnSectionOf, runningCount } from '../places.js'
 
 const CSS_RAIL = `
@@ -57,7 +57,10 @@ export function V3Rail({ wide = true, usePanelInfo, selectPanel, useSessions, us
   const jobsRead = state.data.jobs
   const newCount = Array.isArray(jobsRead?.tabs) ? (jobsRead.tabs.find((t) => t.id === 'new')?.count ?? 0) : 0
   const select = (place) => {
-    try { selectPanel?.(place.key) } catch (e) { console.warn('haxjobs: could not open the place', e) }
+    try {
+      if (place.key === 'hj-hax' || place.key === 'hj-hub') rememberPlace(place.key)
+      selectPanel?.(place.key)
+    } catch (e) { console.warn('haxjobs: could not open the place', e) }
   }
   return (
     <nav className={`v3-rail${wide === false ? ' rail' : ''}`} data-theme={state.theme} aria-label="Places">
