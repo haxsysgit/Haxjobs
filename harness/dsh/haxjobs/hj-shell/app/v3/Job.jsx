@@ -234,7 +234,20 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
   // 16 Dec, used as the owner: a check that got partway and stopped (a restart, a dropped connection) left the page
   // saying "Not checked yet" beside "2 of 12 passed". Say what happened and offer to finish it.
   const stoppedPartway = Boolean(view) && !running && !alert && view.actions.some((x) => x.id === 'check') && passed > 0
-  const checksSummary = alert ? (/score|worth/i.test(`${alert.step || ''} ${alert.stepLabel || ''}`) ? 'Not worth applying' : `Stopped: ${alert.stepLabel}`) : view?.checks.contested ? 'Your words recorded' : totalSteps ? `${passed} of ${totalSteps} passed` : 'Not checked yet'
+  const checksSummary = alert ? (/score|worth/i.test(`${alert.step || ''} ${alert.stepLabel || ''}`) ? 'Not worth applying' : `Stopped: ${alert.stepLabel}`) : view?.checks.contested ? 'Your words recorded' : totalSteps ? `${passed} of ${totalSteps} passed` : ''
+  const showCheckFold = Boolean(view) && (totalSteps > 0 || view.actions.some((a) => a.id === 'check'))
+  const fitRead = view ? fitForReading(view.fitText || view.assessText) : ''
+  const whereApply = view?.applying.cards.find((c) => c.label === 'Where')?.value || ''
+  const eventCount = view ? view.story.length + view.after.length : 0
+  // Before it goes, the papers are what will be sent; once sent, what went with it.
+  // A stop the alert below already names (which gate, why) is not said again as a flag.
+  const standFlags = view ? view.flags.filter((f) => !(alert && /stop|gate/i.test(`${f.kind} ${f.label}`))) : []
+  const papersHead = view && ['Sent', 'Replies'].includes(view.tabLabel) ? 'What was sent' : 'To send'
+  const stateLine = !view ? '' : view.ended
+    ? `Ended: ${view.ended.words}${view.ended.when ? ` · ${view.ended.when}` : ''}`
+    : running && view.actions.some((x) => x.id === 'check') ? 'Hax is checking it now.'
+      : stoppedPartway ? `Hax stopped before a verdict (${passed} of ${totalSteps} checks done).`
+        : view.stateWords || ''
 
   return (
     <V3Frame title="A job" back="Jobs" onBack={back} place="job" pageClass="jobpage">
@@ -245,12 +258,11 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
           <div className="jobhead" {...refAttrs(askJob(), askContext)}>
             <div className="jobhead-top">
               <span className="jobco">{view.company}</span>
-              {view.pathName ? <><span className="ws-dot" aria-hidden="true">·</span><span>{view.pathName}</span></> : null}
             </div>
             <h1 className="job-title">{view.role}</h1>
-            {view.facts.length ? (
+            {view.headerFacts.length ? (
               <p className="job-facts">
-                {view.facts.map((f, i) => {
+                {view.headerFacts.map((f, i) => {
                   const key = slugKey(f.label, `fact-${i + 1}`)
                   return (
                     <React.Fragment key={`${key}-${i}`}>
@@ -261,10 +273,15 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
                 })}
               </p>
             ) : null}
-            {view.ended ? <p className="job-state" {...refAttrs(askJob('verdict'), askPart('Verdict'))}>Ended: {view.ended.words}{view.ended.when ? ` · ${view.ended.when}` : ''}</p> : null}
-            {running && view.actions.some((x) => x.id === 'check') ? <p className="job-state" {...refAttrs(askJob('verdict'), askPart('Verdict'))}>Hax is checking it now.</p>
-              : stoppedPartway ? <p className="job-state" {...refAttrs(askJob('verdict'), askPart('Verdict'))}>Hax started checking it and stopped before a verdict ({passed} of {totalSteps} checks done). Check it again to finish.</p>
-              : view.stateText ? <p className={`job-state${alert ? ' urgent' : ''}`} {...refAttrs(askJob('verdict'), askPart('Verdict'))}>{view.stateText}</p> : null}
+            <div className="job-stand">
+              {view.tabLabel ? <span className="job-tab">{view.tabLabel}</span> : null}
+              {stateLine ? <span className={`job-state${alert ? ' urgent' : ''}`} {...refAttrs(askJob('verdict'), askPart('Verdict'))}>{stateLine}</span> : null}
+              {standFlags.length ? (
+                <span className="job-flags">
+                  {standFlags.map((f, i) => <span key={`${f.kind || f.label}-${i}`} className={`job-flag${f.hot ? ' is-hot' : ''}`}>{f.label}</span>)}
+                </span>
+              ) : null}
+            </div>
             {alert ? (
               <div className="job-alert" role="note" {...refAttrs(askJob('verdict'), askPart('Verdict'))}>
                 <Icon name="fail" size={15} />
@@ -297,36 +314,54 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
               </p>
             ) : null}
             {actionError ? <p className="job-alert" role="alert">{actionError}</p> : null}
-            <div className="job-progress" title={`Step ${view.stepOf} of ${view.track.length}`} aria-label={`Stage: ${view.stageLabel}, step ${view.stepOf} of ${view.track.length}`}>
-              <div className="jp-bar" aria-hidden="true">{view.track.map((s) => <span key={s.id} className={s.state === 'done' ? 'done' : s.state === 'now' ? 'now' : ''} />)}</div>
-              <span className="jp-label">{view.stageLabel}</span>
-            </div>
           </div>
 
           <JobPeople way={way} appId={appId} runStop={runStop} />
 
           {view.papers.length ? (
-            <section className="job-sec job-papers" aria-label="What goes out">
-              <div className="sec-head"><h2 className="h2">What goes out</h2></div>
+            <section className="job-sec job-papers" aria-label={papersHead}>
+              <div className="sec-head"><h2 className="h2">{papersHead}</h2></div>
               <div className="paper-chips">
-                {view.papers.map((p) => (
-                  <button type="button" className="paper-chip" key={p.name} title={`${p.name}${p.cut ? ' · cut at 200 kB' : ''}`} onClick={() => setPaper({ title: p.title, name: p.name, text: p.text || '' })} {...refAttrs(askJob('paper', p.name), askPart(`Paper: ${p.title}`))}>
-                    <Icon name="file" size={14} /><span>{p.title}</span>
-                  </button>
-                ))}
+                {view.papers.map((p) => {
+                  const title = p.name === 'SEND.md' ? 'How to send it' : p.title
+                  return (
+                    <button type="button" className="paper-chip" key={p.name} title={`${p.name}${p.cut ? ' · cut at 200 kB' : ''}`} onClick={() => setPaper({ title, name: p.name, text: p.text || '' })} {...refAttrs(askJob('paper', p.name), askPart(`Paper: ${title}`))}>
+                      <Icon name="file" size={14} /><span>{title}</span>
+                    </button>
+                  )
+                })}
               </div>
             </section>
           ) : null}
 
           <div className="folds">
             <details className="fold">
-              <summary><span className="fold-title">Why it fits</span><span className="fold-sum">{view.fitText ? 'Hax\'s view' : view.assessText ? 'From the check' : 'Not written yet'}</span><Icon name="chev" size={16} /></summary>
-              <div className="fold-body" {...refAttrs(askJob('reason'), askPart('Why it fits'))}>
-                {fitForReading(view.fitText || view.assessText) ? <div className="fold-md"><Markdown text={fitForReading(view.fitText || view.assessText)} /></div> : <p className="fold-p">Hax has not written why this fits yet.</p>}
+              <summary><span className="fold-title">About this job</span><Icon name="chev" size={16} /></summary>
+              <div className="fold-body" {...refAttrs(askJob('about'), askPart('About this job'))}>
+                {view.aboutFacts.length ? (
+                  <dl className="facts">
+                    {view.aboutFacts.map((f, i) => <div key={`${slugKey(f.label, `fact-${i + 1}`)}-${i}`}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}
+                  </dl>
+                ) : null}
+                <div className="job-about-progress">
+                  <div className="job-progress" title={`Step ${view.stepOf} of ${view.track.length}`} aria-label={`Stage: ${view.stageLabel}, step ${view.stepOf} of ${view.track.length}`}>
+                    <div className="jp-bar" aria-hidden="true">{view.track.map((s) => <span key={s.id} className={s.state === 'done' ? 'done' : s.state === 'now' ? 'now' : ''} />)}</div>
+                    <span className="jp-label">Step {view.stepOf} of {view.track.length}: {view.stageLabel}</span>
+                  </div>
+                </div>
               </div>
             </details>
+            {fitRead ? (
+              <details className="fold">
+                <summary><span className="fold-title">Why it fits</span><Icon name="chev" size={16} /></summary>
+                <div className="fold-body" {...refAttrs(askJob('reason'), askPart('Why it fits'))}>
+                  <div className="fold-md"><Markdown text={fitRead} /></div>
+                </div>
+              </details>
+            ) : null}
+            {showCheckFold ? (
             <details className="fold" ref={checksRef}>
-              <summary><span className="fold-title">How Hax checked it</span><span className={`fold-sum${alert ? ' urgent-text' : ''}`}>{checksSummary}</span><Icon name="chev" size={16} /></summary>
+              <summary><span className="fold-title">How Hax checked it</span>{checksSummary ? <span className={`fold-sum${alert ? ' urgent-text' : ''}`}>{checksSummary}</span> : null}<Icon name="chev" size={16} /></summary>
               <div className="fold-body">
                 {view.checks.steps.length ? (
                   <ul className="checks">
@@ -379,9 +414,10 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
                 )}
               </div>
             </details>
+            ) : null}
             {view.applying.cards.length || view.applying.steps.length ? (
               <details className="fold">
-                <summary><span className="fold-title">Applying</span><span className="fold-sum">{view.applying.cards.find((c) => c.label === 'Where')?.value || `${view.applying.steps.length} steps`}</span><Icon name="chev" size={16} /></summary>
+                <summary><span className="fold-title">Applying</span>{whereApply ? <span className="fold-sum">{whereApply}</span> : null}<Icon name="chev" size={16} /></summary>
                 <div className="fold-body" {...refAttrs(askJob('apply'), askPart('Applying'))}>
                   {view.applying.cards.length ? <dl className="facts">{view.applying.cards.map((c) => <div key={c.label}><dt>{c.label}</dt><dd>{c.value}</dd></div>)}</dl> : null}
                   {view.applying.steps.length ? (
@@ -400,7 +436,7 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
             ) : null}
             {view.story.length || view.after.length ? (
               <details className="fold">
-                <summary><span className="fold-title">History and runs</span><span className="fold-sum">{view.story.length + view.after.length} events</span><Icon name="chev" size={16} /></summary>
+                <summary><span className="fold-title">History and runs</span><span className="fold-sum">{eventCount} {eventCount === 1 ? 'event' : 'events'}</span><Icon name="chev" size={16} /></summary>
                 <div className="fold-body" {...refAttrs(askJob('story'), askPart('History and runs'))}>
                   <ul className="checks history">
                     {view.story.map((s, i) => <li key={`s${i}`}><span className="mk note" aria-hidden="true"><Icon name="minus" size={11} /></span><span className="check-main"><b>{s.text}</b></span><time>{s.when}</time></li>)}
@@ -411,7 +447,7 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
             ) : null}
             {view.postingText ? (
               <details className="fold">
-                <summary><span className="fold-title">The advert</span><span className="fold-sum">As saved</span><Icon name="chev" size={16} /></summary>
+                <summary><span className="fold-title">The advert</span><Icon name="chev" size={16} /></summary>
                 <div className="fold-body" {...refAttrs(askJob('paper', 'posting.md'), askPart('The advert'))}><div className="fold-md"><Markdown text={postingForReading(view.postingText)} /></div></div>
               </details>
             ) : null}

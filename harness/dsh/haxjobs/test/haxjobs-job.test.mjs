@@ -2,7 +2,7 @@
 // its contested state. No real role, person or sandbox value is copied here.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { V3_TABS, V3_MORE, v3Tab, countFor, rowsFor, rowStatus, checksOf, actionsOf, jobView } from '../hj-shell/app/v3/job.js'
+import { V3_TABS, V3_MORE, v3Tab, countFor, rowsFor, rowStatus, checksOf, actionsOf, jobView, stateWords, ageGroup, groupRowsByAge, LONG_TAB_MIN, leadPersonForJob } from '../hj-shell/app/v3/job.js'
 import { JOB_TRACK, jobPeopleStatus } from '../hj-shell/app/jobs.js'
 
 const base = (over = {}) => ({
@@ -49,6 +49,10 @@ test('033 S4: a row shows a spinner while Hax works, red for a deadline, words f
   assert.equal(needs.kind, 'needs')
   assert.equal(rowStatus({ tab: 'aside', answer: 'Not for you', verdict: 'SKIP' }).kind, 'none')
   assert.equal(rowStatus({ tab: 'aside', answer: 'They said no.' }).label, 'Said no')
+  // Put aside is decided: the gate that stopped it is said quietly there, and stays red where it still needs a look.
+  const gate = { kind: 'stopped', label: 'Stopped at a gate', urgent: true }
+  assert.deepEqual([rowStatus({ tab: 'aside', flags: [gate] }).kind, rowStatus({ tab: 'aside', flags: [gate] }).label], ['quiet', 'Stopped at a gate'])
+  assert.equal(rowStatus({ tab: 'worth', flags: [gate] }).kind, 'urgent')
   assert.equal(rowStatus({ answer: 'Checked against you: worth applying.', verdict: 'APPLY' }).label, 'Worth applying')
   assert.equal(rowStatus({ answer: 'Checked against you: worth a look.', verdict: 'MAYBE' }).label, 'Worth a look')
   assert.deepEqual(rowStatus(null), { kind: 'none', label: '', title: '' })
@@ -159,12 +163,94 @@ test('033 check-new-jobs: a saved advert says its closing date once, with its me
     state: 'Not checked yet. The advert closes 12 Jan.',
     facts: [['Where', 'London'], ['Pay', '£40,000'], ['Closes', '12 January'], ['Found', '15 Dec, from the watch']],
   }))
-  assert.deepEqual(saved.facts.map((f) => f.label), ['Where', 'Pay', 'Found'])
+  assert.deepEqual(saved.facts.map((f) => f.label), ['Where', 'Pay', 'Closes', 'Found'])
   assert.equal(saved.facts.find((f) => f.label === 'Found').value, '15 Dec, from the watch')
   assert.match(saved.stateText, /The advert closes 12 Jan\./)
+  assert.equal(saved.stateWords, 'Not checked yet.')
+  assert.deepEqual(saved.headerFacts.map((f) => f.label), ['Where', 'Pay', 'Closes'])
+  assert.equal(saved.headerFacts.find((f) => f.label === 'Closes').value, 'Closes 12 January')
   const ended = jobView(base({ state: '', stage: 'sent', stage_n: 5, tab: 'sent', facts: [['Where', 'London'], ['Closes', '12 January']] }))
-  assert.equal(ended.facts.find((f) => f.label === 'Closes').value, 'Closes 12 January')
-  assert.equal(jobView(base({ facts: [['Where', 'London'], ['Closes', '12 January']] })).facts.find((f) => f.label === 'Closes').value, 'Closes 12 January')
+  assert.equal(ended.headerFacts.find((f) => f.label === 'Closes').value, 'Closes 12 January')
+  assert.equal(jobView(base({ facts: [['Where', 'London'], ['Closes', '12 January']] })).headerFacts.find((f) => f.label === 'Closes').value, 'Closes 12 January')
+  // With no closing fact and no closing flag, the state line is the only place the date shows, so it stays.
+  const only = jobView(base({ state: 'Not checked yet. The advert closes 12 Jan.', facts: [['Where', 'London']], flags: [] }))
+  assert.equal(only.stateWords, 'Not checked yet. The advert closes 12 Jan.')
+})
+
+test('stream C: the state sentence is put in the person\'s words and unknown sentences stay as they are', () => {
+  assert.equal(stateWords('Packed and read back; waiting for you to send it.'), 'Ready for you to send.')
+  assert.equal(stateWords('Drafted; packing next.'), 'Almost ready to send.')
+  assert.equal(stateWords('Checked against you: worth applying.'), 'Worth applying.')
+  assert.equal(stateWords('Checked today: worth a look.'), 'Worth a look.')
+  assert.equal(stateWords('Not checked yet. Its form asks about your right to work; Hax reads the question when it checks it.'), 'Not checked yet. Its form asks about your right to work.')
+  assert.equal(stateWords('Sent 29 Nov; waiting for a reply. The advert closes 12 Jan.'), 'Waiting for a reply.')
+  assert.equal(stateWords('8 Dec, source not recorded'), '8 Dec')
+  assert.equal(stateWords('source not recorded'), '')
+  assert.equal(stateWords('Something entirely new.'), 'Something entirely new.')
+  assert.equal(stateWords(''), '')
+})
+
+test('stream C: a long tab groups by age, a short tab stays a plain list', () => {
+  const today = new Date('2026-12-16T12:00:00Z')
+  const row = (on, extra = {}) => ({ found: { on }, ...extra })
+  assert.deepEqual(ageGroup(row('2026-12-14'), today), { key: 'week', label: 'This week' })
+  assert.deepEqual(ageGroup(row('2026-12-01'), today), { key: 'earlier', label: 'Earlier' })
+  assert.equal(groupRowsByAge([row('2026-12-14'), row('2026-12-01')], today), null)
+  const long = Array.from({ length: LONG_TAB_MIN }, (_, i) => row(i < 4 ? '2026-12-14' : '2026-12-01', { app_id: `r${i}` }))
+  const groups = groupRowsByAge(long, today)
+  assert.deepEqual(groups.map((g) => [g.label, g.rows.length]), [['This week', 4], ['Earlier', LONG_TAB_MIN - 4]])
+})
+
+test('stream C: past 72 hours is Hax\'s clock, never urgent; an employer deadline stays red', () => {
+  const packedPast = rowStatus({
+    tab: 'ready', stage: 'packed', answer: 'Packed and read back; waiting for you to send it.',
+    flags: [{ kind: 'past_72h', label: 'Past its 72 hours', urgent: true }],
+  })
+  assert.equal(packedPast.kind, 'needs')
+  assert.equal(packedPast.label, 'Ready to send')
+  assert.match(packedPast.title, /Past its 72 hours/)
+  const deadline = rowStatus({
+    answer: 'Packed and read back; waiting for you to send it.',
+    flags: [{ kind: 'closes_soon', label: 'Closes 16 Dec', urgent: true }],
+  })
+  assert.equal(deadline.kind, 'urgent')
+  assert.equal(deadline.label, 'Closes 16 Dec')
+  const quiet = rowStatus({ answer: 'Not checked yet.', flags: [{ kind: 'asks_rtw', label: 'Asks right to work', urgent: false }] })
+  assert.notEqual(quiet.kind, 'urgent')
+  const view = jobView(base({
+    stage: 'packed', tab: 'ready', state: 'Packed and read back; waiting for you to send it.',
+    flags: [{ kind: 'past_72h', label: 'Past its 72 hours', urgent: true }, { kind: 'asks_rtw', label: 'Asks right to work' }],
+  }))
+  assert.equal(view.tabLabel, 'Getting ready')
+  assert.equal(view.stateWords, 'Ready for you to send.')
+  assert.deepEqual(view.flags.map((f) => [f.label, f.hot]), [['Past its 72 hours', false], ['Asks right to work', false]])
+  assert.equal(jobView(base({ flags: [{ kind: 'closes_soon', label: 'Closes 16 Dec', urgent: true }] })).flags[0].hot, true)
+})
+
+test('stream C: About this job facts, the branch and found; the header line has where, pay and closing only', () => {
+  const view = jobView(base({
+    facts: [['Where', 'London'], ['Pay', '£40,000'], ['Closes', '10 Jan'], ['Found', '12 Dec, from the watch'], ['Shift', 'Days']],
+  }))
+  assert.deepEqual(view.headerFacts.map((f) => [f.label, f.value]), [['Where', 'London'], ['Pay', '£40,000'], ['Closes', 'Closes 10 Jan']])
+  assert.ok(view.aboutFacts.some((f) => f.label === 'Branch' && f.value === 'Analysis and data'))
+  assert.ok(view.aboutFacts.some((f) => f.label === 'Shift' && f.value === 'Days'))
+  assert.ok(view.aboutFacts.some((f) => f.label === 'Found' && f.value === '12 Dec, from the watch'))
+  const unknown = jobView(base({ facts: [['Where', 'London'], ['Found', 'Not recorded, source not recorded']] }))
+  assert.equal(unknown.facts.some((f) => /not recorded/i.test(f.value)), false)
+  assert.equal(unknown.aboutFacts.some((f) => /source not recorded/i.test(f.value)), false)
+})
+
+test('stream C: the person a job\'s next step is about shows first, else the one who goes first', () => {
+  const people = [
+    { id: 'p1', name: 'Ann Example', displayName: 'Ann Example', stageKey: 'reach', wayJob: { appId: 'j', first: true } },
+    { id: 'p2', name: 'Ben Second', displayName: 'Ben Second', stageKey: 'messaged', wayJob: { appId: 'j', first: false } },
+  ]
+  assert.equal(leadPersonForJob({ plan: { first_contact: 'p1' }, next: { action: 'Wait for Ben Second to reply' } }, people, 'j').id, 'p2')
+  assert.equal(leadPersonForJob({ plan: { first_contact: 'p1' }, next: { action: 'Send the email to Ann Example' } }, people, 'j').id, 'p1')
+  assert.equal(leadPersonForJob({ plan: { first_contact: 'p1' }, next: { action: 'Choose who goes first' } }, people, 'j').id, 'p1')
+  const talking = people.map((p) => (p.id === 'p2' ? { ...p, stageKey: 'talking' } : p))
+  assert.equal(leadPersonForJob({ plan: { first_contact: 'p1' }, next: { action: 'Choose who goes first' } }, talking, 'j').id, 'p2')
+  assert.equal(leadPersonForJob({}, [], 'j'), null)
 })
 
 test('033 S4: the role read carries the papers, fit, posting, applying and after; the view keeps them for A job', () => {

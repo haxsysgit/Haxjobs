@@ -8,6 +8,7 @@ import { useV3, reloadV3, openDeskRun } from './store.js'
 import { showUndo } from './undo.js'
 import { PersonItem, PersonOpener, CSS_PERSON } from './PersonParts.jsx'
 import { peopleFrom, peopleForJob, jobPeopleSummary } from './people.js'
+import { leadPersonForJob } from './job.js'
 import { todayInLondon } from './network.js'
 
 const RELOAD = ['wayin', 'people', 'holds', 'roles', 'jobsNew', 'jobs', 'today', 'foryou']
@@ -16,6 +17,7 @@ export function JobPeople({ way, appId, runStop }) {
   const state = useV3()
   const today = todayInLondon()
   const [openId, setOpenId] = useState(null)
+  const [showAll, setShowAll] = useState(false)
   const [busy, setBusy] = useState(null)
   const [note, setNote] = useState(null)
   const [noteRun, setNoteRun] = useState(null)
@@ -26,6 +28,9 @@ export function JobPeople({ way, appId, runStop }) {
   const summary = jobPeopleSummary(way, people, today)
   const first = people.find((p) => p.wayJob?.first && p.wayJob.appId === appId) || null
   const active = people.filter((p) => !p.binned && p.stageKey !== 'closed')
+  const lead = leadPersonForJob(way, people, appId)
+  const shownPeople = showAll ? people : (lead ? [lead] : [])
+  const binned = way.state === 'binned' || (people.length > 0 && people.every((p) => p.binned))
 
   const act = async (body, undoOp = null) => {
     setBusy(body.op); setError(null); setNote(null); setNoteRun(null)
@@ -51,18 +56,26 @@ export function JobPeople({ way, appId, runStop }) {
   return (
     <section className="job-sec job-people" aria-label="People behind this job">
       <style>{CSS_PERSON}</style>
-      <div className="sec-head"><h2 className="h2">People</h2><span className="sec-note">{people.length ? `${people.length} behind this job` : 'None found yet'}</span></div>
+      <div className="sec-head"><h2 className="h2">People{people.length ? <span className="sec-count"> {people.length}</span> : null}</h2>{!people.length ? <span className="sec-note">None found yet</span> : null}</div>
       {summary.action ? (
         <p className="pp-next" title={summary.head}>
           <span>{summary.action}</span>
           {summary.whose === 'Yours' ? <span className="pp-tag">yours</span> : null}
-          {summary.mark ? <span className={`pp-due${summary.late ? ' late' : ''}`}>{summary.mark}</span> : null}
+          {summary.mark ? <span className="pp-due">{summary.mark}</span> : null}
         </p>
       ) : <p className="pp-quiet">{summary.head}</p>}
-      {way.state !== 'binned' && first && first.stageKey !== 'talking' ? <PersonOpener plan={first.plan} /> : null}
+      {!binned && first && first.stageKey !== 'talking' && (first.plan?.opener || first.plan?.why) ? (
+        <details className="pp-more pp-opener-more">
+          <summary>The opener</summary>
+          <PersonOpener plan={first.plan} />
+        </details>
+      ) : null}
       <div className="pp-acts">
-        {way.state === 'binned' ? (
-          <button type="button" className="btn small primary" disabled={Boolean(busy)} onClick={() => act({ op: 'way_restore', app_id: appId }, 'way_bin')}>Bring back</button>
+        {binned ? (
+          <>
+            <button type="button" className="btn small primary" disabled={Boolean(busy)} onClick={() => act({ op: 'way_restore', app_id: appId }, 'way_bin')}>Bring back</button>
+            <button type="button" className="btn small quiet" disabled={Boolean(busy)} onClick={() => act({ op: 'way_ask', app_id: appId })}>{busy === 'way_ask' ? 'Starting…' : 'Ask Hax'}</button>
+          </>
         ) : (
           <>
             {!active.length && !people.some((p) => p.binned) ? <button type="button" className="btn small primary" disabled={Boolean(busy)} onClick={() => act({ op: 'way_start', app_id: appId })}>{busy === 'way_start' ? 'Starting…' : 'Find the people'}</button> : null}
@@ -79,12 +92,17 @@ export function JobPeople({ way, appId, runStop }) {
         </p>
       ) : null}
       {error ? <p className="pp-error" role="alert">{error}</p> : null}
-      {way.state !== 'binned' && people.length ? (
+      {!binned && people.length ? (
         <div className="pp-list job-people-list">
-          {people.map((p) => (
+          {shownPeople.map((p) => (
             <PersonItem key={p.id} person={p} today={today} appId={appId} open={openId === p.id} onToggle={() => setOpenId(openId === p.id ? null : p.id)} tag={first?.id === p.id ? 'goes first' : ''} />
           ))}
         </div>
+      ) : null}
+      {!binned && people.length > 1 ? (
+        <button type="button" className="link pp-showall" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)}>
+          {showAll ? 'Show fewer' : `Show all ${people.length} people`}
+        </button>
       ) : null}
     </section>
   )
