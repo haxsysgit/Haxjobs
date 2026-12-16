@@ -5,7 +5,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { V3Frame } from './Frame.jsx'
 import { Icon, Mark } from './icons.jsx'
-import { useV3, loadV3, reloadV3, goPlace, openJob, setJobTab, openWatch, openDeskWork, openDeskRun, setDeskTarget, openNetwork } from './store.js'
+import { useV3, loadV3, reloadV3, goPlace, openJob, setJobTab, openWatch, openDeskWork, openDeskRun, setDeskTarget, openNetwork, setCameFrom } from './store.js'
 import { homeSession } from '../store.js'
 import { shapeForyou } from '../foryou.js'
 import { sessionRows, leadSessionId, teamRoster, waysFrom } from './team.js'
@@ -27,7 +27,7 @@ const longDay = (ms = Date.now()) => {
 function openLink(link) {
   if (!link || typeof link !== 'object') return
   try {
-    if (link.type === 'job' && link.appId) { openJob(link.appId); return }
+    if (link.type === 'job' && link.appId) { setCameFrom('hj-hub', 'For you', link.appId); openJob(link.appId); return }
     if (link.type === 'jobs') { setJobTab(link.tab || 'decide'); goPlace('hj-jobs'); return }
     if (link.type === 'needs') { openForYou(); return }
     if (link.type === 'watch') { openWatch(); return }
@@ -40,7 +40,7 @@ function openLink(link) {
 function openRowDest(dest) {
   if (!dest || typeof dest !== 'object') return
   try {
-    if (dest.type === 'job' && dest.appId) { openJob(dest.appId); return }
+    if (dest.type === 'job' && dest.appId) { setCameFrom('hj-hub', 'For you', dest.appId); openJob(dest.appId); return }
     if (dest.type === 'jobs') { setJobTab(dest.tab || 'decide'); goPlace('hj-jobs'); return }
     if (dest.type === 'network') { openNetwork(dest.tab ?? null); return }
     if (dest.type === 'watch') { openWatch(); return }

@@ -233,3 +233,13 @@ export function openNetwork(tab = null) {
   emit()
   goPlace('hj-people')
 }
+
+// 033 stream B: where the person came from when a place opens from another one, so A job's back link can say
+// "For you" and go there (stream C reads it in Job.jsx). Set by the hub before it opens a job. `appId` names the job it
+// was set for: Job.jsx uses it only while that job is open, so a job opened later from Jobs keeps its own back link.
+export function setCameFrom(key = null, label = null, appId = null) {
+  v3.cameFrom = typeof key === 'string' && key
+    ? { key, label: typeof label === 'string' && label ? label : null, appId: typeof appId === 'string' && appId ? appId : null }
+    : null
+  emit()
+}
