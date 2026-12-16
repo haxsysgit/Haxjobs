@@ -19,6 +19,7 @@ import { HubPage } from './v3/Hub.jsx'
 import { bindScheme, bindNav, setYouTab, rememberedPlace, rememberPlace, openJob as openV3Job } from './v3/store.js'
 import { openingLine, foldItems, rowView, inboxBlocks, splitByLastSeen, rowDestination, teamDestination, shapeStanding, readSeen, writeSeen, seenKey, askDetail, rowRef, lineRef, lastSeenLabel } from './v3/hub.js'
 import { connectorStatus, overviewTools, permissionGroups, lastReadLabel } from './v3/connectors.js'
+import { mailKindLabel, kindsWords, mailJobRows, mailPeopleRows, mailActivityView } from './v3/mailPlaces.js'
 import { COLUMN, MOBILE_PLACES, PLACES, placeById, ownerOf, forYouCount, runningCount, columnSectionOf, placeSubnav } from './places.js'
 import { atWorkGroups, atWorkRows, shownWorkRows, workStatus, workLabel, workTaskOf, createLeadTalk, AT_WORK_LIMIT, AT_WORK_GROUPS } from './atwork.js'
 import { go } from './store.js'
@@ -346,6 +347,7 @@ export const shape = {
   PLACES, COLUMN, MOBILE_PLACES, ownerOf, forYouCount, runningCount, columnSectionOf, placeSubnav,
   openingLine, foldItems, rowView, inboxBlocks, splitByLastSeen, rowDestination, teamDestination, shapeStanding, readSeen, writeSeen, seenKey, askDetail, rowRef, lineRef, lastSeenLabel,
   connectorStatus, overviewTools, permissionGroups, lastReadLabel,
+  mailKindLabel, kindsWords, mailJobRows, mailPeopleRows, mailActivityView,
   atWorkGroups, atWorkRows, shownWorkRows, workStatus, workLabel, workTaskOf, createLeadTalk, AT_WORK_LIMIT, AT_WORK_GROUPS,
   shapeForyou, compareNeeds, compareUpdates, parseQuestionId, unseenIds, isPrefixReply, goPath, loadFolds, saveFolds, loadPopped, savePopped, markPopped, urgentPopup, popupOnce,
   shapeReport, planSteps, planTurnOf, planForTurn, planDone, currentPlanStep, closeKeyOf,

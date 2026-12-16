@@ -12,6 +12,7 @@ import { sessionRows } from './team.js'
 import { JOB_TAB_IDS, shapeJobs } from '../jobs.js'
 import { jobView, fitForReading, postingForReading } from './job.js'
 import { JobPeople } from './JobPeople.jsx'
+import CSS_MAIL from './mail-places.css'
 import { showUndo } from './undo.js'
 import { jobRef, refAttrs, slugKey } from './ask.js'
 
@@ -48,6 +49,7 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
   const [words, setWords] = useState('')
   const [gate, setGate] = useState('')
   const [paper, setPaper] = useState(null)
+  const [allMail, setAllMail] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
   const timers = useRef([])
   const seq = useRef(0)
@@ -103,7 +105,7 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
 
   useEffect(() => {
     clearTimers(); seq.current += 1
-    setRole(null); setRow(null); setError(null); setNote(null); setNoteRun(null); setActionError(null); setBusy(null); setOpenDispute(null); setWords(''); setGate(''); setPaper(null)
+    setRole(null); setRow(null); setError(null); setNote(null); setNoteRun(null); setActionError(null); setBusy(null); setOpenDispute(null); setWords(''); setGate(''); setPaper(null); setAllMail(false)
     setLoading(true)
     load()
   }, [appId, load, clearTimers, refreshKey])
@@ -254,6 +256,7 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
 
   return (
     <V3Frame title="A job" back={backLabel} onBack={back} place="job" pageClass="jobpage">
+      <style>{CSS_MAIL}</style>
       {error ? <div className="jobhead"><p className="job-alert" role="alert">{error}</p><button type="button" className="btn small" onClick={() => { setLoading(true); setRefreshKey((k) => k + 1) }}>Try again</button></div> : null}
       {!error && !role && loading ? <p className="empty-line">Reading the job…</p> : null}
       {view ? (
@@ -334,6 +337,37 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
                   )
                 })}
               </div>
+            </section>
+          ) : null}
+
+          {view.mail.length ? (
+            <section className="job-sec job-mail" aria-label="Email from your inbox">
+              <div className="sec-head">
+                <h2 className="h2">Email</h2>
+                <span className="sec-note">{view.mail.length} {view.mail.length === 1 ? 'message' : 'messages'} from your inbox</span>
+              </div>
+              <ul className="job-mail-list">
+                {(allMail ? view.mail : view.mail.slice(0, 3)).map((m) => (
+                  <li key={m.id} className="job-mail-row">
+                    <span className="jm-kind" data-kind={m.kind}>{m.kindLabel}</span>
+                    <span className="jm-main">
+                      <b>{m.subject}</b>
+                      <span>
+                        {m.fromName}{m.fromDomain ? ` · ${m.fromDomain}` : ''}
+                        {m.attachments ? ` · ${m.attachments} attachment${m.attachments === 1 ? '' : 's'}` : ''}
+                        {m.deadline ? ` · ${m.deadlineWhen || m.deadline}` : ''}
+                      </span>
+                    </span>
+                    <time>{m.when}</time>
+                    {m.url ? <a className="link jm-open" href={m.url} target="_blank" rel="noreferrer noopener">Open in Gmail <Icon name="external" size={12} /></a> : null}
+                  </li>
+                ))}
+              </ul>
+              {view.mail.length > 3 ? (
+                <button type="button" className="link job-mail-more" onClick={() => setAllMail((v) => !v)}>
+                  {allMail ? 'Show fewer' : `Show all ${view.mail.length} messages`}
+                </button>
+              ) : null}
             </section>
           ) : null}
 

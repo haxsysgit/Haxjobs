@@ -1539,6 +1539,7 @@
 .hj3 .v3-snack { position: fixed; right: 20px; bottom: 22px; z-index: 96; }
 @media (max-width: 900px) { .hj3 .v3-snack { left: 12px; right: 12px; bottom: 74px; } }
 .hj3 .fy-note { margin: 8px 0; padding: 8px 10px; border-radius: 8px; background: var(--red-wash); color: var(--red); font-size: 12px; }
+.hj3 .fy-note.is-ok { background: var(--green-wash); color: var(--green); }
 .hj3 .fy-chev { display: inline-flex; transition: transform .15s ease; color: var(--ink-3); }
 .hj3 .fy-chev.is-open { transform: rotate(180deg); }
 .hj3 .fy-paper { margin: 8px 0 12px; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--paper); overflow: hidden; }

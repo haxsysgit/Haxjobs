@@ -3,11 +3,13 @@
 import { useSyncExternalStore } from 'react'
 import { read, op } from '../live.js'
 
-const KEYS = ['brief', 'model', 'rules', 'bank', 'documents', 'accounts', 'foryou', 'today', 'roles', 'profiles', 'people', 'agencies', 'events', 'wayin', 'next', 'saves', 'holds', 'onboarding', 'mail', 'mailPermissions', 'jobs', 'jobsNew', 'morning', 'tracks', 'permissions', 'watch', 'hub']
+const KEYS = ['brief', 'model', 'rules', 'bank', 'documents', 'accounts', 'foryou', 'today', 'roles', 'profiles', 'people', 'agencies', 'events', 'wayin', 'next', 'saves', 'holds', 'onboarding', 'mail', 'mailPermissions', 'mailPeople', 'mailActivity', 'jobs', 'jobsNew', 'morning', 'tracks', 'permissions', 'watch', 'hub']
 const READ_ARGS = {
   jobsNew: ['jobs', '&tab=new'],
   morning: ['morning', null],
   mailPermissions: ['mail_permissions', ''],
+  mailPeople: ['mail_people', ''],
+  mailActivity: ['mail_activity', ''],
 }
 const londonDay = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()) } catch { return new Date().toISOString().slice(0, 10) } }
 

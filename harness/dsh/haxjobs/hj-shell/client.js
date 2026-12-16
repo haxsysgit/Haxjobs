@@ -12611,6 +12611,7 @@ var require_v3 = __commonJS({
 .hj3 .v3-snack { position: fixed; right: 20px; bottom: 22px; z-index: 96; }
 @media (max-width: 900px) { .hj3 .v3-snack { left: 12px; right: 12px; bottom: 74px; } }
 .hj3 .fy-note { margin: 8px 0; padding: 8px 10px; border-radius: 8px; background: var(--red-wash); color: var(--red); font-size: 12px; }
+.hj3 .fy-note.is-ok { background: var(--green-wash); color: var(--green); }
 .hj3 .fy-chev { display: inline-flex; transition: transform .15s ease; color: var(--ink-3); }
 .hj3 .fy-chev.is-open { transform: rotate(180deg); }
 .hj3 .fy-paper { margin: 8px 0 12px; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--paper); overflow: hidden; }
@@ -13492,6 +13493,13 @@ var require_hax_tokens = __commonJS({
 var require_connectors = __commonJS({
   "app/v3/connectors.css"(exports, module2) {
     module2.exports = "/* Plan 011.5, 16 December 2026: Connectors in You. The Gmail connector follows Claude's connector page (owner's\n   images): a list, a header with Overview and Permissions, the connector card and per-tool permissions. v3 tokens,\n   light and dark, sentence case. */\n.hj3 .conn-page { max-width: 860px; }\n.hj3 .conn-lead { font-size: 13.5px; line-height: 1.55; color: var(--ink-2); max-width: 68ch; margin-bottom: 16px; }\n.hj3 .conn-foot { margin-top: 16px; font-size: 12px; color: var(--ink-3); }\n.hj3 .conn-list { display: flex; flex-direction: column; border-top: 1px solid var(--rule); }\n.hj3 .conn-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 4px; border: 0; border-bottom: 1px solid var(--rule); background: none; text-align: left; color: var(--ink); }\n.hj3 .conn-row:hover { background: var(--wash); }\n.hj3 .conn-row:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }\n.hj3 .conn-mark { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--paper-2); color: var(--action); border: 1px solid var(--rule); }\n.hj3 .conn-mark.big { width: 46px; height: 46px; border-radius: 12px; }\n.hj3 .conn-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }\n.hj3 .conn-main b { font-size: 15px; font-weight: 600; }\n.hj3 .conn-main span { font-size: 12.5px; line-height: 1.45; color: var(--ink-3); max-width: 62ch; }\n.hj3 .conn-chev { color: var(--ink-3); display: grid; place-items: center; flex: none; }\n.hj3 .conn-chip { display: inline-flex; align-items: center; gap: 4px; flex: none; padding: 2px 8px; border: 1px solid var(--rule); border-radius: 999px; font-size: 11.5px; font-weight: 600; color: var(--ink-2); background: var(--paper-2); white-space: nowrap; }\n.hj3 .conn-chip.tone-ok { color: var(--green); background: var(--green-wash); border-color: transparent; }\n.hj3 .conn-chip.tone-warn { color: var(--red); background: var(--red-wash); border-color: transparent; }\n.hj3 .conn-chip.tone-muted { color: var(--ink-3); }\n.hj3 .conn-back { margin-bottom: 14px; font-size: 12.5px; }\n.hj3 .conn-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }\n.hj3 .conn-head-main { flex: 1; min-width: 0; }\n.hj3 .conn-head-main h2 { font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }\n.hj3 .conn-head-main p { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }\n.hj3 .conn-tabs { margin: 2px 0 18px; border-bottom: 1px solid var(--rule); gap: 2px; }\n.hj3 .conn-intro { font-size: 13.5px; line-height: 1.6; color: var(--ink-2); max-width: 72ch; margin-bottom: 14px; }\n.hj3 .conn-note { margin: 10px 0; padding: 9px 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper-2); font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }\n.hj3 .conn-card { border: 1px solid var(--rule); border-radius: 14px; background: var(--card); padding: 16px 18px; margin-top: 6px; }\n.hj3 .conn-card-head { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; }\n.hj3 .conn-card-head .conn-mark { width: 28px; height: 28px; border-radius: 8px; }\n.hj3 .conn-card-head b { font-size: 14.5px; font-weight: 600; }\n.hj3 .conn-card-note { font-size: 12px; color: var(--ink-3); }\n.hj3 .conn-facts { display: flex; flex-direction: column; gap: 8px; margin: 0; }\n.hj3 .conn-facts > div { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 10px; align-items: baseline; font-size: 12.5px; line-height: 1.5; }\n.hj3 .conn-facts dt { color: var(--ink-3); }\n.hj3 .conn-facts dd { color: var(--ink); min-width: 0; overflow-wrap: anywhere; }\n.hj3 .conn-tools { font-family: var(--font-mono); font-size: 11.5px; line-height: 1.6; color: var(--ink-2); }\n.hj3 .conn-account { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule); }\n.hj3 .conn-account-name { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }\n.hj3 .conn-account-state { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--ink-2); }\n.hj3 .conn-account-state.tone-ok { color: var(--green); }\n.hj3 .conn-account-state.tone-warn { color: var(--red); }\n.hj3 .conn-account-acts { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }\n.hj3 .conn-confirm { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); }\n.hj3 .conn-quiet { margin-top: 9px; font-size: 12px; line-height: 1.5; color: var(--ink-3); max-width: 68ch; }\n.hj3 .conn-tip { margin-top: 12px; font-size: 12px; color: var(--ink-3); }\n.hj3 .conn-group { margin-top: 22px; border-top: 1px solid var(--rule); padding-top: 14px; }\n.hj3 .conn-group-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 4px; }\n.hj3 .conn-group-main { min-width: 0; flex: 1; }\n.hj3 .conn-group-main h3 { font-family: var(--font-display); font-size: 14.5px; font-weight: 600; letter-spacing: -.01em; }\n.hj3 .conn-group-main p { font-size: 12px; line-height: 1.5; color: var(--ink-3); margin-top: 2px; max-width: 66ch; }\n.hj3 .conn-group-set { flex: none; }\n.hj3 .conn-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }\n.hj3 .conn-tool-list { display: flex; flex-direction: column; }\n.hj3 .conn-tool-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 11px 0; border-bottom: 1px solid var(--rule); }\n.hj3 .conn-tool-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }\n.hj3 .conn-tool-main b { font-size: 13.5px; font-weight: 600; }\n.hj3 .conn-tool-main span { font-size: 12px; line-height: 1.45; color: var(--ink-3); max-width: 66ch; }\n.hj3 .conn-select { flex: none; height: 30px; padding: 0 26px 0 10px; border: 1px solid var(--rule-2); border-radius: 8px; background: var(--paper-2); color: var(--ink); font-size: 12px; font-weight: 500; cursor: pointer; }\n.hj3 .conn-select:disabled { opacity: .55; cursor: default; }\n@media (max-width: 720px) {\n  .hj3 .conn-facts > div { grid-template-columns: 1fr; gap: 1px; }\n  .hj3 .conn-tool-row { flex-direction: column; align-items: flex-start; gap: 8px; }\n  .hj3 .conn-account-acts { margin-left: 0; }\n  .hj3 .conn-group-head { flex-direction: column; }\n}\n";
+  }
+});
+
+// app/v3/mail-places.css
+var require_mail_places = __commonJS({
+  "app/v3/mail-places.css"(exports, module2) {
+    module2.exports = "/* Plan 011.5 M3, 16 December 2026: mail in its places. A job's Email section, Network's Mail senders and Under the\n   desk's Mail read fold. v3 tokens, light and dark; no email address or message body is drawn. */\n.hj3 .job-mail-list { list-style: none; margin: 6px 0 0; padding: 0; border-top: 1px solid var(--rule); }\n.hj3 .job-mail-row { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--rule); font-size: 12.5px; line-height: 1.45; }\n.hj3 .jm-kind { justify-self: start; display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--rule); background: var(--paper-2); color: var(--ink-2); font-size: 11px; font-weight: 600; white-space: nowrap; }\n.hj3 .jm-kind[data-kind='offer'] { color: var(--green); background: var(--green-wash); border-color: transparent; }\n.hj3 .jm-kind[data-kind='interview'] { color: var(--blue-ink); background: var(--blue-wash); border-color: transparent; }\n.hj3 .jm-kind[data-kind='task'] { color: var(--amber); background: var(--amber-wash); border-color: transparent; }\n.hj3 .jm-kind[data-kind='rejection'] { color: var(--ink-3); }\n.hj3 .jm-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }\n.hj3 .jm-main b { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }\n.hj3 .jm-main span { font-size: 11.5px; color: var(--ink-3); overflow-wrap: anywhere; }\n.hj3 .job-mail-row time { font-size: 11.5px; color: var(--ink-3); white-space: nowrap; }\n.hj3 .jm-open { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; white-space: nowrap; }\n.hj3 .job-mail-more { margin-top: 9px; font-size: 12px; }\n\n.hj3 .mailp-wrap { max-width: 860px; }\n.hj3 .mailp-lead { font-size: 12.5px; line-height: 1.5; color: var(--ink-3); margin-bottom: 10px; max-width: 66ch; }\n.hj3 .mailp-list { display: flex; flex-direction: column; border-top: 1px solid var(--rule); }\n.hj3 .mailp-row { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--rule); }\n.hj3 .mailp-main { min-width: 0; }\n.hj3 .mailp-top { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }\n.hj3 .mailp-top b { font-family: var(--font-display); font-size: 14px; font-weight: 600; letter-spacing: -.01em; }\n.hj3 .mailp-domain { font-size: 12px; color: var(--ink-3); }\n.hj3 .mailp-top time { margin-left: auto; font-size: 11.5px; color: var(--ink-3); white-space: nowrap; }\n.hj3 .mailp-sub { font-size: 13px; line-height: 1.45; margin-top: 2px; overflow-wrap: anywhere; }\n.hj3 .mailp-meta { font-size: 11.5px; color: var(--ink-3); margin-top: 3px; }\n.hj3 .mailp-apps { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 5px; }\n.hj3 .mailp-app { font-size: 11.5px; text-align: left; }\n\n.hj3 .mailp-fold { margin-top: 12px; }\n.hj3 .mailp-days { display: flex; flex-direction: column; border-top: 1px solid var(--rule); margin-bottom: 8px; }\n.hj3 .mailp-day { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 2px; border-bottom: 1px solid var(--rule); font-size: 12px; line-height: 1.45; color: var(--ink-2); }\n.hj3 .mailp-day time { flex: none; min-width: 46px; color: var(--ink-3); }\n@media (max-width: 720px) {\n  .hj3 .job-mail-row { grid-template-columns: minmax(0, 1fr) auto; }\n  .hj3 .job-mail-row .jm-kind { grid-column: 1; }\n  .hj3 .job-mail-row time { grid-column: 2; grid-row: 1; }\n  .hj3 .job-mail-row .jm-main { grid-column: 1 / -1; }\n  .hj3 .job-mail-row .jm-open { grid-column: 1 / -1; }\n}\n";
   }
 });
 
@@ -16629,12 +16637,12 @@ function loadPopped(storage) {
   }
 }
 function savePopped(storage, ids) {
-  const clean11 = [...new Set(asList(ids).filter((x) => typeof x === "string" && x))].slice(-200);
+  const clean12 = [...new Set(asList(ids).filter((x) => typeof x === "string" && x))].slice(-200);
   try {
-    resolveStorage(storage)?.setItem?.(POPPED_STORAGE_KEY, JSON.stringify(clean11));
+    resolveStorage(storage)?.setItem?.(POPPED_STORAGE_KEY, JSON.stringify(clean12));
   } catch {
   }
-  return clean11;
+  return clean12;
 }
 function markPopped(storage, id, ids = null) {
   if (typeof id !== "string" || !id) return Array.isArray(ids) ? ids : loadPopped(storage);
@@ -19310,11 +19318,13 @@ function Mark({ size = 22, state: state3 = "idle" }) {
 
 // app/v3/store.js
 var import_react20 = require("react");
-var KEYS = ["brief", "model", "rules", "bank", "documents", "accounts", "foryou", "today", "roles", "profiles", "people", "agencies", "events", "wayin", "next", "saves", "holds", "onboarding", "mail", "mailPermissions", "jobs", "jobsNew", "morning", "tracks", "permissions", "watch", "hub"];
+var KEYS = ["brief", "model", "rules", "bank", "documents", "accounts", "foryou", "today", "roles", "profiles", "people", "agencies", "events", "wayin", "next", "saves", "holds", "onboarding", "mail", "mailPermissions", "mailPeople", "mailActivity", "jobs", "jobsNew", "morning", "tracks", "permissions", "watch", "hub"];
 var READ_ARGS = {
   jobsNew: ["jobs", "&tab=new"],
   morning: ["morning", null],
-  mailPermissions: ["mail_permissions", ""]
+  mailPermissions: ["mail_permissions", ""],
+  mailPeople: ["mail_people", ""],
+  mailActivity: ["mail_activity", ""]
 };
 var londonDay = () => {
   try {
@@ -19796,17 +19806,17 @@ function nearestRefs(nodes, refOf) {
   return out;
 }
 function trimQuote(text, max = MAX_QUOTE) {
-  const clean11 = String(text ?? "").replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-  if (!clean11) return "";
-  if (!Number.isFinite(max) || max <= 0 || clean11.length <= max) return clean11;
-  const cut = clean11.slice(0, Math.max(1, max - 1)).replace(/\s+$/u, "");
+  const clean12 = String(text ?? "").replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (!clean12) return "";
+  if (!Number.isFinite(max) || max <= 0 || clean12.length <= max) return clean12;
+  const cut = clean12.slice(0, Math.max(1, max - 1)).replace(/\s+$/u, "");
   return `${cut}\u2026`;
 }
 function trimQuestion(text, max = MAX_QUESTION) {
-  const clean11 = String(text ?? "").replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-  if (!clean11) return "";
-  if (!Number.isFinite(max) || max <= 0 || clean11.length <= max) return clean11;
-  const cut = clean11.slice(0, Math.max(1, max - 1)).replace(/\s+$/u, "");
+  const clean12 = String(text ?? "").replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (!clean12) return "";
+  if (!Number.isFinite(max) || max <= 0 || clean12.length <= max) return clean12;
+  const cut = clean12.slice(0, Math.max(1, max - 1)).replace(/\s+$/u, "");
   return `${cut}\u2026`;
 }
 function quoteLines(text) {
@@ -19964,14 +19974,14 @@ async function answerForYouNeed(need, answer2, { setReply, openPaper } = {}) {
   return { ok: true, sent: true };
 }
 async function replyForYouNeed(need, text) {
-  const clean11 = String(text ?? "").trim();
-  if (!clean11) return { ok: false };
+  const clean12 = String(text ?? "").trim();
+  if (!clean12) return { ok: false };
   if (String(need.id).startsWith("question:")) {
     const q = parseQuestionId(need.id);
     if (!q) return { ok: false };
-    await answerQuestion({ ...q, text: clean11 });
+    await answerQuestion({ ...q, text: clean12 });
   } else {
-    await sendReply(clean11, homeSession.chosen());
+    await sendReply(clean12, homeSession.chosen());
   }
   await reloadV3(["foryou", "today"]);
   return { ok: true };
@@ -21749,7 +21759,7 @@ function WatchSheet({ onClose }) {
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
   const refresh = async () => {
-    await reloadV3(["watch", "morning", "today", "foryou", "jobsNew", "jobs"]);
+    await reloadV3(["watch", "morning", "today", "foryou", "jobsNew", "jobs", "mailPeople", "mailActivity", "hub"]);
   };
   const run = async () => {
     if (busy) return;
@@ -21758,15 +21768,22 @@ function WatchSheet({ onClose }) {
     try {
       const out = await watchRun();
       const matching = Number(out?.matching ?? out?.found ?? 0);
+      const mail2 = out?.mail ?? null;
       try {
         await op({ op: "morning_build" });
       } catch (e) {
         console.warn("haxjobs: morning snapshot after the watch failed", e);
       }
       await refresh();
-      setNote(matching ? `${matching} new role${matching === 1 ? "" : "s"} to check in Jobs.` : "Nothing new this time.");
+      const said = [];
+      said.push(matching ? `${matching} new role${matching === 1 ? "" : "s"} to check in Jobs.` : "Nothing new this time.");
+      if (mail2 && mail2.ok) {
+        if (mail2.written) said.push(`${mail2.written} new message${mail2.written === 1 ? "" : "s"} read and tied to your jobs.`);
+        else if (mail2.accounts) said.push("Mail checked; nothing new to add.");
+      } else if (mail2 && mail2.error) said.push(`Mail: ${mail2.error}`);
+      setNote({ text: said.join(" "), error: false });
     } catch (e) {
-      setNote("The watch did not finish. " + String(e?.message ?? e).slice(0, 140));
+      setNote({ text: "The watch did not finish. " + String(e?.message ?? e).slice(0, 140), error: true });
       console.warn("haxjobs: watch run failed", e);
     } finally {
       setBusy(null);
@@ -21776,7 +21793,7 @@ function WatchSheet({ onClose }) {
   const last = w ? [clockText(w), w.read?.boards ? `${w.read.boards} boards` : "", w.last_found ? `${w.last_found} new` : ""].filter(Boolean).join(" \xB7 ") : "";
   return /* @__PURE__ */ import_react23.default.createElement(import_react23.default.Fragment, null, /* @__PURE__ */ import_react23.default.createElement("div", { className: "scrim scrim-fy anim", role: "presentation", onMouseDown: (e) => {
     if (e.target === e.currentTarget) onClose?.();
-  } }), /* @__PURE__ */ import_react23.default.createElement("aside", { className: "fy-sheet watch-sheet anim", role: "dialog", "aria-modal": "true", "aria-label": "The watch" }, /* @__PURE__ */ import_react23.default.createElement("div", { className: "sheet-head" }, /* @__PURE__ */ import_react23.default.createElement("div", null, /* @__PURE__ */ import_react23.default.createElement("h2", null, "The watch"), /* @__PURE__ */ import_react23.default.createElement("p", null, w ? w.next_run_when ? `Next look ${w.next_run_when}` : "No next look set" : "Reading the watch\u2026")), /* @__PURE__ */ import_react23.default.createElement("button", { className: "iconbtn", type: "button", onClick: onClose, "aria-label": "Close the watch" }, /* @__PURE__ */ import_react23.default.createElement(Icon2, { name: "close", size: 14 }))), /* @__PURE__ */ import_react23.default.createElement("div", { className: "fy-body watch-body" }, state3.errors.watch ? /* @__PURE__ */ import_react23.default.createElement("p", { className: "empty-line", role: "alert" }, state3.errors.watch) : null, !w ? /* @__PURE__ */ import_react23.default.createElement("p", { className: "empty-line" }, state3.loading ? "Reading the watch\u2026" : "The watch could not be read.") : /* @__PURE__ */ import_react23.default.createElement(import_react23.default.Fragment, null, /* @__PURE__ */ import_react23.default.createElement("div", { className: "watch-now" }, /* @__PURE__ */ import_react23.default.createElement("span", { className: `sdot ${busy === "run" ? "is-running" : "is-done"}`, "aria-hidden": "true" }), /* @__PURE__ */ import_react23.default.createElement("span", { className: "watch-now-text" }, busy === "run" ? "Looking at your boards\u2026" : `Last look ${last}`), /* @__PURE__ */ import_react23.default.createElement("button", { className: "btn ghost small", type: "button", onClick: run, disabled: Boolean(busy) }, busy === "run" ? "Looking\u2026" : "Look now")), note ? /* @__PURE__ */ import_react23.default.createElement("p", { className: "fy-note", role: "status" }, note) : null, /* @__PURE__ */ import_react23.default.createElement("div", { className: "watch-grid" }, /* @__PURE__ */ import_react23.default.createElement("div", null, /* @__PURE__ */ import_react23.default.createElement("b", null, sources?.companies ?? 0), /* @__PURE__ */ import_react23.default.createElement("span", null, "employer boards")), /* @__PURE__ */ import_react23.default.createElement("div", null, /* @__PURE__ */ import_react23.default.createElement("b", null, sources?.sweep_boards ?? 0), /* @__PURE__ */ import_react23.default.createElement("span", null, "sweep boards")), /* @__PURE__ */ import_react23.default.createElement("div", null, /* @__PURE__ */ import_react23.default.createElement("b", null, sources?.sites ?? 0), /* @__PURE__ */ import_react23.default.createElement("span", null, "careers sites")), /* @__PURE__ */ import_react23.default.createElement("div", null, /* @__PURE__ */ import_react23.default.createElement("b", null, sources?.notices_queries ?? 0), /* @__PURE__ */ import_react23.default.createElement("span", null, "notice queries")), /* @__PURE__ */ import_react23.default.createElement("div", null, /* @__PURE__ */ import_react23.default.createElement("b", null, sources?.recon_questions ?? 0), /* @__PURE__ */ import_react23.default.createElement("span", null, "recon questions"))), /* @__PURE__ */ import_react23.default.createElement("details", { className: "watch-more" }, /* @__PURE__ */ import_react23.default.createElement("summary", null, "How it works ", /* @__PURE__ */ import_react23.default.createElement(Icon2, { name: "chev", size: 13 })), /* @__PURE__ */ import_react23.default.createElement("p", null, "It looks at ", w.schedule.times.join(" and "), " (", w.schedule.zone, ")", w.schedule.auto ? "" : " once the live app runs it", ". New roles land in Jobs, To decide, and Hax checks the ones worth a look."), /* @__PURE__ */ import_react23.default.createElement("p", null, "To change what it watches, ask Hax, or edit ", /* @__PURE__ */ import_react23.default.createElement("code", null, w.files.sources), ", ", /* @__PURE__ */ import_react23.default.createElement("code", null, w.files.sweep), ", ", /* @__PURE__ */ import_react23.default.createElement("code", null, w.files.sites), ", ", /* @__PURE__ */ import_react23.default.createElement("code", null, w.files.notices), " and ", /* @__PURE__ */ import_react23.default.createElement("code", null, w.files.recon), "."))))));
+  } }), /* @__PURE__ */ import_react23.default.createElement("aside", { className: "fy-sheet watch-sheet anim", role: "dialog", "aria-modal": "true", "aria-label": "The watch" }, /* @__PURE__ */ import_react23.default.createElement("div", { className: "sheet-head" }, /* @__PURE__ */ import_react23.default.createElement("div", null, /* @__PURE__ */ import_react23.default.createElement("h2", null, "The watch"), /* @__PURE__ */ import_react23.default.createElement("p", null, w ? w.next_run_when ? `Next look ${w.next_run_when}` : "No next look set" : "Reading the watch\u2026")), /* @__PURE__ */ import_react23.default.createElement("button", { className: "iconbtn", type: "button", onClick: onClose, "aria-label": "Close the watch" }, /* @__PURE__ */ import_react23.default.createElement(Icon2, { name: "close", size: 14 }))), /* @__PURE__ */ import_react23.default.createElement("div", { className: "fy-body watch-body" }, state3.errors.watch ? /* @__PURE__ */ import_react23.default.createElement("p", { className: "empty-line", role: "alert" }, state3.errors.watch) : null, !w ? /* @__PURE__ */ import_react23.default.createElement("p", { className: "empty-line" }, state3.loading ? "Reading the watch\u2026" : "The watch could not be read.") : /* @__PURE__ */ import_react23.default.createElement(import_react23.default.Fragment, null, /* @__PURE__ */ import_react23.default.createElement("div", { className: "watch-now" }, /* @__PURE__ */ import_react23.default.createElement("span", { className: `sdot ${busy === "run" ? "is-running" : "is-done"}`, "aria-hidden": "true" }), /* @__PURE__ */ import_react23.default.createElement("span", { className: "watch-now-text" }, busy === "run" ? "Looking at your boards\u2026" : `Last look ${last}`), /* @__PURE__ */ import_react23.default.createElement("button", { className: "btn ghost small", type: "button", onClick: run, disabled: Boolean(busy) }, busy === "run" ? "Looking\u2026" : "Look now")), note ? /* @__PURE__ */ import_react23.default.createElement("p", { className: `fy-note${note.error ? "" : " is-ok"}`, role: note.error ? "alert" : "status" }, note.text) : null, /* @__PURE__ */ import_react23.default.createElement("div", { className: "watch-grid" }, /* @__PURE__ */ import_react23.default.createElement("div", null, /* @__PURE__ */ import_react23.default.createElement("b", null, sources?.companies ?? 0), /* @__PURE__ */ import_react23.default.createElement("span", null, "employer boards")), /* @__PURE__ */ import_react23.default.createElement("div", null, /* @__PURE__ */ import_react23.default.createElement("b", null, sources?.sweep_boards ?? 0), /* @__PURE__ */ import_react23.default.createElement("span", null, "sweep boards")), /* @__PURE__ */ import_react23.default.createElement("div", null, /* @__PURE__ */ import_react23.default.createElement("b", null, sources?.sites ?? 0), /* @__PURE__ */ import_react23.default.createElement("span", null, "careers sites")), /* @__PURE__ */ import_react23.default.createElement("div", null, /* @__PURE__ */ import_react23.default.createElement("b", null, sources?.notices_queries ?? 0), /* @__PURE__ */ import_react23.default.createElement("span", null, "notice queries")), /* @__PURE__ */ import_react23.default.createElement("div", null, /* @__PURE__ */ import_react23.default.createElement("b", null, sources?.recon_questions ?? 0), /* @__PURE__ */ import_react23.default.createElement("span", null, "recon questions"))), /* @__PURE__ */ import_react23.default.createElement("details", { className: "watch-more" }, /* @__PURE__ */ import_react23.default.createElement("summary", null, "How it works ", /* @__PURE__ */ import_react23.default.createElement(Icon2, { name: "chev", size: 13 })), /* @__PURE__ */ import_react23.default.createElement("p", null, "It looks at ", w.schedule.times.join(" and "), " (", w.schedule.zone, ")", w.schedule.auto ? "" : " once the live app runs it", ". New roles land in Jobs, To decide, and Hax checks the ones worth a look. It also reads new mail, if Gmail is connected, and ties the sure matches to their jobs."), /* @__PURE__ */ import_react23.default.createElement("p", null, "To change what it watches, ask Hax, or edit ", /* @__PURE__ */ import_react23.default.createElement("code", null, w.files.sources), ", ", /* @__PURE__ */ import_react23.default.createElement("code", null, w.files.sweep), ", ", /* @__PURE__ */ import_react23.default.createElement("code", null, w.files.sites), ", ", /* @__PURE__ */ import_react23.default.createElement("code", null, w.files.notices), " and ", /* @__PURE__ */ import_react23.default.createElement("code", null, w.files.recon), "."))))));
 }
 
 // app/v3/AskHax.jsx
@@ -22390,14 +22407,14 @@ function AskCard({ need, onChanged }) {
   };
   const send = async (event) => {
     event?.preventDefault();
-    const clean11 = text.trim();
-    if (!clean11) return;
+    const clean12 = text.trim();
+    if (!clean12) return;
     setNote(null);
     setBusy(true);
     try {
       const q = parseQuestionId(need.id);
-      if (q) await answerQuestion({ ...q, text: clean11 });
-      else await submit({ reply: clean11 });
+      if (q) await answerQuestion({ ...q, text: clean12 });
+      else await submit({ reply: clean12 });
       setText("");
     } catch (e) {
       setNote("That did not finish. Try again when you can.");
@@ -22450,14 +22467,14 @@ function HjHax({ useChat, useSession, inputActions, currentId, onSelect, onNew }
   const newJobs = Array.isArray(data.jobsNew?.rows) ? data.jobsNew.rows : [];
   const opportunity = newJobs.find((r) => r.verdict !== "SKIP") ?? newJobs[0] ?? null;
   const send = (text) => {
-    const clean11 = String(text ?? "").trim();
-    if (!clean11) return false;
+    const clean12 = String(text ?? "").trim();
+    if (!clean12) return false;
     if (!inputActions) {
       setNote("The chat is not ready yet.");
       return false;
     }
     try {
-      inputActions.setDraft(clean11);
+      inputActions.setDraft(clean12);
       inputActions.submit();
       setNote(null);
       return true;
@@ -22469,9 +22486,9 @@ function HjHax({ useChat, useSession, inputActions, currentId, onSelect, onNew }
   };
   const submit = (event) => {
     event?.preventDefault();
-    const clean11 = draft.trim();
-    if (!clean11) return;
-    send(clean11);
+    const clean12 = draft.trim();
+    if (!clean12) return;
+    send(clean12);
     setDraft("");
   };
   const onKey = (event) => {
@@ -23102,11 +23119,11 @@ function PlanTail({ turn, useProjection, inputActions, useTheme }) {
   const { steps, close } = planForTurn(plan, turn);
   if (!steps.length && !close) return null;
   const send = (text) => {
-    const clean11 = String(text ?? "").trim();
-    if (!clean11) return false;
+    const clean12 = String(text ?? "").trim();
+    if (!clean12) return false;
     if (!inputActions || typeof inputActions.setDraft !== "function" || typeof inputActions.submit !== "function") return false;
     try {
-      inputActions.setDraft(clean11);
+      inputActions.setDraft(clean12);
       inputActions.submit();
       return true;
     } catch (error) {
@@ -24827,795 +24844,6 @@ function TeamPage({ useSessions, useWorkspaces, useSessionStatus, workspace, ope
 
 // app/v3/Desk.jsx
 var import_react41 = __toESM(require("react"), 1);
-var STATE_DOT = { running: "is-running", waiting: "is-waiting", done: "is-done", stopped: "is-stopped" };
-function runGlyph(row) {
-  if (!row || row.worker?.kind === "hax") return /* @__PURE__ */ import_react41.default.createElement(Mark, { size: 16 });
-  if (row.worker?.kind === "track") return /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: iconForTrack(row.worker.trackId, row.trackName), size: 15 });
-  return /* @__PURE__ */ import_react41.default.createElement(Mark, { size: 16 });
-}
-function RunMessage({ m }) {
-  const [all, setAll] = (0, import_react41.useState)(false);
-  return /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-note" }, /* @__PURE__ */ import_react41.default.createElement("span", { className: "msg-route" }, /* @__PURE__ */ import_react41.default.createElement("b", null, m.from), /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "arrow", size: 11 }), /* @__PURE__ */ import_react41.default.createElement("b", null, m.to)), all && m.full ? /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-full fold-md" }, /* @__PURE__ */ import_react41.default.createElement(Markdown, { text: m.full })) : /* @__PURE__ */ import_react41.default.createElement("p", null, m.text), /* @__PURE__ */ import_react41.default.createElement("time", null, m.time), m.full ? /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "link quiet ins-all", "aria-expanded": all, onClick: () => setAll((v) => !v) }, all ? "Show less" : "Show all") : null);
-}
-function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspace, openSession, readRunEvents, runStop, runResume }) {
-  const state3 = useV3();
-  const list = typeof useSessions === "function" ? useSessions((s) => s) : null;
-  const workspaces = typeof useWorkspaces === "function" ? useWorkspaces((s) => s) : null;
-  const statuses = typeof useSessionStatus === "function" ? useSessionStatus((s) => s) : null;
-  const stoppedIds = (0, import_react41.useMemo)(() => new Set(state3.stoppedRuns ?? []), [state3.stoppedRuns]);
-  const tr = (0, import_react41.useMemo)(() => tracksFrom(state3.data.tracks), [state3.data.tracks]);
-  const rows = (0, import_react41.useMemo)(
-    () => sessionRows({ list, workspaces, statuses, workspace, stoppedIds, tracks: tr.tracks }),
-    [list, workspaces, statuses, workspace, stoppedIds, tr.tracks]
-  );
-  const leadId = (0, import_react41.useMemo)(() => leadSessionId(rows.filter((r) => !String(r.id).startsWith("haxjobs-")), homeSession.chosen()), [rows]);
-  const ways = (0, import_react41.useMemo)(() => waysFrom(state3.data.wayin), [state3.data.wayin]);
-  const wayRows = (0, import_react41.useMemo)(() => wayWorkRows(ways), [ways]);
-  const roster = (0, import_react41.useMemo)(() => teamRoster({ rows, tracks: tr.forRoster, leadId, ways }), [rows, tr.forRoster, leadId, ways]);
-  const days = (0, import_react41.useMemo)(() => runsByDay({ rows, leadId }), [rows, leadId]);
-  const target = state3.deskTarget;
-  const workTrack = state3.deskWork;
-  const workRef = (0, import_react41.useRef)(null);
-  const haxWorkKeys = (0, import_react41.useMemo)(() => new Set((roster.hax?.work ?? []).map((w) => w.key)), [roster]);
-  const shownWays = workTrack === "hax" ? wayRows.filter((w) => haxWorkKeys.has(w.key)) : workTrack ? wayRows.filter((w) => w.trackId === workTrack) : wayRows;
-  const workAgent = workTrack === "hax" ? "Hax" : workTrack ? shownWays[0]?.agentName ?? null : null;
-  (0, import_react41.useEffect)(() => {
-    if (!workTrack || target) return;
-    const el = workRef.current;
-    if (el && typeof el.scrollIntoView === "function") {
-      try {
-        el.scrollIntoView({ block: "start", behavior: "smooth" });
-      } catch {
-      }
-    }
-  }, [workTrack, target]);
-  const selected = target ? rows.find((r) => r.id === target) ?? null : null;
-  const [events, setEvents] = (0, import_react41.useState)({ id: null, list: [], loading: false, error: null });
-  const [tab, setTab] = (0, import_react41.useState)("words");
-  const [busy, setBusy] = (0, import_react41.useState)(false);
-  const [note, setNote] = (0, import_react41.useState)(null);
-  const [refreshKey, setRefreshKey] = (0, import_react41.useState)(0);
-  (0, import_react41.useEffect)(() => {
-    setTab("words");
-    setNote(null);
-  }, [target]);
-  (0, import_react41.useEffect)(() => {
-    if (!target || typeof readRunEvents !== "function") {
-      setEvents({ id: null, list: [], loading: false, error: null });
-      return void 0;
-    }
-    let live = true;
-    setEvents((prev) => ({ ...prev, id: target, loading: true, error: null }));
-    Promise.resolve(readRunEvents(target)).then((snap) => {
-      if (!live) return;
-      setEvents({ id: target, list: eventsOf(snap), loading: false, error: null });
-    }).catch((error) => {
-      if (!live) return;
-      setEvents({ id: target, list: [], loading: false, error: String(error?.message ?? error) });
-    });
-    return () => {
-      live = false;
-    };
-  }, [target, refreshKey, selected?.state, selected?.updatedAt]);
-  const detail = (0, import_react41.useMemo)(() => detailOf({ row: selected, events: events.id === target ? events.list : [], trackName: selected?.trackName ?? null, rawTrail: state3.rawTrail === true, isLead: selected?.id === leadId }), [selected, events, target, state3.rawTrail, leadId]);
-  const openRun = (id) => {
-    setDeskTarget(id);
-  };
-  const allWork = () => {
-    setDeskTarget(null);
-  };
-  const openJobRun = () => {
-    if (detail?.job) {
-      setDeskTarget(null);
-      openJob(detail.job);
-    }
-  };
-  const stop = async () => {
-    if (busy || !selected || typeof runStop !== "function") return;
-    setBusy(true);
-    setNote(null);
-    try {
-      await runStop(selected.id);
-      markRunStopped(selected.id, true);
-      let undone = false;
-      showUndo({
-        text: "Run stopped.",
-        undo: async () => {
-          undone = true;
-          await runResume?.(selected.id);
-          markRunStopped(selected.id, false);
-          setRefreshKey((k) => k + 1);
-        }
-      });
-      setRefreshKey((k) => k + 1);
-      void undone;
-    } catch (error) {
-      console.warn("haxjobs: could not stop this run", error);
-      setNote("Could not stop this run. Try again.");
-    } finally {
-      setBusy(false);
-    }
-  };
-  const resume = async () => {
-    if (busy || !selected || typeof runResume !== "function") return;
-    setBusy(true);
-    setNote(null);
-    try {
-      await runResume(selected.id);
-      markRunStopped(selected.id, false);
-      setRefreshKey((k) => k + 1);
-    } catch (error) {
-      console.warn("haxjobs: could not resume this run", error);
-      setNote("Could not resume this run. Try again.");
-    } finally {
-      setBusy(false);
-    }
-  };
-  const stepMark = (status, runState) => {
-    if (status === "done") return /* @__PURE__ */ import_react41.default.createElement("span", { className: "mk pass" }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "check", size: 11 }));
-    if (status === "running") {
-      if (runState === "stopped") return /* @__PURE__ */ import_react41.default.createElement("span", { className: "mk wait" }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "minus", size: 11 }));
-      return /* @__PURE__ */ import_react41.default.createElement("span", { className: "mk running" }, /* @__PURE__ */ import_react41.default.createElement("span", { className: "jwork spin", "aria-hidden": "true" }));
-    }
-    return /* @__PURE__ */ import_react41.default.createElement("span", { className: "mk todo" }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "minus", size: 11 }));
-  };
-  const headFor = (detail2) => /* @__PURE__ */ import_react41.default.createElement(import_react41.default.Fragment, null, /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-toprow" }, /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "link ins-back", onClick: allWork }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "back", size: 13 }), " All work"), /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-head-actions" }, detail2.canStop ? /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "btn ghost small", disabled: busy, onClick: stop }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "stop", size: 12 }), " ", busy ? "Stopping\u2026" : "Stop") : null, detail2.canResume ? /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "btn ghost small", disabled: busy, onClick: resume }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "play", size: 12 }), " ", busy ? "Resuming\u2026" : "Resume") : null, /* @__PURE__ */ import_react41.default.createElement("span", { className: `state-pill is-${detail2.state}` }, /* @__PURE__ */ import_react41.default.createElement("span", { className: `sdot ${STATE_DOT[detail2.state] ?? "is-stopped"}`, "aria-hidden": "true" }), detail2.stateText))), note ? /* @__PURE__ */ import_react41.default.createElement("p", { className: "need-say urgent-text", role: "alert" }, note) : null, /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-who" }, /* @__PURE__ */ import_react41.default.createElement("span", { className: "ins-mark", "aria-hidden": "true" }, detail2.worker.kind === "hax" ? /* @__PURE__ */ import_react41.default.createElement(Mark, { size: 18 }) : /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: iconForTrack(detail2.worker.trackId, selected?.trackName), size: 17 })), /* @__PURE__ */ import_react41.default.createElement("div", null, /* @__PURE__ */ import_react41.default.createElement("h3", null, detail2.title), /* @__PURE__ */ import_react41.default.createElement("p", null, detail2.kindLine))));
-  const wordsPane = () => /* @__PURE__ */ import_react41.default.createElement(import_react41.default.Fragment, null, detail.canResume ? /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-block ins-stopped" }, /* @__PURE__ */ import_react41.default.createElement("p", null, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "stop", size: 14 }), /* @__PURE__ */ import_react41.default.createElement("span", null, selected?.failed ? `This did not finish at ${selected?.time || "this turn"}: Hax lost its connection to DeepSeek or hit an error. What it already did stays done. Resume tries again from the next step.` : `You stopped this at ${selected?.time || "this turn"}. What it already did stays done. Resume sends it on from the next step.`)), /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "btn ghost small", disabled: busy, onClick: resume }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "play", size: 12 }), " Resume")) : null, /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-block" }, /* @__PURE__ */ import_react41.default.createElement("h4", null, "What it did"), detail.steps.length ? /* @__PURE__ */ import_react41.default.createElement("ol", { className: "steps" }, detail.steps.map((s, i) => /* @__PURE__ */ import_react41.default.createElement("li", { className: `step ${s.status}`, key: i, ...refAttrs(runRef(selected.id, i + 1), `Under the desk \xB7 Run: ${cleanLabel(detail.title, 90)} \xB7 Step ${i + 1}`) }, stepMark(s.status, detail.state), /* @__PURE__ */ import_react41.default.createElement("span", { className: "step-main" }, s.text ? /* @__PURE__ */ import_react41.default.createElement("b", null, s.text) : null, s.actions.map((a, j) => /* @__PURE__ */ import_react41.default.createElement("span", { key: j, className: a.failed ? "urgent-text" : void 0 }, a.failed ? `Failed: ${a.say}` : a.say)), s.more ? /* @__PURE__ */ import_react41.default.createElement("span", null, "+", s.more, " more earlier") : null)))) : /* @__PURE__ */ import_react41.default.createElement("p", { className: "ins-subnote" }, events.loading ? "Reading what this session did\u2026" : "No steps recorded in this session\u2019s log yet.")), detail.messages.length ? /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-block" }, /* @__PURE__ */ import_react41.default.createElement("h4", null, "Messages between them"), /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-notes" }, detail.messages.map((m, i) => /* @__PURE__ */ import_react41.default.createElement(RunMessage, { key: i, m })))) : null, detail.team.length ? /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-block" }, /* @__PURE__ */ import_react41.default.createElement("h4", null, "Team inside this session"), /* @__PURE__ */ import_react41.default.createElement("div", { className: "team-list" }, detail.team.map((t, i) => /* @__PURE__ */ import_react41.default.createElement("div", { className: "team-row", key: i }, /* @__PURE__ */ import_react41.default.createElement("span", { className: "team-glyph", "aria-hidden": "true" }), /* @__PURE__ */ import_react41.default.createElement("div", null, /* @__PURE__ */ import_react41.default.createElement("b", null, t.name), /* @__PURE__ */ import_react41.default.createElement("span", null, t.what)))))) : null, detail.files.length ? /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-block" }, /* @__PURE__ */ import_react41.default.createElement("h4", null, "Files written"), /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-files" }, detail.files.map((f) => /* @__PURE__ */ import_react41.default.createElement("div", { className: "v3-file", key: f }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "file", size: 13 }), /* @__PURE__ */ import_react41.default.createElement("span", null, f))))) : null, selected?.id === leadId ? null : /* @__PURE__ */ import_react41.default.createElement("details", { className: "ins-fold" }, /* @__PURE__ */ import_react41.default.createElement("summary", null, "What this is for ", /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "chev", size: 13 })), /* @__PURE__ */ import_react41.default.createElement("p", { className: "ins-intent" }, detail.whatFor)), detail.job ? /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-joblink" }, /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "btn ghost small", onClick: openJobRun }, "Open the job ", /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "arrow", size: 12 }))) : null, /* @__PURE__ */ import_react41.default.createElement("details", { className: "ins-more" }, /* @__PURE__ */ import_react41.default.createElement("summary", null, "Under the hood ", /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "chev", size: 14 })), /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-more-body" }, /* @__PURE__ */ import_react41.default.createElement("p", { className: "ins-boundary" }, /* @__PURE__ */ import_react41.default.createElement("b", null, "What it may do"), " ", detail.whatMay), /* @__PURE__ */ import_react41.default.createElement("dl", { className: "facts" }, /* @__PURE__ */ import_react41.default.createElement("div", null, /* @__PURE__ */ import_react41.default.createElement("dt", null, "Session"), /* @__PURE__ */ import_react41.default.createElement("dd", null, /* @__PURE__ */ import_react41.default.createElement("code", null, detail.underHood.sessionId))), /* @__PURE__ */ import_react41.default.createElement("div", null, /* @__PURE__ */ import_react41.default.createElement("dt", null, "Agent"), /* @__PURE__ */ import_react41.default.createElement("dd", null, detail.underHood.agent)), /* @__PURE__ */ import_react41.default.createElement("div", null, /* @__PURE__ */ import_react41.default.createElement("dt", null, "Preset"), /* @__PURE__ */ import_react41.default.createElement("dd", null, /* @__PURE__ */ import_react41.default.createElement("code", null, detail.underHood.preset))), /* @__PURE__ */ import_react41.default.createElement("div", null, /* @__PURE__ */ import_react41.default.createElement("dt", null, "Started"), /* @__PURE__ */ import_react41.default.createElement("dd", null, detail.underHood.started || "Not recorded")), /* @__PURE__ */ import_react41.default.createElement("div", null, /* @__PURE__ */ import_react41.default.createElement("dt", null, "Steps"), /* @__PURE__ */ import_react41.default.createElement("dd", null, detail.underHood.steps, " steps \xB7 ", detail.underHood.actions, " actions")), detail.underHood.tokens !== null && detail.underHood.tokens !== void 0 ? /* @__PURE__ */ import_react41.default.createElement("div", null, /* @__PURE__ */ import_react41.default.createElement("dt", null, "Tokens"), /* @__PURE__ */ import_react41.default.createElement("dd", null, detail.underHood.tokens)) : null, /* @__PURE__ */ import_react41.default.createElement("div", null, /* @__PURE__ */ import_react41.default.createElement("dt", null, "Updated"), /* @__PURE__ */ import_react41.default.createElement("dd", null, detail.underHood.updated || "Not recorded"))), state3.rawTrail ? /* @__PURE__ */ import_react41.default.createElement("p", { className: "ins-subnote" }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "eye", size: 13 }), " Raw event trail is on. ", /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "link", onClick: () => setRawTrail(false) }, "Turn it off"), " in Settings.") : /* @__PURE__ */ import_react41.default.createElement("p", { className: "ins-subnote" }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "eye", size: 13 }), " Raw event trail is off. Turn it on in ", /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "link", onClick: () => {
-    setYouTab("settings");
-    goPlace("hj-you");
-  } }, "You \u2192 Settings"), " or open the Raw trail tab."))));
-  const rawPane = () => {
-    if (!state3.rawTrail) {
-      return /* @__PURE__ */ import_react41.default.createElement("div", { className: "rawgate" }, /* @__PURE__ */ import_react41.default.createElement("span", { className: "rawgate-ic", "aria-hidden": "true" }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "lock", size: 16 })), /* @__PURE__ */ import_react41.default.createElement("h3", null, "Raw event trail is off"), /* @__PURE__ */ import_react41.default.createElement("p", null, "It is a power view: the same facts as the words here, before HaxJobs shaped them. Turn it on and every session will show its raw trail."), /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "btn primary", onClick: () => setRawTrail(true) }, "Turn on raw trail"), /* @__PURE__ */ import_react41.default.createElement("span", { className: "rawgate-note" }, "You can turn it off again in You \u2192 Settings."));
-    }
-    return /* @__PURE__ */ import_react41.default.createElement(import_react41.default.Fragment, null, /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-rawhead" }, /* @__PURE__ */ import_react41.default.createElement("span", null, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "eye", size: 13 }), " The raw event trail for this session, before HaxJobs shaped it."), /* @__PURE__ */ import_react41.default.createElement("span", { className: "rawtag" }, detail.underHood.sessionId, " \xB7 ", detail.underHood.preset)), events.loading ? /* @__PURE__ */ import_react41.default.createElement("p", { className: "ins-subnote" }, "Reading the raw trail\u2026") : null, events.error ? /* @__PURE__ */ import_react41.default.createElement("p", { className: "ins-subnote urgent-text", role: "alert" }, events.error) : null, detail.raw.truncated ? /* @__PURE__ */ import_react41.default.createElement("p", { className: "ins-subnote" }, "Showing the last ", detail.raw.shownCount, " of ", detail.raw.lineCount, " events; the rest stays in the session\u2019s own log.") : null, !events.loading && !events.error ? detail.raw.text ? /* @__PURE__ */ import_react41.default.createElement("pre", { className: "rawtrail", tabIndex: 0 }, detail.raw.text) : /* @__PURE__ */ import_react41.default.createElement("p", { className: "ins-subnote" }, "No events recorded in this session yet.") : null);
-  };
-  const overview = () => {
-    const leadRow = roster.hax;
-    const w = state3.data.watch;
-    const watch = w ? { last: watchClock(w), next: w.next_run_when || "", found: Number(w.last_found) || 0 } : null;
-    const running = rows.filter((r) => r.id !== leadId && r.state === "running").length;
-    const waiting = rows.filter((r) => r.id !== leadId && r.state === "waiting").length;
-    const leadRef = leadRow.sessionId ? refAttrs(runRef(leadRow.sessionId), "Under the desk \xB7 Run: Hax, your lead") : {};
-    return /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-overview" }, /* @__PURE__ */ import_react41.default.createElement("div", { className: "ov-head" }, /* @__PURE__ */ import_react41.default.createElement("h3", null, "Your lead")), /* @__PURE__ */ import_react41.default.createElement("div", { className: "ov-list" }, /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "ov-row", onClick: () => {
-      if (leadRow.sessionId) openRun(leadRow.sessionId);
-      else {
-        goPlace("hj-hax");
-      }
-    }, ...leadRef }, /* @__PURE__ */ import_react41.default.createElement("span", { className: "ins-row-ic", "aria-hidden": "true" }, /* @__PURE__ */ import_react41.default.createElement(Mark, { size: 16 })), /* @__PURE__ */ import_react41.default.createElement("span", { className: "ov-main" }, /* @__PURE__ */ import_react41.default.createElement("b", null, "Hax"), /* @__PURE__ */ import_react41.default.createElement("span", null, leadRow.doing)), /* @__PURE__ */ import_react41.default.createElement("span", { className: "ov-state" }, /* @__PURE__ */ import_react41.default.createElement("span", { className: `sdot is-${leadRow.state === "working" ? "working" : leadRow.state === "waiting" ? "waiting" : "listening"}`, "aria-hidden": "true" }), leadRow.stateText), /* @__PURE__ */ import_react41.default.createElement("span", { className: "ov-chev" }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "chevR", size: 14 }))), watch ? /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "ov-row", onClick: openWatch, title: watch.next ? `Next look ${watch.next}` : void 0 }, /* @__PURE__ */ import_react41.default.createElement("span", { className: "ins-row-ic", "aria-hidden": "true" }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "eye", size: 15 })), /* @__PURE__ */ import_react41.default.createElement("span", { className: "ov-main" }, /* @__PURE__ */ import_react41.default.createElement("b", null, "The watch"), /* @__PURE__ */ import_react41.default.createElement("span", null, watch.last ? `Last look ${watch.last}` : "Not looked yet", watch.next ? ` \xB7 next ${watch.next}` : "")), /* @__PURE__ */ import_react41.default.createElement("span", { className: "ov-state" }, watch.found ? `${watch.found} new` : ""), /* @__PURE__ */ import_react41.default.createElement("span", { className: "ov-chev" }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "chevR", size: 14 }))) : null), days.map((group) => {
-      if (!group.rows.length && group.key !== "today") return null;
-      const count = group.rows.length;
-      return /* @__PURE__ */ import_react41.default.createElement(import_react41.default.Fragment, { key: group.key }, /* @__PURE__ */ import_react41.default.createElement("div", { className: "ov-head" }, /* @__PURE__ */ import_react41.default.createElement("h3", null, group.label), /* @__PURE__ */ import_react41.default.createElement("span", null, count, group.key === "today" && running ? ` \xB7 ${running} running` : "", group.key === "today" && waiting ? ` \xB7 ${waiting} waiting on you` : "")), /* @__PURE__ */ import_react41.default.createElement("div", { className: "ov-list" }, count ? group.rows.map((r) => /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "ov-run", key: r.id, onClick: () => openRun(r.id), "aria-label": `${r.title}: ${r.agentName}${r.summary ? ` \xB7 ${r.summary}` : ""} (${r.stateText})`, ...refAttrs(runRef(r.id), `Under the desk \xB7 Run: ${cleanLabel(r.title, 90)}`) }, /* @__PURE__ */ import_react41.default.createElement("time", { className: "ov-time" }, r.state === "running" ? "now" : r.time), /* @__PURE__ */ import_react41.default.createElement("span", { className: "ins-row-ic", "aria-hidden": "true" }, runGlyph(r)), /* @__PURE__ */ import_react41.default.createElement("span", { className: "ov-main" }, /* @__PURE__ */ import_react41.default.createElement("b", null, r.title), /* @__PURE__ */ import_react41.default.createElement("span", null, r.summary ? `${r.agentName} \xB7 ${r.summary}` : r.agentName)), /* @__PURE__ */ import_react41.default.createElement("span", { className: "ov-state" }, /* @__PURE__ */ import_react41.default.createElement("span", { className: `sdot ${STATE_DOT[r.state] ?? "is-stopped"}`, "aria-hidden": "true" }), r.stateText), /* @__PURE__ */ import_react41.default.createElement("span", { className: "ov-chev" }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "chevR", size: 14 })))) : /* @__PURE__ */ import_react41.default.createElement("p", { className: "ov-empty" }, "No runs yet today.")));
-    }), wayRows.length ? /* @__PURE__ */ import_react41.default.createElement("details", { className: "ov-fold", ref: workRef, open: workTrack ? true : void 0, key: workTrack ? `work:${workTrack}` : "work" }, /* @__PURE__ */ import_react41.default.createElement("summary", { className: "ov-head" }, /* @__PURE__ */ import_react41.default.createElement("h3", null, workAgent ? `People to find for ${workAgent === "Hax" ? "Hax" : `the ${workAgent}`}` : "People to find"), /* @__PURE__ */ import_react41.default.createElement("span", null, shownWays.length, " job", shownWays.length === 1 ? "" : "s"), /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "chev", size: 13 })), workTrack ? /* @__PURE__ */ import_react41.default.createElement("p", { className: "ov-empty" }, "Each job needs the people behind it found before a message goes. Open one to see who Hax has found and what is next.", shownWays.length < wayRows.length ? /* @__PURE__ */ import_react41.default.createElement(import_react41.default.Fragment, null, " ", /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "link", onClick: clearDeskWork }, "Show all ", wayRows.length)) : null) : null, /* @__PURE__ */ import_react41.default.createElement("div", { className: "ov-list" }, shownWays.map((w2) => /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "ov-run", key: w2.key, onClick: () => openJob(w2.app_id), title: w2.due ? `Next: ${w2.summary}, by ${w2.due}` : `Next: ${w2.summary}`, "aria-label": `${w2.company}${w2.role ? `, ${w2.role}` : ""}: ${w2.agentName}, ${w2.summary}. Open the job.` }, /* @__PURE__ */ import_react41.default.createElement("span", { className: "ins-row-ic", "aria-hidden": "true" }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: w2.trackId ? iconForTrack(w2.trackId, w2.agentName) : "eye", size: 15 })), /* @__PURE__ */ import_react41.default.createElement("span", { className: "ov-main" }, /* @__PURE__ */ import_react41.default.createElement("b", null, w2.company, w2.role ? ` \xB7 ${w2.role}` : ""), /* @__PURE__ */ import_react41.default.createElement("span", null, w2.summary)), /* @__PURE__ */ import_react41.default.createElement("span", { className: "ov-state" }, w2.agentName), /* @__PURE__ */ import_react41.default.createElement("span", { className: "ov-chev" }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "chevR", size: 14 })))))) : null);
-  };
-  return /* @__PURE__ */ import_react41.default.createElement(V3Frame, { title: "Under the desk", place: "desk", pageClass: "desk-page" }, /* @__PURE__ */ import_react41.default.createElement("div", { className: "v3-desk levels" }, /* @__PURE__ */ import_react41.default.createElement("div", { className: "inspect-body levels" }, target ? selected ? /* @__PURE__ */ import_react41.default.createElement("section", { className: "inspect-detail ins-level-detail", "aria-label": "Selected session", ...refAttrs(runRef(selected.id), `Under the desk \xB7 Run: ${cleanLabel(detail.title, 90)}`) }, /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-head" }, headFor(detail)), /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-tabs", role: "tablist", "aria-label": "View" }, /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", role: "tab", "aria-selected": tab === "words", className: tab === "words" ? "on" : "", onClick: () => setTab("words") }, "In words"), /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", role: "tab", "aria-selected": tab === "raw", className: tab === "raw" ? "on" : "", onClick: () => setTab("raw") }, "Raw trail ", state3.rawTrail ? "" : /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "lock", size: 11 }))), /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-scroll" }, tab === "raw" ? rawPane() : wordsPane())) : /* @__PURE__ */ import_react41.default.createElement("section", { className: "inspect-detail ins-level-detail", "aria-label": "Selected session" }, /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-head" }, /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-toprow" }, /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "link ins-back", onClick: allWork }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "back", size: 13 }), " All work")), /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-who" }, /* @__PURE__ */ import_react41.default.createElement("div", null, /* @__PURE__ */ import_react41.default.createElement("h3", null, "That session is not here any more"), /* @__PURE__ */ import_react41.default.createElement("p", null, "It may have been a blank session that DSH dropped, or one outside this folder.")))), /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-scroll" }, /* @__PURE__ */ import_react41.default.createElement("p", { className: "ins-subnote" }, "Go back to all work to see the sessions DSH holds now."))) : overview())));
-}
-
-// app/v3/Jobs.jsx
-var import_react42 = __toESM(require("react"), 1);
-
-// app/v3/job.js
-var clean6 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
-var asList5 = (v) => Array.isArray(v) ? v : [];
-var V3_TABS = Object.freeze([
-  Object.freeze({ id: "decide", label: "To decide", loads: ["new", "worth"], main: true, about: "Found by the watch, and the checked roles worth a look." }),
-  Object.freeze({ id: "ready", label: "Getting ready", loads: ["ready"], main: true, about: "Being drafted and packed, or packed and waiting on you." }),
-  Object.freeze({ id: "sent", label: "Sent", loads: ["sent"], main: true, about: "Sent and waiting for a reply." }),
-  Object.freeze({ id: "back", label: "Replies", loads: ["back"], main: true, about: "Replies, tasks and interviews." }),
-  Object.freeze({ id: "later", label: "Later", loads: ["later"], main: false, about: "Kept to come back to." }),
-  Object.freeze({ id: "aside", label: "Put aside", loads: ["aside"], main: false, about: "Not for you, each with why. Bring any back." })
-]);
-var V3_MORE = V3_TABS.filter((t) => !t.main);
-var v3Tab = (id) => V3_TABS.find((t) => t.id === id) ?? V3_TABS[0];
-function countFor(tabId, tabs = []) {
-  const by = new Map(asList5(tabs).filter((t) => t && t.id).map((t) => [t.id, Number(t.count) || 0]));
-  const spec = v3Tab(tabId);
-  return spec.loads.reduce((n, id) => n + (by.get(id) ?? 0), 0);
-}
-function rowsFor(tabId, rowsByReal = {}) {
-  const spec = v3Tab(tabId);
-  if (spec.loads.length === 1) return asList5(rowsByReal[spec.loads[0]]);
-  const out = [];
-  for (const id of [...spec.loads].reverse()) out.push(...asList5(rowsByReal[id]));
-  return out;
-}
-var NEEDS = /for you|looks wrong|needs an account|referees needed|their task|question for you|your turn/i;
-function shortStatus(answer2) {
-  const a = clean6(answer2);
-  if (!a) return "";
-  const rules = [
-    [/^found( by the watch)?; not checked yet/i, () => ""],
-    [/^its form asks about your right to work/i, () => "Form asks right to work"],
-    [/^its form asks about security clearance/i, () => "Form asks clearance"],
-    [/^its form asks whether you are a student/i, () => "Form asks student status"],
-    [/^its form (?:asks|has a question)/i, () => "Form may rule you out"],
-    [/^not checked yet/i, () => ""],
-    [/^checked (?:against you|today): worth applying/i, () => "Worth applying"],
-    [/^checked (?:against you|today): worth a look/i, () => "Worth a look"],
-    [/^checked (?:against you|today): not for you/i, () => "Not for you"],
-    [/^packed\b.*waiting for you to send/i, () => "Ready to send"],
-    [/^acknowledged/i, () => ""],
-    [/^sent \d{1,2} \w{3}; waiting for a reply/i, () => ""],
-    [/^kept for later by (.+?)\.?$/i, (m) => `By ${m[1]}`],
-    [/^kept for later/i, () => ""],
-    [/^offer/i, () => "Offer"],
-    [/interview on (\d{1,2} \w{3})/i, (m) => `Interview ${m[1]}`],
-    [/asked you to an interview/i, () => "Interview invite"],
-    [/task from them/i, () => "Task"],
-    [/^they said no/i, () => "Said no"],
-    [/^not for you/i, () => ""]
-  ];
-  for (const [re, out] of rules) {
-    const m = re.exec(a);
-    if (m) return out(m);
-  }
-  const first2 = a.split(/;/)[0].replace(/\.$/, "").trim();
-  return first2.length <= 26 ? first2 : "";
-}
-function shortPlace(place) {
-  const parts = clean6(place).split(/\s*[\/|;]\s*/).flatMap((p) => p.split(/\s*,\s*/)).map((p) => p.trim()).filter((p) => p && !/^(united kingdom|uk|england|gb|great britain)$/i.test(p));
-  const seen = /* @__PURE__ */ new Set();
-  return parts.filter((p) => {
-    const k = p.toLowerCase();
-    if (seen.has(k)) return false;
-    seen.add(k);
-    return true;
-  }).slice(0, 2).join(", ");
-}
-function shortPay(pay) {
-  const p = clean6(String(pay ?? ""));
-  if (/^\d+(\.\d+)?$/.test(p)) {
-    const n = Number(p);
-    return n < 100 ? `\xA3${n.toFixed(2)} an hour` : `\xA3${n.toLocaleString("en-GB")}`;
-  }
-  return p;
-}
-var MONTH_AT = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
-var baseDate = (today2) => {
-  if (today2 instanceof Date) return today2;
-  const parsed = today2 ? new Date(today2) : /* @__PURE__ */ new Date();
-  return Number.isNaN(parsed.getTime()) ? /* @__PURE__ */ new Date() : parsed;
-};
-function rowWhen(row, today2) {
-  if (!row || typeof row !== "object") return null;
-  const day2 = baseDate(today2);
-  const now = Date.UTC(day2.getUTCFullYear(), day2.getUTCMonth(), day2.getUTCDate());
-  let when = null;
-  let what = "Found";
-  const sent = /^sent (\d{1,2}) (\w{3})/i.exec(clean6(row.answer));
-  if (sent && MONTH_AT[sent[2].toLowerCase()] != null) {
-    let t = Date.UTC(day2.getUTCFullYear(), MONTH_AT[sent[2].toLowerCase()], Number(sent[1]));
-    if (t > now) t = Date.UTC(day2.getUTCFullYear() - 1, MONTH_AT[sent[2].toLowerCase()], Number(sent[1]));
-    when = t;
-    what = "Sent";
-  } else if (/^\d{4}-\d{2}-\d{2}/.test(clean6(row.found?.on))) {
-    const [y, m, d] = clean6(row.found.on).slice(0, 10).split("-").map(Number);
-    when = Date.UTC(y, m - 1, d);
-  }
-  if (when == null) return null;
-  return { now, when, what };
-}
-function ageDays(row, today2 = /* @__PURE__ */ new Date()) {
-  const info = rowWhen(row, today2);
-  return info ? Math.max(0, Math.round((info.now - info.when) / 864e5)) : null;
-}
-function rowAge(row, today2 = /* @__PURE__ */ new Date()) {
-  const info = rowWhen(row, today2);
-  if (!info) return { mark: "", title: "" };
-  const days = Math.max(0, Math.round((info.now - info.when) / 864e5));
-  const mark = days === 0 ? "today" : days < 14 ? `${days}d` : days < 60 ? `${Math.round(days / 7)}w` : `${Math.round(days / 30)}mo`;
-  return { mark, title: `${info.what} ${days === 0 ? "today" : `${days} ${days === 1 ? "day" : "days"} ago`}` };
-}
-var LONG_TAB_MIN = 12;
-function ageGroup(row, today2 = /* @__PURE__ */ new Date()) {
-  const days = ageDays(row, today2);
-  if (days != null && days <= 7) return { key: "week", label: "This week" };
-  return { key: "earlier", label: "Earlier" };
-}
-function groupRowsByAge(rows, today2 = /* @__PURE__ */ new Date()) {
-  const list = asList5(rows);
-  if (list.length < LONG_TAB_MIN) return null;
-  const groups2 = [
-    { key: "week", label: "This week", rows: [] },
-    { key: "earlier", label: "Earlier", rows: [] }
-  ];
-  for (const row of list) {
-    const group = ageGroup(row, today2);
-    groups2.find((g) => g.key === group.key).rows.push(row);
-  }
-  return groups2.filter((g) => g.rows.length);
-}
-function rowStatus(row, { running = null, queued = false, taskLabel = "", way = null } = {}) {
-  if (!row || typeof row !== "object") return { kind: "none", label: "", title: "" };
-  if (running) return { kind: "running", label: taskLabel || "Being checked", title: taskLabel || "Hax is working on it" };
-  if (queued) return { kind: "queued", label: taskLabel || "Waiting to check", title: taskLabel || "Waiting to be checked" };
-  const flags = asList5(row.flags).filter((f) => f && typeof f === "object");
-  const hots = flags.filter((f) => flagHot(f));
-  const hot = hots.find((f) => /^clos/i.test(String(f.label ?? ""))) || hots[0];
-  const answer2 = clean6(row.answer) || clean6(row.state);
-  const full = [answer2, ...flags.map((f) => clean6(f.label))].filter(Boolean).join(" \xB7 ");
-  if (hot && row.tab === "aside") return { kind: "quiet", label: clean6(hot.label), title: full || clean6(hot.label) };
-  if (hot) return { kind: "urgent", label: clean6(hot.label), title: full || clean6(hot.label), urgent: true };
-  const short2 = shortStatus(answer2);
-  if (row.verdict === "SKIP" || row.tab === "aside") return { kind: short2 ? "quiet" : "none", label: short2, title: full || answer2 || "Not for you" };
-  if (way && !row.ended && ["packed", "sent"].includes(clean6(row.stage).toLowerCase())) {
-    const people2 = jobPeopleStatus(way) === "People to find" ? "" : jobPeopleStatus(way);
-    if (people2) {
-      const label = short2 && short2 !== people2 ? `${short2} \xB7 ${people2}` : people2;
-      return { kind: NEEDS.test(answer2) || /ready to send/i.test(short2) ? "needs" : "word", label, title: `${full || answer2}${people2 ? ` \xB7 ${people2}` : ""}` };
-    }
-  }
-  if (NEEDS.test(answer2) || short2 === "Ready to send") return { kind: "needs", label: short2 || answer2, title: full || answer2 };
-  if (short2) return { kind: "word", label: short2, title: full || answer2 };
-  return { kind: "none", label: "", title: full || answer2 };
-}
-var capFirst = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
-function stateWords(input, { closesShown = true } = {}) {
-  let s = clean6(input);
-  if (!s) return "";
-  if (closesShown) s = s.replace(/\s*The advert closes\s+[^.]*\.?/gi, "");
-  s = s.replace(/\bsource\s+not\s+recorded\b/gi, "").replace(/[,;]?\s*not\s+recorded\b/gi, "");
-  const swaps = [
-    [/\bPacked and read back;\s*waiting for you to send it\.?/gi, "Ready for you to send."],
-    [/\bDrafted;\s*packing next\.?/gi, "Almost ready to send."],
-    [/\bFound(?: by the watch)?;\s*not checked yet\.?/gi, "Not checked yet."],
-    [/\bChecked;\s*no score is recorded yet\.?/gi, "Checked; no score yet."],
-    [/\bSent\b[^.;]*;\s*waiting for a reply\.?/gi, "Waiting for a reply."],
-    [/\bAcknowledged;\s*waiting for a reply\.?/gi, "Acknowledged, waiting for a reply."],
-    [/\bIts form asks about your right to work;\s*Hax reads the question when it checks it\.?/gi, "Its form asks about your right to work."],
-    [/\bIts form asks about security clearance;\s*Hax reads the question when it checks it\.?/gi, "Its form asks about security clearance."],
-    [/\bIts form asks whether you are a student;\s*Hax reads the question when it checks it\.?/gi, "Its form asks whether you are a student."],
-    [/\bIts form has a question that may rule you out;\s*Hax reads it when it checks it\.?/gi, "Its form may rule you out."],
-    [/\bIt is already in your search\.?/gi, "Already in your search."]
-  ];
-  s = s.replace(/\bChecked (?:against you|today):\s*(worth applying|worth a look|not for you)\.?/gi, (_m, words2) => `${capFirst(words2)}.`);
-  for (const [re, out] of swaps) s = s.replace(re, out);
-  return s.replace(/\s+/g, " ").replace(/\s+([,.;:])/g, "$1").replace(/([.;])\s*\./g, "$1").replace(/^[\s,;.]+|[\s,;]+$/g, "").trim();
-}
-var V3_TAB_BY_REAL = Object.freeze({
-  new: "To decide",
-  worth: "To decide",
-  ready: "Getting ready",
-  sent: "Sent",
-  back: "Replies",
-  later: "Later",
-  aside: "Put aside"
-});
-function tabLabel(role) {
-  const id = clean6(role?.tab).toLowerCase();
-  if (V3_TAB_BY_REAL[id]) return V3_TAB_BY_REAL[id];
-  if (role?.ended) return "Put aside";
-  const stage = clean6(role?.stage).toLowerCase();
-  if (stage === "found" || stage === "checked") return "To decide";
-  if (stage === "drafted" || stage === "packed") return "Getting ready";
-  if (stage === "sent") return "Sent";
-  if (["heard_back", "interview", "offer", "started"].includes(stage)) return "Replies";
-  return "";
-}
-function foundFact(value) {
-  return clean6(String(value ?? "")).replace(/[,;]?\s*source\s+not\s+recorded\b/gi, "").replace(/[,;]?\s*not\s+recorded\b/gi, "").replace(/^[\s,;.]+|[\s,;]+$/g, "").trim();
-}
-function leadPersonForJob(way, people2, appId = "") {
-  const list = asList5(people2).filter((p) => p && typeof p === "object");
-  if (!list.length) return null;
-  const action = clean6(way?.next?.action);
-  if (action) {
-    const named = list.find((p) => p.name && action.toLowerCase().includes(String(p.name).toLowerCase()));
-    if (named) return named;
-    const contactId = clean6(way?.next?.contact_id);
-    if (contactId) {
-      const hit = list.find((p) => p.id === contactId);
-      if (hit) return hit;
-    }
-  }
-  const talking = list.find((p) => !p.binned && p.stageKey === "talking");
-  if (talking) return talking;
-  const firstId = clean6(way?.plan?.first_contact);
-  if (firstId) {
-    const hit = list.find((p) => p.id === firstId);
-    if (hit) return hit;
-  }
-  return list.find((p) => p.wayJob?.first && (!appId || p.wayJob.appId === appId)) || list[0];
-}
-function gateRow(gate) {
-  const result = stepResult(gate);
-  return {
-    id: clean6(gate?.gate) || clean6(gate?.id) || clean6(gate?.label) || "gate",
-    label: clean6(gate?.label) || clean6(gate?.gate) || "Gate",
-    result,
-    detail: clean6(gate?.detail),
-    contested: contestedWords(gate)
-  };
-}
-function checksOf(role) {
-  const steps = assessSteps(role).map((step, index) => {
-    const result = stepResult(step);
-    const gates = asList5(step?.gates).filter((g) => g && typeof g === "object").map(gateRow);
-    const failed = failedGates(step).map((g) => ({ id: g.id, label: g.label }));
-    const contested = contestedWords(step) || gates.map((g) => g.contested).filter(Boolean)[0] || "";
-    return {
-      key: `${step?.step ?? "step"}-${index}`,
-      step: clean6(step?.step),
-      label: stepLabel(step),
-      result,
-      detail: clean6(step?.detail),
-      meta: stepMeta(step),
-      record: recordOf(step),
-      gates,
-      failed,
-      contested,
-      showDispute: result.key === "fail" && !contested
-    };
-  });
-  const failedStep = steps.find((s) => s.result.key === "fail" && !s.contested) ?? null;
-  const failedGate = failedStep ? failedStep.gates.find((g) => g.result.key === "fail" && !g.contested) ?? null : null;
-  const contestedStep = steps.find((s) => s.result.key === "fail" && s.contested) ?? null;
-  const contestedGate = contestedStep ? contestedStep.gates.find((g) => g.contested) ?? null : null;
-  const alert = failedStep ? {
-    stepLabel: failedStep.label,
-    step: failedStep.step,
-    gate: failedGate ? { id: failedGate.id, label: failedGate.label } : failedStep.failed[0] ?? null,
-    detail: (failedGate ? failedGate.detail : failedStep.detail) || ""
-  } : null;
-  return { steps, alert, contested: contestedStep ? { stepLabel: contestedStep.label, words: contestedStep.contested } : contestedGate ? { stepLabel: contestedStep?.label ?? "check", words: contestedGate.contested } : null };
-}
-function actionsOf(role) {
-  if (!role || typeof role !== "object" || !clean6(role.app_id)) return [];
-  const stage = clean6(role.stage).toLowerCase();
-  const ended = Boolean(role.ended);
-  const packed = stage === "packed" || stage === "drafted";
-  if (ended) return [{ id: "restore", label: "Bring it back", op: "job_restore", kind: "instant", primary: true }];
-  if (packed) return [
-    { id: "sent", label: "I sent it", op: "job_sent", kind: "instant", primary: true },
-    { id: "aside", label: "Not for me", op: "job_aside", kind: "instant", quiet: true }
-  ];
-  if (stage === "found") return [
-    { id: "check", label: "Check it", op: "check_role", kind: "task", primary: true },
-    { id: "aside", label: "Not for me", op: "job_aside", kind: "instant", quiet: true }
-  ];
-  if (stage === "checked") return [
-    { id: "ready", label: "Get it ready", op: "job_get_ready", kind: "task", primary: true },
-    { id: "aside", label: "Not for me", op: "job_aside", kind: "instant", quiet: true }
-  ];
-  return [];
-}
-function jobView(role, row = null, lines2 = [], way = null) {
-  if (!role || typeof role !== "object") return null;
-  const ended = role.ended && typeof role.ended === "object" ? role.ended : null;
-  const endedWhen = ended && ended.on ? whenText(ended.on) : "";
-  const rawState = clean6(role.state) || clean6(row?.answer);
-  const facts = shapeFacts(role, row).filter((f) => !/^(not given|not set|not known|unknown|none|n\/a|undefined)$/i.test(String(f.value ?? "").trim())).map((f) => /^(track|path)$/i.test(String(f.label ?? "")) ? { ...f, label: "Branch" } : f).map((f) => /^found$/i.test(String(f.label ?? "")) ? { ...f, value: foundFact(f.value) } : f).map((f) => /^(where|place)$/i.test(String(f.label ?? "")) && /[\/|;]/.test(String(f.value ?? "")) ? { ...f, value: shortPlace(f.value) || f.value } : f).filter((f) => !/^(not given|not set|not known|unknown|none|n\/a|undefined|not recorded)$/i.test(String(f.value ?? "").trim()));
-  const headerFacts = facts.filter((f) => /^(where|place|location|pay|salary|closes?|closing|close date|deadline)$/i.test(String(f.label ?? ""))).map((f) => /^(closes?|closing|close date|deadline)$/i.test(String(f.label ?? "")) ? { ...f, value: /^clos(?:es|ed)?\b/i.test(f.value) ? f.value : `Closes ${f.value}` } : f);
-  const pathName = rolePathName(role, row, lines2);
-  const found = role.found && typeof role.found === "object" ? role.found : row?.found && typeof row.found === "object" ? row.found : null;
-  const foundLine = foundFact(foundText(found));
-  const aboutFacts = [...facts];
-  if (pathName && !aboutFacts.some((f) => /^(branch|track|path)$/i.test(String(f.label ?? "")))) aboutFacts.push({ label: "Branch", value: pathName });
-  if (foundLine && !aboutFacts.some((f) => /^found$/i.test(String(f.label ?? "")))) aboutFacts.push({ label: "Found", value: foundLine });
-  const track = trackSteps(role);
-  const n = Math.min(track.length, track.filter((s) => s.state !== "todo").length || 1);
-  const steps = assessSteps(role);
-  const checks = checksOf(role);
-  const papers = outPapers(role);
-  const story = storyLines(role);
-  const rawFlags = asList5(role.flags).length ? asList5(role.flags) : asList5(row?.flags);
-  const flags = rawFlags.map((f) => typeof f === "string" ? { label: clean6(f) } : f && typeof f === "object" ? f : null).filter(Boolean).map((f) => ({ kind: clean6(f.kind), label: clean6(f.label), hot: flagHot(f) })).filter((f) => f.label);
-  return {
-    appId: clean6(role.app_id),
-    company: clean6(role.company) || clean6(row?.company) || "This employer",
-    role: clean6(role.role) || clean6(row?.role) || clean6(role.app_id),
-    url: safeUrl(role.url),
-    pathName,
-    facts,
-    headerFacts,
-    aboutFacts,
-    flags,
-    tabLabel: tabLabel(role),
-    track,
-    stepOf: n,
-    stageLabel: track[Math.min(track.length - 1, Math.max(0, n - 1))]?.label || "Found",
-    stateText: ended ? "" : rawState,
-    stateWords: ended ? "" : stateWords(rawState, { closesShown: headerFacts.some((f) => /^clos/i.test(String(f.value ?? ""))) || flags.some((f) => /clos|deadline/i.test(f.kind) || /^clos/i.test(f.label)) }),
-    ended: ended ? { words: endedLabel(ended), when: endedWhen } : null,
-    checks,
-    papers,
-    claims: claimCounts(role),
-    story,
-    fitText: paperOf(role, "fit.md")?.text || "",
-    assessText: paperOf(role, "assess.md")?.text || "",
-    postingText: paperOf(role, "posting.md")?.text || "",
-    applying: { cards: applyingCards(role.applying), steps: applyingSteps(role.applying) },
-    // 033 owner day: a reply already told in the story is not told again underneath it.
-    after: afterEvents(role).filter((a) => !story.some((st) => st.text === (a.text || a.kind))),
-    actions: actionsOf(role),
-    notChecked: !ended && clean6(role.stage).toLowerCase() === "found" && steps.length === 0,
-    foundText: foundLine,
-    peopleWords: jobPeopleStatus(way)
-  };
-}
-var MODEL_PATH = /\b(?:achievement|experience|project|person|preference|skill|education|view|gap|question|source|track|document|rule)\/[a-z0-9][a-z0-9-]*(?:#[a-z0-9-]+)?(?:\.[a-z_]+)?/g;
-var HEADING_WORDS = { "requirement map": "What the role asks", requirements: "What the role asks", "open questions for the owner": "Open questions", "biggest gap": "The biggest gap" };
-var DROP_SECTION = /^(?:gates\b|hard gates|other gates|site\b|track and cv|sources?\b|claims?\b)/i;
-function cleanLine(line) {
-  return line.replace(MODEL_PATH, "").replace(/\(\s*person rules?[^)]*\)/gi, "").replace(/\(\s*(?:,\s*)*\)/g, "").replace(/\s+,/g, ",").replace(/,\s*(?:,\s*)+/g, ", ").replace(/\(\s*,\s*/g, "(").replace(/[ \t]{2,}/g, " ").replace(/\s+([.;:])/g, "$1").trimEnd();
-}
-function cleanTable(rows) {
-  const cells = rows.map((r) => r.replace(/^\s*\|/, "").replace(/\|\s*$/, "").split("|").map((c) => c.trim()));
-  const head = cells[0] || [];
-  const drop = new Set(head.map((h, i) => /^(evidence|cites?|source|path)s?$/i.test(h) ? i : -1).filter((i) => i >= 0));
-  return cells.map((row, n) => {
-    const kept = row.filter((_, i) => !drop.has(i)).map((c) => n === 1 && /^:?-+:?$/.test(c) ? c : cleanLine(c));
-    return `| ${kept.join(" | ")} |`;
-  });
-}
-function fitForReading(md) {
-  const text = String(md ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/\r/g, "");
-  if (!text.trim()) return "";
-  const lines2 = text.split("\n");
-  const out = [];
-  let inHeader = true;
-  let dropping = false;
-  let table = [];
-  const flush = () => {
-    if (table.length) {
-      out.push(...cleanTable(table));
-      table = [];
-    }
-  };
-  for (const raw of lines2) {
-    if (/^#\s/.test(raw)) continue;
-    if (/^##\s/.test(raw)) {
-      flush();
-      inHeader = false;
-      const title = raw.replace(/^##\s+/, "").trim();
-      dropping = DROP_SECTION.test(title);
-      const words2 = cleanLine(title).replace(/\s*\(.*?\)\s*$/, "");
-      if (!dropping) out.push(`## ${HEADING_WORDS[words2.toLowerCase()] || words2}`);
-      continue;
-    }
-    if (inHeader) continue;
-    if (dropping) continue;
-    if (/^\s*\|/.test(raw)) {
-      table.push(raw);
-      continue;
-    }
-    flush();
-    out.push(cleanLine(raw));
-  }
-  flush();
-  return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
-}
-function postingForReading(md) {
-  const text = String(md ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/\r/g, "").trim();
-  if (!text) return "";
-  const m = /^#\s*Posting\b[\s\S]*?\n-{3,}\s*\n/.exec(text);
-  return (m ? text.slice(m[0].length) : text.replace(/^#\s*Posting\s*\n/, "")).trim();
-}
-
-// app/v3/Jobs.jsx
-var EMPTY = { ready: "Nothing is being got ready right now.", sent: "Nothing sent yet.", back: "No replies or interviews yet.", later: "Nothing kept for later.", aside: "Nothing put aside.", decide: "Nothing to decide right now." };
-var initials = (co) => String(co ?? "").replace(/\(.*?\)/g, " ").split(/[^A-Za-z0-9]+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase() || "?";
-var clean7 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
-function JobsPage2({ useSessions, useWorkspaces, useSessionStatus, workspace }) {
-  const state3 = useV3();
-  const tab = state3.jobTab && V3_TABS.some((t) => t.id === state3.jobTab) ? state3.jobTab : "decide";
-  const [read3, setRead] = (0, import_react42.useState)(null);
-  const [rowsByReal, setRowsByReal] = (0, import_react42.useState)({});
-  const [track, setTrack] = (0, import_react42.useState)("all");
-  const [loading, setLoading] = (0, import_react42.useState)(true);
-  const [error, setError] = (0, import_react42.useState)(null);
-  const timers = (0, import_react42.useRef)([]);
-  const seq = (0, import_react42.useRef)(0);
-  const spec = v3Tab(tab);
-  const list = typeof useSessions === "function" ? useSessions((s) => s) : null;
-  const workspaces = typeof useWorkspaces === "function" ? useWorkspaces((s) => s) : null;
-  const statuses = typeof useSessionStatus === "function" ? useSessionStatus((s) => s) : null;
-  const stoppedIds = (0, import_react42.useMemo)(() => new Set(state3.stoppedRuns ?? []), [state3.stoppedRuns]);
-  const allSessions = (0, import_react42.useMemo)(() => sessionRows({ list, workspaces, statuses, workspace, stoppedIds }), [list, workspaces, statuses, workspace, stoppedIds]);
-  const sessions = (0, import_react42.useMemo)(() => allSessions.filter((r) => r.state === "running" && r.item), [allSessions]);
-  const sessionsById = (0, import_react42.useMemo)(() => new Map(allSessions.map((r) => [r.id, r])), [allSessions]);
-  const runningByApp = (0, import_react42.useMemo)(() => {
-    const map = /* @__PURE__ */ new Map();
-    for (const s of sessions) if (s.item && !map.has(s.item)) map.set(s.item, s);
-    return map;
-  }, [sessions]);
-  const waysByApp = (0, import_react42.useMemo)(() => {
-    const list2 = Array.isArray(state3.data.wayin?.ways) ? state3.data.wayin.ways : [];
-    return Object.fromEntries(list2.map((w) => [w && w.app_id, w]).filter(([id]) => id));
-  }, [state3.data.wayin]);
-  const activeChecks = state3.data.watch?.checks?.active ?? {};
-  const activeCheckCount = Object.keys(activeChecks).length;
-  const clearTimers = (0, import_react42.useCallback)(() => {
-    for (const t of timers.current) clearTimeout(t);
-    timers.current = [];
-  }, []);
-  (0, import_react42.useEffect)(() => () => clearTimers(), [clearTimers]);
-  const load = (0, import_react42.useCallback)(async (which, { quiet = false } = {}) => {
-    const ticket = ++seq.current;
-    if (!quiet) {
-      setLoading(true);
-      setError(null);
-    }
-    try {
-      const reads = await Promise.all(which.loads.map((id) => loadJobs(id)));
-      if (ticket !== seq.current) return;
-      const first2 = reads[0];
-      const by = {};
-      which.loads.forEach((id, i) => {
-        by[id] = Array.isArray(reads[i]?.rows) ? reads[i].rows : [];
-      });
-      setRowsByReal(by);
-      setRead({ tabs: Array.isArray(first2?.tabs) ? first2.tabs : [], watch: first2?.watch ?? null });
-      setError(null);
-    } catch (e) {
-      if (ticket !== seq.current) return;
-      setError(String(e?.message ?? e) || "Jobs could not be read right now.");
-    } finally {
-      if (ticket === seq.current) setLoading(false);
-    }
-  }, []);
-  (0, import_react42.useEffect)(() => {
-    clearTimers();
-    setTrack("all");
-    load(spec);
-    reloadV3(["watch"]).catch(() => {
-    });
-  }, [tab, load, clearTimers, spec]);
-  (0, import_react42.useEffect)(() => {
-    if (!state3.jobTasks || Object.keys(state3.jobTasks).length === 0) return void 0;
-    const again = () => {
-      load(spec, { quiet: true }).catch(() => {
-      });
-    };
-    timers.current.push(setTimeout(again, 6e3));
-    timers.current.push(setTimeout(again, 15e3));
-    return () => clearTimers();
-  }, [state3.jobTasks, spec, load, clearTimers]);
-  (0, import_react42.useEffect)(() => {
-    if (runningByApp.size === 0 && activeCheckCount === 0) return void 0;
-    const id = setInterval(() => {
-      load(spec, { quiet: true }).catch(() => {
-      });
-      reloadV3(["watch"]).catch(() => {
-      });
-    }, 6e3);
-    return () => clearInterval(id);
-  }, [runningByApp.size, activeCheckCount, spec, load]);
-  (0, import_react42.useEffect)(() => {
-    for (const [appId, task] of Object.entries(state3.jobTasks ?? {})) {
-      if (!task?.sessionId) continue;
-      const row2 = sessionsById.get(task.sessionId);
-      if (row2 && row2.state !== "running") markJobTask(appId, null);
-    }
-  }, [state3.jobTasks, sessionsById]);
-  const wasRunning = (0, import_react42.useRef)(false);
-  (0, import_react42.useEffect)(() => {
-    const runningNow = runningByApp.size > 0;
-    if (wasRunning.current && !runningNow) load(spec, { quiet: true }).catch(() => {
-    });
-    wasRunning.current = runningNow;
-  }, [runningByApp, spec, load]);
-  const rows = rowsFor(tab, rowsByReal);
-  const tracks2 = (0, import_react42.useMemo)(() => {
-    const found = /* @__PURE__ */ new Map();
-    for (const r of rows) {
-      const id = clean7(r.path);
-      if (id && !found.has(id)) found.set(id, clean7(r.path_name) || id);
-    }
-    return [...found.entries()];
-  }, [rows]);
-  const untracked = rows.filter((r) => !clean7(r.path)).length;
-  (0, import_react42.useEffect)(() => {
-    if (track !== "all" && !(track === "none" ? untracked : tracks2.some(([id]) => id === track))) setTrack("all");
-  }, [track, tracks2, untracked]);
-  const shown = rows.filter((r) => track === "all" || (track === "none" ? !clean7(r.path) : clean7(r.path) === track));
-  const tabs = read3?.tabs ?? [];
-  const watch = watchSummary(read3?.watch);
-  const grouped = groupRowsByAge(shown);
-  const runningLabel = (appId) => {
-    const task = state3.jobTasks?.[appId];
-    if (task?.label) return task.label;
-    if (activeChecks[appId]?.state === "queued") return "Waiting to check";
-    return "Checking";
-  };
-  const row = (r, i) => {
-    const appId = clean7(r.app_id);
-    const check = activeChecks[appId] || null;
-    const runningNow = runningByApp.has(appId) || Boolean(state3.jobTasks?.[appId]);
-    const queued = !runningNow && check?.state === "queued";
-    const running = runningNow || check?.state === "running";
-    const runId = check?.sessionId || runningByApp.get(appId)?.id || state3.jobTasks?.[appId]?.sessionId || null;
-    const status = rowStatus(r, { running, queued, taskLabel: runningLabel(appId), way: waysByApp[appId] || null });
-    const quietLine = [shortPlace(r.place), shortPay(r.pay)].filter(Boolean).join(" \xB7 ");
-    const age = rowAge(r);
-    const open = () => {
-      if (appId) openJob(appId);
-    };
-    const refProps = appId ? refAttrs(jobRef(appId), `Jobs \xB7 ${cleanLabel(r.company, 70) || "Unknown employer"}, ${cleanLabel(r.role, 70) || "Role"}`) : {};
-    return /* @__PURE__ */ import_react42.default.createElement(
-      "div",
-      {
-        key: appId || `row-${i}`,
-        className: `jrow click${status.kind === "urgent" ? " urgent" : ""}${status.kind === "running" || status.kind === "queued" ? " is-working" : ""}`,
-        role: "button",
-        tabIndex: 0,
-        onClick: open,
-        onKeyDown: (e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            open();
-          }
-        },
-        title: status.title || void 0,
-        "aria-label": `${clean7(r.company) || "Unknown employer"}, ${clean7(r.role) || "Role"}${status.title ? `. ${status.title}` : ""}${age.title ? `. ${age.title}` : ""}. Open the job.`,
-        ...refProps
-      },
-      /* @__PURE__ */ import_react42.default.createElement("span", { className: "jmark", "aria-hidden": "true" }, initials(r.company)),
-      /* @__PURE__ */ import_react42.default.createElement("span", { className: "jmain" }, /* @__PURE__ */ import_react42.default.createElement("span", { className: "jtitle" }, /* @__PURE__ */ import_react42.default.createElement("b", null, clean7(r.role) || "Role")), /* @__PURE__ */ import_react42.default.createElement("span", { className: "jsub" }, clean7(r.company) || "Unknown employer", quietLine ? /* @__PURE__ */ import_react42.default.createElement(import_react42.default.Fragment, null, " \xB7 ", quietLine) : null)),
-      /* @__PURE__ */ import_react42.default.createElement("span", { className: "jstate" }, status.kind === "running" ? /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", className: "jwork spin", "aria-label": `${status.title}. Open Under the desk`, title: `${status.title}. Open Under the desk`, onClick: (e) => {
-        e.stopPropagation();
-        openDeskRun(runId);
-      }, onKeyDown: (e) => e.stopPropagation() }) : null, status.kind === "queued" ? /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", className: "jwork queued", "aria-label": `${status.title}. Open Under the desk`, title: `${status.title}. Open Under the desk`, onClick: (e) => {
-        e.stopPropagation();
-        openDeskRun(null);
-      }, onKeyDown: (e) => e.stopPropagation() }) : null, status.kind === "urgent" ? /* @__PURE__ */ import_react42.default.createElement("span", { className: "jstate-word is-urgent" }, /* @__PURE__ */ import_react42.default.createElement("span", { className: "sdot is-urgent", "aria-hidden": "true" }), status.label) : null, status.kind === "needs" ? /* @__PURE__ */ import_react42.default.createElement("span", { className: "jstate-word is-needs" }, /* @__PURE__ */ import_react42.default.createElement("span", { className: "sdot is-new", "aria-hidden": "true" }), status.label) : null, status.kind === "word" ? /* @__PURE__ */ import_react42.default.createElement("span", { className: "jstate-word" }, status.label) : null, status.kind === "quiet" ? /* @__PURE__ */ import_react42.default.createElement("span", { className: "jstate-word muted" }, status.label) : null),
-      /* @__PURE__ */ import_react42.default.createElement("span", { className: "jage", title: age.title || void 0 }, age.mark),
-      /* @__PURE__ */ import_react42.default.createElement("span", { className: "jchev", "aria-hidden": "true" }, /* @__PURE__ */ import_react42.default.createElement(Icon2, { name: "chevR", size: 15 }))
-    );
-  };
-  return /* @__PURE__ */ import_react42.default.createElement(
-    V3Frame,
-    {
-      title: "Jobs",
-      place: "jobs",
-      pageClass: "jobs-page"
-    },
-    /* @__PURE__ */ import_react42.default.createElement("div", { className: "jobs-bar" }, /* @__PURE__ */ import_react42.default.createElement("div", { className: "tabs", role: "tablist", "aria-label": "Stage" }, V3_TABS.filter((t) => t.main).map((t) => {
-      const watchTitle = t.id === "decide" ? [watch?.last, watch?.next].filter(Boolean).join(" \xB7 ") : "";
-      return /* @__PURE__ */ import_react42.default.createElement(
-        "button",
-        {
-          key: t.id,
-          type: "button",
-          role: "tab",
-          "aria-selected": tab === t.id,
-          className: `tab${tab === t.id ? " on" : ""}`,
-          title: watchTitle || void 0,
-          "aria-label": watchTitle ? `${t.label}, ${countFor(t.id, tabs)}. ${watchTitle}` : void 0,
-          onClick: () => setJobTab(t.id)
-        },
-        t.label,
-        " ",
-        /* @__PURE__ */ import_react42.default.createElement("b", null, countFor(t.id, tabs))
-      );
-    }), /* @__PURE__ */ import_react42.default.createElement(
-      "select",
-      {
-        className: "plain moretab",
-        "aria-label": "More stages",
-        value: V3_MORE.some((t) => t.id === tab) ? tab : "",
-        onChange: (e) => {
-          if (e.target.value) setJobTab(e.target.value);
-        }
-      },
-      /* @__PURE__ */ import_react42.default.createElement("option", { value: "" }, "More"),
-      V3_MORE.map((t) => /* @__PURE__ */ import_react42.default.createElement("option", { key: t.id, value: t.id }, t.label, " (", countFor(t.id, tabs), ")"))
-    )), tracks2.length > 1 || tracks2.length && untracked ? /* @__PURE__ */ import_react42.default.createElement("select", { className: "plain trackselect", "aria-label": "Branch", value: track, onChange: (e) => setTrack(e.target.value) }, /* @__PURE__ */ import_react42.default.createElement("option", { value: "all" }, "All branches"), tracks2.map(([id, name]) => /* @__PURE__ */ import_react42.default.createElement("option", { key: id, value: id }, name)), untracked ? /* @__PURE__ */ import_react42.default.createElement("option", { value: "none" }, "No branch (", untracked, ")") : null) : null),
-    error ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "empty", role: "alert" }, error, " ", /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", className: "link", onClick: () => load(spec) }, "Try again")) : null,
-    loading && !error ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "empty-line" }, "Reading jobs\u2026") : null,
-    !loading && !error && shown.length === 0 ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "empty" }, EMPTY[tab] || "Nothing here right now.", track !== "all" ? /* @__PURE__ */ import_react42.default.createElement(import_react42.default.Fragment, null, " ", /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", className: "link", onClick: () => setTrack("all") }, "Show all branches")) : null) : null,
-    !loading && !error && shown.length > 0 ? grouped ? /* @__PURE__ */ import_react42.default.createElement("div", { className: "joblist" }, grouped.map((group) => /* @__PURE__ */ import_react42.default.createElement("section", { key: group.key, "aria-label": group.label }, /* @__PURE__ */ import_react42.default.createElement("h3", { className: "job-group-head" }, group.label), group.rows.map(row)))) : /* @__PURE__ */ import_react42.default.createElement("div", { className: "joblist" }, shown.map(row)) : null
-  );
-}
-
-// app/v3/Job.jsx
-var import_react45 = __toESM(require("react"), 1);
-
-// app/v3/JobPeople.jsx
-var import_react44 = __toESM(require("react"), 1);
-
-// app/v3/PersonParts.jsx
-var import_react43 = __toESM(require("react"), 1);
 
 // app/v3/network.js
 var STAGES = Object.freeze([
@@ -25704,7 +24932,7 @@ function safeUrl2(url) {
     return null;
   }
 }
-var clean8 = (value) => typeof value === "string" ? scrubText(value) : "";
+var clean6 = (value) => typeof value === "string" ? scrubText(value) : "";
 var WORK_EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 function workRoute(reach) {
   if (!reach || typeof reach !== "object") return null;
@@ -25715,21 +24943,21 @@ function workRoute(reach) {
     const url = safeUrl2(reach.socials?.[key]);
     if (url) socials[key] = url;
   }
-  const best = clean8(reach.best_label || reach.best);
-  const why = clean8(reach.why);
+  const best = clean6(reach.best_label || reach.best);
+  const why = clean6(reach.why);
   if (!email && !Object.keys(socials).length && !best) return null;
-  return { email, socials, best, best_label: clean8(reach.best_label) || BEST_WORDS[clean8(reach.best)] || best, why };
+  return { email, socials, best, best_label: clean6(reach.best_label) || BEST_WORDS[clean6(reach.best)] || best, why };
 }
 var BEST_WORDS = Object.freeze({ email: "Email", linkedin_message: "LinkedIn message", linkedin_request: "LinkedIn connection request", event: "At an event", referral: "Through someone you know" });
 var cleanOrNull = (value) => {
-  const text = clean8(value);
+  const text = clean6(value);
   return text || null;
 };
-var asList6 = (value) => Array.isArray(value) ? value : [];
-var textList = (value) => asList6(value).map(clean8).filter(Boolean);
+var asList5 = (value) => Array.isArray(value) ? value : [];
+var textList = (value) => asList5(value).map(clean6).filter(Boolean);
 var unique = (list) => [...new Set(list.filter(Boolean))];
 var validDate = (value) => {
-  const text = clean8(value).slice(0, 10);
+  const text = clean6(value).slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return null;
   const [y, m, d] = text.split("-").map(Number);
   const date = new Date(Date.UTC(y, m - 1, d));
@@ -25737,7 +24965,7 @@ var validDate = (value) => {
 };
 var normKey = (value) => String(value ?? "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 var slugKey2 = (value) => normKey(value).replace(/\s+/g, "-");
-var titleWords = (value) => clean8(value).split(/[_\s-]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
+var titleWords = (value) => clean6(value).split(/[_\s-]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
 function todayInLondon(now = /* @__PURE__ */ new Date()) {
   const date = now instanceof Date ? now : new Date(now);
   try {
@@ -25778,7 +25006,7 @@ function roleList2(roles2) {
 function roleMapOf2(roles2) {
   const map = /* @__PURE__ */ new Map();
   for (const row of roleList2(roles2)) {
-    const id = clean8(row.app_id ?? row.id);
+    const id = clean6(row.app_id ?? row.id);
     if (!id) continue;
     map.set(id, { app_id: id, company: cleanOrNull(row.company), role: cleanOrNull(row.role) });
   }
@@ -25819,27 +25047,27 @@ function jobRefOf(appId, role) {
   };
 }
 function shapePerson(contact, rolesById, today2) {
-  const id = clean8(contact?.id);
+  const id = clean6(contact?.id);
   if (!id) return null;
   const rawName = cleanOrNull(contact.name);
-  const role = clean8(contact.role);
-  const company = clean8(contact.company);
-  const rawKind = clean8(contact.kind).toLowerCase() || "other";
-  const rawStage = clean8(contact.stage).toLowerCase();
+  const role = clean6(contact.role);
+  const company = clean6(contact.company);
+  const rawKind = clean6(contact.kind).toLowerCase() || "other";
+  const rawStage = clean6(contact.stage).toLowerCase();
   const stage = stageOf(rawStage);
   const found = contact.found && typeof contact.found === "object" ? contact.found : {};
-  const foundVia = clean8(found.via).toLowerCase();
+  const foundVia = clean6(found.via).toLowerCase();
   const foundViaLabel = FOUND_VIA_LABELS[foundVia] ?? (foundVia ? titleWords(foundVia) : "");
   const nextRaw = contact.next && typeof contact.next === "object" ? contact.next : null;
-  const nextAction = nextRaw ? clean8(nextRaw.action) : "";
+  const nextAction = nextRaw ? clean6(nextRaw.action) : "";
   const nextDue = nextRaw ? validDate(nextRaw.due) : null;
   const next = nextRaw && (nextAction || nextDue) ? { action: nextAction, due: nextDue } : null;
-  const appIds = unique(asList6(contact.apps).map(clean8).filter(Boolean));
+  const appIds = unique(asList5(contact.apps).map(clean6).filter(Boolean));
   const jobs2 = appIds.map((appId) => jobRefOf(appId, rolesById.get(appId) ?? null));
-  const rawHistory = asList6(contact.history).map((entry, index) => ({
+  const rawHistory = asList5(contact.history).map((entry, index) => ({
     index,
-    rawStage: clean8(entry?.stage).toLowerCase(),
-    at: clean8(entry?.at)
+    rawStage: clean6(entry?.stage).toLowerCase(),
+    at: clean6(entry?.at)
   }));
   rawHistory.sort((a, b) => (a.at || "").localeCompare(b.at || "") || a.index - b.index);
   const history = rawHistory.map((entry) => {
@@ -25850,10 +25078,10 @@ function shapePerson(contact, rolesById, today2) {
   const rawWithout = Number(contact.messages_without_reply ?? contact.messagesWithoutReply);
   const messagesWithoutReply = Number.isFinite(rawWithout) ? Math.max(0, Math.trunc(rawWithout)) : 0;
   const due = nextDue;
-  const research = asList6(contact.research).map((r) => ({
+  const research = asList5(contact.research).map((r) => ({
     on: validDate(r?.on) || cleanOrNull(r?.on),
     url: safeUrl2(r?.url),
-    what: clean8(r?.what)
+    what: clean6(r?.what)
   })).filter((r) => r.what);
   return {
     id,
@@ -25868,7 +25096,7 @@ function shapePerson(contact, rolesById, today2) {
     stageLabel: stage.stageLabel,
     wayStep: stage.wayStep,
     connected: contact.connected === true,
-    why: clean8(found.reason),
+    why: clean6(found.reason),
     foundVia,
     foundViaLabel,
     foundOn: validDate(found.on) || cleanOrNull(found.on),
@@ -25885,24 +25113,24 @@ function shapePerson(contact, rolesById, today2) {
   };
 }
 function shapeAgency(branch, rolesById) {
-  const id = clean8(branch?.id);
-  const agency = clean8(branch?.agency);
-  const branchName = clean8(branch?.branch);
+  const id = clean6(branch?.id);
+  const agency = clean6(branch?.agency);
+  const branchName = clean6(branch?.branch);
   if (!id && !agency && !branchName) return null;
-  const statusRaw = clean8(branch?.registration?.status).toLowerCase();
+  const statusRaw = clean6(branch?.registration?.status).toLowerCase();
   const status = Object.hasOwn(REG_LABELS, statusRaw) ? statusRaw : "none";
   const reg = branch?.registration && typeof branch.registration === "object" ? branch.registration : {};
   const documents = textList(reg.documents_asked ?? reg.documents);
-  const calls = asList6(branch?.calls).map((call) => {
+  const calls = asList5(branch?.calls).map((call) => {
     if (!call || typeof call !== "object") return null;
     const date = validDate(call.date) || cleanOrNull(call.date);
-    return { date, said: clean8(call.said), nextStep: clean8(call.next_step ?? call.nextStep) || null };
+    return { date, said: clean6(call.said), nextStep: clean6(call.next_step ?? call.nextStep) || null };
   }).filter(Boolean);
   let lastCall = null;
   for (const call of calls) if (call.date && (!lastCall || call.date >= lastCall)) lastCall = call.date;
   const seen = /* @__PURE__ */ new Set();
   const putForward = [];
-  for (const appId of asList6(branch?.put_forward ?? branch?.putForward).map(clean8).filter(Boolean)) {
+  for (const appId of asList5(branch?.put_forward ?? branch?.putForward).map(clean6).filter(Boolean)) {
     if (seen.has(appId)) continue;
     seen.add(appId);
     putForward.push(jobRefOf(appId, rolesById.get(appId) ?? null));
@@ -25912,7 +25140,7 @@ function shapeAgency(branch, rolesById) {
     id: id || slugKey2(`${agency} ${branchName}`),
     agency,
     branch: branchName,
-    label: clean8(`${agency} ${branchName}`) || agency || branchName,
+    label: clean6(`${agency} ${branchName}`) || agency || branchName,
     desks: textList(branch?.desks),
     checkedOn: validDate(branch?.checked_on ?? branch?.checked_at ?? branch?.checkedOn) || cleanOrNull(branch?.checked_on ?? branch?.checked_at ?? branch?.checkedOn),
     checkedUrl: safeUrl2(branch?.checked_url ?? branch?.checkedUrl),
@@ -25930,55 +25158,55 @@ function shapeAgency(branch, rolesById) {
 }
 function shapeWay(raw, rolesById, day2) {
   if (!raw || typeof raw !== "object") return null;
-  const appId = clean8(raw.app_id);
+  const appId = clean6(raw.app_id);
   if (!appId) return null;
   const role = rolesById.get(appId) ?? null;
-  const company = clean8(raw.company ?? role?.company) || null;
-  const title = clean8(raw.role ?? raw.title ?? role?.role) || null;
+  const company = clean6(raw.company ?? role?.company) || null;
+  const title = clean6(raw.role ?? raw.title ?? role?.role) || null;
   const trackRaw = raw.track && typeof raw.track === "object" ? raw.track : null;
-  const track = trackRaw && clean8(trackRaw.id) ? {
-    id: clean8(trackRaw.id),
-    name: clean8(trackRaw.name) || clean8(trackRaw.id),
-    agent: clean8(trackRaw.agent) || `hax-track-${clean8(trackRaw.id)}`
+  const track = trackRaw && clean6(trackRaw.id) ? {
+    id: clean6(trackRaw.id),
+    name: clean6(trackRaw.name) || clean6(trackRaw.id),
+    agent: clean6(trackRaw.agent) || `hax-track-${clean6(trackRaw.id)}`
   } : null;
   const planRaw = raw.plan && typeof raw.plan === "object" ? raw.plan : null;
   const nextRaw = planRaw?.next && typeof planRaw.next === "object" ? planRaw.next : raw.next && typeof raw.next === "object" ? raw.next : null;
-  const nextAction = nextRaw ? clean8(nextRaw.action) : "";
+  const nextAction = nextRaw ? clean6(nextRaw.action) : "";
   const nextDue = nextRaw ? validDate(nextRaw.due) : null;
-  const next = nextAction || nextDue ? { action: nextAction, due: nextDue, actor: clean8(nextRaw?.actor) || (nextRaw?.owner === true ? "owner" : "agent"), owner: nextRaw?.owner === true } : null;
+  const next = nextAction || nextDue ? { action: nextAction, due: nextDue, actor: clean6(nextRaw?.actor) || (nextRaw?.owner === true ? "owner" : "agent"), owner: nextRaw?.owner === true } : null;
   const binnedRaw = raw.binned && typeof raw.binned === "object" ? raw.binned : null;
-  const state3 = ["binned", "closed"].includes(clean8(raw.state)) ? clean8(raw.state) : "open";
-  const channel = clean8(planRaw?.channel);
+  const state3 = ["binned", "closed"].includes(clean6(raw.state)) ? clean6(raw.state) : "open";
+  const channel = clean6(planRaw?.channel);
   const plan = planRaw ? {
     firstContact: cleanOrNull(planRaw.first_contact ?? planRaw.first),
     channel,
     channelLabel: CHANNEL_LABELS[channel] ?? (channel ? titleWords(channel) : ""),
-    opener: clean8(planRaw.opener),
-    openerReason: clean8(planRaw.opener_reason ?? planRaw.why ?? planRaw.reason),
-    why: clean8(planRaw.why),
+    opener: clean6(planRaw.opener),
+    openerReason: clean6(planRaw.opener_reason ?? planRaw.why ?? planRaw.reason),
+    why: clean6(planRaw.why),
     next,
     decidedOn: validDate(planRaw.decided_on) || cleanOrNull(planRaw.decided_on),
     decidedBy: cleanOrNull(planRaw.decided_by)
   } : null;
   const due = next?.due ?? (validDate(raw.due) || null);
   const openedOn = validDate(raw.opened_on) || cleanOrNull(raw.opened_on);
-  const history = asList6(raw.history).map((h) => ({
+  const history = asList5(raw.history).map((h) => ({
     on: validDate(h?.on) || cleanOrNull(h?.on),
-    at: clean8(h?.at),
-    by: clean8(h?.by),
-    what: clean8(h?.what),
-    reason: clean8(h?.reason)
+    at: clean6(h?.at),
+    by: clean6(h?.by),
+    what: clean6(h?.what),
+    reason: clean6(h?.reason)
   })).filter((h) => h.what);
-  const personIds = unique(asList6(raw.people).map(clean8).filter(Boolean));
+  const personIds = unique(asList5(raw.people).map(clean6).filter(Boolean));
   return {
     app_id: appId,
     company,
     title,
     track,
-    agent: clean8(raw.agent) || track?.agent || "hax",
+    agent: clean6(raw.agent) || track?.agent || "hax",
     openedOn,
     state: state3,
-    binned: binnedRaw ? { on: validDate(binnedRaw.on) || cleanOrNull(binnedRaw.on), reason: clean8(binnedRaw.reason), by: clean8(binnedRaw.by) } : null,
+    binned: binnedRaw ? { on: validDate(binnedRaw.on) || cleanOrNull(binnedRaw.on), reason: clean6(binnedRaw.reason), by: clean6(binnedRaw.by) } : null,
     plan,
     next,
     due,
@@ -26059,15 +25287,15 @@ function shapeNetwork({ people: people2, roles: roles2, agencies, events, wayins
   const provisionalCompanies = [...companyRows.values()];
   const shapedEvents = eventList(events).map((raw, index) => {
     if (!raw || typeof raw !== "object") return null;
-    const name = clean8(raw.name);
-    const dateText = clean8(raw.date_text ?? raw.dateText);
+    const name = clean6(raw.name);
+    const dateText = clean6(raw.date_text ?? raw.dateText);
     const date = validDate(raw.date);
-    const time = clean8(raw.time);
-    const slug3 = clean8(raw.slug);
+    const time = clean6(raw.time);
+    const slug3 = clean6(raw.slug);
     const folder = cleanOrNull(raw.folder);
-    const id = clean8(raw.id) || (date && slug3 ? `${date}-${slug3}` : slug3 || date || `event-${index + 1}`);
+    const id = clean6(raw.id) || (date && slug3 ? `${date}-${slug3}` : slug3 || date || `event-${index + 1}`);
     const speakers = textList(raw.speakers);
-    const speakersNote = clean8(raw.speakers_note ?? raw.speakersNote);
+    const speakersNote = clean6(raw.speakers_note ?? raw.speakersNote);
     const sponsors = textList(raw.sponsors);
     const shaped = {
       id,
@@ -26076,7 +25304,7 @@ function shapeNetwork({ people: people2, roles: roles2, agencies, events, wayins
       time,
       when: [dateText || date, time].filter(Boolean).join(", "),
       name,
-      venue: clean8(raw.venue),
+      venue: clean6(raw.venue),
       link: safeUrl2(raw.link),
       listing: safeUrl2(raw.listing),
       speakers,
@@ -26084,14 +25312,14 @@ function shapeNetwork({ people: people2, roles: roles2, agencies, events, wayins
       sponsors,
       hiring: cleanOrNull(raw.hiring),
       hires: raw.hires === true ? true : raw.hires === false ? false : null,
-      why: clean8(raw.why),
-      details: clean8(raw.details),
+      why: clean6(raw.why),
+      details: clean6(raw.details),
       cost: cleanOrNull(raw.cost),
       foundVia: cleanOrNull(raw.found_via ?? raw.foundVia),
       foundOn: validDate(raw.found_on ?? raw.foundOn) || cleanOrNull(raw.found_on ?? raw.foundOn),
       slug: slug3,
       folder,
-      files: asList6(raw.files).map((file) => ({ name: clean8(file?.name), title: clean8(file?.title) })).filter((file) => file.name || file.title),
+      files: asList5(raw.files).map((file) => ({ name: clean6(file?.name), title: clean6(file?.title) })).filter((file) => file.name || file.title),
       past: Boolean(date && day2 && date < day2),
       companyIds: [],
       people: []
@@ -26110,7 +25338,7 @@ function shapeNetwork({ people: people2, roles: roles2, agencies, events, wayins
   const eventsPast = shapedEvents.filter((event) => event.past);
   const jobIds = [];
   const addJobId = (id) => {
-    const appId = clean8(id);
+    const appId = clean6(id);
     if (appId && !jobIds.includes(appId)) jobIds.push(appId);
   };
   for (const person2 of persons) for (const appId of person2.appIds) addJobId(appId);
@@ -26217,7 +25445,7 @@ function titleFromAppId(appId, company) {
   const text = words2.join(" ");
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
-function initials2(s) {
+function initials(s) {
   return String(s || "?").replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
 }
 var SECTIONS2 = Object.freeze([
@@ -26400,7 +25628,901 @@ function whyWords(why) {
   return String(why ?? "").replace(/^\s*moved from [\w.-]+\.jsonl?:\s*/i, "").replace(/,?\s*https?:\/\/\S+/g, "").replace(/\s*\(read \d{4}-\d{2}-\d{2}\)/gi, "").replace(/\s+([.,;])/g, "$1").trim();
 }
 
+// app/v3/mailPlaces.js
+var clean7 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+var asList6 = (value) => Array.isArray(value) ? value : [];
+var httpUrl = (value) => {
+  const s = clean7(value);
+  return /^https?:\/\//i.test(s) ? s : null;
+};
+var KIND_LABEL3 = Object.freeze({
+  acknowledged: "Acknowledged",
+  interview: "Interview",
+  offer: "Offer",
+  rejection: "Rejection",
+  task: "Task",
+  reply: "Reply",
+  unknown: "Not sorted yet"
+});
+var KIND_ORDER = ["offer", "interview", "task", "reply", "acknowledged", "rejection", "unknown"];
+function mailKindLabel(kind) {
+  const k = clean7(kind);
+  if (!k) return "Email";
+  if (KIND_LABEL3[k]) return KIND_LABEL3[k];
+  return k.split("_").filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+}
+function kindsWords(kinds) {
+  const map = kinds && typeof kinds === "object" ? kinds : {};
+  const keys = Object.keys(map).filter((k) => Number(map[k]) > 0);
+  keys.sort((a, b) => (KIND_ORDER.indexOf(a) + 1 || 99) - (KIND_ORDER.indexOf(b) + 1 || 99));
+  return keys.map((k) => `${mailKindLabel(k)} ${map[k]}`).join(" \xB7 ");
+}
+function mailJobRows(mail2 = []) {
+  return asList6(mail2).filter((x) => x && typeof x === "object").map((x, i) => ({
+    id: clean7(x.id) || `mail-${i}`,
+    kind: clean7(x.kind) || "unknown",
+    kindLabel: clean7(x.kind_label) || mailKindLabel(x.kind),
+    subject: clean7(x.subject) || clean7(x.kind_label) || "Email",
+    fromName: clean7(x.from?.name) || "Someone",
+    fromDomain: clean7(x.from?.domain),
+    when: clean7(x.when),
+    on: clean7(x.on),
+    deadline: clean7(x.deadline),
+    deadlineWhen: clean7(x.deadline_when),
+    attachments: Math.max(0, Number(x.attachments) || 0),
+    url: httpUrl(x.open_url)
+  })).reverse();
+}
+function mailPeopleRows(people2 = [], roles2 = null) {
+  const lookup = roles2 && typeof roles2 === "object" && roles2.roles && typeof roles2.roles === "object" ? roles2.roles : roles2 && typeof roles2 === "object" ? roles2 : {};
+  const labelOf = (appId) => {
+    const id = clean7(appId);
+    const r = lookup[id];
+    const company = clean7(r?.company), role = clean7(r?.role);
+    if (role) return company ? `${company} \xB7 ${role}` : role;
+    return titleFromAppId(id, company) || id;
+  };
+  return asList6(people2).filter((p) => p && typeof p === "object" && clean7(p.name)).map((p) => {
+    const name = clean7(p.name);
+    const words2 = name.replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+/).filter(Boolean);
+    return {
+      id: clean7(p.id) || `mail-sender:${clean7(p.domain)}:${name}`,
+      name,
+      domain: clean7(p.domain),
+      initials: words2.slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?",
+      messages: Math.max(0, Number(p.messages) || 0),
+      kinds: p.kinds && typeof p.kinds === "object" ? p.kinds : {},
+      kindsText: kindsWords(p.kinds),
+      lastOn: clean7(p.last_on),
+      lastWhen: clean7(p.last_when),
+      lastSubject: clean7(p.last_subject),
+      apps: asList6(p.apps).map((id) => ({ id: clean7(id), label: labelOf(id) })).filter((a) => a.id)
+    };
+  }).sort((a, b) => String(b.lastOn).localeCompare(String(a.lastOn)) || a.name.localeCompare(b.name));
+}
+function mailActivityView(activity = null) {
+  if (!activity || typeof activity !== "object") return null;
+  const raw = activity.total && typeof activity.total === "object" ? activity.total : {};
+  const total = {
+    read: Number(raw.read) || 0,
+    noise: Number(raw.noise) || 0,
+    tied: Number(raw.tied) || 0,
+    byTimeline: Number(raw.by_timeline) || 0,
+    logged: Number(raw.logged) || 0,
+    ambiguous: Number(raw.ambiguous) || 0,
+    unsorted: Number(raw.unsorted) || 0
+  };
+  const days = asList6(activity.days).filter((d) => d && typeof d === "object").map((d) => ({
+    on: clean7(d.on),
+    when: clean7(d.when) || clean7(d.on),
+    read: Number(d.read) || 0,
+    noise: Number(d.noise) || 0,
+    tied: Number(d.tied) || 0,
+    logged: Number(d.logged) || 0,
+    ambiguous: Number(d.ambiguous) || 0,
+    unsorted: Number(d.unsorted) || 0
+  }));
+  const parts = [];
+  if (total.read) parts.push(`${total.read} messages read`);
+  if (total.tied) parts.push(`${total.tied} tied to jobs`);
+  if (total.unsorted) parts.push(`${total.unsorted} to sort`);
+  const summary = parts.length ? parts.join(" \xB7 ") : "No mail read yet";
+  return { total, days, summary, lastDay: days[0]?.on ?? null, lastWhen: days[0]?.when ?? null };
+}
+
+// app/v3/Desk.jsx
+var import_mail_places = __toESM(require_mail_places(), 1);
+var STATE_DOT = { running: "is-running", waiting: "is-waiting", done: "is-done", stopped: "is-stopped" };
+function runGlyph(row) {
+  if (!row || row.worker?.kind === "hax") return /* @__PURE__ */ import_react41.default.createElement(Mark, { size: 16 });
+  if (row.worker?.kind === "track") return /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: iconForTrack(row.worker.trackId, row.trackName), size: 15 });
+  return /* @__PURE__ */ import_react41.default.createElement(Mark, { size: 16 });
+}
+function RunMessage({ m }) {
+  const [all, setAll] = (0, import_react41.useState)(false);
+  return /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-note" }, /* @__PURE__ */ import_react41.default.createElement("span", { className: "msg-route" }, /* @__PURE__ */ import_react41.default.createElement("b", null, m.from), /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "arrow", size: 11 }), /* @__PURE__ */ import_react41.default.createElement("b", null, m.to)), all && m.full ? /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-full fold-md" }, /* @__PURE__ */ import_react41.default.createElement(Markdown, { text: m.full })) : /* @__PURE__ */ import_react41.default.createElement("p", null, m.text), /* @__PURE__ */ import_react41.default.createElement("time", null, m.time), m.full ? /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "link quiet ins-all", "aria-expanded": all, onClick: () => setAll((v) => !v) }, all ? "Show less" : "Show all") : null);
+}
+function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspace, openSession, readRunEvents, runStop, runResume }) {
+  const state3 = useV3();
+  const list = typeof useSessions === "function" ? useSessions((s) => s) : null;
+  const workspaces = typeof useWorkspaces === "function" ? useWorkspaces((s) => s) : null;
+  const statuses = typeof useSessionStatus === "function" ? useSessionStatus((s) => s) : null;
+  const stoppedIds = (0, import_react41.useMemo)(() => new Set(state3.stoppedRuns ?? []), [state3.stoppedRuns]);
+  const tr = (0, import_react41.useMemo)(() => tracksFrom(state3.data.tracks), [state3.data.tracks]);
+  const rows = (0, import_react41.useMemo)(
+    () => sessionRows({ list, workspaces, statuses, workspace, stoppedIds, tracks: tr.tracks }),
+    [list, workspaces, statuses, workspace, stoppedIds, tr.tracks]
+  );
+  const leadId = (0, import_react41.useMemo)(() => leadSessionId(rows.filter((r) => !String(r.id).startsWith("haxjobs-")), homeSession.chosen()), [rows]);
+  const ways = (0, import_react41.useMemo)(() => waysFrom(state3.data.wayin), [state3.data.wayin]);
+  const wayRows = (0, import_react41.useMemo)(() => wayWorkRows(ways), [ways]);
+  const roster = (0, import_react41.useMemo)(() => teamRoster({ rows, tracks: tr.forRoster, leadId, ways }), [rows, tr.forRoster, leadId, ways]);
+  const days = (0, import_react41.useMemo)(() => runsByDay({ rows, leadId }), [rows, leadId]);
+  const target = state3.deskTarget;
+  const workTrack = state3.deskWork;
+  const workRef = (0, import_react41.useRef)(null);
+  const haxWorkKeys = (0, import_react41.useMemo)(() => new Set((roster.hax?.work ?? []).map((w) => w.key)), [roster]);
+  const shownWays = workTrack === "hax" ? wayRows.filter((w) => haxWorkKeys.has(w.key)) : workTrack ? wayRows.filter((w) => w.trackId === workTrack) : wayRows;
+  const workAgent = workTrack === "hax" ? "Hax" : workTrack ? shownWays[0]?.agentName ?? null : null;
+  (0, import_react41.useEffect)(() => {
+    if (!workTrack || target) return;
+    const el = workRef.current;
+    if (el && typeof el.scrollIntoView === "function") {
+      try {
+        el.scrollIntoView({ block: "start", behavior: "smooth" });
+      } catch {
+      }
+    }
+  }, [workTrack, target]);
+  const selected = target ? rows.find((r) => r.id === target) ?? null : null;
+  const [events, setEvents] = (0, import_react41.useState)({ id: null, list: [], loading: false, error: null });
+  const [tab, setTab] = (0, import_react41.useState)("words");
+  const [busy, setBusy] = (0, import_react41.useState)(false);
+  const [note, setNote] = (0, import_react41.useState)(null);
+  const [refreshKey, setRefreshKey] = (0, import_react41.useState)(0);
+  (0, import_react41.useEffect)(() => {
+    setTab("words");
+    setNote(null);
+  }, [target]);
+  (0, import_react41.useEffect)(() => {
+    if (!target || typeof readRunEvents !== "function") {
+      setEvents({ id: null, list: [], loading: false, error: null });
+      return void 0;
+    }
+    let live = true;
+    setEvents((prev) => ({ ...prev, id: target, loading: true, error: null }));
+    Promise.resolve(readRunEvents(target)).then((snap) => {
+      if (!live) return;
+      setEvents({ id: target, list: eventsOf(snap), loading: false, error: null });
+    }).catch((error) => {
+      if (!live) return;
+      setEvents({ id: target, list: [], loading: false, error: String(error?.message ?? error) });
+    });
+    return () => {
+      live = false;
+    };
+  }, [target, refreshKey, selected?.state, selected?.updatedAt]);
+  const detail = (0, import_react41.useMemo)(() => detailOf({ row: selected, events: events.id === target ? events.list : [], trackName: selected?.trackName ?? null, rawTrail: state3.rawTrail === true, isLead: selected?.id === leadId }), [selected, events, target, state3.rawTrail, leadId]);
+  const openRun = (id) => {
+    setDeskTarget(id);
+  };
+  const allWork = () => {
+    setDeskTarget(null);
+  };
+  const openJobRun = () => {
+    if (detail?.job) {
+      setDeskTarget(null);
+      openJob(detail.job);
+    }
+  };
+  const stop = async () => {
+    if (busy || !selected || typeof runStop !== "function") return;
+    setBusy(true);
+    setNote(null);
+    try {
+      await runStop(selected.id);
+      markRunStopped(selected.id, true);
+      let undone = false;
+      showUndo({
+        text: "Run stopped.",
+        undo: async () => {
+          undone = true;
+          await runResume?.(selected.id);
+          markRunStopped(selected.id, false);
+          setRefreshKey((k) => k + 1);
+        }
+      });
+      setRefreshKey((k) => k + 1);
+      void undone;
+    } catch (error) {
+      console.warn("haxjobs: could not stop this run", error);
+      setNote("Could not stop this run. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const resume = async () => {
+    if (busy || !selected || typeof runResume !== "function") return;
+    setBusy(true);
+    setNote(null);
+    try {
+      await runResume(selected.id);
+      markRunStopped(selected.id, false);
+      setRefreshKey((k) => k + 1);
+    } catch (error) {
+      console.warn("haxjobs: could not resume this run", error);
+      setNote("Could not resume this run. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const stepMark = (status, runState) => {
+    if (status === "done") return /* @__PURE__ */ import_react41.default.createElement("span", { className: "mk pass" }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "check", size: 11 }));
+    if (status === "running") {
+      if (runState === "stopped") return /* @__PURE__ */ import_react41.default.createElement("span", { className: "mk wait" }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "minus", size: 11 }));
+      return /* @__PURE__ */ import_react41.default.createElement("span", { className: "mk running" }, /* @__PURE__ */ import_react41.default.createElement("span", { className: "jwork spin", "aria-hidden": "true" }));
+    }
+    return /* @__PURE__ */ import_react41.default.createElement("span", { className: "mk todo" }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "minus", size: 11 }));
+  };
+  const headFor = (detail2) => /* @__PURE__ */ import_react41.default.createElement(import_react41.default.Fragment, null, /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-toprow" }, /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "link ins-back", onClick: allWork }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "back", size: 13 }), " All work"), /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-head-actions" }, detail2.canStop ? /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "btn ghost small", disabled: busy, onClick: stop }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "stop", size: 12 }), " ", busy ? "Stopping\u2026" : "Stop") : null, detail2.canResume ? /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "btn ghost small", disabled: busy, onClick: resume }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "play", size: 12 }), " ", busy ? "Resuming\u2026" : "Resume") : null, /* @__PURE__ */ import_react41.default.createElement("span", { className: `state-pill is-${detail2.state}` }, /* @__PURE__ */ import_react41.default.createElement("span", { className: `sdot ${STATE_DOT[detail2.state] ?? "is-stopped"}`, "aria-hidden": "true" }), detail2.stateText))), note ? /* @__PURE__ */ import_react41.default.createElement("p", { className: "need-say urgent-text", role: "alert" }, note) : null, /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-who" }, /* @__PURE__ */ import_react41.default.createElement("span", { className: "ins-mark", "aria-hidden": "true" }, detail2.worker.kind === "hax" ? /* @__PURE__ */ import_react41.default.createElement(Mark, { size: 18 }) : /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: iconForTrack(detail2.worker.trackId, selected?.trackName), size: 17 })), /* @__PURE__ */ import_react41.default.createElement("div", null, /* @__PURE__ */ import_react41.default.createElement("h3", null, detail2.title), /* @__PURE__ */ import_react41.default.createElement("p", null, detail2.kindLine))));
+  const wordsPane = () => /* @__PURE__ */ import_react41.default.createElement(import_react41.default.Fragment, null, detail.canResume ? /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-block ins-stopped" }, /* @__PURE__ */ import_react41.default.createElement("p", null, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "stop", size: 14 }), /* @__PURE__ */ import_react41.default.createElement("span", null, selected?.failed ? `This did not finish at ${selected?.time || "this turn"}: Hax lost its connection to DeepSeek or hit an error. What it already did stays done. Resume tries again from the next step.` : `You stopped this at ${selected?.time || "this turn"}. What it already did stays done. Resume sends it on from the next step.`)), /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "btn ghost small", disabled: busy, onClick: resume }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "play", size: 12 }), " Resume")) : null, /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-block" }, /* @__PURE__ */ import_react41.default.createElement("h4", null, "What it did"), detail.steps.length ? /* @__PURE__ */ import_react41.default.createElement("ol", { className: "steps" }, detail.steps.map((s, i) => /* @__PURE__ */ import_react41.default.createElement("li", { className: `step ${s.status}`, key: i, ...refAttrs(runRef(selected.id, i + 1), `Under the desk \xB7 Run: ${cleanLabel(detail.title, 90)} \xB7 Step ${i + 1}`) }, stepMark(s.status, detail.state), /* @__PURE__ */ import_react41.default.createElement("span", { className: "step-main" }, s.text ? /* @__PURE__ */ import_react41.default.createElement("b", null, s.text) : null, s.actions.map((a, j) => /* @__PURE__ */ import_react41.default.createElement("span", { key: j, className: a.failed ? "urgent-text" : void 0 }, a.failed ? `Failed: ${a.say}` : a.say)), s.more ? /* @__PURE__ */ import_react41.default.createElement("span", null, "+", s.more, " more earlier") : null)))) : /* @__PURE__ */ import_react41.default.createElement("p", { className: "ins-subnote" }, events.loading ? "Reading what this session did\u2026" : "No steps recorded in this session\u2019s log yet.")), detail.messages.length ? /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-block" }, /* @__PURE__ */ import_react41.default.createElement("h4", null, "Messages between them"), /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-notes" }, detail.messages.map((m, i) => /* @__PURE__ */ import_react41.default.createElement(RunMessage, { key: i, m })))) : null, detail.team.length ? /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-block" }, /* @__PURE__ */ import_react41.default.createElement("h4", null, "Team inside this session"), /* @__PURE__ */ import_react41.default.createElement("div", { className: "team-list" }, detail.team.map((t, i) => /* @__PURE__ */ import_react41.default.createElement("div", { className: "team-row", key: i }, /* @__PURE__ */ import_react41.default.createElement("span", { className: "team-glyph", "aria-hidden": "true" }), /* @__PURE__ */ import_react41.default.createElement("div", null, /* @__PURE__ */ import_react41.default.createElement("b", null, t.name), /* @__PURE__ */ import_react41.default.createElement("span", null, t.what)))))) : null, detail.files.length ? /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-block" }, /* @__PURE__ */ import_react41.default.createElement("h4", null, "Files written"), /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-files" }, detail.files.map((f) => /* @__PURE__ */ import_react41.default.createElement("div", { className: "v3-file", key: f }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "file", size: 13 }), /* @__PURE__ */ import_react41.default.createElement("span", null, f))))) : null, selected?.id === leadId ? null : /* @__PURE__ */ import_react41.default.createElement("details", { className: "ins-fold" }, /* @__PURE__ */ import_react41.default.createElement("summary", null, "What this is for ", /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "chev", size: 13 })), /* @__PURE__ */ import_react41.default.createElement("p", { className: "ins-intent" }, detail.whatFor)), detail.job ? /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-joblink" }, /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "btn ghost small", onClick: openJobRun }, "Open the job ", /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "arrow", size: 12 }))) : null, /* @__PURE__ */ import_react41.default.createElement("details", { className: "ins-more" }, /* @__PURE__ */ import_react41.default.createElement("summary", null, "Under the hood ", /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "chev", size: 14 })), /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-more-body" }, /* @__PURE__ */ import_react41.default.createElement("p", { className: "ins-boundary" }, /* @__PURE__ */ import_react41.default.createElement("b", null, "What it may do"), " ", detail.whatMay), /* @__PURE__ */ import_react41.default.createElement("dl", { className: "facts" }, /* @__PURE__ */ import_react41.default.createElement("div", null, /* @__PURE__ */ import_react41.default.createElement("dt", null, "Session"), /* @__PURE__ */ import_react41.default.createElement("dd", null, /* @__PURE__ */ import_react41.default.createElement("code", null, detail.underHood.sessionId))), /* @__PURE__ */ import_react41.default.createElement("div", null, /* @__PURE__ */ import_react41.default.createElement("dt", null, "Agent"), /* @__PURE__ */ import_react41.default.createElement("dd", null, detail.underHood.agent)), /* @__PURE__ */ import_react41.default.createElement("div", null, /* @__PURE__ */ import_react41.default.createElement("dt", null, "Preset"), /* @__PURE__ */ import_react41.default.createElement("dd", null, /* @__PURE__ */ import_react41.default.createElement("code", null, detail.underHood.preset))), /* @__PURE__ */ import_react41.default.createElement("div", null, /* @__PURE__ */ import_react41.default.createElement("dt", null, "Started"), /* @__PURE__ */ import_react41.default.createElement("dd", null, detail.underHood.started || "Not recorded")), /* @__PURE__ */ import_react41.default.createElement("div", null, /* @__PURE__ */ import_react41.default.createElement("dt", null, "Steps"), /* @__PURE__ */ import_react41.default.createElement("dd", null, detail.underHood.steps, " steps \xB7 ", detail.underHood.actions, " actions")), detail.underHood.tokens !== null && detail.underHood.tokens !== void 0 ? /* @__PURE__ */ import_react41.default.createElement("div", null, /* @__PURE__ */ import_react41.default.createElement("dt", null, "Tokens"), /* @__PURE__ */ import_react41.default.createElement("dd", null, detail.underHood.tokens)) : null, /* @__PURE__ */ import_react41.default.createElement("div", null, /* @__PURE__ */ import_react41.default.createElement("dt", null, "Updated"), /* @__PURE__ */ import_react41.default.createElement("dd", null, detail.underHood.updated || "Not recorded"))), state3.rawTrail ? /* @__PURE__ */ import_react41.default.createElement("p", { className: "ins-subnote" }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "eye", size: 13 }), " Raw event trail is on. ", /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "link", onClick: () => setRawTrail(false) }, "Turn it off"), " in Settings.") : /* @__PURE__ */ import_react41.default.createElement("p", { className: "ins-subnote" }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "eye", size: 13 }), " Raw event trail is off. Turn it on in ", /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "link", onClick: () => {
+    setYouTab("settings");
+    goPlace("hj-you");
+  } }, "You \u2192 Settings"), " or open the Raw trail tab."))));
+  const rawPane = () => {
+    if (!state3.rawTrail) {
+      return /* @__PURE__ */ import_react41.default.createElement("div", { className: "rawgate" }, /* @__PURE__ */ import_react41.default.createElement("span", { className: "rawgate-ic", "aria-hidden": "true" }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "lock", size: 16 })), /* @__PURE__ */ import_react41.default.createElement("h3", null, "Raw event trail is off"), /* @__PURE__ */ import_react41.default.createElement("p", null, "It is a power view: the same facts as the words here, before HaxJobs shaped them. Turn it on and every session will show its raw trail."), /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "btn primary", onClick: () => setRawTrail(true) }, "Turn on raw trail"), /* @__PURE__ */ import_react41.default.createElement("span", { className: "rawgate-note" }, "You can turn it off again in You \u2192 Settings."));
+    }
+    return /* @__PURE__ */ import_react41.default.createElement(import_react41.default.Fragment, null, /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-rawhead" }, /* @__PURE__ */ import_react41.default.createElement("span", null, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "eye", size: 13 }), " The raw event trail for this session, before HaxJobs shaped it."), /* @__PURE__ */ import_react41.default.createElement("span", { className: "rawtag" }, detail.underHood.sessionId, " \xB7 ", detail.underHood.preset)), events.loading ? /* @__PURE__ */ import_react41.default.createElement("p", { className: "ins-subnote" }, "Reading the raw trail\u2026") : null, events.error ? /* @__PURE__ */ import_react41.default.createElement("p", { className: "ins-subnote urgent-text", role: "alert" }, events.error) : null, detail.raw.truncated ? /* @__PURE__ */ import_react41.default.createElement("p", { className: "ins-subnote" }, "Showing the last ", detail.raw.shownCount, " of ", detail.raw.lineCount, " events; the rest stays in the session\u2019s own log.") : null, !events.loading && !events.error ? detail.raw.text ? /* @__PURE__ */ import_react41.default.createElement("pre", { className: "rawtrail", tabIndex: 0 }, detail.raw.text) : /* @__PURE__ */ import_react41.default.createElement("p", { className: "ins-subnote" }, "No events recorded in this session yet.") : null);
+  };
+  const overview = () => {
+    const leadRow = roster.hax;
+    const w = state3.data.watch;
+    const watch = w ? { last: watchClock(w), next: w.next_run_when || "", found: Number(w.last_found) || 0 } : null;
+    const mail2 = mailActivityView(state3.data.mailActivity);
+    const running = rows.filter((r) => r.id !== leadId && r.state === "running").length;
+    const waiting = rows.filter((r) => r.id !== leadId && r.state === "waiting").length;
+    const leadRef = leadRow.sessionId ? refAttrs(runRef(leadRow.sessionId), "Under the desk \xB7 Run: Hax, your lead") : {};
+    return /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-overview" }, /* @__PURE__ */ import_react41.default.createElement("div", { className: "ov-head" }, /* @__PURE__ */ import_react41.default.createElement("h3", null, "Your lead")), /* @__PURE__ */ import_react41.default.createElement("div", { className: "ov-list" }, /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "ov-row", onClick: () => {
+      if (leadRow.sessionId) openRun(leadRow.sessionId);
+      else {
+        goPlace("hj-hax");
+      }
+    }, ...leadRef }, /* @__PURE__ */ import_react41.default.createElement("span", { className: "ins-row-ic", "aria-hidden": "true" }, /* @__PURE__ */ import_react41.default.createElement(Mark, { size: 16 })), /* @__PURE__ */ import_react41.default.createElement("span", { className: "ov-main" }, /* @__PURE__ */ import_react41.default.createElement("b", null, "Hax"), /* @__PURE__ */ import_react41.default.createElement("span", null, leadRow.doing)), /* @__PURE__ */ import_react41.default.createElement("span", { className: "ov-state" }, /* @__PURE__ */ import_react41.default.createElement("span", { className: `sdot is-${leadRow.state === "working" ? "working" : leadRow.state === "waiting" ? "waiting" : "listening"}`, "aria-hidden": "true" }), leadRow.stateText), /* @__PURE__ */ import_react41.default.createElement("span", { className: "ov-chev" }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "chevR", size: 14 }))), watch ? /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "ov-row", onClick: openWatch, title: watch.next ? `Next look ${watch.next}` : void 0 }, /* @__PURE__ */ import_react41.default.createElement("span", { className: "ins-row-ic", "aria-hidden": "true" }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "eye", size: 15 })), /* @__PURE__ */ import_react41.default.createElement("span", { className: "ov-main" }, /* @__PURE__ */ import_react41.default.createElement("b", null, "The watch"), /* @__PURE__ */ import_react41.default.createElement("span", null, watch.last ? `Last look ${watch.last}` : "Not looked yet", watch.next ? ` \xB7 next ${watch.next}` : "")), /* @__PURE__ */ import_react41.default.createElement("span", { className: "ov-state" }, watch.found ? `${watch.found} new` : ""), /* @__PURE__ */ import_react41.default.createElement("span", { className: "ov-chev" }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "chevR", size: 14 }))) : null), /* @__PURE__ */ import_react41.default.createElement("details", { className: "ov-fold mailp-fold" }, /* @__PURE__ */ import_react41.default.createElement("summary", { className: "ov-head" }, /* @__PURE__ */ import_react41.default.createElement("h3", null, "Mail read"), /* @__PURE__ */ import_react41.default.createElement("span", null, mail2 ? mail2.summary : "Reading\u2026"), /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "chev", size: 13 })), mail2 ? /* @__PURE__ */ import_react41.default.createElement(import_react41.default.Fragment, null, mail2.days.length ? /* @__PURE__ */ import_react41.default.createElement("div", { className: "mailp-days" }, mail2.days.slice(0, 14).map((d) => /* @__PURE__ */ import_react41.default.createElement("div", { key: d.on, className: "mailp-day" }, /* @__PURE__ */ import_react41.default.createElement("time", null, d.when), /* @__PURE__ */ import_react41.default.createElement("span", null, d.read, " read", d.tied ? ` \xB7 ${d.tied} tied to jobs` : "", d.unsorted ? ` \xB7 ${d.unsorted} to sort` : "", d.noise ? ` \xB7 ${d.noise} bulk` : "")))) : /* @__PURE__ */ import_react41.default.createElement("p", { className: "ov-empty" }, "No mail read yet."), /* @__PURE__ */ import_react41.default.createElement("p", { className: "ov-empty" }, "Mail is read in the watch and morning runs; Hax never replies, deletes or marks a message. ", /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "link", onClick: () => openConnector("gmail") }, "Open Gmail connector"))) : /* @__PURE__ */ import_react41.default.createElement("p", { className: "ov-empty" }, state3.errors.mailActivity ? "Could not read mail activity." : "No mail read yet.")), days.map((group) => {
+      if (!group.rows.length && group.key !== "today") return null;
+      const count = group.rows.length;
+      return /* @__PURE__ */ import_react41.default.createElement(import_react41.default.Fragment, { key: group.key }, /* @__PURE__ */ import_react41.default.createElement("div", { className: "ov-head" }, /* @__PURE__ */ import_react41.default.createElement("h3", null, group.label), /* @__PURE__ */ import_react41.default.createElement("span", null, count, group.key === "today" && running ? ` \xB7 ${running} running` : "", group.key === "today" && waiting ? ` \xB7 ${waiting} waiting on you` : "")), /* @__PURE__ */ import_react41.default.createElement("div", { className: "ov-list" }, count ? group.rows.map((r) => /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "ov-run", key: r.id, onClick: () => openRun(r.id), "aria-label": `${r.title}: ${r.agentName}${r.summary ? ` \xB7 ${r.summary}` : ""} (${r.stateText})`, ...refAttrs(runRef(r.id), `Under the desk \xB7 Run: ${cleanLabel(r.title, 90)}`) }, /* @__PURE__ */ import_react41.default.createElement("time", { className: "ov-time" }, r.state === "running" ? "now" : r.time), /* @__PURE__ */ import_react41.default.createElement("span", { className: "ins-row-ic", "aria-hidden": "true" }, runGlyph(r)), /* @__PURE__ */ import_react41.default.createElement("span", { className: "ov-main" }, /* @__PURE__ */ import_react41.default.createElement("b", null, r.title), /* @__PURE__ */ import_react41.default.createElement("span", null, r.summary ? `${r.agentName} \xB7 ${r.summary}` : r.agentName)), /* @__PURE__ */ import_react41.default.createElement("span", { className: "ov-state" }, /* @__PURE__ */ import_react41.default.createElement("span", { className: `sdot ${STATE_DOT[r.state] ?? "is-stopped"}`, "aria-hidden": "true" }), r.stateText), /* @__PURE__ */ import_react41.default.createElement("span", { className: "ov-chev" }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "chevR", size: 14 })))) : /* @__PURE__ */ import_react41.default.createElement("p", { className: "ov-empty" }, "No runs yet today.")));
+    }), wayRows.length ? /* @__PURE__ */ import_react41.default.createElement("details", { className: "ov-fold", ref: workRef, open: workTrack ? true : void 0, key: workTrack ? `work:${workTrack}` : "work" }, /* @__PURE__ */ import_react41.default.createElement("summary", { className: "ov-head" }, /* @__PURE__ */ import_react41.default.createElement("h3", null, workAgent ? `People to find for ${workAgent === "Hax" ? "Hax" : `the ${workAgent}`}` : "People to find"), /* @__PURE__ */ import_react41.default.createElement("span", null, shownWays.length, " job", shownWays.length === 1 ? "" : "s"), /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "chev", size: 13 })), workTrack ? /* @__PURE__ */ import_react41.default.createElement("p", { className: "ov-empty" }, "Each job needs the people behind it found before a message goes. Open one to see who Hax has found and what is next.", shownWays.length < wayRows.length ? /* @__PURE__ */ import_react41.default.createElement(import_react41.default.Fragment, null, " ", /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "link", onClick: clearDeskWork }, "Show all ", wayRows.length)) : null) : null, /* @__PURE__ */ import_react41.default.createElement("div", { className: "ov-list" }, shownWays.map((w2) => /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "ov-run", key: w2.key, onClick: () => openJob(w2.app_id), title: w2.due ? `Next: ${w2.summary}, by ${w2.due}` : `Next: ${w2.summary}`, "aria-label": `${w2.company}${w2.role ? `, ${w2.role}` : ""}: ${w2.agentName}, ${w2.summary}. Open the job.` }, /* @__PURE__ */ import_react41.default.createElement("span", { className: "ins-row-ic", "aria-hidden": "true" }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: w2.trackId ? iconForTrack(w2.trackId, w2.agentName) : "eye", size: 15 })), /* @__PURE__ */ import_react41.default.createElement("span", { className: "ov-main" }, /* @__PURE__ */ import_react41.default.createElement("b", null, w2.company, w2.role ? ` \xB7 ${w2.role}` : ""), /* @__PURE__ */ import_react41.default.createElement("span", null, w2.summary)), /* @__PURE__ */ import_react41.default.createElement("span", { className: "ov-state" }, w2.agentName), /* @__PURE__ */ import_react41.default.createElement("span", { className: "ov-chev" }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "chevR", size: 14 })))))) : null);
+  };
+  return /* @__PURE__ */ import_react41.default.createElement(V3Frame, { title: "Under the desk", place: "desk", pageClass: "desk-page" }, /* @__PURE__ */ import_react41.default.createElement("style", null, import_mail_places.default), /* @__PURE__ */ import_react41.default.createElement("div", { className: "v3-desk levels" }, /* @__PURE__ */ import_react41.default.createElement("div", { className: "inspect-body levels" }, target ? selected ? /* @__PURE__ */ import_react41.default.createElement("section", { className: "inspect-detail ins-level-detail", "aria-label": "Selected session", ...refAttrs(runRef(selected.id), `Under the desk \xB7 Run: ${cleanLabel(detail.title, 90)}`) }, /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-head" }, headFor(detail)), /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-tabs", role: "tablist", "aria-label": "View" }, /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", role: "tab", "aria-selected": tab === "words", className: tab === "words" ? "on" : "", onClick: () => setTab("words") }, "In words"), /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", role: "tab", "aria-selected": tab === "raw", className: tab === "raw" ? "on" : "", onClick: () => setTab("raw") }, "Raw trail ", state3.rawTrail ? "" : /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "lock", size: 11 }))), /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-scroll" }, tab === "raw" ? rawPane() : wordsPane())) : /* @__PURE__ */ import_react41.default.createElement("section", { className: "inspect-detail ins-level-detail", "aria-label": "Selected session" }, /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-head" }, /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-toprow" }, /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "link ins-back", onClick: allWork }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "back", size: 13 }), " All work")), /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-who" }, /* @__PURE__ */ import_react41.default.createElement("div", null, /* @__PURE__ */ import_react41.default.createElement("h3", null, "That session is not here any more"), /* @__PURE__ */ import_react41.default.createElement("p", null, "It may have been a blank session that DSH dropped, or one outside this folder.")))), /* @__PURE__ */ import_react41.default.createElement("div", { className: "ins-scroll" }, /* @__PURE__ */ import_react41.default.createElement("p", { className: "ins-subnote" }, "Go back to all work to see the sessions DSH holds now."))) : overview())));
+}
+
+// app/v3/Jobs.jsx
+var import_react42 = __toESM(require("react"), 1);
+
+// app/v3/job.js
+var clean8 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+var asList7 = (v) => Array.isArray(v) ? v : [];
+var V3_TABS = Object.freeze([
+  Object.freeze({ id: "decide", label: "To decide", loads: ["new", "worth"], main: true, about: "Found by the watch, and the checked roles worth a look." }),
+  Object.freeze({ id: "ready", label: "Getting ready", loads: ["ready"], main: true, about: "Being drafted and packed, or packed and waiting on you." }),
+  Object.freeze({ id: "sent", label: "Sent", loads: ["sent"], main: true, about: "Sent and waiting for a reply." }),
+  Object.freeze({ id: "back", label: "Replies", loads: ["back"], main: true, about: "Replies, tasks and interviews." }),
+  Object.freeze({ id: "later", label: "Later", loads: ["later"], main: false, about: "Kept to come back to." }),
+  Object.freeze({ id: "aside", label: "Put aside", loads: ["aside"], main: false, about: "Not for you, each with why. Bring any back." })
+]);
+var V3_MORE = V3_TABS.filter((t) => !t.main);
+var v3Tab = (id) => V3_TABS.find((t) => t.id === id) ?? V3_TABS[0];
+function countFor(tabId, tabs = []) {
+  const by = new Map(asList7(tabs).filter((t) => t && t.id).map((t) => [t.id, Number(t.count) || 0]));
+  const spec = v3Tab(tabId);
+  return spec.loads.reduce((n, id) => n + (by.get(id) ?? 0), 0);
+}
+function rowsFor(tabId, rowsByReal = {}) {
+  const spec = v3Tab(tabId);
+  if (spec.loads.length === 1) return asList7(rowsByReal[spec.loads[0]]);
+  const out = [];
+  for (const id of [...spec.loads].reverse()) out.push(...asList7(rowsByReal[id]));
+  return out;
+}
+var NEEDS = /for you|looks wrong|needs an account|referees needed|their task|question for you|your turn/i;
+function shortStatus(answer2) {
+  const a = clean8(answer2);
+  if (!a) return "";
+  const rules = [
+    [/^found( by the watch)?; not checked yet/i, () => ""],
+    [/^its form asks about your right to work/i, () => "Form asks right to work"],
+    [/^its form asks about security clearance/i, () => "Form asks clearance"],
+    [/^its form asks whether you are a student/i, () => "Form asks student status"],
+    [/^its form (?:asks|has a question)/i, () => "Form may rule you out"],
+    [/^not checked yet/i, () => ""],
+    [/^checked (?:against you|today): worth applying/i, () => "Worth applying"],
+    [/^checked (?:against you|today): worth a look/i, () => "Worth a look"],
+    [/^checked (?:against you|today): not for you/i, () => "Not for you"],
+    [/^packed\b.*waiting for you to send/i, () => "Ready to send"],
+    [/^acknowledged/i, () => ""],
+    [/^sent \d{1,2} \w{3}; waiting for a reply/i, () => ""],
+    [/^kept for later by (.+?)\.?$/i, (m) => `By ${m[1]}`],
+    [/^kept for later/i, () => ""],
+    [/^offer/i, () => "Offer"],
+    [/interview on (\d{1,2} \w{3})/i, (m) => `Interview ${m[1]}`],
+    [/asked you to an interview/i, () => "Interview invite"],
+    [/task from them/i, () => "Task"],
+    [/^they said no/i, () => "Said no"],
+    [/^not for you/i, () => ""]
+  ];
+  for (const [re, out] of rules) {
+    const m = re.exec(a);
+    if (m) return out(m);
+  }
+  const first2 = a.split(/;/)[0].replace(/\.$/, "").trim();
+  return first2.length <= 26 ? first2 : "";
+}
+function shortPlace(place) {
+  const parts = clean8(place).split(/\s*[\/|;]\s*/).flatMap((p) => p.split(/\s*,\s*/)).map((p) => p.trim()).filter((p) => p && !/^(united kingdom|uk|england|gb|great britain)$/i.test(p));
+  const seen = /* @__PURE__ */ new Set();
+  return parts.filter((p) => {
+    const k = p.toLowerCase();
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  }).slice(0, 2).join(", ");
+}
+function shortPay(pay) {
+  const p = clean8(String(pay ?? ""));
+  if (/^\d+(\.\d+)?$/.test(p)) {
+    const n = Number(p);
+    return n < 100 ? `\xA3${n.toFixed(2)} an hour` : `\xA3${n.toLocaleString("en-GB")}`;
+  }
+  return p;
+}
+var MONTH_AT = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+var baseDate = (today2) => {
+  if (today2 instanceof Date) return today2;
+  const parsed = today2 ? new Date(today2) : /* @__PURE__ */ new Date();
+  return Number.isNaN(parsed.getTime()) ? /* @__PURE__ */ new Date() : parsed;
+};
+function rowWhen(row, today2) {
+  if (!row || typeof row !== "object") return null;
+  const day2 = baseDate(today2);
+  const now = Date.UTC(day2.getUTCFullYear(), day2.getUTCMonth(), day2.getUTCDate());
+  let when = null;
+  let what = "Found";
+  const sent = /^sent (\d{1,2}) (\w{3})/i.exec(clean8(row.answer));
+  if (sent && MONTH_AT[sent[2].toLowerCase()] != null) {
+    let t = Date.UTC(day2.getUTCFullYear(), MONTH_AT[sent[2].toLowerCase()], Number(sent[1]));
+    if (t > now) t = Date.UTC(day2.getUTCFullYear() - 1, MONTH_AT[sent[2].toLowerCase()], Number(sent[1]));
+    when = t;
+    what = "Sent";
+  } else if (/^\d{4}-\d{2}-\d{2}/.test(clean8(row.found?.on))) {
+    const [y, m, d] = clean8(row.found.on).slice(0, 10).split("-").map(Number);
+    when = Date.UTC(y, m - 1, d);
+  }
+  if (when == null) return null;
+  return { now, when, what };
+}
+function ageDays(row, today2 = /* @__PURE__ */ new Date()) {
+  const info = rowWhen(row, today2);
+  return info ? Math.max(0, Math.round((info.now - info.when) / 864e5)) : null;
+}
+function rowAge(row, today2 = /* @__PURE__ */ new Date()) {
+  const info = rowWhen(row, today2);
+  if (!info) return { mark: "", title: "" };
+  const days = Math.max(0, Math.round((info.now - info.when) / 864e5));
+  const mark = days === 0 ? "today" : days < 14 ? `${days}d` : days < 60 ? `${Math.round(days / 7)}w` : `${Math.round(days / 30)}mo`;
+  return { mark, title: `${info.what} ${days === 0 ? "today" : `${days} ${days === 1 ? "day" : "days"} ago`}` };
+}
+var LONG_TAB_MIN = 12;
+function ageGroup(row, today2 = /* @__PURE__ */ new Date()) {
+  const days = ageDays(row, today2);
+  if (days != null && days <= 7) return { key: "week", label: "This week" };
+  return { key: "earlier", label: "Earlier" };
+}
+function groupRowsByAge(rows, today2 = /* @__PURE__ */ new Date()) {
+  const list = asList7(rows);
+  if (list.length < LONG_TAB_MIN) return null;
+  const groups2 = [
+    { key: "week", label: "This week", rows: [] },
+    { key: "earlier", label: "Earlier", rows: [] }
+  ];
+  for (const row of list) {
+    const group = ageGroup(row, today2);
+    groups2.find((g) => g.key === group.key).rows.push(row);
+  }
+  return groups2.filter((g) => g.rows.length);
+}
+function rowStatus(row, { running = null, queued = false, taskLabel = "", way = null } = {}) {
+  if (!row || typeof row !== "object") return { kind: "none", label: "", title: "" };
+  if (running) return { kind: "running", label: taskLabel || "Being checked", title: taskLabel || "Hax is working on it" };
+  if (queued) return { kind: "queued", label: taskLabel || "Waiting to check", title: taskLabel || "Waiting to be checked" };
+  const flags = asList7(row.flags).filter((f) => f && typeof f === "object");
+  const hots = flags.filter((f) => flagHot(f));
+  const hot = hots.find((f) => /^clos/i.test(String(f.label ?? ""))) || hots[0];
+  const answer2 = clean8(row.answer) || clean8(row.state);
+  const full = [answer2, ...flags.map((f) => clean8(f.label))].filter(Boolean).join(" \xB7 ");
+  if (hot && row.tab === "aside") return { kind: "quiet", label: clean8(hot.label), title: full || clean8(hot.label) };
+  if (hot) return { kind: "urgent", label: clean8(hot.label), title: full || clean8(hot.label), urgent: true };
+  const short2 = shortStatus(answer2);
+  if (row.verdict === "SKIP" || row.tab === "aside") return { kind: short2 ? "quiet" : "none", label: short2, title: full || answer2 || "Not for you" };
+  if (way && !row.ended && ["packed", "sent"].includes(clean8(row.stage).toLowerCase())) {
+    const people2 = jobPeopleStatus(way) === "People to find" ? "" : jobPeopleStatus(way);
+    if (people2) {
+      const label = short2 && short2 !== people2 ? `${short2} \xB7 ${people2}` : people2;
+      return { kind: NEEDS.test(answer2) || /ready to send/i.test(short2) ? "needs" : "word", label, title: `${full || answer2}${people2 ? ` \xB7 ${people2}` : ""}` };
+    }
+  }
+  if (NEEDS.test(answer2) || short2 === "Ready to send") return { kind: "needs", label: short2 || answer2, title: full || answer2 };
+  if (short2) return { kind: "word", label: short2, title: full || answer2 };
+  return { kind: "none", label: "", title: full || answer2 };
+}
+var capFirst = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+function stateWords(input, { closesShown = true } = {}) {
+  let s = clean8(input);
+  if (!s) return "";
+  if (closesShown) s = s.replace(/\s*The advert closes\s+[^.]*\.?/gi, "");
+  s = s.replace(/\bsource\s+not\s+recorded\b/gi, "").replace(/[,;]?\s*not\s+recorded\b/gi, "");
+  const swaps = [
+    [/\bPacked and read back;\s*waiting for you to send it\.?/gi, "Ready for you to send."],
+    [/\bDrafted;\s*packing next\.?/gi, "Almost ready to send."],
+    [/\bFound(?: by the watch)?;\s*not checked yet\.?/gi, "Not checked yet."],
+    [/\bChecked;\s*no score is recorded yet\.?/gi, "Checked; no score yet."],
+    [/\bSent\b[^.;]*;\s*waiting for a reply\.?/gi, "Waiting for a reply."],
+    [/\bAcknowledged;\s*waiting for a reply\.?/gi, "Acknowledged, waiting for a reply."],
+    [/\bIts form asks about your right to work;\s*Hax reads the question when it checks it\.?/gi, "Its form asks about your right to work."],
+    [/\bIts form asks about security clearance;\s*Hax reads the question when it checks it\.?/gi, "Its form asks about security clearance."],
+    [/\bIts form asks whether you are a student;\s*Hax reads the question when it checks it\.?/gi, "Its form asks whether you are a student."],
+    [/\bIts form has a question that may rule you out;\s*Hax reads it when it checks it\.?/gi, "Its form may rule you out."],
+    [/\bIt is already in your search\.?/gi, "Already in your search."]
+  ];
+  s = s.replace(/\bChecked (?:against you|today):\s*(worth applying|worth a look|not for you)\.?/gi, (_m, words2) => `${capFirst(words2)}.`);
+  for (const [re, out] of swaps) s = s.replace(re, out);
+  return s.replace(/\s+/g, " ").replace(/\s+([,.;:])/g, "$1").replace(/([.;])\s*\./g, "$1").replace(/^[\s,;.]+|[\s,;]+$/g, "").trim();
+}
+var V3_TAB_BY_REAL = Object.freeze({
+  new: "To decide",
+  worth: "To decide",
+  ready: "Getting ready",
+  sent: "Sent",
+  back: "Replies",
+  later: "Later",
+  aside: "Put aside"
+});
+function tabLabel(role) {
+  const id = clean8(role?.tab).toLowerCase();
+  if (V3_TAB_BY_REAL[id]) return V3_TAB_BY_REAL[id];
+  if (role?.ended) return "Put aside";
+  const stage = clean8(role?.stage).toLowerCase();
+  if (stage === "found" || stage === "checked") return "To decide";
+  if (stage === "drafted" || stage === "packed") return "Getting ready";
+  if (stage === "sent") return "Sent";
+  if (["heard_back", "interview", "offer", "started"].includes(stage)) return "Replies";
+  return "";
+}
+function foundFact(value) {
+  return clean8(String(value ?? "")).replace(/[,;]?\s*source\s+not\s+recorded\b/gi, "").replace(/[,;]?\s*not\s+recorded\b/gi, "").replace(/^[\s,;.]+|[\s,;]+$/g, "").trim();
+}
+function leadPersonForJob(way, people2, appId = "") {
+  const list = asList7(people2).filter((p) => p && typeof p === "object");
+  if (!list.length) return null;
+  const action = clean8(way?.next?.action);
+  if (action) {
+    const named = list.find((p) => p.name && action.toLowerCase().includes(String(p.name).toLowerCase()));
+    if (named) return named;
+    const contactId = clean8(way?.next?.contact_id);
+    if (contactId) {
+      const hit = list.find((p) => p.id === contactId);
+      if (hit) return hit;
+    }
+  }
+  const talking = list.find((p) => !p.binned && p.stageKey === "talking");
+  if (talking) return talking;
+  const firstId = clean8(way?.plan?.first_contact);
+  if (firstId) {
+    const hit = list.find((p) => p.id === firstId);
+    if (hit) return hit;
+  }
+  return list.find((p) => p.wayJob?.first && (!appId || p.wayJob.appId === appId)) || list[0];
+}
+function gateRow(gate) {
+  const result = stepResult(gate);
+  return {
+    id: clean8(gate?.gate) || clean8(gate?.id) || clean8(gate?.label) || "gate",
+    label: clean8(gate?.label) || clean8(gate?.gate) || "Gate",
+    result,
+    detail: clean8(gate?.detail),
+    contested: contestedWords(gate)
+  };
+}
+function checksOf(role) {
+  const steps = assessSteps(role).map((step, index) => {
+    const result = stepResult(step);
+    const gates = asList7(step?.gates).filter((g) => g && typeof g === "object").map(gateRow);
+    const failed = failedGates(step).map((g) => ({ id: g.id, label: g.label }));
+    const contested = contestedWords(step) || gates.map((g) => g.contested).filter(Boolean)[0] || "";
+    return {
+      key: `${step?.step ?? "step"}-${index}`,
+      step: clean8(step?.step),
+      label: stepLabel(step),
+      result,
+      detail: clean8(step?.detail),
+      meta: stepMeta(step),
+      record: recordOf(step),
+      gates,
+      failed,
+      contested,
+      showDispute: result.key === "fail" && !contested
+    };
+  });
+  const failedStep = steps.find((s) => s.result.key === "fail" && !s.contested) ?? null;
+  const failedGate = failedStep ? failedStep.gates.find((g) => g.result.key === "fail" && !g.contested) ?? null : null;
+  const contestedStep = steps.find((s) => s.result.key === "fail" && s.contested) ?? null;
+  const contestedGate = contestedStep ? contestedStep.gates.find((g) => g.contested) ?? null : null;
+  const alert = failedStep ? {
+    stepLabel: failedStep.label,
+    step: failedStep.step,
+    gate: failedGate ? { id: failedGate.id, label: failedGate.label } : failedStep.failed[0] ?? null,
+    detail: (failedGate ? failedGate.detail : failedStep.detail) || ""
+  } : null;
+  return { steps, alert, contested: contestedStep ? { stepLabel: contestedStep.label, words: contestedStep.contested } : contestedGate ? { stepLabel: contestedStep?.label ?? "check", words: contestedGate.contested } : null };
+}
+function actionsOf(role) {
+  if (!role || typeof role !== "object" || !clean8(role.app_id)) return [];
+  const stage = clean8(role.stage).toLowerCase();
+  const ended = Boolean(role.ended);
+  const packed = stage === "packed" || stage === "drafted";
+  if (ended) return [{ id: "restore", label: "Bring it back", op: "job_restore", kind: "instant", primary: true }];
+  if (packed) return [
+    { id: "sent", label: "I sent it", op: "job_sent", kind: "instant", primary: true },
+    { id: "aside", label: "Not for me", op: "job_aside", kind: "instant", quiet: true }
+  ];
+  if (stage === "found") return [
+    { id: "check", label: "Check it", op: "check_role", kind: "task", primary: true },
+    { id: "aside", label: "Not for me", op: "job_aside", kind: "instant", quiet: true }
+  ];
+  if (stage === "checked") return [
+    { id: "ready", label: "Get it ready", op: "job_get_ready", kind: "task", primary: true },
+    { id: "aside", label: "Not for me", op: "job_aside", kind: "instant", quiet: true }
+  ];
+  return [];
+}
+function jobView(role, row = null, lines2 = [], way = null) {
+  if (!role || typeof role !== "object") return null;
+  const ended = role.ended && typeof role.ended === "object" ? role.ended : null;
+  const endedWhen = ended && ended.on ? whenText(ended.on) : "";
+  const rawState = clean8(role.state) || clean8(row?.answer);
+  const facts = shapeFacts(role, row).filter((f) => !/^(not given|not set|not known|unknown|none|n\/a|undefined)$/i.test(String(f.value ?? "").trim())).map((f) => /^(track|path)$/i.test(String(f.label ?? "")) ? { ...f, label: "Branch" } : f).map((f) => /^found$/i.test(String(f.label ?? "")) ? { ...f, value: foundFact(f.value) } : f).map((f) => /^(where|place)$/i.test(String(f.label ?? "")) && /[\/|;]/.test(String(f.value ?? "")) ? { ...f, value: shortPlace(f.value) || f.value } : f).filter((f) => !/^(not given|not set|not known|unknown|none|n\/a|undefined|not recorded)$/i.test(String(f.value ?? "").trim()));
+  const headerFacts = facts.filter((f) => /^(where|place|location|pay|salary|closes?|closing|close date|deadline)$/i.test(String(f.label ?? ""))).map((f) => /^(closes?|closing|close date|deadline)$/i.test(String(f.label ?? "")) ? { ...f, value: /^clos(?:es|ed)?\b/i.test(f.value) ? f.value : `Closes ${f.value}` } : f);
+  const pathName = rolePathName(role, row, lines2);
+  const found = role.found && typeof role.found === "object" ? role.found : row?.found && typeof row.found === "object" ? row.found : null;
+  const foundLine = foundFact(foundText(found));
+  const aboutFacts = [...facts];
+  if (pathName && !aboutFacts.some((f) => /^(branch|track|path)$/i.test(String(f.label ?? "")))) aboutFacts.push({ label: "Branch", value: pathName });
+  if (foundLine && !aboutFacts.some((f) => /^found$/i.test(String(f.label ?? "")))) aboutFacts.push({ label: "Found", value: foundLine });
+  const track = trackSteps(role);
+  const n = Math.min(track.length, track.filter((s) => s.state !== "todo").length || 1);
+  const steps = assessSteps(role);
+  const checks = checksOf(role);
+  const papers = outPapers(role);
+  const story = storyLines(role);
+  const rawFlags = asList7(role.flags).length ? asList7(role.flags) : asList7(row?.flags);
+  const flags = rawFlags.map((f) => typeof f === "string" ? { label: clean8(f) } : f && typeof f === "object" ? f : null).filter(Boolean).map((f) => ({ kind: clean8(f.kind), label: clean8(f.label), hot: flagHot(f) })).filter((f) => f.label);
+  return {
+    appId: clean8(role.app_id),
+    company: clean8(role.company) || clean8(row?.company) || "This employer",
+    role: clean8(role.role) || clean8(row?.role) || clean8(role.app_id),
+    url: safeUrl(role.url),
+    pathName,
+    facts,
+    headerFacts,
+    aboutFacts,
+    flags,
+    tabLabel: tabLabel(role),
+    track,
+    stepOf: n,
+    stageLabel: track[Math.min(track.length - 1, Math.max(0, n - 1))]?.label || "Found",
+    stateText: ended ? "" : rawState,
+    stateWords: ended ? "" : stateWords(rawState, { closesShown: headerFacts.some((f) => /^clos/i.test(String(f.value ?? ""))) || flags.some((f) => /clos|deadline/i.test(f.kind) || /^clos/i.test(f.label)) }),
+    ended: ended ? { words: endedLabel(ended), when: endedWhen } : null,
+    checks,
+    papers,
+    claims: claimCounts(role),
+    story,
+    fitText: paperOf(role, "fit.md")?.text || "",
+    assessText: paperOf(role, "assess.md")?.text || "",
+    postingText: paperOf(role, "posting.md")?.text || "",
+    applying: { cards: applyingCards(role.applying), steps: applyingSteps(role.applying) },
+    mail: mailJobRows(role.mail),
+    // 033 owner day: a reply already told in the story is not told again underneath it.
+    after: afterEvents(role).filter((a) => !story.some((st) => st.text === (a.text || a.kind))),
+    actions: actionsOf(role),
+    notChecked: !ended && clean8(role.stage).toLowerCase() === "found" && steps.length === 0,
+    foundText: foundLine,
+    peopleWords: jobPeopleStatus(way)
+  };
+}
+var MODEL_PATH = /\b(?:achievement|experience|project|person|preference|skill|education|view|gap|question|source|track|document|rule)\/[a-z0-9][a-z0-9-]*(?:#[a-z0-9-]+)?(?:\.[a-z_]+)?/g;
+var HEADING_WORDS = { "requirement map": "What the role asks", requirements: "What the role asks", "open questions for the owner": "Open questions", "biggest gap": "The biggest gap" };
+var DROP_SECTION = /^(?:gates\b|hard gates|other gates|site\b|track and cv|sources?\b|claims?\b)/i;
+function cleanLine(line) {
+  return line.replace(MODEL_PATH, "").replace(/\(\s*person rules?[^)]*\)/gi, "").replace(/\(\s*(?:,\s*)*\)/g, "").replace(/\s+,/g, ",").replace(/,\s*(?:,\s*)+/g, ", ").replace(/\(\s*,\s*/g, "(").replace(/[ \t]{2,}/g, " ").replace(/\s+([.;:])/g, "$1").trimEnd();
+}
+function cleanTable(rows) {
+  const cells = rows.map((r) => r.replace(/^\s*\|/, "").replace(/\|\s*$/, "").split("|").map((c) => c.trim()));
+  const head = cells[0] || [];
+  const drop = new Set(head.map((h, i) => /^(evidence|cites?|source|path)s?$/i.test(h) ? i : -1).filter((i) => i >= 0));
+  return cells.map((row, n) => {
+    const kept = row.filter((_, i) => !drop.has(i)).map((c) => n === 1 && /^:?-+:?$/.test(c) ? c : cleanLine(c));
+    return `| ${kept.join(" | ")} |`;
+  });
+}
+function fitForReading(md) {
+  const text = String(md ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/\r/g, "");
+  if (!text.trim()) return "";
+  const lines2 = text.split("\n");
+  const out = [];
+  let inHeader = true;
+  let dropping = false;
+  let table = [];
+  const flush = () => {
+    if (table.length) {
+      out.push(...cleanTable(table));
+      table = [];
+    }
+  };
+  for (const raw of lines2) {
+    if (/^#\s/.test(raw)) continue;
+    if (/^##\s/.test(raw)) {
+      flush();
+      inHeader = false;
+      const title = raw.replace(/^##\s+/, "").trim();
+      dropping = DROP_SECTION.test(title);
+      const words2 = cleanLine(title).replace(/\s*\(.*?\)\s*$/, "");
+      if (!dropping) out.push(`## ${HEADING_WORDS[words2.toLowerCase()] || words2}`);
+      continue;
+    }
+    if (inHeader) continue;
+    if (dropping) continue;
+    if (/^\s*\|/.test(raw)) {
+      table.push(raw);
+      continue;
+    }
+    flush();
+    out.push(cleanLine(raw));
+  }
+  flush();
+  return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+function postingForReading(md) {
+  const text = String(md ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/\r/g, "").trim();
+  if (!text) return "";
+  const m = /^#\s*Posting\b[\s\S]*?\n-{3,}\s*\n/.exec(text);
+  return (m ? text.slice(m[0].length) : text.replace(/^#\s*Posting\s*\n/, "")).trim();
+}
+
+// app/v3/Jobs.jsx
+var EMPTY = { ready: "Nothing is being got ready right now.", sent: "Nothing sent yet.", back: "No replies or interviews yet.", later: "Nothing kept for later.", aside: "Nothing put aside.", decide: "Nothing to decide right now." };
+var initials2 = (co) => String(co ?? "").replace(/\(.*?\)/g, " ").split(/[^A-Za-z0-9]+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase() || "?";
+var clean9 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
+function JobsPage2({ useSessions, useWorkspaces, useSessionStatus, workspace }) {
+  const state3 = useV3();
+  const tab = state3.jobTab && V3_TABS.some((t) => t.id === state3.jobTab) ? state3.jobTab : "decide";
+  const [read3, setRead] = (0, import_react42.useState)(null);
+  const [rowsByReal, setRowsByReal] = (0, import_react42.useState)({});
+  const [track, setTrack] = (0, import_react42.useState)("all");
+  const [loading, setLoading] = (0, import_react42.useState)(true);
+  const [error, setError] = (0, import_react42.useState)(null);
+  const timers = (0, import_react42.useRef)([]);
+  const seq = (0, import_react42.useRef)(0);
+  const spec = v3Tab(tab);
+  const list = typeof useSessions === "function" ? useSessions((s) => s) : null;
+  const workspaces = typeof useWorkspaces === "function" ? useWorkspaces((s) => s) : null;
+  const statuses = typeof useSessionStatus === "function" ? useSessionStatus((s) => s) : null;
+  const stoppedIds = (0, import_react42.useMemo)(() => new Set(state3.stoppedRuns ?? []), [state3.stoppedRuns]);
+  const allSessions = (0, import_react42.useMemo)(() => sessionRows({ list, workspaces, statuses, workspace, stoppedIds }), [list, workspaces, statuses, workspace, stoppedIds]);
+  const sessions = (0, import_react42.useMemo)(() => allSessions.filter((r) => r.state === "running" && r.item), [allSessions]);
+  const sessionsById = (0, import_react42.useMemo)(() => new Map(allSessions.map((r) => [r.id, r])), [allSessions]);
+  const runningByApp = (0, import_react42.useMemo)(() => {
+    const map = /* @__PURE__ */ new Map();
+    for (const s of sessions) if (s.item && !map.has(s.item)) map.set(s.item, s);
+    return map;
+  }, [sessions]);
+  const waysByApp = (0, import_react42.useMemo)(() => {
+    const list2 = Array.isArray(state3.data.wayin?.ways) ? state3.data.wayin.ways : [];
+    return Object.fromEntries(list2.map((w) => [w && w.app_id, w]).filter(([id]) => id));
+  }, [state3.data.wayin]);
+  const activeChecks = state3.data.watch?.checks?.active ?? {};
+  const activeCheckCount = Object.keys(activeChecks).length;
+  const clearTimers = (0, import_react42.useCallback)(() => {
+    for (const t of timers.current) clearTimeout(t);
+    timers.current = [];
+  }, []);
+  (0, import_react42.useEffect)(() => () => clearTimers(), [clearTimers]);
+  const load = (0, import_react42.useCallback)(async (which, { quiet = false } = {}) => {
+    const ticket = ++seq.current;
+    if (!quiet) {
+      setLoading(true);
+      setError(null);
+    }
+    try {
+      const reads = await Promise.all(which.loads.map((id) => loadJobs(id)));
+      if (ticket !== seq.current) return;
+      const first2 = reads[0];
+      const by = {};
+      which.loads.forEach((id, i) => {
+        by[id] = Array.isArray(reads[i]?.rows) ? reads[i].rows : [];
+      });
+      setRowsByReal(by);
+      setRead({ tabs: Array.isArray(first2?.tabs) ? first2.tabs : [], watch: first2?.watch ?? null });
+      setError(null);
+    } catch (e) {
+      if (ticket !== seq.current) return;
+      setError(String(e?.message ?? e) || "Jobs could not be read right now.");
+    } finally {
+      if (ticket === seq.current) setLoading(false);
+    }
+  }, []);
+  (0, import_react42.useEffect)(() => {
+    clearTimers();
+    setTrack("all");
+    load(spec);
+    reloadV3(["watch"]).catch(() => {
+    });
+  }, [tab, load, clearTimers, spec]);
+  (0, import_react42.useEffect)(() => {
+    if (!state3.jobTasks || Object.keys(state3.jobTasks).length === 0) return void 0;
+    const again = () => {
+      load(spec, { quiet: true }).catch(() => {
+      });
+    };
+    timers.current.push(setTimeout(again, 6e3));
+    timers.current.push(setTimeout(again, 15e3));
+    return () => clearTimers();
+  }, [state3.jobTasks, spec, load, clearTimers]);
+  (0, import_react42.useEffect)(() => {
+    if (runningByApp.size === 0 && activeCheckCount === 0) return void 0;
+    const id = setInterval(() => {
+      load(spec, { quiet: true }).catch(() => {
+      });
+      reloadV3(["watch"]).catch(() => {
+      });
+    }, 6e3);
+    return () => clearInterval(id);
+  }, [runningByApp.size, activeCheckCount, spec, load]);
+  (0, import_react42.useEffect)(() => {
+    for (const [appId, task] of Object.entries(state3.jobTasks ?? {})) {
+      if (!task?.sessionId) continue;
+      const row2 = sessionsById.get(task.sessionId);
+      if (row2 && row2.state !== "running") markJobTask(appId, null);
+    }
+  }, [state3.jobTasks, sessionsById]);
+  const wasRunning = (0, import_react42.useRef)(false);
+  (0, import_react42.useEffect)(() => {
+    const runningNow = runningByApp.size > 0;
+    if (wasRunning.current && !runningNow) load(spec, { quiet: true }).catch(() => {
+    });
+    wasRunning.current = runningNow;
+  }, [runningByApp, spec, load]);
+  const rows = rowsFor(tab, rowsByReal);
+  const tracks2 = (0, import_react42.useMemo)(() => {
+    const found = /* @__PURE__ */ new Map();
+    for (const r of rows) {
+      const id = clean9(r.path);
+      if (id && !found.has(id)) found.set(id, clean9(r.path_name) || id);
+    }
+    return [...found.entries()];
+  }, [rows]);
+  const untracked = rows.filter((r) => !clean9(r.path)).length;
+  (0, import_react42.useEffect)(() => {
+    if (track !== "all" && !(track === "none" ? untracked : tracks2.some(([id]) => id === track))) setTrack("all");
+  }, [track, tracks2, untracked]);
+  const shown = rows.filter((r) => track === "all" || (track === "none" ? !clean9(r.path) : clean9(r.path) === track));
+  const tabs = read3?.tabs ?? [];
+  const watch = watchSummary(read3?.watch);
+  const grouped = groupRowsByAge(shown);
+  const runningLabel = (appId) => {
+    const task = state3.jobTasks?.[appId];
+    if (task?.label) return task.label;
+    if (activeChecks[appId]?.state === "queued") return "Waiting to check";
+    return "Checking";
+  };
+  const row = (r, i) => {
+    const appId = clean9(r.app_id);
+    const check = activeChecks[appId] || null;
+    const runningNow = runningByApp.has(appId) || Boolean(state3.jobTasks?.[appId]);
+    const queued = !runningNow && check?.state === "queued";
+    const running = runningNow || check?.state === "running";
+    const runId = check?.sessionId || runningByApp.get(appId)?.id || state3.jobTasks?.[appId]?.sessionId || null;
+    const status = rowStatus(r, { running, queued, taskLabel: runningLabel(appId), way: waysByApp[appId] || null });
+    const quietLine = [shortPlace(r.place), shortPay(r.pay)].filter(Boolean).join(" \xB7 ");
+    const age = rowAge(r);
+    const open = () => {
+      if (appId) openJob(appId);
+    };
+    const refProps = appId ? refAttrs(jobRef(appId), `Jobs \xB7 ${cleanLabel(r.company, 70) || "Unknown employer"}, ${cleanLabel(r.role, 70) || "Role"}`) : {};
+    return /* @__PURE__ */ import_react42.default.createElement(
+      "div",
+      {
+        key: appId || `row-${i}`,
+        className: `jrow click${status.kind === "urgent" ? " urgent" : ""}${status.kind === "running" || status.kind === "queued" ? " is-working" : ""}`,
+        role: "button",
+        tabIndex: 0,
+        onClick: open,
+        onKeyDown: (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            open();
+          }
+        },
+        title: status.title || void 0,
+        "aria-label": `${clean9(r.company) || "Unknown employer"}, ${clean9(r.role) || "Role"}${status.title ? `. ${status.title}` : ""}${age.title ? `. ${age.title}` : ""}. Open the job.`,
+        ...refProps
+      },
+      /* @__PURE__ */ import_react42.default.createElement("span", { className: "jmark", "aria-hidden": "true" }, initials2(r.company)),
+      /* @__PURE__ */ import_react42.default.createElement("span", { className: "jmain" }, /* @__PURE__ */ import_react42.default.createElement("span", { className: "jtitle" }, /* @__PURE__ */ import_react42.default.createElement("b", null, clean9(r.role) || "Role")), /* @__PURE__ */ import_react42.default.createElement("span", { className: "jsub" }, clean9(r.company) || "Unknown employer", quietLine ? /* @__PURE__ */ import_react42.default.createElement(import_react42.default.Fragment, null, " \xB7 ", quietLine) : null)),
+      /* @__PURE__ */ import_react42.default.createElement("span", { className: "jstate" }, status.kind === "running" ? /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", className: "jwork spin", "aria-label": `${status.title}. Open Under the desk`, title: `${status.title}. Open Under the desk`, onClick: (e) => {
+        e.stopPropagation();
+        openDeskRun(runId);
+      }, onKeyDown: (e) => e.stopPropagation() }) : null, status.kind === "queued" ? /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", className: "jwork queued", "aria-label": `${status.title}. Open Under the desk`, title: `${status.title}. Open Under the desk`, onClick: (e) => {
+        e.stopPropagation();
+        openDeskRun(null);
+      }, onKeyDown: (e) => e.stopPropagation() }) : null, status.kind === "urgent" ? /* @__PURE__ */ import_react42.default.createElement("span", { className: "jstate-word is-urgent" }, /* @__PURE__ */ import_react42.default.createElement("span", { className: "sdot is-urgent", "aria-hidden": "true" }), status.label) : null, status.kind === "needs" ? /* @__PURE__ */ import_react42.default.createElement("span", { className: "jstate-word is-needs" }, /* @__PURE__ */ import_react42.default.createElement("span", { className: "sdot is-new", "aria-hidden": "true" }), status.label) : null, status.kind === "word" ? /* @__PURE__ */ import_react42.default.createElement("span", { className: "jstate-word" }, status.label) : null, status.kind === "quiet" ? /* @__PURE__ */ import_react42.default.createElement("span", { className: "jstate-word muted" }, status.label) : null),
+      /* @__PURE__ */ import_react42.default.createElement("span", { className: "jage", title: age.title || void 0 }, age.mark),
+      /* @__PURE__ */ import_react42.default.createElement("span", { className: "jchev", "aria-hidden": "true" }, /* @__PURE__ */ import_react42.default.createElement(Icon2, { name: "chevR", size: 15 }))
+    );
+  };
+  return /* @__PURE__ */ import_react42.default.createElement(
+    V3Frame,
+    {
+      title: "Jobs",
+      place: "jobs",
+      pageClass: "jobs-page"
+    },
+    /* @__PURE__ */ import_react42.default.createElement("div", { className: "jobs-bar" }, /* @__PURE__ */ import_react42.default.createElement("div", { className: "tabs", role: "tablist", "aria-label": "Stage" }, V3_TABS.filter((t) => t.main).map((t) => {
+      const watchTitle = t.id === "decide" ? [watch?.last, watch?.next].filter(Boolean).join(" \xB7 ") : "";
+      return /* @__PURE__ */ import_react42.default.createElement(
+        "button",
+        {
+          key: t.id,
+          type: "button",
+          role: "tab",
+          "aria-selected": tab === t.id,
+          className: `tab${tab === t.id ? " on" : ""}`,
+          title: watchTitle || void 0,
+          "aria-label": watchTitle ? `${t.label}, ${countFor(t.id, tabs)}. ${watchTitle}` : void 0,
+          onClick: () => setJobTab(t.id)
+        },
+        t.label,
+        " ",
+        /* @__PURE__ */ import_react42.default.createElement("b", null, countFor(t.id, tabs))
+      );
+    }), /* @__PURE__ */ import_react42.default.createElement(
+      "select",
+      {
+        className: "plain moretab",
+        "aria-label": "More stages",
+        value: V3_MORE.some((t) => t.id === tab) ? tab : "",
+        onChange: (e) => {
+          if (e.target.value) setJobTab(e.target.value);
+        }
+      },
+      /* @__PURE__ */ import_react42.default.createElement("option", { value: "" }, "More"),
+      V3_MORE.map((t) => /* @__PURE__ */ import_react42.default.createElement("option", { key: t.id, value: t.id }, t.label, " (", countFor(t.id, tabs), ")"))
+    )), tracks2.length > 1 || tracks2.length && untracked ? /* @__PURE__ */ import_react42.default.createElement("select", { className: "plain trackselect", "aria-label": "Branch", value: track, onChange: (e) => setTrack(e.target.value) }, /* @__PURE__ */ import_react42.default.createElement("option", { value: "all" }, "All branches"), tracks2.map(([id, name]) => /* @__PURE__ */ import_react42.default.createElement("option", { key: id, value: id }, name)), untracked ? /* @__PURE__ */ import_react42.default.createElement("option", { value: "none" }, "No branch (", untracked, ")") : null) : null),
+    error ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "empty", role: "alert" }, error, " ", /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", className: "link", onClick: () => load(spec) }, "Try again")) : null,
+    loading && !error ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "empty-line" }, "Reading jobs\u2026") : null,
+    !loading && !error && shown.length === 0 ? /* @__PURE__ */ import_react42.default.createElement("p", { className: "empty" }, EMPTY[tab] || "Nothing here right now.", track !== "all" ? /* @__PURE__ */ import_react42.default.createElement(import_react42.default.Fragment, null, " ", /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", className: "link", onClick: () => setTrack("all") }, "Show all branches")) : null) : null,
+    !loading && !error && shown.length > 0 ? grouped ? /* @__PURE__ */ import_react42.default.createElement("div", { className: "joblist" }, grouped.map((group) => /* @__PURE__ */ import_react42.default.createElement("section", { key: group.key, "aria-label": group.label }, /* @__PURE__ */ import_react42.default.createElement("h3", { className: "job-group-head" }, group.label), group.rows.map(row)))) : /* @__PURE__ */ import_react42.default.createElement("div", { className: "joblist" }, shown.map(row)) : null
+  );
+}
+
+// app/v3/Job.jsx
+var import_react45 = __toESM(require("react"), 1);
+
+// app/v3/JobPeople.jsx
+var import_react44 = __toESM(require("react"), 1);
+
 // app/v3/PersonParts.jsx
+var import_react43 = __toESM(require("react"), 1);
 var import_person = __toESM(require_person(), 1);
 var RELOAD = ["wayin", "people", "holds", "roles", "jobsNew", "jobs", "today", "foryou"];
 var capital = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
@@ -26479,7 +26601,7 @@ function PersonActions({ person: person2, appId = null }) {
 function PersonItem({ person: person2, today: today2, appId = null, open, onToggle, tag = "" }) {
   const roleLine = person2.name ? person2.role : "";
   const tip = [person2.role, person2.kindLabel].filter(Boolean).join(" \xB7 ");
-  return /* @__PURE__ */ import_react43.default.createElement("div", { className: `pp-item${person2.binned ? " binned" : ""}` }, /* @__PURE__ */ import_react43.default.createElement("button", { type: "button", className: "pp-row", "aria-expanded": open, onClick: onToggle, title: tip || void 0 }, /* @__PURE__ */ import_react43.default.createElement("span", { className: "pp-init", "aria-hidden": "true" }, initials2(person2.displayName)), /* @__PURE__ */ import_react43.default.createElement("span", { className: "jmain" }, /* @__PURE__ */ import_react43.default.createElement("span", { className: "pp-name" }, person2.displayName, tag ? /* @__PURE__ */ import_react43.default.createElement("span", { className: "pp-tag" }, tag) : null), /* @__PURE__ */ import_react43.default.createElement("span", { className: "jsub" }, roleLine)), /* @__PURE__ */ import_react43.default.createElement("span", { className: "jstate-word" }, rowWord(person2)), /* @__PURE__ */ import_react43.default.createElement("span", { className: `pp-chev${open ? " open" : ""}`, "aria-hidden": "true" }, /* @__PURE__ */ import_react43.default.createElement(Icon2, { name: "chev", size: 14 }))), open ? /* @__PURE__ */ import_react43.default.createElement("div", { className: "pp-detail" }, /* @__PURE__ */ import_react43.default.createElement(PersonNext, { person: person2, today: today2 }), /* @__PURE__ */ import_react43.default.createElement(PersonActions, { person: person2, appId }), /* @__PURE__ */ import_react43.default.createElement(PersonAbout, { person: person2, today: today2 })) : null);
+  return /* @__PURE__ */ import_react43.default.createElement("div", { className: `pp-item${person2.binned ? " binned" : ""}` }, /* @__PURE__ */ import_react43.default.createElement("button", { type: "button", className: "pp-row", "aria-expanded": open, onClick: onToggle, title: tip || void 0 }, /* @__PURE__ */ import_react43.default.createElement("span", { className: "pp-init", "aria-hidden": "true" }, initials(person2.displayName)), /* @__PURE__ */ import_react43.default.createElement("span", { className: "jmain" }, /* @__PURE__ */ import_react43.default.createElement("span", { className: "pp-name" }, person2.displayName, tag ? /* @__PURE__ */ import_react43.default.createElement("span", { className: "pp-tag" }, tag) : null), /* @__PURE__ */ import_react43.default.createElement("span", { className: "jsub" }, roleLine)), /* @__PURE__ */ import_react43.default.createElement("span", { className: "jstate-word" }, rowWord(person2)), /* @__PURE__ */ import_react43.default.createElement("span", { className: `pp-chev${open ? " open" : ""}`, "aria-hidden": "true" }, /* @__PURE__ */ import_react43.default.createElement(Icon2, { name: "chev", size: 14 }))), open ? /* @__PURE__ */ import_react43.default.createElement("div", { className: "pp-detail" }, /* @__PURE__ */ import_react43.default.createElement(PersonNext, { person: person2, today: today2 }), /* @__PURE__ */ import_react43.default.createElement(PersonActions, { person: person2, appId }), /* @__PURE__ */ import_react43.default.createElement(PersonAbout, { person: person2, today: today2 })) : null);
 }
 
 // app/v3/people.js
@@ -26575,6 +26697,7 @@ function JobPeople({ way, appId, runStop }) {
 }
 
 // app/v3/Job.jsx
+var import_mail_places2 = __toESM(require_mail_places(), 1);
 var MARK = { pass: "check", fail: "fail", warn: "wait", note: "minus", skip: "minus", todo: "minus" };
 function alertWords(alert) {
   const detail = String(alert.detail || "").trim();
@@ -26600,6 +26723,7 @@ function JobPage2({ runStop, useSessions, useWorkspaces, useSessionStatus, works
   const [words2, setWords] = (0, import_react45.useState)("");
   const [gate, setGate] = (0, import_react45.useState)("");
   const [paper, setPaper] = (0, import_react45.useState)(null);
+  const [allMail, setAllMail] = (0, import_react45.useState)(false);
   const [refreshKey, setRefreshKey] = (0, import_react45.useState)(0);
   const timers = (0, import_react45.useRef)([]);
   const seq = (0, import_react45.useRef)(0);
@@ -26678,6 +26802,7 @@ function JobPage2({ runStop, useSessions, useWorkspaces, useSessionStatus, works
     setWords("");
     setGate("");
     setPaper(null);
+    setAllMail(false);
     setLoading(true);
     load();
   }, [appId, load, clearTimers, refreshKey]);
@@ -26846,7 +26971,7 @@ function JobPage2({ runStop, useSessions, useWorkspaces, useSessionStatus, works
   const standFlags = view ? view.flags.filter((f) => !(alert && /stop|gate/i.test(`${f.kind} ${f.label}`))) : [];
   const papersHead = view && ["Sent", "Replies"].includes(view.tabLabel) ? "What was sent" : "To send";
   const stateLine = !view ? "" : view.ended ? `Ended: ${view.ended.words}${view.ended.when ? ` \xB7 ${view.ended.when}` : ""}` : running && view.actions.some((x) => x.id === "check") ? "Hax is checking it now." : stoppedPartway ? `Hax stopped before a verdict (${passed} of ${totalSteps} checks done).` : view.stateWords || "";
-  return /* @__PURE__ */ import_react45.default.createElement(V3Frame, { title: "A job", back: backLabel, onBack: back, place: "job", pageClass: "jobpage" }, error ? /* @__PURE__ */ import_react45.default.createElement("div", { className: "jobhead" }, /* @__PURE__ */ import_react45.default.createElement("p", { className: "job-alert", role: "alert" }, error), /* @__PURE__ */ import_react45.default.createElement("button", { type: "button", className: "btn small", onClick: () => {
+  return /* @__PURE__ */ import_react45.default.createElement(V3Frame, { title: "A job", back: backLabel, onBack: back, place: "job", pageClass: "jobpage" }, /* @__PURE__ */ import_react45.default.createElement("style", null, import_mail_places2.default), error ? /* @__PURE__ */ import_react45.default.createElement("div", { className: "jobhead" }, /* @__PURE__ */ import_react45.default.createElement("p", { className: "job-alert", role: "alert" }, error), /* @__PURE__ */ import_react45.default.createElement("button", { type: "button", className: "btn small", onClick: () => {
     setLoading(true);
     setRefreshKey((k) => k + 1);
   } }, "Try again")) : null, !error && !role && loading ? /* @__PURE__ */ import_react45.default.createElement("p", { className: "empty-line" }, "Reading the job\u2026") : null, view ? /* @__PURE__ */ import_react45.default.createElement(import_react45.default.Fragment, null, /* @__PURE__ */ import_react45.default.createElement("div", { className: "jobhead", ...refAttrs(askJob(), askContext) }, /* @__PURE__ */ import_react45.default.createElement("div", { className: "jobhead-top" }, /* @__PURE__ */ import_react45.default.createElement("span", { className: "jobco" }, view.company)), /* @__PURE__ */ import_react45.default.createElement("h1", { className: "job-title" }, view.role), view.headerFacts.length ? /* @__PURE__ */ import_react45.default.createElement("p", { className: "job-facts" }, view.headerFacts.map((f, i) => {
@@ -26855,7 +26980,7 @@ function JobPage2({ runStop, useSessions, useWorkspaces, useSessionStatus, works
   })) : null, /* @__PURE__ */ import_react45.default.createElement("div", { className: "job-stand" }, view.tabLabel ? /* @__PURE__ */ import_react45.default.createElement("span", { className: "job-tab" }, view.tabLabel) : null, stateLine ? /* @__PURE__ */ import_react45.default.createElement("span", { className: `job-state${alert ? " urgent" : ""}`, ...refAttrs(askJob("verdict"), askPart("Verdict")) }, stateLine) : null, standFlags.length ? /* @__PURE__ */ import_react45.default.createElement("span", { className: "job-flags" }, standFlags.map((f, i) => /* @__PURE__ */ import_react45.default.createElement("span", { key: `${f.kind || f.label}-${i}`, className: `job-flag${f.hot ? " is-hot" : ""}` }, f.label))) : null), alert ? /* @__PURE__ */ import_react45.default.createElement("div", { className: "job-alert", role: "note", ...refAttrs(askJob("verdict"), askPart("Verdict")) }, /* @__PURE__ */ import_react45.default.createElement(Icon2, { name: "fail", size: 15 }), /* @__PURE__ */ import_react45.default.createElement("span", null, alertWords(alert)), alertStep && canDispute(alertStep) ? /* @__PURE__ */ import_react45.default.createElement("button", { type: "button", className: "link", onClick: () => startDispute(alertStep, alert.gate?.id) }, "That's not right") : null) : view.checks.contested ? /* @__PURE__ */ import_react45.default.createElement("p", { className: "job-small" }, "You said: \u201C", view.checks.contested.words, "\u201D That check no longer stops it.") : null, /* @__PURE__ */ import_react45.default.createElement("div", { className: "job-acts" }, running ? /* @__PURE__ */ import_react45.default.createElement("button", { type: "button", className: "v3-running", onClick: () => openDeskRun(runSid), title: "Open Under the desk", "aria-label": `${runningLabel}\u2026 Open Under the desk` }, /* @__PURE__ */ import_react45.default.createElement("span", { className: "jwork spin", "aria-hidden": "true" }), " ", runningLabel, "\u2026") : null, view.actions.filter((a) => !(running && a.kind === "task")).map((a) => /* @__PURE__ */ import_react45.default.createElement("button", { key: a.id, type: "button", className: `btn${a.primary ? " primary" : a.quiet ? " quiet" : ""}`, disabled: Boolean(busy) || running || a.id === "sent" && busy === "sent", onClick: () => runAction(a) }, busy === a.id ? a.kind === "task" ? "Starting\u2026" : "Working\u2026" : a.id === "check" && stoppedPartway ? "Check it again" : a.label)), view.url ? /* @__PURE__ */ import_react45.default.createElement("a", { className: "btn quiet", href: view.url, target: "_blank", rel: "noreferrer noopener" }, /* @__PURE__ */ import_react45.default.createElement(Icon2, { name: "external", size: 13 }), " Open the advert") : null), note ? /* @__PURE__ */ import_react45.default.createElement("p", { className: "job-small", role: "status" }, noteRun && note.includes("Watch it in Under the desk") ? /* @__PURE__ */ import_react45.default.createElement(import_react45.default.Fragment, null, note.split("Watch it in Under the desk")[0], /* @__PURE__ */ import_react45.default.createElement("button", { type: "button", className: "link", onClick: () => openDeskRun(noteRun) }, "Watch it in Under the desk"), ".") : note) : null, actionError ? /* @__PURE__ */ import_react45.default.createElement("p", { className: "job-alert", role: "alert" }, actionError) : null), /* @__PURE__ */ import_react45.default.createElement(JobPeople, { way, appId, runStop }), view.papers.length ? /* @__PURE__ */ import_react45.default.createElement("section", { className: "job-sec job-papers", "aria-label": papersHead }, /* @__PURE__ */ import_react45.default.createElement("div", { className: "sec-head" }, /* @__PURE__ */ import_react45.default.createElement("h2", { className: "h2" }, papersHead)), /* @__PURE__ */ import_react45.default.createElement("div", { className: "paper-chips" }, view.papers.map((p) => {
     const title = p.name === "SEND.md" ? "How to send it" : p.title;
     return /* @__PURE__ */ import_react45.default.createElement("button", { type: "button", className: "paper-chip", key: p.name, title: `${p.name}${p.cut ? " \xB7 cut at 200 kB" : ""}`, onClick: () => setPaper({ title, name: p.name, text: p.text || "" }), ...refAttrs(askJob("paper", p.name), askPart(`Paper: ${title}`)) }, /* @__PURE__ */ import_react45.default.createElement(Icon2, { name: "file", size: 14 }), /* @__PURE__ */ import_react45.default.createElement("span", null, title));
-  }))) : null, /* @__PURE__ */ import_react45.default.createElement("div", { className: "folds" }, /* @__PURE__ */ import_react45.default.createElement("details", { className: "fold" }, /* @__PURE__ */ import_react45.default.createElement("summary", null, /* @__PURE__ */ import_react45.default.createElement("span", { className: "fold-title" }, "About this job"), /* @__PURE__ */ import_react45.default.createElement(Icon2, { name: "chev", size: 16 })), /* @__PURE__ */ import_react45.default.createElement("div", { className: "fold-body", ...refAttrs(askJob("about"), askPart("About this job")) }, view.aboutFacts.length ? /* @__PURE__ */ import_react45.default.createElement("dl", { className: "facts" }, view.aboutFacts.map((f, i) => /* @__PURE__ */ import_react45.default.createElement("div", { key: `${slugKey(f.label, `fact-${i + 1}`)}-${i}` }, /* @__PURE__ */ import_react45.default.createElement("dt", null, f.label), /* @__PURE__ */ import_react45.default.createElement("dd", null, f.value)))) : null, /* @__PURE__ */ import_react45.default.createElement("div", { className: "job-about-progress" }, /* @__PURE__ */ import_react45.default.createElement("div", { className: "job-progress", title: `Step ${view.stepOf} of ${view.track.length}`, "aria-label": `Stage: ${view.stageLabel}, step ${view.stepOf} of ${view.track.length}` }, /* @__PURE__ */ import_react45.default.createElement("div", { className: "jp-bar", "aria-hidden": "true" }, view.track.map((s) => /* @__PURE__ */ import_react45.default.createElement("span", { key: s.id, className: s.state === "done" ? "done" : s.state === "now" ? "now" : "" }))), /* @__PURE__ */ import_react45.default.createElement("span", { className: "jp-label" }, "Step ", view.stepOf, " of ", view.track.length, ": ", view.stageLabel))))), fitRead ? /* @__PURE__ */ import_react45.default.createElement("details", { className: "fold" }, /* @__PURE__ */ import_react45.default.createElement("summary", null, /* @__PURE__ */ import_react45.default.createElement("span", { className: "fold-title" }, "Why it fits"), /* @__PURE__ */ import_react45.default.createElement(Icon2, { name: "chev", size: 16 })), /* @__PURE__ */ import_react45.default.createElement("div", { className: "fold-body", ...refAttrs(askJob("reason"), askPart("Why it fits")) }, /* @__PURE__ */ import_react45.default.createElement("div", { className: "fold-md" }, /* @__PURE__ */ import_react45.default.createElement(Markdown, { text: fitRead })))) : null, showCheckFold ? /* @__PURE__ */ import_react45.default.createElement("details", { className: "fold", ref: checksRef }, /* @__PURE__ */ import_react45.default.createElement("summary", null, /* @__PURE__ */ import_react45.default.createElement("span", { className: "fold-title" }, "How Hax checked it"), checksSummary ? /* @__PURE__ */ import_react45.default.createElement("span", { className: `fold-sum${alert ? " urgent-text" : ""}` }, checksSummary) : null, /* @__PURE__ */ import_react45.default.createElement(Icon2, { name: "chev", size: 16 })), /* @__PURE__ */ import_react45.default.createElement("div", { className: "fold-body" }, view.checks.steps.length ? /* @__PURE__ */ import_react45.default.createElement("ul", { className: "checks" }, view.checks.steps.map((s) => {
+  }))) : null, view.mail.length ? /* @__PURE__ */ import_react45.default.createElement("section", { className: "job-sec job-mail", "aria-label": "Email from your inbox" }, /* @__PURE__ */ import_react45.default.createElement("div", { className: "sec-head" }, /* @__PURE__ */ import_react45.default.createElement("h2", { className: "h2" }, "Email"), /* @__PURE__ */ import_react45.default.createElement("span", { className: "sec-note" }, view.mail.length, " ", view.mail.length === 1 ? "message" : "messages", " from your inbox")), /* @__PURE__ */ import_react45.default.createElement("ul", { className: "job-mail-list" }, (allMail ? view.mail : view.mail.slice(0, 3)).map((m) => /* @__PURE__ */ import_react45.default.createElement("li", { key: m.id, className: "job-mail-row" }, /* @__PURE__ */ import_react45.default.createElement("span", { className: "jm-kind", "data-kind": m.kind }, m.kindLabel), /* @__PURE__ */ import_react45.default.createElement("span", { className: "jm-main" }, /* @__PURE__ */ import_react45.default.createElement("b", null, m.subject), /* @__PURE__ */ import_react45.default.createElement("span", null, m.fromName, m.fromDomain ? ` \xB7 ${m.fromDomain}` : "", m.attachments ? ` \xB7 ${m.attachments} attachment${m.attachments === 1 ? "" : "s"}` : "", m.deadline ? ` \xB7 ${m.deadlineWhen || m.deadline}` : "")), /* @__PURE__ */ import_react45.default.createElement("time", null, m.when), m.url ? /* @__PURE__ */ import_react45.default.createElement("a", { className: "link jm-open", href: m.url, target: "_blank", rel: "noreferrer noopener" }, "Open in Gmail ", /* @__PURE__ */ import_react45.default.createElement(Icon2, { name: "external", size: 12 })) : null))), view.mail.length > 3 ? /* @__PURE__ */ import_react45.default.createElement("button", { type: "button", className: "link job-mail-more", onClick: () => setAllMail((v) => !v) }, allMail ? "Show fewer" : `Show all ${view.mail.length} messages`) : null) : null, /* @__PURE__ */ import_react45.default.createElement("div", { className: "folds" }, /* @__PURE__ */ import_react45.default.createElement("details", { className: "fold" }, /* @__PURE__ */ import_react45.default.createElement("summary", null, /* @__PURE__ */ import_react45.default.createElement("span", { className: "fold-title" }, "About this job"), /* @__PURE__ */ import_react45.default.createElement(Icon2, { name: "chev", size: 16 })), /* @__PURE__ */ import_react45.default.createElement("div", { className: "fold-body", ...refAttrs(askJob("about"), askPart("About this job")) }, view.aboutFacts.length ? /* @__PURE__ */ import_react45.default.createElement("dl", { className: "facts" }, view.aboutFacts.map((f, i) => /* @__PURE__ */ import_react45.default.createElement("div", { key: `${slugKey(f.label, `fact-${i + 1}`)}-${i}` }, /* @__PURE__ */ import_react45.default.createElement("dt", null, f.label), /* @__PURE__ */ import_react45.default.createElement("dd", null, f.value)))) : null, /* @__PURE__ */ import_react45.default.createElement("div", { className: "job-about-progress" }, /* @__PURE__ */ import_react45.default.createElement("div", { className: "job-progress", title: `Step ${view.stepOf} of ${view.track.length}`, "aria-label": `Stage: ${view.stageLabel}, step ${view.stepOf} of ${view.track.length}` }, /* @__PURE__ */ import_react45.default.createElement("div", { className: "jp-bar", "aria-hidden": "true" }, view.track.map((s) => /* @__PURE__ */ import_react45.default.createElement("span", { key: s.id, className: s.state === "done" ? "done" : s.state === "now" ? "now" : "" }))), /* @__PURE__ */ import_react45.default.createElement("span", { className: "jp-label" }, "Step ", view.stepOf, " of ", view.track.length, ": ", view.stageLabel))))), fitRead ? /* @__PURE__ */ import_react45.default.createElement("details", { className: "fold" }, /* @__PURE__ */ import_react45.default.createElement("summary", null, /* @__PURE__ */ import_react45.default.createElement("span", { className: "fold-title" }, "Why it fits"), /* @__PURE__ */ import_react45.default.createElement(Icon2, { name: "chev", size: 16 })), /* @__PURE__ */ import_react45.default.createElement("div", { className: "fold-body", ...refAttrs(askJob("reason"), askPart("Why it fits")) }, /* @__PURE__ */ import_react45.default.createElement("div", { className: "fold-md" }, /* @__PURE__ */ import_react45.default.createElement(Markdown, { text: fitRead })))) : null, showCheckFold ? /* @__PURE__ */ import_react45.default.createElement("details", { className: "fold", ref: checksRef }, /* @__PURE__ */ import_react45.default.createElement("summary", null, /* @__PURE__ */ import_react45.default.createElement("span", { className: "fold-title" }, "How Hax checked it"), checksSummary ? /* @__PURE__ */ import_react45.default.createElement("span", { className: `fold-sum${alert ? " urgent-text" : ""}` }, checksSummary) : null, /* @__PURE__ */ import_react45.default.createElement(Icon2, { name: "chev", size: 16 })), /* @__PURE__ */ import_react45.default.createElement("div", { className: "fold-body" }, view.checks.steps.length ? /* @__PURE__ */ import_react45.default.createElement("ul", { className: "checks" }, view.checks.steps.map((s) => {
     const open = openDispute === s.key;
     return /* @__PURE__ */ import_react45.default.createElement("li", { key: s.key, className: s.result.key === "fail" ? "is-fail" : void 0, ...refAttrs(askJob("check", s.step || s.key), askPart(`Check: ${s.label}`)) }, /* @__PURE__ */ import_react45.default.createElement("span", { className: `mk ${s.result.key === "warn" ? "wait" : s.result.key === "fail" ? "fail" : s.result.key === "pass" ? "pass" : s.result.key === "note" ? "note" : "todo"}`, "aria-hidden": "true" }, /* @__PURE__ */ import_react45.default.createElement(Icon2, { name: MARK[s.result.key] || "minus", size: 11 })), /* @__PURE__ */ import_react45.default.createElement("span", { className: "check-main" }, /* @__PURE__ */ import_react45.default.createElement("b", null, s.label, " ", /* @__PURE__ */ import_react45.default.createElement("span", { className: "v3-check-res" }, s.result.label)), s.detail ? /* @__PURE__ */ import_react45.default.createElement("span", null, s.detail) : null, s.meta ? /* @__PURE__ */ import_react45.default.createElement("span", { className: "v3-check-meta" }, s.meta) : null, s.contested ? /* @__PURE__ */ import_react45.default.createElement("span", { className: "v3-contested" }, /* @__PURE__ */ import_react45.default.createElement("b", null, "Your words:"), " ", s.contested) : null, s.gates.length ? /* @__PURE__ */ import_react45.default.createElement("ul", { className: "v3-gates" }, s.gates.map((g) => /* @__PURE__ */ import_react45.default.createElement("li", { key: g.id, className: g.result.key === "fail" ? "is-fail" : void 0, ...refAttrs(askJob("gate", g.id), askPart(`Check: ${s.label} \xB7 Gate: ${g.label}`)) }, /* @__PURE__ */ import_react45.default.createElement("span", null, /* @__PURE__ */ import_react45.default.createElement("b", null, g.label), " \xB7 ", g.result.label, g.detail ? ` \xB7 ${g.detail}` : ""), g.contested ? /* @__PURE__ */ import_react45.default.createElement("span", { className: "v3-contested" }, /* @__PURE__ */ import_react45.default.createElement("b", null, "Your words:"), " ", g.contested) : null))) : null, /* @__PURE__ */ import_react45.default.createElement("span", { className: "v3-check-acts" }, canDispute(s) ? /* @__PURE__ */ import_react45.default.createElement("button", { type: "button", className: "link", onClick: () => startDispute(s, s.failed[0]?.id) }, "That's not right") : null, s.record ? /* @__PURE__ */ import_react45.default.createElement("details", { className: "v3-record" }, /* @__PURE__ */ import_react45.default.createElement("summary", null, "Show the record"), /* @__PURE__ */ import_react45.default.createElement("pre", null, s.record)) : null), open && canDispute(s) ? /* @__PURE__ */ import_react45.default.createElement("form", { className: "v3-dispute", onSubmit: (e) => submitDispute(s, e) }, s.failed.length > 1 ? /* @__PURE__ */ import_react45.default.createElement("select", { "aria-label": "Which check is not right", value: gate, onChange: (e) => setGate(e.target.value) }, s.failed.map((g) => /* @__PURE__ */ import_react45.default.createElement("option", { key: g.id, value: g.id }, g.label))) : null, /* @__PURE__ */ import_react45.default.createElement("input", { value: words2, onChange: (e) => setWords(e.target.value), placeholder: "In your words: what is not right?", "aria-label": `What is not right about ${s.label}`, maxLength: 1e3 }), /* @__PURE__ */ import_react45.default.createElement("button", { type: "submit", className: "btn small primary", disabled: !words2.trim() || Boolean(busy) }, busy === "dispute" ? "Sending\u2026" : "Send to Hax"), /* @__PURE__ */ import_react45.default.createElement("button", { type: "button", className: "btn small quiet", onClick: () => {
       setOpenDispute(null);
@@ -26870,7 +26995,8 @@ function JobPage2({ runStop, useSessions, useWorkspaces, useSessionStatus, works
 // app/v3/Network.jsx
 var import_react46 = __toESM(require("react"), 1);
 var import_network6 = __toESM(require_network(), 1);
-var NETWORK_READS = Object.freeze(["people", "agencies", "events", "roles", "wayin", "holds"]);
+var import_mail_places3 = __toESM(require_mail_places(), 1);
+var NETWORK_READS = Object.freeze(["people", "mailPeople", "agencies", "events", "roles", "wayin", "holds"]);
 var capital2 = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
 var NARROW = "(max-width: 760px)";
 function useNarrow() {
@@ -26914,7 +27040,7 @@ function People({ rows, network, today: today2, initial = null, filter = "all", 
     if (!group.length) return null;
     const foldable = s.key === "closed" || s.folded === true;
     const folded = foldable && !openFolds[s.key] && !group.some((r) => r.id === current?.id);
-    return /* @__PURE__ */ import_react46.default.createElement("section", { key: s.key }, foldable ? /* @__PURE__ */ import_react46.default.createElement("button", { type: "button", className: "ne-group ne-fold", "aria-expanded": !folded, onClick: () => setOpenFolds((f) => ({ ...f, [s.key]: !folded })) }, s.label, " ", /* @__PURE__ */ import_react46.default.createElement("b", null, group.length), /* @__PURE__ */ import_react46.default.createElement(Icon2, { name: folded ? "chevR" : "chev", size: 13 })) : /* @__PURE__ */ import_react46.default.createElement("h3", { className: "ne-group" }, s.label, " ", /* @__PURE__ */ import_react46.default.createElement("b", null, group.length)), folded ? null : group.map((r) => /* @__PURE__ */ import_react46.default.createElement("button", { key: r.id, type: "button", className: `ne-row${current?.id === r.id ? " on" : ""}`, "aria-current": current?.id === r.id, onClick: () => pick(r.id) }, /* @__PURE__ */ import_react46.default.createElement("span", { className: "jmark ne-round", "aria-hidden": "true" }, initials2(r.displayName)), /* @__PURE__ */ import_react46.default.createElement("span", { className: "jmain", title: [rowWord(r), r.name ? r.role : "", r.source].filter(Boolean).join(" \xB7 ") }, /* @__PURE__ */ import_react46.default.createElement("span", { className: "ne-rtop" }, /* @__PURE__ */ import_react46.default.createElement("span", { className: "ne-rname" }, r.displayName), r.due && !r.binned && r.stageKey !== "closed" ? /* @__PURE__ */ import_react46.default.createElement("span", { className: "ne-rdue" }, dueMark(r.due, today2)) : null), /* @__PURE__ */ import_react46.default.createElement("span", { className: "jsub" }, rowSecondLine(r))))));
+    return /* @__PURE__ */ import_react46.default.createElement("section", { key: s.key }, foldable ? /* @__PURE__ */ import_react46.default.createElement("button", { type: "button", className: "ne-group ne-fold", "aria-expanded": !folded, onClick: () => setOpenFolds((f) => ({ ...f, [s.key]: !folded })) }, s.label, " ", /* @__PURE__ */ import_react46.default.createElement("b", null, group.length), /* @__PURE__ */ import_react46.default.createElement(Icon2, { name: folded ? "chevR" : "chev", size: 13 })) : /* @__PURE__ */ import_react46.default.createElement("h3", { className: "ne-group" }, s.label, " ", /* @__PURE__ */ import_react46.default.createElement("b", null, group.length)), folded ? null : group.map((r) => /* @__PURE__ */ import_react46.default.createElement("button", { key: r.id, type: "button", className: `ne-row${current?.id === r.id ? " on" : ""}`, "aria-current": current?.id === r.id, onClick: () => pick(r.id) }, /* @__PURE__ */ import_react46.default.createElement("span", { className: "jmark ne-round", "aria-hidden": "true" }, initials(r.displayName)), /* @__PURE__ */ import_react46.default.createElement("span", { className: "jmain", title: [rowWord(r), r.name ? r.role : "", r.source].filter(Boolean).join(" \xB7 ") }, /* @__PURE__ */ import_react46.default.createElement("span", { className: "ne-rtop" }, /* @__PURE__ */ import_react46.default.createElement("span", { className: "ne-rname" }, r.displayName), r.due && !r.binned && r.stageKey !== "closed" ? /* @__PURE__ */ import_react46.default.createElement("span", { className: "ne-rdue" }, dueMark(r.due, today2)) : null), /* @__PURE__ */ import_react46.default.createElement("span", { className: "jsub" }, rowSecondLine(r))))));
   })), current && !narrow ? /* @__PURE__ */ import_react46.default.createElement(Person, { key: current.id, person: current, rows, network, today: today2, onPick: (id) => {
     onFilter("all");
     pick(id);
@@ -26938,17 +27064,23 @@ function Events({ network, rows, onPerson }) {
 function Agencies({ network }) {
   const list = network.agencies || [];
   if (!list.length) return /* @__PURE__ */ import_react46.default.createElement("p", { className: "empty" }, "Agencies Hax registers you with show here.");
-  return /* @__PURE__ */ import_react46.default.createElement("div", { className: "joblist ne-narrow" }, list.map((a) => /* @__PURE__ */ import_react46.default.createElement("div", { key: a.id, className: "jrow ne-static" }, /* @__PURE__ */ import_react46.default.createElement("span", { className: "jmark", "aria-hidden": "true" }, initials2(a.agency)), /* @__PURE__ */ import_react46.default.createElement("span", { className: "jmain" }, /* @__PURE__ */ import_react46.default.createElement("span", { className: "jtitle" }, /* @__PURE__ */ import_react46.default.createElement("b", null, a.agency, a.branch ? `, ${a.branch}` : "")), /* @__PURE__ */ import_react46.default.createElement("span", { className: "jsub" }, (a.desks || []).join(", ") || "No desks recorded")), /* @__PURE__ */ import_react46.default.createElement("span", { className: "jstate" }, /* @__PURE__ */ import_react46.default.createElement("span", { className: "jstate-word" }, a.registration?.statusLabel || "Not registered"), a.putForward?.length ? /* @__PURE__ */ import_react46.default.createElement("span", { className: "jstate-word muted" }, "Put forward for ", a.putForward.length) : null))));
+  return /* @__PURE__ */ import_react46.default.createElement("div", { className: "joblist ne-narrow" }, list.map((a) => /* @__PURE__ */ import_react46.default.createElement("div", { key: a.id, className: "jrow ne-static" }, /* @__PURE__ */ import_react46.default.createElement("span", { className: "jmark", "aria-hidden": "true" }, initials(a.agency)), /* @__PURE__ */ import_react46.default.createElement("span", { className: "jmain" }, /* @__PURE__ */ import_react46.default.createElement("span", { className: "jtitle" }, /* @__PURE__ */ import_react46.default.createElement("b", null, a.agency, a.branch ? `, ${a.branch}` : "")), /* @__PURE__ */ import_react46.default.createElement("span", { className: "jsub" }, (a.desks || []).join(", ") || "No desks recorded")), /* @__PURE__ */ import_react46.default.createElement("span", { className: "jstate" }, /* @__PURE__ */ import_react46.default.createElement("span", { className: "jstate-word" }, a.registration?.statusLabel || "Not registered"), a.putForward?.length ? /* @__PURE__ */ import_react46.default.createElement("span", { className: "jstate-word muted" }, "Put forward for ", a.putForward.length) : null))));
 }
 function Communities({ rows, onPerson }) {
   const people2 = rows.filter((r) => r.filters.has("communities"));
   if (!people2.length) return /* @__PURE__ */ import_react46.default.createElement("p", { className: "empty" }, "Meetups, Slack and Discord groups and GitHub spaces in your tracks show here, with the people you know from each, once Hax finds them.");
-  return /* @__PURE__ */ import_react46.default.createElement("div", { className: "joblist ne-narrow" }, people2.map((p) => /* @__PURE__ */ import_react46.default.createElement("button", { key: p.id, type: "button", className: "jrow", onClick: () => onPerson(p.id) }, /* @__PURE__ */ import_react46.default.createElement("span", { className: "jmark ne-round", "aria-hidden": "true" }, initials2(p.displayName)), /* @__PURE__ */ import_react46.default.createElement("span", { className: "jmain" }, /* @__PURE__ */ import_react46.default.createElement("span", { className: "jtitle" }, /* @__PURE__ */ import_react46.default.createElement("b", null, p.displayName)), /* @__PURE__ */ import_react46.default.createElement("span", { className: "jsub" }, p.source)), /* @__PURE__ */ import_react46.default.createElement("span", { className: "jstate" }, /* @__PURE__ */ import_react46.default.createElement("span", { className: "jstate-word" }, rowWord(p))))));
+  return /* @__PURE__ */ import_react46.default.createElement("div", { className: "joblist ne-narrow" }, people2.map((p) => /* @__PURE__ */ import_react46.default.createElement("button", { key: p.id, type: "button", className: "jrow", onClick: () => onPerson(p.id) }, /* @__PURE__ */ import_react46.default.createElement("span", { className: "jmark ne-round", "aria-hidden": "true" }, initials(p.displayName)), /* @__PURE__ */ import_react46.default.createElement("span", { className: "jmain" }, /* @__PURE__ */ import_react46.default.createElement("span", { className: "jtitle" }, /* @__PURE__ */ import_react46.default.createElement("b", null, p.displayName)), /* @__PURE__ */ import_react46.default.createElement("span", { className: "jsub" }, p.source)), /* @__PURE__ */ import_react46.default.createElement("span", { className: "jstate" }, /* @__PURE__ */ import_react46.default.createElement("span", { className: "jstate-word" }, rowWord(p))))));
+}
+function MailPeople({ rows }) {
+  if (!rows.length) {
+    return /* @__PURE__ */ import_react46.default.createElement("p", { className: "empty-line" }, "No one has written to you personally yet. Notices and bulk mail stay out of this list.");
+  }
+  return /* @__PURE__ */ import_react46.default.createElement("div", { className: "mailp-wrap ne-narrow" }, /* @__PURE__ */ import_react46.default.createElement("p", { className: "mailp-lead" }, "People who wrote to you themselves, not bulk mail or no-reply addresses. The jobs their mail is tied to open from here."), /* @__PURE__ */ import_react46.default.createElement("div", { className: "mailp-list" }, rows.map((p) => /* @__PURE__ */ import_react46.default.createElement("article", { key: p.id, className: "mailp-row" }, /* @__PURE__ */ import_react46.default.createElement("span", { className: "jmark ne-round", "aria-hidden": "true" }, p.initials), /* @__PURE__ */ import_react46.default.createElement("div", { className: "mailp-main" }, /* @__PURE__ */ import_react46.default.createElement("div", { className: "mailp-top" }, /* @__PURE__ */ import_react46.default.createElement("b", null, p.name), p.domain ? /* @__PURE__ */ import_react46.default.createElement("span", { className: "mailp-domain" }, p.domain) : null, /* @__PURE__ */ import_react46.default.createElement("time", null, p.lastWhen)), p.lastSubject ? /* @__PURE__ */ import_react46.default.createElement("p", { className: "mailp-sub" }, p.lastSubject) : null, /* @__PURE__ */ import_react46.default.createElement("p", { className: "mailp-meta" }, p.messages, " ", p.messages === 1 ? "message" : "messages", p.kindsText ? ` \xB7 ${p.kindsText}` : ""), p.apps.length ? /* @__PURE__ */ import_react46.default.createElement("div", { className: "mailp-apps" }, p.apps.map((a) => /* @__PURE__ */ import_react46.default.createElement("button", { key: a.id, type: "button", className: "link mailp-app", onClick: () => openJob(a.id) }, a.label))) : null)))));
 }
 function NetworkPage() {
   const state3 = useV3();
   const today2 = todayInLondon();
-  const NETWORK_TABS = ["people", "events", "agencies", "communities"];
+  const NETWORK_TABS = ["people", "mail", "events", "agencies", "communities"];
   const [tab, setTab] = (0, import_react46.useState)(() => NETWORK_TABS.includes(state3.networkTab) ? state3.networkTab : "people");
   const [pick, setPick] = (0, import_react46.useState)(0);
   const [peopleFilter, setPeopleFilter] = (0, import_react46.useState)("all");
@@ -26986,6 +27118,7 @@ function NetworkPage() {
   );
   const rows = (0, import_react46.useMemo)(() => shapePeople(network, { ways, holds, today: today2 }), [network, data.wayin, data.holds, today2]);
   const peopleFilters = (0, import_react46.useMemo)(() => filterOptions(rows), [rows]);
+  const mailPeople = (0, import_react46.useMemo)(() => mailPeopleRows(data.mailPeople?.people, data.roles), [data.mailPeople, data.roles]);
   (0, import_react46.useEffect)(() => {
     if (peopleFilter !== "all" && !peopleFilters.some((f) => f.id === peopleFilter)) setPeopleFilter("all");
   }, [peopleFilter, peopleFilters]);
@@ -26995,6 +27128,7 @@ function NetworkPage() {
   const communities = rows.filter((r) => r.filters.has("communities")).length;
   const tabs = [
     ["people", "People", rows.length],
+    ["mail", "Mail", mailPeople.length],
     ["events", "Events", (network.eventsUpcoming || []).length],
     ["agencies", "Agencies", (network.agencies || []).length],
     ["communities", "Communities", communities]
@@ -27004,7 +27138,7 @@ function NetworkPage() {
     setTab("people");
     setPick(id);
   };
-  return /* @__PURE__ */ import_react46.default.createElement(V3Frame, { title: "Network", sub: loading ? void 0 : subline(rows, network.eventsUpcoming, today2), place: "people", pageClass: "network-page" }, /* @__PURE__ */ import_react46.default.createElement("style", null, import_network6.default), /* @__PURE__ */ import_react46.default.createElement("style", null, import_person.default), loading ? /* @__PURE__ */ import_react46.default.createElement("p", { className: "network-loading", role: "status" }, "Reading the network\u2026") : /* @__PURE__ */ import_react46.default.createElement("div", { className: "ne" }, readError ? /* @__PURE__ */ import_react46.default.createElement("p", { className: "network-read-error", role: "status" }, readError) : null, /* @__PURE__ */ import_react46.default.createElement("div", { className: "jobs-bar" }, /* @__PURE__ */ import_react46.default.createElement("div", { className: "tabs", role: "tablist", "aria-label": "Network view" }, tabs.map(([key, label, n]) => /* @__PURE__ */ import_react46.default.createElement("button", { key, type: "button", role: "tab", "aria-selected": tab === key, className: `tab${tab === key ? " on" : ""}`, onClick: () => setTab(key) }, label, " ", /* @__PURE__ */ import_react46.default.createElement("b", null, n)))), tab === "people" && rows.length ? /* @__PURE__ */ import_react46.default.createElement("select", { className: "plain trackselect ne-source", "aria-label": "Show people from", value: peopleFilter, onChange: (e) => setPeopleFilter(e.target.value) }, peopleFilters.map((f) => /* @__PURE__ */ import_react46.default.createElement("option", { key: f.id, value: f.id }, f.label, " (", f.count, ")"))) : null), tab === "people" ? /* @__PURE__ */ import_react46.default.createElement(People, { key: pick || "people", rows, network, today: today2, initial: pick, filter: peopleFilter, onFilter: setPeopleFilter }) : tab === "events" ? /* @__PURE__ */ import_react46.default.createElement(Events, { network, rows, onPerson: showPerson }) : tab === "agencies" ? /* @__PURE__ */ import_react46.default.createElement(Agencies, { network }) : /* @__PURE__ */ import_react46.default.createElement(Communities, { rows, onPerson: showPerson })));
+  return /* @__PURE__ */ import_react46.default.createElement(V3Frame, { title: "Network", sub: loading ? void 0 : subline(rows, network.eventsUpcoming, today2), place: "people", pageClass: "network-page" }, /* @__PURE__ */ import_react46.default.createElement("style", null, import_network6.default), /* @__PURE__ */ import_react46.default.createElement("style", null, import_person.default), /* @__PURE__ */ import_react46.default.createElement("style", null, import_mail_places3.default), loading ? /* @__PURE__ */ import_react46.default.createElement("p", { className: "network-loading", role: "status" }, "Reading the network\u2026") : /* @__PURE__ */ import_react46.default.createElement("div", { className: "ne" }, readError ? /* @__PURE__ */ import_react46.default.createElement("p", { className: "network-read-error", role: "status" }, readError) : null, /* @__PURE__ */ import_react46.default.createElement("div", { className: "jobs-bar" }, /* @__PURE__ */ import_react46.default.createElement("div", { className: "tabs", role: "tablist", "aria-label": "Network view" }, tabs.map(([key, label, n]) => /* @__PURE__ */ import_react46.default.createElement("button", { key, type: "button", role: "tab", "aria-selected": tab === key, className: `tab${tab === key ? " on" : ""}`, onClick: () => setTab(key) }, label, " ", /* @__PURE__ */ import_react46.default.createElement("b", null, n)))), tab === "people" && rows.length ? /* @__PURE__ */ import_react46.default.createElement("select", { className: "plain trackselect ne-source", "aria-label": "Show people from", value: peopleFilter, onChange: (e) => setPeopleFilter(e.target.value) }, peopleFilters.map((f) => /* @__PURE__ */ import_react46.default.createElement("option", { key: f.id, value: f.id }, f.label, " (", f.count, ")"))) : null), tab === "people" ? /* @__PURE__ */ import_react46.default.createElement(People, { key: pick || "people", rows, network, today: today2, initial: pick, filter: peopleFilter, onFilter: setPeopleFilter }) : tab === "mail" ? /* @__PURE__ */ import_react46.default.createElement(MailPeople, { rows: mailPeople }) : tab === "events" ? /* @__PURE__ */ import_react46.default.createElement(Events, { network, rows, onPerson: showPerson }) : tab === "agencies" ? /* @__PURE__ */ import_react46.default.createElement(Agencies, { network }) : /* @__PURE__ */ import_react46.default.createElement(Communities, { rows, onPerson: showPerson })));
 }
 
 // app/v3/Hub.jsx
@@ -27015,8 +27149,8 @@ var HUB_PER_PAGE = 12;
 var HUB_FOLD_MS = 60 * 60 * 1e3;
 var SEEN_PREFIX = "haxjobs.hub.seen.";
 var ZONE = "Europe/London";
-var clean9 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
-var asList7 = (value) => Array.isArray(value) ? value : [];
+var clean10 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+var asList8 = (value) => Array.isArray(value) ? value : [];
 var msOf = (value) => {
   if (value instanceof Date) return value.getTime();
   if (typeof value === "number") return value;
@@ -27139,7 +27273,7 @@ function periodLabel(lastSeen, now = Date.now()) {
   return dateLabel(last);
 }
 var pretty = (value) => {
-  const s = clean9(value);
+  const s = clean10(value);
   if (!s) return "";
   if (s === "APPLY") return "worth applying";
   if (s === "MAYBE") return "worth a look";
@@ -27147,29 +27281,29 @@ var pretty = (value) => {
   return s.replace(/[_-]+/g, " ").replace(/\b[a-z]/g, (c) => c.toUpperCase());
 };
 var verdictWords = (words2) => {
-  const s = clean9(words2).toUpperCase();
+  const s = clean10(words2).toUpperCase();
   if (s === "APPLY") return "worth applying";
   if (s === "MAYBE") return "worth a look";
   if (s === "SKIP") return "not for you";
-  return clean9(words2).toLowerCase();
+  return clean10(words2).toLowerCase();
 };
 function jobLabel(item) {
-  const company = clean9(item?.company);
-  const role = clean9(item?.role);
+  const company = clean10(item?.company);
+  const role = clean10(item?.role);
   if (company && role) return `${company}, ${role}`;
-  return role || company || clean9(item?.app_id) || "";
+  return role || company || clean10(item?.app_id) || "";
 }
 function personLabel(item) {
-  const name = clean9(item?.name);
-  const company = clean9(item?.company);
+  const name = clean10(item?.name);
+  const company = clean10(item?.company);
   if (name && company) return `${name} at ${company}`;
-  return name || company || clean9(item?.role) || "";
+  return name || company || clean10(item?.role) || "";
 }
 function singleTitle(item) {
   const kind = item?.kind;
   if (kind === "watch") return "The watch";
   if (kind === "contact_found" || kind === "outreach") return personLabel(item) || jobLabel(item) || "A person";
-  if ((kind === "reply" || kind === "interview" || kind === "offer") && item?.contact_id && (clean9(item?.name) || !item?.app_id)) {
+  if ((kind === "reply" || kind === "interview" || kind === "offer") && item?.contact_id && (clean10(item?.name) || !item?.app_id)) {
     return personLabel(item) || jobLabel(item) || "A person";
   }
   return jobLabel(item) || personLabel(item) || "A role";
@@ -27177,7 +27311,7 @@ function singleTitle(item) {
 var OUTREACH_WORD = { connection_request: "connection request", message: "message", email: "email", comment: "comment", linkedin: "message" };
 function singleDetail(item) {
   const kind = item?.kind;
-  const words2 = clean9(item?.words);
+  const words2 = clean10(item?.words);
   switch (kind) {
     case "scored":
       return `checked: ${verdictWords(words2)}`;
@@ -27225,7 +27359,7 @@ function namesOf(items, kind) {
   return `${list.slice(0, 3).join(", ")} and ${list.length - 3} more`;
 }
 function rowView(row) {
-  const items = asList7(row?.items);
+  const items = asList8(row?.items);
   const kind = row?.kind;
   const count = Number(row?.count) || items.length || 1;
   const latest = row?.latest ?? items[0] ?? row ?? {};
@@ -27235,7 +27369,7 @@ function rowView(row) {
     switch (kind) {
       case "rejection": {
         title = `${count} employers said no`;
-        const companies = unique2(items.map((i) => clean9(i.company) || jobLabel(i))).filter(Boolean);
+        const companies = unique2(items.map((i) => clean10(i.company) || jobLabel(i))).filter(Boolean);
         detail = companies.length <= 3 ? companies.join(", ") : `${companies.slice(0, 3).join(", ")} and ${companies.length - 3} more`;
         break;
       }
@@ -27294,7 +27428,7 @@ function rowView(row) {
   return {
     title,
     detail,
-    actor: clean9(row?.actor ?? latest.actor),
+    actor: clean10(row?.actor ?? latest.actor),
     time: timeLabel(isoOf(row?.at ?? latest.at) ?? Date.now()),
     at: row?.at ?? latest.at,
     atMs: row?.atMs ?? isoOf(row?.at ?? latest.at) ?? 0,
@@ -27303,7 +27437,7 @@ function rowView(row) {
   };
 }
 function foldItems(items, { windowMs = HUB_FOLD_MS } = {}) {
-  const list = asList7(items).filter((i) => i && typeof i === "object" && typeof i.at === "string").map((i) => ({ ...i, atMs: isoOf(i.at) })).filter((i) => i.atMs !== null).sort((a, b) => b.atMs - a.atMs || String(a.kind).localeCompare(String(b.kind)) || String(a.company ?? "").localeCompare(String(b.company ?? "")));
+  const list = asList8(items).filter((i) => i && typeof i === "object" && typeof i.at === "string").map((i) => ({ ...i, atMs: isoOf(i.at) })).filter((i) => i.atMs !== null).sort((a, b) => b.atMs - a.atMs || String(a.kind).localeCompare(String(b.kind)) || String(a.company ?? "").localeCompare(String(b.company ?? "")));
   const groups2 = [];
   for (const item of list) {
     const last = groups2[groups2.length - 1];
@@ -27334,14 +27468,14 @@ function splitByLastSeen(rows, lastSeen) {
   const cut = Number.isFinite(Number(lastSeen)) ? Number(lastSeen) : 0;
   const fresh = [];
   const seen = [];
-  for (const row of asList7(rows)) {
+  for (const row of asList8(rows)) {
     if (Number(row?.atMs) > cut) fresh.push(row);
     else seen.push(row);
   }
   return { fresh, seen };
 }
 function inboxBlocks(rows, { lastSeen = 0, now = Date.now(), limit = HUB_PER_PAGE } = {}) {
-  const all = asList7(rows);
+  const all = asList8(rows);
   if (!(Number(lastSeen) > 0)) lastSeen = msOf(now) - 864e5;
   const cap = Number.isFinite(Number(limit)) && Number(limit) > 0 ? Math.trunc(Number(limit)) : HUB_PER_PAGE;
   const sliced = all.slice(0, cap);
@@ -27368,7 +27502,7 @@ function inboxBlocks(rows, { lastSeen = 0, now = Date.now(), limit = HUB_PER_PAG
 }
 function rowDestination(row) {
   const kind = row?.kind;
-  const items = asList7(row?.items);
+  const items = asList8(row?.items);
   const latest = row?.latest ?? items[0] ?? row ?? {};
   const count = Number(row?.count) || items.length || 1;
   if (kind === "watch") return { type: "watch" };
@@ -27395,15 +27529,15 @@ function rowDestination(row) {
   return { type: "jobs", tab: "decide" };
 }
 function teamDestination(row, { leadId = null, haxRuns = [], leadBusy = false } = {}) {
-  const runs = asList7(haxRuns).filter((r) => r && r.id);
+  const runs = asList8(haxRuns).filter((r) => r && r.id);
   if (row?.kind === "hax") {
     if (!leadBusy && runs.length === 1) return { type: "desk", sessionId: runs[0].id };
     if (!leadBusy && runs.length > 1) return { type: "desk", sessionId: null };
-    if (!leadBusy && row.state === "listening" && asList7(row.work).length) return { type: "deskwork", trackId: "hax" };
+    if (!leadBusy && row.state === "listening" && asList8(row.work).length) return { type: "deskwork", trackId: "hax" };
     return { type: "hax" };
   }
   if (row?.kind === "track") {
-    if (row.state !== "working" && row.state !== "waiting" && asList7(row.work).length) return { type: "deskwork", trackId: row.tagId ?? row.id ?? null };
+    if (row.state !== "working" && row.state !== "waiting" && asList8(row.work).length) return { type: "deskwork", trackId: row.tagId ?? row.id ?? null };
     if (row.sessionId) return { type: "desk", sessionId: row.sessionId };
     return { type: "desk", sessionId: null };
   }
@@ -27441,16 +27575,16 @@ function sentenceWithPrefix(prefix, segments) {
 function watchSentence(watch, errors) {
   if (errors?.watch) return { kind: "failed", segments: [seg("Could not read the watch.")] };
   if (!watch) return null;
-  const next = clean9(watch.next_run_when) || (watch.next_run ? timeLabel(isoOf(watch.next_run) ?? Date.now()) : "");
+  const next = clean10(watch.next_run_when) || (watch.next_run ? timeLabel(isoOf(watch.next_run) ?? Date.now()) : "");
   if (next) return { kind: "next", segments: [seg(`The watch looks again at ${next}.`)] };
   return { kind: "none", segments: [seg("The watch has no next look set.")] };
 }
 function needsSentence(needs2, urgent, errors) {
   if (errors?.foryou) return null;
-  const count = asList7(needs2).length;
+  const count = asList8(needs2).length;
   if (!count) return null;
   if (count === 1) {
-    const title = clean9(needs2[0]?.title || needs2[0]?.say || needs2[0]?.work) || "it";
+    const title = clean10(needs2[0]?.title || needs2[0]?.say || needs2[0]?.work) || "it";
     return [seg("One thing needs you: "), seg(title, needsLink()), seg(".")];
   }
   return [seg(`${count} things need you`), urgent ? seg(`, ${urgent} urgent`) : seg(""), seg(".")].filter((s) => s.text);
@@ -27536,7 +27670,7 @@ function openingLine({ hub = null, errors = {}, loaded = true, foryou: foryou2 =
   }
   const ofKind = (kind) => fresh.filter((r) => r.kind === kind);
   const sum = (list) => list.reduce((n, r) => n + (Number(r.count) || 1), 0);
-  const allItems = (list) => list.flatMap((r) => asList7(r.items));
+  const allItems = (list) => list.flatMap((r) => asList8(r.items));
   const ranked = [];
   const add = (rank, clause) => ranked.push({ rank, clause });
   const offerCount = sum(ofKind("offer"));
@@ -27560,7 +27694,7 @@ function openingLine({ hub = null, errors = {}, loaded = true, foryou: foryou2 =
   const mail2 = fresh.some((r) => String(r.actor ?? "").includes("from your mail"));
   if (rejectionCount) {
     const lead = mail2 ? [seg("Hax read your mail and ")] : [];
-    const names = unique2(allItems(rejections).map((i) => clean9(i.company) || jobLabel(i))).filter(Boolean);
+    const names = unique2(allItems(rejections).map((i) => clean10(i.company) || jobLabel(i))).filter(Boolean);
     const text = `${rejectionCount} ${rejectionCount === 1 ? "employer" : "employers"} said no`;
     add(5, rejectionCount === 1 && names.length === 1 ? [...lead, seg(names[0], jobLink(rejections[0].latest?.app_id ?? null)), seg(" said no")] : [...lead, seg(text, jobsLink("back"))]);
   }
@@ -27578,7 +27712,7 @@ function openingLine({ hub = null, errors = {}, loaded = true, foryou: foryou2 =
   const watches = ofKind("watch");
   if (watches.length) {
     const latest = watches[0].latest ?? {};
-    const found = watches.reduce((n, r) => n + asList7(r.items).reduce((m, i) => m + (Number(i.found) || 0), 0), 0);
+    const found = watches.reduce((n, r) => n + asList8(r.items).reduce((m, i) => m + (Number(i.found) || 0), 0), 0);
     add(10, [seg("the watch", watchLink()), seg(found ? ` found ${found} new ${found === 1 ? "role" : "roles"}` : " found nothing new")]);
     void latest;
   }
@@ -27599,7 +27733,7 @@ function openingLine({ hub = null, errors = {}, loaded = true, foryou: foryou2 =
 }
 function mailLine(mail2, errors) {
   if (errors?.mail || !mail2 || typeof mail2 !== "object") return { error: true, segments: [seg("Could not read Mail.")] };
-  const accounts2 = asList7(mail2.accounts).filter((a) => a && typeof a === "object");
+  const accounts2 = asList8(mail2.accounts).filter((a) => a && typeof a === "object");
   if (accounts2.some((a) => a.needs_reconnect === true)) {
     const lastRead = accounts2.filter((a) => typeof a.synced_at === "string" && a.synced_at).map((a) => isoOf(a.synced_at)).filter((n) => Number.isFinite(n)).sort((a, b) => b - a)[0];
     const when2 = lastRead === void 0 ? "" : ` \xB7 Hax last read it ${dayKey3(lastRead) === dayKey3(Date.now()) ? "at " + timeLabel(lastRead) : dateLabel(lastRead)}`;
@@ -27666,7 +27800,7 @@ function shapeStanding({ jobs: jobs2 = null, wayin = null, events = null, mail: 
     if (!soon.length) {
       lines2.push({ key: "events", label: "Events", error: false, segments: [seg("Nothing found for the next two weeks", networkLink("events"))] });
     } else {
-      const next = soon.slice(0, 2).map((e) => `${clean9(e.name)}${e.date ? ` (${dateLabel(isoOf(`${e.date}T12:00:00Z`) ?? nowMs)})` : ""}`);
+      const next = soon.slice(0, 2).map((e) => `${clean10(e.name)}${e.date ? ` (${dateLabel(isoOf(`${e.date}T12:00:00Z`) ?? nowMs)})` : ""}`);
       const text = soon.length === 1 ? next[0] : `${soon.length} in the next two weeks: ${next.join(", ")}${soon.length > 2 ? ` and ${soon.length - 2} more` : ""}`;
       lines2.push({ key: "events", label: "Events", error: false, segments: [seg(text, networkLink("events"))] });
     }
@@ -27692,7 +27826,7 @@ function shapeStanding({ jobs: jobs2 = null, wayin = null, events = null, mail: 
   return lines2;
 }
 function rowRef(row) {
-  const latest = row?.latest ?? asList7(row?.items)[0] ?? row ?? {};
+  const latest = row?.latest ?? asList8(row?.items)[0] ?? row ?? {};
   if (latest.app_id) return jobRef(latest.app_id);
   if (latest.contact_id) return updateRef(`hub:${latest.contact_id}`);
   if (latest.kind === "watch") return updateRef(`hub-watch:${latest.at ?? ""}`);
@@ -28550,18 +28684,18 @@ function createHomeKeeper(options = {}) {
 }
 
 // app/report.js
-var clean10 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+var clean11 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
 var num = (value) => {
   const n = Number(value);
   return Number.isFinite(n) ? n : null;
 };
-var strList = (value) => Array.isArray(value) ? value.map(clean10).filter(Boolean) : [];
+var strList = (value) => Array.isArray(value) ? value.map(clean11).filter(Boolean) : [];
 var plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 var rowLabel = (row) => {
-  const company = clean10(row?.company) || clean10(row?.employer);
-  const role = clean10(row?.role) || clean10(row?.title);
+  const company = clean11(row?.company) || clean11(row?.employer);
+  const role = clean11(row?.role) || clean11(row?.title);
   if (company && role) return `${company} (${role})`;
-  return role || company || clean10(row?.app_id);
+  return role || company || clean11(row?.app_id);
 };
 function shapeReport({ watch = null, foryou: foryou2 = null, today: today2 = null, jobsNew = null, network = null, loaded = true, errors = {} } = {}) {
   const anyRead = Boolean(watch || foryou2 || today2 || jobsNew || network);
@@ -28574,7 +28708,7 @@ function shapeReport({ watch = null, foryou: foryou2 = null, today: today2 = nul
   const watchFound = record ? num(record.found) : null;
   const boards = num(record?.read?.boards);
   const matching = num(record?.matching);
-  const lastLook = watch?.last_run ? watchClock(watch) : [clean10(watch?.last_day), clean10(watch?.last_run_when)].filter(Boolean).join(" ");
+  const lastLook = watch?.last_run ? watchClock(watch) : [clean11(watch?.last_day), clean11(watch?.last_run_when)].filter(Boolean).join(" ");
   const looked = Boolean(record || watch?.last_run || lastLook);
   const lastFound = num(watch?.last_found);
   const rows = Array.isArray(jobsNew?.rows) ? jobsNew.rows.filter((row) => row && typeof row === "object") : [];
@@ -28600,8 +28734,8 @@ function shapeReport({ watch = null, foryou: foryou2 = null, today: today2 = nul
   const checksToday = checks?.today && doneCount(checks.today) > 0 ? checks.today : checks?.last && doneCount(checks.last) > 0 ? checks.last : null;
   const activeChecks = num(checks?.active_count) ?? 0;
   const talkingWords = talkingWays.slice(0, 3).map((w) => {
-    const who = Array.isArray(w.talking_names) && w.talking_names[0] ? clean10(w.talking_names[0]) : null;
-    const company = clean10(w.company);
+    const who = Array.isArray(w.talking_names) && w.talking_names[0] ? clean11(w.talking_names[0]) : null;
+    const company = clean11(w.company);
     if (who && company) return `${who} at ${company}`;
     return who || company || "a contact";
   }).join(", ") + (talkingWays.length > 3 ? ", \u2026" : "");
@@ -29108,6 +29242,11 @@ var shape = {
   overviewTools,
   permissionGroups,
   lastReadLabel,
+  mailKindLabel,
+  kindsWords,
+  mailJobRows,
+  mailPeopleRows,
+  mailActivityView,
   atWorkGroups,
   atWorkRows,
   shownWorkRows,

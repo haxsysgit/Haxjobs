@@ -10,11 +10,13 @@ import { useV3, loadV3, openJob } from './store.js'
 import { PersonNext, PersonActions, PersonAbout, PersonOpener, CSS_PERSON } from './PersonParts.jsx'
 import { shapeNetwork, safeUrl, todayInLondon } from './network.js'
 import { SECTIONS, filterOptions, shapePeople, rowWord, subline, companyOf, initials, day, currentPerson, dueMark, rowSecondLine } from './networkView.js'
+import { mailPeopleRows } from './mailPlaces.js'
 import CSS_NETWORK from './network.css'
+import CSS_MAIL from './mail-places.css'
 // Stream A's openPerson(id) (store.js) leaves a contact to open; read through the namespace so this builds before it lands.
 import * as v3store from './store.js'
 
-const NETWORK_READS = Object.freeze(['people', 'agencies', 'events', 'roles', 'wayin', 'holds'])
+const NETWORK_READS = Object.freeze(['people', 'mailPeople', 'agencies', 'events', 'roles', 'wayin', 'holds'])
 const capital = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '')
 const NARROW = '(max-width: 760px)'
 
@@ -209,11 +211,43 @@ function Communities({ rows, onPerson }) {
   )
 }
 
+function MailPeople({ rows }) {
+  if (!rows.length) {
+    return <p className="empty-line">No one has written to you personally yet. Notices and bulk mail stay out of this list.</p>
+  }
+  return (
+    <div className="mailp-wrap ne-narrow">
+      <p className="mailp-lead">People who wrote to you themselves, not bulk mail or no-reply addresses. The jobs their mail is tied to open from here.</p>
+      <div className="mailp-list">
+        {rows.map((p) => (
+          <article key={p.id} className="mailp-row">
+            <span className="jmark ne-round" aria-hidden="true">{p.initials}</span>
+            <div className="mailp-main">
+              <div className="mailp-top">
+                <b>{p.name}</b>
+                {p.domain ? <span className="mailp-domain">{p.domain}</span> : null}
+                <time>{p.lastWhen}</time>
+              </div>
+              {p.lastSubject ? <p className="mailp-sub">{p.lastSubject}</p> : null}
+              <p className="mailp-meta">{p.messages} {p.messages === 1 ? 'message' : 'messages'}{p.kindsText ? ` · ${p.kindsText}` : ''}</p>
+              {p.apps.length ? (
+                <div className="mailp-apps">
+                  {p.apps.map((a) => <button key={a.id} type="button" className="link mailp-app" onClick={() => openJob(a.id)}>{a.label}</button>)}
+                </div>
+              ) : null}
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export function NetworkPage() {
   const state = useV3()
   const today = todayInLondon()
   // Stream B's openNetwork(tab) leaves v3.networkTab (the hub's Events line asks for 'events'); start on it, then clear it.
-  const NETWORK_TABS = ['people', 'events', 'agencies', 'communities']
+  const NETWORK_TABS = ['people', 'mail', 'events', 'agencies', 'communities']
   const [tab, setTab] = useState(() => (NETWORK_TABS.includes(state.networkTab) ? state.networkTab : 'people'))
   const [pick, setPick] = useState(0)
   const [peopleFilter, setPeopleFilter] = useState('all')
@@ -241,6 +275,7 @@ export function NetworkPage() {
     [data.people, data.roles, data.agencies, data.events, data.wayin, today])
   const rows = useMemo(() => shapePeople(network, { ways, holds, today }), [network, data.wayin, data.holds, today])
   const peopleFilters = useMemo(() => filterOptions(rows), [rows])
+  const mailPeople = useMemo(() => mailPeopleRows(data.mailPeople?.people, data.roles), [data.mailPeople, data.roles])
 
   useEffect(() => {
     if (peopleFilter !== 'all' && !peopleFilters.some((f) => f.id === peopleFilter)) setPeopleFilter('all')
@@ -255,6 +290,7 @@ export function NetworkPage() {
   const communities = rows.filter((r) => r.filters.has('communities')).length
   const tabs = [
     ['people', 'People', rows.length],
+    ['mail', 'Mail', mailPeople.length],
     ['events', 'Events', (network.eventsUpcoming || []).length],
     ['agencies', 'Agencies', (network.agencies || []).length],
     ['communities', 'Communities', communities],
@@ -265,6 +301,7 @@ export function NetworkPage() {
     <V3Frame title="Network" sub={loading ? undefined : subline(rows, network.eventsUpcoming, today)} place="people" pageClass="network-page">
       <style>{CSS_NETWORK}</style>
       <style>{CSS_PERSON}</style>
+      <style>{CSS_MAIL}</style>
       {loading ? <p className="network-loading" role="status">Reading the network…</p> : (
         <div className="ne">
           {readError ? <p className="network-read-error" role="status">{readError}</p> : null}
@@ -281,9 +318,10 @@ export function NetworkPage() {
             ) : null}
           </div>
           {tab === 'people' ? <People key={pick || 'people'} rows={rows} network={network} today={today} initial={pick} filter={peopleFilter} onFilter={setPeopleFilter} />
-            : tab === 'events' ? <Events network={network} rows={rows} onPerson={showPerson} />
-              : tab === 'agencies' ? <Agencies network={network} />
-                : <Communities rows={rows} onPerson={showPerson} />}
+            : tab === 'mail' ? <MailPeople rows={mailPeople} />
+              : tab === 'events' ? <Events network={network} rows={rows} onPerson={showPerson} />
+                : tab === 'agencies' ? <Agencies network={network} />
+                  : <Communities rows={rows} onPerson={showPerson} />}
         </div>
       )}
     </V3Frame>

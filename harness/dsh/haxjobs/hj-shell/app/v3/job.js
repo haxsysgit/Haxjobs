@@ -5,6 +5,7 @@ import {
   endedLabel, failedGates, flagHot, foundText, outPapers, paperOf, recordOf, rolePathName, safeUrl, shapeFacts, shapeJobs,
   stepLabel, stepMeta, stepResult, storyLines, trackSteps, whenText, jobPeopleStatus,
 } from '../jobs.js'
+import { mailJobRows } from './mailPlaces.js'
 
 const clean = (value) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '')
 const asList = (v) => (Array.isArray(v) ? v : [])
@@ -387,6 +388,7 @@ export function jobView(role, row = null, lines = [], way = null) {
     assessText: paperOf(role, 'assess.md')?.text || '',
     postingText: paperOf(role, 'posting.md')?.text || '',
     applying: { cards: applyingCards(role.applying), steps: applyingSteps(role.applying) },
+    mail: mailJobRows(role.mail),
     // 033 owner day: a reply already told in the story is not told again underneath it.
     after: afterEvents(role).filter((a) => !story.some((st) => st.text === (a.text || a.kind))),
     actions: actionsOf(role),

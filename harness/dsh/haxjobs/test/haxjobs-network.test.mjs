@@ -432,7 +432,7 @@ test('Network is one page: People first, then Events, Agencies and Communities, 
   assert.match(network, /shapeNetwork\(/)
   assert.match(network, /shapePeople\(/)
   assert.match(network, /\? state\.networkTab : 'people'\)/, 'Network opens on People unless the hub asks for another tab')
-  for (const tab of ["'People'", "'Events'", "'Agencies'", "'Communities'"]) assert.ok(network.includes(tab), tab)
+  for (const tab of ["'People'", "'Mail'", "'Events'", "'Agencies'", "'Communities'"]) assert.ok(network.includes(tab), tab)
   const parts = src('v3/PersonParts.jsx')
   for (const o of ['person_ask', 'way_first']) assert.ok(parts.includes(`'${o}'`), o)
   assert.match(parts, /`person_\$\{name\}`/)

@@ -37,6 +37,7 @@ import { MAIL_TOOL_IDS, MAIL_TOOL_GROUP_IDS, TOOL_PERMISSION_VALUES } from '../.
 import { readWatchState, watchSlotDue, readScheduleState, writeScheduleState, londonParts } from '../../../../hj/lib/watchstate.mjs'
 import { readWatchInbox } from '../../../../hj/lib/watchinbox.mjs'
 import { buildMorning } from '../../../../hj/lib/morning.mjs'
+import { mailLive } from '../../../../hj/lib/mail/index.mjs'
 import { wayInBrief } from '../../../../hj/lib/wayin.mjs'
 import { inboxKeys, planChecksForLook, readChecksSummary } from '../../../../hj/lib/checks.mjs'
 import { planOp } from '../../../../hj/lib/ops.mjs'
@@ -125,6 +126,8 @@ export const READS = Object.freeze({
   modelling: Object.freeze(['modelling', 'show', '--json']),
   mail: Object.freeze(['mail', 'accounts', '--json']),
   mail_permissions: Object.freeze(['mail', 'permissions', '--json']),
+  mail_people: Object.freeze(['mail', 'people', '--json']),
+  mail_activity: Object.freeze(['mail', 'activity', '--json']),
   foryou: Object.freeze(['foryou', '--json']),
   morning: Object.freeze(['morning', '--json']),
   jobs: Object.freeze(['jobs', '--json']),
@@ -1992,7 +1995,29 @@ async function binOverdueRoles(root, now) {
   return binOverdue(root, { by: 'agent', model: 'haxjobs-app', now })
 }
 
-export async function runWatchSweep({ root, code = root, timeout = 300000, now = new Date() } = {}) {
+/**
+ * Plan 011.5 M2: read new mail during a watch run, write the sure matches and leave the rest for the owner. A mail
+ * failure never fails the watch or the morning: it is reported in the summary and the rest of the run carries on.
+ */
+export async function runMailForWatch({ root, model = 'deepseek-flash', now = new Date(), mailRun = null } = {}) {
+  try {
+    const run = typeof mailRun === 'function' ? mailRun : ({ root: r, model: m, now: at }) => mailLive(r, { model: m, now: at })
+    const out = await run({ root, model, now })
+    const reads = Array.isArray(out?.reads) ? out.reads : []
+    return {
+      ok: !out?.stopped,
+      accounts: reads.length,
+      written: Array.isArray(out?.written) ? out.written.length : 0,
+      waiting: typeof out?.waiting === 'number' ? out.waiting : null,
+      to_decide: typeof out?.to_decide === 'number' ? out.to_decide : null,
+      ...(out?.stopped ? { error: String(out.stopped).slice(0, 240) } : {}),
+    }
+  } catch (error) {
+    return { ok: false, error: String(error?.message ?? error).slice(0, 240), accounts: 0, written: 0, waiting: null, to_decide: null }
+  }
+}
+
+export async function runWatchSweep({ root, code = root, timeout = 300000, now = new Date(), mailModel = 'deepseek-flash', mailRun = null } = {}) {
   const started = Date.now()
   const script = join(code, 'campaign', 'bin', 'watch.mjs')
   try {
@@ -2003,11 +2028,13 @@ export async function runWatchSweep({ root, code = root, timeout = 300000, now =
     // 033 owner day, person rule 27: each look also puts the roles past their 72 hours in the bin.
     let binned = 0
     try { binned = (await binOverdueRoles(root, now)).held.length } catch (error) { console.warn('hj-data: overdue roles were not binned', error?.message ?? error) }
-    return { ok: true, day: rec?.day ?? null, boards: rec?.read?.boards ?? 0, found: fresh, matching: roles.length, binned, took_ms: Date.now() - started }
+    const mail = await runMailForWatch({ root, model: mailModel, now, mailRun })
+    return { ok: true, day: rec?.day ?? null, boards: rec?.read?.boards ?? 0, found: fresh, matching: roles.length, binned, mail, took_ms: Date.now() - started }
   } catch (error) {
     const rec = (() => { try { return readWatchInbox(root, { day: londonDay(now) }) ?? readWatchInbox(root) } catch { return null } })()
     const roles = rec?.roles ?? []
-    return { ok: false, error: String(error?.stderr || error?.message || error).slice(-300), exit: typeof error?.code === 'number' ? error.code : null, day: rec?.day ?? null, boards: rec?.read?.boards ?? 0, found: roles.filter((r) => !/^already in the timeline/.test(String(r.note ?? ''))).length, matching: roles.length, took_ms: Date.now() - started }
+    const mail = await runMailForWatch({ root, model: mailModel, now, mailRun })
+    return { ok: false, error: String(error?.stderr || error?.message || error).slice(-300), exit: typeof error?.code === 'number' ? error.code : null, day: rec?.day ?? null, boards: rec?.read?.boards ?? 0, found: roles.filter((r) => !/^already in the timeline/.test(String(r.note ?? ''))).length, matching: roles.length, mail, took_ms: Date.now() - started }
   }
 }
 
@@ -2320,6 +2347,8 @@ export function apply(ctx, config = {}) {
     // Plan 033 S5/S6: the first track assignment names the person's permissions so a row set to Ask first or Never reaches
     // the agent that would otherwise act on it. The full DSH tool guard (hj-policy) stays unmounted until public release.
     const sweepGate = { running: false }
+    const mailModel = config.mailModel ?? 'deepseek-flash'
+    const runWatch = (args) => runWatchSweep({ ...args, mailModel })
     const trackBrief = async (track) => trackAgentBrief(track, readPermissions(root, { now: config.now ? new Date(config.now) : new Date() }))
     const wayBrief = async (way) => wayInBrief(way, readPermissions(root, { now: config.now ? new Date(config.now) : new Date() }))
     const checkRunner = createCheckRunner({
@@ -2346,8 +2375,8 @@ export function apply(ctx, config = {}) {
     })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: OP_ROUTE, handler: op }))
     // Plan 033 S6: the watch tower's Run now route and its 08:00/20:00 clock (only when the profile turns it on).
-    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: WATCH_ROUTE, handler: makeWatchRoute({ port: () => ctx.webServer.port, root, code, gate: sweepGate, afterLook: afterWatchLook }) }))
-    ctx.effect(() => startWatchScheduler({ root, code, watchAuto, gate: sweepGate, afterLook: afterWatchLook, log: (message, error) => console.warn(message, error?.message ?? error ?? '') }))
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: WATCH_ROUTE, handler: makeWatchRoute({ port: () => ctx.webServer.port, root, code, gate: sweepGate, afterLook: afterWatchLook, run: runWatch }) }))
+    ctx.effect(() => startWatchScheduler({ root, code, watchAuto, gate: sweepGate, afterLook: afterWatchLook, runSweep: runWatch, log: (message, error) => console.warn(message, error?.message ?? error ?? '') }))
     // Plan 033 check-new-jobs: the queue runs while the app is up; turn/end wakes it, with a gentle timer as backup.
     ctx.effect(() => {
       const off = typeof ctx.on === 'function' ? ctx.on('session/event', (_session, event) => {

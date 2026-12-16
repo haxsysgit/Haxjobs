@@ -6,13 +6,13 @@ import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { Readable } from 'node:stream'
 import { test } from 'node:test'
-import { READS, ROUTE, PAPERS, JOB_TABS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, makeCvRoute, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, ensureTrackPreset, trackPresetId, trackPersona, trackAgentBrief, registerTrackPresets, runWatchSweep, makeWatchRoute, startWatchScheduler, WATCH_ROUTE, agentOptionsFrom, parseDocument, makeDocument, DOCUMENT_ROUTE, browserStatusFrom, BROWSER_ROUTE, MAIL_CONNECT_TIMEOUT_MS, opTimeoutMs, foryouStateFromLines, pendingQuestionNeeds, joinForyou, readForyou, activeQuestionOf, buildQuestionAnswers, FORYOU_OPS, questionOptions, serviceOf, MORNING_EVENT, HOME_ROUTE, validMorningId, morningIdFor, readMorning, morningFileExists, sessionHasMorning, sessionTurnIsOpen, homeCandidates, homeSessionOf, appendMorning, createMorningKeeper, attachMorningHost, makeHomeNote, scrubForUi } from '../hj-data/index.js'
+import { READS, ROUTE, PAPERS, JOB_TABS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, makeCvRoute, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, ensureTrackPreset, trackPresetId, trackPersona, trackAgentBrief, registerTrackPresets, runWatchSweep, runMailForWatch, makeWatchRoute, startWatchScheduler, WATCH_ROUTE, agentOptionsFrom, parseDocument, makeDocument, DOCUMENT_ROUTE, browserStatusFrom, BROWSER_ROUTE, MAIL_CONNECT_TIMEOUT_MS, opTimeoutMs, foryouStateFromLines, pendingQuestionNeeds, joinForyou, readForyou, activeQuestionOf, buildQuestionAnswers, FORYOU_OPS, questionOptions, serviceOf, MORNING_EVENT, HOME_ROUTE, validMorningId, morningIdFor, readMorning, morningFileExists, sessionHasMorning, sessionTurnIsOpen, homeCandidates, homeSessionOf, appendMorning, createMorningKeeper, attachMorningHost, makeHomeNote, scrubForUi } from '../hj-data/index.js'
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..')
 import { writePerson } from '../../../../hj/test/helpers.mjs'
 
-test('exactly twenty-two reads (today 2026-12-01, onboarding Plan 021, profile Plan 029, profiles saves holds C2, modelling C4, needs Plan 016, mail Plan 011.5, foryou Plan 032 S2, morning Plan 032 S3, jobs watch_inbox Plan 032 S4, agencies events Network, wayin Plan 034, hub Plan 033 stream B, mail_permissions Gmail connector 16 Dec), each an hj command ending in --json', () => {
-  assert.deepEqual(Object.keys(READS).sort(), ['agencies', 'brief', 'events', 'foryou', 'holds', 'hub', 'jobs', 'mail', 'mail_permissions', 'modelling', 'morning', 'needs', 'next', 'onboarding', 'people', 'profile', 'profiles', 'saves', 'status', 'today', 'watch_inbox', 'wayin'])
+test('exactly twenty-four reads (today 2026-12-01, onboarding Plan 021, profile Plan 029, profiles saves holds C2, modelling C4, needs Plan 016, mail Plan 011.5, foryou Plan 032 S2, morning Plan 032 S3, jobs watch_inbox Plan 032 S4, agencies events Network, wayin Plan 034, hub Plan 033 stream B, mail_permissions Gmail connector and mail_people mail_activity M3 places 16 Dec), each an hj command ending in --json', () => {
+  assert.deepEqual(Object.keys(READS).sort(), ['agencies', 'brief', 'events', 'foryou', 'holds', 'hub', 'jobs', 'mail', 'mail_activity', 'mail_people', 'mail_permissions', 'modelling', 'morning', 'needs', 'next', 'onboarding', 'people', 'profile', 'profiles', 'saves', 'status', 'today', 'watch_inbox', 'wayin'])
   assert.deepEqual(planRead('brief'), ['brief', '--json'])
   assert.deepEqual(planRead('next'), ['next', '--json'])
   assert.deepEqual(planRead('status'), ['timeline', 'status', '--json'])
@@ -32,6 +32,8 @@ test('exactly twenty-two reads (today 2026-12-01, onboarding Plan 021, profile P
   assert.deepEqual(planRead('modelling'), ['modelling', 'show', '--json'])
   assert.deepEqual(planRead('mail'), ['mail', 'accounts', '--json'])
   assert.deepEqual(planRead('mail_permissions'), ['mail', 'permissions', '--json'])
+  assert.deepEqual(planRead('mail_people'), ['mail', 'people', '--json'])
+  assert.deepEqual(planRead('mail_activity'), ['mail', 'activity', '--json'])
   assert.deepEqual(planRead('foryou'), ['foryou', '--json'])
   assert.deepEqual(planRead('morning', { id: '2026-12-14' }), ['morning', '--json', '--id', '2026-12-14'])
   assert.equal(planRead('morning'), null)
@@ -2045,4 +2047,21 @@ test('decision 8 as changed 2026-12-15: a contact\'s public work route reaches t
   assert.deepEqual(c.reach.email, { address: 'maya.chen@lovable.example', guessed: true, source: 'https://lovable.example/team' })
   assert.deepEqual(c.reach.socials, { linkedin: 'https://www.linkedin.com/in/maya' })
   assert.doesNotMatch(c.reach.why, /07700|maya@x\.test/)
+})
+
+test('011.5 M2: a watch run reads new mail and reports it; a mail failure never fails the watch', async () => {
+  const good = await runMailForWatch({ root: '/tmp/does-not-matter', mailRun: async () => ({ reads: [{ account: 'apply' }, { account: 'other' }], written: [{ app_id: 'a' }, { app_id: 'b' }], waiting: 2, to_decide: 1, stopped: null }) })
+  assert.deepEqual(good, { ok: true, accounts: 2, written: 2, waiting: 2, to_decide: 1 })
+  const stopped = await runMailForWatch({ root: '/r', mailRun: async () => ({ reads: [{ error: 'boom' }], stopped: 'the unread count changed', written: [] }) })
+  assert.equal(stopped.ok, false)
+  assert.match(stopped.error, /unread count changed/)
+  assert.equal(stopped.written, 0)
+  const threw = await runMailForWatch({ root: '/r', mailRun: async () => { throw new Error('Gmail not connected') } })
+  assert.equal(threw.ok, false)
+  assert.match(threw.error, /Gmail not connected/)
+  assert.equal(threw.accounts, 0)
+  const opts = []
+  await runMailForWatch({ root: '/r', model: 'deepseek-flash', now: new Date('2026-12-16T08:00:00Z'), mailRun: async (args) => { opts.push(args); return { reads: [], written: [], waiting: 0, to_decide: 0 } } })
+  assert.equal(opts[0].model, 'deepseek-flash')
+  assert.equal(opts[0].root, '/r')
 })

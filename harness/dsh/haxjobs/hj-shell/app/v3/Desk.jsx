@@ -6,11 +6,13 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Markdown } from '../markdown.jsx'
 import { V3Frame } from './Frame.jsx'
 import { Icon, Mark } from './icons.jsx'
-import { useV3, goPlace, setDeskTarget, setRawTrail, markRunStopped, openJob, setYouTab, openWatch, clearDeskWork } from './store.js'
+import { useV3, goPlace, setDeskTarget, setRawTrail, markRunStopped, openJob, setYouTab, openWatch, clearDeskWork, openConnector } from './store.js'
 import { homeSession } from '../store.js'
 import { showUndo } from './undo.js'
 import { sessionRows, leadSessionId, teamRoster, runsByDay, eventsOf, detailOf, iconForTrack, waysFrom, wayWorkRows, watchClock } from './team.js'
 import { tracksFrom } from './tracks.js'
+import { mailActivityView } from './mailPlaces.js'
+import CSS_MAIL from './mail-places.css'
 import { cleanLabel, refAttrs, runRef } from './ask.js'
 
 const STATE_DOT = { running: 'is-running', waiting: 'is-waiting', done: 'is-done', stopped: 'is-stopped' }
@@ -271,6 +273,7 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
     const leadRow = roster.hax
     const w = state.data.watch
     const watch = w ? { last: watchClock(w), next: w.next_run_when || '', found: Number(w.last_found) || 0 } : null
+    const mail = mailActivityView(state.data.mailActivity)
     const running = rows.filter((r) => r.id !== leadId && r.state === 'running').length
     const waiting = rows.filter((r) => r.id !== leadId && r.state === 'waiting').length
     const leadRef = leadRow.sessionId ? refAttrs(runRef(leadRow.sessionId), 'Under the desk · Run: Hax, your lead') : {}
@@ -293,6 +296,24 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
             </button>
           ) : null}
         </div>
+        <details className="ov-fold mailp-fold">
+          <summary className="ov-head"><h3>Mail read</h3><span>{mail ? mail.summary : 'Reading…'}</span><Icon name="chev" size={13} /></summary>
+          {mail ? (
+            <>
+              {mail.days.length ? (
+                <div className="mailp-days">
+                  {mail.days.slice(0, 14).map((d) => (
+                    <div key={d.on} className="mailp-day">
+                      <time>{d.when}</time>
+                      <span>{d.read} read{d.tied ? ` · ${d.tied} tied to jobs` : ''}{d.unsorted ? ` · ${d.unsorted} to sort` : ''}{d.noise ? ` · ${d.noise} bulk` : ''}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : <p className="ov-empty">No mail read yet.</p>}
+              <p className="ov-empty">Mail is read in the watch and morning runs; Hax never replies, deletes or marks a message. <button type="button" className="link" onClick={() => openConnector('gmail')}>Open Gmail connector</button></p>
+            </>
+          ) : <p className="ov-empty">{state.errors.mailActivity ? 'Could not read mail activity.' : 'No mail read yet.'}</p>}
+        </details>
         {days.map((group) => {
           if (!group.rows.length && group.key !== 'today') return null
           const count = group.rows.length
@@ -338,6 +359,7 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
 
   return (
     <V3Frame title="Under the desk" place="desk" pageClass="desk-page">
+      <style>{CSS_MAIL}</style>
       <div className="v3-desk levels">
         <div className="inspect-body levels">
           {target ? (

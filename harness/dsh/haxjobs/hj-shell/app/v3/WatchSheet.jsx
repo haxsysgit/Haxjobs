@@ -25,7 +25,7 @@ export function WatchSheet({ onClose }) {
     return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  const refresh = async () => { await reloadV3(['watch', 'morning', 'today', 'foryou', 'jobsNew', 'jobs']) }
+  const refresh = async () => { await reloadV3(['watch', 'morning', 'today', 'foryou', 'jobsNew', 'jobs', 'mailPeople', 'mailActivity', 'hub']) }
 
   // Owner, 2026-12-15: the morning is a folded report, never a button. A look here also refreshes the morning snapshot
   // quietly, so the report has what the watch found; nothing asks the person to build it.
@@ -35,10 +35,17 @@ export function WatchSheet({ onClose }) {
     try {
       const out = await watchRun()
       const matching = Number(out?.matching ?? out?.found ?? 0)
+      const mail = out?.mail ?? null
       try { await op({ op: 'morning_build' }) } catch (e) { console.warn('haxjobs: morning snapshot after the watch failed', e) }
       await refresh()
-      setNote(matching ? `${matching} new role${matching === 1 ? '' : 's'} to check in Jobs.` : 'Nothing new this time.')
-    } catch (e) { setNote('The watch did not finish. ' + String(e?.message ?? e).slice(0, 140)); console.warn('haxjobs: watch run failed', e) } finally { setBusy(null) }
+      const said = []
+      said.push(matching ? `${matching} new role${matching === 1 ? '' : 's'} to check in Jobs.` : 'Nothing new this time.')
+      if (mail && mail.ok) {
+        if (mail.written) said.push(`${mail.written} new message${mail.written === 1 ? '' : 's'} read and tied to your jobs.`)
+        else if (mail.accounts) said.push('Mail checked; nothing new to add.')
+      } else if (mail && mail.error) said.push(`Mail: ${mail.error}`)
+      setNote({ text: said.join(' '), error: false })
+    } catch (e) { setNote({ text: 'The watch did not finish. ' + String(e?.message ?? e).slice(0, 140), error: true }); console.warn('haxjobs: watch run failed', e) } finally { setBusy(null) }
   }
 
   const sources = w?.sources ?? null
@@ -63,7 +70,7 @@ export function WatchSheet({ onClose }) {
                 <span className="watch-now-text">{busy === 'run' ? 'Looking at your boards…' : `Last look ${last}`}</span>
                 <button className="btn ghost small" type="button" onClick={run} disabled={Boolean(busy)}>{busy === 'run' ? 'Looking…' : 'Look now'}</button>
               </div>
-              {note ? <p className="fy-note" role="status">{note}</p> : null}
+              {note ? <p className={`fy-note${note.error ? '' : ' is-ok'}`} role={note.error ? 'alert' : 'status'}>{note.text}</p> : null}
               <div className="watch-grid">
                 <div><b>{sources?.companies ?? 0}</b><span>employer boards</span></div>
                 <div><b>{sources?.sweep_boards ?? 0}</b><span>sweep boards</span></div>
@@ -73,7 +80,7 @@ export function WatchSheet({ onClose }) {
               </div>
               <details className="watch-more">
                 <summary>How it works <Icon name="chev" size={13} /></summary>
-                <p>It looks at {w.schedule.times.join(' and ')} ({w.schedule.zone}){w.schedule.auto ? '' : ' once the live app runs it'}. New roles land in Jobs, To decide, and Hax checks the ones worth a look.</p>
+                <p>It looks at {w.schedule.times.join(' and ')} ({w.schedule.zone}){w.schedule.auto ? '' : ' once the live app runs it'}. New roles land in Jobs, To decide, and Hax checks the ones worth a look. It also reads new mail, if Gmail is connected, and ties the sure matches to their jobs.</p>
                 <p>To change what it watches, ask Hax, or edit <code>{w.files.sources}</code>, <code>{w.files.sweep}</code>, <code>{w.files.sites}</code>, <code>{w.files.notices}</code> and <code>{w.files.recon}</code>.</p>
               </details>
             </>
