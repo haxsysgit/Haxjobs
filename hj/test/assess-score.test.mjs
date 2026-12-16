@@ -168,3 +168,11 @@ test('033 owner day: the advert\'s labelled employment type is the contract when
   assert.equal(labelledContract('Employment type: N/A'), null)
   assert.equal(labelledContract('We offer a permanent contract.'), null)
 })
+
+test('033 owner day: a full-time post with no hours number is read as 30 hours a week; part time is not', async () => {
+  const { fullTimeWords, FULL_TIME_HOURS } = await import('../lib/assess/gates.mjs')
+  assert.equal(FULL_TIME_HOURS, 30)
+  assert.equal(fullTimeWords('This full-time, permanent position will be based across London'), true)
+  assert.equal(fullTimeWords('Full time or part time hours available'), false)
+  assert.equal(fullTimeWords('Evening shifts'), false)
+})

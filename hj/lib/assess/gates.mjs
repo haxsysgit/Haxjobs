@@ -12,6 +12,14 @@ import { postingGates, rightToWorkDates } from '../gates.mjs'
 
 // 033 owner day (OCS Rapid Response Cleaner: "Employment type: Fixed Term Contract" was read as no contract): when the
 // facts leave the contract out, the advert's own labelled line says it.
+// A full-time post with no hours number clears the 20-hour minimum; it is read as 30 hours a week, never the 35 that
+// would open the long-hours rate line on a guess.
+export const FULL_TIME_HOURS = 30
+export function fullTimeWords(text) {
+  const t = String(text ?? '')
+  return /\bfull[\s\-\u2010-\u2014]*time\b/i.test(t) && !/\bpart[\s\-\u2010-\u2014]*time\b/i.test(t)
+}
+
 export function labelledContract(text) {
   const m = String(text ?? '').match(/^\s*(?:employment|contract|job|position)\s+type\s*:\s*(.+?)\s*$/im)
   return m && m[1] && !/^(?:n\/?a|not (?:stated|specified)|unknown)$/i.test(m[1]) ? m[1].slice(0, 120) : null
@@ -123,7 +131,9 @@ export function gatesOf(root, appId, { resolutions = [], today = new Date().toIS
       const profile = profiles.profiles.find((p) => p.kind === 'hands_on')
       if (profile) {
         const r = gate(root, profile.id, {
-          hours: range(facts.hours?.per_week),
+          // Full time stands in for the hours only beside an hourly rate: under a yearly salary a guessed week would
+          // make up the hourly rate, so there the hours stay a question.
+          hours: range(facts.hours?.per_week) ?? (facts.pay?.unit !== 'year' && (fullTimeWords(facts.hours?.text) || fullTimeWords(readFileSync(join(role, 'posting.md'), 'utf8'))) ? String(FULL_TIME_HOURS) : undefined),
           rate: facts.pay?.unit === 'hour' && facts.pay?.min !== null ? range({ lo: facts.pay.min, hi: facts.pay.max ?? facts.pay.min }) : undefined,
           salary: facts.pay?.unit === 'year' && facts.pay?.min !== null ? range({ lo: facts.pay.min, hi: facts.pay.max ?? facts.pay.min }) : undefined,
           contract: facts.contract?.quote ?? (facts.contract?.value && facts.contract.value !== 'unknown' ? facts.contract.value : null) ?? labelledContract(readFileSync(join(role, 'posting.md'), 'utf8')) ?? undefined,
