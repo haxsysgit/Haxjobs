@@ -14,7 +14,7 @@ const WORDS = {
   mcp__hj__draft_read: 'Read the draft', mcp__hj__draft_write: 'Wrote the draft', mcp__hj__draft_commit: 'Committed the draft',
   mcp__hj__pack: 'Packed the application', mcp__hj__pack_commit: 'Staged the application',
   mcp__hj__log_entry: 'Wrote the log', mcp__hj__profile_list: 'Read your lines', mcp__hj__onboard_first: 'Found the first three',
-  mcp__hj__document_text: 'Read the document', mcp__hj__foryou_tell: 'Added an update to For you', mcp__hj__handoff: 'Wrote the handoff',
+  mcp__hj__document_text: 'Read the document', mcp__hj__foryou_tell: 'Added a note to Needs you', mcp__hj__handoff: 'Wrote the handoff',
   mcp__hj__mail_search: 'Searched the mail', mcp__hj__mail_thread: 'Read a mail thread', mcp__hj__mail_message: 'Read a message',
   mcp__hj__mail_attachment: 'Saved an attachment', mcp__hj__mail_labels: 'Read the mail labels', mcp__hj__mail_label_create: 'Created a mail label',
   mcp__hj__mail_file: 'Filed mail', mcp__hj__mail_draft: 'Drafted a reply', mcp__hj__mail_notify: 'Sent your notification',

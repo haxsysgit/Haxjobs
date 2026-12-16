@@ -9,7 +9,7 @@ import { Icon } from './v3/icons.jsx'
 import { goPlace } from './v3/store.js'
 import CSS_REPORT from './report.css'
 
-const READ_LABEL = { watch: 'the watch', foryou: 'For you', today: 'today', jobsNew: 'Jobs', wayin: 'the job people' }
+const READ_LABEL = { watch: 'the watch', foryou: 'Needs you', today: 'today', jobsNew: 'Jobs', wayin: 'the job people' }
 
 /** `conversation.hero.frame` layer: the quiet report line before the scroll body, then the children unchanged. */
 export function ReportFrame({ hero = false, children }) {
@@ -56,7 +56,7 @@ export function ReportLine({ hero = false }) {
   const zero = report.state === 'loading'
     ? 'Reading the report…'
     : report.state === 'not_yet'
-      ? 'No report read yet: nothing is recorded in the watch, For you or Jobs.'
+      ? 'No report read yet: nothing is recorded in the watch, Needs you or Jobs.'
       : report.state === 'quiet'
         ? 'Nothing new is recorded for today.'
         : null
@@ -84,7 +84,7 @@ export function ReportLine({ hero = false }) {
           {zero ? <p className="hj-report-zero">{zero}</p> : null}
           {report.state === 'waiting' || report.state === 'changed' ? (
             <p className="hj-report-acts">
-              <button type="button" className="hj-report-act" onClick={() => { try { globalThis.dispatchEvent?.(new CustomEvent('haxjobs:open-foryou')) } catch { /* ignore */ } }}>Open For you</button>
+              <button type="button" className="hj-report-act" onClick={() => { try { globalThis.dispatchEvent?.(new CustomEvent('haxjobs:open-foryou')) } catch { /* ignore */ } }}>Open Needs you</button>
               <button type="button" className="hj-report-act" onClick={() => goPlace('hj-jobs')}>See Jobs</button>
             </p>
           ) : null}

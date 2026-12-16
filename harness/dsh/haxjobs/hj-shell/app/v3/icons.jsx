@@ -45,7 +45,9 @@ export const ICON_PATHS = Object.freeze({
   "key": "<circle cx=\"5.4\" cy=\"10.6\" r=\"2.8\"/><path d=\"M7.4 8.6 13.4 2.6M11.2 4.8l1.6 1.6M9.6 6.4l1.2 1.2\"/>",
   "plug": "<path d=\"M5.6 1.8v3M10.4 1.8v3M3.6 4.8h8.8v2.6a4.4 4.4 0 0 1-8.8 0zM8 11.8v2.4\"/>",
   "shield": "<path d=\"M8 1.8 13 3.6v4.2c0 3.1-2.1 5.3-5 6.4-2.9-1.1-5-3.3-5-6.4V3.6z\"/>",
-  "play": "<path d=\"M5 3.4v9.2L12.4 8z\"/>"
+  "play": "<path d=\"M5 3.4v9.2L12.4 8z\"/>",
+  // Plan 033 Needs you: the bell in the top bar.
+  "bell": "<path d=\"M3.6 11.4h8.8l-1-1.5V7a3.4 3.4 0 0 0-6.8 0v2.9zM6.5 13a1.5 1.5 0 0 0 3 0\"/>"
 })
 
 export function Icon({ name, size = 16, className = '', style }) {

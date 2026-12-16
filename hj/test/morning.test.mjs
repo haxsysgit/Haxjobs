@@ -201,7 +201,7 @@ test('032 S3: urgent wording is right for 0/1/many, put-away needs stay out, and
   let r = readMorning(root, { id: '2026-12-14', now: NOW })
   assertShape(r)
   assert.equal(r.urgent_at_build, 1)
-  assert.equal(r.text, "Morning, Test. One thing is urgent today; it's at the top of For you.")
+  assert.equal(r.text, "Morning, Test. One thing is urgent today; it's at the top of Needs you.")
   assert.equal(r.summary, '1 urgent: Right-to-work check')
   assert.deepEqual(r.needs.map((n) => n.id), ['action:2026-12-08-alpha-analyst', 'action:2026-12-09-later-analyst'])
   assert.ok(r.needs.every((n) => n.state === 'open'))
@@ -216,13 +216,14 @@ test('032 S3: urgent wording is right for 0/1/many, put-away needs stay out, and
   buildMorning(root, { at: AT })
   r = readMorning(root, { id: '2026-12-14', now: NOW })
   assert.equal(r.urgent_at_build, 3)
-  assert.equal(r.text, "Morning, Test. Three things are urgent today; they're at the top of For you.")
+  assert.equal(r.text, "Morning, Test. Three things are urgent today; they're at the top of Needs you.")
   assert.equal(r.summary, '3 urgent: Right-to-work check, Send the DBS code, Reply to the recruiter')
 })
 
 test('032 S3: stored fields stay identical; a need settled by a timeline line shows settled with who and when', () => {
   const root = tempRoot()
   const role = '2026-12-10-acme-analyst'
+  const needRole = `today:${role}`
   writeOwnerActions(root, ['- [ ] 2026-12-14 18:00 | 2026-12-08-acme-analyst | Right-to-work check. Send the share code from the app. | | source: email'])
   writeTimeline(root, [
     { ts: '2026-12-12T09:00:00Z', event: 'role/scored', app_id: role, company: 'Acme Ltd', role: 'Analyst', url: 'https://x.test/acme', first_seen_at: '2026-12-12', verdict: 'APPLY', score: 80 },
@@ -233,7 +234,7 @@ test('032 S3: stored fields stay identical; a need settled by a timeline line sh
   const first = readMorning(root, { id: '2026-12-14', now: NOW })
   assertShape(first)
   const action = first.needs.find((n) => n.id === 'action:2026-12-08-acme-analyst')
-  const interview = first.needs.find((n) => n.id === role)
+  const interview = first.needs.find((n) => n.id === needRole)
   assert.ok(action && action.state === 'open')
   assert.ok(interview && interview.state === 'open')
   const fieldsBefore = storedFields(first)
@@ -255,9 +256,9 @@ test('032 S3: stored fields stay identical; a need settled by a timeline line sh
   assert.deepEqual(settledAction, {
     id: 'action:2026-12-08-acme-analyst', title: 'Right-to-work check', state: 'settled', settled_by: 'you', settled_when: SETTLED_WITHOUT_TIME,
   })
-  const settledRole = second.needs.find((n) => n.id === role)
+  const settledRole = second.needs.find((n) => n.id === needRole)
   assert.deepEqual(settledRole, {
-    id: role, title: interview.title, state: 'settled', settled_by: 'hax', settled_when: '09:40',
+    id: needRole, title: interview.title, state: 'settled', settled_by: 'hax', settled_when: '09:40',
   })
   // Reading again gives the same result.
   assert.deepEqual(readMorning(root, { id: '2026-12-14', now: new Date('2026-12-14T12:00:00Z') }), second)
@@ -299,6 +300,7 @@ test('032 S3: owner-actions ticked line and a foryou line settle needs, and a la
 test('032 S3: non-settling timeline lines are not settlement evidence for a role need', () => {
   const root = tempRoot()
   const role = '2026-12-10-acme-analyst'
+  const needRole = `today:${role}`
   const base = [
     { ts: '2026-12-12T09:00:00Z', event: 'role/scored', app_id: role, company: 'Acme Ltd', role: 'Analyst', url: 'https://x.test/acme', first_seen_at: '2026-12-12', verdict: 'APPLY', score: 80 },
     { ts: '2026-12-12T12:00:00Z', event: 'application/submitted', app_id: role, submitted_at: '2026-12-12', treatment: 'T1', source: 'x.test', first_seen_at: '2026-12-12' },
@@ -307,7 +309,7 @@ test('032 S3: non-settling timeline lines are not settlement evidence for a role
   writeTimeline(root, base)
   buildMorning(root, { at: AT })
   let r = readMorning(root, { id: '2026-12-14', now: NOW })
-  const need = r.needs.find((n) => n.id === role)
+  const need = r.needs.find((n) => n.id === needRole)
   assert.ok(need && need.state === 'open')
 
   // The response is voided after the build, so the role need disappears; only non-settling lines follow it.
@@ -319,9 +321,9 @@ test('032 S3: non-settling timeline lines are not settlement evidence for a role
     { ts: '2026-12-14T09:07:00Z', event: 'role/scored', app_id: role, company: 'Acme Ltd', role: 'Analyst', url: 'https://x.test/acme', first_seen_at: '2026-12-12', verdict: 'APPLY', score: 80 },
   ])
   r = readMorning(root, { id: '2026-12-14', now: new Date('2026-12-14T10:00:00Z') })
-  const settled = r.needs.find((n) => n.id === role)
+  const settled = r.needs.find((n) => n.id === needRole)
   assert.deepEqual(settled, {
-    id: role, title: need.title, state: 'settled', settled_by: 'you', settled_when: SETTLED_WITHOUT_TIME,
+    id: needRole, title: need.title, state: 'settled', settled_by: 'you', settled_when: SETTLED_WITHOUT_TIME,
   })
 })
 

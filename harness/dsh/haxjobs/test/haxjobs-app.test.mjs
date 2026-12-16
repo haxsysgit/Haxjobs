@@ -457,11 +457,17 @@ test('032 H1: the column styles with DSH tokens and warm red for waiting, never 
 
 test('032 S2: shapeForyou sorts, splits put away, orders updates and gives safe empty defaults', () => {
   const { shapeForyou } = loadClient().shape
-  assert.deepEqual(plain(shapeForyou(null)), {
-    needsActive: [], needsPutAway: [], updates: [],
-    counts: { needs: 0, urgent: 0, put_away: 0, updates: 0, updates_unread: 0 }, urgent: 0, unread: 0,
-  })
-  assert.deepEqual(plain(shapeForyou({ error: 'calm' }).counts), { needs: 0, urgent: 0, put_away: 0, updates: 0, updates_unread: 0 })
+  const empty = plain(shapeForyou(null))
+  assert.deepEqual(empty.needsActive, [])
+  assert.deepEqual(empty.needsPutAway, [])
+  assert.deepEqual(empty.updates, [])
+  assert.deepEqual(empty.counts, { needs: 0, urgent: 0, put_away: 0, updates: 0, updates_unread: 0, unread: 0, all: 0, done: 0 })
+  assert.equal(empty.urgent, 0)
+  assert.equal(empty.unread, 0)
+  assert.deepEqual(empty.board.needsGroups, { now: [], week: [], later: [] })
+  assert.deepEqual(empty.board.days, [])
+  assert.deepEqual(empty.board.filters, [{ id: 'everything', label: 'Everything', group: null, count: 0 }])
+  assert.deepEqual(plain(shapeForyou({ error: 'calm' }).counts), { needs: 0, urgent: 0, put_away: 0, updates: 0, updates_unread: 0, unread: 0, all: 0, done: 0 })
   const shaped = shapeForyou({
     needs: [
       { id: 'later', urgent: false, due: null },
@@ -480,9 +486,10 @@ test('032 S2: shapeForyou sorts, splits put away, orders updates and gives safe 
   assert.deepEqual(plain(shaped.needsActive.map((n) => n.id)), ['urgent', 'due1', 'due2', 'bad', 'later'], 'urgent first, due ascending, no or bad due last, then id')
   assert.deepEqual(plain(shaped.needsPutAway.map((n) => n.id)), ['away'])
   assert.deepEqual(plain(shaped.updates.map((u) => u.id)), ['newer', 'new', 'old'])
-  assert.deepEqual(plain(shaped.counts), { needs: 5, urgent: 1, put_away: 1, updates: 3, updates_unread: 2 })
+  assert.deepEqual(plain(shaped.counts), { needs: 5, urgent: 1, put_away: 1, updates: 3, updates_unread: 2, unread: 8, all: 9, done: 0 })
   assert.equal(shaped.urgent, 1)
-  assert.equal(shaped.unread, 2)
+  assert.equal(shaped.unread, 2, 'the legacy count stays the unread updates count')
+  assert.equal(shaped.board.unread, 8)
 })
 
 test('032 S2: question ids, unseen ids, folds, popped ids, one-time popup and go paths are pure helpers', () => {
@@ -960,7 +967,7 @@ test('032 H2: the receipt fires only under the run\'s last turn, lists what chan
   assert.match(run, /Changed in your search/)
   assert.match(run, /Waiting on you/)
   assert.match(run, /globalThis\.dispatchEvent\?\.\(new Event\('haxjobs:open-foryou'\)\)/)
-  assert.match(run, />For you</)
+  assert.match(run, />Needs you</)
   assert.match(run, /Answer in the run/)
   assert.match(entrySrc, /conversation\.chat\.turnTail/)
   assert.match(entrySrc, /id: 'hj-receipt', order: 50, locale: NS/)

@@ -102,13 +102,13 @@ test('H2 words: timeline_add, model_get, op_run, foryou_tell, pack_tailor and ro
   assert.deepEqual(hjSay('mcp__hj__op_run', { name: 'onboard_read' }), { say: 'Started reading your material', write: true })
   assert.deepEqual(
     hjSay('mcp__hj__foryou_tell', { text: '  Referees needed\nby tonight  ', app_id: sampleRole.app_id, place: 'job' }, { roles: sampleRoles }),
-    { say: 'Added an update to For you: Referees needed by tonight', write: true },
+    { say: 'Added a note to Needs you: Referees needed by tonight', write: true },
   )
   const longText = 'word '.repeat(60)
   const clipped = hjSay('mcp__hj__foryou_tell', { text: longText })
-  assert.ok(clipped.say.startsWith('Added an update to For you: '))
+  assert.ok(clipped.say.startsWith('Added a note to Needs you: '))
   assert.ok(clipped.say.endsWith('…'), 'a long update is clipped')
-  assert.ok(clipped.say.length <= 'Added an update to For you: '.length + 80)
+  assert.ok(clipped.say.length <= 'Added a note to Needs you: '.length + 80)
   assert.ok(!clipped.say.includes('\u2014'))
   assert.deepEqual(
     hjSay('mcp__hj__pack_tailor', { app_id: sampleRole.app_id, text: 'CV' }, { roles: sampleRoles }),
@@ -361,7 +361,7 @@ test('H2 run: receiptLines folds repeated lines, resolves roles and keeps app_id
     { say: 'Changed your record: location', app_id: null },
     { say: 'Saved the advert: OCS, Cleaning Operative', app_id: sampleRole.app_id },
     { say: 'Saved the advert', app_id: null },
-    { say: 'Added an update to For you: Referees needed', app_id: sampleRole.app_id },
+    { say: 'Added a note to Needs you: Referees needed', app_id: sampleRole.app_id },
   ])
   assert.deepEqual(receiptLines([{ tool: 'brief', args: {} }, { tool: 'brief', args: {} }]), [{ say: 'Read the brief', app_id: null }])
   assert.deepEqual(receiptLines(null), [])

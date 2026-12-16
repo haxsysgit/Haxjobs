@@ -548,7 +548,7 @@ const TOOLS = [
   },
   {
     name: 'foryou_tell',
-    description: "Tell the person something in For you's Updates, in Hax's own words: one update/added line in campaign/foryou.jsonl, shown newest first in the app. Text must be Hax's own words, never copied from a mail or an advert; dry_run writes nothing.",
+    description: "Tell the person something on Needs you (the app's notification board), in Hax's own words: one note through the board contract (source hax) in campaign/foryou.jsonl. Text must be Hax's own words, never copied from a mail or an advert; dry_run writes nothing.",
     inputSchema: { type: 'object', required: ['text'], properties: {
       text: { type: 'string', description: "Hax's own words for the update, one line, at most 500 characters" },
       app_id: appId,

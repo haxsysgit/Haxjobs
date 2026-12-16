@@ -23,7 +23,7 @@ import { leaseAcquire, leaseCheck, leaseRelease } from './modellease.mjs'
 import { modellingShow, modellingAgree } from './modelling.mjs'
 import { answer as answerOnboarding, answerNeed, finish as finishOnboarding, neverKind as recordNeverKind, setPath as setOnboardingPath } from './onboard.mjs'
 import { verifyPack } from './pack/commit.mjs'
-import { appendForyouEvent, appendForyouEvents, validateForyouId, FORYOU_FILE } from './foryou.mjs'
+import { appendForyouEvent, appendForyouEvents, validateForyouId, validateForyouGo, sourceOf as foryouSourceOf, FORYOU_FILE } from './foryou.mjs'
 import { contestCheck, contestGate, checkContestNeeds, disputeCheck, checkDisputeNeeds } from './assess/contest.mjs'
 import { syntheticRole } from './jobs.mjs'
 import { proposeTrack, agreeTrack, declineTrack, reopenTrack, removeTrack, readTrackProposals, readModelTrack, TRACK_ID } from './tracks.mjs'
@@ -1070,6 +1070,58 @@ export const OPS = Object.freeze({
     },
     run: (root, _r, a, w) => setPermission(root, { id: a.id, value: a.value, now: w.now, dryRun: w.dryRun }),
   },
+  // Plan 033 Needs you: a need the person finished stays on the board as a Done line with its Undo; marking all
+  // read and its reverse write item/seen and item/unseen for the ids the app sends.
+  need_done: {
+    label: 'Mark as done', kind: 'instant', needs: ['id'], undo: 'need_undone',
+    does: 'Keeps a need the person finished on Needs you as a done line in campaign/foryou.jsonl, so All still shows it as Done after the need has gone. need_undone brings the need back.',
+    plan: (root, _r, a) => {
+      const id = validateForyouId(a.id, 'id')
+      const rawTitle = typeof a.title === 'string' ? a.title.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 240) : ''
+      const title = rawTitle || id
+      doneSourceOf(id, a.source)
+      return { says: `Mark ${title} done`, id, title }
+    },
+    run: (root, _r, a, w) => {
+      const id = validateForyouId(a.id, 'id')
+      const rawTitle = typeof a.title === 'string' ? a.title.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 240) : ''
+      const title = rawTitle || id
+      const source = doneSourceOf(id, a.source)
+      const go = a.go === undefined || a.go === null ? null : validateForyouGo(a.go)
+      appendForyouEvent(root, { event: 'item/done', id, by: w.by, now: w.now, dryRun: w.dryRun, extra: { title, source, ...(go ? { go } : {}) } })
+      return { said: `Marked ${title} done`, id, title, source, file: FORYOU_FILE }
+    },
+  },
+  need_undone: {
+    label: 'Undo done', kind: 'instant', needs: ['id'], undo: 'need_done',
+    does: 'Takes back a done line in campaign/foryou.jsonl (an item/undone line), so the need shows on Needs you again.',
+    plan: (root, _r, a) => { const id = validateForyouId(a.id, 'id'); return { says: `Undo done for ${id}`, id } },
+    run: (root, _r, a, w) => {
+      const id = validateForyouId(a.id, 'id')
+      appendForyouEvent(root, { event: 'item/undone', id, by: w.by, now: w.now, dryRun: w.dryRun })
+      return { said: `Undid done for ${id}`, id, file: FORYOU_FILE }
+    },
+  },
+  needs_read_all: {
+    label: 'Mark all read', kind: 'instant', needs: ['ids'], undo: 'needs_unread_all',
+    does: 'Marks every named item on Needs you read: one item/seen line for each id in campaign/foryou.jsonl. needs_unread_all undoes it.',
+    plan: (root, _r, a) => { const ids = foryouIds(a.ids); return { says: `Mark ${ids.length} item${ids.length === 1 ? '' : 's'} read`, ids } },
+    run: (root, _r, a, w) => {
+      const ids = foryouIds(a.ids)
+      appendForyouEvents(root, { events: ids.map((id) => ({ event: 'item/seen', id })), by: w.by, now: w.now, dryRun: w.dryRun })
+      return { said: `Marked ${ids.length} item${ids.length === 1 ? '' : 's'} read`, ids, file: FORYOU_FILE }
+    },
+  },
+  needs_unread_all: {
+    label: 'Mark all unread', kind: 'instant', needs: ['ids'], undo: 'needs_read_all',
+    does: 'Marks every named item on Needs you unread again: one item/unseen line for each id in campaign/foryou.jsonl, the undo of needs_read_all.',
+    plan: (root, _r, a) => { const ids = foryouIds(a.ids); return { says: `Mark ${ids.length} item${ids.length === 1 ? '' : 's'} unread`, ids } },
+    run: (root, _r, a, w) => {
+      const ids = foryouIds(a.ids)
+      appendForyouEvents(root, { events: ids.map((id) => ({ event: 'item/unseen', id })), by: w.by, now: w.now, dryRun: w.dryRun })
+      return { said: `Marked ${ids.length} item${ids.length === 1 ? '' : 's'} unread`, ids, file: FORYOU_FILE }
+    },
+  },
   // Plan 032 S4: the person's "That's not right" on a stopped or doubtful gate. Person only: Hax's op_run refuses it.
   contest_gate: {
     label: 'That\'s not right', kind: 'instant', needs: ['app_id', 'gate', 'words'], caller: 'person',
@@ -1089,6 +1141,15 @@ export const OPS = Object.freeze({
     },
   },
 })
+
+/** A done line's source: the given one or the id prefix, and it must match the id. */
+function doneSourceOf(id, given) {
+  const prefix = id.includes(':') ? id.slice(0, id.indexOf(':')) : ''
+  const source = given === undefined || given === null ? prefix : String(given)
+  if (!source || !foryouSourceOf(source)) throw new Error(`hj op: source "${String(source)}" is not in the Needs you source registry`)
+  if (!id.startsWith(`${source}:`)) throw new Error(`hj op: id "${id}" must be prefixed by its source "${source}:"`)
+  return source
+}
 
 /** seen_foryou's list: a nonempty array of at most 200 valid ids. */
 function foryouIds(ids) {
