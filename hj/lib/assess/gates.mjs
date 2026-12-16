@@ -9,6 +9,13 @@ import { paths } from '../root.mjs'
 import { loadProfiles, route, gate } from '../profile.mjs'
 import { get, loadModel } from '../model.mjs'
 import { postingGates, rightToWorkDates } from '../gates.mjs'
+
+// 033 owner day (OCS Rapid Response Cleaner: "Employment type: Fixed Term Contract" was read as no contract): when the
+// facts leave the contract out, the advert's own labelled line says it.
+export function labelledContract(text) {
+  const m = String(text ?? '').match(/^\s*(?:employment|contract|job|position)\s+type\s*:\s*(.+?)\s*$/im)
+  return m && m[1] && !/^(?:n\/?a|not (?:stated|specified)|unknown)$/i.test(m[1]) ? m[1].slice(0, 120) : null
+}
 import { seniorityCheck } from '../seniority.mjs'
 import { writeRecord, readChain, requireStep } from './records.mjs'
 import { normalise } from './facts.mjs'
@@ -119,7 +126,7 @@ export function gatesOf(root, appId, { resolutions = [], today = new Date().toIS
           hours: range(facts.hours?.per_week),
           rate: facts.pay?.unit === 'hour' && facts.pay?.min !== null ? range({ lo: facts.pay.min, hi: facts.pay.max ?? facts.pay.min }) : undefined,
           salary: facts.pay?.unit === 'year' && facts.pay?.min !== null ? range({ lo: facts.pay.min, hi: facts.pay.max ?? facts.pay.min }) : undefined,
-          contract: facts.contract?.quote ?? facts.contract?.value,
+          contract: facts.contract?.quote ?? (facts.contract?.value && facts.contract.value !== 'unknown' ? facts.contract.value : null) ?? labelledContract(readFileSync(join(role, 'posting.md'), 'utf8')) ?? undefined,
           licence: licenceOf(facts),
           site: facts.workplace?.site ?? undefined,
         })

@@ -160,3 +160,11 @@ test('033 owner day: a gate-passing role just under the line with open questions
   assert.ok(far.score < 35)
   assert.equal(far.verdict, 'SKIP', 'far below the line it stays a SKIP')
 })
+
+test('033 owner day: the advert\'s labelled employment type is the contract when the facts leave it out', async () => {
+  const { labelledContract } = await import('../lib/assess/gates.mjs')
+  assert.equal(labelledContract('Title: Cleaner\nEmployment type: Fixed Term Contract\nPay: £15.89'), 'Fixed Term Contract')
+  assert.equal(labelledContract('Contract type: Zero hours'), 'Zero hours')
+  assert.equal(labelledContract('Employment type: N/A'), null)
+  assert.equal(labelledContract('We offer a permanent contract.'), null)
+})
