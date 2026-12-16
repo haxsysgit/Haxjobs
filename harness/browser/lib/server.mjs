@@ -15,6 +15,7 @@ import { RECORDING_PLAYER } from './player.mjs'
 import { TOOLS } from './tools.mjs'
 import { render } from './snapshot.mjs'
 import { createHuman, HumanRefusal, searchOf, SCRIPT_WRITES } from './human.mjs'
+import { parseMask, looksLikeMask, maskOf, normalizeHost } from '../../../hj/lib/cred.mjs'
 
 export class ToolRefusal extends Error {}
 // Errors the link raises (not running, busy, went away, stopped by the owner) are already one plain line.
@@ -42,6 +43,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
   const H = human === undefined ? createHuman() : human
   const byName = new Map(TOOLS.map((t) => [t.name, t]))
   const snaps = new Map() // pageId -> uid map of the latest snapshot
+  const credentialTabs = new Map() // pageId -> page url when a password was filled (only a navigation clears it)
   let snapNo = 0
 
   async function inGroup(pageId) {
@@ -110,6 +112,30 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
     if (hit.node.props?.password) refuse(`element ${uid} ("${hit.node.name}") is a password field; HaxJobs never types into one, the owner does`)
     return hit
   }
+  // Plan 013.6: a credential mask may go only into a password field, and a plain value never may. The mask reaches
+  // the helper as the value; only the helper resolves it, for this page's host.
+  function fillTarget(pageId, uid, value) {
+    const hit = element(pageId, uid)
+    const raw = String(value)
+    const mask = parseMask(raw)
+    if (looksLikeMask(raw) && !mask) refuse('a credential mask must be exactly {{cred:name}} with a lower-case name; nothing was typed')
+    if (mask) {
+      if (!hit.node.props?.password) refuse(`a credential mask (${maskOf(mask)}) may only go into a password field; "${hit.node.name}" is a ${hit.node.role}, not one. Nothing was typed`)
+      return { hit, mask }
+    }
+    if (hit.node.props?.password) refuse(`element ${uid} ("${hit.node.name}") is a password field; HaxJobs never types a plain value into one. Save the password with the owner's prompt or hj cred set and use {{cred:name}}`)
+    return { hit, mask: null }
+  }
+  // After a password fill a script, style read or batch could carry the value out past the scrubber; none is allowed
+  // on that page until it navigates (Plan 013.6).
+  function credentialGuard(pageId, what) {
+    if (credentialTabs.has(pageId)) refuse(`a password was just filled on page ${pageId}; navigate or reload before ${what}, so the password cannot be read out. Nothing was done`)
+  }
+  async function pageHost(pageId, pages) {
+    let page = pages?.find((p) => p.pageId === pageId)
+    if (!page) page = (await backend.pages()).find((p) => p.pageId === pageId)
+    return { page, host: normalizeHost(page?.url) }
+  }
   function allowedFile(p, what) {
     const folders = [...roots, tempDir]
     if (!isAbsolute(String(p)) || !folders.some((r) => under(p, r))) refuse(`${what} ${p} is outside the folders it may be written to (${folders.join(', ')})`)
@@ -144,6 +170,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
     const name = hit.node.name
     if (!['textbox', 'searchbox', 'combobox'].includes(hit.node.role)) refuse(`element ${a.uid} is a ${hit.node.role} ("${name}"), not a text box; compose types only into a text box`)
     const text = String(a.text ?? '')
+    if (looksLikeMask(text)) refuse('a credential mask cannot be typed into a message box; use fill on the password field instead')
     if (!normText(text)) refuse('compose needs the text of the message')
     const sendName = a.send === undefined ? null : String(a.send).trim()
     if (site && sendName) H.ownerPresses(site, sendName) // refused before anything is typed
@@ -275,6 +302,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
       if (pages.length <= 1) refuse('this is the last page in the HaxJobs group; the group stays open, so the last page is not closed')
       await backend.closePage(a.pageId)
       snaps.delete(a.pageId)
+      credentialTabs.delete(a.pageId)
       return pagesText(await backend.pages())
     },
     async navigate_page(a) {
@@ -283,24 +311,28 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
       if (type === 'url' && !a.url) refuse('navigate_page needs url when type is url')
       const r = await backend.navigate(a.pageId, { type, url: a.url, ignoreCache: a.ignoreCache, handleBeforeUnload: a.handleBeforeUnload, timeout: a.timeout, leaveForm: !!a.leaveForm })
       snaps.delete(a.pageId)
+      credentialTabs.delete(a.pageId)
       return `Page ${a.pageId} is now at ${r?.url ?? a.url}.\n${pagesText(await backend.pages())}`
     },
     async find(a) { return (await read(a.pageId, { query: a.query, limit: a.limit })).shown },
     async page_text(a) { return (await pageText(a.pageId, a)).out },
-    async batch(a) {
+    async batch(a, pages) {
       const steps = Array.isArray(a.actions) ? a.actions : []
       if (!steps.length) refuse('batch needs at least one action')
+      credentialGuard(a.pageId, 'a batch')
       // Checked as a whole first, like fill_form: a bad step means nothing runs.
       steps.forEach((st, i) => {
         const at = `step ${i + 1} (${st?.tool})`
         if (!BATCHABLE.has(st?.tool)) refuse(`${at}: a batch may hold ${[...BATCHABLE].join(', ')} only`)
         for (const r of byName.get(st.tool).inputSchema.required) if (r !== 'pageId' && st[r] === undefined) refuse(`${at} needs ${r}`)
-        if (st.uid !== undefined) (st.tool === 'fill' ? fillable : element)(a.pageId, st.uid)
+        if (st.tool === 'fill') fillTarget(a.pageId, st.uid, st.value)
+        else if (st.uid !== undefined) element(a.pageId, st.uid)
+        if (st.tool === 'type_text' && looksLikeMask(st.text)) refuse(`${at}: a credential mask cannot be typed with type_text; use fill on the password field`)
       })
       const done = []
       for (const [i, st] of steps.entries()) {
         let line
-        try { line = await handlers[st.tool]({ ...st, pageId: a.pageId, includeSnapshot: false }) } catch (err) {
+        try { line = await handlers[st.tool]({ ...st, pageId: a.pageId, includeSnapshot: false }, pages) } catch (err) {
           const why = err?.message ?? String(err)
           return { content: [{ type: 'text', text: [`${done.length} of ${steps.length} steps done; step ${i + 1} (${st.tool}) failed: ${why}. The steps after it were not run.`, ...done].join('\n') }], isError: true }
         }
@@ -334,16 +366,39 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
       await backend.drag(a.pageId, from.ref, to.ref)
       return withSnapshot(a.pageId, a, `Dragged "${from.node.name}" onto "${to.node.name}".`)
     },
-    async fill(a) {
-      const { ref, node } = fillable(a.pageId, a.uid)
-      await backend.fill(a.pageId, ref, String(a.value))
-      return withSnapshot(a.pageId, a, `Filled ${node.role} "${node.name}" (uid=${a.uid}).`)
+    async fill(a, pages) {
+      const { hit, mask } = fillTarget(a.pageId, a.uid, a.value)
+      const raw = String(a.value)
+      let host = null
+      if (mask) {
+        const at = await pageHost(a.pageId, pages)
+        host = at.host
+        if (!host) refuse(`page ${a.pageId} has no host, so the credential cannot be matched to its site; nothing was typed`)
+      }
+      const res = mask ? await backend.fill(a.pageId, hit.ref, raw, { host }) : await backend.fill(a.pageId, hit.ref, raw)
+      if (mask) {
+        credentialTabs.set(a.pageId, (await pageHost(a.pageId, pages)).page?.url ?? '')
+        const chars = res?.credential?.length ? ` (${res.credential.length} characters)` : ''
+        return withSnapshot(a.pageId, a, `Filled password field "${hit.node.name}" (uid=${a.uid}) with ${maskOf(mask)}${chars}.`)
+      }
+      return withSnapshot(a.pageId, a, `Filled ${hit.node.role} "${hit.node.name}" (uid=${a.uid}).`)
     },
-    async fill_form(a) {
+    async fill_form(a, pages) {
       if (!Array.isArray(a.elements) || !a.elements.length) refuse('fill_form needs at least one element')
-      const plan = a.elements.map((e) => ({ ...fillable(a.pageId, e.uid), value: String(e.value), uid: e.uid }))
-      for (const p of plan) await backend.fill(a.pageId, p.ref, p.value)
-      return withSnapshot(a.pageId, a, `Filled ${plan.length} element(s): ${plan.map((p) => `"${p.node.name}"`).join(', ')}.`)
+      const plan = a.elements.map((e) => ({ ...fillTarget(a.pageId, e.uid, e.value), value: String(e.value), uid: e.uid }))
+      const anyMask = plan.some((p) => p.mask)
+      let host = null
+      if (anyMask) {
+        host = (await pageHost(a.pageId, pages)).host
+        if (!host) refuse(`page ${a.pageId} has no host, so the credential cannot be matched to its site; nothing was typed`)
+      }
+      for (const p of plan) {
+        if (p.mask) await backend.fill(a.pageId, p.hit.ref, p.value, { host })
+        else await backend.fill(a.pageId, p.hit.ref, p.value)
+      }
+      if (anyMask) credentialTabs.set(a.pageId, (await pageHost(a.pageId, pages)).page?.url ?? '')
+      const names = plan.map((p) => (p.mask ? `"${p.hit.node.name}" with ${maskOf(p.mask)}` : `"${p.hit.node.name}"`)).join(', ')
+      return withSnapshot(a.pageId, a, `Filled ${plan.length} element(s): ${names}.`)
     },
     async upload_file(a) {
       const { ref, node } = element(a.pageId, a.uid)
@@ -356,6 +411,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
       return withSnapshot(a.pageId, a, `Uploaded ${files.length} file(s) through "${node.name}" (uid=${a.uid}).`)
     },
     async type_text(a) {
+      if (looksLikeMask(a.text)) refuse('type_text types into the focused element, which may be a password field; use fill with the field uid and a {{cred:name}} mask instead. Nothing was typed')
       await backend.typeText(a.pageId, String(a.text), a.submitKey)
       return `Typed ${String(a.text).length} character(s) into the focused element${a.submitKey ? ` and pressed ${a.submitKey}` : ''}.`
     },
@@ -378,6 +434,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
       return `Dismissed the dialog${r?.message ? `: "${r.message}"` : ''}.`
     },
     async evaluate_script(a) {
+      credentialGuard(a.pageId, 'running a script')
       if (a.sourcePath) refuse('sourcePath is not supported here: give the function inline, so the script can be checked')
       if (a.dialogAction && String(a.dialogAction).toLowerCase() !== 'dismiss') refuse('dialogAction may only be "dismiss"')
       const fn = String(a.function ?? '')
@@ -401,6 +458,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
       return `msgid=${m.msgid} [${m.type}] ${m.text}${m.stack ? `\n${m.stack}` : ''}`
     },
     async get_css_styles(a) {
+      credentialGuard(a.pageId, 'reading styles')
       const { ref } = element(a.pageId, a.uid)
       const r = await backend.cssStyles(a.pageId, ref, { pageSize: a.pageSize, pageIdx: a.pageIdx })
       return JSON.stringify(r.styles, null, 1)
@@ -461,6 +519,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
   const humanHandlers = {
     async compose(site, a, pages) { return compose(site, a, pages) },
     async evaluate_script(site, a) {
+      credentialGuard(a.pageId, 'running a script')
       const fn = String(a.function ?? '')
       if (!fn.trim()) refuse('evaluate_script needs function')
       if (SECRET_READS.test(fn)) refuse('the script reads cookies, storage or credentials, which HaxJobs never reads')
@@ -529,6 +588,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
       return withSnapshot(a.pageId, a, `Hovered over ${node.role} "${node.name}" (uid=${a.uid}), in human mode.`)
     },
     async fill(site, a) {
+      if (looksLikeMask(a.value)) refuse('a credential mask is not used in human mode on a bot-sensitive site; nothing was typed')
       const hit = fillable(a.pageId, a.uid)
       H.gate(site)
       await H.pause(site)
@@ -538,6 +598,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
     },
     async fill_form(site, a) {
       if (!Array.isArray(a.elements) || !a.elements.length) refuse('fill_form needs at least one element')
+      if (a.elements.some((e) => looksLikeMask(e.value))) refuse('a credential mask is not used in human mode on a bot-sensitive site; nothing was typed')
       const plan = a.elements.map((e) => ({ hit: fillable(a.pageId, e.uid), value: String(e.value) }))
       for (const p of plan) {
         H.gate(site)
@@ -548,6 +609,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
       return withSnapshot(a.pageId, a, `Typed into ${plan.length} element(s) key by key, in human mode: ${plan.map((p) => `"${p.hit.node.name}"`).join(', ')}.`)
     },
     async type_text(site, a, pages) {
+      if (looksLikeMask(a.text)) refuse('type_text raises a credential mask into plain text; use fill on the password field in normal mode')
       H.gate(site)
       await H.pause(site)
       const before = pages?.find((p) => p.pageId === a.pageId)?.url ?? (await pageOf(a.pageId)).url
@@ -572,6 +634,9 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
     for (const r of t.inputSchema.required) if (args[r] === undefined || args[r] === null) return fail(`${name} needs ${r}`)
     try {
       const pages = 'pageId' in args && name !== 'new_page' ? await inGroup(args.pageId) : null
+      if (pages) for (const p of pages) {
+        if (credentialTabs.has(p.pageId) && credentialTabs.get(p.pageId) !== p.url) credentialTabs.delete(p.pageId)
+      }
       const site = humanSite(name, args, pages)
       if (site) H.refuseTool(site, name)
       const out = site && humanHandlers[name] ? await humanHandlers[name](site, args, pages) : await handlers[name](args, pages)

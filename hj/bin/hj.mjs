@@ -173,6 +173,7 @@ import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds, asHoldList } from '../lib/hold.mjs'
 import { loadAgencies, addBranch, recordCall, setRegistration, dueCalls, asAgencyList, asAgencyShow, asAgencyDue } from '../lib/agency.mjs'
 import { readEvents, asEventsText } from '../lib/events.mjs'
+import { defaultBankPath, readBank, updateBank, credentialList, setCredential, removeCredential, isValidName, maskOf } from '../lib/cred.mjs'
 import { saveRoles, unsaveRoles, listSaved, asSavedList } from '../lib/save.mjs'
 import { recordReview, checkReview } from '../lib/review.mjs'
 import { checkLive, liveChecksDue, asCheckText } from '../lib/surface.mjs'
@@ -242,6 +243,10 @@ const USAGE = `usage:
   hj hub [--json] [--now <ISO time>]
   hj watch inbox [--day YYYY-MM-DD] [--json]
   hj events [list] [--json]
+  hj cred list [--json]   saved credentials: names, hosts, logins and dates; never a password
+  hj cred set <name> --host <host> [--host <host> ...] [--login <email>]   save a password for a site (owner's terminal only)
+  hj cred show <name>     show one saved password (owner's terminal only)
+  hj cred remove <name>   remove one saved credential (owner's terminal only)
   hj agency list [--json]
   hj agency show <id> [--json]
   hj agency add --agency <a> --branch <b> --phone <number> [--email <email>] --desks a,b --checked-url <url> [--checked-at YYYY-MM-DD] [--put-forward app_id,...] [--dry-run] [--json]
@@ -1052,6 +1057,112 @@ function eventsCmd(sub, { pos, opt }) {
   } catch (err) {
     if (json) console.log(JSON.stringify({ error: err.message }))
     else console.error(err.message)
+    process.exit(1)
+  }
+}
+
+// Plan 013.6: the owner's credentials bank. `list` is safe for any caller and never shows a value; `set`, `show`
+// and `remove` need the owner's terminal, so an agent's shell cannot set, read or remove a password.
+function promptHidden(label) {
+  return new Promise((resolvePromise, reject) => {
+    const stdin = process.stdin, stdout = process.stdout
+    if (!stdin.isTTY || !stdout.isTTY) { reject(new Error('needs a terminal for the password')); return }
+    stdout.write(label)
+    let value = ''
+    const wasRaw = stdin.isRaw
+    const cleanup = () => {
+      stdin.removeListener('data', onData)
+      process.removeListener('SIGINT', onSig)
+      try { stdin.setRawMode(!!wasRaw) } catch { /* the terminal may be gone */ }
+      stdin.pause()
+    }
+    const finish = (err) => { cleanup(); stdout.write('\n'); if (err) reject(err); else resolvePromise(value) }
+    const onData = (chunk) => {
+      for (const ch of String(chunk)) {
+        if (ch === '\r' || ch === '\n') { finish(null); return }
+        if (ch === '\u0003') { finish(new Error('cancelled')); return }
+        if (ch === '\u007f' || ch === '\b') { value = value.slice(0, -1); continue }
+        if (ch === '\u001b') continue
+        value += ch
+      }
+    }
+    const onSig = () => finish(new Error('cancelled'))
+    try { stdin.setRawMode(true) } catch { reject(new Error('needs a terminal for the password')); return }
+    stdin.setEncoding('utf8')
+    stdin.resume()
+    stdin.on('data', onData)
+    process.once('SIGINT', onSig)
+  })
+}
+
+async function credCmd(sub, { pos, opt }) {
+  const json = opt.json === true
+  try {
+    if (sub === 'list') {
+      const entries = credentialList(readBank(defaultBankPath()))
+      if (json) { console.log(JSON.stringify({ entries }, null, 2)); return }
+      if (!entries.length) { console.log('No credentials saved yet. Run: hj cred set <name> --host <host>'); return }
+      for (const e of entries) {
+        const login = e.login ? ` · login ${e.login}` : ''
+        const made = e.made === 'generated' ? 'made by HaxJobs' : 'set by owner'
+        const used = e.last_used_at ? `last used ${e.last_used_at.slice(0, 10)}` : 'never used'
+        console.log(`${maskOf(e.name)}  ${e.hosts.join(', ')}${login}  ${made}  ${e.created_at.slice(0, 10)}  ${used}`)
+      }
+      return
+    }
+    if (sub === 'set') {
+      const name = pos[0]
+      if (!name) usage('cred set needs <name> --host <host> [--host <host> ...] [--login <email>]')
+      if (!isValidName(name)) throw new Error(`credential name must be lower-case letters, digits and hyphens (at most 64 characters), got "${name}"`)
+      const hosts = (opt.host ?? []).flatMap((h) => String(h).split(',')).map((h) => h.trim()).filter(Boolean)
+      if (!hosts.length) throw new Error('cred set needs --host <host> (the site the password is for)')
+      if (!process.stdin.isTTY || !process.stdout.isTTY) throw new Error('cred set needs a terminal to type the password; an agent cannot set a password')
+      let login = typeof opt.login === 'string' && opt.login.trim() ? opt.login.trim() : null
+      if (!login) {
+        try {
+          const r = get(findRoot(), 'person/contact.email')
+          if (typeof r?.value === 'string' && r.value.trim()) login = r.value.trim()
+        } catch { /* no person folder: no default login */ }
+      }
+      const first = await promptHidden(`Password for ${name} on ${hosts.join(', ')}: `)
+      if (!first) throw new Error('an empty password is not saved')
+      const again = await promptHidden('Again: ')
+      if (first !== again) throw new Error('the two passwords did not match; nothing saved')
+      updateBank(defaultBankPath(), (bank, now) => {
+        setCredential(bank, { name, hosts, login, value: first, made: 'owner_set', now })
+        return { changed: true }
+      })
+      console.log(`Saved ${maskOf(name)} for ${hosts.join(', ')}${login ? ` (login ${login})` : ''}. The password is not shown and is not in any log.`)
+      return
+    }
+    if (sub === 'show') {
+      const name = pos[0]
+      if (!name) usage('cred show needs <name>')
+      if (!process.stdin.isTTY || !process.stdout.isTTY) throw new Error('cred show prints a password, so it needs a terminal; an agent cannot read a password')
+      const bank = readBank(defaultBankPath())
+      const e = bank.entries[name]
+      if (!e) throw new Error(`no credential is saved for ${maskOf(name)}`)
+      console.log(`${maskOf(name)}  ${e.hosts.join(', ')}${e.login ? `  login ${e.login}` : ''}`)
+      console.log(e.value)
+      return
+    }
+    if (sub === 'remove') {
+      const name = pos[0]
+      if (!name) usage('cred remove needs <name>')
+      if (!process.stdin.isTTY || !process.stdout.isTTY) throw new Error('cred remove needs a terminal; an agent cannot remove a password')
+      let found = false
+      updateBank(defaultBankPath(), (bank) => {
+        found = removeCredential(bank, name)
+        return { changed: found }
+      })
+      if (!found) throw new Error(`no credential is saved for ${maskOf(name)}`)
+      console.log(`Removed ${maskOf(name)}.`)
+      return
+    }
+    usage(`unknown cred command "${sub ?? ''}"`)
+  } catch (err) {
+    if (json) console.log(JSON.stringify({ error: err.message }))
+    else console.error(`hj cred: ${err.message}`)
     process.exit(1)
   }
 }
@@ -2275,6 +2386,7 @@ else if (cmd === 'events') {
   if (process.argv.slice(2).includes('--help')) { console.log(USAGE); process.exit(0) }
   eventsCmd(sub, parse(all))
 }
+else if (cmd === 'cred') credCmd(sub, parse(rest, [], ['host'])).catch((err) => { console.error(`hj cred: ${err.message}`); process.exit(1) })
 else if (cmd === 'log') logCmd(parse(all, [], ['done', 'file']))
 else if (cmd === 'refill') refillCmd(parse(all))
 else if (cmd === 'brief') briefCmd(parse(all))

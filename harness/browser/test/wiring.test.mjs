@@ -59,7 +59,7 @@ test('Hax and Claude Code ask at once: one drives, the other waits, is named on 
   const haxArgs = bundleArgs(), ccArgs = claudeArgs() // read first: a missing config fails here, before any process starts
   const pipe = process.platform === 'win32' ? `\\\\.\\pipe\\hax-wiring-${process.pid}` : join(tmpdir(), `hax-wiring-${process.pid}.sock`)
   const work = mkdtempSync(join(tmpdir(), 'hax-wiring-'))
-  writeFileSync(join(work, 'host.config.json'), JSON.stringify({ uploadRoots: [], logDir: join(work, 'logs'), extensionDir: work, idleWhenWaitedMs: 500, tickMs: 50 }))
+  writeFileSync(join(work, 'host.config.json'), JSON.stringify({ uploadRoots: [], logDir: join(work, 'logs'), extensionDir: work, credentialsFile: join(work, 'credentials.json'), idleWhenWaitedMs: 500, tickMs: 50 }))
   // The helper, with the extension played by the fake browser on its stdio.
   const browser = fakeBrowser()
   const host = spawn(process.execPath, [HOST], { env: { ...process.env, HJ_BROWSER_PIPE: pipe, HJ_BROWSER_HOST_CONFIG: join(work, 'host.config.json') }, stdio: ['pipe', 'pipe', 'inherit'] })

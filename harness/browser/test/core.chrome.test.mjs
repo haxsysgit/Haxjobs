@@ -134,6 +134,18 @@ test('a password field is never typed into, by fill or by type_text', async (t) 
   await assert.rejects(core.fill(page, find(pwRef).ref, 'x'), /password field/)
 })
 
+test('Plan 013.6: the helper path types a resolved credential into a password field, and only there', async (t) => {
+  if (needsChrome(t)) return
+  const root = (await core.snapshot(page)).root
+  const find = (n, pred) => (pred(n) ? n : n.children.map((c) => find(c, pred)).find(Boolean))
+  const pwRef = find(root, (n) => n.props?.password)?.ref
+  const nameRef = find(root, (n) => n.role === 'textbox' && n.name === 'Name*')?.ref
+  await core.fill(page, pwRef, 's3cret-pass!', { credential: true })
+  assert.equal(await value(page, 'document.getElementById("pw").value'), 's3cret-pass!')
+  await assert.rejects(core.fill(page, nameRef, 'x', { credential: true }), /only be typed into a password field/)
+  await core.evaluate(page, { fn: '() => { document.getElementById("pw").value = "" }' })
+})
+
 test('upload_file puts a campaign file in the file input; a file outside is refused', async (t) => {
   if (needsChrome(t)) return
   const s = (await call('take_snapshot', { pageId: page })).text

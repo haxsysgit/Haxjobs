@@ -60,7 +60,7 @@ test('registration: one key per browser in its own folder, each helper told its 
 test('helpers for two browsers run side by side, each on its own pipe, and log their browser', async () => {
   const work = mkdtempSync(join(tmpdir(), 'hax-browsers-'))
   const config = join(work, 'host.config.json')
-  writeFileSync(config, JSON.stringify({ uploadRoots: [], logDir: join(work, 'logs') }))
+  writeFileSync(config, JSON.stringify({ uploadRoots: [], logDir: join(work, 'logs'), credentialsFile: join(work, 'credentials.json') }))
   const suffix = `-${process.pid}`
   const start = (browser) => spawn(process.execPath, [HOST, `--browser=${browser}`], {
     env: { ...process.env, HJ_BROWSER_HOST_CONFIG: config, HJ_BROWSER_PIPE_SUFFIX: suffix }, stdio: ['pipe', 'pipe', 'inherit'],

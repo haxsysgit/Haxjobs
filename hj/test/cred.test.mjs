@@ -1,0 +1,229 @@
+// Plan 013.6 slice 2: the HaxJobs credentials bank and the owner's `hj cred` commands, written before the code.
+// The bank holds a password Hax never sees; a mask is resolved only by the helper for one host; every result is
+// scrubbed; the repo path is refused; an agent's shell cannot set, show or remove a password.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync, statSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { CODE_ROOT } from '../lib/code.mjs'
+import {
+  BANK_SCHEMA, MASK_RE, maskOf, parseMask, looksLikeMask, isValidName, normalizeHost, hostMatches,
+  isDeniedHost, defaultBankPath, readBank, writeBank, setCredential, removeCredential,
+  credentialList, markCredentialUsed, checkEntry, scrubText, scrubDeep, resolveMask, assertBankPath,
+} from '../lib/cred.mjs'
+
+const HJ = join(import.meta.dirname, '..', 'bin', 'hj.mjs')
+const made = []
+const temp = (prefix = 'hj-cred-') => { const d = mkdtempSync(join(tmpdir(), prefix)); made.push(d); return d }
+test.after(() => { for (const d of made) rmSync(d, { recursive: true, force: true }) })
+const PASSWORD = 's3cret-pass!'
+
+const entry = (over = {}) => ({
+  name: 'mitie', hosts: ['careers.mitie.com'], login: 'owner@example.com', value: PASSWORD,
+  made: 'owner_set', created_at: '2026-12-16T10:00:00Z', last_used_at: null, ...over,
+})
+const bankWith = (...entries) => ({ schema: BANK_SCHEMA, entries: Object.fromEntries(entries.map((e) => [e.name, e])) })
+const cli = (args, { home, input } = {}) => spawnSync(process.execPath, [HJ, ...args], {
+  cwd: home ?? CODE_ROOT, input, encoding: 'utf8',
+  env: { ...process.env, HAXJOBS_HOME: home ?? join(tmpdir(), 'hj-cred-no-home'), HJ_ROOT: '', HJ_CREDENTIALS: '' },
+})
+const walk = (value, fn) => {
+  if (typeof value === 'string') fn(value)
+  else if (Array.isArray(value)) value.forEach((v) => walk(v, fn))
+  else if (value && typeof value === 'object') Object.values(value).forEach((v) => walk(v, fn))
+}
+
+test('mask syntax and names: {{cred:name}} only, lower-case letters, digits and hyphens', () => {
+  assert.equal(parseMask('{{cred:mitie}}'), 'mitie')
+  assert.equal(parseMask('{{cred:ocs-apply}}'), 'ocs-apply')
+  assert.match(maskOf('ocs'), MASK_RE)
+  for (const bad of ['mitie', '{{cred:Mitie}}', '{{cred:mitie}} ', 'x {{cred:mitie}}', '{{cred:}}', '{{cred:a--b}}', null, 42]) assert.equal(parseMask(bad), null, String(bad))
+  assert.equal(looksLikeMask('{{cred:Mitie}}'), true)
+  assert.equal(looksLikeMask('{{ cred:mitie}}'), true)
+  assert.equal(looksLikeMask('a normal password'), false)
+  assert.equal(isValidName('mitie'), true)
+  assert.equal(isValidName('ocs-2'), true)
+  assert.equal(isValidName('Mitie'), false)
+  assert.equal(isValidName('a'.repeat(65)), false)
+})
+
+test('hosts normalise from a host or a URL and match subdomains', () => {
+  assert.equal(normalizeHost('https://www.OCs.com/apply?x=1'), 'ocs.com')
+  assert.equal(normalizeHost('careers.mitie.com'), 'careers.mitie.com')
+  assert.equal(normalizeHost('careers.mitie.com:443'), 'careers.mitie.com')
+  assert.equal(normalizeHost('https://www.ocs.com./'), 'ocs.com')
+  for (const bad of ['', 'https://', 'not a host', 'ftp://x.com', 'javascript:alert(1)']) assert.equal(normalizeHost(bad), null, String(bad))
+  assert.equal(hostMatches('apply.careers.mitie.com', ['careers.mitie.com']), true)
+  assert.equal(hostMatches('www.careers.mitie.com', ['careers.mitie.com']), true)
+  assert.equal(hostMatches('mitie.com.evil.test', ['careers.mitie.com']), false)
+  assert.equal(hostMatches('otherocs.com', ['ocs.com']), false)
+})
+
+test('accounts that matter are denied by code, and high-sensitivity sites by the shared registry', () => {
+  for (const h of ['www.linkedin.com', 'uk.indeed.com', 'www.glassdoor.co.uk', 'www.totaljobs.com', 'mail.google.com', 'gmail.com', 'login.microsoftonline.com', 'github.com', 'www.paypal.com', 'gov.uk']) {
+    assert.equal(isDeniedHost(h), true, h)
+  }
+  for (const h of ['careers.mitie.com', 'www.ocs.com', 'jobs.ashbyhq.com', 'jobs.example.org']) assert.equal(isDeniedHost(h), false, h)
+  const registry = { sites: [{ platform: 'x', bot_sensitivity: 'high', match: [{ host: 'high.example.com' }] }, { platform: 'y', bot_sensitivity: 'low', match: [{ host: 'low.example.com' }] }] }
+  assert.equal(isDeniedHost('apply.high.example.com', { registry }), true)
+  assert.equal(isDeniedHost('low.example.com', { registry }), false)
+})
+
+test('a bank round-trips in its own folder with mode 600 and refuses the repository path', () => {
+  const home = temp()
+  const file = join(home, 'credentials.json')
+  assert.deepEqual(readBank(file), { schema: BANK_SCHEMA, entries: {} })
+  const bank = bankWith(entry())
+  writeBank(bank, file)
+  assert.deepEqual(readBank(file), bank)
+  if (process.platform !== 'win32') {
+    assert.equal(statSync(file).mode & 0o777, 0o600)
+    assert.equal(statSync(home).mode & 0o777, 0o700)
+  }
+  assert.equal(JSON.parse(readFileSync(file, 'utf8')).entries.mitie.value, PASSWORD)
+  assert.throws(() => writeBank(bank, join(CODE_ROOT, 'campaign', 'credentials.json')), /inside the repository/)
+  assert.throws(() => readBank(join(CODE_ROOT, 'credentials.json')), /inside the repository/)
+  assert.throws(() => assertBankPath(join(CODE_ROOT, 'hj', 'cred.json')), /inside the repository/)
+})
+
+test('set, update, remove and list: never a value in the list, and a new value clears last_used_at', () => {
+  const now = new Date('2026-12-16T10:00:00Z')
+  const bank = { schema: BANK_SCHEMA, entries: {} }
+  const first = setCredential(bank, { name: 'mitie', hosts: ['https://www.careers.mitie.com/apply'], login: 'owner@example.com', value: PASSWORD, made: 'owner_set', now })
+  assert.deepEqual(first.hosts, ['careers.mitie.com'])
+  assert.equal(first.created_at, '2026-12-16T10:00:00Z')
+  assert.equal(first.last_used_at, null)
+  const later = new Date('2026-12-17T09:00:00Z')
+  setCredential(bank, { name: 'mitie', hosts: ['careers.mitie.com', 'mitie.example'], login: null, value: 'another-pass-2', made: 'generated', now: later })
+  assert.equal(bank.entries.mitie.created_at, '2026-12-16T10:00:00Z')
+  assert.equal(bank.entries.mitie.value, 'another-pass-2')
+  assert.equal(bank.entries.mitie.made, 'generated')
+  assert.equal(bank.entries.mitie.last_used_at, null)
+  bank.entries.mitie.last_used_at = '2026-12-16T11:00:00Z'
+  setCredential(bank, { name: 'mitie', hosts: ['careers.mitie.com'], login: 'owner@example.com', value: 'another-pass-2', made: 'generated', now: later })
+  assert.equal(bank.entries.mitie.last_used_at, '2026-12-16T11:00:00Z')
+  const list = credentialList(bank)
+  assert.equal(list.length, 1)
+  assert.equal(list[0].value, undefined)
+  assert.equal(list[0].name, 'mitie')
+  assert.equal(JSON.stringify(list).includes('another-pass-2'), false)
+  assert.equal(removeCredential(bank, 'mitie'), true)
+  assert.equal(removeCredential(bank, 'mitie'), false)
+  assert.throws(() => setCredential(bank, { name: 'Bad', hosts: ['x.com'], value: 'x' }), /lower-case/)
+  assert.throws(() => setCredential(bank, { name: 'ocs', hosts: [], value: 'x' }), /host/)
+  assert.throws(() => setCredential(bank, { name: 'ocs', hosts: ['not a host'], value: 'x' }), /host/)
+  assert.throws(() => setCredential(bank, { name: 'ocs', hosts: ['ocs.com'], value: '' }), /password/)
+  assert.match(checkEntry(entry({ hosts: [] })).join(), /hosts/)
+  assert.match(checkEntry(entry({ value: '' })).join(), /value/)
+})
+
+test('a bank file with a bad entry is refused without echoing its value', () => {
+  const home = temp()
+  const file = join(home, 'credentials.json')
+  writeFileSync(file, JSON.stringify({ schema: BANK_SCHEMA, entries: { mitie: { ...entry(), made: 'magic' } } }))
+  assert.throws(() => readBank(file), (err) => /made must be/.test(err.message) && !err.message.includes(PASSWORD))
+  writeFileSync(file, '{"schema":"other","entries":{}}')
+  assert.throws(() => readBank(file), /schema/)
+  writeFileSync(file, 'not json')
+  assert.throws(() => readBank(file), /not valid JSON/)
+})
+
+test('markCredentialUsed updates last_used_at through updateBank', () => {
+  const home = temp()
+  const file = join(home, 'credentials.json')
+  writeBank(bankWith(entry()), file)
+  const out = markCredentialUsed(file, 'mitie', new Date('2026-12-16T12:34:56Z'))
+  assert.equal(out.found, true)
+  assert.equal(readBank(file).entries.mitie.last_used_at, '2026-12-16T12:34:56Z')
+  assert.equal(readBank(file).entries.mitie.value, PASSWORD)
+  assert.equal(markCredentialUsed(file, 'nobody').found, false)
+})
+
+test('resolveMask: one host, not denied, a value of 8+ characters; a wrong host or missing entry is refused', () => {
+  const bank = bankWith(entry(), entry({ name: 'ocs', hosts: ['ocs.com'], value: 'ocs-password-1', login: 'owner@example.com' }))
+  const ok = resolveMask(bank, '{{cred:mitie}}', 'https://careers.mitie.com/login')
+  assert.equal(ok.value, PASSWORD)
+  assert.equal(ok.mask, '{{cred:mitie}}')
+  assert.equal(ok.length, PASSWORD.length)
+  assert.equal(resolveMask(bank, '{{cred:ocs}}', 'apply.ocs.com').name, 'ocs')
+  assert.throws(() => resolveMask(bank, '{{cred:mitie}}', 'evil.example'), /only for careers\.mitie\.com/)
+  assert.throws(() => resolveMask(bank, '{{cred:nope}}', 'careers.mitie.com'), /no credential is saved/)
+  assert.throws(() => resolveMask(bank, 'plain', 'careers.mitie.com'), /not a credential mask/)
+  assert.throws(() => resolveMask(bank, '{{cred:mitie}}', 'www.linkedin.com'), /never signs in or signs up/)
+  assert.throws(() => resolveMask(bank, 'x {{cred:mitie}}', 'careers.mitie.com'), /not a credential mask/)
+  assert.throws(() => resolveMask(bank, '{{cred:mitie}}', ''), /no host/)
+  const deniedBank = bankWith(entry({ name: 'bad', hosts: ['www.linkedin.com'] }))
+  assert.throws(() => resolveMask(deniedBank, '{{cred:bad}}', 'www.linkedin.com'), /never signs in or signs up/)
+})
+
+test('scrubber: values of 8+ characters come back as their mask, in text and deep results; short values stay', () => {
+  const bank = bankWith(
+    entry({ value: 's3cret-pass!' }),
+    entry({ name: 'ocs', hosts: ['ocs.com'], value: 'short' }),
+    entry({ name: 'odd', hosts: ['odd.example'], value: 'a+b(c)[d]?' }),
+  )
+  assert.equal(scrubText('got s3cret-pass! and a+b(c)[d]? here', bank), 'got {{cred:mitie}} and {{cred:odd}} here')
+  assert.equal(scrubText('short is not scrubbed', bank), 'short is not scrubbed')
+  assert.equal(scrubText('s3cret-pass!s3cret-pass!', bank), '{{cred:mitie}}{{cred:mitie}}')
+  assert.equal(scrubText('no match', bank), 'no match')
+  const deep = scrubDeep({ text: 'my password is s3cret-pass!', list: ['x', 'a+b(c)[d]?'], nested: { error: 'bad s3cret-pass!' }, n: 4 }, bank)
+  assert.equal(deep.text, 'my password is {{cred:mitie}}')
+  assert.equal(deep.list[1], '{{cred:odd}}')
+  assert.equal(deep.nested.error, 'bad {{cred:mitie}}')
+  assert.equal(deep.n, 4)
+  const none = { schema: BANK_SCHEMA, entries: {} }
+  assert.equal(scrubText('s3cret-pass!', none), 's3cret-pass!')
+})
+
+test('hj cred list shows names, hosts and logins, never a value; --json is safe too', () => {
+  const home = temp()
+  writeBank(bankWith(entry()), join(home, 'credentials.json'))
+  const r = cli(['cred', 'list'], { home })
+  assert.equal(r.status, 0, r.stderr)
+  assert.match(r.stdout, /\{\{cred:mitie\}\}/)
+  assert.match(r.stdout, /careers\.mitie\.com/)
+  assert.match(r.stdout, /owner@example\.com/)
+  assert.equal(r.stdout.includes(PASSWORD), false)
+  const j = cli(['cred', 'list', '--json'], { home })
+  assert.equal(j.status, 0, j.stderr)
+  const parsed = JSON.parse(j.stdout)
+  assert.equal(parsed.entries[0].name, 'mitie')
+  assert.equal(parsed.entries[0].value, undefined)
+  assert.equal(j.stdout.includes(PASSWORD), false)
+  const empty = cli(['cred', 'list'], { home: temp() })
+  assert.equal(empty.status, 0)
+  assert.match(empty.stdout, /No credentials saved yet/)
+})
+
+test('hj cred set, show and remove refuse an agent shell without a terminal, and write nothing', () => {
+  const home = temp()
+  const file = join(home, 'credentials.json')
+  writeBank(bankWith(entry()), file)
+  const before = readFileSync(file, 'utf8')
+  const set = cli(['cred', 'set', 'ocs', '--host', 'ocs.com'], { home, input: 'secret-password!\n' })
+  assert.equal(set.status, 1)
+  assert.match(set.stderr, /needs a terminal|terminal/)
+  assert.equal(set.stdout.includes('secret-password!'), false)
+  assert.equal(readFileSync(file, 'utf8'), before)
+  const show = cli(['cred', 'show', 'mitie'], { home })
+  assert.equal(show.status, 1)
+  assert.match(show.stderr, /terminal/)
+  assert.equal(show.stdout.includes(PASSWORD), false)
+  assert.equal(show.stderr.includes(PASSWORD), false)
+  const remove = cli(['cred', 'remove', 'mitie'], { home })
+  assert.equal(remove.status, 1)
+  assert.match(remove.stderr, /terminal/)
+  assert.equal(readFileSync(file, 'utf8'), before)
+})
+
+test('hj cred list reads the dev bank when HAXJOBS_HOME points there, and nothing is created for an unknown name', () => {
+  const home = temp('hj-cred-derived-')
+  const file = join(home, 'credentials.json')
+  writeBank(bankWith(entry({ name: 'ocs', hosts: ['ocs.com'] })), file)
+  assert.equal(defaultBankPath({ home, platform: 'linux' }), join(home, 'credentials.json'))
+  const r = cli(['cred', 'list'], { home })
+  assert.match(r.stdout, /\{\{cred:ocs\}\}/)
+  assert.equal(r.stdout.includes(PASSWORD), false)
+})

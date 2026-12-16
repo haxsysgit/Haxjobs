@@ -674,10 +674,13 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       const b = await point(tabId, to)
       await send(tabId, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x: b.x, y: b.y, button: 'left', clickCount: 1 })
     },
-    async fill(tabId, ref, value) {
+    async fill(tabId, ref, value, { credential = false } = {}) {
       const obj = await objectOf(tabId, ref)
       const info = await callOn(tabId, obj, 'function () { return { tag: this.tagName, type: (this.type || "").toLowerCase(), role: this.getAttribute ? this.getAttribute("role") : null, checked: this.checked === true || (this.getAttribute && this.getAttribute("aria-checked") === "true") } }')
-      if (info.type === 'password') say('this is a password field; HaxJobs never types into one')
+      // Plan 013.6: the helper resolves a {{cred:name}} mask just before this call and marks it credential; a plain
+      // value is still refused in a password field, and a credential may go only into one.
+      if (info.type === 'password' && !credential) say('this is a password field; HaxJobs never types into one')
+      if (credential && info.type !== 'password') say('a saved credential may only be typed into a password field')
       if (info.tag === 'SELECT') {
         const ok = await callOn(tabId, obj, 'function (v) { const o = [...this.options].find((o) => o.value === v || o.textContent.trim() === v); if (!o) return false; this.value = o.value; this.dispatchEvent(new Event("input", { bubbles: true })); this.dispatchEvent(new Event("change", { bubbles: true })); return true }', [value])
         if (!ok) say(`there is no option "${value}" in this list`)

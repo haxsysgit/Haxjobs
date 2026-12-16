@@ -11,10 +11,14 @@ import { readFileSync, existsSync, realpathSync, mkdirSync, appendFileSync, watc
 import { resolve, isAbsolute, sep, join, dirname, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defaultPipe, browserOf, METHODS } from '../lib/pipe-backend.mjs'
+import { bankPathForHelper, readBank, resolveMask, scrubDeep, parseMask, looksLikeMask, markCredentialUsed } from '../../../hj/lib/cred.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const configFile = process.env.HJ_BROWSER_HOST_CONFIG || join(HERE, 'local', 'host.config.json')
 const config = existsSync(configFile) ? JSON.parse(readFileSync(configFile, 'utf8')) : {}
+const BANK_FILE = bankPathForHelper(config)
+// Values this helper has resolved during this run, so a result is scrubbed even if the bank file changes or is gone.
+const knownSecrets = new Map()
 // Which browser started this helper: `--browser=` from its host .cmd file (registration), Chrome when
 // there is none. Chrome adds its own arguments (the caller's origin, a window handle); they are ignored.
 const BROWSER = browserOf({}, process.argv.find((a) => a.startsWith('--browser='))?.slice(10))
@@ -114,8 +118,28 @@ function fromExtension(msg) {
   if (!f) return
   inflight.delete(msg.id)
   lastActivity = Date.now()
-  log('done', { cmd: f.cmd, tabId: f.tabId, ms: Date.now() - f.t0, ok: msg.error === undefined, error: msg.error, ...(msg.slow ? { slow: msg.slow } : {}) })
-  if (!f.sock.destroyed) f.sock.write(JSON.stringify(msg.error !== undefined ? { id: f.id, error: msg.error } : { id: f.id, result: msg.result }) + '\n')
+  const error = msg.error === undefined ? undefined : scrubWithBank(String(msg.error))
+  let result = null
+  if (f.credential && error === undefined) {
+    try { markCredentialUsed(BANK_FILE, f.credential.name) } catch (e) { log('credential_used_failed', { error: String(e?.message ?? e) }) }
+    result = { credential: { mask: f.credential.mask, length: f.credential.length } }
+  } else if (msg.result !== undefined) {
+    result = scrubWithBank(msg.result)
+  }
+  log('done', { cmd: f.cmd, tabId: f.tabId, ms: Date.now() - f.t0, ok: error === undefined, error, ...(f.credential ? { credential: f.credential.mask } : {}), ...(msg.slow ? { slow: msg.slow } : {}) })
+  if (!f.sock.destroyed) f.sock.write(JSON.stringify(error !== undefined ? { id: f.id, error } : { id: f.id, result }) + '\n')
+}
+
+/** Every result the helper relays is scrubbed of every bank value (and every value resolved this run). */
+function scrubWithBank(value) {
+  let bank = null
+  try { bank = readBank(BANK_FILE) } catch (e) { log('bank_unreadable', { error: String(e?.message ?? e) }) }
+  const entries = { ...(bank?.entries ?? {}) }
+  for (const [secret, mask] of knownSecrets) {
+    const name = parseMask(mask)
+    if (name && !entries[name]) entries[name] = { name, value: secret }
+  }
+  return scrubDeep(value, { schema: 'hax.credentials/1', entries })
 }
 
 function checkUploads(paths) {
@@ -168,16 +192,41 @@ const server = net.createServer((sock) => {
       lastActivity = Date.now()
       if (!allowed.has(m.cmd)) { reply({ error: `unknown command ${m.cmd}` }); continue }
       const args = Array.isArray(m.args) ? m.args : []
+      let forwardArgs = args
+      let credential = null
+      if (m.cmd === 'fill') {
+        const value = args[2]
+        if (looksLikeMask(value)) {
+          const host = args[3]?.host
+          try {
+            if (parseMask(value) === null) throw new Error('a credential mask must be exactly {{cred:name}}')
+            if (!host) throw new Error('no host was given for the credential fill, so the site cannot be checked')
+            const resolved = resolveMask(readBank(BANK_FILE), value, host)
+            knownSecrets.set(resolved.value, resolved.mask)
+            forwardArgs = [args[0], args[1], resolved.value, { credential: true }]
+            credential = { name: resolved.name, mask: resolved.mask, length: resolved.length }
+            log('credential_fill', { driver: me, mask: resolved.mask, host: String(host), chars: resolved.length })
+          } catch (e) {
+            log('credential_fill', { driver: me, ok: false, error: String(e?.message ?? e) })
+            reply({ error: `credential fill refused: ${e?.message ?? e}` })
+            continue
+          }
+        }
+      } else if (m.cmd === 'typeText' && looksLikeMask(args[1])) {
+        log('credential_fill', { driver: me, ok: false, error: 'type_text' })
+        reply({ error: 'credential fill refused: use fill with the field uid, not type_text' })
+        continue
+      }
       if (m.cmd === 'upload') {
         const why = checkUploads(args[2])
         if (why) { log('refused', { cmd: 'upload', why }); reply({ error: why }); continue }
       }
       const id = nextId++
       const tabId = typeof args[0] === 'number' ? args[0] : undefined
-      inflight.set(id, { sock, id: m.id, cmd: m.cmd, t0: Date.now(), tabId })
+      inflight.set(id, { sock, id: m.id, cmd: m.cmd, t0: Date.now(), tabId, credential })
       // The log names the command and the tab, never the values typed; uploads by file name only.
       log('cmd', { cmd: m.cmd, tabId, driver: me, ...(m.cmd === 'upload' ? { files: (args[2] ?? []).map((p) => basename(String(p))) } : {}) })
-      toExtension({ id, cmd: m.cmd, args })
+      toExtension({ id, cmd: m.cmd, args: forwardArgs })
     }
   })
 })

@@ -24,7 +24,8 @@ const secret = join(work, 'secret.txt'); writeFileSync(secret, 'no')
 const logDir = join(work, 'logs', 'browser')
 const extDir = join(work, 'extension'); mkdirSync(extDir)
 const configFile = join(work, 'host.config.json')
-writeFileSync(configFile, JSON.stringify({ uploadRoots: [apps], logDir, extensionDir: extDir }))
+const credentialsFile = join(work, 'credentials.json')
+writeFileSync(configFile, JSON.stringify({ uploadRoots: [apps], logDir, extensionDir: extDir, credentialsFile }))
 test.after(() => rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }))
 
 let n = 0
@@ -36,7 +37,7 @@ const text = (r) => r.content.map((c) => c.text ?? '').join('\n')
 async function startHost(extra) {
   const pipe = pipeName()
   let config = configFile
-  if (extra) { config = join(work, `host.config.${n}.json`); writeFileSync(config, JSON.stringify({ uploadRoots: [apps], logDir, extensionDir: extDir, ...extra })) }
+  if (extra) { config = join(work, `host.config.${n}.json`); writeFileSync(config, JSON.stringify({ uploadRoots: [apps], logDir, extensionDir: extDir, credentialsFile, ...extra })) }
   const browser = fakeBrowser()
   const seen = [] // what the "extension" received
   const p = spawn(process.execPath, [HOST], { env: { ...process.env, HJ_BROWSER_PIPE: pipe, HJ_BROWSER_HOST_CONFIG: config }, stdio: ['pipe', 'pipe', 'inherit'] })
