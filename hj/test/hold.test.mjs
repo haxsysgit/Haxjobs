@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { writePerson } from './helpers.mjs'
 import { validate, heldIds, status, readTimeline } from '../lib/timeline.mjs'
-import { setHold, liftHold, listHolds } from '../lib/hold.mjs'
+import { setHold, liftHold, listHolds, overdueRoles, binOverdue } from '../lib/hold.mjs'
 import { nextSteps } from '../lib/next.mjs'
 import { brief, asBriefText } from '../lib/state.mjs'
 
@@ -122,4 +122,20 @@ test('hj bin is the same command as hj hold, in the owner\'s word (person rules 
   assert.match(status(), /2 in the bin/)
   assert.match(status('--state', 'bin'), /2026-11-23-mitie-cleaner-1  in the bin/)
   assert.match(bin('lift', '2026-11-23-mitie-cleaner-1', '--reason', 'owner: back', '--by', 'owner', '--model', 'owner'), /lifted 1/)
+})
+
+test('033 owner day, rule 27: roles past their 72 hours go in the bin; sent, saved and fresh roles stay', () => {
+  const root = campaign([
+    ...LINES,
+    base('role/saved', '2026-11-23-ocs-cleaner-4', T, { reason: 'owner: later', kind: 'apply_later' }),
+    scored('2026-11-27-anabas-fresh-5', '2026-11-27T09:00:00Z', 'Anabas'),
+  ])
+  const later = new Date('2026-11-28T10:00:00Z')
+  assert.deepEqual(overdueRoles(root, { now: later }).sort(), ['2026-11-23-mitie-cleaner-1', '2026-11-23-mitie-cleaner-2'])
+  const out = binOverdue(root, { now: later })
+  assert.deepEqual(out.held.sort(), ['2026-11-23-mitie-cleaner-1', '2026-11-23-mitie-cleaner-2'])
+  assert.deepEqual(overdueRoles(root, { now: later }), [], 'binned once, never twice')
+  const line = readTimeline(join(root, 'campaign', 'timeline.jsonl')).events.filter((e) => e.event === 'hold/set').at(-1)
+  assert.equal(line.by, 'agent')
+  assert.match(line.reason, /72 hours/)
 })

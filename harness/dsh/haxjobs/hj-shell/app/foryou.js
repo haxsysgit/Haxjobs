@@ -174,3 +174,11 @@ export function urgentPopup(shape, popped = [], sheetOpen = false) {
 }
 
 export const popupOnce = urgentPopup
+
+/** A short answer ("Tomorrow", "Later") says which need it answers, so Hax is never left guessing what it is about. */
+export function replyWithContext(need, text) {
+  const t = String(text ?? '').trim()
+  const title = String(need?.title ?? '').trim()
+  if (!t || !title || t.length > 40 || t.toLowerCase().includes(title.toLowerCase().slice(0, 24))) return t
+  return `${t.replace(/[.:]+$/, '')}: ${title}`
+}

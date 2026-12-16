@@ -37,7 +37,7 @@ export function rowsFor(tabId, rowsByReal = {}) {
   return out
 }
 
-const HOT = /clos|deadline|due|stop|gate/i
+const HOT = /clos|deadline|due|stop|gate|past/i
 const NEEDS = /for you|looks wrong|needs an account|referees needed|their task|question for you|your turn/i
 
 /**
@@ -195,6 +195,8 @@ export function actionsOf(role) {
 export function jobView(role, row = null, lines = [], way = null) {
   if (!role || typeof role !== 'object') return null
   const facts = shapeFacts(role, row).filter((f) => !/^(not given|not set|not known|unknown|none|n\/a|undefined)$/i.test(String(f.value ?? '').trim()))
+    // 033 owner day: a place the feed repeated ("London, United Kingdom / London, United Kingdom") reads once.
+    .map((f) => (/^(where|place)$/i.test(String(f.label ?? '')) && /[\/|;]/.test(String(f.value ?? '')) ? { ...f, value: shortPlace(f.value) || f.value } : f))
   const track = trackSteps(role)
   const n = Math.min(track.length, track.filter((s) => s.state !== 'todo').length || 1)
   const steps = assessSteps(role)
@@ -223,7 +225,8 @@ export function jobView(role, row = null, lines = [], way = null) {
     assessText: paperOf(role, 'assess.md')?.text || '',
     postingText: paperOf(role, 'posting.md')?.text || '',
     applying: { cards: applyingCards(role.applying), steps: applyingSteps(role.applying) },
-    after: afterEvents(role),
+    // 033 owner day: a reply already told in the story is not told again underneath it.
+    after: afterEvents(role).filter((a) => !story.some((st) => st.text === (a.text || a.kind))),
     actions: actionsOf(role),
     notChecked: !ended && clean(role.stage).toLowerCase() === 'found' && steps.length === 0,
     foundText: foundText(role.found ?? row?.found),
@@ -232,3 +235,73 @@ export function jobView(role, row = null, lines = [], way = null) {
 }
 
 export { JOB_TAB_IDS, activeJobTab, shapeJobs }
+
+// 033 owner day: Hax's working notes (fit.md, assess.md) read as a person's page. The metadata header and the gates
+// (How Hax checked it shows those) are dropped, model paths and rule numbers are taken out of the sentences, and an
+// Evidence column of paths goes, so what is left is the verdict, the reasons, what the role asks against what he has,
+// and the open questions.
+const MODEL_PATH = /\b(?:achievement|experience|project|person|preference|skill|education|view|gap|question|source|track|document|rule)\/[a-z0-9][a-z0-9-]*(?:#[a-z0-9-]+)?(?:\.[a-z_]+)?/g
+const HEADING_WORDS = { 'requirement map': 'What the role asks', requirements: 'What the role asks', 'open questions for the owner': 'Open questions', 'biggest gap': 'The biggest gap' }
+const DROP_SECTION = /^(?:gates\b|hard gates|other gates|site\b|track and cv|sources?\b|claims?\b)/i
+
+function cleanLine(line) {
+  return line
+    .replace(MODEL_PATH, '')
+    .replace(/\(\s*person rules?[^)]*\)/gi, '')
+    .replace(/\(\s*(?:,\s*)*\)/g, '')
+    .replace(/\s+,/g, ',')
+    .replace(/,\s*(?:,\s*)+/g, ', ')
+    .replace(/\(\s*,\s*/g, '(')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\s+([.;:])/g, '$1')
+    .trimEnd()
+}
+
+function cleanTable(rows) {
+  const cells = rows.map((r) => r.replace(/^\s*\|/, '').replace(/\|\s*$/, '').split('|').map((c) => c.trim()))
+  const head = cells[0] || []
+  const drop = new Set(head.map((h, i) => (/^(evidence|cites?|source|path)s?$/i.test(h) ? i : -1)).filter((i) => i >= 0))
+  return cells.map((row, n) => {
+    const kept = row.filter((_, i) => !drop.has(i)).map((c) => (n === 1 && /^:?-+:?$/.test(c) ? c : cleanLine(c)))
+    return `| ${kept.join(' | ')} |`
+  })
+}
+
+/** fit.md or assess.md as a page for the person, or '' when nothing readable is left. */
+export function fitForReading(md) {
+  const text = String(md ?? '').replace(/<!--[\s\S]*?-->/g, '').replace(/\r/g, '')
+  if (!text.trim()) return ''
+  const lines = text.split('\n')
+  const out = []
+  let inHeader = true
+  let dropping = false
+  let table = []
+  const flush = () => { if (table.length) { out.push(...cleanTable(table)); table = [] } }
+  for (const raw of lines) {
+    if (/^#\s/.test(raw)) continue
+    if (/^##\s/.test(raw)) {
+      flush()
+      inHeader = false
+      const title = raw.replace(/^##\s+/, '').trim()
+      dropping = DROP_SECTION.test(title)
+      const words = cleanLine(title).replace(/\s*\(.*?\)\s*$/, '')
+      if (!dropping) out.push(`## ${HEADING_WORDS[words.toLowerCase()] || words}`)
+      continue
+    }
+    if (inHeader) continue
+    if (dropping) continue
+    if (/^\s*\|/.test(raw)) { table.push(raw); continue }
+    flush()
+    out.push(cleanLine(raw))
+  }
+  flush()
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim()
+}
+
+/** posting.md as the advert itself: the "# Posting" title and the Source/Fetched lines above the first rule go. */
+export function postingForReading(md) {
+  const text = String(md ?? '').replace(/<!--[\s\S]*?-->/g, '').replace(/\r/g, '').trim()
+  if (!text) return ''
+  const m = /^#\s*Posting\b[\s\S]*?\n-{3,}\s*\n/.exec(text)
+  return (m ? text.slice(m[0].length) : text.replace(/^#\s*Posting\s*\n/, '')).trim()
+}

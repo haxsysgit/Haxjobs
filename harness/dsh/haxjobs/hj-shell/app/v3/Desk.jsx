@@ -3,6 +3,7 @@
 // Raw trail behind the power switch, what it was for, what it may do, what it did, messages, helpers, files, the job and
 // Under the hood. Sessions, statuses and events come from DSH; nothing here invents an agent or a run.
 import React, { useEffect, useMemo, useState } from 'react'
+import { Markdown } from '../markdown.jsx'
 import { V3Frame } from './Frame.jsx'
 import { Icon, Mark } from './icons.jsx'
 import { useV3, goPlace, setDeskTarget, setRawTrail, markRunStopped, openJob, setYouTab, openWatch } from './store.js'
@@ -18,6 +19,19 @@ function runGlyph(row) {
   if (!row || row.worker?.kind === 'hax') return <Mark size={16} />
   if (row.worker?.kind === 'track') return <Icon name={iconForTrack(row.worker.trackId, row.trackName)} size={15} />
   return <Mark size={16} />
+}
+
+/** One message between Hax and an agent: the short form, and the whole of it on "Show all". */
+function RunMessage({ m }) {
+  const [all, setAll] = useState(false)
+  return (
+    <div className="ins-note">
+      <span className="msg-route"><b>{m.from}</b><Icon name="arrow" size={11} /><b>{m.to}</b></span>
+      {all && m.full ? <div className="ins-full fold-md"><Markdown text={m.full} /></div> : <p>{m.text}</p>}
+      <time>{m.time}</time>
+      {m.full ? <button type="button" className="link quiet ins-all" aria-expanded={all} onClick={() => setAll((v) => !v)}>{all ? 'Show less' : 'Show all'}</button> : null}
+    </div>
+  )
 }
 
 export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspace, openSession, readRunEvents, runStop, runResume }) {
@@ -160,12 +174,7 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
         <div className="ins-block">
           <h4>Messages between them</h4>
           <div className="ins-notes">
-            {detail.messages.map((m, i) => (
-              <div className="ins-note" key={i}>
-                <span className="msg-route"><b>{m.from}</b><Icon name="arrow" size={11} /><b>{m.to}</b></span>
-                <p>{m.text}</p><time>{m.time}</time>
-              </div>
-            ))}
+            {detail.messages.map((m, i) => <RunMessage key={i} m={m} />)}
           </div>
         </div>
       ) : null}

@@ -185,3 +185,23 @@ test('a row\'s place and pay are short: no repeats, no country, a bare rate in p
   assert.equal(shortPay('14.8'), '£14.80 an hour')
   assert.equal(shortPay('£15.89 per hour'), '£15.89 per hour')
 })
+
+test('033 owner day: fit notes read as a page: no header, no gates, no model paths, no evidence column', async () => {
+  const { fitForReading, postingForReading } = await import('../hj-shell/app/v3/job.js')
+  const md = [
+    '# Fit: Acme, Data Engineer', '', '- app_id: 2026-12-01-acme-data-engineer', '- url: https://x.test', '',
+    '## Verdict: APPLY, 70', '', 'Reasons:', '1. Built the pipeline (achievement/vigilis-operations-system#core-stack).', '',
+    '## Gates', '', '| Gate | Result |', '|---|---|', '| Pay | not a gate (person rules 1) |', '',
+    '## Requirement map', '', '| Requirement | Evidence | State |', '|---|---|---|', '| SQL | achievement/x#y | met |', '',
+    '## Open questions for the owner', '', 'None.',
+  ].join('\n')
+  const out = fitForReading(md)
+  assert.match(out, /## Verdict: APPLY, 70/)
+  assert.match(out, /## What the role asks/)
+  assert.match(out, /\| SQL \| met \|/)
+  assert.match(out, /## Open questions\n/)
+  assert.doesNotMatch(out, /app_id|Gates|person rules|achievement\/|Evidence|# Fit/)
+  assert.match(out, /1\. Built the pipeline\./)
+  assert.equal(fitForReading(''), '')
+  assert.equal(postingForReading('# Posting\n\nSource: https://x.test\nFetched: today\n\n---\n\nTitle: Data Engineer\n'), 'Title: Data Engineer')
+})

@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process'
 import { writePerson } from './helpers.mjs'
 import { readTimeline } from '../lib/timeline.mjs'
 import { openWayIn, binWayIn, restoreWayIn, readWayIns, showWayIn, planWayIn, advanceContact, careerSentJob, trackForRole, wayInBrief, rule29Role, wayInFile } from '../lib/wayin.mjs'
-import { addContact, researchContact, reachContact } from '../lib/contact.mjs'
+import { addContact, researchContact, reachContact, stageContact } from '../lib/contact.mjs'
 import { runOp, planOp } from '../lib/ops.mjs'
 import { foryou } from '../lib/foryou.mjs'
 
@@ -277,7 +277,7 @@ test('034 S4: a reply moves the company to Talking and says so in For you and th
   const read2 = readWayIns(root2, { now: NOW })
   assert.deepEqual(read2.due.map((x) => [x.app_id, x.actor, x.due]), [[emailWay, 'owner', '2026-12-14']])
   const fy2 = foryou(root2, { now: NOW })
-  const need = fy2.needs.find((n) => n.id === `wayin:${emailWay}`)
+  const need = fy2.needs.find((n) => n.id.startsWith(`wayin:${emailWay}:`))
   assert.ok(need, 'the overdue email step is a For you need')
   assert.equal(need.app_id, emailWay)
   assert.equal(need.title, 'Send the email to Dee Example')
@@ -286,7 +286,7 @@ test('034 S4: a reply moves the company to Talking and says so in For you and th
   assert.match(need.more, /Dee leads the team and is public to email\./)
   assert.deepEqual(need.go, { place: 'job', app_id: emailWay })
   runOp(root2, 'need_put_away', { id: need.id }, { by: 'owner', model: 'haxjobs-app', now: NOW })
-  assert.equal(foryou(root2, { now: NOW }).needs.find((n) => n.id === `wayin:${emailWay}`).put_away, true)
+  assert.equal(foryou(root2, { now: NOW }).needs.find((n) => n.id.startsWith(`wayin:${emailWay}:`)).put_away, true)
 })
 
 test('034 S5: the job people ops: talked, replied, who goes first, bin and bring back, ask Hax', () => {
@@ -366,4 +366,22 @@ test('033 distill: an ended job (rejected, withdrawn, ghosted) closes its people
   assert.equal(careerSentJob(root, acked, { now: NOW, profiles: null })?.company, 'Gamma')
   assert.equal(careerSentJob(root, offer, { now: NOW, profiles: null })?.company, 'Delta')
   assert.deepEqual(readWayIns(root, { now: NOW }).ways.map((w) => w.company).sort(), ['Delta', 'Gamma'])
+})
+
+test('033 owner day: a plan written before its first contact replied reads the step from the reply, not the opener', () => {
+  const app = '2026-11-20-beta-data-engineer'
+  const root = rootWith([scored(app, 'Beta', 'Data Engineer', { class: 'career' }), sent(app)], [DATA_TRACK])
+  const dee = addContact(root, { name: 'Dee Example', role: 'Hiring Manager', company: 'Beta', kind: 'hiring_manager', foundVia: 'company_people', reason: 'leads the team', apps: [app], by: 'agent', model: 'deepseek-flash', now: NOW })
+  planWayIn(root, app, { first: dee.id, channel: 'email', opener: 'Hi Dee Example, your team builds data agents and I write about evaluation. Could I ask how you test them?', why: 'Dee leads the team.', due: '2026-12-14', now: NOW })
+  // The reply is logged by a path that does not move the plan (a seed, an older tool): the plan still says send.
+  stageContact(root, dee.id, 'requested', { by: 'agent', model: 'deepseek-flash', now: NOW })
+  stageContact(root, dee.id, 'connected', { by: 'agent', model: 'deepseek-flash', now: NOW })
+  stageContact(root, dee.id, 'messaged', { by: 'agent', model: 'deepseek-flash', now: NOW })
+  stageContact(root, dee.id, 'replied', { by: 'agent', model: 'deepseek-flash', now: NOW })
+  const way = showWayIn(root, app, { now: NOW })
+  assert.match(way.plan.next.action, /^Send/)
+  assert.equal(way.next.action, 'Answer Dee Example')
+  const need = foryou(root, { now: NOW }).needs.find((n) => n.id.startsWith(`wayin:${app}:`))
+  assert.equal(need.title, 'Answer Dee Example')
+  assert.doesNotMatch(need.say, /opener is ready/)
 })

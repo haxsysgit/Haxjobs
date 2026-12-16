@@ -535,12 +535,29 @@ function flagsOf({ root, app_id, evs, scoreLine, stage, ended, closes, facts, ga
   return out
 }
 
+// 033 owner day: the watch's own note ("KNOCKOUT? <the form's question> ...", "already in the timeline: <id>") is
+// its working shorthand; the person reads what it means for them.
+export function watchNoteWords(note) {
+  const t = String(note ?? '').trim()
+  if (!t) return ''
+  if (/^KNOCKOUT\?/i.test(t)) {
+    const q = t.replace(/^KNOCKOUT\?\s*/i, '')
+    if (/right to work|eligib|visa|sponsor|citizen|passport|settled|indefinite/i.test(q)) return 'Its form asks about your right to work; Hax reads the question when it checks it.'
+    if (/clearance/i.test(q)) return 'Its form asks about security clearance; Hax reads the question when it checks it.'
+    if (/enrol|student|graduat/i.test(q)) return 'Its form asks whether you are a student; Hax reads the question when it checks it.'
+    return 'Its form has a question that may rule you out; Hax reads it when it checks it.'
+  }
+  if (/^already in the timeline/i.test(t)) return 'It is already in your search.'
+  return oneLine(t, 120)
+}
+
 function stateOf(role, { now } = {}) {
   let s = role.answer ?? ''
   if (role._inbox) {
     const when = dayWord(role.found?.on)
     s = `Found by the watch${when ? ` on ${when}` : ''}; not checked yet.`
-    if (role._inboxRole?.note) s += ` ${oneLine(role._inboxRole.note, 120)}`
+    const note = watchNoteWords(role._inboxRole?.note)
+    if (note) s += ` ${note}`
     return s
   }
   if (role.closes && !role.ended && !['sent', 'heard_back', 'interview', 'offer', 'started'].includes(role.stage)) {
@@ -1064,7 +1081,9 @@ function storyOf(root, role, { now } = {}) {
     else if (e.event === 'role/traced') t = 'Posting checked'
     else if (e.event === 'lead/received') t = 'A lead came in'
     else if (e.event === 'referral/received') t = 'A referral came in'
-    add(e.ts, t, 1 + i)
+    // 033 owner day: a reply is placed on the day it came, not the day it was logged, so the story reads in order.
+    const came = e.event === 'response/received' ? validDay(e.received_at) : null
+    add(came && came < String(e.ts ?? '').slice(0, 10) ? `${came}T23:59:00Z` : e.ts, t, 1 + i)
   }
   const draft = role._st?.draftCommit
   if (draft?.ts) add(draft.ts, 'Drafted', 0.5)

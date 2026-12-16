@@ -117,6 +117,8 @@ export function JobsPage({ useSessions, useWorkspaces, useSessionStatus, workspa
   const shown = rows.filter((r) => track === 'all' || (track === 'none' ? !clean(r.path) : clean(r.path) === track))
   const tabs = read?.tabs ?? []
   const watch = watchSummary(read?.watch)
+  // 033 owner day: the same count as the rail (the roles still not checked), not the last look's number.
+  const unchecked = Array.isArray(read?.tabs) ? Number(read.tabs.find((t) => t.id === 'new')?.count ?? 0) : 0
   const runningLabel = (appId) => {
     const task = state.jobTasks?.[appId]
     if (task?.label) return task.label
@@ -156,12 +158,12 @@ export function JobsPage({ useSessions, useWorkspaces, useSessionStatus, workspa
 
   return (
     <V3Frame title="Jobs" place="jobs" pageClass="jobs-page"
-      actions={watch && watch.found && watch.found !== '0 new' ? (
+      actions={unchecked ? (
         <button type="button" className="watch-chip" onClick={() => setJobTab('decide')}
-          title={[watch.last, watch.next].filter(Boolean).join(' · ')}
-          aria-label={`${watch.found} roles to check from the watch. ${watch.last}. Show To decide.`}>
+          title={[watch?.last, watch?.next].filter(Boolean).join(' · ')}
+          aria-label={`${unchecked} roles not checked yet. ${watch?.last ?? ''}. Show To decide.`}>
           <Icon name="eye" size={14} />
-          <b>{watch.found.replace(/ new$/, '')}</b><span>new to check</span>
+          <b>{unchecked}</b><span>new to check</span>
         </button>
       ) : null}>
       <div className="jobs-bar">

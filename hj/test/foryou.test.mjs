@@ -17,7 +17,7 @@ const W = { by: 'owner', model: 'haxjobs-app', now: NOW }
 const made = []
 test.after(() => { for (const d of made) rmSync(d, { recursive: true, force: true }) })
 
-const NEED_KEYS = ['id', 'kind', 'kind_label', 'urgent', 'urgent_why', 'title', 'work', 'app_id', 'say', 'more', 'meanwhile', 'due', 'when', 'group', 'answers', 'reply_hint', 'new', 'put_away', 'go'].sort()
+const NEED_KEYS = ['id', 'kind', 'kind_label', 'urgent', 'urgent_why', 'title', 'work', 'app_id', 'say', 'full', 'more', 'meanwhile', 'due', 'when', 'group', 'answers', 'reply_hint', 'new', 'put_away', 'go'].sort()
 const UPDATE_KEYS = ['id', 'at', 'when', 'by', 'text', 'go', 'read'].sort()
 const COUNT_KEYS = ['needs', 'urgent', 'put_away', 'updates', 'updates_unread'].sort()
 
@@ -618,4 +618,31 @@ test('033 S5: a proposed track is a yes/no need in For you, with Agree and Not n
   assert.equal(foryou(root, { now: NOW }).needs.find((n) => n.id === 'track:ai-operations').put_away, true)
   runOp(root, 'need_bring_back', { id: 'track:ai-operations' }, W)
   assert.equal(foryou(root, { now: NOW }).needs.find((n) => n.id === 'track:ai-operations').put_away, false)
+})
+
+test('033 owner day: an owner action carries its whole text as full, and Tomorrow says which errand it means', () => {
+  const root = mkdtempSync(join(tmpdir(), 'hj-foryou-full-'))
+  made.push(root)
+  writePerson(root)
+  mkdirSync(join(root, 'campaign'), { recursive: true })
+  writeFileSync(join(root, 'campaign', 'owner-actions.md'), '- [ ] 2026-12-29 18:00 | 2026-11-23-acme-cleaner | Acme asks you to do a Right to Work check in the app. It is the step before onboarding, so it may mean an offer; the mail names no role, and the only Acme interview you had is this one, so the role is a guess.\n')
+  const need = foryou(root, { now: new Date('2026-12-16T09:00:00Z') }).needs.find((n) => /Right to Work/.test(n.title))
+  assert.ok(need, 'the errand is a need')
+  assert.match(need.full, /so the role is a guess\.$/)
+  assert.doesNotMatch(need.full, /\.\.\.$/)
+  const tomorrow = need.answers.find((a) => a.label === 'Tomorrow')
+  assert.match(tomorrow.reply, /^I'll do it tomorrow: Acme asks you/)
+})
+
+test('033 owner day: a past interview to attend asks how it went, not overdue, and titles cut at a natural break', () => {
+  const root = mkdtempSync(join(tmpdir(), 'hj-foryou-past-'))
+  made.push(root)
+  writePerson(root)
+  mkdirSync(join(root, 'campaign'), { recursive: true })
+  writeFileSync(join(root, 'campaign', 'owner-actions.md'), '- [ ] 2026-12-07 12:00 | 2026-11-23-acme-cleaner | Attend the Acme interview with Ada Lane, Account Manager, for Evening Cleaning Operative VA2895 (near Oxford Circus), Monday 7 Dec 12:00. Bring your passport.\n')
+  const need = foryou(root, { now: new Date('2026-12-16T09:00:00Z') }).needs.find((n) => /Acme/.test(n.title))
+  assert.equal(need.title, 'How did the Acme interview with Ada Lane, Account Manager go?')
+  assert.equal(need.urgent, false)
+  assert.equal(need.when, 'Was 7 Dec')
+  assert.deepEqual(need.answers.map((a) => a.label), ['It went ahead', "It didn't happen"])
 })

@@ -10,7 +10,7 @@ import { useV3, goPlace, markJobTask, reloadV3 } from './store.js'
 import { loadRole, loadJobs, op } from '../live.js'
 import { sessionRows } from './team.js'
 import { JOB_TAB_IDS, shapeJobs } from '../jobs.js'
-import { jobView } from './job.js'
+import { jobView, fitForReading, postingForReading } from './job.js'
 import { JobPeople } from './JobPeople.jsx'
 import { showUndo } from './undo.js'
 import { jobRef, refAttrs, slugKey } from './ask.js'
@@ -294,7 +294,7 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
             <details className="fold">
               <summary><span className="fold-title">Why it fits</span><span className="fold-sum">{view.fitText ? 'Hax\'s view' : view.assessText ? 'From the check' : 'Not written yet'}</span><Icon name="chev" size={16} /></summary>
               <div className="fold-body" {...refAttrs(askJob('reason'), askPart('Why it fits'))}>
-                {view.fitText ? <Prose text={view.fitText} /> : view.assessText ? <Prose text={view.assessText} /> : <p className="fold-p">Hax has not written why this fits yet.</p>}
+                {fitForReading(view.fitText || view.assessText) ? <div className="fold-md"><Markdown text={fitForReading(view.fitText || view.assessText)} /></div> : <p className="fold-p">Hax has not written why this fits yet.</p>}
               </div>
             </details>
             <details className="fold" ref={checksRef}>
@@ -384,7 +384,7 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
             {view.postingText ? (
               <details className="fold">
                 <summary><span className="fold-title">The advert</span><span className="fold-sum">As saved</span><Icon name="chev" size={16} /></summary>
-                <div className="fold-body" {...refAttrs(askJob('paper', 'posting.md'), askPart('The advert'))}><Prose text={view.postingText} /></div>
+                <div className="fold-body" {...refAttrs(askJob('paper', 'posting.md'), askPart('The advert'))}><div className="fold-md"><Markdown text={postingForReading(view.postingText)} /></div></div>
               </details>
             ) : null}
           </div>

@@ -589,3 +589,10 @@ test('032 S4: CLI hj jobs --json, a tab, a bad tab, and --help', () => {
   assert.match(help.stdout, /hj jobs/)
   assert.match(help.stdout, /--now <ISO time>/)
 })
+
+test('033 owner day: the watch note reads in plain words', async () => {
+  const { watchNoteWords } = await import('../lib/jobs.mjs')
+  assert.equal(watchNoteWords('KNOCKOUT? What is your eligibility to work in the UK?* I am a Citizen of the United Kingdom &...'), 'Its form asks about your right to work; Hax reads the question when it checks it.')
+  assert.equal(watchNoteWords('already in the timeline: 2026-12-01-acme-x'), 'It is already in your search.')
+  assert.equal(watchNoteWords(''), '')
+})

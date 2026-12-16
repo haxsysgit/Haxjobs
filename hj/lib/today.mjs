@@ -59,13 +59,23 @@ export function toClient(text) {
     .replace(/\bhe was\b/g, 'you were').replace(/\bHe was\b/g, 'You were')
     .replace(/\bhe\b/g, 'you').replace(/\bHe\b/g, 'You')
     .replace(/\bhis\b/g, 'your').replace(/\bHis\b/g, 'Your').replace(/\bhim\b/g, 'you')
+    // 033 owner day: the agent's own words for its records read as the person's.
+    .replace(/\bthe app_id is the agent's guess\b/gi, 'Hax guessed which job it is')
+    .replace(/\bapp_id\b/g, 'job')
+    .replace(/\bthe agent's\b/g, "Hax's").replace(/\bThe agent's\b/g, "Hax's")
+    .replace(/\bthe agent\b/g, 'Hax').replace(/\bThe agent\b/g, 'Hax')
     .replace(/^\w/, (c) => c.toUpperCase())
 }
 
 /** A short title: the first clause, cut at a word, no trailing dots. */
 export function shortTitle(text, max = 76) {
   let t = String(text).replace(/\s+/g, ' ').trim().split(/\.\s|:\s/)[0].replace(/\.+$/, '')
-  if (t.length > max) t = t.slice(0, t.lastIndexOf(' ', max))
+  if (t.length > max) {
+    // 033 owner day: cut at the last natural break (a comma, a bracket, " for ") rather than mid-phrase ("for Evening").
+    const head = t.slice(0, max)
+    const brk = Math.max(...[', ', ' (', ' for ', ' about ', ' with ', ' at ', ' on '].map((b) => head.lastIndexOf(b)))
+    t = brk > max * 0.4 ? head.slice(0, brk) : head.slice(0, head.lastIndexOf(' '))
+  }
   return t.replace(/[,;(]\s*$/, '').trim()
 }
 
@@ -117,7 +127,7 @@ export function consultations(root, { now = new Date(), steps = null, roles = nu
             ...(hasPaper(root, s.app_id, PREP)
               ? [answer('Open your prep', null, true, { open: PREP }), answer('Prepare again', null, false, op('prepare_interview', s.app_id))]
               : [answer('Prepare me', null, true, op('prepare_interview', s.app_id))]),
-            answer("I can't make it", `I can't make the ${MEETING[k].toLowerCase()} for ${s.app_id}. Ask them for another slot, and check with me first.`)] })
+            answer("I can't make it", `I can't make the ${MEETING[k].toLowerCase()} with ${name} (${s.app_id}). Ask them for another slot, and check with me first.`)] })
       } else if (k === 'task' || k === 'offer') {
         out.push({ id: s.app_id, app_id: s.app_id, kind: 'your_turn', title: k === 'offer' ? `An offer from ${r?.company ?? name}` : `A task from ${r?.company ?? name}`, why: r?.role ?? null, due: s.due,
           answers: [answer('Show me', `Show me the ${k} from ${r?.company ?? name} (${s.app_id}) and what it needs.`, true)] })
@@ -141,10 +151,21 @@ export function consultations(root, { now = new Date(), steps = null, roles = nu
     if (st === 'held' || st === 'saved' || (ready && st && st !== 'to_send')) continue
     const title = shortTitle(a.what.replace(/^Ready to send:\s*/i, ''))
     const rest = a.what.slice(a.what.indexOf('. ') + 2)
+    // 033 owner day: an interview or meeting to attend whose time has passed is not overdue; it asks how it went.
+    const dueIso = a.deadline ? `${a.deadline.replace(' ', 'T')}:00Z` : null
+    if (!ready && /^attend\b/i.test(a.what) && dueIso && Date.parse(dueIso) < now.getTime()) {
+      const thing = title.replace(/^attend\s+/i, '')
+      out.push({ id: `action:${a.app_id || title}`, app_id: a.app_id || null, kind: 'your_turn', title: `How did ${thing} go?`,
+        why: null, detail: toClient(a.what).replace(/\s+/g, ' ').trim(), due: dueIso, link: a.link || null, event_past: true,
+        answers: [answer('It went ahead', `Done: ${title}. It went ahead.`, true), answer("It didn't happen", `${title}: it did not happen.`, false)] })
+      continue
+    }
     out.push({ id: `action:${a.app_id || title}`, app_id: a.app_id || null, kind: ready ? 'go_ahead' : 'your_turn', title,
       why: ready ? null : oneLine(toClient(rest)), due: a.deadline ? `${a.deadline.replace(' ', 'T')}:00Z` : null, link: a.link || null,
+      // 033 owner day: the whole errand as written, for the person who opens it; why stays the one-line glance.
+      detail: ready ? null : toClient(a.what).replace(/\s+/g, ' ').trim(),
       answers: ready ? goAhead(a.app_id)
-        : [answer("I've done it", `Done: ${title}.`, true), answer('Tomorrow', null)] })
+        : [answer("I've done it", `Done: ${title}.`, true), answer('Tomorrow', `I'll do it tomorrow: ${title}.`)] })
   }
   for (const q of readHandoff(root)?.questions ?? []) {
     out.push({ id: `q:${q}`, app_id: null, kind: 'tell_me', title: oneLine(q, 100), why: null, due: null, answers: [answer('Answer', `About "${q}": `, true)] })

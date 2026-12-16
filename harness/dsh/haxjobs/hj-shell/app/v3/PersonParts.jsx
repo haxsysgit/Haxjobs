@@ -8,7 +8,7 @@ import { reloadV3 } from './store.js'
 import { showUndo } from './undo.js'
 import { Icon } from './icons.jsx'
 import { CHANNEL_LABELS } from './network.js'
-import { statusOf, personStory, rowWord, initials, day, dueWords } from './networkView.js'
+import { statusOf, personStory, rowWord, initials, day, dueWords, whyWords } from './networkView.js'
 import CSS_PERSON from './person.css'
 
 export { CSS_PERSON }
@@ -78,7 +78,7 @@ export function PersonMore({ person }) {
   return (
     <details className="pp-more">
       <summary>More about them<Icon name="chev" size={14} /></summary>
-      {person.why ? <p className="pp-body">{capital(person.why)}</p> : null}
+      {whyWords(person.why) ? <p className="pp-body">{capital(whyWords(person.why))}</p> : null}
       {research.map((r, i) => (
         <p key={i} className="pp-body">{r.url ? <a className="link" href={r.url} target="_blank" rel="noreferrer noopener">{r.what}</a> : r.what}{r.on ? <span className="pp-rsrc"> · {day(r.on)}</span> : null}</p>
       ))}

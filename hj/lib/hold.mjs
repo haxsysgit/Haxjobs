@@ -71,3 +71,24 @@ export function listHolds(root, { now = new Date() } = {}) {
 export const asHoldList = (list) => (list.length
   ? [`${list.length} in the bin:`, ...list.map((h) => `  ${h.id}  since ${h.since.slice(0, 10)}${h.until ? `, until ${h.until}` : ''}: ${h.reason}`)].join('\n')
   : 'the bin is empty')
+
+// Person rule 27 (owner, 2026-12-08: "overdue roles needs to be put in the bin, then i can manually bring it back if i need
+// to"): a scored or packed role still to send past its 72 hours goes in the bin without asking. A packed role whose check
+// said SKIP is in the same place, so it goes too. Saved roles are the owner's choice and are left alone.
+export const OVERDUE_REASON = 'Past its 72 hours; overdue roles go in the bin and you can bring one back'
+
+/** The roles rule 27 puts in the bin now: their ids, or [] when none. */
+export function overdueRoles(root, { now = new Date() } = {}) {
+  const { events } = readTimeline(paths(root).timeline)
+  const pastDue = (r) => r.due && Date.parse(r.due) < now.getTime()
+  return roleStates(events, now)
+    .filter((r) => r.overdue || (r.state === 'skipped' && r.staged && pastDue(r)))
+    .map((r) => r.app_id)
+}
+
+/** Put every overdue role in the bin, one hold/set line each, signed by the caller. */
+export function binOverdue(root, { by = 'agent', model = 'haxjobs-app', dryRun = false, now = new Date() } = {}) {
+  const ids = overdueRoles(root, { now })
+  if (!ids.length) return { held: [], skipped: [], dry_run: dryRun }
+  return setHold(root, { ids, reason: OVERDUE_REASON, by, model, dryRun, now })
+}

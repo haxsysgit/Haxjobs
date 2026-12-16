@@ -462,7 +462,12 @@ function shapeWay(rec, job, { contacts, now, today }) {
     .sort((a, b) => (KIND_ORDER[a.kind] ?? 9) - (KIND_ORDER[b.kind] ?? 9) || String(a.name ?? a.role ?? '').localeCompare(String(b.name ?? b.role ?? '')))
   // With no plan, the next step follows what is known: find the people, or, once some are found, choose who goes first.
   const found = people.some((p) => !p.binned)
-  const next = plan ? (plan.next && typeof plan.next === 'object' ? plan.next : null)
+  // 033 owner day: a plan written before the first contact moved (its opener still to send while they have replied)
+  // reads the step from where that person is now, so no screen asks for an opener already answered.
+  const firstNow = plan?.first_contact ? people.find((p) => p.id === plan.first_contact) : null
+  const moved = firstNow && ['requested', 'connected', 'messaged', 'replied', 'led_to'].includes(firstNow.stage)
+    && /^send\b/i.test(String(plan?.next?.action ?? ''))
+  const next = plan ? (moved ? planNextAfterStage(firstNow.stage, firstNow, plan, now) : plan.next && typeof plan.next === 'object' ? plan.next : null)
     : found ? { ...defaultNext(base.opened_on, now), action: 'Choose who goes first' } : defaultNext(base.opened_on, now)
   const due = /^\d{4}-\d{2}-\d{2}$/.test(String(next?.due ?? '')) ? next.due : null
   const personIds = people.map((p) => p.id)
@@ -604,7 +609,7 @@ export function overdueWayNeeds(root, { now = new Date() } = {}) {
     if (way.state !== 'open') continue
     const plan = way.plan && typeof way.plan === 'object' ? way.plan : null
     if (!plan) continue
-    const next = plan.next && typeof plan.next === 'object' ? plan.next : null
+    const next = way.next && typeof way.next === 'object' ? way.next : plan.next && typeof plan.next === 'object' ? plan.next : null
     if (!next || !next.action) continue
     const ownerStep = next.owner === true || next.actor === 'owner' || ['email', 'event', 'comment'].includes(plan.channel)
     if (!ownerStep) continue
@@ -615,12 +620,15 @@ export function overdueWayNeeds(root, { now = new Date() } = {}) {
     const company = clean(way.company) || 'Unknown employer'
     const work = way.role ? `${company}, ${way.role}` : company
     out.push({
-      id: `wayin:${way.app_id}`,
+      // 033 owner day: the step is part of the id, so putting away "Send the email" does not hide "Answer them".
+      id: `wayin:${way.app_id}:${String(next.action).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40)}`,
       kind: 'errand',
       title: next.action,
       work,
       app_id: way.app_id,
-      say: `The people behind ${company} need you by ${due}: ${next.action}. The opener is ready on the job page.`,
+      say: /^send\b/i.test(next.action) && plan.opener
+        ? `The people behind ${company} need you by ${due}: ${next.action}. The opener is ready on the job page.`
+        : `The people behind ${company} need you: ${next.action}.`,
       more: plan.why ? `Why: ${plan.why}` : null,
       meanwhile: null,
       due: `${due}T23:59:00Z`,

@@ -160,8 +160,10 @@ function finishNeed(raw, { now, state }) {
   const nowMs = now.getTime()
   const due = raw.due ?? null
   const dueMs = due ? timeMs(due) : NaN
-  const when = raw.when ?? (due ? whenLabel(due, now) : null)
-  const within24 = Number.isFinite(dueMs) && dueMs <= nowMs + DAY
+  const when = raw.eventPast && Number.isFinite(dueMs)
+    ? `Was ${new Date(dueMs).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/London' })}`
+    : raw.when ?? (due ? whenLabel(due, now) : null)
+  const within24 = !raw.eventPast && Number.isFinite(dueMs) && dueMs <= nowMs + DAY
   let urgent = false
   let urgent_why = null
   if (within24) {
@@ -189,6 +191,7 @@ function finishNeed(raw, { now, state }) {
     work: raw.work ?? raw.title ?? id,
     app_id: raw.app_id ?? null,
     say: raw.say ?? null,
+    full: raw.full && raw.full !== raw.say ? raw.full : null,
     more: raw.more ?? null,
     meanwhile: raw.meanwhile ?? null,
     due,
@@ -235,6 +238,7 @@ function gatherNeeds(root, { now, state }) {
       work: c.title,
       app_id,
       say: c.why ?? c.title ?? null,
+      full: c.detail ?? null,
       more: null,
       meanwhile: null,
       due: isoDue(c.due),
@@ -245,6 +249,7 @@ function gatherNeeds(root, { now, state }) {
       urgentReplyKind: urgentReplyOfToday(c),
       urgentHint: c.urgent === true,
       urgentWhyHint: c.urgent_why ?? null,
+      eventPast: c.event_past === true,
     })
   }
   // Agency branches due a call this week.

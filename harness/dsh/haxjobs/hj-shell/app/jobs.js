@@ -81,6 +81,11 @@ export const OUT_PAPERS = Object.freeze([
   Object.freeze({ name: 'cover.md', title: 'Cover note' }),
   Object.freeze({ name: 'answers.md', title: 'Form answers' }),
   Object.freeze({ name: 'SEND.md', title: 'What goes out' }),
+  Object.freeze({ name: 'follow-up.md', title: 'Follow-up' }),
+  Object.freeze({ name: 'outreach.md', title: 'Note to a person' }),
+  Object.freeze({ name: 'email.md', title: 'Email' }),
+  Object.freeze({ name: 'interview.md', title: 'Interview notes' }),
+  Object.freeze({ name: 'online-tests-prep.md', title: 'Test preparation' }),
 ])
 
 const TASK_OPS = new Set(['check_role', 'onboard_pack', 'walk_application'])

@@ -213,7 +213,7 @@ test('033 S3: recorded-session shapes: messages, helpers, files, steps and the r
   assert.equal(eventsOf({ entries: [{ type: 'event', event: EVENTS[0] }, { type: 'transient', event: { type: 'assistant/live-chunk' } }, { type: 'event', event: EVENTS[1] }] }).length, 2)
   const messages = messagesBetween(EVENTS, { agentName: 'the run' })
   assert.deepEqual(messages.map((m) => [m.from, m.to, m.text.slice(0, 36)]), [
-    ['Hax', 'the run', 'Check the role against the record. S'],
+    ['Hax', 'the run', 'Check the role against the record.'],
     ['Helper', 'the run', 'Background subagent second-reader fi'],
     ['Hax', 'the run', 'Continue from where you stopped.'],
     ['the run', 'Hax', 'Checked the role; it stands at MAYBE'],
@@ -338,4 +338,12 @@ test('033 distill: the watch says when it last looked as a time today, else a sh
   assert.equal(watchClock({ last_run: 'x', last_day: '2026-12-15', last_run_when: '13:17' }, '2026-12-15'), '13:17')
   assert.equal(watchClock({ last_run: 'x', last_day: '2026-12-14', last_run_when: '20:00' }, '2026-12-15'), '14 Dec 20:00')
   assert.equal(watchClock({ last_run: null }, '2026-12-15'), '')
+})
+
+test('033 owner day: a removed track is not drawn back from its old session; a live one still shows', () => {
+  const done = { id: 'old-run', worker: { kind: 'track', trackId: 'support' }, state: 'done', time: '19:41', doing: '', updatedAt: 1 }
+  const tracks = [{ id: 'ai', name: 'AI engineering' }, { id: 'support', name: 'Support', removed: true }]
+  assert.deepEqual(teamRoster({ rows: [done], tracks, leadId: null }).tracks.map((t) => t.id), ['ai'])
+  const live = { ...done, state: 'running', doing: 'Checking a role' }
+  assert.deepEqual(teamRoster({ rows: [live], tracks, leadId: null }).tracks.map((t) => t.id), ['ai', 'support'])
 })

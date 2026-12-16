@@ -199,6 +199,11 @@ export const PAPERS = Object.freeze([
   Object.freeze({ name: 'cover.md', label: 'Cover note' }),
   Object.freeze({ name: 'answers.md', label: 'Form answers' }),
   Object.freeze({ name: 'posting.md', label: 'The advert' }),
+  // 033 owner day: what Hax writes after the send (a follow-up, a note to a person, an email) is a paper too.
+  Object.freeze({ name: 'follow-up.md', label: 'Follow-up' }),
+  Object.freeze({ name: 'outreach.md', label: 'Note to a person' }),
+  Object.freeze({ name: 'email.md', label: 'Email' }),
+  Object.freeze({ name: 'online-tests-prep.md', label: 'Test preparation' }),
 ])
 const ROLE_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/
 const PAPER_MAX = 200 * 1024
@@ -1754,6 +1759,11 @@ const watchExec = promisify(execFile)
 const londonDay = (now = new Date()) => { const p = londonParts(now); return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}` }
 
 /** Run the watch's board check for this person folder. Returns counts and whether it finished. */
+async function binOverdueRoles(root, now) {
+  const { binOverdue } = await import('../../../../hj/lib/hold.mjs')
+  return binOverdue(root, { by: 'agent', model: 'haxjobs-app', now })
+}
+
 export async function runWatchSweep({ root, code = root, timeout = 300000, now = new Date() } = {}) {
   const started = Date.now()
   const script = join(code, 'campaign', 'bin', 'watch.mjs')
@@ -1762,7 +1772,10 @@ export async function runWatchSweep({ root, code = root, timeout = 300000, now =
     const rec = readWatchInbox(root, { day: londonDay(now) }) ?? readWatchInbox(root)
     const roles = rec?.roles ?? []
     const fresh = roles.filter((r) => !/^already in the timeline/.test(String(r.note ?? ''))).length
-    return { ok: true, day: rec?.day ?? null, boards: rec?.read?.boards ?? 0, found: fresh, matching: roles.length, took_ms: Date.now() - started }
+    // 033 owner day, person rule 27: each look also puts the roles past their 72 hours in the bin.
+    let binned = 0
+    try { binned = (await binOverdueRoles(root, now)).held.length } catch (error) { console.warn('hj-data: overdue roles were not binned', error?.message ?? error) }
+    return { ok: true, day: rec?.day ?? null, boards: rec?.read?.boards ?? 0, found: fresh, matching: roles.length, binned, took_ms: Date.now() - started }
   } catch (error) {
     const rec = (() => { try { return readWatchInbox(root, { day: londonDay(now) }) ?? readWatchInbox(root) } catch { return null } })()
     const roles = rec?.roles ?? []

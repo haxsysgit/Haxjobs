@@ -3,8 +3,9 @@
 // chat (a question through the user-questions route, a reply to the chat, an operation as the owner).
 import React, { useEffect, useMemo, useState } from 'react'
 import { Icon } from './icons.jsx'
+import { Markdown } from '../markdown.jsx'
 import { useV3, runV3Op, reloadV3, goPlace, openJob, setJobTab, setYouTab } from './store.js'
-import { shapeForyou, parseQuestionId, isPrefixReply, goPath, loadFolds, saveFolds, updateDestination } from '../foryou.js'
+import { shapeForyou, parseQuestionId, isPrefixReply, goPath, loadFolds, saveFolds, updateDestination, replyWithContext } from '../foryou.js'
 import { answerQuestion, sendReply, loadRole } from '../live.js'
 import { homeSession } from '../store.js'
 import { showUndo } from './undo.js'
@@ -52,11 +53,11 @@ export async function answerForYouNeed(need, answer, { setReply, openPaper } = {
     setReply?.(need.id, answer.reply)
     return { ok: true, typed: true }
   }
-  const text = typeof answer.reply === 'string' && answer.reply.trim() ? answer.reply : (typeof answer.label === 'string' ? answer.label : '')
-  if (!text.trim()) return { ok: false }
-  await sendReply(text, homeSession.chosen())
+  const raw = typeof answer.reply === 'string' && answer.reply.trim() ? answer.reply : (typeof answer.label === 'string' ? answer.label : '')
+  if (!raw.trim()) return { ok: false }
+  await sendReply(replyWithContext(need, raw), homeSession.chosen())
   await reloadV3(['foryou', 'today'])
-  return { ok: true }
+  return { ok: true, sent: true }
 }
 
 export async function replyForYouNeed(need, text) {
@@ -81,6 +82,7 @@ export function ForYouSheet({ onClose }) {
   const [showAway, setShowAway] = useState(false)
   const [replies, setReplies] = useState({})
   const [note, setNote] = useState(null)
+  const [sent, setSent] = useState(null)
   const [paper, setPaper] = useState(null)
   const [busy, setBusy] = useState(false)
 
@@ -141,13 +143,14 @@ export function ForYouSheet({ onClose }) {
   }, [paper, onClose])
 
   const answer = async (need, a) => {
-    setNote(null); setBusy(true)
+    setNote(null); setSent(null); setBusy(true)
     try {
       const out = await answerForYouNeed(need, a, {
         setReply: (id, text) => setReplies((prev) => ({ ...prev, [id]: text })),
         openPaper: (p) => { setOpenId(need.id); setPaper(p) },
       })
       if (!out.ok) setNote(out.typed ? (need.reply_hint || 'Finish the sentence and send it.') : 'That did not finish. Try again when you can.')
+      else if (out.sent) setSent('Sent to Hax. Its answer is in your conversation.')
     } catch (e) {
       setNote('That did not finish. Try again when you can.')
       console.warn('haxjobs: could not answer For you', e)
@@ -159,7 +162,7 @@ export function ForYouSheet({ onClose }) {
     setNote(null); setBusy(true)
     try {
       const out = await replyForYouNeed(need, text)
-      if (out.ok) setReplies((prev) => ({ ...prev, [need.id]: '' }))
+      if (out.ok) { setReplies((prev) => ({ ...prev, [need.id]: '' })); setSent('Sent to Hax. Its answer is in your conversation.') }
       else setNote('That did not finish. Try again when you can.')
     } catch (e) {
       setNote('That did not finish. Try again when you can.')
@@ -189,7 +192,7 @@ export function ForYouSheet({ onClose }) {
         {expanded ? (
           <div className="need-body">
             {need.urgent && need.urgent_why && need.urgent_why !== need.when ? <p className="need-say urgent-text">{need.urgent_why}</p> : null}
-            {need.say && need.say !== (need.title || need.work) ? <p className="need-say">{need.say}</p> : null}
+            {need.full ? <p className="need-say">{need.full}</p> : need.say && need.say !== (need.title || need.work) ? <p className="need-say">{need.say}</p> : null}
             {need.more ? <p className="need-say">{need.more}</p> : null}
             {need.meanwhile ? <p className="need-say">{need.meanwhile}</p> : null}
             {answers.length || go ? (
@@ -229,10 +232,11 @@ export function ForYouSheet({ onClose }) {
         </div>
         <div className="fy-body">
           {note ? <p className="fy-note" role="alert">{note}</p> : null}
+          {sent && !note ? <p className="fy-sent" role="status">{sent}</p> : null}
           {paper ? (
             <section className="fy-paper" aria-label={paper.title} {...(openId ? refAttrs(needRef(openId), `For you · Paper: ${paper.title}`) : {})}>
               <div className="fy-paper-head"><strong>{paper.title}</strong><button type="button" className="iconbtn" aria-label="Close the paper" onClick={() => setPaper(null)}><Icon name="x" size={14} /></button></div>
-              <pre className="fy-paper-text">{paper.text}</pre>
+              <div className="fy-paper-text fold-md"><Markdown text={String(paper.text || '').replace(/<!--[\s\S]*?-->/g, '')} /></div>
             </section>
           ) : null}
           <div className="fy-sec-head">

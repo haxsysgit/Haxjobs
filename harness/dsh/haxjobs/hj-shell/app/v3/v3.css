@@ -1542,7 +1542,7 @@
 .hj3 .fy-paper { margin: 8px 0 12px; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--paper); overflow: hidden; }
 .hj3 .fy-paper-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--rule); font-size: 12px; }
 .hj3 .fy-paper-head strong { font-weight: 600; }
-.hj3 .fy-paper-text { margin: 0; padding: 10px 12px; max-height: 320px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-ui); font-size: 12px; line-height: 1.55; color: var(--ink-2); }
+.hj3 .fy-paper-text { margin: 0; padding: 10px 12px; max-height: 420px; overflow: auto; overflow-wrap: anywhere; font-family: var(--font-ui); font-size: 12px; line-height: 1.55; color: var(--ink-2); }
 .hj3 .reply { display: flex; gap: 6px; margin-top: 10px; }
 .hj3 .reply input { flex: 1; min-width: 0; border: 1px solid var(--rule-2); border-radius: 9px; padding: 7px 9px; font-size: 12.5px; background: var(--paper); color: var(--ink); }
 .hj3 .reply input:focus { outline: none; border-color: var(--action); box-shadow: 0 0 0 3px var(--blue-wash); }
@@ -1750,3 +1750,18 @@
   .hj3 .jobs-bar .moretab { width: 54px; max-width: 54px; padding: 6px 0; }
 }
 @media (max-width: 600px) { .hj3 .ov-fold .ov-state { display: none; } }
+/* 033 owner day: Hax's notes and the advert inside A job's folds read as short formatted pages. */
+.hj3 .fold-md { margin-top: 10px; font-size: 13px; line-height: 1.6; color: var(--ink-2); }
+.hj3 .fold-md .hx-md-heading { font-family: var(--font-display); font-size: 13.5px; font-weight: 600; color: var(--ink); margin: 16px 0 6px; }
+.hj3 .fold-md .hx-md > .hx-md-heading:first-child { margin-top: 0; }
+.hj3 .fold-md .hx-md-p { margin: 0 0 9px; }
+.hj3 .fold-md .hx-md-list { margin: 0 0 9px; padding-left: 20px; }
+.hj3 .fold-md .hx-md-tablewrap { overflow-x: auto; margin: 4px 0 10px; }
+.hj3 .fold-md .hx-md-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.hj3 .fold-md .hx-md-table th { text-align: left; font-weight: 600; color: var(--ink-3); font-size: 11.5px; padding: 4px 8px 6px 0; border-bottom: 1px solid var(--line); }
+.hj3 .fold-md .hx-md-table td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.hj3 .fold-md .hx-md-rule { border: 0; border-top: 1px solid var(--line); margin: 12px 0; }
+.hj3 .fold-md strong { color: var(--ink); }
+.hj3 .ins-note .ins-full { grid-column: 1 / -1; margin-top: 4px; }
+.hj3 .ins-note .ins-all { grid-column: 1; justify-self: start; font-size: 12px; margin-top: 2px; }
+.hj3 .fy-sent { margin: 8px 0; padding: 8px 10px; border-radius: 8px; background: var(--action-wash, var(--card)); color: var(--ink-2); font-size: 12px; border: 1px solid var(--line); }

@@ -230,8 +230,13 @@ export function teamRoster({ rows = [], tracks = [], leadId = null, ways = [] } 
     })
   }
   // A track agent session with no track row (the tracks read is not there yet, or it is still being written).
+  // 033 owner day: a removed track's old session is not drawn back as an agent, and once the tracks read is there only
+  // its active tracks are drawn; a session still running is drawn so live work never disappears.
+  const removedIds = new Set(trackList.filter((t) => t && t.id && t.removed === true).map((t) => String(t.id)))
   for (const r of sessions) {
     if (r.worker.kind !== 'track' || !r.worker.trackId || seen.has(r.worker.trackId)) continue
+    const live = r.state === 'running' || r.state === 'waiting'
+    if (!live && (removedIds.has(r.worker.trackId) || trackList.length)) continue
     seen.add(r.worker.trackId)
     const id = r.worker.trackId
     const state = r.state === 'running' ? 'working' : r.state === 'waiting' ? 'waiting' : 'quiet'
@@ -297,7 +302,11 @@ export function messagesBetween(events = [], { agentName = 'the agent', writer =
     const key = `${time}|${from}|${cleanText.slice(0, 80)}`
     if (seen.has(key)) return
     seen.add(key)
-    out.push({ time: timeOf(time), from, to, text: clip(cleanText, 260) })
+    // 033 owner day: the whole message is kept; the desk shows the short form with "Show all".
+    // A brief from Hax shows its first sentence; the commands it lists are behind "Show all".
+    const first = from === writer ? (cleanText.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? '') : ''
+    const short = first && first.length < cleanText.length ? clip(first, 260) : clip(cleanText, 260)
+    out.push({ time: timeOf(time), from, to, text: short, ...(short !== cleanText ? { full: String(text).trim() } : {}) })
   }
   for (const e of events) {
     if (!e || typeof e !== 'object') continue

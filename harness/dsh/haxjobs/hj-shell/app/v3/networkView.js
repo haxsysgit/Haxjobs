@@ -233,3 +233,13 @@ export function companyOf(rows, person, network) {
   const company = (network?.companies || []).find((c) => String(c.name || '').toLowerCase().trim() === key)
   return { name: person.company, people, jobs: [...jobs.values()], events: company?.events || [] }
 }
+
+/** 033 owner day: why a person was found, in the person's words: no file names from a move, no bare links or read dates. */
+export function whyWords(why) {
+  return String(why ?? '')
+    .replace(/^\s*moved from [\w.-]+\.jsonl?:\s*/i, '')
+    .replace(/,?\s*https?:\/\/\S+/g, '')
+    .replace(/\s*\(read \d{4}-\d{2}-\d{2}\)/gi, '')
+    .replace(/\s+([.,;])/g, '$1')
+    .trim()
+}

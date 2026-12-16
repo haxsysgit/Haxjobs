@@ -142,7 +142,7 @@ test('033 S2: the For you answer path covers a question, an operation and a repl
   assert.match(foryou, /answer\.op/)
   assert.match(foryou, /startsWith\('question:'\)/)
   assert.match(foryou, /answerQuestion\(\{ \.\.\.q, selected: \[label\] \}\)/)
-  assert.match(foryou, /await sendReply\(text, homeSession\.chosen\(\)\)/)
+  assert.match(foryou, /await sendReply\(replyWithContext\(need, raw\), homeSession\.chosen\(\)\)/)
   assert.ok(!/new Date\(/.test(foryou), 'For you never invents a time; the read gives when')
 })
 
@@ -496,4 +496,17 @@ test('033 interface: job actions refresh the shared counts and a finished task c
   assert.match(foryou, /await reloadV3\(\['today', 'jobsNew', 'jobs', 'wayin'\]\)/)
   assert.match(src('v3/JobPeople.jsx'), /const RELOAD = \['wayin', 'people', 'holds', 'roles', 'jobsNew', 'jobs', 'today', 'foryou'\]/)
   assert.match(src('v3/PersonParts.jsx'), /const RELOAD = \['wayin', 'people', 'holds', 'roles', 'jobsNew', 'jobs', 'today', 'foryou'\]/)
+})
+
+test('033 owner day: a short For you answer says which need it answers', async () => {
+  const { replyWithContext } = await import('../hj-shell/app/foryou.js')
+  assert.equal(replyWithContext({ title: 'Call Adecco Barking' }, 'Tomorrow'), 'Tomorrow: Call Adecco Barking')
+  assert.equal(replyWithContext({ title: 'Call Adecco Barking' }, "I'll do it tomorrow: Call Adecco Barking."), "I'll do it tomorrow: Call Adecco Barking.")
+  assert.equal(replyWithContext({}, 'Later'), 'Later')
+})
+
+test('033 owner day: why a person was found drops the move note, links and read dates', async () => {
+  const { whyWords } = await import('../hj-shell/app/v3/networkView.js')
+  assert.equal(whyWords('Moved from contacts.jsonl: Named in closed Xelix AI Engineer posting, https://jobs.example.test/x (read 2026-10-26)'), 'Named in closed Xelix AI Engineer posting')
+  assert.equal(whyWords('Leads the team the role sits in'), 'Leads the team the role sits in')
 })
