@@ -1,7 +1,7 @@
 /** Target-neutral Conversation slot declarations and composed component props. */
-import type { ReactNode, RefObject } from 'react'
+import type { ComponentType, ReactNode, RefObject } from 'react'
 import type { FileAttachmentRef, ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
-import type { SessionSnapshot } from '@deepseek-ai/dsh-api-session-controller/client'
+import type { SessionReference, SessionSnapshot } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { FileUploadReceiptId } from '@deepseek-ai/dsh-client-file-upload/client'
 import type { FileDragActions, ImageLightboxLabels } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
@@ -196,6 +196,14 @@ export type UseConversation = SnapshotSelectorHook<ConversationSnapshot>
 /** Selector hook over the registered Conversation View roster. */
 export type UseConversationViews = SnapshotSelectorHook<readonly ViewTab[]>
 
+/** Owner share for the seat above the active Session view inside the one scrollport. */
+export interface ConversationHistoryBeforeOwnerProps {
+  /** Render the active Session view (the conversation.session slot) under a nested scope provider. */
+  readonly renderSessionView: () => ReactNode
+  /** DSH's Session scope provider; wrap an earlier session reference with it. */
+  readonly scopeProvider: ComponentType<{ readonly session?: SessionReference; readonly children?: ReactNode }>
+}
+
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotFactoryMap {
     /** Parse one original text and render its business nodes through the owned keyed Slot. */
@@ -232,6 +240,12 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
       kind: 'single'
       scope: 'session'
       owner: { view?: string }
+    }
+    /** Earlier days of the same lead line, above the active Session view in the conversation's one scrollport. */
+    'conversation.history.before': {
+      kind: 'single'
+      scope: 'session-maybe'
+      owner: ConversationHistoryBeforeOwnerProps
     }
     /** Resident navigation container, including when no Session is selected. */
     'conversation.header': { kind: 'single'; scope: 'session-maybe' }
@@ -389,6 +403,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
       props: ConversationContentInputProps
       children: {
         'conversation.session': { kind: 'single'; scope: 'session' }
+        'conversation.history.before': { kind: 'single'; scope: 'session-maybe' }
         'conversation.composer': { kind: 'chain'; scope: 'session' }
         'conversation.composer.bar': { kind: 'single'; scope: 'session-maybe' }
         'conversation.input.dock': { kind: 'list'; scope: 'session' }

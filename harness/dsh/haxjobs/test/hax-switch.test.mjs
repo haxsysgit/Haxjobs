@@ -137,6 +137,53 @@ test('033 Hax switch: with no home note the restored Hax session is chosen and n
   dead.keeper.stop()
 })
 
+test('Plan 033 one Hax: boot waits for the session list to be ready, then opens the noted home over a restored blank', async () => {
+  const workspaces = snapshot({ phase: 'ready', items: [{ workspaceId: 'w1', path: '/p', sessionIds: ['blank', 'haxjobs-home'] }], archivedSessionIds: [] })
+  const sessions = snapshot({
+    phase: 'pending',
+    byId: { blank: { id: 'blank', blank: true, updatedAt: 9, retainedBy: { mainView: 1 } } },
+  })
+  const calls = []
+  const homeState = { id: null, chosen() { return this.id }, choose(id) { this.id = id } }
+  const keeper = createHomeKeeper({
+    workspace: '/p', sessionsList: () => sessions, workspacesList: () => workspaces,
+    uiWorkspace: () => ({ openSession: (id) => calls.push(['open', id]), startSession: (workspaceId) => calls.push(['start', workspaceId]) }),
+    selectConversation: () => {}, isConversationActive: () => true,
+    loadHome: async () => 'haxjobs-home', noteHome: async () => ({}), homeSession: homeState,
+    restoreWaitMs: 500,
+  })
+  keeper.touch()
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  assert.deepEqual(calls, [], 'no blank chat started while the list is still arriving')
+  assert.equal(homeState.chosen(), null)
+  sessions.set({
+    phase: 'ready',
+    byId: {
+      blank: { id: 'blank', blank: true, updatedAt: 9, retainedBy: { mainView: 1 } },
+      'haxjobs-home': { id: 'haxjobs-home', blank: false, updatedAt: 5, cwd: '/p', retainedBy: {} },
+    },
+  })
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  assert.deepEqual(calls, [['open', 'haxjobs-home']], 'the noted home opens once the list is ready')
+  assert.equal(homeState.chosen(), 'haxjobs-home')
+  keeper.stop()
+})
+
+test('Plan 033 one Hax: a noted home in the person folder is alive before the workspace item lists it', () => {
+  const workspaces = snapshot({ phase: 'ready', items: [{ workspaceId: 'w1', path: '/p', sessionIds: [] }], archivedSessionIds: [] })
+  const sessions = snapshot({ phase: 'ready', byId: { 'haxjobs-home': { id: 'haxjobs-home', blank: false, cwd: '/p', updatedAt: 3, retainedBy: {} } } })
+  const keeper = createHomeKeeper({
+    workspace: '/p', sessionsList: () => sessions, workspacesList: () => workspaces,
+    uiWorkspace: () => ({ openSession: () => {}, startSession: () => {} }),
+    selectConversation: () => {}, isConversationActive: () => true,
+    loadHome: async () => null, noteHome: async () => ({}),
+    homeSession: { id: null, chosen() { return this.id }, choose(id) { this.id = id } },
+  })
+  assert.equal(keeper.alive('haxjobs-home'), true, 'the home note names a lead session in this folder even before the workspace row catches up')
+  assert.equal(keeper.alive('gone'), false)
+  keeper.stop()
+})
+
 test('033 Hax switch: the folded report is at the top of Hax, closed by default, from existing reads only', () => {
   const entry = src('entry.jsx')
   const report = src('Report.jsx')

@@ -23,7 +23,7 @@ export function ConversationContent(props: ConversationContentProps) {
   const {
     sessionId, phase, hero, useSession, useSessions, useSessionStatus,
     useWorkspaces, useInput, useComposerBlock, renderSlot, renderSlotChain,
-    moveDraft, t, useFactorySlot,
+    moveDraft, t, useFactorySlot, SessionProvider,
   } = props
   const session = useSession(snapshot => snapshot)
   const Views = useFactorySlot('views', ConversationSessionView)
@@ -226,6 +226,10 @@ export function ConversationContent(props: ConversationContentProps) {
       {renderSlot('conversation.hero.frame', { hero: hero && props.variant !== 'embedded' }, {
         children: (
           <div className={css.scrollBody} data-conversation-scroll="">
+            {sessionId === undefined ? null : renderSlot('conversation.history.before', {
+              renderSessionView: () => renderSlot('conversation.session', {}),
+              scopeProvider: SessionProvider,
+            })}
             {sessionId === undefined ? null : <Views />}
             {composerSeat}
           </div>

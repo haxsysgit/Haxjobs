@@ -7,6 +7,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Icon, Mark } from './v3/icons.jsx'
 import { useV3, loadV3, reloadV3, goPlace, openJob } from './v3/store.js'
+import { useHistoryReadOnly } from './history-context.js'
 import { forYouCount } from './places.js'
 import { homeSession } from './store.js'
 import { sendReply } from './live.js'
@@ -71,6 +72,7 @@ function RoleRow({ id, title, chips, onOpen }) {
 }
 
 function ChoiceCard({ parsed, sessionId, code }) {
+  const readOnly = useHistoryReadOnly()
   const [sending, setSending] = useState(null)
   const [sent, setSent] = useState(null)
   const [error, setError] = useState(null)
@@ -96,8 +98,8 @@ function ChoiceCard({ parsed, sessionId, code }) {
       </div>
       <div className="hjf-choices" role="group" aria-label={parsed.question || 'Choose a reply to send Hax'}>
         {options.map((option) => (
-          <button key={option} type="button" className="hjf-btn ghost" disabled={Boolean(sending) || Boolean(sent)}
-            aria-pressed={sent === option} onClick={() => send(option)}>
+          <button key={option} type="button" className="hjf-btn ghost" disabled={Boolean(sending) || Boolean(sent) || readOnly}
+            aria-pressed={sent === option} onClick={readOnly ? undefined : () => send(option)}>
             {sending === option ? 'Sending…' : option}
           </button>
         ))}

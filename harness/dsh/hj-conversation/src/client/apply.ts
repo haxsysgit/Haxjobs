@@ -349,6 +349,7 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
     locale: NS,
     children: {
       'conversation.session': { kind: 'single', scope: 'session' },
+      'conversation.history.before': { kind: 'single', scope: 'session-maybe' },
       'conversation.composer': { kind: 'chain', scope: 'session' },
       'conversation.composer.bar': { kind: 'single', scope: 'session-maybe' },
       'conversation.input.dock': { kind: 'list', scope: 'session' },

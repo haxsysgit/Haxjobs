@@ -326,6 +326,11 @@
     },
     {
       "surface": "app",
+      "slot": "conversation.history.before",
+      "why": "earlier days of the lead line above today inside the conversation's one scrollport, loaded read-only as the person scrolls up (Plan 033 one Hax)"
+    },
+    {
+      "surface": "app",
       "slot": "conversation.chat.node",
       "why": "the morning's row, keyed haxjobs-morning, drawn from GET /haxjobs/read?q=morning; registered but dormant while the event append is gated off (Plan 032 S3; seat checked in S0)"
     },

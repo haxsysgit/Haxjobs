@@ -339,8 +339,28 @@ html.hax-conversation .hx-tool-pre {
 html.hax-conversation .hx-tool-inspect { color: var(--blue-ink) !important; font-family: var(--font-ui) !important; }
 
 /* Turn tail: no DSH usage, branch, clock or always-on toolbar; copy appears on hover or focus. */
-/* Plan 033: the quiet rollover continuation context is internal; nothing in the thread says a session changed. */
-html.hax-conversation [data-chat-flow-kind="context"]:has([data-context-source="haxjobs-rollover"]) { display: none !important; }
+/* Plan 033: one thread. Earlier days sit above today inside the one scrollport, read-only, behind quiet day dividers. */
+html.hax-conversation [data-hj-history] { display: flex; flex-direction: column; min-width: 0; }
+html.hax-conversation .hj-history-sentinel { height: 1px; flex: none; }
+html.hax-conversation .hj-day-divider {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  max-width: var(--dsh-chat-content-width, 880px); margin: 16px auto 2px; box-sizing: border-box;
+  padding: 0 calc(var(--dsh-composer-side-clearance, 0px) + 16px);
+  font-family: var(--font-ui); font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--ink-3);
+}
+html.hax-conversation .hj-day-divider::before,
+html.hax-conversation .hj-day-divider::after { content: ''; flex: 1; height: 1px; background: var(--rule); }
+html.hax-conversation .hj-earlier-day { position: relative; min-width: 0; }
+html.hax-conversation .hj-earlier-day [class*="_frame"] > :not([class*="_root"]) { display: none !important; }
+html.hax-conversation .hj-earlier-day [class*="_older"],
+html.hax-conversation .hj-earlier-day [class*="_asideSlot"] { display: none !important; }
+html.hax-conversation .hj-earlier-day [class*="_scroll"] { padding-top: 4px !important; padding-bottom: 4px !important; }
+html.hax-conversation .hj-earlier-day button,
+html.hax-conversation .hj-earlier-day a,
+html.hax-conversation .hj-earlier-day input,
+html.hax-conversation .hj-earlier-day textarea,
+html.hax-conversation .hj-earlier-day select,
+html.hax-conversation .hj-earlier-day [contenteditable] { pointer-events: none !important; }
 html.hax-conversation [data-chat-flow-kind="turn-tail"] [data-turn-tail] { margin-top: 0 !important; }
 html.hax-conversation [data-chat-flow-kind="turn-tail"] [data-clock="end"] {
   height: 22px !important; min-height: 22px !important; margin-top: 2px !important; gap: 2px !important;

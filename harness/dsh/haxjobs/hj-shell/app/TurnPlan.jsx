@@ -8,6 +8,7 @@ import React, { useState } from 'react'
 import { Icon } from './v3/icons.jsx'
 import { schemeOf } from './look.js'
 import { planForTurn, planSteps, planDone, currentPlanStep, closeKeyOf, STEP_WORD } from './turn-plan.js'
+import { useHistoryReadOnly } from './history-context.js'
 import CSS_PLAN from './plan.css'
 
 /** The plan dropdown: folded by default, the count and current step in the summary, the steps inside. */
@@ -52,7 +53,7 @@ function PlanList({ steps }) {
 }
 
 /** The close under the plan: the question and its buttons when something waits, else the quiet recap status line. */
-function CloseBox({ close, send }) {
+function CloseBox({ close, send, readOnly = false }) {
   const key = closeKeyOf(close)
   const [sent, setSent] = useState(null)
   const [note, setNote] = useState(null)
@@ -85,7 +86,7 @@ function CloseBox({ close, send }) {
       {question ? <p className="v3-close-q">{question}</p> : null}
       <div className="v3-close-acts">
         {options.map((option, i) => (
-          <button key={`${i}-${option.label ?? ''}`} type="button" className={`btn small ${i === 0 ? 'primary' : 'ghost'}`} disabled={isSent} onClick={() => pick(option)}>
+          <button key={`${i}-${option.label ?? ''}`} type="button" className={`btn small ${i === 0 ? 'primary' : 'ghost'}`} disabled={isSent || readOnly} onClick={readOnly ? undefined : () => pick(option)}>
             {String(option.label ?? option.reply ?? '').trim()}
           </button>
         ))}
@@ -107,6 +108,7 @@ function CloseBox({ close, send }) {
  */
 export function PlanTail({ turn, useProjection, inputActions, useTheme }) {
   const plan = typeof useProjection === 'function' ? useProjection('haxjobs.plan') : undefined
+  const readOnly = useHistoryReadOnly()
   // schemeOf calls the useTheme hook: call it before any early return so the hook order stays stable when a plan
   // appears or disappears (React error 310 otherwise).
   const theme = schemeOf(useTheme)
@@ -130,7 +132,7 @@ export function PlanTail({ turn, useProjection, inputActions, useTheme }) {
       <style>{CSS_PLAN}</style>
       <div className="v3-turn-tail">
         <PlanList steps={steps} />
-        {close ? <CloseBox close={close} send={send} /> : null}
+        {close ? <CloseBox close={close} send={send} readOnly={readOnly} /> : null}
       </div>
     </div>
   )

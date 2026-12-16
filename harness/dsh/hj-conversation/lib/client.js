@@ -23977,7 +23977,8 @@ function ConversationContent(props) {
     renderSlotChain,
     moveDraft,
     t: t2,
-    useFactorySlot
+    useFactorySlot,
+    SessionProvider
   } = props;
   const session = useSession((snapshot2) => snapshot2);
   const Views = useFactorySlot("views", ConversationSessionView);
@@ -24100,6 +24101,10 @@ function ConversationContent(props) {
       children: [
         renderSlot("conversation.hero.frame", { hero: hero && props.variant !== "embedded" }, {
           children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: ConversationRoot_default.scrollBody, "data-conversation-scroll": "", children: [
+            sessionId === void 0 ? null : renderSlot("conversation.history.before", {
+              renderSessionView: () => renderSlot("conversation.session", {}),
+              scopeProvider: SessionProvider
+            }),
             sessionId === void 0 ? null : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Views, {}),
             composerSeat
           ] })
@@ -25784,6 +25789,7 @@ function apply(ctx, config) {
     locale: NS,
     children: {
       "conversation.session": { kind: "single", scope: "session" },
+      "conversation.history.before": { kind: "single", scope: "session-maybe" },
       "conversation.composer": { kind: "chain", scope: "session" },
       "conversation.composer.bar": { kind: "single", scope: "session-maybe" },
       "conversation.input.dock": { kind: "list", scope: "session" },

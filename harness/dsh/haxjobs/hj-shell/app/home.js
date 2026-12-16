@@ -74,9 +74,16 @@ export function createHomeKeeper(options = {}) {
     if ((workspaces?.archivedSessionIds ?? []).includes(id)) return false
     const item = wsOf(list)
     if (item?.sessionIds && !item.sessionIds.includes(id)) {
-      // A DSH-created conversation (session-*) can be live and openable before its workspace item lists it (seen on
-      // the dev Hax talk). The home note and browser storage still name it; task runs (haxjobs-*) keep the check.
-      return String(id).startsWith('session-') && !(list.byId?.[id]?.blank === true)
+      // A session can be live and openable before its workspace item lists it (seen on the dev Hax talk). The home
+      // note and browser storage still name it; a session in the person's own folder is trusted, and a DSH-created
+      // conversation too even before its summary arrives.
+      const summary = list.byId?.[id]
+      if (summary && summary.blank !== true) {
+        const cwd = summary.cwd
+        const sameFolder = !cwd || !folder() || String(cwd).replace(/\/+$/, '') === String(folder()).replace(/\/+$/, '')
+        if (sameFolder) return true
+      }
+      return String(id).startsWith('session-') && summary?.blank !== true
     }
     return true
   }
@@ -293,6 +300,7 @@ export function createHomeKeeper(options = {}) {
   const boot = () => {
     if (started || stopped) return
     const list = snap()
+    if (!list || (list.phase && list.phase !== 'ready')) return
     const item = wsOf(list)
     if (!list || !item) return
     const main = mainViewSession(list, item)
@@ -330,7 +338,8 @@ export function createHomeKeeper(options = {}) {
     const t = setTimeout(() => {
       timer = null
       if (started || stopped) return
-      if (!snap() || !wsOf()) return
+      const list = snap()
+      if (!list || (list.phase && list.phase !== 'ready') || !wsOf()) return
       started = true
       Promise.resolve(readHome()).then((id) => {
         if (stopped) return

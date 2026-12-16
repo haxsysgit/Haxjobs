@@ -8,6 +8,7 @@ import { ReportFrame } from './Report.jsx'
 import { PlanTail, WorkingStep } from './TurnPlan.jsx'
 import { registerFences } from './fences.jsx'
 import { HaxHeaderLayer } from './HaxHeader.jsx'
+import { EarlierDays } from './EarlierDays.jsx'
 import { V3Rail, V3BrandMark, V3BrandName, V3Foot } from './v3/Rail.jsx'
 import { YouPage } from './v3/You.jsx'
 import { TeamPage } from './v3/Team.jsx'
@@ -271,6 +272,12 @@ export function apply(ctx, config = {}) {
     name: 'conversation.header.frame', id: 'hj-hax-header', order: 10,
     inject: () => ({ select }),
   }, HaxHeaderLayer)))
+  // Plan 033: one thread on screen. Earlier sessions of the lead line sit above today inside the conversation's one
+  // scrollport, oldest first, each London day behind a quiet divider; earlier days load as the person scrolls up.
+  ctx.effect(() => ctx.slots.inject('conversation.history.before', () => ctx.slots.register({
+    name: 'conversation.history.before', priority: OURS,
+    inject: () => ({ workspace, retain }),
+  }, EarlierDays)))
   // Plan 032 H2: the run header beside DSH's session title, tool rows in the person's words for every hj and browser
   // tool, and the receipt under the run's last turn.
   ctx.effect(() => ctx.slots.inject('conversation.session.header.actions', () => ctx.slots.register({
