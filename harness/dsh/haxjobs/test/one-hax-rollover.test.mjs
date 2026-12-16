@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
 import {
-  haxInstructionsStamp, londonDayOf, rolloverDecision, buildRolloverContext, rolloverContextMessage,
+  haxInstructionsStamp, londonDayOf, rolloverDecision, createRolloverNotes, rolloverNotesFile,
   listLeadSessions, makeRolloverRoute, makeAnswer, ROLLOVER_ROUTE,
 } from '../hj-data/index.js'
 import {
@@ -75,48 +75,19 @@ test('Plan 033 rollover: a new London day or changed instructions makes it due; 
   assert.deepEqual(rolloverDecision({ today: '2026-12-15', instructions: 'new', session: { day: '2026-12-15', instructions: null }, since: 'old' }), { due: true, why: ['instructions'] })
 })
 
-test('Plan 033 rollover: the continuation context carries the handoff, brief and For you, bounded and not from the person', () => {
-  const text = buildRolloverContext({
-    today: '2026-12-16',
-    why: ['day', 'instructions'],
-    handoff: {
-      doing: 'Packed OCS Rapid Response Cleaner ready for the owner to submit.',
-      next: 'Owner opens SEND.md and submits by hand.',
-      open_questions: ['How many paid hours a week?', 'What contract is it?'],
-    },
-    brief: {
-      roles: { total: 421, to_send: 3, overdue: 2, waiting: 77 },
-      steps_waiting: 80,
-      inbox: { count: 0 },
-      questions: [{ text: 'The application form was not opened.' }],
-    },
-    foryou: {
-      counts: { needs: 6, urgent: 2, updates_unread: 0 },
-      needsActive: [
-        { title: 'Interview with OCS Group', urgent: true, when: 'Overdue 2 days' },
-        { title: 'Send the email to Maya Chen', urgent: false },
-      ],
-    },
-  })
-  assert.match(text, /Continuation for Hax/)
-  assert.match(text, /The person did not send this message/)
-  assert.match(text, /Packed OCS Rapid Response Cleaner ready/)
-  assert.match(text, /Owner opens SEND\.md and submits by hand/)
-  assert.match(text, /How many paid hours a week\?/)
-  assert.match(text, /Brief: total 421, to send 3, overdue 2, waiting 77, 80 steps waiting, inbox 0/)
-  assert.match(text, /For you: 6 active needs, 2 urgent, 0 unread updates/)
-  assert.match(text, /\[urgent\] Interview with OCS Group \(Overdue 2 days\)/)
-  assert.match(text, /Send the email to Maya Chen/)
-  const huge = buildRolloverContext({ handoff: { doing: 'x'.repeat(5000) } })
-  assert.ok(huge.length <= 4000, 'the continuation context is bounded')
-  const message = rolloverContextMessage({ text, today: '2026-12-16', instructions: 'abc', from: 'session-old', now: new Date('2026-12-16T08:00:00Z'), id: 'm1' })
-  assert.equal(message.role, 'user')
-  assert.equal(message.id, 'm1')
-  assert.equal(message.source.kind, 'haxjobs-rollover')
-  assert.notEqual(message.source.kind, 'user', 'never a fake message from the person')
-  assert.equal(message.source.day, '2026-12-16')
-  assert.equal(message.source.instructions, 'abc')
-  assert.equal(message.source.from, 'session-old')
+test('Plan 033 rollover notes: kept in a file of their own, read back, and one file per workspace', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'roll-notes-'))
+  try {
+    const file = join(dir, 'sub', 'notes.json')
+    const notes = createRolloverNotes(file)
+    assert.equal(notes.get('session-a'), null)
+    assert.equal(notes.set('session-a', { day: '2026-12-16', instructions: 'abc', from: 'session-old' }), true)
+    assert.deepEqual(createRolloverNotes(file).get('session-a'), { day: '2026-12-16', instructions: 'abc', from: 'session-old' })
+    assert.notEqual(rolloverNotesFile('/a', '/h'), rolloverNotesFile('/b', '/h'))
+    assert.match(rolloverNotesFile('/a', '/h'), /^\/h\/\.dsh\/haxjobs-rollover\/[0-9a-f]{16}\.json$/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test('Plan 033 rollover: the lead line lists only DSH-created person chats and the current home, oldest first', () => {
@@ -189,7 +160,7 @@ test('Plan 033 rollover route: GET reports the day, instruction stamp, start fac
   }
 })
 
-test('Plan 033 rollover route: POST creates a fresh session with the continuation context, notes home and waits on turns', async () => {
+test('Plan 033 rollover route: POST creates a fresh session, writes nothing into it, keeps its note, notes home and waits on turns', async () => {
   const code = mkdtempSync(join(tmpdir(), 'roll-code-'))
   try {
     mkdirSync(join(code, 'harness', 'dsh', 'hax'), { recursive: true })
@@ -204,6 +175,8 @@ test('Plan 033 rollover route: POST creates a fresh session with the continuatio
     const created = []
     const noted = []
     const scheduled = []
+    const kept = new Map()
+    const notes = { get: (id) => kept.get(id) ?? null, set: (id, facts) => { kept.set(id, facts); return true } }
     const keeper = { homeId: 'session-old', noteHome: (id) => { noted.push(id); keeper.homeId = id }, schedule: (why) => { scheduled.push(why) } }
     const handler = makeRolloverRoute({
       port: 3199, keeper, workspace: ws, code,
@@ -221,9 +194,7 @@ test('Plan 033 rollover route: POST creates a fresh session with the continuatio
         created.push(opts)
         return { sessionId: 'session-new', agent: { session: { append: (type, data, intent) => { appended.push({ type, data, intent }); if (type === 'turn/start') openTurn = true; if (type === 'turn/end') openTurn = false } } } }
       },
-      handoff: async () => ({ doing: 'Packing the OCS application', next: 'Owner sends it by hand', open_questions: ['Hours a week?'] }),
-      brief: async () => ({ roles: { total: 10, to_send: 1, overdue: 1, waiting: 2 }, steps_waiting: 3, inbox: { count: 0 }, questions: [{ text: 'A brief question' }] }),
-      foryou: async () => ({ counts: { needs: 2, urgent: 1, updates_unread: 0 }, needsActive: [{ title: 'Interview with OCS Group', urgent: true, when: 'Overdue 1 day' }] }),
+      notes,
     })
     running = true
     const waiting = await callRoute(handler, { method: 'POST', body: { sessionId: 'session-old' } })
@@ -239,15 +210,10 @@ test('Plan 033 rollover route: POST creates a fresh session with the continuatio
     assert.equal(made.body.from, 'session-old')
     assert.deepEqual(made.body.why, ['day'])
     assert.deepEqual(created, [{ lead: true }])
-    assert.equal(appended.length, 1)
-    assert.equal(appended[0].type, 'user/message')
-    assert.equal(appended[0].intent.surfaceOp, 'append')
-    assert.equal(appended[0].data.source.kind, 'haxjobs-rollover')
-    assert.equal(appended[0].data.source.day, '2026-12-16')
-    assert.equal(appended[0].data.source.instructions, stamp)
-    assert.equal(appended[0].data.source.from, 'session-old')
-    assert.match(appended[0].data.content[0].text, /Packing the OCS application/)
-    assert.match(appended[0].data.content[0].text, /Interview with OCS Group/)
+    // 16 Dec: a message appended before the first turn left the session unreadable after a restart (DSH needs its
+    // system message first). Nothing is written into the new session; its facts are kept in the notes.
+    assert.equal(appended.length, 0)
+    assert.deepEqual(kept.get('session-new'), { day: '2026-12-16', instructions: stamp, from: 'session-old' })
     assert.deepEqual(noted, ['session-new'], 'the new session becomes the lead talk')
     assert.deepEqual(scheduled, ['rollover'])
     // A second session started today with the new stamp is not due.
@@ -255,8 +221,7 @@ test('Plan 033 rollover route: POST creates a fresh session with the continuatio
     const handlerForNew = makeRolloverRoute({
       port: 3199, keeper, workspace: ws, code, now: () => new Date('2026-12-16T08:05:00Z'),
       sessionQuery: { readSession: async () => ({ session: fresh, events: [] }), listSessions: async () => [] },
-      agents: { get: () => undefined }, create: async () => { throw new Error('not due') },
-      handoff: async () => null, brief: async () => null, foryou: async () => null,
+      agents: { get: () => undefined }, create: async () => { throw new Error('not due') }, notes,
     })
     const same = await callRoute(handlerForNew, { method: 'POST', body: { sessionId: 'session-new' } })
     assert.equal(same.body.rolled, false)

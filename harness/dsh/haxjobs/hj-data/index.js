@@ -39,13 +39,13 @@ import { buildMorning } from '../../../../hj/lib/morning.mjs'
 import { wayInBrief } from '../../../../hj/lib/wayin.mjs'
 import {
   haxInstructionsStamp, londonDayOf, rolloverSourceOf, eventsTurnIsOpen, rolloverDecision,
-  readHandoff, buildRolloverContext, rolloverContextMessage, listLeadSessions,
+  createRolloverNotes, rolloverNotesFile, listLeadSessions,
 } from './rollover.mjs'
 
 export {
   readModel, readBank, readRules,
-  haxInstructionsStamp, londonDayOf, rolloverSourceOf, rolloverDecision, readHandoff,
-  buildRolloverContext, rolloverContextMessage, listLeadSessions,
+  haxInstructionsStamp, londonDayOf, rolloverSourceOf, rolloverDecision,
+  createRolloverNotes, rolloverNotesFile, listLeadSessions,
 }
 
 export const name = 'hj-data'
@@ -979,7 +979,7 @@ export function makeHomeNote({ port, keeper }) {
  * One session's rollover facts: the London day it began, the Hax instruction stamp it began on, and whether it is
  * running or has an open turn. Live sessions are read from the store; cold ones through the read-only session query.
  */
-export async function sessionRolloverInfo(sessionId, { sessions = null, sessionQuery = null, agents = null } = {}) {
+export async function sessionRolloverInfo(sessionId, { sessions = null, sessionQuery = null, agents = null, notes = null } = {}) {
   if (typeof sessionId !== 'string' || !SESSION_ID.test(sessionId)) return null
   const store = typeof sessions === 'function' ? sessions() : sessions
   const live = store?.get?.(sessionId) ?? null
@@ -998,7 +998,8 @@ export async function sessionRolloverInfo(sessionId, { sessions = null, sessionQ
     } catch { return null }
   }
   if (!header || typeof header !== 'object') return null
-  const source = rolloverSourceOf(events ?? [])
+  // The notes file first; older rolled sessions carried the facts in a (now retired) context event.
+  const source = notes?.get?.(sessionId) ?? rolloverSourceOf(events ?? [])
   const createdAt = Number(header.createdAt) || null
   const day = source?.day ?? (createdAt ? londonDayOf(createdAt) : null)
   const instructions = source?.instructions ?? null
@@ -1016,8 +1017,7 @@ export async function sessionRolloverInfo(sessionId, { sessions = null, sessionQ
  */
 export function makeRolloverRoute({
   port, keeper = null, workspace = null, code = null, now = () => new Date(),
-  sessions = null, sessionQuery = null, agents = null, create = null,
-  brief = null, foryou = null, handoff = null, readCodeFile = undefined,
+  sessions = null, sessionQuery = null, agents = null, create = null, notes = null, readCodeFile = undefined,
   log = (message, error) => { try { console.warn(message, error ?? '') } catch {} },
 } = {}) {
   const run = async (fn) => (typeof fn === 'function' ? await fn() : await fn)
@@ -1046,7 +1046,7 @@ export function makeRolloverRoute({
       const rawSince = params.get('since')
       const since = typeof rawSince === 'string' && /^[a-f0-9]{4,64}$/i.test(rawSince) ? rawSince : null
       const session = asked
-        ? await sessionRolloverInfo(asked, { sessions: sessionService, sessionQuery: queryService, agents: agentService })
+        ? await sessionRolloverInfo(asked, { sessions: sessionService, sessionQuery: queryService, agents: agentService, notes })
         : null
       const decision = rolloverDecision({ today, instructions, session, since })
       return sendNode(res, 200, {
@@ -1071,7 +1071,7 @@ export function makeRolloverRoute({
     const sessionId = typeof body?.sessionId === 'string' ? body.sessionId.trim() : (typeof keeper?.homeId === 'string' ? keeper.homeId : '')
     if (!SESSION_ID.test(sessionId)) return sendNode(res, 400, { ok: false, error: 'sessionId is not a session id' })
     const since = typeof body?.since === 'string' && /^[a-f0-9]{4,64}$/i.test(body.since) ? body.since : null
-    const session = await sessionRolloverInfo(sessionId, { sessions: sessionService, sessionQuery: queryService, agents: agentService })
+    const session = await sessionRolloverInfo(sessionId, { sessions: sessionService, sessionQuery: queryService, agents: agentService, notes })
     if (!session) return sendNode(res, 404, { ok: false, error: 'that session is not on this server' })
     const decision = rolloverDecision({ today, instructions, session, since })
     if (!decision.due) return sendNode(res, 200, { ok: true, rolled: false, reason: 'current', today, instructions, session })
@@ -1081,30 +1081,14 @@ export function makeRolloverRoute({
     try { made = await create({ lead: true }) } catch (error) {
       return sendNode(res, 500, { ok: false, error: `could not start the new lead session: ${String(error?.message ?? error).slice(0, 300)}` })
     }
-    const [handoffData, briefData, foryouData] = await Promise.all([
-      run(handoff).catch(() => null),
-      run(brief).catch(() => null),
-      run(foryou).catch(() => null),
-    ])
-    const text = buildRolloverContext({ handoff: handoffData, brief: briefData, foryou: foryouData, today, why: decision.why })
-    const message = rolloverContextMessage({ text, today, instructions, from: sessionId, now: dateNow })
-    let context = false
-    const newSession = made?.agent?.session
-    try {
-      if (newSession && typeof newSession.append === 'function') {
-        newSession.append('user/message', message, { surfaceOp: 'append' })
-        context = true
-        const svc = typeof sessions === 'function' ? sessions() : sessions
-        if (svc && typeof svc.flush === 'function') await svc.flush(newSession)
-      }
-    } catch (error) {
-      log('hj-data: could not attach the continuation context to the new lead session', error)
-    }
+    // Nothing goes into the new session (DSH needs its system message first); Hax reads its handoff through brief.
+    const noted = notes?.set?.(made.sessionId, { day: today, instructions, from: sessionId }) ?? false
+    if (notes && !noted) log('hj-data: could not keep the rollover note for the new lead session')
     if (keeper && typeof keeper.noteHome === 'function') keeper.noteHome(made.sessionId)
     if (keeper && typeof keeper.schedule === 'function') keeper.schedule('rollover')
     return sendNode(res, 200, {
       ok: true, rolled: true, sessionId: made.sessionId, from: sessionId,
-      today, instructions, why: decision.why, context,
+      today, instructions, why: decision.why,
     })
   }
 }
@@ -2188,14 +2172,11 @@ export function apply(ctx, config = {}) {
     const homeNote = makeHomeNote({ port: () => ctx.webServer.port, keeper })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: HOME_ROUTE, handler: homeNote }))
     // Plan 033: the quiet rollover of Hax's DSH session by London day or changed instructions.
-    const briefForRollover = () => runRead('brief', { root, code })
-    const foryouForRollover = () => readForyou({ root, code, sessions: sessions(), projections: projections(), sessionTitle: sessionTitle() })
-    const handoffForRollover = () => readHandoff(root, { readFile: (p) => fsReadFile(p, 'utf8') })
     const rollover = makeRolloverRoute({
       port: () => ctx.webServer.port, keeper, workspace: config.workspace ?? root, code,
       now: config.now ? () => new Date(config.now) : () => new Date(),
       sessions, sessionQuery: () => serviceOf(ctx, 'sessionQuery'), agents: () => ctx.agents, create,
-      brief: briefForRollover, foryou: foryouForRollover, handoff: handoffForRollover,
+      notes: createRolloverNotes(config.rolloverNotes ?? rolloverNotesFile(config.workspace ?? root)),
     })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: ROLLOVER_ROUTE, handler: rollover }))
     // Gated off by default: DSH 0.3.0-rc.1 cannot reopen a session with the event (see haxjobs-on-dsh.md).

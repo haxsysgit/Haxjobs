@@ -2,10 +2,10 @@
 // replaced at the first open of a new London day and whenever Hax's instructions change. The pure half lives here:
 // the instruction stamp, the start metadata carried in a session event, the due test, the continuation context and
 // the lead-line list.
-import { createHash, randomUUID } from 'node:crypto'
-import { readFileSync } from 'node:fs'
-import { readFile as fsReadFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { createHash } from 'node:crypto'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { homedir } from 'node:os'
 
 /** The Hax bundle files whose text DSH fixes into a session's instructions when it is created. */
 export const HAX_INSTRUCTION_FILES = Object.freeze(['persona.md', 'cordis.patch.yml'])
@@ -78,100 +78,50 @@ export function rolloverDecision({ today = null, instructions = null, session = 
   return { due: why.length > 0, why }
 }
 
-/** Read the last handoff file, or null when none is written yet. */
-export async function readHandoff(root, { readFile = (p) => fsReadFile(p, 'utf8') } = {}) {
-  if (!root) return null
-  try {
-    const text = await readFile(join(root, 'state', 'handoff.json'))
-    const parsed = JSON.parse(String(text))
-    return parsed && typeof parsed === 'object' ? parsed : null
-  } catch { return null }
-}
-
-const asText = (value) => (typeof value === 'string' ? value.trim() : '')
-const asList = (value) => (Array.isArray(value) ? value : [])
-
 /**
- * The continuation context Hax carries into a fresh session: where it left off and what it promised (its handoff),
- * the brief, and what is waiting on the person (For you). It is injected as context, never as a message from the
- * person. Bounded so a long handoff cannot crowd the new session's first request.
+ * The rollover notes: each rolled session's start day, the Hax instruction stamp it began on, and the session it
+ * replaced, kept in a small file of the host's own. Nothing is written into the session itself: DSH requires a session's
+ * first surface event to be its system message, so a context message appended before the first turn leaves the
+ * session unreadable after a restart (found 16 Dec, using the app). Hax carries on from its handoff through `brief`.
  */
-export function buildRolloverContext({ handoff = null, brief = null, foryou = null, today = null, why = [] } = {}) {
-  const lines = [
-    '[HaxJobs] Continuation for Hax. This DSH session replaced your previous session'
-      + `${today ? ` on ${today}` : ''}`
-      + `${Array.isArray(why) && why.length ? ` (${why.map((w) => w === 'day' ? 'a new day' : w === 'instructions' ? 'updated Hax instructions' : String(w)).join(', ')})` : ''}. `
-      + 'The person did not send this message. Carry on where you left off; do not greet them as new and do not ask them to repeat anything already here.',
-  ]
-
-  if (handoff && typeof handoff === 'object') {
-    const doing = asText(handoff.doing)
-    const next = asText(handoff.next)
-    const questions = asList(handoff.open_questions).map(asText).filter(Boolean)
-    if (doing) lines.push(`Where you left off: ${doing}`)
-    if (next) lines.push(`What you promised next: ${next}`)
-    if (questions.length) {
-      lines.push('Open questions:')
-      for (const q of questions.slice(0, 6)) lines.push(`- ${q}`)
-    }
+export function createRolloverNotes(file, { readFile = (p) => readFileSync(p, 'utf8'), writeFile = writeFileSync, mkdir = mkdirSync } = {}) {
+  let cache = null
+  const load = () => {
+    if (cache) return cache
+    try {
+      const parsed = file ? JSON.parse(String(readFile(file))) : {}
+      cache = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
+    } catch { cache = {} }
+    return cache
   }
-
-  if (brief && typeof brief === 'object') {
-    const roles = brief.roles && typeof brief.roles === 'object' ? brief.roles : {}
-    const bits = []
-    for (const key of ['total', 'to_send', 'overdue', 'waiting', 'replied']) {
-      if (Number.isFinite(Number(roles[key]))) bits.push(`${key.replace(/_/g, ' ')} ${Number(roles[key])}`)
-    }
-    if (Number.isFinite(Number(brief.steps_waiting))) bits.push(`${Number(brief.steps_waiting)} steps waiting`)
-    if (Number.isFinite(Number(brief.inbox?.count))) bits.push(`inbox ${Number(brief.inbox.count)}`)
-    if (bits.length) lines.push(`Brief: ${bits.join(', ')}.`)
-    const questions = asList(brief.questions).map((q) => asText(q?.text)).filter(Boolean)
-    if (questions.length) {
-      lines.push('Questions in the brief:')
-      for (const q of questions.slice(0, 4)) lines.push(`- ${q}`)
-    }
-  }
-
-  if (foryou && typeof foryou === 'object') {
-    const counts = foryou.counts && typeof foryou.counts === 'object' ? foryou.counts : null
-    const needs = asList(foryou.needsActive ?? foryou.needs)
-    const updates = foryou.counts?.updates_unread ?? foryou.counts?.updatesUnread
-    if (counts) {
-      const bits = []
-      if (Number.isFinite(Number(counts.needs))) bits.push(`${Number(counts.needs)} active needs`)
-      if (Number.isFinite(Number(counts.urgent))) bits.push(`${Number(counts.urgent)} urgent`)
-      if (Number.isFinite(Number(updates))) bits.push(`${Number(updates)} unread updates`)
-      if (bits.length) lines.push(`For you: ${bits.join(', ')}.`)
-    }
-    if (needs.length) {
-      lines.push('Waiting on the person:')
-      for (const need of needs.slice(0, 8)) {
-        const title = asText(need?.title) || asText(need?.say) || asText(need?.work) || asText(need?.id)
-        if (!title) continue
-        const when = asText(need?.when)
-        lines.push(`- ${need?.urgent ? '[urgent] ' : ''}${title}${when ? ` (${when})` : ''}`)
-      }
-    }
-  }
-
-  const text = lines.join('\n')
-  return text.length > 4000 ? `${text.slice(0, 3900)}\n[continuation context cut at 4000 characters]` : text
-}
-
-/** The durable model-visible context message that carries the continuation into a fresh session. */
-export function rolloverContextMessage({ text, today = null, instructions = null, from = null, now = new Date(), id = null } = {}) {
   return {
-    role: 'user',
-    id: id ?? randomUUID(),
-    content: [{ type: 'text', text: String(text ?? '') }],
-    source: {
-      kind: 'haxjobs-rollover',
-      ...(today ? { day: today } : {}),
-      ...(instructions ? { instructions } : {}),
-      ...(from ? { from } : {}),
-      at: (now instanceof Date ? now : new Date(now)).toISOString(),
+    get(sessionId) {
+      const v = load()[sessionId]
+      if (!v || typeof v !== 'object') return null
+      return {
+        day: typeof v.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.day) ? v.day : null,
+        instructions: typeof v.instructions === 'string' && v.instructions ? v.instructions : null,
+        from: typeof v.from === 'string' && v.from ? v.from : null,
+      }
+    },
+    set(sessionId, { day = null, instructions = null, from = null } = {}) {
+      if (typeof sessionId !== 'string' || !sessionId) return false
+      const all = load()
+      all[sessionId] = { day, instructions, from }
+      if (!file) return true
+      try {
+        mkdir(dirname(file), { recursive: true })
+        writeFile(file, `${JSON.stringify(all, null, 1)}\n`, { mode: 0o600 })
+        return true
+      } catch { return false }
     },
   }
+}
+
+/** Where a workspace's rollover notes live: beside DSH's own state, one file per workspace. */
+export function rolloverNotesFile(workspace, home = homedir()) {
+  const key = createHash('sha256').update(String(workspace ?? '')).digest('hex').slice(0, 16)
+  return join(home, '.dsh', 'haxjobs-rollover', `${key}.json`)
 }
 
 /** The lead-line session headers, oldest first: DSH-created person chats plus the current home. */
