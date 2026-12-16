@@ -496,7 +496,10 @@ function YouTracks() {
       if (undoBody) showUndo({ text, undo: async () => { await op(undoBody); await reloadV3(['tracks', 'foryou', 'today', 'jobsNew', 'jobs', 'wayin']) } })
     } catch (e) { setNote('That did not finish. Try again when you can.'); console.warn('haxjobs: track action failed', e) } finally { setBusy(null) }
   }
-  const row = (t, kind) => {
+  // 16 Dec: a track's aim showed bare ("Next · ..."). Say what it means for the person.
+  const AIM_WORDS = { Goal: 'Your goal', Next: 'Your next step towards it', 'Paying the way': 'Pays the way meanwhile', Alongside: 'Alongside your goal' }
+  const row = (t0, kind) => {
+    const t = { ...t0, aim: AIM_WORDS[t0.aim] ?? t0.aim }
     const status = kind === 'active' ? `${t.aim}${t.why ? ` · ${t.why}` : ''}` : kind === 'removed' ? `Removed${t.removed_on ? ` ${t.removed_on}` : ''}` : kind === 'proposed' ? `Proposed${t.proposed_on ? ` ${t.proposed_on}` : ''} · ${t.aim}` : `Declined${t.declined_on ? ` ${t.declined_on}` : ''} · ${t.aim}`
     const branch = Array.isArray(t.branches) && t.branches.length ? ` · ${t.branches.join(', ')}` : ''
     return (
