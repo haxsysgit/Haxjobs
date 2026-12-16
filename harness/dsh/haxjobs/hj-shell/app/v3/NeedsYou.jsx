@@ -5,7 +5,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Icon } from './icons.jsx'
 import { Markdown } from '../markdown.jsx'
-import { useV3, getV3, runV3Op, reloadV3, goPlace, openJob, setJobTab, setYouTab } from './store.js'
+import { useV3, getV3, runV3Op, reloadV3, goPlace, openJob, setJobTab, setYouTab, openPerson } from './store.js'
 import {
   shapeForyou, parseQuestionId, isPrefixReply, loadNeedsView, saveNeedsView, updateDestination, replyWithContext,
   goLabel, doneTitleFor, needStillWaiting, ALL_ROWS_LIMIT,
@@ -143,8 +143,8 @@ export function NeedsYouSheet({ onClose, initialView = null, initialId = null })
 
   const markRead = async (item) => {
     if (!item || item.read === true) return true
+    // Reading is quiet: opening an item marks it read without a toast; All's Mark all read keeps its Undo.
     const out = await doOp({ op: 'update_read', id: item.id })
-    if (out) showUndo({ text: 'Marked read.', undo: () => doOp({ op: 'update_unread', id: item.id }) })
     return Boolean(out)
   }
 
@@ -192,6 +192,7 @@ export function NeedsYouSheet({ onClose, initialView = null, initialId = null })
       return
     }
     if (dest.type === 'job') { openJob(dest.appId); return }
+    if (dest.key === 'hj-people' && dest.personId) { openPerson(dest.personId); return }
     if (dest.tab) {
       const tab = dest.tab === 'new' || dest.tab === 'worth' ? 'decide' : dest.tab
       if (['decide', 'ready', 'sent', 'back', 'later', 'aside'].includes(tab)) setJobTab(tab)
@@ -329,7 +330,7 @@ export function NeedsYouSheet({ onClose, initialView = null, initialId = null })
     const err = itemNotes[item.id]
     return (
       <div className="need-body">
-        {item.urgent && item.urgent_why && item.urgent_why !== item.when ? <p className="need-say urgent-text">{item.urgent_why}</p> : null}
+        {item.urgent && item.urgent_why && !(item.when && String(item.urgent_why).includes(item.when)) ? <p className="need-say urgent-text">{item.urgent_why}</p> : null}
         {item.full ? <p className="need-say">{item.full}</p> : item.say && item.say !== (item.title || item.work) ? <p className="need-say">{item.say}</p> : null}
         {item.more ? <p className="need-say">{item.more}</p> : null}
         {item.meanwhile ? <p className="need-say">{item.meanwhile}</p> : null}
@@ -366,10 +367,10 @@ export function NeedsYouSheet({ onClose, initialView = null, initialId = null })
     return (
       <div key={item.id} className={`need${expanded ? ' open' : ''}${item.urgent ? ' urgent' : ''}`} {...refAttrs(needRef(item.id), `Needs you · Need: ${cleanLabel(item.title || item.say || item.work || item.id, 90)}`)}>
         <button className="need-line" type="button" aria-expanded={expanded} onClick={() => openItem(item)}>
-          <span className="ny-ic" aria-hidden="true"><Icon name={item.source_icon} size={14} /></span>
+          <span className={`ny-ic${item.urgent ? ' is-urgent' : ''}`} aria-hidden="true"><Icon name={item.source_icon} size={14} /></span>
           <span className="need-main">
             <span className="need-ask">{item.title || item.say || item.work}</span>
-            <span className="need-work">{[item.source_word, item.kind_label || KIND_LABEL[item.kind] || 'Waiting', item.when].filter(Boolean).join(' · ')}</span>
+            <span className="need-work">{[item.urgent ? 'Urgent' : null, item.source_word, item.kind_label || KIND_LABEL[item.kind] || 'Waiting'].filter(Boolean).join(' · ')}</span>
           </span>
           {item.when ? <span className={`need-when${item.urgent ? ' urgent-text' : ''}`}>{item.when}</span> : null}
         </button>
@@ -382,7 +383,8 @@ export function NeedsYouSheet({ onClose, initialView = null, initialId = null })
     const unread = row.read !== true && row.finished !== true
     const expandedNeed = openId === row.id && row.waiting
     if (expandedNeed) return <div className="ny-open" key={row.id}>{needCard(row)}</div>
-    const line = `${row.title}${row.say && row.say !== row.title ? `. ${row.say}` : ''}`
+    const line = row.title || row.say || row.id
+    const status = row.waiting ? (row.put_away === true ? 'Put away' : 'Waits on you') : row.finished ? 'Done' : null
     const ref = row.waiting ? needRef(row.id) : updateRef(row.id)
     const label = `Needs you · ${row.waiting ? 'Need' : 'Update'}: ${cleanLabel(row.title || row.id, 90)}`
     return (
@@ -397,9 +399,11 @@ export function NeedsYouSheet({ onClose, initialView = null, initialId = null })
             <span className="ny-ric" aria-hidden="true"><Icon name={row.source_icon} size={14} /></span>
             <span className="ny-rmain">
               <span className="ny-rtext">{line}</span>
-              <span className="ny-rmeta">{row.source_word}</span>
+              <span className="ny-rmeta">
+                {status ? <span className={`ny-rst ${row.finished ? 'is-done' : row.put_away === true ? 'is-away' : 'is-wait'}`}>{status}</span> : null}
+                {status ? ' · ' : null}{row.source_word}
+              </span>
             </span>
-            {row.waiting ? <span className="ny-rst is-wait">Waits on you</span> : row.finished ? <span className="ny-rst is-done">Done</span> : null}
             <time className="ny-rtime">{row.time}</time>
           </button>
           <button type="button" className="ny-ask-mini" aria-label={`Ask Hax about ${cleanLabel(row.title || row.id, 60)}`} onClick={() => toggleAsk(row)}>Ask Hax</button>

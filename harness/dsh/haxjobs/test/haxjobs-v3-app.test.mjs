@@ -129,7 +129,9 @@ test('033 S2: Today is the morning, the one ask, the opportunity cards and Hax\'
 
 test('033 S2: Needs you puts away, brings back, reads, marks all read and keeps done with the v3 ops and Undo', () => {
   const sheet = src('v3/NeedsYou.jsx')
-  for (const op of ['need_put_away', 'need_bring_back', 'update_read', 'update_unread', 'need_done', 'need_undone', 'needs_read_all', 'needs_unread_all']) {
+  // Opening an item marks it read quietly (no toast, so no update_unread here); Mark all read keeps its Undo.
+  assert.ok(!sheet.includes("'update_unread'"), 'reading one item is quiet')
+  for (const op of ['need_put_away', 'need_bring_back', 'update_read', 'need_done', 'need_undone', 'needs_read_all', 'needs_unread_all']) {
     assert.ok(sheet.includes(`'${op}'`) || sheet.includes(`op: '${op}'`), op)
   }
   assert.match(sheet, /showUndo\(/)

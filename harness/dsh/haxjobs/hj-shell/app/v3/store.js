@@ -225,3 +225,21 @@ export function rememberedPlace() {
     return v && typeof v.key === 'string' && /^hj-[a-z]+$/.test(v.key) ? { key: v.key, appId: typeof v.appId === 'string' ? v.appId : null } : null
   } catch { return null }
 }
+
+// Plan 033 Needs you (stream A): open Network on one person. A notification about a contact (a reply, a connection,
+// a referral) leads to that person, not only to Network. `v3.peoplePick` holds the contact id until Network reads it
+// (Network calls takePeoplePick() when it mounts or the pick changes) and the window event says so to a Network
+// already on screen.
+export function openPerson(personId) {
+  if (typeof personId !== 'string' || !personId) { goPlace('hj-people'); return }
+  v3.peoplePick = personId
+  emit()
+  goPlace('hj-people')
+  try { globalThis.dispatchEvent?.(new CustomEvent('haxjobs:open-person', { detail: { id: personId } })) } catch { /* ignore */ }
+}
+/** The person Network was asked to open, read once: returns the contact id and clears it. */
+export function takePeoplePick() {
+  const id = v3.peoplePick ?? null
+  if (id) { v3.peoplePick = null }
+  return id
+}

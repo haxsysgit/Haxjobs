@@ -289,7 +289,7 @@ export function goLabel(go) {
   if (go.place === 'job') return 'Open the job'
   if (go.place === 'jobs') return 'Open Jobs'
   if (go.place === 'team') return 'Open Track team'
-  if (go.place === 'people') return 'Open Network'
+  if (go.place === 'people') return typeof go.person_id === 'string' && go.person_id ? 'Open the person' : 'Open Network'
   if (go.place === 'work') return 'Open Under the desk'
   if (go.place === 'you') return 'Open You'
   if (go.place === 'search') return 'Open Hax'

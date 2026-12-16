@@ -41,8 +41,8 @@ const CONTROL = /[\u0000-\u001f\u007f<>]/
 /** The one registry of board sources. A new feature adds its row here, then posts through this contract. */
 export const FORYOU_SOURCES = Object.freeze({
   // Today's own consultations and waits.
-  action: Object.freeze({ id: 'action', word: 'Today', icon: 'today', group: 'jobs' }),
-  today: Object.freeze({ id: 'today', word: 'Today', icon: 'today', group: 'jobs' }),
+  action: Object.freeze({ id: 'action', word: 'Jobs', icon: 'jobs', group: 'jobs' }),
+  today: Object.freeze({ id: 'today', word: 'Jobs', icon: 'jobs', group: 'jobs' }),
   agency: Object.freeze({ id: 'agency', word: 'Agencies', icon: 'people', group: 'jobs' }),
   surface: Object.freeze({ id: 'surface', word: 'Profiles', icon: 'you', group: 'you' }),
   // The watch and its checks.
