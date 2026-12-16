@@ -53,8 +53,10 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
   // 16 Dec: an agent's row opens its people to find here, unfolded, in view, and only that agent's jobs until "Show all".
   const workTrack = state.deskWork
   const workRef = useRef(null)
-  const shownWays = workTrack ? wayRows.filter((w) => w.trackId === workTrack) : wayRows
-  const workAgent = workTrack ? (shownWays[0]?.agentName ?? null) : null
+  const haxWorkKeys = useMemo(() => new Set((roster.hax?.work ?? []).map((w) => w.key)), [roster])
+  const shownWays = workTrack === 'hax' ? wayRows.filter((w) => haxWorkKeys.has(w.key))
+    : workTrack ? wayRows.filter((w) => w.trackId === workTrack) : wayRows
+  const workAgent = workTrack === 'hax' ? 'Hax' : workTrack ? (shownWays[0]?.agentName ?? null) : null
   useEffect(() => {
     if (!workTrack || target) return
     const el = workRef.current
@@ -316,7 +318,7 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
         })}
         {wayRows.length ? (
           <details className="ov-fold" ref={workRef} open={workTrack ? true : undefined} key={workTrack ? `work:${workTrack}` : 'work'}>
-            <summary className="ov-head"><h3>{workAgent ? `People to find for the ${workAgent}` : 'People to find'}</h3><span>{shownWays.length} job{shownWays.length === 1 ? '' : 's'}</span><Icon name="chev" size={13} /></summary>
+            <summary className="ov-head"><h3>{workAgent ? `People to find for ${workAgent === 'Hax' ? 'Hax' : `the ${workAgent}`}` : 'People to find'}</h3><span>{shownWays.length} job{shownWays.length === 1 ? '' : 's'}</span><Icon name="chev" size={13} /></summary>
             {workTrack ? <p className="ov-empty">Each job needs the people behind it found before a message goes. Open one to see who Hax has found and what is next.{shownWays.length < wayRows.length ? <> <button type="button" className="link" onClick={clearDeskWork}>Show all {wayRows.length}</button></> : null}</p> : null}
             <div className="ov-list">
               {shownWays.map((w) => (

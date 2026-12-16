@@ -39,6 +39,9 @@ export function TeamPage({ useSessions, useWorkspaces, useSessionStatus, workspa
   const openHax = () => {
     if (!leadBusy && haxRuns.length === 1) return openAgent({ sessionId: haxRuns[0].id })
     if (!leadBusy && haxRuns.length > 1) return openDesk()
+    // The row reads "34 jobs need people" when Hax holds that work and is listening: open those jobs.
+    const haxRow = roster.hax
+    if (!leadBusy && haxRow?.state === 'listening' && Array.isArray(haxRow.work) && haxRow.work.length) return openDeskWork('hax')
     setDeskTarget(null)
     goPlace('hj-hax')
   }
@@ -80,7 +83,7 @@ export function TeamPage({ useSessions, useWorkspaces, useSessionStatus, workspa
       </>
     )
     if (row.kind === 'hax') {
-      return <button key={row.key} type="button" className={`trow is-${row.state}`} onClick={openHax} aria-label={`${row.name}: ${row.doing} (${row.stateText}). ${!leadBusy && haxRuns.length ? 'Open Under the desk.' : 'Open Hax.'}`} {...refProps}>{content}</button>
+      return <button key={row.key} type="button" className={`trow is-${row.state}`} onClick={openHax} aria-label={`${row.name}: ${row.doing} (${row.stateText}). ${!leadBusy && haxRuns.length ? 'Open Under the desk.' : !leadBusy && row.state === 'listening' && row.work?.length ? 'Open the jobs that need people.' : 'Open Hax.'}`} {...refProps}>{content}</button>
     }
     return <button key={row.key} type="button" className={`trow is-${row.state}`} onClick={() => openAgent(row)} aria-label={`${row.name}: ${row.doing} (${row.stateText}). Open Under the desk.`} {...refProps}>{content}</button>
   }
