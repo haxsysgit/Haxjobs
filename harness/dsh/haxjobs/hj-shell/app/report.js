@@ -3,6 +3,7 @@
 // what was scored, replied or sent in the last day, and what waits on the person. Nothing is invented; a read that is
 // missing or failed simply contributes no line. `shapeReport` is pure so it is tested on fixtures.
 import { shapeForyou } from './foryou.js'
+import { watchClock } from './v3/team.js'
 
 const clean = (value) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '')
 const num = (value) => {
@@ -35,7 +36,7 @@ export function shapeReport({ watch = null, foryou = null, today = null, jobsNew
   const watchFound = record ? num(record.found) : null
   const boards = num(record?.read?.boards)
   const matching = num(record?.matching)
-  const lastLook = [clean(watch?.last_day), clean(watch?.last_run_when)].filter(Boolean).join(' ')
+  const lastLook = watch?.last_run ? watchClock(watch) : [clean(watch?.last_day), clean(watch?.last_run_when)].filter(Boolean).join(' ')
   const looked = Boolean(record || watch?.last_run || lastLook)
   const lastFound = num(watch?.last_found)
 
@@ -122,8 +123,8 @@ export function shapeReport({ watch = null, foryou = null, today = null, jobsNew
   if (network && (openWays.length || ways.length)) {
     const bitsN = []
     if (talkingWays.length) bitsN.push(`talking to ${talkingWords}`)
-    if (overdueWays.length) bitsN.push(`${overdueWays.length} ${overdueWays.length === 1 ? 'job people step' : 'job people steps'} overdue`)
-    if (!bitsN.length) bitsN.push(`${openWays.length} ${openWays.length === 1 ? 'job people step' : 'job people steps'} open`)
+    if (overdueWays.length) bitsN.push(`${overdueWays.length} ${overdueWays.length === 1 ? 'job' : 'jobs'} with people to find`)
+    if (!bitsN.length) bitsN.push(`${openWays.length} ${openWays.length === 1 ? 'job' : 'jobs'} with people to find`)
     lines.push({ key: 'jobpeople', label: 'Job people', text: bitsN.join('; ') })
   }
 
@@ -143,9 +144,12 @@ export function shapeReport({ watch = null, foryou = null, today = null, jobsNew
   if (replyTotal && replyTotal > 0) bits.push(`${plural(replyTotal, 'reply', 'replies')}`)
   if (sent.length) bits.push(`${plural(sent.length, 'application')} sent`)
   if (talkingWays.length) bits.push(`${plural(talkingWays.length, 'company', 'companies')} talking`)
-  else if (overdueWays.length) bits.push(`${overdueWays.length} ${overdueWays.length === 1 ? 'job people step' : 'job people steps'} overdue`)
+  else if (overdueWays.length) bits.push(`${overdueWays.length} ${overdueWays.length === 1 ? 'job' : 'jobs'} with people to find`)
+  // 033 distill: the closed line says at most two things that changed and what waits on you; the rest is in the body
+  // and on For you's own count, so the line never runs to a sentence.
+  bits.splice(2)
   if (needs > 0) bits.push(`${plural(needs, 'thing')} ${needs === 1 ? 'needs' : 'need'} you`)
-  if (unread > 0) bits.push(`${plural(unread, 'update')} from Hax`)
+  else if (!bits.length && unread > 0) bits.push(`${plural(unread, 'update')} from Hax`)
 
   let state
   let summary

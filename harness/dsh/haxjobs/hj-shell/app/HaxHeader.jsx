@@ -16,6 +16,7 @@ import { isHaxConversation, heroFirstName, heroGreeting } from './hax-header.js'
 import CSS_V3 from './v3/v3.css'
 import CSS_HEADER from './hax-header.css'
 import CSS_MOBILE from './hax-mobile-nav.css'
+import CSS_TOKENS from './hax-tokens.css'
 
 /** `conversation.header.frame` HOC layer: Hax chats get HaxHeader, task runs get the stock DSH header. */
 export function HaxHeaderLayer({ children, sessionId, useSessions, useTheme, select, startNew }) {
@@ -49,6 +50,20 @@ export function HaxHeader({ theme, select = null, startNew = null }) {
     return () => { root.classList.remove('hax-conversation') }
   }, [])
 
+  // chat.css relabels DSH's turn fold "What Hax did" with CSS text, which a screen reader does not hear; give the same
+  // buttons that name so the fold reads as it looks, not as "What Hax didCompleted in".
+  useEffect(() => {
+    if (typeof MutationObserver !== 'function' || typeof document === 'undefined') return undefined
+    const name = () => {
+      for (const b of document.querySelectorAll('[data-chat-flow-kind="turn-process"] button[data-turn-process]')) if (b.getAttribute('aria-label') !== 'What Hax did') b.setAttribute('aria-label', 'What Hax did')
+      for (const b of document.querySelectorAll('[data-step-process] > div > button')) if (b.getAttribute('aria-label') !== 'Hax worked') b.setAttribute('aria-label', 'Hax worked')
+    }
+    name()
+    const watch = new MutationObserver(name)
+    watch.observe(document.body, { childList: true, subtree: true })
+    return () => watch.disconnect()
+  }, [])
+
   // Publish the personalised greeting for the fork's hero; the generic headline stays when the person read is absent.
   useEffect(() => {
     try { globalThis.__HAXJOBS_HERO__ = heroGreeting(heroFirstName(state)) } catch { /* ignore */ }
@@ -70,7 +85,7 @@ export function HaxHeader({ theme, select = null, startNew = null }) {
 
   return (
     <div className="hj3 hax-shell" data-theme={state.theme || theme}>
-      <style>{CSS_V3 + CSS_HEADER + CSS_MOBILE}</style>
+      <style>{CSS_V3 + CSS_HEADER + CSS_MOBILE + CSS_TOKENS}</style>
       <header className="hax-head" aria-label="Hax">
         <div className="hax-head-id">
           <span className="hax-head-mark" aria-hidden="true"><Mark size={26} /></span>

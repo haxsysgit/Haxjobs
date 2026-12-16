@@ -1,12 +1,13 @@
 /* Plan 033 S7: Hax's conversation header. Tokens and fonts come from the v3 sheet (loaded by HaxHeader); only the
-   header's own layout and quiet New session control live here. No literal colours. */
+   header's own layout and quiet New session control live here. No literal colours; DSH's composer tokens are in
+   hax-tokens.css. */
 
 .hj3.hax-shell {
   flex: none;
   display: block;
   width: 100%;
   min-width: 0;
-  background: var(--paper);
+  background: transparent;
 }
 
 .hax-head {
@@ -18,7 +19,7 @@
   padding: 0 32px;
   box-sizing: border-box;
   min-width: 0;
-  background: var(--paper);
+  background: transparent;
   border-bottom: 1px solid var(--rule);
 }
 .hax-head-id { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -69,3 +70,7 @@
   .hax-new, .hax-head .foryou { transition: none; }
 }
 
+
+/* 033 distill: the rail already has New Session on a wide screen, so the header keeps its own only on a phone, where
+   the rail is hidden. The header sits on the conversation's own ground, so there is no seam between them. */
+@media (min-width: 901px) { .hax-new { display: none; } }

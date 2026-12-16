@@ -6,6 +6,7 @@ import React, { useEffect } from 'react'
 import { useV3, loadV3, reloadV3, getV3 } from './v3/store.js'
 import { shapeReport } from './report.js'
 import { Icon } from './v3/icons.jsx'
+import { goPlace } from './v3/store.js'
 import CSS_REPORT from './report.css'
 
 const READ_LABEL = { watch: 'the watch', foryou: 'For you', today: 'today', jobsNew: 'Jobs', wayin: 'the job people' }
@@ -81,6 +82,12 @@ export function ReportLine({ hero = false }) {
             </dl>
           ) : null}
           {zero ? <p className="hj-report-zero">{zero}</p> : null}
+          {report.state === 'waiting' || report.state === 'changed' ? (
+            <p className="hj-report-acts">
+              <button type="button" className="hj-report-act" onClick={() => { try { globalThis.dispatchEvent?.(new CustomEvent('haxjobs:open-foryou')) } catch { /* ignore */ } }}>Open For you</button>
+              <button type="button" className="hj-report-act" onClick={() => goPlace('hj-jobs')}>See Jobs</button>
+            </p>
+          ) : null}
           {failed.length ? <p className="hj-report-note">Could not read {failed.join(', ')}. Nothing is shown for those reads.</p> : null}
         </div>
       </details>

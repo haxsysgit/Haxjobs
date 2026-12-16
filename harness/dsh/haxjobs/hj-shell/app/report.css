@@ -61,3 +61,8 @@
   .hj-report-list > div { flex-direction: column; gap: 0; }
   .hj-report-list dt { width: auto; }
 }
+/* 033 distill: the opened report ends in the two places it points to. */
+.hj-report-acts { display: flex; gap: 6px; margin: 8px 0 0; }
+.hj-report-act { height: 26px; padding: 0 10px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 999px; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer; }
+.hj-report-act:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.hj-report-act:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }

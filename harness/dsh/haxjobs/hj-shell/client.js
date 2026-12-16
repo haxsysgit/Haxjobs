@@ -12906,6 +12906,11 @@ var require_report = __commonJS({
   .hj-report-list > div { flex-direction: column; gap: 0; }
   .hj-report-list dt { width: auto; }
 }
+/* 033 distill: the opened report ends in the two places it points to. */
+.hj-report-acts { display: flex; gap: 6px; margin: 8px 0 0; }
+.hj-report-act { height: 26px; padding: 0 10px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 999px; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer; }
+.hj-report-act:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.hj-report-act:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
 `;
   }
 });
@@ -13436,7 +13441,7 @@ var require_fences = __commonJS({
 // app/hax-header.css
 var require_hax_header = __commonJS({
   "app/hax-header.css"(exports, module2) {
-    module2.exports = "/* Plan 033 S7: Hax's conversation header. Tokens and fonts come from the v3 sheet (loaded by HaxHeader); only the\n   header's own layout and quiet New session control live here. No literal colours. */\n\n.hj3.hax-shell {\n  flex: none;\n  display: block;\n  width: 100%;\n  min-width: 0;\n  background: var(--paper);\n}\n\n.hax-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n  height: 62px;\n  padding: 0 32px;\n  box-sizing: border-box;\n  min-width: 0;\n  background: var(--paper);\n  border-bottom: 1px solid var(--rule);\n}\n.hax-head-id { display: flex; align-items: center; gap: 10px; min-width: 0; }\n.hax-head-mark { display: inline-flex; align-items: center; flex: none; }\n.hax-head-title {\n  margin: 0;\n  font-family: var(--font-display);\n  font-size: 22px;\n  font-weight: 700;\n  letter-spacing: -.02em;\n  line-height: 1;\n  color: var(--ink);\n  white-space: nowrap;\n}\n.hax-head-actions { display: flex; align-items: center; gap: 8px; flex: none; min-width: 0; }\n.hax-new {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 5px;\n  height: 34px;\n  padding: 0 11px;\n  border: 1px solid transparent;\n  border-radius: 999px;\n  background: transparent;\n  color: var(--ink-2);\n  font-family: var(--font-ui);\n  font-size: 12.5px;\n  font-weight: 600;\n  line-height: 1;\n  white-space: nowrap;\n  cursor: pointer;\n}\n.hax-new:hover { background: var(--wash); color: var(--ink); }\n.hax-new:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hax-head .foryou { height: 34px; }\n\n@media (max-width: 900px) {\n  .hax-head { height: 56px; padding: 0 16px; gap: 8px; }\n  .hax-head-title { font-size: 20px; }\n  .hax-head .foryou { height: 36px; }\n  .hax-new { width: 36px; height: 36px; padding: 0; }\n}\n@media (max-width: 520px) {\n  .hax-new span { display: none; }\n}\n@media (prefers-reduced-motion: reduce) {\n  .hax-new, .hax-head .foryou { transition: none; }\n}\n\n";
+    module2.exports = "/* Plan 033 S7: Hax's conversation header. Tokens and fonts come from the v3 sheet (loaded by HaxHeader); only the\n   header's own layout and quiet New session control live here. No literal colours; DSH's composer tokens are in\n   hax-tokens.css. */\n\n.hj3.hax-shell {\n  flex: none;\n  display: block;\n  width: 100%;\n  min-width: 0;\n  background: transparent;\n}\n\n.hax-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n  height: 62px;\n  padding: 0 32px;\n  box-sizing: border-box;\n  min-width: 0;\n  background: transparent;\n  border-bottom: 1px solid var(--rule);\n}\n.hax-head-id { display: flex; align-items: center; gap: 10px; min-width: 0; }\n.hax-head-mark { display: inline-flex; align-items: center; flex: none; }\n.hax-head-title {\n  margin: 0;\n  font-family: var(--font-display);\n  font-size: 22px;\n  font-weight: 700;\n  letter-spacing: -.02em;\n  line-height: 1;\n  color: var(--ink);\n  white-space: nowrap;\n}\n.hax-head-actions { display: flex; align-items: center; gap: 8px; flex: none; min-width: 0; }\n.hax-new {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 5px;\n  height: 34px;\n  padding: 0 11px;\n  border: 1px solid transparent;\n  border-radius: 999px;\n  background: transparent;\n  color: var(--ink-2);\n  font-family: var(--font-ui);\n  font-size: 12.5px;\n  font-weight: 600;\n  line-height: 1;\n  white-space: nowrap;\n  cursor: pointer;\n}\n.hax-new:hover { background: var(--wash); color: var(--ink); }\n.hax-new:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hax-head .foryou { height: 34px; }\n\n@media (max-width: 900px) {\n  .hax-head { height: 56px; padding: 0 16px; gap: 8px; }\n  .hax-head-title { font-size: 20px; }\n  .hax-head .foryou { height: 36px; }\n  .hax-new { width: 36px; height: 36px; padding: 0; }\n}\n@media (max-width: 520px) {\n  .hax-new span { display: none; }\n}\n@media (prefers-reduced-motion: reduce) {\n  .hax-new, .hax-head .foryou { transition: none; }\n}\n\n\n/* 033 distill: the rail already has New Session on a wide screen, so the header keeps its own only on a phone, where\n   the rail is hidden. The header sits on the conversation's own ground, so there is no seam between them. */\n@media (min-width: 901px) { .hax-new { display: none; } }\n";
   }
 });
 
@@ -13444,6 +13449,13 @@ var require_hax_header = __commonJS({
 var require_hax_mobile_nav = __commonJS({
   "app/hax-mobile-nav.css"(exports, module2) {
     module2.exports = "/* Plan 033 S7: Hax's mobile places bar is the v3 .v3-mobile-nav (same routes and look as the other places). This sheet\n   only keeps DSH's composer clear above the fixed 58px bar, at 900px and below. */\n@media (max-width: 900px) {\n  html.hax-conversation [data-conversation-content][data-conversation-variant='main'] {\n    box-sizing: border-box;\n    padding-bottom: calc(62px + env(safe-area-inset-bottom, 0px));\n  }\n  html.hax-conversation .hj3.hax-shell .v3-mobile-nav {\n    height: calc(58px + env(safe-area-inset-bottom, 0px));\n    padding-bottom: env(safe-area-inset-bottom, 0px);\n    box-sizing: border-box;\n  }\n}\n\n";
+  }
+});
+
+// app/hax-tokens.css
+var require_hax_tokens = __commonJS({
+  "app/hax-tokens.css"(exports, module2) {
+    module2.exports = "/* 033 distill: DSH's composer tokens while Hax's conversation is open. DSH's body tokens cannot read the .hj3\n   variables, so the v3 action and card values are written here (v3.css: --action, --card, --on-action). */\nhtml.hax-conversation body {\n  --dsw-alias-button-info-fill: #0B6EA8;\n  --dsw-alias-state-business-primary: #0B6EA8;\n  --dsw-specific-input-major: #FFFFFF;\n}\nhtml.hax-conversation body[data-ds-dark-theme] {\n  --dsw-alias-button-info-fill: #2AA5E6;\n  --dsw-alias-state-business-primary: #2AA5E6;\n  --dsw-specific-input-major: #1E1B18;\n}\nhtml.hax-conversation body[data-ds-dark-theme] .InputBar_primary { color: #0C1A21; }\n";
   }
 });
 
@@ -22266,7 +22278,7 @@ function shapeReport({ watch = null, foryou: foryou2 = null, today: today2 = nul
   const watchFound = record ? num(record.found) : null;
   const boards = num(record?.read?.boards);
   const matching = num(record?.matching);
-  const lastLook = [clean5(watch?.last_day), clean5(watch?.last_run_when)].filter(Boolean).join(" ");
+  const lastLook = watch?.last_run ? watchClock(watch) : [clean5(watch?.last_day), clean5(watch?.last_run_when)].filter(Boolean).join(" ");
   const looked = Boolean(record || watch?.last_run || lastLook);
   const lastFound = num(watch?.last_found);
   const rows = Array.isArray(jobsNew?.rows) ? jobsNew.rows.filter((row) => row && typeof row === "object") : [];
@@ -22344,8 +22356,8 @@ function shapeReport({ watch = null, foryou: foryou2 = null, today: today2 = nul
   if (network && (openWays.length || ways.length)) {
     const bitsN = [];
     if (talkingWays.length) bitsN.push(`talking to ${talkingWords}`);
-    if (overdueWays.length) bitsN.push(`${overdueWays.length} ${overdueWays.length === 1 ? "job people step" : "job people steps"} overdue`);
-    if (!bitsN.length) bitsN.push(`${openWays.length} ${openWays.length === 1 ? "job people step" : "job people steps"} open`);
+    if (overdueWays.length) bitsN.push(`${overdueWays.length} ${overdueWays.length === 1 ? "job" : "jobs"} with people to find`);
+    if (!bitsN.length) bitsN.push(`${openWays.length} ${openWays.length === 1 ? "job" : "jobs"} with people to find`);
     lines2.push({ key: "jobpeople", label: "Job people", text: bitsN.join("; ") });
   }
   if (needs2 > 0) {
@@ -22362,9 +22374,10 @@ function shapeReport({ watch = null, foryou: foryou2 = null, today: today2 = nul
   if (replyTotal && replyTotal > 0) bits.push(`${plural(replyTotal, "reply", "replies")}`);
   if (sent.length) bits.push(`${plural(sent.length, "application")} sent`);
   if (talkingWays.length) bits.push(`${plural(talkingWays.length, "company", "companies")} talking`);
-  else if (overdueWays.length) bits.push(`${overdueWays.length} ${overdueWays.length === 1 ? "job people step" : "job people steps"} overdue`);
+  else if (overdueWays.length) bits.push(`${overdueWays.length} ${overdueWays.length === 1 ? "job" : "jobs"} with people to find`);
+  bits.splice(2);
   if (needs2 > 0) bits.push(`${plural(needs2, "thing")} ${needs2 === 1 ? "needs" : "need"} you`);
-  if (unread > 0) bits.push(`${plural(unread, "update")} from Hax`);
+  else if (!bits.length && unread > 0) bits.push(`${plural(unread, "update")} from Hax`);
   let state3;
   let summary;
   if (loading) {
@@ -22443,7 +22456,12 @@ function ReportLine({ hero = false }) {
   });
   const failed = report.errors.map((key) => READ_LABEL[key] || key);
   const zero = report.state === "loading" ? "Reading the report\u2026" : report.state === "not_yet" ? "No report read yet: nothing is recorded in the watch, For you or Jobs." : report.state === "quiet" ? "Nothing new is recorded for today." : null;
-  return /* @__PURE__ */ import_react30.default.createElement("div", { className: "hj-report-slot", "data-hero": hero ? "true" : void 0, "data-state": report.state }, /* @__PURE__ */ import_react30.default.createElement("style", null, import_report2.default), /* @__PURE__ */ import_react30.default.createElement("details", { className: "hj-report" }, /* @__PURE__ */ import_react30.default.createElement("summary", null, /* @__PURE__ */ import_react30.default.createElement("span", { className: "hj-report-title" }, "Report"), /* @__PURE__ */ import_react30.default.createElement("span", { className: "hj-report-sep", "aria-hidden": "true" }, " \xB7 "), /* @__PURE__ */ import_react30.default.createElement("span", { className: "hj-report-sum" }, report.summary), /* @__PURE__ */ import_react30.default.createElement(Icon2, { name: "chev", size: 14, className: "hj-report-chev" })), /* @__PURE__ */ import_react30.default.createElement("div", { className: "hj-report-body" }, report.lines.length ? /* @__PURE__ */ import_react30.default.createElement("dl", { className: "hj-report-list" }, report.lines.map((line) => /* @__PURE__ */ import_react30.default.createElement("div", { key: line.key }, /* @__PURE__ */ import_react30.default.createElement("dt", null, line.label), /* @__PURE__ */ import_react30.default.createElement("dd", null, line.text)))) : null, zero ? /* @__PURE__ */ import_react30.default.createElement("p", { className: "hj-report-zero" }, zero) : null, failed.length ? /* @__PURE__ */ import_react30.default.createElement("p", { className: "hj-report-note" }, "Could not read ", failed.join(", "), ". Nothing is shown for those reads.") : null)));
+  return /* @__PURE__ */ import_react30.default.createElement("div", { className: "hj-report-slot", "data-hero": hero ? "true" : void 0, "data-state": report.state }, /* @__PURE__ */ import_react30.default.createElement("style", null, import_report2.default), /* @__PURE__ */ import_react30.default.createElement("details", { className: "hj-report" }, /* @__PURE__ */ import_react30.default.createElement("summary", null, /* @__PURE__ */ import_react30.default.createElement("span", { className: "hj-report-title" }, "Report"), /* @__PURE__ */ import_react30.default.createElement("span", { className: "hj-report-sep", "aria-hidden": "true" }, " \xB7 "), /* @__PURE__ */ import_react30.default.createElement("span", { className: "hj-report-sum" }, report.summary), /* @__PURE__ */ import_react30.default.createElement(Icon2, { name: "chev", size: 14, className: "hj-report-chev" })), /* @__PURE__ */ import_react30.default.createElement("div", { className: "hj-report-body" }, report.lines.length ? /* @__PURE__ */ import_react30.default.createElement("dl", { className: "hj-report-list" }, report.lines.map((line) => /* @__PURE__ */ import_react30.default.createElement("div", { key: line.key }, /* @__PURE__ */ import_react30.default.createElement("dt", null, line.label), /* @__PURE__ */ import_react30.default.createElement("dd", null, line.text)))) : null, zero ? /* @__PURE__ */ import_react30.default.createElement("p", { className: "hj-report-zero" }, zero) : null, report.state === "waiting" || report.state === "changed" ? /* @__PURE__ */ import_react30.default.createElement("p", { className: "hj-report-acts" }, /* @__PURE__ */ import_react30.default.createElement("button", { type: "button", className: "hj-report-act", onClick: () => {
+    try {
+      globalThis.dispatchEvent?.(new CustomEvent("haxjobs:open-foryou"));
+    } catch {
+    }
+  } }, "Open For you"), /* @__PURE__ */ import_react30.default.createElement("button", { type: "button", className: "hj-report-act", onClick: () => goPlace("hj-jobs") }, "See Jobs")) : null, failed.length ? /* @__PURE__ */ import_react30.default.createElement("p", { className: "hj-report-note" }, "Could not read ", failed.join(", "), ". Nothing is shown for those reads.") : null)));
 }
 
 // app/TurnPlan.jsx
@@ -23104,6 +23122,7 @@ function heroGreeting(first2) {
 var import_v32 = __toESM(require_v3(), 1);
 var import_hax_header2 = __toESM(require_hax_header(), 1);
 var import_hax_mobile_nav = __toESM(require_hax_mobile_nav(), 1);
+var import_hax_tokens = __toESM(require_hax_tokens(), 1);
 function HaxHeaderLayer({ children, sessionId, useSessions, useTheme, select, startNew }) {
   const theme = schemeOf(useTheme);
   const list = typeof useSessions === "function" ? useSessions((s) => s) : null;
@@ -23139,6 +23158,17 @@ function HaxHeader({ theme, select = null, startNew = null }) {
     };
   }, []);
   (0, import_react35.useEffect)(() => {
+    if (typeof MutationObserver !== "function" || typeof document === "undefined") return void 0;
+    const name = () => {
+      for (const b of document.querySelectorAll('[data-chat-flow-kind="turn-process"] button[data-turn-process]')) if (b.getAttribute("aria-label") !== "What Hax did") b.setAttribute("aria-label", "What Hax did");
+      for (const b of document.querySelectorAll("[data-step-process] > div > button")) if (b.getAttribute("aria-label") !== "Hax worked") b.setAttribute("aria-label", "Hax worked");
+    };
+    name();
+    const watch = new MutationObserver(name);
+    watch.observe(document.body, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, []);
+  (0, import_react35.useEffect)(() => {
     try {
       globalThis.__HAXJOBS_HERO__ = heroGreeting(heroFirstName(state3));
     } catch {
@@ -23161,7 +23191,7 @@ function HaxHeader({ theme, select = null, startNew = null }) {
       console.warn("haxjobs: could not start a new session", error);
     }
   };
-  return /* @__PURE__ */ import_react35.default.createElement("div", { className: "hj3 hax-shell", "data-theme": state3.theme || theme }, /* @__PURE__ */ import_react35.default.createElement("style", null, import_v32.default + import_hax_header2.default + import_hax_mobile_nav.default), /* @__PURE__ */ import_react35.default.createElement("header", { className: "hax-head", "aria-label": "Hax" }, /* @__PURE__ */ import_react35.default.createElement("div", { className: "hax-head-id" }, /* @__PURE__ */ import_react35.default.createElement("span", { className: "hax-head-mark", "aria-hidden": "true" }, /* @__PURE__ */ import_react35.default.createElement(Mark, { size: 26 })), /* @__PURE__ */ import_react35.default.createElement("h1", { className: "hax-head-title" }, "Hax")), /* @__PURE__ */ import_react35.default.createElement("div", { className: "hax-head-actions" }, /* @__PURE__ */ import_react35.default.createElement("button", { type: "button", className: "hax-new", onClick: newSession, "aria-label": "New session", title: "New session" }, /* @__PURE__ */ import_react35.default.createElement(Icon2, { name: "plus", size: 15 }), /* @__PURE__ */ import_react35.default.createElement("span", null, "New session")), /* @__PURE__ */ import_react35.default.createElement(
+  return /* @__PURE__ */ import_react35.default.createElement("div", { className: "hj3 hax-shell", "data-theme": state3.theme || theme }, /* @__PURE__ */ import_react35.default.createElement("style", null, import_v32.default + import_hax_header2.default + import_hax_mobile_nav.default + import_hax_tokens.default), /* @__PURE__ */ import_react35.default.createElement("header", { className: "hax-head", "aria-label": "Hax" }, /* @__PURE__ */ import_react35.default.createElement("div", { className: "hax-head-id" }, /* @__PURE__ */ import_react35.default.createElement("span", { className: "hax-head-mark", "aria-hidden": "true" }, /* @__PURE__ */ import_react35.default.createElement(Mark, { size: 26 })), /* @__PURE__ */ import_react35.default.createElement("h1", { className: "hax-head-title" }, "Hax")), /* @__PURE__ */ import_react35.default.createElement("div", { className: "hax-head-actions" }, /* @__PURE__ */ import_react35.default.createElement("button", { type: "button", className: "hax-new", onClick: newSession, "aria-label": "New session", title: "New session" }, /* @__PURE__ */ import_react35.default.createElement(Icon2, { name: "plus", size: 15 }), /* @__PURE__ */ import_react35.default.createElement("span", null, "New session")), /* @__PURE__ */ import_react35.default.createElement(
     "button",
     {
       type: "button",

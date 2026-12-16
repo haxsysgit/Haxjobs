@@ -222,7 +222,19 @@ test('034 S4: shapeReport says who Network is talking to and which way-ins are o
   assert.ok(line, 'a Network line')
   assert.equal(line.label, 'Job people')
   assert.match(line.text, /talking to Ada Example at Acme/)
-  assert.match(line.text, /1 job people step overdue/)
+  assert.match(line.text, /1 job with people to find/)
   assert.match(r.summary, /1 company talking/)
   assert.equal(r.state, 'changed')
+})
+
+test('033 distill: the closed report line says at most two changes and what waits on you', async () => {
+  const { shapeReport } = await import('../hj-shell/app/report.js')
+  const r = shapeReport({
+    today: { report: { roles: { found: 5 }, replies: { total: 2 }, sent: ['Acme'] } },
+    jobsNew: { rows: [{ app_id: 'a' }, { app_id: 'b' }] },
+    foryou: { needs: [{ id: 'n1', text: 'Answer this' }], updates: [{ id: 'u1', text: 'x', read: false }] },
+    loaded: true,
+  })
+  assert.ok(r.summary.split(' · ').length <= 3, r.summary)
+  assert.doesNotMatch(r.summary, /update/)
 })
