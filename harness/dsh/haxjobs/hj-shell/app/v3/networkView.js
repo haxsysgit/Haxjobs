@@ -50,6 +50,8 @@ export const SECTIONS = Object.freeze([
   Object.freeze({ key: 'due', label: 'Due now' }),
   Object.freeze({ key: 'talking', label: 'Talking' }),
   Object.freeze({ key: 'waiting', label: 'Waiting on them' }),
+  // 033 owner day: a step more than a week late is not "now" any more; it waits folded until Hax or he picks it up.
+  Object.freeze({ key: 'stale', label: 'Over a week late', folded: true }),
   Object.freeze({ key: 'start', label: 'Not reached yet' }),
   Object.freeze({ key: 'closed', label: 'Closed and binned' }),
 ])
@@ -109,7 +111,10 @@ export function sourceWords(p) {
 function groupOf(p, today) {
   if (p.binned || p.stageKey === 'closed') return 'closed'
   if (p.stageKey === 'talking') return 'talking'
-  if (p.due && today && p.due <= today) return 'due'
+  if (p.due && today && p.due <= today) {
+    const week = new Date(Date.parse(`${today}T00:00:00Z`) - 7 * 86400000).toISOString().slice(0, 10)
+    return p.due < week ? 'stale' : 'due'
+  }
   if (WAITING.has(p.stageKey)) return 'waiting'
   return 'start'
 }
@@ -124,6 +129,7 @@ export function shapePeople(network, { ways = [], holds = [], today = '' } = {})
   const routes = new Map()
   for (const w of Object.values(waysById)) for (const p of w.people || []) if (p?.id && p.reach && !routes.has(p.id)) routes.set(p.id, p.reach)
   const binned = new Set((Array.isArray(holds) ? holds : []).map((h) => h?.id).filter(Boolean))
+  const waysLoaded = Object.keys(waysById).length > 0
   const jobsById = network?.jobsById || {}
   const rows = (network?.people || []).map((person) => {
     const jobs = (person.appIds || []).map((appId) => {
@@ -146,6 +152,9 @@ export function shapePeople(network, { ways = [], holds = [], today = '' } = {})
       wayJob: wayJob ? { appId: wayJob.appId, title: wayJob.title, company: wayJob.company, hasPlan: Boolean(plan), first } : null,
       plan: first ? { channel: plan.channel || '', opener: plan.opener || '', why: plan.why || '', openerReason: plan.opener_reason || '' } : null,
     }
+    // 033 owner day: people work lives in a job's way in. A person tied only to jobs with no open way in (an ended job,
+    // or an AI data or hands-on role, person rule 29) has no step due; they wait in Not reached yet or Waiting.
+    if (waysLoaded && jobs.length && !jobs.some((j) => j.way && j.way.state !== 'closed' && j.way.state !== 'binned') && row.stageKey !== 'talking') row.due = null
     row.filters = filtersOf(row)
     row.source = sourceWords(row)
     row.group = groupOf(row, today)
@@ -159,7 +168,7 @@ export function shapePeople(network, { ways = [], holds = [], today = '' } = {})
 /** The chosen person when they are in the filtered list, else the first open person, else the first row. */
 export function currentPerson(list = [], selected = null) {
   const items = Array.isArray(list) ? list : []
-  return items.find((r) => r.id === selected) || items.find((r) => r.group !== 'closed') || items[0] || null
+  return items.find((r) => r.id === selected) || items.find((r) => r.group !== 'closed' && r.group !== 'stale') || items.find((r) => r.group !== 'closed') || items[0] || null
 }
 
 /** Where a person stands, in a few words, for their row. */
@@ -207,8 +216,10 @@ export function subline(rows, events = [], today = '') {
   const talking = rows.filter((r) => r.group === 'talking').length
   const end = today ? new Date(Date.parse(`${today}T00:00:00Z`) + 13 * 86400000).toISOString().slice(0, 10) : ''
   const soon = (events || []).filter((e) => e.date && today && e.date >= today && e.date <= end).length
+  const stale = rows.filter((r) => r.group === 'stale').length
   return [
     `${due} due now`,
+    stale ? `${stale} over a week late` : '',
     `${talking} talking`,
     soon ? `${soon} ${soon === 1 ? 'event' : 'events'} in the next two weeks` : '',
   ].filter(Boolean).join(' · ')

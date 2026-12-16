@@ -22,7 +22,7 @@ const events = [{ id: 'ev1', name: 'London AI Meetup', date: '2026-12-20', speak
 
 function fixture() {
   const people = { contacts: [
-    contact('a1', { apps: [APP], stage: 'messaged', history: [{ stage: 'found', at: '2026-11-22T10:00:00Z' }, { stage: 'requested', at: '2026-11-23T10:00:00Z' }, { stage: 'requested', at: '2026-11-23T11:00:00Z' }, { stage: 'messaged', at: '2026-11-24T10:00:00Z' }], next: { action: 'follow up once if no reply', due: '2026-11-30' } }),
+    contact('a1', { apps: [APP], stage: 'messaged', history: [{ stage: 'found', at: '2026-11-22T10:00:00Z' }, { stage: 'requested', at: '2026-11-23T10:00:00Z' }, { stage: 'requested', at: '2026-11-23T11:00:00Z' }, { stage: 'messaged', at: '2026-11-24T10:00:00Z' }], next: { action: 'follow up once if no reply', due: '2026-12-12' } }),
     contact('a2', { name: 'Al Second', role: 'Recruiter', kind: 'in_house_recruiter', apps: [APP] }),
     contact('b1', { name: 'Ben Talker', company: 'Beta', kind: 'senior_engineer', found: { via: 'event', reason: 'speaks on agents', on: '2026-12-01' }, stage: 'replied', next: { action: 'reply to Ben', due: '2026-12-20' } }),
     contact('c1', { name: 'Cat Waiting', company: 'Gamma', kind: 'agency_recruiter', found: { via: 'my_connection', reason: 'places AI engineers' }, stage: 'requested', next: { action: 'wait for the acceptance', due: '2026-12-20' } }),
@@ -78,7 +78,7 @@ test('row words, the status sentence and the way-in step', () => {
   const s = statusOf(by(rows, 'a1'), TODAY)
   assert.equal(s.head, 'Hax messaged Ann Example on 24 Nov. No reply yet.')
   assert.equal(s.sub, 'Next step: follow up once if no reply.')
-  assert.equal(s.due, 'Due 30 Nov, 15 days late.')
+  assert.equal(s.due, 'Due 12 Dec, 3 days late.')
   assert.equal(s.late, true)
   assert.match(statusOf(by(rows, 'f1'), TODAY).head, /in the bin/)
   assert.equal(statusOf(by(rows, 'd1'), TODAY).head, 'Hax found Dee Community and has not reached out yet.')
@@ -161,4 +161,32 @@ test('a person found outside a job still shows their public work route', async (
   assert.deepEqual(r.email, { address: 'sam@acme.example', guessed: false, source: null })
   assert.equal(r.best_label, 'LinkedIn message')
   assert.equal(workRoute({ email: { address: 'not an email 07700900123' } }), null)
+})
+
+test('033 owner day: a step more than a week late moves to its own folded section and the subline counts it', async () => {
+  const { shapePeople: shape, subline: line, SECTIONS: secs, currentPerson: cur } = await import('../hj-shell/app/v3/networkView.js')
+  const network = { people: [
+    { id: 'p1', displayName: 'Pat Late', stageKey: 'found', due: '2026-11-20', appIds: [] },
+    { id: 'p2', displayName: 'Sam Now', stageKey: 'found', due: '2026-12-14', appIds: [] },
+  ], jobsById: {}, events: [] }
+  const rows = shape(network, { today: TODAY })
+  assert.deepEqual(Object.fromEntries(rows.map((r) => [r.id, r.group])), { p2: 'due', p1: 'stale' })
+  assert.equal(secs.find((s) => s.key === 'stale').folded, true)
+  assert.equal(line(rows, [], TODAY), '1 due now · 1 over a week late · 0 talking')
+  assert.equal(cur(rows).id, 'p2', 'the first person shown is one due now, not one weeks late')
+})
+
+test('033 owner day: a person tied only to jobs with no open way in has no step due', async () => {
+  const { shapePeople: shape } = await import('../hj-shell/app/v3/networkView.js')
+  const network = { people: [
+    { id: 'h1', displayName: 'Dan Collector', stageKey: 'found', due: '2026-12-08', appIds: ['2026-12-09-humanoid-ai-data-collector'] },
+    { id: 'k1', displayName: 'Kim Career', stageKey: 'found', due: '2026-12-14', appIds: ['2026-12-01-acme-engineer'] },
+  ], jobsById: {}, events: [] }
+  const ways = [{ app_id: '2026-12-01-acme-engineer', state: 'open', people: [] }]
+  const rows = shape(network, { ways, today: TODAY })
+  assert.equal(rows.find((r) => r.id === 'h1').group, 'start')
+  assert.equal(rows.find((r) => r.id === 'h1').due, null)
+  assert.equal(rows.find((r) => r.id === 'k1').group, 'due')
+  // Without the way-in read nothing is dropped.
+  assert.equal(shape(network, { ways: [], today: TODAY }).find((r) => r.id === 'h1').group, 'due')
 })

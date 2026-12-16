@@ -93,7 +93,7 @@ function Person({ person, rows, network, today, onPick }) {
 function People({ rows, network, today, initial = null }) {
   const [filter, setFilter] = useState('all')
   const [selected, setSelected] = useState(initial || null)
-  const [showClosed, setShowClosed] = useState(false)
+  const [openFolds, setOpenFolds] = useState({})
   const [opened, setOpened] = useState(Boolean(initial))
   const narrow = useNarrow()
   const counts = useMemo(() => Object.fromEntries(FILTERS.map((f) => [f.id, rows.filter((r) => r.filters.has(f.id)).length])), [rows])
@@ -122,11 +122,12 @@ function People({ rows, network, today, initial = null }) {
           {SECTIONS.map((s) => {
             const group = list.filter((r) => r.group === s.key)
             if (!group.length) return null
-            const folded = s.key === 'closed' && !showClosed
+            const foldable = s.key === 'closed' || s.folded === true
+            const folded = foldable && !openFolds[s.key] && !group.some((r) => r.id === current?.id)
             return (
               <section key={s.key}>
-                {s.key === 'closed'
-                  ? <button type="button" className="ne-group ne-fold" aria-expanded={!folded} onClick={() => setShowClosed(!showClosed)}>{s.label} <b>{group.length}</b><Icon name={folded ? 'chevR' : 'chev'} size={13} /></button>
+                {foldable
+                  ? <button type="button" className="ne-group ne-fold" aria-expanded={!folded} onClick={() => setOpenFolds((f) => ({ ...f, [s.key]: !folded }))}>{s.label} <b>{group.length}</b><Icon name={folded ? 'chevR' : 'chev'} size={13} /></button>
                   : <h3 className="ne-group">{s.label} <b>{group.length}</b></h3>}
                 {folded ? null : group.map((r) => (
                   <button key={r.id} type="button" className={`ne-row${current?.id === r.id ? ' on' : ''}`} aria-current={current?.id === r.id} onClick={() => pick(r.id)}>

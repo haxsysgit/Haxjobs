@@ -24871,6 +24871,8 @@ var SECTIONS2 = Object.freeze([
   Object.freeze({ key: "due", label: "Due now" }),
   Object.freeze({ key: "talking", label: "Talking" }),
   Object.freeze({ key: "waiting", label: "Waiting on them" }),
+  // 033 owner day: a step more than a week late is not "now" any more; it waits folded until Hax or he picks it up.
+  Object.freeze({ key: "stale", label: "Over a week late", folded: true }),
   Object.freeze({ key: "start", label: "Not reached yet" }),
   Object.freeze({ key: "closed", label: "Closed and binned" })
 ]);
@@ -24921,7 +24923,10 @@ function sourceWords(p) {
 function groupOf(p, today2) {
   if (p.binned || p.stageKey === "closed") return "closed";
   if (p.stageKey === "talking") return "talking";
-  if (p.due && today2 && p.due <= today2) return "due";
+  if (p.due && today2 && p.due <= today2) {
+    const week = new Date(Date.parse(`${today2}T00:00:00Z`) - 7 * 864e5).toISOString().slice(0, 10);
+    return p.due < week ? "stale" : "due";
+  }
   if (WAITING.has(p.stageKey)) return "waiting";
   return "start";
 }
@@ -24930,6 +24935,7 @@ function shapePeople(network, { ways = [], holds = [], today: today2 = "" } = {}
   const routes = /* @__PURE__ */ new Map();
   for (const w of Object.values(waysById)) for (const p of w.people || []) if (p?.id && p.reach && !routes.has(p.id)) routes.set(p.id, p.reach);
   const binned = new Set((Array.isArray(holds) ? holds : []).map((h) => h?.id).filter(Boolean));
+  const waysLoaded = Object.keys(waysById).length > 0;
   const jobsById = network?.jobsById || {};
   const rows = (network?.people || []).map((person2) => {
     const jobs2 = (person2.appIds || []).map((appId) => {
@@ -24952,6 +24958,7 @@ function shapePeople(network, { ways = [], holds = [], today: today2 = "" } = {}
       wayJob: wayJob ? { appId: wayJob.appId, title: wayJob.title, company: wayJob.company, hasPlan: Boolean(plan), first: first2 } : null,
       plan: first2 ? { channel: plan.channel || "", opener: plan.opener || "", why: plan.why || "", openerReason: plan.opener_reason || "" } : null
     };
+    if (waysLoaded && jobs2.length && !jobs2.some((j) => j.way && j.way.state !== "closed" && j.way.state !== "binned") && row.stageKey !== "talking") row.due = null;
     row.filters = filtersOf(row);
     row.source = sourceWords(row);
     row.group = groupOf(row, today2);
@@ -24963,7 +24970,7 @@ function shapePeople(network, { ways = [], holds = [], today: today2 = "" } = {}
 }
 function currentPerson(list = [], selected = null) {
   const items = Array.isArray(list) ? list : [];
-  return items.find((r) => r.id === selected) || items.find((r) => r.group !== "closed") || items[0] || null;
+  return items.find((r) => r.id === selected) || items.find((r) => r.group !== "closed" && r.group !== "stale") || items.find((r) => r.group !== "closed") || items[0] || null;
 }
 function rowWord(p) {
   if (p.binned) return "Binned";
@@ -25003,8 +25010,10 @@ function subline(rows, events = [], today2 = "") {
   const talking = rows.filter((r) => r.group === "talking").length;
   const end = today2 ? new Date(Date.parse(`${today2}T00:00:00Z`) + 13 * 864e5).toISOString().slice(0, 10) : "";
   const soon = (events || []).filter((e) => e.date && today2 && e.date >= today2 && e.date <= end).length;
+  const stale = rows.filter((r) => r.group === "stale").length;
   return [
     `${due} due now`,
+    stale ? `${stale} over a week late` : "",
     `${talking} talking`,
     soon ? `${soon} ${soon === 1 ? "event" : "events"} in the next two weeks` : ""
   ].filter(Boolean).join(" \xB7 ");
@@ -25474,7 +25483,7 @@ function Person({ person: person2, rows, network, today: today2, onPick }) {
 function People({ rows, network, today: today2, initial = null }) {
   const [filter, setFilter] = (0, import_react43.useState)("all");
   const [selected, setSelected] = (0, import_react43.useState)(initial || null);
-  const [showClosed, setShowClosed] = (0, import_react43.useState)(false);
+  const [openFolds, setOpenFolds] = (0, import_react43.useState)({});
   const [opened, setOpened] = (0, import_react43.useState)(Boolean(initial));
   const narrow = useNarrow();
   const counts2 = (0, import_react43.useMemo)(() => Object.fromEntries(FILTERS.map((f) => [f.id, rows.filter((r) => r.filters.has(f.id)).length])), [rows]);
@@ -25494,8 +25503,9 @@ function People({ rows, network, today: today2, initial = null }) {
   return /* @__PURE__ */ import_react43.default.createElement(import_react43.default.Fragment, null, /* @__PURE__ */ import_react43.default.createElement("div", { className: "ne-filters", role: "group", "aria-label": "Show people from" }, FILTERS.map((f) => /* @__PURE__ */ import_react43.default.createElement("button", { key: f.id, type: "button", className: `ne-chip${filter === f.id ? " on" : ""}`, "aria-pressed": filter === f.id, disabled: !counts2[f.id] && f.id !== "all", onClick: () => setFilter(f.id) }, f.label, " ", /* @__PURE__ */ import_react43.default.createElement("b", null, counts2[f.id])))), /* @__PURE__ */ import_react43.default.createElement("div", { className: "ne-split" }, /* @__PURE__ */ import_react43.default.createElement("nav", { className: "ne-list", "aria-label": "People" }, !list.length ? /* @__PURE__ */ import_react43.default.createElement("p", { className: "pp-quiet ne-empty" }, "No one here yet.") : null, SECTIONS2.map((s) => {
     const group = list.filter((r) => r.group === s.key);
     if (!group.length) return null;
-    const folded = s.key === "closed" && !showClosed;
-    return /* @__PURE__ */ import_react43.default.createElement("section", { key: s.key }, s.key === "closed" ? /* @__PURE__ */ import_react43.default.createElement("button", { type: "button", className: "ne-group ne-fold", "aria-expanded": !folded, onClick: () => setShowClosed(!showClosed) }, s.label, " ", /* @__PURE__ */ import_react43.default.createElement("b", null, group.length), /* @__PURE__ */ import_react43.default.createElement(Icon2, { name: folded ? "chevR" : "chev", size: 13 })) : /* @__PURE__ */ import_react43.default.createElement("h3", { className: "ne-group" }, s.label, " ", /* @__PURE__ */ import_react43.default.createElement("b", null, group.length)), folded ? null : group.map((r) => /* @__PURE__ */ import_react43.default.createElement("button", { key: r.id, type: "button", className: `ne-row${current?.id === r.id ? " on" : ""}`, "aria-current": current?.id === r.id, onClick: () => pick(r.id) }, /* @__PURE__ */ import_react43.default.createElement("span", { className: "jmark ne-round", "aria-hidden": "true" }, initials2(r.displayName)), /* @__PURE__ */ import_react43.default.createElement("span", { className: "jmain", title: [rowWord(r), r.name ? r.role : "", r.source].filter(Boolean).join(" \xB7 ") }, /* @__PURE__ */ import_react43.default.createElement("span", { className: "ne-rtop" }, /* @__PURE__ */ import_react43.default.createElement("span", { className: "ne-rname" }, r.displayName), r.due && !r.binned && r.stageKey !== "closed" ? /* @__PURE__ */ import_react43.default.createElement("span", { className: `ne-rdue${r.due < today2 ? " late" : ""}` }, dueMark(r.due, today2)) : null), /* @__PURE__ */ import_react43.default.createElement("span", { className: "jsub" }, [r.company, r.wayJob?.title || r.jobs[0]?.title || (r.name ? r.role : "")].filter(Boolean).join(" \xB7 "))))));
+    const foldable = s.key === "closed" || s.folded === true;
+    const folded = foldable && !openFolds[s.key] && !group.some((r) => r.id === current?.id);
+    return /* @__PURE__ */ import_react43.default.createElement("section", { key: s.key }, foldable ? /* @__PURE__ */ import_react43.default.createElement("button", { type: "button", className: "ne-group ne-fold", "aria-expanded": !folded, onClick: () => setOpenFolds((f) => ({ ...f, [s.key]: !folded })) }, s.label, " ", /* @__PURE__ */ import_react43.default.createElement("b", null, group.length), /* @__PURE__ */ import_react43.default.createElement(Icon2, { name: folded ? "chevR" : "chev", size: 13 })) : /* @__PURE__ */ import_react43.default.createElement("h3", { className: "ne-group" }, s.label, " ", /* @__PURE__ */ import_react43.default.createElement("b", null, group.length)), folded ? null : group.map((r) => /* @__PURE__ */ import_react43.default.createElement("button", { key: r.id, type: "button", className: `ne-row${current?.id === r.id ? " on" : ""}`, "aria-current": current?.id === r.id, onClick: () => pick(r.id) }, /* @__PURE__ */ import_react43.default.createElement("span", { className: "jmark ne-round", "aria-hidden": "true" }, initials2(r.displayName)), /* @__PURE__ */ import_react43.default.createElement("span", { className: "jmain", title: [rowWord(r), r.name ? r.role : "", r.source].filter(Boolean).join(" \xB7 ") }, /* @__PURE__ */ import_react43.default.createElement("span", { className: "ne-rtop" }, /* @__PURE__ */ import_react43.default.createElement("span", { className: "ne-rname" }, r.displayName), r.due && !r.binned && r.stageKey !== "closed" ? /* @__PURE__ */ import_react43.default.createElement("span", { className: `ne-rdue${r.due < today2 ? " late" : ""}` }, dueMark(r.due, today2)) : null), /* @__PURE__ */ import_react43.default.createElement("span", { className: "jsub" }, [r.company, r.wayJob?.title || r.jobs[0]?.title || (r.name ? r.role : "")].filter(Boolean).join(" \xB7 "))))));
   })), current && !narrow ? /* @__PURE__ */ import_react43.default.createElement(Person, { key: current.id, person: current, rows, network, today: today2, onPick: (id) => {
     setFilter("all");
     pick(id);
