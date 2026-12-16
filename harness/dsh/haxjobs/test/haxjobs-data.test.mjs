@@ -732,7 +732,7 @@ test('Plan 029: the browser view reads the real activity log, without a picture'
 // ---- Plan 032 S2: For you, its ops, the host question join and the structured answer route ----
 
 test('032 S2: For you ops name an id or ids, and send --id or comma-joined --ids to hj', () => {
-  assert.deepEqual([...FORYOU_OPS].sort(), ['bring_back_item', 'clear_updates', 'dismiss_update', 'need_bring_back', 'need_put_away', 'put_away', 'seen_foryou', 'update_dismiss', 'update_read', 'update_restore', 'update_unread', 'updates_clear', 'updates_restore'])
+  assert.deepEqual([...FORYOU_OPS].sort(), ['bring_back_item', 'clear_updates', 'dismiss_update', 'need_bring_back', 'need_done', 'need_put_away', 'need_undone', 'needs_read_all', 'needs_unread_all', 'put_away', 'seen_foryou', 'update_dismiss', 'update_read', 'update_restore', 'update_unread', 'updates_clear', 'updates_restore'])
   assert.deepEqual(parseOp({ op: 'put_away', id: '  question:sess-1:call-1  ' }), { op: 'put_away', id: 'question:sess-1:call-1' })
   assert.deepEqual(parseOp({ op: 'bring_back_item', id: 'action:2026-12-08-x' }), { op: 'bring_back_item', id: 'action:2026-12-08-x' })
   assert.deepEqual(parseOp({ op: 'dismiss_update', id: 'update:2026-12-14T07:31:00Z:1' }), { op: 'dismiss_update', id: 'update:2026-12-14T07:31:00Z:1' })
@@ -744,6 +744,10 @@ test('032 S2: For you ops name an id or ids, and send --id or comma-joined --ids
   assert.deepEqual(parseOp({ op: 'update_dismiss', id: 'update:1' }), { op: 'update_dismiss', id: 'update:1' })
   assert.deepEqual(parseOp({ op: 'updates_clear' }), { op: 'updates_clear' })
   assert.deepEqual(parseOp({ op: 'updates_restore' }), { op: 'updates_restore' })
+  assert.deepEqual(parseOp({ op: 'need_done', id: 'track:data', title: 'Agreed to the Data track', source: 'track', go: { place: 'team' } }), { op: 'need_done', id: 'track:data', title: 'Agreed to the Data track', source: 'track', go: { place: 'team' } })
+  assert.deepEqual(parseOp({ op: 'need_undone', id: 'track:data' }), { op: 'need_undone', id: 'track:data' })
+  assert.deepEqual(parseOp({ op: 'needs_read_all', ids: ['a', 'b'] }), { op: 'needs_read_all', ids: ['a', 'b'] })
+  assert.deepEqual(parseOp({ op: 'needs_unread_all', ids: ['a'] }), { op: 'needs_unread_all', ids: ['a'] })
   assert.throws(() => parseOp({ op: 'need_put_away', id: '' }), /id is a non-empty/)
   for (const id of ['', '   ', 'x'.repeat(241), 'a\u0000b', 'a<b', 'a>b', null, 6, undefined]) {
     assert.throws(() => parseOp({ op: 'put_away', id }), /id is a non-empty/, JSON.stringify(id))
@@ -757,6 +761,7 @@ test('032 S2: For you ops name an id or ids, and send --id or comma-joined --ids
   assert.deepEqual(opArgs('plan', { op: 'clear_updates' }), ['op', 'plan', 'clear_updates', '--json'])
   assert.deepEqual(opArgs('run', { op: 'put_away', id: 'item:1' }), ['op', 'run', 'put_away', '--id', 'item:1', '--json', '--by', 'owner', '--model', 'haxjobs-app', '--client', 'HaxJobs app'])
   assert.deepEqual(opArgs('run', { op: 'seen_foryou', ids: ['a', 'b'] }), ['op', 'run', 'seen_foryou', '--ids-json', '["a","b"]', '--json', '--by', 'owner', '--model', 'haxjobs-app', '--client', 'HaxJobs app'])
+  assert.deepEqual(opArgs('run', { op: 'need_done', id: 'track:data', title: 'Agreed to the Data track', source: 'track', go: { place: 'team' } }), ['op', 'run', 'need_done', '--title', 'Agreed to the Data track', '--source', 'track', '--go-json', '{"place":"team"}', '--id', 'track:data', '--json', '--by', 'owner', '--model', 'haxjobs-app', '--client', 'HaxJobs app'])
   assert.ok(!opArgs('run', { op: 'dismiss_update', id: 'u1' }).includes('--app'), 'For you ops name no role')
 })
 
@@ -775,6 +780,20 @@ test('032 S2: foryouStateFromLines follows put away, brought back and seen event
   assert.equal(state.explicitPutAway.get('a'), false)
   assert.equal(state.seen.has('b'), true)
   assert.equal(state.seen.has('a'), false)
+  const state2 = foryouStateFromLines([
+    JSON.stringify({ ts: '2026-12-14T08:01:00Z', event: 'item/seen', id: 'a', by: 'owner' }),
+    JSON.stringify({ ts: '2026-12-14T08:02:00Z', event: 'item/unseen', id: 'a', by: 'owner' }),
+    JSON.stringify({ ts: '2026-12-14T08:03:00Z', event: 'item/done', id: 'track:data', title: 'Agreed to the Data track', source: 'track', go: { place: 'team' }, by: 'owner' }),
+  ])
+  assert.equal(state2.seen.has('a'), false)
+  assert.equal(state2.unseen.has('a'), true)
+  assert.equal(state2.done.get('track:data').title, 'Agreed to the Data track')
+  assert.equal(state2.done.get('track:data').source, 'track')
+  const undone = foryouStateFromLines([
+    JSON.stringify({ ts: '2026-12-14T08:03:00Z', event: 'item/done', id: 'track:data', title: 'x', by: 'owner' }),
+    JSON.stringify({ ts: '2026-12-14T08:04:00Z', event: 'item/undone', id: 'track:data', by: 'owner' }),
+  ])
+  assert.equal(undone.done.has('track:data'), false)
 })
 
 test('032 S2: pendingQuestionNeeds builds Answer cards from every live root Hax session projection', () => {
@@ -790,14 +809,15 @@ test('032 S2: pendingQuestionNeeds builds Answer cards from every live root Hax 
   const sessionTitle = { get: (s) => s === session ? { title: 'London Ambulance application' } : undefined }
   const needs = pendingQuestionNeeds({ sessions: [session, subagent, side, otherPreset], sessionTitle })
   assert.equal(needs.length, 1)
+  assert.equal(typeof needs[0].at, 'string')
   assert.deepEqual(needs[0], {
-    id: 'question:sess-1:call-1', kind: 'question', kind_label: 'Answer',
+    id: 'question:sess-1:call-1', source: 'question', needs_you: true, kind: 'question', kind_label: 'Answer',
     urgent: true, urgent_why: 'closes tonight',
     title: 'Who are your two referees?', say: 'Who are your two referees?',
     work: 'London Ambulance application', more: null, meanwhile: null, due: null, when: null,
-    group: 'now',
+    at: needs[0].at, done: 'answered', group: 'now',
     answers: [{ label: 'Leave it for now', reply: 'Leave it for now', primary: true }, { label: 'I have names', reply: 'I have names', primary: false }],
-    reply_hint: 'Your answer', app_id: null, new: true, put_away: false, go: null,
+    reply_hint: 'Your answer', app_id: null, new: true, read: false, put_away: false, go: { place: 'search' },
   })
   // State lines end new and mark put away; the projection registry shape works too, and non-urgent work falls back.
   const second = { id: 'sess-2', header: { agentPreset: 'hax' } }
@@ -868,7 +888,7 @@ test('032 S2: joinForyou sorts urgent first then due then id, splits put away an
   const joined = joinForyou(hjRead, [question])
   assert.equal(joined.at, hjRead.at)
   assert.deepEqual(joined.needs.map((n) => n.id), ['urgent', 'due', 'away', 'late', 'question:sess-1:call-1'])
-  assert.deepEqual(joined.counts, { needs: 4, urgent: 1, put_away: 1, updates: 2, updates_unread: 1 })
+  assert.deepEqual(joined.counts, { needs: 4, urgent: 1, put_away: 1, updates: 2, updates_unread: 1, unread: 4, all: 7, done: 0 })
   // Event lines override new and put_away, including a brought-back item and a seen question.
   const state = foryouStateFromLines([
     JSON.stringify({ ts: '2026-12-14T08:00:00Z', event: 'item/put_away', id: 'question:sess-1:call-1', by: 'owner' }),
@@ -880,9 +900,9 @@ test('032 S2: joinForyou sorts urgent first then due then id, splits put away an
   assert.equal(seenQuestion.new, false)
   assert.equal(seenQuestion.put_away, true)
   assert.equal(joined2.needs.find((n) => n.id === 'away').put_away, false)
-  assert.deepEqual(joined2.counts, { needs: 4, urgent: 1, put_away: 1, updates: 2, updates_unread: 1 })
+  assert.deepEqual(joined2.counts, { needs: 4, urgent: 1, put_away: 1, updates: 2, updates_unread: 1, unread: 3, all: 7, done: 0 })
   const noCounts = joinForyou({ at: '2026-12-14T08:00:12Z', needs: [], updates: [{ id: 'u1', read: false }, { id: 'u2', read: true }] }, [], null)
-  assert.deepEqual(noCounts.counts, { needs: 0, urgent: 0, put_away: 0, updates: 2, updates_unread: 1 })
+  assert.deepEqual(noCounts.counts, { needs: 0, urgent: 0, put_away: 0, updates: 2, updates_unread: 1, unread: 1, all: 2, done: 0 })
 })
 
 test('032 S2: readForyou joins a temp campaign/foryou.jsonl and fake sessions without touching real data', async () => {
@@ -912,7 +932,15 @@ test('032 S2: readForyou joins a temp campaign/foryou.jsonl and fake sessions wi
     assert.deepEqual(out.needs.map((n) => n.id), ['question:sess-1:call-1', 'item-away'])
     assert.equal(out.needs.find((n) => n.id === 'question:sess-1:call-1').new, false)
     assert.equal(out.needs.find((n) => n.id === 'item-away').put_away, true)
-    assert.deepEqual(out.counts, { needs: 1, urgent: 1, put_away: 1, updates: 1, updates_unread: 1 })
+    const questionItem = out.items.find((i) => i.id === 'question:sess-1:call-1')
+    assert.equal(questionItem.source, 'question')
+    assert.equal(questionItem.needs_you, true)
+    assert.equal(questionItem.kind, 'question')
+    assert.equal(questionItem.done, 'answered')
+    assert.deepEqual(questionItem.go, { place: 'search' })
+    assert.equal(typeof questionItem.at, 'string')
+    assert.equal(out.items.find((i) => i.id === 'item-away').put_away, true)
+    assert.deepEqual(out.counts, { needs: 1, urgent: 1, put_away: 1, updates: 1, updates_unread: 1, unread: 2, all: 3, done: 0 })
     assert.deepEqual(out.updates, hjRead.updates)
     const resource = makeResource({ port: 3181, read: async () => hjRead, foryou: async () => out })
     const res = await resource(new Request(`http://placeholder${ROUTE}?q=foryou`, { headers: { host: '127.0.0.1:3181' } }))
@@ -925,7 +953,7 @@ test('032 S2: readForyou joins a temp campaign/foryou.jsonl and fake sessions wi
   try {
     const empty = await readForyou({ root: other, read: async () => ({ at: '2026-12-14T08:00:12Z', needs: [], updates: [], counts: { needs: 0, urgent: 0, put_away: 0, updates: 0, updates_unread: 0 } }), sessions: null })
     assert.deepEqual(empty.needs, [])
-    await assert.rejects(readForyou({ root: other, read: async () => { throw new Error('hj has no foryou yet') } }), /could not read For you: hj has no foryou yet/)
+    await assert.rejects(readForyou({ root: other, read: async () => { throw new Error('hj has no foryou yet') } }), /could not read Needs you: hj has no foryou yet/)
   } finally {
     rmSync(other, { recursive: true, force: true })
   }

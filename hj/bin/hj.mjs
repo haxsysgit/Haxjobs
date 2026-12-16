@@ -31,8 +31,8 @@
 //   hj profile gate <id> --hours --rate|--salary --contract [--licence]   a hands-on profile's gates for one posting (A3)
 //   hj next [--json]                what waits, most urgent first, each with the tool that handles it (Plan 012.6)
 //   hj today [--json]               what the agent needs from its client and what it did in the last day (HaxApp's Today)
-//   hj foryou [--json]              For you: what needs the person, Hax's updates, and the sheet's own state (Plan 032)
-//   hj foryou tell --text <words> [--app <app_id>] [--place <place>] [--dry-run] [--json]   Hax's own update for For you
+//   hj foryou [--json]              Needs you: what waits on the person, notes, activity, done lines and board state (Plan 033)
+//   hj foryou tell --text <words> [--app <app_id>] [--place <place>] [--dry-run] [--json]   Hax's own note on Needs you
 //   hj permissions show [--json]    the eight permission rows and their values (Plan 033 S5 S6)
 //   hj morning [--json] [--id YYYY-MM-DD]   the morning: the message built for that day, with its needs read live (Plan 032)
 //   hj morning build [--at <ISO>] [--dry-run] [--json]   build that day's morning file and print its id
@@ -356,7 +356,7 @@ const USAGE = `usage:
   hj mail propose --model <id> [--min-confidence 0.8] [--json]
   hj mail apply <proposals file> [--only 1,2,5] [--json]
   hj mail job <app_id> [--json]   a job's mail: kind, date, sender name and domain, subject, deadline, Gmail link
-  hj mail needs [--json]   mail that asks something of you and is not in the timeline yet (as For you shows it)
+  hj mail needs [--json]   mail that asks something of you and is not in the timeline yet (as Needs you shows it)
   hj mail people [--json]   people who wrote in person, with their kinds of mail and jobs
   hj mail activity [--since YYYY-MM-DD] [--json]   what Hax did with mail, by day
   hj mail search "<query>" [--account <label>] [--max 20] [--page-token <token>] [--json]
@@ -923,6 +923,9 @@ async function opCmd(sub, { pos, opt }) {
       ...(opt.reason ? { reason: opt.reason } : {}),
       ...(opt['by-date'] ? { by_date: opt['by-date'] } : {}),
       ...(opt.label ? { label: opt.label } : {}),
+      ...(opt.title ? { title: opt.title } : {}),
+      ...(opt.source ? { source: opt.source } : {}),
+      ...(opt['go-json'] !== undefined ? { go: JSON.parse(opt['go-json']) } : {}),
       ...(ids !== undefined ? { ids } : {}),
     }
     if (sub === 'plan') { const r = planOp(root, name, args); say(r, r.kind === 'task' ? `${r.title}\nresult: ${r.result}${r.exists ? ' (exists)' : ''}\n\n${r.prompt}` : r.says); return }
@@ -937,7 +940,7 @@ async function opCmd(sub, { pos, opt }) {
   } catch (err) { console.error(err.message); process.exit(1) }
 }
 
-// Plan 032 S2: For you. Read needs no arguments; `tell` adds one of Hax's own updates.
+// Plan 033 Needs you. Read needs no arguments; `tell` posts one of Hax's own notes through the board contract.
 function foryouCmd({ pos, opt }) {
   const root = findRoot()
   try {

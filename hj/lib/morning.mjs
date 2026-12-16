@@ -128,8 +128,8 @@ function londonDayClock(date) {
 function morningText(person, urgent) {
   const first = person || 'there'
   if (!urgent) return `Morning, ${first}. Nothing is urgent today.`
-  if (urgent === 1) return `Morning, ${first}. One thing is urgent today; it's at the top of For you.`
-  return `Morning, ${first}. ${URGENT_WORDS[urgent] ?? String(urgent)} things are urgent today; they're at the top of For you.`
+  if (urgent === 1) return `Morning, ${first}. One thing is urgent today; it's at the top of Needs you.`
+  return `Morning, ${first}. ${URGENT_WORDS[urgent] ?? String(urgent)} things are urgent today; they're at the top of Needs you.`
 }
 
 function morningSummary(urgentNeeds) {
@@ -274,7 +274,7 @@ const ROLE_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/
 function appIdOfNeed(id) {
   if (typeof id !== 'string') return null
   if (ROLE_ID.test(id)) return id
-  const m = /^action:(\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*)(?::|$)/.exec(id)
+  const m = /^(?:action|today):(\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*)(?::|$)/.exec(id)
   return m ? m[1] : null
 }
 

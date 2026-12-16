@@ -430,13 +430,15 @@ export async function readMorning(id, { root, code = root, read = runRead } = {}
 
 // Plan 032 S2: For you. hj gathers the dated errands and its own `campaign/foryou.jsonl`; the host adds every live root
 // Hax session's pending timed questions from the `userQuestions` projection, then joins both into the read contract.
-const FORYOU_EVENTS = Object.freeze(new Set(['item/seen', 'item/put_away', 'item/brought_back']))
+const FORYOU_EVENTS = Object.freeze(new Set(['item/seen', 'item/unseen', 'item/put_away', 'item/brought_back', 'item/done', 'item/undone']))
 
-/** The state carried by `campaign/foryou.jsonl` event lines: seen ids (new ends) and the latest put-away choice. */
+/** The state carried by `campaign/foryou.jsonl` event lines: read/unread, put away, and done needs. */
 export function foryouStateFromLines(lines = []) {
   const seen = new Set()
+  const unseen = new Set()
   const putAway = new Set()
   const explicitPutAway = new Map()
+  const done = new Map()
   const rows = Array.isArray(lines) ? lines : String(lines ?? '').split('\n')
   for (const raw of rows) {
     let e = raw
@@ -449,11 +451,19 @@ export function foryouStateFromLines(lines = []) {
     if (!FORYOU_EVENTS.has(e.event)) continue
     const id = typeof e.id === 'string' ? e.id : ''
     if (!id) continue
-    if (e.event === 'item/seen') seen.add(id)
+    if (e.event === 'item/seen') { seen.add(id); unseen.delete(id) }
+    else if (e.event === 'item/unseen') { seen.delete(id); unseen.add(id) }
     else if (e.event === 'item/put_away') { putAway.add(id); explicitPutAway.set(id, true) }
     else if (e.event === 'item/brought_back') { putAway.delete(id); explicitPutAway.set(id, false) }
+    else if (e.event === 'item/done') done.set(id, {
+      ts: typeof e.ts === 'string' ? e.ts : null,
+      title: typeof e.title === 'string' && e.title.trim() ? e.title.trim() : id,
+      source: typeof e.source === 'string' ? e.source : null,
+      go: e.go && typeof e.go === 'object' ? e.go : null,
+    })
+    else if (e.event === 'item/undone') done.delete(id)
   }
-  return { seen, putAway, explicitPutAway }
+  return { seen, unseen, putAway, explicitPutAway, done }
 }
 
 /** Sessions from a store, an array or a getter; a missing store is an empty list. */
@@ -538,7 +548,9 @@ export function pendingQuestionNeeds({ sessions = [], projections = null, sessio
   const stateValue = Array.isArray(state) || typeof state === 'string' ? foryouStateFromLines(state) : state
   const source = stateValue ?? (events ? foryouStateFromLines(events) : null)
   const seen = source?.seen instanceof Set ? source.seen : new Set(Array.isArray(source?.seen) ? source.seen : [])
+  const unseen = source?.unseen instanceof Set ? source.unseen : new Set(Array.isArray(source?.unseen) ? source.unseen : [])
   const putAway = source?.putAway instanceof Set ? source.putAway : new Set(Array.isArray(source?.putAway) ? source.putAway : [])
+  const done = source?.done instanceof Map ? source.done : new Map()
   const needs = []
   for (const session of sessionListOf(sessions)) {
     if (!isRootHaxSession(session)) continue
@@ -566,9 +578,13 @@ export function pendingQuestionNeeds({ sessions = [], projections = null, sessio
       const urgent = header ? /^urgent\b/i.test(header) : false
       const urgentWhy = urgent ? (header.replace(/^urgent\b[\s:-]*/i, '').trim() || header) : null
       const id = `question:${sessionId}:${item.callId}`
+      if (done.has(id)) continue
       const options = questionOptions(first)
+      const read = unseen.has(id) ? false : seen.has(id) ? true : false
       needs.push({
         id,
+        source: 'question',
+        needs_you: true,
         kind: 'question',
         kind_label: 'Answer',
         urgent,
@@ -580,13 +596,16 @@ export function pendingQuestionNeeds({ sessions = [], projections = null, sessio
         meanwhile: null,
         due: null,
         when: null,
+        at: typeof item.at === 'string' && item.at ? item.at : new Date().toISOString(),
         group: urgent ? 'now' : 'later',
         answers: options.map((o, i) => ({ label: o.label, reply: o.submitted, primary: i === 0 })),
         reply_hint: 'Your answer',
+        go: { place: 'search' },
+        done: 'answered',
         app_id: null,
-        new: !seen.has(id),
+        new: !read,
+        read,
         put_away: putAway.has(id),
-        go: null,
       })
     }
   }
@@ -612,50 +631,80 @@ export function compareForyouNeeds(a, b) {
   return String(a?.id ?? '').localeCompare(String(b?.id ?? ''))
 }
 
-/** Merge hj's read with the host's question needs and recompute the For you counts. */
+/** Merge hj's read with the host's question needs and recompute the board counts. */
 export function joinForyou(hjRead = {}, questionNeeds = [], state = null) {
   const base = hjRead && typeof hjRead === 'object' && !Array.isArray(hjRead) ? hjRead : {}
   const stateValue = Array.isArray(state) || typeof state === 'string' ? foryouStateFromLines(state) : state
   const source = stateValue && typeof stateValue === 'object' ? stateValue : null
   const seen = source?.seen instanceof Set ? source.seen : new Set(Array.isArray(source?.seen) ? source.seen : [])
+  const unseen = source?.unseen instanceof Set ? source.unseen : new Set(Array.isArray(source?.unseen) ? source.unseen : [])
   const putAway = source?.putAway instanceof Set ? source.putAway : new Set(Array.isArray(source?.putAway) ? source.putAway : [])
   const explicitPutAway = source?.explicitPutAway instanceof Map ? source.explicitPutAway : null
-  const mergeOne = (raw, isQuestion) => {
+  const applyState = (raw, isQuestion) => {
     if (!raw || typeof raw !== 'object' || typeof raw.id !== 'string' || !raw.id) return null
     const id = raw.id
     let isNew = raw.new === false ? false : true
+    let read = typeof raw.read === 'boolean' ? raw.read : !isNew
     let away = raw.put_away === true
     if (source) {
       if (isQuestion || id.startsWith('question:')) {
-        isNew = !seen.has(id)
+        read = unseen.has(id) ? false : seen.has(id) ? true : (typeof raw.read === 'boolean' ? raw.read : false)
+        isNew = !read
         away = putAway.has(id)
       } else {
-        if (seen.has(id)) isNew = false
+        if (seen.has(id)) { isNew = false; read = true }
+        if (unseen.has(id)) { isNew = true; read = false }
         if (explicitPutAway?.has(id)) away = Boolean(explicitPutAway.get(id))
       }
     }
-    return { ...raw, new: isNew, put_away: away }
+    return { ...raw, new: isNew, read, put_away: away }
   }
-  const hjNeeds = Array.isArray(base.needs) ? base.needs.map((n) => mergeOne(n, false)).filter(Boolean) : []
-  const extra = Array.isArray(questionNeeds) ? questionNeeds.map((n) => mergeOne(n, true)).filter(Boolean) : []
+  const hjNeeds = Array.isArray(base.needs) ? base.needs.map((n) => applyState(n, false)).filter(Boolean) : []
+  const extra = Array.isArray(questionNeeds) ? questionNeeds.map((n) => applyState(n, true)).filter(Boolean) : []
   const byId = new Map()
   for (const n of hjNeeds) byId.set(n.id, n)
   for (const n of extra) byId.set(n.id, n)
   const needs = [...byId.values()].sort(compareForyouNeeds)
-  const updates = Array.isArray(base.updates) ? base.updates.filter((u) => u && typeof u === 'object') : []
+  const updates = Array.isArray(base.updates) ? base.updates.filter((u) => u && typeof u === 'object').map((u) => {
+    if (!u.id) return u
+    if (unseen.has(u.id)) return { ...u, read: false }
+    if (seen.has(u.id)) return { ...u, read: true }
+    return u
+  }) : []
+  const itemsById = new Map()
+  if (Array.isArray(base.items)) {
+    for (const item of base.items) {
+      const applied = applyState(item, String(item?.id ?? '').startsWith('question:'))
+      if (applied) itemsById.set(applied.id, applied)
+    }
+  } else {
+    for (const item of [...hjNeeds, ...updates]) {
+      const applied = applyState(item, String(item?.id ?? '').startsWith('question:'))
+      if (applied) itemsById.set(applied.id, applied)
+    }
+  }
+  for (const item of extra) itemsById.set(item.id, item)
+  const timeOf = (value) => { const ms = Date.parse(String(value ?? '')); return Number.isFinite(ms) ? ms : 0 }
+  const items = [...itemsById.values()].sort((a, b) => (timeOf(b.at) - timeOf(a.at)) || String(b.id).localeCompare(String(a.id)))
+  const activeNeeds = needs.filter((n) => n.put_away !== true)
   const counts = {
-    needs: needs.filter((n) => n.put_away !== true).length,
-    urgent: needs.filter((n) => n.put_away !== true && n.urgent === true).length,
+    needs: activeNeeds.length,
+    urgent: activeNeeds.filter((n) => n.urgent === true).length,
     put_away: needs.filter((n) => n.put_away === true).length,
     updates: typeof base.counts?.updates === 'number' ? base.counts.updates : updates.length,
     updates_unread: typeof base.counts?.updates_unread === 'number'
       ? base.counts.updates_unread
       : updates.filter((u) => u.read !== true).length,
+    unread: items.filter((i) => i.read !== true && i.finished !== true).length,
+    all: items.length,
+    done: items.filter((i) => i.finished === true).length,
   }
   return {
     at: typeof base.at === 'string' ? base.at : new Date().toISOString(),
     needs,
     updates,
+    items,
+    ...(base.sources && typeof base.sources === 'object' ? { sources: base.sources } : {}),
     counts,
   }
 }
@@ -672,7 +721,7 @@ export async function readForyou({
     hjRead = await readFn('foryou', { root, code })
   } catch (error) {
     const said = String(error?.message ?? error)
-    throw Object.assign(new Error(`could not read For you: ${said}`), { status: error?.status ?? 500, cause: error })
+    throw Object.assign(new Error(`could not read Needs you: ${said}`), { status: error?.status ?? 500, cause: error })
   }
   let text = ''
   try { text = await readFile(join(root, 'campaign', 'foryou.jsonl')) } catch (error) { if (error?.code !== 'ENOENT') throw error }
@@ -1398,6 +1447,7 @@ export const FORYOU_OPS = Object.freeze(new Set([
   'put_away', 'bring_back_item', 'dismiss_update', 'clear_updates', 'seen_foryou',
   'need_put_away', 'need_bring_back', 'update_read', 'update_unread', 'update_dismiss', 'update_restore',
   'updates_clear', 'updates_restore',
+  'need_done', 'need_undone', 'needs_read_all', 'needs_unread_all',
 ]))
 const ANSWER_KEY = /^[a-z][a-z0-9_]{0,31}$/
 const PATH_ID = /^[a-z][a-z0-9-]{0,31}$/
@@ -1418,7 +1468,7 @@ export function parseOp(body) {
   if (MAIL_OPS.has(body.op)) return { op: body.op }
   if (FORYOU_OPS.has(body.op)) {
     if (body.op === 'clear_updates' || body.op === 'updates_clear' || body.op === 'updates_restore') return { op: body.op }
-    if (body.op === 'seen_foryou') {
+    if (body.op === 'seen_foryou' || body.op === 'needs_read_all' || body.op === 'needs_unread_all') {
       if (!Array.isArray(body.ids) || body.ids.length < 1 || body.ids.length > 200) throw bad('ids is a list of 1 to 200 item ids')
       const ids = body.ids.map((v) => cleanRecordId(v))
       if (ids.some((v) => !v)) throw bad('each id is a non-empty id of at most 240 characters, with no control characters or angle brackets')
@@ -1426,6 +1476,17 @@ export function parseOp(body) {
     }
     const id = cleanRecordId(body.id)
     if (!id) throw bad('id is a non-empty id of at most 240 characters, with no control characters or angle brackets')
+    if (body.op === 'need_done') {
+      const title = typeof body.title === 'string' && body.title.trim() ? body.title.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 240) : undefined
+      const source = typeof body.source === 'string' && body.source.trim() ? body.source.trim().slice(0, 64) : undefined
+      if (body.source !== undefined && body.source !== null && !source) throw bad('source must be a source id')
+      let go
+      if (body.go !== undefined && body.go !== null) {
+        if (typeof body.go !== 'object' || Array.isArray(body.go) || typeof body.go.place !== 'string') throw bad('go must name a place')
+        go = body.go
+      }
+      return { op: body.op, id, ...(title ? { title } : {}), ...(source ? { source } : {}), ...(go ? { go } : {}) }
+    }
     return { op: body.op, id }
   }
   if (ONBOARD_OPS.has(body.op)) {
@@ -1522,8 +1583,11 @@ export function parseOp(body) {
 
 /** The hj arguments for an op: plan (read-only) or run (as the app, the owner's caller). */
 export function opArgs(kind, opBody) {
-  const { op, app_id, by_date, contact_id, path, value, expect, words, quote, ask, id, ids, index, agree, key, gate, check, name, aim, branches, profile, why } = opBody
+  const { op, app_id, by_date, contact_id, path, value, expect, words, quote, ask, id, ids, index, agree, key, gate, check, name, aim, branches, profile, why, title, source, go } = opBody
   const base = ['op', kind, op, '--json']
+  if (title) base.splice(base.length - 1, 0, '--title', title)
+  if (source) base.splice(base.length - 1, 0, '--source', source)
+  if (go && typeof go === 'object') base.splice(base.length - 1, 0, '--go-json', JSON.stringify(go))
   if (app_id) base.splice(3, 0, '--app', app_id)
   if (path) base.splice(3, 0, '--path', path)
   if (key) base.splice(3, 0, '--key', key)
