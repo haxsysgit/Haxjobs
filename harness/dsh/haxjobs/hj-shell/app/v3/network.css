@@ -76,5 +76,7 @@
 /* Distilled rows (2026-12-15): the group heading says where they stand, so a row is the name, its due as a mark, and
    the company with the job or their role. */
 .hj3 .ne-rdue { flex: none; font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.hj3 .ne-rdue.late { color: var(--red); }
+.hj3 .ne-rdue.late { color: var(--ink-3); }
 .hj3 .ne-row { align-items: center; padding: 9px 8px; }
+.hj3 .ne-also { margin-top: 2px; }
+.hj3 .ne-source { margin-left: auto; }

@@ -9,7 +9,7 @@ import { useV3, openJob, setJobTab, goPlace, markJobTask, reloadV3, openDeskRun 
 import { loadJobs } from '../live.js'
 import { appWorkspace } from '../sessions.js'
 import { sessionRows } from './team.js'
-import { V3_TABS, V3_MORE, v3Tab, countFor, rowsFor, rowStatus, rowAge, shortPlace, shortPay } from './job.js'
+import { V3_TABS, V3_MORE, v3Tab, countFor, rowsFor, rowStatus, rowAge, shortPlace, shortPay, groupRowsByAge } from './job.js'
 import { watchSummary } from '../jobs.js'
 import { cleanLabel, jobRef, refAttrs } from './ask.js'
 
@@ -123,8 +123,7 @@ export function JobsPage({ useSessions, useWorkspaces, useSessionStatus, workspa
   const shown = rows.filter((r) => track === 'all' || (track === 'none' ? !clean(r.path) : clean(r.path) === track))
   const tabs = read?.tabs ?? []
   const watch = watchSummary(read?.watch)
-  // 033 owner day: the same count as the rail (the roles still not checked), not the last look's number.
-  const unchecked = Array.isArray(read?.tabs) ? Number(read.tabs.find((t) => t.id === 'new')?.count ?? 0) : 0
+  const grouped = groupRowsByAge(shown)
   const runningLabel = (appId) => {
     const task = state.jobTasks?.[appId]
     if (task?.label) return task.label
@@ -171,19 +170,17 @@ export function JobsPage({ useSessions, useWorkspaces, useSessionStatus, workspa
 
   return (
     <V3Frame title="Jobs" place="jobs" pageClass="jobs-page"
-      actions={unchecked ? (
-        <button type="button" className="watch-chip" onClick={() => setJobTab('decide')}
-          title={[watch?.last, watch?.next].filter(Boolean).join(' · ')}
-          aria-label={`${unchecked} roles not checked yet. ${watch?.last ?? ''}. Show To decide.`}>
-          <Icon name="eye" size={14} />
-          <b>{unchecked}</b><span>new to check</span>
-        </button>
-      ) : null}>
+      >
       <div className="jobs-bar">
         <div className="tabs" role="tablist" aria-label="Stage">
-          {V3_TABS.filter((t) => t.main).map((t) => (
-            <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={`tab${tab === t.id ? ' on' : ''}`} onClick={() => setJobTab(t.id)}>{t.label} <b>{countFor(t.id, tabs)}</b></button>
-          ))}
+          {V3_TABS.filter((t) => t.main).map((t) => {
+            const watchTitle = t.id === 'decide' ? [watch?.last, watch?.next].filter(Boolean).join(' · ') : ''
+            return (
+              <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={`tab${tab === t.id ? ' on' : ''}`}
+                title={watchTitle || undefined} aria-label={watchTitle ? `${t.label}, ${countFor(t.id, tabs)}. ${watchTitle}` : undefined}
+                onClick={() => setJobTab(t.id)}>{t.label} <b>{countFor(t.id, tabs)}</b></button>
+            )
+          })}
           <select className="plain moretab" aria-label="More stages" value={V3_MORE.some((t) => t.id === tab) ? tab : ''}
             onChange={(e) => { if (e.target.value) setJobTab(e.target.value) }}>
             <option value="">More</option>
@@ -191,17 +188,28 @@ export function JobsPage({ useSessions, useWorkspaces, useSessionStatus, workspa
           </select>
         </div>
         {tracks.length > 1 || (tracks.length && untracked) ? (
-          <select className="plain trackselect" aria-label="Track" value={track} onChange={(e) => setTrack(e.target.value)}>
-            <option value="all">All tracks</option>
+          <select className="plain trackselect" aria-label="Branch" value={track} onChange={(e) => setTrack(e.target.value)}>
+            <option value="all">All branches</option>
             {tracks.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-            {untracked ? <option value="none">No track ({untracked})</option> : null}
+            {untracked ? <option value="none">No branch ({untracked})</option> : null}
           </select>
         ) : null}
       </div>
       {error ? <p className="empty" role="alert">{error} <button type="button" className="link" onClick={() => load(spec)}>Try again</button></p> : null}
       {loading && !error ? <p className="empty-line">Reading jobs…</p> : null}
-      {!loading && !error && shown.length === 0 ? <p className="empty">{EMPTY[tab] || 'Nothing here right now.'}{track !== 'all' ? <> <button type="button" className="link" onClick={() => setTrack('all')}>Show all tracks</button></> : null}</p> : null}
-      {!loading && !error && shown.length > 0 ? <div className="joblist">{shown.map(row)}</div> : null}
+      {!loading && !error && shown.length === 0 ? <p className="empty">{EMPTY[tab] || 'Nothing here right now.'}{track !== 'all' ? <> <button type="button" className="link" onClick={() => setTrack('all')}>Show all branches</button></> : null}</p> : null}
+      {!loading && !error && shown.length > 0 ? (
+        grouped ? (
+          <div className="joblist">
+            {grouped.map((group) => (
+              <section key={group.key} aria-label={group.label}>
+                <h3 className="job-group-head">{group.label}</h3>
+                {group.rows.map(row)}
+              </section>
+            ))}
+          </div>
+        ) : <div className="joblist">{shown.map(row)}</div>
+      ) : null}
     </V3Frame>
   )
 }

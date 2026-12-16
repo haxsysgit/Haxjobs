@@ -2,7 +2,7 @@
 // rows' one status, the check list with its failed detail and alert, the primary actions and the paper list out.
 import {
   JOB_TAB_IDS, activeJobTab, afterEvents, applyingCards, applyingSteps, assessSteps, claimCounts, contestedWords,
-  endedLabel, failedGates, foundText, outPapers, paperOf, recordOf, rolePathName, safeUrl, shapeFacts, shapeJobs,
+  endedLabel, failedGates, flagHot, foundText, outPapers, paperOf, recordOf, rolePathName, safeUrl, shapeFacts, shapeJobs,
   stepLabel, stepMeta, stepResult, storyLines, trackSteps, whenText, jobPeopleStatus,
 } from '../jobs.js'
 
@@ -37,7 +37,6 @@ export function rowsFor(tabId, rowsByReal = {}) {
   return out
 }
 
-const HOT = /clos|deadline|due|stop|gate|past/i
 const NEEDS = /for you|looks wrong|needs an account|referees needed|their task|question for you|your turn/i
 
 /**
@@ -91,25 +90,68 @@ export function shortPay(pay) {
 }
 
 const MONTH_AT = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 }
-/** How long ago, as a mark: today, 3d, 2w, 4mo. From the day it was sent when the read says, else the day it was found. */
-export function rowAge(row, today = new Date()) {
-  if (!row || typeof row !== 'object') return { mark: '', title: '' }
-  const now = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())
+const baseDate = (today) => {
+  if (today instanceof Date) return today
+  const parsed = today ? new Date(today) : new Date()
+  return Number.isNaN(parsed.getTime()) ? new Date() : parsed
+}
+
+function rowWhen(row, today) {
+  if (!row || typeof row !== 'object') return null
+  const day = baseDate(today)
+  const now = Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate())
   let when = null
   let what = 'Found'
   const sent = /^sent (\d{1,2}) (\w{3})/i.exec(clean(row.answer))
   if (sent && MONTH_AT[sent[2].toLowerCase()] != null) {
-    let t = Date.UTC(today.getUTCFullYear(), MONTH_AT[sent[2].toLowerCase()], Number(sent[1]))
-    if (t > now) t = Date.UTC(today.getUTCFullYear() - 1, MONTH_AT[sent[2].toLowerCase()], Number(sent[1]))
+    let t = Date.UTC(day.getUTCFullYear(), MONTH_AT[sent[2].toLowerCase()], Number(sent[1]))
+    if (t > now) t = Date.UTC(day.getUTCFullYear() - 1, MONTH_AT[sent[2].toLowerCase()], Number(sent[1]))
     when = t; what = 'Sent'
   } else if (/^\d{4}-\d{2}-\d{2}/.test(clean(row.found?.on))) {
     const [y, m, d] = clean(row.found.on).slice(0, 10).split('-').map(Number)
     when = Date.UTC(y, m - 1, d)
   }
-  if (when == null) return { mark: '', title: '' }
-  const days = Math.max(0, Math.round((now - when) / 86400000))
+  if (when == null) return null
+  return { now, when, what }
+}
+
+function ageDays(row, today = new Date()) {
+  const info = rowWhen(row, today)
+  return info ? Math.max(0, Math.round((info.now - info.when) / 86400000)) : null
+}
+
+/** How long ago, as a mark: today, 3d, 2w, 4mo. From the day it was sent when the read says, else the day it was found. */
+export function rowAge(row, today = new Date()) {
+  const info = rowWhen(row, today)
+  if (!info) return { mark: '', title: '' }
+  const days = Math.max(0, Math.round((info.now - info.when) / 86400000))
   const mark = days === 0 ? 'today' : days < 14 ? `${days}d` : days < 60 ? `${Math.round(days / 7)}w` : `${Math.round(days / 30)}mo`
-  return { mark, title: `${what} ${days === 0 ? 'today' : `${days} ${days === 1 ? 'day' : 'days'} ago`}` }
+  return { mark, title: `${info.what} ${days === 0 ? 'today' : `${days} ${days === 1 ? 'day' : 'days'} ago`}` }
+}
+
+/** The number of rows from which a tab is long enough to read in age groups. */
+export const LONG_TAB_MIN = 12
+
+/** A long tab's quiet age group: This week or Earlier. */
+export function ageGroup(row, today = new Date()) {
+  const days = ageDays(row, today)
+  if (days != null && days <= 7) return { key: 'week', label: 'This week' }
+  return { key: 'earlier', label: 'Earlier' }
+}
+
+/** Group a long tab's rows by age for scanning; a short tab stays a plain list (null). */
+export function groupRowsByAge(rows, today = new Date()) {
+  const list = asList(rows)
+  if (list.length < LONG_TAB_MIN) return null
+  const groups = [
+    { key: 'week', label: 'This week', rows: [] },
+    { key: 'earlier', label: 'Earlier', rows: [] },
+  ]
+  for (const row of list) {
+    const group = ageGroup(row, today)
+    groups.find((g) => g.key === group.key).rows.push(row)
+  }
+  return groups.filter((g) => g.rows.length)
 }
 
 /**
@@ -121,24 +163,111 @@ export function rowStatus(row, { running = null, queued = false, taskLabel = '',
   if (running) return { kind: 'running', label: taskLabel || 'Being checked', title: taskLabel || 'Hax is working on it' }
   if (queued) return { kind: 'queued', label: taskLabel || 'Waiting to check', title: taskLabel || 'Waiting to be checked' }
   const flags = asList(row.flags).filter((f) => f && typeof f === 'object')
-  const hots = flags.filter((f) => HOT.test(String(f.kind ?? '')) || /^(clos|due|deadline|stopped|stops)/i.test(String(f.label ?? '')))
+  const hots = flags.filter((f) => flagHot(f))
   const hot = hots.find((f) => /^clos/i.test(String(f.label ?? ''))) || hots[0]
   const answer = clean(row.answer) || clean(row.state)
   const full = [answer, ...flags.map((f) => clean(f.label))].filter(Boolean).join(' · ')
+  // Put aside is decided: the gate that stopped it is its reason, said quietly, not a call to act.
+  if (hot && row.tab === 'aside') return { kind: 'quiet', label: clean(hot.label), title: full || clean(hot.label) }
   if (hot) return { kind: 'urgent', label: clean(hot.label), title: full || clean(hot.label), urgent: true }
   const short = shortStatus(answer)
-  if (row.verdict === 'SKIP' || row.tab === 'aside') return { kind: short ? 'quiet' : 'none', label: short, title: answer || 'Not for you' }
+  if (row.verdict === 'SKIP' || row.tab === 'aside') return { kind: short ? 'quiet' : 'none', label: short, title: full || answer || 'Not for you' }
   if (way && !row.ended && ['packed', 'sent'].includes(clean(row.stage).toLowerCase())) {
     // Finding the people is the default once a job is packed or sent; the row speaks when there is news.
     const people = jobPeopleStatus(way) === 'People to find' ? '' : jobPeopleStatus(way)
     if (people) {
       const label = short && short !== people ? `${short} · ${people}` : people
-      return { kind: NEEDS.test(answer) || /ready to send/i.test(short) ? 'needs' : 'word', label, title: `${answer}${answer ? ' ' : ''}${people}.` }
+      return { kind: NEEDS.test(answer) || /ready to send/i.test(short) ? 'needs' : 'word', label, title: `${full || answer}${people ? ` · ${people}` : ''}` }
     }
   }
-  if (NEEDS.test(answer) || short === 'Ready to send') return { kind: 'needs', label: short || answer, title: answer }
-  if (short) return { kind: 'word', label: short, title: answer }
-  return { kind: 'none', label: '', title: answer }
+  if (NEEDS.test(answer) || short === 'Ready to send') return { kind: 'needs', label: short || answer, title: full || answer }
+  if (short) return { kind: 'word', label: short, title: full || answer }
+  return { kind: 'none', label: '', title: full || answer }
+}
+
+const capFirst = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
+
+/**
+ * The read's state sentence in the person's words. Known system phrasings become the one plain sentence a person
+ * would say; unknown sentences stay as they are, and "source not recorded" style crumbs never show.
+ */
+export function stateWords(input, { closesShown = true } = {}) {
+  let s = clean(input)
+  if (!s) return ''
+  // The closing date is said once: dropped here only when the header's facts or a flag already show it.
+  if (closesShown) s = s.replace(/\s*The advert closes\s+[^.]*\.?/gi, '')
+  s = s.replace(/\bsource\s+not\s+recorded\b/gi, '').replace(/[,;]?\s*not\s+recorded\b/gi, '')
+  const swaps = [
+    [/\bPacked and read back;\s*waiting for you to send it\.?/gi, 'Ready for you to send.'],
+    [/\bDrafted;\s*packing next\.?/gi, 'Almost ready to send.'],
+    [/\bFound(?: by the watch)?;\s*not checked yet\.?/gi, 'Not checked yet.'],
+    [/\bChecked;\s*no score is recorded yet\.?/gi, 'Checked; no score yet.'],
+    [/\bSent\b[^.;]*;\s*waiting for a reply\.?/gi, 'Waiting for a reply.'],
+    [/\bAcknowledged;\s*waiting for a reply\.?/gi, 'Acknowledged, waiting for a reply.'],
+    [/\bIts form asks about your right to work;\s*Hax reads the question when it checks it\.?/gi, 'Its form asks about your right to work.'],
+    [/\bIts form asks about security clearance;\s*Hax reads the question when it checks it\.?/gi, 'Its form asks about security clearance.'],
+    [/\bIts form asks whether you are a student;\s*Hax reads the question when it checks it\.?/gi, 'Its form asks whether you are a student.'],
+    [/\bIts form has a question that may rule you out;\s*Hax reads it when it checks it\.?/gi, 'Its form may rule you out.'],
+    [/\bIt is already in your search\.?/gi, 'Already in your search.'],
+  ]
+  s = s.replace(/\bChecked (?:against you|today):\s*(worth applying|worth a look|not for you)\.?/gi, (_m, words) => `${capFirst(words)}.`)
+  for (const [re, out] of swaps) s = s.replace(re, out)
+  return s
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([,.;:])/g, '$1')
+    .replace(/([.;])\s*\./g, '$1')
+    .replace(/^[\s,;.]+|[\s,;]+$/g, '')
+    .trim()
+}
+
+const V3_TAB_BY_REAL = Object.freeze({
+  new: 'To decide', worth: 'To decide', ready: 'Getting ready', sent: 'Sent', back: 'Replies', later: 'Later', aside: 'Put aside',
+})
+
+/** The v3 Jobs tab a role sits in, in words. */
+export function tabLabel(role) {
+  const id = clean(role?.tab).toLowerCase()
+  if (V3_TAB_BY_REAL[id]) return V3_TAB_BY_REAL[id]
+  if (role?.ended) return 'Put aside'
+  const stage = clean(role?.stage).toLowerCase()
+  if (stage === 'found' || stage === 'checked') return 'To decide'
+  if (stage === 'drafted' || stage === 'packed') return 'Getting ready'
+  if (stage === 'sent') return 'Sent'
+  if (['heard_back', 'interview', 'offer', 'started'].includes(stage)) return 'Replies'
+  return ''
+}
+
+/** A found date/source without the system's "source not recorded" crumb. */
+function foundFact(value) {
+  return clean(String(value ?? ''))
+    .replace(/[,;]?\s*source\s+not\s+recorded\b/gi, '')
+    .replace(/[,;]?\s*not\s+recorded\b/gi, '')
+    .replace(/^[\s,;.]+|[\s,;]+$/g, '')
+    .trim()
+}
+
+/** Which person the job's next step is about, else the one who goes first, else the first person found. */
+export function leadPersonForJob(way, people, appId = '') {
+  const list = asList(people).filter((p) => p && typeof p === 'object')
+  if (!list.length) return null
+  const action = clean(way?.next?.action)
+  if (action) {
+    const named = list.find((p) => p.name && action.toLowerCase().includes(String(p.name).toLowerCase()))
+    if (named) return named
+    const contactId = clean(way?.next?.contact_id)
+    if (contactId) {
+      const hit = list.find((p) => p.id === contactId)
+      if (hit) return hit
+    }
+  }
+  const talking = list.find((p) => !p.binned && p.stageKey === 'talking')
+  if (talking) return talking
+  const firstId = clean(way?.plan?.first_contact)
+  if (firstId) {
+    const hit = list.find((p) => p.id === firstId)
+    if (hit) return hit
+  }
+  return list.find((p) => p.wayJob?.first && (!appId || p.wayJob.appId === appId)) || list[0]
 }
 
 /** One gate's words from the read. */
@@ -202,34 +331,53 @@ export function actionsOf(role) {
 /** Everything A job draws, from the role read and an optional jobs row for the fields the role read lacks. */
 export function jobView(role, row = null, lines = [], way = null) {
   if (!role || typeof role !== 'object') return null
-  // 16 Dec (Claude): a saved advert's header showed the closing date bare beside "The advert closes 12 Jan." on the
-  // next line. Say the closing date once, with its meaning: the state sentence keeps it when it has it, otherwise the
-  // fact carries the word "Closes".
-  const stateWords = clean(role.state) || clean(row?.answer)
-  const facts = shapeFacts(role, row).filter((f) => !/^(not given|not set|not known|unknown|none|n\/a|undefined)$/i.test(String(f.value ?? '').trim()))
-    .filter((f) => !(/^closes?$/i.test(String(f.label ?? '')) && /the advert closes/i.test(stateWords)))
-    .map((f) => (/^closes?$/i.test(String(f.label ?? '')) ? { ...f, value: `Closes ${f.value}` } : f))
+  const ended = role.ended && typeof role.ended === 'object' ? role.ended : null
+  const endedWhen = ended && ended.on ? whenText(ended.on) : ''
+  const rawState = clean(role.state) || clean(row?.answer)
+  const facts = shapeFacts(role, row)
+    .filter((f) => !/^(not given|not set|not known|unknown|none|n\/a|undefined)$/i.test(String(f.value ?? '').trim()))
+    .map((f) => (/^(track|path)$/i.test(String(f.label ?? '')) ? { ...f, label: 'Branch' } : f))
+    .map((f) => (/^found$/i.test(String(f.label ?? '')) ? { ...f, value: foundFact(f.value) } : f))
     // 033 owner day: a place the feed repeated ("London, United Kingdom / London, United Kingdom") reads once.
     .map((f) => (/^(where|place)$/i.test(String(f.label ?? '')) && /[\/|;]/.test(String(f.value ?? '')) ? { ...f, value: shortPlace(f.value) || f.value } : f))
+    .filter((f) => !/^(not given|not set|not known|unknown|none|n\/a|undefined|not recorded)$/i.test(String(f.value ?? '').trim()))
+  const headerFacts = facts
+    .filter((f) => /^(where|place|location|pay|salary|closes?|closing|close date|deadline)$/i.test(String(f.label ?? '')))
+    .map((f) => (/^(closes?|closing|close date|deadline)$/i.test(String(f.label ?? '')) ? { ...f, value: /^clos(?:es|ed)?\b/i.test(f.value) ? f.value : `Closes ${f.value}` } : f))
+  const pathName = rolePathName(role, row, lines)
+  const found = role.found && typeof role.found === 'object' ? role.found : (row?.found && typeof row.found === 'object' ? row.found : null)
+  const foundLine = foundFact(foundText(found))
+  const aboutFacts = [...facts]
+  if (pathName && !aboutFacts.some((f) => /^(branch|track|path)$/i.test(String(f.label ?? '')))) aboutFacts.push({ label: 'Branch', value: pathName })
+  if (foundLine && !aboutFacts.some((f) => /^found$/i.test(String(f.label ?? '')))) aboutFacts.push({ label: 'Found', value: foundLine })
   const track = trackSteps(role)
   const n = Math.min(track.length, track.filter((s) => s.state !== 'todo').length || 1)
   const steps = assessSteps(role)
   const checks = checksOf(role)
-  const ended = role.ended && typeof role.ended === 'object' ? role.ended : null
-  const endedWhen = ended && ended.on ? whenText(ended.on) : ''
   const papers = outPapers(role)
   const story = storyLines(role)
+  const rawFlags = asList(role.flags).length ? asList(role.flags) : asList(row?.flags)
+  const flags = rawFlags
+    .map((f) => (typeof f === 'string' ? { label: clean(f) } : (f && typeof f === 'object' ? f : null)))
+    .filter(Boolean)
+    .map((f) => ({ kind: clean(f.kind), label: clean(f.label), hot: flagHot(f) }))
+    .filter((f) => f.label)
   return {
     appId: clean(role.app_id),
     company: clean(role.company) || clean(row?.company) || 'This employer',
     role: clean(role.role) || clean(row?.role) || clean(role.app_id),
     url: safeUrl(role.url),
-    pathName: rolePathName(role, row, lines),
+    pathName,
     facts,
+    headerFacts,
+    aboutFacts,
+    flags,
+    tabLabel: tabLabel(role),
     track,
     stepOf: n,
     stageLabel: track[Math.min(track.length - 1, Math.max(0, n - 1))]?.label || 'Found',
-    stateText: ended ? '' : (clean(role.state) || clean(row?.answer)),
+    stateText: ended ? '' : rawState,
+    stateWords: ended ? '' : stateWords(rawState, { closesShown: headerFacts.some((f) => /^clos/i.test(String(f.value ?? ''))) || flags.some((f) => /clos|deadline/i.test(f.kind) || /^clos/i.test(f.label)) }),
     ended: ended ? { words: endedLabel(ended), when: endedWhen } : null,
     checks,
     papers,
@@ -243,7 +391,7 @@ export function jobView(role, row = null, lines = [], way = null) {
     after: afterEvents(role).filter((a) => !story.some((st) => st.text === (a.text || a.kind))),
     actions: actionsOf(role),
     notChecked: !ended && clean(role.stage).toLowerCase() === 'found' && steps.length === 0,
-    foundText: foundText(role.found ?? row?.found),
+    foundText: foundLine,
     peopleWords: jobPeopleStatus(way),
   }
 }
