@@ -204,6 +204,8 @@
                   steps of about seven words, the first `in_progress` and the rest `pending`) and `scope` (`first_task` when nothing has
                   been finished in this chat yet, `continuation` for more work here, `new_task` for unrelated work). Keep exactly one
                   step in progress.
+                  The person reads the steps on their screen (Track team, Under the desk), so word them as they would: "Read your
+                  experience", never a tool name ("Read the person through model_find and model_get").
                 - Move the list with your work. When a step finishes, send the whole list again with its new statuses, or call
                   `{ advance: true }` to tick the current step and start the next, or `{ done: [step numbers], start: step number }` to
                   finish steps out of order. If the plan changes, send the whole list again. Keep it current even when the person

@@ -24,11 +24,21 @@ export function TeamPage({ useSessions, useWorkspaces, useSessionStatus, workspa
   const tr = useMemo(() => tracksFrom(state.data.tracks), [state.data.tracks])
   const rows = useMemo(() => sessionRows({ list, workspaces, statuses, workspace, stoppedIds, tracks: tr.tracks }),
     [list, workspaces, statuses, workspace, stoppedIds, tr.tracks])
-  const leadId = useMemo(() => leadSessionId(rows, homeSession.chosen()), [rows])
+  // The lead is the person's conversation (DSH's session-*), never a task run (haxjobs-*) that DSH happens to have open.
+  const leadId = useMemo(() => leadSessionId(rows.filter((r) => !String(r.id).startsWith('haxjobs-')), homeSession.chosen()), [rows])
   const ways = useMemo(() => waysFrom(state.data.wayin), [state.data.wayin])
   const roster = useMemo(() => teamRoster({ rows, tracks: tr.forRoster, leadId, ways }), [rows, tr.forRoster, leadId, ways])
 
+  // 16 Dec, the owner: "i used check it, and i cant see where the work is running, tapping hax doesnt show the running
+  // work". While Hax works on a task (its lead talk quiet), its row opens that run in Under the desk; several runs open
+  // the desk's list. Otherwise the row opens the conversation.
+  const haxRuns = useMemo(() => rows
+    .filter((r) => r.worker?.kind === 'hax' && r.id !== leadId && (r.state === 'running' || r.state === 'waiting'))
+    .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0)), [rows, leadId])
+  const leadBusy = rows.some((r) => r.id === leadId && (r.state === 'running' || r.state === 'waiting'))
   const openHax = () => {
+    if (!leadBusy && haxRuns.length === 1) return openAgent({ sessionId: haxRuns[0].id })
+    if (!leadBusy && haxRuns.length > 1) return openDesk()
     setDeskTarget(null)
     goPlace('hj-hax')
   }
@@ -68,7 +78,7 @@ export function TeamPage({ useSessions, useWorkspaces, useSessionStatus, workspa
       </>
     )
     if (row.kind === 'hax') {
-      return <button key={row.key} type="button" className={`trow is-${row.state}`} onClick={openHax} aria-label={`${row.name}: ${row.doing} (${row.stateText}). Open Hax.`} {...refProps}>{content}</button>
+      return <button key={row.key} type="button" className={`trow is-${row.state}`} onClick={openHax} aria-label={`${row.name}: ${row.doing} (${row.stateText}). ${!leadBusy && haxRuns.length ? 'Open Under the desk.' : 'Open Hax.'}`} {...refProps}>{content}</button>
     }
     return <button key={row.key} type="button" className={`trow is-${row.state}`} onClick={() => openAgent(row)} aria-label={`${row.name}: ${row.doing} (${row.stateText}). Open Under the desk.`} {...refProps}>{content}</button>
   }
