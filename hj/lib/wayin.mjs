@@ -598,6 +598,23 @@ export function advanceContact(root, id, stage, opts = {}) {
   return { ...out, way_progress }
 }
 
+// 16 Dec, used as the owner: "Answer Maya Chen" said "The people behind Lovable need you: Answer Maya Chen." and gave
+// no way to answer. A need says who and where in plain words, and an answer owed has Hax draft it.
+const WAY_WHERE = { email: 'by email', event: 'at the event', comment: 'on their post', connection_request: 'on LinkedIn', message: 'on LinkedIn' }
+function waySay(action, plan, person, company) {
+  const name = clean(person?.name) || 'They'
+  const where = WAY_WHERE[plan?.channel] ?? ''
+  if (/^answer\b/i.test(action)) return `${name} replied${where ? ` ${where}` : ''}. Answer while it is fresh; Hax can draft it.`
+  if (/^follow the referral\b/i.test(action)) return `${name} pointed you on at ${company}. Follow it up while it is fresh.`
+  if (/^send\b/i.test(action) && plan?.opener) return `${action}. The opener is ready on the job page.`
+  return `${action}, for ${company}.`
+}
+function wayAnswers(action, person, company) {
+  const name = clean(person?.name)
+  if (!/^answer\b/i.test(action) || !name) return []
+  return [{ label: 'Draft my answer', reply: `Draft my answer to ${name} at ${company}.`, primary: true }]
+}
+
 /**
  * Plan 034 S4: overdue way-in steps the agent cannot take (email, an event, a post or comment, anything the plan marks
  * as the owner's) become raw For you needs. The agent's own due steps are worked by the agent and stay out of this list.
@@ -626,14 +643,13 @@ export function overdueWayNeeds(root, { now = new Date() } = {}) {
       title: next.action,
       work,
       app_id: way.app_id,
-      say: /^send\b/i.test(next.action) && plan.opener
-        ? `The people behind ${company} need you by ${due}: ${next.action}. The opener is ready on the job page.`
-        : `The people behind ${company} need you: ${next.action}.`,
-      more: plan.why ? `Why: ${plan.why}` : null,
+      say: waySay(next.action, plan, first, company),
+      // The plan's reason reads as context about the person, not as a labelled field.
+      more: clean(plan.why) || null,
       meanwhile: null,
       due: `${due}T23:59:00Z`,
       when: null,
-      answers: [],
+      answers: wayAnswers(next.action, first, company),
       reply_hint: null,
       go: { place: 'job', app_id: way.app_id },
     })
