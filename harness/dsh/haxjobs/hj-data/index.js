@@ -127,6 +127,7 @@ export const READS = Object.freeze({
   morning: Object.freeze(['morning', '--json']),
   jobs: Object.freeze(['jobs', '--json']),
   watch_inbox: Object.freeze(['watch', 'inbox', '--json']),
+  hub: Object.freeze(['hub', '--json']),
 })
 
 // Plan 033 decision 8 as changed 2026-12-15: the UI is the person's own, so no read is scrubbed (owner: "I'm very sure I

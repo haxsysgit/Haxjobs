@@ -4,7 +4,7 @@
 // header, Stop and views still work. The hero greeting reads the v3 person read and keeps the generic headline when
 // reads are absent.
 import React, { useEffect, useState } from 'react'
-import { Icon, Mark } from './v3/icons.jsx'
+import { Icon, Mark, ICON_PATHS } from './v3/icons.jsx'
 import { ForYouSheet } from './v3/ForYou.jsx'
 import { useV3, loadV3, reloadV3, rememberPlace } from './v3/store.js'
 import { forYouCount } from './places.js'
@@ -87,10 +87,11 @@ export function HaxHeader({ theme, select = null }) {
         </div>
         <div className="hax-head-actions">
           <button type="button" className={`foryou${urgent ? ' urgent' : ''}`} onClick={() => setSheet(true)}
-            aria-label={`For you: ${items} ${items === 1 ? 'need' : 'needs'} you${urgent ? `, ${urgent} urgent` : ''}, ${unread} unread updates`}
+            aria-label={`Needs you: ${items} ${items === 1 ? 'need' : 'needs'} you${urgent ? `, ${urgent} urgent` : ''}, ${unread} unread updates`}
             aria-haspopup="dialog">
-            <Icon name="tray" size={15} />
-            <span>For you</span>
+            {/* 033 stream B: For you is now the hub; this sheet is Needs you (stream A adds the bell icon). */}
+            <Icon name={ICON_PATHS.bell ? 'bell' : 'tray'} size={15} />
+            <span>Needs you</span>
             <span className="n">{items}</span>
             {unread ? <span className="fy-unread" aria-hidden="true" /> : null}
           </button>

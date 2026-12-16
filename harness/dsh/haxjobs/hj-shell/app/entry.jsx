@@ -4,7 +4,6 @@ import { HaxApp } from './HaxApp.jsx'
 import { PlacePanel, ConversationForYou } from './Place.jsx'
 import { MorningNode } from './Morning.jsx'
 import { RunHeader, ToolRowView, Receipt } from './Run.jsx'
-import { ReportFrame } from './Report.jsx'
 import { PlanTail, WorkingStep } from './TurnPlan.jsx'
 import { registerFences } from './fences.jsx'
 import { HaxHeaderLayer } from './HaxHeader.jsx'
@@ -16,7 +15,9 @@ import { DeskPage } from './v3/Desk.jsx'
 import { JobsPage as V3JobsPage } from './v3/Jobs.jsx'
 import { JobPage as V3JobPage } from './v3/Job.jsx'
 import { NetworkPage } from './v3/Network.jsx'
-import { bindScheme, bindNav, setYouTab, rememberedPlace, openJob as openV3Job } from './v3/store.js'
+import { HubPage } from './v3/Hub.jsx'
+import { bindScheme, bindNav, setYouTab, rememberedPlace, rememberPlace, openJob as openV3Job } from './v3/store.js'
+import { openingLine, foldItems, rowView, inboxBlocks, splitByLastSeen, rowDestination, teamDestination, shapeStanding, readSeen, writeSeen, seenKey, askDetail, rowRef, lineRef, lastSeenLabel } from './v3/hub.js'
 import { COLUMN, MOBILE_PLACES, PLACES, placeById, ownerOf, forYouCount, runningCount, columnSectionOf, placeSubnav } from './places.js'
 import { atWorkGroups, atWorkRows, shownWorkRows, workStatus, workLabel, workTaskOf, createLeadTalk, AT_WORK_LIMIT, AT_WORK_GROUPS } from './atwork.js'
 import { go } from './store.js'
@@ -121,7 +122,10 @@ export function apply(ctx, config = {}) {
   // keeper opens the lead/home session and follows New session becoming the lead talk across reloads and panels.
   let homeKeeper = null
   const select = (id) => {
-    if (id === HAX_KEY) return homeKeeper?.openHax?.()
+    if (id === HAX_KEY) {
+      try { rememberPlace(HAX_KEY) } catch { /* storage off */ }
+      return homeKeeper?.openHax?.()
+    }
     return ctx.layout.selectPanel(id)
   }
   homeKeeper = createHomeKeeper({
@@ -189,14 +193,28 @@ export function apply(ctx, config = {}) {
   // Plan 033: dark is the default (15 December); the choice is stored per person and keeps DSH's chrome in step.
   ctx.effect(() => {
     bindScheme(setScheme); bindNav(select)
-    // 033 owner day: after a reload, go back to the place the person was on once DSH has restored its own view.
+    // 033 stream B: after a reload, go back to the place the person was on, including Hax. A fresh open (no remembered
+    // place in this tab) waits for DSH to restore its own view, then opens the hub once.
     const back = rememberedPlace()
-    if (back && back.key !== 'hj-hax') {
+    if (back) {
       const t = setTimeout(() => {
         try { if (back.key === 'hj-job' && back.appId) openV3Job(back.appId); else select(back.key) } catch (e) { console.warn('haxjobs: could not reopen the place', e) }
       }, 400)
       return () => clearTimeout(t)
     }
+    const timers = []
+    let tries = 0
+    const openHub = () => {
+      try {
+        const list = sessionsList?.getSnapshot?.()
+        const ready = !list || !list.phase || list.phase === 'ready'
+        if (ready || tries >= 30) { select('hj-hub'); return }
+      } catch { /* fall through and open the hub */ }
+      tries += 1
+      timers.push(setTimeout(openHub, 100))
+    }
+    timers.push(setTimeout(openHub, 400))
+    return () => { for (const timer of timers) clearTimeout(timer) }
   })
   // Plan 032 H2: a run you can read. A job link opens the job's place; Stop cancels the session turn through the
   // session service, never through an app-owned queue.
@@ -246,16 +264,16 @@ export function apply(ctx, config = {}) {
     if (place.id === SEARCH.id) continue
     // Plan 033: You, Track team, Under the desk, Jobs, A job and Network are the v3 pages; the legacy PlacePanel stays
     // only as a fallback for a place with no v3 page yet.
-    const Panel = place.id === 'you' ? YouPage : place.id === 'team' ? TeamPage : place.id === 'desk' ? DeskPage : place.id === 'jobs' ? V3JobsPage : place.id === 'job' ? V3JobPage : place.id === 'people' ? NetworkPage : (props) => <PlacePanel {...props} place={place} />
+    const Panel = place.id === 'hub' ? HubPage : place.id === 'you' ? YouPage : place.id === 'team' ? TeamPage : place.id === 'desk' ? DeskPage : place.id === 'jobs' ? V3JobsPage : place.id === 'job' ? V3JobPage : place.id === 'people' ? NetworkPage : (props) => <PlacePanel {...props} place={place} />
     ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
       name: 'main', key: place.key, locale: NS,
       inject: () => ({ select, setScheme, workspace, openSession, startSession, runStop, runResume, readRunEvents }),
     }, Panel)))
   }
 
-  // Plan 033: the rail fills the sidebar's rows: Hax, Track team, Jobs, Network. You opens from the profile row at the
-  // bottom (V3Foot); Track team is the roster and Under the desk is the work behind it. The Hax row's key `hj-hax` is
-  // answered by `select` as DSH's conversation panel plus the home session.
+  // Plan 033 stream B: the rail fills the sidebar's rows: For you, Hax, Track team, Jobs, Network. You opens from the
+  // profile row at the bottom (V3Foot); Track team is the roster and Under the desk is the work behind it. The Hax row's
+  // key `hj-hax` is answered by `select` as DSH's conversation panel plus the home session; For you is the hub panel.
   ctx.effect(() => ctx.slots.inject('sidebar.workspaces', () => ctx.slots.register({
     name: 'sidebar.workspaces', priority: OURS,
     inject: () => ({ workspace, selectPanel: select, openSession, startSession, setScheme }),
@@ -289,8 +307,8 @@ export function apply(ctx, config = {}) {
       name: 'tool.call.toolview', key: tool, locale: NS,
     }, ToolRowView)))
   }
-  // Plan 033: the turn plan and close under the latest reply (folded plan, close box or quiet recap line), the live
-  // working step above the composer while Hax runs, and the quiet folded report at the top of Hax's conversation.
+  // Plan 033: the turn plan and close under the latest reply (folded plan, close box or quiet recap line) and the live
+  // working step above the composer while Hax runs. The morning report moved to the hub's opening line (stream B).
   ctx.effect(() => ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({
     name: 'conversation.chat.turnTail', id: 'hj-plan', order: 40, locale: NS,
   }, PlanTail)))
@@ -300,9 +318,6 @@ export function apply(ctx, config = {}) {
   ctx.effect(() => ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
     name: 'conversation.input.dock', id: 'hj-working', order: 20, locale: NS,
   }, WorkingStep)))
-  ctx.effect(() => ctx.slots.inject('conversation.hero.frame', () => ctx.slots.register({
-    name: 'conversation.hero.frame', id: 'hj-report',
-  }, ReportFrame)))
   // Hax's own mark in DSH's new-session hero (the forked EmptyHero draws this seat, not the DSH whale).
   ctx.effect(() => ctx.slots.inject('conversation.hero.brand.mark', () => ctx.slots.register({
     name: 'conversation.hero.brand.mark', priority: OURS,
@@ -327,6 +342,7 @@ export const shape = {
   threadItems, sendWords, chatRows, appWorkspace, mainViewSession, fill, mailStatus, mailConnected, mailNeedsReconnect, setupScreens, setupTarget,
   consumesNewSession,
   PLACES, COLUMN, MOBILE_PLACES, ownerOf, forYouCount, runningCount, columnSectionOf, placeSubnav,
+  openingLine, foldItems, rowView, inboxBlocks, splitByLastSeen, rowDestination, teamDestination, shapeStanding, readSeen, writeSeen, seenKey, askDetail, rowRef, lineRef, lastSeenLabel,
   atWorkGroups, atWorkRows, shownWorkRows, workStatus, workLabel, workTaskOf, createLeadTalk, AT_WORK_LIMIT, AT_WORK_GROUPS,
   shapeForyou, compareNeeds, compareUpdates, parseQuestionId, unseenIds, isPrefixReply, goPath, loadFolds, saveFolds, loadPopped, savePopped, markPopped, urgentPopup, popupOnce,
   shapeReport, planSteps, planTurnOf, planForTurn, planDone, currentPlanStep, closeKeyOf,

@@ -1,0 +1,94 @@
+/* Plan 033 stream B: For you, the hub. One centred column 760px wide, in the app's v3 tokens and fonts. */
+.hj3 .hub-page { max-width: 760px; margin: 0 auto; padding-bottom: 34px; }
+.hj3 .hub-open {
+  font-family: var(--font-display); font-size: clamp(23px, 2.35vw, 27px); font-weight: 600;
+  letter-spacing: -.02em; line-height: 1.3; color: var(--ink); margin: 4px 0 0; max-width: 720px;
+}
+.hj3 .hub-link { display: inline; border: 0; background: none; padding: 0; margin: 0; color: inherit; font: inherit; text-align: left;
+  cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+.hj3 .hub-link:hover { color: var(--blue-ink); text-decoration-color: currentColor; }
+.hj3 .hub-under { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-top: 13px; font-size: 12px; color: var(--ink-3); }
+.hj3 .hub-under-needs { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; margin: 0; font: inherit; font-size: 12px; font-weight: 600; color: var(--ink-2); cursor: pointer; }
+.hj3 .hub-under-needs:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+.hj3 .hub-dot-red { width: 6px; height: 6px; border-radius: 50%; background: var(--red); display: inline-block; flex: none; }
+.hj3 .hub-under-urgent { color: var(--red); font-weight: 600; font-size: 11.5px; }
+.hj3 .hub-under-err { color: var(--red); font-weight: 600; }
+.hj3 .hub-under-next { color: var(--ink-3); }
+.hj3 .hub-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 34px; margin-bottom: 8px; }
+.hj3 .hub-sec-head h2 { font-family: var(--font-display); font-size: 14px; font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
+.hj3 .hub-sec-note { font-size: 11px; color: var(--ink-3); white-space: nowrap; }
+.hj3 .hub-sec-kicker { font-size: 11.5px; font-weight: 600; color: var(--ink-3); margin-top: 32px; margin-bottom: 7px; }
+.hj3 .hub-team { display: flex; flex-direction: column; border-top: 1px solid var(--rule); }
+.hj3 .hub-trow { position: relative; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--rule); min-height: 46px; }
+.hj3 .hub-trow-main { display: flex; align-items: center; gap: 11px; flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink);
+  padding: 10px 4px; text-align: left; font: inherit; cursor: pointer; }
+.hj3 .hub-trow:hover, .hj3 .hub-row:hover { background: var(--wash); }
+.hj3 .hub-trow-main:hover { background: transparent; }
+.hj3 .hub-trow-ic { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--rule-2); display: grid; place-items: center;
+  flex: none; color: var(--ink-2); background: transparent; }
+.hj3 .hub-trow.is-hax .hub-trow-ic { border-color: transparent; background: transparent; }
+.hj3 .hub-trow-name { font-size: 14px; font-weight: 600; color: var(--ink); min-width: 168px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hj3 .hub-trow-doing { font-size: 13px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hj3 .hub-trow-state { color: var(--ink-3); }
+.hj3 .hub-trow-chev { color: var(--ink-3); flex: none; padding-right: 2px; }
+.hj3 .hub-spin { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--rule-2); border-top-color: var(--blue);
+  display: inline-block; flex: none; animation: hubSpin .8s linear infinite; }
+.hj3 .hub-ask { border: 1px solid var(--rule-2); background: var(--card); color: var(--ink-2); border-radius: 999px; padding: 3px 8px;
+  font-size: 11px; font-weight: 500; line-height: 1.3; white-space: nowrap; flex: none; opacity: 0; pointer-events: none; transition: opacity .12s ease; }
+.hj3 .hub-ask:hover { color: var(--ink); background: var(--wash); }
+.hj3 .hub-trow .hub-ask { position: absolute; right: 26px; top: 50%; transform: translateY(-50%); background: var(--card); }
+.hj3 .hub-row .hub-ask { position: absolute; right: 44px; top: 7px; background: var(--card); }
+.hj3 .hub-trow:hover .hub-ask, .hj3 .hub-trow:focus-within .hub-ask,
+.hj3 .hub-row:hover .hub-ask, .hj3 .hub-row:focus-within .hub-ask { opacity: 1; pointer-events: auto; }
+.hj3 .hub-inbox { display: flex; flex-direction: column; }
+.hj3 .hub-day { font-size: 11px; color: var(--ink-3); margin: 13px 0 2px; }
+.hj3 .hub-day:first-child { margin-top: 4px; }
+.hj3 .hub-row { position: relative; display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 8px; align-items: start;
+  width: 100%; border: 0; border-bottom: 1px solid var(--rule); background: transparent; padding: 11px 4px 10px; margin: 0 -4px;
+  text-align: left; color: var(--ink); font: inherit; cursor: pointer; box-sizing: border-box; }
+.hj3 .hub-row-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--blue); margin-top: 6px; display: inline-block; }
+.hj3 .hub-row-dot.none { background: transparent; }
+.hj3 .hub-row-main { min-width: 0; display: flex; flex-direction: column; gap: 1px; border: 0; background: transparent; padding: 0; margin: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.hj3 .hub-row-line { font-size: 13.5px; line-height: 1.4; color: var(--ink); }
+.hj3 .hub-row-title { font-weight: 600; }
+.hj3 .hub-row-detail { color: var(--ink-2); font-weight: 400; }
+.hj3 .hub-row-title + .hub-row-detail::before { content: ' '; }
+.hj3 .hub-row-actor { font-size: 11px; color: var(--ink-3); margin-top: 2px; }
+.hj3 .hub-row-side { display: flex; align-items: center; gap: 6px; padding-top: 1px; }
+.hj3 .hub-row-time { font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hj3 .hub-divider { display: flex; align-items: center; gap: 10px; margin: 14px 0 8px; font-size: 11px; color: var(--ink-3); }
+.hj3 .hub-divider::before, .hj3 .hub-divider::after { content: ''; flex: 1; height: 1px; background: var(--rule); }
+.hj3 .hub-more { margin-top: 10px; font-size: 12px; }
+.hj3 .hub-stand { display: flex; flex-direction: column; border-top: 1px solid var(--rule); margin-top: 4px; }
+.hj3 .hub-stand-row { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 14px; align-items: baseline; padding: 10px 2px;
+  border-bottom: 1px solid var(--rule); }
+.hj3 .hub-stand-label { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.hj3 .hub-stand-text { font-size: 12.5px; color: var(--ink-2); line-height: 1.45; display: flex; flex-wrap: wrap; gap: 0 4px; align-items: baseline; }
+.hj3 .hub-stand-text .hub-link { font-size: 12.5px; color: var(--blue-ink); text-decoration: none; }
+.hj3 .hub-stand-text .hub-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+.hj3 .hub-stand-error { color: var(--red); font-size: 12px; }
+.hj3 .hub-empty { font-size: 12.5px; color: var(--ink-3); padding: 10px 2px; }
+.hj3 .hub-read-error { font-size: 12px; color: var(--red); padding: 10px 2px; }
+/* A folded row open in place: each job or person on its own line, opening on its own. */
+.hj3 .hub-row-parts { grid-column: 2 / -1; list-style: none; margin: 6px 0 0; padding: 0; border-left: 0; display: flex; flex-direction: column; }
+.hj3 .hub-row-parts li button { width: 100%; border: 0; background: none; color: var(--ink); font: inherit; font-size: 13px; text-align: left; padding: 6px 0; cursor: pointer; border-top: 1px solid var(--rule); }
+.hj3 .hub-row-parts li button:hover .hub-row-title { color: var(--blue-ink); text-decoration: underline; text-underline-offset: 2px; }
+@keyframes hubSpin { to { transform: rotate(360deg); } }
+.hj3.reduce-motion .hub-spin { animation: none; }
+@media (prefers-reduced-motion: reduce) { .hj3 .hub-spin { animation: none; } }
+@media (hover: none) {
+  .hj3 .hub-ask { opacity: 1; pointer-events: auto; }
+  .hj3 .hub-row .hub-ask { position: static; }
+  .hj3 .hub-trow .hub-ask { position: static; transform: none; }
+}
+@media (max-width: 900px) {
+  .hj3 .hub-open { font-size: 23px; }
+  .hj3 .hub-trow { min-height: 52px; }
+  .hj3 .hub-trow-main { flex-wrap: wrap; gap: 3px 9px; padding: 10px 2px; }
+  .hj3 .hub-trow-name { min-width: 0; flex: none; }
+  .hj3 .hub-trow-doing { flex-basis: 100%; padding-left: 33px; white-space: normal; }
+  .hj3 .hub-trow-chev { display: none; }
+  .hj3 .hub-row { grid-template-columns: 10px minmax(0, 1fr) auto; }
+  .hj3 .hub-stand-row { grid-template-columns: 78px minmax(0, 1fr); gap: 10px; }
+}

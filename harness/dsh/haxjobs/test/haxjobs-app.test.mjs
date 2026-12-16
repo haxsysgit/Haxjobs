@@ -224,13 +224,13 @@ function applied(extra = {}, windowExtra = {}) {
   return { plugin, regs, calls, eventRegs, panels }
 }
 
-test('033 S1/S6: the rail is Hax, Track team, Jobs, Network; You opens from the bottom profile row (and the phone bar); every place has its panel', () => {
+test('033 S1/S6/B: the rail is For you, Hax, Track team, Jobs, Network; You opens from the bottom profile row (and the phone bar); every place has its panel', () => {
   const { plugin, regs } = applied()
   const { PLACES, COLUMN, MOBILE_PLACES } = plugin.shape
-  assert.deepEqual(plain(COLUMN.map((p) => p.label)), ['Hax', 'Track team', 'Jobs', 'Network'])
-  assert.deepEqual(plain(PLACES.map((p) => p.label)), ['Hax', 'Track team', 'Jobs', 'Network', 'You', 'A job', 'Under the desk'])
+  assert.deepEqual(plain(COLUMN.map((p) => p.label)), ['For you', 'Hax', 'Track team', 'Jobs', 'Network'])
+  assert.deepEqual(plain(PLACES.map((p) => p.label)), ['For you', 'Hax', 'Track team', 'Jobs', 'Network', 'You', 'A job', 'Under the desk'])
   assert.equal(COLUMN.some((p) => p.id === 'job' || p.id === 'desk' || p.id === 'you'), false, 'You is not a rail row')
-  assert.deepEqual(plain(MOBILE_PLACES.map((p) => p.label)), ['Hax', 'Track team', 'Jobs', 'Network', 'You'], 'the phone bar keeps a direct way into You')
+  assert.deepEqual(plain(MOBILE_PLACES.map((p) => p.label)), ['For you', 'Hax', 'Track team', 'Jobs', 'Network', 'You'], 'the phone bar gets the hub and keeps a direct way into You')
   // The bottom profile row opens You and the You panel still exists.
   const foot = regs.find((r) => r.name === 'sidebar.settings')
   assert.ok(foot, 'the footer profile row is registered')
@@ -240,6 +240,7 @@ test('033 S1/S6: the rail is Hax, Track team, Jobs, Network; You opens from the 
   for (const p of PLACES) assert.ok(panels.has(p.key), `${p.key} has its panel`)
   assert.ok(PLACES.every((p) => p.key.startsWith('hj-')), 'our own page keys are hj-*')
   assert.equal(PLACES.find((p) => p.id === 'search').key, 'hj-hax')
+  assert.equal(PLACES.find((p) => p.id === 'hub').key, 'hj-hub')
   // `hj-hax` is the unused fallback for first-run setup and the old thread; it still holds a session-scoped seat.
   const fallback = regs.find((r) => r.name === 'main' && r.key === 'hj-hax')
   assert.equal(fallback.children['hj-hax.app'].scope, 'session')
@@ -323,7 +324,7 @@ test('033 S1: A job belongs to Jobs and Under the desk to Track team; there is n
 
 test('033 S1: a path belongs to one place, and a link into another place opens that place', () => {
   const { ownerOf } = loadClient().shape
-  const cases = { '/': 'search', '/t/2026-12-08-x-y': 'job', '/t': 'job', '/roles': 'jobs', '/roles/apply': 'jobs', '/list/x': 'jobs', '/people': 'people', '/p/acme': 'people', '/you': 'you', '/you/pay': 'you', '/team': 'team', '/work': 'desk', '/paths': 'search', '/nowhere': 'search' }
+  const cases = { '/': 'hub', '/hax': 'search', '/hax/old': 'search', '/day/2026-12-15': 'search', '/t/2026-12-08-x-y': 'job', '/t': 'job', '/roles': 'jobs', '/roles/apply': 'jobs', '/list/x': 'jobs', '/people': 'people', '/p/acme': 'people', '/you': 'you', '/you/pay': 'you', '/team': 'team', '/work': 'desk', '/paths': 'search', '/nowhere': 'search' }
   for (const [path, place] of Object.entries(cases)) assert.equal(ownerOf(path), place, path)
 })
 
@@ -878,11 +879,8 @@ test('032 H2: applied ctx registers the run header, every hj and browser tool ro
   assert.equal(typeof dock.find((r) => r.id === 'hj-working').C, 'function')
   assert.equal(typeof dock.find((r) => r.id === 'hj-chat-style').C, 'function')
   assert.equal(regs.filter((r) => /^conversation\.composer/.test(r.name)).length, 0)
-  // The quiet folded report at the top of Hax's conversation.
-  const report = regs.filter((r) => r.name === 'conversation.hero.frame')
-  assert.equal(report.length, 1)
-  assert.equal(report[0].id, 'hj-report')
-  assert.equal(typeof report[0].C, 'function')
+  // Plan 033 stream B: the morning moved to the hub's opening line, so no report seat sits in Hax's conversation.
+  assert.equal(regs.filter((r) => r.name === 'conversation.hero.frame').length, 0)
 })
 
 test('032 H2: the run header reads run state, links the job and stops the run, never repeating DSH\'s title', () => {

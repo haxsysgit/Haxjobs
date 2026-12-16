@@ -38,7 +38,8 @@ test('033 S7 header: Hax chats use the HaxJobs header, task runs keep DSH\'s hea
   assert.match(entry, /conversation\.header\.leading[\s\S]*ConversationForYou/)
   assert.match(entry, /conversation\.session\.header\.actions[\s\S]*RunHeader/)
   assert.match(entry, /conversation\.hero\.brand\.mark[\s\S]*V3BrandMark/)
-  assert.match(entry, /conversation\.hero\.frame[\s\S]*ReportFrame/)
+  assert.match(entry, /import \{ HubPage \} from '\.\/v3\/Hub\.jsx'/)
+  assert.doesNotMatch(entry, /ReportFrame|conversation\.hero\.frame/, 'the morning moved to the hub; Hax has no report seat')
   // Plan 033: the person has one Hax. No New session control in the header and no startNew plumbing.
   assert.ok(!header.includes('New session'))
   assert.ok(!header.includes('hax-new'))

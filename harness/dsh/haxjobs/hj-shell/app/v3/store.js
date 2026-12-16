@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react'
 import { read, op } from '../live.js'
 
-const KEYS = ['brief', 'model', 'rules', 'bank', 'documents', 'accounts', 'foryou', 'today', 'roles', 'profiles', 'people', 'agencies', 'events', 'wayin', 'next', 'saves', 'holds', 'onboarding', 'mail', 'jobs', 'jobsNew', 'morning', 'tracks', 'permissions', 'watch']
+const KEYS = ['brief', 'model', 'rules', 'bank', 'documents', 'accounts', 'foryou', 'today', 'roles', 'profiles', 'people', 'agencies', 'events', 'wayin', 'next', 'saves', 'holds', 'onboarding', 'mail', 'jobs', 'jobsNew', 'morning', 'tracks', 'permissions', 'watch', 'hub']
 const READ_ARGS = {
   jobsNew: ['jobs', '&tab=new'],
   morning: ['morning', null],
@@ -242,4 +242,22 @@ export function takePeoplePick() {
   const id = v3.peoplePick ?? null
   if (id) { v3.peoplePick = null }
   return id
+}
+
+// 033 stream B: open Network on a tab (the hub's Events line opens Events). Network reads `v3.networkTab` when it opens
+// and clears it; until it does, Network opens on its own default tab.
+export function openNetwork(tab = null) {
+  v3.networkTab = typeof tab === 'string' && tab ? tab : null
+  emit()
+  goPlace('hj-people')
+}
+
+// 033 stream B: where the person came from when a place opens from another one, so A job's back link can say
+// "For you" and go there (stream C reads it in Job.jsx). Set by the hub before it opens a job. `appId` names the job it
+// was set for: Job.jsx uses it only while that job is open, so a job opened later from Jobs keeps its own back link.
+export function setCameFrom(key = null, label = null, appId = null) {
+  v3.cameFrom = typeof key === 'string' && key
+    ? { key, label: typeof label === 'string' && label ? label : null, appId: typeof appId === 'string' && appId ? appId : null }
+    : null
+  emit()
 }
