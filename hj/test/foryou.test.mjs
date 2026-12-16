@@ -864,6 +864,33 @@ test('033 all: recent timeline activity in words, leading to its job or person; 
   assert.equal(activity.filter((i) => i.source === 'reply').length, 3, 'interview invitation, rejection and scheduled interview')
 })
 
+test('033 notifications: timeline activity can be dismissed and cleared, and both have Undo', () => {
+  const root = tempRoot()
+  const job = '2026-12-10-acme-analyst'
+  const ev = (e) => JSON.stringify({ campaign_id: 'c1', model_revision: 1, by: 'agent', model: 'test', ...e })
+  writeFileSync(join(root, 'campaign', 'timeline.jsonl'), [
+    ev({ ts: '2026-12-10T09:00:00Z', event: 'role/scored', app_id: job, company: 'Acme', role: 'Analyst', url: 'https://x.test/a', first_seen_at: '2026-12-10', verdict: 'APPLY', score: 80 }),
+    ev({ ts: '2026-12-10T12:00:00Z', event: 'application/submitted', app_id: job, submitted_at: '2026-12-10', treatment: 'T1', source: 'x.test', first_seen_at: '2026-12-10' }),
+  ].join('\n') + '\n')
+  let r = foryou(root, { now: NOW })
+  const item = r.items.find((i) => i.needs_you === false && /^Applied to Acme, Analyst$/.test(i.title))
+  assert.ok(item, 'the activity item is a notification')
+  const dismissed = runOp(root, 'update_dismiss', { id: item.id }, W)
+  assert.equal(dismissed.undo, 'update_restore')
+  r = foryou(root, { now: NOW })
+  assert.equal(r.items.some((i) => i.id === item.id), false, 'dismissed activity leaves the feed')
+  runOp(root, 'update_restore', { id: item.id }, W)
+  r = foryou(root, { now: NOW })
+  assert.ok(r.items.some((i) => i.id === item.id), 'restore brings it back')
+  const cleared = runOp(root, 'updates_clear', {}, W)
+  assert.equal(cleared.undo, 'updates_restore')
+  r = foryou(root, { now: NOW })
+  assert.equal(r.items.some((i) => i.id === item.id), false, 'clear hides activity up to now too')
+  runOp(root, 'updates_restore', {}, W)
+  r = foryou(root, { now: NOW })
+  assert.ok(r.items.some((i) => i.id === item.id), 'undoing the clear brings it back')
+})
+
 test('033 done: a finished need stays on All as Done through need_done and comes back through need_undone', () => {
   const root = tempRoot()
   writeFileSync(join(root, 'campaign', 'tracks.json'), JSON.stringify({ schema: 'hax.tracks/1', proposals: [

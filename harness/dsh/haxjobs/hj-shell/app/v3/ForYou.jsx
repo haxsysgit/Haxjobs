@@ -1,14 +1,14 @@
-// Plan 033 Needs you: the board replaced the old For you sheet. This file stays as the small import point for
-// v3/Hax.jsx and the Hax header while they move to NeedsYou.jsx: it re-exports the answer helpers, and ForYouSheet
-// draws the Needs you board under its old name.
+// UI-1, 16 December 2026: Needs you is the temporary sidebar in NeedsYou.jsx and Notifications is the bell feed in
+// Notifications.jsx. This file stays as the small import point for legacy callers: Hax's ask cards use
+// answerForYouNeed, and ForYouSheet draws the Needs you sidebar under its old name.
 import React from 'react'
-import { NeedsYouSheet } from './NeedsYou.jsx'
+import { NeedsSidebar } from './NeedsYou.jsx'
 
-export { answerForYouNeed, replyForYouNeed, NeedsYouSheet } from './NeedsYou.jsx'
+export { answerForYouNeed, replyForYouNeed, NeedsSidebar } from './NeedsYou.jsx'
 
-/** The old name of the board, kept for callers not yet moved to NeedsYouSheet. */
+/** The old name of the Needs you surface, kept for callers not yet moved to NeedsSidebar. */
 export function ForYouSheet(props) {
-  return <NeedsYouSheet {...props} />
+  return <NeedsSidebar {...props} />
 }
 
-export default NeedsYouSheet
+export default NeedsSidebar

@@ -1,25 +1,25 @@
-// Plan 033 Needs you: the app's notification board, a right-hand sheet over the window. Two views share one contract:
-// Needs you (only what waits on the person, grouped Now / This week / Later, each answered or acted on in place) and
-// All (every notification from around the app, grouped by day, newest first, read and unread, with source filters).
-// Every action is a checked hj operation with Undo; Ask Hax sends the item's reference through the Ask Hax envelope.
-import React, { useEffect, useMemo, useState } from 'react'
-import { Icon } from './icons.jsx'
+// UI-1, 16 December 2026: Needs you is a temporary docked sidebar, not a bell and not a permanent pill. It exists
+// only while blocking or owner-only work waits on the person (shapeForyou().needsActive), carries those items with
+// their actions in place, and unmounts the moment the last one is cleared. The bell beside it is Notifications, the
+// general feed, in Notifications.jsx. The answer and reply helpers are shared with Hax's ask cards.
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { Icon, Mark } from './icons.jsx'
 import { Markdown } from '../markdown.jsx'
 import { useV3, getV3, runV3Op, reloadV3, goPlace, openJob, setJobTab, setYouTab, openPerson } from './store.js'
-import {
-  shapeForyou, parseQuestionId, isPrefixReply, loadNeedsView, saveNeedsView, updateDestination, replyWithContext,
-  goLabel, doneTitleFor, needStillWaiting, ALL_ROWS_LIMIT,
-} from '../foryou.js'
+import { shapeForyou, parseQuestionId, isPrefixReply, updateDestination, replyWithContext, goLabel, doneTitleFor, needStillWaiting } from '../foryou.js'
 import { answerQuestion, sendReply, loadRole, loadHome } from '../live.js'
 import { homeSession } from '../store.js'
 import { showUndo } from './undo.js'
-import { cleanLabel, needRef, refAttrs, updateRef, sendAskMessage, trimQuestion } from './ask.js'
+import { cleanLabel, needRef, refAttrs, sendAskMessage, trimQuestion } from './ask.js'
 
 const KIND_LABEL = { yes: 'Approve', question: 'Answer', errand: 'Your task', note: 'Note' }
-const PLACE_KEY = { search: 'hj-hax', jobs: 'hj-jobs', job: 'hj-job', people: 'hj-people', you: 'hj-you', work: 'hj-desk', team: 'hj-team' }
 const GROUPS = [['now', 'Now'], ['week', 'This week'], ['later', 'Later']]
+const COLLAPSED_KEY = 'haxjobs.needs.collapsed.v1'
 
-/** One action that answers a Needs you need; shared with Today's ask card so both behave the same way. */
+const readCollapsed = () => { try { return globalThis.localStorage?.getItem(COLLAPSED_KEY) === 'on' } catch { return false } }
+const storeCollapsed = (on) => { try { globalThis.localStorage?.setItem(COLLAPSED_KEY, on ? 'on' : 'off') } catch { /* storage may be off */ } }
+
+/** One action that answers a needs item; shared with Today's ask card so both behave the same way. */
 export async function answerForYouNeed(need, answer, { setReply, openPaper } = {}) {
   if (!need || !answer) return { ok: false }
   if (answer.open) {
@@ -99,15 +99,21 @@ function undoArgs(need, answer, result) {
   return args
 }
 
-export function NeedsYouSheet({ onClose, initialView = null, initialId = null }) {
+/**
+ * The temporary Needs you sidebar. Renders nothing when no active need waits; the caller can use
+ * `shapeForyou(read).needsActive.length > 0` to know whether it is shown. `focus` is `{ id, nonce }` from the
+ * `haxjobs:open-needs` event: it expands the sidebar and opens that need.
+ */
+export function NeedsSidebar({ focus = null, onCollapsedChange = null } = {}) {
   const state = useV3()
   const shape = useMemo(() => shapeForyou(state.data.foryou), [state.data.foryou])
   const board = shape.board
-  const [view, setView] = useState(() => (initialView === 'all' || initialView === 'needs' ? initialView : loadNeedsView()))
-  const [openId, setOpenId] = useState(initialId || null)
+  const active = shape.needsActive
+  const count = active.length
+  const urgent = shape.counts.urgent || 0
+  const [collapsed, setCollapsed] = useState(readCollapsed)
+  const [openId, setOpenId] = useState(null)
   const [showAway, setShowAway] = useState(false)
-  const [filter, setFilter] = useState('everything')
-  const [limit, setLimit] = useState(ALL_ROWS_LIMIT)
   const [replies, setReplies] = useState({})
   const [askingId, setAskingId] = useState(null)
   const [askText, setAskText] = useState('')
@@ -116,36 +122,38 @@ export function NeedsYouSheet({ onClose, initialView = null, initialId = null })
   const [note, setNote] = useState(null)
   const [paper, setPaper] = useState(null)
   const [busy, setBusy] = useState(false)
+  const bodyRef = useRef(null)
 
-  // A later window event may ask for the other view or another item while the sheet is already open.
-  useEffect(() => { if (initialView === 'all' || initialView === 'needs') setView(initialView) }, [initialView])
-  useEffect(() => { if (initialId) setOpenId(initialId) }, [initialId])
-
+  // The last need cleared closes the sidebar for good; a later needs arrival opens it fresh, not collapsed.
   useEffect(() => {
-    const onKey = (event) => {
-      if (event.key !== 'Escape') return
-      event.preventDefault()
-      event.stopPropagation?.()
-      if (paper) setPaper(null)
-      else onClose?.()
+    if (count === 0) { setCollapsed(false); storeCollapsed(false); setOpenId(null); setPaper(null) }
+  }, [count])
+
+  // A hub link, a Hax ask card or a track event can ask for a need by id: expand and open it.
+  useEffect(() => {
+    if (!focus || !focus.nonce) return
+    setCollapsed(false)
+    if (focus.id && count > 0) {
+      setOpenId(focus.id)
+      const timer = setTimeout(() => {
+        try { bodyRef.current?.querySelector?.(`[data-need-id="${String(focus.id).replace(/"/g, '\\"')}"]`)?.scrollIntoView?.({ block: 'nearest' }) } catch { /* no need to scroll */ }
+      }, 30)
+      return () => clearTimeout(timer)
     }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [paper, onClose])
+    return undefined
+  }, [focus, count])
 
   const setItemNote = (id, text) => setItemNotes((prev) => ({ ...prev, [id]: text || null }))
   const clearSent = (id) => setSentToHax((prev) => { const n = new Set(prev); n.delete(id); return n })
   const markSent = (id) => setSentToHax((prev) => new Set(prev).add(id))
 
+  const collapse = () => { setCollapsed(true); storeCollapsed(true) }
+  const expand = () => { setCollapsed(false); storeCollapsed(false) }
+
+  useEffect(() => { try { onCollapsedChange?.(collapsed) } catch { /* the host may be gone */ } }, [collapsed, onCollapsedChange])
+
   const doOp = async (body) => {
     try { return await runV3Op(body) } catch (e) { setNote('That did not finish. Try again when you can.'); console.warn('haxjobs: Needs you op failed', e); return null }
-  }
-
-  const markRead = async (item) => {
-    if (!item || item.read === true) return true
-    // Reading is quiet: opening an item marks it read without a toast; All's Mark all read keeps its Undo.
-    const out = await doOp({ op: 'update_read', id: item.id })
-    return Boolean(out)
   }
 
   const toggleAsk = async (item) => {
@@ -153,7 +161,6 @@ export function NeedsYouSheet({ onClose, initialView = null, initialId = null })
     if (askingId === item.id) { setAskingId(null); return }
     setAskingId(item.id)
     setAskText('')
-    if (item.read !== true) await markRead(item)
   }
 
   const putAway = async (need) => {
@@ -165,28 +172,9 @@ export function NeedsYouSheet({ onClose, initialView = null, initialId = null })
     if (out) showUndo({ text: 'Brought back.', undo: () => doOp({ op: 'need_put_away', id: need.id }) })
   }
 
-  const markAllRead = async () => {
-    const ids = board.items.filter((i) => i.read !== true && i.finished !== true).map((i) => i.id)
-    if (!ids.length) return
-    const chunks = []
-    for (let i = 0; i < ids.length; i += 200) chunks.push(ids.slice(i, i + 200))
-    let ok = true
-    for (const chunk of chunks) { if (!(await doOp({ op: 'needs_read_all', ids: chunk }))) { ok = false; break } }
-    if (ok) showUndo({
-      text: 'Marked all read.',
-      undo: async () => { for (const chunk of chunks) await doOp({ op: 'needs_unread_all', ids: chunk }) },
-    })
-  }
-
-  const switchView = (next) => {
-    setView(next)
-    saveNeedsView(undefined, next)
-  }
-
   const followGo = (item) => {
     const dest = updateDestination(item)
     if (!dest) return
-    onClose?.()
     if (dest.type === 'link') {
       try { globalThis.open?.(dest.url, '_blank', 'noopener,noreferrer') } catch { /* popup may be blocked */ }
       return
@@ -201,18 +189,9 @@ export function NeedsYouSheet({ onClose, initialView = null, initialId = null })
     goPlace(dest.key)
   }
 
-  const openItem = async (item) => {
+  const openItem = (item) => {
     if (openId === item.id) { setOpenId(null); return }
     setOpenId(item.id)
-    if (item.read !== true) await markRead(item)
-  }
-
-  const tapNote = async (item) => {
-    if (item.read !== true) {
-      const ok = await markRead(item)
-      if (!ok) return
-    }
-    followGo(item)
   }
 
   const answer = async (need, a) => {
@@ -286,7 +265,7 @@ export function NeedsYouSheet({ onClose, initialView = null, initialId = null })
     if (!asked) return
     setBusy(true); setItemNote(item.id, null)
     try {
-      const ref = item.needs_you && item.finished !== true ? needRef(item.id) : updateRef(item.id)
+      const ref = needRef(item.id)
       const label = `Needs you · ${cleanLabel(item.title || item.say || item.id, 90)}`
       const quote = cleanLabel([item.title, item.say && item.say !== item.title ? item.say : null].filter(Boolean).join('. '), 600)
       const out = await sendAskMessage({
@@ -312,7 +291,7 @@ export function NeedsYouSheet({ onClose, initialView = null, initialId = null })
   }
 
   const sentLine = (id) => (
-    <p className="fy-sent ny-sent" role="status">Sent to Hax. <button className="link" type="button" onClick={() => { onClose?.(); goPlace('hj-hax') }}>Open Hax</button></p>
+    <p className="fy-sent ny-sent" role="status">Sent to Hax. <button className="link" type="button" onClick={() => goPlace('hj-hax')}>Open Hax</button></p>
   )
 
   const askForm = (item) => (
@@ -352,7 +331,7 @@ export function NeedsYouSheet({ onClose, initialView = null, initialId = null })
         {sent ? sentLine(item.id) : null}
         {err ? <p className="need-say urgent-text" role="alert">{err}</p> : null}
         <div className="need-foot ny-foot">
-          {item.needs_you && item.finished !== true ? <button className="link quiet" type="button" onClick={() => putAway(item)}>Put away</button> : <span />}
+          <button className="link quiet" type="button" onClick={() => putAway(item)}>Put away</button>
           <span className="ny-foot-acts">
             <button className="link quiet" type="button" onClick={() => toggleAsk(item)}>Ask Hax</button>
             <button className="link quiet" type="button" onClick={() => followGo(item)}>{goLabel(item.go)} <Icon name="arrow" size={12} /></button>
@@ -365,7 +344,7 @@ export function NeedsYouSheet({ onClose, initialView = null, initialId = null })
   const needCard = (item) => {
     const expanded = openId === item.id
     return (
-      <div key={item.id} className={`need${expanded ? ' open' : ''}${item.urgent ? ' urgent' : ''}`} {...refAttrs(needRef(item.id), `Needs you · Need: ${cleanLabel(item.title || item.say || item.work || item.id, 90)}`)}>
+      <div key={item.id} data-need-id={item.id} className={`need${expanded ? ' open' : ''}${item.urgent ? ' urgent' : ''}`} {...refAttrs(needRef(item.id), `Needs you · Need: ${cleanLabel(item.title || item.say || item.work || item.id, 90)}`)}>
         <button className="need-line" type="button" aria-expanded={expanded} onClick={() => openItem(item)}>
           <span className={`ny-ic${item.urgent ? ' is-urgent' : ''}`} aria-hidden="true"><Icon name={item.source_icon} size={14} /></span>
           <span className="need-main">
@@ -379,150 +358,79 @@ export function NeedsYouSheet({ onClose, initialView = null, initialId = null })
     )
   }
 
-  const allRow = (row) => {
-    const unread = row.read !== true && row.finished !== true
-    const expandedNeed = openId === row.id && row.waiting
-    if (expandedNeed) return <div className="ny-open" key={row.id}>{needCard(row)}</div>
-    const line = row.title || row.say || row.id
-    const status = row.waiting ? (row.put_away === true ? 'Put away' : 'Waits on you') : row.finished ? 'Done' : null
-    const ref = row.waiting ? needRef(row.id) : updateRef(row.id)
-    const label = `Needs you · ${row.waiting ? 'Need' : 'Update'}: ${cleanLabel(row.title || row.id, 90)}`
+  if (count === 0) return null
+
+  if (collapsed) {
     return (
-      <div className="ny-entry" key={row.id}>
-        <div className="ny-row">
-          <button type="button" className="ny-row-main" {...refAttrs(ref, label)}
-            onClick={() => {
-              if (row.waiting) { openItem(row); return }
-              tapNote(row)
-            }}>
-            <span className={`sdot ${unread ? 'is-new' : 'is-read'}`} aria-hidden="true" />
-            <span className="ny-ric" aria-hidden="true"><Icon name={row.source_icon} size={14} /></span>
-            <span className="ny-rmain">
-              <span className="ny-rtext">{line}</span>
-              <span className="ny-rmeta">
-                {status ? <span className={`ny-rst ${row.finished ? 'is-done' : row.put_away === true ? 'is-away' : 'is-wait'}`}>{status}</span> : null}
-                {status ? ' · ' : null}{row.source_word}
-              </span>
-            </span>
-            <time className="ny-rtime">{row.time}</time>
-          </button>
-          <button type="button" className="ny-ask-mini" aria-label={`Ask Hax about ${cleanLabel(row.title || row.id, 60)}`} onClick={() => toggleAsk(row)}>Ask Hax</button>
-        </div>
-        {askingId === row.id ? <div className="ny-ask-inline">{askForm(row)}</div> : null}
-        {sentToHax.has(row.id) ? <div className="ny-ask-inline">{sentLine(row.id)}</div> : null}
-        {itemNotes[row.id] ? <div className="ny-ask-inline"><p className="need-say urgent-text" role="alert">{itemNotes[row.id]}</p></div> : null}
-      </div>
+      <aside className="needs-strip" aria-label="Needs you">
+        <button type="button" className="needs-strip-btn" onClick={expand}
+          aria-label={`Show Needs you: ${count} ${count === 1 ? 'thing needs' : 'things need'} you${urgent ? `, ${urgent} urgent` : ''}`}>
+          <span className="needs-strip-mark" aria-hidden="true"><Mark size={18} /></span>
+          <span className="needs-strip-n">{count}</span>
+          <span className="needs-strip-word">Needs you</span>
+        </button>
+      </aside>
     )
   }
 
-  const needsView = (
-    <div className="ny-groups">
-      {shape.counts.needs === 0 ? (
-        <div className="fy-empty ny-empty">
-          <p>Nothing waits on you right now. This is where things will arrive when they need you, and you can answer them right here.</p>
-          <button className="btn small ghost" type="button" onClick={() => { onClose?.(); goPlace('hj-hax') }}>Ask Hax</button>
-        </div>
-      ) : null}
-      {GROUPS.map(([id, label]) => {
-        const list = board.needsGroups[id] ?? []
-        if (!list.length) return null
-        return (
-          <section key={id} className="ny-group" aria-label={label}>
-            <h3 className="ny-group-head">{label}</h3>
-            <div className="fy-list">{list.map(needCard)}</div>
-          </section>
-        )
-      })}
-      {board.needsPutAway.length ? (
-        <div className="ny-putaway">
-          <button className="link putaway" type="button" onClick={() => setShowAway((v) => !v)}>
-            {showAway ? 'Hide' : 'Show'} {board.needsPutAway.length} put away for now <Icon name="chev" size={12} />
-          </button>
-          {showAway ? board.needsPutAway.map((need) => (
-            <div className="need away" key={need.id} {...refAttrs(needRef(need.id), `Needs you · Put away: ${cleanLabel(need.title || need.work || need.id, 90)}`)}>
-              <div className="need-body ny-away-body">
-                <div className="need-main"><span className="need-ask">{need.title || need.work}</span><span className="need-work">{[need.source_word, need.kind_label || KIND_LABEL[need.kind] || 'Waiting'].filter(Boolean).join(' · ')}</span></div>
-                <div className="need-acts">
-                  <button className="btn small ghost" type="button" onClick={() => bringBack(need)}>Bring it back</button>
-                  <button className="link quiet" type="button" onClick={() => toggleAsk(need)}>Ask Hax</button>
-                </div>
-                {askingId === need.id ? askForm(need) : null}
-                {sentToHax.has(need.id) ? sentLine(need.id) : null}
-                {itemNotes[need.id] ? <p className="need-say urgent-text" role="alert">{itemNotes[need.id]}</p> : null}
-              </div>
-            </div>
-          )) : null}
-        </div>
-      ) : null}
-    </div>
-  )
-
-  const filterId = board.filters.some((f) => f.id === filter) ? filter : 'everything'
-  const filtered = board.days.map((day) => ({ ...day, rows: day.rows.filter((r) => filterId === 'everything' || r.group === filterId) })).filter((d) => d.rows.length)
-  const totalFiltered = filtered.reduce((n, d) => n + d.rows.length, 0)
-  const shownDays = []
-  let budget = limit
-  for (const day of filtered) {
-    if (budget <= 0) break
-    const rows = day.rows.slice(0, budget)
-    if (!rows.length) continue
-    shownDays.push({ ...day, rows })
-    budget -= rows.length
-  }
-  const shownCount = shownDays.reduce((n, d) => n + d.rows.length, 0)
-
-  const allView = (
-    <div className="ny-all">
-      <div className="ny-filters" role="group" aria-label="Show notifications from">
-        {board.filters.map((f) => (
-          <button key={f.id} type="button" className={`ny-chip${filterId === f.id ? ' on' : ''}`} aria-pressed={filterId === f.id}
-            onClick={() => { setFilter(f.id); setLimit(ALL_ROWS_LIMIT) }}>{f.label} <b>{f.count}</b></button>
-        ))}
-        <button className="link ny-mark" type="button" onClick={markAllRead} disabled={!board.unread}>Mark all read</button>
-      </div>
-      {!totalFiltered ? <p className="fy-empty">{board.total ? 'Nothing here yet.' : 'No notifications yet. The watch, mail and Hax will post here.'}</p> : null}
-      {shownDays.map((day) => (
-        <section key={day.key} className="ny-day" aria-label={day.label}>
-          <h3 className="ny-day-head">{day.label}</h3>
-          <div className="ny-rows">{day.rows.map((row) => allRow(row))}</div>
-        </section>
-      ))}
-      {totalFiltered > shownCount ? <button className="btn small ghost ny-older" type="button" onClick={() => setLimit((n) => n + ALL_ROWS_LIMIT)}>Show older</button> : null}
-    </div>
-  )
-
   return (
-    <>
-      <div className="scrim scrim-fy anim" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.() }} />
-      <aside className="fy-sheet anim" role="dialog" aria-modal="true" aria-label="Needs you">
-        <div className="sheet-head">
+    <aside className="needs-side" role="complementary" aria-label="Needs you">
+      <div className="needs-side-head">
+        <div className="needs-side-title">
+          <span className="needs-side-mark" aria-hidden="true"><Mark size={20} /></span>
           <div>
-            <h2>Needs you</h2>
+            <h2>Needs you <span className="needs-side-n">{count}</span></h2>
+            <p>{urgent ? `${urgent} urgent. ` : ''}Clear these and this closes.</p>
           </div>
-          <button className="iconbtn" type="button" onClick={onClose} aria-label="Close Needs you"><Icon name="close" size={14} /></button>
         </div>
-        <div className="ny-switch" role="tablist" aria-label="Needs you or All">
-          <button role="tab" type="button" aria-selected={view === 'needs'} className={`ny-tab${view === 'needs' ? ' on' : ''}`} onClick={() => switchView('needs')}>
-            Needs you <span className="fy-n">{shape.counts.needs}</span>
-          </button>
-          <button role="tab" type="button" aria-selected={view === 'all'} className={`ny-tab${view === 'all' ? ' on' : ''}`} onClick={() => switchView('all')}>
-            All {board.unread ? <span className="fy-n">{board.unread} new</span> : null}
-          </button>
-        </div>
-        <div className="fy-body">
-          {note ? <p className="fy-note" role="alert">{note}</p> : null}
-          {paper ? (
-            <section className="fy-paper" aria-label={paper.title} {...(openId ? refAttrs(needRef(openId), `Needs you · Paper: ${paper.title}`) : {})}>
-              <div className="fy-paper-head"><strong>{paper.title}</strong><button type="button" className="iconbtn" aria-label="Close the paper" onClick={() => setPaper(null)}><Icon name="x" size={14} /></button></div>
-              <div className="fy-paper-text fold-md"><Markdown text={String(paper.text || '').replace(/<!--[\s\S]*?-->/g, '')} /></div>
-            </section>
+        <button className="iconbtn" type="button" onClick={collapse} aria-label="Collapse Needs you" title="Collapse"><Icon name="chevR" size={15} /></button>
+      </div>
+      <div className="needs-side-body fy-body" ref={bodyRef}>
+        {note ? <p className="fy-note" role="alert">{note}</p> : null}
+        {paper ? (
+          <section className="fy-paper" aria-label={paper.title}>
+            <div className="fy-paper-head"><strong>{paper.title}</strong><button type="button" className="iconbtn" aria-label="Close the paper" onClick={() => setPaper(null)}><Icon name="close" size={14} /></button></div>
+            <div className="fy-paper-text fold-md"><Markdown text={String(paper.text || '').replace(/<!--[\s\S]*?-->/g, '')} /></div>
+          </section>
+        ) : null}
+        <div className="ny-groups">
+          {GROUPS.map(([id, label]) => {
+            const list = board.needsGroups[id] ?? []
+            if (!list.length) return null
+            return (
+              <section key={id} className="ny-group" aria-label={label}>
+                <h3 className="ny-group-head">{label}</h3>
+                <div className="fy-list">{list.map(needCard)}</div>
+              </section>
+            )
+          })}
+          {board.needsPutAway.length ? (
+            <div className="ny-putaway">
+              <button className="link putaway" type="button" onClick={() => setShowAway((v) => !v)}>
+                {showAway ? 'Hide' : 'Show'} {board.needsPutAway.length} put away for now <Icon name="chev" size={12} />
+              </button>
+              {showAway ? board.needsPutAway.map((need) => (
+                <div className="need away" key={need.id} {...refAttrs(needRef(need.id), `Needs you · Put away: ${cleanLabel(need.title || need.work || need.id, 90)}`)}>
+                  <div className="need-body ny-away-body">
+                    <div className="need-main"><span className="need-ask">{need.title || need.work}</span><span className="need-work">{[need.source_word, need.kind_label || KIND_LABEL[need.kind] || 'Waiting'].filter(Boolean).join(' · ')}</span></div>
+                    <div className="need-acts">
+                      <button className="btn small ghost" type="button" onClick={() => bringBack(need)}>Bring it back</button>
+                      <button className="link quiet" type="button" onClick={() => toggleAsk(need)}>Ask Hax</button>
+                    </div>
+                    {askingId === need.id ? askForm(need) : null}
+                    {sentToHax.has(need.id) ? sentLine(need.id) : null}
+                    {itemNotes[need.id] ? <p className="need-say urgent-text" role="alert">{itemNotes[need.id]}</p> : null}
+                  </div>
+                </div>
+              )) : null}
+            </div>
           ) : null}
-          {view === 'needs' ? needsView : allView}
         </div>
-      </aside>
-    </>
+      </div>
+    </aside>
   )
 }
 
-export const ForYouSheet = NeedsYouSheet
-export default NeedsYouSheet
+/** The old name, kept for imports not yet moved to NeedsSidebar. */
+export const NeedsYouSheet = NeedsSidebar
+export default NeedsSidebar

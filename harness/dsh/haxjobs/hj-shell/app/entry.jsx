@@ -29,7 +29,7 @@ import { planSteps, planTurnOf, planForTurn, planDone, currentPlanStep, closeKey
 import { threadItems, sendWords } from './thread.js'
 import { chatRows, appWorkspace, mainViewSession } from './sessions.js'
 import { fill, mailStatus, mailConnected, mailNeedsReconnect, setupScreens, setupTarget } from './data.js'
-import { shapeForyou, compareNeeds, compareUpdates, parseQuestionId, unseenIds, isPrefixReply, goPath, loadFolds, saveFolds, loadPopped, savePopped, markPopped, urgentPopup, popupOnce } from './foryou.js'
+import { shapeForyou, shapeNotifications, compareNeeds, compareUpdates, parseQuestionId, unseenIds, isPrefixReply, goPath, loadFolds, saveFolds, loadPopped, savePopped, markPopped, urgentPopup, popupOnce } from './foryou.js'
 import { morningDefinition, shapeMorning, MORNING_KIND, MORNING_EVENT } from './morning.js'
 import { consumesNewSession } from './shortcut.js'
 import { loadRollover, rollOverLead } from './live.js'
@@ -349,7 +349,7 @@ export const shape = {
   connectorStatus, overviewTools, permissionGroups, lastReadLabel,
   mailKindLabel, kindsWords, mailJobRows, mailPeopleRows, mailActivityView,
   atWorkGroups, atWorkRows, shownWorkRows, workStatus, workLabel, workTaskOf, createLeadTalk, AT_WORK_LIMIT, AT_WORK_GROUPS,
-  shapeForyou, compareNeeds, compareUpdates, parseQuestionId, unseenIds, isPrefixReply, goPath, loadFolds, saveFolds, loadPopped, savePopped, markPopped, urgentPopup, popupOnce,
+  shapeForyou, shapeNotifications, compareNeeds, compareUpdates, parseQuestionId, unseenIds, isPrefixReply, goPath, loadFolds, saveFolds, loadPopped, savePopped, markPopped, urgentPopup, popupOnce,
   shapeReport, planSteps, planTurnOf, planForTurn, planDone, currentPlanStep, closeKeyOf,
   morningDefinition, shapeMorning, MORNING_KIND, MORNING_EVENT,
   toolSay, toolTools, toolState, toolArgs, toolArgsRaw, toolResultText, receiptLines, waitingQuestions, runHeaderModel, hjSay, hjTools, browserSay, browserTools,

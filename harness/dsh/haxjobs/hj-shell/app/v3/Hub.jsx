@@ -17,7 +17,7 @@ import {
 } from './hub.js'
 import CSS_HUB from './hub.css'
 
-const openForYou = () => { try { globalThis.dispatchEvent?.(new CustomEvent('haxjobs:open-foryou')) } catch { /* ignore */ } }
+const openNeeds = () => { try { globalThis.dispatchEvent?.(new CustomEvent('haxjobs:open-needs')) } catch { /* ignore */ } }
 const sendAsk = (detail) => { try { globalThis.dispatchEvent?.(new CustomEvent('haxjobs:ask-hax', { detail })) } catch { /* ignore */ } }
 
 const longDay = (ms = Date.now()) => {
@@ -29,7 +29,7 @@ function openLink(link) {
   try {
     if (link.type === 'job' && link.appId) { setCameFrom('hj-hub', 'For you', link.appId); openJob(link.appId); return }
     if (link.type === 'jobs') { setJobTab(link.tab || 'decide'); goPlace('hj-jobs'); return }
-    if (link.type === 'needs') { openForYou(); return }
+    if (link.type === 'needs') { openNeeds(); return }
     if (link.type === 'watch') { openWatch(); return }
     if (link.type === 'network') { openNetwork(link.tab ?? null); return }
     if (link.type === 'desk') { if (link.sessionId) openDeskRun(link.sessionId); else { setDeskTarget(null); goPlace('hj-desk') } return }
@@ -265,11 +265,13 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
         </h2>
         <div className="hub-under">
           {errors.foryou ? <span className="hub-under-err">Could not read what needs you.</span> : (!state.loaded && !data.foryou ? <span className="hub-under-next">Reading what needs you…</span> : (
-            <button type="button" className="hub-under-needs" onClick={openForYou}
-              aria-label={`${needsCount} ${needsCount === 1 ? 'thing needs' : 'things need'} you. Open Needs you.`}>
-              {urgent > 0 ? <span className="hub-dot-red" aria-hidden="true" /> : null}
-              <span>{needsCount === 0 ? 'Nothing needs you' : `${needsCount} ${needsCount === 1 ? 'thing needs' : 'things need'} you`}</span>
-            </button>
+            needsCount > 0 ? (
+              <button type="button" className="hub-under-needs" onClick={openNeeds}
+                aria-label={`${needsCount} ${needsCount === 1 ? 'thing needs' : 'things need'} you. Open Needs you.`}>
+                {urgent > 0 ? <span className="hub-dot-red" aria-hidden="true" /> : null}
+                <span>{`${needsCount} ${needsCount === 1 ? 'thing needs' : 'things need'} you`}</span>
+              </button>
+            ) : null
           ))}
           {!errors.foryou && urgent > 0 ? <span className="hub-under-urgent">{urgent} urgent</span> : null}
           {watchNext ? <span className="hub-under-next">Next look at the boards {watchNext}</span> : (errors.watch ? <span className="hub-under-next">Could not read the watch.</span> : null)}

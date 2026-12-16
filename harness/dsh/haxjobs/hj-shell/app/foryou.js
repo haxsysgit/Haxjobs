@@ -217,6 +217,25 @@ export function shapeForyou(read, options = {}) {
   return { needsActive, needsPutAway, updates, counts, urgent, unread: unreadUpdates, board }
 }
 
+/**
+ * UI-1, 16 December 2026: Notifications are the general feed behind the bell, separate from Needs you. A waiting
+ * need (needs_you true, not finished) belongs to the temporary Needs you sidebar and never appears here; everything
+ * else (watch runs, checks, replies, applications, contacts, finished needs, Hax notes) is a notification with its own
+ * unread count and source filters.
+ */
+export function shapeNotifications(read, options = {}) {
+  const source = read && typeof read === 'object' && !Array.isArray(read) ? read : {}
+  const full = shapeForyou(read, options)
+  const items = full.board.items.filter((row) => row && row.waiting !== true)
+  const board = shapeBoard({ ...source, items }, { items, sources: source.sources, now: options.now })
+  const unread = board.items.filter((row) => row.read !== true && row.finished !== true).length
+  return {
+    ...full,
+    notificationBoard: board,
+    notificationCounts: { total: board.total, unread, done: board.done },
+  }
+}
+
 /** The session and call a Needs you question id names, or null. */
 export function parseQuestionId(id) {
   if (typeof id !== 'string' || !id.startsWith('question:')) return null

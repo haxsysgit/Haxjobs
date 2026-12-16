@@ -5,15 +5,17 @@
 // reads are absent.
 import React, { useEffect, useState } from 'react'
 import { Icon, Mark, ICON_PATHS } from './v3/icons.jsx'
-import { ForYouSheet } from './v3/ForYou.jsx'
-import { useV3, loadV3, reloadV3, rememberPlace } from './v3/store.js'
-import { forYouCount } from './places.js'
+import { NeedsSidebar } from './v3/NeedsYou.jsx'
+import { NotificationsSheet } from './v3/Notifications.jsx'
+import { useV3, getV3, loadV3, reloadV3, rememberPlace } from './v3/store.js'
+import { shapeForyou, shapeNotifications } from './foryou.js'
 import { homeSession } from './store.js'
 import { schemeOf } from './look.js'
 import { HaxMobileNav } from './HaxMobileNav.jsx'
 import { UndoHost } from './v3/undo.js'
 import { isHaxConversation, heroFirstName, heroGreeting } from './hax-header.js'
 import CSS_V3 from './v3/v3.css'
+import CSS_INBOX from './v3/inbox.css'
 import CSS_HEADER from './hax-header.css'
 import CSS_MOBILE from './hax-mobile-nav.css'
 import CSS_TOKENS from './hax-tokens.css'
@@ -30,8 +32,15 @@ export function HaxHeaderLayer({ children, sessionId, useSessions, useTheme, sel
 
 export function HaxHeader({ theme, select = null }) {
   const state = useV3()
-  const [sheet, setSheet] = useState(false)
-  const { items, urgent, unread } = forYouCount(state.data.foryou)
+  const [notifications, setNotifications] = useState(false)
+  const [notificationNonce, setNotificationNonce] = useState(0)
+  const [needsFocus, setNeedsFocus] = useState(null)
+  const [needsCollapsed, setNeedsCollapsed] = useState(false)
+  const foryouShape = shapeForyou(state.data.foryou)
+  const notifShape = shapeNotifications(state.data.foryou)
+  const needsCount = foryouShape.needsActive.length
+  const notifUnread = notifShape.notificationCounts.unread || 0
+  const needsOpen = needsCount > 0 && !needsCollapsed
 
   useEffect(() => { loadV3().catch(() => {}) }, [])
   useEffect(() => { rememberPlace('hj-hax') }, [])
@@ -72,32 +81,52 @@ export function HaxHeader({ theme, select = null }) {
   }, [state.loaded, state.person?.first])
 
   useEffect(() => {
-    const open = () => setSheet(true)
-    globalThis.addEventListener?.('haxjobs:open-foryou', open)
-    return () => globalThis.removeEventListener?.('haxjobs:open-foryou', open)
+    // UI-1, 16 December: Needs you is the temporary sidebar; the bell opens Notifications. The old board event opens
+    // Needs you while anything blocks, else Notifications.
+    const openNeeds = (event) => {
+      const d = event?.detail && typeof event.detail === 'object' ? event.detail : {}
+      if (d.view === 'all') { setNotificationNonce(Date.now()); setNotifications(true); return }
+      setNeedsCollapsed(false)
+      setNeedsFocus({ id: typeof d.id === 'string' && d.id ? d.id : null, nonce: Date.now() })
+    }
+    const openNotifications = () => { setNotificationNonce(Date.now()); setNotifications(true) }
+    const openForYou = () => {
+      const now = shapeForyou(getV3().data.foryou)
+      if (now.needsActive.length > 0) openNeeds()
+      else { setNotificationNonce(Date.now()); setNotifications(true) }
+    }
+    globalThis.addEventListener?.('haxjobs:open-foryou', openForYou)
+    globalThis.addEventListener?.('haxjobs:open-needs', openNeeds)
+    globalThis.addEventListener?.('haxjobs:open-notifications', openNotifications)
+    return () => {
+      globalThis.removeEventListener?.('haxjobs:open-foryou', openForYou)
+      globalThis.removeEventListener?.('haxjobs:open-needs', openNeeds)
+      globalThis.removeEventListener?.('haxjobs:open-notifications', openNotifications)
+    }
   }, [])
+  useEffect(() => { if (needsCount === 0) setNeedsCollapsed(false) }, [needsCount])
 
   return (
-    <div className="hj3 hax-shell" data-theme={state.theme || theme}>
-      <style>{CSS_V3 + CSS_HEADER + CSS_MOBILE + CSS_TOKENS}</style>
+    <div className={`hj3 hax-shell${needsOpen ? ' has-needs' : ''}`} data-theme={state.theme || theme}>
+      <style>{CSS_V3 + CSS_HEADER + CSS_MOBILE + CSS_TOKENS + CSS_INBOX}</style>
       <header className="hax-head" aria-label="Hax">
         <div className="hax-head-id">
           <span className="hax-head-mark" aria-hidden="true"><Mark size={26} /></span>
           <h1 className="hax-head-title">Hax</h1>
         </div>
         <div className="hax-head-actions">
-          <button type="button" className={`foryou${urgent ? ' urgent' : ''}`} onClick={() => setSheet(true)}
-            aria-label={`Needs you: ${items} ${items === 1 ? 'need' : 'needs'} you${urgent ? `, ${urgent} urgent` : ''}, ${unread} unread updates`}
+          <button type="button" className={`foryou notif-bell${notifUnread ? ' has-unread' : ''}`} onClick={() => { setNotificationNonce(Date.now()); setNotifications(true) }}
+            aria-label={`Notifications: ${notifUnread} unread ${notifUnread === 1 ? 'item' : 'items'}`}
             aria-haspopup="dialog">
-            {/* 033 stream B: For you is now the hub; this sheet is Needs you (stream A adds the bell icon). */}
+            {/* UI-1: the bell is Notifications; Needs you is the temporary sidebar. */}
             <Icon name={ICON_PATHS.bell ? 'bell' : 'tray'} size={15} />
-            <span>Needs you</span>
-            <span className="n">{items}</span>
-            {unread ? <span className="fy-unread" aria-hidden="true" /> : null}
+            <span>Notifications</span>
+            {notifUnread ? <span className="n">{notifUnread}</span> : null}
           </button>
         </div>
       </header>
-      {sheet ? <ForYouSheet onClose={() => setSheet(false)} /> : null}
+      {needsCount > 0 ? <NeedsSidebar focus={needsFocus} onCollapsedChange={setNeedsCollapsed} /> : null}
+      {notifications ? <NotificationsSheet key={notificationNonce} onClose={() => setNotifications(false)} /> : null}
       <HaxMobileNav place="search" />
       <UndoHost />
     </div>

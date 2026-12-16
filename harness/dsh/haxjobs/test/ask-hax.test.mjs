@@ -263,9 +263,11 @@ test('source: every search surface carries refs for the records a person can sel
   assert.match(job, /askJob\('story'\)/)
   assert.match(job, /data-hj-ref|refAttrs/)
   const foryou = SRC('v3/NeedsYou.jsx')
+  const notif = SRC('v3/Notifications.jsx')
   assert.match(foryou, /needRef\(/)
-  assert.match(foryou, /updateRef\(/)
   assert.match(foryou, /refAttrs\(needRef/)
+  assert.match(notif, /updateRef\(/)
+  assert.match(notif, /refAttrs\(updateRef/)
   const you = SRC('v3/You.jsx')
   for (const kind of ['modelRef', 'ruleRef', 'bankRef', 'permissionRef', 'trackRef']) assert.match(you, new RegExp(`${kind}\\(`), kind)
   assert.match(you, /refAttrs\(modelRef/)
@@ -281,7 +283,7 @@ test('source: every search surface carries refs for the records a person can sel
   assert.match(desk, /refAttrs\(runRef\(r\.id\)/)
   const jobs = SRC('v3/Jobs.jsx')
   assert.match(jobs, /refAttrs\(jobRef\(appId\)/)
-  for (const [name, text] of [['Job', job], ['ForYou', foryou], ['You', you], ['Team', team], ['Desk', desk], ['Jobs', jobs]]) {
+  for (const [name, text] of [['Job', job], ['ForYou', foryou], ['Notifications', notif], ['You', you], ['Team', team], ['Desk', desk], ['Jobs', jobs]]) {
     assert.ok(!text.includes('\u2014'), `no em dashes in ${name}`)
   }
 })

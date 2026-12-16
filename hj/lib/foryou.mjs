@@ -592,7 +592,20 @@ function gatherActivity(root, { now, state }) {
     const role = (typeof e?.role === 'string' && e.role.trim()) || r.role
     return { company, role, label: [company, role].filter(Boolean).join(', ') || appId || 'a role' }
   }
-  const add = (raw) => { try { out.push(tellItem(raw, { now, state, history: true })) } catch { /* an unreadable event is left out */ } }
+  const add = (raw) => {
+    try {
+      // UI-1, 16 December: the Notifications feed clears and dismisses timeline activity like updates. A dismissed
+      // id stays hidden; a clear hides everything up to its time, and updates_restore brings it back.
+      const id = typeof raw?.id === 'string' ? raw.id : ''
+      if (id && state.dismissed?.has(id)) return
+      if (state.cleared !== null && state.cleared !== undefined) {
+        const at = timeMs(raw?.at)
+        const beforeOrAt = Number.isFinite(at) && Number.isFinite(state.clearedMs) ? at <= state.clearedMs : String(raw?.at ?? '') <= String(state.cleared)
+        if (beforeOrAt) return
+      }
+      out.push(tellItem(raw, { now, state, history: true }))
+    } catch { /* an unreadable event is left out */ }
+  }
   for (const e of events) {
     if (!e || typeof e.ts !== 'string' || !inWindow(e.ts)) continue
     const appId = typeof e.app_id === 'string' && e.app_id ? e.app_id : null

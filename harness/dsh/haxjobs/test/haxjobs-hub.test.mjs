@@ -197,7 +197,7 @@ test('033 hub: the page is the hub, Ask Hax stays on it, and every row opens its
   const entry = source('entry.jsx')
   const rail = source('v3/Rail.jsx')
   const icons = source('v3/icons.jsx')
-  for (const needle of ['V3Frame title="For you"', 'place="hub"', 'openingLine(', 'haxjobs:open-foryou', 'haxjobs:ask-hax',
+  for (const needle of ['V3Frame title="For you"', 'place="hub"', 'openingLine(', 'haxjobs:open-needs', 'haxjobs:ask-hax',
     'sessionRows(', 'leadSessionId(', 'teamRoster(', 'waysFrom(', 'tracksFrom(', 'openJob(', 'setJobTab(', 'openWatch(',
     'openDeskRun(', 'openDeskWork(', 'readSeen(', 'writeSeen(', 'visibilitychange', 'Show earlier', 'block.label',
     'The team now', 'Since you last looked', 'Where things stand', 'refAttrs(', 'askDetail(', 'data.hub']) {

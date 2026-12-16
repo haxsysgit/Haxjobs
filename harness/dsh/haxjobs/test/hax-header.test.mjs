@@ -54,14 +54,19 @@ test('033 S7 header: the Hax header carries Hax identity and For you, not New se
   assert.match(header, /<Mark size=\{26\} \/>/)
   assert.ok(!header.includes('New session'), 'no New session control in the Hax header')
   assert.ok(!header.includes('aria-label="New session"'))
-  assert.match(header, /className=\{`foryou\$\{urgent \? ' urgent' : ''\}`\}/)
-  assert.match(header, /<span className="n">\{items\}<\/span>/)
-  assert.match(header, /<ForYouSheet onClose=\{\(\) => setSheet\(false\)\} \/>/)
+  assert.match(header, /className=\{`foryou notif-bell\$\{notifUnread \? ' has-unread' : ''\}`\}/)
+  assert.match(header, /<span>Notifications<\/span>/)
+  assert.match(header, /\{notifUnread \? <span className="n">\{notifUnread\}<\/span> : null\}/)
+  assert.match(header, /<NeedsSidebar focus=\{needsFocus\} onCollapsedChange=\{setNeedsCollapsed\} \/>/)
+  assert.match(header, /<NotificationsSheet key=\{notificationNonce\}/)
   assert.match(header, /<UndoHost \/>/)
-  assert.match(header, /forYouCount\(state\.data\.foryou\)/)
+  assert.match(header, /shapeForyou\(state\.data\.foryou\)/)
+  assert.match(header, /shapeNotifications\(state\.data\.foryou\)/)
   assert.match(header, /loadV3\(\)/)
   assert.match(header, /reloadV3\(\['foryou'\]\)/)
   assert.match(header, /haxjobs:open-foryou/)
+  assert.match(header, /haxjobs:open-needs/)
+  assert.match(header, /haxjobs:open-notifications/)
   // No DSH session title, status, profile label or Chat/Trajectory tabs in the Hax header.
   for (const gone of ['ConvoProfileLabel', '__HAX_PROFILE_LABEL__', 'conversation.session.header', 'RunHeader', 'Chat', 'Trajectory', 'data-conversation-tabs']) {
     assert.ok(!header.includes(gone), `HaxHeader does not draw ${gone}`)
@@ -164,7 +169,7 @@ test('033 S7 header: the conversation fork exposes the header frame seat and the
 
 test('033 S7 header: the built shell bundle carries the header layer and mobile nav', () => {
   const bundle = readFileSync(join(REPO, 'harness', 'dsh', 'haxjobs', 'hj-shell', 'client.js'), 'utf8')
-  for (const needle of ['hj-hax-header', 'hax-head', 'hax-head-title', 'consumesNewSession', 'observeFixedInput', 'v3-mobile-nav', 'hax-conversation', 'haxjobs:person', '__HAXJOBS_HERO__', 'ForYouSheet']) {
+  for (const needle of ['hj-hax-header', 'hax-head', 'hax-head-title', 'consumesNewSession', 'observeFixedInput', 'v3-mobile-nav', 'hax-conversation', 'haxjobs:person', '__HAXJOBS_HERO__', 'Notifications', 'notif-bell']) {
     assert.ok(bundle.includes(needle), needle)
   }
   assert.ok(!bundle.includes('hax-new'), 'the header New session control is gone from the built shell')
