@@ -566,3 +566,10 @@ test('033 owner day: why a person was found drops the move note, links and read 
   assert.equal(whyWords('Moved from contacts.jsonl: Named in closed Xelix AI Engineer posting, https://jobs.example.test/x (read 2026-10-26)'), 'Named in closed Xelix AI Engineer posting')
   assert.equal(whyWords('Leads the team the role sits in'), 'Leads the team the role sits in')
 })
+
+test('stream C: Network opens one person when Needs you asks (a pick left before it mounts, or the event)', () => {
+  const net = src('v3/Network.jsx')
+  assert.match(net, /takePeoplePick/, 'reads the pick left by openPerson')
+  assert.match(net, /addEventListener\('haxjobs:open-person'/, 'listens for the open-person event')
+  assert.match(net, /removeEventListener\('haxjobs:open-person'/, 'and stops listening when it leaves')
+})

@@ -11,6 +11,8 @@ import { PersonNext, PersonActions, PersonAbout, PersonOpener, CSS_PERSON } from
 import { shapeNetwork, safeUrl, todayInLondon } from './network.js'
 import { SECTIONS, filterOptions, shapePeople, rowWord, subline, companyOf, initials, day, currentPerson, dueMark, rowSecondLine } from './networkView.js'
 import CSS_NETWORK from './network.css'
+// Stream A's openPerson(id) (store.js) leaves a contact to open; read through the namespace so this builds before it lands.
+import * as v3store from './store.js'
 
 const NETWORK_READS = Object.freeze(['people', 'agencies', 'events', 'roles', 'wayin', 'holds'])
 const capital = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '')
@@ -215,6 +217,14 @@ export function NetworkPage() {
   const [peopleFilter, setPeopleFilter] = useState('all')
 
   useEffect(() => { loadV3().catch(() => {}) }, [])
+  // Needs you can open one person here: a pick left before Network mounted, and the event while it is open.
+  useEffect(() => {
+    const show = (id) => { if (typeof id === 'string' && id) { setPeopleFilter('all'); setTab('people'); setPick(id) } }
+    show(typeof v3store.takePeoplePick === 'function' ? v3store.takePeoplePick() : null)
+    const on = (e) => { show(e?.detail?.id); if (typeof v3store.takePeoplePick === 'function') v3store.takePeoplePick() }
+    window.addEventListener('haxjobs:open-person', on)
+    return () => window.removeEventListener('haxjobs:open-person', on)
+  }, [])
 
   const data = state.data
   const ways = Array.isArray(data.wayin?.ways) ? data.wayin.ways : []
