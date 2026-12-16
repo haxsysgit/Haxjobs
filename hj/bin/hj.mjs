@@ -37,6 +37,7 @@
 //   hj morning [--json] [--id YYYY-MM-DD]   the morning: the message built for that day, with its needs read live (Plan 032)
 //   hj morning build [--at <ISO>] [--dry-run] [--json]   build that day's morning file and print its id
 //   hj jobs [--tab new|worth|ready|sent|back|later|aside] [--json] [--now <ISO time>]   every role by stage: the watch strip, tabs, rows (Plan 032)
+//   hj hub [--json] [--now <ISO time>]   the recent events for the For you hub: jobs, people, mail and watch runs (Plan 033)
 //   hj watch inbox [--day YYYY-MM-DD] [--json]   the watch's inbox for a day (latest when no day): read counts, roles, dropped
 //   hj events [list] [--json]   upcoming events from campaign/events/upcoming.md and their folders (read-only)
 //   hj agency list|show <id>|add|call|register|due   agency branches as records; calls due this week (Plan 014 S2)
@@ -154,6 +155,7 @@ import { siteSet, bankAdd, bankSet, logEntry, recordWrite } from '../lib/write.m
 import { listOps, planOp, runOp } from '../lib/ops.mjs'
 import { readJobs } from '../lib/jobs.mjs'
 import { watchInboxForRead } from '../lib/watchinbox.mjs'
+import { readHub, asHubText } from '../lib/hub.mjs'
 import { modelCheck, modelStatus, modelNames } from '../lib/modelmanage.mjs'
 import { modelAudit, asAuditText } from '../lib/modelaudit.mjs'
 import { viewModel } from '../lib/modelview.mjs'
@@ -237,6 +239,7 @@ const USAGE = `usage:
   hj morning [--json] [--id <YYYY-MM-DD>]
   hj morning build [--at <ISO time>] [--dry-run] [--json]
   hj jobs [--tab new|worth|ready|sent|back|later|aside] [--json] [--now <ISO time>]
+  hj hub [--json] [--now <ISO time>]
   hj watch inbox [--day YYYY-MM-DD] [--json]
   hj events [list] [--json]
   hj agency list [--json]
@@ -993,6 +996,22 @@ function jobsCmd({ opt }) {
       if (!r.rows.length) console.log('No role in that tab.')
       for (const row of r.rows) console.log(`  ${row.app_id}  ${row.company ?? ''}${row.role ? `, ${row.role}` : ''}  [${row.stage_label}]  ${row.answer ?? ''}`)
     }
+  } catch (err) {
+    if (json) console.log(JSON.stringify({ error: err.message }))
+    else console.error(err.message)
+    process.exit(1)
+  }
+}
+
+// Plan 033 stream B: the For you hub's recent items (timeline events and watch runs of the last 14 days).
+function hubCmd({ opt }) {
+  const json = opt.json === true
+  try {
+    const root = findRoot()
+    const now = opt.now === undefined ? undefined : new Date(opt.now)
+    if (now && Number.isNaN(now.getTime())) throw new Error(`hj hub: --now "${opt.now}" is not a time like 2026-12-14T09:20:00Z`)
+    const r = readHub(root, { now })
+    console.log(json ? JSON.stringify(r, null, 2) : asHubText(r))
   } catch (err) {
     if (json) console.log(JSON.stringify({ error: err.message }))
     else console.error(err.message)
@@ -2244,6 +2263,10 @@ else if (cmd === 'jobs') {
 else if (cmd === 'watch') {
   if (process.argv.slice(2).includes('--help')) { console.log(USAGE); process.exit(0) }
   watchCmd(sub, parse(rest))
+}
+else if (cmd === 'hub') {
+  if (process.argv.slice(2).includes('--help')) { console.log(USAGE); process.exit(0) }
+  hubCmd(parse(all))
 }
 else if (cmd === 'events') {
   if (process.argv.slice(2).includes('--help')) { console.log(USAGE); process.exit(0) }

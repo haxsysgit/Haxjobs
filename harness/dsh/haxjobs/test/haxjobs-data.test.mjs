@@ -11,8 +11,8 @@ import { READS, ROUTE, PAPERS, JOB_TABS, planRead, runRead, readRole, readStory,
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..')
 import { writePerson } from '../../../../hj/test/helpers.mjs'
 
-test('exactly twenty reads (today 2026-12-01, onboarding Plan 021, profile Plan 029, profiles saves holds C2, modelling C4, needs Plan 016, mail Plan 011.5, foryou Plan 032 S2, morning Plan 032 S3, jobs watch_inbox Plan 032 S4, agencies events Network, wayin Plan 034), each an hj command ending in --json', () => {
-  assert.deepEqual(Object.keys(READS).sort(), ['agencies', 'brief', 'events', 'foryou', 'holds', 'jobs', 'mail', 'modelling', 'morning', 'needs', 'next', 'onboarding', 'people', 'profile', 'profiles', 'saves', 'status', 'today', 'watch_inbox', 'wayin'])
+test('exactly twenty-one reads (today 2026-12-01, onboarding Plan 021, profile Plan 029, profiles saves holds C2, modelling C4, needs Plan 016, mail Plan 011.5, foryou Plan 032 S2, morning Plan 032 S3, jobs watch_inbox Plan 032 S4, agencies events Network, wayin Plan 034, hub Plan 033 stream B), each an hj command ending in --json', () => {
+  assert.deepEqual(Object.keys(READS).sort(), ['agencies', 'brief', 'events', 'foryou', 'holds', 'hub', 'jobs', 'mail', 'modelling', 'morning', 'needs', 'next', 'onboarding', 'people', 'profile', 'profiles', 'saves', 'status', 'today', 'watch_inbox', 'wayin'])
   assert.deepEqual(planRead('brief'), ['brief', '--json'])
   assert.deepEqual(planRead('next'), ['next', '--json'])
   assert.deepEqual(planRead('status'), ['timeline', 'status', '--json'])
@@ -37,8 +37,10 @@ test('exactly twenty reads (today 2026-12-01, onboarding Plan 021, profile Plan 
   assert.equal(planRead('morning', { id: '2026-1-1' }), null)
   assert.deepEqual(READS.jobs, ['jobs', '--json'])
   assert.deepEqual(READS.watch_inbox, ['watch', 'inbox', '--json'])
+  assert.deepEqual(READS.hub, ['hub', '--json'])
   assert.deepEqual(planRead('jobs'), ['jobs', '--json'])
   assert.deepEqual(planRead('watch_inbox'), ['watch', 'inbox', '--json'])
+  assert.deepEqual(planRead('hub'), ['hub', '--json'])
 })
 
 test('every write command, and anything unknown, is refused by name', () => {
