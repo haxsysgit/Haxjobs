@@ -78,7 +78,8 @@ function keepTitle() {
   const rename = (value) => {
     const text = String(value ?? '')
     if (!text) return text
-    return text.split(DSH_PRODUCT).join(PRODUCT)
+    // 16 Dec: the hub took Today's place; the lead conversation's session is still titled "Today", so the tab says Hax.
+    return text.split(DSH_PRODUCT).join(PRODUCT).replace(/^Today(\s+[\u2014\u2013-]\s+HaxJobs)$/, 'Hax$1')
   }
   const apply = () => {
     const next = rename(document.title)

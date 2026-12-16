@@ -28474,7 +28474,7 @@ function keepTitle() {
   const rename = (value) => {
     const text = String(value ?? "");
     if (!text) return text;
-    return text.split(DSH_PRODUCT).join(PRODUCT);
+    return text.split(DSH_PRODUCT).join(PRODUCT).replace(/^Today(\s+[\u2014\u2013-]\s+HaxJobs)$/, "Hax$1");
   };
   const apply2 = () => {
     const next = rename(document.title);
