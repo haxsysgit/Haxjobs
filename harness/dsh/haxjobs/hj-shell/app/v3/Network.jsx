@@ -212,11 +212,19 @@ function Communities({ rows, onPerson }) {
 export function NetworkPage() {
   const state = useV3()
   const today = todayInLondon()
-  const [tab, setTab] = useState('people')
+  // Stream B's openNetwork(tab) leaves v3.networkTab (the hub's Events line asks for 'events'); start on it, then clear it.
+  const NETWORK_TABS = ['people', 'events', 'agencies', 'communities']
+  const [tab, setTab] = useState(() => (NETWORK_TABS.includes(state.networkTab) ? state.networkTab : 'people'))
   const [pick, setPick] = useState(0)
   const [peopleFilter, setPeopleFilter] = useState('all')
 
   useEffect(() => { loadV3().catch(() => {}) }, [])
+  // Read once and cleared, so the next visit opens on People; a request made while Network is open moves the tab too.
+  useEffect(() => {
+    if (state.networkTab == null) return
+    if (NETWORK_TABS.includes(state.networkTab)) setTab(state.networkTab)
+    state.networkTab = null
+  }, [state.networkTab])
   // Needs you can open one person here: a pick left before Network mounted, and the event while it is open.
   useEffect(() => {
     const show = (id) => { if (typeof id === 'string' && id) { setPeopleFilter('all'); setTab('people'); setPick(id) } }

@@ -573,3 +573,9 @@ test('stream C: Network opens one person when Needs you asks (a pick left before
   assert.match(net, /addEventListener\('haxjobs:open-person'/, 'listens for the open-person event')
   assert.match(net, /removeEventListener\('haxjobs:open-person'/, 'and stops listening when it leaves')
 })
+
+test('stream C: Network starts on the tab the hub asks for (v3.networkTab), then clears it', () => {
+  const net = src('v3/Network.jsx')
+  assert.match(net, /useState\(\(\) => \(NETWORK_TABS\.includes\(state\.networkTab\)/, 'starts on the asked tab')
+  assert.match(net, /state\.networkTab = null/, 'clears it once read')
+})
