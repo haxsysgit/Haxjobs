@@ -37,6 +37,9 @@ import { readWatchState, watchSlotDue, readScheduleState, writeScheduleState, lo
 import { readWatchInbox } from '../../../../hj/lib/watchinbox.mjs'
 import { buildMorning } from '../../../../hj/lib/morning.mjs'
 import { wayInBrief } from '../../../../hj/lib/wayin.mjs'
+import { inboxKeys, planChecksForLook, readChecksSummary } from '../../../../hj/lib/checks.mjs'
+import { planOp } from '../../../../hj/lib/ops.mjs'
+import { createCheckRunner } from './check-runner.mjs'
 import {
   haxInstructionsStamp, londonDayOf, rolloverSourceOf, eventsTurnIsOpen, rolloverDecision,
   createRolloverNotes, rolloverNotesFile, listLeadSessions,
@@ -1505,8 +1508,8 @@ export function parseOp(body) {
     if (!contact_id) throw bad('contact_id is a non-empty id of at most 240 characters, with no control characters or angle brackets')
     return { op: body.op, contact_id }
   }
-  // Plan 033 S6: building today's morning names no role.
-  if (body.op === 'morning_build') return { op: 'morning_build' }
+  // Plan 033 S6: building today's morning names no role. Plan 033 check-new-jobs: so does starting the new checks.
+  if (body.op === 'morning_build' || body.op === 'checks_start') return { op: body.op }
   if (typeof body?.app_id !== 'string' || !ROLE_ID.test(body.app_id)) throw bad('app_id is not a role id')
   if (body.by_date !== undefined && (typeof body.by_date !== 'string' || !OP_DATE.test(body.by_date))) throw bad('by_date must be YYYY-MM-DD')
   let contact_id
@@ -1562,7 +1565,7 @@ export async function runHj(args, { root, code = root, exec = promisify(execFile
  * POST /haxjobs/op, a Node handler: run an operation, or stop a task the app started. `hj(args, { timeout })` is the
  * subprocess runner; `mail_connect` gets the longer sign-in timeout, every other op the short one.
  */
-export function makeOp({ port, hj, create, agents, started = new Map(), trackPreset = null, trackBrief = null, wayBrief = null }) {
+export function makeOp({ port, hj, create, agents, started = new Map(), trackPreset = null, trackBrief = null, wayBrief = null, checkRunner = null }) {
   return async (req, res) => {
     const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
     if (why) return sendNode(res, 403, { ok: false, error: why })
@@ -1625,6 +1628,13 @@ export function makeOp({ port, hj, create, agents, started = new Map(), trackPre
             started.delete(sid)
           }
           extra.trackAgentsStopped = stopped
+        }
+        // Plan 033 check-new-jobs: the For you need's button queues the waiting finds; the host starts them next.
+        if (parsed.op === 'checks_start') {
+          if (checkRunner && typeof checkRunner.kick === 'function') {
+            try { await checkRunner.kick() } catch (error) { console.warn('hj-data: could not start the queued checks', error?.message ?? error) }
+          }
+          extra.checks = done
         }
         return sendNode(res, 200, { ok: true, kind: 'instant', op: parsed.op, app_id: parsed.app_id, said: done.said, undo: done.undo ?? null, ...(done.track ? { track: done.track } : {}), ...(done.agent ? { agent: done.agent } : {}), ...(done.proposal ? { proposal: done.proposal } : {}), ...extra })
       } catch (error) { return sendNode(res, error?.status ?? 500, { ok: false, error: String(error?.message ?? error).slice(0, 500) }) }
@@ -1925,7 +1935,7 @@ export async function runWatchSweep({ root, code = root, timeout = 300000, now =
 }
 
 /** POST /haxjobs/watch: run the watch now (one run at a time). Guarded like the op route. */
-export function makeWatchRoute({ port, root, code = root, run = runWatchSweep, timeout = 300000, gate = { running: false } }) {
+export function makeWatchRoute({ port, root, code = root, run = runWatchSweep, timeout = 300000, gate = { running: false }, afterLook = null, now = () => new Date() }) {
   return async (req, res) => {
     const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
     if (why) return sendNode(res, 403, { ok: false, error: why })
@@ -1933,9 +1943,14 @@ export function makeWatchRoute({ port, root, code = root, run = runWatchSweep, t
     if (gate.running) return sendNode(res, 409, { ok: false, error: 'the watch is already looking at the boards' })
     gate.running = true
     try {
+      const beforeKeys = typeof afterLook === 'function' ? inboxKeys(root) : null
       const out = await run({ root, code, timeout })
       if (!out?.ok) return sendNode(res, 502, { ok: false, error: out?.error || 'the watch did not finish', ...out })
-      return sendNode(res, 200, { ok: true, watch: out })
+      let checks = null
+      if (typeof afterLook === 'function') {
+        try { checks = await afterLook(out, { beforeKeys, now: now(), run: 'run_now' }) } catch (error) { console.warn('hj-data: planning checks after the watch failed', error?.message ?? error) }
+      }
+      return sendNode(res, 200, { ok: true, watch: out, ...(checks ? { checks } : {}) })
     } catch (error) {
       return sendNode(res, 500, { ok: false, error: String(error?.message ?? error).slice(0, 300) })
     } finally { gate.running = false }
@@ -1950,6 +1965,7 @@ export function makeWatchRoute({ port, root, code = root, run = runWatchSweep, t
 export function startWatchScheduler({
   root, code = root, watchAuto = false,
   runSweep = (args) => runWatchSweep(args), build = (r, now) => buildMorning(r, { now }),
+  afterLook = null,
   now = () => new Date(), setTimer = setInterval, clearTimer = clearInterval, everyMs = 30000,
   gate = { running: false },
   log = (message, error) => { try { console.warn(message, error ?? '') } catch {} },
@@ -1965,7 +1981,11 @@ export function startWatchScheduler({
     try {
       // The slot is written only after the attempt, so a crash or kill mid-run leaves it to retry; a failure marks it
       // done for the slot rather than hammering the boards. The shared gate keeps Run now and the clock apart.
+      const beforeKeys = typeof afterLook === 'function' ? inboxKeys(root) : null
       const out = await runSweep({ root, code })
+      if (typeof afterLook === 'function') {
+        try { await afterLook(out, { beforeKeys, now: at, run: 'scheduled' }) } catch (error) { log('hj-data: planning checks after the scheduled watch failed', error) }
+      }
       let morning = null
       if (due.hour === 8) { try { morning = await build(root, at) } catch (error) { log('hj-data: the scheduled morning build failed', error) } }
       writeScheduleState(root, { ...state, last_slot: due.slot, last_at: due.at, last_ok: out?.ok === true, found: out && typeof out.found === 'number' && Number.isFinite(out.found) ? out.found : null, morning_id: morning?.id ?? null })
@@ -1978,6 +1998,40 @@ export function startWatchScheduler({
   timer?.unref?.()
   tick().catch((error) => log('hj-data: the scheduled watch failed', error))
   return () => { try { clearTimer(timer) } catch {} }
+}
+
+/**
+ * Whether an automatic check session has finished. Reads the live agent's status and its session events first, then
+ * falls back to the open-turn check. Never starts a cold session: a session that is no longer live is gone.
+ */
+export async function probeCheckSession({ sessionId, agent = null, agents = null, sessions = null } = {}) {
+  const store = typeof sessions === 'function' ? sessions() : sessions
+  const liveAgent = agent ?? (typeof agents?.get === 'function' ? agents.get(sessionId) : null)
+  const session = liveAgent?.session ?? (typeof store?.get === 'function' ? store.get(sessionId) : null)
+  if (!session) return { done: true, failed: true, reason: 'the check session is not running any more' }
+  let events = []
+  try { events = await sessionEventsOf(session) } catch { events = [] }
+  let lastStart = -1
+  let lastEnd = -1
+  let endReason = null
+  for (let i = 0; i < events.length; i++) {
+    const e = events[i]
+    if (e?.type === 'turn/start') lastStart = i
+    else if (e?.type === 'turn/end') { lastEnd = i; endReason = e?.data?.reason ?? null }
+  }
+  if (lastStart >= 0 && lastEnd > lastStart) {
+    const kind = endReason?.kind ?? null
+    if (kind === 'error') return { done: true, failed: true, reason: String(endReason?.error?.message ?? 'the check ended with an error').slice(0, 160) }
+    if (kind === 'blocked') return { done: true, failed: true, reason: 'the check was blocked before it started' }
+    if (kind === 'aborted') return { done: true, failed: true, reason: 'the check was stopped' }
+    if (kind === 'interrupted' || kind === 'forked') return { done: true, failed: true, reason: 'the check was interrupted' }
+    return { done: true }
+  }
+  if (liveAgent?.status === 'running') return { done: false }
+  let open = false
+  try { open = await sessionTurnIsOpen(session, agents) } catch { open = false }
+  if (open) return { done: false }
+  return { done: false }
 }
 
 export function makeResource({ port, read, role, model, roles, documents, cv, bank, rules, accounts, foryou = null, morning = null, tracks = null, permissions = null, watch = null }) {
@@ -2140,7 +2194,7 @@ export function apply(ctx, config = {}) {
       accounts: () => readAccounts({ root }),
       tracks: () => readTracks(root),
       permissions: () => readPermissions(root),
-      watch: () => readWatchState(root, { now: new Date(), auto: watchAuto }),
+      watch: async () => ({ ...(await readWatchState(root, { now: new Date(), auto: watchAuto })), checks: readChecksSummary(root, { now: new Date() }) }),
       foryou: () => readForyou({
         root, code,
         sessions: sessions(),
@@ -2191,7 +2245,23 @@ export function apply(ctx, config = {}) {
     const sweepGate = { running: false }
     const trackBrief = async (track) => trackAgentBrief(track, readPermissions(root, { now: config.now ? new Date(config.now) : new Date() }))
     const wayBrief = async (way) => wayInBrief(way, readPermissions(root, { now: config.now ? new Date(config.now) : new Date() }))
-    const op = makeOp({ port: () => ctx.webServer.port, agents: ctx.agents, create, hj: (args, opts) => runHj(args, { root, code, ...opts }), trackPreset, trackBrief, wayBrief })
+    const checkRunner = createCheckRunner({
+      root,
+      create,
+      planCheck: async (appId) => planOp(root, 'check_role', { app_id: appId }, { now: new Date() }),
+      trackPreset,
+      probe: ({ sessionId, agent }) => probeCheckSession({ sessionId, agent, agents: ctx.agents, sessions: sessions() }),
+      now: config.now ? () => new Date(config.now) : () => new Date(),
+      log: (message, error) => console.warn(message, error?.message ?? error ?? ''),
+    })
+    const afterWatchLook = async (out, { beforeKeys = null, now = new Date(), run = 'watch' } = {}) => {
+      if (!out?.ok) return null
+      const at = now instanceof Date ? now : new Date(now)
+      const plan = planChecksForLook(root, { day: londonDay(at), run, now: at, beforeKeys, by: 'agent', model: 'haxjobs-app' })
+      await checkRunner.kick()
+      return { mode: plan.mode, found: plan.found, queued: plan.queued.length, aside: plan.aside.length, left: plan.left, ask: plan.ask, carried: plan.carried }
+    }
+    const op = makeOp({ port: () => ctx.webServer.port, agents: ctx.agents, create, hj: (args, opts) => runHj(args, { root, code, ...opts }), trackPreset, trackBrief, wayBrief, checkRunner })
     // Register a preset per track already in the model, so a track agent resumed or reopened after a restart resolves.
     ctx.effect(() => {
       registerTrackPresets(ctx.agentPresets, root).catch((error) => console.warn('hj-data: track presets did not all register', error?.message ?? error))
@@ -2199,8 +2269,19 @@ export function apply(ctx, config = {}) {
     })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: OP_ROUTE, handler: op }))
     // Plan 033 S6: the watch tower's Run now route and its 08:00/20:00 clock (only when the profile turns it on).
-    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: WATCH_ROUTE, handler: makeWatchRoute({ port: () => ctx.webServer.port, root, code, gate: sweepGate }) }))
-    ctx.effect(() => startWatchScheduler({ root, code, watchAuto, gate: sweepGate, log: (message, error) => console.warn(message, error?.message ?? error ?? '') }))
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: WATCH_ROUTE, handler: makeWatchRoute({ port: () => ctx.webServer.port, root, code, gate: sweepGate, afterLook: afterWatchLook }) }))
+    ctx.effect(() => startWatchScheduler({ root, code, watchAuto, gate: sweepGate, afterLook: afterWatchLook, log: (message, error) => console.warn(message, error?.message ?? error ?? '') }))
+    // Plan 033 check-new-jobs: the queue runs while the app is up; turn/end wakes it, with a gentle timer as backup.
+    ctx.effect(() => {
+      const off = typeof ctx.on === 'function' ? ctx.on('session/event', (_session, event) => {
+        if (event?.type !== 'turn/end' || !checkRunner.live?.size) return
+        const kickLater = () => { checkRunner.kick().catch((error) => console.warn('hj-data: the check queue could not finish a check', error?.message ?? error)) }
+        const timer = setTimeout(kickLater, 0)
+        timer?.unref?.()
+      }) : null
+      checkRunner.start()
+      return () => { try { off?.() } catch { /* listener already gone */ } checkRunner.dispose() }
+    })
     // Plan 017i slice 7: the base CV's PDF, inline beside its markdown.
     const cvRoute = makeCvRoute({ port: () => ctx.webServer.port, pdf: (name) => readCvPdf({ root, name }) })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: CV_ROUTE, resource: cvRoute }))

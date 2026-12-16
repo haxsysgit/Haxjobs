@@ -282,7 +282,7 @@ test('032 S4: inbox roles become found rows in New with a derived app_id, matche
   assert.equal(checkout.found.via, 'feed')
   assert.equal(checkout.found.on, '2026-12-14')
   assert.equal(checkout.found.when, '14 Dec')
-  assert.match(checkout.answer, /not checked yet/)
+  assert.equal(checkout.answer, 'Not checked yet.')
   // the inbox role that matches the timeline by URL is not shown as a second row
   const matchedRows = readJobs(root, { tab: 'worth', now: NOW }).rows.filter((x) => x.app_id === '2026-12-11-matched-analyst')
   assert.equal(matchedRows.length, 1)
@@ -497,7 +497,7 @@ test('032 S4: A job detail for a found inbox role derives the job, and nulls ass
   assert.deepEqual(d.people, [])
   assert.deepEqual(d.facts, [['Where', 'London'], ['Pay', 'Not given'], ['Closes', 'Not given'], ['Found', '14 Dec, from the watch']])
   assert.deepEqual(d.story, [{ on: '2026-12-14', when: '14 Dec', text: 'Found by the watch' }])
-  assert.match(d.state, /^Found by the watch on 14 Dec; not checked yet\./)
+  assert.equal(d.state, 'Not checked yet.')
   // a derived inbox id whose role is in the timeline by URL resolves to the timeline role
   const matched = jobDetail(root, inboxAppId('2026-12-14', 'Matched Co', 'Analyst'), { now: NOW })
   assert.equal(matched.app_id, '2026-12-11-matched-analyst')

@@ -29,6 +29,7 @@ import { syntheticRole } from './jobs.mjs'
 import { proposeTrack, agreeTrack, declineTrack, reopenTrack, removeTrack, readTrackProposals, readModelTrack, TRACK_ID } from './tracks.mjs'
 import { setPermission, PERMISSION_ROWS, PERMISSION_VALUES } from './permissions.mjs'
 import { buildMorning } from './morning.mjs'
+import { startPendingChecks, CHECK_PER_LOOK } from './checks.mjs'
 import { openWayIn, showWayIn, wayInBrief, advanceContact, binWayIn, restoreWayIn, changeWayFirst } from './wayin.mjs'
 import { showContacts } from './contact.mjs'
 
@@ -979,6 +980,17 @@ export const OPS = Object.freeze({
         said: out.wrote ? `Built the morning for ${out.id}` : `Dry run: would build the morning for ${out.id}`,
         id: out.id, at: out.at, when: out.when, file: out.file, wrote: out.wrote,
       }
+    },
+  },
+  // Plan 033 check-new-jobs: the For you need's button when "Find and check jobs" is Ask first. It queues every new
+  // find waiting for the person's go-ahead (cheap outs first); the app host starts the checks, two at a time.
+  checks_start: {
+    label: 'Check them', kind: 'instant', needs: [],
+    does: 'Starts Hax checking the new jobs the watch found while Find and check jobs asked you first. Jobs clearly out by code are put aside before any model run; the rest run one or two at a time. Nothing is sent or applied for.',
+    plan: () => ({ says: 'Check the new jobs from the watch' }),
+    run: (root, _r, _a, w) => {
+      const out = startPendingChecks(root, { now: w.now, by: w.by, model: w.model, dryRun: w.dryRun })
+      return { ...out, limit: CHECK_PER_LOOK }
     },
   },
   // Plan 033 S5: tracks. A proposal waits in campaign/tracks.json; agreeing joins the track to the model through

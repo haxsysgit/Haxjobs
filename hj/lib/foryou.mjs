@@ -11,6 +11,7 @@ import { mailAccounts } from './mail/index.mjs'
 import { mailNeeds } from './mail/places.mjs'
 import { withLock } from './lock.mjs'
 import { overdueWayNeeds } from './wayin.mjs'
+import { pendingAsk } from './checks.mjs'
 
 export const FORYOU_FILE = 'campaign/foryou.jsonl'
 const ROLE_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -300,6 +301,27 @@ function gatherNeeds(root, { now, state }) {
   }
   // Plan 033 S5: a proposed track is a yes/no need: Agree adds it to the model and starts its track agent; Not now
   // leaves it out, with the proposal kept for reopen. Agreed, declined and removed tracks are not needs.
+  // Plan 033 check-new-jobs: finds waiting for the person's go-ahead when Find and check jobs is Ask first.
+  let asked = null
+  try { asked = pendingAsk(root) } catch { asked = null }
+  if (asked && asked.count > 0) {
+    const count = asked.count
+    raw.push({
+      id: uniqueId('checks:pending', 'new jobs to check'),
+      kind: 'yes',
+      title: `${count} new job${count === 1 ? '' : 's'} to check`,
+      work: `${count} new job${count === 1 ? '' : 's'} from the watch`,
+      app_id: null,
+      say: `You set Hax to ask before it checks new jobs from the watch. When you say so, Hax checks each one against your record and rules.`,
+      more: 'One or two run at a time. Jobs that are clearly out are put aside without a model run.',
+      meanwhile: null,
+      due: null,
+      when: null,
+      answers: [{ label: 'Check them', reply: 'Check the new jobs from the watch.', primary: true, op: { name: 'checks_start' } }],
+      reply_hint: null,
+      go: { place: 'jobs', tab: 'new' },
+    })
+  }
   let trackDoc = []
   try { trackDoc = readTrackProposals(root).proposals } catch { trackDoc = [] }
   for (const p of trackDoc) {

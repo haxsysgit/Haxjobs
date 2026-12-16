@@ -44,6 +44,12 @@ const GENERIC_WORDS = new Set(['the', 'and', 'for', 'with', 'job', 'role', 'work
 const RULE29_TITLE = /\b(?:ai\s+data\s+collector|data\s+collector|data\s+annotat(?:or|ion)|annotation\s+specialist|data\s+label(?:l?er|ing)|ai\s+trainer|robot\s+operator|teleoperator)\b/i
 const RULE29_EMPLOYER = /\b(?:outlier|scale\s+ai|dataannotation(?:\.tech)?|micro1|mercor|alignerr|remotasks|toloka|appen|telus\s+international(?:\s+ai)?|clickworker|lilt)\b/i
 
+/** Whether an employer is one of the rule 29 AI-training gig platforms (by name, or its own URL domain). */
+export function rule29Platform({ company = '', url = '' } = {}) {
+  const host = (() => { try { return new URL(String(url ?? '')).hostname } catch { return '' } })()
+  return RULE29_EMPLOYER.test(String(company ?? '')) || RULE29_EMPLOYER.test(host)
+}
+
 export function rule29Role({ role = '', company = '' } = {}) {
   return RULE29_TITLE.test(String(role ?? '')) || RULE29_EMPLOYER.test(String(company ?? ''))
 }

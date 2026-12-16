@@ -554,10 +554,8 @@ export function watchNoteWords(note) {
 function stateOf(role, { now } = {}) {
   let s = role.answer ?? ''
   if (role._inbox) {
-    const when = dayWord(role.found?.on)
-    s = `Found by the watch${when ? ` on ${when}` : ''}; not checked yet.`
     const note = watchNoteWords(role._inboxRole?.note)
-    if (note) s += ` ${note}`
+    s = `Not checked yet.${note ? ` ${note}` : ''}`
     return s
   }
   if (role.closes && !role.ended && !['sent', 'heard_back', 'interview', 'offer', 'started'].includes(role.stage)) {
@@ -571,7 +569,7 @@ function answerOf(role) {
   const st = role._st
   if (role._inbox) {
     const note = role._inboxRole?.note
-    return note && /knockout|check the form|right to work|sponsor/i.test(note) ? 'Found by the watch; check the form first.' : 'Found by the watch; not checked yet.'
+    return watchNoteWords(note) || 'Not checked yet.'
   }
   const stage = role.stage
   const ended = st?.ended ?? role.ended
@@ -624,7 +622,7 @@ function answerOf(role) {
     }
     return st?.checkedToday ? `Checked today: ${words}.` : `Checked against you: ${words}.`
   }
-  if (stage === 'found') return 'Found; not checked yet.'
+  if (stage === 'found') return 'Not checked yet.'
   return 'Nothing waits on you.'
 }
 
@@ -1287,7 +1285,7 @@ function buildFolderRole(root, appId, loaded, now) {
   const flags = flagsOf({ root, app_id: appId, evs: [], scoreLine: null, stage, ended: null, closes, facts, gates, onHold: new Set(), saves: new Map(), now, inboxNote: null })
   const answer = stoppedAt
     ? oneLine(`Stopped at the ${gateLabel(stoppedAt).toLowerCase()} gate${failedGate?.detail ? `: ${failedGate.detail}` : ''}`, 180)
-    : hasCheck ? 'Checked; no score is recorded yet.' : 'Found; not checked yet.'
+    : hasCheck ? 'Checked; no score is recorded yet.' : 'Not checked yet.'
   return {
     app_id: appId, company, role: roleTitle, url, first_seen_at: firstSeenAt,
     place, pay, closes, closes_when: closesWhen(closes, now),
