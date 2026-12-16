@@ -6,7 +6,7 @@
 import React, { useEffect, useState } from 'react'
 import { Icon, Mark } from './v3/icons.jsx'
 import { ForYouSheet } from './v3/ForYou.jsx'
-import { useV3, loadV3, reloadV3 } from './v3/store.js'
+import { useV3, loadV3, reloadV3, rememberPlace } from './v3/store.js'
 import { forYouCount } from './places.js'
 import { homeSession } from './store.js'
 import { schemeOf } from './look.js'
@@ -34,6 +34,7 @@ export function HaxHeader({ theme, select = null, startNew = null }) {
   const { items, urgent, unread } = forYouCount(state.data.foryou)
 
   useEffect(() => { loadV3().catch(() => {}) }, [])
+  useEffect(() => { rememberPlace('hj-hax') }, [])
 
   // Keep For you's count fresh while Hax stays open: on focus and gently every twenty seconds.
   useEffect(() => {

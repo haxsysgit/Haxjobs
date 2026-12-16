@@ -4,7 +4,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import CSS_V3 from './v3.css'
 import { Icon, Mark } from './icons.jsx'
-import { useV3, setV3Theme, goPlace } from './store.js'
+import { useV3, setV3Theme, goPlace, rememberPlace } from './store.js'
 import { forYouCount, MOBILE_PLACES, sectionOfPlace } from '../places.js'
 import { ForYouSheet } from './ForYou.jsx'
 import { WatchSheet } from './WatchSheet.jsx'
@@ -43,6 +43,9 @@ export function V3Frame({ title, sub, back = null, onBack = null, actions = null
     globalThis.addEventListener?.('haxjobs:open-foryou', open)
     return () => globalThis.removeEventListener?.('haxjobs:open-foryou', open)
   }, [])
+  useEffect(() => {
+    if (place && place !== 'search') rememberPlace(`hj-${place}`, place === 'job' ? state.jobAppId : null)
+  }, [place, state.jobAppId])
   useEffect(() => {
     const open = () => setWatch(true)
     globalThis.addEventListener?.('haxjobs:open-watch', open)

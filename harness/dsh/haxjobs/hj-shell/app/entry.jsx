@@ -15,7 +15,7 @@ import { DeskPage } from './v3/Desk.jsx'
 import { JobsPage as V3JobsPage } from './v3/Jobs.jsx'
 import { JobPage as V3JobPage } from './v3/Job.jsx'
 import { NetworkPage } from './v3/Network.jsx'
-import { bindScheme, bindNav, setYouTab } from './v3/store.js'
+import { bindScheme, bindNav, setYouTab, rememberedPlace, openJob as openV3Job } from './v3/store.js'
 import { COLUMN, MOBILE_PLACES, PLACES, placeById, ownerOf, forYouCount, runningCount, columnSectionOf, placeSubnav } from './places.js'
 import { atWorkGroups, atWorkRows, shownWorkRows, workStatus, workLabel, workTaskOf, createLeadTalk, AT_WORK_LIMIT, AT_WORK_GROUPS } from './atwork.js'
 import { go } from './store.js'
@@ -183,7 +183,17 @@ export function apply(ctx, config = {}) {
 
   const setScheme = (scheme) => { try { ctx.theme?.setTheme?.(scheme) } catch (e) { console.warn('haxjobs: could not change the theme', e) } }
   // Plan 033: dark is the default (15 December); the choice is stored per person and keeps DSH's chrome in step.
-  ctx.effect(() => { bindScheme(setScheme); bindNav(select) })
+  ctx.effect(() => {
+    bindScheme(setScheme); bindNav(select)
+    // 033 owner day: after a reload, go back to the place the person was on once DSH has restored its own view.
+    const back = rememberedPlace()
+    if (back && back.key !== 'hj-hax') {
+      const t = setTimeout(() => {
+        try { if (back.key === 'hj-job' && back.appId) openV3Job(back.appId); else select(back.key) } catch (e) { console.warn('haxjobs: could not reopen the place', e) }
+      }, 400)
+      return () => clearTimeout(t)
+    }
+  })
   // Plan 032 H2: a run you can read. A job link opens the job's place; Stop cancels the session turn through the
   // session service, never through an app-owned queue.
   const openJob = (appId) => go(`/t/${encodeURIComponent(appId)}`, select)

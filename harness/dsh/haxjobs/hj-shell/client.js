@@ -19254,6 +19254,22 @@ async function runV3Op(body) {
   await reloadV3(["foryou"]);
   return out;
 }
+var PLACE_KEY = "haxjobs:place";
+function rememberPlace(key, appId = null) {
+  try {
+    globalThis.sessionStorage?.setItem(PLACE_KEY, JSON.stringify({ key, appId: appId || null }));
+  } catch {
+  }
+}
+function rememberedPlace() {
+  try {
+    const raw = globalThis.sessionStorage?.getItem(PLACE_KEY);
+    const v = raw ? JSON.parse(raw) : null;
+    return v && typeof v.key === "string" && /^hj-[a-z]+$/.test(v.key) ? { key: v.key, appId: typeof v.appId === "string" ? v.appId : null } : null;
+  } catch {
+    return null;
+  }
+}
 
 // app/v3/ForYou.jsx
 var import_react22 = __toESM(require("react"), 1);
@@ -19569,7 +19585,7 @@ async function sendAskMessage({
 
 // app/v3/ForYou.jsx
 var KIND_LABEL2 = { yes: "Approve", question: "Answer", errand: "Your task" };
-var PLACE_KEY = { search: "hj-hax", jobs: "hj-jobs", job: "hj-job", people: "hj-people", you: "hj-you", work: "hj-desk", team: "hj-team" };
+var PLACE_KEY2 = { search: "hj-hax", jobs: "hj-jobs", job: "hj-job", people: "hj-people", you: "hj-you", work: "hj-desk", team: "hj-team" };
 async function answerForYouNeed(need, answer2, { setReply, openPaper } = {}) {
   if (!need || !answer2) return { ok: false };
   if (answer2.open) {
@@ -19756,7 +19772,7 @@ function ForYouSheet({ onClose }) {
     return /* @__PURE__ */ import_react22.default.createElement("div", { key: need.id, className: `need${expanded ? " open" : ""}${need.urgent ? " urgent" : ""}`, ...refAttrs(needRef(need.id), `For you \xB7 Need: ${cleanLabel(need.title || need.say || need.work || need.id, 90)}`) }, /* @__PURE__ */ import_react22.default.createElement("button", { className: "need-line", type: "button", "aria-expanded": expanded, onClick: () => open(need) }, /* @__PURE__ */ import_react22.default.createElement("span", { className: `sdot is-${need.urgent ? "urgent" : "wait"}`, "aria-hidden": "true" }), /* @__PURE__ */ import_react22.default.createElement("span", { className: "need-main" }, /* @__PURE__ */ import_react22.default.createElement("span", { className: "need-ask" }, need.title || need.say || need.work), /* @__PURE__ */ import_react22.default.createElement("span", { className: "need-work" }, [need.kind_label || KIND_LABEL2[need.kind] || "Waiting", need.work && need.work !== need.title ? need.work : null].filter(Boolean).join(" \xB7 "))), need.when ? /* @__PURE__ */ import_react22.default.createElement("span", { className: `need-when${need.urgent ? " urgent-text" : ""}` }, need.when) : null), expanded ? /* @__PURE__ */ import_react22.default.createElement("div", { className: "need-body" }, need.urgent && need.urgent_why && need.urgent_why !== need.when ? /* @__PURE__ */ import_react22.default.createElement("p", { className: "need-say urgent-text" }, need.urgent_why) : null, need.full ? /* @__PURE__ */ import_react22.default.createElement("p", { className: "need-say" }, need.full) : need.say && need.say !== (need.title || need.work) ? /* @__PURE__ */ import_react22.default.createElement("p", { className: "need-say" }, need.say) : null, need.more ? /* @__PURE__ */ import_react22.default.createElement("p", { className: "need-say" }, need.more) : null, need.meanwhile ? /* @__PURE__ */ import_react22.default.createElement("p", { className: "need-say" }, need.meanwhile) : null, answers.length || go2 ? /* @__PURE__ */ import_react22.default.createElement("div", { className: "need-acts" }, answers.map((a, i) => /* @__PURE__ */ import_react22.default.createElement("button", { key: `${need.id}-a-${i}`, type: "button", disabled: busy, className: `btn small ${a?.primary ? "primary" : "ghost"}`, onClick: () => answer2(need, a) }, a?.label ?? a?.reply ?? "Send")), go2 ? /* @__PURE__ */ import_react22.default.createElement("button", { type: "button", className: "btn small quiet", onClick: () => {
       onClose?.();
       if (need.go.place === "job" && need.go.app_id) openJob(need.go.app_id);
-      else goPlace(PLACE_KEY[need.go.place] || "hj-jobs");
+      else goPlace(PLACE_KEY2[need.go.place] || "hj-jobs");
     } }, need.go.place === "job" ? "Open the job" : "Open", " ", /* @__PURE__ */ import_react22.default.createElement(Icon2, { name: "arrow", size: 12 })) : null) : null, need.reply_hint ? /* @__PURE__ */ import_react22.default.createElement("form", { className: "reply", onSubmit: (e) => {
       e.preventDefault();
       submitReply(need);
@@ -21554,6 +21570,9 @@ function V3Frame({ title, sub, back = null, onBack = null, actions = null, dock 
     return () => globalThis.removeEventListener?.("haxjobs:open-foryou", open);
   }, []);
   (0, import_react25.useEffect)(() => {
+    if (place && place !== "search") rememberPlace(`hj-${place}`, place === "job" ? state3.jobAppId : null);
+  }, [place, state3.jobAppId]);
+  (0, import_react25.useEffect)(() => {
     const open = () => setWatch(true);
     globalThis.addEventListener?.("haxjobs:open-watch", open);
     return () => globalThis.removeEventListener?.("haxjobs:open-watch", open);
@@ -23173,6 +23192,9 @@ function HaxHeader({ theme, select = null, startNew = null }) {
   (0, import_react35.useEffect)(() => {
     loadV3().catch(() => {
     });
+  }, []);
+  (0, import_react35.useEffect)(() => {
+    rememberPlace("hj-hax");
   }, []);
   (0, import_react35.useEffect)(() => {
     const refresh = () => {
@@ -26048,6 +26070,18 @@ function apply(ctx, config = {}) {
   ctx.effect(() => {
     bindScheme(setScheme);
     bindNav(select);
+    const back = rememberedPlace();
+    if (back && back.key !== "hj-hax") {
+      const t = setTimeout(() => {
+        try {
+          if (back.key === "hj-job" && back.appId) openJob(back.appId);
+          else select(back.key);
+        } catch (e) {
+          console.warn("haxjobs: could not reopen the place", e);
+        }
+      }, 400);
+      return () => clearTimeout(t);
+    }
   });
   const openJob2 = (appId) => go(`/t/${encodeURIComponent(appId)}`, select);
   const stopRun = async (sessionId) => {

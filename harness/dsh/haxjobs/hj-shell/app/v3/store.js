@@ -188,3 +188,17 @@ export async function runV3Op(body) {
   await reloadV3(['foryou'])
   return out
 }
+
+// 033 owner day: a reload comes back to the place the person was on (the tab's session storage, so a fresh open still
+// starts on Hax). A job keeps its app id with it.
+const PLACE_KEY = 'haxjobs:place'
+export function rememberPlace(key, appId = null) {
+  try { globalThis.sessionStorage?.setItem(PLACE_KEY, JSON.stringify({ key, appId: appId || null })) } catch { /* storage off */ }
+}
+export function rememberedPlace() {
+  try {
+    const raw = globalThis.sessionStorage?.getItem(PLACE_KEY)
+    const v = raw ? JSON.parse(raw) : null
+    return v && typeof v.key === 'string' && /^hj-[a-z]+$/.test(v.key) ? { key: v.key, appId: typeof v.appId === 'string' ? v.appId : null } : null
+  } catch { return null }
+}
