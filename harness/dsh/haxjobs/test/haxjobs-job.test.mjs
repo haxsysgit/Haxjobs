@@ -38,6 +38,8 @@ test('033 S4: a row shows a spinner while Hax works, red for a deadline, words f
   assert.equal(quiet.title, 'Found by the watch; not checked yet.', 'the full words stay the tooltip')
   assert.equal(rowStatus({}, { running: true, taskLabel: 'Checking it' }).kind, 'running')
   assert.equal(rowStatus({}, { running: true }).label, 'Being checked')
+  assert.equal(rowStatus({}, { queued: true }).kind, 'queued')
+  assert.equal(rowStatus({}, { queued: true }).label, 'Waiting to check')
   const deadline = rowStatus({ flags: [{ kind: 'deadline', label: 'Closes 6 Jan' }], answer: 'Found' })
   assert.equal(deadline.kind, 'urgent')
   assert.equal(deadline.urgent, true)
@@ -47,6 +49,8 @@ test('033 S4: a row shows a spinner while Hax works, red for a deadline, words f
   assert.equal(needs.kind, 'needs')
   assert.equal(rowStatus({ tab: 'aside', answer: 'Not for you', verdict: 'SKIP' }).kind, 'none')
   assert.equal(rowStatus({ tab: 'aside', answer: 'They said no.' }).label, 'Said no')
+  assert.equal(rowStatus({ answer: 'Checked against you: worth applying.', verdict: 'APPLY' }).label, 'Worth applying')
+  assert.equal(rowStatus({ answer: 'Checked against you: worth a look.', verdict: 'MAYBE' }).label, 'Worth a look')
   assert.deepEqual(rowStatus(null), { kind: 'none', label: '', title: '' })
 })
 
@@ -150,6 +154,19 @@ test('034 S5: the step bar has People after Packed, and a Jobs row may say where
   assert.equal(view.peopleWords, 'People to find')
 })
 
+test('033 check-new-jobs: a saved advert says its closing date once, with its meaning', () => {
+  const saved = jobView(base({
+    state: 'Not checked yet. The advert closes 12 Jan.',
+    facts: [['Where', 'London'], ['Pay', '£40,000'], ['Closes', '12 January'], ['Found', '15 Dec, from the watch']],
+  }))
+  assert.deepEqual(saved.facts.map((f) => f.label), ['Where', 'Pay', 'Found'])
+  assert.equal(saved.facts.find((f) => f.label === 'Found').value, '15 Dec, from the watch')
+  assert.match(saved.stateText, /The advert closes 12 Jan\./)
+  const ended = jobView(base({ state: '', stage: 'sent', stage_n: 5, tab: 'sent', facts: [['Where', 'London'], ['Closes', '12 January']] }))
+  assert.equal(ended.facts.find((f) => f.label === 'Closes').value, 'Closes 12 January')
+  assert.equal(jobView(base({ facts: [['Where', 'London'], ['Closes', '12 January']] })).facts.find((f) => f.label === 'Closes').value, 'Closes 12 January')
+})
+
 test('033 S4: the role read carries the papers, fit, posting, applying and after; the view keeps them for A job', () => {
   const role = base({
     stage: 'packed', stage_n: 4,
@@ -167,7 +184,7 @@ test('033 S4: the role read carries the papers, fit, posting, applying and after
 
 test('the row words are short and the age is a mark (owner, 2026-12-15: too much text at a glance)', async () => {
   const { shortStatus, rowAge } = await import('../hj-shell/app/v3/job.js')
-  for (const [a, w] of [['Found by the watch; check the form first.', 'Form first'], ['Acknowledged; waiting for a reply.', ''], ['Sent 29 Nov; waiting for a reply.', ''],
+  for (const [a, w] of [['Its form asks about your right to work; Hax reads the question when it checks it.', 'Form asks right to work'], ['Its form asks about security clearance; Hax reads the question when it checks it.', 'Form asks clearance'], ['Its form has a question that may rule you out; Hax reads it when it checks it.', 'Form may rule you out'], ['Checked against you: worth applying.', 'Worth applying'], ['Checked today: worth a look.', 'Worth a look'], ['Acknowledged; waiting for a reply.', ''], ['Sent 29 Nov; waiting for a reply.', ''],
     ['Kept for later by 6 Dec.', 'By 6 Dec'], ['Kept for later.', ''], ['Offer received.', 'Offer'], ['Interview on 7 Dec.', 'Interview 7 Dec'], ['They asked you to an interview.', 'Interview invite'],
     ['A task from them.', 'Task'], ['pays £12.71 an hour, below the owner\'s £14.00 rate for hands-on roles (2026-11-20)', '']]) assert.equal(shortStatus(a), w, a)
   const today = new Date('2026-12-15T12:00:00Z')

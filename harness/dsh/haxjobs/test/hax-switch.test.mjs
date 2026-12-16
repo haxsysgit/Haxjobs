@@ -274,6 +274,33 @@ test('034 S4: shapeReport says who Network is talking to and which way-ins are o
   assert.equal(r.state, 'changed')
 })
 
+test('033 check-new-jobs: Hax\'s report says how many jobs were checked from the watch and what came of it', () => {
+  const r = shapeReport({
+    watch: {
+      today: { record: { found: 5, read: { boards: 8 } } },
+      checks: {
+        limit: 3, concurrency: 2, active_count: 1,
+        active: { a: { state: 'running' } },
+        today: { day: '2026-12-17', found: 5, checked: 3, worth_applying: 1, worth_a_look: 1, not_for_you: 1, failed: 0, put_aside_cheap: 1, left: 1, queued: 0, running: 0, waiting_ask: 0 },
+        last: null,
+      },
+    },
+    loaded: true,
+  })
+  const line = r.lines.find((x) => x.key === 'checks')
+  assert.ok(line)
+  assert.equal(line.label, 'Checked from the watch')
+  assert.equal(line.text, '3 roles checked: 1 role worth applying, 1 role worth a look, 1 role not for you; 1 role put aside without a check; 1 role left to check; 1 role checking now')
+  assert.match(r.summary, /3 roles checked/)
+  const failed = shapeReport({
+    watch: { checks: { last: { checked: 0, failed: 2, put_aside_cheap: 0 } } },
+    loaded: true,
+  })
+  assert.match(failed.lines.find((x) => x.key === 'checks').text, /2 roles could not be checked/)
+  const none = shapeReport({ watch: { checks: { today: null, last: null, active_count: 0 } }, loaded: true })
+  assert.equal(none.lines.some((x) => x.key === 'checks'), false)
+})
+
 test('033 distill: the closed report line says at most two changes and what waits on you', async () => {
   const { shapeReport } = await import('../hj-shell/app/report.js')
   const r = shapeReport({

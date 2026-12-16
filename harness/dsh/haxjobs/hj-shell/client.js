@@ -19643,13 +19643,13 @@ async function answerForYouNeed(need, answer2, { setReply, openPaper } = {}) {
   if (spec && typeof spec === "object" && typeof spec.name === "string") {
     const { name, ...rest } = spec;
     await runV3Op({ op: name, ...rest });
-    if (String(name).startsWith("track_")) await reloadV3(["tracks", "foryou", "today", "jobsNew", "jobs", "wayin"]);
-    else await reloadV3(["today", "jobsNew", "jobs", "wayin"]);
+    if (String(name).startsWith("track_")) await reloadV3(["tracks", "foryou", "today", "jobsNew", "jobs", "wayin", "watch"]);
+    else await reloadV3(["today", "jobsNew", "jobs", "wayin", "watch"]);
     return { ok: true };
   }
   if (typeof spec === "string" && spec) {
     await runV3Op({ op: spec, ...need.app_id ? { app_id: need.app_id } : {} });
-    await reloadV3(["today", "jobsNew", "jobs", "wayin"]);
+    await reloadV3(["today", "jobsNew", "jobs", "wayin", "watch"]);
     return { ok: true };
   }
   if (String(need.id).startsWith("question:")) {
@@ -20816,8 +20816,12 @@ function teamRoster({ rows = [], tracks: tracks2 = [], leadId = null, ways = [] 
   const sessions = Array.isArray(rows) ? rows : [];
   const work = wayWorkRows(ways);
   const lead = sessions.find((r) => r.id === leadId) ?? null;
-  const haxState = !lead ? "listening" : lead.state === "running" ? "working" : lead.state === "waiting" ? "waiting" : "listening";
-  const haxBase = !lead ? "Listening for your next word" : lead.state === "running" ? lead.doing : lead.state === "waiting" ? "Waiting for you" : "Your lead";
+  const haxRuns = sessions.filter((r) => r.worker?.kind === "hax" && r.id !== leadId && (r.state === "running" || r.state === "waiting")).sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
+  const haxRun = haxRuns[0] ?? null;
+  const leadState = !lead ? "listening" : lead.state === "running" ? "working" : lead.state === "waiting" ? "waiting" : "listening";
+  const haxState = leadState === "listening" && haxRun ? haxRun.state === "waiting" ? "waiting" : "working" : leadState;
+  const haxRunDoing = haxRun ? haxRuns.length === 1 ? clean3(haxRun.title) || clean3(haxRun.doing) || "Working" : `${haxRuns.length} runs working` : null;
+  const haxBase = haxRunDoing || (!lead ? "Listening for your next word" : lead.state === "running" ? lead.doing : lead.state === "waiting" ? "Waiting for you" : "Your lead");
   const trackList = Array.isArray(tracks2) ? tracks2 : [];
   const activeIds = new Set(trackList.filter((t) => t && t.id && t.removed !== true && t.proposed !== true && t.state !== "proposed").map((t) => String(t.id)));
   const haxWork = work.filter((w) => !w.trackId || !activeIds.has(w.trackId));
@@ -22394,6 +22398,10 @@ function shapeReport({ watch = null, foryou: foryou2 = null, today: today2 = nul
   const openWays = ways.filter((w) => w.state === "open");
   const talkingWays = openWays.filter((w) => w.talking === true);
   const overdueWays = openWays.filter((w) => w.overdue === true);
+  const checks = watch && typeof watch === "object" && watch.checks && typeof watch.checks === "object" ? watch.checks : null;
+  const doneCount = (c) => (num(c?.checked) ?? 0) + (num(c?.failed) ?? 0) + (num(c?.put_aside_cheap) ?? 0);
+  const checksToday = checks?.today && doneCount(checks.today) > 0 ? checks.today : checks?.last && doneCount(checks.last) > 0 ? checks.last : null;
+  const activeChecks = num(checks?.active_count) ?? 0;
   const talkingWords = talkingWays.slice(0, 3).map((w) => {
     const who = Array.isArray(w.talking_names) && w.talking_names[0] ? clean5(w.talking_names[0]) : null;
     const company = clean5(w.company);
@@ -22428,6 +22436,30 @@ function shapeReport({ watch = null, foryou: foryou2 = null, today: today2 = nul
       label: "In Jobs, to decide",
       text: `${plural(jobsCount, "new role")}${jobNames.length ? `: ${jobNames.join("; ")}${jobsCount > jobNames.length ? `; +${jobsCount - jobNames.length} more` : ""}` : ""}`
     });
+  }
+  if (checksToday || activeChecks > 0) {
+    const parts = [];
+    if (checksToday) {
+      const checked = num(checksToday.checked) ?? 0;
+      if (checked > 0) {
+        const breakdown = [];
+        const apply2 = num(checksToday.worth_applying) ?? 0;
+        const maybe2 = num(checksToday.worth_a_look) ?? 0;
+        const pass = num(checksToday.not_for_you) ?? 0;
+        if (apply2) breakdown.push(`${plural(apply2, "role")} worth applying`);
+        if (maybe2) breakdown.push(`${plural(maybe2, "role")} worth a look`);
+        if (pass) breakdown.push(`${plural(pass, "role")} not for you`);
+        parts.push(`${plural(checked, "role")} checked${breakdown.length ? `: ${breakdown.join(", ")}` : ""}`);
+      }
+      const cheap = num(checksToday.put_aside_cheap) ?? 0;
+      if (cheap) parts.push(`${plural(cheap, "role")} put aside without a check`);
+      const failed = num(checksToday.failed) ?? 0;
+      if (failed) parts.push(`${plural(failed, "role")} could not be checked`);
+      const left = num(checksToday.left) ?? 0;
+      if (left) parts.push(`${plural(left, "role")} left to check`);
+    }
+    if (activeChecks > 0) parts.push(`${plural(activeChecks, "role")} checking now`);
+    if (parts.length) lines2.push({ key: "checks", label: "Checked from the watch", text: parts.join("; ") });
   }
   if (scored !== null || fitAll.length || (maybe ?? 0) > 0 || (passed ?? 0) > 0) {
     const count = scored ?? 0;
@@ -22466,6 +22498,10 @@ function shapeReport({ watch = null, foryou: foryou2 = null, today: today2 = nul
   if (shownFound && shownFound > 0) bits.push(`${plural(shownFound, "new role")}`);
   else if (!shownFound && jobsCount > 0) bits.push(`${plural(jobsCount, "new role")}`);
   else if (!shownFound && !jobsCount && scored && scored > 0) bits.push(`${plural(scored, "role")} scored`);
+  const checkedCount = checksToday ? num(checksToday.checked) ?? 0 : 0;
+  const cheapCount = checksToday ? num(checksToday.put_aside_cheap) ?? 0 : 0;
+  if (checkedCount > 0) bits.push(`${plural(checkedCount, "role")} checked`);
+  else if (cheapCount > 0) bits.push(`${plural(cheapCount, "role")} put aside`);
   if (replyTotal && replyTotal > 0) bits.push(`${plural(replyTotal, "reply", "replies")}`);
   if (sent.length) bits.push(`${plural(sent.length, "application")} sent`);
   if (talkingWays.length) bits.push(`${plural(talkingWays.length, "company", "companies")} talking`);
@@ -24038,10 +24074,14 @@ function TeamPage({ useSessions, useWorkspaces, useSessionStatus, workspace, ope
     () => sessionRows({ list, workspaces, statuses, workspace, stoppedIds, tracks: tr.tracks }),
     [list, workspaces, statuses, workspace, stoppedIds, tr.tracks]
   );
-  const leadId = (0, import_react39.useMemo)(() => leadSessionId(rows, homeSession.chosen()), [rows]);
+  const leadId = (0, import_react39.useMemo)(() => leadSessionId(rows.filter((r) => !String(r.id).startsWith("haxjobs-")), homeSession.chosen()), [rows]);
   const ways = (0, import_react39.useMemo)(() => waysFrom(state3.data.wayin), [state3.data.wayin]);
   const roster = (0, import_react39.useMemo)(() => teamRoster({ rows, tracks: tr.forRoster, leadId, ways }), [rows, tr.forRoster, leadId, ways]);
+  const haxRuns = (0, import_react39.useMemo)(() => rows.filter((r) => r.worker?.kind === "hax" && r.id !== leadId && (r.state === "running" || r.state === "waiting")).sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0)), [rows, leadId]);
+  const leadBusy = rows.some((r) => r.id === leadId && (r.state === "running" || r.state === "waiting"));
   const openHax = () => {
+    if (!leadBusy && haxRuns.length === 1) return openAgent({ sessionId: haxRuns[0].id });
+    if (!leadBusy && haxRuns.length > 1) return openDesk();
     setDeskTarget(null);
     goPlace("hj-hax");
   };
@@ -24092,7 +24132,7 @@ function TeamPage({ useSessions, useWorkspaces, useSessionStatus, workspace, ope
     const refProps = row.kind === "hax" ? row.sessionId ? refAttrs(runRef(row.sessionId), "Track team \xB7 Hax, lead") : {} : refAttrs(trackRef(row.id), `Track team \xB7 Track: ${cleanLabel(row.tag || row.name || row.id, 90)}`);
     const content = /* @__PURE__ */ import_react39.default.createElement(import_react39.default.Fragment, null, /* @__PURE__ */ import_react39.default.createElement("span", { className: "trow-ic", "aria-hidden": "true" }, row.kind === "hax" ? /* @__PURE__ */ import_react39.default.createElement(Mark, { size: 18 }) : /* @__PURE__ */ import_react39.default.createElement(Icon2, { name: row.icon, size: 18 })), /* @__PURE__ */ import_react39.default.createElement("span", { className: "trow-main" }, /* @__PURE__ */ import_react39.default.createElement("b", null, row.name), /* @__PURE__ */ import_react39.default.createElement("span", null, row.doing)), /* @__PURE__ */ import_react39.default.createElement("span", { className: "trow-state" }, /* @__PURE__ */ import_react39.default.createElement("span", { className: `sdot is-${row.state}`, "aria-hidden": "true" }), row.stateText), /* @__PURE__ */ import_react39.default.createElement("span", { className: "trow-chev" }, /* @__PURE__ */ import_react39.default.createElement(Icon2, { name: "chevR", size: 15 })));
     if (row.kind === "hax") {
-      return /* @__PURE__ */ import_react39.default.createElement("button", { key: row.key, type: "button", className: `trow is-${row.state}`, onClick: openHax, "aria-label": `${row.name}: ${row.doing} (${row.stateText}). Open Hax.`, ...refProps }, content);
+      return /* @__PURE__ */ import_react39.default.createElement("button", { key: row.key, type: "button", className: `trow is-${row.state}`, onClick: openHax, "aria-label": `${row.name}: ${row.doing} (${row.stateText}). ${!leadBusy && haxRuns.length ? "Open Under the desk." : "Open Hax."}`, ...refProps }, content);
     }
     return /* @__PURE__ */ import_react39.default.createElement("button", { key: row.key, type: "button", className: `trow is-${row.state}`, onClick: () => openAgent(row), "aria-label": `${row.name}: ${row.doing} (${row.stateText}). Open Under the desk.`, ...refProps }, content);
   };
@@ -24285,7 +24325,14 @@ function shortStatus(answer2) {
   if (!a) return "";
   const rules = [
     [/^found( by the watch)?; not checked yet/i, () => ""],
-    [/check the form first/i, () => "Form first"],
+    [/^its form asks about your right to work/i, () => "Form asks right to work"],
+    [/^its form asks about security clearance/i, () => "Form asks clearance"],
+    [/^its form asks whether you are a student/i, () => "Form asks student status"],
+    [/^its form (?:asks|has a question)/i, () => "Form may rule you out"],
+    [/^not checked yet/i, () => ""],
+    [/^checked (?:against you|today): worth applying/i, () => "Worth applying"],
+    [/^checked (?:against you|today): worth a look/i, () => "Worth a look"],
+    [/^checked (?:against you|today): not for you/i, () => "Not for you"],
     [/^packed\b.*waiting for you to send/i, () => "Ready to send"],
     [/^acknowledged/i, () => ""],
     [/^sent \d{1,2} \w{3}; waiting for a reply/i, () => ""],
@@ -24344,9 +24391,10 @@ function rowAge(row, today2 = /* @__PURE__ */ new Date()) {
   const mark = days === 0 ? "today" : days < 14 ? `${days}d` : days < 60 ? `${Math.round(days / 7)}w` : `${Math.round(days / 30)}mo`;
   return { mark, title: `${what} ${days === 0 ? "today" : `${days} ${days === 1 ? "day" : "days"} ago`}` };
 }
-function rowStatus(row, { running = null, taskLabel = "", way = null } = {}) {
+function rowStatus(row, { running = null, queued = false, taskLabel = "", way = null } = {}) {
   if (!row || typeof row !== "object") return { kind: "none", label: "", title: "" };
   if (running) return { kind: "running", label: taskLabel || "Being checked", title: taskLabel || "Hax is working on it" };
+  if (queued) return { kind: "queued", label: taskLabel || "Waiting to check", title: taskLabel || "Waiting to be checked" };
   const flags = asList4(row.flags).filter((f) => f && typeof f === "object");
   const hots = flags.filter((f) => HOT.test(String(f.kind ?? "")) || /^(clos|due|deadline|stopped|stops)/i.test(String(f.label ?? "")));
   const hot = hots.find((f) => /^clos/i.test(String(f.label ?? ""))) || hots[0];
@@ -24429,7 +24477,8 @@ function actionsOf(role) {
 }
 function jobView(role, row = null, lines2 = [], way = null) {
   if (!role || typeof role !== "object") return null;
-  const facts = shapeFacts(role, row).filter((f) => !/^(not given|not set|not known|unknown|none|n\/a|undefined)$/i.test(String(f.value ?? "").trim())).map((f) => /^(where|place)$/i.test(String(f.label ?? "")) && /[\/|;]/.test(String(f.value ?? "")) ? { ...f, value: shortPlace(f.value) || f.value } : f);
+  const stateWords = clean6(role.state) || clean6(row?.answer);
+  const facts = shapeFacts(role, row).filter((f) => !/^(not given|not set|not known|unknown|none|n\/a|undefined)$/i.test(String(f.value ?? "").trim())).filter((f) => !(/^closes?$/i.test(String(f.label ?? "")) && /the advert closes/i.test(stateWords))).map((f) => /^closes?$/i.test(String(f.label ?? "")) ? { ...f, value: `Closes ${f.value}` } : f).map((f) => /^(where|place)$/i.test(String(f.label ?? "")) && /[\/|;]/.test(String(f.value ?? "")) ? { ...f, value: shortPlace(f.value) || f.value } : f);
   const track = trackSteps(role);
   const n = Math.min(track.length, track.filter((s) => s.state !== "todo").length || 1);
   const steps = assessSteps(role);
@@ -24556,6 +24605,8 @@ function JobsPage2({ useSessions, useWorkspaces, useSessionStatus, workspace }) 
     const list2 = Array.isArray(state3.data.wayin?.ways) ? state3.data.wayin.ways : [];
     return Object.fromEntries(list2.map((w) => [w && w.app_id, w]).filter(([id]) => id));
   }, [state3.data.wayin]);
+  const activeChecks = state3.data.watch?.checks?.active ?? {};
+  const activeCheckCount = Object.keys(activeChecks).length;
   const clearTimers = (0, import_react41.useCallback)(() => {
     for (const t of timers.current) clearTimeout(t);
     timers.current = [];
@@ -24589,6 +24640,8 @@ function JobsPage2({ useSessions, useWorkspaces, useSessionStatus, workspace }) 
     clearTimers();
     setTrack("all");
     load(spec);
+    reloadV3(["watch"]).catch(() => {
+    });
   }, [tab, load, clearTimers, spec]);
   (0, import_react41.useEffect)(() => {
     if (!state3.jobTasks || Object.keys(state3.jobTasks).length === 0) return void 0;
@@ -24601,13 +24654,15 @@ function JobsPage2({ useSessions, useWorkspaces, useSessionStatus, workspace }) 
     return () => clearTimers();
   }, [state3.jobTasks, spec, load, clearTimers]);
   (0, import_react41.useEffect)(() => {
-    if (runningByApp.size === 0) return void 0;
+    if (runningByApp.size === 0 && activeCheckCount === 0) return void 0;
     const id = setInterval(() => {
       load(spec, { quiet: true }).catch(() => {
       });
+      reloadV3(["watch"]).catch(() => {
+      });
     }, 6e3);
     return () => clearInterval(id);
-  }, [runningByApp, spec, load]);
+  }, [runningByApp.size, activeCheckCount, spec, load]);
   (0, import_react41.useEffect)(() => {
     for (const [appId, task] of Object.entries(state3.jobTasks ?? {})) {
       if (!task?.sessionId) continue;
@@ -24642,11 +24697,16 @@ function JobsPage2({ useSessions, useWorkspaces, useSessionStatus, workspace }) 
   const runningLabel = (appId) => {
     const task = state3.jobTasks?.[appId];
     if (task?.label) return task.label;
-    return "Hax is on it";
+    if (activeChecks[appId]?.state === "queued") return "Waiting to check";
+    return "Checking";
   };
   const row = (r, i) => {
     const appId = clean7(r.app_id);
-    const status = rowStatus(r, { running: runningByApp.has(appId) || Boolean(state3.jobTasks?.[appId]), taskLabel: runningLabel(appId), way: waysByApp[appId] || null });
+    const check = activeChecks[appId] || null;
+    const runningNow = runningByApp.has(appId) || Boolean(state3.jobTasks?.[appId]);
+    const queued = !runningNow && check?.state === "queued";
+    const running = runningNow || check?.state === "running";
+    const status = rowStatus(r, { running, queued, taskLabel: runningLabel(appId), way: waysByApp[appId] || null });
     const quietLine = [shortPlace(r.place), shortPay(r.pay)].filter(Boolean).join(" \xB7 ");
     const age = rowAge(r);
     const open = () => {
@@ -24657,7 +24717,7 @@ function JobsPage2({ useSessions, useWorkspaces, useSessionStatus, workspace }) 
       "div",
       {
         key: appId || `row-${i}`,
-        className: `jrow click${status.kind === "urgent" ? " urgent" : ""}${status.kind === "running" ? " is-working" : ""}`,
+        className: `jrow click${status.kind === "urgent" ? " urgent" : ""}${status.kind === "running" || status.kind === "queued" ? " is-working" : ""}`,
         role: "button",
         tabIndex: 0,
         onClick: open,
@@ -24673,7 +24733,7 @@ function JobsPage2({ useSessions, useWorkspaces, useSessionStatus, workspace }) 
       },
       /* @__PURE__ */ import_react41.default.createElement("span", { className: "jmark", "aria-hidden": "true" }, initials(r.company)),
       /* @__PURE__ */ import_react41.default.createElement("span", { className: "jmain" }, /* @__PURE__ */ import_react41.default.createElement("span", { className: "jtitle" }, /* @__PURE__ */ import_react41.default.createElement("b", null, clean7(r.role) || "Role")), /* @__PURE__ */ import_react41.default.createElement("span", { className: "jsub" }, clean7(r.company) || "Unknown employer", quietLine ? /* @__PURE__ */ import_react41.default.createElement(import_react41.default.Fragment, null, " \xB7 ", quietLine) : null)),
-      /* @__PURE__ */ import_react41.default.createElement("span", { className: "jstate" }, status.kind === "running" ? /* @__PURE__ */ import_react41.default.createElement("span", { className: "jwork spin", role: "img", "aria-label": status.title, title: status.title }) : null, status.kind === "urgent" ? /* @__PURE__ */ import_react41.default.createElement("span", { className: "jstate-word is-urgent" }, /* @__PURE__ */ import_react41.default.createElement("span", { className: "sdot is-urgent", "aria-hidden": "true" }), status.label) : null, status.kind === "needs" ? /* @__PURE__ */ import_react41.default.createElement("span", { className: "jstate-word is-needs" }, /* @__PURE__ */ import_react41.default.createElement("span", { className: "sdot is-new", "aria-hidden": "true" }), status.label) : null, status.kind === "word" ? /* @__PURE__ */ import_react41.default.createElement("span", { className: "jstate-word" }, status.label) : null, status.kind === "quiet" ? /* @__PURE__ */ import_react41.default.createElement("span", { className: "jstate-word muted" }, status.label) : null),
+      /* @__PURE__ */ import_react41.default.createElement("span", { className: "jstate" }, status.kind === "running" ? /* @__PURE__ */ import_react41.default.createElement("span", { className: "jwork spin", role: "img", "aria-label": status.title, title: status.title }) : null, status.kind === "queued" ? /* @__PURE__ */ import_react41.default.createElement("span", { className: "jwork queued", role: "img", "aria-label": status.title, title: status.title }) : null, status.kind === "urgent" ? /* @__PURE__ */ import_react41.default.createElement("span", { className: "jstate-word is-urgent" }, /* @__PURE__ */ import_react41.default.createElement("span", { className: "sdot is-urgent", "aria-hidden": "true" }), status.label) : null, status.kind === "needs" ? /* @__PURE__ */ import_react41.default.createElement("span", { className: "jstate-word is-needs" }, /* @__PURE__ */ import_react41.default.createElement("span", { className: "sdot is-new", "aria-hidden": "true" }), status.label) : null, status.kind === "word" ? /* @__PURE__ */ import_react41.default.createElement("span", { className: "jstate-word" }, status.label) : null, status.kind === "quiet" ? /* @__PURE__ */ import_react41.default.createElement("span", { className: "jstate-word muted" }, status.label) : null),
       /* @__PURE__ */ import_react41.default.createElement("span", { className: "jage", title: age.title || void 0 }, age.mark),
       /* @__PURE__ */ import_react41.default.createElement("span", { className: "jchev", "aria-hidden": "true" }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "chevR", size: 15 }))
     );
@@ -25908,7 +25968,7 @@ function JobPage2({ runStop, useSessions, useWorkspaces, useSessionStatus, works
   } }, "Try again")) : null, !error && !role && loading ? /* @__PURE__ */ import_react44.default.createElement("p", { className: "empty-line" }, "Reading the job\u2026") : null, view ? /* @__PURE__ */ import_react44.default.createElement(import_react44.default.Fragment, null, /* @__PURE__ */ import_react44.default.createElement("div", { className: "jobhead", ...refAttrs(askJob(), askContext) }, /* @__PURE__ */ import_react44.default.createElement("div", { className: "jobhead-top" }, /* @__PURE__ */ import_react44.default.createElement("span", { className: "jobco" }, view.company), view.pathName ? /* @__PURE__ */ import_react44.default.createElement(import_react44.default.Fragment, null, /* @__PURE__ */ import_react44.default.createElement("span", { className: "ws-dot", "aria-hidden": "true" }, "\xB7"), /* @__PURE__ */ import_react44.default.createElement("span", null, view.pathName)) : null), /* @__PURE__ */ import_react44.default.createElement("h1", { className: "job-title" }, view.role), view.facts.length ? /* @__PURE__ */ import_react44.default.createElement("p", { className: "job-facts" }, view.facts.map((f, i) => {
     const key = slugKey(f.label, `fact-${i + 1}`);
     return /* @__PURE__ */ import_react44.default.createElement(import_react44.default.Fragment, { key: `${key}-${i}` }, i ? " \xB7 " : null, /* @__PURE__ */ import_react44.default.createElement("span", { ...refAttrs(askJob("fact", key), askPart(`Fact: ${f.label}`)) }, f.value));
-  })) : null, view.ended ? /* @__PURE__ */ import_react44.default.createElement("p", { className: "job-state", ...refAttrs(askJob("verdict"), askPart("Verdict")) }, "Ended: ", view.ended.words, view.ended.when ? ` \xB7 ${view.ended.when}` : "") : null, view.stateText ? /* @__PURE__ */ import_react44.default.createElement("p", { className: `job-state${alert ? " urgent" : ""}`, ...refAttrs(askJob("verdict"), askPart("Verdict")) }, view.stateText) : null, alert ? /* @__PURE__ */ import_react44.default.createElement("div", { className: "job-alert", role: "note", ...refAttrs(askJob("verdict"), askPart("Verdict")) }, /* @__PURE__ */ import_react44.default.createElement(Icon2, { name: "fail", size: 15 }), /* @__PURE__ */ import_react44.default.createElement("span", null, "The ", String(alert.gate?.label || alert.stepLabel).toLowerCase().replace(/^the\s+/, "").replace(/\s+check$/, ""), " check looks wrong. ", alert.detail || "Hax stopped at this check."), alertStep && canDispute(alertStep) ? /* @__PURE__ */ import_react44.default.createElement("button", { type: "button", className: "link", onClick: () => startDispute(alertStep, alert.gate?.id) }, "That's not right") : null) : view.checks.contested ? /* @__PURE__ */ import_react44.default.createElement("p", { className: "job-small" }, "You said: \u201C", view.checks.contested.words, "\u201D That check no longer stops it.") : view.stageLabel === "Found" ? /* @__PURE__ */ import_react44.default.createElement("p", { className: "job-small" }, view.foundText ? `Found ${view.foundText}.` : "Found by the watch; not checked yet.") : null, /* @__PURE__ */ import_react44.default.createElement("div", { className: "job-acts" }, running ? /* @__PURE__ */ import_react44.default.createElement("span", { className: "v3-running", role: "status" }, /* @__PURE__ */ import_react44.default.createElement("span", { className: "jwork spin", "aria-hidden": "true" }), " ", runningLabel, "\u2026") : null, view.actions.map((a) => /* @__PURE__ */ import_react44.default.createElement("button", { key: a.id, type: "button", className: `btn${a.primary ? " primary" : a.quiet ? " quiet" : ""}`, disabled: Boolean(busy) || running || a.id === "sent" && busy === "sent", onClick: () => runAction(a) }, busy === a.id ? a.kind === "task" ? "Starting\u2026" : "Working\u2026" : a.label)), view.url ? /* @__PURE__ */ import_react44.default.createElement("a", { className: "btn quiet", href: view.url, target: "_blank", rel: "noreferrer noopener" }, /* @__PURE__ */ import_react44.default.createElement(Icon2, { name: "external", size: 13 }), " Open the advert") : null), note ? /* @__PURE__ */ import_react44.default.createElement("p", { className: "job-small", role: "status" }, note) : null, actionError ? /* @__PURE__ */ import_react44.default.createElement("p", { className: "job-alert", role: "alert" }, actionError) : null, /* @__PURE__ */ import_react44.default.createElement("div", { className: "job-progress", title: `Step ${view.stepOf} of ${view.track.length}`, "aria-label": `Stage: ${view.stageLabel}, step ${view.stepOf} of ${view.track.length}` }, /* @__PURE__ */ import_react44.default.createElement("div", { className: "jp-bar", "aria-hidden": "true" }, view.track.map((s) => /* @__PURE__ */ import_react44.default.createElement("span", { key: s.id, className: s.state === "done" ? "done" : s.state === "now" ? "now" : "" }))), /* @__PURE__ */ import_react44.default.createElement("span", { className: "jp-label" }, view.stageLabel))), /* @__PURE__ */ import_react44.default.createElement(JobPeople, { way, appId, runStop }), view.papers.length ? /* @__PURE__ */ import_react44.default.createElement("section", { className: "job-sec job-papers", "aria-label": "What goes out" }, /* @__PURE__ */ import_react44.default.createElement("div", { className: "sec-head" }, /* @__PURE__ */ import_react44.default.createElement("h2", { className: "h2" }, "What goes out")), /* @__PURE__ */ import_react44.default.createElement("div", { className: "paper-chips" }, view.papers.map((p) => /* @__PURE__ */ import_react44.default.createElement("button", { type: "button", className: "paper-chip", key: p.name, title: `${p.name}${p.cut ? " \xB7 cut at 200 kB" : ""}`, onClick: () => setPaper({ title: p.title, name: p.name, text: p.text || "" }), ...refAttrs(askJob("paper", p.name), askPart(`Paper: ${p.title}`)) }, /* @__PURE__ */ import_react44.default.createElement(Icon2, { name: "file", size: 14 }), /* @__PURE__ */ import_react44.default.createElement("span", null, p.title))))) : null, /* @__PURE__ */ import_react44.default.createElement("div", { className: "folds" }, /* @__PURE__ */ import_react44.default.createElement("details", { className: "fold" }, /* @__PURE__ */ import_react44.default.createElement("summary", null, /* @__PURE__ */ import_react44.default.createElement("span", { className: "fold-title" }, "Why it fits"), /* @__PURE__ */ import_react44.default.createElement("span", { className: "fold-sum" }, view.fitText ? "Hax's view" : view.assessText ? "From the check" : "Not written yet"), /* @__PURE__ */ import_react44.default.createElement(Icon2, { name: "chev", size: 16 })), /* @__PURE__ */ import_react44.default.createElement("div", { className: "fold-body", ...refAttrs(askJob("reason"), askPart("Why it fits")) }, fitForReading(view.fitText || view.assessText) ? /* @__PURE__ */ import_react44.default.createElement("div", { className: "fold-md" }, /* @__PURE__ */ import_react44.default.createElement(Markdown, { text: fitForReading(view.fitText || view.assessText) })) : /* @__PURE__ */ import_react44.default.createElement("p", { className: "fold-p" }, "Hax has not written why this fits yet."))), /* @__PURE__ */ import_react44.default.createElement("details", { className: "fold", ref: checksRef }, /* @__PURE__ */ import_react44.default.createElement("summary", null, /* @__PURE__ */ import_react44.default.createElement("span", { className: "fold-title" }, "How Hax checked it"), /* @__PURE__ */ import_react44.default.createElement("span", { className: `fold-sum${alert ? " urgent-text" : ""}` }, checksSummary), /* @__PURE__ */ import_react44.default.createElement(Icon2, { name: "chev", size: 16 })), /* @__PURE__ */ import_react44.default.createElement("div", { className: "fold-body" }, view.checks.steps.length ? /* @__PURE__ */ import_react44.default.createElement("ul", { className: "checks" }, view.checks.steps.map((s) => {
+  })) : null, view.ended ? /* @__PURE__ */ import_react44.default.createElement("p", { className: "job-state", ...refAttrs(askJob("verdict"), askPart("Verdict")) }, "Ended: ", view.ended.words, view.ended.when ? ` \xB7 ${view.ended.when}` : "") : null, view.stateText ? /* @__PURE__ */ import_react44.default.createElement("p", { className: `job-state${alert ? " urgent" : ""}`, ...refAttrs(askJob("verdict"), askPart("Verdict")) }, view.stateText) : null, alert ? /* @__PURE__ */ import_react44.default.createElement("div", { className: "job-alert", role: "note", ...refAttrs(askJob("verdict"), askPart("Verdict")) }, /* @__PURE__ */ import_react44.default.createElement(Icon2, { name: "fail", size: 15 }), /* @__PURE__ */ import_react44.default.createElement("span", null, "The ", String(alert.gate?.label || alert.stepLabel).toLowerCase().replace(/^the\s+/, "").replace(/\s+check$/, ""), " check looks wrong. ", alert.detail || "Hax stopped at this check."), alertStep && canDispute(alertStep) ? /* @__PURE__ */ import_react44.default.createElement("button", { type: "button", className: "link", onClick: () => startDispute(alertStep, alert.gate?.id) }, "That's not right") : null) : view.checks.contested ? /* @__PURE__ */ import_react44.default.createElement("p", { className: "job-small" }, "You said: \u201C", view.checks.contested.words, "\u201D That check no longer stops it.") : null, /* @__PURE__ */ import_react44.default.createElement("div", { className: "job-acts" }, running ? /* @__PURE__ */ import_react44.default.createElement("span", { className: "v3-running", role: "status" }, /* @__PURE__ */ import_react44.default.createElement("span", { className: "jwork spin", "aria-hidden": "true" }), " ", runningLabel, "\u2026") : null, view.actions.map((a) => /* @__PURE__ */ import_react44.default.createElement("button", { key: a.id, type: "button", className: `btn${a.primary ? " primary" : a.quiet ? " quiet" : ""}`, disabled: Boolean(busy) || running || a.id === "sent" && busy === "sent", onClick: () => runAction(a) }, busy === a.id ? a.kind === "task" ? "Starting\u2026" : "Working\u2026" : a.label)), view.url ? /* @__PURE__ */ import_react44.default.createElement("a", { className: "btn quiet", href: view.url, target: "_blank", rel: "noreferrer noopener" }, /* @__PURE__ */ import_react44.default.createElement(Icon2, { name: "external", size: 13 }), " Open the advert") : null), note ? /* @__PURE__ */ import_react44.default.createElement("p", { className: "job-small", role: "status" }, note) : null, actionError ? /* @__PURE__ */ import_react44.default.createElement("p", { className: "job-alert", role: "alert" }, actionError) : null, /* @__PURE__ */ import_react44.default.createElement("div", { className: "job-progress", title: `Step ${view.stepOf} of ${view.track.length}`, "aria-label": `Stage: ${view.stageLabel}, step ${view.stepOf} of ${view.track.length}` }, /* @__PURE__ */ import_react44.default.createElement("div", { className: "jp-bar", "aria-hidden": "true" }, view.track.map((s) => /* @__PURE__ */ import_react44.default.createElement("span", { key: s.id, className: s.state === "done" ? "done" : s.state === "now" ? "now" : "" }))), /* @__PURE__ */ import_react44.default.createElement("span", { className: "jp-label" }, view.stageLabel))), /* @__PURE__ */ import_react44.default.createElement(JobPeople, { way, appId, runStop }), view.papers.length ? /* @__PURE__ */ import_react44.default.createElement("section", { className: "job-sec job-papers", "aria-label": "What goes out" }, /* @__PURE__ */ import_react44.default.createElement("div", { className: "sec-head" }, /* @__PURE__ */ import_react44.default.createElement("h2", { className: "h2" }, "What goes out")), /* @__PURE__ */ import_react44.default.createElement("div", { className: "paper-chips" }, view.papers.map((p) => /* @__PURE__ */ import_react44.default.createElement("button", { type: "button", className: "paper-chip", key: p.name, title: `${p.name}${p.cut ? " \xB7 cut at 200 kB" : ""}`, onClick: () => setPaper({ title: p.title, name: p.name, text: p.text || "" }), ...refAttrs(askJob("paper", p.name), askPart(`Paper: ${p.title}`)) }, /* @__PURE__ */ import_react44.default.createElement(Icon2, { name: "file", size: 14 }), /* @__PURE__ */ import_react44.default.createElement("span", null, p.title))))) : null, /* @__PURE__ */ import_react44.default.createElement("div", { className: "folds" }, /* @__PURE__ */ import_react44.default.createElement("details", { className: "fold" }, /* @__PURE__ */ import_react44.default.createElement("summary", null, /* @__PURE__ */ import_react44.default.createElement("span", { className: "fold-title" }, "Why it fits"), /* @__PURE__ */ import_react44.default.createElement("span", { className: "fold-sum" }, view.fitText ? "Hax's view" : view.assessText ? "From the check" : "Not written yet"), /* @__PURE__ */ import_react44.default.createElement(Icon2, { name: "chev", size: 16 })), /* @__PURE__ */ import_react44.default.createElement("div", { className: "fold-body", ...refAttrs(askJob("reason"), askPart("Why it fits")) }, fitForReading(view.fitText || view.assessText) ? /* @__PURE__ */ import_react44.default.createElement("div", { className: "fold-md" }, /* @__PURE__ */ import_react44.default.createElement(Markdown, { text: fitForReading(view.fitText || view.assessText) })) : /* @__PURE__ */ import_react44.default.createElement("p", { className: "fold-p" }, "Hax has not written why this fits yet."))), /* @__PURE__ */ import_react44.default.createElement("details", { className: "fold", ref: checksRef }, /* @__PURE__ */ import_react44.default.createElement("summary", null, /* @__PURE__ */ import_react44.default.createElement("span", { className: "fold-title" }, "How Hax checked it"), /* @__PURE__ */ import_react44.default.createElement("span", { className: `fold-sum${alert ? " urgent-text" : ""}` }, checksSummary), /* @__PURE__ */ import_react44.default.createElement(Icon2, { name: "chev", size: 16 })), /* @__PURE__ */ import_react44.default.createElement("div", { className: "fold-body" }, view.checks.steps.length ? /* @__PURE__ */ import_react44.default.createElement("ul", { className: "checks" }, view.checks.steps.map((s) => {
     const open = openDispute === s.key;
     return /* @__PURE__ */ import_react44.default.createElement("li", { key: s.key, className: s.result.key === "fail" ? "is-fail" : void 0, ...refAttrs(askJob("check", s.step || s.key), askPart(`Check: ${s.label}`)) }, /* @__PURE__ */ import_react44.default.createElement("span", { className: `mk ${s.result.key === "warn" ? "wait" : s.result.key === "fail" ? "fail" : s.result.key === "pass" ? "pass" : s.result.key === "note" ? "note" : "todo"}`, "aria-hidden": "true" }, /* @__PURE__ */ import_react44.default.createElement(Icon2, { name: MARK[s.result.key] || "minus", size: 11 })), /* @__PURE__ */ import_react44.default.createElement("span", { className: "check-main" }, /* @__PURE__ */ import_react44.default.createElement("b", null, s.label, " ", /* @__PURE__ */ import_react44.default.createElement("span", { className: "v3-check-res" }, s.result.label)), s.detail ? /* @__PURE__ */ import_react44.default.createElement("span", null, s.detail) : null, s.meta ? /* @__PURE__ */ import_react44.default.createElement("span", { className: "v3-check-meta" }, s.meta) : null, s.contested ? /* @__PURE__ */ import_react44.default.createElement("span", { className: "v3-contested" }, /* @__PURE__ */ import_react44.default.createElement("b", null, "Your words:"), " ", s.contested) : null, s.gates.length ? /* @__PURE__ */ import_react44.default.createElement("ul", { className: "v3-gates" }, s.gates.map((g) => /* @__PURE__ */ import_react44.default.createElement("li", { key: g.id, className: g.result.key === "fail" ? "is-fail" : void 0, ...refAttrs(askJob("gate", g.id), askPart(`Check: ${s.label} \xB7 Gate: ${g.label}`)) }, /* @__PURE__ */ import_react44.default.createElement("span", null, /* @__PURE__ */ import_react44.default.createElement("b", null, g.label), " \xB7 ", g.result.label, g.detail ? ` \xB7 ${g.detail}` : ""), g.contested ? /* @__PURE__ */ import_react44.default.createElement("span", { className: "v3-contested" }, /* @__PURE__ */ import_react44.default.createElement("b", null, "Your words:"), " ", g.contested) : null))) : null, /* @__PURE__ */ import_react44.default.createElement("span", { className: "v3-check-acts" }, canDispute(s) ? /* @__PURE__ */ import_react44.default.createElement("button", { type: "button", className: "link", onClick: () => startDispute(s, s.failed[0]?.id) }, "That's not right") : null, s.record ? /* @__PURE__ */ import_react44.default.createElement("details", { className: "v3-record" }, /* @__PURE__ */ import_react44.default.createElement("summary", null, "Show the record"), /* @__PURE__ */ import_react44.default.createElement("pre", null, s.record)) : null), open && canDispute(s) ? /* @__PURE__ */ import_react44.default.createElement("form", { className: "v3-dispute", onSubmit: (e) => submitDispute(s, e) }, s.failed.length > 1 ? /* @__PURE__ */ import_react44.default.createElement("select", { "aria-label": "Which check is not right", value: gate, onChange: (e) => setGate(e.target.value) }, s.failed.map((g) => /* @__PURE__ */ import_react44.default.createElement("option", { key: g.id, value: g.id }, g.label))) : null, /* @__PURE__ */ import_react44.default.createElement("input", { value: words2, onChange: (e) => setWords(e.target.value), placeholder: "In your words: what is not right?", "aria-label": `What is not right about ${s.label}`, maxLength: 1e3 }), /* @__PURE__ */ import_react44.default.createElement("button", { type: "submit", className: "btn small primary", disabled: !words2.trim() || Boolean(busy) }, busy === "dispute" ? "Sending\u2026" : "Send to Hax"), /* @__PURE__ */ import_react44.default.createElement("button", { type: "button", className: "btn small quiet", onClick: () => {
       setOpenDispute(null);

@@ -194,11 +194,16 @@ export function teamRoster({ rows = [], tracks = [], leadId = null, ways = [] } 
   const sessions = Array.isArray(rows) ? rows : []
   const work = wayWorkRows(ways)
   const lead = sessions.find((r) => r.id === leadId) ?? null
-  const haxState = !lead ? 'listening' : lead.state === 'running' ? 'working' : lead.state === 'waiting' ? 'waiting' : 'listening'
-  const haxBase = !lead ? 'Listening for your next word'
+  const haxRuns = sessions.filter((r) => r.worker?.kind === 'hax' && r.id !== leadId && (r.state === 'running' || r.state === 'waiting'))
+    .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
+  const haxRun = haxRuns[0] ?? null
+  const leadState = !lead ? 'listening' : lead.state === 'running' ? 'working' : lead.state === 'waiting' ? 'waiting' : 'listening'
+  const haxState = leadState === 'listening' && haxRun ? (haxRun.state === 'waiting' ? 'waiting' : 'working') : leadState
+  const haxRunDoing = haxRun ? (haxRuns.length === 1 ? (clean(haxRun.title) || clean(haxRun.doing) || 'Working') : `${haxRuns.length} runs working`) : null
+  const haxBase = haxRunDoing || (!lead ? 'Listening for your next word'
     : lead.state === 'running' ? lead.doing
       : lead.state === 'waiting' ? 'Waiting for you'
-        : 'Your lead'
+        : 'Your lead')
   const trackList = Array.isArray(tracks) ? tracks : []
   const activeIds = new Set(trackList.filter((t) => t && t.id && t.removed !== true && t.proposed !== true && t.state !== 'proposed').map((t) => String(t.id)))
   const haxWork = work.filter((w) => !w.trackId || !activeIds.has(w.trackId))

@@ -255,8 +255,6 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
               </div>
             ) : view.checks.contested ? (
               <p className="job-small">You said: “{view.checks.contested.words}” That check no longer stops it.</p>
-            ) : view.stageLabel === 'Found' ? (
-              <p className="job-small">{view.foundText ? `Found ${view.foundText}.` : 'Found by the watch; not checked yet.'}</p>
             ) : null}
             <div className="job-acts">
               {running ? <span className="v3-running" role="status"><span className="jwork spin" aria-hidden="true" /> {runningLabel}…</span> : null}

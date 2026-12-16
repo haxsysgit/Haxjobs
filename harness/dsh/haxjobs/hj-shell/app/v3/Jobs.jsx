@@ -5,7 +5,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { V3Frame } from './Frame.jsx'
 import { Icon } from './icons.jsx'
-import { useV3, openJob, setJobTab, goPlace, markJobTask } from './store.js'
+import { useV3, openJob, setJobTab, goPlace, markJobTask, reloadV3 } from './store.js'
 import { loadJobs } from '../live.js'
 import { appWorkspace } from '../sessions.js'
 import { sessionRows } from './team.js'
@@ -45,6 +45,8 @@ export function JobsPage({ useSessions, useWorkspaces, useSessionStatus, workspa
     const list = Array.isArray(state.data.wayin?.ways) ? state.data.wayin.ways : []
     return Object.fromEntries(list.map((w) => [w && w.app_id, w]).filter(([id]) => id))
   }, [state.data.wayin])
+  const activeChecks = state.data.watch?.checks?.active ?? {}
+  const activeCheckCount = Object.keys(activeChecks).length
 
   const clearTimers = useCallback(() => { for (const t of timers.current) clearTimeout(t); timers.current = [] }, [])
   useEffect(() => () => clearTimers(), [clearTimers])
@@ -73,6 +75,7 @@ export function JobsPage({ useSessions, useWorkspaces, useSessionStatus, workspa
     clearTimers()
     setTrack('all')
     load(spec)
+    reloadV3(['watch']).catch(() => {})
   }, [tab, load, clearTimers, spec])
 
   // A started task shows a spinner; read again shortly in case the read has rounded a corner, then stop.
@@ -84,12 +87,15 @@ export function JobsPage({ useSessions, useWorkspaces, useSessionStatus, workspa
     return () => clearTimers()
   }, [state.jobTasks, spec, load, clearTimers])
 
-  // While a running check shows on a row, read the tab again every few seconds so it moves when the work lands.
+  // While a check runs or waits its turn, read the tab and the check state again so the row moves when the work lands.
   useEffect(() => {
-    if (runningByApp.size === 0) return undefined
-    const id = setInterval(() => { load(spec, { quiet: true }).catch(() => {}) }, 6000)
+    if (runningByApp.size === 0 && activeCheckCount === 0) return undefined
+    const id = setInterval(() => {
+      load(spec, { quiet: true }).catch(() => {})
+      reloadV3(['watch']).catch(() => {})
+    }, 6000)
     return () => clearInterval(id)
-  }, [runningByApp, spec, load])
+  }, [runningByApp.size, activeCheckCount, spec, load])
   // A task the app started is no longer running once its session row is done or stopped: drop its spinner.
   useEffect(() => {
     for (const [appId, task] of Object.entries(state.jobTasks ?? {})) {
@@ -122,19 +128,24 @@ export function JobsPage({ useSessions, useWorkspaces, useSessionStatus, workspa
   const runningLabel = (appId) => {
     const task = state.jobTasks?.[appId]
     if (task?.label) return task.label
-    return 'Hax is on it'
+    if (activeChecks[appId]?.state === 'queued') return 'Waiting to check'
+    return 'Checking'
   }
 
   const row = (r, i) => {
     const appId = clean(r.app_id)
-    const status = rowStatus(r, { running: runningByApp.has(appId) || Boolean(state.jobTasks?.[appId]), taskLabel: runningLabel(appId), way: waysByApp[appId] || null })
+    const check = activeChecks[appId] || null
+    const runningNow = runningByApp.has(appId) || Boolean(state.jobTasks?.[appId])
+    const queued = !runningNow && check?.state === 'queued'
+    const running = runningNow || check?.state === 'running'
+    const status = rowStatus(r, { running, queued, taskLabel: runningLabel(appId), way: waysByApp[appId] || null })
     // Company and place; the track is the filter above, so the row does not repeat it.
     const quietLine = [shortPlace(r.place), shortPay(r.pay)].filter(Boolean).join(' · ')
     const age = rowAge(r)
     const open = () => { if (appId) openJob(appId) }
     const refProps = appId ? refAttrs(jobRef(appId), `Jobs · ${cleanLabel(r.company, 70) || 'Unknown employer'}, ${cleanLabel(r.role, 70) || 'Role'}`) : {}
     return (
-      <div key={appId || `row-${i}`} className={`jrow click${status.kind === 'urgent' ? ' urgent' : ''}${status.kind === 'running' ? ' is-working' : ''}`} role="button" tabIndex={0}
+      <div key={appId || `row-${i}`} className={`jrow click${status.kind === 'urgent' ? ' urgent' : ''}${status.kind === 'running' || status.kind === 'queued' ? ' is-working' : ''}`} role="button" tabIndex={0}
         onClick={open} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open() } }}
         title={status.title || undefined}
         aria-label={`${clean(r.company) || 'Unknown employer'}, ${clean(r.role) || 'Role'}${status.title ? `. ${status.title}` : ''}${age.title ? `. ${age.title}` : ''}. Open the job.`} {...refProps}>
@@ -145,6 +156,7 @@ export function JobsPage({ useSessions, useWorkspaces, useSessionStatus, workspa
         </span>
         <span className="jstate">
           {status.kind === 'running' ? <span className="jwork spin" role="img" aria-label={status.title} title={status.title} /> : null}
+          {status.kind === 'queued' ? <span className="jwork queued" role="img" aria-label={status.title} title={status.title} /> : null}
           {status.kind === 'urgent' ? <span className="jstate-word is-urgent"><span className="sdot is-urgent" aria-hidden="true" />{status.label}</span> : null}
           {status.kind === 'needs' ? <span className="jstate-word is-needs"><span className="sdot is-new" aria-hidden="true" />{status.label}</span> : null}
           {status.kind === 'word' ? <span className="jstate-word">{status.label}</span> : null}

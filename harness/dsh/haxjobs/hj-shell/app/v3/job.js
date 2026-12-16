@@ -50,7 +50,14 @@ export function shortStatus(answer) {
   if (!a) return ''
   const rules = [
     [/^found( by the watch)?; not checked yet/i, () => ''],
-    [/check the form first/i, () => 'Form first'],
+    [/^its form asks about your right to work/i, () => 'Form asks right to work'],
+    [/^its form asks about security clearance/i, () => 'Form asks clearance'],
+    [/^its form asks whether you are a student/i, () => 'Form asks student status'],
+    [/^its form (?:asks|has a question)/i, () => 'Form may rule you out'],
+    [/^not checked yet/i, () => ''],
+    [/^checked (?:against you|today): worth applying/i, () => 'Worth applying'],
+    [/^checked (?:against you|today): worth a look/i, () => 'Worth a look'],
+    [/^checked (?:against you|today): not for you/i, () => 'Not for you'],
     [/^packed\b.*waiting for you to send/i, () => 'Ready to send'],
     [/^acknowledged/i, () => ''],
     [/^sent \d{1,2} \w{3}; waiting for a reply/i, () => ''],
@@ -109,9 +116,10 @@ export function rowAge(row, today = new Date()) {
  * A row's one status: a spinner while Hax is working on it, a deadline or stopped check in red, needs-you in bold with a
  * blue dot, else the short word, or nothing for a tab's default state. The full words are the tooltip.
  */
-export function rowStatus(row, { running = null, taskLabel = '', way = null } = {}) {
+export function rowStatus(row, { running = null, queued = false, taskLabel = '', way = null } = {}) {
   if (!row || typeof row !== 'object') return { kind: 'none', label: '', title: '' }
   if (running) return { kind: 'running', label: taskLabel || 'Being checked', title: taskLabel || 'Hax is working on it' }
+  if (queued) return { kind: 'queued', label: taskLabel || 'Waiting to check', title: taskLabel || 'Waiting to be checked' }
   const flags = asList(row.flags).filter((f) => f && typeof f === 'object')
   const hots = flags.filter((f) => HOT.test(String(f.kind ?? '')) || /^(clos|due|deadline|stopped|stops)/i.test(String(f.label ?? '')))
   const hot = hots.find((f) => /^clos/i.test(String(f.label ?? ''))) || hots[0]
@@ -194,7 +202,13 @@ export function actionsOf(role) {
 /** Everything A job draws, from the role read and an optional jobs row for the fields the role read lacks. */
 export function jobView(role, row = null, lines = [], way = null) {
   if (!role || typeof role !== 'object') return null
+  // 16 Dec (Claude): a saved advert's header showed the closing date bare beside "The advert closes 12 Jan." on the
+  // next line. Say the closing date once, with its meaning: the state sentence keeps it when it has it, otherwise the
+  // fact carries the word "Closes".
+  const stateWords = clean(role.state) || clean(row?.answer)
   const facts = shapeFacts(role, row).filter((f) => !/^(not given|not set|not known|unknown|none|n\/a|undefined)$/i.test(String(f.value ?? '').trim()))
+    .filter((f) => !(/^closes?$/i.test(String(f.label ?? '')) && /the advert closes/i.test(stateWords)))
+    .map((f) => (/^closes?$/i.test(String(f.label ?? '')) ? { ...f, value: `Closes ${f.value}` } : f))
     // 033 owner day: a place the feed repeated ("London, United Kingdom / London, United Kingdom") reads once.
     .map((f) => (/^(where|place)$/i.test(String(f.label ?? '')) && /[\/|;]/.test(String(f.value ?? '')) ? { ...f, value: shortPlace(f.value) || f.value } : f))
   const track = trackSteps(role)

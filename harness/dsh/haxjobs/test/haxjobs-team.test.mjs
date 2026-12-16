@@ -347,3 +347,16 @@ test('033 owner day: a removed track is not drawn back from its old session; a l
   const live = { ...done, state: 'running', doing: 'Checking a role' }
   assert.deepEqual(teamRoster({ rows: [live], tracks, leadId: null }).tracks.map((t) => t.id), ['ai', 'support'])
 })
+
+test('033 check-new-jobs: a running Hax check shows on Hax in Track team until it ends', () => {
+  const w = world()
+  const rows = sessionRows(w)
+  const runningCheck = { ...rows.find((r) => r.id === 'run-today'), state: 'running', doing: 'Check the advert' }
+  const roster = teamRoster({ rows: [rows.find((r) => r.id === 'lead'), runningCheck, rows.find((r) => r.id === 'track-ai')], tracks: [], leadId: 'lead' })
+  assert.equal(roster.hax.state, 'working')
+  assert.equal(roster.hax.doing, 'Checking a role')
+  const two = [{ ...runningCheck, id: 'r1', title: 'Checking Acme, Analyst' }, { ...runningCheck, id: 'r2', title: 'Checking Beta, Analyst' }]
+  assert.equal(teamRoster({ rows: [rows.find((r) => r.id === 'lead'), ...two], tracks: [], leadId: 'lead' }).hax.doing, '2 runs working')
+  const done = sessionRows(w)
+  assert.equal(teamRoster({ rows: [done.find((r) => r.id === 'lead'), done.find((r) => r.id === 'run-today')], tracks: [], leadId: 'lead' }).hax.state, 'listening')
+})

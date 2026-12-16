@@ -59,6 +59,11 @@ export function shapeReport({ watch = null, foryou = null, today = null, jobsNew
   const openWays = ways.filter((w) => w.state === 'open')
   const talkingWays = openWays.filter((w) => w.talking === true)
   const overdueWays = openWays.filter((w) => w.overdue === true)
+  const checks = watch && typeof watch === 'object' && watch.checks && typeof watch.checks === 'object' ? watch.checks : null
+  const doneCount = (c) => (num(c?.checked) ?? 0) + (num(c?.failed) ?? 0) + (num(c?.put_aside_cheap) ?? 0)
+  const checksToday = checks?.today && doneCount(checks.today) > 0 ? checks.today
+    : checks?.last && doneCount(checks.last) > 0 ? checks.last : null
+  const activeChecks = num(checks?.active_count) ?? 0
 
   const talkingWords = talkingWays.slice(0, 3).map((w) => {
     const who = Array.isArray(w.talking_names) && w.talking_names[0] ? clean(w.talking_names[0]) : null
@@ -96,6 +101,31 @@ export function shapeReport({ watch = null, foryou = null, today = null, jobsNew
       label: 'In Jobs, to decide',
       text: `${plural(jobsCount, 'new role')}${jobNames.length ? `: ${jobNames.join('; ')}${jobsCount > jobNames.length ? `; +${jobsCount - jobNames.length} more` : ''}` : ''}`,
     })
+  }
+
+  if (checksToday || activeChecks > 0) {
+    const parts = []
+    if (checksToday) {
+      const checked = num(checksToday.checked) ?? 0
+      if (checked > 0) {
+        const breakdown = []
+        const apply = num(checksToday.worth_applying) ?? 0
+        const maybe = num(checksToday.worth_a_look) ?? 0
+        const pass = num(checksToday.not_for_you) ?? 0
+        if (apply) breakdown.push(`${plural(apply, 'role')} worth applying`)
+        if (maybe) breakdown.push(`${plural(maybe, 'role')} worth a look`)
+        if (pass) breakdown.push(`${plural(pass, 'role')} not for you`)
+        parts.push(`${plural(checked, 'role')} checked${breakdown.length ? `: ${breakdown.join(', ')}` : ''}`)
+      }
+      const cheap = num(checksToday.put_aside_cheap) ?? 0
+      if (cheap) parts.push(`${plural(cheap, 'role')} put aside without a check`)
+      const failed = num(checksToday.failed) ?? 0
+      if (failed) parts.push(`${plural(failed, 'role')} could not be checked`)
+      const left = num(checksToday.left) ?? 0
+      if (left) parts.push(`${plural(left, 'role')} left to check`)
+    }
+    if (activeChecks > 0) parts.push(`${plural(activeChecks, 'role')} checking now`)
+    if (parts.length) lines.push({ key: 'checks', label: 'Checked from the watch', text: parts.join('; ') })
   }
 
   if (scored !== null || fitAll.length || (maybe ?? 0) > 0 || (passed ?? 0) > 0) {
@@ -141,6 +171,10 @@ export function shapeReport({ watch = null, foryou = null, today = null, jobsNew
   if (shownFound && shownFound > 0) bits.push(`${plural(shownFound, 'new role')}`)
   else if (!shownFound && jobsCount > 0) bits.push(`${plural(jobsCount, 'new role')}`)
   else if (!shownFound && !jobsCount && scored && scored > 0) bits.push(`${plural(scored, 'role')} scored`)
+  const checkedCount = checksToday ? num(checksToday.checked) ?? 0 : 0
+  const cheapCount = checksToday ? num(checksToday.put_aside_cheap) ?? 0 : 0
+  if (checkedCount > 0) bits.push(`${plural(checkedCount, 'role')} checked`)
+  else if (cheapCount > 0) bits.push(`${plural(cheapCount, 'role')} put aside`)
   if (replyTotal && replyTotal > 0) bits.push(`${plural(replyTotal, 'reply', 'replies')}`)
   if (sent.length) bits.push(`${plural(sent.length, 'application')} sent`)
   if (talkingWays.length) bits.push(`${plural(talkingWays.length, 'company', 'companies')} talking`)
