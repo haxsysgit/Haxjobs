@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { shapeNetwork } from '../hj-shell/app/v3/network.js'
-import { shapePeople, rowWord, statusOf, wayStep, subline, personStory, sourceWords, companyOf, titleFromAppId, dueWords, initials, day, SECTIONS, FILTERS } from '../hj-shell/app/v3/networkView.js'
+import { shapePeople, rowWord, statusOf, wayStep, subline, personStory, sourceWords, companyOf, titleFromAppId, dueWords, initials, day, SECTIONS, FILTERS, filterOptions, rowSecondLine } from '../hj-shell/app/v3/networkView.js'
 
 const TODAY = '2026-12-15'
 const APP = '2026-11-22-acme-product-engineer'
@@ -54,7 +54,26 @@ test('each person says where they came from and matches its filters', () => {
   assert.ok(by(rows, 'b1').filters.has('events'))
   assert.ok(by(rows, 'c1').filters.has('recruiters') && by(rows, 'c1').filters.has('linkedin'))
   assert.ok(by(rows, 'd1').filters.has('communities'))
-  assert.deepEqual(FILTERS.map((f) => f.id), ['all', 'jobs', 'events', 'linkedin', 'recruiters', 'communities'])
+  assert.deepEqual(FILTERS.map((f) => f.id), ['all', 'jobs', 'linkedin', 'recruiters'])
+  assert.deepEqual(FILTERS.map((f) => f.label), ['Everyone', 'From jobs', 'LinkedIn', 'Recruiters'])
+})
+
+test('stream C: the source select lists everyone and only sources that have people, with counts', () => {
+  const { rows } = fixture()
+  assert.deepEqual(filterOptions(rows).map((f) => [f.id, f.label, f.count]), [
+    ['all', 'Everyone', 7], ['jobs', 'From jobs', 2], ['linkedin', 'LinkedIn', 5], ['recruiters', 'Recruiters', 2],
+  ])
+  const onlyAll = filterOptions([{ filters: new Set(['all']) }])
+  assert.deepEqual(onlyAll.map((f) => [f.id, f.count]), [['all', 1]])
+  assert.deepEqual(filterOptions([]).map((f) => [f.id, f.count]), [['all', 0]])
+})
+
+test('stream C: a person row\'s second line is the company only, else their role, else where they came from', () => {
+  assert.equal(rowSecondLine({ company: 'Acme', name: 'Ann', role: 'Engineer', source: 'For Product Engineer' }), 'Acme')
+  assert.equal(rowSecondLine({ company: '', name: 'Ann', role: 'Engineer', source: 'For Product Engineer' }), 'Engineer')
+  assert.equal(rowSecondLine({ company: null, name: null, role: 'Engineer', source: 'From a community' }), 'Engineer')
+  assert.equal(rowSecondLine({ company: null, name: 'Dee', role: '', source: 'From a community' }), 'From a community')
+  assert.equal(rowSecondLine(null), '')
 })
 
 test('a person tied to a job carries the job, the way in and the same routes as A job', () => {
@@ -172,7 +191,7 @@ test('033 owner day: a step more than a week late moves to its own folded sectio
   const rows = shape(network, { today: TODAY })
   assert.deepEqual(Object.fromEntries(rows.map((r) => [r.id, r.group])), { p2: 'due', p1: 'stale' })
   assert.equal(secs.find((s) => s.key === 'stale').folded, true)
-  assert.equal(line(rows, [], TODAY), '1 due now · 1 over a week late · 0 talking')
+  assert.equal(line(rows, [], TODAY), '1 due now · 0 talking')
   assert.equal(cur(rows).id, 'p2', 'the first person shown is one due now, not one weeks late')
 })
 

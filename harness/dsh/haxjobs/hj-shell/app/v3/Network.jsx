@@ -7,9 +7,9 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { V3Frame } from './Frame.jsx'
 import { Icon } from './icons.jsx'
 import { useV3, loadV3, openJob } from './store.js'
-import { PersonNext, PersonActions, PersonMore, PersonOpener, Routes, CSS_PERSON } from './PersonParts.jsx'
+import { PersonNext, PersonActions, PersonAbout, PersonOpener, CSS_PERSON } from './PersonParts.jsx'
 import { shapeNetwork, safeUrl, todayInLondon } from './network.js'
-import { SECTIONS, FILTERS, WAY_STEPS, shapePeople, rowWord, wayStep, subline, companyOf, initials, day, currentPerson, dueMark } from './networkView.js'
+import { SECTIONS, filterOptions, shapePeople, rowWord, subline, companyOf, initials, day, currentPerson, dueMark, rowSecondLine } from './networkView.js'
 import CSS_NETWORK from './network.css'
 
 const NETWORK_READS = Object.freeze(['people', 'agencies', 'events', 'roles', 'wayin', 'holds'])
@@ -30,7 +30,6 @@ function useNarrow() {
 }
 
 function Person({ person, rows, network, today, onPick }) {
-  const step = wayStep(person)
   const company = companyOf(rows, person, network)
   const job = person.jobs[0] || null
   const event = !job && person.events[0] ? person.events[0] : null
@@ -43,12 +42,6 @@ function Person({ person, rows, network, today, onPick }) {
           : event ? <span className="ne-from">{event.past ? 'Met at' : 'Speaking at'} {event.name}</span>
             : person.source ? <span className="ne-from">{person.source}</span> : null}
       </p>
-      {step ? (
-        <div className="job-progress ne-progress" title={`Step ${step} of ${WAY_STEPS.length}`} aria-label={`Step ${step} of ${WAY_STEPS.length}: ${WAY_STEPS[step - 1].label}`}>
-          <div className="jp-bar" aria-hidden="true">{WAY_STEPS.map((s, i) => <span key={s.id} className={i + 1 < step ? 'done' : i + 1 === step ? 'now' : ''} />)}</div>
-          <span className="jp-label">{WAY_STEPS[step - 1].label}</span>
-        </div>
-      ) : null}
       <PersonNext person={person} today={today} />
       <PersonActions key={person.id} person={person} />
 
@@ -59,28 +52,17 @@ function Person({ person, rows, network, today, onPick }) {
         </section>
       ) : null}
 
-      {person.reach ? (
-        <section className="ne-sec" aria-label="How to reach them">
-          <div className="sec-head"><h3 className="h2">How to reach them</h3></div>
-          <Routes reach={person.reach} />
-        </section>
-      ) : null}
-      <PersonMore person={person} />
+      <PersonAbout person={person} today={today} />
 
       {company.name && (company.people.length || company.jobs.length > 1 || company.events.length) ? (
         <section className="ne-sec" aria-label={`Also at ${company.name}`}>
           <div className="sec-head"><h3 className="h2">Also at {company.name}</h3></div>
           {company.people.length ? (
-            <div className="pp-list">
-              {company.people.map((p) => (
-                <button key={p.id} type="button" className="pp-row" onClick={() => onPick(p.id)}>
-                  <span className="pp-init" aria-hidden="true">{initials(p.displayName)}</span>
-                  <span className="jmain"><span className="pp-name">{p.displayName}</span>{p.name && p.role ? <span className="jsub">{p.role}</span> : null}</span>
-                  <span className="jstate-word">{rowWord(p)}</span>
-                  <span className="pp-chev" aria-hidden="true"><Icon name="chevR" size={14} /></span>
-                </button>
-              ))}
-            </div>
+            <p className="pp-quiet ne-also">
+              {company.people.map((p, i) => (
+                <React.Fragment key={p.id}>{i ? ', ' : ''}<button type="button" className="link" onClick={() => onPick(p.id)}>{p.displayName}</button></React.Fragment>
+              ))}.
+            </p>
           ) : null}
           {company.jobs.length > 1 ? <p className="pp-quiet">Jobs here: {company.jobs.map((j, i) => <React.Fragment key={j.appId}>{i ? ', ' : ''}{j.known ? <button type="button" className="link" onClick={() => openJob(j.appId)}>{j.title}</button> : j.title}</React.Fragment>)}.</p> : null}
           {company.events.length ? <p className="pp-quiet">Events: {company.events.map((e) => `${e.name}${e.date ? ` (${day(e.date)})` : ''}`).join(', ')}.</p> : null}
@@ -90,13 +72,11 @@ function Person({ person, rows, network, today, onPick }) {
   )
 }
 
-function People({ rows, network, today, initial = null }) {
-  const [filter, setFilter] = useState('all')
+function People({ rows, network, today, initial = null, filter = 'all', onFilter = () => {} }) {
   const [selected, setSelected] = useState(initial || null)
   const [openFolds, setOpenFolds] = useState({})
   const [opened, setOpened] = useState(Boolean(initial))
   const narrow = useNarrow()
-  const counts = useMemo(() => Object.fromEntries(FILTERS.map((f) => [f.id, rows.filter((r) => r.filters.has(f.id)).length])), [rows])
   const list = rows.filter((r) => r.filters.has(filter))
   const current = currentPerson(list, selected)
   if (!rows.length) return <p className="empty">The people behind your jobs and the people Hax meets for you show here.</p>
@@ -105,17 +85,12 @@ function People({ rows, network, today, initial = null }) {
     return (
       <div className="ne-one">
         <button type="button" className="link ne-back" onClick={() => setOpened(false)}><Icon name="chevR" size={13} /> All people</button>
-        <Person key={current.id} person={current} rows={rows} network={network} today={today} onPick={(id) => { setFilter('all'); pick(id) }} />
+        <Person key={current.id} person={current} rows={rows} network={network} today={today} onPick={(id) => { onFilter('all'); pick(id) }} />
       </div>
     )
   }
   return (
     <>
-      <div className="ne-filters" role="group" aria-label="Show people from">
-        {FILTERS.map((f) => (
-          <button key={f.id} type="button" className={`ne-chip${filter === f.id ? ' on' : ''}`} aria-pressed={filter === f.id} disabled={!counts[f.id] && f.id !== 'all'} onClick={() => setFilter(f.id)}>{f.label} <b>{counts[f.id]}</b></button>
-        ))}
-      </div>
       <div className="ne-split">
         <nav className="ne-list" aria-label="People">
           {!list.length ? <p className="pp-quiet ne-empty">No one here yet.</p> : null}
@@ -135,9 +110,9 @@ function People({ rows, network, today, initial = null }) {
                     <span className="jmain" title={[rowWord(r), r.name ? r.role : '', r.source].filter(Boolean).join(' · ')}>
                       <span className="ne-rtop">
                         <span className="ne-rname">{r.displayName}</span>
-                        {r.due && !r.binned && r.stageKey !== 'closed' ? <span className={`ne-rdue${r.due < today ? ' late' : ''}`}>{dueMark(r.due, today)}</span> : null}
+                        {r.due && !r.binned && r.stageKey !== 'closed' ? <span className="ne-rdue">{dueMark(r.due, today)}</span> : null}
                       </span>
-                      <span className="jsub">{[r.company, r.wayJob?.title || r.jobs[0]?.title || (r.name ? r.role : '')].filter(Boolean).join(' · ')}</span>
+                      <span className="jsub">{rowSecondLine(r)}</span>
                     </span>
                   </button>
                 ))}
@@ -145,7 +120,7 @@ function People({ rows, network, today, initial = null }) {
             )
           })}
         </nav>
-        {current && !narrow ? <Person key={current.id} person={current} rows={rows} network={network} today={today} onPick={(id) => { setFilter('all'); pick(id) }} /> : null}
+        {current && !narrow ? <Person key={current.id} person={current} rows={rows} network={network} today={today} onPick={(id) => { onFilter('all'); pick(id) }} /> : null}
       </div>
     </>
   )
@@ -237,6 +212,7 @@ export function NetworkPage() {
   const today = todayInLondon()
   const [tab, setTab] = useState('people')
   const [pick, setPick] = useState(0)
+  const [peopleFilter, setPeopleFilter] = useState('all')
 
   useEffect(() => { loadV3().catch(() => {}) }, [])
 
@@ -246,6 +222,11 @@ export function NetworkPage() {
   const network = useMemo(() => shapeNetwork({ people: data.people, roles: data.roles, agencies: data.agencies, events: data.events, wayins: data.wayin, today }),
     [data.people, data.roles, data.agencies, data.events, data.wayin, today])
   const rows = useMemo(() => shapePeople(network, { ways, holds, today }), [network, data.wayin, data.holds, today])
+  const peopleFilters = useMemo(() => filterOptions(rows), [rows])
+
+  useEffect(() => {
+    if (peopleFilter !== 'all' && !peopleFilters.some((f) => f.id === peopleFilter)) setPeopleFilter('all')
+  }, [peopleFilter, peopleFilters])
 
   const loading = !state.loaded && !state.error && !network.people.length && !network.events.length
   const failedReads = NETWORK_READS.filter((key) => Boolean(state.errors?.[key]))
@@ -260,7 +241,7 @@ export function NetworkPage() {
     ['agencies', 'Agencies', (network.agencies || []).length],
     ['communities', 'Communities', communities],
   ]
-  const showPerson = (id) => { setTab('people'); setPick(id) }
+  const showPerson = (id) => { setPeopleFilter('all'); setTab('people'); setPick(id) }
 
   return (
     <V3Frame title="Network" sub={loading ? undefined : subline(rows, network.eventsUpcoming, today)} place="people" pageClass="network-page">
@@ -275,8 +256,13 @@ export function NetworkPage() {
                 <button key={key} type="button" role="tab" aria-selected={tab === key} className={`tab${tab === key ? ' on' : ''}`} onClick={() => setTab(key)}>{label} <b>{n}</b></button>
               ))}
             </div>
+            {tab === 'people' && rows.length ? (
+              <select className="plain trackselect ne-source" aria-label="Show people from" value={peopleFilter} onChange={(e) => setPeopleFilter(e.target.value)}>
+                {peopleFilters.map((f) => <option key={f.id} value={f.id}>{f.label} ({f.count})</option>)}
+              </select>
+            ) : null}
           </div>
-          {tab === 'people' ? <People key={pick || 'people'} rows={rows} network={network} today={today} initial={pick} />
+          {tab === 'people' ? <People key={pick || 'people'} rows={rows} network={network} today={today} initial={pick} filter={peopleFilter} onFilter={setPeopleFilter} />
             : tab === 'events' ? <Events network={network} rows={rows} onPerson={showPerson} />
               : tab === 'agencies' ? <Agencies network={network} />
                 : <Communities rows={rows} onPerson={showPerson} />}

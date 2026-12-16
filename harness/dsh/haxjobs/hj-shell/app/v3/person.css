@@ -42,7 +42,17 @@
 /* Distilled (2026-12-15): the next step with its due as a mark, and the rest folded under More about them. */
 .hj3 .pp-next { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 14px; font-weight: 600; color: var(--ink); max-width: 62ch; }
 .hj3 .pp-due { font-size: 12.5px; font-weight: 500; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.hj3 .pp-due.late { color: var(--red); }
+.hj3 .pp-due.late { color: var(--ink-3); }
+.hj3 .pp-more-acts { margin-top: 8px; }
+.hj3 .pp-about { margin-top: 14px; border-top: 1px solid var(--rule); }
+.hj3 .pp-about .fold-body { padding-top: 2px; }
+.hj3 .pp-about .pp-routes { margin-top: 0; }
+.hj3 .pp-about .pp-body { margin-top: 10px; }
+.hj3 .pp-about .pp-quiet { margin-top: 8px; }
+.hj3 .pp-step { margin-top: 4px; }
+.hj3 .pp-reason { margin-top: 6px; }
+.hj3 .pp-opener-more { margin-top: 8px; }
+.hj3 .pp-showall { display: inline-block; margin-top: 10px; font-size: 12.5px; }
 .hj3 .pp-more { margin-top: 12px; }
 .hj3 .pp-more > summary { display: inline-flex; align-items: center; gap: 4px; list-style: none; cursor: pointer; font-size: 12.5px; color: var(--ink-3); }
 .hj3 .pp-more > summary::-webkit-details-marker { display: none; }

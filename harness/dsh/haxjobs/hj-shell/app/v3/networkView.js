@@ -56,14 +56,12 @@ export const SECTIONS = Object.freeze([
   Object.freeze({ key: 'closed', label: 'Closed and binned' }),
 ])
 
-/** The filter over the people list. A person can match more than one. */
+/** The source filter over the people list. A person can match more than one. */
 export const FILTERS = Object.freeze([
-  Object.freeze({ id: 'all', label: 'All' }),
-  Object.freeze({ id: 'jobs', label: 'Jobs' }),
-  Object.freeze({ id: 'events', label: 'Events' }),
+  Object.freeze({ id: 'all', label: 'Everyone' }),
+  Object.freeze({ id: 'jobs', label: 'From jobs' }),
   Object.freeze({ id: 'linkedin', label: 'LinkedIn' }),
   Object.freeze({ id: 'recruiters', label: 'Recruiters' }),
-  Object.freeze({ id: 'communities', label: 'Communities' }),
 ])
 
 const LINKEDIN_VIA = new Set(['my_connection', 'people_search', 'post', 'company_people'])
@@ -91,6 +89,24 @@ export function filtersOf(p) {
   if (RECRUITER_KINDS.has(p.kind)) out.add('recruiters')
   if (COMMUNITY_VIA.has(p.foundVia)) out.add('communities')
   return out
+}
+
+/** The select's options: everyone, then only the sources that have people, each with its count. */
+export function filterOptions(rows = []) {
+  const list = Array.isArray(rows) ? rows : []
+  return FILTERS
+    .map((f) => ({ ...f, count: list.filter((r) => r?.filters?.has?.(f.id)).length }))
+    .filter((f) => f.id === 'all' || f.count > 0)
+}
+
+/** A list row's second line: the company only, else their role, else where they came from. */
+export function rowSecondLine(p) {
+  if (!p || typeof p !== 'object') return ''
+  const company = String(p.company ?? '').trim()
+  if (company) return company
+  const role = typeof p.role === 'string' ? p.role.trim() : ''
+  if (role) return role
+  return String(p.source ?? '').trim()
 }
 
 /** Where a person came from, in a few words: "For Product Engineer at STRATOS", "Met at London AI Meetup". */
@@ -219,10 +235,8 @@ export function subline(rows, events = [], today = '') {
   const talking = rows.filter((r) => r.group === 'talking').length
   const end = today ? new Date(Date.parse(`${today}T00:00:00Z`) + 13 * 86400000).toISOString().slice(0, 10) : ''
   const soon = (events || []).filter((e) => e.date && today && e.date >= today && e.date <= end).length
-  const stale = rows.filter((r) => r.group === 'stale').length
   return [
     `${due} due now`,
-    stale ? `${stale} over a week late` : '',
     `${talking} talking`,
     soon ? `${soon} ${soon === 1 ? 'event' : 'events'} in the next two weeks` : '',
   ].filter(Boolean).join(' · ')

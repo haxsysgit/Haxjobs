@@ -436,7 +436,7 @@ test('Network is one page: People first, then Events, Agencies and Communities, 
   const parts = src('v3/PersonParts.jsx')
   for (const o of ['person_ask', 'way_first']) assert.ok(parts.includes(`'${o}'`), o)
   assert.match(parts, /`person_\$\{name\}`/)
-  assert.match(network, /import \{ PersonNext, PersonActions, PersonMore, PersonOpener, Routes, CSS_PERSON \} from '\.\/PersonParts\.jsx'/, 'a person reads and acts as on A job')
+  assert.match(network, /import \{ PersonNext, PersonActions, PersonAbout, PersonOpener, CSS_PERSON \} from '\.\/PersonParts\.jsx'/, 'a person reads and acts as on A job')
   assert.match(network, /state\.errors/)
   assert.match(network, /network-read-error/)
   assert.match(network, /import CSS_NETWORK from '\.\/network\.css'/)
