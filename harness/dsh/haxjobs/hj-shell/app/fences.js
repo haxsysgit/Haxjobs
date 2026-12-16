@@ -198,6 +198,13 @@ export function scheduleItems(data, days, now = Date.now()) {
     if (!item || typeof item !== 'object') continue
     add(item.app_id || item.id, item.due, item.when, item.title)
   }
+  // For you's needs with a deadline in the window (an answer owed tonight), so the card never says nothing is due
+  // while For you holds something due today.
+  const needs = Array.isArray(data?.foryou?.needs) ? data.foryou.needs : []
+  for (const need of needs) {
+    if (!need || typeof need !== 'object' || !need.due) continue
+    add(need.app_id || need.id, need.due, need.when, need.title)
+  }
   const steps = Array.isArray(data?.next?.steps) ? data.next.steps : []
   for (const step of steps) {
     if (!step || typeof step !== 'object' || !step.due) continue

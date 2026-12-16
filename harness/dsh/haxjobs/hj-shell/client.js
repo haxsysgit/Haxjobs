@@ -23037,6 +23037,11 @@ function scheduleItems(data, days, now = Date.now()) {
     if (!item || typeof item !== "object") continue;
     add(item.app_id || item.id, item.due, item.when, item.title);
   }
+  const needs2 = Array.isArray(data?.foryou?.needs) ? data.foryou.needs : [];
+  for (const need of needs2) {
+    if (!need || typeof need !== "object" || !need.due) continue;
+    add(need.app_id || need.id, need.due, need.when, need.title);
+  }
   const steps = Array.isArray(data?.next?.steps) ? data.next.steps : [];
   for (const step of steps) {
     if (!step || typeof step !== "object" || !step.due) continue;
@@ -23211,8 +23216,9 @@ function decorateHaxChat(doc = document) {
       const turn = item.getAttribute("data-chat-turn");
       if (!turn) continue;
       let tail = null;
+      const scope = typeof item.closest === "function" && item.closest("[data-chat-flow]") || doc;
       try {
-        tail = doc.querySelector(`[data-chat-flow-kind="turn-tail"][data-chat-turn="${turn.replace(/"/g, "")}"]`);
+        tail = scope.querySelector(`[data-chat-flow-kind="turn-tail"][data-chat-turn="${turn.replace(/"/g, "")}"]`);
       } catch {
         tail = null;
       }

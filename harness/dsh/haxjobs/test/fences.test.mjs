@@ -105,6 +105,18 @@ test('033 fences: the reads give role titles, chips and the next days without in
   assert.deepEqual(scheduleItems(null, 2, now), [])
 })
 
+test('033 fences: the schedule card shows a For you need due in the window, so it never says nothing is due', () => {
+  const now = Date.parse('2026-12-16T13:30:00Z')
+  const data = { foryou: { needs: [
+    { id: 'n1', title: 'Answer Maya Chen', app_id: 'lovable', due: '2026-12-16T23:59:00Z', when: 'Today 23:59' },
+    { id: 'n2', title: 'Anabas said she would get back', app_id: 'anabas', due: '2026-12-11T17:00:00Z', when: 'Overdue 5 days' },
+    { id: 'n3', title: 'Mitie check', app_id: 'mitie', due: '2026-12-29T18:00:00Z', when: '29 Dec' },
+  ] }, next: { steps: [{ app_id: 'lovable', due: '2026-12-17T09:00:00Z' }] } }
+  const rows = scheduleItems(data, 2, now)
+  assert.deepEqual(rows.map((r) => r.app_id), ['lovable'])
+  assert.equal(rows[0].title, 'Answer Maya Chen')
+})
+
 test('033 fences: transcript helpers read the clock, mark plain code and fall back to a plain excerpt', () => {
   assert.equal(tailTimeFromText('Copy Usage 127K tok 15:26'), '15:26')
   assert.equal(tailTimeFromText('Usage 127K tok15:26'), '15:26')

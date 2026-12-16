@@ -309,7 +309,9 @@ export function decorateHaxChat(doc = document) {
       const turn = item.getAttribute('data-chat-turn')
       if (!turn) continue
       let tail = null
-      try { tail = doc.querySelector(`[data-chat-flow-kind="turn-tail"][data-chat-turn="${turn.replace(/"/g, '')}"]`) } catch { tail = null }
+      // Turn numbers restart in each session, and the joined thread shows several sessions: look in this one's column.
+      const scope = (typeof item.closest === 'function' && item.closest('[data-chat-flow]')) || doc
+      try { tail = scope.querySelector(`[data-chat-flow-kind="turn-tail"][data-chat-turn="${turn.replace(/"/g, '')}"]`) } catch { tail = null }
       const clock = tail ? tail.querySelector('[data-clock="end"]') : null
       const time = tailTimeFromText(clock ? clock.textContent : '')
       if (time && item.getAttribute('data-hj-time') !== time) item.setAttribute('data-hj-time', time)
