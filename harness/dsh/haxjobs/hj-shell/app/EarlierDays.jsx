@@ -4,8 +4,9 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { isHaxConversation } from './hax-header.js'
 import { homeSession } from './store.js'
-import { londonDayKey, quietDayLabel, leadLineIds, earlierDayGroups } from './history.js'
+import { leadLineIds } from './history.js'
 import { HistoryReadOnlyContext } from './history-context.js'
+import { nodeDaysFromEvents, setEarlierDays, clearEarlierDays, decorateDayDividers } from './day-dividers.js'
 
 export function EarlierDays({
   sessionId, useSessions, useWorkspaces, workspace = null, retain = null,
@@ -51,16 +52,11 @@ export function EarlierDays({
       if (gen !== genRef.current) { try { ref.release?.() } catch { /* ignore */ } return }
       const snapshot = ref.binding?.eventSource?.getSnapshot?.()
       const events = (snapshot?.entries ?? []).filter((entry) => entry?.type === 'event').map((entry) => entry.event)
-      let firstTime = null
-      for (const event of events) {
-        const time = Number(event?.time)
-        if (Number.isFinite(time) && (firstTime === null || time < firstTime)) firstTime = time
-      }
-      const fallback = Number(list?.byId?.[id]?.updatedAt)
-      const day = londonDayKey(firstTime ?? (Number.isFinite(fallback) ? fallback : Date.now()))
       if (gen !== genRef.current) { try { ref.release?.() } catch { /* ignore */ } return }
+      const days = nodeDaysFromEvents(events)
+      setEarlierDays(id, days)
       refs.current.set(id, ref)
-      setLoaded((prev) => ({ ...prev, [id]: { ref, day } }))
+      setLoaded((prev) => ({ ...prev, [id]: { ref } }))
     } catch (error) {
       if (ref) { try { ref.release?.() } catch { /* ignore */ } }
       if (gen === genRef.current) {
@@ -79,7 +75,10 @@ export function EarlierDays({
 
   useEffect(() => {
     const gen = ++genRef.current
-    for (const ref of refs.current.values()) { try { ref.release?.() } catch { /* ignore */ } }
+    for (const [id, ref] of refs.current.entries()) {
+      clearEarlierDays(id)
+      try { ref.release?.() } catch { /* ignore */ }
+    }
     refs.current.clear()
     pendingScroll.current = null
     loadingRef.current = false
@@ -89,8 +88,12 @@ export function EarlierDays({
     if (canRender && allIds.length) void loadOne(false, gen)
     return () => {
       genRef.current += 1
-      for (const ref of refs.current.values()) { try { ref.release?.() } catch { /* ignore */ } }
+      for (const [id, ref] of refs.current.entries()) {
+        clearEarlierDays(id)
+        try { ref.release?.() } catch { /* ignore */ }
+      }
       refs.current.clear()
+      if (typeof document !== 'undefined') decorateDayDividers(document)
     }
     // allIds is keyed by idsKey; loadOne runs with this effect's generation.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -99,10 +102,12 @@ export function EarlierDays({
   useLayoutEffect(() => {
     const scroller = rootRef.current?.closest?.('[data-conversation-scroll]') ?? null
     const pending = pendingScroll.current
-    if (!scroller || !pending) return
-    pendingScroll.current = null
-    const delta = scroller.scrollHeight - pending.height
-    if (delta > 0) scroller.scrollTop = pending.top + delta
+    if (scroller && pending) {
+      pendingScroll.current = null
+      const delta = scroller.scrollHeight - pending.height
+      if (delta > 0) scroller.scrollTop = pending.top + delta
+    }
+    if (typeof document !== 'undefined') decorateDayDividers(document)
   }, [loaded])
 
   useEffect(() => {
@@ -160,30 +165,20 @@ export function EarlierDays({
   }, [canRender, loaded])
 
   if (!canRender) return null
-  const todayKey = londonDayKey(Date.now())
-  const ordered = allIds.map((id) => (loaded[id] ? { id, ...loaded[id] } : null)).filter(Boolean)
-  const groups = earlierDayGroups(ordered)
+  const ordered = allIds.map((id) => (loaded[id] ? { id, ref: loaded[id].ref } : null)).filter(Boolean)
   const remaining = ordered.length < allIds.length
   return (
     <div className="hj-history" ref={rootRef} data-hj-history="" aria-label="Earlier days with Hax" aria-busy={loading ? 'true' : undefined}>
       {remaining ? <div className="hj-history-sentinel" aria-hidden="true" data-hj-history-sentinel="" /> : null}
-      {groups.map((group) => {
-        const label = group.day ? quietDayLabel(group.day, todayKey) : ''
-        return (
-          <div className="hj-history-day" key={group.day ?? group.items[0]?.id}>
-            {label ? <div className="hj-day-divider" role="separator" aria-label={label}><span>{label}</span></div> : null}
-            {group.items.map(({ id, ref }) => (
-              <section className="hj-earlier-day" data-hj-earlier-day={id} key={id} aria-label={`${label || 'Earlier'} with Hax`}>
-                <HistoryReadOnlyContext.Provider value={true}>
-                  <ScopeProvider session={ref}>
-                    {renderSessionView()}
-                  </ScopeProvider>
-                </HistoryReadOnlyContext.Provider>
-              </section>
-            ))}
-          </div>
-        )
-      })}
+      {ordered.map(({ id, ref }) => (
+        <section className="hj-earlier-day" data-hj-earlier-day={id} key={id} aria-label="Earlier days with Hax">
+          <HistoryReadOnlyContext.Provider value={true}>
+            <ScopeProvider session={ref}>
+              {renderSessionView()}
+            </ScopeProvider>
+          </HistoryReadOnlyContext.Provider>
+        </section>
+      ))}
     </div>
   )
 }

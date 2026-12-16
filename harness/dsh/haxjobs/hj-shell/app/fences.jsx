@@ -8,6 +8,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Icon, Mark } from './v3/icons.jsx'
 import { useV3, loadV3, reloadV3, goPlace, openJob } from './v3/store.js'
 import { useHistoryReadOnly } from './history-context.js'
+import { nodeDaysFromChatSnapshot, setCurrentDays, clearCurrentDays, decorateDayDividers } from './day-dividers.js'
 import { forYouCount } from './places.js'
 import { homeSession } from './store.js'
 import { sendReply } from './live.js'
@@ -320,12 +321,18 @@ export function decorateHaxChat(doc = document) {
       if (plain && !wrap.hasAttribute('data-hj-plain')) wrap.setAttribute('data-hj-plain', '')
       else if (!plain && wrap.hasAttribute('data-hj-plain')) wrap.removeAttribute('data-hj-plain')
     }
+    decorateDayDividers(doc)
   } catch (error) { console.warn('haxjobs: could not decorate the chat', error) }
 }
 
 /** The quiet style host in the composer dock: injects the scoped v3 transcript and fence CSS once per conversation. */
-export function HaxChatStyle() {
+export function HaxChatStyle({ useChat } = {}) {
   const frame = useRef(0)
+  const snapshot = typeof useChat === 'function' ? useChat((s) => s) : null
+  useEffect(() => {
+    setCurrentDays(nodeDaysFromChatSnapshot(snapshot))
+    if (typeof document !== 'undefined') decorateDayDividers(document)
+  }, [snapshot])
   useEffect(() => {
     decorateHaxChat()
     if (typeof MutationObserver !== 'function' || typeof document === 'undefined') return undefined
@@ -337,7 +344,11 @@ export function HaxChatStyle() {
     }
     const observer = new MutationObserver(run)
     observer.observe(target, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] })
-    return () => { observer.disconnect(); if (frame.current) { cancelAnimationFrame(frame.current); frame.current = 0 } }
+    return () => {
+      observer.disconnect()
+      if (frame.current) { cancelAnimationFrame(frame.current); frame.current = 0 }
+      clearCurrentDays()
+    }
   }, [])
   return <style data-hj-chat-style>{CSS_CHAT + CSS_FENCES + CSS_RUN}</style>
 }

@@ -343,9 +343,8 @@ html.hax-conversation .hx-tool-inspect { color: var(--blue-ink) !important; font
 html.hax-conversation [data-hj-history] { display: flex; flex-direction: column; min-width: 0; }
 html.hax-conversation .hj-history-sentinel { height: 1px; flex: none; }
 html.hax-conversation .hj-day-divider {
-  display: flex; align-items: center; gap: 10px; width: 100%;
-  max-width: var(--dsh-chat-content-width, 880px); margin: 16px auto 2px; box-sizing: border-box;
-  padding: 0 calc(var(--dsh-composer-side-clearance, 0px) + 16px);
+  display: flex; align-items: center; gap: 10px; width: 100%; flex: none;
+  margin: 16px 0 4px !important; box-sizing: border-box; padding: 0;
   font-family: var(--font-ui); font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--ink-3);
 }
 html.hax-conversation .hj-day-divider::before,

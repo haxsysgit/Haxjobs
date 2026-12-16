@@ -13388,9 +13388,8 @@ html.hax-conversation .hx-tool-inspect { color: var(--blue-ink) !important; font
 html.hax-conversation [data-hj-history] { display: flex; flex-direction: column; min-width: 0; }
 html.hax-conversation .hj-history-sentinel { height: 1px; flex: none; }
 html.hax-conversation .hj-day-divider {
-  display: flex; align-items: center; gap: 10px; width: 100%;
-  max-width: var(--dsh-chat-content-width, 880px); margin: 16px auto 2px; box-sizing: border-box;
-  padding: 0 calc(var(--dsh-composer-side-clearance, 0px) + 16px);
+  display: flex; align-items: center; gap: 10px; width: 100%; flex: none;
+  margin: 16px 0 4px !important; box-sizing: border-box; padding: 0;
   font-family: var(--font-ui); font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--ink-3);
 }
 html.hax-conversation .hj-day-divider::before,
@@ -22674,6 +22673,201 @@ function WorkingStep({ useProjection, useSession, useTheme }) {
 // app/fences.jsx
 var import_react33 = __toESM(require("react"), 1);
 
+// app/history.js
+var samePath = (a, b) => String(a ?? "").replace(/\/+$/, "") === String(b ?? "").replace(/\/+$/, "");
+function londonDayKey(instant) {
+  const date = instant instanceof Date ? instant : new Date(instant);
+  if (Number.isNaN(date.getTime())) return null;
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/London",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(date);
+  const part = (type) => parts.find((p) => p.type === type)?.value ?? "";
+  const year = part("year"), month = part("month"), day2 = part("day");
+  return year && month && day2 ? `${year}-${month}-${day2}` : null;
+}
+function previousDayKey(dayKey3) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dayKey3 ?? ""));
+  if (!m) return null;
+  const date = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) - 1));
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
+}
+function quietDayLabel(dayKey3, todayKey) {
+  if (!dayKey3) return "";
+  if (!todayKey) return dayKey3;
+  if (dayKey3 === todayKey) return "Today";
+  if (dayKey3 === previousDayKey(todayKey)) return "Yesterday";
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dayKey3);
+  if (!m) return dayKey3;
+  const date = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  const sameYear = m[1] === String(todayKey).slice(0, 4);
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+    ...sameYear ? {} : { year: "numeric" }
+  }).format(date).replace(/\u00a0/g, " ");
+}
+function leadLineIds({ list = null, workspaces = null, workspace = null, currentId = null, homeId = null } = {}) {
+  const byId = list?.byId ?? {};
+  if (!currentId) return [];
+  const ws = appWorkspace(workspaces?.items, workspace);
+  const archived = new Set(workspaces?.archivedSessionIds ?? []);
+  const ids = ws?.sessionIds?.length ? ws.sessionIds : Object.values(byId).filter((s) => s && workspace && samePath(s.cwd, workspace)).map((s) => s.id);
+  const seen = /* @__PURE__ */ new Set();
+  return ids.map((id) => byId[id]).filter((s) => s && s.id !== currentId && !seen.has(s.id) && seen.add(s.id)).filter((s) => s.blank !== true && !archived.has(s.id) && s.origin !== "subagent" && s.origin !== "side").filter((s) => String(s.id).startsWith("session-") || s.id === homeId || s.title === "Today").filter((s) => !workspace || !s.cwd || samePath(s.cwd, workspace)).sort((a, b) => (Number(a.updatedAt) || 0) - (Number(b.updatedAt) || 0) || String(a.id).localeCompare(String(b.id))).map((s) => s.id);
+}
+
+// app/day-dividers.js
+var earlierDays = /* @__PURE__ */ new Map();
+var currentDays = /* @__PURE__ */ new Map();
+function nodeDaysFromEvents(events = []) {
+  const days = /* @__PURE__ */ new Map();
+  for (const event of Array.isArray(events) ? events : []) {
+    const time = Number(event?.time);
+    if (!Number.isFinite(time)) continue;
+    const day2 = londonDayKey(time);
+    if (!day2) continue;
+    if (event.type === "user/message") {
+      const id = event.data?.id;
+      if (id !== void 0 && id !== null) days.set(`13:input-message${String(id)}`, day2);
+    } else if (event.type === "assistant/message") {
+      const turn = event.data?.turn;
+      const step = event.data?.step;
+      if (turn !== void 0 && step !== void 0) days.set(`14:assistant-step${turn}:${step}`, day2);
+    }
+  }
+  return days;
+}
+function nodeDaysFromChatSnapshot(snapshot) {
+  const days = /* @__PURE__ */ new Map();
+  const nodes = snapshot?.nodes;
+  if (!nodes || typeof nodes.values !== "function") return days;
+  for (const node of nodes.values()) {
+    if (!node || typeof node !== "object") continue;
+    if (node.kind !== "user" && node.kind !== "steering" && node.kind !== "assistant-step" && node.kind !== "turn-trigger") continue;
+    const time = Number(node.data?.time);
+    if (!Number.isFinite(time) || typeof node.key !== "string" || !node.key) continue;
+    const day2 = londonDayKey(time);
+    if (day2) days.set(node.key, day2);
+  }
+  return days;
+}
+function dayDividerPlan(days = []) {
+  const plan = [];
+  let previous = null;
+  for (let index = 0; index < days.length; index += 1) {
+    const day2 = days[index];
+    if (!day2) continue;
+    if (day2 !== previous) plan.push({ index, day: day2 });
+    previous = day2;
+  }
+  return plan;
+}
+function setEarlierDays(sessionId, days) {
+  if (typeof sessionId !== "string" || !sessionId) return;
+  earlierDays.set(sessionId, days instanceof Map ? days : new Map(Object.entries(days ?? {})));
+}
+function clearEarlierDays(sessionId) {
+  earlierDays.delete(sessionId);
+}
+function setCurrentDays(days) {
+  currentDays = days instanceof Map ? days : new Map(Object.entries(days ?? {}));
+}
+function clearCurrentDays() {
+  currentDays = /* @__PURE__ */ new Map();
+}
+function isMessageRow(row) {
+  const kind = row.getAttribute?.("data-chat-flow-kind");
+  if (kind === "user" || kind === "steering") return true;
+  if (kind === "assistant-step") return row.getAttribute?.("data-chat-group-part") !== "reasoning";
+  return false;
+}
+function dayOfRow(row) {
+  const key = row.getAttribute?.("data-chat-node-key");
+  if (!key) return null;
+  const earlier = typeof row.closest === "function" ? row.closest("[data-hj-earlier-day]") : null;
+  if (earlier) {
+    const id = earlier.getAttribute?.("data-hj-earlier-day");
+    return id ? earlierDays.get(id)?.get(key) ?? null : null;
+  }
+  return currentDays.get(key) ?? null;
+}
+function decorateDayDividers(doc = typeof document !== "undefined" ? document : null, { today: today2 = londonDayKey(Date.now()) } = {}) {
+  if (!doc || typeof doc.querySelectorAll !== "function") return;
+  const hax = doc.documentElement?.classList?.contains?.("hax-conversation") ?? true;
+  const allDividers = () => Array.from(doc.querySelectorAll("[data-hj-day-divider]"));
+  if (!hax) {
+    for (const divider of allDividers()) {
+      try {
+        divider.remove();
+      } catch {
+      }
+    }
+    return;
+  }
+  const roots = Array.from(doc.querySelectorAll("[data-conversation-content]"));
+  const scopeRoots = roots.length ? roots : [doc];
+  const rows = [];
+  for (const root of scopeRoots) {
+    if (typeof root.querySelectorAll !== "function") continue;
+    for (const row of Array.from(root.querySelectorAll("[data-chat-flow-key]"))) {
+      if (!isMessageRow(row)) continue;
+      const day2 = dayOfRow(row);
+      if (day2) {
+        if (row.getAttribute("data-hj-day") !== day2) row.setAttribute("data-hj-day", day2);
+      } else if (row.hasAttribute?.("data-hj-day")) {
+        row.removeAttribute("data-hj-day");
+      }
+      rows.push(row);
+    }
+  }
+  const plan = dayDividerPlan(rows.map((row) => row.getAttribute("data-hj-day")));
+  const kept = /* @__PURE__ */ new Set();
+  for (const { index, day: day2 } of plan) {
+    const row = rows[index];
+    if (!row) continue;
+    let divider = row.previousElementSibling;
+    if (divider && divider.getAttribute?.("data-hj-day-divider") == null) divider = null;
+    if (divider && divider.getAttribute("data-hj-day-divider") !== day2) {
+      try {
+        divider.remove();
+      } catch {
+      }
+      divider = null;
+    }
+    if (!divider) {
+      const parent = row.parentNode;
+      if (!parent || typeof doc.createElement !== "function" || typeof parent.insertBefore !== "function") continue;
+      divider = doc.createElement("div");
+      divider.className = "hj-day-divider";
+      divider.setAttribute("role", "separator");
+      divider.setAttribute("data-hj-day-divider", day2);
+      const label = doc.createElement("span");
+      label.textContent = quietDayLabel(day2, today2);
+      divider.appendChild(label);
+      divider.setAttribute("aria-label", label.textContent);
+      parent.insertBefore(divider, row);
+    } else {
+      const label = quietDayLabel(day2, today2);
+      const span = typeof divider.querySelector === "function" ? divider.querySelector("span") : null;
+      if (span && span.textContent !== label) span.textContent = label;
+      if (divider.getAttribute("aria-label") !== label) divider.setAttribute("aria-label", label);
+    }
+    kept.add(divider);
+  }
+  for (const divider of allDividers()) {
+    if (!kept.has(divider)) {
+      try {
+        divider.remove();
+      } catch {
+      }
+    }
+  }
+}
+
 // app/fences.js
 var FENCE_ALIASES = Object.freeze({
   today: "today",
@@ -23033,12 +23227,18 @@ function decorateHaxChat(doc = document) {
       if (plain && !wrap.hasAttribute("data-hj-plain")) wrap.setAttribute("data-hj-plain", "");
       else if (!plain && wrap.hasAttribute("data-hj-plain")) wrap.removeAttribute("data-hj-plain");
     }
+    decorateDayDividers(doc);
   } catch (error) {
     console.warn("haxjobs: could not decorate the chat", error);
   }
 }
-function HaxChatStyle() {
+function HaxChatStyle({ useChat } = {}) {
   const frame = (0, import_react33.useRef)(0);
+  const snapshot = typeof useChat === "function" ? useChat((s) => s) : null;
+  (0, import_react33.useEffect)(() => {
+    setCurrentDays(nodeDaysFromChatSnapshot(snapshot));
+    if (typeof document !== "undefined") decorateDayDividers(document);
+  }, [snapshot]);
   (0, import_react33.useEffect)(() => {
     decorateHaxChat();
     if (typeof MutationObserver !== "function" || typeof document === "undefined") return void 0;
@@ -23059,6 +23259,7 @@ function HaxChatStyle() {
         cancelAnimationFrame(frame.current);
         frame.current = 0;
       }
+      clearCurrentDays();
     };
   }, []);
   return /* @__PURE__ */ import_react33.default.createElement("style", { "data-hj-chat-style": true }, import_chat.default + import_fences2.default + import_run4.default);
@@ -23307,66 +23508,6 @@ function HaxHeader({ theme, select = null }) {
 
 // app/EarlierDays.jsx
 var import_react37 = __toESM(require("react"), 1);
-
-// app/history.js
-var samePath = (a, b) => String(a ?? "").replace(/\/+$/, "") === String(b ?? "").replace(/\/+$/, "");
-function londonDayKey(instant) {
-  const date = instant instanceof Date ? instant : new Date(instant);
-  if (Number.isNaN(date.getTime())) return null;
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/London",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  }).formatToParts(date);
-  const part = (type) => parts.find((p) => p.type === type)?.value ?? "";
-  const year = part("year"), month = part("month"), day2 = part("day");
-  return year && month && day2 ? `${year}-${month}-${day2}` : null;
-}
-function previousDayKey(dayKey3) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dayKey3 ?? ""));
-  if (!m) return null;
-  const date = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) - 1));
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
-}
-function quietDayLabel(dayKey3, todayKey) {
-  if (!dayKey3) return "";
-  if (!todayKey) return dayKey3;
-  if (dayKey3 === todayKey) return "Today";
-  if (dayKey3 === previousDayKey(todayKey)) return "Yesterday";
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dayKey3);
-  if (!m) return dayKey3;
-  const date = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
-  const sameYear = m[1] === String(todayKey).slice(0, 4);
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-    ...sameYear ? {} : { year: "numeric" }
-  }).format(date).replace(/\u00a0/g, " ");
-}
-function leadLineIds({ list = null, workspaces = null, workspace = null, currentId = null, homeId = null } = {}) {
-  const byId = list?.byId ?? {};
-  if (!currentId) return [];
-  const ws = appWorkspace(workspaces?.items, workspace);
-  const archived = new Set(workspaces?.archivedSessionIds ?? []);
-  const ids = ws?.sessionIds?.length ? ws.sessionIds : Object.values(byId).filter((s) => s && workspace && samePath(s.cwd, workspace)).map((s) => s.id);
-  const seen = /* @__PURE__ */ new Set();
-  return ids.map((id) => byId[id]).filter((s) => s && s.id !== currentId && !seen.has(s.id) && seen.add(s.id)).filter((s) => s.blank !== true && !archived.has(s.id) && s.origin !== "subagent" && s.origin !== "side").filter((s) => String(s.id).startsWith("session-") || s.id === homeId || s.title === "Today").filter((s) => !workspace || !s.cwd || samePath(s.cwd, workspace)).sort((a, b) => (Number(a.updatedAt) || 0) - (Number(b.updatedAt) || 0) || String(a.id).localeCompare(String(b.id))).map((s) => s.id);
-}
-function earlierDayGroups(items = []) {
-  const out = [];
-  for (const item of Array.isArray(items) ? items : []) {
-    if (!item) continue;
-    const last = out.at(-1);
-    if (item.day && last && last.day === item.day) last.items.push(item);
-    else if (!item.day && last && last.day === null) last.items.push(item);
-    else out.push({ day: item.day ?? null, items: [item] });
-  }
-  return out;
-}
-
-// app/EarlierDays.jsx
 function EarlierDays({
   sessionId,
   useSessions,
@@ -23418,13 +23559,6 @@ function EarlierDays({
       }
       const snapshot = ref.binding?.eventSource?.getSnapshot?.();
       const events = (snapshot?.entries ?? []).filter((entry) => entry?.type === "event").map((entry) => entry.event);
-      let firstTime = null;
-      for (const event of events) {
-        const time = Number(event?.time);
-        if (Number.isFinite(time) && (firstTime === null || time < firstTime)) firstTime = time;
-      }
-      const fallback = Number(list?.byId?.[id]?.updatedAt);
-      const day2 = londonDayKey(firstTime ?? (Number.isFinite(fallback) ? fallback : Date.now()));
       if (gen !== genRef.current) {
         try {
           ref.release?.();
@@ -23432,8 +23566,10 @@ function EarlierDays({
         }
         return;
       }
+      const days = nodeDaysFromEvents(events);
+      setEarlierDays(id, days);
       refs.current.set(id, ref);
-      setLoaded((prev) => ({ ...prev, [id]: { ref, day: day2 } }));
+      setLoaded((prev) => ({ ...prev, [id]: { ref } }));
     } catch (error) {
       if (ref) {
         try {
@@ -23456,7 +23592,8 @@ function EarlierDays({
   loadOneRef.current = loadOne;
   (0, import_react37.useEffect)(() => {
     const gen = ++genRef.current;
-    for (const ref of refs.current.values()) {
+    for (const [id, ref] of refs.current.entries()) {
+      clearEarlierDays(id);
       try {
         ref.release?.();
       } catch {
@@ -23471,22 +23608,26 @@ function EarlierDays({
     if (canRender && allIds.length) void loadOne(false, gen);
     return () => {
       genRef.current += 1;
-      for (const ref of refs.current.values()) {
+      for (const [id, ref] of refs.current.entries()) {
+        clearEarlierDays(id);
         try {
           ref.release?.();
         } catch {
         }
       }
       refs.current.clear();
+      if (typeof document !== "undefined") decorateDayDividers(document);
     };
   }, [sessionId, idsKey, canRender]);
   (0, import_react37.useLayoutEffect)(() => {
     const scroller = rootRef.current?.closest?.("[data-conversation-scroll]") ?? null;
     const pending2 = pendingScroll.current;
-    if (!scroller || !pending2) return;
-    pendingScroll.current = null;
-    const delta = scroller.scrollHeight - pending2.height;
-    if (delta > 0) scroller.scrollTop = pending2.top + delta;
+    if (scroller && pending2) {
+      pendingScroll.current = null;
+      const delta = scroller.scrollHeight - pending2.height;
+      if (delta > 0) scroller.scrollTop = pending2.top + delta;
+    }
+    if (typeof document !== "undefined") decorateDayDividers(document);
   }, [loaded]);
   (0, import_react37.useEffect)(() => {
     if (!canRender) return void 0;
@@ -23543,14 +23684,9 @@ function EarlierDays({
     return () => observer.disconnect();
   }, [canRender, loaded]);
   if (!canRender) return null;
-  const todayKey = londonDayKey(Date.now());
-  const ordered = allIds.map((id) => loaded[id] ? { id, ...loaded[id] } : null).filter(Boolean);
-  const groups2 = earlierDayGroups(ordered);
+  const ordered = allIds.map((id) => loaded[id] ? { id, ref: loaded[id].ref } : null).filter(Boolean);
   const remaining = ordered.length < allIds.length;
-  return /* @__PURE__ */ import_react37.default.createElement("div", { className: "hj-history", ref: rootRef, "data-hj-history": "", "aria-label": "Earlier days with Hax", "aria-busy": loading ? "true" : void 0 }, remaining ? /* @__PURE__ */ import_react37.default.createElement("div", { className: "hj-history-sentinel", "aria-hidden": "true", "data-hj-history-sentinel": "" }) : null, groups2.map((group) => {
-    const label = group.day ? quietDayLabel(group.day, todayKey) : "";
-    return /* @__PURE__ */ import_react37.default.createElement("div", { className: "hj-history-day", key: group.day ?? group.items[0]?.id }, label ? /* @__PURE__ */ import_react37.default.createElement("div", { className: "hj-day-divider", role: "separator", "aria-label": label }, /* @__PURE__ */ import_react37.default.createElement("span", null, label)) : null, group.items.map(({ id, ref }) => /* @__PURE__ */ import_react37.default.createElement("section", { className: "hj-earlier-day", "data-hj-earlier-day": id, key: id, "aria-label": `${label || "Earlier"} with Hax` }, /* @__PURE__ */ import_react37.default.createElement(HistoryReadOnlyContext.Provider, { value: true }, /* @__PURE__ */ import_react37.default.createElement(ScopeProvider, { session: ref }, renderSessionView())))));
-  }));
+  return /* @__PURE__ */ import_react37.default.createElement("div", { className: "hj-history", ref: rootRef, "data-hj-history": "", "aria-label": "Earlier days with Hax", "aria-busy": loading ? "true" : void 0 }, remaining ? /* @__PURE__ */ import_react37.default.createElement("div", { className: "hj-history-sentinel", "aria-hidden": "true", "data-hj-history-sentinel": "" }) : null, ordered.map(({ id, ref }) => /* @__PURE__ */ import_react37.default.createElement("section", { className: "hj-earlier-day", "data-hj-earlier-day": id, key: id, "aria-label": "Earlier days with Hax" }, /* @__PURE__ */ import_react37.default.createElement(HistoryReadOnlyContext.Provider, { value: true }, /* @__PURE__ */ import_react37.default.createElement(ScopeProvider, { session: ref }, renderSessionView())))));
 }
 
 // app/v3/You.jsx

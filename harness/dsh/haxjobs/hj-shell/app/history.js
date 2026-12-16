@@ -59,16 +59,3 @@ export function leadLineIds({ list = null, workspaces = null, workspace = null, 
     .sort((a, b) => (Number(a.updatedAt) || 0) - (Number(b.updatedAt) || 0) || String(a.id).localeCompare(String(b.id)))
     .map((s) => s.id)
 }
-
-/** Group ordered loaded sessions by their London day, preserving order and merging same-day sessions. */
-export function earlierDayGroups(items = []) {
-  const out = []
-  for (const item of Array.isArray(items) ? items : []) {
-    if (!item) continue
-    const last = out.at(-1)
-    if (item.day && last && last.day === item.day) last.items.push(item)
-    else if (!item.day && last && last.day === null) last.items.push(item)
-    else out.push({ day: item.day ?? null, items: [item] })
-  }
-  return out
-}
