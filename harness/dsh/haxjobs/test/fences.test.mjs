@@ -169,6 +169,9 @@ test('033 fences: the v3 chat CSS replaces DSH chrome and covers user bubble, Ha
   assert.ok(chat.includes('html.hax-conversation'))
   assert.ok(chat.includes('[data-message-bubble]'))
   assert.match(chat, /\[data-chat-flow-kind="user"\] \[data-message-bubble\][\s\S]*?background: var\(--action\) !important;/)
+  // Plan 033, 16 December: the copy button sits before the time in the row; no absolute overlap.
+  assert.match(chat, /\[data-chat-flow-kind="user"\] \[data-clock="start"\] button \{ order: -1; position: static;/)
+  assert.doesNotMatch(chat, /\[data-chat-flow-kind="user"\] \[data-clock="start"\] button \{ position: absolute; right: 30px/)
   assert.match(chat, /--on-action: #0C1A21/)
   assert.match(chat, /--action: #2AA5E6/)
   assert.match(chat, /data:image\/svg\+xml/)

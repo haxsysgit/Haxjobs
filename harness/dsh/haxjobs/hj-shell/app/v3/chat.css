@@ -77,11 +77,12 @@ html.hax-conversation [data-chat-flow-kind="user"] [data-message-bubble] code {
 }
 html.hax-conversation [data-chat-flow-kind="user"] [class*="_userStack"] { max-width: min(78%, 560px) !important; }
 html.hax-conversation [data-chat-flow-kind="user"] [data-clock="start"] {
-  position: relative; height: 20px; min-height: 20px; gap: 2px; margin-top: 0 !important; align-items: center;
+  position: relative; height: 24px; min-height: 24px; gap: 6px; margin-top: 0 !important; align-items: center;
   justify-content: flex-end !important; padding-right: 0 !important;
   font-family: var(--font-ui); color: var(--ink-3) !important;
 }
 html.hax-conversation [data-chat-flow-kind="user"] [data-clock="start"] [class*="_timeStart"] {
+  padding-right: 0 !important;
   font-family: var(--font-ui) !important; font-size: 11px !important; line-height: 16px !important; color: var(--ink-3) !important;
 }
 html.hax-conversation [data-clock] button {
@@ -91,7 +92,8 @@ html.hax-conversation [data-clock] button {
 }
 html.hax-conversation [data-clock] button:hover { background: var(--wash) !important; color: var(--ink) !important; }
 html.hax-conversation [data-clock] button:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
-html.hax-conversation [data-chat-flow-kind="user"] [data-clock="start"] button { position: absolute; right: 30px; top: 0; opacity: 0; transition: opacity .14s ease; }
+/* The copy button sits in the row before the time (order -1), so the two can never overlap; it only fades on hover. */
+html.hax-conversation [data-chat-flow-kind="user"] [data-clock="start"] button { order: -1; position: static; opacity: 0; transition: opacity .14s ease; }
 html.hax-conversation [data-chat-flow-kind="user"]:hover [data-clock="start"] button,
 html.hax-conversation [data-chat-flow-kind="user"] [data-clock="start"]:focus-within button { opacity: 1; }
 @media (hover: none) {
