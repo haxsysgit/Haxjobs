@@ -28,6 +28,7 @@ import { fill, mailStatus, mailConnected, mailNeedsReconnect, setupScreens, setu
 import { shapeForyou, compareNeeds, compareUpdates, parseQuestionId, unseenIds, isPrefixReply, goPath, loadFolds, saveFolds, loadPopped, savePopped, markPopped, urgentPopup, popupOnce } from './foryou.js'
 import { morningDefinition, shapeMorning, MORNING_KIND, MORNING_EVENT } from './morning.js'
 import { consumesNewSession } from './shortcut.js'
+import { loadRollover, rollOverLead } from './live.js'
 import { toolSay, toolTools, toolState, toolArgs, toolArgsRaw, toolResultText, receiptLines, waitingQuestions, runHeaderModel, hjSay, hjTools, browserSay, browserTools } from './run.js'
 import {
   JOB_TAB_IDS, JOB_TAB_LABELS, JOB_TAB_ABOUT, JOB_TAB_EMPTY, JOB_TRACK, OUT_PAPERS, TASK_NOTE,
@@ -128,6 +129,8 @@ export function apply(ctx, config = {}) {
     workspacesList: () => workspacesService?.list ?? null,
     uiWorkspace: () => uiWorkspaceService,
     selectConversation: () => ctx.layout.selectPanel(null),
+    loadRollover,
+    rollOverLead,
     isConversationActive: () => {
       try {
         const info = ctx.layout?.panelInfo?.getSnapshot?.()

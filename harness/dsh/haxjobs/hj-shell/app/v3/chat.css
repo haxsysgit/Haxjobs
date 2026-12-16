@@ -339,6 +339,8 @@ html.hax-conversation .hx-tool-pre {
 html.hax-conversation .hx-tool-inspect { color: var(--blue-ink) !important; font-family: var(--font-ui) !important; }
 
 /* Turn tail: no DSH usage, branch, clock or always-on toolbar; copy appears on hover or focus. */
+/* Plan 033: the quiet rollover continuation context is internal; nothing in the thread says a session changed. */
+html.hax-conversation [data-chat-flow-kind="context"]:has([data-context-source="haxjobs-rollover"]) { display: none !important; }
 html.hax-conversation [data-chat-flow-kind="turn-tail"] [data-turn-tail] { margin-top: 0 !important; }
 html.hax-conversation [data-chat-flow-kind="turn-tail"] [data-clock="end"] {
   height: 22px !important; min-height: 22px !important; margin-top: 2px !important; gap: 2px !important;

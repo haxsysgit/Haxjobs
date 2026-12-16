@@ -37,8 +37,16 @@ import { readWatchState, watchSlotDue, readScheduleState, writeScheduleState, lo
 import { readWatchInbox } from '../../../../hj/lib/watchinbox.mjs'
 import { buildMorning } from '../../../../hj/lib/morning.mjs'
 import { wayInBrief } from '../../../../hj/lib/wayin.mjs'
+import {
+  haxInstructionsStamp, londonDayOf, rolloverSourceOf, eventsTurnIsOpen, rolloverDecision,
+  readHandoff, buildRolloverContext, rolloverContextMessage, listLeadSessions,
+} from './rollover.mjs'
 
-export { readModel, readBank, readRules }
+export {
+  readModel, readBank, readRules,
+  haxInstructionsStamp, londonDayOf, rolloverSourceOf, rolloverDecision, readHandoff,
+  buildRolloverContext, rolloverContextMessage, listLeadSessions,
+}
 
 export const name = 'hj-data'
 export const inject = ['webServer', 'agents', 'agentPresets', 'permissionPresets', 'sessionTitle', 'workspaceRegistry', 'agentDefaultModel']
@@ -49,6 +57,8 @@ export const ROUTE = '/haxjobs/read'
 export const ANSWER_ROUTE = '/haxjobs/answer'
 // Plan 032 S3: the client's note naming the lead talk (the home session), and the morning event's host seam.
 export const HOME_ROUTE = '/haxjobs/home'
+// Plan 033: the quiet rollover of Hax's DSH session and the lead line's day list.
+export const ROLLOVER_ROUTE = '/haxjobs/rollover'
 export const MORNING_EVENT = 'haxjobs/morning'
 export const MORNING_RETRY_MS = 60000
 export const CV_ROUTE = '/haxjobs/cv'
@@ -965,6 +975,140 @@ export function makeHomeNote({ port, keeper }) {
   }
 }
 
+/**
+ * One session's rollover facts: the London day it began, the Hax instruction stamp it began on, and whether it is
+ * running or has an open turn. Live sessions are read from the store; cold ones through the read-only session query.
+ */
+export async function sessionRolloverInfo(sessionId, { sessions = null, sessionQuery = null, agents = null } = {}) {
+  if (typeof sessionId !== 'string' || !SESSION_ID.test(sessionId)) return null
+  const store = typeof sessions === 'function' ? sessions() : sessions
+  const live = store?.get?.(sessionId) ?? null
+  let header = null
+  let events = null
+  if (live) {
+    header = live.header ?? null
+    events = await sessionEventsOf(live)
+  } else {
+    const query = typeof sessionQuery === 'function' ? sessionQuery() : sessionQuery
+    if (!query || typeof query.readSession !== 'function') return null
+    try {
+      const snap = await query.readSession(sessionId)
+      header = snap?.session ?? null
+      events = Array.isArray(snap?.events) ? snap.events : []
+    } catch { return null }
+  }
+  if (!header || typeof header !== 'object') return null
+  const source = rolloverSourceOf(events ?? [])
+  const createdAt = Number(header.createdAt) || null
+  const day = source?.day ?? (createdAt ? londonDayOf(createdAt) : null)
+  const instructions = source?.instructions ?? null
+  const agent = agents?.get?.(sessionId) ?? null
+  const running = agent?.status === 'running' || live?.running === true
+  const openTurn = live ? await sessionTurnIsOpen(live, agents) : eventsTurnIsOpen(events ?? [])
+  return { id: sessionId, createdAt, day, instructions, running, openTurn }
+}
+
+/**
+ * /haxjobs/rollover, a Node handler: GET reads the current London day, the Hax instruction stamp, the target session's
+ * start facts, whether a rollover is due, and the lead line's session list. POST performs the quiet rollover: it
+ * refuses a running turn, creates a fresh `session-*` lead with the continuation context as non-user context, and
+ * notes it as home. Guarded like the other routes.
+ */
+export function makeRolloverRoute({
+  port, keeper = null, workspace = null, code = null, now = () => new Date(),
+  sessions = null, sessionQuery = null, agents = null, create = null,
+  brief = null, foryou = null, handoff = null, readCodeFile = undefined,
+  log = (message, error) => { try { console.warn(message, error ?? '') } catch {} },
+} = {}) {
+  const run = async (fn) => (typeof fn === 'function' ? await fn() : await fn)
+  return async (req, res) => {
+    const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
+    if (why) return sendNode(res, 403, { ok: false, error: why })
+    const agentService = typeof agents === 'function' ? agents() : agents
+    const queryService = typeof sessionQuery === 'function' ? sessionQuery() : sessionQuery
+    const sessionService = typeof sessions === 'function' ? sessions() : sessions
+    const dateNow = typeof now === 'function' ? now() : now
+    const today = londonDayOf(dateNow instanceof Date ? dateNow : new Date(dateNow))
+    const instructions = haxInstructionsStamp(code, readCodeFile ? { readFile: readCodeFile } : {})
+    const readLead = async (extraId) => {
+      if (!queryService || typeof queryService.listSessions !== 'function') return []
+      let records = []
+      try { records = await queryService.listSessions() } catch { records = [] }
+      return listLeadSessions(records, {
+        workspace, samePath, homeId: typeof keeper?.homeId === 'string' ? keeper.homeId : null, extraId,
+      })
+    }
+    if (req.method === 'GET') {
+      const params = new URL(req.url ?? ROLLOVER_ROUTE, 'http://127.0.0.1').searchParams
+      const rawSession = params.get('session')
+      if (rawSession && !SESSION_ID.test(rawSession)) return sendNode(res, 400, { ok: false, error: 'session is not a session id' })
+      const asked = rawSession || (typeof keeper?.homeId === 'string' ? keeper.homeId : null)
+      const rawSince = params.get('since')
+      const since = typeof rawSince === 'string' && /^[a-f0-9]{4,64}$/i.test(rawSince) ? rawSince : null
+      const session = asked
+        ? await sessionRolloverInfo(asked, { sessions: sessionService, sessionQuery: queryService, agents: agentService })
+        : null
+      const decision = rolloverDecision({ today, instructions, session, since })
+      return sendNode(res, 200, {
+        ok: true,
+        homeId: typeof keeper?.homeId === 'string' ? keeper.homeId : null,
+        targetId: asked ?? null,
+        today,
+        instructions,
+        session,
+        due: decision.due,
+        why: decision.why,
+        sessions: await readLead(asked),
+      })
+    }
+    if (req.method !== 'POST') return sendNode(res, 405, { ok: false, error: 'GET or POST only' })
+    const length = Number(req.headers?.['content-length'] ?? 0)
+    if (length > 4096) return sendNode(res, 413, { ok: false, error: 'the body is too large' })
+    let body
+    try { body = JSON.parse(await readBody(req, 4096)) } catch (error) {
+      return sendNode(res, error?.status === 413 ? 413 : 400, { ok: false, error: error instanceof SyntaxError ? 'the body must be JSON' : String(error?.message ?? error) })
+    }
+    const sessionId = typeof body?.sessionId === 'string' ? body.sessionId.trim() : (typeof keeper?.homeId === 'string' ? keeper.homeId : '')
+    if (!SESSION_ID.test(sessionId)) return sendNode(res, 400, { ok: false, error: 'sessionId is not a session id' })
+    const since = typeof body?.since === 'string' && /^[a-f0-9]{4,64}$/i.test(body.since) ? body.since : null
+    const session = await sessionRolloverInfo(sessionId, { sessions: sessionService, sessionQuery: queryService, agents: agentService })
+    if (!session) return sendNode(res, 404, { ok: false, error: 'that session is not on this server' })
+    const decision = rolloverDecision({ today, instructions, session, since })
+    if (!decision.due) return sendNode(res, 200, { ok: true, rolled: false, reason: 'current', today, instructions, session })
+    if (session.running || session.openTurn) return sendNode(res, 200, { ok: true, rolled: false, wait: 'turn', today, instructions, session })
+    if (typeof create !== 'function') return sendNode(res, 409, { ok: false, error: 'this profile cannot start a new lead session' })
+    let made
+    try { made = await create({ lead: true }) } catch (error) {
+      return sendNode(res, 500, { ok: false, error: `could not start the new lead session: ${String(error?.message ?? error).slice(0, 300)}` })
+    }
+    const [handoffData, briefData, foryouData] = await Promise.all([
+      run(handoff).catch(() => null),
+      run(brief).catch(() => null),
+      run(foryou).catch(() => null),
+    ])
+    const text = buildRolloverContext({ handoff: handoffData, brief: briefData, foryou: foryouData, today, why: decision.why })
+    const message = rolloverContextMessage({ text, today, instructions, from: sessionId, now: dateNow })
+    let context = false
+    const newSession = made?.agent?.session
+    try {
+      if (newSession && typeof newSession.append === 'function') {
+        newSession.append('user/message', message, { surfaceOp: 'append' })
+        context = true
+        const svc = typeof sessions === 'function' ? sessions() : sessions
+        if (svc && typeof svc.flush === 'function') await svc.flush(newSession)
+      }
+    } catch (error) {
+      log('hj-data: could not attach the continuation context to the new lead session', error)
+    }
+    if (keeper && typeof keeper.noteHome === 'function') keeper.noteHome(made.sessionId)
+    if (keeper && typeof keeper.schedule === 'function') keeper.schedule('rollover')
+    return sendNode(res, 200, {
+      ok: true, rolled: true, sessionId: made.sessionId, from: sessionId,
+      today, instructions, why: decision.why, context,
+    })
+  }
+}
+
 /** Why a request is refused, or null when it comes from this server's own page. */
 export function guard(request, { port }) {
   const host = (request.headers.get('host') ?? '').toLowerCase()
@@ -1223,12 +1367,13 @@ export function makeCreator(ctx, config = {}, hooks = {}) {
   const sessionTitle = ctx.sessionTitle ?? ctx.get?.('sessionTitle')
   const defaults = ctx.agentDefaultModel ?? ctx.get?.('agentDefaultModel')
   if (!config.workspace || !agentPresets || !workspaceRegistry || !permissionPresets || !sessionTitle) return null
-  return async ({ title, agentPreset } = {}) => {
+  return async ({ title, agentPreset, lead } = {}) => {
     const preset = await agentPresets.resolve(agentPreset ?? config.agentPreset ?? 'hax')
     const scope = await agentPresets.acquireScope(preset.id)
     try {
       const workspace = await workspaceRegistry.create(config.workspace)
-      const sessionId = `haxjobs-${randomUUID()}`
+      // Plan 033: the lead rollover session keeps DSH's `session-*` conversation id; task runs keep `haxjobs-*`.
+      const sessionId = `${lead ? 'session' : 'haxjobs'}-${randomUUID()}`
       const controller = new AbortController()
       const handle = await ctx.agents.create({
         sessionId,
@@ -1243,7 +1388,7 @@ export function makeCreator(ctx, config = {}, hooks = {}) {
       permissionPresets.set(handle.agent.session, config.permissionPreset ?? 'campaign')
       sessionTitle.rename(handle.agent.session, title ?? config.title ?? 'Today')
       // Plan 032 S3: a chat the answer route starts (no explicit task title) is the lead talk, so it is noted as home.
-      if (title === undefined && typeof hooks.onHome === 'function') {
+      if (!lead && title === undefined && typeof hooks.onHome === 'function') {
         try { hooks.onHome(sessionId) } catch {}
       }
       return { sessionId, agent: handle.agent }
@@ -1565,7 +1710,7 @@ function headerGetter(req) {
  * POST /haxjobs/answer, a Node handler: the client's answer to Hax, or the first message of the chat it starts. A
  * structured question answer ({ sessionId, callId, ... }) goes through ctx.userQuestions.answer, never an op.
  */
-export function makeAnswer({ port, agents, create, userQuestions = null, projections = null, sessionProjections = null, onHome = null }) {
+export function makeAnswer({ port, agents, create, userQuestions = null, projections = null, sessionProjections = null, onHome = null, resolveAgent = null, getHomeId = null }) {
   return async (req, res) => {
     const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
     if (why) return sendNode(res, 403, { ok: false, error: why })
@@ -1580,8 +1725,17 @@ export function makeAnswer({ port, agents, create, userQuestions = null, project
     try { body = JSON.parse(raw) } catch { return sendNode(res, 400, { ok: false, error: 'the body must be JSON' }) }
     let parsed
     try { parsed = parseAnswer(body) } catch (error) { return sendNode(res, 400, { ok: false, error: String(error?.message ?? error) }) }
+    // Plan 033: after a quiet rollover the old lead session may be cold; resume it to answer a question waiting there.
+    const agentOf = async (id) => {
+      const live = agents?.get?.(id)
+      if (live) return live
+      if (typeof resolveAgent === 'function') {
+        try { return (await resolveAgent(id)) ?? undefined } catch { return undefined }
+      }
+      return undefined
+    }
     if (parsed.callId) {
-      const agent = agents?.get?.(parsed.sessionId)
+      const agent = await agentOf(parsed.sessionId)
       if (!agent) return sendNode(res, 409, { ok: false, error: 'that chat is not open, so the question cannot be answered from here' })
       const origin = agent.session?.header?.origin ?? agent.session?.origin
       if (origin === 'subagent') return sendNode(res, 409, { ok: false, error: 'that question belongs to a helper session and is answered from there' })
@@ -1606,7 +1760,7 @@ export function makeAnswer({ port, agents, create, userQuestions = null, project
       return sendNode(res, 200, { ok: true, sessionId: parsed.sessionId, callId: parsed.callId, answered: true })
     }
     let sessionId = parsed.sessionId
-    let agent = sessionId ? agents?.get?.(sessionId) : undefined
+    let agent = sessionId ? await agentOf(sessionId) : undefined
     const existingChat = Boolean(agent && sessionId)
     if (!agent && create) {
       try {
@@ -1618,7 +1772,10 @@ export function makeAnswer({ port, agents, create, userQuestions = null, project
       }
     }
     if (!agent) return sendNode(res, 409, { ok: false, error: 'that chat is not open; open it and the answer will go' })
-    if (existingChat && typeof onHome === 'function') { try { onHome(sessionId) } catch {} }
+    if (existingChat && typeof onHome === 'function') {
+      const homeId = typeof getHomeId === 'function' ? getHomeId() : null
+      if (!homeId || homeId === sessionId) { try { onHome(sessionId) } catch {} }
+    }
     try {
       agent.followup({ role: 'user', id: randomUUID(), content: [{ type: 'text', text: parsed.text }], source: { kind: 'user' } })
     } catch (error) {
@@ -2015,12 +2172,32 @@ export function apply(ctx, config = {}) {
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: ROUTE, resource }))
     // Plan 017i slice 3: the one write, and it is a message to Hax, not a campaign write.
     const onHome = (sessionId) => { keeper.noteHome(sessionId); keeper.schedule('answer-chat') }
+    const resolveAgent = async (sessionId) => {
+      const controller = serviceOf(ctx, 'sessionController')
+      if (!controller || typeof controller.resolveAgent !== 'function') return undefined
+      const found = await controller.resolveAgent(sessionId)
+      return found && found.agent ? found.agent : undefined
+    }
     const create = makeCreator(ctx, config, { onHome })
-    const answer = makeAnswer({ port: () => ctx.webServer.port, agents: ctx.agents, create, userQuestions, projections, onHome })
+    const answer = makeAnswer({
+      port: () => ctx.webServer.port, agents: ctx.agents, create, userQuestions, projections,
+      onHome, resolveAgent, getHomeId: () => keeper.homeId,
+    })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: ANSWER_ROUTE, handler: answer }))
     // Plan 032 S3: the client's note naming the lead talk, the morning's home session.
     const homeNote = makeHomeNote({ port: () => ctx.webServer.port, keeper })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: HOME_ROUTE, handler: homeNote }))
+    // Plan 033: the quiet rollover of Hax's DSH session by London day or changed instructions.
+    const briefForRollover = () => runRead('brief', { root, code })
+    const foryouForRollover = () => readForyou({ root, code, sessions: sessions(), projections: projections(), sessionTitle: sessionTitle() })
+    const handoffForRollover = () => readHandoff(root, { readFile: (p) => fsReadFile(p, 'utf8') })
+    const rollover = makeRolloverRoute({
+      port: () => ctx.webServer.port, keeper, workspace: config.workspace ?? root, code,
+      now: config.now ? () => new Date(config.now) : () => new Date(),
+      sessions, sessionQuery: () => serviceOf(ctx, 'sessionQuery'), agents: () => ctx.agents, create,
+      brief: briefForRollover, foryou: foryouForRollover, handoff: handoffForRollover,
+    })
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: ROLLOVER_ROUTE, handler: rollover }))
     // Gated off by default: DSH 0.3.0-rc.1 cannot reopen a session with the event (see haxjobs-on-dsh.md).
     if (morningEvent) ctx.effect(() => attachMorningHost(ctx, keeper))
     // Plan 021: the owner's own document, added from the first-session screen through the checked tool.

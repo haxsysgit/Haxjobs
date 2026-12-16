@@ -11,6 +11,7 @@
 import { loadHome as defaultLoadHome, noteHome as defaultNoteHome } from './live.js'
 import { appWorkspace, mainViewSession } from './sessions.js'
 import { homeSession as defaultHomeSession } from './store.js'
+import { readStoredBaseline, writeStoredBaseline, hasSessionDraft, rolloverDecision } from './rollover.js'
 
 const defaultLog = (message, error) => { try { console.warn(message, error ?? '') } catch { /* ignore */ } }
 
@@ -37,6 +38,11 @@ export function createHomeKeeper(options = {}) {
     storage = (() => { try { return globalThis.localStorage ?? null } catch { return null } })(),
     log = defaultLog,
     restoreWaitMs = 1500,
+    loadRollover = null,
+    rollOverLead = null,
+    rolloverRetryMs = 2000,
+    schedule = setTimeout,
+    cancelSchedule = clearTimeout,
   } = options
 
   let stopped = false
@@ -45,6 +51,8 @@ export function createHomeKeeper(options = {}) {
   let pendingBlank = null
   let opening = null
   let timer = null
+  let retryTimer = null
+  let rolling = null
   let offSessions = null
   let offWorkspaces = null
 
@@ -82,6 +90,89 @@ export function createHomeKeeper(options = {}) {
     if (!timer) return
     try { clearTimeout(timer) } catch { /* ignore */ }
     timer = null
+  }
+  const clearRetry = () => {
+    if (!retryTimer) return
+    try { cancelSchedule(retryTimer) } catch { /* ignore */ }
+    retryTimer = null
+  }
+  const baselineOf = (id) => readStoredBaseline(storage, folder(), id)
+  const rememberBaseline = (id, instructions) => writeStoredBaseline(storage, folder(), id, instructions)
+  const hasDraft = (id) => hasSessionDraft(storage, id)
+  const runningOf = (id) => byId()[id]?.running === true
+  const armRetry = (id) => {
+    if (retryTimer || stopped) return
+    const t = schedule(() => {
+      retryTimer = null
+      if (stopped) return
+      const current = homeSession.chosen() || id
+      if (!current) return
+      if (hasDraft(current)) { armRetry(current); return }
+      checkRollover(current)
+    }, rolloverRetryMs)
+    retryTimer = t
+    t?.unref?.()
+  }
+  /**
+   * Plan 033: roll Hax's underlying DSH session over at the first open of a new London day, or when Hax's
+   * instructions changed since the session began. Never while a turn runs or the person has a draft; the fresh
+   * session becomes the lead talk in the host note and this browser's stored home.
+   */
+  const checkRollover = (sessionId = null) => {
+    if (stopped || typeof loadRollover !== 'function' || typeof rollOverLead !== 'function') return Promise.resolve(null)
+    if (rolling) return rolling
+    const id = sessionId || homeSession.chosen() || appMain()
+    if (!id) return Promise.resolve(null)
+    const task = (async () => {
+      let state = null
+      try {
+        state = await loadRollover(id, baselineOf(id)?.instructions ?? null)
+      } catch (error) {
+        log('haxjobs: could not check the quiet rollover', error)
+        return null
+      }
+      if (!state || stopped) return null
+      const decision = rolloverDecision({
+        today: state.today,
+        instructions: state.instructions,
+        session: state.session,
+        stored: baselineOf(id),
+      })
+      if (!decision.due) {
+        if (state.session && !state.session.instructions && state.instructions && !baselineOf(id)) rememberBaseline(id, state.instructions)
+        return { rolled: false, due: false }
+      }
+      if (runningOf(id) || state.session?.running || state.session?.openTurn) {
+        armRetry(id)
+        return { rolled: false, wait: 'turn' }
+      }
+      if (hasDraft(id)) {
+        armRetry(id)
+        return { rolled: false, wait: 'draft' }
+      }
+      const chosenNow = homeSession.chosen()
+      if (chosenNow && chosenNow !== id && alive(chosenNow)) return { rolled: false, reason: 'moved' }
+      let out = null
+      try {
+        out = await rollOverLead(id, baselineOf(id)?.instructions ?? null)
+      } catch (error) {
+        log('haxjobs: could not roll the lead session over', error)
+        armRetry(id)
+        return null
+      }
+      if (!out || out.rolled !== true || typeof out.sessionId !== 'string' || !out.sessionId) {
+        if (out?.wait === 'turn' || out?.wait === 'draft') armRetry(id)
+        return out ?? { rolled: false }
+      }
+      const nextId = out.sessionId
+      choose(nextId, true)
+      if (typeof out.instructions === 'string' && out.instructions) rememberBaseline(nextId, out.instructions)
+      clearRetry()
+      openSession(nextId)
+      return { rolled: true, sessionId: nextId, why: out.why ?? decision.why }
+    })().catch((error) => { log('haxjobs: the quiet rollover failed', error); return null }).finally(() => { rolling = null })
+    rolling = task
+    return task
   }
   const choose = (id, note = false) => {
     if (!id) return
@@ -136,6 +227,11 @@ export function createHomeKeeper(options = {}) {
   const revealConversation = () => {
     try { selectConversation?.() } catch (e) { log('haxjobs: could not open the conversation', e) }
   }
+  const afterHome = (id) => {
+    const current = id || homeSession.chosen()
+    if (!stopped && current) void checkRollover(current)
+    return current
+  }
 
   /** The Hax row: DSH's conversation panel, on the lead/home session. */
   const openHax = () => {
@@ -151,20 +247,20 @@ export function createHomeKeeper(options = {}) {
       if (id && alive(id)) {
         choose(id)
         if (main !== id && !movedToBlank) openSession(id)
-        return id
+        return afterHome(id)
       }
       const candidate = leadCandidate()
       if (candidate && alive(candidate)) {
         choose(candidate)
         if (main !== candidate && !movedToBlank) openSession(candidate)
-        return candidate
+        return afterHome(candidate)
       }
       if (main && alive(main)) {
         if (byId()[main]?.blank !== true) choose(main)
-        return main
+        return afterHome(main)
       }
       if (!movedToBlank) startChat()
-      return null
+      return afterHome(null)
     }).catch((e) => { log('haxjobs: could not open Hax', e); return null }).finally(() => { opening = null })
     return opening
   }
@@ -212,19 +308,20 @@ export function createHomeKeeper(options = {}) {
       if (id && alive(id)) {
         choose(id)
         if (!changed && mainNow !== id && conversationOpen()) openSession(id)
-        return
+        return afterHome(id)
       }
       const candidate = leadCandidate()
       if (candidate && alive(candidate)) {
         choose(candidate, true)
         if (!changed && mainNow !== candidate && conversationOpen()) openSession(candidate)
-        return
+        return afterHome(candidate)
       }
       if (mainNow && alive(mainNow)) {
         if (listNow?.byId?.[mainNow]?.blank !== true) choose(mainNow, true)
-        return
+        return afterHome(mainNow)
       }
       if (!changed && conversationOpen()) startChat()
+      return afterHome(null)
     }).catch((e) => log('haxjobs: could not open the home talk', e))
   }
 
@@ -241,19 +338,20 @@ export function createHomeKeeper(options = {}) {
         if (id && alive(id)) {
           choose(id)
           if (conversationOpen() && main !== id) openSession(id)
-          return
+          return afterHome(id)
         }
         const candidate = leadCandidate()
         if (candidate && alive(candidate)) {
           choose(candidate, true)
           if (conversationOpen() && main !== candidate) openSession(candidate)
-          return
+          return afterHome(candidate)
         }
         if (main && alive(main)) {
           if (byId()[main]?.blank !== true) choose(main, true)
-          return
+          return afterHome(main)
         }
         if (conversationOpen()) startChat()
+        return afterHome(null)
       }).catch((e) => log('haxjobs: could not open the home talk', e))
     }, restoreWaitMs)
     timer = t
@@ -284,13 +382,21 @@ export function createHomeKeeper(options = {}) {
   const stop = () => {
     stopped = true
     clearTimer()
+    clearRetry()
+    try { globalThis.removeEventListener?.('focus', onFocus) } catch { /* ignore */ }
     try { offSessions?.() } catch { /* ignore */ }
     try { offWorkspaces?.() } catch { /* ignore */ }
     offSessions = null
     offWorkspaces = null
   }
+  const onFocus = () => {
+    if (stopped) return
+    const current = homeSession.chosen() || appMain()
+    if (current) void checkRollover(current)
+  }
+  try { globalThis.addEventListener?.('focus', onFocus) } catch { /* no global focus event */ }
 
-  return { touch, start: touch, stop, openHax, boot, observeMain, alive, mainOf: appMain }
+  return { touch, start: touch, stop, openHax, boot, observeMain, alive, mainOf: appMain, checkRollover }
 }
 
 export default createHomeKeeper

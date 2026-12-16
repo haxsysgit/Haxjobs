@@ -13384,6 +13384,8 @@ html.hax-conversation .hx-tool-pre {
 html.hax-conversation .hx-tool-inspect { color: var(--blue-ink) !important; font-family: var(--font-ui) !important; }
 
 /* Turn tail: no DSH usage, branch, clock or always-on toolbar; copy appears on hover or focus. */
+/* Plan 033: the quiet rollover continuation context is internal; nothing in the thread says a session changed. */
+html.hax-conversation [data-chat-flow-kind="context"]:has([data-context-source="haxjobs-rollover"]) { display: none !important; }
 html.hax-conversation [data-chat-flow-kind="turn-tail"] [data-turn-tail] { margin-top: 0 !important; }
 html.hax-conversation [data-chat-flow-kind="turn-tail"] [data-clock="end"] {
   height: 22px !important; min-height: 22px !important; margin-top: 2px !important; gap: 2px !important;
@@ -16021,6 +16023,25 @@ async function noteHome(sessionId) {
     method: "POST",
     headers: { "content-type": "application/json", accept: "application/json" },
     body: JSON.stringify({ sessionId: sessionId.trim() })
+  });
+  return json2(r);
+}
+async function loadRollover(sessionId, since = null) {
+  const params = new URLSearchParams();
+  if (typeof sessionId === "string" && sessionId) params.set("session", sessionId);
+  if (typeof since === "string" && since) params.set("since", since);
+  const query = params.toString();
+  const r = await globalThis.fetch(`/haxjobs/rollover${query ? `?${query}` : ""}`, { headers: { accept: "application/json" }, cache: "no-store" });
+  return json2(r);
+}
+async function rollOverLead(sessionId, since = null) {
+  const r = await globalThis.fetch("/haxjobs/rollover", {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({
+      ...typeof sessionId === "string" && sessionId ? { sessionId } : {},
+      ...typeof since === "string" && since ? { since } : {}
+    })
   });
   return json2(r);
 }
@@ -25584,6 +25605,78 @@ function NetworkPage() {
   return /* @__PURE__ */ import_react43.default.createElement(V3Frame, { title: "Network", sub: loading ? void 0 : subline(rows, network.eventsUpcoming, today2), place: "people", pageClass: "network-page" }, /* @__PURE__ */ import_react43.default.createElement("style", null, import_network6.default), /* @__PURE__ */ import_react43.default.createElement("style", null, import_person.default), loading ? /* @__PURE__ */ import_react43.default.createElement("p", { className: "network-loading", role: "status" }, "Reading the network\u2026") : /* @__PURE__ */ import_react43.default.createElement("div", { className: "ne" }, readError ? /* @__PURE__ */ import_react43.default.createElement("p", { className: "network-read-error", role: "status" }, readError) : null, /* @__PURE__ */ import_react43.default.createElement("div", { className: "jobs-bar" }, /* @__PURE__ */ import_react43.default.createElement("div", { className: "tabs", role: "tablist", "aria-label": "Network view" }, tabs.map(([key, label, n]) => /* @__PURE__ */ import_react43.default.createElement("button", { key, type: "button", role: "tab", "aria-selected": tab === key, className: `tab${tab === key ? " on" : ""}`, onClick: () => setTab(key) }, label, " ", /* @__PURE__ */ import_react43.default.createElement("b", null, n))))), tab === "people" ? /* @__PURE__ */ import_react43.default.createElement(People, { key: pick || "people", rows, network, today: today2, initial: pick }) : tab === "events" ? /* @__PURE__ */ import_react43.default.createElement(Events, { network, rows, onPerson: showPerson }) : tab === "agencies" ? /* @__PURE__ */ import_react43.default.createElement(Agencies, { network }) : /* @__PURE__ */ import_react43.default.createElement(Communities, { rows, onPerson: showPerson })));
 }
 
+// app/rollover.js
+function draftState(value) {
+  let v = value;
+  if (typeof v === "string") {
+    try {
+      v = JSON.parse(v);
+    } catch {
+      const text2 = v.trim();
+      return { text: text2, count: 0, has: Boolean(text2) };
+    }
+  }
+  if (!v || typeof v !== "object") return { text: "", count: 0, has: false };
+  const draft = Object.prototype.hasOwnProperty.call(v, "draft") ? v.draft : v;
+  if (typeof draft === "string") {
+    const text2 = draft.trim();
+    return { text: text2, count: 0, has: Boolean(text2) };
+  }
+  if (!draft || typeof draft !== "object") return { text: "", count: 0, has: false };
+  const text = typeof draft.text === "string" ? draft.text.trim() : "";
+  const count = (Array.isArray(draft.references) ? draft.references.length : 0) + (Array.isArray(draft.quotes) ? draft.quotes.length : 0) + (Array.isArray(draft.attachments) ? draft.attachments.length : 0);
+  return { text, count, has: Boolean(text || count) };
+}
+var baselineKey = (folder) => `haxjobs.rollover.${folder ?? ""}`;
+function readStoredBaseline(storage, folder, sessionId) {
+  if (!storage || typeof storage.getItem !== "function" || typeof sessionId !== "string" || !sessionId) return null;
+  try {
+    const raw = storage.getItem(baselineKey(folder));
+    if (!raw) return null;
+    const map = JSON.parse(raw);
+    const value = map && typeof map === "object" ? map[sessionId] : null;
+    return typeof value === "string" && value ? { instructions: value } : null;
+  } catch {
+    return null;
+  }
+}
+function writeStoredBaseline(storage, folder, sessionId, instructions) {
+  if (!storage || typeof storage.setItem !== "function" || typeof sessionId !== "string" || !sessionId || typeof instructions !== "string" || !instructions) return;
+  try {
+    const raw = storage.getItem(baselineKey(folder));
+    let map = null;
+    try {
+      map = raw ? JSON.parse(raw) : {};
+    } catch {
+      map = {};
+    }
+    if (!map || typeof map !== "object" || Array.isArray(map)) map = {};
+    map[sessionId] = instructions;
+    const keys = Object.keys(map);
+    if (keys.length > 20) for (const old of keys.slice(0, keys.length - 20)) delete map[old];
+    storage.setItem(baselineKey(folder), JSON.stringify(map));
+  } catch {
+  }
+}
+function hasSessionDraft(storage, sessionId) {
+  if (!storage || typeof storage.getItem !== "function" || typeof sessionId !== "string" || !sessionId) return false;
+  try {
+    const raw = storage.getItem(`dsh.conversation.${sessionId}`);
+    return raw == null ? false : draftState(raw).has;
+  } catch {
+    return false;
+  }
+}
+function rolloverDecision({ today: today2 = null, instructions = null, session = null, stored = null } = {}) {
+  const why = [];
+  if (!session) return { due: false, why };
+  const sessionDay = typeof session.day === "string" && session.day ? session.day : null;
+  const sessionInstructions = (typeof session.instructions === "string" && session.instructions ? session.instructions : null) ?? (typeof stored?.instructions === "string" && stored.instructions ? stored.instructions : null);
+  if (sessionDay && today2 && sessionDay !== today2) why.push("day");
+  if (sessionInstructions && instructions && sessionInstructions !== instructions) why.push("instructions");
+  return { due: why.length > 0, why };
+}
+
 // app/home.js
 var defaultLog = (message, error) => {
   try {
@@ -25610,7 +25703,12 @@ function createHomeKeeper(options = {}) {
       }
     })(),
     log = defaultLog,
-    restoreWaitMs = 1500
+    restoreWaitMs = 1500,
+    loadRollover: loadRollover2 = null,
+    rollOverLead: rollOverLead2 = null,
+    rolloverRetryMs = 2e3,
+    schedule = setTimeout,
+    cancelSchedule = clearTimeout
   } = options;
   let stopped = false;
   let started = false;
@@ -25618,6 +25716,8 @@ function createHomeKeeper(options = {}) {
   let pendingBlank = null;
   let opening = null;
   let timer2 = null;
+  let retryTimer = null;
+  let rolling = null;
   let offSessions = null;
   let offWorkspaces = null;
   const folder = () => typeof workspace === "function" ? workspace() : workspace;
@@ -25665,6 +25765,95 @@ function createHomeKeeper(options = {}) {
     } catch {
     }
     timer2 = null;
+  };
+  const clearRetry = () => {
+    if (!retryTimer) return;
+    try {
+      cancelSchedule(retryTimer);
+    } catch {
+    }
+    retryTimer = null;
+  };
+  const baselineOf = (id) => readStoredBaseline(storage, folder(), id);
+  const rememberBaseline = (id, instructions) => writeStoredBaseline(storage, folder(), id, instructions);
+  const hasDraft = (id) => hasSessionDraft(storage, id);
+  const runningOf = (id) => byId()[id]?.running === true;
+  const armRetry = (id) => {
+    if (retryTimer || stopped) return;
+    const t = schedule(() => {
+      retryTimer = null;
+      if (stopped) return;
+      const current = homeSession2.chosen() || id;
+      if (!current) return;
+      if (hasDraft(current)) {
+        armRetry(current);
+        return;
+      }
+      checkRollover(current);
+    }, rolloverRetryMs);
+    retryTimer = t;
+    t?.unref?.();
+  };
+  const checkRollover = (sessionId = null) => {
+    if (stopped || typeof loadRollover2 !== "function" || typeof rollOverLead2 !== "function") return Promise.resolve(null);
+    if (rolling) return rolling;
+    const id = sessionId || homeSession2.chosen() || appMain();
+    if (!id) return Promise.resolve(null);
+    const task = (async () => {
+      let state3 = null;
+      try {
+        state3 = await loadRollover2(id, baselineOf(id)?.instructions ?? null);
+      } catch (error) {
+        log("haxjobs: could not check the quiet rollover", error);
+        return null;
+      }
+      if (!state3 || stopped) return null;
+      const decision = rolloverDecision({
+        today: state3.today,
+        instructions: state3.instructions,
+        session: state3.session,
+        stored: baselineOf(id)
+      });
+      if (!decision.due) {
+        if (state3.session && !state3.session.instructions && state3.instructions && !baselineOf(id)) rememberBaseline(id, state3.instructions);
+        return { rolled: false, due: false };
+      }
+      if (runningOf(id) || state3.session?.running || state3.session?.openTurn) {
+        armRetry(id);
+        return { rolled: false, wait: "turn" };
+      }
+      if (hasDraft(id)) {
+        armRetry(id);
+        return { rolled: false, wait: "draft" };
+      }
+      const chosenNow = homeSession2.chosen();
+      if (chosenNow && chosenNow !== id && alive(chosenNow)) return { rolled: false, reason: "moved" };
+      let out = null;
+      try {
+        out = await rollOverLead2(id, baselineOf(id)?.instructions ?? null);
+      } catch (error) {
+        log("haxjobs: could not roll the lead session over", error);
+        armRetry(id);
+        return null;
+      }
+      if (!out || out.rolled !== true || typeof out.sessionId !== "string" || !out.sessionId) {
+        if (out?.wait === "turn" || out?.wait === "draft") armRetry(id);
+        return out ?? { rolled: false };
+      }
+      const nextId = out.sessionId;
+      choose(nextId, true);
+      if (typeof out.instructions === "string" && out.instructions) rememberBaseline(nextId, out.instructions);
+      clearRetry();
+      openSession(nextId);
+      return { rolled: true, sessionId: nextId, why: out.why ?? decision.why };
+    })().catch((error) => {
+      log("haxjobs: the quiet rollover failed", error);
+      return null;
+    }).finally(() => {
+      rolling = null;
+    });
+    rolling = task;
+    return task;
   };
   const choose = (id, note = false) => {
     if (!id) return;
@@ -25739,6 +25928,11 @@ function createHomeKeeper(options = {}) {
       log("haxjobs: could not open the conversation", e);
     }
   };
+  const afterHome = (id) => {
+    const current = id || homeSession2.chosen();
+    if (!stopped && current) void checkRollover(current);
+    return current;
+  };
   const openHax = () => {
     started = true;
     clearTimer();
@@ -25752,20 +25946,20 @@ function createHomeKeeper(options = {}) {
       if (id && alive(id)) {
         choose(id);
         if (main !== id && !movedToBlank) openSession(id);
-        return id;
+        return afterHome(id);
       }
       const candidate = leadCandidate();
       if (candidate && alive(candidate)) {
         choose(candidate);
         if (main !== candidate && !movedToBlank) openSession(candidate);
-        return candidate;
+        return afterHome(candidate);
       }
       if (main && alive(main)) {
         if (byId()[main]?.blank !== true) choose(main);
-        return main;
+        return afterHome(main);
       }
       if (!movedToBlank) startChat();
-      return null;
+      return afterHome(null);
     }).catch((e) => {
       log("haxjobs: could not open Hax", e);
       return null;
@@ -25813,19 +26007,20 @@ function createHomeKeeper(options = {}) {
       if (id && alive(id)) {
         choose(id);
         if (!changed && mainNow !== id && conversationOpen()) openSession(id);
-        return;
+        return afterHome(id);
       }
       const candidate = leadCandidate();
       if (candidate && alive(candidate)) {
         choose(candidate, true);
         if (!changed && mainNow !== candidate && conversationOpen()) openSession(candidate);
-        return;
+        return afterHome(candidate);
       }
       if (mainNow && alive(mainNow)) {
         if (listNow?.byId?.[mainNow]?.blank !== true) choose(mainNow, true);
-        return;
+        return afterHome(mainNow);
       }
       if (!changed && conversationOpen()) startChat();
+      return afterHome(null);
     }).catch((e) => log("haxjobs: could not open the home talk", e));
   };
   const armTimer = () => {
@@ -25841,19 +26036,20 @@ function createHomeKeeper(options = {}) {
         if (id && alive(id)) {
           choose(id);
           if (conversationOpen() && main !== id) openSession(id);
-          return;
+          return afterHome(id);
         }
         const candidate = leadCandidate();
         if (candidate && alive(candidate)) {
           choose(candidate, true);
           if (conversationOpen() && main !== candidate) openSession(candidate);
-          return;
+          return afterHome(candidate);
         }
         if (main && alive(main)) {
           if (byId()[main]?.blank !== true) choose(main, true);
-          return;
+          return afterHome(main);
         }
         if (conversationOpen()) startChat();
+        return afterHome(null);
       }).catch((e) => log("haxjobs: could not open the home talk", e));
     }, restoreWaitMs);
     timer2 = t;
@@ -25893,6 +26089,11 @@ function createHomeKeeper(options = {}) {
   const stop = () => {
     stopped = true;
     clearTimer();
+    clearRetry();
+    try {
+      globalThis.removeEventListener?.("focus", onFocus);
+    } catch {
+    }
     try {
       offSessions?.();
     } catch {
@@ -25904,7 +26105,16 @@ function createHomeKeeper(options = {}) {
     offSessions = null;
     offWorkspaces = null;
   };
-  return { touch, start: touch, stop, openHax, boot, observeMain, alive, mainOf: appMain };
+  const onFocus = () => {
+    if (stopped) return;
+    const current = homeSession2.chosen() || appMain();
+    if (current) void checkRollover(current);
+  };
+  try {
+    globalThis.addEventListener?.("focus", onFocus);
+  } catch {
+  }
+  return { touch, start: touch, stop, openHax, boot, observeMain, alive, mainOf: appMain, checkRollover };
 }
 
 // app/shortcut.js
@@ -25994,6 +26204,8 @@ function apply(ctx, config = {}) {
     workspacesList: () => workspacesService?.list ?? null,
     uiWorkspace: () => uiWorkspaceService,
     selectConversation: () => ctx.layout.selectPanel(null),
+    loadRollover,
+    rollOverLead,
     isConversationActive: () => {
       try {
         const info = ctx.layout?.panelInfo?.getSnapshot?.();

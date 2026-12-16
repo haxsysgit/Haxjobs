@@ -110,3 +110,26 @@ export async function noteHome(sessionId) {
   })
   return json(r)
 }
+
+/** Plan 033: the rollover facts for the lead session (London day, Hax instruction stamp, start facts, lead list). */
+export async function loadRollover(sessionId, since = null) {
+  const params = new URLSearchParams()
+  if (typeof sessionId === 'string' && sessionId) params.set('session', sessionId)
+  if (typeof since === 'string' && since) params.set('since', since)
+  const query = params.toString()
+  const r = await globalThis.fetch(`/haxjobs/rollover${query ? `?${query}` : ''}`, { headers: { accept: 'application/json' }, cache: 'no-store' })
+  return json(r)
+}
+
+/** Plan 033: ask the host to replace the lead session quietly and carry Hax's state into the fresh one. */
+export async function rollOverLead(sessionId, since = null) {
+  const r = await globalThis.fetch('/haxjobs/rollover', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({
+      ...(typeof sessionId === 'string' && sessionId ? { sessionId } : {}),
+      ...(typeof since === 'string' && since ? { since } : {}),
+    }),
+  })
+  return json(r)
+}
