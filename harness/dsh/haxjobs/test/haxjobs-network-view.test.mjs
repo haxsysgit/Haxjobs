@@ -190,3 +190,14 @@ test('033 owner day: a person tied only to jobs with no open way in has no step 
   // Without the way-in read nothing is dropped.
   assert.equal(shape(network, { ways: [], today: TODAY }).find((r) => r.id === 'h1').group, 'due')
 })
+
+test('16 Dec: a late wait for an acceptance is under Waiting on them, a late follow-up is due', async () => {
+  const { shapePeople: shape } = await import('../hj-shell/app/v3/networkView.js')
+  const network = { people: [
+    { id: 'w1', displayName: 'Dan Asked', stageKey: 'asked', due: '2026-12-13', appIds: [] },
+    { id: 'm1', displayName: 'Mo Messaged', stageKey: 'messaged', due: '2026-12-13', appIds: [] },
+  ], jobsById: {}, events: [] }
+  const rows = shape(network, { today: TODAY })
+  assert.equal(rows.find((r) => r.id === 'w1').group, 'waiting')
+  assert.equal(rows.find((r) => r.id === 'm1').group, 'due')
+})

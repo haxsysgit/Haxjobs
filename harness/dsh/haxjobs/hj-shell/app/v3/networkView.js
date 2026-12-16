@@ -113,7 +113,10 @@ function groupOf(p, today) {
   if (p.stageKey === 'talking') return 'talking'
   if (p.due && today && p.due <= today) {
     const week = new Date(Date.parse(`${today}T00:00:00Z`) - 7 * 86400000).toISOString().slice(0, 10)
-    return p.due < week ? 'stale' : 'due'
+    if (p.due < week) return 'stale'
+    // 16 Dec, used as the owner: a late wait for an acceptance is still their move, not the person's; it stays under
+    // Waiting on them with its late mark.
+    return p.stageKey === 'asked' ? 'waiting' : 'due'
   }
   if (WAITING.has(p.stageKey)) return 'waiting'
   return 'start'

@@ -25388,7 +25388,8 @@ function groupOf(p, today2) {
   if (p.stageKey === "talking") return "talking";
   if (p.due && today2 && p.due <= today2) {
     const week = new Date(Date.parse(`${today2}T00:00:00Z`) - 7 * 864e5).toISOString().slice(0, 10);
-    return p.due < week ? "stale" : "due";
+    if (p.due < week) return "stale";
+    return p.stageKey === "asked" ? "waiting" : "due";
   }
   if (WAITING.has(p.stageKey)) return "waiting";
   return "start";
