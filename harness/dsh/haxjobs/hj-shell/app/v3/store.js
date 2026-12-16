@@ -3,10 +3,11 @@
 import { useSyncExternalStore } from 'react'
 import { read, op } from '../live.js'
 
-const KEYS = ['brief', 'model', 'rules', 'bank', 'documents', 'accounts', 'foryou', 'today', 'roles', 'profiles', 'people', 'agencies', 'events', 'wayin', 'next', 'saves', 'holds', 'onboarding', 'mail', 'jobs', 'jobsNew', 'morning', 'tracks', 'permissions', 'watch', 'hub']
+const KEYS = ['brief', 'model', 'rules', 'bank', 'documents', 'accounts', 'foryou', 'today', 'roles', 'profiles', 'people', 'agencies', 'events', 'wayin', 'next', 'saves', 'holds', 'onboarding', 'mail', 'mailPermissions', 'jobs', 'jobsNew', 'morning', 'tracks', 'permissions', 'watch', 'hub']
 const READ_ARGS = {
   jobsNew: ['jobs', '&tab=new'],
   morning: ['morning', null],
+  mailPermissions: ['mail_permissions', ''],
 }
 const londonDay = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()) } catch { return new Date().toISOString().slice(0, 10) } }
 
@@ -25,6 +26,7 @@ export const v3 = {
   jobAppId: null,
   jobTab: 'decide',
   youTab: 'model',
+  youConnector: null,
   jobTasks: {},
   person: { id: 'person', fullName: 'You', first: 'You' },
   setSchemeBridge: null,
@@ -92,7 +94,18 @@ export function setJobTab(tab) {
 }
 /** Open You on a named tab: the profile row starts on the model and Under the desk's Settings link goes to Settings. */
 export function setYouTab(tab) {
-  if (['model', 'rules', 'bank', 'docs', 'permissions', 'settings'].includes(tab)) { v3.youTab = tab; emit() }
+  if (['model', 'rules', 'bank', 'docs', 'connectors', 'permissions', 'settings'].includes(tab)) { v3.youTab = tab; v3.youConnector = null; emit() }
+}
+/** Open one connector inside You (from the hub's Mail line or the connector list). */
+export function setYouConnector(id = null) {
+  v3.youConnector = id === 'gmail' ? 'gmail' : null
+  emit()
+}
+export function openConnector(id = 'gmail') {
+  v3.youTab = 'connectors'
+  v3.youConnector = id === 'gmail' ? 'gmail' : null
+  emit()
+  goPlace('hj-you')
 }
 /** A task this app just started for a job, so its row can show a spinner and Undo can stop it. */
 export function markJobTask(appId, task) {

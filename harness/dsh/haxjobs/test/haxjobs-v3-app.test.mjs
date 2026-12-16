@@ -57,7 +57,7 @@ test('033 S1: the frame carries the top bar, the theme switch and the Needs you 
 
 test('033 S1: You reads model, rules, bank and documents from the server; every tab is there', () => {
   const you = src('v3/You.jsx')
-  for (const label of ['Applicant model', 'Person rules', 'Answer bank', 'Documents', 'Permissions', 'Settings']) assert.ok(you.includes(`'${label}'`), label)
+  for (const label of ['Applicant model', 'Person rules', 'Answer bank', 'Documents', 'Connectors', 'Permissions', 'Settings']) assert.ok(you.includes(`'${label}'`), label)
   assert.match(you, /const model = data\.model/)
   assert.match(you, /const rules = data\.rules/)
   assert.match(you, /const bank = data\.bank/)

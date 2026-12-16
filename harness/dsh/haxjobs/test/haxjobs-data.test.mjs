@@ -11,8 +11,8 @@ import { READS, ROUTE, PAPERS, JOB_TABS, planRead, runRead, readRole, readStory,
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..')
 import { writePerson } from '../../../../hj/test/helpers.mjs'
 
-test('exactly twenty-one reads (today 2026-12-01, onboarding Plan 021, profile Plan 029, profiles saves holds C2, modelling C4, needs Plan 016, mail Plan 011.5, foryou Plan 032 S2, morning Plan 032 S3, jobs watch_inbox Plan 032 S4, agencies events Network, wayin Plan 034, hub Plan 033 stream B), each an hj command ending in --json', () => {
-  assert.deepEqual(Object.keys(READS).sort(), ['agencies', 'brief', 'events', 'foryou', 'holds', 'hub', 'jobs', 'mail', 'modelling', 'morning', 'needs', 'next', 'onboarding', 'people', 'profile', 'profiles', 'saves', 'status', 'today', 'watch_inbox', 'wayin'])
+test('exactly twenty-two reads (today 2026-12-01, onboarding Plan 021, profile Plan 029, profiles saves holds C2, modelling C4, needs Plan 016, mail Plan 011.5, foryou Plan 032 S2, morning Plan 032 S3, jobs watch_inbox Plan 032 S4, agencies events Network, wayin Plan 034, hub Plan 033 stream B, mail_permissions Gmail connector 16 Dec), each an hj command ending in --json', () => {
+  assert.deepEqual(Object.keys(READS).sort(), ['agencies', 'brief', 'events', 'foryou', 'holds', 'hub', 'jobs', 'mail', 'mail_permissions', 'modelling', 'morning', 'needs', 'next', 'onboarding', 'people', 'profile', 'profiles', 'saves', 'status', 'today', 'watch_inbox', 'wayin'])
   assert.deepEqual(planRead('brief'), ['brief', '--json'])
   assert.deepEqual(planRead('next'), ['next', '--json'])
   assert.deepEqual(planRead('status'), ['timeline', 'status', '--json'])
@@ -31,6 +31,7 @@ test('exactly twenty-one reads (today 2026-12-01, onboarding Plan 021, profile P
   assert.deepEqual(planRead('needs'), ['onboard', 'needs', '--json'])
   assert.deepEqual(planRead('modelling'), ['modelling', 'show', '--json'])
   assert.deepEqual(planRead('mail'), ['mail', 'accounts', '--json'])
+  assert.deepEqual(planRead('mail_permissions'), ['mail', 'permissions', '--json'])
   assert.deepEqual(planRead('foryou'), ['foryou', '--json'])
   assert.deepEqual(planRead('morning', { id: '2026-12-14' }), ['morning', '--json', '--id', '2026-12-14'])
   assert.equal(planRead('morning'), null)
@@ -1726,6 +1727,17 @@ test('033 S5: parseOp carries the track ops and the permission row, and refuses 
   assert.throws(() => parseOp({ op: 'permission_set', id: 'messages', value: 'named' }), /always, ask or never/)
   assert.throws(() => parseOp({ op: 'track_agree', id: 'Bad Id' }), /not a track id/)
   assert.throws(() => parseOp({ op: 'track_propose', id: 'ai-operations', name: 'AI operations', aim: 'Sideways' }), /aim must be one of/)
+})
+
+test('Gmail connector: parseOp and opArgs carry a tool permission change', () => {
+  assert.deepEqual(parseOp({ op: 'mail_tool_permission_set', tool: 'mail_file', value: 'always' }), { op: 'mail_tool_permission_set', tool: 'mail_file', value: 'always' })
+  assert.deepEqual(parseOp({ op: 'mail_tool_permission_set', group: 'write', value: 'never' }), { op: 'mail_tool_permission_set', group: 'write', value: 'never' })
+  assert.throws(() => parseOp({ op: 'mail_tool_permission_set', tool: 'not_a_tool', value: 'always' }), /not one of the Gmail connector tools/)
+  assert.throws(() => parseOp({ op: 'mail_tool_permission_set', group: 'not_a_group', value: 'always' }), /not one of the Gmail connector groups/)
+  assert.throws(() => parseOp({ op: 'mail_tool_permission_set', tool: 'mail_file', group: 'write', value: 'always' }), /name a tool or a group, not both/)
+  assert.throws(() => parseOp({ op: 'mail_tool_permission_set', tool: 'mail_file', value: 'yes' }), /always, ask or never/)
+  assert.deepEqual(opArgs('plan', { op: 'mail_tool_permission_set', tool: 'mail_file', value: 'never' }), ['op', 'plan', 'mail_tool_permission_set', '--value', 'never', '--tool', 'mail_file', '--json'])
+  assert.deepEqual(opArgs('plan', { op: 'mail_tool_permission_set', group: 'write', value: 'never' }), ['op', 'plan', 'mail_tool_permission_set', '--value', 'never', '--group', 'write', '--json'])
 })
 
 

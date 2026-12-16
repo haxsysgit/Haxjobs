@@ -369,7 +369,7 @@ test('011.5: mail_* MCP tools read the stub inbox, keep writes off by default, a
     assert.match(msg.message.text, /assessment/i)
     const att = body(await call(s, 'mail_attachment', { message_id: 'msg-helio-task', attachment_id: 'att-helio-1' }))
     assert.ok(existsSync(att.path), 'the attachment is saved locally')
-    // All write tools default off: refused before any provider call, and no Gmail mutation can happen.
+    // All write tools default to Needs approval: refused before any provider call, and no Gmail mutation can happen.
     for (const [name, args] of [
       ['mail_file', { thread_id: 't-acme-ai-engineer', add_labels: ['HaxJobs/Applied'] }],
       ['mail_label_create', { name: 'HaxJobs/New' }],
@@ -378,19 +378,19 @@ test('011.5: mail_* MCP tools read the stub inbox, keep writes off by default, a
     ]) {
       const r = await call(s, name, args)
       assert.equal(r.result.isError, true, name)
-      assert.match(r.result.content[0].text, /switch is off/, name)
+      assert.match(r.result.content[0].text, /Needs approval|off/i, name)
     }
-    // Turn on filing only: mail_file works and logs itself, while drafts and notify stay refused.
-    writeFileSync(join(mailDir, 'switches.json'), JSON.stringify({ filing: 'on' }))
+    // Allow mail_file only: it works and logs itself, while drafts and notify stay at Needs approval.
+    writeFileSync(join(mailDir, 'tool-permissions.json'), JSON.stringify({ schema: 'hax.mail-tool-permissions/1', tools: { mail_file: 'always' } }))
     const filed = body(await call(s, 'mail_file', { thread_id: 't-acme-ai-engineer', add_labels: ['HaxJobs/Applied'], archive: true }))
     assert.ok(filed.added.includes('Label_1') || filed.added.some((x) => x === 'Label_1' || String(x).includes('HaxJobs')), JSON.stringify(filed))
     assert.ok(filed.removed.includes('INBOX'), JSON.stringify(filed))
     assert.match(readFileSync(join(root, 'worklog', `${new Date().toISOString().slice(0, 10)}.md`), 'utf8'), /tool write: mail_file/)
     const draftOff = await call(s, 'mail_draft', { to: 'ada@example.test', body: 'A draft' })
     assert.equal(draftOff.result.isError, true)
-    assert.match(draftOff.result.content[0].text, /switch is off/)
+    assert.match(draftOff.result.content[0].text, /Needs approval|off/i)
     const notifyOff = await call(s, 'mail_notify', { kind: 'morning' })
     assert.equal(notifyOff.result.isError, true)
-    assert.match(notifyOff.result.content[0].text, /switch is off/)
+    assert.match(notifyOff.result.content[0].text, /Needs approval|off/i)
   } finally { s.stop(); rmSync(root, { recursive: true, force: true }) }
 })

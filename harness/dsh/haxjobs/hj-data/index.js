@@ -33,6 +33,7 @@ import { promisify } from 'node:util'
 import { readModel, readBank, readRules } from './v3read.mjs'
 import { TRACK_OPS, TRACK_ID, TRACK_AIMS, readTracks } from '../../../../hj/lib/tracks.mjs'
 import { PERMISSION_ROWS, readPermissions } from '../../../../hj/lib/permissions.mjs'
+import { MAIL_TOOL_IDS, MAIL_TOOL_GROUP_IDS, TOOL_PERMISSION_VALUES } from '../../../../hj/lib/mail/tool-permissions.mjs'
 import { readWatchState, watchSlotDue, readScheduleState, writeScheduleState, londonParts } from '../../../../hj/lib/watchstate.mjs'
 import { readWatchInbox } from '../../../../hj/lib/watchinbox.mjs'
 import { buildMorning } from '../../../../hj/lib/morning.mjs'
@@ -123,6 +124,7 @@ export const READS = Object.freeze({
   needs: Object.freeze(['onboard', 'needs', '--json']),
   modelling: Object.freeze(['modelling', 'show', '--json']),
   mail: Object.freeze(['mail', 'accounts', '--json']),
+  mail_permissions: Object.freeze(['mail', 'permissions', '--json']),
   foryou: Object.freeze(['foryou', '--json']),
   morning: Object.freeze(['morning', '--json']),
   jobs: Object.freeze(['jobs', '--json']),
@@ -1466,6 +1468,14 @@ export function parseOp(body) {
     return { stop: body.stop }
   }
   if (typeof body?.op !== 'string' || !OP_NAME.test(body.op)) throw bad('op is not an operation name')
+  if (body.op === 'mail_tool_permission_set') {
+    if (body.group !== undefined) {
+      if (body.tool !== undefined) throw bad('name a tool or a group, not both')
+      if (!MAIL_TOOL_GROUP_IDS.includes(body.group)) throw bad('group is not one of the Gmail connector groups')
+    } else if (!MAIL_TOOL_IDS.includes(body.tool)) throw bad('tool is not one of the Gmail connector tools')
+    if (!TOOL_PERMISSION_VALUES.includes(body.value)) throw bad('value must be always, ask or never')
+    return { op: body.op, ...(body.group !== undefined ? { group: body.group } : { tool: body.tool }), value: body.value }
+  }
   if (MAIL_OPS.has(body.op)) return { op: body.op }
   if (FORYOU_OPS.has(body.op)) {
     if (body.op === 'clear_updates' || body.op === 'updates_clear' || body.op === 'updates_restore') return { op: body.op }
@@ -1584,7 +1594,7 @@ export function parseOp(body) {
 
 /** The hj arguments for an op: plan (read-only) or run (as the app, the owner's caller). */
 export function opArgs(kind, opBody) {
-  const { op, app_id, by_date, contact_id, path, value, expect, words, quote, ask, id, ids, index, agree, key, gate, check, name, aim, branches, profile, why, title, source, go } = opBody
+  const { op, app_id, by_date, contact_id, path, value, expect, words, quote, ask, id, ids, index, agree, key, gate, check, name, aim, branches, profile, why, title, source, go, tool, group } = opBody
   const base = ['op', kind, op, '--json']
   if (title) base.splice(base.length - 1, 0, '--title', title)
   if (source) base.splice(base.length - 1, 0, '--source', source)
@@ -1597,6 +1607,8 @@ export function opArgs(kind, opBody) {
   if (gate) base.splice(base.length - 1, 0, '--gate', gate)
   if (check) base.splice(base.length - 1, 0, '--check', check)
   if (name) base.splice(base.length - 1, 0, '--name', name)
+  if (tool) base.splice(base.length - 1, 0, '--tool', tool)
+  if (group) base.splice(base.length - 1, 0, '--group', group)
   if (aim) base.splice(base.length - 1, 0, '--aim', aim)
   if (Array.isArray(branches)) base.splice(base.length - 1, 0, '--branches-json', JSON.stringify(branches))
   if (profile) base.splice(base.length - 1, 0, '--profile', profile)

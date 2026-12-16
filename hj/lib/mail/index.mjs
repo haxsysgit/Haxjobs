@@ -6,6 +6,7 @@ import { paths } from '../root.mjs'
 import { loadAccounts, readCursor, listRecords } from './store.mjs'
 import { imapClient } from './fetch.mjs'
 import { getProvider, accountStatus } from './provider.mjs'
+import { requireMailTool } from './tool-permissions.mjs'
 
 /**
  * Each inbox: its label, provider, whether it is connected (and needs a reconnect), when it was last read, how many
@@ -99,7 +100,8 @@ function filledTimes(dir, events) {
  * Stages 3 and 4 over every kept record: recognise what is new (or everything with `all`, after the rules change),
  * and match again against the timeline as it stands. A decision the owner or agent made with `decide` is kept.
  */
-export function mailReview(root, { all = false } = {}) {
+export function mailReview(root, { all = false, ownerApproved = false, skipGate = false } = {}) {
+  if (!skipGate) requireMailTool(root, 'mail_review', { ownerApproved })
   const p = paths(root)
   const { events } = readTimeline(p.timeline)
   const apps = applications(events, { filledAt: filledTimes(p.applications, events) })
@@ -136,7 +138,8 @@ export function mailReview(root, { all = false } = {}) {
  * The fixed shape through which the agent or the owner decides a message the rules could not: a kind from the list,
  * and an application that exists (or none). Anything else is refused. This is the model step of the pipeline.
  */
-export function mailDecide(root, id, { kind, app_id = null, by = 'agent' } = {}) {
+export function mailDecide(root, id, { kind, app_id = null, by = 'agent', ownerApproved = false } = {}) {
+  requireMailTool(root, 'mail_decide', { ownerApproved })
   const p = paths(root)
   if (!KINDS.includes(kind) || kind === 'unknown') throw new Error(`mail: kind must be one of ${KINDS.filter((k) => k !== 'unknown').join(', ')}`)
   if (!['agent', 'owner'].includes(by)) throw new Error('mail: by must be agent or owner')
@@ -156,7 +159,8 @@ const matchConfidence = (m) => (m.status === 'confirmed' ? 1 : m.tie_break === '
  * Stage 5: the timeline lines the matched messages would make, each checked, none written. Messages already behind a
  * line are left out (log once). With `minConfidence`, only lines at least that sure (the live run's automatic part).
  */
-export function mailPropose(root, { model, by = 'agent', minConfidence = 0, write = true, now = new Date() } = {}) {
+export function mailPropose(root, { model, by = 'agent', minConfidence = 0, write = true, now = new Date(), ownerApproved = false, skipGate = false } = {}) {
+  if (!skipGate) requireMailTool(root, 'mail_propose', { ownerApproved })
   const p = paths(root)
   if (by === 'agent' && !model) throw new Error('mail: propose needs the agent model id (--model)')
   const { events } = readTimeline(p.timeline)
@@ -213,7 +217,8 @@ export function mailPropose(root, { model, by = 'agent', minConfidence = 0, writ
 }
 
 /** Stage 6: writes the approved lines of a proposals file through the timeline's own append (its checks and log-once). */
-export function mailApply(root, file, { only = null, now = new Date() } = {}) {
+export function mailApply(root, file, { only = null, now = new Date(), ownerApproved = false, skipGate = false } = {}) {
+  if (!skipGate) requireMailTool(root, 'mail_apply', { ownerApproved })
   const p = paths(root)
   if (!_exists(file)) throw new Error(`mail: no proposals file ${file}`)
   const { events } = JSON.parse(_read(file, 'utf8'))
@@ -235,8 +240,9 @@ export function mailApply(root, file, { only = null, now = new Date() } = {}) {
  * the lines that are matched and at least `minConfidence` sure, and leave the rest waiting for the owner's yes. Writes
  * nothing when a read failed or an inbox's unread count moved, because then the run cannot be trusted.
  */
-export async function mailLive(root, { model, minConfidence = 0.8, makeClient = imapClient, now = new Date(), provider = null, providerFactory = null } = {}) {
+export async function mailLive(root, { model, minConfidence = 0.8, makeClient = imapClient, now = new Date(), provider = null, providerFactory = null, ownerApproved = false } = {}) {
   if (!model) throw new Error('mail: live needs the agent model id (--model)')
+  requireMailTool(root, 'mail_live', { ownerApproved })
   const sync = await mailSync(root, { makeClient, provider, providerFactory, now })
   const reads = sync.results.map((x) => {
     // A provider that does not measure the unread count (Gmail's read-only API) reports null: not unchanged, unknown.
@@ -247,11 +253,11 @@ export async function mailLive(root, { model, minConfidence = 0.8, makeClient = 
   })
   const bad = reads.find((x) => x.error || x.unread_unchanged === false)
   if (bad) return { reads, stopped: bad.error ?? `the unread count changed in ${bad.account}: stop and tell the owner`, written: [], refused: [], waiting: null, to_decide: null }
-  const review = mailReview(root)
-  const sure = mailPropose(root, { model, minConfidence, now })
-  const applied = sure.file ? mailApply(root, sure.file, { now }) : { added: [], refused: [] }
+  const review = mailReview(root, { skipGate: true })
+  const sure = mailPropose(root, { model, minConfidence, now, skipGate: true })
+  const applied = sure.file ? mailApply(root, sure.file, { now, skipGate: true }) : { added: [], refused: [] }
   const written = applied.added.map((n) => sure.events[n - 1]).map((e) => ({ app_id: e.app_id, kind: e.kind, received_at: e.received_at, ...(e.deadline ? { deadline: e.deadline } : {}), confidence: e.confidence }))
-  const waiting = mailPropose(root, { model, write: false, now }).events.length
+  const waiting = mailPropose(root, { model, write: false, now, skipGate: true }).events.length
   return { reads, stopped: null, written, refused: applied.refused, waiting, to_decide: review.questions.length }
 }
 

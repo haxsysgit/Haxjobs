@@ -328,7 +328,16 @@ test('011.5: mail_connect and mail_disconnect are instant ops with no app_id, an
   const off = await runOp(root, 'mail_disconnect', {}, { ...W, dryRun: true })
   assert.equal(off.dry_run, true)
   assert.equal(off.wrote, false)
-  assert.deepEqual(listOps().filter((o) => o.name.startsWith('mail_')).map((o) => o.name).sort(), ['mail_connect', 'mail_disconnect'])
+  assert.deepEqual(listOps().filter((o) => o.name.startsWith('mail_')).map((o) => o.name).sort(), ['mail_connect', 'mail_disconnect', 'mail_tool_permission_set'])
+  const toolPlan = planOp(root, 'mail_tool_permission_set', { tool: 'mail_file', value: 'never' }, { now: NOW })
+  assert.match(toolPlan.says, /File mail is off/)
+  const groupPlan = planOp(root, 'mail_tool_permission_set', { group: 'write', value: 'always' }, { now: NOW })
+  assert.match(groupPlan.says, /Write tools/)
+  assert.equal(groupPlan.tools.length, 4)
+  assert.throws(() => planOp(root, 'mail_tool_permission_set', { group: 'nope', value: 'always' }, { now: NOW }), /not a Gmail connector group/)
+  const changed = runOp(root, 'mail_tool_permission_set', { tool: 'mail_file', value: 'always' }, W)
+  assert.equal(changed.wrote, true)
+  assert.equal(JSON.parse(readFileSync(join(root, 'campaign', 'mail', 'tool-permissions.json'), 'utf8')).tools.mail_file, 'always')
 })
 
 test('032 S4: bring_back ends a save from Later, while a held role still lifts its hold', () => {

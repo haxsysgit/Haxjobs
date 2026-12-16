@@ -16,7 +16,7 @@ import { createStubProvider, buildGmailMessage, DEFAULT_FIXTURE } from '../lib/m
 import { createImapProvider } from '../lib/mail/providers/imap.mjs'
 import { getProvider, accountStatus, MailUnsupported, gmailMessageToRecord } from '../lib/mail/provider.mjs'
 import { mailSwitches, isSwitchOn, requireSwitch, SWITCH_KEYS, SWITCH_DEFAULTS } from '../lib/mail/switches.mjs'
-import { mailAccounts, mailSync, mailLive, mailReview } from '../lib/mail/index.mjs'
+import { mailAccounts, mailSync, mailLive, mailReview, mailApply } from '../lib/mail/index.mjs'
 import {
   mailSearch, mailThread, mailMessage, mailAttachment, mailLabels, mailLabelCreate, mailFile, mailDraft,
 } from '../lib/mail/tools.mjs'
@@ -47,8 +47,12 @@ function writeRoles(root) {
   }
 }
 
+function writePermissions(mailDir, tools) {
+  writeFileSync(join(mailDir, 'tool-permissions.json'), JSON.stringify({ schema: 'hax.mail-tool-permissions/1', tools }))
+}
+
 /** A throwaway campaign with a temp home (so no test ever touches ~/.haxjobs or the real search). */
-function setup({ accounts = [STUB_ACCOUNT], switches = null, roles = true, secret = null } = {}) {
+function setup({ accounts = [STUB_ACCOUNT], switches = null, permissions = null, roles = true, secret = null } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'hj-mail-provider-'))
   const home = mkdtempSync(join(tmpdir(), 'hj-mail-home-'))
   const previous = process.env.HAXJOBS_HOME
@@ -60,6 +64,14 @@ function setup({ accounts = [STUB_ACCOUNT], switches = null, roles = true, secre
   writeFileSync(join(mailDir, 'accounts.json'), JSON.stringify(accounts, null, 2) + '\n')
   if (secret) writeFileSync(join(mailDir, '.secrets.env'), secret)
   if (switches) writeFileSync(join(mailDir, 'switches.json'), SWITCHES(switches))
+  // Older tests name the switches; the same write calls are allowed through the tool permissions those switches
+  // stood for. A test that names permissions writes them directly.
+  const fromSwitches = switches ? {
+    ...(switches.filing === 'on' ? { mail_file: 'always', mail_label_create: 'always' } : {}),
+    ...(switches.drafts === 'on' ? { mail_draft: 'always' } : {}),
+    ...(switches.notify === 'on' ? { mail_notify: 'always' } : {}),
+  } : {}
+  if (permissions || Object.keys(fromSwitches).length) writePermissions(mailDir, { ...fromSwitches, ...(permissions ?? {}) })
   return {
     root,
     home,
@@ -779,7 +791,7 @@ test('switches: all write switches default off; write tools refuse before callin
     assert.deepEqual(stub.state.messages['msg-acme-1'].labelIds, ['INBOX'])
     assert.equal(stub.state.labels.some((l) => l.id === 'Label_3'), false)
     assert.deepEqual(stub.state.drafts, {})
-    // reads still work with every switch off
+    // reads still work while every write tool waits for approval
     assert.equal((await mailSearch(p.root, { q: 'subject:assessment', provider: stub })).threads.length, 1)
     assert.equal(stub.mutations.length, 0)
 
@@ -977,8 +989,8 @@ test('dry runs: write tools validate switches, inputs and labels, mutate nothing
     assert.deepEqual(stub.state, before)
     assert.equal(existsSync(join(p.mailDir, 'attachments')), false)
 
-    // a switch that is off still refuses a dry run
-    writeFileSync(join(p.mailDir, 'switches.json'), JSON.stringify({ filing: 'off', drafts: 'off' }))
+    // a tool set to Needs approval still refuses a dry run
+    writePermissions(p.mailDir, { mail_label_create: 'ask', mail_file: 'ask', mail_draft: 'ask' })
     await assert.rejects(() => mailLabelCreate(p.root, { name: 'HaxJobs/Dry', provider: stub, dryRun: true }), /switch|off|not on/i)
     await assert.rejects(() => mailFile(p.root, { message_id: 'msg-northwind-ack', archive: true, provider: stub, dryRun: true }), /switch|off|not on/i)
     await assert.rejects(() => mailDraft(p.root, { to: 'a@b.example', subject: 'Hi', body: 'Body', provider: stub, dryRun: true }), /switch|off|not on/i)
@@ -1140,4 +1152,44 @@ test('exports: tools.mjs exports exactly the eight async mail_* functions; the p
   for (const method of ['listNew', 'search', 'getThread', 'getMessage', 'getAttachment', 'listLabels', 'createLabel', 'file', 'createDraft', 'sendFixed']) {
     assert.equal(typeof createImapProvider({ label: 'x', user: STUB_USER }, { mailDir: '/tmp' })[method], 'function', `imap ${method}`)
   }
+})
+
+test('tool permissions: write tools wait for approval by default, run with ownerApproved or Always allow, and Never blocks', async () => {
+  const p = setup()
+  try {
+    const stub = makeStub()
+    await assert.rejects(() => mailFile(p.root, { message_id: 'msg-acme-1', add_labels: ['HaxJobs/Applied'], provider: stub }), /Needs approval|off/i)
+    assert.equal(stub.mutations.length, 0)
+    const ok = await mailFile(p.root, { message_id: 'msg-acme-1', add_labels: ['HaxJobs/Applied'], provider: stub, ownerApproved: true })
+    assert.ok(ok.added.includes('Label_1'))
+    assert.equal(stub.mutations.length, 1)
+    const { setMailToolPermission } = await import('../lib/mail/tool-permissions.mjs')
+    setMailToolPermission(p.root, { tool: 'mail_draft', value: 'always' })
+    const draft = await mailDraft(p.root, { to: 'recruiter@example.test', subject: 'Hi', body: 'Hello', provider: stub })
+    assert.equal(draft.draft.id, 'draft-1')
+    assert.equal(stub.mutations.length, 2)
+    setMailToolPermission(p.root, { tool: 'mail_file', value: 'never' })
+    await assert.rejects(() => mailFile(p.root, { message_id: 'msg-acme-1', remove_labels: ['Label_1'], provider: stub, ownerApproved: true }), /Never/)
+    assert.equal(stub.mutations.length, 2)
+    setMailToolPermission(p.root, { tool: 'mail_search', value: 'never' })
+    const callsBefore = stub.calls.length
+    await assert.rejects(() => mailSearch(p.root, { q: 'Acme', provider: stub }), /Never/)
+    assert.equal(stub.calls.length, callsBefore, 'no provider call was made for a Never read')
+  } finally { p.done() }
+})
+
+test('tool permissions: mail_live waits for its own permission, and its internal match log still runs when mail_apply is Needs approval', async () => {
+  const p = setup({ permissions: { mail_live: 'never' } })
+  try {
+    const stub = makeStub()
+    await assert.rejects(() => mailLive(p.root, { model: 'deepseek-flash', provider: stub }), /Never/)
+    assert.equal(stub.calls.length, 0)
+    const { setMailToolPermission } = await import('../lib/mail/tool-permissions.mjs')
+    setMailToolPermission(p.root, { tool: 'mail_live', value: 'always' })
+    setMailToolPermission(p.root, { tool: 'mail_apply', value: 'ask' })
+    const out = await mailLive(p.root, { model: 'deepseek-flash', provider: stub })
+    assert.equal(out.stopped, null)
+    assert.ok(Array.isArray(out.written))
+    assert.throws(() => mailApply(p.root, 'some-file.json', {}), /Needs approval|off|no proposals file/)
+  } finally { p.done() }
 })

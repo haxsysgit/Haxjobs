@@ -5,7 +5,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { V3Frame } from './Frame.jsx'
 import { Icon, Mark } from './icons.jsx'
-import { useV3, loadV3, reloadV3, goPlace, openJob, setJobTab, openWatch, openDeskWork, openDeskRun, setDeskTarget, openNetwork, setCameFrom } from './store.js'
+import { useV3, loadV3, reloadV3, goPlace, openJob, setJobTab, openWatch, openDeskWork, openDeskRun, setDeskTarget, openNetwork, setCameFrom, openConnector, setYouTab } from './store.js'
 import { homeSession } from '../store.js'
 import { shapeForyou } from '../foryou.js'
 import { sessionRows, leadSessionId, teamRoster, waysFrom } from './team.js'
@@ -34,6 +34,7 @@ function openLink(link) {
     if (link.type === 'network') { openNetwork(link.tab ?? null); return }
     if (link.type === 'desk') { if (link.sessionId) openDeskRun(link.sessionId); else { setDeskTarget(null); goPlace('hj-desk') } return }
     if (link.type === 'hax') { setDeskTarget(null); goPlace('hj-hax'); return }
+    if (link.type === 'you') { if (link.connector) { openConnector(link.connector); return } setYouTab(link.tab || 'model'); goPlace('hj-you'); return }
   } catch (e) { console.warn('haxjobs: could not open the link', e) }
 }
 

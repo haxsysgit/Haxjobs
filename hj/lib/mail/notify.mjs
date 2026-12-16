@@ -2,14 +2,14 @@
 //
 // The only outbound mail HaxJobs sends goes from the person's own Gmail to the signed-in address, through a fixed
 // template. No recipient is accepted from a caller, no mail or advert text is copied into the body, and the read path
-// never imports this module. The switches file in campaign/mail/ is off unless the person turns notification on; the
-// provider checks the recipient once more before sending.
+// never imports this module. The Gmail connector's permission for mail_notify defaults to Needs approval; the person
+// can set it to Always allow or Never. The provider checks the recipient once more before sending.
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { display, paths } from '../root.mjs'
 import { loadAccounts } from './store.mjs'
 import { getProvider } from './provider.mjs'
-import { requireSwitch } from './switches.mjs'
+import { requireMailTool } from './tool-permissions.mjs'
 
 export const NOTIFY_KINDS = ['morning', 'urgent']
 
@@ -50,9 +50,9 @@ function audit(root, entry) {
  * ('morning' or 'urgent'), account (a label; defaults to the first Gmail account), provider (test injection). No
  * recipient argument exists: the address is the account's own, and the provider checks it again before sending.
  */
-export async function mailNotify(root, { kind, account = null, provider = null, dryRun = false } = {}) {
+export async function mailNotify(root, { kind, account = null, provider = null, dryRun = false, ownerApproved = false } = {}) {
   if (!NOTIFY_KINDS.includes(kind)) throw new Error(`mail_notify: kind must be ${NOTIFY_KINDS.join(' or ')}`)
-  requireSwitch(root, 'notify', 'send a HaxJobs notification by email')
+  requireMailTool(root, 'mail_notify', { ownerApproved })
   const accounts = loadAccounts(paths(root).mail)
   const chosen = accountFor(accounts, account)
   const tpl = NOTIFY_TEMPLATES[kind]

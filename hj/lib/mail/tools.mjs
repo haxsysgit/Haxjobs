@@ -1,8 +1,9 @@
 // Plan 011.5 M0: the mail_* tools behind the provider interface.
 //
-// Reads (mail_search, mail_thread, mail_message, mail_attachment, mail_labels) need no switch and only call read
-// methods. Writes are gated by the switches in campaign/mail/switches.json, which default to off: mail_file and
-// mail_label_create need `filing`, mail_draft needs `drafts`. A write that is off is refused before any provider call.
+// Every tool asks the Gmail connector's permissions first (campaign/mail/tool-permissions.json): a tool set to Never
+// is refused, and one set to Needs approval is refused until Hax asks the person and calls again with owner_approved.
+// Reads default to Always allow; tools that change Gmail default to Needs approval. Refusals happen before any
+// provider call.
 // mail_file can only add or remove labels (and archive by removing INBOX); it refuses UNREAD, SPAM and TRASH in both
 // lists and there is no tool here that deletes, trashes, replies or marks mail read. `dryRun` validates the same way
 // and reports what would happen without making any provider mutation.
@@ -11,7 +12,7 @@ import { basename, join } from 'node:path'
 import { paths } from '../root.mjs'
 import { loadAccounts } from './store.mjs'
 import { getProvider, messageFormat, parseAddressList } from './provider.mjs'
-import { requireSwitch } from './switches.mjs'
+import { requireMailTool } from './tool-permissions.mjs'
 
 const FORBIDDEN_LABELS = new Map([['UNREAD', 'UNREAD'], ['SPAM', 'SPAM'], ['TRASH', 'TRASH']])
 const RESERVED_LABEL_NAMES = new Set(['INBOX', 'SENT', 'DRAFT', 'SPAM', 'TRASH', 'UNREAD', 'STARRED', 'IMPORTANT'])
@@ -103,7 +104,8 @@ const isDry = (dryRun, dry_run) => dryRun === true || dry_run === true
  * Gmail search (users.threads.list semantics, as Claude's search_threads) behind the provider. Returns thread
  * summaries newest first, the next page's token (null on the last page) and Gmail's estimate of the total.
  */
-export async function mailSearch(root, { q = '', account = null, max = 20, page_token = null, provider = null } = {}) {
+export async function mailSearch(root, { q = '', account = null, max = 20, page_token = null, provider = null, ownerApproved = false } = {}) {
+  requireMailTool(root, 'mail_search', { ownerApproved })
   if (q !== undefined && q !== null && typeof q !== 'string') throw new Error('mail_search: q must be text')
   const query = q ?? ''
   const limit = max === undefined || max === null ? 20 : Number(max)
@@ -123,7 +125,8 @@ export async function mailSearch(root, { q = '', account = null, max = 20, page_
 }
 
 /** One whole thread with every message as data. `format`: plain (default), metadata (no bodies) or full (adds html). */
-export async function mailThread(root, { thread_id, format = 'plain', account = null, provider = null } = {}) {
+export async function mailThread(root, { thread_id, format = 'plain', account = null, provider = null, ownerApproved = false } = {}) {
+  requireMailTool(root, 'mail_thread', { ownerApproved })
   const id = textArg(thread_id, 'thread_id', 'mail_thread')
   const fmt = messageFormat(format)
   const acct = accountFor(root, account)
@@ -134,7 +137,8 @@ export async function mailThread(root, { thread_id, format = 'plain', account = 
 }
 
 /** One message as data. `format`: plain (default), metadata (no body) or full (adds html). */
-export async function mailMessage(root, { message_id, format = 'plain', account = null, provider = null } = {}) {
+export async function mailMessage(root, { message_id, format = 'plain', account = null, provider = null, ownerApproved = false } = {}) {
+  requireMailTool(root, 'mail_message', { ownerApproved })
   const id = textArg(message_id, 'message_id', 'mail_message')
   const fmt = messageFormat(format)
   const acct = accountFor(root, account)
@@ -148,7 +152,8 @@ export async function mailMessage(root, { message_id, format = 'plain', account 
  * Downloads one attachment into the mail folder and returns where it is. A local file write, no mailbox change. The
  * attachment is named by `filename` (as mail_message lists it; `index` picks among several), or by `attachment_id`.
  */
-export async function mailAttachment(root, { message_id, attachment_id = null, filename = null, index = null, account = null, provider = null } = {}) {
+export async function mailAttachment(root, { message_id, attachment_id = null, filename = null, index = null, account = null, provider = null, ownerApproved = false } = {}) {
+  requireMailTool(root, 'mail_attachment', { ownerApproved })
   const mid = textArg(message_id, 'message_id', 'mail_attachment')
   const hasId = typeof attachment_id === 'string' && attachment_id.trim()
   const hasName = typeof filename === 'string' && filename.trim()
@@ -182,7 +187,8 @@ export async function mailAttachment(root, { message_id, attachment_id = null, f
 }
 
 /** The account's labels (system and user). */
-export async function mailLabels(root, { account = null, provider = null } = {}) {
+export async function mailLabels(root, { account = null, provider = null, ownerApproved = false } = {}) {
+  requireMailTool(root, 'mail_labels', { ownerApproved })
   const acct = accountFor(root, account)
   const mail = await providerFor(root, acct, { provider })
   const found = await mail.listLabels()
@@ -190,14 +196,14 @@ export async function mailLabels(root, { account = null, provider = null } = {})
   return { account: acct.label, labels }
 }
 
-// ---- write tools (all switched off by default) ----
+// ---- write tools (Needs approval by default) ----
 
 /**
- * Creates a user label. Needs the `filing` switch. With dryRun it checks the name and switch and returns what would
- * happen, creating nothing.
+ * Creates a user label. Needs the mail_label_create permission. With dryRun it checks the name and permission and
+ * returns what would happen, creating nothing.
  */
-export async function mailLabelCreate(root, { name, account = null, provider = null, dryRun = false, dry_run = undefined } = {}) {
-  requireSwitch(root, 'filing', 'create a mail label')
+export async function mailLabelCreate(root, { name, account = null, provider = null, dryRun = false, dry_run = undefined, ownerApproved = false } = {}) {
+  requireMailTool(root, 'mail_label_create', { ownerApproved })
   if (typeof name !== 'string' || !name.trim()) throw new Error('mail_label_create: name must be a non-empty string')
   const clean = name.trim()
   if (/[\r\n]/.test(clean)) throw new Error('mail_label_create: name cannot contain a line break')
@@ -218,14 +224,14 @@ export async function mailLabelCreate(root, { name, account = null, provider = n
 
 /**
  * Labels a message or a whole thread (one of thread_id / message_id), and archives by removing INBOX when
- * `archive` is true. Needs the `filing` switch. Refuses UNREAD, SPAM and TRASH in both lists, refuses unknown labels,
+ * `archive` is true. Needs the mail_file permission. Refuses UNREAD, SPAM and TRASH in both lists, refuses unknown labels,
  * and never deletes, replies or marks anything read. With dryRun it validates and reports `would`, mutating nothing.
  */
 export async function mailFile(root, {
   thread_id = null, message_id = null, add_labels = [], remove_labels = [], archive = false,
-  account = null, provider = null, dryRun = false, dry_run = undefined,
+  account = null, provider = null, dryRun = false, dry_run = undefined, ownerApproved = false,
 } = {}) {
-  requireSwitch(root, 'filing', 'file mail in Gmail')
+  requireMailTool(root, 'mail_file', { ownerApproved })
   const hasThread = thread_id !== null && thread_id !== undefined && thread_id !== ''
   const hasMessage = message_id !== null && message_id !== undefined && message_id !== ''
   if (hasThread === hasMessage) throw new Error('mail_file: give exactly one of thread_id or message_id')
@@ -263,15 +269,15 @@ export async function mailFile(root, {
 }
 
 /**
- * Creates a draft for the person to review and send in Gmail. Needs the `drafts` switch. The draft is never sent
+ * Creates a draft for the person to review and send in Gmail. Needs the mail_draft permission. The draft is never sent
  * here. `reply_to_message_id` makes it a reply in that message's thread (to its sender, with Re: and the threading
  * headers) as Claude's create_draft does; `to` is then optional. With dryRun it validates and reports `would`.
  */
 export async function mailDraft(root, {
   thread_id = null, reply_to_message_id = null, to = null, cc = null, subject = '', body,
-  account = null, provider = null, dryRun = false, dry_run = undefined,
+  account = null, provider = null, dryRun = false, dry_run = undefined, ownerApproved = false,
 } = {}) {
-  requireSwitch(root, 'drafts', 'draft a reply')
+  requireMailTool(root, 'mail_draft', { ownerApproved })
   if (reply_to_message_id !== null && reply_to_message_id !== undefined && (typeof reply_to_message_id !== 'string' || !reply_to_message_id.trim())) throw new Error('mail_draft: reply_to_message_id must be a non-empty string when given')
   const replyId = reply_to_message_id ? reply_to_message_id.trim() : null
   const noTo = to === null || to === undefined || (typeof to === 'string' && !to.trim())

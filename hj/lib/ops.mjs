@@ -28,6 +28,7 @@ import { contestCheck, contestGate, checkContestNeeds, disputeCheck, checkDisput
 import { syntheticRole } from './jobs.mjs'
 import { proposeTrack, agreeTrack, declineTrack, reopenTrack, removeTrack, readTrackProposals, readModelTrack, TRACK_ID } from './tracks.mjs'
 import { setPermission, PERMISSION_ROWS, PERMISSION_VALUES } from './permissions.mjs'
+import { setMailToolPermission, switchesFromPermissions, MAIL_TOOL_IDS, MAIL_TOOL_GROUP_IDS, TOOL_PERMISSION_VALUES } from './mail/tool-permissions.mjs'
 import { buildMorning } from './morning.mjs'
 import { startPendingChecks, CHECK_PER_LOOK } from './checks.mjs'
 import { openWayIn, showWayIn, wayInBrief, advanceContact, binWayIn, restoreWayIn, changeWayFirst } from './wayin.mjs'
@@ -572,14 +573,13 @@ export const OPS = Object.freeze({
   },
   mail_connect: {
     label: 'Connect your email', kind: 'instant', needs: [],
-    does: 'Opens Google sign-in in the person\'s browser (desktop app OAuth, loopback + PKCE) and stores one Gmail token record in the person\'s secrets folder. The token never reaches Hax or the app; only hj reads it. Re-consents with the cumulative scope set when a switch needs more.',
+    does: 'Opens Google sign-in in the person\'s browser (desktop app OAuth, loopback + PKCE) and stores one Gmail token record in the person\'s secrets folder. The token never reaches Hax or the app; only hj reads it. Re-consents with the cumulative scope set the Gmail connector permissions need.',
     plan: () => ({ says: 'Connect your email' }),
     run: async (root, _r, a, w) => {
       if (w.dryRun) return { said: 'Would connect your email', dry_run: true }
       const { connectMailAccount, scopesFor } = await import('./mail/auth.mjs')
-      const { mailSwitches } = await import('./mail/switches.mjs')
-      // No incremental authorization for installed apps: ask for the cumulative set of the switches that are on.
-      const out = await connectMailAccount(root, { label: a.label ?? 'apply', scopes: scopesFor(mailSwitches(root)) })
+      // No incremental authorization for installed apps: ask for the cumulative set of the tools that are not Never.
+      const out = await connectMailAccount(root, { label: a.label ?? 'apply', scopes: scopesFor(switchesFromPermissions(root)) })
       return { said: `Connected ${out.label}`, label: out.label, scopes: out.scopes, connected: true, file: 'campaign/mail/accounts.json' }
     },
   },
@@ -593,6 +593,21 @@ export const OPS = Object.freeze({
       const out = await disconnectMailAccount(root, { label: a.label ?? 'apply' })
       return { said: `Disconnected ${out.label}`, label: out.label, revoked: out.revoked, removed: out.removed, file: 'campaign/mail/accounts.json' }
     },
+  },
+  // Plan 011.5, 16 December 2026: the Gmail connector's per-tool permissions, as on Claude's connector page.
+  mail_tool_permission_set: {
+    label: 'Change a Gmail tool permission', kind: 'instant', needs: ['tool', 'value'],
+    does: 'Sets one Gmail connector tool, or every tool in one group, to always, ask or never in campaign/mail/tool-permissions.json. Read-only and sorting tools start at Always allow; tools that change Gmail start at Needs approval.',
+    plan: (root, _r, a) => {
+      if (a.group !== undefined) {
+        if (!MAIL_TOOL_GROUP_IDS.includes(a.group)) throw new Error(`mail_tool_permission_set: "${String(a.group)}" is not a Gmail connector group`)
+        if (a.tool !== undefined) throw new Error('mail_tool_permission_set: name a tool or a group, not both')
+      } else if (!MAIL_TOOL_IDS.includes(a.tool)) throw new Error(`mail_tool_permission_set: "${a.tool ?? ''}" is not a Gmail connector tool`)
+      if (!TOOL_PERMISSION_VALUES.includes(a.value)) throw new Error('mail_tool_permission_set: value must be always, ask or never')
+      const out = setMailToolPermission(root, { tool: a.tool ?? null, group: a.group ?? null, value: a.value, dryRun: true })
+      return { says: out.said, ...(out.tool ? { tool: out.tool } : {}), ...(out.group ? { group: out.group, tools: out.tools } : {}), label: out.label, value: a.value }
+    },
+    run: (root, _r, a, w) => setMailToolPermission(root, { tool: a.tool ?? null, group: a.group ?? null, value: a.value, now: w.now, dryRun: w.dryRun }),
   },
   // Plan 032 S2: For you's five instant operations. Each is one line in campaign/foryou.jsonl, so what the person
   // put away, saw or dismissed is data that the read, the app and Hax share.

@@ -388,6 +388,7 @@ const jobsLink = (tab) => ({ type: 'jobs', tab })
 const watchLink = () => ({ type: 'watch' })
 const networkLink = (tab = null) => (tab ? { type: 'network', tab } : { type: 'network' })
 const needsLink = () => ({ type: 'needs' })
+const connectorLink = () => ({ type: 'you', tab: 'connectors', connector: 'gmail' })
 const joinSegments = (segments) => segments.map((s) => s.text).join('')
 
 function capitalizeSegments(segments) {
@@ -591,18 +592,17 @@ function mailLine(mail, errors) {
   if (errors?.mail || !mail || typeof mail !== 'object') return { error: true, segments: [seg('Could not read Mail.')] }
   const accounts = asList(mail.accounts).filter((a) => a && typeof a === 'object')
   if (accounts.some((a) => a.needs_reconnect === true)) {
-    // No screen signs mail in yet, so this says what is true and links nowhere.
     const lastRead = accounts.filter((a) => typeof a.synced_at === 'string' && a.synced_at).map((a) => isoOf(a.synced_at)).filter((n) => Number.isFinite(n)).sort((a, b) => b - a)[0]
     const when = lastRead === undefined ? '' : ` · Hax last read it ${dayKey(lastRead) === dayKey(Date.now()) ? 'at ' + timeLabel(lastRead) : dateLabel(lastRead)}`
-    return { error: false, segments: [seg(`Sign-in needed${when}`)] }
+    return { error: false, segments: [seg(`Sign-in needed${when}`, connectorLink())] }
   }
   const connected = accounts.filter((a) => a.needs_reconnect !== true && (a.connected === true || a.password_set === true))
-  if (!connected.length) return { error: false, segments: [seg('Not connected')] }
+  if (!connected.length) return { error: false, segments: [seg('Not connected', connectorLink()), seg(' · Connect Gmail', connectorLink())] }
   const synced = connected.map((a) => isoOf(a.synced_at)).filter((n) => n !== null).sort((a, b) => b - a)[0]
-  if (synced === undefined) return { error: false, segments: [seg('Connected · not read yet')] }
+  if (synced === undefined) return { error: false, segments: [seg('Connected · not read yet', connectorLink())] }
   const p = zoneParts(synced)
   const when = p ? `${p.d} ${MONTHS[p.m - 1]} ${timeLabel(synced)}` : `${dateLabel(synced)} ${timeLabel(synced)}`
-  return { error: false, segments: [seg(`Connected · last read ${when}`)] }
+  return { error: false, segments: [seg(`Connected · last read ${when}`, connectorLink())] }
 }
 
 /**

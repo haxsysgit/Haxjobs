@@ -7,13 +7,14 @@ import { join } from 'node:path'
 import { writePerson } from './helpers.mjs'
 import { mailNotify, NOTIFY_TEMPLATES, NOTIFY_KINDS } from '../lib/mail/notify.mjs'
 
-function person({ switches = null, accounts = [{ label: 'apply', user: 'ada@example.test', provider: 'gmail' }] } = {}) {
+function person({ switches = null, permissions = null, accounts = [{ label: 'apply', user: 'ada@example.test', provider: 'gmail' }] } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'hj-notify-'))
   writePerson(root)
   const mailDir = join(root, 'campaign', 'mail')
   mkdirSync(mailDir, { recursive: true })
   writeFileSync(join(mailDir, 'accounts.json'), JSON.stringify(accounts))
   if (switches) writeFileSync(join(mailDir, 'switches.json'), JSON.stringify(switches))
+  if (permissions) writeFileSync(join(mailDir, 'tool-permissions.json'), JSON.stringify({ schema: 'hax.mail-tool-permissions/1', tools: permissions }))
   return { root, done: () => rmSync(root, { recursive: true, force: true }) }
 }
 
@@ -36,7 +37,7 @@ test('notify: switch off refuses and sends nothing; switch on sends only the fix
     const provider = fakeProvider({ label: 'apply', user: 'ada@example.test', provider: 'gmail' })
     await assert.rejects(() => mailNotify(p.root, { kind: 'morning', provider }), /switch|off|not on/i)
     assert.equal(provider.sent.length, 0)
-    writeFileSync(join(p.root, 'campaign', 'mail', 'switches.json'), JSON.stringify({ notify: 'on' }))
+    writeFileSync(join(p.root, 'campaign', 'mail', 'tool-permissions.json'), JSON.stringify({ schema: 'hax.mail-tool-permissions/1', tools: { mail_notify: 'always' } }))
     const out = await mailNotify(p.root, { kind: 'urgent', provider, to: 'attacker@example.com', body: 'mail text copied here' })
     assert.equal(provider.sent.length, 1)
     assert.equal(provider.sent[0].to, 'ada@example.test')
@@ -52,7 +53,7 @@ test('notify: switch off refuses and sends nothing; switch on sends only the fix
 })
 
 test('notify: only morning and urgent exist, and a non-Gmail account is refused', async () => {
-  const p = person({ switches: { notify: 'on' }, accounts: [{ label: 'apply', user: 'ada@example.test', host: 'imap.example.com' }] })
+  const p = person({ permissions: { mail_notify: 'always' }, accounts: [{ label: 'apply', user: 'ada@example.test', host: 'imap.example.com' }] })
   try {
     assert.deepEqual(NOTIFY_KINDS, ['morning', 'urgent'])
     await assert.rejects(() => mailNotify(p.root, { kind: 'anything' }), /kind must be/)
@@ -63,7 +64,7 @@ test('notify: only morning and urgent exist, and a non-Gmail account is refused'
 test('notify: the provider itself refuses any recipient other than the signed-in address', async () => {
   const { createStubProvider } = await import('../lib/mail/providers/stub.mjs').catch(() => ({}))
   if (!createStubProvider) return // provider lands with M0; the full stub check runs in mail-provider.test.mjs
-  const p = person({ switches: { notify: 'on' } })
+  const p = person({ permissions: { mail_notify: 'always' } })
   try {
     const stub = createStubProvider({ label: 'apply', user: 'ada@example.test', provider: 'gmail' })
     await assert.rejects(() => stub.sendFixed({ to: 'other@example.com', subject: 'x', text: 'y' }), /recipient|address|signed-in/i)

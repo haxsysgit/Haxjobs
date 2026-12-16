@@ -151,6 +151,7 @@ import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply,
 import { mailSearch, mailThread, mailMessage, mailAttachment, mailLabels, mailLabelCreate, mailFile, mailDraft } from '../lib/mail/tools.mjs'
 import { mailForJob, mailNeeds, mailPeople, mailActivity } from '../lib/mail/places.mjs'
 import { mailNotify, NOTIFY_KINDS } from '../lib/mail/notify.mjs'
+import { mailToolPolicy, setMailToolPermission, switchesFromPermissions, MAIL_TOOL_IDS, TOOL_PERMISSION_VALUES } from '../lib/mail/tool-permissions.mjs'
 import { siteSet, bankAdd, bankSet, logEntry, recordWrite } from '../lib/write.mjs'
 import { listOps, planOp, runOp } from '../lib/ops.mjs'
 import { readJobs } from '../lib/jobs.mjs'
@@ -355,6 +356,8 @@ const USAGE = `usage:
   hj bank set question/<slug> --why "<the owner's words>" [--autonomy <level>] [--answer-from ...] [--rule ...] [--render ...] [--notes ...] [--pending ...] [--remove-wording "<text>" ... [--move-to question/<slug>]] [--dry-run] [--json]
   hj log --title <t> --agent "<harness>, <model>" --asked <text> --done <step> ... [--file <path> ...] [--check <how>] [--undo <how>] [--not-done <text>] [--replication <text>] [--date YYYY-MM-DD] [--dry-run]
   hj mail accounts [--json]
+  hj mail permissions [--json]   the Gmail connector's per-tool permissions: Always allow, Needs approval or Never
+  hj mail permission set <tool> <always|ask|never> [--json]   set one Gmail connector tool permission
   hj mail connect [--label apply] [--json]   desktop OAuth: Google sign-in in the browser, token in the person's secrets folder
   hj mail disconnect [--label apply] [--json]   revoke the sign-in with Google and delete its token record
   hj mail sync [--account <label>] [--since YYYY-MM-DD] [--dry-run] [--json]
@@ -919,6 +922,8 @@ async function opCmd(sub, { pos, opt }) {
       ...(opt.gate ? { gate: opt.gate } : {}),
       ...(opt.check ? { check: opt.check } : {}),
       ...(opt.name ? { name: opt.name } : {}),
+      ...(opt.tool ? { tool: opt.tool } : {}),
+      ...(opt.group ? { group: opt.group } : {}),
       ...(opt.aim ? { aim: opt.aim } : {}),
       ...(opt['branches-json'] !== undefined ? { branches: JSON.parse(opt['branches-json']) } : {}),
       ...(opt.profile ? { profile: opt.profile } : {}),
@@ -1947,12 +1952,29 @@ async function mailCmd(sub, { pos, opt }) {
     if (!r.accounts.length && r.gmail_client_ready === false) console.log('No Gmail sign-in is set up on this computer yet.')
     return
   }
+  if (sub === 'permissions') {
+    const r = mailToolPolicy(root)
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    for (const g of r.groups) {
+      console.log(`${g.label}: ${g.note}`)
+      for (const t of r.tools.filter((x) => x.group === g.id)) console.log(`  ${t.name.padEnd(28)} ${t.value.padEnd(6)} (${t.id})`)
+    }
+    return
+  }
+  if (sub === 'permission') {
+    if (pos[0] !== 'set' || !pos[1] || !pos[2]) usage('mail permission set needs <tool> <always|ask|never>')
+    if (!MAIL_TOOL_IDS.includes(pos[1])) usage(`mail permission set: "${pos[1]}" is not a Gmail connector tool`)
+    if (!TOOL_PERMISSION_VALUES.includes(pos[2])) usage('mail permission set: value must be always, ask or never')
+    const r = setMailToolPermission(root, { tool: pos[1], value: pos[2], dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(`${r.dry_run ? 'dry run: would save: ' : 'Saved: '}${r.said.replace(/^Saved: /, '')}`)
+    return
+  }
   if (sub === 'connect') {
     const label = opt.label ?? 'apply'
     const { connectMailAccount, hasClientConfig, scopesFor } = await import('../lib/mail/auth.mjs')
-    const { mailSwitches } = await import('../lib/mail/switches.mjs')
     if (!opt.json && hasClientConfig(root)) console.log(`Opening Google sign-in in your browser to connect ${label}...`)
-    const r = await connectMailAccount(root, { label, scopes: scopesFor(mailSwitches(root)) })
+    const r = await connectMailAccount(root, { label, scopes: scopesFor(switchesFromPermissions(root)) })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     console.log(`Connected ${r.label}. The sign-in is stored in the person's secrets folder; Hax never sees the token.`)
     return
@@ -1978,7 +2000,7 @@ async function mailCmd(sub, { pos, opt }) {
     process.exit(r.results.some((x) => x.error) ? 1 : 0)
   }
   if (sub === 'live') {
-    const r = await mailLive(root, { model: opt.model, minConfidence: opt['min-confidence'] !== undefined ? Number(opt['min-confidence']) : 0.8 })
+    const r = await mailLive(root, { model: opt.model, minConfidence: opt['min-confidence'] !== undefined ? Number(opt['min-confidence']) : 0.8, ownerApproved: opt['owner-approved'] === true })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); process.exit(r.stopped ? 1 : 0) }
     for (const x of r.reads) console.log(`${x.account}: ${x.error ? `stopped, ${x.error}` : `${x.new_records} new, unread ${x.unread_unchanged === false ? 'CHANGED' : x.unread_unchanged === null ? 'read-only' : 'unchanged'}`}`)
     if (r.stopped) { console.log(`Nothing written: ${r.stopped}.`); process.exit(1) }
@@ -2023,7 +2045,7 @@ async function mailCmd(sub, { pos, opt }) {
   if (sub === 'search') {
     const q = opt.q ?? pos[0]
     if (q === undefined || q === '') usage('mail search needs a query, for example: hj mail search "from:acme"')
-    const r = await mailSearch(root, { q, account: opt.account ?? null, max: opt.max ? Number(opt.max) : 20, page_token: opt['page-token'] ?? null })
+    const r = await mailSearch(root, { q, account: opt.account ?? null, max: opt.max ? Number(opt.max) : 20, page_token: opt['page-token'] ?? null, ownerApproved: opt['owner-approved'] === true })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     if (!r.threads.length) console.log('No threads matched.')
     for (const t of r.threads) console.log(`${t.id}  ${String(t.date ?? '').slice(0, 10)}  ${t.from ?? ''}  ${t.message_count ?? '?'} msg  "${t.subject ?? ''}"`)
@@ -2033,7 +2055,7 @@ async function mailCmd(sub, { pos, opt }) {
   if (sub === 'thread') {
     const id = opt.thread ?? pos[0]
     if (!id) usage('mail thread needs a thread_id')
-    const r = await mailThread(root, { thread_id: id, format: opt.format ?? 'plain', account: opt.account ?? null })
+    const r = await mailThread(root, { thread_id: id, format: opt.format ?? 'plain', account: opt.account ?? null, ownerApproved: opt['owner-approved'] === true })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     const th = r.thread ?? {}
     console.log(`${th.id ?? id}  "${th.subject ?? ''}"  (${th.messages?.length ?? 0} messages)`)
@@ -2043,7 +2065,7 @@ async function mailCmd(sub, { pos, opt }) {
   if (sub === 'message') {
     const id = opt.message ?? pos[0]
     if (!id) usage('mail message needs a message_id')
-    const r = await mailMessage(root, { message_id: id, format: opt.format ?? 'plain', account: opt.account ?? null })
+    const r = await mailMessage(root, { message_id: id, format: opt.format ?? 'plain', account: opt.account ?? null, ownerApproved: opt['owner-approved'] === true })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     const m = r.message ?? {}
     console.log(`From: ${m.from?.name ? `${m.from.name} <${m.from.address}>` : m.from?.address ?? ''}\nDate: ${m.date ?? ''}\nSubject: ${m.subject ?? ''}\n\n${m.text ?? ''}`)
@@ -2052,13 +2074,13 @@ async function mailCmd(sub, { pos, opt }) {
   if (sub === 'attachment') {
     const mid = opt.message ?? pos[0], aid = opt.attachment ?? pos[1] ?? null
     if (!mid || (!aid && !opt.filename && opt.index === undefined)) usage('mail attachment needs <message_id> and --filename <name> [--index <n>] or an attachment id')
-    const r = await mailAttachment(root, { message_id: mid, attachment_id: aid, filename: opt.filename ?? null, index: opt.index ?? null, account: opt.account ?? null })
+    const r = await mailAttachment(root, { message_id: mid, attachment_id: aid, filename: opt.filename ?? null, index: opt.index ?? null, account: opt.account ?? null, ownerApproved: opt['owner-approved'] === true })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     console.log(`${r.filename}: ${r.size} bytes, ${r.mime_type}; saved at ${r.path}`)
     return
   }
   if (sub === 'labels') {
-    const r = await mailLabels(root, { account: opt.account ?? null })
+    const r = await mailLabels(root, { account: opt.account ?? null, ownerApproved: opt['owner-approved'] === true })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     for (const l of r.labels) console.log(`${l.id}  ${l.name}  (${l.type ?? 'user'})`)
     return
@@ -2066,7 +2088,7 @@ async function mailCmd(sub, { pos, opt }) {
   if (sub === 'label-create') {
     const name = opt.name ?? pos[0]
     if (!name) usage('mail label-create needs a label name')
-    const r = await mailLabelCreate(root, { name, account: opt.account ?? null, dryRun: dry(opt) })
+    const r = await mailLabelCreate(root, { name, account: opt.account ?? null, dryRun: dry(opt), ownerApproved: opt['owner-approved'] === true })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     console.log(r.dry_run ? `dry run: would create label "${name}"` : `Created label "${r.label?.name ?? name}" (${r.label?.id ?? '?'}).`)
     return
@@ -2075,7 +2097,7 @@ async function mailCmd(sub, { pos, opt }) {
     const threadId = opt.thread ?? (opt.message ? null : pos[0] ?? null)
     const messageId = opt.message ?? null
     if (!threadId && !messageId) usage('mail file needs a thread_id or --message <message_id>')
-    const r = await mailFile(root, { thread_id: threadId, message_id: messageId, add_labels: opt.add ?? [], remove_labels: opt.remove ?? [], archive: opt.archive === true, account: opt.account ?? null, dryRun: dry(opt) })
+    const r = await mailFile(root, { thread_id: threadId, message_id: messageId, add_labels: opt.add ?? [], remove_labels: opt.remove ?? [], archive: opt.archive === true, account: opt.account ?? null, dryRun: dry(opt), ownerApproved: opt['owner-approved'] === true })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     if (r.dry_run) { console.log(`dry run: would add [${r.would?.add_label_ids ?? ''}] and remove [${r.would?.remove_label_ids ?? ''}]`); return }
     console.log(`Filed ${r.thread_id ? `thread ${r.thread_id}` : `message ${r.message_id}`}: added [${(r.added ?? []).join(', ')}], removed [${(r.removed ?? []).join(', ')}].`)
@@ -2084,7 +2106,7 @@ async function mailCmd(sub, { pos, opt }) {
   if (sub === 'draft') {
     const to = opt.to ?? (opt['reply-to'] ? null : pos[0]), body = opt.body ?? (opt['reply-to'] ? pos[0] : pos[1])
     if ((!to && !opt['reply-to']) || !body) usage('mail draft needs --body <text> and --to <address> or --reply-to <message_id>')
-    const r = await mailDraft(root, { thread_id: opt.thread ?? null, reply_to_message_id: opt['reply-to'] ?? null, to, cc: opt.cc ?? null, subject: opt.subject ?? '', body, account: opt.account ?? null, dryRun: dry(opt) })
+    const r = await mailDraft(root, { thread_id: opt.thread ?? null, reply_to_message_id: opt['reply-to'] ?? null, to, cc: opt.cc ?? null, subject: opt.subject ?? '', body, account: opt.account ?? null, dryRun: dry(opt), ownerApproved: opt['owner-approved'] === true })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     console.log(r.dry_run ? `dry run: would draft to ${r.would?.draft?.to ?? 'the recipient'}` : `Draft created (${r.draft?.id ?? '?'}); the person sends it from Gmail.`)
     return
@@ -2092,13 +2114,13 @@ async function mailCmd(sub, { pos, opt }) {
   if (sub === 'notify') {
     const kind = opt.kind ?? pos[0]
     if (!kind) usage(`mail notify needs --kind ${NOTIFY_KINDS.join('|')}`)
-    const r = await mailNotify(root, { kind, account: opt.account ?? null, dryRun: dry(opt) })
+    const r = await mailNotify(root, { kind, account: opt.account ?? null, dryRun: dry(opt), ownerApproved: opt['owner-approved'] === true })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     console.log(r.dry_run ? `dry run: would send "${r.would_send?.subject}" to the signed-in address` : `Sent "${r.sent?.subject}" to the signed-in address.`)
     return
   }
   if (sub === 'review') {
-    const r = mailReview(root, { all: opt.all === true })
+    const r = mailReview(root, { all: opt.all === true, ownerApproved: opt['owner-approved'] === true })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     const fmt = (o) => Object.entries(o).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'
     console.log(`${r.counts.records} records. Kinds: ${fmt(r.counts.kind)}. Matches: ${fmt(r.counts.match)}.`)
@@ -2108,12 +2130,12 @@ async function mailCmd(sub, { pos, opt }) {
     return
   }
   if (sub === 'decide') {
-    const r = mailDecide(root, pos[0], { kind: opt.kind, app_id: opt.app ?? null, by: opt.by ?? 'agent' })
+    const r = mailDecide(root, pos[0], { kind: opt.kind, app_id: opt.app ?? null, by: opt.by ?? 'agent', ownerApproved: opt['owner-approved'] === true })
     console.log(opt.json ? JSON.stringify(r, null, 2) : `${r.id}: ${r.kind}, ${r.app_id ?? r.match}`)
     return
   }
   if (sub === 'propose') {
-    const r = mailPropose(root, { model: opt.model, by: opt.by ?? 'agent', minConfidence: opt['min-confidence'] !== undefined ? Number(opt['min-confidence']) : 0 })
+    const r = mailPropose(root, { model: opt.model, by: opt.by ?? 'agent', minConfidence: opt['min-confidence'] !== undefined ? Number(opt['min-confidence']) : 0, ownerApproved: opt['owner-approved'] === true })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     if (!r.events.length) console.log('Nothing to propose: every matched reply is already in the timeline.')
     r.events.forEach((e, i) => console.log(`  ${i + 1}. ${e.received_at}  ${e.app_id}  ${e.kind}${e.deadline ? ` (deadline ${e.deadline})` : ''}  ${e.from_domain}  "${e.subject}"`))
@@ -2123,7 +2145,7 @@ ${r.events.length} lines proposed in ${r.file}. Nothing is written until: hj mai
     return
   }
   if (sub === 'apply') {
-    const r = mailApply(root, pos[0], { only: opt.only ? String(opt.only).split(',').map(Number) : null })
+    const r = mailApply(root, pos[0], { only: opt.only ? String(opt.only).split(',').map(Number) : null, ownerApproved: opt['owner-approved'] === true })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     console.log(`${r.added.length} lines written to the timeline.`)
     for (const x of r.refused) console.log(`  ${x.n}: ${x.error}`)
@@ -2409,6 +2431,6 @@ else if (cmd === 'map') mapCmd(parse(all, ['write', 'json']))
 else if (cmd === 'instructions') instructionsCmd(parse(all, ['write', 'json']))
 else if (cmd === 'contact') contactCmd(sub, parse(rest, ['connected', 'note', 'email-guessed'], ['app']))
 else if (cmd === 'way') wayCmd(sub, parse(rest))
-else if (cmd === 'mail') mailCmd(sub, parse(rest, ['list', 'all', 'archive'], ['add', 'remove'])).catch((err) => { console.error(err.message); process.exit(1) })
+else if (cmd === 'mail') mailCmd(sub, parse(rest, ['list', 'all', 'archive', 'owner-approved'], ['add', 'remove'])).catch((err) => { console.error(err.message); process.exit(1) })
 else if (cmd === 'help' || cmd === '--help' || cmd === '-h') { console.log(USAGE); process.exit(0) }
 else usage(cmd ? `unknown command "${cmd}"` : '')
