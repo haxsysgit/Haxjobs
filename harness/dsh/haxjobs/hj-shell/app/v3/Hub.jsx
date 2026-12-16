@@ -83,13 +83,19 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
   useEffect(() => {
     if (!state.loaded) return undefined
     setSeen({ ready: true, at: readSeen(personId) })
-    const onHide = () => {
-      try { if (typeof document !== 'undefined' && document.hidden) writeSeen(personId, Date.now()) } catch { /* ignore */ }
+    // 16 Dec: on load the app can draw the hub for a moment before it returns to the remembered place, and that counted
+    // as a visit, so the person's real first look said "Nothing new". A visit counts once the hub was on screen 5 s.
+    let shownAt = Date.now()
+    const leave = () => { try { if (Date.now() - shownAt >= 5000) writeSeen(personId, Date.now()) } catch { /* ignore */ } }
+    const onVisibility = () => {
+      if (typeof document === 'undefined') return
+      if (document.hidden) leave()
+      else shownAt = Date.now()
     }
-    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onHide)
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibility)
     return () => {
-      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onHide)
-      writeSeen(personId, Date.now())
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibility)
+      leave()
     }
   }, [state.loaded, personId])
 

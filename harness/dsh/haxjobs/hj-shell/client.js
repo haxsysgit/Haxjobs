@@ -27565,16 +27565,22 @@ function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, open
   (0, import_react46.useEffect)(() => {
     if (!state3.loaded) return void 0;
     setSeen({ ready: true, at: readSeen(personId) });
-    const onHide = () => {
+    let shownAt = Date.now();
+    const leave = () => {
       try {
-        if (typeof document !== "undefined" && document.hidden) writeSeen(personId, Date.now());
+        if (Date.now() - shownAt >= 5e3) writeSeen(personId, Date.now());
       } catch {
       }
     };
-    if (typeof document !== "undefined") document.addEventListener("visibilitychange", onHide);
+    const onVisibility = () => {
+      if (typeof document === "undefined") return;
+      if (document.hidden) leave();
+      else shownAt = Date.now();
+    };
+    if (typeof document !== "undefined") document.addEventListener("visibilitychange", onVisibility);
     return () => {
-      if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onHide);
-      writeSeen(personId, Date.now());
+      if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisibility);
+      leave();
     };
   }, [state3.loaded, personId]);
   const list = typeof useSessions === "function" ? useSessions((s) => s) : null;
