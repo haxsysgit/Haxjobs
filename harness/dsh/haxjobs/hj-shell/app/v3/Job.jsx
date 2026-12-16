@@ -160,7 +160,10 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
     )
   }
 
-  const back = () => goPlace('hj-jobs')
+  // Stream B: a job opened from the hub goes back to it. Only for this job, so one opened later from Jobs says Jobs.
+  const came = state.cameFrom && state.cameFrom.appId === appId && /^hj-[a-z]+$/.test(String(state.cameFrom.key || '')) ? state.cameFrom : null
+  const backLabel = came ? (String(came.label || '').trim() || 'Back') : 'Jobs'
+  const back = () => { if (came) { state.cameFrom = null; goPlace(came.key) } else goPlace('hj-jobs') }
 
   const runAction = async (action) => {
     if (busy || running) return
@@ -250,7 +253,7 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
         : view.stateWords || ''
 
   return (
-    <V3Frame title="A job" back="Jobs" onBack={back} place="job" pageClass="jobpage">
+    <V3Frame title="A job" back={backLabel} onBack={back} place="job" pageClass="jobpage">
       {error ? <div className="jobhead"><p className="job-alert" role="alert">{error}</p><button type="button" className="btn small" onClick={() => { setLoading(true); setRefreshKey((k) => k + 1) }}>Try again</button></div> : null}
       {!error && !role && loading ? <p className="empty-line">Reading the job…</p> : null}
       {view ? (

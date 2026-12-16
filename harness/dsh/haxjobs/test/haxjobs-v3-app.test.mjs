@@ -579,3 +579,10 @@ test('stream C: Network starts on the tab the hub asks for (v3.networkTab), then
   assert.match(net, /useState\(\(\) => \(NETWORK_TABS\.includes\(state\.networkTab\)/, 'starts on the asked tab')
   assert.match(net, /state\.networkTab = null/, 'clears it once read')
 })
+
+test('stream C: A job goes back to where it was opened from (the hub), only for that job', () => {
+  const job = src('v3/Job.jsx')
+  assert.match(job, /state\.cameFrom\.appId === appId/, 'only for the job the hub opened')
+  assert.match(job, /back=\{backLabel\}/, 'the back link says where it goes')
+  assert.match(job, /goPlace\('hj-jobs'\)/, 'otherwise back to Jobs')
+})
