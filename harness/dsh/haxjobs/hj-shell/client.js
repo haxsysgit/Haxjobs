@@ -13456,7 +13456,7 @@ var require_fences = __commonJS({
 // app/hax-header.css
 var require_hax_header = __commonJS({
   "app/hax-header.css"(exports, module2) {
-    module2.exports = "/* Plan 033 S7: Hax's conversation header. Tokens and fonts come from the v3 sheet (loaded by HaxHeader); only the\n   header's own layout and quiet New session control live here. No literal colours; DSH's composer tokens are in\n   hax-tokens.css. */\n\n.hj3.hax-shell {\n  flex: none;\n  display: block;\n  width: 100%;\n  min-width: 0;\n  background: transparent;\n}\n\n.hax-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n  height: 62px;\n  padding: 0 32px;\n  box-sizing: border-box;\n  min-width: 0;\n  background: transparent;\n  border-bottom: 1px solid var(--rule);\n}\n.hax-head-id { display: flex; align-items: center; gap: 10px; min-width: 0; }\n.hax-head-mark { display: inline-flex; align-items: center; flex: none; }\n.hax-head-title {\n  margin: 0;\n  font-family: var(--font-display);\n  font-size: 22px;\n  font-weight: 700;\n  letter-spacing: -.02em;\n  line-height: 1;\n  color: var(--ink);\n  white-space: nowrap;\n}\n.hax-head-actions { display: flex; align-items: center; gap: 8px; flex: none; min-width: 0; }\n.hax-new {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 5px;\n  height: 34px;\n  padding: 0 11px;\n  border: 1px solid transparent;\n  border-radius: 999px;\n  background: transparent;\n  color: var(--ink-2);\n  font-family: var(--font-ui);\n  font-size: 12.5px;\n  font-weight: 600;\n  line-height: 1;\n  white-space: nowrap;\n  cursor: pointer;\n}\n.hax-new:hover { background: var(--wash); color: var(--ink); }\n.hax-new:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hax-head .foryou { height: 34px; }\n\n@media (max-width: 900px) {\n  .hax-head { height: 56px; padding: 0 16px; gap: 8px; }\n  .hax-head-title { font-size: 20px; }\n  .hax-head .foryou { height: 36px; }\n  .hax-new { width: 36px; height: 36px; padding: 0; }\n}\n@media (max-width: 520px) {\n  .hax-new span { display: none; }\n}\n@media (prefers-reduced-motion: reduce) {\n  .hax-new, .hax-head .foryou { transition: none; }\n}\n\n\n/* 033 distill: the rail already has New Session on a wide screen, so the header keeps its own only on a phone, where\n   the rail is hidden. The header sits on the conversation's own ground, so there is no seam between them. */\n@media (min-width: 901px) { .hax-new { display: none; } }\n";
+    module2.exports = "/* Plan 033 S7: Hax's conversation header. Tokens and fonts come from the v3 sheet (loaded by HaxHeader); only the\n   header's own layout lives here. No literal colours; DSH's composer tokens are in hax-tokens.css. */\n\n.hj3.hax-shell {\n  flex: none;\n  display: block;\n  width: 100%;\n  min-width: 0;\n  background: transparent;\n}\n\n.hax-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n  height: 62px;\n  padding: 0 32px;\n  box-sizing: border-box;\n  min-width: 0;\n  background: transparent;\n  border-bottom: 1px solid var(--rule);\n}\n.hax-head-id { display: flex; align-items: center; gap: 10px; min-width: 0; }\n.hax-head-mark { display: inline-flex; align-items: center; flex: none; }\n.hax-head-title {\n  margin: 0;\n  font-family: var(--font-display);\n  font-size: 22px;\n  font-weight: 700;\n  letter-spacing: -.02em;\n  line-height: 1;\n  color: var(--ink);\n  white-space: nowrap;\n}\n.hax-head-actions { display: flex; align-items: center; gap: 8px; flex: none; min-width: 0; }\n.hax-head .foryou { height: 34px; }\n\n@media (max-width: 900px) {\n  .hax-head { height: 56px; padding: 0 16px; gap: 8px; }\n  .hax-head-title { font-size: 20px; }\n  .hax-head .foryou { height: 36px; }\n}\n@media (prefers-reduced-motion: reduce) {\n  .hax-head .foryou { transition: none; }\n}\n";
   }
 });
 
@@ -23178,14 +23178,14 @@ var import_v32 = __toESM(require_v3(), 1);
 var import_hax_header2 = __toESM(require_hax_header(), 1);
 var import_hax_mobile_nav = __toESM(require_hax_mobile_nav(), 1);
 var import_hax_tokens = __toESM(require_hax_tokens(), 1);
-function HaxHeaderLayer({ children, sessionId, useSessions, useTheme, select, startNew }) {
+function HaxHeaderLayer({ children, sessionId, useSessions, useTheme, select }) {
   const theme = schemeOf(useTheme);
   const list = typeof useSessions === "function" ? useSessions((s) => s) : null;
   void list;
   if (!isHaxConversation(sessionId, homeSession.chosen())) return children;
-  return /* @__PURE__ */ import_react35.default.createElement(HaxHeader, { theme, select, startNew });
+  return /* @__PURE__ */ import_react35.default.createElement(HaxHeader, { theme, select });
 }
-function HaxHeader({ theme, select = null, startNew = null }) {
+function HaxHeader({ theme, select = null }) {
   const state3 = useV3();
   const [sheet, setSheet] = (0, import_react35.useState)(false);
   const { items, urgent, unread } = forYouCount(state3.data.foryou);
@@ -23241,15 +23241,7 @@ function HaxHeader({ theme, select = null, startNew = null }) {
     globalThis.addEventListener?.("haxjobs:open-foryou", open);
     return () => globalThis.removeEventListener?.("haxjobs:open-foryou", open);
   }, []);
-  const newSession = () => {
-    try {
-      const opened = startNew?.();
-      if (opened === false) console.warn("haxjobs: new session is not ready yet");
-    } catch (error) {
-      console.warn("haxjobs: could not start a new session", error);
-    }
-  };
-  return /* @__PURE__ */ import_react35.default.createElement("div", { className: "hj3 hax-shell", "data-theme": state3.theme || theme }, /* @__PURE__ */ import_react35.default.createElement("style", null, import_v32.default + import_hax_header2.default + import_hax_mobile_nav.default + import_hax_tokens.default), /* @__PURE__ */ import_react35.default.createElement("header", { className: "hax-head", "aria-label": "Hax" }, /* @__PURE__ */ import_react35.default.createElement("div", { className: "hax-head-id" }, /* @__PURE__ */ import_react35.default.createElement("span", { className: "hax-head-mark", "aria-hidden": "true" }, /* @__PURE__ */ import_react35.default.createElement(Mark, { size: 26 })), /* @__PURE__ */ import_react35.default.createElement("h1", { className: "hax-head-title" }, "Hax")), /* @__PURE__ */ import_react35.default.createElement("div", { className: "hax-head-actions" }, /* @__PURE__ */ import_react35.default.createElement("button", { type: "button", className: "hax-new", onClick: newSession, "aria-label": "New session", title: "New session" }, /* @__PURE__ */ import_react35.default.createElement(Icon2, { name: "plus", size: 15 }), /* @__PURE__ */ import_react35.default.createElement("span", null, "New session")), /* @__PURE__ */ import_react35.default.createElement(
+  return /* @__PURE__ */ import_react35.default.createElement("div", { className: "hj3 hax-shell", "data-theme": state3.theme || theme }, /* @__PURE__ */ import_react35.default.createElement("style", null, import_v32.default + import_hax_header2.default + import_hax_mobile_nav.default + import_hax_tokens.default), /* @__PURE__ */ import_react35.default.createElement("header", { className: "hax-head", "aria-label": "Hax" }, /* @__PURE__ */ import_react35.default.createElement("div", { className: "hax-head-id" }, /* @__PURE__ */ import_react35.default.createElement("span", { className: "hax-head-mark", "aria-hidden": "true" }, /* @__PURE__ */ import_react35.default.createElement(Mark, { size: 26 })), /* @__PURE__ */ import_react35.default.createElement("h1", { className: "hax-head-title" }, "Hax")), /* @__PURE__ */ import_react35.default.createElement("div", { className: "hax-head-actions" }, /* @__PURE__ */ import_react35.default.createElement(
     "button",
     {
       type: "button",
@@ -25915,6 +25907,13 @@ function createHomeKeeper(options = {}) {
   return { touch, start: touch, stop, openHax, boot, observeMain, alive, mainOf: appMain };
 }
 
+// app/shortcut.js
+function consumesNewSession(gesture) {
+  if (!gesture || gesture.code !== "KeyN") return false;
+  if (!gesture.control && !gesture.meta) return false;
+  return gesture.shift !== true;
+}
+
 // app/entry.jsx
 var inject = ["slots", "layout", "locale", "theme", "uiConversation"];
 var NS = "haxjobs";
@@ -26036,19 +26035,20 @@ function apply(ctx, config = {}) {
   const startSession = (workspaceId) => {
     uiWorkspaceService?.startSession?.(workspaceId);
   };
-  const startNew = () => {
-    const list = workspacesService?.list?.getSnapshot?.();
-    const item = appWorkspace(list?.items, workspace);
-    if (!item?.workspaceId || typeof uiWorkspaceService?.startSession !== "function") return false;
-    try {
-      ctx.layout?.selectPanel?.(null);
-      Promise.resolve(uiWorkspaceService.startSession(item.workspaceId)).catch((error) => console.warn("haxjobs: could not start a new session", error));
-      return true;
-    } catch (error) {
-      console.warn("haxjobs: could not start a new session", error);
-      return false;
-    }
-  };
+  if (typeof ctx.inject === "function") {
+    ctx.inject(["shortcuts"], (c) => {
+      const shortcuts = c?.shortcuts ?? null;
+      if (!shortcuts || typeof shortcuts.observeFixedInput !== "function") return void 0;
+      return shortcuts.observeFixedInput((input) => {
+        if (input?.type !== "keydown" || !consumesNewSession(input.gesture)) return;
+        try {
+          input.consume();
+        } catch (error) {
+          console.warn("haxjobs: could not block the New session shortcut", error);
+        }
+      });
+    });
+  }
   const openMain = (id) => {
     openSession(id);
   };
@@ -26145,7 +26145,7 @@ function apply(ctx, config = {}) {
     name: "conversation.header.frame",
     id: "hj-hax-header",
     order: 10,
-    inject: () => ({ select, startNew })
+    inject: () => ({ select })
   }, HaxHeaderLayer)));
   ctx.effect(() => ctx.slots.inject("conversation.session.header.actions", () => ctx.slots.register({
     name: "conversation.session.header.actions",
@@ -26216,6 +26216,7 @@ var shape = {
   mailNeedsReconnect,
   setupScreens,
   setupTarget,
+  consumesNewSession,
   PLACES,
   COLUMN,
   MOBILE_PLACES,

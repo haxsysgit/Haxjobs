@@ -1,6 +1,6 @@
 // Plan 033 S7: Hax's conversation header layer (conversation.header.frame, a HOC seat in the conversation fork).
 // On the person's Hax chats it replaces DSH's coding-chat header with the calm HaxJobs header: Hax mark and title,
-// quiet New session, For you with the v3 sheet, and the mobile places bar. Task runs keep DSH's header so the run
+// For you with the v3 sheet, and the mobile places bar. Task runs keep DSH's header so the run
 // header, Stop and views still work. The hero greeting reads the v3 person read and keeps the generic headline when
 // reads are absent.
 import React, { useEffect, useState } from 'react'
@@ -19,16 +19,16 @@ import CSS_MOBILE from './hax-mobile-nav.css'
 import CSS_TOKENS from './hax-tokens.css'
 
 /** `conversation.header.frame` HOC layer: Hax chats get HaxHeader, task runs get the stock DSH header. */
-export function HaxHeaderLayer({ children, sessionId, useSessions, useTheme, select, startNew }) {
+export function HaxHeaderLayer({ children, sessionId, useSessions, useTheme, select }) {
   const theme = schemeOf(useTheme)
   // Subscribe to the session list so a switch to a task run or a new chat re-evaluates the header choice.
   const list = typeof useSessions === 'function' ? useSessions((s) => s) : null
   void list
   if (!isHaxConversation(sessionId, homeSession.chosen())) return children
-  return <HaxHeader theme={theme} select={select} startNew={startNew} />
+  return <HaxHeader theme={theme} select={select} />
 }
 
-export function HaxHeader({ theme, select = null, startNew = null }) {
+export function HaxHeader({ theme, select = null }) {
   const state = useV3()
   const [sheet, setSheet] = useState(false)
   const { items, urgent, unread } = forYouCount(state.data.foryou)
@@ -77,13 +77,6 @@ export function HaxHeader({ theme, select = null, startNew = null }) {
     return () => globalThis.removeEventListener?.('haxjobs:open-foryou', open)
   }, [])
 
-  const newSession = () => {
-    try {
-      const opened = startNew?.()
-      if (opened === false) console.warn('haxjobs: new session is not ready yet')
-    } catch (error) { console.warn('haxjobs: could not start a new session', error) }
-  }
-
   return (
     <div className="hj3 hax-shell" data-theme={state.theme || theme}>
       <style>{CSS_V3 + CSS_HEADER + CSS_MOBILE + CSS_TOKENS}</style>
@@ -93,10 +86,6 @@ export function HaxHeader({ theme, select = null, startNew = null }) {
           <h1 className="hax-head-title">Hax</h1>
         </div>
         <div className="hax-head-actions">
-          <button type="button" className="hax-new" onClick={newSession} aria-label="New session" title="New session">
-            <Icon name="plus" size={15} />
-            <span>New session</span>
-          </button>
           <button type="button" className={`foryou${urgent ? ' urgent' : ''}`} onClick={() => setSheet(true)}
             aria-label={`For you: ${items} ${items === 1 ? 'need' : 'needs'} you${urgent ? `, ${urgent} urgent` : ''}, ${unread} unread updates`}
             aria-haspopup="dialog">

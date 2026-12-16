@@ -213,6 +213,7 @@ function applied(extra = {}, windowExtra = {}) {
     inject: (deps, cb) => {
       if (Array.isArray(deps) && deps.includes('uiWorkspace')) cb?.({ uiWorkspace })
       if (Array.isArray(deps) && deps.includes('sessions') && extra.sessions) cb?.({ sessions: extra.sessions })
+      if (Array.isArray(deps) && deps.includes('shortcuts') && extra.shortcuts) cb?.({ shortcuts: extra.shortcuts })
     },
     slots: { inject: (_owner, f) => f(), register: (opts, C) => { regs.push({ ...opts, C }); return () => {} } },
     uiConversation: { events: { register: (definition) => { eventRegs.push(definition); return () => {} } } },
@@ -255,7 +256,7 @@ test('032 H1: DSH\'s conversation panel is not shadowed, and our column, brand a
     assert.ok(r.priority < 0, `${name} outranks DSH's own occupant`)
   }
   assert.equal(one('main', { key: 'conversation' }).length, 0, 'DSH\'s conversation panel is shown as its own')
-  // DSH's New session button stays: nothing registers over sidebar.session.action.
+  // Plan 033: the sidebar's New session row is gone in the hj-sidebar fork; nothing overlays DSH's slot for it.
   assert.equal(one('sidebar.session.action').length, 0)
   const [workspaces] = one('sidebar.workspaces')
   const injected = workspaces.inject()
@@ -263,11 +264,11 @@ test('032 H1: DSH\'s conversation panel is not shadowed, and our column, brand a
   assert.equal(typeof injected.selectPanel, 'function')
   injected.openSession('s1')
   injected.startSession()
-  assert.deepEqual(calls, [['open', 's1'], ['new', undefined]], 'At work opens through uiWorkspace and New Session stays DSH\'s')
+  assert.deepEqual(calls, [['open', 's1'], ['new', undefined]], 'the places keep the session helpers; the sidebar draws no New session control')
   assert.equal(one('sidebar.panellist.trailing').length, 0)
 })
 
-test('033 Hax switch: the rail Hax row selects DSH conversation and opens the home session; other rows keep their panels and New session stays DSH\'s', async () => {
+test('033 Hax switch: the rail Hax row selects DSH conversation and opens the home session; other rows keep their panels', async () => {
   const list = {
     getSnapshot: () => ({ byId: { home: { id: 'home', blank: false, updatedAt: 2 } }, ids: ['home'] }),
     subscribe: () => () => {},
@@ -289,10 +290,24 @@ test('033 Hax switch: the rail Hax row selects DSH conversation and opens the ho
   rail.selectPanel('hj-team')
   assert.deepEqual(panels, ['hj-team'])
   assert.deepEqual(calls, [])
-  // DSH's New session button stays DSH's: nothing registers over sidebar.session.action, and startSession still works.
+  // The rail no longer exposes a New session control; the helper remains only for automatic chat starts.
   assert.equal(regs.filter((r) => r.name === 'sidebar.session.action').length, 0)
   rail.startSession()
   assert.deepEqual(calls, [['new', undefined]])
+})
+
+test('Plan 033 one Hax: the New session shortcut gesture is consumed and other keys pass through', () => {
+  let listener = null
+  const shortcuts = {
+    observeFixedInput: (fn) => { listener = fn; return () => {} },
+  }
+  applied({ shortcuts })
+  assert.equal(typeof listener, 'function')
+  let consumed = 0
+  listener({ type: 'keydown', gesture: { code: 'KeyN', control: true, alt: true, meta: false, shift: false }, consume: () => { consumed += 1 } })
+  assert.equal(consumed, 1)
+  listener({ type: 'keydown', gesture: { code: 'KeyB', control: true, alt: false, meta: false, shift: false }, consume: () => { consumed += 1 } })
+  assert.equal(consumed, 1)
 })
 
 test('033 S1: A job belongs to Jobs and Under the desk to Track team; there is no subnav', () => {

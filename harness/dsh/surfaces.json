@@ -165,15 +165,15 @@
     },
     {
       "surface": "foundation",
-      "id": "ui-sidebar",
-      "name": "@deepseek-ai/dsh-client-ui-sidebar",
-      "why": "the left column shell; HaxJobs fills sidebar.workspaces with Hax, At work, Jobs, People, You (Plan 032 H1)"
+      "id": "hj-sidebar",
+      "name": "file://$HOME/Haxjobs/harness/dsh/hj-sidebar/lib/index.js",
+      "why": "the left column shell, HaxJobs' fork of ui-sidebar without New session; the rail fills sidebar.workspaces with Hax, Track team, Jobs and Network (Plan 033)"
     },
     {
       "surface": "foundation",
       "id": "ui-workspace",
       "name": "@deepseek-ai/dsh-client-ui-workspace",
-      "why": "the New session button rides its startSession; At work opens sessions through openSession (Plan 032 H1)"
+      "why": "opens sessions through openSession in the rail and the Hax home keeper (Plan 032 H1)"
     },
     {
       "surface": "foundation",
@@ -342,7 +342,14 @@
       "installedVersion": "0.3.0-rc.1",
       "budgetLines": 250,
       "why": "Plan 033: the conversation/composer stack is DSH's, forked and fitted to HaxJobs' compact composer (owner direction 2026-12-15)"
+    },
+    {
+      "path": "harness/dsh/hj-sidebar",
+      "package": "@deepseek-ai/dsh-client-ui-sidebar",
+      "installedVersion": "0.3.0-rc.1",
+      "budgetLines": 100,
+      "why": "Plan 033: the left column shell without New session anywhere (the person has one Hax)"
     }
   ],
-  "forksNote": "One fork is loaded with the owner's word (2026-12-15): harness/dsh/hj-conversation, the conversation plugin mounted as row hj-conversation in the generated haxjobs-web roster. The 018.5 forks stay retired (haxjobs-base, haxjobs-conversation, haxjobs-layout deleted 2026-12-13 with 031); any further fork needs a declared line budget here."
+  "forksNote": "Forks loaded with the owner's word: harness/dsh/hj-conversation (2026-12-15, the conversation plugin mounted as row hj-conversation) and harness/dsh/hj-sidebar (Plan 033, the sidebar without New session, mounted as row hj-sidebar), both in the generated haxjobs-web roster. The 018.5 forks stay retired (haxjobs-base, haxjobs-conversation, haxjobs-layout deleted 2026-12-13 with 031); any further fork needs a declared line budget here."
 }

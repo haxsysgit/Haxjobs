@@ -35,9 +35,9 @@ test('Plan 018: no window row is switched off here; Plan 032 S1: DSH\'s sidebar 
     assert.doesNotMatch(body, /disabled:\s*true/, `${id} stays on`)
   }
   const web = readFileSync(join(import.meta.dirname, '..', '..', 'haxjobs-web', 'cordis.patch.yml'), 'utf8')
-  // The places are its panel rows; ui-workspace stays because the sidebar's New session button rides its startSession,
-  // and its chat list is outranked by the app's empty occupant.
-  assert.match(web, /- id: ui-sidebar\n/)
+  // The places are its panel rows; the sidebar is HaxJobs' fork without New session, ui-workspace stays for the
+  // navigation service, and its chat list is outranked by the app's rail.
+  assert.match(web, /- id: hj-sidebar\n/)
   assert.match(web, /- id: ui-workspace\n/)
 })
 

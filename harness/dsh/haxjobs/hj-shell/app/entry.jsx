@@ -27,6 +27,7 @@ import { chatRows, appWorkspace, mainViewSession } from './sessions.js'
 import { fill, mailStatus, mailConnected, mailNeedsReconnect, setupScreens, setupTarget } from './data.js'
 import { shapeForyou, compareNeeds, compareUpdates, parseQuestionId, unseenIds, isPrefixReply, goPath, loadFolds, saveFolds, loadPopped, savePopped, markPopped, urgentPopup, popupOnce } from './foryou.js'
 import { morningDefinition, shapeMorning, MORNING_KIND, MORNING_EVENT } from './morning.js'
+import { consumesNewSession } from './shortcut.js'
 import { toolSay, toolTools, toolState, toolArgs, toolArgsRaw, toolResultText, receiptLines, waitingQuestions, runHeaderModel, hjSay, hjTools, browserSay, browserTools } from './run.js'
 import {
   JOB_TAB_IDS, JOB_TAB_LABELS, JOB_TAB_ABOUT, JOB_TAB_EMPTY, JOB_TRACK, OUT_PAPERS, TASK_NOTE,
@@ -159,17 +160,16 @@ export function apply(ctx, config = {}) {
   }
   const openSession = (id) => { uiWorkspaceService?.openSession?.(id) }
   const startSession = (workspaceId) => { uiWorkspaceService?.startSession?.(workspaceId) }
-  // Plan 033 S7: the Hax header's quiet + New session. DSH's own New session starts a blank chat in the person's
-  // folder; the keeper notes it as the lead talk once the person sends its first message.
-  const startNew = () => {
-    const list = workspacesService?.list?.getSnapshot?.()
-    const item = appWorkspace(list?.items, workspace)
-    if (!item?.workspaceId || typeof uiWorkspaceService?.startSession !== 'function') return false
-    try {
-      ctx.layout?.selectPanel?.(null)
-      Promise.resolve(uiWorkspaceService.startSession(item.workspaceId)).catch((error) => console.warn('haxjobs: could not start a new session', error))
-      return true
-    } catch (error) { console.warn('haxjobs: could not start a new session', error); return false }
+  // Plan 033: the person has one Hax. Consume the New session shortcut gesture before DSH's dispatcher sees it.
+  if (typeof ctx.inject === 'function') {
+    ctx.inject(['shortcuts'], (c) => {
+      const shortcuts = c?.shortcuts ?? null
+      if (!shortcuts || typeof shortcuts.observeFixedInput !== 'function') return undefined
+      return shortcuts.observeFixedInput((input) => {
+        if (input?.type !== 'keydown' || !consumesNewSession(input.gesture)) return
+        try { input.consume() } catch (error) { console.warn('haxjobs: could not block the New session shortcut', error) }
+      })
+    })
   }
   const openMain = (id) => { openSession(id) }
   const retain = (id) => {
@@ -263,10 +263,10 @@ export function apply(ctx, config = {}) {
     inject: () => ({ select }),
   }, ConversationForYou)))
   // Plan 033 S7: Hax's conversation header layer. On Hax chats it replaces DSH's header with HaxHeader (Hax mark and
-  // title, quiet New session, For you and the mobile places bar); task runs keep DSH's header and RunHeader.
+  // title, For you and the mobile places bar); task runs keep DSH's header and RunHeader.
   ctx.effect(() => ctx.slots.inject('conversation.header.frame', () => ctx.slots.register({
     name: 'conversation.header.frame', id: 'hj-hax-header', order: 10,
-    inject: () => ({ select, startNew }),
+    inject: () => ({ select }),
   }, HaxHeaderLayer)))
   // Plan 032 H2: the run header beside DSH's session title, tool rows in the person's words for every hj and browser
   // tool, and the receipt under the run's last turn.
@@ -315,6 +315,7 @@ export function apply(ctx, config = {}) {
 
 export const shape = {
   threadItems, sendWords, chatRows, appWorkspace, mainViewSession, fill, mailStatus, mailConnected, mailNeedsReconnect, setupScreens, setupTarget,
+  consumesNewSession,
   PLACES, COLUMN, MOBILE_PLACES, ownerOf, forYouCount, runningCount, columnSectionOf, placeSubnav,
   atWorkGroups, atWorkRows, shownWorkRows, workStatus, workLabel, workTaskOf, createLeadTalk, AT_WORK_LIMIT, AT_WORK_GROUPS,
   shapeForyou, compareNeeds, compareUpdates, parseQuestionId, unseenIds, isPrefixReply, goPath, loadFolds, saveFolds, loadPopped, savePopped, markPopped, urgentPopup, popupOnce,

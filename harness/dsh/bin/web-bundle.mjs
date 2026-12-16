@@ -35,6 +35,12 @@ export const FORK_ROWS = [
     url: pathToFileURL(join(REPO, 'harness', 'dsh', 'hj-conversation', 'lib', 'index.js')).href,
     why: 'DSH 0.3.0-rc.1 conversation fork with the HaxJobs compact composer (harness/dsh/hj-conversation)',
   },
+  {
+    replaces: 'ui-sidebar',
+    id: 'hj-sidebar',
+    url: pathToFileURL(join(REPO, 'harness', 'dsh', 'hj-sidebar', 'lib', 'index.js')).href,
+    why: 'DSH 0.3.0-rc.1 sidebar fork with every New session control removed: the person has one Hax (harness/dsh/hj-sidebar)',
+  },
 ]
 
 /** The rows HaxJobs does not carry, and why. A row here leaves the roster completely. */

@@ -333,8 +333,9 @@
     - id: resources
       name: '@deepseek-ai/dsh-client-resources'
 
-    - id: ui-sidebar
-      name: '@deepseek-ai/dsh-client-ui-sidebar'
+    # Forked by HaxJobs (Plan 033): ui-sidebar -> hj-sidebar. DSH 0.3.0-rc.1 sidebar fork with every New session control removed: the person has one Hax (harness/dsh/hj-sidebar).
+    - id: hj-sidebar
+      name: 'file://$HAXJOBS_ROOT/harness/dsh/hj-sidebar/lib/index.js'
 
     # The right Sidebar: one docking surface per session over ui-dockkit.
     - id: ui-sidebar-right

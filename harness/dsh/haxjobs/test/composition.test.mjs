@@ -68,6 +68,22 @@ test('Plan 033: the conversation fork is built and carries the HaxJobs compact c
   assert.ok(readFileSync(join(dir, 'lib', 'index.js'), 'utf8').includes('maxConcurrentFileUploads'))
 })
 
+test('Plan 033 one Hax: the sidebar fork is built and carries no New session control', () => {
+  const dir = join(REPO, 'harness', 'dsh', 'hj-sidebar')
+  const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+  assert.equal(pkg.name, '@local/dsh-hj-sidebar')
+  assert.equal(pkg.dsh.client.platform, 'web')
+  assert.equal(pkg.exports['./client'], './lib/client.js')
+  const client = readFileSync(join(dir, 'lib', 'client.js'), 'utf8')
+  assert.match(client, /__ModuleLoader__\.load\(\{id:"@local\/dsh-hj-sidebar"/)
+  const root = readFileSync(join(dir, 'src', 'client', 'SidebarRoot.tsx'), 'utf8')
+  assert.ok(!root.includes('newSessionRow'))
+  assert.ok(!root.includes('openNewSession'))
+  const leading = readFileSync(join(dir, 'src', 'client', 'HeaderLeadingControls.tsx'), 'utf8')
+  assert.ok(!leading.includes('startSession'))
+  assert.ok(readFileSync(join(dir, 'lib', 'index.js'), 'utf8').includes('export function apply'))
+})
+
 /** Every package HaxJobs' own patches name, checked against what this installation ships. */
 test('HaxJobs 0.2.3: every package our patches name is installed', () => {
   const have = installedPackages()

@@ -1,6 +1,5 @@
 /* Plan 033 S7: Hax's conversation header. Tokens and fonts come from the v3 sheet (loaded by HaxHeader); only the
-   header's own layout and quiet New session control live here. No literal colours; DSH's composer tokens are in
-   hax-tokens.css. */
+   header's own layout lives here. No literal colours; DSH's composer tokens are in hax-tokens.css. */
 
 .hj3.hax-shell {
   flex: none;
@@ -35,42 +34,13 @@
   white-space: nowrap;
 }
 .hax-head-actions { display: flex; align-items: center; gap: 8px; flex: none; min-width: 0; }
-.hax-new {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  height: 34px;
-  padding: 0 11px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink-2);
-  font-family: var(--font-ui);
-  font-size: 12.5px;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.hax-new:hover { background: var(--wash); color: var(--ink); }
-.hax-new:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 .hax-head .foryou { height: 34px; }
 
 @media (max-width: 900px) {
   .hax-head { height: 56px; padding: 0 16px; gap: 8px; }
   .hax-head-title { font-size: 20px; }
   .hax-head .foryou { height: 36px; }
-  .hax-new { width: 36px; height: 36px; padding: 0; }
-}
-@media (max-width: 520px) {
-  .hax-new span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hax-new, .hax-head .foryou { transition: none; }
+  .hax-head .foryou { transition: none; }
 }
-
-
-/* 033 distill: the rail already has New Session on a wide screen, so the header keeps its own only on a phone, where
-   the rail is hidden. The header sits on the conversation's own ground, so there is no seam between them. */
-@media (min-width: 901px) { .hax-new { display: none; } }

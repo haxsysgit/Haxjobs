@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isHaxConversation, heroFirstName, heroGreeting } from '../hj-shell/app/hax-header.js'
+import { consumesNewSession } from '../hj-shell/app/shortcut.js'
 
 const REPO = join(import.meta.dirname, '..', '..', '..', '..')
 const APP = join(REPO, 'harness', 'dsh', 'haxjobs', 'hj-shell', 'app')
@@ -26,31 +27,32 @@ test('033 S7 header: Hax chats use the HaxJobs header, task runs keep DSH\'s hea
 
   const header = src('HaxHeader.jsx')
   const entry = src('entry.jsx')
-  assert.match(header, /export function HaxHeaderLayer\(\{ children, sessionId, useSessions, useTheme, select, startNew \}\)/)
+  assert.match(header, /export function HaxHeaderLayer\(\{ children, sessionId, useSessions, useTheme, select \}\)/)
   assert.match(header, /if \(!isHaxConversation\(sessionId, homeSession\.chosen\(\)\)\) return children/)
-  assert.match(header, /return <HaxHeader theme=\{theme\} select=\{select\} startNew=\{startNew\} \/>/)
+  assert.match(header, /return <HaxHeader theme=\{theme\} select=\{select\} \/>/)
   // The layer is the fork's HOC seat, and RunHeader / ConversationForYou / the hero seats are still registered.
   assert.match(entry, /import \{ HaxHeaderLayer \} from '\.\/HaxHeader\.jsx'/)
   assert.match(entry, /conversation\.header\.frame/)
   assert.match(entry, /name: 'conversation\.header\.frame', id: 'hj-hax-header', order: 10/)
-  assert.match(entry, /inject: \(\) => \(\{ select, startNew \}\)/)
+  assert.match(entry, /inject: \(\) => \(\{ select \}\)/)
   assert.match(entry, /conversation\.header\.leading[\s\S]*ConversationForYou/)
   assert.match(entry, /conversation\.session\.header\.actions[\s\S]*RunHeader/)
   assert.match(entry, /conversation\.hero\.brand\.mark[\s\S]*V3BrandMark/)
   assert.match(entry, /conversation\.hero\.frame[\s\S]*ReportFrame/)
-  // The quiet + New session uses DSH's startSession in the app's folder.
-  assert.match(entry, /const startNew = \(\) => \{/)
-  assert.match(entry, /uiWorkspaceService\.startSession\(item\.workspaceId\)/)
+  // Plan 033: the person has one Hax. No New session control in the header and no startNew plumbing.
+  assert.ok(!header.includes('New session'))
+  assert.ok(!header.includes('hax-new'))
+  assert.ok(!entry.includes('startNew'))
 })
 
-test('033 S7 header: the Hax header carries Hax identity, New session and For you, not DSH coding chrome', () => {
+test('033 S7 header: the Hax header carries Hax identity and For you, not New session or DSH coding chrome', () => {
   const header = src('HaxHeader.jsx')
   const css = src('hax-header.css')
   assert.match(header, /<header className="hax-head" aria-label="Hax">/)
   assert.match(header, /<h1 className="hax-head-title">Hax<\/h1>/)
   assert.match(header, /<Mark size=\{26\} \/>/)
-  assert.match(header, />New session<\/span>/)
-  assert.match(header, /aria-label="New session"/)
+  assert.ok(!header.includes('New session'), 'no New session control in the Hax header')
+  assert.ok(!header.includes('aria-label="New session"'))
   assert.match(header, /className=\{`foryou\$\{urgent \? ' urgent' : ''\}`\}/)
   assert.match(header, /<span className="n">\{items\}<\/span>/)
   assert.match(header, /<ForYouSheet onClose=\{\(\) => setSheet\(false\)\} \/>/)
@@ -72,6 +74,26 @@ test('033 S7 header: the Hax header carries Hax identity, New session and For yo
   assert.match(css, /prefers-reduced-motion: reduce/)
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(css), 'no literal colours in hax-header.css')
   assert.ok(!/!important/.test(css), 'no !important in hax-header.css')
+  assert.ok(!css.includes('.hax-new'), 'no New session rule left in hax-header.css')
+})
+
+test('Plan 033 one Hax: the New session keyboard gesture is consumed before DSH\'s shortcut dispatcher', () => {
+  assert.equal(consumesNewSession({ code: 'KeyN', control: true }), true, 'Ctrl+N')
+  assert.equal(consumesNewSession({ code: 'KeyN', control: true, alt: true }), true, 'web Ctrl+Alt+N')
+  assert.equal(consumesNewSession({ code: 'KeyN', meta: true }), true, 'Cmd+N')
+  assert.equal(consumesNewSession({ code: 'KeyN', meta: true, alt: true }), true, 'web Cmd+Alt+N')
+  assert.equal(consumesNewSession({ code: 'KeyN', control: true, shift: true }), false, 'Shift is not the New session default')
+  assert.equal(consumesNewSession({ code: 'KeyN' }), false, 'a plain N is typing')
+  assert.equal(consumesNewSession({ code: 'KeyM', control: true }), false, 'another command')
+  assert.equal(consumesNewSession(null), false)
+  const entry = src('entry.jsx')
+  assert.match(entry, /shortcuts\.observeFixedInput/)
+  assert.match(entry, /input\.consume\(\)/)
+  const sidebarRoot = readFileSync(join(REPO, 'harness', 'dsh', 'hj-sidebar', 'src', 'client', 'SidebarRoot.tsx'), 'utf8')
+  assert.ok(!sidebarRoot.includes('newSessionRow'), 'the sidebar New session row is not drawn')
+  assert.ok(!sidebarRoot.includes('startSession()'))
+  const leading = readFileSync(join(REPO, 'harness', 'dsh', 'hj-sidebar', 'src', 'client', 'HeaderLeadingControls.tsx'), 'utf8')
+  assert.ok(!leading.includes('startSession'), 'the window-chrome New session control is gone')
 })
 
 test('033 S7 header: the hero greets the person by first name, and falls back when the read is absent', () => {
@@ -141,7 +163,8 @@ test('033 S7 header: the conversation fork exposes the header frame seat and the
 
 test('033 S7 header: the built shell bundle carries the header layer and mobile nav', () => {
   const bundle = readFileSync(join(REPO, 'harness', 'dsh', 'haxjobs', 'hj-shell', 'client.js'), 'utf8')
-  for (const needle of ['hj-hax-header', 'hax-head', 'hax-head-title', 'hax-new', 'v3-mobile-nav', 'hax-conversation', 'haxjobs:person', '__HAXJOBS_HERO__', 'ForYouSheet']) {
+  for (const needle of ['hj-hax-header', 'hax-head', 'hax-head-title', 'consumesNewSession', 'observeFixedInput', 'v3-mobile-nav', 'hax-conversation', 'haxjobs:person', '__HAXJOBS_HERO__', 'ForYouSheet']) {
     assert.ok(bundle.includes(needle), needle)
   }
+  assert.ok(!bundle.includes('hax-new'), 'the header New session control is gone from the built shell')
 })
