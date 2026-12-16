@@ -23529,6 +23529,17 @@ function EarlierDays({
   const hax = isHaxConversation(sessionId, homeId);
   const allIds = (0, import_react37.useMemo)(() => hax ? leadLineIds({ list, workspaces, workspace, currentId: sessionId, homeId }) : [], [hax, list, workspaces, workspace, sessionId, homeId]);
   const idsKey = allIds.join("\0");
+  (0, import_react37.useEffect)(() => {
+    const map = globalThis.__HAXJOBS_HISTORY__ ??= {};
+    const has = allIds.length > 0;
+    if (sessionId && map[sessionId] !== has) {
+      map[sessionId] = has;
+      try {
+        globalThis.dispatchEvent?.(new Event("haxjobs:history"));
+      } catch {
+      }
+    }
+  }, [sessionId, idsKey]);
   const canRender = hax && typeof renderSessionView === "function" && typeof ScopeProvider === "function" && typeof retain === "function";
   const [loaded, setLoaded] = (0, import_react37.useState)({});
   const [loading, setLoading] = (0, import_react37.useState)(false);

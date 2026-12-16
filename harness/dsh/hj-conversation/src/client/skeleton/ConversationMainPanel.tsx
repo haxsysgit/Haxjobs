@@ -1,9 +1,17 @@
+import { useSyncExternalStore } from 'react'
 import type { ConversationSlotProps } from '../contract/slots.ts'
 import { conversationPhase } from '../contract/snapshot.ts'
 import { ConversationWidthControls } from './ConversationWidthControls.tsx'
 import css from './ConversationRoot.module.css'
 
 const CONTENT_SLOTS = { widthControls: ConversationWidthControls }
+
+// HaxJobs: EarlierDays publishes which sessions have earlier days above them.
+const historyOf = (id: string): boolean => (globalThis as { __HAXJOBS_HISTORY__?: Record<string, boolean> }).__HAXJOBS_HISTORY__?.[id] === true
+const subscribeHistory = (notify: () => void): (() => void) => {
+  window.addEventListener('haxjobs:history', notify)
+  return () => { window.removeEventListener('haxjobs:history', notify) }
+}
 
 /**
  * Render the existing main Conversation frame around the extracted content.
@@ -30,8 +38,10 @@ export function ConversationMainPanel(props: ConversationSlotProps) {
   // summary-blank session is the hero before its open starts (`cold`) and
   // after one fails (`error`) for the same reason — there is no history.
   const settling = sessionId !== undefined && shellPhase === 'blank' && openState === 'loading' && summaryBlank !== true
+  // HaxJobs: a blank session with earlier days of the same thread above it docks the composer (no empty-chat hero).
+  const hasHistory = useSyncExternalStore(subscribeHistory, () => sessionId !== undefined && historyOf(sessionId))
   const hero = sessionId === undefined
-    || (shellPhase === 'blank' && (openState === 'open' || summaryBlank === true))
+    || (shellPhase === 'blank' && (openState === 'open' || summaryBlank === true) && !hasHistory)
   const phase = settling ? 'settling' : hero ? 'hero' : 'active'
 
   return (

@@ -20,6 +20,16 @@ export function EarlierDays({
     ? leadLineIds({ list, workspaces, workspace, currentId: sessionId, homeId })
     : []), [hax, list, workspaces, workspace, sessionId, homeId])
   const idsKey = allIds.join('\u0000')
+  // A blank new day with earlier days above it is the same thread, not a new chat: tell the conversation fork, which
+  // then docks the composer instead of drawing the empty-chat greeting in the middle of the thread.
+  useEffect(() => {
+    const map = (globalThis.__HAXJOBS_HISTORY__ ??= {})
+    const has = allIds.length > 0
+    if (sessionId && map[sessionId] !== has) {
+      map[sessionId] = has
+      try { globalThis.dispatchEvent?.(new Event('haxjobs:history')) } catch { /* ignore */ }
+    }
+  }, [sessionId, idsKey])
   const canRender = hax && typeof renderSessionView === 'function' && typeof ScopeProvider === 'function' && typeof retain === 'function'
 
   const [loaded, setLoaded] = useState({})

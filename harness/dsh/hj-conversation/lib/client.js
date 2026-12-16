@@ -23600,6 +23600,9 @@ function EnterBehaviorRow({ useBusyEnter, setBusyEnter, t: t2 }) {
   ] });
 }
 
+// src/client/skeleton/ConversationMainPanel.tsx
+var import_react5 = require("react");
+
 // src/client/contract/snapshot.ts
 var EMPTY_CONVERSATION_SNAPSHOT = {
   views: { get: () => void 0, grouped: () => void 0 },
@@ -23824,6 +23827,13 @@ function ConversationWidthControls({ container, phase }) {
 // src/client/skeleton/ConversationMainPanel.tsx
 var import_jsx_runtime10 = require("react/jsx-runtime");
 var CONTENT_SLOTS = { widthControls: ConversationWidthControls };
+var historyOf = (id) => globalThis.__HAXJOBS_HISTORY__?.[id] === true;
+var subscribeHistory = (notify) => {
+  window.addEventListener("haxjobs:history", notify);
+  return () => {
+    window.removeEventListener("haxjobs:history", notify);
+  };
+};
 function ConversationMainPanel(props) {
   const { sessionId, useSession, useSessions, useConversation, renderSlot, renderFactorySlot, openWorkspace } = props;
   const session = useSession((s3) => s3);
@@ -23832,7 +23842,8 @@ function ConversationMainPanel(props) {
   const openState = session?.openState;
   const summaryBlank = useSessions((s3) => sessionId === void 0 ? void 0 : s3.byId[sessionId]?.blank);
   const settling = sessionId !== void 0 && shellPhase === "blank" && openState === "loading" && summaryBlank !== true;
-  const hero = sessionId === void 0 || shellPhase === "blank" && (openState === "open" || summaryBlank === true);
+  const hasHistory = (0, import_react5.useSyncExternalStore)(subscribeHistory, () => sessionId !== void 0 && historyOf(sessionId));
+  const hero = sessionId === void 0 || shellPhase === "blank" && (openState === "open" || summaryBlank === true) && !hasHistory;
   const phase = settling ? "settling" : hero ? "hero" : "active";
   return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: ConversationRoot_default.root, "data-phase": phase, children: [
     renderSlot("conversation.header", {}),
@@ -23854,7 +23865,7 @@ function ConversationRoot(props) {
 }
 
 // src/client/skeleton/ConversationContent.tsx
-var import_react6 = require("react");
+var import_react7 = require("react");
 
 // .vendor/node_modules/@deepseek-ai/dsh-api-workspace-controller/lib/types/default-workspace.js
 var DEFAULT_WORKSPACE_DIRECTORY = "default-workspace";
@@ -23863,7 +23874,7 @@ function workspaceDisplayTitle(title, localizedDefault) {
 }
 
 // src/client/skeleton/EmptyHero.tsx
-var import_react5 = require("react");
+var import_react6 = require("react");
 var import_client10 = require("@deepseek-ai/dsh-client-ui-primitives/client");
 
 // src/client/skeleton/HeroShell.module.css
@@ -23913,9 +23924,9 @@ function WorkspaceChip({ buttonRef, label, menuOpen = false, onClick, t: t2 }) {
   );
 }
 function HeroShell({ t: t2, renderSlot, headline, children }) {
-  const [hovering, setHovering] = (0, import_react5.useState)(false);
-  const [personRev, setPersonRev] = (0, import_react5.useState)(0);
-  (0, import_react5.useEffect)(() => {
+  const [hovering, setHovering] = (0, import_react6.useState)(false);
+  const [personRev, setPersonRev] = (0, import_react6.useState)(0);
+  (0, import_react6.useEffect)(() => {
     const onPerson = () => {
       setPersonRev((value) => value + 1);
     };
@@ -23983,17 +23994,17 @@ function ConversationContent(props) {
   const session = useSession((snapshot2) => snapshot2);
   const Views = useFactorySlot("views", ConversationSessionView);
   const WidthControls = useFactorySlot("widthControls", NoConversationWidthControls);
-  const [body, setBody] = (0, import_react6.useState)(null);
+  const [body, setBody] = (0, import_react7.useState)(null);
   const pendingInteraction = useSessionStatus((snapshot2) => sessionId === void 0 ? void 0 : snapshot2.get(sessionId)?.pendingInteraction);
   const inputState = useInput((s3) => s3);
   const cwd = useSessions((s3) => sessionId === void 0 ? void 0 : s3.byId[sessionId]?.cwd);
   const workspaces = useWorkspaces((s3) => s3);
   const composerBlock = useComposerBlock((block) => block);
-  const [pickerOpen, setPickerOpen] = (0, import_react6.useState)(false);
-  const [pendingWorkspaceId, setPendingWorkspaceId] = (0, import_react6.useState)();
-  const pickerAnchor = (0, import_react6.useRef)(null);
-  const seatObserver = (0, import_react6.useRef)(null);
-  const seatResizeRef = (0, import_react6.useCallback)((seat) => {
+  const [pickerOpen, setPickerOpen] = (0, import_react7.useState)(false);
+  const [pendingWorkspaceId, setPendingWorkspaceId] = (0, import_react7.useState)();
+  const pickerAnchor = (0, import_react7.useRef)(null);
+  const seatObserver = (0, import_react7.useRef)(null);
+  const seatResizeRef = (0, import_react7.useCallback)((seat) => {
     seatObserver.current?.disconnect();
     seatObserver.current = null;
     const scroller = seat?.parentElement ?? null;
@@ -24023,7 +24034,7 @@ function ConversationContent(props) {
   const pendingWorkspace = workspaces.items.find(
     (workspace) => workspace.workspaceId === pendingWorkspaceId
   );
-  (0, import_react6.useEffect)(() => {
+  (0, import_react7.useEffect)(() => {
     if (pendingWorkspaceId === void 0) return;
     if (sessionWorkspace?.workspaceId === pendingWorkspaceId || workspaces.phase === "ready" && pendingWorkspace === void 0) {
       setPendingWorkspaceId(void 0);
@@ -24032,7 +24043,7 @@ function ConversationContent(props) {
   const zone = session === void 0 || inputState === void 0 ? void 0 : { session, input: inputState };
   const storedChipTitle = pendingWorkspace?.title ?? (sessionId === void 0 ? void 0 : sessionWorkspace?.title ?? (workspaces.phase === "ready" || cwd === void 0 || cwd === "" ? void 0 : workspaceLabel(cwd)));
   const chipTitle = storedChipTitle === void 0 ? void 0 : workspaceDisplayTitle(storedChipTitle, t2("workspace.defaultName"));
-  const toggleWorkspacePicker = (0, import_react6.useCallback)(() => {
+  const toggleWorkspacePicker = (0, import_react7.useCallback)(() => {
     setPickerOpen((open) => !open);
   }, []);
   const heroWorkspaceRow = /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: ConversationRoot_default.heroWorkspaceRow, children: [
@@ -24135,7 +24146,7 @@ function ConversationHeader({ sessionId, useSession, useConversation, renderSlot
 }
 
 // src/client/skeleton/ConversationSession.tsx
-var import_react8 = require("react");
+var import_react9 = require("react");
 var import_client11 = require("@deepseek-ai/dsh-client-ui-primitives/client");
 
 // src/client/view-selection.ts
@@ -24163,7 +24174,7 @@ function createViewPins() {
 }
 
 // src/client/skeleton/DefaultConversationViews.tsx
-var import_react7 = require("react");
+var import_react8 = require("react");
 var import_jsx_runtime15 = require("react/jsx-runtime");
 function DefaultConversationViews({
   view,
@@ -24187,7 +24198,7 @@ function DefaultConversationViews({
   const session = useSession((s3) => s3);
   const conversation = useConversation((s3) => s3);
   const viewRequest = useStore((s3) => restoredViewRequest(s3.viewRequest));
-  (0, import_react7.useEffect)(() => {
+  (0, import_react8.useEffect)(() => {
     const unbindDraftPersistence = bindDraftPersistence(actions.setDraft);
     inputActions.persistDraft();
     return () => {
@@ -24208,11 +24219,11 @@ function DefaultConversationViews({
 // src/client/skeleton/ConversationSession.tsx
 var import_jsx_runtime16 = require("react/jsx-runtime");
 function ViewsMoreMenu({ label, current, entries, onOpen, onPinnedChange, renderSlot }) {
-  const [open, setOpen] = (0, import_react8.useState)(false);
-  const onDismiss = (0, import_react8.useCallback)(() => {
+  const [open, setOpen] = (0, import_react9.useState)(false);
+  const onDismiss = (0, import_react9.useCallback)(() => {
     setOpen(false);
   }, []);
-  const toggleMenu = (0, import_react8.useCallback)(() => {
+  const toggleMenu = (0, import_react9.useCallback)(() => {
     setOpen((value) => !value);
   }, []);
   return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
@@ -24301,13 +24312,13 @@ function ConversationSessionHeader({
   const unpinned = useEntryPins((ids) => ids);
   const hasEntryActions = useEntryActions((registered) => registered);
   const showTabs = !hideChrome && tabs.length > 1;
-  const tabRow = (0, import_react8.useRef)(null);
-  const [visibleViewLimit, setVisibleViewLimit] = (0, import_react8.useState)(Number.POSITIVE_INFINITY);
-  (0, import_react8.useEffect)(() => {
+  const tabRow = (0, import_react9.useRef)(null);
+  const [visibleViewLimit, setVisibleViewLimit] = (0, import_react9.useState)(Number.POSITIVE_INFINITY);
+  (0, import_react9.useEffect)(() => {
     const row = tabRow.current;
     if (row === null || !hasEntryActions || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver((entries) => {
-      (0, import_react8.startTransition)(() => {
+      (0, import_react9.startTransition)(() => {
         for (const entry of entries) {
           for (const size of entry.borderBoxSize) setVisibleViewLimit(Math.max(1, Math.floor((Math.round(size.inlineSize) - 48) / 120)));
         }
@@ -24318,7 +24329,7 @@ function ConversationSessionHeader({
       observer.disconnect();
     };
   }, [showTabs, hasEntryActions]);
-  const { visibleTabs, moreTabs } = (0, import_react8.useMemo)(() => {
+  const { visibleTabs, moreTabs } = (0, import_react9.useMemo)(() => {
     const preferred = [
       ...tabs.filter((tab) => tab.id === FIXED_VIEW_ID),
       ...tabs.filter((tab) => tab.id !== FIXED_VIEW_ID && !unpinned.includes(tab.id))
@@ -24426,19 +24437,19 @@ function ConversationSession(props) {
 }
 
 // src/client/skeleton/InputBar.tsx
-var import_react11 = require("react");
+var import_react12 = require("react");
 var import_client14 = require("@deepseek-ai/dsh-client-ui-primitives/client");
 
 // src/client/input/editor/DraftEditor.tsx
-var import_react10 = require("react");
+var import_react11 = require("react");
 var import_client12 = require("@deepseek-ai/dsh-client-ui-primitives/client");
 
 // src/client/input/editor/ComposerContentEditable.tsx
-var import_react9 = require("react");
+var import_react10 = require("react");
 var import_jsx_runtime17 = require("react/jsx-runtime");
 function ComposerContentEditable({ editor, editable, ...rest }) {
-  const ref = (0, import_react9.useRef)(null);
-  (0, import_react9.useLayoutEffect)(() => {
+  const ref = (0, import_react10.useRef)(null);
+  (0, import_react10.useLayoutEffect)(() => {
     const el2 = ref.current;
     if (editor === null || el2 === null) return;
     editor.setRootElement(el2);
@@ -24446,7 +24457,7 @@ function ComposerContentEditable({ editor, editable, ...rest }) {
       editor.setRootElement(null);
     };
   }, [editor]);
-  (0, import_react9.useLayoutEffect)(() => {
+  (0, import_react10.useLayoutEffect)(() => {
     if (editor !== null) editor.setEditable(editable);
   }, [editor, editable]);
   return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
@@ -24504,7 +24515,7 @@ function DraftEditor({
   placeholderSessionId,
   renderSlotChain
 }) {
-  const placeholderId = (0, import_react10.useId)();
+  const placeholderId = (0, import_react11.useId)();
   return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { ref: scrollRef, className: css.scroll, "data-input-scroll": true, children: /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(import_client12.HoverCardGroup, { className: css.grow, children: [
     /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
       ComposerContentEditable,
@@ -24992,7 +25003,7 @@ var InputBar_default = {
 
 // src/client/skeleton/InputBar.tsx
 var import_jsx_runtime20 = require("react/jsx-runtime");
-var InputBar = (0, import_react11.memo)(function InputBar2({
+var InputBar = (0, import_react12.memo)(function InputBar2({
   useSession,
   useInput,
   inputActions,
@@ -25037,8 +25048,8 @@ var InputBar = (0, import_react11.memo)(function InputBar2({
   const stopAction = cancelDenied ? void 0 : stop;
   void useLexicon;
   const commandMenuOpen = useMenuLauncher((source) => source === "command");
-  const [activity, setActivity] = (0, import_react11.useState)(false);
-  (0, import_react11.useEffect)(() => {
+  const [activity, setActivity] = (0, import_react12.useState)(false);
+  (0, import_react12.useEffect)(() => {
     setActivity(false);
   }, [sessionId]);
   const promptError = useSession((s3) => s3.promptError) ?? null;
@@ -25054,26 +25065,26 @@ var InputBar = (0, import_react11.memo)(function InputBar2({
   const live = input !== void 0 && keyboard !== void 0 && inputActions !== void 0;
   const draft = input?.draft ?? "";
   const editor = keyboard?.editor ?? null;
-  const attachments = (0, import_react11.useMemo)(
+  const attachments = (0, import_react12.useMemo)(
     () => input === void 0 || resolveDraftAttachments === void 0 ? [] : resolveDraftAttachments(input.attachmentIds),
     [resolveDraftAttachments, input?.attachmentIds]
   );
   const empty = draft.trim() === "" && attachments.length === 0;
   const uploads = useFileUploads((snapshot2) => snapshot2);
   const uploadsPending = attachments.some((attachment) => attachment.kind === "file" ? uploads[attachment.id]?.status !== "ready" : uploads[attachment.id] !== void 0 && uploads[attachment.id]?.status !== "ready");
-  const [toast, setToast] = (0, import_react11.useState)(null);
-  const toastSeq = (0, import_react11.useRef)(0);
-  const showToast = (0, import_react11.useCallback)((text) => {
+  const [toast, setToast] = (0, import_react12.useState)(null);
+  const toastSeq = (0, import_react12.useRef)(0);
+  const showToast = (0, import_react12.useCallback)((text) => {
     toastSeq.current += 1;
     setToast({ seq: toastSeq.current, text });
   }, []);
-  const dismissToast = (0, import_react11.useCallback)(() => {
+  const dismissToast = (0, import_react12.useCallback)(() => {
     setToast(null);
   }, []);
   const imageLimits = useProjection("imageLimits");
   const failedUpload = attachments.map((attachment) => uploads[attachment.id]).find((upload) => upload?.status === "error");
   const uploadsHeldText = failedUpload?.status !== "error" ? t2("file.stillUploading") : failedUpload.reason === void 0 ? t2("file.uploadFailed") : attachmentErrorText(t2, failedUpload.reason, imageLimits);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     if (promptError === null) return;
     const { error } = promptError;
     if (error.code === "session/writer-held") {
@@ -25082,17 +25093,17 @@ var InputBar = (0, import_react11.memo)(function InputBar2({
     }
     showToast(error.code === "session/attachment-invalid" || error.code === "subagent/attachment-invalid" ? attachmentErrorText(t2, error.details.reason, imageLimits) : `${error.message} (${error.code})`);
   }, [promptError, showToast, t2, imageLimits]);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     if (notice?.level === "error") showToast(notice.text);
   }, [notice, showToast]);
-  const rowRef = (0, import_react11.useRef)(null);
-  (0, import_react11.useLayoutEffect)(() => {
+  const rowRef = (0, import_react12.useRef)(null);
+  (0, import_react12.useLayoutEffect)(() => {
     const row = rowRef.current;
     if (row === null) return;
     return observeControlRow(row);
   }, []);
-  const cardRef = (0, import_react11.useRef)(null);
-  const scrollRef = (0, import_react11.useRef)(null);
+  const cardRef = (0, import_react12.useRef)(null);
+  const scrollRef = (0, import_react12.useRef)(null);
   const continuable = subagent?.address.mode === "continuable";
   const disabled = removed || inert || !live || blocked !== void 0;
   const locked = disabled;
@@ -25103,7 +25114,7 @@ var InputBar = (0, import_react11.memo)(function InputBar2({
   const editable = live && !locked && !machineBusy;
   const steeringAvailable = subagent === null || subagent.address.mode === "continuable";
   const canSteerQueue = !locked && !machineBusy && !commandMenuOpen && empty && running && steeringAvailable && input.queue.length > 0;
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     if (input === void 0 || inputActions === void 0) return;
     if (attachments.length !== input.attachmentIds.length) {
       inputActions.pruneAttachments(attachments.map((attachment) => attachment.id));
@@ -25112,13 +25123,13 @@ var InputBar = (0, import_react11.memo)(function InputBar2({
   const revealSelection = () => {
     revealDraftSelection(scrollRef);
   };
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     if (locked || editor === null) return;
     if (mobile) return;
     focusDraftEditor(editor, revealSelection);
   }, [locked, sessionId, editor, mobile]);
-  const busyPhaseSeen = (0, import_react11.useRef)(false);
-  (0, import_react11.useEffect)(() => {
+  const busyPhaseSeen = (0, import_react12.useRef)(false);
+  (0, import_react12.useEffect)(() => {
     if (machineBusy) {
       busyPhaseSeen.current = true;
       return;
@@ -25133,14 +25144,14 @@ var InputBar = (0, import_react11.memo)(function InputBar2({
       focusDraftEditor(editor, revealSelection);
     }
   }, [machineBusy]);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     if (locked || draft === "") return;
     revealSelection();
   }, [draft !== ""]);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     return installDraftWheel(scrollRef);
   }, []);
-  const intakeFiles = (0, import_react11.useCallback)((files, directories) => {
+  const intakeFiles = (0, import_react12.useCallback)((files, directories) => {
     if (uploadDenied || locked || machineBusy || subagent !== null && !continuable || addFiles === void 0 || files.length === 0) return;
     const rejected = (() => {
       if (continuable && files.some((file) => directories?.has(file) || !isImageMediaType(file.type))) {
@@ -25166,13 +25177,13 @@ var InputBar = (0, import_react11.memo)(function InputBar2({
     if (rejected !== null) showToast(rejected);
   }, [uploadDenied, locked, machineBusy, subagent, continuable, addFiles, attachments, imageLimits, showToast, t2]);
   const canAcceptDrop = !uploadDenied && (subagent === null || continuable) && !locked && !machineBusy && addFiles !== void 0;
-  const fileInputRef = (0, import_react11.useRef)(null);
+  const fileInputRef = (0, import_react12.useRef)(null);
   const onPickFiles = (e2) => {
     const picked = e2.target.files === null ? [] : [...e2.target.files];
     e2.target.value = "";
     if (picked.length > 0) intakeFiles(picked);
   };
-  const gate = (0, import_react11.useRef)({
+  const gate = (0, import_react12.useRef)({
     locked,
     machineBusy,
     canSteerQueue,
@@ -25198,19 +25209,19 @@ var InputBar = (0, import_react11.memo)(function InputBar2({
     showToast,
     canAcceptDrop
   };
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     if (keyboard === void 0) return;
     return installDraftFilePicker(keyboard, gate, fileInputRef);
   }, [keyboard]);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     if (editor === null || keyboard === void 0) return;
     return installDraftKeymap(editor, keyboard, gate);
   }, [editor, keyboard]);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     if (editor === null) return;
     return installDraftKeyboardDismissal(editor, cardRef);
   }, [editor]);
-  (0, import_react11.useEffect)(() => registerFileIntake({
+  (0, import_react12.useEffect)(() => registerFileIntake({
     // The card is an unconditional descendant attached before this effect.
     card: cardRef.current,
     occurrence,
@@ -25233,7 +25244,7 @@ var InputBar = (0, import_react11.memo)(function InputBar2({
     e2.preventDefault();
     if (document.activeElement !== editor.getRootElement()) focusDraftEditor(editor, revealSelection);
   };
-  const onWorkspaceKeyDown = (0, import_react11.useCallback)((e2) => {
+  const onWorkspaceKeyDown = (0, import_react12.useCallback)((e2) => {
     if (!workspaceTrigger) return;
     if (e2.key === "Enter" || e2.key === " ") {
       e2.preventDefault();
