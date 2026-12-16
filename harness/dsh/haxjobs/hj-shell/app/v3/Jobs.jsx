@@ -5,7 +5,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { V3Frame } from './Frame.jsx'
 import { Icon } from './icons.jsx'
-import { useV3, openJob, setJobTab, goPlace, markJobTask, reloadV3 } from './store.js'
+import { useV3, openJob, setJobTab, goPlace, markJobTask, reloadV3, openDeskRun } from './store.js'
 import { loadJobs } from '../live.js'
 import { appWorkspace } from '../sessions.js'
 import { sessionRows } from './team.js'
@@ -138,6 +138,7 @@ export function JobsPage({ useSessions, useWorkspaces, useSessionStatus, workspa
     const runningNow = runningByApp.has(appId) || Boolean(state.jobTasks?.[appId])
     const queued = !runningNow && check?.state === 'queued'
     const running = runningNow || check?.state === 'running'
+    const runId = check?.sessionId || runningByApp.get(appId)?.id || state.jobTasks?.[appId]?.sessionId || null
     const status = rowStatus(r, { running, queued, taskLabel: runningLabel(appId), way: waysByApp[appId] || null })
     // Company and place; the track is the filter above, so the row does not repeat it.
     const quietLine = [shortPlace(r.place), shortPay(r.pay)].filter(Boolean).join(' · ')
@@ -155,8 +156,8 @@ export function JobsPage({ useSessions, useWorkspaces, useSessionStatus, workspa
           <span className="jsub">{clean(r.company) || 'Unknown employer'}{quietLine ? <> · {quietLine}</> : null}</span>
         </span>
         <span className="jstate">
-          {status.kind === 'running' ? <span className="jwork spin" role="img" aria-label={status.title} title={status.title} /> : null}
-          {status.kind === 'queued' ? <span className="jwork queued" role="img" aria-label={status.title} title={status.title} /> : null}
+          {status.kind === 'running' ? <button type="button" className="jwork spin" aria-label={`${status.title}. Open Under the desk`} title={`${status.title}. Open Under the desk`} onClick={(e) => { e.stopPropagation(); openDeskRun(runId) }} onKeyDown={(e) => e.stopPropagation()} /> : null}
+          {status.kind === 'queued' ? <button type="button" className="jwork queued" aria-label={`${status.title}. Open Under the desk`} title={`${status.title}. Open Under the desk`} onClick={(e) => { e.stopPropagation(); openDeskRun(null) }} onKeyDown={(e) => e.stopPropagation()} /> : null}
           {status.kind === 'urgent' ? <span className="jstate-word is-urgent"><span className="sdot is-urgent" aria-hidden="true" />{status.label}</span> : null}
           {status.kind === 'needs' ? <span className="jstate-word is-needs"><span className="sdot is-new" aria-hidden="true" />{status.label}</span> : null}
           {status.kind === 'word' ? <span className="jstate-word">{status.label}</span> : null}

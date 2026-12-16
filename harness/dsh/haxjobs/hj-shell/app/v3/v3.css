@@ -1399,6 +1399,8 @@
 .hj3 .jwork { display: inline-block; width: 16px; height: 16px; border-radius: 50%; justify-self: end; flex: none; }
 .hj3 .jwork.spin { border: 2px solid color-mix(in srgb, var(--blue) 22%, transparent); border-top-color: var(--blue); animation: hj-spin .9s linear infinite; }
 .hj3 .jwork.queued { border: 2px dotted var(--ink-3); opacity: .7; }
+.hj3 button.jwork { padding: 0; background: transparent; cursor: pointer; }
+.hj3 button.jwork:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 .hj3 .jstate:has(.jwork) { align-items: flex-end; }
 @keyframes hj-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
@@ -1578,6 +1580,8 @@
 .hj3 .jobhead-top { display: flex; align-items: center; gap: 6px; }
 .hj3 .jobco { font-weight: 600; }
 .hj3 .v3-running { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--ink-2); }
+.hj3 button.v3-running { border: 0; background: transparent; padding: 0; cursor: pointer; font: inherit; }
+.hj3 button.v3-running:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 .hj3 .v3-check-res { font-weight: 500; color: var(--ink-3); font-size: 11px; margin-left: 4px; }
 .hj3 .v3-check-meta { font-size: 11px; color: var(--ink-3); }
 .hj3 .v3-contested { display: block; font-size: 12px; color: var(--ink-2); background: var(--blue-wash); border-radius: 8px; padding: 6px 8px; margin-top: 5px; }

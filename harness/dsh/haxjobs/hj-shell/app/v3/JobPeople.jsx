@@ -4,7 +4,7 @@
 // status, actions and details as in the rest of the app. Finding them is a step of applying for the job.
 import React, { useMemo, useState } from 'react'
 import { op } from '../live.js'
-import { useV3, reloadV3 } from './store.js'
+import { useV3, reloadV3, openDeskRun } from './store.js'
 import { showUndo } from './undo.js'
 import { PersonItem, PersonOpener, CSS_PERSON } from './PersonParts.jsx'
 import { peopleFrom, peopleForJob, jobPeopleSummary } from './people.js'
@@ -18,6 +18,7 @@ export function JobPeople({ way, appId, runStop }) {
   const [openId, setOpenId] = useState(null)
   const [busy, setBusy] = useState(null)
   const [note, setNote] = useState(null)
+  const [noteRun, setNoteRun] = useState(null)
   const [error, setError] = useState(null)
   const { rows } = useMemo(() => peopleFrom(state.data, today), [state.data.people, state.data.roles, state.data.wayin, state.data.holds, state.data.events, today])
   if (!way || typeof way !== 'object') return null
@@ -27,12 +28,13 @@ export function JobPeople({ way, appId, runStop }) {
   const active = people.filter((p) => !p.binned && p.stageKey !== 'closed')
 
   const act = async (body, undoOp = null) => {
-    setBusy(body.op); setError(null); setNote(null)
+    setBusy(body.op); setError(null); setNote(null); setNoteRun(null)
     try {
       const out = await op(body)
       await reloadV3(RELOAD)
       if (body.op === 'way_start' || body.op === 'way_ask') {
         setNote(body.op === 'way_start' ? 'Hax is finding the people. Watch it in Under the desk.' : 'Hax is looking at the people. Watch it in Under the desk.')
+        setNoteRun(out?.sessionId || null)
         if (out?.sessionId && typeof runStop === 'function') {
           showUndo({ text: body.op === 'way_start' ? 'Hax is finding the people.' : 'Hax is looking at the people.', undo: async () => { try { await runStop(out.sessionId) } catch (e) { console.warn('haxjobs: could not stop the task', e) } await reloadV3(RELOAD) } })
         }
@@ -69,7 +71,13 @@ export function JobPeople({ way, appId, runStop }) {
           </>
         )}
       </div>
-      {note ? <p className="pp-note" role="status">{note}</p> : null}
+      {note ? (
+        <p className="pp-note" role="status">
+          {noteRun && note.includes('Watch it in Under the desk')
+            ? <>{note.split('Watch it in Under the desk')[0]}<button type="button" className="link" onClick={() => openDeskRun(noteRun)}>Watch it in Under the desk</button>.</>
+            : note}
+        </p>
+      ) : null}
       {error ? <p className="pp-error" role="alert">{error}</p> : null}
       {way.state !== 'binned' && people.length ? (
         <div className="pp-list job-people-list">

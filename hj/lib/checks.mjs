@@ -283,6 +283,7 @@ export function readChecksSummary(root, { now = new Date() } = {}) {
         active[item.app_id] = {
           state: item.state, look_id: look.id, at: item.started_at ?? look.at,
           company: item.company, role: item.role, agent: item.agent, track: item.track?.name ?? null,
+          sessionId: item.sessionId ?? null,
         }
       }
       if (item.state === 'waiting_ask') pending.add(item.app_id)

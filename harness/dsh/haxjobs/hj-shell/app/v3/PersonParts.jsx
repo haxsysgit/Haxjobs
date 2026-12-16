@@ -4,7 +4,7 @@
 // act by contact (person_*). Both move the person and any job they are tied to the same way.
 import React, { useState } from 'react'
 import { op } from '../live.js'
-import { reloadV3 } from './store.js'
+import { reloadV3, openDeskRun } from './store.js'
 import { showUndo } from './undo.js'
 import { Icon } from './icons.jsx'
 import { CHANNEL_LABELS } from './network.js'
@@ -107,16 +107,17 @@ export function PersonOpener({ plan, forJob = '' }) {
 export function PersonActions({ person, appId = null }) {
   const [busy, setBusy] = useState(null)
   const [note, setNote] = useState(null)
+  const [noteRun, setNoteRun] = useState(null)
   const [error, setError] = useState(null)
   const id = person.id
   const onJob = Boolean(appId)
   const body = (name) => (onJob ? { op: `way_${name}`, app_id: appId, contact_id: id } : { op: `person_${name}`, contact_id: id })
   const act = async (b, undoOp = null) => {
-    setBusy(b.op); setNote(null); setError(null)
+    setBusy(b.op); setNote(null); setNoteRun(null); setError(null)
     try {
       const out = await op(b)
       await reloadV3(RELOAD)
-      if (b.op === 'person_ask') setNote('Hax is looking at them. Watch it in Under the desk.')
+      if (b.op === 'person_ask') { setNote('Hax is looking at them. Watch it in Under the desk.'); setNoteRun(out?.sessionId || null) }
       else {
         setNote(out?.said || 'Done.')
         if (undoOp) showUndo({ text: out?.said || 'Done.', undo: async () => { await op({ ...b, op: undoOp }); await reloadV3(RELOAD) } })
@@ -146,7 +147,13 @@ export function PersonActions({ person, appId = null }) {
         )}
         <button type="button" className="btn small quiet" disabled={Boolean(busy)} onClick={() => act({ op: 'person_ask', contact_id: id })}>{busy === 'person_ask' ? 'Starting…' : 'Ask Hax'}</button>
       </div>
-      {note ? <p className="pp-note" role="status">{note}</p> : null}
+      {note ? (
+        <p className="pp-note" role="status">
+          {noteRun && note.includes('Watch it in Under the desk')
+            ? <>{note.split('Watch it in Under the desk')[0]}<button type="button" className="link" onClick={() => openDeskRun(noteRun)}>Watch it in Under the desk</button>.</>
+            : note}
+        </p>
+      ) : null}
       {error ? <p className="pp-error" role="alert">{error}</p> : null}
     </>
   )

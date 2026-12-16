@@ -244,7 +244,9 @@ test('033 check-new-jobs: Never runs nothing, a dry run writes nothing, and runn
   const [first, second] = p.look.items
   const running = markCheckRunning(runRoot, { lookId: p.look.id, appId: first.app_id, sessionId: 'haxjobs-1', now: NOW })
   assert.equal(running.state, 'running')
-  assert.equal(readChecksSummary(runRoot, { now: NOW }).active[first.app_id].state, 'running')
+  const activeSummary = readChecksSummary(runRoot, { now: NOW }).active[first.app_id]
+  assert.equal(activeSummary.state, 'running')
+  assert.equal(activeSummary.sessionId, 'haxjobs-1')
   finishCheck(runRoot, { lookId: p.look.id, appId: first.app_id, verdict: 'APPLY', outcome: 'worth applying', now: NOW })
   finishCheck(runRoot, { lookId: p.look.id, appId: second.app_id, outcome: 'could not be checked', reason: 'the check stopped', now: NOW })
   const summary = readChecksSummary(runRoot, { now: NOW })

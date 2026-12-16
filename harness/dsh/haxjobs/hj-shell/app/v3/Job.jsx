@@ -6,7 +6,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { V3Frame } from './Frame.jsx'
 import { Icon } from './icons.jsx'
 import { Markdown } from '../markdown.jsx'
-import { useV3, goPlace, markJobTask, reloadV3 } from './store.js'
+import { useV3, goPlace, markJobTask, reloadV3, openDeskRun } from './store.js'
 import { loadRole, loadJobs, op } from '../live.js'
 import { sessionRows } from './team.js'
 import { JOB_TAB_IDS, shapeJobs } from '../jobs.js'
@@ -32,6 +32,7 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(null)
   const [note, setNote] = useState(null)
+  const [noteRun, setNoteRun] = useState(null)
   const [actionError, setActionError] = useState(null)
   const [openDispute, setOpenDispute] = useState(null)
   const [words, setWords] = useState('')
@@ -57,6 +58,7 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
   const taskLive = Boolean(task) && (!taskRow || taskRow.state === 'running')
   const running = appId ? runningByApp.has(appId) || taskLive : false
   const runningLabel = state.jobTasks?.[appId]?.label || (running ? 'Hax is on it' : '')
+  const runSid = task?.sessionId || runningByApp.get(appId)?.id || null
   const refreshGlobal = useCallback(() => reloadV3(['foryou', 'today', 'jobsNew', 'jobs', 'wayin', 'people', 'holds', 'roles']), [])
   const wasRunning = useRef(false)
 
@@ -91,7 +93,7 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
 
   useEffect(() => {
     clearTimers(); seq.current += 1
-    setRole(null); setRow(null); setError(null); setNote(null); setActionError(null); setBusy(null); setOpenDispute(null); setWords(''); setGate(''); setPaper(null)
+    setRole(null); setRow(null); setError(null); setNote(null); setNoteRun(null); setActionError(null); setBusy(null); setOpenDispute(null); setWords(''); setGate(''); setPaper(null)
     setLoading(true)
     load()
   }, [appId, load, clearTimers, refreshKey])
@@ -152,13 +154,14 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
 
   const runAction = async (action) => {
     if (busy || running) return
-    setBusy(action.id); setActionError(null); setNote(null)
+    setBusy(action.id); setActionError(null); setNote(null); setNoteRun(null)
     try {
       const out = await op({ op: action.op, app_id: appId })
       if (action.kind === 'task') {
         const sid = out?.sessionId
         if (sid) markJobTask(appId, { sessionId: sid, label: action.id === 'check' ? 'Checking it' : 'Getting it ready', at: Date.now() })
         setNote('Hax is on it. Watch it in Under the desk.')
+        setNoteRun(sid || null)
         showUndo({
           text: action.id === 'check' ? 'Hax is checking it.' : 'Hax is getting it ready.',
           undo: async () => {
@@ -257,7 +260,11 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
               <p className="job-small">You said: “{view.checks.contested.words}” That check no longer stops it.</p>
             ) : null}
             <div className="job-acts">
-              {running ? <span className="v3-running" role="status"><span className="jwork spin" aria-hidden="true" /> {runningLabel}…</span> : null}
+              {running ? (
+                <button type="button" className="v3-running" onClick={() => openDeskRun(runSid)} title="Open Under the desk" aria-label={`${runningLabel}… Open Under the desk`}>
+                  <span className="jwork spin" aria-hidden="true" /> {runningLabel}…
+                </button>
+              ) : null}
               {view.actions.map((a) => (
                 <button key={a.id} type="button" className={`btn${a.primary ? ' primary' : a.quiet ? ' quiet' : ''}`} disabled={Boolean(busy) || running || (a.id === 'sent' && busy === 'sent')} onClick={() => runAction(a)}>
                   {busy === a.id ? (a.kind === 'task' ? 'Starting…' : 'Working…') : a.label}
@@ -265,7 +272,13 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
               ))}
               {view.url ? <a className="btn quiet" href={view.url} target="_blank" rel="noreferrer noopener"><Icon name="external" size={13} /> Open the advert</a> : null}
             </div>
-            {note ? <p className="job-small" role="status">{note}</p> : null}
+            {note ? (
+              <p className="job-small" role="status">
+                {noteRun && note.includes('Watch it in Under the desk')
+                  ? <>{note.split('Watch it in Under the desk')[0]}<button type="button" className="link" onClick={() => openDeskRun(noteRun)}>Watch it in Under the desk</button>.</>
+                  : note}
+              </p>
+            ) : null}
             {actionError ? <p className="job-alert" role="alert">{actionError}</p> : null}
             <div className="job-progress" title={`Step ${view.stepOf} of ${view.track.length}`} aria-label={`Stage: ${view.stageLabel}, step ${view.stepOf} of ${view.track.length}`}>
               <div className="jp-bar" aria-hidden="true">{view.track.map((s) => <span key={s.id} className={s.state === 'done' ? 'done' : s.state === 'now' ? 'now' : ''} />)}</div>

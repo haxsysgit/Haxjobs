@@ -108,6 +108,12 @@ export function setDeskTarget(id) {
   emit()
 }
 
+/** Plan 033: open Under the desk on one run (or its list when no session id is known yet). */
+export function openDeskRun(id = null) {
+  setDeskTarget(id)
+  goPlace('hj-desk')
+}
+
 /** Plan 033 S3: a run this app just stopped, so its row reads Stopped until it resumes or DSH says otherwise. */
 export function markRunStopped(id, stopped) {
   const set = new Set(v3.stoppedRuns)
