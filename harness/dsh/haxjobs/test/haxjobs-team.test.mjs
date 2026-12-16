@@ -229,8 +229,8 @@ test('033 S3: recorded-session shapes: messages, helpers, files, steps and the r
   assert.equal(steps[0].text, 'Read the posting')
   assert.equal(steps[0].status, 'done')
   assert.equal(steps[1].status, 'running')
-  assert.deepEqual(steps[0].actions.map((a) => [a.say, a.failed]), [['Read: posting.md', false], ['Ran a command: node hj', true]])
-  assert.equal(steps[1].actions[0].say, 'Read your record: ai-agents')
+  assert.deepEqual(steps[0].actions.map((a) => [a.say, a.failed]), [['Read: the saved advert', false], ['Ran a command', true]])
+  assert.equal(steps[1].actions[0].say, 'Read your record: ai agents')
   // Without a task projection, the tool calls become one step.
   const fallback = stepsOf(null, EVENTS)
   assert.equal(fallback.length, 1)
@@ -359,4 +359,39 @@ test('033 check-new-jobs: a running Hax check shows on Hax in Track team until i
   assert.equal(teamRoster({ rows: [rows.find((r) => r.id === 'lead'), ...two], tracks: [], leadId: 'lead' }).hax.doing, '2 runs working')
   const done = sessionRows(w)
   assert.equal(teamRoster({ rows: [done.find((r) => r.id === 'lead'), done.find((r) => r.id === 'run-today')], tracks: [], leadId: 'lead' }).hax.state, 'listening')
+})
+
+test('16 Dec: a run whose turn ended on an error did not finish; only a stop the person made reads as stopped', async () => {
+  const { sessionRow } = await import('../hj-shell/app/v3/team.js')
+  const failed = sessionRow({ summary: { id: 'haxjobs-a', updatedAt: 1 }, status: { completionFailed: true } })
+  assert.equal(failed.state, 'stopped')
+  assert.equal(failed.failed, true)
+  assert.equal(failed.stateText, 'Did not finish')
+  const stopped = sessionRow({ summary: { id: 'haxjobs-b', updatedAt: 1 }, status: { completionFailed: true }, stoppedIds: new Set(['haxjobs-b']) })
+  assert.equal(stopped.failed, false)
+  assert.equal(stopped.stateText, 'Stopped')
+})
+
+test('16 Dec: the trail in words groups repeated reads and says files and the job id plainly', async () => {
+  const { stepsOf } = await import('../hj-shell/app/v3/team.js')
+  const actions = [
+    { verb: 'read', target: 'campaign/applications/2026-12-15-ophelos-platform-engineer/posting.md' },
+    { verb: 'assess', target: '2026-12-15-ophelos-platform-engineer' },
+    ...['platform-engineering', 'aws', 'kubernetes', 'devops', 'python'].map((target) => ({ verb: 'model', target })),
+    { verb: 'model' }, { verb: 'model' },
+  ]
+  const [step] = stepsOf({ steps: [{ content: 'Read the advert and your record', status: 'completed', actions }] })
+  assert.deepEqual(step.actions.map((a) => a.say), [
+    'Read: the saved advert',
+    'Checked the job',
+    'Read your record: platform engineering, aws, kubernetes and 2 more',
+  ])
+})
+
+test('16 Dec: hj tool verbs read by family, never as code names', async () => {
+  const { verbSay } = await import('../hj-shell/app/v3/team.js')
+  assert.equal(verbSay('assess_facts'), 'Checked the job')
+  assert.equal(verbSay('profile_list'), 'Matched the kind of work')
+  assert.equal(verbSay('model'), 'Read your record')
+  assert.equal(verbSay('read'), 'Read')
 })

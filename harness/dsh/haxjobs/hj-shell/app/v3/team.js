@@ -17,6 +17,61 @@ const VERB_SAY = {
   read: 'Read', run: 'Ran a command', search: 'Searched', edit: 'Changed a file', write: 'Wrote a file',
   model: 'Read your record', lint: 'Checked the wording', timeline: 'Wrote to your timeline',
   research: 'Read a page', agent: 'Worked with a helper', ask: 'Asked you a question', browser: 'Used the browser',
+  assess: 'Checked the job', skill: 'Read a guide', brief: 'Read the brief', posting: 'Read the advert',
+}
+
+// 16 Dec, used as the owner: the trail showed "Read: campaign/applications/<id>/posting.md" and the job's id after every
+// verb. A file reads as what it is; the run's own job is already in its title, so its id is left out.
+const FILE_WORDS = {
+  'posting.md': 'the saved advert', 'form.md': 'the form', 'fit.md': 'why it fits', 'score.json': 'the score',
+  'facts.json': 'the advert, read into facts', 'send.md': 'the send notes', 'gates.json': 'the gates', 'brief.md': 'the brief',
+}
+const APP_ID_LIKE = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/i
+function plainTarget(target) {
+  const t = clean(target)
+  if (!t || APP_ID_LIKE.test(t) || !/[a-z0-9]/i.test(t)) return ''
+  if (/[\\/]/.test(t) || /\.(md|json|jsonl|ya?ml|txt|mjs|js)$/i.test(t)) {
+    const base = t.split(/[\\/]/).filter(Boolean).pop() ?? ''
+    const words = FILE_WORDS[base.toLowerCase()] ?? base.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ').trim()
+    return /[a-z0-9]/i.test(words) ? words : ''
+  }
+  return t.replace(/[-_]+/g, ' ')
+}
+
+// The hj tools by family, so "assess_facts" or "profile_list" never shows as a code name.
+const VERB_FAMILY = [
+  [/^assess/i, 'Checked the job'], [/^profile/i, 'Matched the kind of work'], [/^posting/i, 'Read the advert'],
+  [/^model/i, 'Read your record'], [/^timeline/i, 'Wrote to your timeline'], [/^(bank|answer)/i, 'Looked up an answer'],
+  [/^site/i, 'Looked up the site'], [/^draft/i, 'Worked on the draft'], [/^pack/i, 'Worked on the papers'],
+  [/^(contact|wayin)/i, 'Looked at people'], [/^(hold|save|unsave)/i, 'Put a job aside'], [/^(log|handoff)/i, 'Wrote the work log'],
+  [/^source/i, 'Checked the source'], [/^(brief|next)/i, 'Read the brief'],
+]
+export function verbSay(verb) {
+  const v = clean(verb)
+  if (!v) return 'Worked'
+  if (VERB_SAY[v]) return VERB_SAY[v]
+  for (const [re, say] of VERB_FAMILY) if (re.test(v)) return say
+  return titleCase(v)
+}
+
+/** Consecutive actions with the same verb read as one line: "Read your record: aws, python and 9 more". */
+export function groupActions(actions) {
+  const out = []
+  for (const a of actions) {
+    const last = out[out.length - 1]
+    if (last && last.verb === a.verb && last.failed === a.failed) {
+      last.count += 1
+      if (a.target && !last.targets.includes(a.target)) last.targets.push(a.target)
+      continue
+    }
+    out.push({ verb: a.verb, failed: a.failed, count: 1, targets: a.target ? [a.target] : [] })
+  }
+  return out.map((g) => {
+    const shown = g.targets.slice(0, 3)
+    const rest = g.targets.length - shown.length
+    const list = shown.length ? `: ${shown.join(', ')}${rest > 0 ? ` and ${rest} more` : ''}` : (g.count > 1 ? ` (${g.count} times)` : '')
+    return { say: clip(`${g.verb}${list}`, 140), failed: g.failed }
+  })
 }
 
 /** Which kind of worker a session is, from its preset. Hax is the lead; hax-track-<id> is a track agent; runs are runs. */
@@ -87,15 +142,20 @@ export function sessionRow({ summary, task, status, stoppedIds = new Set(), trac
   const preset = summary?.projectionValues?.agentPreset ?? summary?.agentPreset ?? summary?.preset ?? task?.preset ?? 'hax'
   const worker = givenWorker ?? workerOf(preset)
   let state = workStatus(summary, status, task)
-  if (state !== 'running' && state !== 'waiting' && (stoppedIds?.has?.(id) || (typeof task?.ended?.reason === 'string' && STOP_REASONS.has(task.ended.reason)) || status?.completionFailed === true)) state = 'stopped'
+  const stoppedByPerson = stoppedIds?.has?.(id) || (typeof task?.ended?.reason === 'string' && STOP_REASONS.has(task.ended.reason))
+  if (state !== 'running' && state !== 'waiting' && (stoppedByPerson || status?.completionFailed === true)) state = 'stopped'
+  // 16 Dec, used as the owner: a turn that ended on an error (DeepSeek out of reach) read "You stopped this". DSH's
+  // completionFailed means the latest turn ended with an execution error; only a stop the person or app made is theirs.
+  const failed = state === 'stopped' && !stoppedByPerson && status?.completionFailed === true
   const updatedAt = Number.isFinite(summary?.updatedAt) ? summary.updatedAt : 0
   const startedAt = Number.isFinite(task?.startedAt) ? task.startedAt : updatedAt
   const steps = Array.isArray(task?.steps) ? task.steps : []
   const actions = steps.flatMap((s) => (Array.isArray(s?.actions) ? s.actions : []))
   const beforeActions = steps.length ? [] : (Array.isArray(task?.before?.actions) ? task.before.actions : [])
-  const doing = doingNow(task, state, worker)
+  const doingRaw = doingNow(task, state, worker)
+  const doing = failed && doingRaw === 'Stopped' ? '' : doingRaw
   return {
-    id, worker, preset, state, stateText: RUN_WORD[state] ?? 'Done', doing,
+    id, worker, preset, state, stateText: failed ? 'Did not finish' : (RUN_WORD[state] ?? 'Done'), doing, failed,
     title: workLabel(summary, task),
     summary: doing,
     item: typeof task?.item === 'string' ? task.item : null,
@@ -406,10 +466,12 @@ export function stepsOf(task, events = []) {
     return steps.map((s) => ({
       text: clean(s?.content ?? s?.text) || 'Step',
       status: s?.status === 'completed' ? 'done' : s?.status === 'in_progress' ? 'running' : 'todo',
-      actions: (Array.isArray(s?.actions) ? s.actions : []).map((a) => ({
-        say: clip(`${VERB_SAY[a?.verb] ?? titleCase(a?.verb ?? 'Worked')}${a?.target ? `: ${a.target}` : ''}`, 140),
+      actions: groupActions((Array.isArray(s?.actions) ? s.actions : []).map((a) => ({
+        verb: verbSay(a?.verb),
+        // A command line is for the Raw trail; in words it is just "Ran a command".
+        target: a?.verb === 'run' ? '' : plainTarget(a?.target),
         failed: a?.failed === true,
-      })),
+      }))),
       more: Number.isInteger(s?.more) ? s.more : 0,
     }))
   }
@@ -471,7 +533,7 @@ export function detailOf({ row, events = [], trackName = null, rawTrail = false,
   const rawTruncated = kept.length < events.length || rawText.length >= RAW_CHARS
   return {
     id: row.id, title: row.title, agentName, kindLine, worker, preset: row.preset,
-    state: row.state, stateText: RUN_WORD[row.state] ?? 'Done',
+    state: row.state, stateText: row.failed ? 'Did not finish' : (RUN_WORD[row.state] ?? 'Done'), failed: row.failed === true,
     canStop: row.state === 'running',
     canResume: row.state === 'stopped',
     startedAt: row.startedAt ? iso(row.startedAt) : null,

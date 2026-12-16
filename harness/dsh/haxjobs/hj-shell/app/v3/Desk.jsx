@@ -2,11 +2,11 @@
 // summary, state) with the runs newest first. Level 2 is one session: back to all work, Stop or Resume, In words or the
 // Raw trail behind the power switch, what it was for, what it may do, what it did, messages, helpers, files, the job and
 // Under the hood. Sessions, statuses and events come from DSH; nothing here invents an agent or a run.
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Markdown } from '../markdown.jsx'
 import { V3Frame } from './Frame.jsx'
 import { Icon, Mark } from './icons.jsx'
-import { useV3, goPlace, setDeskTarget, setRawTrail, markRunStopped, openJob, setYouTab, openWatch } from './store.js'
+import { useV3, goPlace, setDeskTarget, setRawTrail, markRunStopped, openJob, setYouTab, openWatch, clearDeskWork } from './store.js'
 import { homeSession } from '../store.js'
 import { showUndo } from './undo.js'
 import { sessionRows, leadSessionId, teamRoster, runsByDay, eventsOf, detailOf, iconForTrack, waysFrom, wayWorkRows, watchClock } from './team.js'
@@ -50,6 +50,16 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
   const roster = useMemo(() => teamRoster({ rows, tracks: tr.forRoster, leadId, ways }), [rows, tr.forRoster, leadId, ways])
   const days = useMemo(() => runsByDay({ rows, leadId }), [rows, leadId])
   const target = state.deskTarget
+  // 16 Dec: an agent's row opens its people to find here, unfolded, in view, and only that agent's jobs until "Show all".
+  const workTrack = state.deskWork
+  const workRef = useRef(null)
+  const shownWays = workTrack ? wayRows.filter((w) => w.trackId === workTrack) : wayRows
+  const workAgent = workTrack ? (shownWays[0]?.agentName ?? null) : null
+  useEffect(() => {
+    if (!workTrack || target) return
+    const el = workRef.current
+    if (el && typeof el.scrollIntoView === 'function') { try { el.scrollIntoView({ block: 'start', behavior: 'smooth' }) } catch { /* fine */ } }
+  }, [workTrack, target])
   const selected = target ? rows.find((r) => r.id === target) ?? null : null
   const [events, setEvents] = useState({ id: null, list: [], loading: false, error: null })
   const [tab, setTab] = useState('words')
@@ -150,7 +160,9 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
     <>
       {detail.canResume ? (
         <div className="ins-block ins-stopped">
-          <p><Icon name="stop" size={14} /><span>You stopped this at {selected?.time || 'this turn'}. What it already did stays done. Resume sends it on from the next step.</span></p>
+          <p><Icon name="stop" size={14} /><span>{selected?.failed
+            ? `This did not finish at ${selected?.time || 'this turn'}: Hax lost its connection to DeepSeek or hit an error. What it already did stays done. Resume tries again from the next step.`
+            : `You stopped this at ${selected?.time || 'this turn'}. What it already did stays done. Resume sends it on from the next step.`}</span></p>
           <button type="button" className="btn ghost small" disabled={busy} onClick={resume}><Icon name="play" size={12} /> Resume</button>
         </div>
       ) : null}
@@ -303,10 +315,11 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
           )
         })}
         {wayRows.length ? (
-          <details className="ov-fold">
-            <summary className="ov-head"><h3>People to find</h3><span>{wayRows.length} job{wayRows.length === 1 ? '' : 's'}</span><Icon name="chev" size={13} /></summary>
+          <details className="ov-fold" ref={workRef} open={workTrack ? true : undefined} key={workTrack ? `work:${workTrack}` : 'work'}>
+            <summary className="ov-head"><h3>{workAgent ? `People to find for the ${workAgent}` : 'People to find'}</h3><span>{shownWays.length} job{shownWays.length === 1 ? '' : 's'}</span><Icon name="chev" size={13} /></summary>
+            {workTrack ? <p className="ov-empty">Each job needs the people behind it found before a message goes. Open one to see who Hax has found and what is next.{shownWays.length < wayRows.length ? <> <button type="button" className="link" onClick={clearDeskWork}>Show all {wayRows.length}</button></> : null}</p> : null}
             <div className="ov-list">
-              {wayRows.map((w) => (
+              {shownWays.map((w) => (
                 <button type="button" className="ov-run" key={w.key} onClick={() => openJob(w.app_id)} title={w.due ? `Next: ${w.summary}, by ${w.due}` : `Next: ${w.summary}`} aria-label={`${w.company}${w.role ? `, ${w.role}` : ''}: ${w.agentName}, ${w.summary}. Open the job.`}>
                   <span className="ins-row-ic" aria-hidden="true"><Icon name={w.trackId ? iconForTrack(w.trackId, w.agentName) : 'eye'} size={15} /></span>
                   <span className="ov-main"><b>{w.company}{w.role ? ` · ${w.role}` : ''}</b><span>{w.summary}</span></span>

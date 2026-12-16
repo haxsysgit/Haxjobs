@@ -221,6 +221,9 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
   const totalSteps = view ? view.checks.steps.length : 0
   const alert = view?.checks.alert
   const alertStep = alert ? view.checks.steps.find((s) => s.result.key === 'fail' && !s.contested) : null
+  // 16 Dec, used as the owner: a check that got partway and stopped (a restart, a dropped connection) left the page
+  // saying "Not checked yet" beside "2 of 12 passed". Say what happened and offer to finish it.
+  const stoppedPartway = Boolean(view) && !running && !alert && view.actions.some((x) => x.id === 'check') && passed > 0
   const checksSummary = alert ? `Stopped: ${alert.stepLabel}` : view?.checks.contested ? 'Your words recorded' : totalSteps ? `${passed} of ${totalSteps} passed` : 'Not checked yet'
 
   return (
@@ -249,7 +252,9 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
               </p>
             ) : null}
             {view.ended ? <p className="job-state" {...refAttrs(askJob('verdict'), askPart('Verdict'))}>Ended: {view.ended.words}{view.ended.when ? ` · ${view.ended.when}` : ''}</p> : null}
-            {view.stateText ? <p className={`job-state${alert ? ' urgent' : ''}`} {...refAttrs(askJob('verdict'), askPart('Verdict'))}>{view.stateText}</p> : null}
+            {running && view.actions.some((x) => x.id === 'check') ? <p className="job-state" {...refAttrs(askJob('verdict'), askPart('Verdict'))}>Hax is checking it now.</p>
+              : stoppedPartway ? <p className="job-state" {...refAttrs(askJob('verdict'), askPart('Verdict'))}>Hax started checking it and stopped before a verdict ({passed} of {totalSteps} checks done). Check it again to finish.</p>
+              : view.stateText ? <p className={`job-state${alert ? ' urgent' : ''}`} {...refAttrs(askJob('verdict'), askPart('Verdict'))}>{view.stateText}</p> : null}
             {alert ? (
               <div className="job-alert" role="note" {...refAttrs(askJob('verdict'), askPart('Verdict'))}>
                 <Icon name="fail" size={15} />
@@ -265,9 +270,9 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
                   <span className="jwork spin" aria-hidden="true" /> {runningLabel}…
                 </button>
               ) : null}
-              {view.actions.map((a) => (
+              {view.actions.filter((a) => !(running && a.kind === 'task')).map((a) => (
                 <button key={a.id} type="button" className={`btn${a.primary ? ' primary' : a.quiet ? ' quiet' : ''}`} disabled={Boolean(busy) || running || (a.id === 'sent' && busy === 'sent')} onClick={() => runAction(a)}>
-                  {busy === a.id ? (a.kind === 'task' ? 'Starting…' : 'Working…') : a.label}
+                  {busy === a.id ? (a.kind === 'task' ? 'Starting…' : 'Working…') : a.id === 'check' && stoppedPartway ? 'Check it again' : a.label}
                 </button>
               ))}
               {view.url ? <a className="btn quiet" href={view.url} target="_blank" rel="noreferrer noopener"><Icon name="external" size={13} /> Open the advert</a> : null}

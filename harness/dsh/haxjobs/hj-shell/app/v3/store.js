@@ -19,6 +19,8 @@ export const v3 = {
   theme: 'dark',
   rawTrail: false,
   deskTarget: null,
+  // Which agent's people-to-find work Under the desk opens on (a track id), or null.
+  deskWork: null,
   stoppedRuns: [],
   jobAppId: null,
   jobTab: 'decide',
@@ -105,6 +107,21 @@ export function markJobTask(appId, task) {
 /** Plan 033 S3: which session Under the desk opens; null is the overview. */
 export function setDeskTarget(id) {
   v3.deskTarget = typeof id === 'string' && id ? id : null
+  emit()
+}
+
+/** 16 Dec, used as the owner: a quiet agent's row read "17 jobs need people" and opened the desk with that list folded
+ * shut at the bottom. Open Under the desk on that agent's people to find, unfolded and in view; null shows them all. */
+export function openDeskWork(trackId = null) {
+  v3.deskTarget = null
+  v3.deskWork = typeof trackId === 'string' && trackId ? trackId : null
+  emit()
+  goPlace('hj-desk')
+}
+
+export function clearDeskWork() {
+  if (v3.deskWork === null) return
+  v3.deskWork = null
   emit()
 }
 

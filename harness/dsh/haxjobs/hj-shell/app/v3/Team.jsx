@@ -7,7 +7,7 @@ import { op } from '../live.js'
 import { reloadV3 } from './store.js'
 import { showUndo } from './undo.js'
 import { Icon, Mark } from './icons.jsx'
-import { useV3, goPlace, setDeskTarget, setYouTab } from './store.js'
+import { useV3, goPlace, setDeskTarget, setYouTab, openDeskWork } from './store.js'
 import { homeSession } from '../store.js'
 import { sessionRows, leadSessionId, teamRoster, waysFrom } from './team.js'
 import { tracksFrom } from './tracks.js'
@@ -43,6 +43,8 @@ export function TeamPage({ useSessions, useWorkspaces, useSessionStatus, workspa
     goPlace('hj-hax')
   }
   const openAgent = (row) => {
+    // An agent that is not working but has jobs waiting for people opens those jobs, not an old run.
+    if (row.kind === 'track' && row.state !== 'working' && row.state !== 'waiting' && Array.isArray(row.work) && row.work.length) return openDeskWork(row.tagId)
     if (row.sessionId) {
       if (typeof openSession === 'function') { try { openSession(row.sessionId) } catch { /* the desk still opens */ } }
       setDeskTarget(row.sessionId)
