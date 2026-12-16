@@ -43,7 +43,8 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
   const tr = useMemo(() => tracksFrom(state.data.tracks), [state.data.tracks])
   const rows = useMemo(() => sessionRows({ list, workspaces, statuses, workspace, stoppedIds, tracks: tr.tracks }),
     [list, workspaces, statuses, workspace, stoppedIds, tr.tracks])
-  const leadId = useMemo(() => leadSessionId(rows, homeSession.chosen()), [rows])
+  // 16 Dec (Claude): a task run (haxjobs-*) is never the lead talk when no person conversation is live yet.
+  const leadId = useMemo(() => leadSessionId(rows.filter((r) => !String(r.id).startsWith('haxjobs-')), homeSession.chosen()), [rows])
   const ways = useMemo(() => waysFrom(state.data.wayin), [state.data.wayin])
   const wayRows = useMemo(() => wayWorkRows(ways), [ways])
   const roster = useMemo(() => teamRoster({ rows, tracks: tr.forRoster, leadId, ways }), [rows, tr.forRoster, leadId, ways])

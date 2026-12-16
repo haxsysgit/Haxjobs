@@ -24170,7 +24170,7 @@ function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspace, ope
     () => sessionRows({ list, workspaces, statuses, workspace, stoppedIds, tracks: tr.tracks }),
     [list, workspaces, statuses, workspace, stoppedIds, tr.tracks]
   );
-  const leadId = (0, import_react40.useMemo)(() => leadSessionId(rows, homeSession.chosen()), [rows]);
+  const leadId = (0, import_react40.useMemo)(() => leadSessionId(rows.filter((r) => !String(r.id).startsWith("haxjobs-")), homeSession.chosen()), [rows]);
   const ways = (0, import_react40.useMemo)(() => waysFrom(state3.data.wayin), [state3.data.wayin]);
   const wayRows = (0, import_react40.useMemo)(() => wayWorkRows(ways), [ways]);
   const roster = (0, import_react40.useMemo)(() => teamRoster({ rows, tracks: tr.forRoster, leadId, ways }), [rows, tr.forRoster, leadId, ways]);

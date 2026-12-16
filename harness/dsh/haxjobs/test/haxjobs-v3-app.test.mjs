@@ -458,6 +458,8 @@ test('033 links to running work: A job, its people, For you people and the Jobs 
   assert.match(jobs, /className="jwork spin"[^>]*onClick=\{\(e\) => \{ e\.stopPropagation\(\); openDeskRun\(runId\) \}\}/)
   assert.match(jobs, /className="jwork queued"[^>]*onClick=\{\(e\) => \{ e\.stopPropagation\(\); openDeskRun\(null\) \}\}/)
   assert.match(jobs, /const runId = check\?\.sessionId \|\| runningByApp\.get\(appId\)\?\.id/)
+  const desk = src('v3/Desk.jsx')
+  assert.match(desk, /leadSessionId\(rows\.filter\(\(r\) => !String\(r\.id\)\.startsWith\('haxjobs-'\)\), homeSession\.chosen\(\)\)/)
 })
 
 test('033 interface: a For you update follows its link, folds persist, and sheets close on Escape above the phone bar', async () => {
