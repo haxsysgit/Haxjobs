@@ -4,9 +4,22 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import vm from 'node:vm'
 
 const DIR = join(import.meta.dirname, '..', 'hj-shell', 'app')
 const src = (p) => readFileSync(join(DIR, p), 'utf8')
+const BUILT = readFileSync(join(DIR, '..', 'client.js'), 'utf8')
+function loadClient(extra = {}, globals = {}) {
+  let mod
+  const window = { __ModuleLoader__: { load: (m) => { mod = m } }, ...extra }
+  const React = { __esModule: true, createElement: (...a) => a, Fragment: 'F', createContext: () => ({ Provider: 'P', Consumer: 'C' }), useContext: () => null,
+    useState: (v) => [typeof v === 'function' ? v() : v, () => {}], useEffect: () => {}, useLayoutEffect: () => {}, useRef: (v) => ({ current: v }),
+    useMemo: (f) => f(), useCallback: (f) => f, useReducer: (r, i) => [i, () => {}], useId: () => '', forwardRef: (f) => f, memo: (f) => f,
+    Children: { toArray: (x) => Array.isArray(x) ? x : [] }, StrictMode: 'S', Suspense: 'S', cloneElement: (x) => x, isValidElement: () => true, Component: class {}, PureComponent: class {} }
+  const jsx = { jsx: (...a) => a, jsxs: (...a) => a, Fragment: 'F' }
+  vm.runInNewContext(BUILT, { window, globalThis: window, setTimeout, clearTimeout, console, ...globals })
+  return mod.factory((name) => name === 'react/jsx-runtime' ? jsx : React)
+}
 
 test('033 S1: the v3 design system is scoped under .hj3, dark by default, with no global element rules', () => {
   const css = src('v3/v3.css')
@@ -21,18 +34,25 @@ test('033 S1: the v3 design system is scoped under .hj3, dark by default, with n
   assert.match(store, /haxjobs\.theme\./, 'the theme choice is stored per person')
 })
 
-test('033 S1: the frame carries the top bar, the theme switch and the For you button; the sheet is a sheet', () => {
+test('033 S1: the frame carries the top bar, the theme switch and the Needs you bell; the sheet is a sheet', () => {
   const frame = src('v3/Frame.jsx')
-  const foryou = src('v3/ForYou.jsx')
+  const sheet = src('v3/NeedsYou.jsx')
   assert.match(frame, /className="top"/)
-  assert.match(frame, /className=\{`foryou/)
-  assert.match(frame, /For you/)
-  assert.match(frame, /ForYouSheet/)
+  assert.match(frame, /className=\{`foryou needs-bell/)
+  assert.match(frame, /Needs you/)
+  assert.match(frame, /NeedsYouSheet/)
+  assert.match(frame, /Icon name="bell"/)
+  assert.match(frame, /haxjobs:open-foryou/)
+  assert.match(frame, /haxjobs:open-needs/)
+  assert.match(frame, /initialView=\{sheet\.view\}/)
+  assert.match(frame, /initialId=\{sheet\.id\}/)
   assert.match(frame, /setV3Theme/)
-  assert.match(foryou, /scrim scrim-fy/)
-  assert.match(foryou, /fy-sheet/)
+  assert.match(src('v3/icons.jsx'), /"bell":/)
+  assert.match(sheet, /scrim scrim-fy/)
+  assert.match(sheet, /fy-sheet/)
+  assert.match(sheet, /role="dialog" aria-modal="true" aria-label="Needs you"/)
   assert.ok(!frame.includes('\u2014'), 'no em dashes in the frame copy')
-  assert.ok(!foryou.includes('\u2014'), 'no em dashes in the For you copy')
+  assert.ok(!sheet.includes('\u2014'), 'no em dashes in the Needs you copy')
 })
 
 test('033 S1: You reads model, rules, bank and documents from the server; every tab is there', () => {
@@ -107,25 +127,32 @@ test('033 S2: Today is the morning, the one ask, the opportunity cards and Hax\'
   assert.match(store, /optional=1/)
 })
 
-test('033 S2: For you puts away, brings back, reads, dismisses and clears with the v3 ops and Undo', () => {
-  const foryou = src('v3/ForYou.jsx')
-  for (const op of ['need_put_away', 'need_bring_back', 'update_read', 'update_unread', 'update_dismiss', 'update_restore', 'updates_clear', 'updates_restore']) {
-    assert.ok(foryou.includes(`'${op}'`) || foryou.includes(`op: '${op}'`), op)
+test('033 S2: Needs you puts away, brings back, reads, marks all read and keeps done with the v3 ops and Undo', () => {
+  const sheet = src('v3/NeedsYou.jsx')
+  for (const op of ['need_put_away', 'need_bring_back', 'update_read', 'update_unread', 'need_done', 'need_undone', 'needs_read_all', 'needs_unread_all']) {
+    assert.ok(sheet.includes(`'${op}'`) || sheet.includes(`op: '${op}'`), op)
   }
-  assert.match(foryou, /showUndo\(/)
-  assert.match(foryou, /answerForYouNeed/)
-  assert.match(foryou, /replyForYouNeed/)
-  assert.match(foryou, /answerQuestion\(/)
-  assert.match(foryou, /sendReply\(/)
-  assert.match(foryou, /parseQuestionId/)
-  assert.match(foryou, /isPrefixReply/)
-  assert.match(foryou, /role="dialog" aria-modal="true" aria-label="For you"/)
-  assert.match(foryou, /className="fy-sheet anim"/)
-  assert.match(foryou, /Put away for now/)
-  assert.match(foryou, /Bring it back/)
-  assert.match(foryou, /Clear all/)
-  assert.ok(!foryou.includes('\u2014'), 'no em dashes in the For you copy')
-  assert.ok(!/lorem|infinity|sandbox/i.test(foryou), 'no prototype data in For you')
+  assert.match(sheet, /showUndo\(/)
+  assert.match(sheet, /answerForYouNeed/)
+  assert.match(sheet, /replyForYouNeed/)
+  assert.match(sheet, /answerQuestion\(/)
+  assert.match(sheet, /sendReply\(/)
+  assert.match(sheet, /parseQuestionId/)
+  assert.match(sheet, /isPrefixReply/)
+  assert.match(sheet, /role="dialog" aria-modal="true" aria-label="Needs you"/)
+  assert.match(sheet, /className="fy-sheet anim"/)
+  assert.match(sheet, /Put away/)
+  assert.match(sheet, /Bring it back/)
+  assert.match(sheet, /Mark all read/)
+  assert.match(sheet, /Ask Hax/)
+  assert.match(sheet, /Needs you <span/)
+  assert.match(sheet, /All \{/)
+  assert.match(sheet, /Show older/)
+  assert.match(sheet, /Waits on you/)
+  assert.match(sheet, /Done\b/)
+  assert.match(sheet, /Open Hax/)
+  assert.ok(!sheet.includes('\u2014'), 'no em dashes in the Needs you copy')
+  assert.ok(!/lorem|infinity|sandbox/i.test(sheet), 'no prototype data in Needs you')
 })
 
 test('033 S2: the Undo window runs the reverse op and re-reads For you, Today and the jobs', () => {
@@ -137,13 +164,63 @@ test('033 S2: the Undo window runs the reverse op and re-reads For you, Today an
   assert.match(undo, /Undo/)
 })
 
-test('033 S2: the For you answer path covers a question, an operation and a reply, with no age of data invented', () => {
-  const foryou = src('v3/ForYou.jsx')
-  assert.match(foryou, /answer\.op/)
-  assert.match(foryou, /startsWith\('question:'\)/)
-  assert.match(foryou, /answerQuestion\(\{ \.\.\.q, selected: \[label\] \}\)/)
-  assert.match(foryou, /await sendReply\(replyWithContext\(need, raw\), homeSession\.chosen\(\)\)/)
-  assert.ok(!/new Date\(/.test(foryou), 'For you never invents a time; the read gives when')
+test('033 S2: the Needs you answer path covers a question, an operation and a reply, with no age of data invented', () => {
+  const sheet = src('v3/NeedsYou.jsx')
+  assert.match(sheet, /answer\.op/)
+  assert.match(sheet, /startsWith\('question:'\)/)
+  assert.match(sheet, /answerQuestion\(\{ \.\.\.q, selected: \[label\] \}\)/)
+  assert.match(sheet, /await sendReply\(replyWithContext\(need, raw\), homeSession\.chosen\(\)\)/)
+  assert.ok(!/new Date\(/.test(sheet), 'Needs you never invents a time; the read gives when')
+})
+
+test('033 Needs you: the pure shaping groups needs Now/This week/Later, groups All by day newest first, filters by source group and counts unread', () => {
+  const { shapeForyou } = loadClient().shape
+  const plain = (v) => JSON.parse(JSON.stringify(v))
+  const now = new Date('2026-12-14T12:00:00Z')
+  const sources = {
+    today: { id: 'today', word: 'Today', icon: 'today', group: 'jobs' },
+    mail: { id: 'mail', word: 'Mail', icon: 'mail', group: 'replies' },
+    contact: { id: 'contact', word: 'People', icon: 'people', group: 'people' },
+    track: { id: 'track', word: 'Tracks', icon: 'team', group: 'Hax' },
+    surface: { id: 'surface', word: 'Profiles', icon: 'you', group: 'you' },
+  }
+  const base = { answers: [], reply_hint: null, done: 'answered', kind: 'errand', say: 'Say.', full: null, more: null, meanwhile: null, urgent_why: null, new: true, put_away: false, finished: false }
+  const needs = [
+    { ...base, id: 'today:urgent', source: 'today', needs_you: true, urgent: true, title: 'Urgent task', at: '2026-12-14T08:00:00Z', due: '2026-12-14T10:00:00Z', read: false, go: { place: 'job', app_id: '2026-12-14-a-b' } },
+    { ...base, id: 'surface:linkedin', source: 'surface', needs_you: true, urgent: false, title: 'Check your LinkedIn profile', at: '2026-12-14T07:00:00Z', due: '2026-12-20T09:00:00Z', read: true, new: false, go: { place: 'you' } },
+    { ...base, id: 'track:data', source: 'track', needs_you: true, urgent: false, title: 'Agree to the Data track?', at: '2026-12-13T08:00:00Z', due: null, read: false, go: { place: 'team' } },
+    { ...base, id: 'today:away', source: 'today', needs_you: true, urgent: false, title: 'Put away task', at: '2026-12-13T07:00:00Z', due: null, read: true, new: false, put_away: true, go: { place: 'jobs' } },
+  ]
+  const notes = [
+    { ...base, id: 'mail:r1', source: 'mail', needs_you: false, kind: 'note', title: 'New mail', say: 'A reply came in.', done: 'read', at: '2026-12-14T09:00:00Z', read: false, go: { place: 'job', app_id: '2026-12-14-a-b' } },
+    { ...base, id: 'contact:c1', source: 'contact', needs_you: false, kind: 'note', title: 'Connected with Maya', say: 'Now connected.', done: 'read', at: '2026-12-13T10:00:00Z', read: true, new: false, go: { place: 'people', person_id: '2026-12-01-acme-maya' } },
+    { ...base, id: 'track:data', source: 'track', needs_you: false, kind: 'note', title: 'Done: Agreed to the Data track', say: 'You finished this.', done: 'answered', at: '2026-12-12T11:00:00Z', read: true, new: false, finished: true, go: { place: 'team' } },
+  ]
+  const shaped = shapeForyou({ at: '2026-12-14T12:00:00Z', sources, needs, updates: [], items: [...needs, ...notes] }, { now })
+  const board = shaped.board
+  assert.deepEqual(plain(board.needsGroups.now.map((n) => n.id)), ['today:urgent'])
+  assert.deepEqual(plain(board.needsGroups.week.map((n) => n.id)), ['surface:linkedin'])
+  assert.deepEqual(plain(board.needsGroups.later.map((n) => n.id)), ['track:data'])
+  assert.deepEqual(plain(board.needsPutAway.map((n) => n.id)), ['today:away'])
+  assert.deepEqual(plain(board.days.map((d) => [d.label, d.rows.map((r) => r.id)])), [
+    ['Today', ['mail:r1', 'today:urgent', 'surface:linkedin']],
+    ['Yesterday', ['contact:c1', 'track:data', 'today:away']],
+    ['Saturday 12 December', ['track:data']],
+  ])
+  assert.equal(board.days[0].rows[0].time, '09:00')
+  assert.equal(board.days[0].rows[0].waiting, false)
+  assert.equal(board.days[0].rows[1].waiting, true)
+  assert.equal(board.days[0].rows[1].source_icon, 'today')
+  assert.equal(board.days[0].rows[1].group, 'jobs')
+  assert.equal(board.days[2].rows[0].finished, true)
+  assert.equal(board.days[2].rows[0].waiting, false)
+  assert.deepEqual(plain(board.filters.map((f) => [f.id, f.label, f.count])), [
+    ['everything', 'Everything', 7], ['jobs', 'Jobs', 2], ['replies', 'Replies', 1], ['people', 'People', 1], ['Hax', 'Hax', 2], ['you', 'You', 1],
+  ])
+  assert.equal(board.unread, 3, 'two unread needs and one unread note')
+  assert.equal(board.done, 1)
+  assert.equal(board.total, 7)
+  assert.deepEqual(plain(shaped.counts), { needs: 3, urgent: 1, put_away: 1, updates: 0, updates_unread: 0, unread: 3, all: 7, done: 1 })
 })
 
 test('033 S3: Track team is the roster from live sessions and tracks, never invented agents', () => {
@@ -288,8 +365,8 @@ test('033 S4: openJob carries A job to its own panel, and Today, For you and Und
   assert.match(store, /export function markJobTask/)
   const today = src('v3/Hax.jsx')
   assert.match(today, /openJob\(row\.app_id\)/)
-  const foryou = src('v3/ForYou.jsx')
-  assert.match(foryou, /need\.go\.place === 'job' && need\.go\.app_id\) openJob\(need\.go\.app_id\)/)
+  const foryou = src('v3/NeedsYou.jsx')
+  assert.match(foryou, /if \(dest\.type === 'job'\) \{ openJob\(dest\.appId\); return \}/)
   const desk = src('v3/Desk.jsx')
   assert.match(desk, /openJob\(detail\.job\)/)
 })
@@ -312,7 +389,7 @@ test('033 S5: You has the track tree and permissions rows; Track team proposes t
   assert.match(you, /Not now/)
   assert.match(you, /Bring it back/)
   assert.doesNotMatch(you, /hj-policy\/policy\.json/, 'You shows no developer paths (033 distill)')
-  const fy = src('v3/ForYou.jsx')
+  const fy = src('v3/NeedsYou.jsx')
   assert.match(fy, /startsWith\('track_'\)/)
   assert.match(team, /trackAction\(p, 'agree'\)/)
   assert.match(team, /trackAction\(p, 'decline'\)/)
@@ -462,29 +539,50 @@ test('033 links to running work: A job, its people, For you people and the Jobs 
   assert.match(desk, /leadSessionId\(rows\.filter\(\(r\) => !String\(r\.id\)\.startsWith\('haxjobs-'\)\), homeSession\.chosen\(\)\)/)
 })
 
-test('033 interface: a For you update follows its link, folds persist, and sheets close on Escape above the phone bar', async () => {
-  const { updateDestination } = await import('../hj-shell/app/foryou.js')
+test('033 interface: a Needs you item follows its link, the view choice persists, and sheets close on Escape above the phone bar', async () => {
+  const { updateDestination, loadNeedsView, saveNeedsView, goLabel, doneTitleFor } = await import('../hj-shell/app/foryou.js')
   const plain = (v) => JSON.parse(JSON.stringify(v))
   assert.deepEqual(plain(updateDestination({ go: { place: 'job', app_id: 'role-1' } })), { type: 'job', appId: 'role-1' })
   assert.deepEqual(plain(updateDestination({ go: { place: 'jobs', tab: 'ready' } })), { type: 'place', key: 'hj-jobs', tab: 'ready' })
   assert.deepEqual(plain(updateDestination({ go: { place: 'people' } })), { type: 'place', key: 'hj-people' })
+  assert.deepEqual(plain(updateDestination({ go: { place: 'people', person_id: 'p1' } })), { type: 'place', key: 'hj-people', personId: 'p1' })
+  assert.deepEqual(plain(updateDestination({ go: { place: 'you', tab: 'settings' } })), { type: 'place', key: 'hj-you', youTab: 'settings' })
+  assert.deepEqual(plain(updateDestination({ go: { place: 'link', url: 'https://mail.google.com/mail/u/0/#all/x' } })), { type: 'link', url: 'https://mail.google.com/mail/u/0/#all/x' })
   assert.deepEqual(plain(updateDestination({ go: { app_id: 'role-2' } })), { type: 'job', appId: 'role-2' })
   assert.equal(updateDestination({ go: null }), null)
   assert.equal(updateDestination(null), null)
+  assert.equal(goLabel({ place: 'job', app_id: 'r' }), 'Open the job')
+  assert.equal(goLabel({ place: 'jobs' }), 'Open Jobs')
+  assert.equal(goLabel({ place: 'team' }), 'Open Track team')
+  assert.equal(goLabel({ place: 'people' }), 'Open Network')
+  assert.equal(goLabel({ place: 'link', url: 'https://mail.google.com/mail/u/0/#all/x' }), 'Open in Gmail')
+  assert.equal(doneTitleFor({ title: 'Agree to the Data track?' }, { label: 'Agree' }), 'Agreed to the Data track')
+  const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) } }
+  const storage = mem()
+  assert.equal(loadNeedsView(storage), 'needs')
+  saveNeedsView(storage, 'all')
+  assert.equal(loadNeedsView(storage), 'all')
+  saveNeedsView(storage, 'needs')
+  assert.equal(loadNeedsView(storage), 'needs')
 
-  const foryou = src('v3/ForYou.jsx')
+  const foryou = src('v3/NeedsYou.jsx')
   assert.match(foryou, /updateDestination/)
-  assert.match(foryou, /followUpdate\(update\)/)
-  assert.match(foryou, /update\.read === true\) \{ followUpdate\(update\); return \}/, 'an already-read update still follows its link')
-  assert.match(foryou, /loadFolds\(\)/)
-  assert.match(foryou, /saveFolds\(/)
+  assert.match(foryou, /followGo\(item\)/)
+  assert.match(foryou, /tapNote\(/)
+  assert.match(foryou, /await markRead\(item\)/)
+  assert.match(foryou, /loadNeedsView\(\)/)
+  assert.match(foryou, /saveNeedsView\(/)
   assert.match(foryou, /event\.key !== 'Escape'/)
+  assert.match(foryou, /sendAskMessage\(/)
+  assert.match(foryou, /needRef\(/)
+  assert.match(foryou, /updateRef\(/)
   assert.match(src('v3/WatchSheet.jsx'), /event\.key !== 'Escape'/)
   assert.match(src('v3/You.jsx'), /function DocSheet[\s\S]*event\.key !== 'Escape'/)
   assert.match(src('v3/Job.jsx'), /if \(!paper\) return undefined[\s\S]*event\.key !== 'Escape'/)
 
   const css = src('v3/v3.css')
   assert.match(css, /@media \(max-width: 900px\) \{ \.hj3 \.v3-snack \{ left: 12px; right: 12px; bottom: 74px; \} \}/, 'the phone snack clears the 58px tab bar')
+  assert.match(css, /Plan 033 Needs you: the notification board/)
 })
 
 test('033 interface: the phone tab bar tracks A job and Under the desk, and the Settings link opens You on Settings', async () => {
@@ -510,7 +608,7 @@ test('033 interface: the phone tab bar tracks A job and Under the desk, and the 
   assert.match(src('v3/Desk.jsx'), /setYouTab\('settings'\); goPlace\('hj-you'\)/)
   assert.match(src('v3/Team.jsx'), /setYouTab\('model'\); goPlace\('hj-you'\)/)
   assert.match(src('entry.jsx'), /openYou: \(\) => \{ setYouTab\('model'\); select\('hj-you'\) \}/)
-  assert.match(src('v3/ForYou.jsx'), /if \(dest\.key === 'hj-you'\) setYouTab\('model'\)/)
+  assert.match(src('v3/NeedsYou.jsx'), /if \(dest\.key === 'hj-you'\) setYouTab\(dest\.youTab \|\| 'model'\)/)
 })
 
 test('033 interface: Hax\'s header follows the app theme choice, not a separately changing DSH theme', () => {
@@ -526,7 +624,7 @@ test('033 interface: agreeing, declining and removing a track refresh For you an
   assert.ok((team.match(new RegExp(`reloadV3\\(${reads}\\)`, 'g')) || []).length >= 4, 'agree, decline and their undos refresh the same views')
   const you = src('v3/You.jsx')
   assert.ok((you.match(new RegExp(`reloadV3\\(${reads}\\)`, 'g')) || []).length >= 2, 'You track actions and undo refresh For you and Jobs')
-  const foryou = src('v3/ForYou.jsx')
+  const foryou = src('v3/NeedsYou.jsx')
   const readsWatch = "\\['tracks', 'foryou', 'today', 'jobsNew', 'jobs', 'wayin', 'watch'\\]"
   assert.match(foryou, new RegExp(`if \\(String\\(name\\)\\.startsWith\\('track_'\\)\\) await reloadV3\\(${readsWatch}\\)`))
 })
@@ -543,7 +641,7 @@ test('033 interface: job actions refresh the shared counts and a finished task c
   assert.match(jobs, /sessionsById\.get\(task\.sessionId\)/)
   assert.match(jobs, /if \(row && row\.state !== 'running'\) markJobTask\(appId, null\)/)
   assert.match(jobs, /wasRunning\.current && !runningNow/)
-  const foryou = src('v3/ForYou.jsx')
+  const foryou = src('v3/NeedsYou.jsx')
   assert.match(foryou, /await reloadV3\(\['today', 'jobsNew', 'jobs', 'wayin', 'watch'\]\)/)
   assert.match(src('v3/JobPeople.jsx'), /const RELOAD = \['wayin', 'people', 'holds', 'roles', 'jobsNew', 'jobs', 'today', 'foryou'\]/)
   assert.match(src('v3/PersonParts.jsx'), /const RELOAD = \['wayin', 'people', 'holds', 'roles', 'jobsNew', 'jobs', 'today', 'foryou'\]/)

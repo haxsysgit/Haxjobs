@@ -285,7 +285,7 @@ export function Receipt({ turn, useProjection, useTheme }) {
               <li key={item.callId ?? `wait-${i}`} className="hx-receipt-wait">
                 <span className="hx-receipt-say">{item.text}</span>
                 {item.forYou ? (
-                  <button type="button" className="hx-receipt-btn" onClick={openForYou}>For you</button>
+                  <button type="button" className="hx-receipt-btn" onClick={openForYou}>Needs you</button>
                 ) : (
                   <span className="hx-receipt-hint">Answer in the run</span>
                 )}

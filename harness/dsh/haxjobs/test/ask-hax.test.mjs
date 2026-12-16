@@ -262,7 +262,7 @@ test('source: every search surface carries refs for the records a person can sel
   assert.match(job, /askJob\('apply'\)/)
   assert.match(job, /askJob\('story'\)/)
   assert.match(job, /data-hj-ref|refAttrs/)
-  const foryou = SRC('v3/ForYou.jsx')
+  const foryou = SRC('v3/NeedsYou.jsx')
   assert.match(foryou, /needRef\(/)
   assert.match(foryou, /updateRef\(/)
   assert.match(foryou, /refAttrs\(needRef/)
