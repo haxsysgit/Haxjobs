@@ -7,6 +7,7 @@ import { Markdown } from '../markdown.jsx'
 import { read, op, cvLint, uploadDocument } from '../live.js'
 import { showUndo } from './undo.js'
 import { reloadV3, setCameFrom, openJob } from './store.js'
+import { PaneHeader } from './PaneHeader.jsx'
 import CSS_DOCUMENTS from './documents.css'
 
 const MAX_UPLOAD = 25 * 1024 * 1024
@@ -438,16 +439,8 @@ export function DocumentsTab() {
   return (
     <section className="doclib" aria-label="Documents">
       <style>{CSS_DOCUMENTS}</style>
-      <div className="doclib-top">
-        <div>
-          <div className="doclib-eyebrow">Your folder</div>
-          <h2 className="doclib-title">Documents</h2>
-          <p className="doclib-sub">Base CVs you can edit, kept files, and the papers prepared for each job.</p>
-        </div>
-        {tab === 'files' ? (
-          <button type="button" className="btn small primary doclib-add-btn" onClick={() => fileRef.current?.click()}><Icon name="plus" size={13} /> Add document</button>
-        ) : null}
-      </div>
+      <PaneHeader title="Documents" sub="Base CVs you can edit, kept files, and the papers prepared for each job."
+        action={tab === 'files' ? <button type="button" className="btn small primary doclib-add-btn" onClick={() => fileRef.current?.click()}><Icon name="plus" size={13} /> Add document</button> : null} />
       <input ref={fileRef} type="file" className="doclib-file-input" onChange={pickFile} aria-label="Choose a document to add" />
       <div className="doclib-tabs" role="tablist" aria-label="Document types">
         {tabs.map(([id, label, count]) => (

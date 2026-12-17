@@ -91,6 +91,34 @@ test('033 S1: You reads model, rules, bank and documents from the server; every 
   assert.ok(!/infinity|sandbox|lorem/i.test(you), 'no prototype or invented data in You')
 })
 
+test('UI-5 consistency: one pane header for Documents, Credentials and Connectors; connector summary; calm Network empties; A job About open', () => {
+  const pane = src('v3/PaneHeader.jsx')
+  const paneCss = src('v3/pane.css')
+  const docs = src('v3/Documents.jsx')
+  const cred = src('v3/Credentials.jsx')
+  const conn = src('v3/Connectors.jsx')
+  const connCss = src('v3/connectors.css')
+  const net = src('v3/Network.jsx')
+  const netCss = src('v3/network.css')
+  const job = src('v3/Job.jsx')
+  for (const [name, file] of [['Documents', docs], ['Credentials', cred], ['Connectors', conn]]) {
+    assert.match(file, /import \{ PaneHeader \} from '\.\/PaneHeader\.jsx'/, `${name} imports the shared pane header`)
+    assert.match(file, /<PaneHeader title=/, `${name} renders the shared pane header`)
+  }
+  for (const needle of ['pane-head', 'pane-eyebrow', 'pane-title', 'pane-sub', 'pane-head-act']) assert.ok(pane.includes(needle) || paneCss.includes(needle), needle)
+  assert.match(conn, /conn-summary/)
+  assert.match(conn, /Last read/)
+  assert.match(conn, /message\{status\.records === 1 \? '' : 's'\} kept/)
+  assert.match(connCss, /\.conn-summary-foot/)
+  assert.match(net, /function NetworkEmpty\(/)
+  assert.match(net, /<NetworkEmpty icon="clock" title="No events yet">/)
+  assert.match(netCss, /\.ne-empty-card/)
+  assert.match(netCss, /\.ne-detail \{[^}]*border-left: 1px solid var\(--rule\)/)
+  assert.match(job, /<details className="fold" open>[\s\S]{0,120}About this job/)
+  assert.ok(!pane.includes('\u2014') && !paneCss.includes('\u2014') && !conn.includes('\u2014') && !connCss.includes('\u2014'), 'no em dashes in the UI-5 additions')
+  assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(paneCss) && !/#[0-9a-fA-F]{3,8}\b/.test(connCss), 'UI-5 CSS uses tokens, not literal colours')
+})
+
 test('UI-4 Credentials: list and detail, reveal and copy only from the owner screen, add/edit/delete and the password maker', () => {
   const cred = src('v3/Credentials.jsx')
   const css = src('v3/credentials.css')

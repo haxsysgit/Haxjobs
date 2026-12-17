@@ -8,6 +8,7 @@ import { op } from '../live.js'
 import { showUndo } from './undo.js'
 import { Icon } from './icons.jsx'
 import { connectorStatus, overviewTools, permissionGroups } from './connectors.js'
+import { PaneHeader } from './PaneHeader.jsx'
 import CSS_CONNECTORS from './connectors.css'
 
 const VALUE_LABEL = { always: 'Always allow', ask: 'Needs approval', never: 'Never' }
@@ -22,21 +23,34 @@ function StatusChip({ status }) {
 }
 
 function ConnectorList({ status, error, onOpen }) {
+  const openWord = status.key === 'connected' ? 'Open Gmail' : status.key === 'reconnect' ? 'Reconnect Gmail' : status.key === 'none' || status.key === 'not_connected' || status.key === 'not_set_up' ? 'Set up Gmail' : 'Open Gmail'
   return (
     <section className="plan-sec first conn-page" aria-label="Connectors">
-      <div className="sec-head"><h2 className="h2">Connectors</h2></div>
-      <p className="conn-lead">Connections that let Hax read and act in your world. You choose what each one may do, tool by tool.</p>
+      <PaneHeader title="Connectors" sub="Connections that let Hax read and act in your world. You choose what each one may do, tool by tool." />
       {error ? <p className="empty-line" role="alert">{error}</p> : null}
-      <div className="conn-list">
-        <button type="button" className="conn-row" onClick={onOpen}>
-          <Mark />
-          <span className="conn-main">
-            <b>Gmail</b>
-            <span>Read replies and job alerts, sort them into your search and tell you what needs you.</span>
-          </span>
-          <StatusChip status={status} />
-          <span className="conn-chev" aria-hidden="true"><Icon name="chevR" size={15} /></span>
-        </button>
+      <div className="conn-cards">
+        <article className="conn-card conn-summary">
+          <div className="conn-summary-top">
+            <Mark big />
+            <div className="conn-summary-main">
+              <div className="conn-summary-title"><h3>Gmail</h3><StatusChip status={status} /></div>
+              <p className="conn-summary-desc">Read replies and job alerts, sort them into your search and tell you what needs you.</p>
+              <div className="conn-summary-meta">
+                {status.connected ? (
+                  <>
+                    {status.lastRead ? <span><Icon name="clock" size={12} /> Last read {status.lastRead}</span> : <span>Connected, nothing read yet</span>}
+                    {status.records !== null ? <span>{status.records} message{status.records === 1 ? '' : 's'} kept</span> : null}
+                  </>
+                ) : <span>{status.detail || status.accountText}</span>}
+              </div>
+            </div>
+            <button type="button" className="btn small primary conn-open" onClick={onOpen}>{openWord} <Icon name="arrow" size={12} /></button>
+          </div>
+          <div className="conn-summary-foot">
+            <span><Icon name="shield" size={12} /> Hax reads mail; it never replies, deletes or marks mail. Every write needs your yes.</span>
+            <span>Sign-in with Google</span>
+          </div>
+        </article>
       </div>
       <p className="conn-foot">More connectors can sit here later. Gmail is the one HaxJobs has today.</p>
     </section>
@@ -56,8 +70,13 @@ function GmailOverview({ status, mail, policy, busy, note, confirmOff, setConfir
         <div className="conn-card-head">
           <Mark />
           <b>Gmail</b>
-          <StatusChip status={status} />
           <span className="conn-card-note">by Google</span>
+        </div>
+        <div className={`conn-band tone-${status.tone}`}>
+          <span className={`conn-account-state tone-${status.tone}`}>{status.tone === 'ok' ? <Icon name="check" size={13} /> : null}{status.accountText}</span>
+          {status.connected && status.lastRead ? <span>Last read {status.lastRead}</span> : null}
+          {status.connected && status.records !== null ? <span>{status.records} message{status.records === 1 ? '' : 's'} kept</span> : null}
+          {!status.connected && status.detail ? <span>{status.detail}</span> : null}
         </div>
         <dl className="conn-facts">
           <div><dt>Sign-in</dt><dd>Required, with Google</dd></div>
@@ -73,16 +92,9 @@ function GmailOverview({ status, mail, policy, busy, note, confirmOff, setConfir
             <dt>Sorting tools</dt>
             <dd className="conn-tools">{tools.sort.length ? tools.sort.join(', ') : <span className="conn-quiet">{policy ? 'None' : 'Reading the tools…'}</span>}</dd>
           </div>
-          {status.lastRead ? (
-            <div><dt>Last read</dt><dd>{status.lastRead}{status.records !== null ? ` · ${status.records} message${status.records === 1 ? '' : 's'} kept` : ''}</dd></div>
-          ) : null}
         </dl>
         <div className="conn-account">
-          <span className="conn-account-name"><Icon name="mail" size={14} /> Gmail</span>
-          <span className={`conn-account-state tone-${status.tone}`}>
-            {status.tone === 'ok' ? <Icon name="check" size={13} /> : null}
-            {status.accountText}
-          </span>
+          <span className="conn-account-name"><Icon name="lock" size={14} /> Your Google account</span>
           <span className="conn-account-acts">
             {status.key === 'connected' ? (
               confirmOff ? (
@@ -103,7 +115,6 @@ function GmailOverview({ status, mail, policy, busy, note, confirmOff, setConfir
             ) : null}
           </span>
         </div>
-        {status.detail ? <p className="conn-quiet">{status.detail}</p> : null}
         {mail && status.key !== 'connected' && status.canConnect ? (
           <p className="conn-quiet">The Google sign-in opens in your browser. HaxJobs never sees your password or token.</p>
         ) : null}
@@ -282,6 +293,7 @@ export function YouConnectors() {
       <div className="conn-head">
         <Mark big />
         <div className="conn-head-main">
+          <div className="conn-head-eyebrow">Connector</div>
           <h2>Gmail</h2>
           <p>By Google · Read replies, sort mail and tell you what needs you</p>
         </div>

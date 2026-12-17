@@ -20,6 +20,17 @@ const NETWORK_READS = Object.freeze(['people', 'mailPeople', 'agencies', 'events
 const capital = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '')
 const NARROW = '(max-width: 760px)'
 
+/** A calm empty state for the Network tabs: icon, one heading and one short line, never invented numbers. */
+function NetworkEmpty({ icon = 'people', title, children }) {
+  return (
+    <div className="ne-empty-card" role="status">
+      <span className="ne-empty-ic" aria-hidden="true"><Icon name={icon} size={22} /></span>
+      <b>{title}</b>
+      <p>{children}</p>
+    </div>
+  )
+}
+
 /** True on a phone-width window: the list and the person then take turns instead of sitting side by side. */
 function useNarrow() {
   const query = typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(NARROW) : null
@@ -83,7 +94,7 @@ function People({ rows, network, today, initial = null, filter = 'all', onFilter
   const narrow = useNarrow()
   const list = rows.filter((r) => r.filters.has(filter))
   const current = currentPerson(list, selected)
-  if (!rows.length) return <p className="empty">The people behind your jobs and the people Hax meets for you show here.</p>
+  if (!rows.length) return <NetworkEmpty icon="people" title="No one in your network yet">The people behind your jobs and the people Hax meets for you show here.</NetworkEmpty>
   const pick = (id) => { setSelected(id); setOpened(true) }
   if (narrow && opened && current) {
     return (
@@ -135,7 +146,7 @@ function Events({ network, rows, onPerson }) {
   const [past, setPast] = useState(false)
   const up = network.eventsUpcoming || []
   const done = network.eventsPast || []
-  if (!up.length && !done.length) return <p className="empty">Events worth going to, found a week or two ahead, show here.</p>
+  if (!up.length && !done.length) return <NetworkEmpty icon="clock" title="No events yet">Events worth going to, found a week or two ahead, show here.</NetworkEmpty>
   const byId = Object.fromEntries(rows.map((r) => [r.id, r]))
   const row = (e) => {
     const link = safeUrl(e.link)
@@ -166,7 +177,7 @@ function Events({ network, rows, onPerson }) {
   }
   return (
     <div className="ne-narrow">
-      {up.length ? <div className="joblist">{up.map(row)}</div> : <p className="empty">Nothing coming up yet.</p>}
+      {up.length ? <div className="joblist">{up.map(row)}</div> : <NetworkEmpty icon="clock" title="Nothing coming up yet">Events worth going to, found a week or two ahead, show here.</NetworkEmpty>}
       {done.length ? <button type="button" className="link ne-more" onClick={() => setPast(!past)}>{past ? 'Hide' : 'Show'} {done.length} past {done.length === 1 ? 'event' : 'events'}</button> : null}
       {past ? <div className="joblist ne-past">{done.map(row)}</div> : null}
     </div>
@@ -175,7 +186,7 @@ function Events({ network, rows, onPerson }) {
 
 function Agencies({ network }) {
   const list = network.agencies || []
-  if (!list.length) return <p className="empty">Agencies Hax registers you with show here.</p>
+  if (!list.length) return <NetworkEmpty icon="work" title="No agencies yet">Agencies Hax registers you with show here.</NetworkEmpty>
   return (
     <div className="joblist ne-narrow">
       {list.map((a) => (
@@ -197,7 +208,7 @@ function Agencies({ network }) {
 
 function Communities({ rows, onPerson }) {
   const people = rows.filter((r) => r.filters.has('communities'))
-  if (!people.length) return <p className="empty">Meetups, Slack and Discord groups and GitHub spaces in your tracks show here, with the people you know from each, once Hax finds them.</p>
+  if (!people.length) return <NetworkEmpty icon="people" title="No communities yet">Meetups, Slack and Discord groups and GitHub spaces in your tracks show here, with the people you know from each, once Hax finds them.</NetworkEmpty>
   return (
     <div className="joblist ne-narrow">
       {people.map((p) => (
@@ -213,7 +224,7 @@ function Communities({ rows, onPerson }) {
 
 function MailPeople({ rows }) {
   if (!rows.length) {
-    return <p className="empty-line">No one has written to you personally yet. Notices and bulk mail stay out of this list.</p>
+    return <NetworkEmpty icon="mail" title="No personal mail yet">No one has written to you personally yet. Notices and bulk mail stay out of this list.</NetworkEmpty>
   }
   return (
     <div className="mailp-wrap ne-narrow">

@@ -8,6 +8,7 @@ import { Icon } from './icons.jsx'
 import { read } from '../live.js'
 import { credentialOwner } from '../live.js'
 import { generatePassword, primaryHost, siteMark, suggestCredentialName, credDay } from './cred.js'
+import { PaneHeader } from './PaneHeader.jsx'
 import CSS_CREDENTIALS from './credentials.css'
 
 const errorText = (error) => String(error?.message ?? error ?? 'Something went wrong.')
@@ -276,14 +277,8 @@ export function CredentialsTab() {
   return (
     <section className="cred" aria-label="Credentials">
       <style>{CSS_CREDENTIALS}</style>
-      <div className="cred-top">
-        <div>
-          <div className="cred-eyebrow">Your folder</div>
-          <h2 className="cred-title">Credentials</h2>
-          <p className="cred-sub">Your logins, kept outside the campaign. Hax types a mask; only the browser helper resolves it, for the sites you save here.</p>
-        </div>
-        {!empty ? <button type="button" className="btn small primary cred-add-btn" onClick={openAdd}><Icon name="plus" size={13} /> Add password</button> : null}
-      </div>
+      <PaneHeader title="Credentials" sub="Your logins, kept outside the campaign. Hax types a mask; only the browser helper resolves it, for the sites you save here."
+        action={!empty ? <button type="button" className="btn small primary cred-add-btn" onClick={openAdd}><Icon name="plus" size={13} /> Add password</button> : null} />
       {notice ? <p className="cred-notice" role="status" aria-live="polite">{notice}</p> : null}
       {copyNote ? <p className="cred-copy-note" role="status" aria-live="polite">{copyNote}</p> : null}
 

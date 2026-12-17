@@ -372,7 +372,7 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
           ) : null}
 
           <div className="folds">
-            <details className="fold">
+            <details className="fold" open>
               <summary><span className="fold-title">About this job</span><Icon name="chev" size={16} /></summary>
               <div className="fold-body" {...refAttrs(askJob('about'), askPart('About this job'))}>
                 {view.aboutFacts.length ? (
