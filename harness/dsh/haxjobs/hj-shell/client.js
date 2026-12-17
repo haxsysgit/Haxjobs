@@ -12918,7 +12918,7 @@ var require_ask = __commonJS({
 // app/v3/inbox.css
 var require_inbox = __commonJS({
   "app/v3/inbox.css"(exports, module2) {
-    module2.exports = '/* UI-1, 16 December 2026: Needs you is a temporary docked sidebar (it exists only while blocking needs wait); the\n   bell opens Notifications, the general feed. Rows follow Slack Activity and Linear Inbox: quiet, one title, one\n   reason, time on the right. v3 tokens, light and dark. */\n@keyframes hj-needs-in { from { transform: translateX(26px); opacity: .55; } to { transform: none; opacity: 1; } }\n@keyframes hj-strip-in { from { transform: translateX(14px); opacity: 0; } to { transform: none; opacity: 1; } }\n\n/* The docked sidebar. On a wide window the page keeps its room; on a phone it is the full width. */\n.hj3.v3-root.has-needs .top,\n.hj3.v3-root.has-needs .scroll,\n.hj3.v3-root.has-needs .dock { margin-right: 360px; }\n.hj3 .needs-side { position: fixed; top: 0; right: 0; bottom: 0; width: 360px; z-index: 55; display: flex; flex-direction: column; background: var(--card); color: var(--ink); border-left: 1px solid var(--rule-2); box-shadow: -18px 0 44px rgba(8, 16, 20, .16); animation: hj-needs-in .24s cubic-bezier(.22, 1, .36, 1); }\n.hj3 .needs-side-head { flex: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 18px 12px 13px 18px; border-bottom: 1px solid var(--rule); }\n.hj3 .needs-side-title { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }\n.hj3 .needs-side-mark { flex: none; margin-top: 1px; }\n.hj3 .needs-side-mark .mark { --mark-paper: var(--card); }\n.hj3 .needs-side-head h2 { font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: -.025em; line-height: 1.1; display: flex; align-items: center; gap: 8px; }\n.hj3 .needs-side-n { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--action); color: var(--on-action); font-family: var(--font-ui); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0; }\n.hj3 .needs-side-head p { margin-top: 4px; font-size: 11.5px; line-height: 1.4; color: var(--ink-3); }\n.hj3 .needs-side-body { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px 24px; }\n.hj3 .needs-side-body .ny-groups { padding-top: 4px; gap: 16px; }\n.hj3 .needs-side-body .ny-group-head { padding: 2px 2px 6px; }\n.hj3 .needs-side-body .fy-list { background: var(--paper); border-color: var(--rule); }\n.hj3 .needs-side-body .need.open { background: var(--wash); }\n.hj3 .needs-side-body .need-ask { font-size: 13px; }\n.hj3 .needs-side-body .need-work { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }\n.hj3 .needs-side-body .need-when { padding-top: 1px; }\n.hj3 .needs-side-body .ny-putaway { margin-top: 14px; }\n.hj3 .needs-side-body .fy-paper { margin-bottom: 12px; }\n\n/* Collapsed: a thin edge strip that exists only while needs remain. */\n.hj3 .needs-strip { position: fixed; top: 84px; right: 0; z-index: 55; animation: hj-strip-in .2s ease-out; }\n.hj3 .needs-strip-btn { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 44px; padding: 10px 0 12px; border: 1px solid var(--rule-2); border-right: 0; border-radius: 12px 0 0 12px; background: var(--card); color: var(--ink); box-shadow: -8px 2px 22px rgba(8, 16, 20, .14); }\n.hj3 .needs-strip-btn:hover { background: var(--wash); }\n.hj3 .needs-strip-mark .mark { --mark-paper: var(--card); }\n.hj3 .needs-strip-n { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--action); color: var(--on-action); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }\n.hj3 .needs-strip-word { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 11px; font-weight: 600; letter-spacing: .05em; color: var(--ink-2); }\n@media (max-width: 1180px) {\n  .hj3.v3-root.has-needs .top,\n  .hj3.v3-root.has-needs .scroll,\n  .hj3.v3-root.has-needs .dock { margin-right: 320px; }\n  .hj3 .needs-side { width: 320px; }\n}\n@media (max-width: 760px) {\n  .hj3.v3-root.has-needs .top,\n  .hj3.v3-root.has-needs .scroll,\n  .hj3.v3-root.has-needs .dock { margin-right: 0; }\n  .hj3 .needs-side { width: 100vw; border-left: 0; box-shadow: none; bottom: 56px; }\n  .hj3 .needs-strip { top: auto; bottom: 70px; }\n}\n\n/* Notifications: the general feed behind the bell. */\n.hj3 .notif-sheet { width: min(460px, 100vw); }\n.hj3 .nt-bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 10px 18px 2px; }\n.hj3 .nt-switch { display: flex; gap: 4px; }\n.hj3 .nt-switch .ny-tab { padding: 0 9px; }\n.hj3 .nt-switch .ny-tab b { font-weight: 600; font-variant-numeric: tabular-nums; opacity: .65; margin-left: 1px; }\n.hj3 .nt-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }\n.hj3 .nt-actlink { font-size: 11.5px; }\n.hj3 .nt-actlink:disabled { opacity: .45; cursor: default; }\n.hj3 .nt-clearall { height: 26px; padding: 0 9px; font-size: 11.5px; }\n.hj3 .nt-filters { padding: 6px 18px 8px; flex: none; }\n.hj3 .nt-body { padding: 0 18px 24px; }\n.hj3 .nt-day { margin-top: 4px; }\n.hj3 .nt-day .ny-day-head { margin: 4px 0 0; padding: 9px 2px 6px; border-bottom: 1px solid var(--rule); font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--ink-3); }\n.hj3 .nt-rows { display: flex; flex-direction: column; }\n.hj3 .nt-row { display: flex; align-items: stretch; border-bottom: 1px solid var(--rule); }\n.hj3 .nt-row:hover { background: var(--wash); }\n.hj3 .nt-row.is-unread { background: color-mix(in srgb, var(--blue-wash) 48%, transparent); }\n.hj3 .nt-row.is-unread:hover { background: var(--blue-wash); }\n.hj3 .nt-row.is-finished .nt-title { color: var(--ink-2); }\n.hj3 .nt-dotbtn { flex: none; width: 24px; border: 0; background: transparent; padding: 0; display: grid; place-items: center; align-self: flex-start; height: 44px; }\n.hj3 .nt-dot { width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--rule-2); transition: background .15s ease, box-shadow .15s ease; }\n.hj3 .nt-dot.on { background: var(--blue); box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 16%, transparent); }\n.hj3 .nt-dotbtn:hover .nt-dot { box-shadow: inset 0 0 0 1.5px var(--ink-2); }\n.hj3 .nt-row-main { flex: 1; min-width: 0; display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 9px; align-items: start; padding: 11px 2px 11px 0; border: 0; background: transparent; color: var(--ink); text-align: left; }\n.hj3 .nt-ic { display: grid; place-items: center; color: var(--ink-2); margin-top: 1px; }\n.hj3 .nt-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }\n.hj3 .nt-title { font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--ink); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }\n.hj3 .nt-say { font-size: 11.5px; line-height: 1.4; color: var(--ink-3); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }\n.hj3 .nt-time { font-size: 11px; line-height: 1.4; color: var(--ink-3); white-space: nowrap; padding-top: 2px; font-variant-numeric: tabular-nums; }\n.hj3 .nt-clear { flex: none; width: 28px; align-self: flex-start; height: 28px; margin-top: 8px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-3); display: grid; place-items: center; opacity: 0; transition: opacity .15s ease, background .15s ease; }\n.hj3 .nt-row:hover .nt-clear, .hj3 .nt-row:focus-within .nt-clear { opacity: 1; }\n.hj3 .nt-clear:hover { background: var(--paper-2); color: var(--ink); }\n@media (hover: none) { .hj3 .nt-clear { opacity: .55; } }\n.hj3 .nt-foot { margin: 10px 2px 0; font-size: 11.5px; line-height: 1.45; color: var(--ink-3); }\n@media (max-width: 520px) {\n  .hj3 .nt-bar { padding: 10px 14px 2px; }\n  .hj3 .nt-filters { padding: 6px 14px 8px; }\n  .hj3 .nt-body { padding: 0 14px 24px; }\n}\n\n/* In the Hax conversation the whole conversation panel narrows beside the docked sidebar, so the composer and\n   messages stay clear of it. The DSH conversation root is the flex panel that holds header, messages and composer. */\nhtml.hax-conversation:has(.hax-shell.has-needs) [class*="ConversationRoot_root"] { margin-right: 360px; }\n@media (max-width: 1180px) { html.hax-conversation:has(.hax-shell.has-needs) [class*="ConversationRoot_root"] { margin-right: 320px; } }\n@media (max-width: 760px) { html.hax-conversation:has(.hax-shell.has-needs) [class*="ConversationRoot_root"] { margin-right: 0; } }\n';
+    module2.exports = '/* UI-1, 16 December 2026: Needs you is a temporary docked sidebar (it exists only while blocking needs wait); the\n   bell opens Notifications, the general feed. Rows follow Slack Activity and Linear Inbox: quiet, one title, one\n   reason, time on the right. v3 tokens, light and dark. */\n@keyframes hj-needs-in { from { transform: translateX(26px); opacity: .55; } to { transform: none; opacity: 1; } }\n@keyframes hj-strip-in { from { transform: translateX(14px); opacity: 0; } to { transform: none; opacity: 1; } }\n\n/* The docked sidebar. On a wide window the page keeps its room; on a phone it is the full width. */\n.hj3.v3-root.has-needs .top,\n.hj3.v3-root.has-needs .scroll,\n.hj3.v3-root.has-needs .dock { margin-right: 360px; }\n.hj3 .needs-side { position: fixed; top: 0; right: 0; bottom: 0; width: 360px; z-index: 55; display: flex; flex-direction: column; background: var(--card); color: var(--ink); border-left: 1px solid var(--rule-2); box-shadow: -18px 0 44px rgba(8, 16, 20, .16); animation: hj-needs-in .24s cubic-bezier(.22, 1, .36, 1); }\n.hj3 .needs-side-head { flex: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 18px 12px 13px 18px; border-bottom: 1px solid var(--rule); }\n.hj3 .needs-side-title { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }\n.hj3 .needs-side-mark { flex: none; margin-top: 1px; }\n.hj3 .needs-side-mark .mark { --mark-paper: var(--card); }\n.hj3 .needs-side-head h2 { font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: -.025em; line-height: 1.1; display: flex; align-items: center; gap: 8px; }\n.hj3 .needs-side-n { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--action); color: var(--on-action); font-family: var(--font-ui); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0; }\n.hj3 .needs-side-head p { margin-top: 4px; font-size: 11.5px; line-height: 1.4; color: var(--ink-3); }\n.hj3 .needs-side-body { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px 24px; }\n.hj3 .needs-side-body .ny-groups { padding-top: 4px; gap: 16px; }\n.hj3 .needs-side-body .ny-group-head { padding: 2px 2px 6px; }\n.hj3 .needs-side-body .fy-list { background: var(--paper); border-color: var(--rule); }\n.hj3 .needs-side-body .need.open { background: var(--wash); }\n.hj3 .needs-side-body .need-ask { font-size: 13px; }\n.hj3 .needs-side-body .need-work { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }\n.hj3 .needs-side-body .need-when { padding-top: 1px; }\n.hj3 .needs-side-body .ny-putaway { margin-top: 14px; }\n.hj3 .needs-side-body .fy-paper { margin-bottom: 12px; }\n\n/* Collapsed: a thin edge strip that exists only while needs remain. */\n.hj3 .needs-strip { position: fixed; top: 84px; right: 0; z-index: 55; animation: hj-strip-in .2s ease-out; }\n.hj3 .needs-strip-btn { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 44px; padding: 10px 0 12px; border: 1px solid var(--rule-2); border-right: 0; border-radius: 12px 0 0 12px; background: var(--card); color: var(--ink); box-shadow: -8px 2px 22px rgba(8, 16, 20, .14); }\n.hj3 .needs-strip-btn:hover { background: var(--wash); }\n.hj3 .needs-strip-mark .mark { --mark-paper: var(--card); }\n.hj3 .needs-strip-n { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--action); color: var(--on-action); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }\n.hj3 .needs-strip-word { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 11px; font-weight: 600; letter-spacing: .05em; color: var(--ink-2); }\n@media (max-width: 1180px) {\n  .hj3.v3-root.has-needs .top,\n  .hj3.v3-root.has-needs .scroll,\n  .hj3.v3-root.has-needs .dock { margin-right: 320px; }\n  .hj3 .needs-side { width: 320px; }\n}\n@media (max-width: 760px) {\n  .hj3.v3-root.has-needs .top,\n  .hj3.v3-root.has-needs .scroll,\n  .hj3.v3-root.has-needs .dock { margin-right: 0; }\n  .hj3 .needs-side { width: 100vw; border-left: 0; box-shadow: none; bottom: 56px; }\n  .hj3 .needs-strip { top: auto; bottom: 70px; }\n  .hj3.v3-root.has-needs-strip .scroll { padding-right: 58px; }\n  .hj3.v3-root.has-needs-strip .top { padding-right: 58px; }\n}\n@media (min-width: 761px) and (max-width: 1020px) {\n  .hj3.v3-root.has-needs-strip .scroll { padding-right: 58px; }\n}\n\n/* Notifications: the general feed behind the bell. */\n.hj3 .notif-sheet { width: min(460px, 100vw); }\n.hj3 .nt-bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 10px 18px 2px; }\n.hj3 .nt-switch { display: flex; gap: 4px; }\n.hj3 .nt-switch .ny-tab { padding: 0 9px; }\n.hj3 .nt-switch .ny-tab b { font-weight: 600; font-variant-numeric: tabular-nums; opacity: .65; margin-left: 1px; }\n.hj3 .nt-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }\n.hj3 .nt-actlink { font-size: 11.5px; }\n.hj3 .nt-actlink:disabled { opacity: .45; cursor: default; }\n.hj3 .nt-clearall { height: 26px; padding: 0 9px; font-size: 11.5px; }\n.hj3 .nt-filters { padding: 6px 18px 8px; flex: none; }\n.hj3 .nt-body { padding: 0 18px 24px; }\n.hj3 .nt-day { margin-top: 4px; }\n.hj3 .nt-day .ny-day-head { margin: 4px 0 0; padding: 9px 2px 6px; border-bottom: 1px solid var(--rule); font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--ink-3); }\n.hj3 .nt-rows { display: flex; flex-direction: column; }\n.hj3 .nt-row { display: flex; align-items: stretch; border-bottom: 1px solid var(--rule); }\n.hj3 .nt-row:hover { background: var(--wash); }\n.hj3 .nt-row.is-unread { background: color-mix(in srgb, var(--blue-wash) 48%, transparent); }\n.hj3 .nt-row.is-unread:hover { background: var(--blue-wash); }\n.hj3 .nt-row.is-finished .nt-title { color: var(--ink-2); }\n.hj3 .nt-dotbtn { flex: none; width: 24px; border: 0; background: transparent; padding: 0; display: grid; place-items: center; align-self: flex-start; height: 44px; }\n.hj3 .nt-dot { width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--rule-2); transition: background .15s ease, box-shadow .15s ease; }\n.hj3 .nt-dot.on { background: var(--blue); box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 16%, transparent); }\n.hj3 .nt-dotbtn:hover .nt-dot { box-shadow: inset 0 0 0 1.5px var(--ink-2); }\n.hj3 .nt-row-main { flex: 1; min-width: 0; display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 9px; align-items: start; padding: 11px 2px 11px 0; border: 0; background: transparent; color: var(--ink); text-align: left; }\n.hj3 .nt-ic { display: grid; place-items: center; color: var(--ink-2); margin-top: 1px; }\n.hj3 .nt-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }\n.hj3 .nt-title { font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--ink); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }\n.hj3 .nt-say { font-size: 11.5px; line-height: 1.4; color: var(--ink-3); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }\n.hj3 .nt-time { font-size: 11px; line-height: 1.4; color: var(--ink-3); white-space: nowrap; padding-top: 2px; font-variant-numeric: tabular-nums; }\n.hj3 .nt-clear { flex: none; width: 28px; align-self: flex-start; height: 28px; margin-top: 8px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-3); display: grid; place-items: center; opacity: 0; transition: opacity .15s ease, background .15s ease; }\n.hj3 .nt-row:hover .nt-clear, .hj3 .nt-row:focus-within .nt-clear { opacity: 1; }\n.hj3 .nt-clear:hover { background: var(--paper-2); color: var(--ink); }\n@media (hover: none) { .hj3 .nt-clear { opacity: .55; } }\n.hj3 .nt-foot { margin: 10px 2px 0; font-size: 11.5px; line-height: 1.45; color: var(--ink-3); }\n@media (max-width: 520px) {\n  .hj3 .nt-bar { padding: 10px 14px 2px; }\n  .hj3 .nt-filters { padding: 6px 14px 8px; }\n  .hj3 .nt-body { padding: 0 14px 24px; }\n}\n\n/* In the Hax conversation the whole conversation panel narrows beside the docked sidebar, so the composer and\n   messages stay clear of it. The DSH conversation root is the flex panel that holds header, messages and composer. */\nhtml.hax-conversation:has(.hax-shell.has-needs) [class*="ConversationRoot_root"] { margin-right: 360px; }\n@media (max-width: 1180px) { html.hax-conversation:has(.hax-shell.has-needs) [class*="ConversationRoot_root"] { margin-right: 320px; } }\n@media (max-width: 760px) { html.hax-conversation:has(.hax-shell.has-needs) [class*="ConversationRoot_root"] { margin-right: 0; } }\n';
   }
 });
 
@@ -13527,7 +13527,7 @@ var require_network = __commonJS({
 // app/v3/hub.css
 var require_hub = __commonJS({
   "app/v3/hub.css"(exports, module2) {
-    module2.exports = "/* Plan 033 stream B: For you, the hub. One centred column 760px wide, in the app's v3 tokens and fonts. */\n.hj3 .hub-page { max-width: 760px; margin: 0 auto; padding-bottom: 34px; }\n.hj3 .hub-open {\n  font-family: var(--font-display); font-size: clamp(23px, 2.35vw, 27px); font-weight: 600;\n  letter-spacing: -.02em; line-height: 1.3; color: var(--ink); margin: 4px 0 0; max-width: 720px;\n}\n.hj3 .hub-link { display: inline; border: 0; background: none; padding: 0; margin: 0; color: inherit; font: inherit; text-align: left;\n  cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;\n  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }\n.hj3 .hub-link:hover { color: var(--blue-ink); text-decoration-color: currentColor; }\n.hj3 .hub-under { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-top: 13px; font-size: 12px; color: var(--ink-3); }\n.hj3 .hub-under-needs { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; margin: 0; font: inherit; font-size: 12px; font-weight: 600; color: var(--ink-2); cursor: pointer; }\n.hj3 .hub-under-needs:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }\n.hj3 .hub-dot-red { width: 6px; height: 6px; border-radius: 50%; background: var(--red); display: inline-block; flex: none; }\n.hj3 .hub-under-urgent { color: var(--red); font-weight: 600; font-size: 11.5px; }\n.hj3 .hub-under-err { color: var(--red); font-weight: 600; }\n.hj3 .hub-under-next { color: var(--ink-3); }\n.hj3 .hub-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 34px; margin-bottom: 8px; }\n.hj3 .hub-sec-head h2 { font-family: var(--font-display); font-size: 14px; font-weight: 600; letter-spacing: -.01em; color: var(--ink); }\n.hj3 .hub-sec-note { font-size: 11px; color: var(--ink-3); white-space: nowrap; }\n.hj3 .hub-sec-kicker { font-size: 11.5px; font-weight: 600; color: var(--ink-3); margin-top: 32px; margin-bottom: 7px; }\n.hj3 .hub-team { display: flex; flex-direction: column; border-top: 1px solid var(--rule); }\n.hj3 .hub-trow { position: relative; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--rule); min-height: 46px; }\n.hj3 .hub-trow-main { display: flex; align-items: center; gap: 11px; flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink);\n  padding: 10px 4px; text-align: left; font: inherit; cursor: pointer; }\n.hj3 .hub-trow:hover, .hj3 .hub-row:hover { background: var(--wash); }\n.hj3 .hub-trow-main:hover { background: transparent; }\n.hj3 .hub-trow-ic { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--rule-2); display: grid; place-items: center;\n  flex: none; color: var(--ink-2); background: transparent; }\n.hj3 .hub-trow.is-hax .hub-trow-ic { border-color: transparent; background: transparent; }\n.hj3 .hub-trow-name { font-size: 14px; font-weight: 600; color: var(--ink); min-width: 168px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.hj3 .hub-trow-doing { font-size: 13px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.hj3 .hub-trow-state { color: var(--ink-3); }\n.hj3 .hub-trow-chev { color: var(--ink-3); flex: none; padding-right: 2px; }\n.hj3 .hub-spin { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--rule-2); border-top-color: var(--blue);\n  display: inline-block; flex: none; animation: hubSpin .8s linear infinite; }\n.hj3 .hub-ask { border: 1px solid var(--rule-2); background: var(--card); color: var(--ink-2); border-radius: 999px; padding: 3px 8px;\n  font-size: 11px; font-weight: 500; line-height: 1.3; white-space: nowrap; flex: none; opacity: 0; pointer-events: none; transition: opacity .12s ease; }\n.hj3 .hub-ask:hover { color: var(--ink); background: var(--wash); }\n.hj3 .hub-trow .hub-ask { position: absolute; right: 26px; top: 50%; transform: translateY(-50%); background: var(--card); }\n.hj3 .hub-row .hub-ask { position: absolute; right: 44px; top: 7px; background: var(--card); }\n.hj3 .hub-trow:hover .hub-ask, .hj3 .hub-trow:focus-within .hub-ask,\n.hj3 .hub-row:hover .hub-ask, .hj3 .hub-row:focus-within .hub-ask { opacity: 1; pointer-events: auto; }\n.hj3 .hub-inbox { display: flex; flex-direction: column; }\n.hj3 .hub-day { font-size: 11px; color: var(--ink-3); margin: 13px 0 2px; }\n.hj3 .hub-day:first-child { margin-top: 4px; }\n.hj3 .hub-row { position: relative; display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 8px; align-items: start;\n  width: 100%; border: 0; border-bottom: 1px solid var(--rule); background: transparent; padding: 11px 4px 10px; margin: 0 -4px;\n  text-align: left; color: var(--ink); font: inherit; cursor: pointer; box-sizing: border-box; }\n.hj3 .hub-row-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--blue); margin-top: 6px; display: inline-block; }\n.hj3 .hub-row-dot.none { background: transparent; }\n.hj3 .hub-row-main { min-width: 0; display: flex; flex-direction: column; gap: 1px; border: 0; background: transparent; padding: 0; margin: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; }\n.hj3 .hub-row-line { font-size: 13.5px; line-height: 1.4; color: var(--ink); }\n.hj3 .hub-row-title { font-weight: 600; }\n.hj3 .hub-row-detail { color: var(--ink-2); font-weight: 400; }\n.hj3 .hub-row-title + .hub-row-detail::before { content: ' '; }\n.hj3 .hub-row-actor { font-size: 11px; color: var(--ink-3); margin-top: 2px; }\n.hj3 .hub-row-side { display: flex; align-items: center; gap: 6px; padding-top: 1px; }\n.hj3 .hub-row-time { font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }\n.hj3 .hub-divider { display: flex; align-items: center; gap: 10px; margin: 14px 0 8px; font-size: 11px; color: var(--ink-3); }\n.hj3 .hub-divider::before, .hj3 .hub-divider::after { content: ''; flex: 1; height: 1px; background: var(--rule); }\n.hj3 .hub-more { margin-top: 10px; font-size: 12px; }\n.hj3 .hub-stand { display: flex; flex-direction: column; border-top: 1px solid var(--rule); margin-top: 4px; }\n.hj3 .hub-stand-row { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 14px; align-items: baseline; padding: 10px 2px;\n  border-bottom: 1px solid var(--rule); }\n.hj3 .hub-stand-label { font-size: 12px; font-weight: 600; color: var(--ink-2); }\n.hj3 .hub-stand-text { font-size: 12.5px; color: var(--ink-2); line-height: 1.45; display: flex; flex-wrap: wrap; gap: 0 4px; align-items: baseline; }\n.hj3 .hub-stand-text .hub-link { font-size: 12.5px; color: var(--blue-ink); text-decoration: none; }\n.hj3 .hub-stand-text .hub-link:hover { text-decoration: underline; text-underline-offset: 2px; }\n.hj3 .hub-stand-error { color: var(--red); font-size: 12px; }\n.hj3 .hub-empty { font-size: 12.5px; color: var(--ink-3); padding: 10px 2px; }\n.hj3 .hub-read-error { font-size: 12px; color: var(--red); padding: 10px 2px; }\n/* A folded row open in place: each job or person on its own line, opening on its own. */\n.hj3 .hub-row-parts { grid-column: 2 / -1; list-style: none; margin: 6px 0 0; padding: 0; border-left: 0; display: flex; flex-direction: column; }\n.hj3 .hub-row-parts li button { width: 100%; border: 0; background: none; color: var(--ink); font: inherit; font-size: 13px; text-align: left; padding: 6px 0; cursor: pointer; border-top: 1px solid var(--rule); }\n.hj3 .hub-row-parts li button:hover .hub-row-title { color: var(--blue-ink); text-decoration: underline; text-underline-offset: 2px; }\n@keyframes hubSpin { to { transform: rotate(360deg); } }\n.hj3.reduce-motion .hub-spin { animation: none; }\n@media (prefers-reduced-motion: reduce) { .hj3 .hub-spin { animation: none; } }\n@media (hover: none) {\n  .hj3 .hub-ask { opacity: 1; pointer-events: auto; }\n  .hj3 .hub-row .hub-ask { position: static; }\n  .hj3 .hub-trow .hub-ask { position: static; transform: none; }\n}\n@media (max-width: 900px) {\n  .hj3 .hub-open { font-size: 23px; }\n  .hj3 .hub-trow { min-height: 52px; }\n  .hj3 .hub-trow-main { flex-wrap: wrap; gap: 3px 9px; padding: 10px 2px; }\n  .hj3 .hub-trow-name { min-width: 0; flex: none; }\n  .hj3 .hub-trow-doing { flex-basis: 100%; padding-left: 33px; white-space: normal; }\n  .hj3 .hub-trow-chev { display: none; }\n  .hj3 .hub-row { grid-template-columns: 10px minmax(0, 1fr) auto; }\n  .hj3 .hub-stand-row { grid-template-columns: 78px minmax(0, 1fr); gap: 10px; }\n}\n";
+    module2.exports = "/* Plan 033 UI-2, 16 December 2026: For you as a dashboard. A hero with the search radar, a pipeline bento, the team\n   at work, mail and watch cards, a visual trail and five signal tiles. Centred at 1120px, container queries for the\n   narrower window when Needs you is docked, v3 tokens only, light and dark. */\n.hj3 .hub-page { max-width: 1120px; margin: 0 auto; padding-bottom: 44px; container-type: inline-size; }\n.hj3 .hub-page .tone-blue { --tone-color: var(--blue); --tone-wash: var(--blue-wash); --tone-ink: var(--blue-ink); }\n.hj3 .hub-page .tone-green { --tone-color: var(--green); --tone-wash: var(--green-wash); --tone-ink: var(--green); }\n.hj3 .hub-page .tone-amber { --tone-color: var(--amber); --tone-wash: var(--amber-wash); --tone-ink: var(--amber); }\n.hj3 .hub-page .tone-red { --tone-color: var(--red); --tone-wash: var(--red-wash); --tone-ink: var(--red); }\n.hj3 .hub-page .tone-muted, .hj3 .hub-page .tone-ink { --tone-color: var(--ink-3); --tone-wash: var(--paper-2); --tone-ink: var(--ink-2); }\n.hj3 .hub-page .hub-link { display: inline; border: 0; background: none; padding: 0; margin: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }\n.hj3 .hub-page .hub-link:hover { color: var(--blue-ink); text-decoration-color: currentColor; }\n.hj3 .hub-read-error { font-size: 12px; color: var(--red); padding: 8px 0 0; }\n.hj3 .hub-empty { font-size: 12px; color: var(--ink-3); padding: 8px 2px; }\n.hj3 .hub-dot-red { width: 6px; height: 6px; border-radius: 50%; background: var(--red); display: inline-block; flex: none; }\n\n/* Hero */\n.hub-hero { position: relative; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(280px, .92fr); align-items: center; gap: 18px; padding: 28px 28px 22px; border: 1px solid var(--rule); border-radius: 24px; background: var(--card); overflow: hidden; box-shadow: 0 1px 2px rgba(8, 16, 20, .05), 0 18px 44px rgba(8, 16, 20, .1); }\n.hub-hero-wash { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 130% at 88% 8%, color-mix(in srgb, var(--blue) 24%, transparent) 0%, transparent 54%), radial-gradient(90% 90% at 0% 100%, color-mix(in srgb, var(--amber) 9%, transparent) 0%, transparent 58%), linear-gradient(135deg, color-mix(in srgb, var(--card) 90%, var(--blue) 10%), var(--card) 58%); }\n.hub-hero::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .5; background-image: radial-gradient(color-mix(in srgb, var(--ink) 14%, transparent) 1px, transparent 1.3px); background-size: 20px 20px; mask-image: linear-gradient(90deg, transparent, black 45%, black); -webkit-mask-image: linear-gradient(90deg, transparent, black 45%, black); }\n.hub-hero-copy { position: relative; z-index: 1; min-width: 0; }\n.hub-kicker { display: inline-flex; align-items: center; gap: 7px; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }\n.hub-kicker-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 16%, transparent); animation: hub-breathe 3.2s ease-in-out infinite; }\n.hub-hello { font-family: var(--font-display); font-size: clamp(31px, 3.2vw, 43px); font-weight: 700; letter-spacing: -.035em; line-height: 1.02; color: var(--ink); margin: 9px 0 10px; max-width: 16ch; }\n.hub-hero-line { font-size: 13.5px; line-height: 1.55; color: var(--ink-2); max-width: 54ch; margin: 0 0 16px; text-wrap: pretty; }\n.hub-hero-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }\n.hub-cta { height: 38px; padding: 0 15px; border-radius: 10px; font-size: 12.5px; gap: 7px; }\n.hub-cta .mark { width: 16px; height: 16px; }\n.hub-cta-needs { border-color: color-mix(in srgb, var(--red) 28%, var(--rule-2)); }\n.hub-cta-needs:hover { border-color: color-mix(in srgb, var(--red) 48%, var(--rule-2)); background: var(--red-wash); }\n\n/* The search radar: the hero's image. */\n.hub-radar { position: relative; z-index: 1; width: 100%; max-width: 360px; aspect-ratio: 360 / 330; min-height: 268px; margin: 0 auto; }\n.radar-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }\n.radar-grid circle, .radar-grid path { fill: none; stroke: color-mix(in srgb, var(--ink) 13%, transparent); stroke-width: 1; }\n.radar-grid path { stroke-dasharray: 2 6; opacity: .65; }\n.radar-sweep { animation: radar-sweep 16s linear infinite; }\n.radar-sparkles circle { fill: var(--blue); animation: radar-twinkle 4.2s ease-in-out infinite; }\n.radar-sparkles circle:nth-child(2n) { animation-delay: -1.6s; }\n.radar-sparkles circle:nth-child(3n) { animation-delay: -2.8s; }\n.radar-core { position: absolute; left: 50%; top: 50%; width: 78px; height: 78px; transform: translate(-50%, -50%); display: grid; place-items: center; border-radius: 50%; background: var(--card); box-shadow: 0 0 0 1px var(--rule), 0 0 0 10px color-mix(in srgb, var(--blue) 9%, transparent), 0 14px 34px color-mix(in srgb, var(--blue) 24%, transparent); }\n.radar-core .mark { width: 56px; height: 56px; }\n.radar-pulse { position: absolute; inset: -1px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--blue) 45%, transparent); animation: radar-pulse 3.4s ease-out infinite; pointer-events: none; }\n.radar-pulse.delay { animation-delay: 1.7s; }\n.radar-token { position: absolute; z-index: 2; display: inline-flex; align-items: center; gap: 3px; padding: 3px; border: 1px solid var(--rule-2); border-radius: 999px; background: var(--card); color: var(--ink); box-shadow: 0 5px 16px rgba(8, 16, 20, .14); cursor: pointer; transform: translate(-50%, -50%); animation: radar-token-in .42s cubic-bezier(.22, 1, .36, 1) backwards; animation-delay: calc(var(--radar-i) * 45ms); transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease; }\n.radar-token:hover, .radar-token:focus-visible { border-color: var(--action); transform: translate(-50%, -50%) scale(1.09); box-shadow: 0 8px 22px color-mix(in srgb, var(--blue) 24%, transparent); z-index: 4; }\n.radar-token-mark { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--tone-wash); color: var(--tone-ink); font-family: var(--font-display); font-size: 10px; font-weight: 700; letter-spacing: -.02em; }\n.radar-token[data-type='role'], .radar-token.type-role { padding: 3px; }\n.radar-token-count { min-width: 21px; height: 21px; padding: 0 5px; border-radius: 999px; background: var(--paper-2); color: var(--ink-2); font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; display: grid; place-items: center; }\n.radar-tip { position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); padding: 3px 7px; border-radius: 6px; background: var(--ink); color: var(--on-ink); font-size: 10px; font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .14s ease; z-index: 5; }\n.radar-token:hover .radar-tip, .radar-token:focus-visible .radar-tip { opacity: 1; }\n.radar-readout { position: absolute; left: 0; right: 0; bottom: 2px; display: flex; justify-content: center; z-index: 3; pointer-events: none; }\n.radar-readout-btn { pointer-events: auto; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--rule-2); background: color-mix(in srgb, var(--card) 92%, transparent); color: var(--ink); font-size: 11px; font-weight: 600; box-shadow: 0 6px 18px rgba(8, 16, 20, .14); backdrop-filter: blur(6px); }\n.radar-readout-btn b { font-family: var(--font-display); font-size: 13px; font-weight: 700; }\n.radar-readout-btn em { font-style: normal; color: var(--red); font-size: 10px; font-weight: 700; }\n.radar-readout-btn.is-urgent { border-color: color-mix(in srgb, var(--red) 34%, var(--rule-2)); }\n.radar-readout-btn:hover { border-color: var(--action); }\n.radar-clear-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }\n\n/* Section frames */\n.hub-sec { margin-top: 30px; }\n.hub-sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; margin-bottom: 11px; }\n.hub-eyebrow { font-size: 10px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 3px; }\n.hub-sec-head h2 { font-family: var(--font-display); font-size: 19px; font-weight: 700; letter-spacing: -.022em; line-height: 1.12; color: var(--ink); }\n.hub-sec-note { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--ink-3); white-space: nowrap; }\n.hub-pipe-extra { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--ink-3); }\n.hub-pipe-extra .link { font-size: 11px; }\n.hub-pipe-extra b { font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }\n\n/* Pipeline bento */\n.hub-pipeline { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }\n.hub-stat { position: relative; display: flex; flex-direction: column; align-items: stretch; text-align: left; gap: 0; padding: 14px 14px 13px; border: 1px solid var(--rule); border-radius: 16px; background: var(--card); color: var(--ink); overflow: hidden; min-height: 132px; transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; animation: hub-rise .42s cubic-bezier(.22, 1, .36, 1) both; }\n.hub-stat:nth-child(2) { animation-delay: .05s; }\n.hub-stat:nth-child(3) { animation-delay: .1s; }\n.hub-stat:nth-child(4) { animation-delay: .15s; }\n.hub-stat::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(95% 95% at 100% 0%, color-mix(in srgb, var(--tone-color) 17%, transparent), transparent 62%); }\n.hub-stat:hover { transform: translateY(-2px); border-color: var(--rule-2); box-shadow: 0 12px 28px rgba(8, 16, 20, .12); }\n.hub-stat-top { position: relative; z-index: 1; display: flex; align-items: center; gap: 7px; }\n.hub-stat-ic { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: var(--tone-wash); color: var(--tone-ink); }\n.hub-stat-label { font-size: 11.5px; font-weight: 600; color: var(--ink-2); }\n.hub-stat-mid { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0 2px; }\n.hub-stat-num { font-family: var(--font-display); font-size: 40px; font-weight: 700; letter-spacing: -.045em; line-height: .95; color: var(--ink); font-variant-numeric: tabular-nums; }\n.hub-ring { flex: none; transform: rotate(-90deg); }\n.hub-ring-track { fill: none; stroke: var(--rule); stroke-width: 5; }\n.hub-ring-fill { fill: none; stroke: var(--tone-color); stroke-width: 5; stroke-linecap: round; transition: stroke-dashoffset .7s cubic-bezier(.22, 1, .36, 1); }\n.hub-stat-sub { position: relative; z-index: 1; font-size: 11px; line-height: 1.35; color: var(--ink-3); }\n.hub-stat-sub::first-letter { text-transform: uppercase; }\n\n/* Running now: agent cards */\n.hub-agents { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding: 2px 0 2px; }\n.hub-agent { position: relative; min-width: 0; border: 1px solid var(--rule); border-radius: 16px; background: var(--card); transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; animation: hub-rise .42s cubic-bezier(.22, 1, .36, 1) both; }\n.hub-agent:nth-child(2) { animation-delay: .05s; }\n.hub-agent:nth-child(3) { animation-delay: .1s; }\n.hub-agent:nth-child(4) { animation-delay: .15s; }\n.hub-agent:nth-child(5) { animation-delay: .2s; }\n.hub-agent.is-hax { border-color: color-mix(in srgb, var(--blue) 34%, var(--rule)); background: linear-gradient(158deg, color-mix(in srgb, var(--blue) 9%, var(--card)), var(--card) 62%); }\n.hub-agent:hover { transform: translateY(-2px); border-color: var(--rule-2); box-shadow: 0 10px 24px rgba(8, 16, 20, .1); }\n.hub-agent.is-working { border-color: color-mix(in srgb, var(--blue) 36%, var(--rule)); }\n.hub-agent.is-waiting { border-color: color-mix(in srgb, var(--red) 32%, var(--rule)); }\n.hub-agent-main { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 12px 12px 12px; border: 0; background: transparent; color: var(--ink); text-align: left; }\n.hub-agent-top { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 8px; }\n.hub-agent-ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--paper-2); color: var(--ink); flex: none; }\n.hub-agent.is-hax .hub-agent-ic { background: transparent; padding: 0; }\n.hub-agent-state { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 600; color: var(--ink-3); white-space: nowrap; }\n.hub-agent.is-working .hub-agent-state { color: var(--blue-ink); }\n.hub-agent.is-waiting .hub-agent-state { color: var(--red); }\n.hub-agent-name { font-family: var(--font-display); font-size: 14px; font-weight: 600; letter-spacing: -.012em; line-height: 1.25; margin-top: 3px; }\n.hub-agent-doing { font-size: 11px; line-height: 1.4; color: var(--ink-2); min-height: 31px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }\n.hub-ask { border: 1px solid var(--rule-2); background: var(--card); color: var(--ink-2); border-radius: 999px; padding: 3px 8px; font-size: 10.5px; font-weight: 500; line-height: 1.3; white-space: nowrap; flex: none; opacity: 0; pointer-events: none; transition: opacity .14s ease; }\n.hub-ask:hover { color: var(--ink); background: var(--wash); }\n.hub-agent .hub-ask { position: absolute; right: 9px; bottom: 9px; }\n.hub-agent:hover .hub-ask, .hub-agent:focus-within .hub-ask { opacity: 1; pointer-events: auto; }\n.hub-spin { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--rule-2); border-top-color: var(--blue); display: inline-block; flex: none; animation: hubSpin .8s linear infinite; }\n\n/* Mail and watch cards */\n.hub-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 30px; }\n.hub-card { display: flex; flex-direction: column; border: 1px solid var(--rule); border-radius: 18px; background: var(--card); padding: 15px 17px 13px; min-height: 214px; animation: hub-rise .42s cubic-bezier(.22, 1, .36, 1) both; }\n.hub-card:nth-child(2) { animation-delay: .06s; }\n.hub-card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }\n.hub-card-ic { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: var(--paper-2); color: var(--ink-2); flex: none; }\n.hub-card-head h3 { font-family: var(--font-display); font-size: 15px; font-weight: 600; letter-spacing: -.015em; color: var(--ink); }\n.hub-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--rule); background: var(--paper-2); color: var(--ink-3); font-size: 10px; font-weight: 600; white-space: nowrap; }\n.hub-chip.tone-ok { background: var(--green-wash); color: var(--green); border-color: transparent; }\n.hub-chip.tone-warn { background: var(--red-wash); color: var(--red); border-color: transparent; }\n.hub-chip.tone-muted { background: var(--paper-2); color: var(--ink-3); }\n.hub-card-link { margin-left: auto; font-size: 11px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }\n.hub-mail-main { display: flex; align-items: center; gap: 18px; flex: 1; padding: 2px 0 4px; }\n.hub-donut { position: relative; width: 112px; height: 112px; flex: none; }\n.hub-donut svg { transform: rotate(-90deg); }\n.hub-donut-track { fill: none; stroke: var(--rule); stroke-width: 11; }\n.hub-donut-seg { fill: none; stroke: var(--tone-color); stroke-width: 11; stroke-linecap: butt; transition: stroke-dasharray .7s cubic-bezier(.22, 1, .36, 1); }\n.hub-donut-centre { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }\n.hub-donut-centre b { font-family: var(--font-display); font-size: 23px; font-weight: 700; letter-spacing: -.035em; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }\n.hub-donut-centre span { font-size: 10px; color: var(--ink-3); margin-top: 2px; }\n.hub-mail-stats { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; margin: 0; }\n.hub-mail-stats > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--rule); }\n.hub-mail-stats > div:last-child { border-bottom: 0; padding-bottom: 0; }\n.hub-mail-stats dt { font-size: 11px; color: var(--ink-3); }\n.hub-mail-stats dd { margin: 0; font-family: var(--font-display); font-size: 17px; font-weight: 700; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }\n.hub-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; flex-wrap: wrap; margin-top: 8px; padding-top: 9px; border-top: 1px solid var(--rule); font-size: 10.5px; line-height: 1.35; color: var(--ink-3); }\n.hub-legend { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }\n.hub-legend i { width: 6px; height: 6px; border-radius: 50%; display: inline-block; background: var(--tone-color); margin-left: 5px; }\n.hub-legend i:first-child { margin-left: 0; }\n.hub-card-empty { font-size: 12px; line-height: 1.5; color: var(--ink-3); margin: auto 0; max-width: 46ch; }\n.hub-watch-main { display: flex; align-items: center; gap: 18px; flex: 1; padding: 2px 0 4px; }\n.hub-watch-big { flex: none; min-width: 108px; display: flex; flex-direction: column; gap: 2px; }\n.hub-watch-big b { font-family: var(--font-display); font-size: 36px; font-weight: 700; letter-spacing: -.045em; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }\n.hub-watch-big span { font-size: 10.5px; line-height: 1.35; color: var(--ink-3); max-width: 12ch; }\n.hub-watch-stats { flex: 1; min-width: 0; margin: 0; display: flex; flex-direction: column; gap: 7px; }\n.hub-watch-stats > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--rule); }\n.hub-watch-stats > div:last-child { border-bottom: 0; padding-bottom: 0; }\n.hub-watch-stats dt { font-size: 11px; color: var(--ink-3); }\n.hub-watch-stats dd { margin: 0; font-family: var(--font-display); font-size: 15px; font-weight: 700; letter-spacing: -.015em; color: var(--ink); font-variant-numeric: tabular-nums; }\n\n/* What changed: visual trail cards */\n.hub-trail-tools { display: flex; align-items: center; gap: 10px; }\n.hub-trail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }\n.hub-trail-day, .hub-trail-divider { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 3px 0 0; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }\n.hub-trail-divider::before, .hub-trail-divider::after { content: ''; flex: 1; height: 1px; background: var(--rule); }\n.hub-trail-divider span { font-weight: 600; letter-spacing: .01em; text-transform: none; font-size: 10.5px; white-space: nowrap; }\n.trail-card { position: relative; border: 1px solid var(--rule); border-radius: 14px; background: var(--card); overflow: hidden; transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; animation: hub-rise .42s cubic-bezier(.22, 1, .36, 1) both; }\n.trail-card:hover { transform: translateY(-1px); border-color: var(--rule-2); box-shadow: 0 8px 22px rgba(8, 16, 20, .1); }\n.trail-card.is-fresh { border-color: color-mix(in srgb, var(--blue) 26%, var(--rule)); }\n.trail-main { width: 100%; display: flex; align-items: flex-start; gap: 10px; padding: 11px 11px 10px; border: 0; background: transparent; color: var(--ink); text-align: left; }\n.trail-ic { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--tone-wash); color: var(--tone-ink); }\n.trail-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }\n.trail-title { font-size: 12.5px; font-weight: 600; line-height: 1.35; color: var(--ink); }\n.trail-detail { font-size: 11px; line-height: 1.4; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }\n.trail-foot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px; font-size: 10px; color: var(--ink-3); }\n.trail-foot time { font-variant-numeric: tabular-nums; }\n.trail-new { padding: 1px 5px; border-radius: 999px; background: var(--blue-wash); color: var(--blue-ink); font-size: 9px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }\n.trail-chev { flex: none; color: var(--ink-3); margin-top: 6px; }\n.trail-ask { position: absolute; right: 28px; top: 8px; }\n.trail-card:hover .trail-ask, .trail-card:focus-within .trail-ask { opacity: 1; pointer-events: auto; }\n.trail-parts { list-style: none; margin: 0; padding: 0 11px 8px 51px; display: flex; flex-direction: column; }\n.trail-parts li button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 0; border-top: 1px solid var(--rule); background: transparent; padding: 8px 0; color: var(--ink); text-align: left; }\n.trail-parts li button:hover b { color: var(--blue-ink); text-decoration: underline; text-underline-offset: 2px; }\n.trail-parts b { font-size: 11.5px; font-weight: 600; }\n.trail-parts em { display: block; font-style: normal; font-size: 10.5px; color: var(--ink-3); line-height: 1.4; }\n.hub-more { margin-top: 12px; }\n\n/* Signal tiles */\n.hub-signals { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }\n.hub-signal { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; border: 1px solid var(--rule); border-radius: 14px; background: var(--card); padding: 11px 11px 10px; color: var(--ink); min-height: 112px; transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; animation: hub-rise .42s cubic-bezier(.22, 1, .36, 1) both; }\n.hub-signal:nth-child(2) { animation-delay: .04s; }\n.hub-signal:nth-child(3) { animation-delay: .08s; }\n.hub-signal:nth-child(4) { animation-delay: .12s; }\n.hub-signal:nth-child(5) { animation-delay: .16s; }\n.hub-signal:hover { transform: translateY(-2px); border-color: var(--rule-2); box-shadow: 0 8px 20px rgba(8, 16, 20, .08); }\n.hub-signal-top { display: flex; align-items: center; gap: 6px; width: 100%; font-size: 10.5px; font-weight: 600; color: var(--ink-2); }\n.hub-signal-top > svg:last-child { margin-left: auto; color: var(--ink-3); }\n.hub-signal-ic { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; background: var(--tone-wash); color: var(--tone-ink); flex: none; }\n.hub-signal-value { font-family: var(--font-display); font-size: 16px; font-weight: 700; letter-spacing: -.02em; line-height: 1.18; margin-top: 4px; }\n.hub-signal-sub { font-size: 10px; line-height: 1.35; color: var(--ink-3); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }\n\n@keyframes hub-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }\n@keyframes hub-breathe { 0%, 100% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 16%, transparent); } 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--blue) 6%, transparent); } }\n@keyframes hubSpin { to { transform: rotate(360deg); } }\n@keyframes radar-sweep { to { transform: rotate(360deg); } }\n@keyframes radar-pulse { 0% { transform: scale(1); opacity: .55; } 100% { transform: scale(2.05); opacity: 0; } }\n@keyframes radar-token-in { from { opacity: 0; transform: translate(-50%, -50%) scale(.84); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }\n@keyframes radar-twinkle { 0%, 100% { opacity: .25; } 50% { opacity: .9; } }\n\n/* When the window (or the docked Needs you sidebar) leaves less room, the bento folds cleanly. */\n@container (max-width: 720px) {\n  .hub-hero { grid-template-columns: 1fr; padding: 22px 18px 18px; }\n  .hub-radar { max-width: 320px; margin: 2px auto 0; }\n  .hub-pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n  .hub-signals { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n  .hub-agents { grid-template-columns: repeat(3, minmax(0, 1fr)); }\n}\n@container (max-width: 620px) {\n  .hub-duo { grid-template-columns: 1fr; }\n  .hub-trail { grid-template-columns: 1fr; }\n  .hub-agents { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n}\n@media (max-width: 760px) {\n  .hub-hero { border-radius: 20px; }\n  .hub-hello { font-size: 31px; }\n  .hub-trail-tools { width: 100%; justify-content: space-between; }\n  .hub-agents { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n  .hub-stat-num { font-size: 36px; }\n  .hub-mail-main, .hub-watch-main { gap: 12px; }\n  .hub-donut, .hub-donut svg { width: 96px; height: 96px; }\n  .hub-watch-big b { font-size: 30px; }\n}\n@media (max-width: 520px) {\n  .hub-pipeline { gap: 8px; }\n  .hub-stat { padding: 12px 11px 11px; min-height: 124px; }\n  .hub-stat-label { font-size: 10.5px; }\n  .hub-stat-sub { font-size: 10px; }\n  .hub-signals { gap: 8px; }\n  .hub-mail-main, .hub-watch-main { flex-wrap: wrap; }\n  .hub-card { padding: 13px 13px 12px; }\n  .hub-card-link { font-size: 10.5px; }\n}\n@media (hover: none) {\n  .hub-ask, .trail-ask { opacity: .8; pointer-events: auto; }\n}\n@media (prefers-reduced-motion: reduce) {\n  .hj3 .hub-page *, .hj3 .hub-page *::before, .hj3 .hub-page *::after { animation: none !important; transition: none !important; }\n}\n";
   }
 });
 
@@ -13540,7 +13540,7 @@ __export(entry_exports, {
   shape: () => shape
 });
 module.exports = __toCommonJS(entry_exports);
-var import_react49 = __toESM(require("react"), 1);
+var import_react50 = __toESM(require("react"), 1);
 
 // app/AppRoot.jsx
 var import_react16 = __toESM(require("react"), 1);
@@ -15311,12 +15311,12 @@ var mailReconnectCard = () => mailNeedsReconnect(mail) ? {
   why: "Google sign-in lasts about a week while HaxJobs is in testing."
 } : null;
 function todayItems() {
-  const mailCard = mailReconnectCard();
-  const total = decisions.length + (mailCard ? 1 : 0);
+  const mailCard2 = mailReconnectCard();
+  const total = decisions.length + (mailCard2 ? 1 : 0);
   return [
     { kind: "say", text: total ? `${person.first}, ${total} ${total === 1 ? "thing needs" : "things need"} you.` : `${person.first}, nothing needs you right now.` },
     { kind: "time", text: "Today" },
-    ...mailCard ? [mailCard] : [],
+    ...mailCard2 ? [mailCard2] : [],
     ...goAhead().map((d) => {
       const r = roles.find((x) => x.app_id === d.app_id);
       const p = r?.posting ?? {};
@@ -16638,12 +16638,12 @@ function loadPopped(storage) {
   }
 }
 function savePopped(storage, ids) {
-  const clean12 = [...new Set(asList(ids).filter((x) => typeof x === "string" && x))].slice(-200);
+  const clean13 = [...new Set(asList(ids).filter((x) => typeof x === "string" && x))].slice(-200);
   try {
-    resolveStorage(storage)?.setItem?.(POPPED_STORAGE_KEY, JSON.stringify(clean12));
+    resolveStorage(storage)?.setItem?.(POPPED_STORAGE_KEY, JSON.stringify(clean13));
   } catch {
   }
-  return clean12;
+  return clean13;
 }
 function markPopped(storage, id, ids = null) {
   if (typeof id !== "string" || !id) return Array.isArray(ids) ? ids : loadPopped(storage);
@@ -19807,17 +19807,17 @@ function nearestRefs(nodes, refOf) {
   return out;
 }
 function trimQuote(text, max = MAX_QUOTE) {
-  const clean12 = String(text ?? "").replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-  if (!clean12) return "";
-  if (!Number.isFinite(max) || max <= 0 || clean12.length <= max) return clean12;
-  const cut = clean12.slice(0, Math.max(1, max - 1)).replace(/\s+$/u, "");
+  const clean13 = String(text ?? "").replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (!clean13) return "";
+  if (!Number.isFinite(max) || max <= 0 || clean13.length <= max) return clean13;
+  const cut = clean13.slice(0, Math.max(1, max - 1)).replace(/\s+$/u, "");
   return `${cut}\u2026`;
 }
 function trimQuestion(text, max = MAX_QUESTION) {
-  const clean12 = String(text ?? "").replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-  if (!clean12) return "";
-  if (!Number.isFinite(max) || max <= 0 || clean12.length <= max) return clean12;
-  const cut = clean12.slice(0, Math.max(1, max - 1)).replace(/\s+$/u, "");
+  const clean13 = String(text ?? "").replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (!clean13) return "";
+  if (!Number.isFinite(max) || max <= 0 || clean13.length <= max) return clean13;
+  const cut = clean13.slice(0, Math.max(1, max - 1)).replace(/\s+$/u, "");
   return `${cut}\u2026`;
 }
 function quoteLines(text) {
@@ -19989,14 +19989,14 @@ async function answerForYouNeed(need, answer2, { setReply, openPaper } = {}) {
   return { ok: true, sent: true };
 }
 async function replyForYouNeed(need, text) {
-  const clean12 = String(text ?? "").trim();
-  if (!clean12) return { ok: false };
+  const clean13 = String(text ?? "").trim();
+  if (!clean13) return { ok: false };
   if (String(need.id).startsWith("question:")) {
     const q = parseQuestionId(need.id);
     if (!q) return { ok: false };
-    await answerQuestion({ ...q, text: clean12 });
+    await answerQuestion({ ...q, text: clean13 });
   } else {
-    await sendReply(clean12, homeSession.chosen());
+    await sendReply(clean13, homeSession.chosen());
   }
   await reloadV3(["foryou", "today"]);
   return { ok: true };
@@ -22424,7 +22424,7 @@ function V3Frame({ title, sub, back = null, onBack = null, actions = null, dock 
     } catch {
     }
   };
-  const openNotifications = () => {
+  const openNotifications2 = () => {
     setNotificationNonce(Date.now());
     setNotifications(true);
   };
@@ -22432,7 +22432,7 @@ function V3Frame({ title, sub, back = null, onBack = null, actions = null, dock 
     const openNeeds2 = (event) => {
       const d = event?.detail && typeof event.detail === "object" ? event.detail : {};
       if (d.view === "all") {
-        openNotifications();
+        openNotifications2();
         return;
       }
       setNeedsCollapsed(false);
@@ -22441,15 +22441,15 @@ function V3Frame({ title, sub, back = null, onBack = null, actions = null, dock 
     const openForYou4 = () => {
       const now = shapeForyou(getV3().data.foryou);
       if (now.needsActive.length > 0) openNeeds2();
-      else openNotifications();
+      else openNotifications2();
     };
     globalThis.addEventListener?.("haxjobs:open-foryou", openForYou4);
     globalThis.addEventListener?.("haxjobs:open-needs", openNeeds2);
-    globalThis.addEventListener?.("haxjobs:open-notifications", openNotifications);
+    globalThis.addEventListener?.("haxjobs:open-notifications", openNotifications2);
     return () => {
       globalThis.removeEventListener?.("haxjobs:open-foryou", openForYou4);
       globalThis.removeEventListener?.("haxjobs:open-needs", openNeeds2);
-      globalThis.removeEventListener?.("haxjobs:open-notifications", openNotifications);
+      globalThis.removeEventListener?.("haxjobs:open-notifications", openNotifications2);
     };
   }, []);
   (0, import_react26.useEffect)(() => {
@@ -22463,13 +22463,13 @@ function V3Frame({ title, sub, back = null, onBack = null, actions = null, dock 
     globalThis.addEventListener?.("haxjobs:open-watch", open);
     return () => globalThis.removeEventListener?.("haxjobs:open-watch", open);
   }, []);
-  return /* @__PURE__ */ import_react26.default.createElement("div", { className: `hj3 v3-root${needsOpen ? " has-needs" : ""}`, "data-theme": state3.theme, ref: rootRef }, /* @__PURE__ */ import_react26.default.createElement("style", null, import_v3.default), /* @__PURE__ */ import_react26.default.createElement("style", null, import_inbox.default), /* @__PURE__ */ import_react26.default.createElement("div", { className: "stage" }, /* @__PURE__ */ import_react26.default.createElement("header", { className: "top" }, /* @__PURE__ */ import_react26.default.createElement("div", { className: "top-title" }, back ? /* @__PURE__ */ import_react26.default.createElement("button", { className: "backlink", type: "button", onClick: onBack }, /* @__PURE__ */ import_react26.default.createElement(Icon2, { name: "back", size: 14 }), " ", back) : null, /* @__PURE__ */ import_react26.default.createElement("h1", null, title), sub ? /* @__PURE__ */ import_react26.default.createElement("span", { className: "top-sub" }, sub) : null), /* @__PURE__ */ import_react26.default.createElement("div", { className: "top-actions" }, actions, /* @__PURE__ */ import_react26.default.createElement(ThemeButton, null), /* @__PURE__ */ import_react26.default.createElement(
+  return /* @__PURE__ */ import_react26.default.createElement("div", { className: `hj3 v3-root${needsOpen ? " has-needs" : ""}${needsCount > 0 && needsCollapsed ? " has-needs-strip" : ""}`, "data-theme": state3.theme, ref: rootRef }, /* @__PURE__ */ import_react26.default.createElement("style", null, import_v3.default), /* @__PURE__ */ import_react26.default.createElement("style", null, import_inbox.default), /* @__PURE__ */ import_react26.default.createElement("div", { className: "stage" }, /* @__PURE__ */ import_react26.default.createElement("header", { className: "top" }, /* @__PURE__ */ import_react26.default.createElement("div", { className: "top-title" }, back ? /* @__PURE__ */ import_react26.default.createElement("button", { className: "backlink", type: "button", onClick: onBack }, /* @__PURE__ */ import_react26.default.createElement(Icon2, { name: "back", size: 14 }), " ", back) : null, /* @__PURE__ */ import_react26.default.createElement("h1", null, title), sub ? /* @__PURE__ */ import_react26.default.createElement("span", { className: "top-sub" }, sub) : null), /* @__PURE__ */ import_react26.default.createElement("div", { className: "top-actions" }, actions, /* @__PURE__ */ import_react26.default.createElement(ThemeButton, null), /* @__PURE__ */ import_react26.default.createElement(
     "button",
     {
       ref: bellRef,
       className: `foryou notif-bell${notifUnread ? " has-unread" : ""}`,
       type: "button",
-      onClick: openNotifications,
+      onClick: openNotifications2,
       "aria-label": `Notifications: ${notifUnread} unread ${notifUnread === 1 ? "item" : "items"}`,
       "aria-haspopup": "dialog"
     },
@@ -22569,14 +22569,14 @@ function AskCard({ need, onChanged }) {
   };
   const send = async (event) => {
     event?.preventDefault();
-    const clean12 = text.trim();
-    if (!clean12) return;
+    const clean13 = text.trim();
+    if (!clean13) return;
     setNote(null);
     setBusy(true);
     try {
       const q = parseQuestionId(need.id);
-      if (q) await answerQuestion({ ...q, text: clean12 });
-      else await submit({ reply: clean12 });
+      if (q) await answerQuestion({ ...q, text: clean13 });
+      else await submit({ reply: clean13 });
       setText("");
     } catch (e) {
       setNote("That did not finish. Try again when you can.");
@@ -22629,14 +22629,14 @@ function HjHax({ useChat, useSession, inputActions, currentId, onSelect, onNew }
   const newJobs = Array.isArray(data.jobsNew?.rows) ? data.jobsNew.rows : [];
   const opportunity = newJobs.find((r) => r.verdict !== "SKIP") ?? newJobs[0] ?? null;
   const send = (text) => {
-    const clean12 = String(text ?? "").trim();
-    if (!clean12) return false;
+    const clean13 = String(text ?? "").trim();
+    if (!clean13) return false;
     if (!inputActions) {
       setNote("The chat is not ready yet.");
       return false;
     }
     try {
-      inputActions.setDraft(clean12);
+      inputActions.setDraft(clean13);
       inputActions.submit();
       setNote(null);
       return true;
@@ -22648,9 +22648,9 @@ function HjHax({ useChat, useSession, inputActions, currentId, onSelect, onNew }
   };
   const submit = (event) => {
     event?.preventDefault();
-    const clean12 = draft.trim();
-    if (!clean12) return;
-    send(clean12);
+    const clean13 = draft.trim();
+    if (!clean13) return;
+    send(clean13);
     setDraft("");
   };
   const onKey = (event) => {
@@ -23281,11 +23281,11 @@ function PlanTail({ turn, useProjection, inputActions, useTheme }) {
   const { steps, close } = planForTurn(plan, turn);
   if (!steps.length && !close) return null;
   const send = (text) => {
-    const clean12 = String(text ?? "").trim();
-    if (!clean12) return false;
+    const clean13 = String(text ?? "").trim();
+    if (!clean13) return false;
     if (!inputActions || typeof inputActions.setDraft !== "function" || typeof inputActions.submit !== "function") return false;
     try {
-      inputActions.setDraft(clean12);
+      inputActions.setDraft(clean13);
       inputActions.submit();
       return true;
     } catch (error) {
@@ -24146,7 +24146,7 @@ function HaxHeader({ theme, select = null }) {
       setNeedsCollapsed(false);
       setNeedsFocus({ id: typeof d.id === "string" && d.id ? d.id : null, nonce: Date.now() });
     };
-    const openNotifications = () => {
+    const openNotifications2 = () => {
       setNotificationNonce(Date.now());
       setNotifications(true);
     };
@@ -24160,11 +24160,11 @@ function HaxHeader({ theme, select = null }) {
     };
     globalThis.addEventListener?.("haxjobs:open-foryou", openForYou4);
     globalThis.addEventListener?.("haxjobs:open-needs", openNeeds2);
-    globalThis.addEventListener?.("haxjobs:open-notifications", openNotifications);
+    globalThis.addEventListener?.("haxjobs:open-notifications", openNotifications2);
     return () => {
       globalThis.removeEventListener?.("haxjobs:open-foryou", openForYou4);
       globalThis.removeEventListener?.("haxjobs:open-needs", openNeeds2);
-      globalThis.removeEventListener?.("haxjobs:open-notifications", openNotifications);
+      globalThis.removeEventListener?.("haxjobs:open-notifications", openNotifications2);
     };
   }, []);
   (0, import_react37.useEffect)(() => {
@@ -27344,7 +27344,7 @@ function NetworkPage() {
 }
 
 // app/v3/Hub.jsx
-var import_react48 = __toESM(require("react"), 1);
+var import_react49 = __toESM(require("react"), 1);
 
 // app/v3/hub.js
 var HUB_PER_PAGE = 12;
@@ -28044,11 +28044,263 @@ function askDetail(row, view = null) {
   return { refs: [{ ref: rowRef(row), label }], label, quote, stay: true };
 }
 
+// app/v3/RadarArt.jsx
+var import_react48 = __toESM(require("react"), 1);
+var SLOTS = [
+  { x: 13, y: 27 },
+  { x: 29, y: 14 },
+  { x: 80, y: 19 },
+  { x: 91, y: 51 },
+  { x: 74, y: 73 },
+  { x: 24, y: 73 },
+  { x: 8, y: 55 }
+];
+function Token({ token, slot, index, onOpen }) {
+  const label = token.type === "role" ? `${token.label} \xB7 ${token.name}, ${token.note}` : `${token.note}: ${token.count}`;
+  return /* @__PURE__ */ import_react48.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: `radar-token tone-${token.tone} type-${token.type}`,
+      style: { left: `${slot.x}%`, top: `${slot.y}%`, "--radar-i": index },
+      onClick: () => onOpen?.(token.link),
+      "aria-label": label,
+      title: label
+    },
+    /* @__PURE__ */ import_react48.default.createElement("span", { className: "radar-token-mark", "aria-hidden": "true" }, token.type === "role" ? token.initials : /* @__PURE__ */ import_react48.default.createElement(Icon2, { name: token.icon, size: 13 })),
+    token.type === "role" ? null : /* @__PURE__ */ import_react48.default.createElement("span", { className: "radar-token-count" }, token.count),
+    /* @__PURE__ */ import_react48.default.createElement("span", { className: "radar-tip", "aria-hidden": "true" }, token.type === "role" ? token.label : `${token.label} \xB7 ${token.count}`)
+  );
+}
+function RadarArt({ tokens = [], needsCount = 0, urgent = 0, onOpen, onNeeds, onNotifications }) {
+  const visible = tokens.slice(0, SLOTS.length);
+  return /* @__PURE__ */ import_react48.default.createElement("div", { className: "hub-radar", role: "group", "aria-label": "Your search in orbit" }, /* @__PURE__ */ import_react48.default.createElement("svg", { className: "radar-svg", viewBox: "0 0 360 320", "aria-hidden": "true" }, /* @__PURE__ */ import_react48.default.createElement("defs", null, /* @__PURE__ */ import_react48.default.createElement("radialGradient", { id: "radarHalo", cx: "50%", cy: "50%", r: "50%" }, /* @__PURE__ */ import_react48.default.createElement("stop", { offset: "0%", stopColor: "var(--blue)", stopOpacity: ".22" }), /* @__PURE__ */ import_react48.default.createElement("stop", { offset: "58%", stopColor: "var(--blue)", stopOpacity: ".06" }), /* @__PURE__ */ import_react48.default.createElement("stop", { offset: "100%", stopColor: "var(--blue)", stopOpacity: "0" })), /* @__PURE__ */ import_react48.default.createElement("linearGradient", { id: "radarSweep", x1: "0", y1: "0", x2: "1", y2: "0" }, /* @__PURE__ */ import_react48.default.createElement("stop", { offset: "0%", stopColor: "var(--blue)", stopOpacity: ".34" }), /* @__PURE__ */ import_react48.default.createElement("stop", { offset: "100%", stopColor: "var(--blue)", stopOpacity: "0" }))), /* @__PURE__ */ import_react48.default.createElement("circle", { cx: "180", cy: "160", r: "150", fill: "url(#radarHalo)" }), /* @__PURE__ */ import_react48.default.createElement("g", { className: "radar-grid" }, /* @__PURE__ */ import_react48.default.createElement("circle", { cx: "180", cy: "160", r: "138" }), /* @__PURE__ */ import_react48.default.createElement("circle", { cx: "180", cy: "160", r: "98" }), /* @__PURE__ */ import_react48.default.createElement("circle", { cx: "180", cy: "160", r: "58" }), /* @__PURE__ */ import_react48.default.createElement("path", { d: "M180 22v276M42 160h276" }), /* @__PURE__ */ import_react48.default.createElement("path", { d: "M82 62l196 196M278 62L82 258", opacity: ".55" })), /* @__PURE__ */ import_react48.default.createElement("g", { className: "radar-sweep", style: { transformOrigin: "180px 160px" } }, /* @__PURE__ */ import_react48.default.createElement("path", { d: "M180 160 L180 22 A138 138 0 0 1 290.6 80.2 Z", fill: "url(#radarSweep)" })), /* @__PURE__ */ import_react48.default.createElement("g", { className: "radar-sparkles" }, /* @__PURE__ */ import_react48.default.createElement("circle", { cx: "86", cy: "88", r: "2.2" }), /* @__PURE__ */ import_react48.default.createElement("circle", { cx: "278", cy: "110", r: "1.8" }), /* @__PURE__ */ import_react48.default.createElement("circle", { cx: "236", cy: "246", r: "2" }), /* @__PURE__ */ import_react48.default.createElement("circle", { cx: "116", cy: "236", r: "1.6" }), /* @__PURE__ */ import_react48.default.createElement("circle", { cx: "300", cy: "174", r: "1.5" }))), /* @__PURE__ */ import_react48.default.createElement("div", { className: "radar-core", "aria-hidden": "true" }, /* @__PURE__ */ import_react48.default.createElement("span", { className: "radar-pulse" }), /* @__PURE__ */ import_react48.default.createElement("span", { className: "radar-pulse delay" }), /* @__PURE__ */ import_react48.default.createElement(Mark, { size: 56 })), visible.map((token, i) => /* @__PURE__ */ import_react48.default.createElement(Token, { key: token.id, token, slot: SLOTS[i], index: i, onOpen })), /* @__PURE__ */ import_react48.default.createElement("div", { className: "radar-readout" }, needsCount > 0 ? /* @__PURE__ */ import_react48.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "radar-readout-btn is-urgent",
+      onClick: onNeeds,
+      "aria-label": `${needsCount} ${needsCount === 1 ? "thing needs" : "things need"} you${urgent ? `, ${urgent} urgent` : ""}. Open Needs you.`
+    },
+    /* @__PURE__ */ import_react48.default.createElement("span", { className: "hub-dot-red", "aria-hidden": "true" }),
+    /* @__PURE__ */ import_react48.default.createElement("b", null, needsCount),
+    /* @__PURE__ */ import_react48.default.createElement("span", null, needsCount === 1 ? "thing needs" : "things need", " you"),
+    urgent ? /* @__PURE__ */ import_react48.default.createElement("em", null, urgent, " urgent") : null
+  ) : /* @__PURE__ */ import_react48.default.createElement("button", { type: "button", className: "radar-readout-btn is-clear", onClick: onNotifications, "aria-label": "All clear. Open Notifications." }, /* @__PURE__ */ import_react48.default.createElement("span", { className: "radar-clear-dot", "aria-hidden": "true" }), /* @__PURE__ */ import_react48.default.createElement("span", null, "All clear"))));
+}
+
+// app/v3/dashboard.js
+var clean11 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
+var asList9 = (v) => Array.isArray(v) ? v : [];
+var num = (v) => Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0;
+var MONTHS5 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function shortDay2(value) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value ?? ""));
+  return m ? `${Number(m[3])} ${MONTHS5[Number(m[2]) - 1]}` : clean11(value);
+}
+function londonMoment(now = Date.now()) {
+  const ms = now instanceof Date ? now.getTime() : Number(now);
+  const date = new Date(Number.isFinite(ms) ? ms : Date.now());
+  try {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/London",
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      hour: "numeric",
+      hourCycle: "h23"
+    }).formatToParts(date);
+    const p = Object.fromEntries(parts.map((x) => [x.type, x.value]));
+    const hour = Number(p.hour);
+    return {
+      dateKey: `${date.toLocaleDateString("en-CA", { timeZone: "Europe/London" })}`,
+      day: `${p.weekday} ${Number(p.day)} ${p.month}`,
+      hour,
+      greeting: hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"
+    };
+  } catch {
+    const hour = date.getUTCHours();
+    return { dateKey: date.toISOString().slice(0, 10), day: `${date.getUTCDate()} ${MONTHS5[date.getUTCMonth()]}`, hour, greeting: hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening" };
+  }
+}
+function greetingLine(now, firstName = "") {
+  const m = londonMoment(now);
+  const name = clean11(firstName);
+  return { greeting: name ? `${m.greeting}, ${name}` : m.greeting, day: m.day, dateKey: m.dateKey, hour: m.hour };
+}
+function pipeline(jobsRead = null) {
+  const tabs = asList9(jobsRead?.tabs).filter((t) => t && typeof t === "object");
+  const count = (id) => num(tabs.find((t) => t.id === id)?.count);
+  const newCount = count("new"), worth = count("worth"), ready = count("ready"), sent = count("sent"), back = count("back"), later = count("later"), aside = count("aside");
+  const decide = newCount + worth;
+  const total = decide + ready + sent + back;
+  const tile = (id, label, value, sub, link, tone, icon) => ({
+    id,
+    label,
+    value,
+    sub,
+    link,
+    tone,
+    icon,
+    share: total > 0 ? Math.min(1, value / total) : 0
+  });
+  return {
+    total,
+    later,
+    aside,
+    newCount,
+    worth,
+    tiles: [
+      tile("decide", "To decide", decide, decide ? `${newCount} new \xB7 ${worth} worth a look` : "Nothing waiting for a look", { type: "jobs", tab: "decide" }, "blue", "tray"),
+      tile("ready", "Getting ready", ready, ready ? "Packed and waiting on you" : "Nothing packed yet", { type: "jobs", tab: "ready" }, "amber", "file"),
+      tile("sent", "Sent", sent, sent ? "Waiting for a reply" : "Nothing sent yet", { type: "jobs", tab: "sent" }, "ink", "send"),
+      tile("replies", "Replies", back, back ? "Heard back from employers" : "No replies yet", { type: "jobs", tab: "back" }, "green", "mail")
+    ]
+  };
+}
+function mailCard(mailRead = null, activityRead = null) {
+  const accounts2 = asList9(mailRead?.accounts).filter((a) => a && typeof a === "object");
+  const account = accounts2.find((a) => a.provider === "gmail") || accounts2[0] || null;
+  const connected = Boolean(account && account.connected === true && account.needs_reconnect !== true);
+  const needsReconnect = Boolean(account && account.needs_reconnect === true);
+  const lastRead = connected && account?.synced_at ? lastReadLabel(account.synced_at) : null;
+  const raw = activityRead?.total && typeof activityRead.total === "object" ? activityRead.total : {};
+  const read3 = num(raw.read), tied = num(raw.tied), unsorted = num(raw.unsorted);
+  const bulk = Math.max(0, read3 - tied - unsorted);
+  const segments = [
+    { key: "tied", label: "tied to jobs", value: tied, tone: "blue" },
+    { key: "sort", label: "to sort", value: unsorted, tone: "amber" },
+    { key: "bulk", label: "bulk or other", value: bulk, tone: "muted" }
+  ].filter((s) => s.value > 0);
+  const gmailReady = mailRead?.gmail_client_ready !== false;
+  return {
+    connected,
+    needsReconnect,
+    gmailReady,
+    lastRead,
+    read: read3,
+    tied,
+    unsorted,
+    bulk,
+    segments,
+    records: num(account?.records),
+    status: connected ? "Connected" : needsReconnect ? "Sign-in needed" : gmailReady ? "Not connected" : "Not set up",
+    link: { type: "you", tab: "connectors", connector: "gmail" }
+  };
+}
+function watchCard(watchRead = null, now = Date.now()) {
+  const today2 = londonMoment(now).dateKey;
+  const lastDay = clean11(watchRead?.last_day);
+  const lastTime = clean11(watchRead?.last_run_when);
+  const lastWhen = watchRead?.last_run_when ? lastDay && lastDay !== today2 ? `${shortDay2(lastDay)} ${lastTime}` : lastTime : null;
+  return {
+    lastWhen,
+    nextWhen: clean11(watchRead?.next_run_when) || null,
+    boards: num(watchRead?.read?.boards),
+    found: num(watchRead?.last_found),
+    configured: watchRead?.configured !== false,
+    link: { type: "watch" }
+  };
+}
+function signalTiles({ jobs: jobs2 = null, wayin = null, events = null, mail: mail2 = null, watch = null, contacts = 0, now = Date.now() } = {}) {
+  const pipe = pipeline(jobs2);
+  const mailState = mailCard(mail2, null);
+  const watchState = watchCard(watch, now);
+  const overdue = num(wayin?.counts?.overdue);
+  const peopleCount = num(contacts);
+  const today2 = londonMoment(now).dateKey;
+  const upcoming = asList9(events?.events).filter((e) => e && typeof e === "object" && clean11(e.date) >= today2).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const nextEvent = upcoming[0] || null;
+  return [
+    { key: "jobs", label: "Jobs", icon: "jobs", value: `${pipe.tiles[0].value} to decide`, sub: `${pipe.tiles[2].value} sent \xB7 ${pipe.tiles[3].value} replies`, link: { type: "jobs", tab: "decide" }, tone: "blue" },
+    { key: "people", label: "People", icon: "people", value: overdue ? `${overdue} overdue` : `${peopleCount} people`, sub: overdue ? `${peopleCount} people in your network` : `${peopleCount} in your network`, link: { type: "network" }, tone: overdue ? "amber" : "blue" },
+    { key: "events", label: "Events", icon: "clock", value: upcoming.length ? `${upcoming.length} coming up` : "None soon", sub: nextEvent ? `${shortDay2(nextEvent.date)} \xB7 ${clean11(nextEvent.name)}` : "Nothing in the next two weeks", link: { type: "network", tab: "events" }, tone: "ink" },
+    { key: "mail", label: "Mail", icon: "mail", value: mailState.status, sub: mailState.connected && mailState.lastRead ? `Last read ${mailState.lastRead}` : mailState.gmailReady ? "Connect Gmail in You" : "Google sign-in not set up", link: mailState.link, tone: mailState.connected ? "green" : mailState.needsReconnect ? "red" : "ink" },
+    { key: "watch", label: "The watch", icon: "eye", value: watchState.nextWhen ? `Next ${watchState.nextWhen}` : "No next look", sub: watchState.lastWhen ? `Last look ${watchState.lastWhen} \xB7 ${watchState.found} new` : "Not looked yet", link: watchState.link, tone: "ink" }
+  ];
+}
+var initialsOf = (company, role = "") => {
+  const text = clean11(company) || clean11(role);
+  const words2 = text.replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+/).filter(Boolean);
+  if (!words2.length) return "\xB7";
+  if (words2.length === 1) return words2[0].slice(0, 2).toUpperCase();
+  return words2.slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+};
+var KIND_TONE = { offer: "green", staged: "green", interview: "green", reply: "blue", scored: "blue", submitted: "ink", rejection: "muted", saved: "amber", watch: "blue" };
+var KIND_LABEL4 = { offer: "offer", staged: "packed", interview: "interview", reply: "replied", scored: "checked", submitted: "sent", rejection: "said no" };
+function radarTokens({ hubItems = [], foryou: foryou2 = null, notifUnread = null, mail: mail2 = null, activity = null, watch = null, contacts = 0 } = {}) {
+  const tokens = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const item of asList9(hubItems)) {
+    if (!item || typeof item !== "object") continue;
+    if (item.kind === "watch" || item.kind === "run") continue;
+    const company = clean11(item.company);
+    if (!company || seen.has(company.toLowerCase())) continue;
+    seen.add(company.toLowerCase());
+    const role = clean11(item.role);
+    tokens.push({
+      id: `role:${company}:${item.app_id || tokens.length}`,
+      type: "role",
+      label: company,
+      name: role || company,
+      initials: initialsOf(company, role),
+      tone: KIND_TONE[item.kind] || "blue",
+      note: KIND_LABEL4[item.kind] || "in your search",
+      link: item.app_id ? { type: "job", appId: item.app_id } : { type: "jobs", tab: "decide" }
+    });
+    if (tokens.length >= 3) break;
+  }
+  const counts2 = foryou2?.counts && typeof foryou2.counts === "object" ? foryou2.counts : {};
+  const mailState = mailCard(mail2, activity);
+  tokens.push({ id: "people", type: "people", label: "People", icon: "people", count: num(contacts), tone: "blue", note: "people in your network", link: { type: "network" } });
+  tokens.push({ id: "mail", type: "mail", label: "Mail", icon: "mail", count: mailState.tied || mailState.read, tone: mailState.connected ? "green" : "muted", note: mailState.connected ? `${mailState.tied} tied to jobs` : mailState.status, link: mailState.link });
+  tokens.push({ id: "watch", type: "watch", label: "Watch", icon: "eye", count: num(watch?.last_found), tone: "blue", note: "new roles last look", link: { type: "watch" } });
+  tokens.push({ id: "notifications", type: "notifications", label: "Notifications", icon: "bell", count: num(notifUnread ?? counts2.unread), tone: "amber", note: "unread notifications", link: { type: "notifications" } });
+  return tokens;
+}
+function trailVisual(kind) {
+  switch (kind) {
+    case "offer":
+      return { icon: "check", tone: "green" };
+    case "staged":
+      return { icon: "send", tone: "green" };
+    case "submitted":
+      return { icon: "send", tone: "blue" };
+    case "reply":
+      return { icon: "mail", tone: "blue" };
+    case "interview":
+      return { icon: "clock", tone: "green" };
+    case "rejection":
+      return { icon: "minus", tone: "muted" };
+    case "scored":
+      return { icon: "check", tone: "blue" };
+    case "watch":
+      return { icon: "eye", tone: "blue" };
+    case "contact_found":
+      return { icon: "people", tone: "blue" };
+    case "outreach":
+      return { icon: "send", tone: "blue" };
+    case "binned":
+      return { icon: "minus", tone: "muted" };
+    case "saved":
+      return { icon: "clock", tone: "amber" };
+    default:
+      return { icon: "minus", tone: "ink" };
+  }
+}
+
 // app/v3/Hub.jsx
 var import_hub2 = __toESM(require_hub(), 1);
+var TRAIL_PAGE = Math.min(HUB_PER_PAGE, 8);
 var openNeeds = () => {
   try {
     globalThis.dispatchEvent?.(new CustomEvent("haxjobs:open-needs"));
+  } catch {
+  }
+};
+var openNotifications = () => {
+  try {
+    globalThis.dispatchEvent?.(new CustomEvent("haxjobs:open-notifications"));
   } catch {
   }
 };
@@ -28056,13 +28308,6 @@ var sendAsk = (detail) => {
   try {
     globalThis.dispatchEvent?.(new CustomEvent("haxjobs:ask-hax", { detail }));
   } catch {
-  }
-};
-var longDay2 = (ms = Date.now()) => {
-  try {
-    return new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/London" }).format(new Date(ms)).replace(",", "");
-  } catch {
-    return "";
   }
 };
 function openLink(link) {
@@ -28080,6 +28325,10 @@ function openLink(link) {
     }
     if (link.type === "needs") {
       openNeeds();
+      return;
+    }
+    if (link.type === "notifications") {
+      openNotifications();
       return;
     }
     if (link.type === "watch") {
@@ -28159,13 +28408,31 @@ function linkProps(link, label) {
   if (link.type === "job") return refAttrs(jobRef(link.appId), label);
   return refAttrs(lineRef(label || "link"), label);
 }
+function Ring({ share = 0, tone = "blue", size = 52 }) {
+  const r = 20;
+  const c = 2 * Math.PI * r;
+  const clamped = Math.max(0, Math.min(1, Number(share) || 0));
+  return /* @__PURE__ */ import_react49.default.createElement("svg", { className: `hub-ring tone-${tone}`, width: size, height: size, viewBox: "0 0 52 52", "aria-hidden": "true" }, /* @__PURE__ */ import_react49.default.createElement("circle", { cx: "26", cy: "26", r, className: "hub-ring-track" }), /* @__PURE__ */ import_react49.default.createElement("circle", { cx: "26", cy: "26", r, className: "hub-ring-fill", strokeDasharray: c, strokeDashoffset: c * (1 - clamped) }));
+}
+function Donut({ segments = [], total = 0 }) {
+  const r = 34;
+  const c = 2 * Math.PI * r;
+  const sum = segments.reduce((n, s) => n + (Number(s.value) || 0), 0);
+  let offset = 0;
+  return /* @__PURE__ */ import_react49.default.createElement("div", { className: "hub-donut" }, /* @__PURE__ */ import_react49.default.createElement("svg", { width: "112", height: "112", viewBox: "0 0 96 96", "aria-hidden": "true" }, /* @__PURE__ */ import_react49.default.createElement("circle", { cx: "48", cy: "48", r, className: "hub-donut-track" }), sum > 0 ? segments.map((s) => {
+    const len = Number(s.value) / sum * c;
+    const at = offset;
+    offset += len;
+    return /* @__PURE__ */ import_react49.default.createElement("circle", { key: s.key, cx: "48", cy: "48", r, className: `hub-donut-seg tone-${s.tone}`, strokeDasharray: `${len} ${c - len}`, strokeDashoffset: -at });
+  }) : null), /* @__PURE__ */ import_react49.default.createElement("div", { className: "hub-donut-centre" }, /* @__PURE__ */ import_react49.default.createElement("b", null, total), /* @__PURE__ */ import_react49.default.createElement("span", null, "read")));
+}
 function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, openSession }) {
   const state3 = useV3();
   const data = state3.data;
   const errors = state3.errors || {};
-  const [seen, setSeen] = (0, import_react48.useState)({ ready: false, at: 0 });
-  const [limit, setLimit] = (0, import_react48.useState)(HUB_PER_PAGE);
-  const [openRows, setOpenRows] = (0, import_react48.useState)(() => /* @__PURE__ */ new Set());
+  const [seen, setSeen] = (0, import_react49.useState)({ ready: false, at: 0 });
+  const [limit, setLimit] = (0, import_react49.useState)(TRAIL_PAGE);
+  const [openRows, setOpenRows] = (0, import_react49.useState)(() => /* @__PURE__ */ new Set());
   const toggleRow = (id) => setOpenRows((prev) => {
     const next = new Set(prev);
     if (next.has(id)) next.delete(id);
@@ -28173,14 +28440,14 @@ function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, open
     return next;
   });
   const personId = state3.person?.id || "person";
-  (0, import_react48.useEffect)(() => {
+  (0, import_react49.useEffect)(() => {
     loadV3().catch(() => {
     });
   }, []);
-  (0, import_react48.useEffect)(() => {
+  (0, import_react49.useEffect)(() => {
     const refresh = () => {
       if (typeof document !== "undefined" && document.hidden) return;
-      reloadV3(["hub", "foryou", "watch", "jobs", "wayin", "events", "mail", "tracks"]).catch(() => {
+      reloadV3(["hub", "foryou", "watch", "jobs", "wayin", "events", "mail", "mailActivity", "tracks"]).catch(() => {
       });
     };
     globalThis.addEventListener?.("focus", refresh);
@@ -28190,7 +28457,7 @@ function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, open
       globalThis.removeEventListener?.("focus", refresh);
     };
   }, []);
-  (0, import_react48.useEffect)(() => {
+  (0, import_react49.useEffect)(() => {
     if (!state3.loaded) return void 0;
     setSeen({ ready: true, at: readSeen(personId) });
     let shownAt = Date.now();
@@ -28214,16 +28481,16 @@ function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, open
   const list = typeof useSessions === "function" ? useSessions((s) => s) : null;
   const workspaces = typeof useWorkspaces === "function" ? useWorkspaces((s) => s) : null;
   const statuses = typeof useSessionStatus === "function" ? useSessionStatus((s) => s) : null;
-  const stoppedIds = (0, import_react48.useMemo)(() => new Set(state3.stoppedRuns ?? []), [state3.stoppedRuns]);
-  const tr = (0, import_react48.useMemo)(() => tracksFrom(data.tracks), [data.tracks]);
-  const sessionList = (0, import_react48.useMemo)(
+  const stoppedIds = (0, import_react49.useMemo)(() => new Set(state3.stoppedRuns ?? []), [state3.stoppedRuns]);
+  const tr = (0, import_react49.useMemo)(() => tracksFrom(data.tracks), [data.tracks]);
+  const sessionList = (0, import_react49.useMemo)(
     () => sessionRows({ list, workspaces, statuses, workspace, stoppedIds, tracks: tr.tracks }),
     [list, workspaces, statuses, workspace, stoppedIds, tr.tracks]
   );
-  const leadId = (0, import_react48.useMemo)(() => leadSessionId(sessionList.filter((r) => !String(r.id).startsWith("haxjobs-")), homeSession.chosen()), [sessionList]);
-  const ways = (0, import_react48.useMemo)(() => waysFrom(data.wayin), [data.wayin]);
-  const roster = (0, import_react48.useMemo)(() => teamRoster({ rows: sessionList, tracks: tr.forRoster, leadId, ways }), [sessionList, tr.forRoster, leadId, ways]);
-  const haxRuns = (0, import_react48.useMemo)(() => sessionList.filter((r) => r.worker?.kind === "hax" && r.id !== leadId && (r.state === "running" || r.state === "waiting")).sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0)), [sessionList, leadId]);
+  const leadId = (0, import_react49.useMemo)(() => leadSessionId(sessionList.filter((r) => !String(r.id).startsWith("haxjobs-")), homeSession.chosen()), [sessionList]);
+  const ways = (0, import_react49.useMemo)(() => waysFrom(data.wayin), [data.wayin]);
+  const roster = (0, import_react49.useMemo)(() => teamRoster({ rows: sessionList, tracks: tr.forRoster, leadId, ways }), [sessionList, tr.forRoster, leadId, ways]);
+  const haxRuns = (0, import_react49.useMemo)(() => sessionList.filter((r) => r.worker?.kind === "hax" && r.id !== leadId && (r.state === "running" || r.state === "waiting")).sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0)), [sessionList, leadId]);
   const leadBusy = sessionList.some((r) => r.id === leadId && (r.state === "running" || r.state === "waiting"));
   const openTeamRow = (row) => {
     const dest = teamDestination(row, { leadId, haxRuns, leadBusy });
@@ -28250,7 +28517,6 @@ function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, open
   const now = Date.now();
   const lastSeenAt = seen.ready ? seen.at : state3.loaded ? readSeen(personId) : 0;
   const opening = openingLine({
-    // What needs the person is said once, on the line under the opening (it opens Needs you), so the opening does not repeat it.
     hub: data.hub,
     errors,
     loaded: state3.loaded,
@@ -28259,30 +28525,31 @@ function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, open
     lastSeen: lastSeenAt,
     now
   });
-  const rows = (0, import_react48.useMemo)(() => foldItems(data.hub?.items ?? []), [data.hub]);
+  const heroSentences = opening.sentences.slice(0, 2);
+  const rows = (0, import_react49.useMemo)(() => foldItems(data.hub?.items ?? []), [data.hub]);
   const inbox = inboxBlocks(rows, { lastSeen: lastSeenAt, now, limit });
-  const standing = shapeStanding({
-    jobs: data.jobs,
-    wayin: data.wayin,
-    events: data.events,
-    mail: data.mail,
-    watch: data.watch,
-    tracks: data.tracks,
-    errors,
-    now
-  });
-  const shapedForyou = (0, import_react48.useMemo)(() => shapeForyou(data.foryou), [data.foryou]);
-  const needsCount = shapedForyou.counts.needs;
-  const urgent = shapedForyou.counts.urgent;
-  const watchNext = !errors.watch && data.watch?.next_run_when ? data.watch.next_run_when : "";
-  const doingFor = (row) => {
-    if (row.state === "working") {
-      return /* @__PURE__ */ import_react48.default.createElement(import_react48.default.Fragment, null, /* @__PURE__ */ import_react48.default.createElement("span", { className: "hub-spin", "aria-hidden": "true" }), /* @__PURE__ */ import_react48.default.createElement("span", null, row.doing || "Working"));
-    }
+  const shapedForyou = (0, import_react49.useMemo)(() => shapeForyou(data.foryou), [data.foryou]);
+  const shapedNotif = (0, import_react49.useMemo)(() => shapeNotifications(data.foryou), [data.foryou]);
+  const needsCount = shapedForyou.needsActive.length;
+  const urgent = shapedForyou.counts.urgent || 0;
+  const notifUnread = shapedNotif.notificationCounts.unread || 0;
+  const greet = greetingLine(now, state3.person?.first || "");
+  const pipe = pipeline(data.jobs);
+  const mail2 = mailCard(data.mail, data.mailActivity);
+  const watch = watchCard(data.watch, now);
+  const contacts = Array.isArray(data.people?.contacts) ? data.people.contacts.length : 0;
+  const signals = signalTiles({ jobs: data.jobs, wayin: data.wayin, events: data.events, mail: data.mail, watch: data.watch, contacts, now });
+  const tokens = radarTokens({ hubItems: data.hub?.items ?? [], foryou: data.foryou, notifUnread, mail: data.mail, activity: data.mailActivity, watch: data.watch, contacts });
+  const agentWord = (row) => {
+    if (row.state === "working") return "Working";
+    if (row.state === "waiting") return "Waiting on you";
+    if (row.state === "listening") return "Listening";
+    return row.stateText || "Quiet";
+  };
+  const agentDoing = (row) => {
     const extra = String(row.doing ?? "").trim();
-    const stateWord = row.stateText || (row.state === "listening" ? "Listening" : "Quiet");
-    if (!extra || row.state === "waiting" && /^waiting/i.test(extra)) return /* @__PURE__ */ import_react48.default.createElement("span", { className: "hub-trow-state" }, stateWord);
-    return /* @__PURE__ */ import_react48.default.createElement(import_react48.default.Fragment, null, /* @__PURE__ */ import_react48.default.createElement("span", { className: "hub-trow-state" }, stateWord), /* @__PURE__ */ import_react48.default.createElement("span", { "aria-hidden": "true" }, " \xB7 "), /* @__PURE__ */ import_react48.default.createElement("span", null, extra));
+    if (!extra || row.state === "waiting" && /^waiting/i.test(extra)) return "";
+    return extra;
   };
   const askTeam = (event, row) => {
     event.preventDefault();
@@ -28298,71 +28565,80 @@ function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, open
     event.stopPropagation();
     sendAsk(askDetail(row, view));
   };
-  const teamRow = (row) => {
+  const agentCard = (row) => {
     const isHax = row.kind === "hax";
     const refProps = isHax ? refAttrs(row.sessionId ? runRef(row.sessionId) : lineRef("team-hax"), "Track team \xB7 Hax, lead") : refAttrs(trackRef(row.id), `Track team \xB7 Track: ${cleanLabel(row.tag || row.name || row.id, 90)}`);
-    const aria = isHax ? `${row.name}: ${row.doing} (${row.stateText}). ${!leadBusy && haxRuns.length ? "Open Under the desk." : !leadBusy && row.state === "listening" && row.work?.length ? "Open the jobs that need people." : "Open Hax."}` : `${row.name}: ${row.doing} (${row.stateText}). Open Under the desk.`;
-    return /* @__PURE__ */ import_react48.default.createElement("div", { key: row.key, className: `hub-trow is-${row.state}${isHax ? " is-hax" : ""}` }, /* @__PURE__ */ import_react48.default.createElement("button", { type: "button", className: "hub-trow-main", onClick: () => openTeamRow(row), "aria-label": aria, ...refProps }, /* @__PURE__ */ import_react48.default.createElement("span", { className: "hub-trow-ic", "aria-hidden": "true" }, isHax ? /* @__PURE__ */ import_react48.default.createElement(Mark, { size: 20 }) : /* @__PURE__ */ import_react48.default.createElement(Icon2, { name: row.icon, size: 16 })), /* @__PURE__ */ import_react48.default.createElement("span", { className: "hub-trow-name" }, row.name), /* @__PURE__ */ import_react48.default.createElement("span", { className: "hub-trow-doing" }, doingFor(row))), /* @__PURE__ */ import_react48.default.createElement("button", { type: "button", className: "hub-ask", "data-hj-ask-ignore": "true", onClick: (e) => askTeam(e, row), onKeyDown: (e) => e.stopPropagation(), "aria-label": `Ask Hax about ${row.name}` }, "Ask Hax"), /* @__PURE__ */ import_react48.default.createElement("span", { className: "hub-trow-chev", "aria-hidden": "true" }, /* @__PURE__ */ import_react48.default.createElement(Icon2, { name: "chevR", size: 15 })));
+    const stateWord = agentWord(row);
+    const doing = agentDoing(row);
+    const aria = isHax ? `${row.name}: ${row.doing} (${stateWord}). ${!leadBusy && haxRuns.length ? "Open Under the desk." : !leadBusy && row.state === "listening" && row.work?.length ? "Open the jobs that need people." : "Open Hax."}` : `${row.name}: ${row.doing} (${stateWord}). Open Under the desk.`;
+    return /* @__PURE__ */ import_react49.default.createElement("div", { key: row.key, className: `hub-agent is-${row.state}${isHax ? " is-hax" : ""}` }, /* @__PURE__ */ import_react49.default.createElement("button", { type: "button", className: "hub-agent-main", onClick: () => openTeamRow(row), "aria-label": aria, ...refProps }, /* @__PURE__ */ import_react49.default.createElement("span", { className: "hub-agent-top" }, /* @__PURE__ */ import_react49.default.createElement("span", { className: "hub-agent-ic", "aria-hidden": "true" }, isHax ? /* @__PURE__ */ import_react49.default.createElement(Mark, { size: 24 }) : /* @__PURE__ */ import_react49.default.createElement(Icon2, { name: row.icon, size: 17 })), /* @__PURE__ */ import_react49.default.createElement("span", { className: "hub-agent-state" }, /* @__PURE__ */ import_react49.default.createElement("span", { className: `sdot is-${row.state === "working" ? "working" : row.state === "waiting" ? "waiting" : row.state === "listening" ? "listening" : "quiet"}`, "aria-hidden": "true" }), stateWord)), /* @__PURE__ */ import_react49.default.createElement("span", { className: "hub-agent-name" }, row.name), /* @__PURE__ */ import_react49.default.createElement("span", { className: "hub-agent-doing" }, doing || (row.state === "working" ? "On it" : "Nothing running now"))), /* @__PURE__ */ import_react49.default.createElement("button", { type: "button", className: "hub-ask", "data-hj-ask-ignore": "true", onClick: (e) => askTeam(e, row), onKeyDown: (e) => e.stopPropagation(), "aria-label": `Ask Hax about ${row.name}` }, "Ask Hax"));
   };
-  const inboxRow = (block) => {
+  const trailCard = (block) => {
     const row = block.row;
     const view = block.view;
-    const label = `For you \xB7 ${view.title || "Inbox"}`;
+    const vis = trailVisual(row.kind);
     const dest = rowDestination(row);
     const folded = (Number(row.count) || 1) > 1;
     const open = folded && openRows.has(row.id);
     const parts = open ? foldItems(row.items, { windowMs: -1 }) : [];
-    return /* @__PURE__ */ import_react48.default.createElement("div", { key: row.id, className: `hub-row${open ? " is-open" : ""}`, ...refAttrs(rowRef(row), label) }, /* @__PURE__ */ import_react48.default.createElement("span", { className: `hub-row-dot${block.fresh ? "" : " none"}`, "aria-hidden": "true" }), /* @__PURE__ */ import_react48.default.createElement(
+    const fresh = Boolean(block.fresh && lastSeenAt > 0);
+    return /* @__PURE__ */ import_react49.default.createElement("article", { key: row.id, className: `trail-card${fresh ? " is-fresh" : ""}${open ? " is-open" : ""}`, ...refAttrs(rowRef(row), `For you \xB7 ${view.title || "Inbox"}`) }, /* @__PURE__ */ import_react49.default.createElement(
       "button",
       {
         type: "button",
-        className: "hub-row-main",
+        className: "trail-main",
         onClick: () => folded ? toggleRow(row.id) : openRowDest(dest),
         "aria-expanded": folded ? open : void 0,
         "aria-label": `${view.title}${view.detail ? `. ${view.detail}` : ""}. ${view.actor}. ${view.time}. ${folded ? open ? "Fold it." : "Show each." : "Open it."}`
       },
-      /* @__PURE__ */ import_react48.default.createElement("span", { className: "hub-row-line" }, /* @__PURE__ */ import_react48.default.createElement("span", { className: "hub-row-title" }, view.title), /* @__PURE__ */ import_react48.default.createElement("span", { className: "hub-row-detail" }, view.detail)),
-      /* @__PURE__ */ import_react48.default.createElement("span", { className: "hub-row-actor" }, view.actor)
-    ), /* @__PURE__ */ import_react48.default.createElement("span", { className: "hub-row-side" }, /* @__PURE__ */ import_react48.default.createElement("span", { className: "hub-row-time" }, view.time), /* @__PURE__ */ import_react48.default.createElement(
-      "button",
-      {
-        type: "button",
-        className: "hub-ask",
-        "data-hj-ask-ignore": "true",
-        onClick: (e) => askInbox(e, row, view),
-        onKeyDown: (e) => e.stopPropagation(),
-        "aria-label": `Ask Hax about ${view.title}`
-      },
-      "Ask Hax"
-    )), open ? /* @__PURE__ */ import_react48.default.createElement("ul", { className: "hub-row-parts" }, parts.map((part) => {
+      /* @__PURE__ */ import_react49.default.createElement("span", { className: `trail-ic tone-${vis.tone}`, "aria-hidden": "true" }, /* @__PURE__ */ import_react49.default.createElement(Icon2, { name: vis.icon, size: 15 })),
+      /* @__PURE__ */ import_react49.default.createElement("span", { className: "trail-copy" }, /* @__PURE__ */ import_react49.default.createElement("b", { className: "trail-title" }, view.title), view.detail ? /* @__PURE__ */ import_react49.default.createElement("span", { className: "trail-detail" }, view.detail) : null, /* @__PURE__ */ import_react49.default.createElement("span", { className: "trail-foot" }, view.actor ? /* @__PURE__ */ import_react49.default.createElement("span", null, view.actor) : null, /* @__PURE__ */ import_react49.default.createElement("time", null, view.time), fresh ? /* @__PURE__ */ import_react49.default.createElement("span", { className: "trail-new" }, "New") : null)),
+      /* @__PURE__ */ import_react49.default.createElement("span", { className: "trail-chev", "aria-hidden": "true" }, /* @__PURE__ */ import_react49.default.createElement(Icon2, { name: open ? "chev" : "chevR", size: 15 }))
+    ), /* @__PURE__ */ import_react49.default.createElement("button", { type: "button", className: "hub-ask trail-ask", "data-hj-ask-ignore": "true", onClick: (e) => askInbox(e, row, view), onKeyDown: (e) => e.stopPropagation(), "aria-label": `Ask Hax about ${view.title}` }, "Ask Hax"), open ? /* @__PURE__ */ import_react49.default.createElement("ul", { className: "trail-parts" }, parts.map((part) => {
       const pv = rowView(part);
-      return /* @__PURE__ */ import_react48.default.createElement("li", { key: part.id, ...refAttrs(rowRef(part), `For you \xB7 ${pv.title}`) }, /* @__PURE__ */ import_react48.default.createElement("button", { type: "button", onClick: () => openRowDest(rowDestination(part)), "aria-label": `${pv.title}. ${pv.detail}. Open it.` }, /* @__PURE__ */ import_react48.default.createElement("span", { className: "hub-row-title" }, pv.title), /* @__PURE__ */ import_react48.default.createElement("span", { className: "hub-row-detail" }, pv.detail)));
+      return /* @__PURE__ */ import_react49.default.createElement("li", { key: part.id, ...refAttrs(rowRef(part), `For you \xB7 ${pv.title}`) }, /* @__PURE__ */ import_react49.default.createElement("button", { type: "button", onClick: () => openRowDest(rowDestination(part)), "aria-label": `${pv.title}. ${pv.detail}. Open it.` }, /* @__PURE__ */ import_react49.default.createElement("span", null, /* @__PURE__ */ import_react49.default.createElement("b", null, pv.title), pv.detail ? /* @__PURE__ */ import_react49.default.createElement("em", null, pv.detail) : null), /* @__PURE__ */ import_react49.default.createElement(Icon2, { name: "chevR", size: 13 })));
     })) : null);
   };
-  const standingRow = (line) => /* @__PURE__ */ import_react48.default.createElement("div", { key: line.key, className: "hub-stand-row", ...refAttrs(lineRef(line.key), `For you \xB7 ${line.label}`) }, /* @__PURE__ */ import_react48.default.createElement("span", { className: "hub-stand-label" }, line.label), /* @__PURE__ */ import_react48.default.createElement("span", { className: `hub-stand-text${line.error ? " hub-stand-error" : ""}` }, line.segments.map((s, i) => s.link ? /* @__PURE__ */ import_react48.default.createElement("a", { key: i, href: "#", className: "hub-link", onClick: (e) => {
-    e.preventDefault();
-    openLink(s.link);
-  }, ...linkProps(s.link, `For you \xB7 ${line.label}`) }, s.text) : /* @__PURE__ */ import_react48.default.createElement("span", { key: i }, s.text))));
   const hubError = Boolean(errors.hub);
   const teamEmpty = roster.tracks.length === 0;
-  return /* @__PURE__ */ import_react48.default.createElement(V3Frame, { title: "For you", sub: longDay2(now), place: "hub", pageClass: "hub-page" }, /* @__PURE__ */ import_react48.default.createElement("style", null, import_hub2.default), /* @__PURE__ */ import_react48.default.createElement("section", { "aria-label": "For you", className: "hub-opening", ...refAttrs(lineRef("opening"), "For you \xB7 Hax's opening line") }, /* @__PURE__ */ import_react48.default.createElement("h2", { className: "hub-open" }, opening.sentences.map((sentence, i) => /* @__PURE__ */ import_react48.default.createElement(import_react48.default.Fragment, { key: i }, i ? " " : null, sentence.map((s, j) => s.link ? /* @__PURE__ */ import_react48.default.createElement("a", { key: j, href: "#", className: "hub-link", onClick: (e) => {
+  const leadWord = agentWord(roster.hax);
+  return /* @__PURE__ */ import_react49.default.createElement(V3Frame, { title: "For you", place: "hub", pageClass: "hub-page" }, /* @__PURE__ */ import_react49.default.createElement("style", null, import_hub2.default), /* @__PURE__ */ import_react49.default.createElement("section", { className: "hub-hero", "aria-label": "For you" }, /* @__PURE__ */ import_react49.default.createElement("div", { className: "hub-hero-wash", "aria-hidden": "true" }), /* @__PURE__ */ import_react49.default.createElement("div", { className: "hub-hero-copy" }, /* @__PURE__ */ import_react49.default.createElement("div", { className: "hub-kicker" }, /* @__PURE__ */ import_react49.default.createElement("span", { className: "hub-kicker-dot", "aria-hidden": "true" }), greet.day), /* @__PURE__ */ import_react49.default.createElement("h1", { className: "hub-hello" }, greet.greeting), /* @__PURE__ */ import_react49.default.createElement("p", { className: "hub-hero-line", ...refAttrs(lineRef("opening"), "For you \xB7 Hax's opening line") }, heroSentences.map((sentence, i) => /* @__PURE__ */ import_react49.default.createElement(import_react49.default.Fragment, { key: i }, i ? " " : null, sentence.map((s, j) => s.link ? /* @__PURE__ */ import_react49.default.createElement("a", { key: j, href: "#", className: "hub-link", onClick: (e) => {
     e.preventDefault();
     openLink(s.link);
-  }, ...linkProps(s.link, `For you \xB7 ${s.text}`) }, s.text) : /* @__PURE__ */ import_react48.default.createElement("span", { key: j }, s.text))))), /* @__PURE__ */ import_react48.default.createElement("div", { className: "hub-under" }, errors.foryou ? /* @__PURE__ */ import_react48.default.createElement("span", { className: "hub-under-err" }, "Could not read what needs you.") : !state3.loaded && !data.foryou ? /* @__PURE__ */ import_react48.default.createElement("span", { className: "hub-under-next" }, "Reading what needs you\u2026") : needsCount > 0 ? /* @__PURE__ */ import_react48.default.createElement(
+  }, ...linkProps(s.link, `For you \xB7 ${s.text}`) }, s.text) : /* @__PURE__ */ import_react49.default.createElement("span", { key: j }, s.text))))), /* @__PURE__ */ import_react49.default.createElement("div", { className: "hub-hero-acts" }, /* @__PURE__ */ import_react49.default.createElement("button", { type: "button", className: "btn primary hub-cta", onClick: () => {
+    setDeskTarget(null);
+    goPlace("hj-hax");
+  } }, /* @__PURE__ */ import_react49.default.createElement(Mark, { size: 16 }), " Talk to Hax"), needsCount > 0 ? /* @__PURE__ */ import_react49.default.createElement("button", { type: "button", className: "btn ghost hub-cta hub-cta-needs", onClick: openNeeds }, /* @__PURE__ */ import_react49.default.createElement("span", { className: "hub-dot-red", "aria-hidden": "true" }), "Open Needs you") : /* @__PURE__ */ import_react49.default.createElement("button", { type: "button", className: "btn ghost hub-cta", onClick: openNotifications }, /* @__PURE__ */ import_react49.default.createElement(Icon2, { name: "bell", size: 14 }), " Notifications", notifUnread ? ` \xB7 ${notifUnread} new` : "")), errors.foryou ? /* @__PURE__ */ import_react49.default.createElement("p", { className: "hub-read-error", role: "alert" }, "Could not read what needs you.") : null), /* @__PURE__ */ import_react49.default.createElement(RadarArt, { tokens, needsCount, urgent, onOpen: openLink, onNeeds: openNeeds, onNotifications: openNotifications })), /* @__PURE__ */ import_react49.default.createElement("section", { className: "hub-sec hub-pipe", "aria-label": "Your search" }, /* @__PURE__ */ import_react49.default.createElement("div", { className: "hub-sec-head" }, /* @__PURE__ */ import_react49.default.createElement("div", null, /* @__PURE__ */ import_react49.default.createElement("div", { className: "hub-eyebrow" }, "Your search"), /* @__PURE__ */ import_react49.default.createElement("h2", null, "Where it stands")), /* @__PURE__ */ import_react49.default.createElement("div", { className: "hub-pipe-extra" }, /* @__PURE__ */ import_react49.default.createElement("button", { type: "button", className: "link quiet", onClick: () => openLink({ type: "jobs", tab: "later" }) }, "Later ", /* @__PURE__ */ import_react49.default.createElement("b", null, pipe.later)), /* @__PURE__ */ import_react49.default.createElement("span", { "aria-hidden": "true" }, "\xB7"), /* @__PURE__ */ import_react49.default.createElement("button", { type: "button", className: "link quiet", onClick: () => openLink({ type: "jobs", tab: "aside" }) }, "Put aside ", /* @__PURE__ */ import_react49.default.createElement("b", null, pipe.aside)))), errors.jobs ? /* @__PURE__ */ import_react49.default.createElement("p", { className: "hub-read-error", role: "alert" }, "Could not read the pipeline.") : null, /* @__PURE__ */ import_react49.default.createElement("div", { className: "hub-pipeline" }, pipe.tiles.map((tile) => /* @__PURE__ */ import_react49.default.createElement(
     "button",
     {
+      key: tile.id,
       type: "button",
-      className: "hub-under-needs",
-      onClick: openNeeds,
-      "aria-label": `${needsCount} ${needsCount === 1 ? "thing needs" : "things need"} you. Open Needs you.`
+      className: `hub-stat tone-${tile.tone}`,
+      onClick: () => openLink(tile.link),
+      "aria-label": `${tile.label}: ${tile.value}. ${tile.sub}. Open ${tile.label} in Jobs.`,
+      ...refAttrs(lineRef(`pipe-${tile.id}`), `For you \xB7 ${tile.label}`)
     },
-    urgent > 0 ? /* @__PURE__ */ import_react48.default.createElement("span", { className: "hub-dot-red", "aria-hidden": "true" }) : null,
-    /* @__PURE__ */ import_react48.default.createElement("span", null, `${needsCount} ${needsCount === 1 ? "thing needs" : "things need"} you`)
-  ) : null, !errors.foryou && urgent > 0 ? /* @__PURE__ */ import_react48.default.createElement("span", { className: "hub-under-urgent" }, urgent, " urgent") : null, watchNext ? /* @__PURE__ */ import_react48.default.createElement("span", { className: "hub-under-next" }, "Next look at the boards ", watchNext) : errors.watch ? /* @__PURE__ */ import_react48.default.createElement("span", { className: "hub-under-next" }, "Could not read the watch.") : null)), /* @__PURE__ */ import_react48.default.createElement("section", { "aria-label": "The team now" }, /* @__PURE__ */ import_react48.default.createElement("div", { className: "hub-sec-kicker" }, "The team now"), /* @__PURE__ */ import_react48.default.createElement("div", { className: "hub-team" }, teamRow(roster.hax), roster.tracks.map(teamRow)), teamEmpty ? /* @__PURE__ */ import_react48.default.createElement("p", { className: "hub-empty" }, "No track agents yet. Each track you agree gets its agent; Hax holds the work until then.") : null), /* @__PURE__ */ import_react48.default.createElement("section", { "aria-label": "Since you last looked" }, /* @__PURE__ */ import_react48.default.createElement("div", { className: "hub-sec-head" }, /* @__PURE__ */ import_react48.default.createElement("h2", null, "Since you last looked"), /* @__PURE__ */ import_react48.default.createElement("span", { className: "hub-sec-note" }, state3.loaded ? lastSeenLabel(lastSeenAt, now) : "")), /* @__PURE__ */ import_react48.default.createElement("div", { className: "hub-inbox" }, hubError ? /* @__PURE__ */ import_react48.default.createElement("p", { className: "hub-read-error", role: "alert" }, "Could not read what changed.") : null, !hubError && !state3.loaded && !data.hub ? /* @__PURE__ */ import_react48.default.createElement("p", { className: "hub-empty" }, "Reading what changed\u2026") : null, !hubError && state3.loaded && !rows.length ? /* @__PURE__ */ import_react48.default.createElement("p", { className: "hub-empty" }, "Nothing recorded in the last two weeks.") : null, !hubError ? inbox.blocks.map((block, i) => {
-    if (block.type === "day") return /* @__PURE__ */ import_react48.default.createElement("div", { className: "hub-day", key: `day-${i}-${block.label}` }, block.label);
-    if (block.type === "divider") return /* @__PURE__ */ import_react48.default.createElement("div", { className: "hub-divider", key: `div-${i}` }, block.label);
-    return inboxRow(block);
-  }) : null, !hubError && inbox.hasMore ? /* @__PURE__ */ import_react48.default.createElement("button", { type: "button", className: "link hub-more", onClick: () => setLimit((n) => n + HUB_PER_PAGE) }, "Show earlier") : null)), /* @__PURE__ */ import_react48.default.createElement("section", { "aria-label": "Where things stand" }, /* @__PURE__ */ import_react48.default.createElement("div", { className: "hub-sec-head" }, /* @__PURE__ */ import_react48.default.createElement("h2", null, "Where things stand")), /* @__PURE__ */ import_react48.default.createElement("div", { className: "hub-stand" }, standing.map(standingRow))));
+    /* @__PURE__ */ import_react49.default.createElement("span", { className: "hub-stat-top" }, /* @__PURE__ */ import_react49.default.createElement("span", { className: "hub-stat-ic", "aria-hidden": "true" }, /* @__PURE__ */ import_react49.default.createElement(Icon2, { name: tile.icon, size: 15 })), /* @__PURE__ */ import_react49.default.createElement("span", { className: "hub-stat-label" }, tile.label)),
+    /* @__PURE__ */ import_react49.default.createElement("span", { className: "hub-stat-mid" }, /* @__PURE__ */ import_react49.default.createElement("span", { className: "hub-stat-num" }, tile.value), /* @__PURE__ */ import_react49.default.createElement(Ring, { share: tile.share, tone: tile.tone })),
+    /* @__PURE__ */ import_react49.default.createElement("span", { className: "hub-stat-sub" }, tile.sub)
+  )))), /* @__PURE__ */ import_react49.default.createElement("section", { className: "hub-sec", "aria-label": "Running now" }, /* @__PURE__ */ import_react49.default.createElement("div", { className: "hub-sec-head" }, /* @__PURE__ */ import_react49.default.createElement("div", null, /* @__PURE__ */ import_react49.default.createElement("div", { className: "hub-eyebrow" }, "Running now"), /* @__PURE__ */ import_react49.default.createElement("h2", null, "The team at work")), /* @__PURE__ */ import_react49.default.createElement("span", { className: "hub-sec-note" }, /* @__PURE__ */ import_react49.default.createElement("span", { className: `sdot is-${roster.hax.state === "working" ? "working" : roster.hax.state === "waiting" ? "waiting" : "listening"}`, "aria-hidden": "true" }), leadWord === "Listening" ? "Hax is listening" : leadWord === "Working" ? "Hax is working" : leadWord === "Waiting on you" ? "Hax is waiting on you" : "Hax is here")), /* @__PURE__ */ import_react49.default.createElement("div", { className: "hub-agents" }, agentCard(roster.hax), roster.tracks.map(agentCard)), teamEmpty ? /* @__PURE__ */ import_react49.default.createElement("p", { className: "hub-empty" }, "No track agents yet. Each track you agree gets its agent; Hax holds the work until then.") : null), /* @__PURE__ */ import_react49.default.createElement("section", { className: "hub-duo", "aria-label": "Mail and the watch" }, /* @__PURE__ */ import_react49.default.createElement("article", { className: "hub-card hub-mail" }, /* @__PURE__ */ import_react49.default.createElement("div", { className: "hub-card-head" }, /* @__PURE__ */ import_react49.default.createElement("span", { className: "hub-card-ic", "aria-hidden": "true" }, /* @__PURE__ */ import_react49.default.createElement(Icon2, { name: "mail", size: 16 })), /* @__PURE__ */ import_react49.default.createElement("h3", null, "Mail"), /* @__PURE__ */ import_react49.default.createElement("span", { className: `hub-chip tone-${mail2.connected ? "ok" : mail2.needsReconnect ? "warn" : "muted"}` }, mail2.status), /* @__PURE__ */ import_react49.default.createElement("button", { type: "button", className: "link hub-card-link", onClick: () => openLink(mail2.link) }, mail2.connected ? "Open Gmail" : mail2.gmailReady ? "Connect Gmail" : "Set up Gmail", " ", /* @__PURE__ */ import_react49.default.createElement(Icon2, { name: "arrow", size: 12 }))), mail2.read > 0 ? /* @__PURE__ */ import_react49.default.createElement("div", { className: "hub-mail-main" }, /* @__PURE__ */ import_react49.default.createElement(Donut, { segments: mail2.segments, total: mail2.read }), /* @__PURE__ */ import_react49.default.createElement("dl", { className: "hub-mail-stats" }, /* @__PURE__ */ import_react49.default.createElement("div", null, /* @__PURE__ */ import_react49.default.createElement("dt", null, "Read"), /* @__PURE__ */ import_react49.default.createElement("dd", null, mail2.read)), /* @__PURE__ */ import_react49.default.createElement("div", null, /* @__PURE__ */ import_react49.default.createElement("dt", null, "Tied to jobs"), /* @__PURE__ */ import_react49.default.createElement("dd", null, mail2.tied)), /* @__PURE__ */ import_react49.default.createElement("div", null, /* @__PURE__ */ import_react49.default.createElement("dt", null, "To sort"), /* @__PURE__ */ import_react49.default.createElement("dd", null, mail2.unsorted)))) : /* @__PURE__ */ import_react49.default.createElement("p", { className: "hub-card-empty" }, mail2.connected ? "Connected. No mail read yet; the watch reads it on its next look." : mail2.gmailReady ? "Connect Gmail and Hax will read replies, interview invites and job alerts." : "Google sign-in is not set up on this computer yet."), /* @__PURE__ */ import_react49.default.createElement("div", { className: "hub-card-foot" }, /* @__PURE__ */ import_react49.default.createElement("span", null, mail2.connected && mail2.lastRead ? `Last read ${mail2.lastRead}` : mail2.connected ? "Connected, nothing read yet" : "Never read yet"), mail2.read > 0 ? /* @__PURE__ */ import_react49.default.createElement("span", { className: "hub-legend" }, /* @__PURE__ */ import_react49.default.createElement("i", { className: "tone-blue", "aria-hidden": "true" }), mail2.tied, " tied ", /* @__PURE__ */ import_react49.default.createElement("i", { className: "tone-amber", "aria-hidden": "true" }), mail2.unsorted, " to sort ", /* @__PURE__ */ import_react49.default.createElement("i", { className: "tone-muted", "aria-hidden": "true" }), mail2.bulk, " bulk") : null)), /* @__PURE__ */ import_react49.default.createElement("article", { className: "hub-card hub-watch" }, /* @__PURE__ */ import_react49.default.createElement("div", { className: "hub-card-head" }, /* @__PURE__ */ import_react49.default.createElement("span", { className: "hub-card-ic", "aria-hidden": "true" }, /* @__PURE__ */ import_react49.default.createElement(Icon2, { name: "eye", size: 16 })), /* @__PURE__ */ import_react49.default.createElement("h3", null, "The watch"), /* @__PURE__ */ import_react49.default.createElement("span", { className: `hub-chip tone-${watch.nextWhen ? "ok" : "muted"}` }, watch.nextWhen ? `Next ${watch.nextWhen}` : "No next look"), /* @__PURE__ */ import_react49.default.createElement("button", { type: "button", className: "link hub-card-link", onClick: openWatch }, "Look now ", /* @__PURE__ */ import_react49.default.createElement(Icon2, { name: "arrow", size: 12 }))), /* @__PURE__ */ import_react49.default.createElement("div", { className: "hub-watch-main" }, /* @__PURE__ */ import_react49.default.createElement("div", { className: "hub-watch-big" }, /* @__PURE__ */ import_react49.default.createElement("b", null, watch.nextWhen || "None"), /* @__PURE__ */ import_react49.default.createElement("span", null, "next look at the boards")), /* @__PURE__ */ import_react49.default.createElement("dl", { className: "hub-watch-stats" }, /* @__PURE__ */ import_react49.default.createElement("div", null, /* @__PURE__ */ import_react49.default.createElement("dt", null, "Last look"), /* @__PURE__ */ import_react49.default.createElement("dd", null, watch.lastWhen || "Not yet")), /* @__PURE__ */ import_react49.default.createElement("div", null, /* @__PURE__ */ import_react49.default.createElement("dt", null, "Boards read"), /* @__PURE__ */ import_react49.default.createElement("dd", null, watch.boards)), /* @__PURE__ */ import_react49.default.createElement("div", null, /* @__PURE__ */ import_react49.default.createElement("dt", null, "New then"), /* @__PURE__ */ import_react49.default.createElement("dd", null, watch.found)))), /* @__PURE__ */ import_react49.default.createElement("div", { className: "hub-card-foot" }, /* @__PURE__ */ import_react49.default.createElement("span", null, watch.configured ? "Watching your employer boards and careers sites." : "Not configured yet."), /* @__PURE__ */ import_react49.default.createElement("span", null, watch.found ? `${watch.found} new role${watch.found === 1 ? "" : "s"} last look` : "Nothing new last look")))), /* @__PURE__ */ import_react49.default.createElement("section", { className: "hub-sec hub-trail-sec", "aria-label": "Since you last looked" }, /* @__PURE__ */ import_react49.default.createElement("div", { className: "hub-sec-head" }, /* @__PURE__ */ import_react49.default.createElement("div", null, /* @__PURE__ */ import_react49.default.createElement("div", { className: "hub-eyebrow" }, "Since you last looked"), /* @__PURE__ */ import_react49.default.createElement("h2", null, "What changed")), /* @__PURE__ */ import_react49.default.createElement("div", { className: "hub-trail-tools" }, /* @__PURE__ */ import_react49.default.createElement("span", { className: "hub-sec-note" }, state3.loaded ? lastSeenLabel(lastSeenAt, now) : ""), /* @__PURE__ */ import_react49.default.createElement("button", { type: "button", className: "link quiet", onClick: openNotifications }, "All activity ", /* @__PURE__ */ import_react49.default.createElement(Icon2, { name: "arrow", size: 12 })))), hubError ? /* @__PURE__ */ import_react49.default.createElement("p", { className: "hub-read-error", role: "alert" }, "Could not read what changed.") : null, !hubError && !state3.loaded && !data.hub ? /* @__PURE__ */ import_react49.default.createElement("p", { className: "hub-empty" }, "Reading what changed\u2026") : null, !hubError && state3.loaded && !rows.length ? /* @__PURE__ */ import_react49.default.createElement("p", { className: "hub-empty" }, "Nothing recorded in the last two weeks.") : null, !hubError ? /* @__PURE__ */ import_react49.default.createElement("div", { className: "hub-trail" }, inbox.blocks.map((block, i) => {
+    if (block.type === "day") return /* @__PURE__ */ import_react49.default.createElement("div", { className: "hub-trail-day", key: `day-${i}-${block.label}` }, /* @__PURE__ */ import_react49.default.createElement("span", null, block.label));
+    if (block.type === "divider") return /* @__PURE__ */ import_react49.default.createElement("div", { className: "hub-trail-divider", key: `div-${i}` }, /* @__PURE__ */ import_react49.default.createElement("span", null, block.label));
+    return trailCard(block);
+  })) : null, !hubError && inbox.hasMore ? /* @__PURE__ */ import_react49.default.createElement("button", { type: "button", className: "btn small ghost hub-more", onClick: () => setLimit((n) => n + TRAIL_PAGE) }, "Show earlier") : null), /* @__PURE__ */ import_react49.default.createElement("section", { className: "hub-sec hub-signals-sec", "aria-label": "Where things stand" }, /* @__PURE__ */ import_react49.default.createElement("div", { className: "hub-sec-head" }, /* @__PURE__ */ import_react49.default.createElement("div", null, /* @__PURE__ */ import_react49.default.createElement("div", { className: "hub-eyebrow" }, "Where things stand"), /* @__PURE__ */ import_react49.default.createElement("h2", null, "At a glance"))), /* @__PURE__ */ import_react49.default.createElement("div", { className: "hub-signals" }, signals.map((tile) => /* @__PURE__ */ import_react49.default.createElement(
+    "button",
+    {
+      key: tile.key,
+      type: "button",
+      className: `hub-signal tone-${tile.tone}`,
+      onClick: () => openLink(tile.link),
+      "aria-label": `${tile.label}: ${tile.value}. ${tile.sub}. Open.`,
+      ...refAttrs(lineRef(`signal-${tile.key}`), `For you \xB7 ${tile.label}`)
+    },
+    /* @__PURE__ */ import_react49.default.createElement("span", { className: "hub-signal-top" }, /* @__PURE__ */ import_react49.default.createElement("span", { className: "hub-signal-ic", "aria-hidden": "true" }, /* @__PURE__ */ import_react49.default.createElement(Icon2, { name: tile.icon, size: 15 })), /* @__PURE__ */ import_react49.default.createElement("span", { className: "hub-signal-label" }, tile.label), /* @__PURE__ */ import_react49.default.createElement(Icon2, { name: "chevR", size: 13 })),
+    /* @__PURE__ */ import_react49.default.createElement("b", { className: "hub-signal-value" }, tile.value),
+    /* @__PURE__ */ import_react49.default.createElement("span", { className: "hub-signal-sub" }, tile.sub)
+  )))));
 }
 
 // app/rollover.js
@@ -28886,18 +29162,18 @@ function createHomeKeeper(options = {}) {
 }
 
 // app/report.js
-var clean11 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
-var num = (value) => {
+var clean12 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+var num2 = (value) => {
   const n = Number(value);
   return Number.isFinite(n) ? n : null;
 };
-var strList = (value) => Array.isArray(value) ? value.map(clean11).filter(Boolean) : [];
+var strList = (value) => Array.isArray(value) ? value.map(clean12).filter(Boolean) : [];
 var plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 var rowLabel = (row) => {
-  const company = clean11(row?.company) || clean11(row?.employer);
-  const role = clean11(row?.role) || clean11(row?.title);
+  const company = clean12(row?.company) || clean12(row?.employer);
+  const role = clean12(row?.role) || clean12(row?.title);
   if (company && role) return `${company} (${role})`;
-  return role || company || clean11(row?.app_id);
+  return role || company || clean12(row?.app_id);
 };
 function shapeReport({ watch = null, foryou: foryou2 = null, today: today2 = null, jobsNew = null, network = null, loaded = true, errors = {} } = {}) {
   const anyRead = Boolean(watch || foryou2 || today2 || jobsNew || network);
@@ -28907,22 +29183,22 @@ function shapeReport({ watch = null, foryou: foryou2 = null, today: today2 = nul
   const urgent = shapedForyou.counts.urgent;
   const unread = shapedForyou.counts.updates_unread;
   const record = watch && typeof watch.today === "object" && watch.today && typeof watch.today.record === "object" ? watch.today.record : null;
-  const watchFound = record ? num(record.found) : null;
-  const boards = num(record?.read?.boards);
-  const matching = num(record?.matching);
-  const lastLook = watch?.last_run ? watchClock(watch) : [clean11(watch?.last_day), clean11(watch?.last_run_when)].filter(Boolean).join(" ");
+  const watchFound = record ? num2(record.found) : null;
+  const boards = num2(record?.read?.boards);
+  const matching = num2(record?.matching);
+  const lastLook = watch?.last_run ? watchClock(watch) : [clean12(watch?.last_day), clean12(watch?.last_run_when)].filter(Boolean).join(" ");
   const looked = Boolean(record || watch?.last_run || lastLook);
-  const lastFound = num(watch?.last_found);
+  const lastFound = num2(watch?.last_found);
   const rows = Array.isArray(jobsNew?.rows) ? jobsNew.rows.filter((row) => row && typeof row === "object") : [];
   const jobsCount = rows.length;
   const jobNames = rows.map(rowLabel).filter(Boolean).slice(0, 3);
   const report = today2 && typeof today2.report === "object" && today2.report ? today2.report : null;
-  const scored = report ? num(report.roles?.found) : null;
+  const scored = report ? num2(report.roles?.found) : null;
   const fitAll = strList(report?.roles?.fit);
   const fit = fitAll.slice(0, 3);
-  const maybe = report ? num(report.roles?.maybe) : null;
-  const passed = report ? num(report.roles?.passed) : null;
-  const replyTotal = report ? num(report.replies?.total) : null;
+  const maybe = report ? num2(report.roles?.maybe) : null;
+  const passed = report ? num2(report.roles?.passed) : null;
+  const replyTotal = report ? num2(report.replies?.total) : null;
   const interviews = strList(report?.replies?.interviews);
   const rejections = strList(report?.replies?.rejections);
   const acknowledged = strList(report?.replies?.acknowledged);
@@ -28932,12 +29208,12 @@ function shapeReport({ watch = null, foryou: foryou2 = null, today: today2 = nul
   const talkingWays = openWays.filter((w) => w.talking === true);
   const overdueWays = openWays.filter((w) => w.overdue === true);
   const checks = watch && typeof watch === "object" && watch.checks && typeof watch.checks === "object" ? watch.checks : null;
-  const doneCount = (c) => (num(c?.checked) ?? 0) + (num(c?.failed) ?? 0) + (num(c?.put_aside_cheap) ?? 0);
+  const doneCount = (c) => (num2(c?.checked) ?? 0) + (num2(c?.failed) ?? 0) + (num2(c?.put_aside_cheap) ?? 0);
   const checksToday = checks?.today && doneCount(checks.today) > 0 ? checks.today : checks?.last && doneCount(checks.last) > 0 ? checks.last : null;
-  const activeChecks = num(checks?.active_count) ?? 0;
+  const activeChecks = num2(checks?.active_count) ?? 0;
   const talkingWords = talkingWays.slice(0, 3).map((w) => {
-    const who = Array.isArray(w.talking_names) && w.talking_names[0] ? clean11(w.talking_names[0]) : null;
-    const company = clean11(w.company);
+    const who = Array.isArray(w.talking_names) && w.talking_names[0] ? clean12(w.talking_names[0]) : null;
+    const company = clean12(w.company);
     if (who && company) return `${who} at ${company}`;
     return who || company || "a contact";
   }).join(", ") + (talkingWays.length > 3 ? ", \u2026" : "");
@@ -28973,22 +29249,22 @@ function shapeReport({ watch = null, foryou: foryou2 = null, today: today2 = nul
   if (checksToday || activeChecks > 0) {
     const parts = [];
     if (checksToday) {
-      const checked = num(checksToday.checked) ?? 0;
+      const checked = num2(checksToday.checked) ?? 0;
       if (checked > 0) {
         const breakdown = [];
-        const apply2 = num(checksToday.worth_applying) ?? 0;
-        const maybe2 = num(checksToday.worth_a_look) ?? 0;
-        const pass = num(checksToday.not_for_you) ?? 0;
+        const apply2 = num2(checksToday.worth_applying) ?? 0;
+        const maybe2 = num2(checksToday.worth_a_look) ?? 0;
+        const pass = num2(checksToday.not_for_you) ?? 0;
         if (apply2) breakdown.push(`${plural(apply2, "role")} worth applying`);
         if (maybe2) breakdown.push(`${plural(maybe2, "role")} worth a look`);
         if (pass) breakdown.push(`${plural(pass, "role")} not for you`);
         parts.push(`${plural(checked, "role")} checked${breakdown.length ? `: ${breakdown.join(", ")}` : ""}`);
       }
-      const cheap = num(checksToday.put_aside_cheap) ?? 0;
+      const cheap = num2(checksToday.put_aside_cheap) ?? 0;
       if (cheap) parts.push(`${plural(cheap, "role")} put aside without a check`);
-      const failed = num(checksToday.failed) ?? 0;
+      const failed = num2(checksToday.failed) ?? 0;
       if (failed) parts.push(`${plural(failed, "role")} could not be checked`);
-      const left = num(checksToday.left) ?? 0;
+      const left = num2(checksToday.left) ?? 0;
       if (left) parts.push(`${plural(left, "role")} left to check`);
     }
     if (activeChecks > 0) parts.push(`${plural(activeChecks, "role")} checking now`);
@@ -29031,8 +29307,8 @@ function shapeReport({ watch = null, foryou: foryou2 = null, today: today2 = nul
   if (shownFound && shownFound > 0) bits.push(`${plural(shownFound, "new role")}`);
   else if (!shownFound && jobsCount > 0) bits.push(`${plural(jobsCount, "new role")}`);
   else if (!shownFound && !jobsCount && scored && scored > 0) bits.push(`${plural(scored, "role")} scored`);
-  const checkedCount = checksToday ? num(checksToday.checked) ?? 0 : 0;
-  const cheapCount = checksToday ? num(checksToday.put_aside_cheap) ?? 0 : 0;
+  const checkedCount = checksToday ? num2(checksToday.checked) ?? 0 : 0;
+  const cheapCount = checksToday ? num2(checksToday.put_aside_cheap) ?? 0 : 0;
   if (checkedCount > 0) bits.push(`${plural(checkedCount, "role")} checked`);
   else if (cheapCount > 0) bits.push(`${plural(cheapCount, "role")} put aside`);
   if (replyTotal && replyTotal > 0) bits.push(`${plural(replyTotal, "reply", "replies")}`);
@@ -29322,7 +29598,7 @@ function apply(ctx, config = {}) {
   }, HaxApp)));
   for (const place of PLACES) {
     if (place.id === SEARCH2.id) continue;
-    const Panel = place.id === "hub" ? HubPage : place.id === "you" ? YouPage2 : place.id === "team" ? TeamPage : place.id === "desk" ? DeskPage : place.id === "jobs" ? JobsPage2 : place.id === "job" ? JobPage2 : place.id === "people" ? NetworkPage : (props) => /* @__PURE__ */ import_react49.default.createElement(PlacePanel, { ...props, place });
+    const Panel = place.id === "hub" ? HubPage : place.id === "you" ? YouPage2 : place.id === "team" ? TeamPage : place.id === "desk" ? DeskPage : place.id === "jobs" ? JobsPage2 : place.id === "job" ? JobPage2 : place.id === "people" ? NetworkPage : (props) => /* @__PURE__ */ import_react50.default.createElement(PlacePanel, { ...props, place });
     ctx.effect(() => ctx.slots.inject("main", () => ctx.slots.register({
       name: "main",
       key: place.key,
@@ -29449,6 +29725,15 @@ var shape = {
   mailJobRows,
   mailPeopleRows,
   mailActivityView,
+  greetingLine,
+  pipeline,
+  mailCard,
+  watchCard,
+  signalTiles,
+  radarTokens,
+  trailVisual,
+  londonMoment,
+  shortDay: shortDay2,
   atWorkGroups,
   atWorkRows,
   shownWorkRows,

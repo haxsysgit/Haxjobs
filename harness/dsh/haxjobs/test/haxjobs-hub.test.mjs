@@ -197,10 +197,10 @@ test('033 hub: the page is the hub, Ask Hax stays on it, and every row opens its
   const entry = source('entry.jsx')
   const rail = source('v3/Rail.jsx')
   const icons = source('v3/icons.jsx')
-  for (const needle of ['V3Frame title="For you"', 'place="hub"', 'openingLine(', 'haxjobs:open-needs', 'haxjobs:ask-hax',
+  for (const needle of ['V3Frame title="For you"', 'place="hub"', 'openingLine(', 'haxjobs:open-needs', 'haxjobs:open-notifications', 'haxjobs:ask-hax',
     'sessionRows(', 'leadSessionId(', 'teamRoster(', 'waysFrom(', 'tracksFrom(', 'openJob(', 'setJobTab(', 'openWatch(',
     'openDeskRun(', 'openDeskWork(', 'readSeen(', 'writeSeen(', 'visibilitychange', 'Show earlier', 'block.label',
-    'The team now', 'Since you last looked', 'Where things stand', 'refAttrs(', 'askDetail(', 'data.hub']) {
+    'Running now', 'Since you last looked', 'Where things stand', 'refAttrs(', 'askDetail(', 'data.hub', 'RadarArt', 'signalTiles(', 'pipeline(', 'mailCard(']) {
     assert.ok(hub.includes(needle), `Hub.jsx carries ${needle}`)
   }
   assert.match(source('v3/hub.js'), /what you had already seen/)
@@ -242,4 +242,72 @@ test('033 hub: a first look speaks of the last day, and the opening stays at mos
   const quiet = plain(openingLine({ hub: { items }, lastSeen: NOW - 1000, now: NOW, watch: { next_run_when: '20:00' } }))
   assert.equal(quiet.state, 'quiet')
   assert.match(quiet.text, /Nothing new since you looked/)
+})
+
+test('UI-2 dashboard: greeting, pipeline rings, mail donut, watch, signals and radar tokens are real shapes', () => {
+  const { greetingLine, pipeline, mailCard, watchCard, signalTiles, radarTokens, trailVisual, shortDay } = loadClient().shape
+  const morning = plain(greetingLine(new Date('2026-12-17T08:00:00Z'), 'Sam'))
+  assert.equal(morning.greeting, 'Good morning, Sam')
+  assert.equal(morning.day, 'Thursday 17 December')
+  assert.equal(plain(greetingLine(new Date('2026-12-17T22:00:00Z'), 'Sam')).greeting, 'Good evening, Sam')
+  assert.equal(plain(greetingLine(new Date('2026-12-17T14:00:00Z'), '')).greeting, 'Good afternoon')
+  assert.equal(shortDay('2026-12-16T21:29:11Z'), '16 Dec')
+
+  const pipe = plain(pipeline({ tabs: [
+    { id: 'new', count: 23 }, { id: 'worth', count: 3 }, { id: 'ready', count: 0 }, { id: 'sent', count: 74 }, { id: 'back', count: 4 }, { id: 'later', count: 21 }, { id: 'aside', count: 301 },
+  ] }))
+  assert.deepEqual(pipe.tiles.map((t) => [t.id, t.value]), [['decide', 26], ['ready', 0], ['sent', 74], ['replies', 4]])
+  assert.equal(pipe.total, 104)
+  assert.equal(pipe.later, 21)
+  assert.equal(pipe.aside, 301)
+  assert.ok(Math.abs(pipe.tiles[0].share - 26 / 104) < 1e-9)
+  assert.equal(pipe.tiles[1].share, 0, 'a zero count has an empty ring, no invented share')
+
+  const mail = plain(mailCard(
+    { gmail_client_ready: true, accounts: [{ provider: 'gmail', connected: true, needs_reconnect: false, synced_at: '2026-12-16T21:29:11Z', records: 864 }] },
+    { total: { read: 864, tied: 85, unsorted: 83 } },
+  ))
+  assert.equal(mail.connected, true)
+  assert.equal(mail.status, 'Connected')
+  assert.equal(mail.lastRead, '16 Dec 21:29')
+  assert.deepEqual(mail.segments.map((s) => [s.key, s.value]), [['tied', 85], ['sort', 83], ['bulk', 696]])
+  assert.equal(mail.segments.reduce((n, s) => n + s.value, 0), mail.read, 'the donut sums to the messages read')
+  assert.equal(plain(mailCard({ gmail_client_ready: false, accounts: [] }, null)).status, 'Not set up')
+
+  const watch = plain(watchCard({ last_day: '2026-12-16', last_run_when: '21:29', next_run_when: '20:00', last_found: 7, read: { boards: 284 }, configured: true }, new Date('2026-12-17T10:00:00Z')))
+  assert.equal(watch.lastWhen, '16 Dec 21:29')
+  assert.equal(watch.nextWhen, '20:00')
+  assert.equal(watch.boards, 284)
+
+  const signals = plain(signalTiles({
+    jobs: { tabs: [{ id: 'new', count: 23 }, { id: 'worth', count: 3 }, { id: 'ready', count: 0 }, { id: 'sent', count: 74 }, { id: 'back', count: 4 }] },
+    wayin: { counts: { overdue: 29 } }, events: { events: [] },
+    mail: { gmail_client_ready: true, accounts: [{ provider: 'gmail', connected: true, needs_reconnect: false, synced_at: '2026-12-16T21:29:11Z', records: 864 }] },
+    watch: { last_day: '2026-12-16', last_run_when: '21:29', next_run_when: '20:00', last_found: 7, read: { boards: 284 } },
+    contacts: 36, now: new Date('2026-12-17T10:00:00Z'),
+  }))
+  assert.deepEqual(signals.map((s) => s.key), ['jobs', 'people', 'events', 'mail', 'watch'])
+  assert.equal(signals[0].value, '26 to decide')
+  assert.equal(signals[1].value, '29 overdue')
+  assert.equal(signals[2].value, 'None soon')
+  assert.equal(signals[3].value, 'Connected')
+  assert.equal(signals[4].value, 'Next 20:00')
+
+  const tokens = plain(radarTokens({
+    hubItems: [
+      { at: '2026-12-16T21:40:00Z', kind: 'rejection', company: 'Healx', role: 'Software Engineer', app_id: '2026-11-05-healx' },
+      { at: '2026-12-16T21:39:00Z', kind: 'scored', company: 'Healx', role: 'Other', app_id: '2026-11-05-healx-2' },
+      { at: '2026-12-16T21:38:00Z', kind: 'reply', company: 'OCS Group', role: 'Cleaner', app_id: '2026-12-16-ocs' },
+    ],
+    foryou: { counts: { unread: 22 } }, notifUnread: 17,
+    mail: { gmail_client_ready: true, accounts: [{ provider: 'gmail', connected: true, synced_at: '2026-12-16T21:29:11Z', records: 864 }] },
+    activity: { total: { read: 864, tied: 85, unsorted: 83 } },
+    watch: { last_found: 7 }, contacts: 36,
+  }))
+  assert.deepEqual(tokens.filter((t) => t.type === 'role').map((t) => t.initials), ['HE', 'OG'], 'distinct companies only')
+  assert.equal(tokens.find((t) => t.id === 'notifications').count, 17, 'the notification unread count, not all unread')
+  assert.equal(tokens.find((t) => t.id === 'people').count, 36)
+  assert.equal(tokens.find((t) => t.id === 'mail').count, 85)
+  assert.equal(plain(trailVisual('reply')).icon, 'mail')
+  assert.equal(plain(trailVisual('rejection')).tone, 'muted')
 })

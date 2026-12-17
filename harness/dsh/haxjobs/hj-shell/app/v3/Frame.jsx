@@ -86,7 +86,7 @@ export function V3Frame({ title, sub, back = null, onBack = null, actions = null
     return () => globalThis.removeEventListener?.('haxjobs:open-watch', open)
   }, [])
   return (
-    <div className={`hj3 v3-root${needsOpen ? ' has-needs' : ''}`} data-theme={state.theme} ref={rootRef}>
+    <div className={`hj3 v3-root${needsOpen ? ' has-needs' : ''}${needsCount > 0 && needsCollapsed ? ' has-needs-strip' : ''}`} data-theme={state.theme} ref={rootRef}>
       <style>{CSS_V3}</style>
       <style>{CSS_INBOX}</style>
       <div className="stage">

@@ -46,6 +46,11 @@
   .hj3.v3-root.has-needs .dock { margin-right: 0; }
   .hj3 .needs-side { width: 100vw; border-left: 0; box-shadow: none; bottom: 56px; }
   .hj3 .needs-strip { top: auto; bottom: 70px; }
+  .hj3.v3-root.has-needs-strip .scroll { padding-right: 58px; }
+  .hj3.v3-root.has-needs-strip .top { padding-right: 58px; }
+}
+@media (min-width: 761px) and (max-width: 1020px) {
+  .hj3.v3-root.has-needs-strip .scroll { padding-right: 58px; }
 }
 
 /* Notifications: the general feed behind the bell. */
