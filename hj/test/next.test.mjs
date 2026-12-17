@@ -90,7 +90,7 @@ test('S4: roleStates puts every role in one plain state', () => {
 test('S4: the brief says how many roles wait on what, in one plain line', () => {
   const c = campaign(EVENTS)
   const text = asBriefText(brief(c.root, { now: c.now }))
-  assert.match(text, /Roles: 11 in the timeline: 4 to send \(1 past the 72-hour deadline\), 2 sent and waiting for a reply, 1 with a reply, 2 skipped, 2 closed\./)
+  assert.match(text, /Roles: 11: 1 new, 3 worth a look \(1 past the 72-hour deadline\), 0 getting ready, 2 sent and waiting for a reply, 1 heard back, 2 skipped, 0 in the bin, 2 closed\./)
   assert.doesNotMatch(text, /in other states/)
 })
 

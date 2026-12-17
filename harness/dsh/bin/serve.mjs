@@ -58,8 +58,9 @@ try {
     const a = agentRules(workspace, { write: true })
     if (a.written) console.error(`serve: ${a.path} rewritten from the code's rules (${a.bytes} bytes)`)
   }
-  // The repo's own pack still serves Claude Code's sessions in the campaign repo.
-  if (existsSync(join(REPO, 'hax.person.json'))) {
+  // Plan 035: the repo's campaign copy is archived read-only; do not rewrite files inside it. Fresh `hj` installs
+  // without a campaign in the checkout still refresh their own pack.
+  if (existsSync(join(REPO, 'hax.person.json')) && !existsSync(join(REPO, 'campaign', 'ARCHIVED.json'))) {
     const repo = instructions(REPO, { write: true })
     if (repo.written) console.error(`serve: ${repo.path} rewritten from the person's pack (${repo.bytes} bytes)`)
   }

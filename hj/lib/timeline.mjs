@@ -74,6 +74,11 @@ export const EVENTS = {
   'referral/received': { contact_id: cid, company: text, role: text, received_at: text },
 }
 
+// Plan 035: the timeline's app_id key space holds roles, contacts, outreach-only targets and strategy notes. A role is
+// an app_id with at least one job event; contact-only rows and notes are not roles. Brief, Jobs and the canonical state
+// use this one set, so a strategy note can never be counted as a role in one place and excluded in another.
+export const JOB_EVENTS = Object.freeze(new Set(['role/scored', 'application/staged', 'application/submitted', 'response/received', 'interview/scheduled', 'outcome/recorded', 'hold/set', 'hold/lifted', 'role/saved', 'role/unsaved', 'lead/received', 'referral/received']))
+
 // Every event written from mail (Plan 011) says where it came from, so any line can be traced to its message.
 export const MAIL_FIELDS = { message_id: text, account: text, from_domain: text, decided_by: text, confidence: num01 }
 
@@ -348,6 +353,7 @@ export function status(events, now = new Date()) {
   const onHold = heldIds(events, now)
   const saves = savedLines(events)
   for (const r of roles.values()) {
+    if (!r.events.some((e) => JOB_EVENTS.has(e.event))) continue
     const kinds = new Set(r.events.map((e) => e.event))
     if (onHold.has(r.app_id)) { held.push(r.app_id); continue }
     if (kinds.has('application/submitted') || kinds.has('outcome/recorded')) continue
@@ -382,17 +388,20 @@ export function roleStates(events, now = new Date()) {
   const out = []
   for (const [app_id, evs] of roles) {
     if (evs.every((e) => e.contact_id !== undefined)) continue // a person (Plan 013), not a role
+    if (!evs.some((e) => JOB_EVENTS.has(e.event))) continue // a strategy note or outreach-only row, not a role
     const kinds = new Set(evs.map((e) => e.event))
     const score = evs.filter((e) => e.event === 'role/scored').at(-1)
     const sent = evs.find((e) => SENT.has(e.event))
     const replies = evs.filter((e) => (e.event === 'response/received' && e.kind !== 'acknowledged' && e.kind !== 'no_response') || REPLY.has(e.event))
-    // A rejection that came as a reply closes the role as surely as an outcome line does (real timeline, 2026-11-20).
+    // Plan 035: an offer is heard back, not closed. A rejection or a non-offer outcome closes the role.
+    const offerOutcome = evs.some((e) => e.event === 'outcome/recorded' && e.outcome === 'offer')
+    const closedOutcome = evs.some((e) => e.event === 'outcome/recorded' && e.outcome !== 'offer')
     const rejected = replies.at(-1)?.kind === 'rejection'
     const seen = evs.map((e) => e.first_seen_at).find(Boolean) ?? app_id.slice(0, 10)
     const start = Date.parse(day(seen))
     const due = Number.isNaN(start) ? null : new Date(start + 72 * HOUR).toISOString().replace('.000Z', 'Z')
     const save = saves.get(app_id)
-    const state = kinds.has('outcome/recorded') || rejected ? 'closed' : onHold.has(app_id) ? 'held' : replies.length ? 'replied' : sent ? 'waiting'
+    const state = closedOutcome || rejected ? 'closed' : onHold.has(app_id) ? 'held' : (replies.length || offerOutcome) ? 'replied' : sent ? 'waiting'
       : save ? 'saved' : score && ['APPLY', 'MAYBE'].includes(score.verdict) ? 'to_send' : score?.verdict === 'SKIP' ? 'skipped' : 'other'
     // A saved role is not held to the 72 hours: the owner chose to come back to it, by its by_date when it gives one.
     const until = state === 'saved' ? (save.by_date ? `${save.by_date}T23:59:00Z` : null) : due

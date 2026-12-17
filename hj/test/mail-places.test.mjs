@@ -153,7 +153,7 @@ test('mailActivity: by day, noise counted apart, tied and unclear mail counted, 
     t.rec('a02', { date: '2026-12-02T10:00:00.000Z', kind: 'noise', match: { status: 'skipped' } })
     t.rec('a03', { date: '2026-12-03T10:00:00.000Z', kind: 'unknown', match: { status: 'ambiguous', among: [APP, APP2] } })
     const all = mailActivity(t.root)
-    assert.deepEqual(all.total, { read: 3, noise: 1, tied: 1, by_timeline: 1, logged: 1, ambiguous: 1, unsorted: 1 })
+    assert.deepEqual(all.total, { read: 3, noise: 1, tied: 1, by_timeline: 1, logged: 1, ambiguous: 1, unsorted: 1, unmatched_replies: 1, suspicious: 0, to_decide: 2 })
     assert.deepEqual(all.days.map((d) => d.on), ['2026-12-03', '2026-12-02'])
     assert.equal(mailActivity(t.root, { since: '2026-12-03' }).total.read, 1)
   } finally { t.done() }

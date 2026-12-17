@@ -2,7 +2,7 @@
 // their jobs (each tied to its job) and the people from the networking Hax does for them (events, LinkedIn, recruiters,
 // communities). It opens on People, as a working view of whose move it is. Pure functions over shapeNetwork's output
 // and the way-in read; Network.jsx only arranges what this returns.
-import { WAY_STEPS } from './network.js'
+import { WAY_STEPS, shapeNetwork } from './network.js'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
@@ -229,14 +229,38 @@ export function wayStep(p) {
 
 export { WAY_STEPS }
 
-/** The top bar's line: "3 due now · 1 talking · 2 events in the next two weeks". */
+/** Plan 035: the one summary of Network's people, shared by the Network header and the For you People tile. Overdue is a
+ * stale step or a waiting step whose day has passed; a step still inside the due-now window is not double-counted. */
+export function summarisePeople(rows = [], today = '') {
+  const list = Array.isArray(rows) ? rows.filter(Boolean) : []
+  const count = (key) => list.filter((r) => r.group === key).length
+  // Late beyond the due-now window: a stale step, or a waiting-on-them step whose day has passed. A step due yesterday is
+  // still shown under Due now, not double-counted as overdue.
+  const overdue = list.filter((r) => r.group === 'stale' || (r.group === 'waiting' && r.due && today && r.due < today)).length
+  const groups = { due: count('due'), talking: count('talking'), waiting: count('waiting'), stale: count('stale'), start: count('start'), closed: count('closed') }
+  return {
+    people: list.length, dueNow: groups.due, overdue, talking: groups.talking, waiting: groups.waiting, stale: groups.stale,
+    start: groups.start, closed: groups.closed, groups,
+  }
+}
+
+/** Build Network's rows and summary from the raw reads (Hub and Network use the same inputs and definitions). */
+export function networkSummary({ people, roles, agencies, events, wayins, holds, today } = {}) {
+  const network = shapeNetwork({ people, roles, agencies, events, wayins, today })
+  const rows = shapePeople(network, { ways: wayins?.ways ?? (Array.isArray(wayins) ? wayins : []), holds, today })
+  return { rows, network, counts: summarisePeople(rows, today), today }
+}
+
+/** The top bar's line: "3 due now · 2 overdue · 1 talking · 2 events in the next two weeks". */
 export function subline(rows, events = [], today = '') {
   const due = rows.filter((r) => r.group === 'due').length
   const talking = rows.filter((r) => r.group === 'talking').length
+  const overdue = summarisePeople(rows, today).overdue
   const end = today ? new Date(Date.parse(`${today}T00:00:00Z`) + 13 * 86400000).toISOString().slice(0, 10) : ''
   const soon = (events || []).filter((e) => e.date && today && e.date >= today && e.date <= end).length
   return [
     `${due} due now`,
+    overdue ? `${overdue} overdue` : '',
     `${talking} talking`,
     soon ? `${soon} ${soon === 1 ? 'event' : 'events'} in the next two weeks` : '',
   ].filter(Boolean).join(' · ')

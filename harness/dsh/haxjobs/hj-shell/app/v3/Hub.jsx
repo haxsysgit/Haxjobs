@@ -15,7 +15,8 @@ import {
   readSeen, writeSeen, rowDestination, teamDestination, askDetail, rowRef, lineRef,
 } from './hub.js'
 import { RadarArt } from './RadarArt.jsx'
-import { greetingLine, pipeline, mailCard, watchCard, signalTiles, radarTokens, trailVisual } from './dashboard.js'
+import { greetingLine, londonMoment, pipeline, mailCard, watchCard, signalTiles, radarTokens, trailVisual } from './dashboard.js'
+import { networkSummary } from './networkView.js'
 import CSS_HUB from './hub.css'
 
 const TRAIL_PAGE = Math.min(HUB_PER_PAGE, 8)
@@ -180,7 +181,9 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
   const mail = mailCard(data.mail, data.mailActivity)
   const watch = watchCard(data.watch, now)
   const contacts = Array.isArray(data.people?.contacts) ? data.people.contacts.length : 0
-  const signals = signalTiles({ jobs: data.jobs, wayin: data.wayin, events: data.events, mail: data.mail, watch: data.watch, contacts, now })
+  const today = londonMoment(now).dateKey
+  const network = useMemo(() => networkSummary({ people: data.people, roles: data.roles, agencies: data.agencies, events: data.events, wayins: data.wayin, holds: data.holds, today }), [data.people, data.roles, data.agencies, data.events, data.wayin, data.holds, today])
+  const signals = signalTiles({ jobs: data.jobs, network: network.counts, wayin: data.wayin, events: data.events, mail: data.mail, watch: data.watch, contacts, now })
   const tokens = radarTokens({ hubItems: data.hub?.items ?? [], foryou: data.foryou, notifUnread, mail: data.mail, activity: data.mailActivity, watch: data.watch, contacts })
 
   const agentWord = (row) => {

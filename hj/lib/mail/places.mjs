@@ -25,6 +25,7 @@ export const MAIL_KIND_LABEL = Object.freeze({
 })
 /** Kinds that ask something of the person: they can become a For you need. */
 export const ANSWER_KINDS = Object.freeze(['interview', 'intro_call', 'offer', 'task'])
+const REPLY_KINDS = new Set(['acknowledged', 'task', 'intro_call', 'interview', 'rejection', 'offer'])
 /** How far back an unanswered message is still raised in For you. */
 export const NEED_DAYS = 14
 
@@ -222,6 +223,37 @@ export function mailPeople(root, { loaded = null } = {}) {
 }
 
 /**
+ * Plan 035: one mail summary, shared by brief, mail activity and the For you donut. `to_decide` is the union of the
+ * three things that need Hax or the person: unknown kinds (`unsorted`), reply kinds whose match is not settled
+ * (`unmatched_replies`), and rule-flagged suspicious messages (`suspicious`). `ambiguous` and `tied` are placement flags
+ * that can overlap those; they are reported separately, never added to `to_decide`.
+ */
+export function mailSummary(root, { loaded = null } = {}) {
+  const { records } = loaded ?? loadMail(root, { withNoise: true })
+  const out = { records: records.length, noise: 0, non_noise: 0, tied: 0, by_timeline: 0, logged: 0, ambiguous: 0, unsorted: 0, unmatched_replies: 0, suspicious: 0, to_decide: 0 }
+  for (const x of records) {
+    const r = x.record
+    const kind = r?.recognised?.kind ?? null
+    const match = r?.match?.status ?? null
+    const isNoise = kind === 'noise' || match === 'skipped'
+    const ruleSuspicious = Boolean(r?.recognised?.suspicious && String(r?.recognised?.decided_by ?? 'rule:').startsWith('rule:'))
+    const unmatchedReply = REPLY_KINDS.has(kind) && Boolean(match) && !['matched', 'confirmed'].includes(match)
+    const unknown = !kind || kind === 'unknown'
+    if (isNoise) { out.noise++; continue }
+    out.non_noise++
+    if (x.app_id) out.tied++
+    if (x.how === 'timeline') out.by_timeline++
+    if (x.line) out.logged++
+    if (x.how === 'ambiguous') out.ambiguous++
+    if (unknown) out.unsorted++
+    if (unmatchedReply) out.unmatched_replies++
+    if (ruleSuspicious) out.suspicious++
+    if (unknown || unmatchedReply || ruleSuspicious) out.to_decide++
+  }
+  return out
+}
+
+/**
  * What Hax did with mail, by the day a message arrived: how many were kept, sorted into kinds, tied to a job (and
  * how), in the timeline, and waiting for Hax to sort. For Under the desk. `since` is a day (YYYY-MM-DD).
  */
@@ -231,22 +263,29 @@ export function mailActivity(root, { since = null, loaded = null } = {}) {
   for (const x of records) {
     const on = dayOf(recordDate(x.record))
     if (!on || (since && on < since)) continue
-    const d = days.get(on) ?? { on, when: dayWord(on), read: 0, noise: 0, kinds: {}, tied: 0, by_timeline: 0, logged: 0, ambiguous: 0, unsorted: 0 }
+    const d = days.get(on) ?? { on, when: dayWord(on), read: 0, noise: 0, kinds: {}, tied: 0, by_timeline: 0, logged: 0, ambiguous: 0, unsorted: 0, unmatched_replies: 0, suspicious: 0, to_decide: 0 }
     const kind = x.record?.recognised?.kind ?? null
+    const match = x.record?.match?.status ?? null
     d.read += 1
-    if (kind === 'noise' || x.record?.match?.status === 'skipped') { d.noise += 1; days.set(on, d); continue }
+    if (kind === 'noise' || match === 'skipped') { d.noise += 1; days.set(on, d); continue }
     d.kinds[kind ?? 'unknown'] = (d.kinds[kind ?? 'unknown'] ?? 0) + 1
+    const unknown = !kind || kind === 'unknown'
+    const unmatchedReply = REPLY_KINDS.has(kind) && Boolean(match) && !['matched', 'confirmed'].includes(match)
+    const ruleSuspicious = Boolean(x.record?.recognised?.suspicious && String(x.record?.recognised?.decided_by ?? 'rule:').startsWith('rule:'))
     if (x.app_id) d.tied += 1
     if (x.how === 'timeline') d.by_timeline += 1
     if (x.line) d.logged += 1
     if (x.how === 'ambiguous') d.ambiguous += 1
-    if (!kind || kind === 'unknown') d.unsorted += 1
+    if (unknown) d.unsorted += 1
+    if (unmatchedReply) d.unmatched_replies += 1
+    if (ruleSuspicious) d.suspicious += 1
+    if (unknown || unmatchedReply || ruleSuspicious) d.to_decide += 1
     days.set(on, d)
   }
   const list = [...days.values()].sort((a, b) => b.on.localeCompare(a.on))
   const total = list.reduce((t, d) => {
-    for (const k of ['read', 'noise', 'tied', 'by_timeline', 'logged', 'ambiguous', 'unsorted']) t[k] += d[k]
+    for (const k of ['read', 'noise', 'tied', 'by_timeline', 'logged', 'ambiguous', 'unsorted', 'unmatched_replies', 'suspicious', 'to_decide']) t[k] += d[k]
     return t
-  }, { read: 0, noise: 0, tied: 0, by_timeline: 0, logged: 0, ambiguous: 0, unsorted: 0 })
+  }, { read: 0, noise: 0, tied: 0, by_timeline: 0, logged: 0, ambiguous: 0, unsorted: 0, unmatched_replies: 0, suspicious: 0, to_decide: 0 })
   return { since, total, days: list }
 }

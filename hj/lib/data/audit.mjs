@@ -1,0 +1,204 @@
+// Plan 035: the campaign data audit. It checks the manifest, timeline, model, rules, bank, cross-store links, the
+// deterministic canonical state and the reads that depend on it, and returns structured findings. Errors make the audit
+// fail; warnings are reviewed findings (legacy gaps, model content, normal scored-but-not-applied roles).
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { join, relative } from 'node:path'
+import { loadPerson } from '../person.mjs'
+import { paths } from '../root.mjs'
+import { check as checkTimeline, readTimeline, effective, JOB_EVENTS } from '../timeline.mjs'
+import { brief } from '../state.mjs'
+import { readJobs, readRoleUniverse } from '../jobs.mjs'
+import { mailSummary, mailActivity } from '../mail/places.mjs'
+import { modelCheck, modelStatus } from '../modelmanage.mjs'
+import { modelAudit } from '../modelaudit.mjs'
+import { readRules, readBank } from '../../../harness/dsh/haxjobs/hj-data/v3read.mjs'
+import { networkSummary } from '../../../harness/dsh/haxjobs/hj-shell/app/v3/networkView.js'
+import { showContacts } from '../contact.mjs'
+import { readWayIns } from '../wayin.mjs'
+import { loadAgencies } from '../agency.mjs'
+import { readEvents } from '../events.mjs'
+import { listHolds } from '../hold.mjs'
+import { buildCanonicalState, readCanonicalState, stateFile, STATE_FILE } from './state.mjs'
+import { AUDIT_SCHEMA, validateState } from './schema.mjs'
+import { leaseShow, leaseExpired, LEASE_FILE } from './lease.mjs'
+
+const ARCHIVE_MARKER = 'campaign/ARCHIVED.json'
+const APP_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/
+const toPosix = (p) => p.split('\\').join('/')
+const inLondon = (at) => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(at) } catch { return at.toISOString().slice(0, 10) } }
+const sample = (list, n = 8) => ({ count: list.length, sample: list.slice(0, n) })
+
+/** Audit one canonical campaign root. Returns { ok, errors, warnings, checks, ... }. */
+export async function auditCampaign(root, { at = new Date(), includeModelAudit = true } = {}) {
+  const now = at instanceof Date ? at : new Date(at)
+  const errors = [], warnings = [], checks = {}
+  const add = (list, code, message, extra = null) => ({ code, message, ...(extra ? { detail: extra } : {}) })
+  let p, manifest
+  try { p = paths(root); manifest = loadPerson(root) } catch (err) {
+    return { schema: AUDIT_SCHEMA, ok: false, at: now.toISOString().replace(/\.\d{3}Z$/, 'Z'), root, errors: [add(errors, 'manifest', err.message)], warnings: [], checks: {} }
+  }
+  checks.manifest = { ok: true, campaign: p.campaign.id, aliases: p.campaign.aliases ?? [], paths: { rules: toPosix(relative(root, p.personRules)), decisions: toPosix(relative(root, p.decisions)), bank: toPosix(relative(root, p.bank)), model: toPosix(relative(root, p.model)) } }
+
+  // A root marked as an archived fork is never the canonical target of an audit.
+  if (existsSync(join(root, ARCHIVE_MARKER))) {
+    let info = null
+    try { info = JSON.parse(readFileSync(join(root, ARCHIVE_MARKER), 'utf8')) } catch { info = null }
+    errors.push(add(errors, 'archived-root', `this campaign is archived read-only; audit the canonical campaign${info?.canonical ? ` at ${info.canonical}` : ''}`))
+  }
+
+  // Timeline: full validation, corrections, duplicate exact lines, role classification.
+  const tcheck = checkTimeline(p.timeline, p.campaign.id, { aliases: p.campaign.aliases ?? [] })
+  const rawEvents = readTimeline(p.timeline)
+  const events = rawEvents.events
+  checks.timeline = { lines: tcheck.lines, legacy: tcheck.legacy, errors: tcheck.errors.length }
+  for (const e of tcheck.errors.slice(0, 12)) errors.push(add(errors, 'timeline', `line ${e.line}: ${e.error}`, { line: e.line, app_id: e.app_id }))
+  if (tcheck.errors.length > 12) errors.push(add(errors, 'timeline', `${tcheck.errors.length - 12} more timeline problems`))
+  for (const b of rawEvents.bad) errors.push(add(errors, 'timeline', `line ${b.line}: ${b.error}`))
+  const seenLines = new Map()
+  for (const e of events) { const k = JSON.stringify(e); seenLines.set(k, (seenLines.get(k) ?? 0) + 1) }
+  const dups = [...seenLines.entries()].filter(([, n]) => n > 1)
+  if (dups.length) errors.push(add(errors, 'timeline-duplicate', `${dups.length} exact duplicate event line(s)`, sample(dups.map(([k]) => k), 3)))
+  const eff = effective(events)
+  const corrBad = events.filter((c) => c.event === 'timeline/corrected' && !events.some((e) => e.app_id === c.app_id && e.ts === c.corrects_ts && e.event === c.corrects_event))
+  if (corrBad.length) errors.push(add(errors, 'timeline-correction', `${corrBad.length} correction(s) point at a line that is not there`, sample(corrBad.map((c) => `${c.app_id}@${c.corrects_ts}`), 6)))
+  const nonRole = []
+  const groups = new Map()
+  for (const e of eff) { if (!e?.app_id) continue; if (!groups.has(e.app_id)) groups.set(e.app_id, []); groups.get(e.app_id).push(e) }
+  for (const [appId, evs] of groups) if (!evs.some((e) => e.contact_id !== undefined) && !evs.some((e) => JOB_EVENTS.has(e.event))) nonRole.push(appId)
+  checks.timeline.roleRows = [...groups.values()].filter((evs) => !evs.every((e) => e.contact_id !== undefined) && evs.some((e) => JOB_EVENTS.has(e.event))).length
+  checks.timeline.nonRoleRows = nonRole.length
+
+  // Model: build, deterministic check, management problems and content audit.
+  let mStatus = null, mCheck = null, mAudit = null
+  try { mStatus = modelStatus(root); mCheck = modelCheck(root); mAudit = includeModelAudit ? modelAudit(root, { now }) : null } catch (err) { errors.push(add(errors, 'model', `could not read the model: ${err.message}`)) }
+  checks.model = { revision: mStatus?.revision ?? null, objects: mStatus?.objects ?? null, build_matches: Boolean(mStatus?.built_matches), problems: mCheck?.problems?.length ?? null, warnings: mCheck?.warnings?.length ?? null, audit: mAudit?.summary ?? null }
+  if (mStatus && !mStatus.built_matches) errors.push(add(errors, 'model-build', 'the built model differs from the objects; run hj model build'))
+  if (mCheck?.problems?.length) errors.push(add(errors, 'model-check', `model check reports ${mCheck.problems.length} problem(s)`, sample(mCheck.problems, 6)))
+  if (mAudit?.summary) {
+    if (mAudit.summary.conflicts) warnings.push(add(warnings, 'model-conflicts', `${mAudit.summary.conflicts} source-conflict group(s) in the model audit`, { code: 'hj model audit' }))
+    if (mAudit.summary.gaps) warnings.push(add(warnings, 'model-gaps', `${mAudit.summary.gaps} open gap(s) in the model`))
+    if (mAudit.summary.unused) warnings.push(add(warnings, 'model-unused', `${mAudit.summary.unused} unused model object(s)`))
+  }
+  // Model links: each declared path resolves to an object in the built model.
+  try {
+    const linkFile = join(root, 'campaign', 'model-links.json')
+    if (existsSync(linkFile)) {
+      const links = JSON.parse(readFileSync(linkFile, 'utf8')).links ?? []
+      const built = existsSync(p.model) ? JSON.parse(readFileSync(p.model, 'utf8')) : { objects: {} }
+      const missing = []
+      for (const l of links) for (const path of l.paths ?? []) { const id = String(path).split('.')[0]; if (!built.objects?.[id]) missing.push(path) }
+      checks.modelLinks = { links: links.length, missing: missing.length }
+      if (missing.length) errors.push(add(errors, 'model-links', `${missing.length} model link path(s) do not resolve`, sample(missing, 6)))
+    }
+  } catch (err) { errors.push(add(errors, 'model-links', `model-links.json is unreadable: ${err.message}`)) }
+
+  // Rules and bank wiring: read through the manifest exactly as the app does.
+  let rulesRead = null, bankRead = null
+  try { rulesRead = await readRules({ root }); bankRead = await readBank({ root }) } catch (err) { errors.push(add(errors, 'rules-bank', `could not read rules/bank: ${err.message}`)) }
+  const ruleCounts = rulesRead ? Object.fromEntries((rulesRead.sections ?? []).map((s) => [s.id, s.count])) : {}
+  checks.rules = { path: toPosix(relative(root, p.personRules)), sections: ruleCounts, total: Object.values(ruleCounts).reduce((n, v) => n + v, 0) }
+  if (rulesRead && checks.rules.total === 0) {
+    // A rich `campaign/person-rules.md` existing while the manifest points at an empty stub is a wiring error.
+    let fallback = null
+    try {
+      if (p.personRules !== join(root, 'campaign', 'person-rules.md') && existsSync(join(root, 'campaign', 'person-rules.md'))) {
+        const { readFile: fsReadFile } = await import('node:fs/promises')
+        const rich = await readRules({ root, readFile: async (file) => fsReadFile(file === p.personRules ? join(root, 'campaign', 'person-rules.md') : file, 'utf8') })
+        fallback = Object.values(Object.fromEntries((rich.sections ?? []).map((s) => [s.id, s.count]))).reduce((n, v) => n + v, 0)
+      }
+    } catch { fallback = null }
+    if (fallback > 0) errors.push(add(errors, 'rules-wiring', `manifest paths.person_rules (${toPosix(relative(root, p.personRules))}) reads 0 sections while campaign/person-rules.md has ${fallback}; point it at the real rules or replace the stub`))
+    else warnings.push(add(warnings, 'rules-empty', 'person rules read 0 items; check the manifest paths.person_rules file'))
+  }
+  checks.bank = { revision: bankRead?.revision ?? null, entries: bankRead?.total ?? null, model_revision: null }
+  try { const raw = JSON.parse(readFileSync(p.bank, 'utf8')); checks.bank.model_revision = raw.model_revision ?? null } catch { /* missing bank handled below */ }
+  if (!bankRead || bankRead.total === 0) warnings.push(add(warnings, 'bank-empty', 'the answer bank has 0 entries'))
+  else if (checks.bank.model_revision !== null && checks.bank.model_revision !== (mStatus?.revision ?? null)) warnings.push(add(warnings, 'bank-model-revision', `answer bank model_revision is ${checks.bank.model_revision}, model is revision ${mStatus?.revision}`))
+
+  // Applications and cross-store references.
+  let appDirs = []
+  try { appDirs = readdirSync(p.applications, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith('.')).map((e) => e.name) } catch { appDirs = [] }
+  const dirSet = new Set(appDirs)
+  const byEvt = (ev) => new Set(eff.filter((e) => e.event === ev).map((e) => e.app_id))
+  const scored = byEvt('role/scored'), staged = byEvt('application/staged'), submitted = byEvt('application/submitted')
+  const stagedNoDir = [...staged].filter((id) => !dirSet.has(id))
+  const submittedNoDir = [...submitted].filter((id) => !dirSet.has(id))
+  const scoredNoDir = [...scored].filter((id) => !dirSet.has(id))
+  const dirNoScore = appDirs.filter((id) => !scored.has(id))
+  checks.applications = { dirs: appDirs.length, scored: scored.size, staged: staged.size, submitted: submitted.size, staged_without_dir: stagedNoDir.length, submitted_without_dir: submittedNoDir.length, scored_without_dir: scoredNoDir.length, dirs_without_score: dirNoScore.length }
+  if (stagedNoDir.length) warnings.push(add(warnings, 'staged-without-dir', `${stagedNoDir.length} staged role(s) have no application folder`, sample(stagedNoDir)))
+  if (submittedNoDir.length) warnings.push(add(warnings, 'submitted-without-dir', `${submittedNoDir.length} submitted role(s) have no application folder (legacy records; reported for review)`, sample(submittedNoDir)))
+  if (scoredNoDir.length) warnings.push(add(warnings, 'scored-without-dir', `${scoredNoDir.length} scored role(s) were never staged, so have no application folder`, sample(scoredNoDir, 5)))
+  if (dirNoScore.length) warnings.push(add(warnings, 'dirs-without-score', `${dirNoScore.length} application folder(s) have no role/scored event`, sample(dirNoScore)))
+  const badDirs = appDirs.filter((id) => !APP_ID.test(id))
+  if (badDirs.length) errors.push(add(errors, 'app-id', `${badDirs.length} application folder(s) do not use the app_id form`, sample(badDirs)))
+
+  // Canonical state: stored, deterministic at its stored `at`, and valid.
+  let state = null, stored = readCanonicalState(root)
+  checks.state = { file: STATE_FILE, exists: Boolean(stored), stored_at: stored?.at ?? null, checksum: stored?.checksum ?? null }
+  if (!stored) errors.push(add(errors, 'state-missing', `${STATE_FILE} is missing; run hj data rebuild`))
+  else {
+    try {
+      const atStored = new Date(stored.at)
+      state = await buildCanonicalState(root, { at: atStored, modelAudit: includeModelAudit })
+      if (state.checksum !== stored.checksum) errors.push(add(errors, 'state-stale', `stored canonical state differs from a fresh build at ${stored.at}; run hj data rebuild`))
+      const problems = validateState(stored)
+      if (problems.length) errors.push(add(errors, 'state-invalid', `${problems.length} canonical state problem(s)`, sample(problems, 8)))
+      if (inLondon(atStored) !== inLondon(now)) warnings.push(add(warnings, 'state-age', `canonical state was built for ${inLondon(atStored)}; today is ${inLondon(now)}; rebuild to refresh due dates`))
+    } catch (err) { errors.push(add(errors, 'state-build', `canonical state could not be rebuilt: ${err.message}`)) }
+  }
+
+  // Reads agree with the canonical state (the same numbers every screen sees).
+  let reads = null
+  if (state) {
+    const atState = new Date(stored.at)
+    try {
+      const br = brief(root, { now: atState })
+      const jr = readJobs(root, { now: atState })
+      const u = readRoleUniverse(root, { now: atState })
+      const ma = mailActivity(root)
+      const rr = await readRules({ root })
+      const contacts = showContacts(root).contacts ?? []
+      const wayins = readWayIns(root, { now: atState, includeBinned: true })
+      const net = networkSummary({ people: { contacts }, roles: u.rows, agencies: loadAgencies(root), events: readEvents(root), wayins, holds: listHolds(root, { now: atState }), today: inLondon(atState) })
+      const ms = mailSummary(root)
+      reads = {
+        brief_roles_match: JSON.stringify(br.roles) === JSON.stringify(state.projections.brief.roles),
+        jobs_tabs_match: JSON.stringify(jr.tabs.map((t) => [t.id, t.count])) === JSON.stringify(state.projections.jobs.tabs.map((t) => [t.id, t.count])),
+        foryou_pipeline_match: (br.roles.new + br.roles.worth) === state.projections.foryou.pipeline.decide,
+        network_match: JSON.stringify(net.counts) === JSON.stringify(state.entities.network.counts),
+        mail_match: ms.to_decide === state.entities.mail.to_decide && ma.total.to_decide === ms.to_decide && ma.total.unsorted === ms.unsorted && ma.total.ambiguous === ms.ambiguous,
+        rules_match: Object.fromEntries((rr.sections ?? []).map((s) => [s.id, s.count])).standing === state.entities.rules.standing,
+        mail_activity: { to_decide: ma.total.to_decide, unsorted: ma.total.unsorted, ambiguous: ma.total.ambiguous, unmatched_replies: ma.total.unmatched_replies },
+        brief_roles: br.roles,
+      }
+      checks.reads = reads
+      if (!reads.brief_roles_match) errors.push(add(errors, 'read-brief', 'brief role counts differ from the canonical state'))
+      if (!reads.jobs_tabs_match) errors.push(add(errors, 'read-jobs', 'Jobs tab counts differ from the canonical state'))
+      if (!reads.foryou_pipeline_match) errors.push(add(errors, 'read-foryou', 'For you To decide differs from new + worth'))
+      if (!reads.network_match) errors.push(add(errors, 'read-network', 'Network summary differs from the canonical state'))
+      if (!reads.mail_match) errors.push(add(errors, 'read-mail', 'brief, mail activity and the canonical mail summary differ'))
+      if (!reads.rules_match) errors.push(add(errors, 'read-rules', 'rules read differs from the canonical state'))
+    } catch (err) { errors.push(add(errors, 'read-check', `could not compare reads with the state: ${err.message}`)) }
+  }
+
+  // Local lease note: a live lease held by someone else is informational for an audit.
+  const lease = leaseShow(root)
+  checks.lease = lease && !leaseExpired(lease, now) ? { holder: lease.holder, expires: lease.expires } : null
+  if (checks.lease && checks.lease.holder !== 'data-audit') warnings.push(add(warnings, 'data-leased', `campaign data is leased by ${checks.lease.holder} until ${checks.lease.expires}`))
+
+  return {
+    schema: AUDIT_SCHEMA, ok: errors.length === 0, at: now.toISOString().replace(/\.\d{3}Z$/, 'Z'), root,
+    campaign: p.campaign.id, person: p.person.id, errors, warnings, checks,
+    summary: { errors: errors.length, warnings: warnings.length, roles: state?.projections?.brief?.roles?.total ?? null, network_overdue: state?.projections?.network?.overdue ?? null, mail_to_decide: state?.entities?.mail?.to_decide ?? null, rules: checks.rules.total, bank_entries: checks.bank.entries, model_revision: checks.model.revision },
+  }
+}
+
+export function asAuditText(a) {
+  const lines = [`Data audit: ${a.ok ? 'ok' : 'FAILED'} (${a.errors.length} error${a.errors.length === 1 ? '' : 's'}, ${a.warnings.length} warning${a.warnings.length === 1 ? '' : 's'}) at ${a.at}`, `Root: ${a.root}${a.campaign ? ` (campaign ${a.campaign})` : ''}`]
+  if (a.summary) lines.push(`Summary: roles ${a.summary.roles ?? '?'}, network overdue ${a.summary.network_overdue ?? '?'}, mail to decide ${a.summary.mail_to_decide ?? '?'}, rules ${a.summary.rules ?? '?'}, bank ${a.summary.bank_entries ?? '?'}, model rev ${a.summary.model_revision ?? '?'}.`)
+  if (a.errors.length) { lines.push('Errors:'); for (const e of a.errors) lines.push(`  - [${e.code}] ${e.message}${e.detail?.sample?.length ? ` (${e.detail.sample.join(', ')})` : ''}`) }
+  if (a.warnings.length) { lines.push('Warnings:'); for (const w of a.warnings) lines.push(`  - [${w.code}] ${w.message}${w.detail?.sample?.length ? ` (${w.detail.sample.join(', ')})` : ''}`) }
+  if (a.checks?.reads) lines.push(`Reads: brief ${a.checks.reads.brief_roles_match ? 'match' : 'differ'}, Jobs ${a.checks.reads.jobs_tabs_match ? 'match' : 'differ'}, Network ${a.checks.reads.network_match ? 'match' : 'differ'}, mail ${a.checks.reads.mail_match ? 'match' : 'differ'}, rules ${a.checks.reads.rules_match ? 'match' : 'differ'}.`)
+  return lines.join('\n')
+}

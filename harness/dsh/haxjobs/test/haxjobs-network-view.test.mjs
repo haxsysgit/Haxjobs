@@ -191,7 +191,7 @@ test('033 owner day: a step more than a week late moves to its own folded sectio
   const rows = shape(network, { today: TODAY })
   assert.deepEqual(Object.fromEntries(rows.map((r) => [r.id, r.group])), { p2: 'due', p1: 'stale' })
   assert.equal(secs.find((s) => s.key === 'stale').folded, true)
-  assert.equal(line(rows, [], TODAY), '1 due now · 0 talking')
+  assert.equal(line(rows, [], TODAY), '1 due now · 1 overdue · 0 talking')
   assert.equal(cur(rows).id, 'p2', 'the first person shown is one due now, not one weeks late')
 })
 

@@ -235,14 +235,15 @@ test('032 S4: stages and tabs follow the timeline, and the counts line up with t
   const tabs = Object.fromEntries(readJobs(root, { now: NOW }).tabs.map((t) => [t.id, t.count]))
   const row = (tab, id) => readJobs(root, { tab, now: NOW }).rows.find((r) => r.app_id === id)
 
-  // Waiting roles are in Sent; saved roles in Later; offers sit in Heard back (timeline status counts them as closed).
+  // Waiting roles are in Sent; saved roles in Later; Plan 035: an offer is heard back in both Jobs and timeline status,
+  // and strategy-only notes are not roles in either.
   assert.equal(tabs.sent, status.counts.waiting)
   assert.equal(tabs.later, status.counts.saved)
-  assert.equal(tabs.back, status.counts.replied + 1)
-  assert.equal(tabs.aside, status.counts.held + status.counts.skipped + status.counts.closed - 1)
+  assert.equal(tabs.back, status.counts.replied)
+  assert.equal(tabs.aside, status.counts.held + status.counts.skipped + status.counts.closed)
   // APPLY/MAYBE roles not yet sent are New (checked today) or Worth it (checked earlier), or Getting ready once drafted/packed.
   assert.equal(status.counts.to_send, 1 + tabs.worth + tabs.ready)
-  assert.equal(status.counts.other, 1)
+  assert.equal(status.counts.other, 0)
 
   assert.equal(row('new', '2026-12-14-new-analyst').stage, 'checked')
   assert.equal(row('worth', '2026-12-12-worth-analyst').stage, 'checked')

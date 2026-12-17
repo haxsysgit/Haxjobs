@@ -38,6 +38,7 @@ export function message(tool, what = '') {
 
 /** Commits everything that changed, when anything did. Returns the commit's subject or null. */
 export function commitAll(root, tool, what = '', home = homeDir()) {
+  if (process.env.HJ_NO_HISTORY === '1') return null
   if (!isPersonRepo(root, home)) return null
   const before = git(root, ['status', '--porcelain'])
   if (!before.ok || !before.out) return null
@@ -51,6 +52,7 @@ export function commitAll(root, tool, what = '', home = homeDir()) {
 
 /** Commits only when the tree changed since `before` (a status string from `status()`). */
 export function commitSince(root, before, tool, what = '', home = homeDir()) {
+  if (process.env.HJ_NO_HISTORY === '1') return null
   if (!isPersonRepo(root, home)) return null
   if (before === null || before === undefined) return null
   if (status(root, home) === before) return null

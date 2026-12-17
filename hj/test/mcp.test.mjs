@@ -227,7 +227,11 @@ test('initialize names the person from the manifest, not from the code', async (
 })
 
 test('bad input: unknown tool, bad app_id, out of bounds, unknown method, broken JSON', async () => {
-  const s = start()
+  // A temp campaign root: the code checkout's campaign is archived read-only (Plan 035), so write-tool validation runs on
+  // an ordinary person folder as it does for the app.
+  const root = mkdtempSync(join(tmpdir(), 'hj-mcp-bad-'))
+  writePerson(root, { revision: 18 })
+  const s = start({ HJ_ROOT: root })
   try {
     await init(s)
     assert.equal((await call(s, 'nope')).error.code, -32602)
@@ -246,7 +250,7 @@ test('bad input: unknown tool, bad app_id, out of bounds, unknown method, broken
     assert.equal((await s.send('no/such/method', {})).error.code, -32601)
     const parse = await s.send(null, null, '{broken')
     assert.equal(parse.error.code, -32700)
-  } finally { s.stop() }
+  } finally { s.stop(); rmSync(root, { recursive: true, force: true }) }
 })
 
 test('fill_record takes title as page_title; bank_seen records the fields with how they were answered', async () => {

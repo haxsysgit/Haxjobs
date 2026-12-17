@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join } from 'node:path'
 import { display, modelRevision, paths } from './root.mjs'
 import { readTimeline, status, effective, roleStates } from './timeline.mjs'
+import { readRoleUniverse } from './jobs.mjs'
 import { usable } from './model.mjs'
 import { readFill } from './fill.mjs'
 import { nextSteps, urgentSteps, forAgent } from './next.mjs'
@@ -15,6 +16,7 @@ import { checkMap } from './repomap.mjs'
 import { loadAccounts, readCursor, listRecords } from './mail/store.mjs'
 import { accountStatus } from './mail/provider.mjs'
 import { mailPropose } from './mail/index.mjs'
+import { mailSummary } from './mail/places.mjs'
 import { where as onboardingWhere, asText as onboardingText, gaps as onboardingGaps } from './onboard.mjs'
 import { modellingDue } from './modelling.mjs'
 
@@ -153,11 +155,10 @@ export function mailFor(root, events, now = new Date()) {
   const p = paths(root)
   let accounts = []
   try { accounts = loadAccounts(p.mail) } catch (err) { return { configured: false, error: err.message, due: [], to_decide: 0, to_approve: 0, accounts: [] } }
-  let toDecide = 0
-  for (const r of listRecords(p.mail)) {
-    const k = r.recognised?.kind, m = r.match?.status
-    if (k === 'unknown' || (r.recognised?.suspicious && String(r.recognised?.decided_by ?? 'rule:').startsWith('rule:')) || (REPLY.has(k) && m && !['matched', 'confirmed'].includes(m))) toDecide++
-  }
+  // Plan 035: one mail summary; to_decide is the union of unsorted, unmatched replies and rule-flagged messages.
+  let summary = { records: 0, noise: 0, non_noise: 0, tied: 0, by_timeline: 0, logged: 0, ambiguous: 0, unsorted: 0, unmatched_replies: 0, suspicious: 0, to_decide: 0 }
+  try { summary = mailSummary(root) } catch { /* leave zeroes; the account read still answers */ }
+  const toDecide = summary.to_decide
   // Matched replies the live read was not sure enough to write: they wait for the owner's yes.
   let toApprove = 0
   try { toApprove = mailPropose(root, { model: 'brief', write: false, now }).events.length } catch { toApprove = 0 }
@@ -165,6 +166,7 @@ export function mailFor(root, events, now = new Date()) {
     configured: accounts.length > 0,
     to_decide: toDecide,
     to_approve: toApprove,
+    breakdown: { unsorted: summary.unsorted, ambiguous: summary.ambiguous, unmatched_replies: summary.unmatched_replies, suspicious: summary.suspicious, tied: summary.tied, noise: summary.noise, records: summary.records },
     accounts: accounts.map((a) => {
       const at = readCursor(p.mail, a.label)?.synced_at ?? null
       let status = null
@@ -231,7 +233,8 @@ export function brief(root, { now = new Date() } = {}) {
     // Plan 021: a person folder in its first session says where it stands; the repo's pack has no file and reads null.
     onboarding: onboardingWhere(root),
     gaps_open: gapsOpen,
-    roles: roleCounts(roleStates(readTimeline(person.timeline).events, now)),
+    // Plan 035: one canonical role universe and count object, shared with Jobs and For you.
+    roles: readRoleUniverse(root, { now }).counts,
     urgent: urgentSteps(queue, now).slice(0, CAP.urgent),
     steps_waiting: acting.length,
     fill_errors: fills.errors,
@@ -258,7 +261,7 @@ function roleCounts(rows) {
   for (const r of rows) { c[r.state]++; if (r.overdue) c.overdue++ }
   return c
 }
-const rolesLine = (c) => `Roles: ${c.total} in the timeline: ${c.to_send} to send${c.overdue ? ` (${c.overdue} past the 72-hour deadline)` : ''}, ${c.waiting} sent and waiting for a reply, ${c.replied} with a reply, ${c.skipped} skipped, ${c.closed} closed${c.held ? `, ${c.held} in the bin` : ''}${c.saved ? `, ${c.saved} saved` : ''}${c.other ? `, ${c.other} leads or outreach with no score` : ''}.`
+const rolesLine = (c) => `Roles: ${c.total}: ${c.new} new, ${c.worth} worth a look${c.overdue ? ` (${c.overdue} past the 72-hour deadline)` : ''}, ${c.ready} getting ready, ${c.waiting} sent and waiting for a reply, ${c.replied} heard back${c.saved ? `, ${c.saved} saved` : ''}, ${c.skipped} skipped, ${c.held} in the bin, ${c.closed} closed${c.other ? `, ${c.other} other` : ''}.`
 const capLine = (shown, total, what) => (total > shown ? `    (+${total - shown} more ${what})` : null)
 
 /** The briefing as short plain text: who, the next 48 hours, counts, then what only the start of a session needs. */
@@ -311,7 +314,9 @@ export function asBriefText(r) {
     else if (!r.mail.configured) lines.push('Mail: not set up yet (deliverables/011-mail-for-hax/setup.md).')
     else {
       const reads = r.mail.accounts.map((a) => `${a.label} ${a.synced_at ?? 'never'}${a.stale ? ' (STALE, run hj mail sync)' : ''}`).join('; ')
-      lines.push(`Mail: last read ${reads}. ${r.mail.to_decide ? `${plural(r.mail.to_decide, 'message waits', 'messages wait')} for a decision (hj mail review).` : 'Nothing waits for a decision.'}${r.mail.to_approve ? ` ${plural(r.mail.to_approve, 'timeline line waits', 'timeline lines wait')} for the owner's yes (hj mail propose).` : ''}`)
+      const b = r.mail.breakdown ?? null
+      const why = b && r.mail.to_decide ? ` (${[b.unsorted ? `${b.unsorted} unsorted` : null, b.unmatched_replies ? `${b.unmatched_replies} replies Hax could not tie` : null, b.suspicious ? `${b.suspicious} flagged` : null].filter(Boolean).join(', ')})` : ''
+      lines.push(`Mail: last read ${reads}. ${r.mail.to_decide ? `${plural(r.mail.to_decide, 'message waits', 'messages wait')} for a decision${why} (hj mail review).` : 'Nothing waits for a decision.'}${r.mail.to_approve ? ` ${plural(r.mail.to_approve, 'timeline line waits', 'timeline lines wait')} for the owner's yes (hj mail propose).` : ''}`)
       const reconnect = r.mail.accounts.filter((a) => a.needs_reconnect)
       if (reconnect.length) lines.push(`Mail: sign-in needed for ${reconnect.map((a) => `${a.label}${a.reconnect_reason ? ` (${a.reconnect_reason})` : ''}`).join(', ')}; reconnect in the app (or hj mail connect).`)
     }

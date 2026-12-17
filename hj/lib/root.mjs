@@ -84,3 +84,22 @@ export function modelRevision(root) {
   if (!Number.isInteger(rev)) throw new Error('hj: the applicant model has no whole-number revision')
   return rev
 }
+
+// Plan 035: an archived campaign root is read-only. The fork kept in the code checkout carries campaign/ARCHIVED.json
+// with the canonical person folder; writes through hj, locks and the CLI refuse it, while reads and tests still work.
+export const ARCHIVE_MARKER = 'campaign/ARCHIVED.json'
+
+/** The archive marker of a root, or null. */
+export function archiveInfo(root) {
+  const file = join(resolve(root), ARCHIVE_MARKER)
+  if (!existsSync(file)) return null
+  try { return JSON.parse(readFileSync(file, 'utf8')) } catch { return { schema: 'hax.archive/1', canonical: null } }
+}
+
+/** Throw when this root is an archived fork. `action` names what was refused. */
+export function assertWritableRoot(root, action = 'write') {
+  const info = archiveInfo(root)
+  if (!info) return
+  const where = info.canonical ? ` at ${info.canonical}` : ' in the live person folder'
+  throw new Error(`hj: this campaign is archived read-only (Plan 035)${info.archived_on ? `, archived ${info.archived_on}` : ''}; ${action} was refused. The canonical campaign is${where}; run campaign work there.`)
+}

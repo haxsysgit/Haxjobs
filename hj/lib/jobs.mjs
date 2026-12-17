@@ -737,6 +737,65 @@ function loadRoles(root, now) {
 }
 
 /**
+ * Plan 035: the canonical Role universe. One row per job: timeline job roles plus watch-inbox roles not already in the
+ * timeline; strategy notes, contact-only rows and outreach-only rows are not roles. `tab` is the Jobs bucket and `state`
+ * the brief/bucket detail (an offer is back, never closed). `counts` is the single role-count object both brief and Jobs
+ * consume: total = new+worth+ready+sent+back+later+aside; aside = held+skipped+closed+other.
+ */
+export function readRoleUniverse(root, { now = new Date() } = {}) {
+  const ctxNow = now instanceof Date ? now : new Date(now)
+  const { roles, timelineRoles, inboxRoles } = loadRoles(root, ctxNow)
+  const rows = roles.map((role) => {
+    const tab = role.tab
+    let state
+    if (role._inbox || tab === 'new') state = 'new'
+    else if (tab === 'worth') state = 'worth'
+    else if (tab === 'ready') state = 'ready'
+    else if (tab === 'sent') state = 'sent'
+    else if (tab === 'back') state = 'back'
+    else if (tab === 'later') state = 'saved'
+    else {
+      const ended = role.ended ?? null
+      const onHold = Boolean(role._st?.hold)
+      if (onHold) state = 'held'
+      else if (ended?.kind === 'rejected' || ended?.kind === 'closed') state = 'closed'
+      else if (role.verdict === 'SKIP') state = 'skipped'
+      else state = 'other'
+    }
+    const seen = role.first_seen_at ?? (validDay(String(role.app_id).slice(0, 10)) ?? null)
+    const start = seen ? Date.parse(`${seen}T00:00:00Z`) : NaN
+    const due = Number.isFinite(start) ? new Date(start + 72 * 3600e3).toISOString().replace('.000Z', 'Z') : null
+    // A role waiting on the person to send it: scored APPLY or MAYBE, not yet ended, sent or saved.
+    const toSend = ['APPLY', 'MAYBE'].includes(role.verdict) && !role.ended && ['new', 'worth', 'ready'].includes(tab)
+    const overdue = Boolean(toSend && due && Date.parse(due) < ctxNow.getTime())
+    return {
+      app_id: role.app_id, company: role.company, role: role.role, url: role.url ?? null, place: role.place ?? null, pay: role.pay ?? null,
+      closes: role.closes ?? null, closes_when: role.closes_when ?? null, stage: role.stage, stage_label: role.stage_label,
+      tab, state, verdict: role.verdict ?? null, score: role.score ?? null, path: role.path ?? null, path_name: role.path_name ?? null,
+      first_seen_at: seen, due, overdue, to_send: toSend, source: role._inbox ? 'watch' : 'timeline', ended: role.ended ?? null,
+    }
+  })
+  const tabs = TAB_IDS.map((id) => ({ id, label: TAB_LABEL[id], count: rows.filter((r) => r.tab === id).length, about: TAB_ABOUT[id] }))
+  const tab = (id) => tabs.find((t) => t.id === id).count
+  const state = (id) => rows.filter((r) => r.state === id).length
+  const aside = tab('aside')
+  const breakdown = { held: state('held'), skipped: state('skipped'), closed: state('closed'), other: state('other') }
+  const counts = {
+    total: rows.length, new: tab('new'), worth: tab('worth'), ready: tab('ready'), sent: tab('sent'), back: tab('back'), later: tab('later'), aside,
+    to_send: rows.filter((r) => r.to_send).length,
+    overdue: rows.filter((r) => r.overdue && ['new', 'worth', 'ready'].includes(r.tab)).length,
+    waiting: tab('sent'), replied: tab('back'), saved: tab('later'),
+    ...breakdown,
+  }
+  // An unknown aside state (a lead or job note without score) is `other`, keeping the partition exact.
+  counts.other += aside - (breakdown.held + breakdown.skipped + breakdown.closed + breakdown.other)
+  return {
+    at: noMs(ctxNow), watch: watchStrip(root, null, ctxNow), tabs, rows, counts,
+    timeline_roles: timelineRoles.length, inbox_roles: inboxRoles.length,
+  }
+}
+
+/**
  * The Jobs read (032-contracts.md section 3). Without a tab: { at, watch, tabs } only. With a tab: those plus rows
  * for that tab. A bad tab throws.
  */

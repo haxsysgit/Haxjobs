@@ -1,0 +1,78 @@
+// Plan 035: snapshot and restore a campaign folder. A snapshot is a full copy of the person folder (without tmp/) plus a
+// snapshot.json manifest with file hashes and a tree digest. Restore only writes into a new or empty folder, so it can
+// never silently overwrite a live campaign.
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { basename, dirname, join, relative, resolve, sep } from 'node:path'
+import crypto from 'node:crypto'
+import { paths } from '../root.mjs'
+
+export const SNAPSHOT_SCHEMA = 'hax.snapshot/1'
+const toPosix = (p) => p.split(sep).join('/')
+const sha = (text) => crypto.createHash('sha256').update(text).digest('hex')
+
+function walk(dir, base = dir, out = []) {
+  for (const ent of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    if (ent.name === 'tmp' || ent.name === 'node_modules') continue
+    const abs = join(dir, ent.name)
+    if (ent.isDirectory()) walk(abs, base, out)
+    else if (ent.isFile()) out.push(toPosix(relative(base, abs)))
+  }
+  return out
+}
+const treeDigest = (dir, files) => sha(files.map((f) => `${f}\0${sha(readFileSync(join(dir, f)))}`).join('\n'))
+
+export function snapshotCampaign(root, { to = null, now = new Date(), label = null } = {}) {
+  const p = paths(root)
+  const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z')
+  const home = process.env.HAXJOBS_HOME && process.env.HAXJOBS_HOME.trim() ? process.env.HAXJOBS_HOME : join(homedir(), '.haxjobs')
+  const target = to ? resolve(to) : join(home, 'backups', `${p.person.id}-${stamp}${label ? `-${label}` : ''}`)
+  if (existsSync(target) && readdirSync(target).length) throw new Error(`snapshot: ${target} already exists and is not empty`)
+  mkdirSync(target, { recursive: true })
+  cpSync(root, target, { recursive: true, filter: (src) => {
+    const rel = toPosix(relative(root, src))
+    if (!rel) return true
+    return !(rel === 'tmp' || rel.startsWith('tmp/') || rel.split('/').includes('node_modules') || rel === 'state/data.lease.json' || rel.startsWith('state/data.lease.json.'))
+  } })
+  const files = walk(target)
+  const key = {
+    timeline: existsSync(join(target, 'campaign/timeline.jsonl')) ? sha(readFileSync(join(target, 'campaign/timeline.jsonl'))) : null,
+    model: existsSync(join(target, 'model/build.json')) ? sha(readFileSync(join(target, 'model/build.json'))) : null,
+    bank: existsSync(join(target, 'bank.json')) ? sha(readFileSync(join(target, 'bank.json'))) : null,
+    rules: existsSync(join(target, 'campaign/person-rules.md')) ? sha(readFileSync(join(target, 'campaign/person-rules.md'))) : null,
+  }
+  const manifest = {
+    schema: SNAPSHOT_SCHEMA, at: now.toISOString().replace(/\.\d{3}Z$/, 'Z'), source: root, person: p.person.id, campaign: p.campaign.id,
+    from: basename(root), files: files.length, key, tree_digest: treeDigest(target, files),
+  }
+  writeFileSync(join(target, 'snapshot.json'), JSON.stringify(manifest, null, 2) + '\n')
+  return { ok: true, dir: target, ...manifest }
+}
+
+export function verifySnapshot(dir) {
+  const file = join(dir, 'snapshot.json')
+  if (!existsSync(file)) throw new Error(`snapshot: ${dir} has no snapshot.json`)
+  const m = JSON.parse(readFileSync(file, 'utf8'))
+  if (m.schema !== SNAPSHOT_SCHEMA) throw new Error(`snapshot: unknown schema ${JSON.stringify(m.schema)}`)
+  const files = walk(dir).filter((f) => f !== 'snapshot.json')
+  const digest = treeDigest(dir, files)
+  return { ok: digest === m.tree_digest, manifest: m, files: files.length, digest, expected: m.tree_digest }
+}
+
+export function restoreSnapshot(from, to, { now = new Date(), force = false } = {}) {
+  if (!from || !to) throw new Error('data restore needs --from <snapshot folder> and --to <empty folder>')
+  const src = resolve(from); const dest = resolve(to)
+  if (src === dest) throw new Error('data restore: source and target are the same folder')
+  const check = verifySnapshot(src)
+  if (!check.ok) throw new Error(`data restore: snapshot ${src} failed its tree digest; refusing to restore`)
+  if (existsSync(dest) && readdirSync(dest).length) {
+    if (!force) throw new Error(`data restore: ${dest} is not empty; refusing to overwrite (restore into an empty folder, or pass --force to replace a non-live copy)`)
+    for (const ent of readdirSync(dest)) rmSync(join(dest, ent), { recursive: true, force: true })
+  }
+  mkdirSync(dest, { recursive: true })
+  cpSync(src, dest, { recursive: true, filter: (s) => toPosix(relative(src, s)) !== 'snapshot.json' })
+  const files = walk(dest)
+  const digest = treeDigest(dest, files)
+  if (digest !== check.expected) throw new Error('data restore: restored files do not match the snapshot tree digest')
+  return { ok: true, from: src, to: dest, at: now.toISOString().replace(/\.\d{3}Z$/, 'Z'), files: files.length, tree_digest: digest, key: check.manifest.key }
+}

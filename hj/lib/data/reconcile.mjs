@@ -15,6 +15,7 @@ import { paths } from '../root.mjs'
 import { readTimeline, validate } from '../timeline.mjs'
 import { commitAll } from '../git.mjs'
 import { withLock } from '../lock.mjs'
+import { leaseAcquire, leaseRelease } from './lease.mjs'
 
 export const RECONCILE_SCHEMA = 'hax.reconciliation/1'
 export const LEDGER = 'campaign/migrations/035-reconciliation.json'
@@ -205,6 +206,10 @@ export function applyReconcile(plan, { now = new Date(), force = false } = {}) {
   const ledgerFile = join(to, LEDGER)
   if (existsSync(ledgerFile) && !force) throw new Error(`reconcile: ${LEDGER} already exists in the target; refusing a second merge (use --force only after reading it)`)
   const targetPaths = paths(to); const sourcePaths = paths(from)
+  const holder = 'data-reconcile'
+  leaseAcquire(to, { holder, model: 'hj', ttlMinutes: 10, reason: 'Plan 035 fork reconciliation', now })
+  let ledger = null
+  try {
   const before = {
     timeline: existsSync(targetPaths.timeline) ? sha(readText(targetPaths.timeline)) : null,
     model: sha(readText(join(to, 'model', 'model.json'))),
@@ -220,6 +225,9 @@ export function applyReconcile(plan, { now = new Date(), force = false } = {}) {
     writeFileSync(join(to, 'model', 'CHANGES.jsonl'), `${cur}\n${plan.model.changes.join('\n')}\n`)
   }
   buildTargetModel(to)
+  // The copied source and objects need their names in the model's name registry; rebuild it deterministically.
+  const namesRun = spawnSync(process.execPath, [join(CODE_ROOT, 'hj', 'bin', 'hj.mjs'), 'model', 'names', '--write'], { cwd: to, env: { ...process.env, HJ_ROOT: to, HAXJOBS_HOME: '/nonexistent-hj-reconcile-home', HJ_NO_HISTORY: '1' }, encoding: 'utf8' })
+  if (namesRun.status !== 0) throw new Error(`reconcile: model names failed in the target (status ${namesRun.status}):\n${(namesRun.stdout + namesRun.stderr).trim().slice(0, 2000)}`)
   const modelNow = readJson(targetPaths.model)
   // 3. Real rules/decisions.
   for (const c of plan.shared.copy) { mkdirSync(dirname(join(to, c.to)), { recursive: true }); cpSync(join(from, c.from), join(to, c.to)) }
@@ -270,7 +278,7 @@ export function applyReconcile(plan, { now = new Date(), force = false } = {}) {
     timeline: existsSync(targetPaths.timeline) ? sha(readText(targetPaths.timeline)) : null,
     model: sha(readText(join(to, 'model', 'model.json'))), bank: existsSync(targetPaths.bank) ? sha(readText(targetPaths.bank)) : null,
   }
-  const ledger = {
+  ledger = {
     schema: RECONCILE_SCHEMA, id: 'plan-035-reconciliation', at: now.toISOString().replace(/\.\d{3}Z$/, 'Z'),
     from: { dir: from, head: plan.source.head, campaign: plan.source.campaign.id }, to: { dir: to, head: plan.target.head, campaign: targetPaths.campaign.id, aliases: plan.aliases },
     timeline: { source_lines: plan.timeline.fromLines, target_before_lines: plan.timeline.toLines, appended, after_lines: readTimeline(targetPaths.timeline).events.length },
@@ -280,6 +288,11 @@ export function applyReconcile(plan, { now = new Date(), force = false } = {}) {
     shared: { copied: plan.shared.copy, kept_target: plan.shared.keep.map((k) => k.rel) },
     manifest_changes: plan.manifest.changes, hashes: { before, after },
   }
+  } catch (err) {
+    try { leaseRelease(to, { holder }) } catch { /* lease may be gone */ }
+    throw err
+  }
+  leaseRelease(to, { holder })
   writeJson(ledgerFile, ledger)
   const commit = commitAll(to, 'data reconcile', 'Plan 035 fork merge')
   return { ledger: LEDGER, commit: commit ?? null, ...ledger }

@@ -78,6 +78,13 @@
 //   hj onboard note --kind thin|unmeasured|unclear|conflict|passing|reach|transferable --about <path>
 //                 --line "<the person's line>" --note "<what Hax noticed>" [--dry-run]
 //   hj data reconcile --from <old checkout> --to <person folder> [--apply] [--json]   plan, dry-run or merge the two campaign forks into the canonical person folder (Plan 035)
+//   hj data rebuild [--check] [--at <ISO>] [--json]   rebuild the canonical campaign state deterministically (Plan 035)
+//   hj data audit [--at <ISO>] [--json]   audit manifest, timeline, model, rules, bank, links, state and reads (Plan 035)
+//   hj data schema [--write] [--json]   print/write the canonical state JSON Schema and event vocabulary (Plan 035)
+//   hj data lease status|acquire --holder <name>|release --holder <name> [--ttl <minutes>] [--json]   the one campaign writer (Plan 035)
+//   hj data snapshot [--to <folder>] [--json]   copy the person folder with hashes and a tree digest (Plan 035)
+//   hj data restore --from <snapshot folder> --to <empty folder> [--force] [--json]   restore into an empty folder and verify (Plan 035)
+//   hj data verify-snapshot --from <snapshot folder> [--json]   verify a snapshot's tree digest (Plan 035)
 //   hj import campaign --from <old checkout> --to <person folder> [--replace] [--dry-run] [--json]
 //                 copy an old-layout campaign into a person folder by the manifest's path keys; never secrets (Plan 022)
 //   hj init <full name> [--dry-run] [--home <dir>]   one person's folder under HAXJOBS_HOME (Plan 021): manifest,
@@ -120,8 +127,8 @@
 //                 the work-log entry, its WORKLOG.md index line, and a replication line (Plan 012.6)
 // Exit codes: 0 ok, 1 refused or problems found, 2 usage.
 import { instructions } from '../lib/instructions.mjs'
-import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
-import { display, findRoot, paths, modelRevision } from '../lib/root.mjs'
+import { readFileSync, mkdtempSync, writeFileSync, rmSync, mkdirSync } from 'node:fs'
+import { display, findRoot, paths, modelRevision, assertWritableRoot } from '../lib/root.mjs'
 import { homeDir } from '../lib/home.mjs'
 import { append, readTimeline, check, roleStatus, STATES, ASSESS_FROM, PACK_FROM } from '../lib/timeline.mjs'
 import { pack, packCv } from '../lib/pack.mjs'
@@ -183,6 +190,11 @@ import { writeMap, checkMap, where, asWhereText } from '../lib/repomap.mjs'
 import { initPackAt, initPerson } from '../lib/init.mjs'
 import { importCampaign, asImportText } from '../lib/importer.mjs'
 import { reconcileCampaign, planReconcile, asReconcileText } from '../lib/data/reconcile.mjs'
+import { rebuildCanonicalState, readCanonicalState, STATE_FILE } from '../lib/data/state.mjs'
+import { auditCampaign, asAuditText as asDataAuditText } from '../lib/data/audit.mjs'
+import { schemaDocument, STATE_SCHEMA } from '../lib/data/schema.mjs'
+import { leaseShow as dataLeaseShow, leaseAcquire as dataLeaseAcquire, leaseRelease as dataLeaseRelease, leaseExpired as dataLeaseExpired, asLeaseText as asDataLeaseText } from '../lib/data/lease.mjs'
+import { snapshotCampaign, restoreSnapshot, verifySnapshot } from '../lib/data/snapshot.mjs'
 
 import { status as repoStatus, commitSince } from '../lib/git.mjs'
 import { profileList, showProfile, loadProfiles, route, asRouteText, gate, asGateText, profileOf, withProfiles, profileIds, asListText as asProfileList, asShowText as asProfileShow, addProfile, cutProfile, setGates, setAssess, setCovers } from '../lib/profile.mjs'
@@ -331,6 +343,13 @@ const USAGE = `usage:
   hj onboard ask --about <path> --line "<their line>" [--question "<wording>"] [--dry-run]
   hj onboard note --kind <kind> --about <path> --line "<their line>" --note "<what Hax noticed>" [--dry-run]
   hj data reconcile --from <old checkout> --to <person folder> [--apply] [--json]
+  hj data rebuild [--check] [--at <ISO>] [--json]        rebuild the canonical campaign state deterministically (Plan 035)
+  hj data audit [--at <ISO>] [--json]                    audit manifest, timeline, model, rules, bank, links, state and reads
+  hj data schema [--write] [--json]                      print/write the canonical state JSON Schema and event vocabulary
+  hj data lease status|acquire --holder <name>|release --holder <name> [--ttl <minutes>] [--json]   the one campaign writer
+  hj data snapshot [--to <folder>] [--json]              copy the person folder with hashes and a tree digest
+  hj data restore --from <snapshot folder> --to <empty folder> [--force] [--json]   restore into an empty folder and verify
+  hj data verify-snapshot --from <snapshot folder> [--json]
   hj import campaign --from <old checkout> --to <person folder> [--replace] [--dry-run] [--json]
   hj init <full name> [--dry-run] [--home <dir>]
   hj brief [--json]
@@ -1794,18 +1813,89 @@ function modellingCmd(sub, { opt }) {
 }
 
 async function dataCmd(sub, { pos, opt }) {
-  if (sub === 'reconcile') {
-    if (!opt.from || !opt.to) usage('data reconcile needs --from <old checkout> and --to <person folder> [--apply]')
+  if (sub === 'reconcile' || sub === 'plan-reconcile') {
+    if (!opt.from || !opt.to) usage(`data ${sub} needs --from <old checkout> and --to <person folder>`)
+    if (sub === 'reconcile' && opt.apply) assertWritableRoot(opt.to, 'data reconcile')
+    if (sub === 'plan-reconcile') {
+      const p = planReconcile({ from: opt.from, to: opt.to })
+      console.log(opt.json ? JSON.stringify(p, null, 2) : asReconcileText(p, true))
+      return
+    }
     const r = await reconcileCampaign({ from: opt.from, to: opt.to, apply: Boolean(opt.apply), force: Boolean(opt.force), now: new Date() })
     if (opt.json) console.log(JSON.stringify(r, null, 2)); else console.log(r.text)
     if (!r.dry_run && r.plan.problems.length) process.exit(1)
     return
   }
-  if (sub === 'plan-reconcile') {
-    if (!opt.from || !opt.to) usage('data plan-reconcile needs --from and --to')
-    const p = planReconcile({ from: opt.from, to: opt.to })
-    console.log(opt.json ? JSON.stringify(p, null, 2) : asReconcileText(p, true))
+  const root = findRoot()
+  if (sub === 'schema') {
+    const doc = schemaDocument()
+    if (opt.write) {
+      const target = join(CODE_ROOT, 'hj', 'data', 'campaign-schema.json')
+      mkdirSync(dirname(target), { recursive: true })
+      writeFileSync(target, JSON.stringify(doc, null, 2) + '\n')
+      console.log(`wrote ${display(CODE_ROOT, target)} (${STATE_SCHEMA}, ${doc['x-event-vocabulary'].length} event names)`)
+      return
+    }
+    if (opt.json) { console.log(JSON.stringify(doc, null, 2)); return }
+    console.log(`${STATE_SCHEMA}: ${Object.keys(doc.properties.entities.properties).length} entity groups, ${Object.keys(doc.properties.projections.properties).length} projections, ${doc['x-event-vocabulary'].length} event names. Use --json for the JSON Schema.`)
     return
+  }
+  if (sub === 'rebuild') {
+    if (!opt.check) assertWritableRoot(root, 'data rebuild')
+    const r = await rebuildCanonicalState(root, { check: Boolean(opt.check), at: opt.at ? new Date(opt.at) : null, holder: opt.holder || undefined })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); process.exit(r.ok ? 0 : 1) }
+    if (r.check) {
+      console.log(r.ok ? `data rebuild --check: ok; state matches at ${r.at} (${r.built_checksum.slice(0, 12)}).` : `data rebuild --check: ${r.problems.join('; ')} (stored ${r.stored_checksum?.slice(0, 12)}, built ${r.built_checksum?.slice(0, 12)}).`)
+      process.exit(r.ok ? 0 : 1)
+    }
+    console.log(`rebuilt ${r.file} at ${r.at}: checksum ${r.checksum.slice(0, 12)}, digest ${r.digest.slice(0, 12)}; roles ${r.state.projections.brief.roles.total}, mail to decide ${r.state.entities.mail.to_decide}, rules ${r.state.entities.rules.standing + r.state.entities.rules.right_to_work + r.state.entities.rules.voice + r.state.entities.rules.nameable}, bank ${r.state.entities.bank.entries}.`)
+    return
+  }
+  if (sub === 'audit') {
+    const a = await auditCampaign(root, { at: opt.at ? new Date(opt.at) : new Date() })
+    if (opt.json) console.log(JSON.stringify(a, null, 2)); else console.log(asDataAuditText(a))
+    process.exit(a.ok ? 0 : 1)
+  }
+  if (sub === 'lease') {
+    const action = pos[0] || 'status'
+    const now = new Date()
+    if (action === 'status') {
+      const lease = dataLeaseShow(root); const active = lease && !dataLeaseExpired(lease, now) ? lease : null
+      if (opt.json) console.log(JSON.stringify({ active, lease, expired: Boolean(lease && !active) }, null, 2)); else console.log(asDataLeaseText(active, root))
+      return
+    }
+    if (action === 'acquire') {
+      assertWritableRoot(root, 'data lease acquire')
+      if (!opt.holder) usage('data lease acquire needs --holder <name> [--ttl <minutes>] [--model <id>]')
+      const lease = dataLeaseAcquire(root, { holder: opt.holder, model: opt.model || 'unknown', ttlMinutes: opt.ttl ? Number(opt.ttl) : 60, reason: opt.reason || null, now })
+      console.log(opt.json ? JSON.stringify(lease, null, 2) : asDataLeaseText(lease, root))
+      return
+    }
+    if (action === 'release') {
+      assertWritableRoot(root, 'data lease release')
+      if (!opt.holder) usage('data lease release needs --holder <name>')
+      const r = dataLeaseRelease(root, { holder: opt.holder })
+      console.log(opt.json ? JSON.stringify(r, null, 2) : (r.released ? 'data lease released.' : 'no data lease to release.'))
+      return
+    }
+    usage(`unknown data lease command "${action}"`)
+  }
+  if (sub === 'snapshot') {
+    const r = snapshotCampaign(root, { to: opt.to || null, label: opt.label || null, now: new Date() })
+    console.log(opt.json ? JSON.stringify(r, null, 2) : `snapshot: ${r.dir}\n  files ${r.files}; tree ${r.tree_digest.slice(0, 12)}; timeline ${r.key.timeline?.slice(0, 12)}; model ${r.key.model?.slice(0, 12)}; bank ${r.key.bank?.slice(0, 12)}.`)
+    return
+  }
+  if (sub === 'restore') {
+    if (!opt.from || !opt.to) usage('data restore needs --from <snapshot folder> and --to <empty folder>')
+    const r = restoreSnapshot(opt.from, opt.to, { now: new Date(), force: Boolean(opt.force) })
+    console.log(opt.json ? JSON.stringify(r, null, 2) : `restored ${r.files} files to ${r.to}; tree ${r.tree_digest.slice(0, 12)} matches the snapshot.`)
+    return
+  }
+  if (sub === 'verify-snapshot') {
+    if (!opt.from) usage('data verify-snapshot needs --from <snapshot folder>')
+    const r = verifySnapshot(opt.from)
+    console.log(opt.json ? JSON.stringify(r, null, 2) : (r.ok ? `snapshot ok: ${r.files} files, tree ${r.digest.slice(0, 12)}.` : `snapshot FAILED: digest ${r.digest.slice(0, 12)} != expected ${r.expected.slice(0, 12)}`))
+    process.exit(r.ok ? 0 : 1)
   }
   usage(`unknown data command "${sub ?? ''}"`)
 }
@@ -2382,6 +2472,57 @@ process.on('exit', (code) => {
 
 const [cmd, sub, ...rest] = process.argv.slice(2)
 const all = [sub, ...rest].filter((x) => x !== undefined)
+
+// Plan 035: the code checkout's campaign copy is archived read-only. Reads and tests still use it; write commands refuse
+// before touching anything, and name the canonical person folder. `import`, `init`, `try` and `data` write their own
+// target after their own checks; dry runs are allowed everywhere.
+function cliReadOnly(c = cmd, s = sub, args = all) {
+  if (args.includes('--dry-run') || process.env.HJ_DRY_RUN === '1') return true
+  const has = (x) => args.includes(x)
+  switch (c) {
+    case 'help': case '--help': case '-h': case 'where': case 'brief': case 'next': case 'jobs': case 'hub': case 'today':
+    case 'answer': case 'lint': case 'scripts': case 'events': case 'try': case 'init': case 'import': case 'data': case 'ledger':
+      return true
+    case 'timeline': return ['check', 'status', 'report'].includes(s)
+    case 'model': {
+      if (['get', 'find', 'cited-by', 'usable', 'status', 'audit', 'check', 'view'].includes(s)) return true
+      if (s === 'build' || s === 'migrate') return has('--check')
+      if (s === 'names') return !has('--write')
+      if (s === 'lease') return ['status', 'check'].includes(args[0])
+      return false
+    }
+    case 'map': return s === 'check' || s === 'where' || has('--write') || s === '--write'
+    case 'instructions': return !has('--write')
+    case 'profile': return ['list', 'show', 'route', 'gate'].includes(s)
+    case 'posting': return s === 'gates' || s === 'check'
+    case 'site': return s === 'find'
+    case 'agency': return ['list', 'show', 'due'].includes(s)
+    case 'contact': return ['show', 'due', 'route'].includes(s)
+    case 'way': return s === 'show'
+    case 'document': return ['list', 'text'].includes(s)
+    case 'onboard': return ['view', 'show', 'notes', 'gaps', 'first'].includes(s)
+    case 'foryou': return s !== 'tell'
+    case 'morning': return s !== 'build'
+    case 'watch': return s === 'inbox'
+    case 'mail': return ['accounts', 'permissions', 'people', 'activity'].includes(s)
+    case 'review': return s === 'check'
+    case 'hold': case 'bin': return s === 'list'
+    case 'save': return s === 'list'
+    case 'surface': return s === 'due'
+    case 'cred': return ['list', 'reveal'].includes(s)
+    case 'source': return !has('--write') && !has('--add')
+    default: return false
+  }
+}
+if (!cliReadOnly()) {
+  try {
+    const guardRoot = findRoot()
+    assertWritableRoot(guardRoot, `hj ${cmd}${sub ? ` ${sub}` : ''}`.trim())
+  } catch (err) {
+    if (/archived read-only/.test(String(err?.message))) { console.error(err.message); process.exit(1) }
+    // No campaign root in cwd (e.g. a command that does not need one): leave it to the command to report what it needs.
+  }
+}
 if (cmd === 'ledger') { console.error('hj ledger was renamed hj timeline (Plan 011, 2026-11-15); run: node hj/bin/hj.mjs timeline ' + [sub, ...rest].filter(Boolean).join(' ')); process.exit(1) }
 if (cmd === 'where') whereCmd(parse(all))
 else if (cmd === 'document') documentCmd(sub, parse(rest, ['force', 'print']))
@@ -2432,7 +2573,7 @@ else if (cmd === 'events') {
   eventsCmd(sub, parse(all))
 }
 else if (cmd === 'cred') credCmd(sub, parse(rest, [], ['host'])).catch((err) => { console.error(`hj cred: ${err.message}`); process.exit(1) })
-else if (cmd === 'data') dataCmd(sub, parse(rest, ['apply', 'force'])).catch((err) => { console.error(err.message); process.exit(1) })
+else if (cmd === 'data') dataCmd(sub, parse(rest, ['apply', 'force', 'write', 'check'])).catch((err) => { console.error(err.message); process.exit(1) })
 else if (cmd === 'log') logCmd(parse(all, [], ['done', 'file']))
 else if (cmd === 'refill') refillCmd(parse(all))
 else if (cmd === 'brief') briefCmd(parse(all))

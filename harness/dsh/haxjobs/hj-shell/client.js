@@ -26467,13 +26467,37 @@ function wayStep(p) {
   const i = WAY_STEPS.findIndex((s) => s.id === p.wayStep);
   return i < 0 ? 1 : i + 1;
 }
+function summarisePeople(rows = [], today2 = "") {
+  const list = Array.isArray(rows) ? rows.filter(Boolean) : [];
+  const count = (key) => list.filter((r) => r.group === key).length;
+  const overdue = list.filter((r) => r.group === "stale" || r.group === "waiting" && r.due && today2 && r.due < today2).length;
+  const groups2 = { due: count("due"), talking: count("talking"), waiting: count("waiting"), stale: count("stale"), start: count("start"), closed: count("closed") };
+  return {
+    people: list.length,
+    dueNow: groups2.due,
+    overdue,
+    talking: groups2.talking,
+    waiting: groups2.waiting,
+    stale: groups2.stale,
+    start: groups2.start,
+    closed: groups2.closed,
+    groups: groups2
+  };
+}
+function networkSummary({ people: people2, roles: roles2, agencies, events, wayins, holds, today: today2 } = {}) {
+  const network = shapeNetwork({ people: people2, roles: roles2, agencies, events, wayins, today: today2 });
+  const rows = shapePeople(network, { ways: wayins?.ways ?? (Array.isArray(wayins) ? wayins : []), holds, today: today2 });
+  return { rows, network, counts: summarisePeople(rows, today2), today: today2 };
+}
 function subline(rows, events = [], today2 = "") {
   const due = rows.filter((r) => r.group === "due").length;
   const talking = rows.filter((r) => r.group === "talking").length;
+  const overdue = summarisePeople(rows, today2).overdue;
   const end = today2 ? new Date(Date.parse(`${today2}T00:00:00Z`) + 13 * 864e5).toISOString().slice(0, 10) : "";
   const soon = (events || []).filter((e) => e.date && today2 && e.date >= today2 && e.date <= end).length;
   return [
     `${due} due now`,
+    overdue ? `${overdue} overdue` : "",
     `${talking} talking`,
     soon ? `${soon} ${soon === 1 ? "event" : "events"} in the next two weeks` : ""
   ].filter(Boolean).join(" \xB7 ");
@@ -28873,12 +28897,12 @@ function watchCard(watchRead = null, now = Date.now()) {
     link: { type: "watch" }
   };
 }
-function signalTiles({ jobs: jobs2 = null, wayin = null, events = null, mail: mail2 = null, watch = null, contacts = 0, now = Date.now() } = {}) {
+function signalTiles({ jobs: jobs2 = null, network = null, wayin = null, events = null, mail: mail2 = null, watch = null, contacts = 0, now = Date.now() } = {}) {
   const pipe = pipeline(jobs2);
   const mailState = mailCard(mail2, null);
   const watchState = watchCard(watch, now);
-  const overdue = num(wayin?.counts?.overdue);
-  const peopleCount = num(contacts);
+  const overdue = network ? num(network.overdue) : num(wayin?.counts?.overdue);
+  const peopleCount = num(network?.people ?? contacts);
   const today2 = londonMoment(now).dateKey;
   const upcoming = asList9(events?.events).filter((e) => e && typeof e === "object" && clean11(e.date) >= today2).sort((a, b) => String(a.date).localeCompare(String(b.date)));
   const nextEvent = upcoming[0] || null;
@@ -29209,7 +29233,9 @@ function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, open
   const mail2 = mailCard(data.mail, data.mailActivity);
   const watch = watchCard(data.watch, now);
   const contacts = Array.isArray(data.people?.contacts) ? data.people.contacts.length : 0;
-  const signals = signalTiles({ jobs: data.jobs, wayin: data.wayin, events: data.events, mail: data.mail, watch: data.watch, contacts, now });
+  const today2 = londonMoment(now).dateKey;
+  const network = (0, import_react52.useMemo)(() => networkSummary({ people: data.people, roles: data.roles, agencies: data.agencies, events: data.events, wayins: data.wayin, holds: data.holds, today: today2 }), [data.people, data.roles, data.agencies, data.events, data.wayin, data.holds, today2]);
+  const signals = signalTiles({ jobs: data.jobs, network: network.counts, wayin: data.wayin, events: data.events, mail: data.mail, watch: data.watch, contacts, now });
   const tokens = radarTokens({ hubItems: data.hub?.items ?? [], foryou: data.foryou, notifUnread, mail: data.mail, activity: data.mailActivity, watch: data.watch, contacts });
   const agentWord = (row) => {
     if (row.state === "working") return "Working";

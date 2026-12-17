@@ -281,14 +281,14 @@ test('UI-2 dashboard: greeting, pipeline rings, mail donut, watch, signals and r
 
   const signals = plain(signalTiles({
     jobs: { tabs: [{ id: 'new', count: 23 }, { id: 'worth', count: 3 }, { id: 'ready', count: 0 }, { id: 'sent', count: 74 }, { id: 'back', count: 4 }] },
-    wayin: { counts: { overdue: 29 } }, events: { events: [] },
+    network: { overdue: 25, people: 36 }, events: { events: [] },
     mail: { gmail_client_ready: true, accounts: [{ provider: 'gmail', connected: true, needs_reconnect: false, synced_at: '2026-12-16T21:29:11Z', records: 864 }] },
     watch: { last_day: '2026-12-16', last_run_when: '21:29', next_run_when: '20:00', last_found: 7, read: { boards: 284 } },
     contacts: 36, now: new Date('2026-12-17T10:00:00Z'),
   }))
   assert.deepEqual(signals.map((s) => s.key), ['jobs', 'people', 'events', 'mail', 'watch'])
   assert.equal(signals[0].value, '26 to decide')
-  assert.equal(signals[1].value, '29 overdue')
+  assert.equal(signals[1].value, '25 overdue')
   assert.equal(signals[2].value, 'None soon')
   assert.equal(signals[3].value, 'Connected')
   assert.equal(signals[4].value, 'Next 20:00')

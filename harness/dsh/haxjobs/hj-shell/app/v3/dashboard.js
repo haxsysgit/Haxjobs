@@ -108,12 +108,14 @@ export function watchCard(watchRead = null, now = Date.now()) {
 }
 
 /** The five signal tiles at the foot of the dashboard: Jobs, People, Events, Mail, The watch. */
-export function signalTiles({ jobs = null, wayin = null, events = null, mail = null, watch = null, contacts = 0, now = Date.now() } = {}) {
+export function signalTiles({ jobs = null, network = null, wayin = null, events = null, mail = null, watch = null, contacts = 0, now = Date.now() } = {}) {
   const pipe = pipeline(jobs)
   const mailState = mailCard(mail, null)
   const watchState = watchCard(watch, now)
-  const overdue = num(wayin?.counts?.overdue)
-  const peopleCount = num(contacts)
+  // Plan 035: the People tile uses the Network people summary, not the way-in step count. `wayin` stays as a fallback for
+  // callers that have no network read; Hub passes `network`.
+  const overdue = network ? num(network.overdue) : num(wayin?.counts?.overdue)
+  const peopleCount = num(network?.people ?? contacts)
   const today = londonMoment(now).dateKey
   const upcoming = asList(events?.events).filter((e) => e && typeof e === 'object' && clean(e.date) >= today).sort((a, b) => String(a.date).localeCompare(String(b.date)))
   const nextEvent = upcoming[0] || null

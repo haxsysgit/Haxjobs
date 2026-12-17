@@ -7,7 +7,7 @@ import { createInterface } from 'node:readline'
 import { tmpdir } from 'node:os'
 import { resolve, relative, isAbsolute, join, dirname } from 'node:path'
 import { realpathSync, readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
-import { findRoot, paths, modelRevision, display } from '../lib/root.mjs'
+import { findRoot, paths, modelRevision, display, archiveInfo } from '../lib/root.mjs'
 import { append, readTimeline, check, roleStatus, STATES, ASSESS_FROM, PACK_FROM } from '../lib/timeline.mjs'
 import { checkSource, checkSavedPosting, traceSavedPosting } from '../lib/source.mjs'
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
@@ -896,6 +896,26 @@ const TOOLS = [
 
 class ToolError extends Error {}
 const fail = (msg) => { throw new ToolError(msg) }
+
+// Plan 035: read-only tools still work against the archived repository campaign; write tools refuse and name the
+// canonical person folder. Unknown tools are treated as writes here, so a new tool cannot silently write to the archive.
+const ARCHIVE_READ_TOOLS = new Set([
+  'timeline_status', 'timeline_check', 'brief', 'answer', 'lint', 'document_text', 'document_list', 'onboard_view',
+  'onboard_gaps', 'onboard_notes', 'site_find', 'contact_show', 'contact_due', 'contact_route', 'way_show', 'scripts',
+  'next', 'profile_list', 'profile_route', 'profile_gate', 'hold_list', 'agency', 'saved_list', 'op_list',
+  'posting_gates', 'model_get', 'model_find', 'model_history', 'review_check', 'surface_due', 'map_where', 'map_check',
+  'model_audit', 'modelling_plan', 'modelling_due', 'modelling_show', 'modelling_check', 'model_check', 'model_status',
+  'assess_status', 'model_names', 'model_lease', 'mail_search', 'mail_thread', 'mail_message', 'mail_attachment',
+  'mail_labels', 'mail_accounts',
+])
+function mcpToolWrites(name, args = {}) {
+  if (args?.dry_run === true) return false
+  if (name === 'source_posting') return Boolean(args.write || args.traced_to)
+  if (name === 'source_check') return Boolean(args.write || args.add)
+  if (name === 'model_names') return Boolean(args.write)
+  if (name === 'model_lease') return !['status', 'check'].includes(args.action ?? 'status')
+  return !ARCHIVE_READ_TOOLS.has(name)
+}
 const checkApp = (a) => (typeof a === 'string' && new RegExp(APP_ID).test(a)) || fail(`app_id must look like YYYY-MM-DD-company-role, got ${JSON.stringify(a)}`)
 
 const real = (p) => { try { return realpathSync(p) } catch { return resolve(p) } }
@@ -1274,6 +1294,12 @@ async function handle(m) {
       if (!TOOLS.some((t) => t.name === name)) return error(m.id, -32602, `unknown tool: ${name}`)
       try {
         const args = m.params?.arguments ?? {}
+        const root = findRoot()
+        const archived = archiveInfo(root)
+        if (archived && mcpToolWrites(name, args)) {
+          const where = archived.canonical ? ` at ${archived.canonical}` : ' in the live person folder'
+          fail(`this campaign is archived read-only (Plan 035); ${name} was refused. The canonical campaign is${where}; run campaign work there.`)
+        }
         const result = await run(name, args)
         // A checked write records itself in the day's work log (2026-12-01); a dry run or a refusal does not.
         const dry = ENV_DRY || args.dry_run === true || result?.dry_run === true || result?.wrote === false
