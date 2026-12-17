@@ -2,7 +2,9 @@
 //
 // The agent matches each requirement and duty to the person's model paths. Code checks every text is one of the facts',
 // every cite exists and may go out, the floor reading, and computes each profile's coverage; the profile route only breaks
-// a tie. fit.json is written from the record, in the shape the draft skill reads today.
+// a tie. Plan 037 S0: a certain class picks the pool kind, while an uncertain, gig or scam class follows a clear route
+// pick and otherwise considers both pools; a profile whose kind contradicts a clear route pick is refused. fit.json is
+// written from the record, in the shape the draft skill reads today.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { CODE_ROOT } from '../code.mjs'
@@ -53,6 +55,63 @@ function expected(facts) {
     ...(facts.requirements ?? []).map((x) => ({ ...x, kind: 'requirement' })),
     ...(facts.duties ?? []).map((x) => ({ ...x, kind: 'duty' })),
   ]
+}
+
+// Plan 037 S0: the profile kind the evidence considers. A certain class fixes the kind: career reads the office
+// profiles, operator and hands-on read the hands-on ones. The other classes (uncertain, gig, scam) carry no kind, so a
+// clear route pick decides; otherwise both pools are considered and coverage decides, with the route ranking and office
+// first breaking ties. A profile whose kind contradicts a clear route pick is never written to evidence.
+const CLASS_KIND = Object.freeze({ career: 'office', operator: 'hands_on', 'hands-on': 'hands_on' })
+const KIND_WORD = Object.freeze({ office: 'office', hands_on: 'hands-on' })
+// A route pick is clear when it is not a close call, has at least a full title match behind it (TITLE_EXACT = 6 in
+// profile.mjs), and the routed kind scores at least twice the best score of the other kind. On the saved roles this
+// marks the two clear disagreements (Anabas cleaning 12 against software 2.5; Humanoid operator 33 against office 6.5)
+// and leaves the close or weak ones alone (Mitie 4-3, Lilt 11-9.5, Prolific 8.5-7.5, Serco 3.5-3, Staffline 6-3.5).
+const CLEAR_MIN_SCORE = 6
+const CLEAR_RATIO = 2
+
+/**
+ * The route's pick with its kind and how clearly the routed kind leads across both pools: { ...route, pickKind,
+ * pickScore, kindScores, otherKind, otherScore, clear }.
+ */
+export function routeKind(loaded, { title = '', text = '' } = {}) {
+  const r = route(loaded, { title, text })
+  const kindOf = (id) => loaded.profiles.find((p) => p.id === id)?.kind ?? null
+  const pickKind = r.pick ? kindOf(r.pick) : null
+  const kindScores = { office: 0, hands_on: 0 }
+  for (const x of r.ranked) if (x.kind in kindScores) kindScores[x.kind] = Math.max(kindScores[x.kind], x.score)
+  const pickScore = pickKind ? kindScores[pickKind] : 0
+  const otherKind = pickKind === 'office' ? 'hands_on' : pickKind === 'hands_on' ? 'office' : null
+  const otherScore = otherKind ? kindScores[otherKind] : 0
+  const clear = Boolean(pickKind && !r.close && pickScore >= CLEAR_MIN_SCORE && otherScore * CLEAR_RATIO <= pickScore)
+  return { ...r, pickKind, pickScore, kindScores, otherKind, otherScore, clear }
+}
+
+/** The pool kind for a class and a route: a certain class fixes it, otherwise a clear route pick does; null is both pools. */
+export function poolKindFor(cls, routed) {
+  if (Object.hasOwn(CLASS_KIND, cls)) return CLASS_KIND[cls]
+  return routed?.clear ? routed.pickKind : null
+}
+
+/**
+ * A clear route pick of one kind against a profile of the other, as details, or null when there is no clear
+ * disagreement. The profile's current kind in the profiles file wins; the evidence record's kind is the fallback
+ * when the profile id is no longer listed.
+ */
+export function kindMismatch(routed, { profile = null, kind = null } = {}, loaded = null) {
+  if (!routed?.clear || !routed.pickKind) return null
+  const known = loaded?.profiles?.find((p) => p.id === profile)?.kind ?? (kind === 'office' || kind === 'hands_on' ? kind : null)
+  if (!known || known === routed.pickKind) return null
+  return {
+    route_pick: routed.pick, route_kind: routed.pickKind, route_score: routed.pickScore,
+    other_kind: routed.otherKind, other_score: routed.otherScore,
+    profile, profile_kind: known,
+  }
+}
+
+/** One sentence naming a clear route-kind disagreement. */
+export function mismatchText(m) {
+  return `the route clearly picks ${m.route_pick} (${KIND_WORD[m.route_kind] ?? m.route_kind}, score ${m.route_score} against ${m.other_score} for the best ${KIND_WORD[m.other_kind] ?? m.other_kind} profile), but the profile is ${m.profile} (${KIND_WORD[m.profile_kind] ?? m.profile_kind})`
 }
 
 /** The profile whose lead_with the cite belongs to: an object, a field or a detail's owner. */
@@ -125,21 +184,30 @@ export function checkEvidence(root, appId, input) {
   }
   if (problems.length) return { problems, data: null }
 
-  const kind = cls === 'operator' || cls === 'hands-on' ? 'hands_on' : 'office'
-  const pool = profiles.profiles.filter((p) => p.kind === kind)
-  if (!pool.length) return { problems: ['evidence: no ' + kind + ' profile is kept'], data: null }
+  const postingText = readFileSync(join(role, 'posting.md'), 'utf8')
+  const routed = routeKind(profiles, { title: facts.title, text: postingText })
+  const poolKind = poolKindFor(cls, routed)
+  const pool = poolKind ? profiles.profiles.filter((p) => p.kind === poolKind) : profiles.profiles
+  if (!pool.length) return { problems: ['evidence: no ' + (poolKind ? poolKind + ' ' : '') + 'profile is kept'], data: null }
   const reqs = merged.filter((x) => x.kind === 'requirement' && !x.floor)
   const coverage = {}
   for (const p of pool) coverage[p.id] = reqs.length ? Math.round((coverageFor(reqs, p, model) / reqs.length) * 1000) / 1000 : 0
   const best = Math.max(...Object.values(coverage))
   const close = pool.filter((p) => best - coverage[p.id] <= 0.05)
-  const ranked = route(profiles, { title: facts.title, text: readFileSync(join(role, 'posting.md'), 'utf8') }).ranked.map((x) => x.id)
-  const rank = (id) => { const i = ranked.indexOf(id); return i < 0 ? 999 : i }
-  const pick = [...close].sort((a, b) => rank(a.id) - rank(b.id) || a.id.localeCompare(b.id))[0]
+  const rank = (id) => { const i = routed.ranked.findIndex((x) => x.id === id); return i < 0 ? 999 : i }
+  const officeFirst = (p) => (p.kind === 'office' ? 0 : 1)
+  const pick = [...close].sort((a, b) => rank(a.id) - rank(b.id) || (poolKind ? 0 : officeFirst(a) - officeFirst(b)) || a.id.localeCompare(b.id))[0]
+  const mismatch = kindMismatch(routed, { profile: pick.id, kind: pick.kind }, profiles)
+  if (mismatch) {
+    return {
+      problems: ['evidence: ' + mismatchText(mismatch) + '. The class and the route disagree; re-read the duty labels (facts and second) and the profile words before evidence is written'],
+      data: null,
+    }
+  }
   return {
     problems: [],
     data: {
-      class: cls, kind, profile: pick.id, coverage, close: close.map((p) => p.id),
+      class: cls, kind: pick.kind, profile: pick.id, coverage, close: close.map((p) => p.id),
       requirements: merged.filter((x) => x.kind === 'requirement'),
       duties: merged.filter((x) => x.kind === 'duty'),
       floor_disagreements: floorDisagreements,

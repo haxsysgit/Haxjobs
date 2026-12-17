@@ -314,6 +314,11 @@ export function teamRoster({ rows = [], tracks = [], leadId = null, ways = [] } 
   }
   const proposed = trackList.filter((t) => t && t.id && t.removed !== true && (t.proposed === true || t.state === 'proposed')).map((t) => ({
     key: `proposed:${t.id}`, id: String(t.id), name: clean(t.name) || titleCase(t.id), note: clean(t.note) || 'A new track and its track agent start only when you say yes. Not now leaves it out.',
+    // Plan 037 Block 1: show how the proposed track and its agent would work before the owner agrees.
+    aim: clean(t.aim) || '', branches: Array.isArray(t.branches) ? t.branches.map(clean).filter(Boolean) : [],
+    profiles: Array.isArray(t.profiles) ? t.profiles.map(clean).filter(Boolean) : [],
+    why: clean(t.why) || '', how: clean(t.how) || '', rules: Array.isArray(t.rules) ? t.rules.map(clean).filter(Boolean) : [],
+    sources: Array.isArray(t.sources) ? t.sources.map(clean).filter(Boolean) : [],
   }))
   return { hax, tracks: trackRows, proposed }
 }

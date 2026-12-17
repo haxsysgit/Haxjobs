@@ -174,7 +174,8 @@ export function careerSentJob(root, appId, { now = new Date(), events = null, pr
     try { profile = profileOf(loadedProfiles, { profile: null, track: lineTrack, role: title }).profile ?? null } catch { profile = null }
   }
   const activeTracks = tracks === undefined ? readTracks(root, { now }).tracks : (tracks ?? [])
-  const track = trackForRole(activeTracks, { track: lineTrack, profile, role: title, profiles: loadedProfiles })
+  const url = cleanOrNull(lines.scored?.url ?? lines.staged?.url ?? lines.submitted?.url)
+  const track = trackForRole(activeTracks, { track: lineTrack, profile, role: title, company: company ?? '', url: url ?? '', profiles: loadedProfiles })
   return {
     app_id: appId,
     company,
@@ -199,7 +200,7 @@ function profileNameOf(profiles, profileId) {
  * The active model track whose profile, branches or name fit a job. The job's own old track field wins; then a
  * track's profile; then a branch phrase; then the most shared words. No fit means null: Hax holds the work.
  */
-export function trackForRole(tracks = [], { track = null, profile = null, role = '', profiles = null } = {}) {
+export function trackForRole(tracks = [], { track = null, profile = null, role = '', company = '', url = '', profiles = null } = {}) {
   const active = (tracks ?? []).filter((t) => t && t.id && t.removed !== true && t.state !== 'removed')
   if (!active.length) return null
   const wantedId = clean(track).replace(/^track\//, '')
@@ -208,13 +209,32 @@ export function trackForRole(tracks = [], { track = null, profile = null, role =
     if (hit) return { id: hit.id, name: clean(hit.name) || hit.id, agent: clean(hit.agent) || `hax-track-${hit.id}` }
   }
   const roleNorm = norm(role)
+  const companyNorm = norm(company)
+  const host = (() => { try { return norm(new URL(String(url ?? '')).hostname) } catch { return '' } })()
+  const context = `${roleNorm} ${companyNorm} ${host}`.trim()
   const profileName = profileNameOf(profiles, profile)
   const profileNorm = norm(profileName)
   const roleTokens = new Set(tokens(`${role} ${profileName}`))
   let best = null
   for (const t of active) {
+    // Plan 037: a track may name the profiles it covers and the role/sector words it owns. A track that lists profiles
+    // does not take a job belonging to a different profile (so a cleaning job never falls into the public-sector track);
+    // a track with sector_keywords only wins when one of those words or a role keyword actually matches.
+    const ownProfiles = Array.isArray(t.profiles) ? t.profiles.map(clean).filter(Boolean) : []
+    if (ownProfiles.length && profile && !ownProfiles.includes(clean(profile))) continue
+    const sectorWords = (Array.isArray(t.sector_keywords) ? t.sector_keywords : []).map(norm).filter((p) => p.length >= 3)
+    const titleWords = (Array.isArray(t.keywords) ? t.keywords : []).map(norm).filter((p) => p.length >= 3)
+    let sectorHit = false
+    let titleHit = false
     let score = 0
-    if (profile && clean(t.profile) === clean(profile)) score += 200
+    if (profile && (ownProfiles.includes(clean(profile)) || clean(t.profile) === clean(profile))) score += 200
+    for (const phrase of sectorWords) if (context.includes(phrase)) { sectorHit = true; score += 300 + phrase.length }
+    for (const phrase of titleWords) if (roleNorm.includes(phrase)) { titleHit = true; score += 40 + phrase.length * 2 }
+    if (sectorWords.length && !sectorHit && !titleHit) continue
+    // Legacy tracks (no profiles/keywords lists): match the profile, branches and track name as before.
+    if (!ownProfiles.length && !sectorWords.length && !titleWords.length) {
+      if (profile && clean(t.profile) === clean(profile)) score += 200
+    }
     const phrases = [clean(t.name), ...(Array.isArray(t.branches) ? t.branches : [])].map(norm).filter((p) => p.length >= 3)
     for (const phrase of phrases) {
       if (roleNorm.includes(phrase) || (profileNorm && profileNorm.includes(phrase))) score += 100 + phrase.length

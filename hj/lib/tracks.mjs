@@ -68,6 +68,9 @@ export function readModelTracks(root) {
   return out.sort((a, b) => (Number(a.values.order ?? 99) - Number(b.values.order ?? 99)) || a.id.localeCompare(b.id))
 }
 
+const listOf = (v) => (Array.isArray(v) ? v : typeof v === 'string' ? v.split(',') : []).map(clean).filter(Boolean)
+const PROFILE_ID = /^[a-z0-9][a-z0-9-]*$/
+
 function cleanProposal(input, { requireName = true } = {}) {
   const id = clean(input.id)
   if (!TRACK_ID.test(id)) throw new Error(`tracks: "${input.id ?? ''}" is not a track id (a lower-case word with hyphens)`)
@@ -75,10 +78,26 @@ function cleanProposal(input, { requireName = true } = {}) {
   if (requireName && !name) throw new Error('tracks: a track needs a name')
   const aim = clean(input.aim) || 'Next'
   if (!TRACK_AIMS.includes(aim)) throw new Error(`tracks: aim must be one of ${TRACK_AIMS.join(', ')}`)
-  const branches = (Array.isArray(input.branches) ? input.branches : typeof input.branches === 'string' ? input.branches.split(',') : [])
-    .map((b) => clean(b)).filter(Boolean)
-  return { id, name, aim, branches, profile: clean(input.profile) || null, why: clean(input.why) || null }
+  const branches = listOf(input.branches)
+  const profiles = listOf(input.profiles)
+  for (const x of profiles) if (!PROFILE_ID.test(x)) throw new Error(`tracks: "${x}" is not a profile id (lower-case with hyphens)`)
+  const keywords = listOf(input.keywords)
+  const sectorKeywords = listOf(input.sector_keywords)
+  const sources = listOf(input.sources)
+  const rules = listOf(input.rules)
+  const priorityRaw = input.priority === undefined || input.priority === null || input.priority === '' ? null : Number(input.priority)
+  if (priorityRaw !== null && (!Number.isFinite(priorityRaw) || priorityRaw < 1 || priorityRaw > 99)) throw new Error('tracks: priority must be a number from 1 to 99')
+  return {
+    id, name, aim, branches, profile: clean(input.profile) || null, profiles, keywords, sector_keywords: sectorKeywords,
+    how: clean(input.how) || null, sources, rules, priority: priorityRaw, why: clean(input.why) || null,
+  }
 }
+const trackFields = (p) => ({
+  branches: p.branches ?? [], ...(p.profile ? { profile: p.profile } : {}), ...(p.profiles?.length ? { profiles: p.profiles } : {}),
+  ...(p.keywords?.length ? { keywords: p.keywords } : {}), ...(p.sector_keywords?.length ? { sector_keywords: p.sector_keywords } : {}),
+  ...(p.how ? { how: p.how } : {}), ...(p.sources?.length ? { sources: p.sources } : {}), ...(p.rules?.length ? { rules: p.rules } : {}),
+  ...(p.priority !== null && p.priority !== undefined ? { priority: p.priority } : {}), ...(p.why ? { why: p.why } : {}),
+})
 
 /** Hax proposes a track; it changes nothing else until the person says yes. */
 export function proposeTrack(root, input = {}, { now = new Date(), dryRun = false } = {}) {
@@ -104,8 +123,7 @@ export function agreeTrack(root, id, { now = new Date(), dryRun = false } = {}) 
   if (readModelTrack(root, id)) throw new Error(`track_agree: track/${id} is already in your applicant model`)
   const order = readModelTracks(root).length + 1
   const values = {
-    name: proposal.name, aim: proposal.aim, branches: proposal.branches ?? [], ...(proposal.profile ? { profile: proposal.profile } : {}),
-    ...(proposal.why ? { why: proposal.why } : {}), state: 'active', agent: `hax-track-${id}`, order, agreed_on: day(now),
+    name: proposal.name, aim: proposal.aim, ...trackFields(proposal), state: 'active', agent: `hax-track-${id}`, order, agreed_on: day(now),
   }
   const added = modelAdd(root, { id: `track/${id}`, values, source: `You agreed to the ${proposal.name} track.`, why: 'You agreed to this track in the app (Plan 033 S5).', date: day(now), dryRun })
   if (added?.ok === false) throw new Error(`track_agree: ${added.error}`)
@@ -160,14 +178,21 @@ export function readTracks(root, { now = new Date() } = {}) {
     const state = v.state === 'removed' ? 'removed' : 'active'
     return {
       id: t.id, name: clean(v.name) || t.id, aim: clean(v.aim) || 'Next', branches: Array.isArray(v.branches) ? v.branches : [],
-      profile: clean(v.profile) || null, why: clean(v.why) || null, state, removed: state === 'removed',
+      profile: clean(v.profile) || null, profiles: Array.isArray(v.profiles) ? v.profiles : [], keywords: Array.isArray(v.keywords) ? v.keywords : [],
+      sector_keywords: Array.isArray(v.sector_keywords) ? v.sector_keywords : [], how: clean(v.how) || null,
+      sources: Array.isArray(v.sources) ? v.sources : [], rules: Array.isArray(v.rules) ? v.rules : [],
+      priority: Number.isFinite(Number(v.priority)) ? Number(v.priority) : null, why: clean(v.why) || null, state, removed: state === 'removed',
       agent: clean(v.agent) || `hax-track-${t.id}`, order: Number.isFinite(Number(v.order)) ? Number(v.order) : 99,
       agreed_on: v.agreed_on ?? null, removed_on: state === 'removed' ? (v.removed_on ?? null) : null,
     }
   })
   const proposals = readTrackProposals(root).proposals.map((p) => ({
     id: p.id, name: clean(p.name), aim: clean(p.aim) || 'Next', branches: Array.isArray(p.branches) ? p.branches : [],
-    profile: p.profile ?? null, why: p.why ?? null, state: p.state, proposed_on: p.proposed_on ?? null, declined_on: p.declined_on ?? null,
+    profile: p.profile ?? null, profiles: Array.isArray(p.profiles) ? p.profiles : [], keywords: Array.isArray(p.keywords) ? p.keywords : [],
+    sector_keywords: Array.isArray(p.sector_keywords) ? p.sector_keywords : [], how: clean(p.how) || null,
+    sources: Array.isArray(p.sources) ? p.sources : [], rules: Array.isArray(p.rules) ? p.rules : [],
+    priority: Number.isFinite(Number(p.priority)) ? Number(p.priority) : null, why: p.why ?? null, state: p.state,
+    proposed_on: p.proposed_on ?? null, declined_on: p.declined_on ?? null,
   }))
   return { at: noMs(now), tracks, proposals }
 }

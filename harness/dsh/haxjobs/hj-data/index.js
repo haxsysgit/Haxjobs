@@ -32,6 +32,7 @@ import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { readModel, readBank, readRules } from './v3read.mjs'
 import { TRACK_OPS, TRACK_ID, TRACK_AIMS, readTracks } from '../../../../hj/lib/tracks.mjs'
+import { readStrategies, readPaths, readResearch } from '../../../../hj/lib/strategies.mjs'
 import { PERMISSION_ROWS, readPermissions } from '../../../../hj/lib/permissions.mjs'
 import { MAIL_TOOL_IDS, MAIL_TOOL_GROUP_IDS, TOOL_PERMISSION_VALUES } from '../../../../hj/lib/mail/tool-permissions.mjs'
 import { readWatchState, watchSlotDue, readScheduleState, writeScheduleState, londonParts } from '../../../../hj/lib/watchstate.mjs'
@@ -2381,7 +2382,7 @@ export async function probeCheckSession({ sessionId, agent = null, agents = null
   return { done: false }
 }
 
-export function makeResource({ port, read, role, model, roles, documents, cv, library = null, credentials = null, bank, rules, accounts, foryou = null, morning = null, tracks = null, permissions = null, watch = null }) {
+export function makeResource({ port, read, role, model, roles, documents, cv, library = null, credentials = null, bank, rules, accounts, foryou = null, morning = null, tracks = null, permissions = null, watch = null, strategies = null, paths = null, research = null }) {
   return async (request) => {
     const why = guard(request, { port: typeof port === 'function' ? port() : port })
     if (why) return json(403, { ok: false, error: why })
@@ -2442,6 +2443,10 @@ export function makeResource({ port, read, role, model, roles, documents, cv, li
     if (q === 'tracks' && tracks) {
       try { return json(200, { ok: true, q, data: await tracks() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) }
     }
+    // Plan 037: the researched strategy library, append-only research notes and per-job search paths.
+    if (q === 'strategies' && strategies) { try { return json(200, { ok: true, q, data: await strategies() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) } }
+    if (q === 'paths' && paths) { try { return json(200, { ok: true, q, data: await paths() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) } }
+    if (q === 'research' && research) { try { return json(200, { ok: true, q, data: await research() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) } }
     if (q === 'permissions' && permissions) {
       try { return json(200, { ok: true, q, data: await permissions() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) }
     }
@@ -2558,6 +2563,9 @@ export function apply(ctx, config = {}) {
       rules: () => readRules({ root }),
       accounts: () => readAccounts({ root }),
       tracks: () => readTracks(root),
+      strategies: () => readStrategies(root),
+      paths: () => readPaths(root),
+      research: () => readResearch(root),
       permissions: () => readPermissions(root),
       watch: async () => ({ ...(await readWatchState(root, { now: new Date(), auto: watchAuto })), checks: readChecksSummary(root, { now: new Date() }) }),
       foryou: () => readForyou({

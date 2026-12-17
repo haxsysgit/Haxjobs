@@ -261,12 +261,18 @@ export function jobPeopleStatus(way) {
   return 'People to find'
 }
 
-/** The track (Found, Checked, Drafted, Packed, People, Sent, Heard back, Interview, Offer) with each step done, now or ahead. */
-export function trackSteps(role) {
+/** The track (Found, Checked, Drafted, Packed, People, Sent, Heard back, Interview, Offer) with each step done, now or ahead.
+ * Plan 037 Block 0: `people: false` drops the People step for job families that have no people/way-in work (hands-on and
+ * income roles, which follow a strategy path instead); the stage itself is unchanged, so a packed job is Packed and a
+ * sent job is Sent. Career work keeps the default track. */
+export function trackSteps(role, { people = true } = {}) {
   const raw = stageN(role)
+  const steps = people ? JOB_TRACK : JOB_TRACK.filter((s) => s.id !== 'people')
   // The people step sits after Packed: a packed job is working on its people, a sent job has moved past it.
-  const n = raw <= 3 ? raw : raw === 4 ? 5 : Math.min(JOB_TRACK.length + 1, raw + 1)
-  return JOB_TRACK.map((step, i) => ({
+  const n = people
+    ? (raw <= 3 ? raw : raw === 4 ? 5 : Math.min(JOB_TRACK.length + 1, raw + 1))
+    : (raw <= 4 ? raw : Math.min(steps.length + 1, raw))
+  return steps.map((step, i) => ({
     id: step.id,
     label: step.label,
     state: i < n - 1 ? 'done' : i === n - 1 ? 'now' : 'todo',

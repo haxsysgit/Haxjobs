@@ -4,6 +4,7 @@
 // R rate, T site, H shift, W hours, Q employer, K cost. Every part keeps its points, the facts it came from and its why.
 // The verdict is SKIP on any gate or legitimacy fail or a gig or scam class, at most MAYBE for uncertain, else the
 // person's thresholds; a role below them that passes every gate but has open questions is a MAYBE, not a SKIP.
+// Plan 037 S0: a clear route-kind mismatch on the evidence profile is reported as profile_mismatch; commit refuses it.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
@@ -14,6 +15,7 @@ import { get } from '../model.mjs'
 const OPEN_MARGIN = 10
 import { writeRecord, readChain, requireStep } from './records.mjs'
 import { normalise } from './facts.mjs'
+import { routeKind, kindMismatch, mismatchText } from './evidence.mjs'
 
 const MAX = {
   career: { E: 35, S: 25, P: 15, Q: 10, K: 0 },
@@ -115,6 +117,9 @@ export function scoreOf(root, appId) {
   const assess = profiles.assess
   if (!assess) throw new Error('score: the person has no assess key; run hj assess config first')
   const prefs = get(root, 'preference/shifts').value ?? {}
+  // Plan 037 S0: a stale or hand-written evidence profile of the wrong kind cannot slip past the score silently.
+  const routed = routeKind(profiles, { title: facts.title, text: readFileSync(join(role, 'posting.md'), 'utf8') })
+  const profile_mismatch = kindMismatch(routed, { profile: evidence.profile, kind: evidence.kind }, profiles)
   const stopgap = cls.class === 'operator' || cls.class === 'hands-on'
   const kind = stopgap ? 'stopgap' : 'career'
   const parts = {}
@@ -156,7 +161,7 @@ export function scoreOf(root, appId) {
   // Only near the line (within OPEN_MARGIN points), where the answers could carry it over; far below it stays a SKIP.
   if (verdict === 'SKIP' && !gateFail && !legFail && open.length && total >= assess.thresholds.maybe - OPEN_MARGIN) verdict = 'MAYBE'
   return {
-    class: cls.class, profile: evidence.profile, kind,
+    class: cls.class, profile: evidence.profile, kind, profile_mismatch,
     score: total, verdict, parts, weights_version: weightsVersion(assess),
     review_required: verdict === 'APPLY' && total >= assess.review_from,
     open_questions: open,
@@ -174,6 +179,7 @@ export function saveScore(root, appId, { by = 'agent', model = null, dryRun = fa
 export function asScoreText(r) {
   const d = r.data
   const lines = [r.dry_run ? 'dry run: would write score.json; nothing written' : 'wrote ' + r.file + ': ' + d.verdict + ' ' + d.score + ' (' + d.class + ', profile ' + d.profile + ')']
+  if (d.profile_mismatch) lines.push('  warning: ' + mismatchText(d.profile_mismatch) + '; redo hj assess evidence before commit')
   for (const [k, v] of Object.entries(d.parts)) lines.push('  ' + k.padEnd(2) + ' ' + String(v.points).padStart(3) + '  ' + v.why)
   for (const q of d.open_questions) lines.push('  open: ' + q)
   if (d.review_required) lines.push('  a fresh review is required: hj assess review ' + r.record?.app_id)

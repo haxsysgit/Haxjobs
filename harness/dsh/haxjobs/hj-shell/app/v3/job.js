@@ -330,7 +330,7 @@ export function actionsOf(role) {
 }
 
 /** Everything A job draws, from the role read and an optional jobs row for the fields the role read lacks. */
-export function jobView(role, row = null, lines = [], way = null) {
+export function jobView(role, row = null, lines = [], way = null, { people = true } = {}) {
   if (!role || typeof role !== 'object') return null
   const ended = role.ended && typeof role.ended === 'object' ? role.ended : null
   const endedWhen = ended && ended.on ? whenText(ended.on) : ''
@@ -339,19 +339,24 @@ export function jobView(role, row = null, lines = [], way = null) {
     .filter((f) => !/^(not given|not set|not known|unknown|none|n\/a|undefined)$/i.test(String(f.value ?? '').trim()))
     .map((f) => (/^(track|path)$/i.test(String(f.label ?? '')) ? { ...f, label: 'Branch' } : f))
     .map((f) => (/^found$/i.test(String(f.label ?? '')) ? { ...f, value: foundFact(f.value) } : f))
+    // About this job labels the closing date itself, so a value from the jobs row ("Closes 16 Dec") keeps the date only.
+    .map((f) => (/^(closes?|closing|close date|deadline)$/i.test(String(f.label ?? '')) ? { ...f, value: clean(f.value).replace(/^(?:closes|closed)\s+/i, '') } : f))
     // 033 owner day: a place the feed repeated ("London, United Kingdom / London, United Kingdom") reads once.
     .map((f) => (/^(where|place)$/i.test(String(f.label ?? '')) && /[\/|;]/.test(String(f.value ?? '')) ? { ...f, value: shortPlace(f.value) || f.value } : f))
-    .filter((f) => !/^(not given|not set|not known|unknown|none|n\/a|undefined|not recorded)$/i.test(String(f.value ?? '').trim()))
-  const headerFacts = facts
-    .filter((f) => /^(where|place|location|pay|salary|closes?|closing|close date|deadline)$/i.test(String(f.label ?? '')))
-    .map((f) => (/^(closes?|closing|close date|deadline)$/i.test(String(f.label ?? '')) ? { ...f, value: /^clos(?:es|ed)?\b/i.test(f.value) ? f.value : `Closes ${f.value}` } : f))
+    .filter((f) => {
+      const value = String(f.value ?? '').trim()
+      return value && !/^(not given|not set|not known|unknown|none|n\/a|undefined|not recorded)$/i.test(value)
+    })
+  // 037 Block 0: the header line carries where and pay once; every other fact, the closing date included, lives in
+  // About this job, so no fact appears twice on the page.
+  const headerFacts = facts.filter((f) => /^(where|place|location|pay|salary)$/i.test(String(f.label ?? '')))
   const pathName = rolePathName(role, row, lines)
   const found = role.found && typeof role.found === 'object' ? role.found : (row?.found && typeof row.found === 'object' ? row.found : null)
   const foundLine = foundFact(foundText(found))
-  const aboutFacts = [...facts]
+  const aboutFacts = facts.filter((f) => !headerFacts.includes(f))
   if (pathName && !aboutFacts.some((f) => /^(branch|track|path)$/i.test(String(f.label ?? '')))) aboutFacts.push({ label: 'Branch', value: pathName })
   if (foundLine && !aboutFacts.some((f) => /^found$/i.test(String(f.label ?? '')))) aboutFacts.push({ label: 'Found', value: foundLine })
-  const track = trackSteps(role)
+  const track = trackSteps(role, { people })
   const n = Math.min(track.length, track.filter((s) => s.state !== 'todo').length || 1)
   const steps = assessSteps(role)
   const checks = checksOf(role)
@@ -378,7 +383,7 @@ export function jobView(role, row = null, lines = [], way = null) {
     stepOf: n,
     stageLabel: track[Math.min(track.length - 1, Math.max(0, n - 1))]?.label || 'Found',
     stateText: ended ? '' : rawState,
-    stateWords: ended ? '' : stateWords(rawState, { closesShown: headerFacts.some((f) => /^clos/i.test(String(f.value ?? ''))) || flags.some((f) => /clos|deadline/i.test(f.kind) || /^clos/i.test(f.label)) }),
+    stateWords: ended ? '' : stateWords(rawState, { closesShown: aboutFacts.some((f) => /^(closes?|closing|close date|deadline)$/i.test(String(f.label ?? ''))) || flags.some((f) => /clos|deadline/i.test(f.kind) || /^clos/i.test(f.label)) }),
     ended: ended ? { words: endedLabel(ended), when: endedWhen } : null,
     checks,
     papers,
@@ -396,6 +401,20 @@ export function jobView(role, row = null, lines = [], way = null) {
     foundText: foundLine,
     peopleWords: jobPeopleStatus(way),
   }
+}
+
+/**
+ * 037 Block 0: the one status line at the top of A job. The Jobs tab badge is gone, so a stage and its equivalent
+ * sentence are never both shown. On To decide a failed check's alert is the status, so the sentence stays out of its
+ * way; running and interrupted checks say what Hax is doing. With no state sentence, the tab name falls back in.
+ */
+export function statusLine(view, { running = false, stoppedPartway = false, passed = 0, totalSteps = 0 } = {}) {
+  if (!view) return ''
+  if (view.ended) return `Ended: ${view.ended.words}${view.ended.when ? ` · ${view.ended.when}` : ''}`
+  if (running && view.actions.some((x) => x.id === 'check')) return 'Hax is checking it now.'
+  if (stoppedPartway) return `Hax stopped before a verdict (${passed} of ${totalSteps} checks done).`
+  if (view.checks.alert && view.tabLabel === 'To decide') return ''
+  return view.stateWords || view.tabLabel || view.stageLabel || ''
 }
 
 export { JOB_TAB_IDS, activeJobTab, shapeJobs }

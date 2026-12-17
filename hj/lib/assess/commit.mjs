@@ -12,6 +12,7 @@ import { loadProfiles } from '../profile.mjs'
 import { readChain, assessSha } from './records.mjs'
 export { assessSha }
 import { scoreOf } from './score.mjs'
+import { mismatchText } from './evidence.mjs'
 import { writePage } from './page.mjs'
 
 const read = (root, appId, f) => JSON.parse(readFileSync(join(paths(root).applications, appId, 'assess', f), 'utf8')).data
@@ -34,6 +35,7 @@ export function verifyAssess(root, e) {
     if (!s || s.state !== 'ok') throw new Error('role/scored is written by hj assess commit: second is ' + (s?.state ?? 'missing') + '; nothing written')
   }
   const score = scoreOf(root, e.app_id)
+  if (score.profile_mismatch) throw new Error('role/scored is written by hj assess commit: ' + mismatchText(score.profile_mismatch) + '; redo hj assess evidence; nothing written')
   let expectedVerdict = score.verdict
   if (score.review_required) {
     const review = read(root, e.app_id, 'review.json')
@@ -73,6 +75,7 @@ export function commitAssessment(root, appId, { foundVia, model, by = 'agent', d
     if (!s || s.state !== 'ok') throw new Error('assess commit: second is ' + (s?.state ?? 'missing') + '; nothing written')
   }
   const score = scoreOf(root, appId)
+  if (score.profile_mismatch) throw new Error('assess commit: ' + mismatchText(score.profile_mismatch) + '; redo hj assess evidence; nothing written')
   const saved = read(root, appId, 'score.json')
   if (!same(points(score), points(saved)) || score.score !== saved.score || score.verdict !== saved.verdict || score.weights_version !== saved.weights_version) throw new Error('assess commit: score.json was not made from these records with these weights; run hj assess score; nothing written')
   let verdict = score.verdict

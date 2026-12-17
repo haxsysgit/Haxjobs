@@ -15,6 +15,38 @@ import { cleanLabel, refAttrs, runRef, trackRef } from './ask.js'
 
 const openForYou = () => { try { globalThis.dispatchEvent?.(new CustomEvent('haxjobs:open-foryou')) } catch { /* ignore */ } }
 
+// Plan 037 Block 2: the researched playbooks are visible to the owner, not hidden in the campaign folder. Hax maintains
+// them; a track agent follows the playbook for its route. Read-only here: the owner can read the evidence, channels,
+// steps, people policy and rules before agreeing (or later editing) a track.
+function Playbooks({ read }) {
+  const list = (Array.isArray(read?.strategies) ? read.strategies : []).filter((s) => s && s.status === 'active')
+  if (!list.length) return null
+  const trackName = (id) => ({ 'ai-software': 'AI and software engineering', 'office-it-bridge': 'Office and IT bridge', 'public-sector-graduate': 'Public sector and graduate schemes', 'income-hands-on': 'Hands-on and soft FM income' }[id] || id)
+  return (
+    <section className="playbooks" aria-label="Job search playbooks">
+      <div className="sec-head"><h2 className="h2">Playbooks</h2><span className="sec-note">{list.length} active</span></div>
+      <p className="playbooks-note">How people actually get hired on each route: researched sources, channels, steps and rules. Hax maintains these; each track agent works from its track's playbook.</p>
+      {list.map((s) => (
+        <details key={s.id} className="playbook">
+          <summary>
+            <span className="playbook-main"><b>{s.title}</b><span>{trackName(s.track)} · people {s.people_policy} · reviewed {s.reviewed_at}</span></span>
+            <span className="playbook-more">{s.channels?.length ?? 0} channels · {s.evidence?.length ?? 0} sources</span>
+          </summary>
+          <div className="playbook-body">
+            <p>{s.thesis}</p>
+            {s.channels?.length ? <p><b>Channels, in order:</b> {s.channels.map((c, i) => `${i + 1}. ${c.label}${c.description ? ` (${c.description})` : ''}`).join(' ')}</p> : null}
+            {s.steps?.length ? <p><b>Steps:</b> {s.steps.map((x) => `${x.label} [${x.actor}${x.tool ? `, ${x.tool}` : ''}${x.approval ? `; approval: ${x.approval}` : ''}]`).join(' → ')}</p> : null}
+            {s.eligibility?.length ? <p><b>Eligibility:</b> {s.eligibility.join('; ')}</p> : null}
+            {s.evidence?.length ? <p><b>Evidence:</b> {s.evidence.map((e) => <span key={e.url} className="playbook-source">{e.title}{e.date ? ` (${e.date})` : ''}: {e.claim} <a href={e.url} target="_blank" rel="noreferrer noopener">{e.url}</a></span>)}</p> : null}
+            {s.follow_up ? <p><b>Follow-up:</b> {s.follow_up}</p> : null}
+          </div>
+        </details>
+      ))}
+    </section>
+  )
+}
+
+
 export function TeamPage({ useSessions, useWorkspaces, useSessionStatus, workspace, openSession }) {
   const state = useV3()
   const list = typeof useSessions === 'function' ? useSessions((s) => s) : null
@@ -95,15 +127,31 @@ export function TeamPage({ useSessions, useWorkspaces, useSessionStatus, workspa
         <p className="team-empty"><Icon name="eye" size={14} /> No track agents yet. Each track you agree gets its agent; Hax holds the work until then.</p>
       ) : null}
       {roster.proposed.map((p) => (
-        <div key={p.key} className="proposal-row" {...refAttrs(trackRef(p.id), `Track team · Proposed track: ${cleanLabel(p.name, 90)}`)}>
-          <span className="proposal-ic" aria-hidden="true"><Icon name="plus" size={14} /></span>
-          <span className="proposal-main" title={p.note}><b>{p.name}</b><span>Proposed track</span></span>
-          <span className="proposal-acts">
-            <button type="button" className="btn small primary" onClick={() => trackAction(p, 'agree')}>Agree</button>
-            <button type="button" className="btn small ghost" onClick={() => trackAction(p, 'decline')}>Not now</button>
-          </span>
+        <div key={p.key} className="proposal-card" {...refAttrs(trackRef(p.id), `Track team · Proposed track: ${cleanLabel(p.name, 90)}`)}>
+          <div className="proposal-row">
+            <span className="proposal-ic" aria-hidden="true"><Icon name="plus" size={14} /></span>
+            <span className="proposal-main" title={p.note}>
+              <b>{p.name}</b>
+              <span>Proposed track{p.aim ? ` · ${p.aim}` : ''}{p.branches?.length ? ` · ${p.branches.join(', ')}` : ''}</span>
+            </span>
+            <span className="proposal-acts">
+              <button type="button" className="btn small primary" onClick={() => trackAction(p, 'agree')}>Agree</button>
+              <button type="button" className="btn small ghost" onClick={() => trackAction(p, 'decline')}>Not now</button>
+            </span>
+          </div>
+          {p.how || p.why || p.rules?.length || p.sources?.length ? (
+            <details className="proposal-more">
+              <summary>How this track and its agent would work</summary>
+              {p.why ? <p><b>Why:</b> {p.why}</p> : null}
+              {p.how ? <p><b>How:</b> {p.how}</p> : null}
+              {p.profiles?.length ? <p><b>Job families:</b> {p.profiles.join(', ')}</p> : null}
+              {p.sources?.length ? <p><b>Sources:</b> {p.sources.join('; ')}</p> : null}
+              {p.rules?.length ? <p><b>Rules it would follow:</b> {p.rules.join('; ')}</p> : null}
+            </details>
+          ) : null}
         </div>
       ))}
+      <Playbooks read={state.data.strategies} />
       <div className="team-links">
         <button type="button" className="team-link" onClick={openDesk}>
           <span className="team-link-ic" aria-hidden="true"><Icon name="eye" size={15} /></span>

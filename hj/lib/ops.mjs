@@ -1032,7 +1032,9 @@ export const OPS = Object.freeze({
     plan: (_root, _r, a) => {
       if (!TRACK_ID.test(String(a.id ?? ''))) throw new Error('track_propose: id is a lower-case track id')
       if (!String(a.name ?? '').trim()) throw new Error('track_propose: a track needs a name')
-      return { says: `Propose the ${String(a.name).trim()} track`, id: a.id, name: String(a.name).trim(), aim: a.aim ?? 'Next', branches: Array.isArray(a.branches) ? a.branches : [] }
+      return { says: `Propose the ${String(a.name).trim()} track`, id: a.id, name: String(a.name).trim(), aim: a.aim ?? 'Next', branches: Array.isArray(a.branches) ? a.branches : [],
+        ...(Array.isArray(a.profiles) ? { profiles: a.profiles } : {}), ...(Array.isArray(a.keywords) ? { keywords: a.keywords } : {}), ...(Array.isArray(a.sector_keywords) ? { sector_keywords: a.sector_keywords } : {}),
+        ...(a.how ? { how: a.how } : {}), ...(Array.isArray(a.sources) ? { sources: a.sources } : {}), ...(Array.isArray(a.rules) ? { rules: a.rules } : {}), ...(a.priority !== undefined ? { priority: a.priority } : {}), ...(a.why ? { why: a.why } : {}) }
     },
     run: (root, _r, a, w) => proposeTrack(root, a, { now: w.now, dryRun: w.dryRun }),
   },

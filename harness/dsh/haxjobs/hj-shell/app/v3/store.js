@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react'
 import { read, op } from '../live.js'
 
-const KEYS = ['brief', 'model', 'rules', 'bank', 'documents', 'accounts', 'foryou', 'today', 'roles', 'profiles', 'people', 'agencies', 'events', 'wayin', 'next', 'saves', 'holds', 'onboarding', 'mail', 'mailPermissions', 'mailPeople', 'mailActivity', 'jobs', 'jobsNew', 'morning', 'tracks', 'permissions', 'watch', 'hub']
+const KEYS = ['brief', 'model', 'rules', 'bank', 'documents', 'accounts', 'foryou', 'today', 'roles', 'profiles', 'people', 'agencies', 'events', 'wayin', 'next', 'saves', 'holds', 'onboarding', 'mail', 'mailPermissions', 'mailPeople', 'mailActivity', 'jobs', 'jobsNew', 'morning', 'tracks', 'strategies', 'paths', 'research', 'permissions', 'watch', 'hub']
 const READ_ARGS = {
   jobsNew: ['jobs', '&tab=new'],
   morning: ['morning', null],

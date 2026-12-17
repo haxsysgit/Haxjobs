@@ -1,4 +1,4 @@
-// Plan 033 S4: A job. One job through the whole chain, on real reads only: header, state, the check alert with That's
+// Plan 033 S4 / 037 Block 0: A job. One job through the whole chain, on real reads only: header, state, the check alert with That's
 // not right, one primary action, the nine-step progress, its people and way in, the papers, and closed folds for Why it fits, How Hax checked
 // it, Applying, History and runs, and The advert. Actions are the app's job ops; sent and aside carry Undo; a task Undo
 // stops the run it started.
@@ -10,7 +10,7 @@ import { useV3, goPlace, markJobTask, reloadV3, openDeskRun } from './store.js'
 import { loadRole, loadJobs, op } from '../live.js'
 import { sessionRows } from './team.js'
 import { JOB_TAB_IDS, shapeJobs } from '../jobs.js'
-import { jobView, fitForReading, postingForReading } from './job.js'
+import { jobView, statusLine, fitForReading, postingForReading } from './job.js'
 import { JobPeople } from './JobPeople.jsx'
 import CSS_MAIL from './mail-places.css'
 import { showUndo } from './undo.js'
@@ -148,7 +148,15 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
     const ways = Array.isArray(state.data.wayin?.ways) ? state.data.wayin.ways : []
     return ways.find((w) => w && w.app_id === appId) || null
   }, [state.data.wayin, appId])
-  const view = useMemo(() => jobView(role, row, [], way), [role, row, way])
+  // Plan 037 Block 0: a hands-on/income job has no People step (it follows a strategy path, not people-finding); career
+  // jobs keep the nine-step track for now. The kind comes from the campaign's own profiles read, never a name list.
+  const profileKind = useMemo(() => {
+    const list = state.data.profiles?.profiles ?? (Array.isArray(state.data.profiles) ? state.data.profiles : [])
+    const id = role?.path ?? role?.profile ?? row?.profile ?? null
+    return list.find((p) => p && p.id === id)?.kind ?? null
+  }, [state.data.profiles, role, row])
+  const showPeople = way !== null || (profileKind !== 'hands_on' && profileKind !== 'operator')
+  const view = useMemo(() => jobView(role, row, [], way, { people: showPeople }), [role, row, way, showPeople])
   const askJobId = view?.appId || appId
   const askContext = view ? `A job · ${view.company}${view.role ? `, ${view.role}` : ''}` : ''
   const askJob = (facet = null, part = null) => jobRef(askJobId, facet, part)
@@ -156,7 +164,7 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
 
   if (!appId) {
     return (
-      <V3Frame title="A job" sub="No job was named" back="Jobs" onBack={() => goPlace('hj-jobs')} place="job" pageClass="jobpage">
+      <V3Frame title="" back="Jobs" onBack={() => goPlace('hj-jobs')} place="job" pageClass="jobpage">
         <p className="empty">No job was named. <button type="button" className="link" onClick={() => goPlace('hj-jobs')}>Back to Jobs</button></p>
       </V3Frame>
     )
@@ -248,14 +256,12 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
   // A stop the alert below already names (which gate, why) is not said again as a flag.
   const standFlags = view ? view.flags.filter((f) => !(alert && /stop|gate/i.test(`${f.kind} ${f.label}`))) : []
   const papersHead = view && ['Sent', 'Replies'].includes(view.tabLabel) ? 'What was sent' : 'To send'
-  const stateLine = !view ? '' : view.ended
-    ? `Ended: ${view.ended.words}${view.ended.when ? ` · ${view.ended.when}` : ''}`
-    : running && view.actions.some((x) => x.id === 'check') ? 'Hax is checking it now.'
-      : stoppedPartway ? `Hax stopped before a verdict (${passed} of ${totalSteps} checks done).`
-        : view.stateWords || ''
+  // 037 Block 0: one status line, never a stage badge beside an equivalent sentence. On To decide statusLine yields
+  // to the alert below; it says what Hax is doing while a check runs or stopped partway.
+  const stateLine = statusLine(view, { running, stoppedPartway, passed, totalSteps })
 
   return (
-    <V3Frame title="A job" back={backLabel} onBack={back} place="job" pageClass="jobpage">
+    <V3Frame title="" back={backLabel} onBack={back} place="job" pageClass="jobpage">
       <style>{CSS_MAIL}</style>
       {error ? <div className="jobhead"><p className="job-alert" role="alert">{error}</p><button type="button" className="btn small" onClick={() => { setLoading(true); setRefreshKey((k) => k + 1) }}>Try again</button></div> : null}
       {!error && !role && loading ? <p className="empty-line">Reading the job…</p> : null}
@@ -279,15 +285,16 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
                 })}
               </p>
             ) : null}
-            <div className="job-stand">
-              {view.tabLabel ? <span className="job-tab">{view.tabLabel}</span> : null}
-              {stateLine ? <span className={`job-state${alert ? ' urgent' : ''}`} {...refAttrs(askJob('verdict'), askPart('Verdict'))}>{stateLine}</span> : null}
-              {standFlags.length ? (
-                <span className="job-flags">
-                  {standFlags.map((f, i) => <span key={`${f.kind || f.label}-${i}`} className={`job-flag${f.hot ? ' is-hot' : ''}`}>{f.label}</span>)}
-                </span>
-              ) : null}
-            </div>
+            {stateLine || standFlags.length ? (
+              <div className="job-stand">
+                {stateLine ? <span className="job-state" {...refAttrs(askJob('verdict'), askPart('Verdict'))}>{stateLine}</span> : null}
+                {standFlags.length ? (
+                  <span className="job-flags">
+                    {standFlags.map((f, i) => <span key={`${f.kind || f.label}-${i}`} className={`job-flag${f.hot ? ' is-hot' : ''}`}>{f.label}</span>)}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
             {alert ? (
               <div className="job-alert" role="note" {...refAttrs(askJob('verdict'), askPart('Verdict'))}>
                 <Icon name="fail" size={15} />

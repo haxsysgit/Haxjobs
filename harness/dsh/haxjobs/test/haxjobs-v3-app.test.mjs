@@ -447,7 +447,7 @@ test('033 S4: A job reads the role and its papers, shows check fail detail, disp
   const job = src('v3/Job.jsx')
   assert.match(job, /loadRole\(appId\)/)
   assert.match(job, /loadJobs\(tabName\)/)
-  assert.match(job, /jobView\(role, row, \[\], way\)/)
+  assert.match(job, /jobView\(role, row, \[\], way/)
   assert.match(job, /That&apos;s not right/)
   assert.match(job, /check_dispute/)
   assert.match(job, /job_sent/)
@@ -461,7 +461,7 @@ test('033 S4: A job reads the role and its papers, shows check fail detail, disp
   assert.match(job, /To send/)
   assert.match(job, /How to send it/)
   assert.match(job, /About this job/)
-  assert.match(job, /job-tab/)
+  assert.match(job, /job-state/)
   assert.match(job, /How Hax checked it/)
   assert.match(job, /Why it fits/)
   assert.match(job, /Applying/)
@@ -475,6 +475,27 @@ test('033 S4: A job reads the role and its papers, shows check fail detail, disp
   assert.match(entry, /import \{ JobsPage as V3JobsPage \} from '\.\/v3\/Jobs\.jsx'/)
   assert.match(entry, /import \{ JobPage as V3JobPage \} from '\.\/v3\/Job\.jsx'/)
   assert.match(entry, /place\.id === 'jobs' \? V3JobsPage : place\.id === 'job' \? V3JobPage/)
+})
+
+test('037 Block 0: A job drops the A job heading, shows no fact twice and keeps one status', () => {
+  const job = src('v3/Job.jsx')
+  const css = src('v3/v3.css')
+  // No top-bar "A job" heading; the back control and the job title carry the header.
+  assert.doesNotMatch(job, /title="A job"/, 'no A job page heading')
+  assert.match(job, /back="Jobs"/, 'the empty state keeps its back control')
+  assert.match(job, /back=\{backLabel\}/, 'the loaded job keeps its back control')
+  assert.match(job, /<h1 className="job-title">\{view\.role\}<\/h1>/, 'the job title stays the heading')
+  assert.match(css, /\.hj3 \.top-title h1:empty \{ display: none; \}/, 'an empty top-bar title takes no room')
+  // One status line: no stage badge beside an equivalent state sentence.
+  assert.doesNotMatch(job, /job-tab/, 'no stage badge beside the state sentence')
+  assert.doesNotMatch(css, /\.hj3 \.job-tab/, 'the badge style is gone')
+  assert.match(job, /const stateLine = statusLine\(view, \{ running, stoppedPartway, passed, totalSteps \}\)/)
+  assert.match(job, /className="job-state"/)
+  assert.match(job, /<div className="job-stand">/)
+  // Header facts and About this job are rendered from the deduplicated lists.
+  assert.match(job, /view\.headerFacts\.map/)
+  assert.match(job, /view\.aboutFacts\.map/)
+  assert.ok(!job.includes('\u2014'), 'no em dashes in the A job cleanup')
 })
 
 test('033 S4: openJob carries A job to its own panel, and Today, For you and Under the desk open the real job', () => {
@@ -515,7 +536,7 @@ test('033 S5: You has the track tree and permissions rows; Track team proposes t
   assert.match(team, /trackAction\(p, 'agree'\)/)
   assert.match(team, /trackAction\(p, 'decline'\)/)
   assert.match(team, /proposal-acts/)
-  assert.match(store, /'tracks', 'permissions'/)
+  assert.match(store, /'tracks', 'strategies', 'paths', 'research', 'permissions'/)
   assert.match(tracks, /export function tracksFrom/)
   assert.ok(!you.includes('\u2014') && !team.includes('\u2014'), 'no em dashes in the You or Track team copy')
   // The team and desk read the tracks read; the store loads it; nothing invents a track.
@@ -583,7 +604,7 @@ test('034 S5: A job shows its people, routes and way in, and lets the person act
   const css = src('v3/v3.css')
   assert.match(job, /JobPeople/)
   assert.match(job, /state\.data\.wayin/)
-  assert.match(job, /jobView\(role, row, \[\], way\)/)
+  assert.match(job, /jobView\(role, row, \[\], way/)
   assert.match(job, /of \$\{view\.track\.length\}/)
   const parts = src('v3/PersonParts.jsx')
   const personCss = src('v3/person.css')

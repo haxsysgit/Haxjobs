@@ -120,6 +120,15 @@
 //                 change an existing entry on the owner's word: its answer, autonomy or wordings; null removes a field
 //   hj contact add|stage|show|due|route|import
 //                 the network's people (Plan 013): why each was picked, each step a timeline line, caps and follow-ups
+//   hj strategy list [--track <id>] [--status <draft|active|retired>] [--json]
+//  hj strategy show <id> [--json]
+//  hj strategy propose --file <strategy.json> [--dry-run] [--json]   research-backed playbook, draft; Hax maintains it
+//  hj strategy update <id> --file <patch.json> [--why <text>] [--dry-run] [--json]   bumps version, keeps history
+//  hj strategy activate <id> [--by owner|agent] [--model <id>] [--words <owner words>] [--json]
+//  hj strategy retire <id> [--why <text>] [--json]
+//  hj research list [--track <id>] [--json]
+//  hj research add --file <note.json> [--dry-run] [--json]   append-only research note with sources
+//  hj path list|show <app_id>|create <app_id> --strategy <id> [--track <id>] [--owner <agent>]|step <app_id> --id <step> --status <s> [--note <text>]|outcome <app_id> --outcome <s> [--note <text>] [--json]
 //   hj way show|bin|restore
 //                 the way in for every sent career job (Plan 034): the sent job, its track agent, plan and next step
 //   hj log --title <t> --agent "<harness>, <model>" --asked <text> --done <step> ... [--file <path> ...]
@@ -129,6 +138,7 @@
 import { instructions } from '../lib/instructions.mjs'
 import { readFileSync, mkdtempSync, writeFileSync, rmSync, mkdirSync } from 'node:fs'
 import { display, findRoot, paths, modelRevision, assertWritableRoot } from '../lib/root.mjs'
+import { readStrategies, showStrategy, proposeStrategy, updateStrategy, activateStrategy, retireStrategy, readResearch, addResearch, readPath, readPaths, showPath, createPath, updatePathStep, setPathOutcome, asStrategyText } from '../lib/strategies.mjs'
 import { homeDir } from '../lib/home.mjs'
 import { append, readTimeline, check, roleStatus, STATES, ASSESS_FROM, PACK_FROM } from '../lib/timeline.mjs'
 import { pack, packCv } from '../lib/pack.mjs'
@@ -1699,6 +1709,130 @@ function contactCmd(sub, { pos, opt }) {
 }
 
 // Plan 034: the way in. Read-only show; bin and restore a whole company's way in.
+
+// Plan 037: the researched strategy library, research notes and job search paths ("way ins").
+function jsonFileArg(opt, what) {
+  if (!opt.file) usage(`${what} needs --file <json>`)
+  let raw
+  try { raw = readFileSync(resolve(opt.file), 'utf8') } catch (err) { throw new Error(`${what}: cannot read ${opt.file}: ${err.message}`) }
+  try { return JSON.parse(raw.replace(/^\uFEFF/, '')) } catch (err) { throw new Error(`${what}: ${opt.file} is not valid JSON: ${err.message}`) }
+}
+
+function strategyCmd(sub, { pos, opt }) {
+  const root = findRoot()
+  const now = opt.now ? new Date(opt.now) : new Date()
+  if (sub === 'list' || !sub) {
+    let list = readStrategies(root).strategies
+    if (opt.track) list = list.filter((x) => x.track === opt.track)
+    if (opt.status) list = list.filter((x) => x.status === opt.status)
+    if (opt.json) { console.log(JSON.stringify(list, null, 2)); return }
+    if (!list.length) { console.log('No strategies yet. Hax researches and proposes them with hj strategy propose.'); return }
+    for (const x of list) console.log(`${x.id}  v${x.version}  [${x.status}]  ${x.title}  · track ${x.track} · people ${x.people_policy} · reviewed ${x.reviewed_at}`)
+    return
+  }
+  if (sub === 'show') {
+    if (!pos[0]) usage('strategy show needs <id>')
+    const x = showStrategy(root, pos[0])
+    console.log(opt.json ? JSON.stringify(x, null, 2) : asStrategyText(x))
+    return
+  }
+  if (sub === 'propose') {
+    const input = jsonFileArg(opt, 'strategy propose')
+    const r = proposeStrategy(root, input, { now, dryRun: dry(opt), by: opt.by ?? 'agent', model: opt.model ?? null })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(`${r.said}${r.dry_run ? ' (dry run, nothing written)' : ''}`)
+    return
+  }
+  if (sub === 'update') {
+    if (!pos[0]) usage('strategy update needs <id>')
+    const patch = jsonFileArg(opt, 'strategy update')
+    const r = updateStrategy(root, pos[0], patch, { now, dryRun: dry(opt), by: opt.by ?? 'agent', model: opt.model ?? null, why: opt.why ?? null })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(`${r.said}${r.dry_run ? ' (dry run, nothing written)' : ''}`)
+    return
+  }
+  if (sub === 'activate') {
+    if (!pos[0]) usage('strategy activate needs <id>')
+    const r = activateStrategy(root, pos[0], { by: opt.by ?? 'agent', model: opt.model ?? null, words: opt.words ?? null, now, dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(`${r.said}${r.dry_run ? ' (dry run, nothing written)' : ''}`)
+    return
+  }
+  if (sub === 'retire') {
+    if (!pos[0]) usage('strategy retire needs <id>')
+    const r = retireStrategy(root, pos[0], { by: opt.by ?? 'agent', model: opt.model ?? null, why: opt.why ?? null, now, dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(`${r.said}${r.dry_run ? ' (dry run, nothing written)' : ''}`)
+    return
+  }
+  usage(`strategy: unknown command "${sub ?? ''}" (list, show, propose, update, activate, retire)`)
+}
+
+function researchCmd(sub, { pos, opt }) {
+  const root = findRoot()
+  const now = opt.now ? new Date(opt.now) : new Date()
+  if (sub === 'list' || !sub) {
+    let notes = readResearch(root).notes
+    if (opt.track) notes = notes.filter((x) => x.track === opt.track)
+    if (opt.json) { console.log(JSON.stringify(notes, null, 2)); return }
+    if (!notes.length) { console.log('No research notes yet.'); return }
+    for (const n of notes) console.log(`${n.ts}  ${n.track}  [${n.confidence}]  ${n.question}  (${n.sources?.length ?? 0} source${n.sources?.length === 1 ? '' : 's'})`)
+    return
+  }
+  if (sub === 'add') {
+    const input = jsonFileArg(opt, 'research add')
+    const r = addResearch(root, input, { now, dryRun: dry(opt), by: opt.by ?? 'agent', model: opt.model ?? null })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(`${r.said}${r.dry_run ? ' (dry run, nothing written)' : ''}`)
+    return
+  }
+  usage(`research: unknown command "${sub ?? ''}" (list, add)`)
+}
+
+function pathCmd(sub, { pos, opt }) {
+  const root = findRoot()
+  const now = opt.now ? new Date(opt.now) : new Date()
+  if (sub === 'list' || !sub) {
+    const list = readPaths(root).paths
+    if (opt.json) { console.log(JSON.stringify(list, null, 2)); return }
+    if (!list.length) { console.log('No job search paths yet.'); return }
+    for (const x of list) console.log(`${x.app_id}  [${x.state}]  ${x.track ?? 'no track'} · ${x.strategy_id ? `${x.strategy_id} v${x.strategy_version}` : 'no strategy'} · ${x.owner_agent} · next: ${x.next_action ?? 'none'}`)
+    return
+  }
+  if (sub === 'show') {
+    if (!pos[0]) usage('path show needs <app_id>')
+    const x = showPath(root, pos[0])
+    if (opt.json) { console.log(JSON.stringify(x, null, 2)); return }
+    console.log(`${x.app_id} [${x.state}] track ${x.track ?? '-'} · strategy ${x.strategy_id ?? '-'} v${x.strategy_version ?? '-'} · owner ${x.owner_agent}`)
+    for (const s of x.steps) console.log(`  [${s.status}] ${s.id}: ${s.label} (${s.actor}${s.tool ? `, ${s.tool}` : ''})${s.note ? ` — ${s.note}` : ''}`)
+    for (const b of x.blockers ?? []) console.log(`  blocked: ${b.label} (${b.status})${b.note ? ` — ${b.note}` : ''}`)
+    if (x.outcome) console.log(`  outcome: ${x.outcome.status}${x.outcome.note ? ` — ${x.outcome.note}` : ''}`)
+    return
+  }
+  if (sub === 'create') {
+    if (!pos[0]) usage('path create needs <app_id> --strategy <id>')
+    const r = createPath(root, pos[0], { strategy: opt.strategy ?? null, track: opt.track ?? null, ownerAgent: opt.owner ?? null, now, dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(`${r.said}${r.dry_run ? ' (dry run, nothing written)' : ''}`)
+    return
+  }
+  if (sub === 'step') {
+    if (!pos[0] || !opt.id || !opt.status) usage('path step needs <app_id> --id <step> --status <pending|agent|waiting_owner|done|blocked|skipped>')
+    const r = updatePathStep(root, pos[0], opt.id, { status: opt.status, note: opt.note ?? null, due: opt.due ?? null, by: opt.by ?? 'agent', model: opt.model ?? null, now, dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(`${r.said}${r.dry_run ? ' (dry run, nothing written)' : ''}`)
+    return
+  }
+  if (sub === 'outcome') {
+    if (!pos[0] || !opt.outcome) usage('path outcome needs <app_id> --outcome <submitted|rejected|offer|withdrawn|no_response|not_applied|closed>')
+    const r = setPathOutcome(root, pos[0], { outcome: opt.outcome, note: opt.note ?? null, by: opt.by ?? 'agent', model: opt.model ?? null, now, dryRun: dry(opt) })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(`${r.said}${r.dry_run ? ' (dry run, nothing written)' : ''}`)
+    return
+  }
+  usage(`path: unknown command "${sub ?? ''}" (list, show, create, step, outcome)`)
+}
+
 function wayCmd(sub, { pos, opt }) {
   const root = findRoot()
   try {
@@ -2509,6 +2643,9 @@ function cliReadOnly(c = cmd, s = sub, args = all) {
     case 'agency': return ['list', 'show', 'due'].includes(s)
     case 'contact': return ['show', 'due', 'route'].includes(s)
     case 'way': return s === 'show'
+    case 'strategy': return ['list', 'show'].includes(s)
+    case 'research': return s === 'list'
+    case 'path': return ['list', 'show'].includes(s)
     case 'document': return ['list', 'text'].includes(s)
     case 'onboard': return ['view', 'show', 'notes', 'gaps', 'first'].includes(s)
     case 'foryou': return s !== 'tell'
@@ -2606,6 +2743,9 @@ else if (cmd === 'map') mapCmd(parse(all, ['write', 'json']))
 else if (cmd === 'instructions') instructionsCmd(parse(all, ['write', 'json']))
 else if (cmd === 'contact') contactCmd(sub, parse(rest, ['connected', 'note', 'email-guessed'], ['app']))
 else if (cmd === 'way') wayCmd(sub, parse(rest))
+else if (cmd === 'strategy') strategyCmd(sub, parse(rest))
+else if (cmd === 'research') researchCmd(sub, parse(rest))
+else if (cmd === 'path') pathCmd(sub, parse(rest))
 else if (cmd === 'mail') mailCmd(sub, parse(rest, ['list', 'all', 'archive', 'owner-approved'], ['add', 'remove'])).catch((err) => { console.error(err.message); process.exit(1) })
 else if (cmd === 'help' || cmd === '--help' || cmd === '-h') { console.log(USAGE); process.exit(0) }
 else usage(cmd ? `unknown command "${cmd}"` : '')

@@ -2,7 +2,7 @@
 // its contested state. No real role, person or sandbox value is copied here.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { V3_TABS, V3_MORE, v3Tab, countFor, rowsFor, rowStatus, checksOf, actionsOf, jobView, stateWords, ageGroup, groupRowsByAge, LONG_TAB_MIN, leadPersonForJob } from '../hj-shell/app/v3/job.js'
+import { V3_TABS, V3_MORE, v3Tab, countFor, rowsFor, rowStatus, checksOf, actionsOf, jobView, statusLine, stateWords, ageGroup, groupRowsByAge, LONG_TAB_MIN, leadPersonForJob } from '../hj-shell/app/v3/job.js'
 import { JOB_TRACK, jobPeopleStatus } from '../hj-shell/app/jobs.js'
 
 const base = (over = {}) => ({
@@ -118,6 +118,12 @@ test('033 S4: a job view for each stage: found, checked, packed, sent and ended;
   }))
   assert.equal(packed.stageLabel, 'People')
   assert.equal(packed.stepOf, 5)
+  // Plan 037 Block 0: a hands-on/income job has no People step; packed means Packed, not People.
+  const packedHandsOn = jobView(base({ stage: 'packed', stage_n: 4, profile: 'cleaning', tab: 'ready', state: 'Ready to send.' }), null, [], null, { people: false })
+  assert.equal(packedHandsOn.stageLabel, 'Packed')
+  assert.equal(packedHandsOn.stepOf, 4)
+  assert.deepEqual(packedHandsOn.track.map((s) => s.label), ['Found', 'Checked', 'Drafted', 'Packed', 'Sent', 'Heard back', 'Interview', 'Offer'])
+  assert.deepEqual(packedHandsOn.track.map((s) => s.state), ['done', 'done', 'done', 'now', 'todo', 'todo', 'todo', 'todo'])
   assert.deepEqual(packed.papers.map((p) => p.name), ['cv.md', 'cover.md', 'answers.md', 'SEND.md'])
   assert.deepEqual(packed.actions.map((a) => a.id), ['sent', 'aside'])
   assert.ok(packed.claims.length >= 0)
@@ -158,7 +164,7 @@ test('034 S5: the step bar has People after Packed, and a Jobs row may say where
   assert.equal(view.peopleWords, 'People to find')
 })
 
-test('033 check-new-jobs: a saved advert says its closing date once, with its meaning', () => {
+test('037 Block 0: a saved advert says its closing date once, in About this job', () => {
   const saved = jobView(base({
     state: 'Not checked yet. The advert closes 12 Jan.',
     facts: [['Where', 'London'], ['Pay', '£40,000'], ['Closes', '12 January'], ['Found', '15 Dec, from the watch']],
@@ -167,14 +173,23 @@ test('033 check-new-jobs: a saved advert says its closing date once, with its me
   assert.equal(saved.facts.find((f) => f.label === 'Found').value, '15 Dec, from the watch')
   assert.match(saved.stateText, /The advert closes 12 Jan\./)
   assert.equal(saved.stateWords, 'Not checked yet.')
-  assert.deepEqual(saved.headerFacts.map((f) => f.label), ['Where', 'Pay', 'Closes'])
-  assert.equal(saved.headerFacts.find((f) => f.label === 'Closes').value, 'Closes 12 January')
+  // The header line keeps where and pay; every other fact, including the closing date, sits in About this job once.
+  assert.deepEqual(saved.headerFacts.map((f) => f.label), ['Where', 'Pay'])
+  assert.deepEqual(saved.aboutFacts.map((f) => f.label), ['Closes', 'Found', 'Branch'])
+  assert.equal(saved.aboutFacts.find((f) => f.label === 'Closes').value, '12 January')
+  assert.equal(saved.aboutFacts.find((f) => f.label === 'Found').value, '15 Dec, from the watch')
+  assert.equal(saved.aboutFacts.some((f) => /^(where|pay)$/i.test(f.label)), false)
+  assert.equal(saved.headerFacts.some((f) => /^clos/i.test(f.label)), false)
   const ended = jobView(base({ state: '', stage: 'sent', stage_n: 5, tab: 'sent', facts: [['Where', 'London'], ['Closes', '12 January']] }))
-  assert.equal(ended.headerFacts.find((f) => f.label === 'Closes').value, 'Closes 12 January')
-  assert.equal(jobView(base({ facts: [['Where', 'London'], ['Closes', '12 January']] })).headerFacts.find((f) => f.label === 'Closes').value, 'Closes 12 January')
+  assert.deepEqual(ended.headerFacts.map((f) => f.label), ['Where'])
+  assert.equal(ended.aboutFacts.find((f) => f.label === 'Closes').value, '12 January')
+  const closesOnly = jobView(base({ facts: [['Where', 'London'], ['Closes', '12 January']] }))
+  assert.deepEqual(closesOnly.headerFacts.map((f) => f.label), ['Where'])
+  assert.equal(closesOnly.aboutFacts.find((f) => f.label === 'Closes').value, '12 January')
   // With no closing fact and no closing flag, the state line is the only place the date shows, so it stays.
   const only = jobView(base({ state: 'Not checked yet. The advert closes 12 Jan.', facts: [['Where', 'London']], flags: [] }))
   assert.equal(only.stateWords, 'Not checked yet. The advert closes 12 Jan.')
+  assert.equal(only.aboutFacts.some((f) => /^clos/i.test(f.label)), false)
 })
 
 test('stream C: the state sentence is put in the person\'s words and unknown sentences stay as they are', () => {
@@ -188,6 +203,47 @@ test('stream C: the state sentence is put in the person\'s words and unknown sen
   assert.equal(stateWords('source not recorded'), '')
   assert.equal(stateWords('Something entirely new.'), 'Something entirely new.')
   assert.equal(stateWords(''), '')
+})
+
+test('037 Block 0: A job has one status line, with no stage badge beside an equivalent sentence', () => {
+  const found = jobView(base({ state: 'Found by the watch; not checked yet.' }))
+  assert.equal(found.tabLabel, 'To decide')
+  assert.equal(statusLine(found), 'Not checked yet.')
+  const worth = jobView(base({ stage: 'checked', stage_n: 2, tab: 'worth', state: 'Checked against you: worth a look.' }))
+  assert.equal(worth.tabLabel, 'To decide')
+  assert.equal(statusLine(worth), 'Worth a look.')
+  assert.equal(statusLine(worth).includes('To decide'), false)
+  const packed = jobView(base({ stage: 'packed', stage_n: 4, tab: 'ready', state: 'Packed and read back; waiting for you to send it.' }))
+  assert.equal(packed.tabLabel, 'Getting ready')
+  assert.equal(statusLine(packed), 'Ready for you to send.')
+  assert.equal(statusLine(packed).includes('Getting ready'), false)
+  const sent = jobView(base({ stage: 'sent', stage_n: 5, tab: 'sent', state: 'Sent 29 Nov; waiting for a reply.' }))
+  assert.equal(statusLine(sent), 'Waiting for a reply.')
+  const later = jobView(base({ stage: 'found', tab: 'later', state: 'Kept for later by 6 Dec.' }))
+  assert.equal(statusLine(later), 'Kept for later by 6 Dec.')
+  // Genuinely useful next-step messages stay: what Hax is doing, and a check that stopped partway.
+  assert.equal(statusLine(found, { running: true }), 'Hax is checking it now.')
+  assert.equal(statusLine(found, { stoppedPartway: true, passed: 2, totalSteps: 12 }), 'Hax stopped before a verdict (2 of 12 checks done).')
+  // A failed check's alert is the one status: the sentence does not repeat it.
+  const failAssess = { verdict: 'fail', stopped_at: 'gates', steps: [
+    passStep('posting', 'A real posting'), passStep('facts', 'The advert, read into facts'),
+    gateStep([{ gate: 'place', result: 'fail', label: 'Place', detail: 'no workplace given is not one of your places (London, Remote UK)' }]),
+  ] }
+  const stopped = jobView(base({
+    stage: 'checked', stage_n: 2, tab: 'worth', state: 'Stopped at the place gate: no workplace given is not one of your places.',
+    assess: failAssess,
+  }))
+  assert.equal(stopped.checks.alert.gate.id, 'place')
+  assert.equal(statusLine(stopped), '', 'the alert is the one status; no second sentence above it')
+  // Outside To decide the sentence carries news the alert does not, so it stays.
+  const savedWithAlert = jobView(base({ stage: 'found', stage_n: 1, tab: 'later', state: 'Kept for later by 6 Dec.', assess: failAssess }))
+  assert.ok(savedWithAlert.checks.alert)
+  assert.equal(statusLine(savedWithAlert), 'Kept for later by 6 Dec.')
+  // An ended role keeps its one ended line; a role with no sentence falls back to its tab.
+  const ended = jobView(base({ stage: 'checked', stage_n: 2, ended: { kind: 'not_for_me', label: 'Not for you', on: '2026-12-13T10:00:00Z' } }))
+  assert.equal(statusLine(ended), 'Ended: Not for you · 13 Dec, 10:00')
+  assert.equal(statusLine(jobView(base({ state: '' }))), 'To decide')
+  assert.equal(statusLine(null), '')
 })
 
 test('stream C: a long tab groups by age, a short tab stays a plain list', () => {
@@ -223,21 +279,32 @@ test('stream C: past 72 hours is Hax\'s clock, never urgent; an employer deadlin
   }))
   assert.equal(view.tabLabel, 'Getting ready')
   assert.equal(view.stateWords, 'Ready for you to send.')
+  assert.equal(statusLine(view), 'Ready for you to send.', 'one status, not the stage badge beside the sentence')
   assert.deepEqual(view.flags.map((f) => [f.label, f.hot]), [['Past its 72 hours', false], ['Asks right to work', false]])
   assert.equal(jobView(base({ flags: [{ kind: 'closes_soon', label: 'Closes 16 Dec', urgent: true }] })).flags[0].hot, true)
 })
 
-test('stream C: About this job facts, the branch and found; the header line has where, pay and closing only', () => {
+test('stream C: About this job holds every fact the header line does not; no fact shows twice', () => {
   const view = jobView(base({
     facts: [['Where', 'London'], ['Pay', '£40,000'], ['Closes', '10 Jan'], ['Found', '12 Dec, from the watch'], ['Shift', 'Days']],
   }))
-  assert.deepEqual(view.headerFacts.map((f) => [f.label, f.value]), [['Where', 'London'], ['Pay', '£40,000'], ['Closes', 'Closes 10 Jan']])
-  assert.ok(view.aboutFacts.some((f) => f.label === 'Branch' && f.value === 'Analysis and data'))
-  assert.ok(view.aboutFacts.some((f) => f.label === 'Shift' && f.value === 'Days'))
-  assert.ok(view.aboutFacts.some((f) => f.label === 'Found' && f.value === '12 Dec, from the watch'))
+  assert.deepEqual(view.headerFacts.map((f) => [f.label, f.value]), [['Where', 'London'], ['Pay', '£40,000']])
+  assert.deepEqual(view.aboutFacts.map((f) => [f.label, f.value]), [
+    ['Closes', '10 Jan'], ['Found', '12 Dec, from the watch'], ['Shift', 'Days'], ['Branch', 'Analysis and data'],
+  ])
+  const shown = [...view.headerFacts, ...view.aboutFacts].map((f) => f.label.toLowerCase())
+  assert.equal(new Set(shown).size, shown.length, 'no fact shows twice')
   const unknown = jobView(base({ facts: [['Where', 'London'], ['Found', 'Not recorded, source not recorded']] }))
   assert.equal(unknown.facts.some((f) => /not recorded/i.test(f.value)), false)
   assert.equal(unknown.aboutFacts.some((f) => /source not recorded/i.test(f.value)), false)
+  assert.equal(unknown.aboutFacts.some((f) => !String(f.value ?? '').trim()), false, 'a blank fact never renders')
+  // A jobs row's closing date ("Closes 16 Dec") keeps the date only, since About this job labels the row Closes.
+  const fromRow = jobView(
+    { app_id: 'x', company: 'Acme', role: 'Data Engineer', stage: 'found', tab: 'new', state: '', path_name: 'Analysis and data' },
+    { place: 'London', pay: '£40,000', closes_when: 'Closes 16 Dec', found: { when: '12 Dec', via_label: 'from a job board' } },
+  )
+  assert.deepEqual(fromRow.headerFacts.map((f) => [f.label, f.value]), [['Where', 'London'], ['Pay', '£40,000']])
+  assert.equal(fromRow.aboutFacts.find((f) => f.label === 'Closes').value, '16 Dec')
 })
 
 test('stream C: the person a job\'s next step is about shows first, else the one who goes first', () => {
