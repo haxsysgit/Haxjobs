@@ -227,7 +227,7 @@ test('legacy way-ins migrate to strategy paths, preserve contacts, and stop inve
   const ledger = readJob(root, AI)
   assert.equal(ledger.agent, 'hax-track-ai-software', 'active track owns it; without an accepted track it would stay hax')
   assert.equal(ledger.strategy_id, 'ai-swe')
-  assert.equal(ledger.state, 'routed')
+  assert.equal(ledger.state, 'awaiting_ack', 'submitted without an acknowledgement is awaiting ack')
   assert.equal(ledger.path_id, AI)
   // Idempotent: a second run migrates nothing new.
   const again = migrateWayIns(root, { now: NOW })
@@ -237,4 +237,41 @@ test('legacy way-ins migrate to strategy paths, preserve contacts, and stop inve
   assert.throws(() => planOp(root, 'way_start', { app_id: AI }, { now: NOW }), /strategy path/)
   assert.throws(() => planOp(root, 'way_ask', { app_id: AI }, { now: NOW }), /strategy path/)
   assert.equal(readWayIns(root, { now: NOW }).counts.open, 0)
+})
+
+test('derived work state: acknowledgement/reply tracking, awaiting ack, awaiting owner and preserved agent state', () => {
+  const root = activeRoot()
+  const ack = '2026-12-17-ack-job', noAck = '2026-12-17-noack-job', stagedJob = '2026-12-17-staged-job', prep = '2026-12-17-prep-job'
+  const base = (id, extra = {}) => ({ ts: '2026-12-17T10:00:00Z', event: 'role/scored', app_id: id, campaign_id: 'c1', model_revision: 18, by: 'agent', model: 'test', company: 'Acme', role: 'AI Engineer', profile: 'ai-agents', class: 'career', verdict: 'APPLY', score: 80, found_via: 'feed:test', ...extra })
+  const lines = [
+    base(ack), { ts: '2026-12-17T10:01:00Z', event: 'application/staged', app_id: ack, campaign_id: 'c1', model_revision: 18, by: 'agent', model: 'test', profile: 'ai-agents', pack_sha: 'a1' }, { ts: '2026-12-17T10:02:00Z', event: 'application/submitted', app_id: ack, campaign_id: 'c1', model_revision: 18, by: 'owner', model: 'owner', submitted_at: '2026-12-17', pack_sha: 'a1' }, { ts: '2026-12-17T10:03:00Z', event: 'response/received', app_id: ack, campaign_id: 'c1', model_revision: 18, by: 'agent', model: 'test', kind: 'acknowledged' },
+    base(noAck), { ts: '2026-12-17T10:01:00Z', event: 'application/staged', app_id: noAck, campaign_id: 'c1', model_revision: 18, by: 'agent', model: 'test', pack_sha: 'a2' }, { ts: '2026-12-17T10:02:00Z', event: 'application/submitted', app_id: noAck, campaign_id: 'c1', model_revision: 18, by: 'owner', model: 'owner', submitted_at: '2026-12-17', pack_sha: 'a2' },
+    base(stagedJob), { ts: '2026-12-17T10:01:00Z', event: 'application/staged', app_id: stagedJob, campaign_id: 'c1', model_revision: 18, by: 'agent', model: 'test', pack_sha: 'a3' },
+    base(prep),
+  ]
+  writeFileSync(join(root, 'campaign', 'timeline.jsonl'), lines.map((x) => JSON.stringify(x)).join('\n') + '\n')
+  assert.equal(routeJob(root, ack, { now: NOW }).job.state, 'tracking')
+  assert.match(routeJob(root, ack, { now: NOW }).job.next, /Acknowledged/)
+  assert.equal(routeJob(root, noAck, { now: NOW }).job.state, 'awaiting_ack')
+  assert.equal(routeJob(root, stagedJob, { now: NOW }).job.state, 'awaiting_owner')
+  assert.match(routeJob(root, stagedJob, { now: NOW }).job.next, /Apply for me/)
+  routeJob(root, prep, { now: NOW })
+  updateJob(root, prep, { state: 'preparing', next: 'Packing the CV' }, { now: NOW })
+  const again = routeJob(root, prep, { now: NOW })
+  assert.equal(again.job.state, 'preparing', 'an agent state is preserved on reroute')
+  assert.equal(again.job.next, 'Packing the CV')
+})
+
+test('unscored found job: routing keeps its ledger hints on reroute without hints', () => {
+  const root = activeRoot()
+  const app = '2026-12-17-found-cleaning-job'
+  const first = routeJob(root, app, { now: NOW, title: 'Cleaning Operative', company: 'Anabas', profile: 'cleaning' })
+  assert.equal(first.track.id, 'income-hands-on')
+  assert.equal(first.job.company, 'Anabas')
+  assert.equal(first.job.role, 'Cleaning Operative')
+  assert.equal(first.job.profile, 'cleaning')
+  const again = routeJob(root, app, { now: NOW })
+  assert.equal(again.track.id, 'income-hands-on', 'a reroute with no hints uses the ledger fields')
+  assert.equal(again.job.agent, 'hax-track-income-hands-on')
+  assert.equal(again.job.strategy_id, 'cleaning-agency-portals')
 })

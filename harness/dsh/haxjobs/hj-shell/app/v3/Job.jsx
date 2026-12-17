@@ -185,7 +185,14 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
     const id = role?.path ?? role?.profile ?? row?.profile ?? null
     return list.find((p) => p && p.id === id)?.kind ?? null
   }, [state.data.profiles, role, row])
-  const showPeople = way !== null || (profileKind !== 'hands_on' && profileKind !== 'operator')
+  // Plan 037: people work is shown only where the job's playbook says people are core (or for legacy way-ins); a
+  // strategy path with people_policy none/optional (cleaning, public sector, office bridge) has no People step.
+  const strategyPeople = useMemo(() => {
+    const list = Array.isArray(state.data.strategies?.strategies) ? state.data.strategies.strategies : []
+    const id = role?.job_path?.strategy_id ?? null
+    return id ? (list.find((x) => x && x.id === id)?.people_policy ?? null) : null
+  }, [state.data.strategies, role])
+  const showPeople = way !== null || (profileKind !== 'hands_on' && profileKind !== 'operator' && (!role?.job_path || strategyPeople === 'core'))
   const view = useMemo(() => jobView(role, row, [], way, { people: showPeople }), [role, row, way, showPeople])
   const askJobId = view?.appId || appId
   const askContext = view ? `A job · ${view.company}${view.role ? `, ${view.role}` : ''}` : ''

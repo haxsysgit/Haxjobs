@@ -15,6 +15,9 @@ import { readRules, readBank } from '../../../harness/dsh/haxjobs/hj-data/v3read
 import { networkSummary } from '../../../harness/dsh/haxjobs/hj-shell/app/v3/networkView.js'
 import { showContacts } from '../contact.mjs'
 import { readWayIns } from '../wayin.mjs'
+import { readStrategies, validateStrategy, readPaths, readWayMigration } from '../strategies.mjs'
+import { readJobs as readJobLedgers, readJob as readJobLedger, JOB_STATES } from '../jobteam.mjs'
+import { readTrackProposals, readModelTracks } from '../tracks.mjs'
 import { loadAgencies } from '../agency.mjs'
 import { readEvents } from '../events.mjs'
 import { listHolds } from '../hold.mjs'
@@ -190,6 +193,76 @@ export async function auditCampaign(root, { at = new Date(), includeModelAudit =
   if (dirNoScore.length) warnings.push(add(warnings, 'dirs-without-score', `${dirNoScore.length} application folder(s) have no role/scored event`, sample(dirNoScore)))
   const badDirs = appDirs.filter((id) => !APP_ID.test(id))
   if (badDirs.length) errors.push(add(errors, 'app-id', `${badDirs.length} application folder(s) do not use the app_id form`, sample(badDirs)))
+
+  // Plan 037: the researched strategy library, per-job search paths, job ledger and way-in migration are valid and
+  // consistent with each other. Missing stores are fine (not every campaign has started Plan 037 yet).
+  {
+    const strat = readStrategies(root).strategies
+    const tracksList = []
+    try { tracksList.push(...readTrackProposals(root).proposals.map((p) => p.id)) } catch { /* none */ }
+    const trackIds = new Set([...tracksList])
+    try { for (const t of readModelTracks(root)) trackIds.add(t.id) } catch { /* none */ }
+    const stratById = new Map(strat.map((s) => [s.id, s]))
+    const stratProblems = []
+    const seenS = new Set()
+    for (const s of strat) {
+      if (seenS.has(s.id)) stratProblems.push(`duplicate strategy id ${s.id}`)
+      seenS.add(s.id)
+      for (const problem of validateStrategy(s)) stratProblems.push(`${s.id}: ${problem}`)
+      if (s.status === 'active' && s.track && !trackIds.has(s.track)) stratProblems.push(`${s.id}: track ${s.track} is neither proposed nor in the model`)
+    }
+    if (stratProblems.length) errors.push(add(errors, 'strategies', `${stratProblems.length} strategy problem(s)`, sample(stratProblems, 6)))
+    checks.strategies = { total: strat.length, active: strat.filter((s) => s.status === 'active').length, draft: strat.filter((s) => s.status === 'draft').length, retired: strat.filter((s) => s.status === 'retired').length }
+
+    const pathList = readPaths(root).paths
+    const migration = readWayMigration(root)
+    const allow = new Set(migration.app_ids)
+    const pathProblems = []
+    const pathById = new Map()
+    for (const p of pathList) {
+      if (pathById.has(p.app_id)) pathProblems.push(`duplicate path ${p.app_id}`)
+      pathById.set(p.app_id, p)
+      if (!APP_ID.test(String(p.app_id))) pathProblems.push(`bad path app_id ${p.app_id}`)
+      if (p.strategy_id && !stratById.has(p.strategy_id)) pathProblems.push(`${p.app_id}: strategy ${p.strategy_id} is not in the library`)
+      if (!p.owner_agent) pathProblems.push(`${p.app_id}: no owner_agent`)
+      if (!Array.isArray(p.steps)) pathProblems.push(`${p.app_id}: steps is not a list`)
+      if (p.migrated_from && !allow.has(p.app_id)) pathProblems.push(`${p.app_id}: migrated path is missing from the migration allowlist`)
+    }
+    if (pathProblems.length) errors.push(add(errors, 'paths', `${pathProblems.length} path problem(s)`, sample(pathProblems, 6)))
+    checks.paths = { total: pathList.length, migrated: pathList.filter((p) => p.migrated_from).length, with_contacts: pathList.filter((p) => p.contacts?.length).length, allowlist: allow.size }
+
+    const jobList = readJobLedgers(root).jobs
+    const jobProblems = []
+    const seenJ = new Set()
+    for (const j of jobList) {
+      if (seenJ.has(j.app_id)) jobProblems.push(`duplicate job ledger ${j.app_id}`)
+      seenJ.add(j.app_id)
+      if (!APP_ID.test(String(j.app_id))) jobProblems.push(`bad job app_id ${j.app_id}`)
+      if (!JOB_STATES.includes(j.state)) jobProblems.push(`${j.app_id}: unknown state ${j.state}`)
+      if (j.strategy_id && !stratById.has(j.strategy_id)) jobProblems.push(`${j.app_id}: strategy ${j.strategy_id} is not in the library`)
+      if (j.path_id && !pathById.has(j.path_id)) jobProblems.push(`${j.app_id}: path ${j.path_id} is missing`)
+      if (j.track && j.agent !== `hax-track-${j.track.id}`) jobProblems.push(`${j.app_id}: track ${j.track.id} but agent ${j.agent}`)
+      if (!j.track && !['hax'].includes(j.agent)) jobProblems.push(`${j.app_id}: no track but agent ${j.agent}`)
+      if (!Array.isArray(j.write_scopes)) jobProblems.push(`${j.app_id}: write_scopes is not a list`)
+      if (j.path_id) {
+        const path = pathById.get(j.path_id)
+        if (path && path.owner_agent && j.track && path.owner_agent !== j.agent) jobProblems.push(`${j.app_id}: ledger agent ${j.agent} but path owner ${path.owner_agent}`)
+        if (path && j.strategy_id && path.strategy_id && path.strategy_id !== j.strategy_id) jobProblems.push(`${j.app_id}: ledger strategy ${j.strategy_id} but path strategy ${path.strategy_id}`)
+      }
+    }
+    if (jobProblems.length) errors.push(add(errors, 'jobs', `${jobProblems.length} job ledger problem(s)`, sample(jobProblems, 6)))
+    checks.jobs = { total: jobList.length, routed: jobList.filter((j) => j.state === 'routed').length, with_track: jobList.filter((j) => j.track).length, with_strategy: jobList.filter((j) => j.strategy_id).length }
+    if (migration.app_ids.length) {
+      try {
+        const legacyOpen = readWayIns(root, { now, includeBinned: true }).ways.length
+        if (legacyOpen > 0) warnings.push(add(warnings, 'legacy-wayins', `${legacyOpen} old way-in(s) remain after migration (no active strategy or not yet migrated)`))
+      } catch { /* the read is advisory */ }
+      try {
+        const sampleJob = readJobLedger(root, migration.app_ids[0])
+        if (!sampleJob) warnings.push(add(warnings, 'legacy-migration', 'migration allowlist exists but the first migrated job has no ledger'))
+      } catch { /* advisory */ }
+    }
+  }
 
   // Canonical state: stored, deterministic at its stored `at`, and valid.
   let state = null, stored = readCanonicalState(root)

@@ -266,9 +266,13 @@ export function teamRoster({ rows = [], tracks = [], leadId = null, ways = [], j
         : 'Your lead')
   const trackList = Array.isArray(tracks) ? tracks : []
   const activeIds = new Set(trackList.filter((t) => t && t.id && t.removed !== true && t.proposed !== true && t.state !== 'proposed').map((t) => String(t.id)))
-  const haxWork = work.filter((w) => !w.trackId || !activeIds.has(w.trackId))
+  // Plan 037: a track's work is its owned jobs from the job ledger, not just the old people way-ins.
+  const jobWork = (Array.isArray(jobs) ? jobs : []).filter((j) => j && j.app_id && j.state !== 'closed' && j.state !== 'unassigned')
+    .map((j) => ({ key: `job:${j.app_id}`, app_id: j.app_id, trackId: j.track?.id ?? null, title: [j.company, j.role].filter(Boolean).join(' ') || j.app_id, summary: j.next || j.state, agentName: j.agent === 'hax' || !j.track ? 'Hax' : `${j.track.name} agent` }))
+  const haxJobWork = jobWork.filter((w) => !w.trackId || !activeIds.has(w.trackId))
+  const haxWork = [...work.filter((w) => !w.trackId || !activeIds.has(w.trackId)), ...haxJobWork]
   const haxDoing = haxState === 'listening' && haxWork.length
-    ? (haxWork.length === 1 ? haxWork[0].title : `${haxWork.length} jobs need people`)
+    ? (haxWork.length === 1 ? haxWork[0].title : `${haxWork.length} jobs owned`)
     : haxBase
   const hax = { key: 'hax', kind: 'hax', id: 'hax', name: 'Hax', tag: null, tagId: null, doing: haxDoing, state: haxState, stateText: STATE_WORD[haxState], sessionId: lead?.id ?? null, icon: 'mark', work: haxWork }
   const trackRows = []
@@ -283,17 +287,16 @@ export function teamRoster({ rows = [], tracks = [], leadId = null, ways = [], j
     const name = clean(t.agent_name ?? t.agentName) || `${clean(t.name) || titleCase(id)} agent`
     const state = match ? (match.state === 'running' ? 'working' : match.state === 'waiting' ? 'waiting' : 'quiet') : (t.state === 'working' || t.state === 'waiting' ? t.state : 'quiet')
     const wayWork = work.filter((w) => w.trackId === id)
-    const owned = (Array.isArray(jobs) ? jobs : []).filter((j) => j && j.track && String(j.track.id) === id && j.state !== 'closed' && j.state !== 'unassigned')
-    const ownedText = owned.length === 1 ? ([owned[0].company, owned[0].role].filter(Boolean).join(' ') || '1 job owned') : `${owned.length} jobs owned`
+    const owned = jobWork.filter((w) => w.trackId === id)
+    const ownedText = owned.length === 1 ? owned[0].title : `${owned.length} jobs owned`
+    const rowWork = [...wayWork, ...owned]
     const doing = match && (match.state === 'running' || match.state === 'waiting')
       ? match.doing
-      : wayWork.length
-        ? (wayWork.length === 1 ? wayWork[0].title : `${wayWork.length} jobs need people`)
-        : owned.length ? ownedText
-          : match ? (match.time ? `Last ran ${match.time}` : '') : (clean(t.now) || (state === 'quiet' ? 'No runs yet' : STATE_WORD[state]))
+      : rowWork.length ? (rowWork.length === 1 ? rowWork[0].title : (owned.length ? ownedText : `${rowWork.length} jobs owned`))
+        : match ? (match.time ? `Last ran ${match.time}` : '') : (clean(t.now) || (state === 'quiet' ? 'No runs yet' : STATE_WORD[state]))
     trackRows.push({
       key: `track:${id}`, kind: 'track', id, name, tag: clean(t.name) || titleCase(id), tagId: id,
-      doing, state, stateText: STATE_WORD[state] ?? 'Quiet', sessionId: match?.id ?? null, work: wayWork,
+      doing, state, stateText: STATE_WORD[state] ?? 'Quiet', sessionId: match?.id ?? null, work: rowWork,
       icon: t.icon || iconForTrack(id, t.name),
     })
   }

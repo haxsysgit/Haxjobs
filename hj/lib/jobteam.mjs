@@ -47,13 +47,35 @@ function jobFields(root, appId, { title = null, company = null, url = null, prof
   const employer = clean(company ?? scored?.company ?? staged?.company ?? submitted?.company) || null
   const link = clean(url ?? scored?.url ?? staged?.url ?? submitted?.url) || null
   const scoredProfile = clean(scored?.profile ?? staged?.profile) || null
-  return { title: role, company: employer, url: link, profile: clean(profile ?? scoredProfile) || null, class: clean(cls ?? scored?.class) || null, scored, staged, submitted }
+  return { title: role, company: employer, url: link, profile: clean(profile ?? scoredProfile) || null, class: clean(cls ?? scored?.class) || null, scored, staged, submitted, events: lines }
+}
+
+/**
+ * The truthful work state for a job from what has happened: submitted and acknowledged or replied is tracking;
+ * submitted without a reply yet is awaiting_ack; packed/staged is awaiting the owner; anything else is routed. A state
+ * an agent set later (preparing, applying, ready, closed) is preserved by routeJob.
+ */
+function derivedWorkState(f) {
+  if (f.submitted) {
+    const responses = (f.events ?? []).filter((e) => e.event === 'response/received')
+    const substantive = responses.filter((e) => !['acknowledged', 'no_response'].includes(e.kind))
+    if (substantive.length) return { state: 'tracking', next: 'Track the reply and the next step' }
+    if (responses.some((e) => e.kind === 'acknowledged')) return { state: 'tracking', next: 'Acknowledged; wait for a reply and follow up when the playbook says so' }
+    return { state: 'awaiting_ack', next: 'Read the acknowledgement and track the reply' }
+  }
+  if (f.staged) return { state: 'awaiting_owner', next: 'Owner: Apply for me or name the role to send' }
+  return { state: 'routed', next: null }
 }
 
 /** Peek at where a job routes: track, active strategy and current path, without writing anything. */
 export function peekRoute(root, appId, { now = new Date(), title = null, company = null, url = null, profile = null, cls = null, events = null } = {}) {
   if (!APP_ID.test(String(appId ?? ''))) throw new Error(`job: "${appId}" is not an app_id`)
-  const f = jobFields(root, appId, { title, company, url, profile, cls, events })
+  // An unscored found job has no timeline line; its ledger holds the role/company/profile the role read gave.
+  const prior = readJob(root, appId)
+  const f = jobFields(root, appId, {
+    title: title ?? prior?.role ?? null, company: company ?? prior?.company ?? null, url: url ?? prior?.url ?? null,
+    profile: profile ?? prior?.profile ?? null, cls, events,
+  })
   let profiles = null
   try { profiles = loadProfiles(root) } catch { profiles = null }
   let jobProfile = f.profile
@@ -65,7 +87,8 @@ export function peekRoute(root, appId, { now = new Date(), title = null, company
   const track = trackForRole(tracks, { profile: jobProfile, role: f.title ?? '', company: f.company ?? '', url: f.url ?? '', profiles })
   const strategy = track ? selectStrategy(root, { track: track.id, profile: jobProfile, role: f.title ?? '', company: f.company ?? '' }) : null
   const path = readPath(root, appId)
-  return { app_id: appId, title: f.title, company: f.company, url: f.url, profile: jobProfile, class: f.class, track, strategy, path, staged: f.staged, submitted: f.submitted }
+  const work = derivedWorkState(f)
+  return { app_id: appId, title: f.title, company: f.company, url: f.url, profile: jobProfile, class: f.class, track, strategy, path, staged: f.staged, submitted: f.submitted, derivedState: work.state, derivedNext: work.next }
 }
 
 /**
@@ -74,11 +97,17 @@ export function peekRoute(root, appId, { now = new Date(), title = null, company
  * state and history. Returns { job, track, strategy, path, created, changed }.
  */
 export function routeJob(root, appId, { now = new Date(), dryRun = false, by = 'hax', model = null, title = null, company = null, url = null, profile = null, cls = null, events = null, strategyOverride = null } = {}) {
-  const peek = peekRoute(root, appId, { now, title, company, url, profile, cls, events })
+  // An unscored found job has no timeline lines yet; its existing ledger still holds the role/company/profile the role
+  // read gave when it was first routed, so a reroute (e.g. after a track is agreed) keeps routing it correctly.
+  const existing = readJob(root, appId)
+  const peek = peekRoute(root, appId, {
+    now, events, cls,
+    title: title ?? existing?.role ?? null, company: company ?? existing?.company ?? null, url: url ?? existing?.url ?? null,
+    profile: profile ?? existing?.profile ?? null,
+  })
   // Migration / explicit route: a strategy can be supplied when no active track exists yet (the owner has not agreed
   // the track proposals), or read from an existing path; the job stays with Hax until a track is active, then rerouting
   // hands it to the track agent.
-  const existing = readJob(root, appId)
   let path = readPath(root, appId) ?? peek.path
   let strategy = peek.strategy
   if (!strategy && path?.strategy_id) {
@@ -101,8 +130,9 @@ export function routeJob(root, appId, { now = new Date(), dryRun = false, by = '
   }
   const nowTs = noMs(now)
   const trackBlock = peek.track ? { id: peek.track.id, name: peek.track.name, aim: peek.track.aim ?? null, agent: peek.track.agent } : null
-  const next = existing?.next ?? (path ? path.next_action ?? null : null)
-  const state = existing?.state && existing.state !== 'unassigned' ? existing.state : ((peek.track || strategy) ? 'routed' : 'unassigned')
+  const keepState = existing?.state && !['unassigned', 'routed'].includes(existing.state)
+  const next = keepState ? (existing.next ?? null) : (peek.derivedNext ?? (path ? path.next_action ?? null : null) ?? existing?.next ?? null)
+  const state = keepState ? existing.state : ((peek.track || strategy) ? (peek.derivedState ?? 'routed') : 'unassigned')
   const changed = !existing || existing.track?.id !== (trackBlock?.id ?? null) || existing.agent !== (peek.track?.agent ?? 'hax') || existing.strategy_id !== (strategy?.id ?? null) || existing.strategy_version !== (strategy?.version ?? null) || existing.path_id !== (path ? appId : null)
   const rec = {
     schema: JOB_SCHEMA, app_id: appId, company: peek.company, role: peek.title, url: peek.url, profile: peek.profile,

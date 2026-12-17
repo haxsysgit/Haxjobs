@@ -58,6 +58,12 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
   const haxWorkKeys = useMemo(() => new Set((roster.hax?.work ?? []).map((w) => w.key)), [roster])
   const shownWays = workTrack === 'hax' ? wayRows.filter((w) => haxWorkKeys.has(w.key))
     : workTrack ? wayRows.filter((w) => w.trackId === workTrack) : wayRows
+  // Plan 037: the team's jobs come from the job ledger (owned track agent, state, next step), not the retired way-ins.
+  const jobRows = useMemo(() => (Array.isArray(state.data.jobteam?.jobs) ? state.data.jobteam.jobs : [])
+    .filter((j) => j && j.app_id && j.state !== 'closed')
+    .map((j) => ({ key: `job:${j.app_id}`, app_id: j.app_id, trackId: j.track?.id ?? null, company: j.company ?? '', role: j.role ?? '', state: j.state ?? 'routed', next: j.next ?? '', agentName: j.agent === 'hax' || !j.track ? 'Hax' : `${j.track.name} agent` })), [state.data.jobteam])
+  const shownJobs = workTrack === 'hax' ? jobRows.filter((j) => !j.trackId)
+    : workTrack ? jobRows.filter((j) => j.trackId === workTrack) : jobRows
   const workAgent = workTrack === 'hax' ? 'Hax' : workTrack ? (shownWays[0]?.agentName ?? null) : null
   useEffect(() => {
     if (!workTrack || target) return
@@ -337,10 +343,26 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
             </React.Fragment>
           )
         })}
+        {shownJobs.length ? (
+          <details className="ov-fold" ref={workRef} open={workTrack ? true : undefined} key={workTrack ? `work:${workTrack}` : 'work'}>
+            <summary className="ov-head"><h3>Jobs in hand</h3><span>{shownJobs.length} job{shownJobs.length === 1 ? '' : 's'}</span><Icon name="chev" size={13} /></summary>
+            {workTrack ? <p className="ov-empty">Each job has one owning agent and a researched search path. Open one to see its owner and next step.{shownJobs.length < jobRows.length ? <> <button type="button" className="link" onClick={clearDeskWork}>Show all {jobRows.length}</button></> : null}</p> : null}
+            <div className="ov-list">
+              {shownJobs.map((j) => (
+                <button type="button" className="ov-run" key={j.key} onClick={() => openJob(j.app_id)} title={j.next ? `Next: ${j.next}` : j.state} aria-label={`${j.company}${j.role ? `, ${j.role}` : ''}: ${j.agentName}, ${j.state}${j.next ? `, next: ${j.next}` : ''}. Open the job.`}>
+                  <span className="ins-row-ic" aria-hidden="true"><Icon name={j.trackId ? iconForTrack(j.trackId, j.agentName) : 'mark'} size={15} /></span>
+                  <span className="ov-main"><b>{j.company}{j.role ? ` · ${j.role}` : ''}</b><span>{j.next || j.state}</span></span>
+                  <span className="ov-state">{j.agentName}</span>
+                  <span className="ov-chev"><Icon name="chevR" size={14} /></span>
+                </button>
+              ))}
+            </div>
+          </details>
+        ) : null}
         {wayRows.length ? (
           <details className="ov-fold" ref={workRef} open={workTrack ? true : undefined} key={workTrack ? `work:${workTrack}` : 'work'}>
-            <summary className="ov-head"><h3>{workAgent ? `People to find for ${workAgent === 'Hax' ? 'Hax' : `the ${workAgent}`}` : 'People to find'}</h3><span>{shownWays.length} job{shownWays.length === 1 ? '' : 's'}</span><Icon name="chev" size={13} /></summary>
-            {workTrack ? <p className="ov-empty">Each job needs the people behind it found before a message goes. Open one to see who Hax has found and what is next.{shownWays.length < wayRows.length ? <> <button type="button" className="link" onClick={clearDeskWork}>Show all {wayRows.length}</button></> : null}</p> : null}
+            <summary className="ov-head"><h3>{workAgent ? `Legacy way-ins for ${workAgent === 'Hax' ? 'Hax' : `the ${workAgent}`}` : 'Legacy way-ins'}</h3><span>{shownWays.length} job{shownWays.length === 1 ? '' : 's'}</span><Icon name="chev" size={13} /></summary>
+            {workTrack ? <p className="ov-empty">Old way-ins kept for history. The team's jobs are in Jobs in hand above.{shownWays.length < wayRows.length ? <> <button type="button" className="link" onClick={clearDeskWork}>Show all {wayRows.length}</button></> : null}</p> : null}
             <div className="ov-list">
               {shownWays.map((w) => (
                 <button type="button" className="ov-run" key={w.key} onClick={() => openJob(w.app_id)} title={w.due ? `Next: ${w.summary}, by ${w.due}` : `Next: ${w.summary}`} aria-label={`${w.company}${w.role ? `, ${w.role}` : ''}: ${w.agentName}, ${w.summary}. Open the job.`}>
