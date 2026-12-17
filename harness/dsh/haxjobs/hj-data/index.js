@@ -24,7 +24,7 @@
 // The repo root is configuration (`config.root`, pinned in cordis.patch.yml), never the working folder: the dsh
 // process runs from wherever it was started.
 import { execFile } from 'node:child_process'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { access as fsAccess, readFile as fsReadFile, readdir as fsReaddir } from 'node:fs/promises'
 import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -41,6 +41,8 @@ import { mailLive } from '../../../../hj/lib/mail/index.mjs'
 import { wayInBrief } from '../../../../hj/lib/wayin.mjs'
 import { inboxKeys, planChecksForLook, readChecksSummary } from '../../../../hj/lib/checks.mjs'
 import { planOp } from '../../../../hj/lib/ops.mjs'
+import { lintCv } from '../../../../hj/lib/cv.mjs'
+import { list as listKeptDocuments } from '../../../../hj/lib/document.mjs'
 import { createCheckRunner } from './check-runner.mjs'
 import {
   haxInstructionsStamp, londonDayOf, rolloverSourceOf, eventsTurnIsOpen, rolloverDecision,
@@ -207,6 +209,35 @@ function workRouteForUi(reach) {
 // Plan 032 S4: the Jobs tabs, in the contract's order. A tab read names one of these; no tab reads the strip and tabs.
 export const JOB_TABS = Object.freeze(['new', 'worth', 'ready', 'sent', 'back', 'later', 'aside'])
 const JOB_TAB_SET = new Set(JOB_TABS)
+
+/** Plan 033 UI-3: POST /haxjobs/cv/lint, check a base CV's outgoing text with the same linter a save enforces. */
+export const CV_LINT_ROUTE = '/haxjobs/cv/lint'
+
+export function parseCvLint(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw Object.assign(new Error('the body must be a JSON object'), { status: 400 })
+  if (typeof body.name !== 'string' || !CV_NAME.test(body.name)) throw Object.assign(new Error('name is not a base CV name'), { status: 400 })
+  if (typeof body.text !== 'string' || !body.text.trim()) throw Object.assign(new Error('text is required'), { status: 400 })
+  if (Buffer.byteLength(body.text, 'utf8') > 100 * 1024) throw Object.assign(new Error('the CV text is over 100 KB'), { status: 413 })
+  return { name: body.name, text: body.text }
+}
+
+export function makeCvLint({ port, root }) {
+  return async (req, res) => {
+    const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
+    if (why) return sendNode(res, 403, { ok: false, error: why })
+    if (req.method !== 'POST') return sendNode(res, 405, { ok: false, error: 'POST only' })
+    let parsed
+    try { parsed = parseCvLint(JSON.parse(await readBody(req, 512 * 1024))) } catch (error) {
+      return sendNode(res, error?.status === 413 ? 413 : 400, { ok: false, error: error instanceof SyntaxError ? 'the body must be JSON' : String(error?.message ?? error) })
+    }
+    try {
+      const lint = lintCv(root, parsed.text)
+      return sendNode(res, 200, { ok: true, lint })
+    } catch (error) {
+      return sendNode(res, 500, { ok: false, error: String(error?.message ?? error).slice(0, 500) })
+    }
+  }
+}
 
 // Plan 017g slice 2: one role's papers for the canvas. Only these names, only inside that role's folder.
 export const PAPERS = Object.freeze([
@@ -1248,7 +1279,71 @@ export async function readCv({ root, name, readFile = (p) => fsReadFile(p, 'utf8
   const pdf = CV_PDFS[name] ?? null
   let hasPdf = false
   if (pdf) { try { await access(join(dir, pdf)); hasPdf = true } catch {} }
-  return { name, label: labelOf(name), markdown, pdf: hasPdf, pdfUrl: hasPdf ? `${CV_ROUTE}?name=${encodeURIComponent(name)}` : null }
+  const sha256 = createHash('sha256').update(markdown, 'utf8').digest('hex')
+  return { name, label: labelOf(name), markdown, sha256, bytes: Buffer.byteLength(markdown, 'utf8'), pdf: hasPdf, pdfUrl: hasPdf ? `${CV_ROUTE}?name=${encodeURIComponent(name)}` : null }
+}
+
+/** Read only the base CVs and kept material as a library, without reading every role's papers into the payload. */
+const LEADING_COMMENTS = /^(?:<!--[\s\S]*?-->\s*\n)+/
+const DOCUMENT_PREVIEW = 12000
+
+/**
+ * Plan 033 UI-3: the Documents library. Base CVs with their sha256 for the editor's guard; the person's kept material
+ * with the first 12,000 characters of its extracted text (the original is never changed); and an index of every role
+ * that has papers, newest first, listing only names and labels. Role paper text is read on open through q=role.
+ */
+export async function readLibrary({ root, readFile = (p) => fsReadFile(p, 'utf8'), readdir = fsReaddir, access = fsAccess } = {}) {
+  if (!root) throw new Error('hj-data: config.root (the HaxJobs repo folder) is not set')
+  const base = await readDocuments({ root, readdir, access })
+  const cv = []
+  for (const item of base.items) {
+    let markdown = ''
+    try { markdown = await readFile(join(root, 'campaign', 'cv', `${item.name}.md`)) } catch { markdown = '' }
+    const sha256 = markdown ? createHash('sha256').update(markdown, 'utf8').digest('hex') : null
+    cv.push({ ...item, bytes: Buffer.byteLength(markdown, 'utf8'), sha256, pdfUrl: item.pdf ? `${CV_ROUTE}?name=${encodeURIComponent(item.name)}` : null })
+  }
+  const documents = []
+  for (const row of listKeptDocuments(root)) {
+    let preview = null
+    let characters = 0
+    let truncated = false
+    let textError = null
+    if (row.text) {
+      try {
+        const body = String(await readFile(join(root, row.text))).replace(LEADING_COMMENTS, '').replace(/^\n+/, '')
+        characters = body.length
+        truncated = body.length > DOCUMENT_PREVIEW
+        preview = body.slice(0, DOCUMENT_PREVIEW).trimEnd()
+      } catch (error) {
+        textError = String(error?.message ?? error).slice(0, 200)
+      }
+    }
+    documents.push({ stored: row.stored, bytes: row.bytes, text: row.text ?? null, preview, characters, truncated, ...(textError ? { text_error: textError } : {}) })
+  }
+  const roleRows = []
+  let totalPapers = 0
+  let rolesRead = { roles: {} }
+  try { rolesRead = await readRoles({ root, readFile }) } catch { rolesRead = { roles: {} } }
+  let dirs = []
+  try { dirs = await readdir(join(root, 'campaign', 'applications'), { withFileTypes: true }) } catch { dirs = [] }
+  for (const entry of dirs.filter((e) => e.isDirectory()).map((e) => e.name).sort().reverse()) {
+    if (!ROLE_ID.test(entry)) continue
+    let files = []
+    try { files = await readdir(join(root, 'campaign', 'applications', entry)) } catch { continue }
+    const have = new Set(files)
+    const papers = PAPERS.filter((paper) => have.has(paper.name)).map((paper) => ({ name: paper.name, label: paper.label }))
+    if (!papers.length) continue
+    totalPapers += papers.length
+    const role = rolesRead.roles?.[entry]
+    roleRows.push({ app_id: entry, company: role?.company ?? null, role: role?.role ?? null, papers })
+  }
+  return {
+    at: new Date().toISOString(),
+    cv,
+    documents,
+    rolePapers: roleRows,
+    counts: { cv: cv.length, documents: documents.length, roles: roleRows.length, papers: totalPapers },
+  }
 }
 
 /** One base CV's PDF bytes, for the iframe beside the markdown. */
@@ -1585,6 +1680,15 @@ export function parseOp(body) {
   }
   // Plan 033 S6: building today's morning names no role. Plan 033 check-new-jobs: so does starting the new checks.
   if (body.op === 'morning_build' || body.op === 'checks_start') return { op: body.op }
+  // Plan 033 UI-3: saving a base CV from the Documents editor. The name is a base CV name; expect is the sha256 of the
+  // version opened; the text is capped so it fits one argument to hj op run.
+  if (body.op === 'cv_save') {
+    if (typeof body.name !== 'string' || !/^[a-z0-9-]+$/.test(body.name)) throw bad('name is not a base CV name')
+    if (typeof body.text !== 'string' || !body.text.trim()) throw bad('text is required')
+    if (Buffer.byteLength(body.text, 'utf8') > 100 * 1024) throw bad('the CV text is over 100 KB')
+    if (typeof body.expect !== 'string' || !/^[0-9a-f]{64}$/.test(body.expect)) throw bad('expect is the sha256 of the version you opened')
+    return { op: 'cv_save', name: body.name, text: body.text, expect: body.expect }
+  }
   if (typeof body?.app_id !== 'string' || !ROLE_ID.test(body.app_id)) throw bad('app_id is not a role id')
   if (body.by_date !== undefined && (typeof body.by_date !== 'string' || !OP_DATE.test(body.by_date))) throw bad('by_date must be YYYY-MM-DD')
   let contact_id
@@ -1597,7 +1701,7 @@ export function parseOp(body) {
 
 /** The hj arguments for an op: plan (read-only) or run (as the app, the owner's caller). */
 export function opArgs(kind, opBody) {
-  const { op, app_id, by_date, contact_id, path, value, expect, words, quote, ask, id, ids, index, agree, key, gate, check, name, aim, branches, profile, why, title, source, go, tool, group } = opBody
+  const { op, app_id, by_date, contact_id, path, value, expect, words, quote, ask, id, ids, index, agree, key, gate, check, name, text, aim, branches, profile, why, title, source, go, tool, group } = opBody
   const base = ['op', kind, op, '--json']
   if (title) base.splice(base.length - 1, 0, '--title', title)
   if (source) base.splice(base.length - 1, 0, '--source', source)
@@ -1607,6 +1711,7 @@ export function opArgs(kind, opBody) {
   if (key) base.splice(3, 0, '--key', key)
   if (value !== undefined) base.splice(base.length - 1, 0, typeof value === 'string' ? '--value' : '--value-json', typeof value === 'string' ? value : JSON.stringify(value))
   if (expect !== undefined) base.splice(base.length - 1, 0, typeof expect === 'string' ? '--expect' : '--expect-json', typeof expect === 'string' ? expect : JSON.stringify(expect))
+  if (typeof text === 'string') base.splice(base.length - 1, 0, '--text', text)
   if (gate) base.splice(base.length - 1, 0, '--gate', gate)
   if (check) base.splice(base.length - 1, 0, '--check', check)
   if (name) base.splice(base.length - 1, 0, '--name', name)
@@ -1651,7 +1756,7 @@ export function makeOp({ port, hj, create, agents, started = new Map(), trackPre
     if (why) return sendNode(res, 403, { ok: false, error: why })
     if (req.method !== 'POST') return sendNode(res, 405, { ok: false, error: 'POST only' })
     let parsed
-    try { parsed = parseOp(JSON.parse(await readBody(req, 4 * 1024))) } catch (error) {
+    try { parsed = parseOp(JSON.parse(await readBody(req, 512 * 1024))) } catch (error) {
       return sendNode(res, error?.status === 413 ? 413 : 400, { ok: false, error: error instanceof SyntaxError ? 'the body must be JSON' : String(error?.message ?? error) })
     }
     if (parsed.stop) {
@@ -1668,7 +1773,7 @@ export function makeOp({ port, hj, create, agents, started = new Map(), trackPre
         const done = await hj(opArgs('run', parsed), { timeout })
         // Plan 029 C3: an operation that refused says so and keeps what it knows (the value changed under the page, or
         // the model is busy), instead of reporting success for a write that did not happen.
-        if (done.ok === false) return sendNode(res, 409, { ok: false, error: done.error, changed: done.changed === true, current: done.current, busy: done.busy === true })
+        if (done.ok === false) return sendNode(res, 409, { ok: false, error: done.error, changed: done.changed === true, current: done.current, busy: done.busy === true, ...(done.lint !== undefined ? { lint: done.lint } : {}) })
         const extra = {}
         // Plan 034: a job sent opens a way in and starts the track agent of that job's track (or Hax when no active
         // track fits) on the way-in brief. The way-in record itself was written by hj op job_sent.
@@ -1716,7 +1821,7 @@ export function makeOp({ port, hj, create, agents, started = new Map(), trackPre
           }
           extra.checks = done
         }
-        return sendNode(res, 200, { ok: true, kind: 'instant', op: parsed.op, app_id: parsed.app_id, said: done.said, undo: done.undo ?? null, ...(done.track ? { track: done.track } : {}), ...(done.agent ? { agent: done.agent } : {}), ...(done.proposal ? { proposal: done.proposal } : {}), ...extra })
+        return sendNode(res, 200, { ok: true, kind: 'instant', op: parsed.op, app_id: parsed.app_id, said: done.said, undo: done.undo ?? null, ...(done.track ? { track: done.track } : {}), ...(done.agent ? { agent: done.agent } : {}), ...(done.proposal ? { proposal: done.proposal } : {}), ...(done.name ? { name: done.name } : {}), ...(done.sha256 ? { sha256: done.sha256 } : {}), ...(done.previous_sha256 ? { previous_sha256: done.previous_sha256 } : {}), ...(done.bytes !== undefined ? { bytes: done.bytes } : {}), ...(done.lint !== undefined ? { lint: done.lint } : {}), ...(done.unchanged ? { unchanged: true } : {}), ...extra })
       } catch (error) { return sendNode(res, error?.status ?? 500, { ok: false, error: String(error?.message ?? error).slice(0, 500) }) }
     }
     if (plan.kind !== 'task' || !plan.prompt) return sendNode(res, 500, { ok: false, error: `hj gave no brief for ${parsed.op}` })
@@ -2138,7 +2243,7 @@ export async function probeCheckSession({ sessionId, agent = null, agents = null
   return { done: false }
 }
 
-export function makeResource({ port, read, role, model, roles, documents, cv, bank, rules, accounts, foryou = null, morning = null, tracks = null, permissions = null, watch = null }) {
+export function makeResource({ port, read, role, model, roles, documents, cv, library = null, bank, rules, accounts, foryou = null, morning = null, tracks = null, permissions = null, watch = null }) {
   return async (request) => {
     const why = guard(request, { port: typeof port === 'function' ? port() : port })
     if (why) return json(403, { ok: false, error: why })
@@ -2156,6 +2261,14 @@ export function makeResource({ port, read, role, model, roles, documents, cv, ba
         return json(200, { ok: true, q, data: await cv(params.get('name') ?? '') })
       } catch (error) {
         return json(error?.status === 400 ? 400 : 500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
+      }
+    }
+    if (q === 'library') {
+      if (!library) return json(500, { ok: false, q, error: 'the documents library is not available' })
+      try {
+        return json(200, { ok: true, q, data: await library() })
+      } catch (error) {
+        return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
       }
     }
     if (q === 'accounts') {
@@ -2293,6 +2406,7 @@ export function apply(ctx, config = {}) {
       roles: () => readRoles({ root }),
       documents: () => readDocuments({ root }),
       cv: (name) => readCv({ root, name }),
+      library: () => readLibrary({ root }),
       bank: () => readBank({ root }),
       rules: () => readRules({ root }),
       accounts: () => readAccounts({ root }),
@@ -2391,6 +2505,8 @@ export function apply(ctx, config = {}) {
     // Plan 017i slice 7: the base CV's PDF, inline beside its markdown.
     const cvRoute = makeCvRoute({ port: () => ctx.webServer.port, pdf: (name) => readCvPdf({ root, name }) })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: CV_ROUTE, resource: cvRoute }))
+    const cvLint = makeCvLint({ port: () => ctx.webServer.port, root })
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: CV_LINT_ROUTE, handler: cvLint }))
     // Plan 029: the app's browser pane reads the selected page and its picture; it never drives it.
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: BROWSER_ROUTE, handler: makeBrowserStatus({ port: () => ctx.webServer.port, root }) }))
     ctx.logger?.info?.(`hj-data: GET ${ROUTE}?q=${Object.keys(READS).join('|')} POST ${ANSWER_ROUTE} and POST ${OP_ROUTE} from ${root} (code ${code})`)

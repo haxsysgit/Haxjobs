@@ -31,6 +31,7 @@ import { setPermission, PERMISSION_ROWS, PERMISSION_VALUES } from './permissions
 import { setMailToolPermission, switchesFromPermissions, MAIL_TOOL_IDS, MAIL_TOOL_GROUP_IDS, TOOL_PERMISSION_VALUES } from './mail/tool-permissions.mjs'
 import { buildMorning } from './morning.mjs'
 import { startPendingChecks, CHECK_PER_LOOK } from './checks.mjs'
+import { cvSave } from './cv.mjs'
 import { openWayIn, showWayIn, wayInBrief, advanceContact, binWayIn, restoreWayIn, changeWayFirst } from './wayin.mjs'
 import { showContacts } from './contact.mjs'
 
@@ -380,6 +381,20 @@ export const OPS = Object.freeze({
     run: (root, r, a, w) => {
       const out = unsaveRoles(root, { ids: [r.app_id], reason: a.reason || 'Not later after all (the owner, from Today)', by: w.by, model: w.model, dryRun: w.dryRun, now: w.now })
       return { said: `Stopped keeping ${nameOf(r)} for later`, unsaved: out.unsaved }
+    },
+  },
+  cv_save: {
+    label: 'Save a base CV', kind: 'instant', needs: [],
+    does: 'Saves a base CV from the Documents editor after the lint passes; expect is the sha256 of the version opened, so a concurrent change is refused and Undo can save the old text back.',
+    plan: (root, r, a) => ({ says: `Save the base CV ${a.name || ''}`.trim() }),
+    run: (root, r, a, w) => {
+      const out = cvSave(root, a.name, a.text, { expect: a.expect, dryRun: w.dryRun })
+      if (!out.ok) {
+        const error = new Error(out.error)
+        error.status = out.stale ? 409 : 422
+        throw error
+      }
+      return { ...out, said: `Saved ${out.file}${out.unchanged ? ' (unchanged)' : ''}` }
     },
   },
   edit_fact: {

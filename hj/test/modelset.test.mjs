@@ -11,7 +11,8 @@ import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { findRoot } from '../lib/root.mjs'
 import { modelSet, modelAdd, modelHistory } from '../lib/modelset.mjs'
-import { cvEdit } from '../lib/cv.mjs'
+import { cvEdit, cvSave } from '../lib/cv.mjs'
+import { createHash } from 'node:crypto'
 
 const REAL = findRoot(join(import.meta.dirname, '..', '..'))
 const HJ = join(import.meta.dirname, '..', 'bin', 'hj.mjs')
@@ -190,6 +191,35 @@ test('D: cv edit makes exact replacements, each found once, then lints; it refus
   assert.equal(bad.ok, false)
   assert.match(bad.error, /lint/)
   assert.equal(readFileSync(f, 'utf8'), snap, 'restored after a failed lint')
+})
+
+test('UI-3: cv save writes a whole CV after the lint, guards the opened sha, and saves the old text back for Undo', () => {
+  const root = copy()
+  const f = join(root, 'campaign', 'cv', 'hands-on.md')
+  const snap = readFileSync(f, 'utf8')
+  const sha = createHash('sha256').update(snap, 'utf8').digest('hex')
+  const stale = cvSave(root, 'hands-on', snap + '\n', { expect: '0'.repeat(64) })
+  assert.equal(stale.ok, false)
+  assert.match(stale.error, /changed since you opened it/)
+  assert.equal(readFileSync(f, 'utf8'), snap, 'a stale guard writes nothing')
+  const bad = cvSave(root, 'hands-on', snap + '\n\nI am a visionary ninja.\n', { expect: sha })
+  assert.equal(bad.ok, false)
+  assert.match(bad.error, /lint failed/)
+  assert.equal(readFileSync(f, 'utf8'), snap, 'a failed lint writes nothing')
+  const dry = cvSave(root, 'hands-on', snap + '\n', { expect: sha, dryRun: true })
+  assert.equal(dry.ok, true)
+  assert.equal(dry.dry_run, true)
+  assert.equal(readFileSync(f, 'utf8'), snap, 'a dry run writes nothing')
+  const saved = cvSave(root, 'hands-on', snap + '\n', { expect: sha })
+  assert.equal(saved.ok, true, saved.error)
+  assert.equal(saved.file, 'hands-on.md')
+  assert.equal(saved.previous_sha256, sha)
+  assert.notEqual(saved.sha256, sha)
+  assert.match(saved.lint, /cv\.md: ok/)
+  assert.equal(readFileSync(f, 'utf8'), snap + '\n')
+  const back = cvSave(root, 'hands-on', snap, { expect: saved.sha256 })
+  assert.equal(back.ok, true, back.error)
+  assert.equal(readFileSync(f, 'utf8'), snap, 'saving the old text back restores it for Undo')
 })
 
 test('D: the commands on the command line, and pack --cv without a role folder', () => {

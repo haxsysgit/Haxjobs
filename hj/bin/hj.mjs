@@ -929,6 +929,7 @@ async function opCmd(sub, { pos, opt }) {
       ...(opt.profile ? { profile: opt.profile } : {}),
       ...(opt.why ? { why: opt.why } : {}),
       ...(opt.quote ? { quote: opt.quote } : {}),
+      ...(opt.text !== undefined ? { text: opt.text } : {}),
       ...(opt.ask ? { ask: opt.ask } : {}),
       ...(opt.id ? { id: opt.id } : {}),
       ...(opt.index !== undefined ? { index: Number(opt.index) } : {}),

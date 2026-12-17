@@ -1,0 +1,174 @@
+/* Plan 033 UI-3: Documents. Base CVs as cards, the person's kept files with add, role papers as a searchable index,
+   a markdown CV editor with live preview and lint results, and reader sheets for kept files and role papers. */
+.hj3 .doclib { max-width: 960px; padding-bottom: 30px; }
+.hj3 .doclib-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 8px 0 14px; }
+.hj3 .doclib-eyebrow { font-size: 10px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 3px; }
+.hj3 .doclib-title { font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -.025em; line-height: 1.05; color: var(--ink); }
+.hj3 .doclib-sub { font-size: 12.5px; line-height: 1.5; color: var(--ink-2); margin-top: 5px; max-width: 62ch; }
+.hj3 .doclib-add-btn { height: 36px; padding: 0 13px; gap: 6px; }
+.hj3 .doclib-file-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.hj3 .doclib-tabs { display: flex; align-items: center; gap: 18px; border-bottom: 1px solid var(--rule); margin-bottom: 10px; overflow-x: auto; }
+.hj3 .doclib-tab { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 9px 1px 10px; margin-bottom: -1px; border-bottom: 2px solid transparent; font-size: 12.5px; font-weight: 500; color: var(--ink-3); white-space: nowrap; cursor: pointer; }
+.hj3 .doclib-tab:hover { color: var(--ink); }
+.hj3 .doclib-tab.on { color: var(--ink); border-bottom-color: var(--action); font-weight: 600; }
+.hj3 .doclib-tab span { display: inline-grid; place-items: center; min-width: 20px; height: 19px; padding: 0 5px; border-radius: 999px; background: var(--paper-2); color: var(--ink-3); font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.hj3 .doclib-tab.on span { background: var(--blue-wash); color: var(--blue-ink); }
+.hj3 .doclib-notice { padding: 9px 12px; border-radius: 10px; background: var(--green-wash); color: var(--green); font-size: 12px; font-weight: 500; margin: 10px 0; }
+.hj3 .doclib-hint { display: flex; align-items: center; justify-content: space-between; gap: 6px 14px; flex-wrap: wrap; font-size: 11px; line-height: 1.45; color: var(--ink-3); margin: 10px 0 12px; }
+.hj3 .doclib-hint > span { display: inline-flex; align-items: center; gap: 5px; }
+.hj3 .doclib-hint > span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hj3 .doclib-err { padding: 10px 12px; border-radius: 10px; background: var(--red-wash); color: var(--red); font-size: 12px; line-height: 1.5; margin: 10px 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.hj3 .doclib-err p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.hj3 .doclib-open { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--blue-ink); white-space: nowrap; }
+
+/* Base CV cards */
+.hj3 .doclib-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.hj3 .doclib-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; text-align: left; min-height: 168px; padding: 15px 15px 13px; border: 1px solid var(--rule); border-radius: 16px; background: var(--card); color: var(--ink); overflow: hidden; transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; }
+.hj3 .doclib-card::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(110% 110% at 100% 0%, color-mix(in srgb, var(--blue) 12%, transparent), transparent 58%); opacity: .8; }
+.hj3 .doclib-card::after { content: ''; position: absolute; top: 0; right: 0; width: 26px; height: 26px; pointer-events: none; background: linear-gradient(225deg, var(--paper-2) 49%, color-mix(in srgb, var(--ink) 12%, transparent) 50%, transparent 52%); }
+.hj3 .doclib-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--blue) 36%, var(--rule-2)); box-shadow: 0 12px 28px rgba(8, 16, 20, .12); }
+.hj3 .doclib-card-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 8px; }
+.hj3 .doclib-card-ic { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--blue-wash); color: var(--blue-ink); }
+.hj3 .doclib-card-badges { display: inline-flex; align-items: center; gap: 4px; margin-right: 20px; }
+.hj3 .doclib-badge { font-style: normal; font-size: 9px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 2px 6px; border-radius: 999px; background: var(--paper-2); color: var(--ink-3); border: 1px solid var(--rule); }
+.hj3 .doclib-badge.is-pdf { background: var(--green-wash); color: var(--green); border-color: transparent; }
+.hj3 .doclib-card-name { position: relative; z-index: 1; font-family: var(--font-display); font-size: 17px; font-weight: 600; letter-spacing: -.02em; line-height: 1.2; margin-top: 12px; }
+.hj3 .doclib-card-file { position: relative; z-index: 1; font-size: 11px; color: var(--ink-3); margin-top: 3px; }
+.hj3 .doclib-card-foot { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; margin-top: auto; padding-top: 12px; font-size: 11px; color: var(--ink-3); }
+
+/* Your files */
+.hj3 .doclib-drop { display: flex; align-items: center; gap: 12px; padding: 14px 15px; margin: 4px 0 14px; border: 1px dashed color-mix(in srgb, var(--rule-2) 80%, var(--blue)); border-radius: 16px; background: color-mix(in srgb, var(--blue) 4%, var(--card)); }
+.hj3 .doclib-drop-ic { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; flex: none; background: var(--blue-wash); color: var(--blue-ink); }
+.hj3 .doclib-drop > div { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.hj3 .doclib-drop b { font-size: 13px; font-weight: 600; color: var(--ink); }
+.hj3 .doclib-drop span { font-size: 11px; line-height: 1.45; color: var(--ink-3); }
+.hj3 .doclib-docs { display: flex; flex-direction: column; border: 1px solid var(--rule); border-radius: 14px; background: var(--card); overflow: hidden; }
+.hj3 .doclib-docrow { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-bottom: 1px solid var(--rule); }
+.hj3 .doclib-docrow:last-child { border-bottom: 0; }
+.hj3 .doclib-docrow-ic { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; flex: none; background: var(--paper-2); color: var(--ink-2); }
+.hj3 .doclib-docrow-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
+.hj3 .doclib-docrow-main b { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.hj3 .doclib-docrow-main span { font-size: 11px; color: var(--ink-3); }
+
+/* Role papers index */
+.hj3 .doclib-role-tools { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin: 10px 0 2px; }
+.hj3 .doclib-search { display: inline-flex; align-items: center; gap: 7px; flex: 1 1 250px; max-width: 380px; height: 36px; padding: 0 11px; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--card); color: var(--ink-3); transition: border-color .14s ease, box-shadow .14s ease; }
+.hj3 .doclib-search:focus-within { border-color: var(--action); box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 14%, transparent); }
+.hj3 .doclib-search input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--ink); font: inherit; font-size: 12px; }
+.hj3 .doclib-search input::placeholder { color: var(--ink-3); }
+.hj3 .doclib-chips { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.hj3 .doclib-chip { height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--rule); background: var(--card); color: var(--ink-2); font-size: 11px; font-weight: 500; cursor: pointer; transition: border-color .14s ease, background .14s ease, color .14s ease; }
+.hj3 .doclib-chip:hover { border-color: var(--rule-2); color: var(--ink); }
+.hj3 .doclib-chip.on { background: var(--blue-wash); border-color: color-mix(in srgb, var(--blue) 38%, var(--rule)); color: var(--blue-ink); font-weight: 600; }
+.hj3 .doclib-roles { display: flex; flex-direction: column; border: 1px solid var(--rule); border-radius: 14px; background: var(--card); overflow: hidden; }
+.hj3 .doclib-role { padding: 11px 14px 10px; border-bottom: 1px solid var(--rule); transition: background .14s ease; }
+.hj3 .doclib-role:last-child { border-bottom: 0; }
+.hj3 .doclib-role:hover { background: var(--wash); }
+.hj3 .doclib-role-main { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: transparent; padding: 0; color: var(--ink); text-align: left; cursor: pointer; }
+.hj3 .doclib-role-ic { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; flex: none; background: var(--paper-2); color: var(--ink-2); }
+.hj3 .doclib-role-copy { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
+.hj3 .doclib-role-copy b { font-size: 13px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.hj3 .doclib-role-copy span { font-size: 10.5px; color: var(--ink-3); }
+.hj3 .doclib-role-papers { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin: 8px 0 0 42px; }
+.hj3 .doclib-paper-pill { border: 1px solid var(--rule); background: var(--paper-2); color: var(--ink-2); border-radius: 999px; padding: 3px 8px; font-size: 10px; line-height: 1.35; cursor: pointer; transition: border-color .14s ease, color .14s ease, background .14s ease; }
+.hj3 .doclib-paper-pill:hover { border-color: var(--action); color: var(--blue-ink); background: var(--blue-wash); }
+.hj3 .doclib-more-papers { font-size: 10px; color: var(--ink-3); margin-left: 2px; }
+.hj3 .doclib-more { margin-top: 10px; }
+
+/* Sheets */
+.hj3 .doclib-sheet.is-editing { width: min(1060px, 100vw); }
+.hj3 .doclib-sheet.is-editing .doc-body { padding: 14px 16px 18px; }
+.hj3 .doclib-dirty { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 999px; background: var(--amber-wash); color: var(--amber); font-size: 10px; font-weight: 700; letter-spacing: .02em; }
+.hj3 .doclib-editor-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 9px 14px; border-bottom: 1px solid var(--rule); background: var(--card); flex: none; }
+.hj3 .doclib-editor-bar.is-foot { border-bottom: 0; border-top: 1px solid var(--rule); }
+.hj3 .doclib-editor-info { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 11px; color: var(--ink-3); }
+.hj3 .doclib-editor-info b { font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.hj3 .doclib-editor-actions { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.hj3 .doclib-editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 14px; align-items: start; }
+.hj3 .doclib-editor-pane { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.hj3 .doclib-pane-label { font-size: 10px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-3); }
+.hj3 .doclib-textarea { width: 100%; min-height: calc(100vh - 272px); resize: vertical; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--card); color: var(--ink); padding: 13px 14px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.62; tab-size: 2; outline: none; transition: border-color .14s ease, box-shadow .14s ease; }
+.hj3 .doclib-textarea:focus { border-color: var(--action); box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 14%, transparent); }
+.hj3 .doclib-preview-paper { max-width: none; margin: 0; padding: 28px 30px; max-height: calc(100vh - 272px); overflow-y: auto; }
+.hj3 .doclib-lint-result { max-width: 690px; margin: 14px auto 0; }
+.hj3 .doclib-lint-result.is-editor { max-width: none; margin: 0 0 10px; }
+.hj3 .doclib-save-note { display: flex; align-items: center; gap: 6px; font-size: 11px; line-height: 1.45; color: var(--ink-3); }
+.hj3 .doclib-lint-head { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; }
+.hj3 .doclib-lint-head.tone-ok { color: var(--green); }
+.hj3 .doclib-lint-head.tone-error { color: var(--red); }
+.hj3 .doclib-lint-lines { list-style: none; margin: 8px 0 0; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; background: var(--card); border: 1px solid var(--rule); border-radius: 10px; max-height: 190px; overflow-y: auto; }
+.hj3 .doclib-lint-lines li { display: flex; align-items: baseline; gap: 6px; font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
+.hj3 .doclib-lint-lines li span { flex: none; font-size: 8.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 1px 5px; border-radius: 4px; background: var(--paper-2); color: var(--ink-3); }
+.hj3 .doclib-lint-lines li.is-error { color: var(--red); }
+.hj3 .doclib-lint-lines li.is-error span { background: var(--red-wash); color: var(--red); }
+.hj3 .doclib-lint-lines li.is-warn { color: var(--amber); }
+.hj3 .doclib-lint-lines li.is-warn span { background: var(--amber-wash); color: var(--amber); }
+.hj3 .doclib-lint-lines li.is-ok { color: var(--green); }
+.hj3 .doclib-lint-lines li.is-ok span { background: var(--green-wash); color: var(--green); }
+.hj3 .doclib-doc-paper { padding: 26px 30px; }
+.hj3 .doclib-doc-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-bottom: 10px; margin-bottom: 14px; border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent); font-size: 10.5px; opacity: .72; }
+.hj3 .doclib-doc-meta span { display: inline-flex; align-items: center; gap: 4px; }
+.hj3 .doclib-pre { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-ui); font-size: 12.5px; line-height: 1.68; color: inherit; margin: 0; }
+.hj3 .doclib-trunc { font-size: 11px; line-height: 1.45; color: var(--amber); margin-top: 10px; }
+.hj3 .doclib-doc-note { justify-content: center; margin-top: 14px; text-align: center; }
+.hj3 .doclib-sheet .doc-foot { align-items: center; }
+.hj3 .doclib-upload-sheet { width: min(540px, 100vw); }
+.hj3 .doclib-upload-sheet .doc-body { padding: 20px 20px 16px; }
+.hj3 .doclib-upload-file { display: flex; align-items: center; gap: 10px; padding: 12px 13px; border: 1px solid var(--rule); border-radius: 12px; background: var(--card); }
+.hj3 .doclib-upload-ic { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; flex: none; background: var(--blue-wash); color: var(--blue-ink); }
+.hj3 .doclib-upload-file > div { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.hj3 .doclib-upload-file b { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.hj3 .doclib-upload-file span { font-size: 11px; color: var(--ink-3); }
+.hj3 .doclib-field { display: flex; flex-direction: column; gap: 5px; margin-top: 16px; }
+.hj3 .doclib-field > span { font-size: 11.5px; font-weight: 600; color: var(--ink-2); }
+.hj3 .doclib-field em { font-style: normal; font-weight: 400; color: var(--ink-3); margin-left: 4px; }
+.hj3 .doclib-field input { height: 40px; border: 1px solid var(--rule-2); border-radius: 10px; padding: 0 12px; background: var(--card); color: var(--ink); font: inherit; font-size: 12.5px; outline: none; transition: border-color .14s ease, box-shadow .14s ease; }
+.hj3 .doclib-field input:focus { border-color: var(--action); box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 14%, transparent); }
+.hj3 .doclib-upload-note { font-size: 11.5px; line-height: 1.5; color: var(--ink-3); margin-top: 12px; }
+.hj3 .doclib-upload-foot { flex-wrap: wrap; gap: 8px; }
+.hj3 .doclib-foot-acts { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+
+/* Role paper reader */
+.hj3 .doclib-role-sheet { width: min(980px, 100vw); }
+.hj3 .doclib-role-body { display: grid; grid-template-columns: 196px minmax(0, 1fr); gap: 16px; align-items: start; }
+.hj3 .doclib-paper-nav { display: flex; flex-direction: column; gap: 3px; position: sticky; top: 0; }
+.hj3 .doclib-paper-tab { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; border: 1px solid transparent; border-radius: 9px; background: transparent; padding: 8px 9px; text-align: left; color: var(--ink); cursor: pointer; transition: background .14s ease, border-color .14s ease; }
+.hj3 .doclib-paper-tab b { font-size: 11.5px; font-weight: 600; line-height: 1.3; }
+.hj3 .doclib-paper-tab span { font-size: 9.5px; color: var(--ink-3); }
+.hj3 .doclib-paper-tab:hover { background: var(--wash); }
+.hj3 .doclib-paper-tab.on { background: var(--card); border-color: var(--rule); }
+.hj3 .doclib-paper-tab.on b { color: var(--blue-ink); }
+.hj3 .doclib-role-content { min-width: 0; }
+.hj3 .doclib-paper-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.hj3 .doclib-paper-head b { font-family: var(--font-display); font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+.hj3 .doclib-paper-head span { font-size: 10.5px; color: var(--ink-3); }
+.hj3 .doclib-role-content .doc-paper { margin: 0; }
+.hj3 .doclib-sheet .doc-head { flex-wrap: wrap; }
+
+@media (max-width: 900px) {
+  .hj3 .doclib-editor { grid-template-columns: 1fr; }
+  .hj3 .doclib-textarea { min-height: 320px; }
+  .hj3 .doclib-preview-paper { max-height: none; }
+  .hj3 .doclib-role-body { grid-template-columns: 1fr; }
+  .hj3 .doclib-paper-nav { flex-direction: row; flex-wrap: wrap; position: static; }
+  .hj3 .doclib-paper-tab { width: auto; flex-direction: row; align-items: center; gap: 5px; border-color: var(--rule); background: var(--card); }
+  .hj3 .doclib-paper-tab span { display: none; }
+}
+@media (max-width: 620px) {
+  .hj3 .doclib-top { align-items: flex-start; }
+  .hj3 .doclib-cards { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .hj3 .doclib-card { min-height: 148px; padding: 12px 11px 11px; }
+  .hj3 .doclib-card-name { font-size: 15px; margin-top: 9px; }
+  .hj3 .doclib-card-badges { margin-right: 16px; }
+  .hj3 .doclib-drop { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 8px 10px; align-items: start; }
+  .hj3 .doclib-drop .btn { grid-column: 1 / -1; justify-self: start; margin-left: 0; }
+  .hj3 .doclib-role-papers { margin-left: 0; }
+  .hj3 .doclib-role-tools { align-items: stretch; }
+  .hj3 .doclib-search { max-width: none; }
+  .hj3 .doclib-doc-paper { padding: 20px 16px; }
+  .hj3 .doclib-preview-paper { padding: 22px 18px; }
+  .hj3 .doclib-foot-acts { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hj3 .doclib-card, .hj3 .doclib-chip, .hj3 .doclib-paper-pill, .hj3 .doclib-role, .hj3 .doclib-paper-tab, .hj3 .doclib-textarea, .hj3 .doclib-search { transition: none !important; }
+}

@@ -80,13 +80,32 @@ test('033 S1: You reads model, rules, bank and documents from the server; every 
   assert.match(you, /const model = data\.model/)
   assert.match(you, /const rules = data\.rules/)
   assert.match(you, /const bank = data\.bank/)
-  assert.match(you, /const docs = data\.documents/)
   assert.match(you, /In your words/, 'the person\'s words are a fold under each rule')
   assert.match(you, /rule-words/)
   assert.match(you, /answer_from/, 'the bank points at the model paths it reads')
-  assert.match(you, /read\('cv'/, 'a document opens its real base CV')
+  assert.match(you, /import \{ DocumentsTab \} from '\.\/Documents\.jsx'/)
+  assert.match(you, /<DocumentsTab \/>/, 'the Documents tab renders the real library')
   assert.ok(!you.includes('\u2014'), 'no em dashes in the You copy')
   assert.ok(!/infinity|sandbox|lorem/i.test(you), 'no prototype or invented data in You')
+})
+
+test('UI-3 Documents: the library, the CV editor with lint and Undo, the file upload and role readers', () => {
+  const docs = src('v3/Documents.jsx')
+  const css = src('v3/documents.css')
+  const live = src('live.js')
+  for (const needle of ["read('library')", "read('cv'", "read('role'", "op({ op: 'cv_save'", 'cvLint(', 'uploadDocument(', 'showUndo(', 'Markdown', 'doclib-file-input',
+    'Base CVs', 'Your files', 'Role papers', 'Add a document', 'Check lint', 'Save changes', 'Discard', 'Open in A job', 'setCameFrom(', 'openJob(',
+    'aria-modal="true"', 'prefers-reduced-motion']) {
+    assert.ok(docs.includes(needle) || css.includes(needle), `Documents carries ${needle}`)
+  }
+  assert.match(docs, /confirmUpload[\s\S]*uploadDocument\(/)
+  assert.match(docs, /const res = await op\(\{ op: 'cv_save', name: sheet\.name, text: sheet\.draft, expect: sheet\.sha256 \}\)/)
+  assert.match(docs, /undo: async \(\) => \{[\s\S]*op\(\{ op: 'cv_save', name: sheet\.name, text: beforeText, expect: res\.sha256 \}\)/)
+  assert.match(live, /export async function cvLint\(name, text\)/)
+  assert.match(live, /export async function uploadDocument\(/)
+  assert.match(docs, /role="alert"/)
+  assert.ok(!docs.includes('\u2014') && !css.includes('\u2014'), 'no em dashes in Documents')
+  assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(css), 'documents.css uses tokens, not literal colours')
 })
 
 test('033 S1/B: the rail names For you, Hax, Track team, Jobs, Network and You and opens the app panels', () => {
@@ -607,7 +626,7 @@ test('033 interface: a Needs you item follows its link, the view choice persists
   assert.match(notif, /runV3Op/)
   assert.match(notif, /loadStore|readStore/)
   assert.match(src('v3/WatchSheet.jsx'), /event\.key !== 'Escape'/)
-  assert.match(src('v3/You.jsx'), /function DocSheet[\s\S]*event\.key !== 'Escape'/)
+  assert.match(src('v3/Documents.jsx'), /event\.key !== 'Escape'[\s\S]*if \(sheet\?\.kind === 'cv' && sheet\.editing\)/)
   assert.match(src('v3/Job.jsx'), /if \(!paper\) return undefined[\s\S]*event\.key !== 'Escape'/)
 
   const css = src('v3/v3.css')

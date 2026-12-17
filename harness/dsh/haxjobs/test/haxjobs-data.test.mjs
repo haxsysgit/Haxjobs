@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { Readable } from 'node:stream'
 import { test } from 'node:test'
-import { READS, ROUTE, PAPERS, JOB_TABS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, makeCvRoute, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, ensureTrackPreset, trackPresetId, trackPersona, trackAgentBrief, registerTrackPresets, runWatchSweep, runMailForWatch, makeWatchRoute, startWatchScheduler, WATCH_ROUTE, agentOptionsFrom, parseDocument, makeDocument, DOCUMENT_ROUTE, browserStatusFrom, BROWSER_ROUTE, MAIL_CONNECT_TIMEOUT_MS, opTimeoutMs, foryouStateFromLines, pendingQuestionNeeds, joinForyou, readForyou, activeQuestionOf, buildQuestionAnswers, FORYOU_OPS, questionOptions, serviceOf, MORNING_EVENT, HOME_ROUTE, validMorningId, morningIdFor, readMorning, morningFileExists, sessionHasMorning, sessionTurnIsOpen, homeCandidates, homeSessionOf, appendMorning, createMorningKeeper, attachMorningHost, makeHomeNote, scrubForUi } from '../hj-data/index.js'
+import { READS, ROUTE, PAPERS, JOB_TABS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, readLibrary, makeCvRoute, makeCvLint, parseCvLint, CV_LINT_ROUTE, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, ensureTrackPreset, trackPresetId, trackPersona, trackAgentBrief, registerTrackPresets, runWatchSweep, runMailForWatch, makeWatchRoute, startWatchScheduler, WATCH_ROUTE, agentOptionsFrom, parseDocument, makeDocument, DOCUMENT_ROUTE, browserStatusFrom, BROWSER_ROUTE, MAIL_CONNECT_TIMEOUT_MS, opTimeoutMs, foryouStateFromLines, pendingQuestionNeeds, joinForyou, readForyou, activeQuestionOf, buildQuestionAnswers, FORYOU_OPS, questionOptions, serviceOf, MORNING_EVENT, HOME_ROUTE, validMorningId, morningIdFor, readMorning, morningFileExists, sessionHasMorning, sessionTurnIsOpen, homeCandidates, homeSessionOf, appendMorning, createMorningKeeper, attachMorningHost, makeHomeNote, scrubForUi } from '../hj-data/index.js'
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..')
 import { writePerson } from '../../../../hj/test/helpers.mjs'
@@ -2064,4 +2064,77 @@ test('011.5 M2: a watch run reads new mail and reports it; a mail failure never 
   await runMailForWatch({ root: '/r', model: 'deepseek-flash', now: new Date('2026-12-16T08:00:00Z'), mailRun: async (args) => { opts.push(args); return { reads: [], written: [], waiting: 0, to_decide: 0 } } })
   assert.equal(opts[0].model, 'deepseek-flash')
   assert.equal(opts[0].root, '/r')
+})
+
+
+// ---- Plan 033 UI-3: the Documents library, saving a base CV, and the lint route ----
+
+test('UI-3: cv_save is parsed and passed through with its guard, text and name', () => {
+  const expect = 'a'.repeat(64)
+  assert.deepEqual(parseOp({ op: 'cv_save', name: 'hands-on', text: '# CV\n', expect }), { op: 'cv_save', name: 'hands-on', text: '# CV\n', expect })
+  const args = opArgs('run', parseOp({ op: 'cv_save', name: 'hands-on', text: '# CV\n', expect }))
+  assert.equal(args[0], 'op')
+  assert.equal(args[2], 'cv_save')
+  assert.ok(args.includes('--name'))
+  assert.ok(args.includes('hands-on'))
+  assert.ok(args.includes('--text'))
+  assert.ok(args.includes('# CV\n'))
+  assert.ok(args.includes('--expect'))
+  assert.ok(args.includes(expect))
+  assert.ok(args.includes('--by'))
+  assert.throws(() => parseOp({ op: 'cv_save', name: '../hands-on', text: 'x', expect }), /base CV name/)
+  assert.throws(() => parseOp({ op: 'cv_save', name: 'hands-on', text: '   ', expect }), /text is required/)
+  assert.throws(() => parseOp({ op: 'cv_save', name: 'hands-on', text: 'x', expect: 'short' }), /sha256/)
+  assert.throws(() => parseOp({ op: 'cv_save', name: 'hands-on', text: 'x'.repeat(101 * 1024), expect }), /over 100 KB/)
+})
+
+test('UI-3: the library read lists base CVs with their sha, kept files with a text preview, and role paper names', async () => {
+  const lib = await readLibrary({ root: ROOT })
+  const hands = lib.cv.find((c) => c.name === 'hands-on')
+  assert.ok(hands, 'the real base CVs are listed')
+  assert.match(hands.sha256, /^[0-9a-f]{64}$/)
+  assert.equal(hands.pdf, true)
+  assert.equal(lib.cv.every((c) => /^[0-9a-f]{64}$/.test(c.sha256 || '')), true)
+  assert.ok(Array.isArray(lib.documents))
+  assert.equal(lib.counts.cv, lib.cv.length)
+  assert.equal(lib.counts.documents, lib.documents.length)
+  assert.ok(lib.rolePapers.length > 0, 'roles with papers are indexed')
+  const first = lib.rolePapers[0]
+  assert.ok(first.app_id && Array.isArray(first.papers) && first.papers.length > 0)
+  assert.ok(first.papers.every((p) => PAPERS.some((x) => x.name === p.name && x.label === p.label)))
+  assert.equal(lib.counts.papers, lib.rolePapers.reduce((n, r) => n + r.papers.length, 0))
+  const resource = makeResource({ port: 3181, read: async () => ({}), library: async () => ({ cv: [{ name: 'x' }], documents: [], rolePapers: [], counts: { cv: 1, documents: 0, roles: 0, papers: 0 } }) })
+  const res = await resource(new Request(`http://placeholder${ROUTE}?q=library`, { headers: { host: '127.0.0.1:3181' } }))
+  assert.equal(res.status, 200)
+  assert.equal((await res.json()).data.cv[0].name, 'x')
+  const missing = makeResource({ port: 3181, read: async () => ({}) })
+  assert.equal((await missing(new Request(`http://placeholder${ROUTE}?q=library`, { headers: { host: '127.0.0.1:3181' } }))).status, 500)
+})
+
+test('UI-3: the lint route checks a base CV without writing, and refuses bad input or another origin', async () => {
+  const cv = readFileSync(join(ROOT, 'campaign', 'cv', 'hands-on.md'), 'utf8')
+  const handler = makeCvLint({ port: 3199, root: ROOT })
+  const call = async (body, headers = {}) => {
+    const req = Readable.from([Buffer.from(JSON.stringify(body))])
+    req.method = 'POST'
+    req.headers = { host: '127.0.0.1:3199', origin: 'http://127.0.0.1:3199', 'content-type': 'application/json', 'sec-fetch-site': 'same-origin', ...headers }
+    let resolve
+    const done = new Promise((r) => { resolve = r })
+    const res = { statusCode: 0, headers: {}, setHeader(k, v) { this.headers[k] = v }, end(text) { this.body = text; resolve() } }
+    await handler(req, res)
+    await done
+    return { status: res.statusCode, body: JSON.parse(res.body) }
+  }
+  const ok = await call({ name: 'hands-on', text: cv })
+  assert.equal(ok.status, 200)
+  assert.equal(ok.body.lint.ok, true)
+  assert.match(ok.body.lint.report, /cv\.md: ok/)
+  const bad = await call({ name: 'hands-on', text: cv + '\n\nI am a visionary ninja.\n' })
+  assert.equal(bad.status, 200)
+  assert.equal(bad.body.lint.ok, false)
+  assert.match(bad.body.lint.report, /banned word: ninja/)
+  assert.equal(CV_LINT_ROUTE, '/haxjobs/cv/lint')
+  assert.throws(() => parseCvLint({ name: '../x', text: 'x' }), /base CV name/)
+  assert.throws(() => parseCvLint({ name: 'hands-on', text: ' ' }), /text is required/)
+  assert.match((await call({ name: 'hands-on', text: cv }, { origin: 'http://evil.test' })).body.error, /origin/)
 })

@@ -10,8 +10,8 @@ import { tracksFrom } from './tracks.js'
 import { iconForTrack } from './team.js'
 import { bankRef, cleanLabel, modelRef, permissionRef, refAttrs, ruleRef, trackRef } from './ask.js'
 import { bankReaders } from './bank.js'
-import { Markdown } from '../markdown.jsx'
 import { YouConnectors } from './Connectors.jsx'
+import { DocumentsTab } from './Documents.jsx'
 
 const STATUS_LABEL = { user_reported: 'You told Hax', document_reported: 'From a document', derived: 'Hax worked it out', unresolved: 'Unresolved', unknown: 'Unknown' }
 const USAGE_LABEL = { usable: 'Can go out', qualify_if_used: 'Qualify first', form_only: 'Form only', confirm_first: 'Confirm first', history_only: 'History only', unknown: 'Unknown' }
@@ -55,8 +55,6 @@ export function YouPage() {
   const [bankAuto, setBankAuto] = useState('all')
   const [openGroups, setOpenGroups] = useState(() => new Set())
   const [foundPath, setFoundPath] = useState(null)
-  const [doc, setDoc] = useState(null)
-  const [docState, setDocState] = useState(null)
   const pageRef = useRef(null)
 
   useEffect(() => { loadV3().catch(() => {}) }, [])
@@ -64,7 +62,6 @@ export function YouPage() {
   const model = data.model
   const rules = data.rules
   const bank = data.bank
-  const docs = data.documents
   const modal = useMemo(() => model?.meta ?? null, [model])
 
   const jumpToModel = (path) => {
@@ -93,17 +90,6 @@ export function YouPage() {
     }, 60)
     return () => clearTimeout(timer)
   }, [foundPath, tab, openGroups])
-
-  const openDoc = async (name) => {
-    setDoc(name)
-    setDocState({ loading: true })
-    try {
-      const out = await read('cv', `&name=${encodeURIComponent(name)}`)
-      setDocState({ loading: false, data: out })
-    } catch (error) {
-      setDocState({ loading: false, error: String(error?.message ?? error) })
-    }
-  }
 
   const name = state.person.fullName
   const initial = String(name).trim()[0]?.toUpperCase() || 'Y'
@@ -147,12 +133,11 @@ export function YouPage() {
             <YouBank bank={bank} q={bankQ} setQ={setBankQ} auto={bankAuto} setAuto={setBankAuto} onModelPath={jumpToModel} onRules={() => setTab('rules')} />
           )
         ) : null}
-        {tab === 'docs' ? <YouDocs data={docs} error={state.errors.documents} onOpen={openDoc} /> : null}
+        {tab === 'docs' ? <DocumentsTab /> : null}
         {tab === 'connectors' ? <YouConnectors /> : null}
         {tab === 'permissions' ? <YouPermissions /> : null}
         {tab === 'settings' ? <YouSettings theme={state.theme} /> : null}
       </div>
-      {doc ? <DocSheet name={doc} state={docState} onClose={() => { setDoc(null); setDocState(null) }} /> : null}
     </V3Frame>
   )
 }
@@ -428,61 +413,6 @@ function YouBank({ bank: B, q, setQ, auto, setAuto, onModelPath, onRules }) {
 }
 
 /* ---------- Documents, permissions, settings ---------- */
-
-function YouDocs({ data, error, onOpen }) {
-  const items = data?.items ?? []
-  return (
-    <>
-      {error ? <p className="empty-line" role="alert">{error}</p> : null}
-      {!data && !error ? <p className="empty-line">Reading your documents…</p> : null}
-      {items.length ? (
-        <div className="doclist">
-          {items.map((d) => (
-            <div className="docrow" key={d.name}>
-              <span className="docrow-ic"><Icon name="file" size={14} /></span>
-              <span className="docrow-main" title={`campaign/cv/${d.name}.md`}><b>{d.label}</b><span>{d.pdf ? 'PDF and text' : 'Text'}{items.filter((x) => x.label === d.label).length > 1 ? ` · ${d.name.replace(/[-_]+/g, ' ')}` : ''}</span></span>
-              <button className="btn small ghost" type="button" onClick={() => onOpen(d.name)}>Open</button>
-            </div>
-          ))}
-        </div>
-      ) : (!error && data ? <p className="empty-line">No documents in your folder yet.</p> : null)}
-    </>
-  )
-}
-
-function DocSheet({ name, state, onClose }) {
-  const d = state?.data
-  const markdown = String(d?.markdown || '').replace(/<!--[\s\S]*?-->/g, '').trim()
-  useEffect(() => {
-    const onKey = (event) => {
-      if (event.key !== 'Escape') return
-      event.preventDefault()
-      event.stopPropagation?.()
-      onClose?.()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
-  return (
-    <div className="scrim scrim-doc anim" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.() }}>
-      <aside className="doc-sheet anim" role="dialog" aria-modal="true" aria-label={d?.label || name}>
-        <div className="doc-head">
-          <div className="doc-head-main">
-            <span className="doc-head-ic"><Icon name="file" size={14} /></span>
-            <div title={`campaign/cv/${name}.md`}><h2>{d?.label || name}</h2><p>{d?.pdf ? 'Base CV · PDF' : 'Base CV'}</p></div>
-          </div>
-          <div className="doc-actions">
-            {d?.pdfUrl ? <a className="btn ghost small" href={d.pdfUrl} target="_blank" rel="noreferrer"><Icon name="external" size={12} /> Open PDF</a> : null}
-            <button className="iconbtn" type="button" onClick={onClose} aria-label="Close document"><Icon name="close" size={14} /></button>
-          </div>
-        </div>
-        <div className="doc-body">
-          {state?.loading ? <p className="empty-line">Opening…</p> : state?.error ? <p className="empty-line" role="alert">{state.error}</p> : <div className="doc-paper"><Markdown text={markdown} /></div>}
-        </div>
-      </aside>
-    </div>
-  )
-}
 
 function YouTracks() {
   const state = useV3()

@@ -17,7 +17,22 @@ export async function op(body) {
   return json(r)
 }
 
-/** Plan 033 S6: run the watch's board check now; the host returns counts, and the page reloads the watch and inbox reads. */
+/** Plan 033 UI-3: check a base CV's markdown with the same linter a save enforces, without writing anything. */
+export async function cvLint(name, text) {
+  const r = await globalThis.fetch('/haxjobs/cv/lint', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ name, text }) })
+  const body = await r.json().catch(() => null)
+  if (!r.ok || body?.ok === false) throw new Error(body?.error || `the linter could not run (${r.status})`)
+  return body?.lint ?? { ok: false, report: 'the linter gave no answer' }
+}
+
+/** Plan 033 UI-3: add a document the person picked through the checked hj document add route. */
+export async function uploadDocument({ name, base64, what }) {
+  const r = await globalThis.fetch('/haxjobs/document', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ name, base64, ...(what ? { what } : {}) }) })
+  const body = await r.json().catch(() => null)
+  if (!r.ok || body?.ok === false) throw new Error(body?.error || `the document could not be added (${r.status})`)
+  return body
+}
+
 export async function watchRun() {
   const r = await globalThis.fetch('/haxjobs/watch', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ run: true }) })
   const body = await json(r)
