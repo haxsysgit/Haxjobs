@@ -250,7 +250,7 @@ export function wayWorkRows(ways = []) {
  * agent session (`hax-track-<id>`) without a track row still gets a row, so a working agent is never hidden. A
  * proposed track waiting for a yes is listed separately and starts no agent.
  */
-export function teamRoster({ rows = [], tracks = [], leadId = null, ways = [] } = {}) {
+export function teamRoster({ rows = [], tracks = [], leadId = null, ways = [], jobs = [] } = {}) {
   const sessions = Array.isArray(rows) ? rows : []
   const work = wayWorkRows(ways)
   const lead = sessions.find((r) => r.id === leadId) ?? null
@@ -283,11 +283,14 @@ export function teamRoster({ rows = [], tracks = [], leadId = null, ways = [] } 
     const name = clean(t.agent_name ?? t.agentName) || `${clean(t.name) || titleCase(id)} agent`
     const state = match ? (match.state === 'running' ? 'working' : match.state === 'waiting' ? 'waiting' : 'quiet') : (t.state === 'working' || t.state === 'waiting' ? t.state : 'quiet')
     const wayWork = work.filter((w) => w.trackId === id)
+    const owned = (Array.isArray(jobs) ? jobs : []).filter((j) => j && j.track && String(j.track.id) === id && j.state !== 'closed' && j.state !== 'unassigned')
+    const ownedText = owned.length === 1 ? ([owned[0].company, owned[0].role].filter(Boolean).join(' ') || '1 job owned') : `${owned.length} jobs owned`
     const doing = match && (match.state === 'running' || match.state === 'waiting')
       ? match.doing
       : wayWork.length
         ? (wayWork.length === 1 ? wayWork[0].title : `${wayWork.length} jobs need people`)
-        : match ? (match.time ? `Last ran ${match.time}` : '') : (clean(t.now) || (state === 'quiet' ? 'No runs yet' : STATE_WORD[state]))
+        : owned.length ? ownedText
+          : match ? (match.time ? `Last ran ${match.time}` : '') : (clean(t.now) || (state === 'quiet' ? 'No runs yet' : STATE_WORD[state]))
     trackRows.push({
       key: `track:${id}`, kind: 'track', id, name, tag: clean(t.name) || titleCase(id), tagId: id,
       doing, state, stateText: STATE_WORD[state] ?? 'Quiet', sessionId: match?.id ?? null, work: wayWork,

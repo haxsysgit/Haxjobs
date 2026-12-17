@@ -356,7 +356,7 @@ test('033 S3: Track team is the roster from live sessions and tracks, never inve
   assert.match(shaping, /export function detailOf/)
   assert.match(shaping, /eventsOf/)
   assert.match(team, /waysFrom\(state\.data\.wayin\)/)
-  assert.match(team, /teamRoster\(\{ rows, tracks: tr\.forRoster, leadId, ways \}\)/)
+  assert.match(team, /teamRoster\(\{ rows, tracks: tr\.forRoster, leadId, ways, jobs \}\)/)
   assert.match(shaping, /export function waysFrom/)
   assert.match(shaping, /export function wayWorkOf/)
   assert.ok(!/ai-agents|Lovable|Basecamp|London Ambulance|Anabas/.test(team + shaping), 'no prototype sandbox names in the team code')
@@ -536,7 +536,7 @@ test('033 S5: You has the track tree and permissions rows; Track team proposes t
   assert.match(team, /trackAction\(p, 'agree'\)/)
   assert.match(team, /trackAction\(p, 'decline'\)/)
   assert.match(team, /proposal-acts/)
-  assert.match(store, /'tracks', 'strategies', 'paths', 'research', 'permissions'/)
+  assert.match(store, /'tracks', 'strategies', 'paths', 'research', 'jobteam', 'permissions'/)
   assert.match(tracks, /export function tracksFrom/)
   assert.ok(!you.includes('\u2014') && !team.includes('\u2014'), 'no em dashes in the You or Track team copy')
   // The team and desk read the tracks read; the store loads it; nothing invents a track.

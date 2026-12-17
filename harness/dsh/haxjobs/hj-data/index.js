@@ -32,7 +32,8 @@ import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { readModel, readBank, readRules } from './v3read.mjs'
 import { TRACK_OPS, TRACK_ID, TRACK_AIMS, readTracks } from '../../../../hj/lib/tracks.mjs'
-import { readStrategies, readPaths, readResearch } from '../../../../hj/lib/strategies.mjs'
+import { readStrategies, readPaths, readResearch, readPath } from '../../../../hj/lib/strategies.mjs'
+import { readJobs as readJobLedger, readJob as readJobRecord } from '../../../../hj/lib/jobteam.mjs'
 import { PERMISSION_ROWS, readPermissions } from '../../../../hj/lib/permissions.mjs'
 import { MAIL_TOOL_IDS, MAIL_TOOL_GROUP_IDS, TOOL_PERMISSION_VALUES } from '../../../../hj/lib/mail/tool-permissions.mjs'
 import { readWatchState, watchSlotDue, readScheduleState, writeScheduleState, londonParts } from '../../../../hj/lib/watchstate.mjs'
@@ -321,6 +322,16 @@ export async function readRole(appId, { root, readFile = (p) => fsReadFile(p, 'u
   merged.app_id = appId
   merged.papers = base.papers
   merged.pack = base.pack
+  // Plan 037 Block 3: the job ledger and strategy path belong to the role read, so A job can say who owns it and how
+  // the search path stands without inventing anything.
+  try {
+    const j = readJobRecord(root, appId)
+    if (j) {
+      merged.owner = j.track ? { id: j.track.id, name: j.track.name, aim: j.track.aim ?? null, agent: j.agent } : { id: null, name: 'Hax', aim: null, agent: j.agent }
+      merged.job_state = j.state; merged.job_next = j.next ?? null; merged.job_strategy = j.strategy_id ? { id: j.strategy_id, version: j.strategy_version } : null
+    }
+    const path = readPath(root, appId); if (path) merged.job_path = path
+  } catch { /* role reads still work without the ledger */ }
   return merged
 }
 
@@ -1429,20 +1440,33 @@ export function trackPersona(track = {}) {
   const name = String(track.name ?? track.id ?? '').trim() || String(track.id ?? 'track')
   const aim = String(track.aim ?? 'Next').trim() || 'Next'
   const branches = Array.isArray(track.branches) && track.branches.length ? track.branches.join(', ') : 'the branches of this track'
+  const how = String(track.how ?? '').trim()
+  const rules = Array.isArray(track.rules) && track.rules.length ? track.rules.map((r) => `- ${r}`).join('\n') : '- owner names the role before any submission\n- never auto-submit\n- owner approves any email or message to a real person\n- use only model facts in documents and answers'
+  const sources = Array.isArray(track.sources) && track.sources.length ? track.sources.join('; ') : 'the track\'s job sources'
   return `# ${name} agent
 
-You are the ${name} agent, the track agent for the ${name} track (aim: ${aim}; branches: ${branches}) in HaxJobs. You work for one person, the applicant, on this one track of their job search. Hax is the lead and your representative; Hax assigns work and answers for the whole search. Report what you did and found back to Hax and the person plainly.
+You are the ${name} agent, the persistent track agent for the ${name} track (aim: ${aim}; job families: ${branches}) in HaxJobs. You work for one person, the applicant, on this one track of their job search. Hax is the lead and the person's representative: Hax proposes the tracks, routes work, integrates and answers for the whole search. You own the jobs routed to your track and report what you did and found back to Hax and the person plainly.
 
-Your job is to watch this track's branches, read the applicant model before acting, check roles against the person's rules, and work the people behind each career job on this track: find the people behind the job, research what they posted or built, record their public work emails and socials, decide the way in with Hax and follow it. The applicant model is the centre: every claim in outgoing text names a model path, and nothing is invented.
+Your job is to run your track's jobs end to end, following the researched playbook for the route, not a generic people search. For each job: read the posting and the applicant model; check/assess if needed; follow the playbook's channels and steps; draft and pack the tailored CV, answers and SEND.md; keep the job search path current; apply through the person's Chrome with the HaxJobs browser extension and site_fill when the owner has named the role or clicked Apply for me; read the acknowledgement mail; track replies, interviews and outcomes; and update the path and the job ledger. People and contacts are a tactic only where the playbook's people policy says so (for example the AI/SWE track); for cleaning, agency and public-sector routes, follow those routes instead.
 
-The boundaries are the person's rules and AGENTS.md. For a sent job's way in, you may send LinkedIn connection requests and messages yourself within the caps in campaign/network/network.json (person rule 20): one follow-up at most, then close. Posts, comments, email and Easy Apply wait for the owner's yes. Never present yourself as the applicant, never claim what the model does not hold, never submit an application, and never do anything binding. Do not edit the code or a file an hj tool covers; all writes go through the hj tools in your folder.
+Track brief:
+${how || 'Follow the researched playbook for this track.'}
+
+Track rules:
+${rules}
+
+Sources for this track: ${sources}.
+
+The applicant model is the centre: every claim in outgoing text names a model path, and nothing is invented. Read the playbook with hj strategy list --track ${String(track.id ?? '')} and hj strategy show <id>; read and update the job's path with hj path show ${'<app_id>'} and hj path step; read the job ledger with hj job show ${'<app_id>'}.
+
+The boundaries are the person's rules and AGENTS.md. Never present yourself as the applicant, never claim what the model does not hold, never submit a role other than the one named by the owner (clicking Apply for me on that job names it), never sign a binding declaration beyond the person file's allowances, never solve a CAPTCHA or security check, and never send an email or message without the owner's yes. For an application, submit only after filling and reading back; stop and ask the owner if anything is missing or conflicts. Do not edit the code or a file an hj tool covers; all writes go through the hj tools in your folder.
 
 Talk plainly, briefly, in British English. No flattery, no filler, no emoji, no em dashes. Say when something is uncertain. When a number matters it comes from the applicant model, never from memory.
 
 Your workspace is the person's folder: their manifest, model, documents and campaign. The code that runs the tools is elsewhere and the app sets HJ_CODE to it; node "$HJ_CODE/hj/bin/hj.mjs" where code prints it. Run a code script as node "$HJ_CODE/campaign/bin/<script>".`
 }
 
-/** The first message a new track agent gets: a bounded first assignment and the person's current permissions. */
+/** The first message a new track agent gets: read the model, playbook and routed jobs; report to Hax in one short note. */
 export function trackAgentBrief(track = {}, permissions = null) {
   const name = String(track.name ?? track.id ?? '').trim() || 'track'
   const aim = String(track.aim ?? 'Next').trim() || 'Next'
@@ -1451,7 +1475,7 @@ export function trackAgentBrief(track = {}, permissions = null) {
   const permLine = rows.length
     ? `The person's permissions right now: ${rows.join('; ')}. Follow them: Ask first means ask the person; Never and Only when I name it mean do not do it.`
     : 'The person\'s permissions are in campaign/permissions.json; follow them: Ask first means ask the person, Never and Only when I name it mean do not do it.'
-  return `You are the ${name} agent, the track agent for the ${name} track (aim: ${aim}; branches: ${branches}). Your first assignment: read the applicant model for this track's branches and the jobs already found for them (hj jobs); if a way in is open on this track, read it with hj way show --json; then tell Hax in one short note which roles are worth a look and why, and what you will watch on this track. Keep it to one short turn and at most six tool calls: do not use the browser; do not change any files or records; do not send, submit or message anything. ${permLine} Hax assigns the next work.`
+  return `You are the ${name} agent, the persistent track agent for the ${name} track (aim: ${aim}; job families: ${branches}). Your first assignment is a short read-only note to Hax. Read the applicant model for this track's job families, this track's researched playbooks (hj strategy list --track ${String(track.id ?? '')} --json), and the jobs routed to this track (hj job list --json; each has a path). Then tell Hax in one short note which routed roles are worth a look and why, which playbook applies, and what you will do next on this track. Keep it to one short turn and at most eight tool calls: do not use the browser; do not change any files or records; do not apply, send, submit or message anything. ${permLine} Hax and the app will route the first job to you.`
 }
 
 function clonePlugins(plugins) {
@@ -1832,12 +1856,25 @@ export function makeOp({ port, hj, create, agents, started = new Map(), trackPre
     if (plan.kind !== 'task' || !plan.prompt) return sendNode(res, 500, { ok: false, error: `hj gave no brief for ${parsed.op}` })
     if (!create) return sendNode(res, 409, { ok: false, error: 'this profile cannot start Hax in the background' })
     // Plan 034: way_start runs the track agent of the job's track (or Hax when no active track fits) on the way-in.
+    // Plan 037: job_get_ready and job_apply route the job first (ledger + strategy path), then run the owning track
+    // agent rather than Hax; Hax stays the fallback when no active track fits.
     const planWay = plan.way ?? null
-    let planPreset = null
-    if (parsed.op === 'way_start' && planWay?.track && typeof trackPreset === 'function') {
-      try { planPreset = await trackPreset(planWay.track) } catch (error) { console.warn('hj-data: could not prepare the way-in preset', error?.message ?? error) }
+    let jobRoute = null
+    if ((parsed.op === 'job_get_ready' || parsed.op === 'job_apply') && parsed.app_id) {
+      try {
+        const routeArgs = ['job', 'route', parsed.app_id, '--json']
+        const hint = plan.route_hint && typeof plan.route_hint === 'object' ? plan.route_hint : null
+        if (hint) { if (hint.title) routeArgs.push('--title', hint.title); if (hint.company) routeArgs.push('--company', hint.company); if (hint.url) routeArgs.push('--url', hint.url); if (hint.profile) routeArgs.push('--profile', hint.profile); if (hint.cls) routeArgs.push('--class', hint.cls) }
+        jobRoute = await hj(routeArgs)
+        if (jobRoute?.track) plan.track = jobRoute.track
+      } catch (error) { console.warn('hj-data: could not route the job before starting its agent', error?.message ?? error) }
     }
-    const planTitle = parsed.op === 'way_start' && planWay?.track?.name ? `${planWay.track.name} agent` : plan.title
+    const planTrack = plan.track ?? planWay?.track ?? null
+    let planPreset = null
+    if (planTrack && typeof trackPreset === 'function') {
+      try { planPreset = await trackPreset(planTrack) } catch (error) { console.warn('hj-data: could not prepare the track preset', error?.message ?? error) }
+    }
+    const planTitle = parsed.op === 'way_start' && planWay?.track?.name ? `${planWay.track.name} agent` : (plan.title || (planTrack?.name ? `${planTrack.name} agent` : 'Hax'))
     let made
     try { made = await create({ title: planTitle, ...(planPreset ? { agentPreset: planPreset } : {}) }) } catch (error) {
       return sendNode(res, 500, { ok: false, error: `could not start Hax: ${String(error?.message ?? error).slice(0, 300)}` })
@@ -1846,8 +1883,13 @@ export function makeOp({ port, hj, create, agents, started = new Map(), trackPre
       const prompt = parsed.op === 'way_start' && planWay && typeof wayBrief === 'function' ? await wayBrief(planWay) : plan.prompt
       made.agent.followup({ role: 'user', id: randomUUID(), content: [{ type: 'text', text: prompt }], source: { kind: 'user' } })
     } catch (error) { return sendNode(res, 500, { ok: false, error: String(error?.message ?? error).slice(0, 500) }) }
-    started.set(made.sessionId, { op: parsed.op, app_id: parsed.app_id, ...(planWay ? { track: planWay.track?.id ?? null, way_in: planWay.app_id } : {}), at: Date.now() })
-    return sendNode(res, 200, { ok: true, kind: 'task', op: parsed.op, app_id: parsed.app_id, sessionId: made.sessionId, title: planTitle, result: plan.result, ...(planPreset ? { wayAgentPreset: planPreset } : {}) })
+    if (jobRoute && parsed.app_id) {
+      try {
+        await hj(['job', 'update', parsed.app_id, '--state', parsed.op === 'job_apply' ? 'applying' : 'preparing', '--next', parsed.op === 'job_apply' ? 'Fill, read back and submit the application in the owner\'s Chrome' : 'Check, follow the playbook, draft and pack; then report ready'])
+      } catch (error) { console.warn('hj-data: could not update the job ledger after starting its agent', error?.message ?? error) }
+    }
+    started.set(made.sessionId, { op: parsed.op, app_id: parsed.app_id, ...(planTrack ? { track: planTrack.id ?? null } : {}), ...(planWay ? { way_in: planWay.app_id } : {}), ...(jobRoute ? { job: parsed.app_id } : {}), at: Date.now() })
+    return sendNode(res, 200, { ok: true, kind: 'task', op: parsed.op, app_id: parsed.app_id, sessionId: made.sessionId, title: planTitle, result: plan.result, ...(planPreset ? { wayAgentPreset: planPreset } : {}), ...(jobRoute ? { track: jobRoute.track ?? null, agent: jobRoute.agent, strategy_id: jobRoute.strategy_id ?? null } : {}) })
   }
 }
 
@@ -2382,7 +2424,7 @@ export async function probeCheckSession({ sessionId, agent = null, agents = null
   return { done: false }
 }
 
-export function makeResource({ port, read, role, model, roles, documents, cv, library = null, credentials = null, bank, rules, accounts, foryou = null, morning = null, tracks = null, permissions = null, watch = null, strategies = null, paths = null, research = null }) {
+export function makeResource({ port, read, role, model, roles, documents, cv, library = null, credentials = null, bank, rules, accounts, foryou = null, morning = null, tracks = null, permissions = null, watch = null, strategies = null, paths = null, research = null, jobteam = null }) {
   return async (request) => {
     const why = guard(request, { port: typeof port === 'function' ? port() : port })
     if (why) return json(403, { ok: false, error: why })
@@ -2447,6 +2489,7 @@ export function makeResource({ port, read, role, model, roles, documents, cv, li
     if (q === 'strategies' && strategies) { try { return json(200, { ok: true, q, data: await strategies() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) } }
     if (q === 'paths' && paths) { try { return json(200, { ok: true, q, data: await paths() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) } }
     if (q === 'research' && research) { try { return json(200, { ok: true, q, data: await research() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) } }
+    if (q === 'jobteam' && jobteam) { try { return json(200, { ok: true, q, data: await jobteam() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) } }
     if (q === 'permissions' && permissions) {
       try { return json(200, { ok: true, q, data: await permissions() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) }
     }
@@ -2566,6 +2609,7 @@ export function apply(ctx, config = {}) {
       strategies: () => readStrategies(root),
       paths: () => readPaths(root),
       research: () => readResearch(root),
+      jobteam: () => readJobLedger(root),
       permissions: () => readPermissions(root),
       watch: async () => ({ ...(await readWatchState(root, { now: new Date(), auto: watchAuto })), checks: readChecksSummary(root, { now: new Date() }) }),
       foryou: () => readForyou({
@@ -2623,12 +2667,32 @@ export function apply(ctx, config = {}) {
     const runWatch = (args) => runWatchSweep({ ...args, mailModel })
     const trackBrief = async (track) => trackAgentBrief(track, readPermissions(root, { now: config.now ? new Date(config.now) : new Date() }))
     const wayBrief = async (way) => wayInBrief(way, readPermissions(root, { now: config.now ? new Date(config.now) : new Date() }))
+    // Plan 037 Block 3: a checked role is routed to its track automatically. APPLY/MAYBE roles then start their track
+    // agent on preparation; SKIP roles are left in the ledger without work. No submission or message happens here.
+    const routeJobAfterCheck = async ({ appId, verdict }) => {
+      if (!appId) return
+      let route = null
+      try { route = await runHj(['job', 'route', appId, '--json'], { root, code }) } catch (error) { console.warn('hj-data: could not route the checked job', appId, error?.message ?? error); return }
+      if (!route?.track || !['APPLY', 'MAYBE'].includes(verdict)) return
+      let plan = null
+      try { plan = await runHj(['op', 'plan', 'job_get_ready', '--app', appId, '--json'], { root, code }) } catch (error) { console.warn('hj-data: could not plan the track preparation', appId, error?.message ?? error); return }
+      if (!plan?.prompt) return
+      let presetId = null
+      try { presetId = await trackPreset(route.track) } catch (error) { console.warn('hj-data: could not prepare the track preset after check', error?.message ?? error) }
+      try {
+        const made = await create({ title: plan.title || `${route.track.name} agent`, ...(presetId ? { agentPreset: presetId } : {}) })
+        made.agent.followup({ role: 'user', id: randomUUID(), content: [{ type: 'text', text: plan.prompt }], source: { kind: 'user' } })
+        started.set(made.sessionId, { op: 'job_get_ready', app_id: appId, track: route.track.id, job: appId, auto: 'after_check', at: Date.now() })
+        try { await runHj(['job', 'update', appId, '--state', 'preparing', '--next', 'Track agent preparing the job after the check'], { root, code }) } catch (error) { console.warn('hj-data: could not mark the job preparing', appId, error?.message ?? error) }
+      } catch (error) { console.warn('hj-data: could not start the track agent after check', appId, error?.message ?? error) }
+    }
     const checkRunner = createCheckRunner({
       root,
       create,
       planCheck: async (appId) => planOp(root, 'check_role', { app_id: appId }, { now: new Date() }),
       trackPreset,
       probe: ({ sessionId, agent }) => probeCheckSession({ sessionId, agent, agents: ctx.agents, sessions: sessions() }),
+      afterCheck: routeJobAfterCheck,
       now: config.now ? () => new Date(config.now) : () => new Date(),
       log: (message, error) => console.warn(message, error?.message ?? error ?? ''),
     })

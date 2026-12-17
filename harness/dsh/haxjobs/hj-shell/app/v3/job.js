@@ -315,7 +315,10 @@ export function actionsOf(role) {
   const packed = stage === 'packed' || stage === 'drafted'
   if (ended) return [{ id: 'restore', label: 'Bring it back', op: 'job_restore', kind: 'instant', primary: true }]
   if (packed) return [
-    { id: 'sent', label: 'I sent it', op: 'job_sent', kind: 'instant', primary: true },
+    // Plan 037 Block 4: the owner's primary action is "Apply for me"; the role's track agent fills, reads back and
+    // submits in the owner's Chrome (the click names this one role). "I sent it" stays available as a tool fallback for
+    // a manual submission, not the app's primary path.
+    { id: 'apply', label: 'Apply for me', op: 'job_apply', kind: 'task', primary: true },
     { id: 'aside', label: 'Not for me', op: 'job_aside', kind: 'instant', quiet: true },
   ]
   if (stage === 'found') return [
@@ -380,6 +383,8 @@ export function jobView(role, row = null, lines = [], way = null, { people = tru
     flags,
     tabLabel: tabLabel(role),
     track,
+    owner: role.owner && typeof role.owner === 'object' ? role.owner : null,
+    jobPath: role.job_path && typeof role.job_path === 'object' ? role.job_path : null,
     stepOf: n,
     stageLabel: track[Math.min(track.length - 1, Math.max(0, n - 1))]?.label || 'Found',
     stateText: ended ? '' : rawState,

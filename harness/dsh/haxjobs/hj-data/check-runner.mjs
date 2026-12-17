@@ -29,7 +29,7 @@ export function checkOutcomeOf(root, appId, now = new Date()) {
  * answers `{ done, failed?, reason? }`. The runner never throws out of `kick`.
  */
 export function createCheckRunner({
-  root, create, planCheck, trackPreset = null, probe = null, outcomeOf = null,
+  root, create, planCheck, trackPreset = null, probe = null, outcomeOf = null, afterCheck = null,
   now = () => new Date(), setTimer = setInterval, clearTimer = clearInterval, everyMs = 4000,
   maxRunningMs = 20 * 60 * 1000, log = (message, error) => { try { console.warn(message, error?.message ?? error ?? '') } catch { /* no logger */ } },
 } = {}) {
@@ -92,6 +92,11 @@ export function createCheckRunner({
       }
       if (item.sessionId) live.delete(item.sessionId)
       finished += 1
+      // Plan 037 Block 3: once a role has been checked, route it to its track (ledger + strategy path). For an APPLY or
+      // MAYBE verdict the host's afterCheck can start the track agent on preparation; SKIP roles are only routed.
+      if (typeof afterCheck === 'function') {
+        try { await afterCheck({ appId: item.app_id, lookId, verdict: outcome?.verdict ?? null, outcome: outcome?.outcome ?? null }) } catch (error) { log('hj-data: after-check routing failed', error) }
+      }
     }
     const after = activeCheckItems(root)
     const stillRunning = after.filter((e) => e.item.state === 'running').length

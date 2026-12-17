@@ -217,7 +217,7 @@ function holdInboxRole(root, item, { reason, by, model, now, dryRun = false }) {
 }
 
 function trackOf(tracks, row, profiles) {
-  const hit = trackForRole(tracks, { profile: row?.path ?? null, role: row?.role ?? '', profiles })
+  const hit = trackForRole(tracks, { profile: row?.path ?? null, role: row?.role ?? '', company: row?.company ?? '', url: row?.url ?? '', profiles })
   if (!hit) return null
   const full = tracks.find((t) => t.id === hit.id)
   if (!full) return null

@@ -129,6 +129,11 @@
 //  hj research list [--track <id>] [--json]
 //  hj research add --file <note.json> [--dry-run] [--json]   append-only research note with sources
 //  hj path list|show <app_id>|create <app_id> --strategy <id> [--track <id>] [--owner <agent>]|step <app_id> --id <step> --status <s> [--note <text>]|outcome <app_id> --outcome <s> [--note <text>] [--json]
+//   hj job list [--json]
+//   hj job show <app_id> [--json]              the job ledger: owner track agent, strategy, state, next, blockers, scopes
+//   hj job route <app_id> [--dry-run] [--json] route the job to the fitting active track and its strategy path (idempotent)
+//   hj job update <app_id> --state <state> [--next <text>] [--note <text>] [--json]
+//   hj job brief <app_id> [--phase prepare|apply] [--json]   the track agent's brief for this job
 //   hj way show|bin|restore
 //                 the way in for every sent career job (Plan 034): the sent job, its track agent, plan and next step
 //   hj log --title <t> --agent "<harness>, <model>" --asked <text> --done <step> ... [--file <path> ...]
@@ -139,6 +144,7 @@ import { instructions } from '../lib/instructions.mjs'
 import { readFileSync, mkdtempSync, writeFileSync, rmSync, mkdirSync } from 'node:fs'
 import { display, findRoot, paths, modelRevision, assertWritableRoot } from '../lib/root.mjs'
 import { readStrategies, showStrategy, proposeStrategy, updateStrategy, activateStrategy, retireStrategy, readResearch, addResearch, readPath, readPaths, showPath, createPath, updatePathStep, setPathOutcome, asStrategyText } from '../lib/strategies.mjs'
+import { readJobs as readJobLedger, readJob as readJobRecord, routeJob, updateJob, trackJobBrief } from '../lib/jobteam.mjs'
 import { homeDir } from '../lib/home.mjs'
 import { append, readTimeline, check, roleStatus, STATES, ASSESS_FROM, PACK_FROM } from '../lib/timeline.mjs'
 import { pack, packCv } from '../lib/pack.mjs'
@@ -1833,6 +1839,51 @@ function pathCmd(sub, { pos, opt }) {
   usage(`path: unknown command "${sub ?? ''}" (list, show, create, step, outcome)`)
 }
 
+
+// Plan 037 Block 3: the job ledger, automatic routing and track-agent job briefs.
+function jobCmd(sub, { pos, opt }) {
+  const root = findRoot()
+  const now = opt.now ? new Date(opt.now) : new Date()
+  if (sub === 'list' || !sub) {
+    const list = readJobLedger(root).jobs
+    if (opt.json) { console.log(JSON.stringify(list, null, 2)); return }
+    if (!list.length) { console.log('No jobs routed yet.'); return }
+    for (const j of list) console.log(`${j.app_id}  [${j.state}]  ${j.track?.name ?? 'Hax (unassigned)'} · ${j.agent} · ${j.strategy_id ? `${j.strategy_id} v${j.strategy_version}` : 'no strategy'} · next: ${j.next ?? 'none'}`)
+    return
+  }
+  if (sub === 'show') {
+    if (!pos[0]) usage('job show needs <app_id>')
+    const j = readJobRecord(root, pos[0])
+    if (!j) throw new Error(`job: ${pos[0]} has no ledger yet (hj job route ${pos[0]})`)
+    if (opt.json) { console.log(JSON.stringify(j, null, 2)); return }
+    console.log(`${j.app_id} [${j.state}] ${j.company ?? ''}${j.role ? ', ' + j.role : ''}\n  owner: ${j.track?.name ?? 'Hax (unassigned)'} (${j.agent})\n  strategy: ${j.strategy_id ? `${j.strategy_id} v${j.strategy_version}` : 'none'} · path: ${j.path_id ?? 'none'}\n  next: ${j.next ?? 'none'}\n  blockers: ${(j.blockers ?? []).map((b) => b.label ?? b.step ?? b).join('; ') || 'none'}\n  write scopes: ${(j.write_scopes ?? []).join(', ')}`)
+    return
+  }
+  if (sub === 'route') {
+    if (!pos[0]) usage('job route needs <app_id>')
+    const r = routeJob(root, pos[0], { now, dryRun: dry(opt), by: opt.by ?? 'hax', model: opt.model ?? null, title: opt.title ?? null, company: opt.company ?? null, url: opt.url ?? null, profile: opt.profile ?? null, cls: opt.class ?? null })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(`${r.created ? 'Routed' : 'Rerouted'} ${r.job.app_id}: ${r.track ? `${r.track.name} (${r.agent})` : 'Hax (no active track fits)'} · ${r.strategy ? `${r.strategy.id} v${r.strategy.version}` : 'no strategy'}${r.path ? ` · path ${r.path.steps.length} steps` : ''}${r.job.state ? ` · state ${r.job.state}` : ''}${r.dry_run === false && dry(opt) ? ' (dry run, nothing written)' : ''}`)
+    return
+  }
+  if (sub === 'update') {
+    if (!pos[0]) usage('job update needs <app_id> --state <state> [--next <text>]')
+    if (!opt.state) usage('job update needs --state <state>')
+    const r = updateJob(root, pos[0], { state: opt.state, ...(opt.next !== undefined ? { next: opt.next } : {}), ...(opt.note !== undefined ? { note: opt.note } : {}) }, { now, dryRun: dry(opt), by: opt.by ?? 'hax', model: opt.model ?? null })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(`${r.said}${dry(opt) ? ' (dry run, nothing written)' : ''}`)
+    return
+  }
+  if (sub === 'brief') {
+    if (!pos[0]) usage('job brief needs <app_id>')
+    const r = trackJobBrief(root, pos[0], { phase: opt.phase ?? 'prepare', now })
+    if (opt.json) { console.log(JSON.stringify({ prompt: r }, null, 2)); return }
+    console.log(r)
+    return
+  }
+  usage(`job: unknown command "${sub ?? ''}" (list, show, route, update, brief)`)
+}
+
 function wayCmd(sub, { pos, opt }) {
   const root = findRoot()
   try {
@@ -2646,6 +2697,7 @@ function cliReadOnly(c = cmd, s = sub, args = all) {
     case 'strategy': return ['list', 'show'].includes(s)
     case 'research': return s === 'list'
     case 'path': return ['list', 'show'].includes(s)
+    case 'job': return ['list', 'show', 'brief'].includes(s)
     case 'document': return ['list', 'text'].includes(s)
     case 'onboard': return ['view', 'show', 'notes', 'gaps', 'first'].includes(s)
     case 'foryou': return s !== 'tell'
@@ -2743,6 +2795,7 @@ else if (cmd === 'map') mapCmd(parse(all, ['write', 'json']))
 else if (cmd === 'instructions') instructionsCmd(parse(all, ['write', 'json']))
 else if (cmd === 'contact') contactCmd(sub, parse(rest, ['connected', 'note', 'email-guessed'], ['app']))
 else if (cmd === 'way') wayCmd(sub, parse(rest))
+else if (cmd === 'job') jobCmd(sub, parse(rest))
 else if (cmd === 'strategy') strategyCmd(sub, parse(rest))
 else if (cmd === 'research') researchCmd(sub, parse(rest))
 else if (cmd === 'path') pathCmd(sub, parse(rest))

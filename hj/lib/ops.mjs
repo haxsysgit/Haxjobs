@@ -33,6 +33,7 @@ import { buildMorning } from './morning.mjs'
 import { startPendingChecks, CHECK_PER_LOOK } from './checks.mjs'
 import { cvSave } from './cv.mjs'
 import { openWayIn, showWayIn, wayInBrief, advanceContact, binWayIn, restoreWayIn, changeWayFirst } from './wayin.mjs'
+import { peekRoute, trackJobBrief } from './jobteam.mjs'
 import { showContacts } from './contact.mjs'
 
 const ROLE_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/
@@ -208,6 +209,13 @@ function interviewBrief(root, r, person) {
       ].join(String.fromCharCode(10))
     }
 
+    /** Plan 037: title/company/url/profile/class from the role read, for routing a role that has no scored timeline line yet. */
+    function routeHintOf(r) {
+      const pick = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null)
+      const hint = { title: pick(r?.role ?? r?.title), company: pick(r?.company), url: pick(r?.url), profile: pick(r?.path ?? r?.profile), cls: pick(r?.class) }
+      return Object.fromEntries(Object.entries(hint).filter(([, v]) => v !== null))
+    }
+
     /** Plan 032 S4: the check alone, for a role the watch found or has not yet been through the chain. */
     function checkRoleBrief(root, r) {
       const first = String(paths(root).person?.full_name ?? 'the person').split(' ')[0] || 'the person'
@@ -240,6 +248,22 @@ function interviewBrief(root, r, person) {
       return null
     }
 
+
+    /** Plan 037: apply brief when no active track fits yet (the owner clicked Apply for me on this exact role). */
+    function applyWithoutTrackBrief(root, r) {
+      const first = String(paths(root).person?.full_name ?? 'the person').split(' ')[0] || 'the person'
+      const rel = 'campaign/applications/' + r.app_id + '/'
+      return [
+        'Apply for ' + first + '\'s role ' + nameOf(r) + ' (' + r.app_id + ') through the owner\'s Chrome with the HaxJobs browser extension. The owner clicked Apply for me on this exact job, which names this one role for sending.',
+        '',
+        'First list your steps with todo_write, and keep the list current as you work.',
+        'Read the role papers in ' + rel + ' (posting.md, SEND.md, assess.md) and the timeline lines; read the applicant model with model_find/model_get before answering anything.',
+        'Load the site skill for the apply host (hj site find <host>) and open the application form in the owner\'s browser via the extension / site_fill. Fill every field from the answer bank and the model; answer new questions from the model only; read back every field before submitting.',
+        'If the form asks for a fact the model does not hold, a binding declaration beyond the person file\'s allowances, a password/CAPTCHA/security check, or anything you cannot answer truthfully, stop, leave the tab open, say plainly what is blocking, and ask the owner. Never guess or solve a check.',
+        'If everything is truthful and complete, submit through site_fill with submit enabled and a clear reason. Immediately record the submission and fill record through the tools the pack uses; never hand-edit the timeline. Read the mail for the acknowledgement, record it, and say what was sent and what happens next.',
+        'Do not send any other application, do not message or email anyone, and do not submit anything beyond this one role. End with log_entry: what was sent, the reference, files, how to check it.',
+      ].join(String.fromCharCode(10))
+    }
 
     /** Plan 015 slice 17: the whole chain for one role, and nothing sent. */
     function prepareRoleBrief(root, r) {
@@ -797,8 +821,37 @@ export const OPS = Object.freeze({
   },
   job_get_ready: {
     label: 'Get it ready', kind: 'task', needs: ['app_id'], result: 'SEND.md',
-    does: 'Hax gets one role ready to send: the tailored CV, the answers and SEND.md, packed and linted. Nothing is applied for or sent.',
-    plan: (root, r) => ({ says: `Get ${nameOf(r)} ready`, title: `Getting it ready: ${nameOf(r)}`, prompt: onboardPackBrief(root, r) }),
+    does: 'The role\'s track agent (or Hax when no active track fits) gets it ready: checks it if needed, follows the track playbook, drafts and packs the tailored CV, answers and SEND.md, and sets up the job search path. Nothing is submitted or sent in this phase.',
+    plan: (root, r) => {
+      const hint = routeHintOf(r)
+      let route = null
+      try { route = peekRoute(root, r.app_id, hint) } catch { route = null }
+      const track = route?.track ?? null
+      const prompt = track ? trackJobBrief(root, r.app_id, { phase: 'prepare', route }) : onboardPackBrief(root, r)
+      return {
+        says: `Get ${nameOf(r)} ready`, title: track ? `${track.name} agent: getting ${nameOf(r)} ready` : `Getting it ready: ${nameOf(r)}`, prompt, route_hint: hint,
+        ...(track ? { track } : {}), ...(route?.strategy ? { strategy: { id: route.strategy.id, version: route.strategy.version, title: route.strategy.title } } : {}),
+      }
+    },
+  },
+  job_apply: {
+    label: 'Apply for me', kind: 'task', needs: ['app_id'], result: 'application/submitted',
+    does: 'The role\'s track agent applies through the owner\'s Chrome with the HaxJobs browser extension: the owner clicking Apply for me on this exact job names this one role for sending. The agent fills the form, reads it back, asks the owner if a fact or binding declaration is missing, submits, records the submission, reads the acknowledgement mail and updates the job path. It never submits another role.',
+    plan: (root, r) => {
+      const events = effective(readTimeline(paths(root).timeline).events)
+      if (events.some((e) => e.app_id === r.app_id && e.event === 'application/submitted')) throw new Error('job_apply: ' + r.app_id + ' is already marked sent')
+      const staged = events.filter((e) => e.app_id === r.app_id && e.event === 'application/staged').at(-1)
+      if (!staged?.pack_sha) throw new Error('job_apply: ' + r.app_id + ' has no staged pack; get it ready first')
+      const hint = routeHintOf(r)
+      let route = null
+      try { route = peekRoute(root, r.app_id, hint) } catch { route = null }
+      const track = route?.track ?? null
+      const prompt = track ? trackJobBrief(root, r.app_id, { phase: 'apply', route }) : applyWithoutTrackBrief(root, r)
+      return {
+        says: `Apply for ${nameOf(r)}`, title: track ? `${track.name} agent: applying for ${nameOf(r)}` : `Applying for ${nameOf(r)}`, prompt, route_hint: hint,
+        ...(track ? { track } : {}), ...(route?.strategy ? { strategy: { id: route.strategy.id, version: route.strategy.version, title: route.strategy.title } } : {}),
+      }
+    },
   },
   job_sent: {
     label: 'I sent it', kind: 'instant', needs: ['app_id'], undo: 'job_unsent',

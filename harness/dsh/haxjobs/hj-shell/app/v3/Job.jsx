@@ -34,6 +34,35 @@ function alertWords(alert) {
   return `It stopped at ${label.toLowerCase()}: ${detail || 'Hax stopped at this check.'}`
 }
 
+// Plan 037 Block 3: the job's search path, visible to the owner: the researched strategy, each step and its state,
+// blockers and outcome. It replaces the old universal "People behind this job" step for tracks whose playbook is not
+// people-first (cleaning, agency, public sector).
+function JobPath({ path, ownerName = null }) {
+  if (!path || typeof path !== 'object') return null
+  const steps = Array.isArray(path.steps) ? path.steps : []
+  const statusWord = (s) => ({ pending: 'to do', agent: 'the agent is on it', waiting_owner: 'waiting on you', done: 'done', blocked: 'blocked', skipped: 'skipped' }[s] || s)
+  return (
+    <section className="job-sec job-path" aria-label="How this job is won">
+      <div className="sec-head">
+        <h2 className="h2">How this job is won</h2>
+        <span className="sec-note">{path.strategy_id ? `${path.strategy_id} v${path.strategy_version ?? 1}` : 'No playbook yet'}{ownerName ? ` · ${ownerName} agent` : path.owner_agent ? ` · ${path.owner_agent === 'hax' ? 'Hax' : path.owner_agent.replace(/^hax-track-/, '') + ' agent'}` : ''}</span>
+      </div>
+      {steps.length ? (
+        <ol className="job-path-steps">
+          {steps.map((s) => (
+            <li key={s.id} className={`job-path-step is-${s.status || 'pending'}`}>
+              <span className="jps-state">{statusWord(s.status)}</span>
+              <span className="jps-main"><b>{s.label}</b>{s.actor ? <span className="jps-actor"> · {s.actor}</span> : null}{s.approval ? <span className="jps-approval"> · approval: {s.approval}</span> : null}{s.note ? <span className="jps-note"> · {s.note}</span> : null}</span>
+            </li>
+          ))}
+        </ol>
+      ) : <p className="empty-line">No path steps yet. The track agent sets them up from the researched playbook.</p>}
+      {path.blockers?.length ? <p className="job-small job-path-blockers">Waiting on: {path.blockers.map((b) => `${b.label || b.step} (${b.status || b.note || 'blocked'})`).join('; ')}</p> : null}
+      {path.outcome ? <p className="job-small job-path-outcome">Outcome: {path.outcome.status}{path.outcome.note ? `, ${path.outcome.note}` : ''}</p> : null}
+    </section>
+  )
+}
+
 export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus, workspace }) {
   const state = useV3()
   const appId = state.jobAppId || ''
@@ -182,11 +211,12 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
       const out = await op({ op: action.op, app_id: appId })
       if (action.kind === 'task') {
         const sid = out?.sessionId
-        if (sid) markJobTask(appId, { sessionId: sid, label: action.id === 'check' ? 'Checking it' : 'Getting it ready', at: Date.now() })
-        setNote('Hax is on it. Watch it in Under the desk.')
+        const taskLabel = action.id === 'check' ? 'Checking it' : action.id === 'apply' ? 'Applying for it' : 'Getting it ready'
+        if (sid) markJobTask(appId, { sessionId: sid, label: taskLabel, at: Date.now() })
+        setNote(action.id === 'apply' ? 'The track agent is applying for it. Watch it in Under the desk.' : 'The job\'s agent is on it. Watch it in Under the desk.')
         setNoteRun(sid || null)
         showUndo({
-          text: action.id === 'check' ? 'Hax is checking it.' : 'Hax is getting it ready.',
+          text: action.id === 'check' ? 'Checking it.' : action.id === 'apply' ? 'Applying for it.' : 'Getting it ready.',
           undo: async () => {
             if (sid && typeof runStop === 'function') { try { await runStop(sid) } catch (e) { console.warn('haxjobs: could not stop the task', e) } }
             markJobTask(appId, null)
@@ -288,6 +318,7 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
             {stateLine || standFlags.length ? (
               <div className="job-stand">
                 {stateLine ? <span className="job-state" {...refAttrs(askJob('verdict'), askPart('Verdict'))}>{stateLine}</span> : null}
+                {view.owner ? <span className="job-owner">Owned by {view.owner.id ? `${view.owner.name} agent` : 'Hax'}{view.jobPath ? ` · ${view.jobPath.strategy_id}` : ''}</span> : null}
                 {standFlags.length ? (
                   <span className="job-flags">
                     {standFlags.map((f, i) => <span key={`${f.kind || f.label}-${i}`} className={`job-flag${f.hot ? ' is-hot' : ''}`}>{f.label}</span>)}
@@ -329,6 +360,7 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
             {actionError ? <p className="job-alert" role="alert">{actionError}</p> : null}
           </div>
 
+          {view.jobPath ? <JobPath path={view.jobPath} ownerName={view.owner?.name ?? null} /> : null}
           <JobPeople way={way} appId={appId} runStop={runStop} />
 
           {view.papers.length ? (

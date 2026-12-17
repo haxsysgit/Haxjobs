@@ -327,6 +327,16 @@ export function setPathOutcome(root, appId, { outcome, note = null, by = 'agent'
   return { said: `Path ${appId}: outcome recorded as ${rec.outcome.status}`, path: rec, ...(dryRun ? { dry_run: true } : {}) }
 }
 
+/** Reassign a job's path to the owning track agent (e.g. Hax -> hax-track-<id> after a track is agreed). */
+export function updatePathOwner(root, appId, ownerAgent, { now = new Date(), dryRun = false } = {}) {
+  const rec = showPath(root, appId)
+  rec.owner_agent = clean(ownerAgent) || 'hax'
+  if (rec.track && rec.owner_agent === 'hax') rec.track = rec.track
+  rec.notes = [...(rec.notes ?? []), { at: noMs(now), note: `Owner set to ${rec.owner_agent}` }]
+  savePath(root, rec, dryRun, now)
+  return rec
+}
+
 export function asStrategyText(s) {
   const L = [`${s.id} v${s.version} [${s.status}] — ${s.title}`, `Track: ${s.track} · people policy: ${s.people_policy} · reviewed ${s.reviewed_at}`, '', s.thesis, '', 'Channels:']
   for (const c of s.channels) L.push(`- ${c.label}${c.description ? `: ${c.description}` : ''}${c.effort ? ` (${c.effort})` : ''}`)

@@ -59,7 +59,8 @@ export function TeamPage({ useSessions, useWorkspaces, useSessionStatus, workspa
   // The lead is the person's conversation (DSH's session-*), never a task run (haxjobs-*) that DSH happens to have open.
   const leadId = useMemo(() => leadSessionId(rows.filter((r) => !String(r.id).startsWith('haxjobs-')), homeSession.chosen()), [rows])
   const ways = useMemo(() => waysFrom(state.data.wayin), [state.data.wayin])
-  const roster = useMemo(() => teamRoster({ rows, tracks: tr.forRoster, leadId, ways }), [rows, tr.forRoster, leadId, ways])
+  const jobs = useMemo(() => (Array.isArray(state.data.jobteam?.jobs) ? state.data.jobteam.jobs : []), [state.data.jobteam])
+  const roster = useMemo(() => teamRoster({ rows, tracks: tr.forRoster, leadId, ways, jobs }), [rows, tr.forRoster, leadId, ways, jobs])
 
   // 16 Dec, the owner: "i used check it, and i cant see where the work is running, tapping hax doesnt show the running
   // work". While Hax works on a task (its lead talk quiet), its row opens that run in Under the desk; several runs open

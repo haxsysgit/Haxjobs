@@ -1748,9 +1748,10 @@ test('033 S5: hax-track-<id> composes the hax preset plugins with a track person
   const persona = trackPersona({ id: 'ai-operations', name: 'AI operations', aim: 'Next', branches: ['AI operations', 'Agent operations'] })
   assert.match(persona, /You are the AI operations agent/)
   assert.match(persona, /AI operations, Agent operations/)
-  assert.match(persona, /send LinkedIn connection requests and messages yourself within the caps/)
-  assert.match(persona, /one follow-up at most, then close/)
-  assert.match(persona, /never submit an application/)
+  assert.match(persona, /You own the jobs routed to your track/)
+  assert.match(persona, /hj strategy list --track/)
+  assert.match(persona, /never submit a role other than the one named by the owner/)
+  assert.match(persona, /never send an email or message without the owner's yes/)
   assert.ok(!persona.includes('\u2014'), 'no em dash in the track persona')
   const haxPlugins = [
     { id: 'persona', name: '@deepseek-ai/dsh-persona', config: { prefix: '# Hax\n\nYou are Hax.' } },
@@ -1804,15 +1805,16 @@ test('033 S5/S6: a new track agent gets a first assignment and the person\'s per
     { id: 'docs', label: 'Edit my documents', value: 'never' },
   ] })
   assert.match(brief, /You are the AI operations agent/)
-  assert.match(brief, /Your first assignment: read the applicant model for this track's branches and the jobs already found/)
-  assert.match(brief, /hj jobs/)
-  assert.match(brief, /one short turn and at most six tool calls/)
-  assert.match(brief, /do not use the browser; do not change any files or records; do not send, submit or message/)
+  assert.match(brief, /Your first assignment is a short read-only note to Hax/)
+  assert.match(brief, /hj strategy list --track/)
+  assert.match(brief, /hj job list --json/)
+  assert.match(brief, /one short turn and at most eight tool calls/)
+  assert.match(brief, /do not use the browser; do not change any files or records; do not apply, send, submit or message/)
   assert.match(brief, /Find and check jobs: Always/)
   assert.match(brief, /Send an application: Only when I name it/)
   assert.match(brief, /Message employers and agencies: Ask first/)
   assert.match(brief, /Edit my documents: Never/)
-  assert.match(brief, /Hax assigns the next work/)
+  assert.match(brief, /Hax and the app will route the first job to you/)
   assert.ok(!brief.includes('\u2014'), 'no em dash in the track agent brief')
   assert.match(trackAgentBrief({ id: 'x', name: 'X' }), /campaign\/permissions\.json/, 'without the read it still points at the permissions file')
 
@@ -2212,4 +2214,52 @@ test('UI-4: the credentials read carries metadata and notes but never a value, a
   assert.equal('value' in out.data.entries[0], false)
   const missing = makeResource({ port: 3181, read: async () => ({}) })
   assert.equal((await missing(new Request(`http://placeholder${ROUTE}?q=credentials`, { headers: { host: '127.0.0.1:3181' } }))).status, 500)
+})
+
+test('037 Block 3: job_get_ready and job_apply route the job, start its track agent and record the work state', async () => {
+  const calls = [], created = [], sent = []
+  const track = { id: 'income-hands-on', name: 'Hands-on and soft FM income', aim: 'Paying the way', agent: 'hax-track-income-hands-on' }
+  const plans = {
+    job_get_ready: { kind: 'task', prompt: 'TRACK PREPARE BRIEF', title: 'Hands-on and soft FM income agent: getting Anabas ready', track, route_hint: { title: 'Cleaning Operative VA136', company: 'Anabas', profile: 'cleaning' } },
+    job_apply: { kind: 'task', prompt: 'TRACK APPLY BRIEF', title: 'Hands-on and soft FM income agent: applying for Anabas', track },
+  }
+  const hj = async (args) => {
+    calls.push(args)
+    if (args[0] === 'op' && args[1] === 'plan') return plans[args[2]]
+    if (args[0] === 'job' && args[1] === 'route') return { track, agent: track.agent, strategy_id: 'cleaning-agency-portals', path: { app_id: args[2] } }
+    if (args[0] === 'job' && args[1] === 'update') return { said: 'updated', job: { app_id: args[2], state: args[4] } }
+    return { ok: true }
+  }
+  let n = 0
+  const handler = makeOp({
+    port: 3199, hj,
+    create: async (opts) => { const sessionId = `s${++n}`; created.push(opts); return { sessionId, agent: { followup: (m) => sent.push({ sessionId, m }), cancel: () => {} } } },
+    trackPreset: async (t) => `hax-track-${t.id}`,
+  })
+  const call = async (body) => {
+    const req = Readable.from([Buffer.from(JSON.stringify(body))])
+    req.method = 'POST'; req.headers = { host: '127.0.0.1:3199', origin: 'http://127.0.0.1:3199', 'sec-fetch-site': 'same-origin' }
+    return new Promise(async (resolve) => {
+      const res = { statusCode: 0, headers: {}, setHeader(k, v) { this.headers[k] = v }, end(text) { resolve({ status: this.statusCode, body: JSON.parse(text) }) } }
+      await handler(req, res)
+    })
+  }
+  const prep = await call({ op: 'job_get_ready', app_id: '2026-12-16-anabas-cleaning-operative-va136' })
+  assert.equal(prep.status, 200)
+  assert.deepEqual(created[0], { title: 'Hands-on and soft FM income agent: getting Anabas ready', agentPreset: 'hax-track-income-hands-on' })
+  assert.equal(sent[0].m.content[0].text, 'TRACK PREPARE BRIEF')
+  assert.equal(prep.body.sessionId, 's1')
+  assert.equal(prep.body.wayAgentPreset, 'hax-track-income-hands-on')
+  assert.equal(prep.body.track.id, 'income-hands-on')
+  const routeCall = calls.find((a) => a[0] === 'job' && a[1] === 'route')
+  assert.deepEqual(routeCall, ['job', 'route', '2026-12-16-anabas-cleaning-operative-va136', '--json', '--title', 'Cleaning Operative VA136', '--company', 'Anabas', '--profile', 'cleaning'])
+  const updateCall = calls.find((a) => a[0] === 'job' && a[1] === 'update')
+  assert.deepEqual(updateCall.slice(0, 6), ['job', 'update', '2026-12-16-anabas-cleaning-operative-va136', '--state', 'preparing', '--next'])
+
+  const apply = await call({ op: 'job_apply', app_id: '2026-12-16-anabas-cleaning-operative-va136' })
+  assert.equal(apply.status, 200)
+  assert.deepEqual(created[1], { title: 'Hands-on and soft FM income agent: applying for Anabas', agentPreset: 'hax-track-income-hands-on' })
+  assert.equal(sent[1].m.content[0].text, 'TRACK APPLY BRIEF')
+  const applyUpdate = calls.filter((a) => a[0] === 'job' && a[1] === 'update').at(-1)
+  assert.equal(applyUpdate[4], 'applying')
 })

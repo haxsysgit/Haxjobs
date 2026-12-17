@@ -58,10 +58,10 @@ test('033 S4: a row shows a spinner while Hax works, red for a deadline, words f
   assert.deepEqual(rowStatus(null), { kind: 'none', label: '', title: '' })
 })
 
-test('033 S4: actions cover every stage: check, get ready, sent, aside, and bring back when ended', () => {
+test('033 S4 / 037: actions cover every stage: check, get ready, apply for me, aside, and bring back when ended', () => {
   assert.deepEqual(actionsOf({ app_id: 'a', stage: 'found' }).map((a) => [a.id, a.op, a.kind, a.primary]), [['check', 'check_role', 'task', true], ['aside', 'job_aside', 'instant', undefined]])
   assert.deepEqual(actionsOf({ app_id: 'a', stage: 'checked' }).map((a) => [a.id, a.op, a.kind]), [['ready', 'job_get_ready', 'task'], ['aside', 'job_aside', 'instant']])
-  assert.deepEqual(actionsOf({ app_id: 'a', stage: 'packed' }).map((a) => [a.id, a.op, a.kind]), [['sent', 'job_sent', 'instant'], ['aside', 'job_aside', 'instant']])
+  assert.deepEqual(actionsOf({ app_id: 'a', stage: 'packed' }).map((a) => [a.id, a.op, a.kind]), [['apply', 'job_apply', 'task'], ['aside', 'job_aside', 'instant']])
   assert.deepEqual(actionsOf({ app_id: 'a', stage: 'sent' }), [])
   assert.deepEqual(actionsOf({ app_id: 'a', stage: 'heard_back' }), [])
   assert.deepEqual(actionsOf({ app_id: 'a', stage: 'checked', ended: { kind: 'not_for_me' } }).map((a) => [a.id, a.op, a.primary]), [['restore', 'job_restore', true]])
@@ -111,6 +111,10 @@ test('033 S4: a job view for each stage: found, checked, packed, sent and ended;
   assert.deepEqual(found.facts.map((f) => f.label), ['Where', 'Pay', 'Closes', 'Found'])
   assert.deepEqual(found.actions.map((a) => a.id), ['check', 'aside'])
   assert.equal(found.stageLabel, 'Found')
+  const withPath = jobView(base({ owner: { id: 'income-hands-on', name: 'Hands-on and soft FM income', agent: 'hax-track-income-hands-on' }, job_path: { strategy_id: 'cleaning-agency-portals', strategy_version: 1, owner_agent: 'hax-track-income-hands-on', steps: [{ id: 'eligibility', label: 'Check right to work', status: 'done', actor: 'agent' }, { id: 'apply', label: 'Apply', status: 'agent', actor: 'agent' }], blockers: [], outcome: null } }))
+  assert.equal(withPath.owner.id, 'income-hands-on')
+  assert.equal(withPath.jobPath.strategy_id, 'cleaning-agency-portals')
+  assert.equal(withPath.jobPath.steps.length, 2)
 
   const packed = jobView(base({
     stage: 'packed', stage_n: 4, tab: 'ready', state: 'Ready to send.',
@@ -125,7 +129,10 @@ test('033 S4: a job view for each stage: found, checked, packed, sent and ended;
   assert.deepEqual(packedHandsOn.track.map((s) => s.label), ['Found', 'Checked', 'Drafted', 'Packed', 'Sent', 'Heard back', 'Interview', 'Offer'])
   assert.deepEqual(packedHandsOn.track.map((s) => s.state), ['done', 'done', 'done', 'now', 'todo', 'todo', 'todo', 'todo'])
   assert.deepEqual(packed.papers.map((p) => p.name), ['cv.md', 'cover.md', 'answers.md', 'SEND.md'])
-  assert.deepEqual(packed.actions.map((a) => a.id), ['sent', 'aside'])
+  assert.deepEqual(packed.actions.map((a) => a.id), ['apply', 'aside'])
+  assert.equal(packed.actions[0].label, 'Apply for me')
+  assert.equal(packed.actions[0].op, 'job_apply')
+  assert.equal(packed.actions[0].kind, 'task')
   assert.ok(packed.claims.length >= 0)
 
   const sent = jobView(base({ stage: 'sent', stage_n: 5, tab: 'sent', story: [{ when: '12 Dec, 10:00', text: 'Sent' }, { when: '13 Dec', text: 'Acknowledged' }] }))
