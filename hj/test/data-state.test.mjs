@@ -127,6 +127,15 @@ test('rebuild writes state; --check is deterministic; audit passes clean and cat
   assert.equal((await auditCampaign(root, { at: NOW, includeModelAudit: false })).ok, true)
 })
 
+test('validation: the answer bank may lag the model revision but never lead it', async () => {
+  const root = pack()
+  const s = await buildCanonicalState(root, { at: NOW, modelAudit: false })
+  const lag = structuredClone(s); lag.entities.bank.model_revision = s.entities.model.revision - 1
+  assert.equal(validateState(lag).some((x) => /bank model_revision/.test(x)), false, 'an older bank revision is allowed; audit warns on it')
+  const ahead = structuredClone(s); ahead.entities.bank.model_revision = s.entities.model.revision + 1
+  assert.ok(validateState(ahead).some((x) => /bank model_revision.*newer than model/.test(x)), 'a bank ahead of the model is refused')
+})
+
 test('validation catches broken projections and checksum', async () => {
   const root = pack()
   const s = await buildCanonicalState(root, { at: NOW, modelAudit: false })
