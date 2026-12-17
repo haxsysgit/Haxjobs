@@ -340,7 +340,7 @@ export function jobView(role, row = null, lines = [], way = null, { people = tru
   const rawState = clean(role.state) || clean(row?.answer)
   const facts = shapeFacts(role, row)
     .filter((f) => !/^(not given|not set|not known|unknown|none|n\/a|undefined)$/i.test(String(f.value ?? '').trim()))
-    .map((f) => (/^(track|path)$/i.test(String(f.label ?? '')) ? { ...f, label: 'Branch' } : f))
+    .map((f) => (/^(track|path)$/i.test(String(f.label ?? '')) ? { ...f, label: 'Job family' } : f))
     .map((f) => (/^found$/i.test(String(f.label ?? '')) ? { ...f, value: foundFact(f.value) } : f))
     // About this job labels the closing date itself, so a value from the jobs row ("Closes 16 Dec") keeps the date only.
     .map((f) => (/^(closes?|closing|close date|deadline)$/i.test(String(f.label ?? '')) ? { ...f, value: clean(f.value).replace(/^(?:closes|closed)\s+/i, '') } : f))
@@ -357,7 +357,7 @@ export function jobView(role, row = null, lines = [], way = null, { people = tru
   const found = role.found && typeof role.found === 'object' ? role.found : (row?.found && typeof row.found === 'object' ? row.found : null)
   const foundLine = foundFact(foundText(found))
   const aboutFacts = facts.filter((f) => !headerFacts.includes(f))
-  if (pathName && !aboutFacts.some((f) => /^(branch|track|path)$/i.test(String(f.label ?? '')))) aboutFacts.push({ label: 'Branch', value: pathName })
+  if (pathName && !aboutFacts.some((f) => /^(branch|job family|track|path)$/i.test(String(f.label ?? '')))) aboutFacts.push({ label: 'Job family', value: pathName })
   if (foundLine && !aboutFacts.some((f) => /^found$/i.test(String(f.label ?? '')))) aboutFacts.push({ label: 'Found', value: foundLine })
   const track = trackSteps(role, { people })
   const n = Math.min(track.length, track.filter((s) => s.state !== 'todo').length || 1)

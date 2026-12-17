@@ -37,7 +37,7 @@ function alertWords(alert) {
 // Plan 037 Block 3: the job's search path, visible to the owner: the researched strategy, each step and its state,
 // blockers and outcome. It replaces the old universal "People behind this job" step for tracks whose playbook is not
 // people-first (cleaning, agency, public sector).
-function JobPath({ path, ownerName = null }) {
+function JobPath({ path, ownerName = null, ownerId = null }) {
   if (!path || typeof path !== 'object') return null
   const steps = Array.isArray(path.steps) ? path.steps : []
   const statusWord = (s) => ({ pending: 'to do', agent: 'the agent is on it', waiting_owner: 'waiting on you', done: 'done', blocked: 'blocked', skipped: 'skipped' }[s] || s)
@@ -45,7 +45,7 @@ function JobPath({ path, ownerName = null }) {
     <section className="job-sec job-path" aria-label="How this job is won">
       <div className="sec-head">
         <h2 className="h2">How this job is won</h2>
-        <span className="sec-note">{path.strategy_id ? `${path.strategy_id} v${path.strategy_version ?? 1}` : 'No playbook yet'}{ownerName ? ` · ${ownerName} agent` : path.owner_agent ? ` · ${path.owner_agent === 'hax' ? 'Hax' : path.owner_agent.replace(/^hax-track-/, '') + ' agent'}` : ''}</span>
+        <span className="sec-note">{path.strategy_id ? `${path.strategy_id} v${path.strategy_version ?? 1}` : 'No playbook yet'}{ownerName ? (ownerId ? ` · ${ownerName} agent` : ` · ${ownerName}`) : path.owner_agent ? ` · ${path.owner_agent === 'hax' ? 'Hax' : path.owner_agent.replace(/^hax-track-/, '') + ' agent'}` : ''}</span>
       </div>
       {steps.length ? (
         <ol className="job-path-steps">
@@ -57,6 +57,7 @@ function JobPath({ path, ownerName = null }) {
           ))}
         </ol>
       ) : <p className="empty-line">No path steps yet. The track agent sets them up from the researched playbook.</p>}
+      {Array.isArray(path.contacts) && path.contacts.length ? <p className="job-small job-path-contacts">People on this path: {path.contacts.map((c) => `${c.name || c.id}${c.role ? ` (${c.role})` : ''}`).join(', ')}</p> : null}
       {path.blockers?.length ? <p className="job-small job-path-blockers">Waiting on: {path.blockers.map((b) => `${b.label || b.step} (${b.status || b.note || 'blocked'})`).join('; ')}</p> : null}
       {path.outcome ? <p className="job-small job-path-outcome">Outcome: {path.outcome.status}{path.outcome.note ? `, ${path.outcome.note}` : ''}</p> : null}
     </section>
@@ -360,8 +361,8 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
             {actionError ? <p className="job-alert" role="alert">{actionError}</p> : null}
           </div>
 
-          {view.jobPath ? <JobPath path={view.jobPath} ownerName={view.owner?.name ?? null} /> : null}
-          <JobPeople way={way} appId={appId} runStop={runStop} />
+          {view.jobPath ? <JobPath path={view.jobPath} ownerName={view.owner?.name ?? null} ownerId={view.owner?.id ?? null} /> : null}
+          {!view.jobPath && showPeople && way ? <JobPeople way={way} appId={appId} runStop={runStop} /> : null}
 
           {view.papers.length ? (
             <section className="job-sec job-papers" aria-label={papersHead}>

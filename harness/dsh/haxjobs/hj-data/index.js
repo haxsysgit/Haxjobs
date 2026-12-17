@@ -1804,21 +1804,14 @@ export function makeOp({ port, hj, create, agents, started = new Map(), trackPre
         // the model is busy), instead of reporting success for a write that did not happen.
         if (done.ok === false) return sendNode(res, 409, { ok: false, error: done.error, changed: done.changed === true, current: done.current, busy: done.busy === true, ...(done.lint !== undefined ? { lint: done.lint } : {}) })
         const extra = {}
-        // Plan 034: a job sent opens a way in and starts the track agent of that job's track (or Hax when no active
-        // track fits) on the way-in brief. The way-in record itself was written by hj op job_sent.
-        if (parsed.op === 'job_sent' && done.way && create) {
+        // Plan 037: the old "I sent it starts a people way-in" is retired. A manual send still records the job, routes
+        // its ledger/strategy path and marks it awaiting acknowledgement; Apply for me is the normal sent path.
+        if (parsed.op === 'job_sent' && done.app_id) {
           try {
-            const way = done.way
-            const track = way.track ?? null
-            let presetId = null
-            if (track && typeof trackPreset === 'function') { try { presetId = await trackPreset(track) } catch (error) { console.warn('hj-data: could not prepare the way-in preset', error?.message ?? error) } }
-            const made = await create({ title: track ? `${track.name} agent` : `Way in: ${way.company ?? done.app_id}`, ...(presetId ? { agentPreset: presetId } : {}) })
-            const brief = typeof wayBrief === 'function' ? await wayBrief(way) : wayInBrief(way)
-            made.agent.followup({ role: 'user', id: randomUUID(), content: [{ type: 'text', text: brief }], source: { kind: 'user' } })
-            started.set(made.sessionId, { op: parsed.op, app_id: done.app_id, track: track?.id ?? null, way_in: way.app_id, at: Date.now() })
-            extra.waySessionId = made.sessionId
-            if (presetId) extra.wayAgentPreset = presetId
-          } catch (error) { console.warn('hj-data: could not start the way-in agent', error?.message ?? error) }
+            const route = await hj(['job', 'route', done.app_id, '--json'])
+            try { await hj(['job', 'update', done.app_id, '--state', 'awaiting_ack', '--next', 'Read the acknowledgement and track the reply']) } catch (error) { console.warn('hj-data: could not update the manually sent job', error?.message ?? error) }
+            extra.jobRoute = { track: route?.track ?? null, agent: route?.job?.agent ?? 'hax', strategy_id: route?.job?.strategy_id ?? null, path: Boolean(route?.job?.path_id) }
+          } catch (error) { console.warn('hj-data: could not route the manually sent job', error?.message ?? error) }
         }
         // Plan 033 S5: agreeing to a track (or bringing one back) starts a track agent session in the app's workspace.
         // The session runs the Hax preset today, titled "<track> agent"; the track records hax-track-<id>.
@@ -1833,6 +1826,13 @@ export function makeOp({ port, hj, create, agents, started = new Map(), trackPre
             extra.trackSessionId = made.sessionId
             if (presetId) extra.trackAgentPreset = presetId
           } catch (error) { console.warn('hj-data: could not start the track agent', error?.message ?? error) }
+        }
+        // Plan 037: agreeing, reopening or removing a track reroutes existing jobs/paths to the active tracks.
+        if ((parsed.op === 'track_agree' || parsed.op === 'track_reopen' || parsed.op === 'track_remove') && done.track && done.track.state === 'active' || parsed.op === 'track_remove') {
+          try {
+            const reroute = await hj(['job', 'route', '--all', '--json'])
+            extra.jobsRerouted = { routed: reroute?.routed ?? 0, total: reroute?.total ?? 0 }
+          } catch (error) { console.warn('hj-data: could not reroute jobs after the track change', error?.message ?? error) }
         }
         if (parsed.op === 'track_remove' && done.track?.id) {
           let stopped = 0

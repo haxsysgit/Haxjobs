@@ -188,16 +188,16 @@ export function JobsPage({ useSessions, useWorkspaces, useSessionStatus, workspa
           </select>
         </div>
         {tracks.length > 1 || (tracks.length && untracked) ? (
-          <select className="plain trackselect" aria-label="Branch" value={track} onChange={(e) => setTrack(e.target.value)}>
-            <option value="all">All branches</option>
+          <select className="plain trackselect" aria-label="Job family" value={track} onChange={(e) => setTrack(e.target.value)}>
+            <option value="all">All job families</option>
             {tracks.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-            {untracked ? <option value="none">No branch ({untracked})</option> : null}
+            {untracked ? <option value="none">No job family ({untracked})</option> : null}
           </select>
         ) : null}
       </div>
       {error ? <p className="empty" role="alert">{error} <button type="button" className="link" onClick={() => load(spec)}>Try again</button></p> : null}
       {loading && !error ? <p className="empty-line">Reading jobs…</p> : null}
-      {!loading && !error && shown.length === 0 ? <p className="empty">{EMPTY[tab] || 'Nothing here right now.'}{track !== 'all' ? <> <button type="button" className="link" onClick={() => setTrack('all')}>Show all branches</button></> : null}</p> : null}
+      {!loading && !error && shown.length === 0 ? <p className="empty">{EMPTY[tab] || 'Nothing here right now.'}{track !== 'all' ? <> <button type="button" className="link" onClick={() => setTrack('all')}>Show all job families</button></> : null}</p> : null}
       {!loading && !error && shown.length > 0 ? (
         grouped ? (
           <div className="joblist">

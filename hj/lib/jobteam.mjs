@@ -73,34 +73,48 @@ export function peekRoute(root, appId, { now = new Date(), title = null, company
  * the active strategy, create the path from that strategy's steps if missing. Idempotent; adopts the existing ledger
  * state and history. Returns { job, track, strategy, path, created, changed }.
  */
-export function routeJob(root, appId, { now = new Date(), dryRun = false, by = 'hax', model = null, title = null, company = null, url = null, profile = null, cls = null, events = null } = {}) {
+export function routeJob(root, appId, { now = new Date(), dryRun = false, by = 'hax', model = null, title = null, company = null, url = null, profile = null, cls = null, events = null, strategyOverride = null } = {}) {
   const peek = peekRoute(root, appId, { now, title, company, url, profile, cls, events })
+  // Migration / explicit route: a strategy can be supplied when no active track exists yet (the owner has not agreed
+  // the track proposals), or read from an existing path; the job stays with Hax until a track is active, then rerouting
+  // hands it to the track agent.
   const existing = readJob(root, appId)
-  let path = peek.path
-  let pathCreated = false
-  if (!path && peek.strategy) {
-    try { const made = createPath(root, appId, { strategy: peek.strategy, track: peek.track?.id ?? null, ownerAgent: peek.track?.agent ?? 'hax', now, dryRun }); path = made.path; pathCreated = !made.existed } catch { path = null }
+  let path = readPath(root, appId) ?? peek.path
+  let strategy = peek.strategy
+  if (!strategy && path?.strategy_id) {
+    strategy = readStrategies(root).strategies.find((s) => s.id === path.strategy_id) ?? null
   }
-  // If a path existed from a previous route with Hax as owner and a track now fits, hand ownership to the track agent.
+  if (!strategy && strategyOverride) {
+    const want = typeof strategyOverride === 'string' ? strategyOverride : strategyOverride?.id ?? null
+    strategy = readStrategies(root).strategies.find((s) => s.id === want) ?? null
+  }
+  let pathCreated = false
+  if (!path && strategy) {
+    try { const made = createPath(root, appId, { strategy, track: peek.track?.id ?? null, ownerAgent: peek.track?.agent ?? 'hax', now, dryRun }); path = made.path; pathCreated = !made.existed } catch { path = null }
+  }
+  // If a path existed from a previous route with Hax as owner and a track now fits, hand ownership to the track agent;
+  // if a track was removed and none fits now, hand it back to Hax.
   if (path && peek.track && path.owner_agent !== peek.track.agent && !dryRun) {
     try { path = updatePathOwner(root, appId, peek.track.agent, { now, dryRun }) } catch { /* keep the path as it is */ }
+  } else if (path && !peek.track && path.owner_agent !== 'hax' && !dryRun) {
+    try { path = updatePathOwner(root, appId, 'hax', { now, dryRun }) } catch { /* keep the path as it is */ }
   }
   const nowTs = noMs(now)
   const trackBlock = peek.track ? { id: peek.track.id, name: peek.track.name, aim: peek.track.aim ?? null, agent: peek.track.agent } : null
   const next = existing?.next ?? (path ? path.next_action ?? null : null)
-  const state = existing?.state && existing.state !== 'unassigned' ? existing.state : (peek.track ? 'routed' : 'unassigned')
-  const changed = !existing || existing.track?.id !== (trackBlock?.id ?? null) || existing.agent !== (peek.track?.agent ?? 'hax') || existing.strategy_id !== (peek.strategy?.id ?? null) || existing.strategy_version !== (peek.strategy?.version ?? null) || existing.path_id !== (path ? appId : null)
+  const state = existing?.state && existing.state !== 'unassigned' ? existing.state : ((peek.track || strategy) ? 'routed' : 'unassigned')
+  const changed = !existing || existing.track?.id !== (trackBlock?.id ?? null) || existing.agent !== (peek.track?.agent ?? 'hax') || existing.strategy_id !== (strategy?.id ?? null) || existing.strategy_version !== (strategy?.version ?? null) || existing.path_id !== (path ? appId : null)
   const rec = {
     schema: JOB_SCHEMA, app_id: appId, company: peek.company, role: peek.title, url: peek.url, profile: peek.profile,
-    track: trackBlock, agent: peek.track?.agent ?? 'hax', strategy_id: peek.strategy?.id ?? null, strategy_version: peek.strategy?.version ?? null,
+    track: trackBlock, agent: peek.track?.agent ?? 'hax', strategy_id: strategy?.id ?? null, strategy_version: strategy?.version ?? null,
     path_id: path ? appId : null, state, next, blockers: existing?.blockers ?? [], depends_on: existing?.depends_on ?? [],
     write_scopes: [`campaign/applications/${appId}/`, ...(path ? [`campaign/paths/${appId}.json`] : [])],
     assigned_by: existing?.assigned_by ?? by, assigned_at: existing?.assigned_at ?? nowTs, assigned_model: existing?.assigned_model ?? model,
     created_at: existing?.created_at ?? nowTs, updated_at: nowTs,
-    history: [...(existing?.history ?? []), ...(changed || !existing ? [{ at: nowTs, by, model, event: existing ? 'rerouted' : 'routed', track: trackBlock?.id ?? null, agent: peek.track?.agent ?? 'hax', strategy_id: peek.strategy?.id ?? null }] : [])],
+    history: [...(existing?.history ?? []), ...(changed || !existing ? [{ at: nowTs, by, model, event: existing ? 'rerouted' : 'routed', track: trackBlock?.id ?? null, agent: peek.track?.agent ?? 'hax', strategy_id: strategy?.id ?? null }] : [])],
   }
   if (!dryRun && (changed || !existing)) writeJobFile(root, rec, dryRun)
-  return { job: rec, track: peek.track, strategy: peek.strategy, path, created: !existing, changed: changed || !existing, path_created: pathCreated }
+  return { job: rec, track: peek.track, strategy, path, created: !existing, changed: changed || !existing, path_created: pathCreated }
 }
 
 /** Update the ledger's work state; records the change. Nothing here submits or sends. */

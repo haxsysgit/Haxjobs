@@ -131,9 +131,10 @@
 //  hj path list|show <app_id>|create <app_id> --strategy <id> [--track <id>] [--owner <agent>]|step <app_id> --id <step> --status <s> [--note <text>]|outcome <app_id> --outcome <s> [--note <text>] [--json]
 //   hj job list [--json]
 //   hj job show <app_id> [--json]              the job ledger: owner track agent, strategy, state, next, blockers, scopes
-//   hj job route <app_id> [--dry-run] [--json] route the job to the fitting active track and its strategy path (idempotent)
+//   hj job route <app_id>|--all [--dry-run] [--json] route the job(s) to the fitting active track and strategy path (idempotent)
 //   hj job update <app_id> --state <state> [--next <text>] [--note <text>] [--json]
 //   hj job brief <app_id> [--phase prepare|apply] [--json]   the track agent's brief for this job
+//   hj path migrate [--dry-run] [--json]   move the old generic way-ins to researched strategy paths (one-time; idempotent)
 //   hj way show|bin|restore
 //                 the way in for every sent career job (Plan 034): the sent job, its track agent, plan and next step
 //   hj log --title <t> --agent "<harness>, <model>" --asked <text> --done <step> ... [--file <path> ...]
@@ -145,6 +146,7 @@ import { readFileSync, mkdtempSync, writeFileSync, rmSync, mkdirSync } from 'nod
 import { display, findRoot, paths, modelRevision, assertWritableRoot } from '../lib/root.mjs'
 import { readStrategies, showStrategy, proposeStrategy, updateStrategy, activateStrategy, retireStrategy, readResearch, addResearch, readPath, readPaths, showPath, createPath, updatePathStep, setPathOutcome, asStrategyText } from '../lib/strategies.mjs'
 import { readJobs as readJobLedger, readJob as readJobRecord, routeJob, updateJob, trackJobBrief } from '../lib/jobteam.mjs'
+import { migrateWayIns } from '../lib/migrate.mjs'
 import { homeDir } from '../lib/home.mjs'
 import { append, readTimeline, check, roleStatus, STATES, ASSESS_FROM, PACK_FROM } from '../lib/timeline.mjs'
 import { pack, packCv } from '../lib/pack.mjs'
@@ -1836,7 +1838,14 @@ function pathCmd(sub, { pos, opt }) {
     console.log(`${r.said}${r.dry_run ? ' (dry run, nothing written)' : ''}`)
     return
   }
-  usage(`path: unknown command "${sub ?? ''}" (list, show, create, step, outcome)`)
+  if (sub === 'migrate') {
+    const r = migrateWayIns(root, { now, dryRun: dry(opt), by: opt.by ?? 'hax', model: opt.model ?? null })
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(`${r.said}${r.dry_run ? ' (dry run, nothing written)' : ''}`)
+    for (const x of r.results) console.log(`  ${x.app_id}: ${x.action}${x.strategy ? ` -> ${x.strategy}` : ''}${x.contacts ? ` (${x.contacts} contact${x.contacts === 1 ? '' : 's'})` : ''}`)
+    return
+  }
+  usage(`path: unknown command "${sub ?? ''}" (list, show, create, step, outcome, migrate)`)
 }
 
 
@@ -1860,7 +1869,16 @@ function jobCmd(sub, { pos, opt }) {
     return
   }
   if (sub === 'route') {
-    if (!pos[0]) usage('job route needs <app_id>')
+    if (opt.all) {
+      const ids = [...new Set([...readJobLedger(root).jobs.map((j) => j.app_id), ...readPaths(root).paths.map((p) => p.app_id)])]
+      const out = []
+      for (const id of ids) { try { out.push(routeJob(root, id, { now, dryRun: dry(opt), by: opt.by ?? 'hax', model: opt.model ?? null })) } catch (error) { out.push({ app_id: id, error: String(error?.message ?? error) }) } }
+      const routed = out.filter((r) => r.track).length
+      if (opt.json) { console.log(JSON.stringify({ routed, total: out.length, jobs: out.map((r) => ({ app_id: r.app_id, track: r.track?.id ?? null, agent: r.job?.agent ?? null, strategy: r.strategy?.id ?? null, error: r.error ?? null })) }, null, 2)); return }
+      console.log(`Rerouted ${routed} of ${out.length} jobs to active tracks${dry(opt) ? ' (dry run, nothing written)' : ''}`)
+      return
+    }
+    if (!pos[0]) usage('job route needs <app_id> or --all')
     const r = routeJob(root, pos[0], { now, dryRun: dry(opt), by: opt.by ?? 'hax', model: opt.model ?? null, title: opt.title ?? null, company: opt.company ?? null, url: opt.url ?? null, profile: opt.profile ?? null, cls: opt.class ?? null })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     console.log(`${r.created ? 'Routed' : 'Rerouted'} ${r.job.app_id}: ${r.track ? `${r.track.name} (${r.agent})` : 'Hax (no active track fits)'} · ${r.strategy ? `${r.strategy.id} v${r.strategy.version}` : 'no strategy'}${r.path ? ` · path ${r.path.steps.length} steps` : ''}${r.job.state ? ` · state ${r.job.state}` : ''}${r.dry_run === false && dry(opt) ? ' (dry run, nothing written)' : ''}`)
@@ -2795,7 +2813,7 @@ else if (cmd === 'map') mapCmd(parse(all, ['write', 'json']))
 else if (cmd === 'instructions') instructionsCmd(parse(all, ['write', 'json']))
 else if (cmd === 'contact') contactCmd(sub, parse(rest, ['connected', 'note', 'email-guessed'], ['app']))
 else if (cmd === 'way') wayCmd(sub, parse(rest))
-else if (cmd === 'job') jobCmd(sub, parse(rest))
+else if (cmd === 'job') jobCmd(sub, parse(rest, ['all']))
 else if (cmd === 'strategy') strategyCmd(sub, parse(rest))
 else if (cmd === 'research') researchCmd(sub, parse(rest))
 else if (cmd === 'path') pathCmd(sub, parse(rest))

@@ -182,7 +182,7 @@ test('037 Block 0: a saved advert says its closing date once, in About this job'
   assert.equal(saved.stateWords, 'Not checked yet.')
   // The header line keeps where and pay; every other fact, including the closing date, sits in About this job once.
   assert.deepEqual(saved.headerFacts.map((f) => f.label), ['Where', 'Pay'])
-  assert.deepEqual(saved.aboutFacts.map((f) => f.label), ['Closes', 'Found', 'Branch'])
+  assert.deepEqual(saved.aboutFacts.map((f) => f.label), ['Closes', 'Found', 'Job family'])
   assert.equal(saved.aboutFacts.find((f) => f.label === 'Closes').value, '12 January')
   assert.equal(saved.aboutFacts.find((f) => f.label === 'Found').value, '15 Dec, from the watch')
   assert.equal(saved.aboutFacts.some((f) => /^(where|pay)$/i.test(f.label)), false)
@@ -297,7 +297,7 @@ test('stream C: About this job holds every fact the header line does not; no fac
   }))
   assert.deepEqual(view.headerFacts.map((f) => [f.label, f.value]), [['Where', 'London'], ['Pay', '£40,000']])
   assert.deepEqual(view.aboutFacts.map((f) => [f.label, f.value]), [
-    ['Closes', '10 Jan'], ['Found', '12 Dec, from the watch'], ['Shift', 'Days'], ['Branch', 'Analysis and data'],
+    ['Closes', '10 Jan'], ['Found', '12 Dec, from the watch'], ['Shift', 'Days'], ['Job family', 'Analysis and data'],
   ])
   const shown = [...view.headerFacts, ...view.aboutFacts].map((f) => f.label.toLowerCase())
   assert.equal(new Set(shown).size, shown.length, 'no fact shows twice')

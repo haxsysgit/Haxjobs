@@ -8,6 +8,7 @@ import { paths, display } from './root.mjs'
 import { readTimeline, effective, heldIds } from './timeline.mjs'
 import { loadProfiles, profileOf, route } from './profile.mjs'
 import { readTracks } from './tracks.mjs'
+import { readPaths, readWayMigration } from './strategies.mjs'
 import { showContacts, stageContact, noteContactMail, REACH_BEST } from './contact.mjs'
 import { withLock } from './lock.mjs'
 import { lintOpener } from './lint.mjs'
@@ -535,10 +536,18 @@ export function readWayIns(root, { now = new Date(), includeBinned = true } = {}
   let tracks = []
   try { tracks = readTracks(root, { now }).tracks } catch { tracks = [] }
   const records = new Map(loadRecords(root).map((r) => [r.app_id, r]))
+  // Plan 037: once the legacy way-ins have been migrated to strategy paths, the old people-first way-in read stops
+  // inventing work for new jobs. A migrated job follows its path; a job sent later is not a legacy way-in at all.
+  let pathIds = new Set()
+  try { pathIds = new Set(readPaths(root).paths.map((p) => p.app_id)) } catch { pathIds = new Set() }
+  let legacyAllowed = null
+  try { const migration = readWayMigration(root); if (migration.app_ids.length) legacyAllowed = new Set(migration.app_ids) } catch { legacyAllowed = null }
   let contacts = []
   try { contacts = showContacts(root).contacts.map((c) => ({ ...c, held: onHold.has(c.id) })) } catch { contacts = [] }
   const ways = []
   for (const [appId] of roleEvents(evs)) {
+    if (legacyAllowed && !legacyAllowed.has(appId)) continue
+    if (pathIds.has(appId)) continue
     const job = careerSentJob(root, appId, { now, events, profiles, tracks })
     if (!job) continue
     const rec = records.get(appId) ?? null

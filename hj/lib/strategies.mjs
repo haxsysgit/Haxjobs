@@ -13,6 +13,8 @@ export const RESEARCH_SCHEMA = 'hax.research/1'
 export const STRATEGY_FILE = 'campaign/strategies.json'
 export const RESEARCH_FILE = 'campaign/research.jsonl'
 export const PATHS_DIR = 'campaign/paths'
+export const WAY_MIGRATION_FILE = 'campaign/paths/_migration.json'
+export const WAY_MIGRATION_SCHEMA = 'hax.wayin-migration/1'
 export const STRATEGY_STATUS = Object.freeze(['draft', 'active', 'retired'])
 export const PEOPLE_POLICY = Object.freeze(['none', 'optional', 'core'])
 export const STEP_STATUS = Object.freeze(['pending', 'agent', 'waiting_owner', 'done', 'blocked', 'skipped'])
@@ -271,7 +273,7 @@ export function showPath(root, appId) {
 }
 
 /** Create the path for a job from a strategy (idempotent): its steps start pending, its contacts empty. */
-export function createPath(root, appId, { strategy = null, track = null, ownerAgent = null, contacts = [], now = new Date(), dryRun = false } = {}) {
+export function createPath(root, appId, { strategy = null, track = null, ownerAgent = null, contacts = [], migratedFrom = null, notes = [], now = new Date(), dryRun = false } = {}) {
   if (!APP_ID.test(String(appId ?? ''))) throw new Error(`path: "${appId}" is not an app_id`)
   const existing = readPath(root, appId)
   if (existing) return { said: `Path for ${appId} already exists (${existing.strategy_id ?? 'no strategy'})`, path: existing, existed: true }
@@ -288,7 +290,8 @@ export function createPath(root, appId, { strategy = null, track = null, ownerAg
   const rec = {
     schema: PATH_SCHEMA, app_id: appId, track: clean(track ?? strat?.track) || null, strategy_id: strat?.id ?? null, strategy_version: strat?.version ?? null,
     owner_agent: clean(ownerAgent) || (track ? `hax-track-${clean(track)}` : 'hax'), state: 'open', steps, contacts: Array.isArray(contacts) ? contacts : [],
-    blockers: [], outcome: null, next_action: steps.find((s) => s.status === 'pending')?.label ?? null, notes: [], created_at: noMs(now), updated_at: noMs(now),
+    blockers: [], outcome: null, next_action: steps.find((s) => s.status === 'pending')?.label ?? null,
+    notes: Array.isArray(notes) ? notes : [], ...(migratedFrom ? { migrated_from: migratedFrom } : {}), created_at: noMs(now), updated_at: noMs(now),
   }
   writeJsonFile(pathFile(root, appId), rec, dryRun)
   return { said: `Created the path for ${appId} from ${strat ? `${strat.id} v${strat.version}` : 'no strategy'} (${steps.length} step${steps.length === 1 ? '' : 's'})`, path: rec, ...(dryRun ? { dry_run: true } : {}) }
@@ -335,6 +338,19 @@ export function updatePathOwner(root, appId, ownerAgent, { now = new Date(), dry
   rec.notes = [...(rec.notes ?? []), { at: noMs(now), note: `Owner set to ${rec.owner_agent}` }]
   savePath(root, rec, dryRun, now)
   return rec
+}
+
+/** The record of the one-time migration from the old generic way-ins to strategy paths (legacy allowlist). */
+export function readWayMigration(root) {
+  const x = readJson(join(paths(root).root, WAY_MIGRATION_FILE), null)
+  if (!x || !Array.isArray(x.app_ids)) return { schema: WAY_MIGRATION_SCHEMA, migrated_at: null, app_ids: [], counts: null }
+  return { schema: WAY_MIGRATION_SCHEMA, migrated_at: x.migrated_at ?? null, app_ids: x.app_ids.map(clean).filter(Boolean), counts: x.counts ?? null }
+}
+
+export function writeWayMigration(root, rec, { dryRun = false } = {}) {
+  const out = { schema: WAY_MIGRATION_SCHEMA, migrated_at: rec.migrated_at ?? null, app_ids: [...new Set((rec.app_ids ?? []).map(clean).filter(Boolean))], counts: rec.counts ?? null }
+  writeJsonFile(join(paths(root).root, WAY_MIGRATION_FILE), out, dryRun)
+  return out
 }
 
 export function asStrategyText(s) {

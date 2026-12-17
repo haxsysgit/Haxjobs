@@ -19,6 +19,8 @@ function rootWithModel() {
   mkdirSync(join(root, 'model'), { recursive: true })
   writeFileSync(join(root, 'model', 'model.json'), JSON.stringify({ model_id: 'test-applicant-model', person: 'Test Person', revision: 18, as_of: '2026-12-15', schema: 'hax.model.sources/3' }, null, 2))
   writeFileSync(join(root, 'model', 'CHANGES.jsonl'), '')
+  mkdirSync(join(root, 'campaign', 'surfaces'), { recursive: true })
+  for (const f of ['policy.json', 'DECISIONS.md']) { try { copyFileSync(join(process.cwd(), 'campaign', 'surfaces', f), join(root, 'campaign', 'surfaces', f)) } catch { /* optional */ } }
   return root
 }
 const TRACKS = [
@@ -174,4 +176,65 @@ test('ops: job_get_ready and job_apply route to the owning track agent; job_appl
   const fallback = planOp(bare, 'job_get_ready', { app_id: CLEAN }, { now: NOW })
   assert.equal(fallback.track, undefined)
   assert.match(fallback.prompt, /Pack .* so it is ready to send/)
+})
+
+test('legacy way-ins migrate to strategy paths, preserve contacts, and stop inventing people work', async () => {
+  const { readWayIns } = await import('../lib/wayin.mjs')
+  const { openWayIn, planWayIn } = await import('../lib/wayin.mjs')
+  const { addContact } = await import('../lib/contact.mjs')
+  const { readPaths, readWayMigration } = await import('../lib/strategies.mjs')
+  const { migrateWayIns } = await import('../lib/migrate.mjs')
+  const { planOp } = await import('../lib/ops.mjs')
+  const root = activeRoot()
+  const lines = [
+    { ts: '2026-12-17T10:01:00Z', event: 'role/scored', app_id: AI, campaign_id: 'c1', model_revision: 18, by: 'agent', model: 'test', company: 'Acme', role: 'AI Engineer', profile: 'ai-agents', class: 'career', verdict: 'APPLY', score: 80, found_via: 'feed:test' },
+    { ts: '2026-12-17T10:02:00Z', event: 'application/staged', app_id: AI, campaign_id: 'c1', model_revision: 18, by: 'agent', model: 'test', company: 'Acme', role: 'AI Engineer', profile: 'ai-agents', pack_sha: 'abc123' },
+    { ts: '2026-12-17T10:03:00Z', event: 'application/submitted', app_id: AI, campaign_id: 'c1', model_revision: 18, by: 'owner', model: 'owner', submitted_at: '2026-12-17', source: 'example.test', pack_sha: 'abc123' },
+    { ts: '2026-12-17T10:04:00Z', event: 'role/scored', app_id: COUNCIL_SWE, campaign_id: 'c1', model_revision: 18, by: 'agent', model: 'test', company: 'Leeds City Council', role: 'Software Engineer', profile: 'software', class: 'career', verdict: 'MAYBE', score: 60, found_via: 'feed:test' },
+    { ts: '2026-12-17T10:05:00Z', event: 'application/staged', app_id: COUNCIL_SWE, campaign_id: 'c1', model_revision: 18, by: 'agent', model: 'test', company: 'Leeds City Council', role: 'Software Engineer', profile: 'software', pack_sha: 'def456' },
+  ]
+  writeFileSync(join(root, 'campaign', 'timeline.jsonl'), lines.map((x) => JSON.stringify(x)).join('\n') + '\n')
+  const before = readWayIns(root, { now: NOW })
+  assert.equal(before.counts.open, 2)
+  // Legacy way-in planning is still possible before migration and opens a record with a person.
+  openWayIn(root, AI, { now: NOW, by: 'hax' })
+  const sam = addContact(root, { name: 'Sam Example', role: 'AI Lead', company: 'Acme', kind: 'hiring_manager', foundVia: 'company_people', reason: 'leads the AI team', apps: [AI], by: 'agent', model: 'deepseek-flash', now: NOW })
+  planWayIn(root, AI, { first: sam.id, channel: 'connection_request', opener: 'A specific short opener about the role and my work.', why: 'Builds on their work', by: 'hax', now: NOW })
+  const legacy = readWayIns(root, { now: NOW })
+  assert.equal(legacy.counts.open, 2)
+
+  const dry = migrateWayIns(root, { now: NOW, dryRun: true })
+  assert.equal(dry.counts.migrated, 2)
+  assert.equal(readPaths(root).paths.length, 0, 'dry run writes no paths')
+  assert.equal(readWayIns(root, { now: NOW }).counts.open, 2)
+
+  const out = migrateWayIns(root, { now: NOW })
+  assert.equal(out.counts.before_open, 2)
+  assert.equal(out.counts.migrated, 2)
+  assert.equal(out.counts.after_open, 0, 'old ways are retired')
+  assert.equal(readPaths(root).paths.length, 2)
+  assert.equal(readWayMigration(root).app_ids.length, 2)
+  const aiPath = readPath(root, AI)
+  assert.equal(aiPath.strategy_id, 'ai-swe')
+  assert.equal(aiPath.owner_agent, 'hax-track-ai-software', 'with an active track the path is handed to its agent')
+  assert.equal(aiPath.migrated_from.from, 'way-in')
+  assert.match(aiPath.migrated_from.previous_next, /Send the connection request to Sam Example|Find the people behind the job/)
+  assert.equal(aiPath.contacts.length, 1)
+  assert.equal(aiPath.contacts[0].id, sam.id)
+  const councilPath = readPath(root, COUNCIL_SWE)
+  assert.equal(councilPath.strategy_id, 'public-sector')
+  assert.equal(councilPath.contacts.length, 0)
+  const ledger = readJob(root, AI)
+  assert.equal(ledger.agent, 'hax-track-ai-software', 'active track owns it; without an accepted track it would stay hax')
+  assert.equal(ledger.strategy_id, 'ai-swe')
+  assert.equal(ledger.state, 'routed')
+  assert.equal(ledger.path_id, AI)
+  // Idempotent: a second run migrates nothing new.
+  const again = migrateWayIns(root, { now: NOW })
+  assert.equal(again.counts.migrated, 0)
+  assert.equal(again.counts.before_open, 0)
+  // New jobs sent after the migration do not become old way-ins; legacy people actions are blocked on a path.
+  assert.throws(() => planOp(root, 'way_start', { app_id: AI }, { now: NOW }), /strategy path/)
+  assert.throws(() => planOp(root, 'way_ask', { app_id: AI }, { now: NOW }), /strategy path/)
+  assert.equal(readWayIns(root, { now: NOW }).counts.open, 0)
 })

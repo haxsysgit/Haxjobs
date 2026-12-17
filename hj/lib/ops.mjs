@@ -34,6 +34,7 @@ import { startPendingChecks, CHECK_PER_LOOK } from './checks.mjs'
 import { cvSave } from './cv.mjs'
 import { openWayIn, showWayIn, wayInBrief, advanceContact, binWayIn, restoreWayIn, changeWayFirst } from './wayin.mjs'
 import { peekRoute, trackJobBrief } from './jobteam.mjs'
+import { readPath, readWayMigration } from './strategies.mjs'
 import { showContacts } from './contact.mjs'
 
 const ROLE_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/
@@ -42,12 +43,29 @@ const MEETING = { interview: 'interview', intro_call: 'intro call', screen: 'int
 
 const nameOf = (r) => [r?.company, r?.role].filter(Boolean).join(', ') || r?.app_id
 
-// Plan 034: a sent job opens its way in; the app host starts the track agent from the way object returned here.
+// Plan 034: a sent job opened its way in. Plan 037: after the one-time migration the old way-in is retired; a job with
+// a strategy path, or a job sent after the migration, does not open old people work.
+function legacyWayOpen(root, appId) {
+  try { if (readPath(root, appId)) return false } catch { /* treat as no path */ }
+  try { const m = readWayMigration(root); if (m.app_ids.length && !m.app_ids.includes(appId)) return false } catch { /* no migration file */ }
+  return true
+}
 function wayResult(root, appId, w) {
   if (w.dryRun) return {}
+  if (!legacyWayOpen(root, appId)) return {}
   const way = openWayIn(root, appId, { now: w.now, by: w.by, dryRun: w.dryRun })
   if (!way) return {}
   return { way: showWayIn(root, appId, { now: w.now }) ?? way }
+}
+function legacyWayGuard(root, appId, op) {
+  try {
+    const path = readPath(root, appId)
+    if (path) throw new Error(`${op}: ${appId} follows a strategy path (${path.strategy_id ?? 'no strategy'}); the track agent works that playbook, not the old people way-in`)
+  } catch (e) { if (String(e.message).startsWith(op + ':')) throw e }
+  try {
+    const m = readWayMigration(root)
+    if (m.app_ids.length && !m.app_ids.includes(appId)) throw new Error(`${op}: ${appId} was sent after the way-in migration; it follows its job's strategy path, not a legacy way-in`)
+  } catch (e) { if (String(e.message).startsWith(op + ':')) throw e }
 }
 
 function wayHeard(root, r, a, w, mode) {
@@ -901,6 +919,7 @@ export const OPS = Object.freeze({
     label: 'Start the way in', kind: 'task', needs: ['app_id'], result: 'way-in.md',
     does: 'Starts the track agent for this job\'s track on the way in: finds two or three people behind the job, researches what they posted or built, and records them with hj contact add and hj contact research.',
     plan: (root, r) => {
+      legacyWayGuard(root, r.app_id, 'way_start')
       const way = showWayIn(root, r.app_id)
       if (!way) throw new Error(`way_start: ${r.app_id} has no way in (not a sent career job, or in the bin)`)
       return { says: `Start the way in for ${nameOf(r)}`, title: `Way in: ${nameOf(r)}`, prompt: wayInBrief(way), way }
@@ -910,6 +929,7 @@ export const OPS = Object.freeze({
     label: 'Change the way in', kind: 'task', needs: ['app_id'], result: 'way-in.md',
     does: 'Hax, as lead, reconsiders the way in for this company: who goes first, the channel, the opener and its reason, and the next step and due day, then records the change with way_plan. Nothing is sent.',
     plan: (root, r) => {
+      legacyWayGuard(root, r.app_id, 'way_change')
       const way = showWayIn(root, r.app_id)
       if (!way) throw new Error(`way_change: ${r.app_id} has no way in (not a sent career job, or in the bin)`)
       return {
@@ -967,6 +987,7 @@ export const OPS = Object.freeze({
     label: 'Ask Hax about it', kind: 'task', needs: ['app_id'], result: 'way-in.md',
     does: 'Starts Hax on a question about the people behind this job: who matters most, how best to reach them and what to do next, from the job people and their research. Nothing is sent.',
     plan: (root, r) => {
+      legacyWayGuard(root, r.app_id, 'way_ask')
       const way = showWayIn(root, r.app_id)
       if (!way) throw new Error(`way_ask: ${r.app_id} has no people work yet`)
       return {
