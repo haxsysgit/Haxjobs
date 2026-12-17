@@ -67,6 +67,8 @@ export function restoreSnapshot(from, to, { now = new Date(), force = false } = 
   if (!check.ok) throw new Error(`data restore: snapshot ${src} failed its tree digest; refusing to restore`)
   if (existsSync(dest) && readdirSync(dest).length) {
     if (!force) throw new Error(`data restore: ${dest} is not empty; refusing to overwrite (restore into an empty folder, or pass --force to replace a non-live copy)`)
+    // Never let --force wipe a campaign folder by accident: restore to an empty folder and swap deliberately.
+    if (existsSync(join(dest, 'hax.person.json'))) throw new Error(`data restore: ${dest} is a campaign folder; refusing to overwrite it even with --force (restore into an empty folder and swap deliberately)`)
     for (const ent of readdirSync(dest)) rmSync(join(dest, ent), { recursive: true, force: true })
   }
   mkdirSync(dest, { recursive: true })

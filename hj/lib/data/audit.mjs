@@ -168,7 +168,7 @@ export async function auditCampaign(root, { at = new Date(), includeModelAudit =
         foryou_pipeline_match: (br.roles.new + br.roles.worth) === state.projections.foryou.pipeline.decide,
         network_match: JSON.stringify(net.counts) === JSON.stringify(state.entities.network.counts),
         mail_match: ms.to_decide === state.entities.mail.to_decide && ma.total.to_decide === ms.to_decide && ma.total.unsorted === ms.unsorted && ma.total.ambiguous === ms.ambiguous,
-        rules_match: Object.fromEntries((rr.sections ?? []).map((s) => [s.id, s.count])).standing === state.entities.rules.standing,
+        rules_match: (() => { const r = Object.fromEntries((rr.sections ?? []).map((s) => [s.id, s.count])); return r.standing === state.entities.rules.standing && r['right-to-work'] === state.entities.rules.right_to_work && r.voice === state.entities.rules.voice && r.nameable === state.entities.rules.nameable })(),
         mail_activity: { to_decide: ma.total.to_decide, unsorted: ma.total.unsorted, ambiguous: ma.total.ambiguous, unmatched_replies: ma.total.unmatched_replies },
         brief_roles: br.roles,
       }

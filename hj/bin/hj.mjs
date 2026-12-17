@@ -2482,6 +2482,9 @@ function cliReadOnly(c = cmd, s = sub, args = all) {
   switch (c) {
     case 'help': case '--help': case '-h': case 'where': case 'brief': case 'next': case 'jobs': case 'hub': case 'today':
     case 'answer': case 'lint': case 'scripts': case 'events': case 'try': case 'init': case 'import': case 'data': case 'ledger':
+    case 'log': case 'handoff':
+      // worklog/WORKLOG/lab replication and state/handoff are records, not campaign evidence; the repo copy keeps its
+      // own handoff and worklog for the next coding session while the campaign evidence stays read-only.
       return true
     case 'timeline': return ['check', 'status', 'report'].includes(s)
     case 'model': {

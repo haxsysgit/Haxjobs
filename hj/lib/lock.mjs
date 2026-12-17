@@ -24,9 +24,15 @@ function archivedRootFor(target) {
   }
 }
 
+/** Repo-level records (worklog, replication, handoff) may still be written beside an archived campaign; evidence may not. */
+function isRecordPath(target, archivedDir) {
+  const rel = resolve(String(target)).slice(resolve(archivedDir).length + 1).split('\\').join('/')
+  return rel === 'WORKLOG.md' || rel === 'state/handoff.json' || rel === 'lab/REPLICATION.md' || rel.startsWith('worklog/')
+}
+
 export function withLock(target, fn, { timeoutMs = 10_000, staleMs = 30_000 } = {}) {
   const archived = archivedRootFor(target)
-  if (archived) {
+  if (archived && !isRecordPath(target, archived.dir)) {
     const where = archived.canonical ? ` at ${archived.canonical}` : ' in the live person folder'
     throw new Error(`hj: this campaign is archived read-only (Plan 035); the write to ${String(target).replace(archived.dir + '/', '')} was refused. The canonical campaign is${where}; run campaign work there.`)
   }
