@@ -1818,11 +1818,15 @@ test('033 S5/S6: a new track agent gets a first assignment and the person\'s per
   assert.ok(!brief.includes('\u2014'), 'no em dash in the track agent brief')
   assert.match(trackAgentBrief({ id: 'x', name: 'X' }), /campaign\/permissions\.json/, 'without the read it still points at the permissions file')
 
-  const sent = [], created = [], cancelled = []
+  const sent = [], created = [], cancelled = [], calls = []
   const made = { sessionId: 'haxjobs-track-1', agent: { followup: (m) => sent.push(m), cancel: (c) => cancelled.push(c) } }
-  const hj = async (args) => args[1] === 'plan'
-    ? { kind: 'instant', label: 'Agree to the track' }
-    : { said: 'Added the AI operations track to your applicant model', undo: 'track_remove', track: { id: 'ai-operations', name: 'AI operations', aim: 'Next', branches: ['AI operations'], state: 'active' }, agent: 'hax-track-ai-operations' }
+  const hj = async (args) => {
+    calls.push(args)
+    if (args[0] === 'job' && args[1] === 'route' && args[2] === '--all') return { routed: 31, total: 31 }
+    return args[1] === 'plan'
+      ? { kind: 'instant', label: 'Agree to the track' }
+      : { said: 'Added the AI operations track to your applicant model', undo: 'track_remove', track: { id: 'ai-operations', name: 'AI operations', aim: 'Next', branches: ['AI operations'], state: 'active' }, agent: 'hax-track-ai-operations' }
+  }
   const agents = { get: (id) => (id === 'haxjobs-track-1' ? made.agent : undefined) }
   const handler = makeOp({ port: 3199, hj, agents, create: async (opts) => { created.push(opts); return made }, trackPreset: async (track) => `hax-track-${track.id}`, trackBrief: async (track) => `BRIEF ${track.name}` })
   const req = Readable.from([Buffer.from(JSON.stringify({ op: 'track_agree', id: 'ai-operations' }))])
@@ -1840,6 +1844,8 @@ test('033 S5/S6: a new track agent gets a first assignment and the person\'s per
   assert.deepEqual(sent[0].content, [{ type: 'text', text: 'BRIEF AI operations' }])
   assert.equal(body.trackAgentPreset, 'hax-track-ai-operations')
   assert.equal(body.trackSessionId, 'haxjobs-track-1')
+  assert.ok(calls.some((a) => a[0] === 'job' && a[1] === 'route' && a[2] === '--all'), 'agreeing a track reroutes all jobs/paths')
+  assert.deepEqual(body.jobsRerouted, { routed: 31, total: 31 })
   // Remove stops the agent the app started for that track.
   const stopReq = Readable.from([Buffer.from(JSON.stringify({ stop: 'haxjobs-track-1' }))])
   stopReq.method = 'POST'
