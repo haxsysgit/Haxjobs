@@ -2245,3 +2245,26 @@ test('037 Block 3: job_get_ready and job_apply route the job, start its track ag
   const applyUpdate = calls.filter((a) => a[0] === 'job' && a[1] === 'update').at(-1)
   assert.equal(applyUpdate[4], 'applying')
 })
+
+test('037: a finished manual Check it routes the role and starts track preparation; other sessions do nothing', async () => {
+  const { attachCheckEvents } = await import('../hj-data/index.js')
+  const listeners = new Map()
+  const ctx = { on: (name, fn) => { listeners.set(name, fn); return () => listeners.delete(name) } }
+  const started = new Map([['sid-check', { op: 'check_role', app_id: '2026-12-17-acme-ai' }], ['sid-other', { op: 'job_get_ready', app_id: '2026-12-17-other' }]])
+  const routed = []; let kicks = 0, startedRunner = 0, disposed = 0
+  const checkRunner = { live: new Map(), start: () => { startedRunner += 1 }, dispose: () => { disposed += 1 }, kick: async () => { kicks += 1 } }
+  const off = attachCheckEvents(ctx, {
+    root: '/tmp/not-used', checkRunner, started,
+    outcomeOf: () => ({ verdict: 'MAYBE', outcome: 'worth a look' }),
+    routeJobAfterCheck: async (x) => { routed.push(x) },
+  })
+  await listeners.get('session/event')({ id: 'sid-other' }, { type: 'turn/end' })
+  assert.deepEqual(routed, [], 'a preparation task does not trigger a check follow-up')
+  await listeners.get('session/event')({ id: 'sid-check' }, { type: 'turn/end' })
+  await new Promise((r) => setTimeout(r, 5))
+  assert.deepEqual(routed, [{ appId: '2026-12-17-acme-ai', verdict: 'MAYBE' }])
+  assert.equal(started.has('sid-check'), false, 'the finished check is cleared from the started map')
+  assert.equal(startedRunner, 1)
+  off()
+  assert.equal(disposed, 1)
+})

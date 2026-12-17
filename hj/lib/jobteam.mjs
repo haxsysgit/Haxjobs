@@ -117,6 +117,11 @@ export function routeJob(root, appId, { now = new Date(), dryRun = false, by = '
     const want = typeof strategyOverride === 'string' ? strategyOverride : strategyOverride?.id ?? null
     strategy = readStrategies(root).strategies.find((s) => s.id === want) ?? null
   }
+  // Even before a track is accepted, a role can follow the researched playbook that fits it; the owner stays Hax until a
+  // track is active, then rerouting hands both the job and the path to the track agent.
+  if (!strategy && !peek.track) {
+    try { strategy = selectStrategy(root, { profile: peek.profile, role: peek.title ?? '', company: peek.company ?? '' }) } catch { strategy = null }
+  }
   let pathCreated = false
   if (!path && strategy) {
     try { const made = createPath(root, appId, { strategy, track: peek.track?.id ?? null, ownerAgent: peek.track?.agent ?? 'hax', now, dryRun }); path = made.path; pathCreated = !made.existed } catch { path = null }

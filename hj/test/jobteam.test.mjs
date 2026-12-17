@@ -275,3 +275,18 @@ test('unscored found job: routing keeps its ledger hints on reroute without hint
   assert.equal(again.job.agent, 'hax-track-income-hands-on')
   assert.equal(again.job.strategy_id, 'cleaning-agency-portals')
 })
+
+test('without an accepted track a role still gets its fitting active playbook path, owned by Hax', () => {
+  const root = rootWithModel()
+  proposeStrategy(root, { id: 'cleaning-agency-portals', title: 'Cleaning via agencies', track: 'income-hands-on', scope: { profiles: ['cleaning'], keywords: ['cleaner', 'cleaning'] }, thesis: 'Agencies and portals.', channels: [{ label: 'Agency' }], steps: [{ id: 'eligibility', label: 'Check eligibility', actor: 'agent' }, { id: 'apply', label: 'Apply', actor: 'agent' }], people_policy: 'optional', evidence: [{ title: 'E', url: 'https://example.test/e', claim: 'c' }], reviewed_at: '2026-12-17' }, { now: NOW })
+  activateStrategy(root, 'cleaning-agency-portals', { now: NOW })
+  timeline(root, [{ app_id: CLEAN, company: 'Anabas', role: 'Cleaning Operative VA136', profile: 'cleaning', class: 'hands-on' }])
+  const r = routeJob(root, CLEAN, { now: NOW })
+  assert.equal(r.track, null)
+  assert.equal(r.job.agent, 'hax')
+  assert.equal(r.job.strategy_id, 'cleaning-agency-portals', 'the playbook is selected even before the track is agreed')
+  assert.equal(r.job.path_id, CLEAN)
+  assert.equal(r.job.state, 'routed')
+  assert.equal(r.path.owner_agent, 'hax')
+  assert.deepEqual(r.path.steps.map((s) => s.id), ['eligibility', 'apply'])
+})

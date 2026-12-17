@@ -46,7 +46,7 @@ import { planOp } from '../../../../hj/lib/ops.mjs'
 import { lintCv } from '../../../../hj/lib/cv.mjs'
 import { list as listKeptDocuments } from '../../../../hj/lib/document.mjs'
 import { defaultBankPath, readBank as readCredBank, updateBank, setCredential, removeCredential, credentialOwnerList, isValidName, normalizeHost, MADE } from '../../../../hj/lib/cred.mjs'
-import { createCheckRunner } from './check-runner.mjs'
+import { createCheckRunner, checkOutcomeOf } from './check-runner.mjs'
 import {
   haxInstructionsStamp, londonDayOf, rolloverSourceOf, eventsTurnIsOpen, rolloverDecision,
   createRolloverNotes, rolloverNotesFile, listLeadSessions,
@@ -1779,6 +1779,29 @@ export async function runHj(args, { root, code = root, exec = promisify(execFile
  * POST /haxjobs/op, a Node handler: run an operation, or stop a task the app started. `hj(args, { timeout })` is the
  * subprocess runner; `mail_connect` gets the longer sign-in timeout, every other op the short one.
  */
+/** Attach the host's session-event listener for the check queue and finished manual Check it tasks. Testable alone. */
+export function attachCheckEvents(ctx, { root, checkRunner, started, routeJobAfterCheck, outcomeOf = checkOutcomeOf, log = (message, error) => console.warn(message, error?.message ?? error ?? '') }) {
+  const off = typeof ctx?.on === 'function' ? ctx.on('session/event', (session, event) => {
+    if (event?.type !== 'turn/end') return
+    if (checkRunner?.live?.size) {
+      const kickLater = () => { checkRunner.kick().catch((error) => log('hj-data: the check queue could not finish a check', error)) }
+      const timer = setTimeout(kickLater, 0)
+      timer?.unref?.()
+    }
+    const sid = session?.id ?? session?.sessionId ?? event?.sessionId ?? null
+    const info = sid && started instanceof Map ? started.get(sid) : null
+    if (info && info.op === 'check_role' && info.app_id) {
+      started.delete(sid)
+      try {
+        const outcome = outcomeOf(root, info.app_id)
+        if (outcome) Promise.resolve(routeJobAfterCheck({ appId: info.app_id, verdict: outcome.verdict })).catch((error) => log('hj-data: after-check routing failed', error))
+      } catch (error) { log('hj-data: could not read a finished manual check', error) }
+    }
+  }) : null
+  try { checkRunner?.start?.() } catch (error) { log('hj-data: the check queue did not start', error) }
+  return () => { try { off?.() } catch { /* listener already gone */ } try { checkRunner?.dispose?.() } catch { /* already disposed */ } }
+}
+
 export function makeOp({ port, hj, create, agents, started = new Map(), trackPreset = null, trackBrief = null, wayBrief = null, checkRunner = null }) {
   return async (req, res) => {
     const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
@@ -2703,7 +2726,9 @@ export function apply(ctx, config = {}) {
       await checkRunner.kick()
       return { mode: plan.mode, found: plan.found, queued: plan.queued.length, aside: plan.aside.length, left: plan.left, ask: plan.ask, carried: plan.carried }
     }
-    const op = makeOp({ port: () => ctx.webServer.port, agents: ctx.agents, create, hj: (args, opts) => runHj(args, { root, code, ...opts }), trackPreset, trackBrief, wayBrief, checkRunner })
+    // Plan 037: one shared map of app-started sessions (op, app_id, track) for the op handler and the check follow-up.
+    const started = new Map()
+    const op = makeOp({ port: () => ctx.webServer.port, agents: ctx.agents, create, hj: (args, opts) => runHj(args, { root, code, ...opts }), started, trackPreset, trackBrief, wayBrief, checkRunner })
     // Register a preset per track already in the model, so a track agent resumed or reopened after a restart resolves.
     ctx.effect(() => {
       registerTrackPresets(ctx.agentPresets, root).catch((error) => console.warn('hj-data: track presets did not all register', error?.message ?? error))
@@ -2713,17 +2738,9 @@ export function apply(ctx, config = {}) {
     // Plan 033 S6: the watch tower's Run now route and its 08:00/20:00 clock (only when the profile turns it on).
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: WATCH_ROUTE, handler: makeWatchRoute({ port: () => ctx.webServer.port, root, code, gate: sweepGate, afterLook: afterWatchLook, run: runWatch }) }))
     ctx.effect(() => startWatchScheduler({ root, code, watchAuto, gate: sweepGate, afterLook: afterWatchLook, runSweep: runWatch, log: (message, error) => console.warn(message, error?.message ?? error ?? '') }))
-    // Plan 033 check-new-jobs: the queue runs while the app is up; turn/end wakes it, with a gentle timer as backup.
-    ctx.effect(() => {
-      const off = typeof ctx.on === 'function' ? ctx.on('session/event', (_session, event) => {
-        if (event?.type !== 'turn/end' || !checkRunner.live?.size) return
-        const kickLater = () => { checkRunner.kick().catch((error) => console.warn('hj-data: the check queue could not finish a check', error?.message ?? error)) }
-        const timer = setTimeout(kickLater, 0)
-        timer?.unref?.()
-      }) : null
-      checkRunner.start()
-      return () => { try { off?.() } catch { /* listener already gone */ } checkRunner.dispose() }
-    })
+    // Plan 033 check-new-jobs + Plan 037: turn/end wakes the check queue and finishes a manual Check it task (routes the
+    // role; for APPLY/MAYBE starts its track agent on preparation). No submission happens here.
+    ctx.effect(() => attachCheckEvents(ctx, { root, checkRunner, started, routeJobAfterCheck }))
     // Plan 017i slice 7: the base CV's PDF, inline beside its markdown.
     const cvRoute = makeCvRoute({ port: () => ctx.webServer.port, pdf: (name) => readCvPdf({ root, name }) })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: CV_ROUTE, resource: cvRoute }))
