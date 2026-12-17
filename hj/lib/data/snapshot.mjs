@@ -1,11 +1,12 @@
 // Plan 035: snapshot and restore a campaign folder. A snapshot is a full copy of the person folder (without tmp/) plus a
 // snapshot.json manifest with file hashes and a tree digest. Restore only writes into a new or empty folder, so it can
 // never silently overwrite a live campaign.
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import crypto from 'node:crypto'
-import { paths } from '../root.mjs'
+import { paths, archiveInfo } from '../root.mjs'
+import { leaseAcquire, leaseRelease } from './lease.mjs'
 
 export const SNAPSHOT_SCHEMA = 'hax.snapshot/1'
 const toPosix = (p) => p.split(sep).join('/')
@@ -28,6 +29,12 @@ export function snapshotCampaign(root, { to = null, now = new Date(), label = nu
   const home = process.env.HAXJOBS_HOME && process.env.HAXJOBS_HOME.trim() ? process.env.HAXJOBS_HOME : join(homedir(), '.haxjobs')
   const target = to ? resolve(to) : join(home, 'backups', `${p.person.id}-${stamp}${label ? `-${label}` : ''}`)
   if (existsSync(target) && readdirSync(target).length) throw new Error(`snapshot: ${target} already exists and is not empty`)
+  // Hold the data lease while copying so no writer can change the campaign mid-snapshot. An archived fork is read-only
+  // already, so it needs no lease (and its guard would refuse one).
+  const leased = !archiveInfo(root)
+  const holder = 'data-snapshot'
+  if (leased) leaseAcquire(root, { holder, model: 'hj', ttlMinutes: 5, reason: 'snapshot', now })
+  try {
   mkdirSync(target, { recursive: true })
   cpSync(root, target, { recursive: true, filter: (src) => {
     const rel = toPosix(relative(root, src))
@@ -47,6 +54,9 @@ export function snapshotCampaign(root, { to = null, now = new Date(), label = nu
   }
   writeFileSync(join(target, 'snapshot.json'), JSON.stringify(manifest, null, 2) + '\n')
   return { ok: true, dir: target, ...manifest }
+  } finally {
+    if (leased) { try { leaseRelease(root, { holder }) } catch { /* never mask the snapshot error */ } }
+  }
 }
 
 export function verifySnapshot(dir) {
@@ -59,18 +69,25 @@ export function verifySnapshot(dir) {
   return { ok: digest === m.tree_digest, manifest: m, files: files.length, digest, expected: m.tree_digest }
 }
 
-export function restoreSnapshot(from, to, { now = new Date(), force = false } = {}) {
+const LOOKS_APP_OR_CAMPAIGN = (dest) => {
+  if (dest.split(sep).pop() === 'people') return true
+  if (['hax.person.json', 'haxjobs.json', 'people', 'campaign', '.haxjobs', '.haxjobs-dev'].some((name) => existsSync(join(dest, name)))) return true
+  try {
+    if (existsSync(dest) && readdirSync(dest, { withFileTypes: true }).some((e) => e.isDirectory() && (existsSync(join(dest, e.name, 'hax.person.json')) || existsSync(join(dest, e.name, 'campaign', 'timeline.jsonl'))))) return true
+  } catch { /* unreadable target: the non-empty check still refuses */ }
+  return false
+}
+
+export function restoreSnapshot(from, to, { now = new Date() } = {}) {
   if (!from || !to) throw new Error('data restore needs --from <snapshot folder> and --to <empty folder>')
   const src = resolve(from); const dest = resolve(to)
   if (src === dest) throw new Error('data restore: source and target are the same folder')
   const check = verifySnapshot(src)
   if (!check.ok) throw new Error(`data restore: snapshot ${src} failed its tree digest; refusing to restore`)
-  if (existsSync(dest) && readdirSync(dest).length) {
-    if (!force) throw new Error(`data restore: ${dest} is not empty; refusing to overwrite (restore into an empty folder, or pass --force to replace a non-live copy)`)
-    // Never let --force wipe a campaign folder by accident: restore to an empty folder and swap deliberately.
-    if (existsSync(join(dest, 'hax.person.json'))) throw new Error(`data restore: ${dest} is a campaign folder; refusing to overwrite it even with --force (restore into an empty folder and swap deliberately)`)
-    for (const ent of readdirSync(dest)) rmSync(join(dest, ent), { recursive: true, force: true })
-  }
+  // Restore only ever writes a new empty folder. It never replaces a campaign, an app home, a people folder or any
+  // other non-empty directory, so a wrong --to can never wipe live data.
+  if (LOOKS_APP_OR_CAMPAIGN(dest)) throw new Error(`data restore: ${dest} looks like a campaign, app home or people folder; refusing to restore over it (restore into a new empty folder and swap deliberately)`)
+  if (existsSync(dest) && readdirSync(dest).length) throw new Error(`data restore: ${dest} is not empty; refusing to overwrite (restore into a new empty folder)`)
   mkdirSync(dest, { recursive: true })
   cpSync(src, dest, { recursive: true, filter: (s) => toPosix(relative(src, s)) !== 'snapshot.json' })
   const files = walk(dest)

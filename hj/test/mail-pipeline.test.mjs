@@ -7,7 +7,8 @@ import { mkdtempSync, rmSync, readFileSync, appendFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { writePerson } from './helpers.mjs'
-import { writeRecord } from '../lib/mail/store.mjs'
+import { writeRecord, listRecords } from '../lib/mail/store.mjs'
+import { paths } from '../lib/root.mjs'
 import { mailReview, mailDecide, mailPropose, mailApply } from '../lib/mail/index.mjs'
 import { readTimeline, inFlight } from '../lib/timeline.mjs'
 
@@ -29,6 +30,11 @@ test('review, decide, propose, apply: only approved lines go in, and each messag
     writeRecord(mailDir, rec('odd1', 'Following up', 'Can we talk on Tuesday?', { domain: 'zeta.io', name: 'Sam', date: '2026-11-13T09:00:00Z' }))
     writeRecord(mailDir, rec('alert', '20 new jobs', 'Recommended jobs for you', { domain: 'linkedin.com' }))
 
+    // Plan 035: a dry-run (and `mail review --list`) reads and classifies without writing to the mail store.
+    const dry = mailReview(root, { dryRun: true })
+    assert.equal(dry.counts.records, 4)
+    assert.equal(dry.counts.kind.acknowledged, 1)
+    assert.ok(listRecords(paths(root).mail).every((x) => !x.recognised && !x.match), 'dry-run wrote nothing')
     const r = mailReview(root)
     assert.equal(r.counts.records, 4)
     assert.equal(r.counts.kind.acknowledged, 1)

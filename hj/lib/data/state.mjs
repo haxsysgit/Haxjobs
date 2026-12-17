@@ -63,6 +63,8 @@ export async function buildCanonicalState(root, { at = new Date(), modelAudit: w
     first_seen_at: r.first_seen_at ?? null, due: r.due ?? null, overdue: Boolean(r.overdue), to_send: Boolean(r.to_send), ended: r.ended ?? null,
   }))
   const counts = countsFromRoles(roles)
+  if (roles.filter((r) => r.source === 'watch').length !== roleUniverse.inbox_roles) throw new Error(`data: ${roles.filter((r) => r.source === 'watch').length} watch roles in the state, but the Jobs universe has ${roleUniverse.inbox_roles}`)
+  if (roles.filter((r) => r.source === 'timeline').length !== roleUniverse.timeline_roles) throw new Error(`data: ${roles.filter((r) => r.source === 'timeline').length} timeline roles in the state, but the Jobs universe has ${roleUniverse.timeline_roles}`)
   // Re-check that the universe and the canonical rows agree exactly on the counts.
   for (const k of Object.keys(counts)) if (roleUniverse.counts[k] !== counts[k]) throw new Error(`data: role count ${k} disagrees between jobs (${roleUniverse.counts[k]}) and canonical rows (${counts[k]})`)
 

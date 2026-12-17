@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { paths, display } from './root.mjs'
 import { readTimeline, roleStates } from './timeline.mjs'
 import { readFill } from './fill.mjs'
-import { showContacts } from './contact.mjs'
+import { showContacts, contactIdsOf } from './contact.mjs'
 import { loadProfiles, profileOf } from './profile.mjs'
 import { savedStep } from './save.mjs'
 import { traceGate } from './trace.mjs'
@@ -94,7 +94,7 @@ function unscoredInbox(root, events, now) {
 
 export function nextSteps(root, { now = new Date() } = {}) {
   const { events } = readTimeline(paths(root).timeline)
-  const rows = roleStates(events, now)
+  const rows = roleStates(events, now, { contactIds: contactIdsOf(root) })
   const steps = []
   let linked = new Set()
   try { linked = new Set(showContacts(root).contacts.flatMap((p) => p.apps ?? [])) } catch { /* unreadable people: no hiring-manager steps */ }

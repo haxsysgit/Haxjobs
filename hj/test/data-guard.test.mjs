@@ -11,6 +11,7 @@ import { assertWritableRoot, archiveInfo } from '../lib/root.mjs'
 import { withLock } from '../lib/lock.mjs'
 import { readTimeline, check } from '../lib/timeline.mjs'
 import { brief } from '../lib/state.mjs'
+import { importCampaign } from '../lib/importer.mjs'
 
 const made = []
 test.after(() => { for (const d of made) rmSync(d, { recursive: true, force: true }) })
@@ -81,4 +82,15 @@ test('MCP: read tools work from an archived root; a write tool refuses and names
   assert.ok(byId[3], 'a refusal reply')
   assert.equal(byId[3].result?.isError, true)
   assert.match(byId[3].result.content[0].text, /archived read-only.*canonical campaign is at/)
+})
+
+test('importer: importing into an archived campaign is refused before anything is written', () => {
+  const source = mkdtempSync(join(tmpdir(), 'hj-archive-src-')); made.push(source)
+  writePerson(source, { revision: 7 })
+  const target = archivedPack()
+  const before = readFileSync(join(target, 'campaign', 'timeline.jsonl'), 'utf8')
+  assert.throws(() => importCampaign({ from: source, to: target, dryRun: true }), /archived read-only.*canonical campaign/)
+  assert.throws(() => importCampaign({ from: source, to: target }), /archived read-only.*canonical campaign/)
+  assert.equal(readFileSync(join(target, 'campaign', 'timeline.jsonl'), 'utf8'), before)
+  assert.equal(existsSync(join(target, 'campaign', 'imported.json')), false)
 })

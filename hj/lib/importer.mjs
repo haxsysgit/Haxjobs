@@ -12,6 +12,7 @@ import { NEVER_AT, NEVER_NAMED } from '../../harness/dsh/haxjobs/sandbox.mjs'
 import { CODE_ROOT } from './code.mjs'
 import { commitAll } from './git.mjs'
 import { homeDir } from './home.mjs'
+import { archiveInfo } from './root.mjs'
 
 export const MARKER = 'campaign/imported.json'
 const LIVE_HOME = join(homedir(), '.haxjobs')
@@ -46,6 +47,9 @@ export function assertImportTarget(to) {
   const target = realPath(to)
   const live = realPath(LIVE_HOME)
   if (target === live || target.startsWith(`${live}${sep}`)) fail(`writing into the live home is not allowed (live home: ${live})`)
+  // Plan 035: an archived campaign fork is read-only; importing into it would start a third fork.
+  const archived = archiveInfo(target)
+  if (archived) fail(`the target campaign is archived read-only (Plan 035); the canonical campaign is at ${archived.canonical ?? 'the live person folder'}; import there only after an owner decision`)
   return target
 }
 

@@ -12,7 +12,7 @@ import { mailForJob } from './mail/places.mjs'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { display, paths } from './root.mjs'
-import { effective, heldIds, readTimeline, savedLines } from './timeline.mjs'
+import { effective, heldIds, readTimeline, savedLines, JOB_EVENTS } from './timeline.mjs'
 import { loadProfiles, profileOf } from './profile.mjs'
 import { inboxIndex, foundViaOf } from './report.mjs'
 import { inboxDayList, readWatchInbox } from './watchinbox.mjs'
@@ -496,6 +496,7 @@ function buildInboxRole(root, inboxRole, ctx) {
   }
   base.answer = answerOf({ ...base, _st: null, _facts: null, _gates: null, _inbox: true, _inboxRole: inboxRole })
   base.state = stateOf({ ...base, _inbox: true, _st: null, _inboxRole: inboxRole }, { now })
+  base._inbox = true
   base._inboxRole = inboxRole
   base._events = []
   return base
@@ -699,7 +700,6 @@ function loadRoles(root, now) {
     if (!groups.has(e.app_id)) groups.set(e.app_id, [])
     groups.get(e.app_id).push(e)
   }
-  const JOB_EVENTS = new Set(['role/scored', 'application/staged', 'application/submitted', 'response/received', 'interview/scheduled', 'outcome/recorded', 'hold/set', 'hold/lifted', 'role/saved', 'role/unsaved', 'lead/received', 'referral/received'])
   const timelineRoles = []
   const timelineAppIds = new Set()
   const timelineUrls = new Set()

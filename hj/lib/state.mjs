@@ -9,6 +9,7 @@ import { dirname, join } from 'node:path'
 import { display, modelRevision, paths } from './root.mjs'
 import { readTimeline, status, effective, roleStates } from './timeline.mjs'
 import { readRoleUniverse } from './jobs.mjs'
+import { contactIdsOf } from './contact.mjs'
 import { usable } from './model.mjs'
 import { readFill } from './fill.mjs'
 import { nextSteps, urgentSteps, forAgent } from './next.mjs'
@@ -189,7 +190,7 @@ export function brief(root, { now = new Date() } = {}) {
   const person = paths(root)
   const model = usable(root)
   const events = effective(readTimeline(person.timeline).events)
-  const s = status(events, now)
+  const s = status(events, now, { contactIds: contactIdsOf(root) })
   const inFlight = [...s.overdue, ...s.open]
   let last = null, handoffError = null
   try { last = readHandoff(root) } catch (err) { handoffError = err.message }

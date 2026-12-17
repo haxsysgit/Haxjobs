@@ -341,8 +341,9 @@ const day = (s) => (/^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T00:00:00Z` : s)
  * Roles scored APPLY or MAYBE (by their latest score) and not yet submitted, with the
  * deadline first_seen_at + 72 hours (targeting §6). Split into overdue and open.
  */
-export function status(events, now = new Date()) {
+export function status(events, now = new Date(), { contactIds = null } = {}) {
   events = effective(events)
+  const isContact = (id) => contactIds instanceof Set ? contactIds.has(id) : Array.isArray(contactIds) ? contactIds.includes(id) : false
   const roles = new Map()
   for (const e of events) {
     const r = roles.get(e.app_id) ?? { app_id: e.app_id, events: [] }
@@ -353,6 +354,7 @@ export function status(events, now = new Date()) {
   const onHold = heldIds(events, now)
   const saves = savedLines(events)
   for (const r of roles.values()) {
+    if (isContact(r.app_id)) continue
     if (!r.events.some((e) => JOB_EVENTS.has(e.event))) continue
     const kinds = new Set(r.events.map((e) => e.event))
     if (onHold.has(r.app_id)) { held.push(r.app_id); continue }
@@ -379,29 +381,35 @@ const REPLY = new Set(['interview/scheduled'])
  * (scored SKIP), held (put aside, Plan 013.5 E), saved (kept to come back to, Plan 013.5 G), other (a lead or outreach with no
  * score). Each row carries what the next step needs.
  */
-export function roleStates(events, now = new Date()) {
+export function roleStates(events, now = new Date(), { contactIds = null } = {}) {
   const onHold = heldIds(events, now)
+  const isContact = (id) => contactIds instanceof Set ? contactIds.has(id) : Array.isArray(contactIds) ? contactIds.includes(id) : false
   const saves = savedLines(events)
   events = effective(events)
   const roles = new Map()
   for (const e of events) { const r = roles.get(e.app_id) ?? []; r.push(e); roles.set(e.app_id, r) }
   const out = []
   for (const [app_id, evs] of roles) {
+    if (isContact(app_id)) continue // a known contact record (Plan 013), not a role
     if (evs.every((e) => e.contact_id !== undefined)) continue // a person (Plan 013), not a role
     if (!evs.some((e) => JOB_EVENTS.has(e.event))) continue // a strategy note or outreach-only row, not a role
     const kinds = new Set(evs.map((e) => e.event))
     const score = evs.filter((e) => e.event === 'role/scored').at(-1)
     const sent = evs.find((e) => SENT.has(e.event))
     const replies = evs.filter((e) => (e.event === 'response/received' && e.kind !== 'acknowledged' && e.kind !== 'no_response') || REPLY.has(e.event))
-    // Plan 035: an offer is heard back, not closed. A rejection or a non-offer outcome closes the role.
-    const offerOutcome = evs.some((e) => e.event === 'outcome/recorded' && e.outcome === 'offer')
-    const closedOutcome = evs.some((e) => e.event === 'outcome/recorded' && e.outcome !== 'offer')
-    const rejected = replies.at(-1)?.kind === 'rejection'
+    // Plan 035: an offer is heard back, not closed. What closes a role is the latest thing heard: a non-offer outcome,
+    // or a rejection reply. A later offer (outcome or reply) overrides an earlier rejection; a later rejection closes.
+    const heard = evs.filter((e) => (e.event === 'response/received' && !['acknowledged', 'no_response'].includes(e.kind)) || REPLY.has(e.event) || e.event === 'outcome/recorded')
+    const lastHeard = heard.at(-1) ?? null
+    const offer = heard.some((e) => (e.event === 'outcome/recorded' && e.outcome === 'offer') || (e.event === 'response/received' && e.kind === 'offer'))
+    const closed = lastHeard
+      ? lastHeard.event === 'outcome/recorded' ? lastHeard.outcome !== 'offer' : (lastHeard.event === 'response/received' && lastHeard.kind === 'rejection')
+      : false
     const seen = evs.map((e) => e.first_seen_at).find(Boolean) ?? app_id.slice(0, 10)
     const start = Date.parse(day(seen))
     const due = Number.isNaN(start) ? null : new Date(start + 72 * HOUR).toISOString().replace('.000Z', 'Z')
     const save = saves.get(app_id)
-    const state = closedOutcome || rejected ? 'closed' : onHold.has(app_id) ? 'held' : (replies.length || offerOutcome) ? 'replied' : sent ? 'waiting'
+    const state = closed ? 'closed' : onHold.has(app_id) ? 'held' : (replies.length || offer) ? 'replied' : sent ? 'waiting'
       : save ? 'saved' : score && ['APPLY', 'MAYBE'].includes(score.verdict) ? 'to_send' : score?.verdict === 'SKIP' ? 'skipped' : 'other'
     // A saved role is not held to the 72 hours: the owner chose to come back to it, by its by_date when it gives one.
     const until = state === 'saved' ? (save.by_date ? `${save.by_date}T23:59:00Z` : null) : due
@@ -428,9 +436,9 @@ const STATUS_CAP = 30
  * characters). With no filter: counts by state and a hint. app_id gives one role with its events; url answers "is this
  * posting already in the timeline?"; company and state give the matching rows, the first 30.
  */
-export function roleStatus(events, { app_id = null, url = null, company = null, state = null } = {}, now = new Date()) {
+export function roleStatus(events, { app_id = null, url = null, company = null, state = null, contactIds = null } = {}, now = new Date()) {
   if (state && !STATES.includes(state)) throw new Error(`state must be one of ${STATES.join(', ')}`)
-  const rows = roleStates(events, now)
+  const rows = roleStates(events, now, { contactIds })
   const counts = Object.fromEntries(STATES.map((s) => [s, 0]))
   for (const r of rows) counts[r.state]++
   counts.overdue = rows.filter((r) => r.overdue).length

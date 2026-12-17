@@ -336,6 +336,11 @@ export function reachContact(root, id, opts = {}) {
 }
 
 /** One contact (id), those at a stage, or all, newest first. */
+/** Plan 035: the contact ids the campaign knows, so role-only views can exclude people who share the app_id space. */
+export function contactIdsOf(root) {
+  try { return new Set(showContacts(root).contacts.map((c) => c.id).filter(Boolean)) } catch { return new Set() }
+}
+
 export function showContacts(root, { id, stage } = {}) {
   let all = loadAll(root)
   if (id) all = all.filter((r) => r.id === id)
@@ -408,7 +413,7 @@ export function importContacts(root, file, { by = 'agent', model, now = new Date
  * whose "Search more employees" link gives the id; else the skill alone. Read-only.
  */
 export function hiringManagerRoute(root, appId, { now = new Date() } = {}) {
-  const r = roleStates(readTimeline(paths(root).timeline).events, now).find((x) => x.app_id === appId)
+  const r = roleStates(readTimeline(paths(root).timeline).events, now, { contactIds: contactIdsOf(root) }).find((x) => x.app_id === appId)
   if (!r) throw new Error(`no role ${appId} in the timeline; hj timeline status lists them`)
   let employers = []
   try { employers = JSON.parse(readFileSync(join(paths(root).sites ?? join(root, 'campaign', 'sites'), 'employers.json'), 'utf8')).employers ?? [] } catch { /* no site records: the route without the company id */ }

@@ -100,7 +100,7 @@ function filledTimes(dir, events) {
  * Stages 3 and 4 over every kept record: recognise what is new (or everything with `all`, after the rules change),
  * and match again against the timeline as it stands. A decision the owner or agent made with `decide` is kept.
  */
-export function mailReview(root, { all = false, ownerApproved = false, skipGate = false } = {}) {
+export function mailReview(root, { all = false, ownerApproved = false, skipGate = false, dryRun = false } = {}) {
   if (!skipGate) requireMailTool(root, 'mail_review', { ownerApproved })
   const p = paths(root)
   const { events } = readTimeline(p.timeline)
@@ -108,21 +108,22 @@ export function mailReview(root, { all = false, ownerApproved = false, skipGate 
   // Oldest first, and each match counted at once: two acknowledgements of one batch must not both go to one role.
   const records = listRecords(p.mail).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
   const byId = new Map(apps.map((a) => [a.app_id, a]))
+  const apply = (rec, patch) => dryRun ? { ...rec, ...patch } : updateRecord(p.mail, rec, patch)
   const counts = { records: records.length, kind: {}, match: {} }
   const questions = []
   const rows = []
   for (let r of records) {
     const decided = r.recognised?.decided_by && !String(r.recognised.decided_by).startsWith('rule:')
-    if (!decided && (all || !r.recognised || r.recognised.rules_version !== RULES_VERSION)) r = updateRecord(p.mail, r, { recognised: recognise(r) })
+    if (!decided && (all || !r.recognised || r.recognised.rules_version !== RULES_VERSION)) r = apply(r, { recognised: recognise(r) })
     // Mail with no job words is noise, unless it comes from the domain of a company applied to: a short "can we talk
     // on Tuesday?" from an employer must never be dropped.
     if (r.recognised.decided_by === 'rule:not-job-related') {
       const probe = match({ ...r, recognised: { kind: 'unknown' } }, apps)
       if (probe.candidates.some((c) => c.reasons?.some((x) => x.includes("company's domain")))) {
-        r = updateRecord(p.mail, r, { recognised: { ...r.recognised, kind: 'unknown', decided_by: 'rule:from-an-employer', confidence: 0 } })
+        r = apply(r, { recognised: { ...r.recognised, kind: 'unknown', decided_by: 'rule:from-an-employer', confidence: 0 } })
       }
     }
-    if (r.match?.status !== 'confirmed') r = updateRecord(p.mail, r, { match: match(r, apps) })
+    if (r.match?.status !== 'confirmed') r = apply(r, { match: match(r, apps) })
     const k = r.recognised.kind, m = r.match.status
     if (['matched', 'confirmed'].includes(m) && REPLY_KINDS.includes(k)) byId.get(r.match.app_id)?.replies.push({ kind: k, message_id: r.message_id ?? `record:${r.id}` })
     counts.kind[k] = (counts.kind[k] ?? 0) + 1

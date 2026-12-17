@@ -148,7 +148,7 @@ export function validateState(state) {
   if (pr.bank?.total !== e.bank?.entries || pr.bank?.revision !== e.bank?.revision) p.push('bank projection differs from entities.bank')
   if (!int(e.model?.revision)) p.push('entities.model.revision must be a whole number')
   if (pr.model?.revision !== e.model?.revision) p.push('model projection differs from entities.model')
-  if (e.bank?.model_revision !== null && e.bank?.model_revision !== undefined && e.bank.model_revision > 0 && e.bank.model_revision > e.model.revision) p.push('bank model_revision is newer than the model')
+  if (e.bank?.model_revision !== null && e.bank?.model_revision !== undefined && e.bank.model_revision > 0 && e.model?.revision > 0 && e.bank.model_revision !== e.model.revision) p.push(`bank model_revision is ${e.bank.model_revision}, model is revision ${e.model.revision}`)
 
   for (const [name, fn] of [['digest', stateDigest], ['checksum', stateChecksum]]) {
     if (state[name] !== fn(state)) p.push(`${name} does not match the state`)

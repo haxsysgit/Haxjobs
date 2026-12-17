@@ -62,10 +62,12 @@ export async function auditCampaign(root, { at = new Date(), includeModelAudit =
   const corrBad = events.filter((c) => c.event === 'timeline/corrected' && !events.some((e) => e.app_id === c.app_id && e.ts === c.corrects_ts && e.event === c.corrects_event))
   if (corrBad.length) errors.push(add(errors, 'timeline-correction', `${corrBad.length} correction(s) point at a line that is not there`, sample(corrBad.map((c) => `${c.app_id}@${c.corrects_ts}`), 6)))
   const nonRole = []
+  let knownContactIds = new Set()
+  try { knownContactIds = new Set((showContacts(root).contacts ?? []).map((c) => c.id)) } catch { /* no contacts yet */ }
   const groups = new Map()
   for (const e of eff) { if (!e?.app_id) continue; if (!groups.has(e.app_id)) groups.set(e.app_id, []); groups.get(e.app_id).push(e) }
-  for (const [appId, evs] of groups) if (!evs.some((e) => e.contact_id !== undefined) && !evs.some((e) => JOB_EVENTS.has(e.event))) nonRole.push(appId)
-  checks.timeline.roleRows = [...groups.values()].filter((evs) => !evs.every((e) => e.contact_id !== undefined) && evs.some((e) => JOB_EVENTS.has(e.event))).length
+  for (const [appId, evs] of groups) if (!knownContactIds.has(appId) && !evs.some((e) => e.contact_id !== undefined) && !evs.some((e) => JOB_EVENTS.has(e.event))) nonRole.push(appId)
+  checks.timeline.roleRows = [...groups.entries()].filter(([appId, evs]) => !knownContactIds.has(appId) && !evs.every((e) => e.contact_id !== undefined) && evs.some((e) => JOB_EVENTS.has(e.event))).length
   checks.timeline.nonRoleRows = nonRole.length
 
   // Model: build, deterministic check, management problems and content audit.
@@ -85,8 +87,16 @@ export async function auditCampaign(root, { at = new Date(), includeModelAudit =
     if (existsSync(linkFile)) {
       const links = JSON.parse(readFileSync(linkFile, 'utf8')).links ?? []
       const built = existsSync(p.model) ? JSON.parse(readFileSync(p.model, 'utf8')) : { objects: {} }
+      const dig = (node, parts) => { let x = node; for (const part of parts) { if (x === null || typeof x !== 'object' || !(part in x)) return { ok: false }; x = x[part] } return { ok: true } }
+      const resolves = (path) => {
+        const [id, ...rest] = String(path).split('.')
+        const obj = built.objects?.[id]
+        if (!obj) return false
+        if (!rest.length) return true
+        return dig(obj.values, rest).ok || dig(obj.meta, rest).ok || dig(obj.history, rest).ok
+      }
       const missing = []
-      for (const l of links) for (const path of l.paths ?? []) { const id = String(path).split('.')[0]; if (!built.objects?.[id]) missing.push(path) }
+      for (const l of links) for (const path of l.paths ?? []) if (!resolves(path)) missing.push(path)
       checks.modelLinks = { links: links.length, missing: missing.length }
       if (missing.length) errors.push(add(errors, 'model-links', `${missing.length} model link path(s) do not resolve`, sample(missing, 6)))
     }
@@ -146,6 +156,18 @@ export async function auditCampaign(root, { at = new Date(), includeModelAudit =
       if (problems.length) errors.push(add(errors, 'state-invalid', `${problems.length} canonical state problem(s)`, sample(problems, 8)))
       if (inLondon(atStored) !== inLondon(now)) warnings.push(add(warnings, 'state-age', `canonical state was built for ${inLondon(atStored)}; today is ${inLondon(now)}; rebuild to refresh due dates`))
     } catch (err) { errors.push(add(errors, 'state-build', `canonical state could not be rebuilt: ${err.message}`)) }
+  }
+
+  // Every timeline role is in the state as timeline, and every watch-inbox role as watch (no source mislabels).
+  if (state) {
+    try {
+      const u = readRoleUniverse(root, { now: new Date(stored.at) })
+      const tl = state.entities.roles.filter((r) => r.source === 'timeline').length
+      const wa = state.entities.roles.filter((r) => r.source === 'watch').length
+      checks.state.role_sources = { timeline: tl, watch: wa, expected_timeline: checks.timeline.roleRows, expected_watch: u.inbox_roles }
+      if (tl !== checks.timeline.roleRows) errors.push(add(errors, 'role-rows', `state has ${tl} timeline roles; the timeline has ${checks.timeline.roleRows} role rows`))
+      if (wa !== u.inbox_roles) errors.push(add(errors, 'role-watch', `state has ${wa} watch roles; the watch inbox has ${u.inbox_roles}`))
+    } catch (err) { errors.push(add(errors, 'role-rows', `could not compare role rows: ${err.message}`)) }
   }
 
   // Reads agree with the canonical state (the same numbers every screen sees).

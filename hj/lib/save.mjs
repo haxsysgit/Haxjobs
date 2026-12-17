@@ -8,6 +8,7 @@
 //   unsaveRoles(root, { ids, reason, by, model, dryRun })
 //   listSaved(root, { now })
 import { paths, modelRevision } from './root.mjs'
+import { contactIdsOf } from './contact.mjs'
 import { readTimeline, append, roleStates, savedLines } from './timeline.mjs'
 import { readFill } from './fill.mjs'
 
@@ -31,7 +32,7 @@ export function saveRoles(root, { ids = [], reason, kind = null, by_date = null,
   if (kind !== null && !KINDS.includes(kind)) throw new Error(`hj save: kind must be one of ${KINDS.join(', ')}`)
   if (by_date !== null && !DATE.test(by_date)) throw new Error('hj save: --by-date must be YYYY-MM-DD')
   const { events } = readTimeline(paths(root).timeline)
-  const rows = new Map(roleStates(events, now).map((r) => [r.app_id, r]))
+  const rows = new Map(roleStates(events, now, { contactIds: contactIdsOf(root) }).map((r) => [r.app_id, r]))
   const plan = []
   // Every id is checked before any line is written, so a refusal writes nothing.
   for (const id of ids) {
@@ -70,7 +71,7 @@ export function unsaveRoles(root, { ids = [], reason, by, model, dryRun = false,
 export function listSaved(root, { now = new Date() } = {}) {
   const { events } = readTimeline(paths(root).timeline)
   const lines = savedLines(events)
-  return roleStates(events, now).filter((r) => r.state === 'saved')
+  return roleStates(events, now, { contactIds: contactIdsOf(root) }).filter((r) => r.state === 'saved')
     .map((r) => {
       const e = lines.get(r.app_id)
       return {

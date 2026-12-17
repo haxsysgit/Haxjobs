@@ -10,6 +10,7 @@ import { auditCampaign } from '../lib/data/audit.mjs'
 import { validateState, schemaDocument, STATE_SCHEMA, stateChecksum, stateDigest } from '../lib/data/schema.mjs'
 import { leaseAcquire, leaseRelease, leaseShow, leaseExpired } from '../lib/data/lease.mjs'
 import { snapshotCampaign, verifySnapshot, restoreSnapshot } from '../lib/data/snapshot.mjs'
+import { readTimeline, roleStates, roleStatus } from '../lib/timeline.mjs'
 import { spawnSync } from 'node:child_process'
 import { CODE_ROOT } from '../lib/code.mjs'
 
@@ -65,6 +66,7 @@ test('canonical state: roles, counts, network, mail, rules and bank come from on
   assert.equal(s1.projections.brief.roles.back, 1, 'an offer is heard back, not closed')
   assert.equal(s1.projections.brief.roles.skipped, 1)
   assert.equal(s1.projections.brief.roles.new, 1)
+  assert.equal(s1.entities.roles.find((r) => r.tab === 'new').source, 'watch', 'a watch-inbox role is sourced from watch, not the timeline')
   assert.equal(s1.projections.brief.roles.to_send, 1)
   assert.equal(s1.projections.foryou.pipeline.decide, 2)
   assert.equal(s1.projections.foryou.pipeline.back, 1)
@@ -116,6 +118,13 @@ test('rebuild writes state; --check is deterministic; audit passes clean and cat
   // Rebuild repairs it.
   await rebuildCanonicalState(root, { at: NOW, modelAudit: false, holder: 'test-rebuild' })
   assert.equal((await auditCampaign(root, { at: NOW, includeModelAudit: false })).ok, true)
+  // A model link that names a missing field is an error, not just a missing object.
+  const linkFile = join(root, 'campaign', 'model-links.json')
+  writeFileSync(linkFile, JSON.stringify({ links: [{ paths: ['person/availability.no_such_field'] }] }) + '\n')
+  const badLink = await auditCampaign(root, { at: NOW, includeModelAudit: false })
+  assert.ok(badLink.errors.some((e) => e.code === 'model-links'), JSON.stringify(badLink.errors))
+  rmSync(linkFile, { force: true })
+  assert.equal((await auditCampaign(root, { at: NOW, includeModelAudit: false })).ok, true)
 })
 
 test('validation catches broken projections and checksum', async () => {
@@ -148,6 +157,40 @@ test('data lease: one writer, release and expiry', () => {
   assert.equal(leaseAcquire(root, { holder: 'hax', ttlMinutes: 5, now: later }).holder, 'hax')
 })
 
+test('snapshot: refuses while another writer holds the data lease, and releases its own lease', () => {
+  const root = pack()
+  const out = mkdtempSync(join(tmpdir(), 'hj-snap-lease-')); made.push(out)
+  leaseAcquire(root, { holder: 'claude', model: 'claude', ttlMinutes: 5, now: NOW })
+  assert.throws(() => snapshotCampaign(root, { to: join(out, 'blocked'), now: NOW }), /leased by claude/)
+  leaseRelease(root, { holder: 'claude' })
+  const snap = snapshotCampaign(root, { to: join(out, 'ok'), now: NOW })
+  assert.equal(snap.ok, true)
+  assert.equal(leaseShow(root), null, 'snapshot released its lease')
+})
+
+test('role states: an offer after a rejection is heard back, not closed; contacts are not roles', () => {
+  const app = '2026-11-20-beta-cleaner'
+  const base = [
+    { ts: '2026-11-20T10:00:00Z', event: 'role/scored', app_id: app, campaign_id: 'c1', by: 'agent', model: 'm', company: 'Beta', role: 'Cleaner', url: 'https://beta.example/1', first_seen_at: '2026-11-20', verdict: 'APPLY', score: 70 },
+    { ts: '2026-11-21T10:00:00Z', event: 'application/submitted', app_id: app, campaign_id: 'c1', by: 'owner', model: 'owner', submitted_at: '2026-11-21', treatment: 'T1', source: 'eploy', first_seen_at: '2026-11-20' },
+    { ts: '2026-11-22T10:00:00Z', event: 'response/received', app_id: app, campaign_id: 'c1', by: 'agent', model: 'm', kind: 'rejection', received_at: '2026-11-22' },
+  ]
+  const NOW2 = new Date('2026-12-17T12:00:00Z')
+  assert.equal(roleStates(base, NOW2)[0].state, 'closed')
+  const offerAfter = [...base, { ts: '2026-11-23T10:00:00Z', event: 'outcome/recorded', app_id: app, campaign_id: 'c1', by: 'owner', model: 'owner', outcome: 'offer', reason: 'trial shift' }]
+  assert.equal(roleStates(offerAfter, NOW2)[0].state, 'replied', 'a later offer overrides an earlier rejection')
+  const rejectAfter = [...offerAfter, { ts: '2026-11-24T10:00:00Z', event: 'response/received', app_id: app, campaign_id: 'c1', by: 'agent', model: 'm', kind: 'rejection', received_at: '2026-11-24' }]
+  assert.equal(roleStates(rejectAfter, NOW2)[0].state, 'closed', 'a later rejection closes it again')
+  // A known contact's own hold line is not a role.
+  const contact = '2026-11-23-elexon-roxanne-fitzpatrick'
+  const withContact = [...base, { ts: '2026-11-23T09:00:00Z', event: 'hold/set', app_id: contact, campaign_id: 'c1', by: 'owner', model: 'owner', reason: 'not now' }]
+  assert.equal(roleStates(withContact, NOW2).length, 2, 'without the contact set the pure function sees two ids')
+  const rows = roleStates(withContact, NOW2, { contactIds: new Set([contact]) })
+  assert.deepEqual(rows.map((r) => r.app_id), [app])
+  assert.equal(roleStatus(withContact, { contactIds: new Set([contact]) }, NOW2).counts.held, 0)
+  assert.equal(roleStatus(withContact, {}, NOW2).counts.held, 1)
+})
+
 test('snapshot and restore: verified tree, refuses non-empty target, catches tampering', () => {
   const root = pack()
   const out = mkdtempSync(join(tmpdir(), 'hj-snap-out-')); made.push(out)
@@ -161,7 +204,18 @@ test('snapshot and restore: verified tree, refuses non-empty target, catches tam
   const before = readFileSync(join(root, 'campaign', 'timeline.jsonl'), 'utf8')
   const after = readFileSync(join(out, 'restore', 'campaign', 'timeline.jsonl'), 'utf8')
   assert.equal(after, before)
-  assert.throws(() => restoreSnapshot(snap.dir, join(out, 'restore')), /not empty/)
+  // A campaign folder (or any app-like folder) is refused with its own message; a plain non-empty folder is refused too.
+  assert.throws(() => restoreSnapshot(snap.dir, join(out, 'restore')), /looks like a campaign, app home or people folder/)
+  const plain = join(out, 'plain'); mkdirSync(plain, { recursive: true }); writeFileSync(join(plain, 'note.txt'), 'keep\n')
+  assert.throws(() => restoreSnapshot(snap.dir, plain), /not empty/)
+  // Plan 035: restore never writes over an app home, people folder or campaign folder.
+  for (const name of ['home', 'people', 'campaign']) {
+    const bad = join(out, name); mkdirSync(bad, { recursive: true })
+    if (name === 'home') writeFileSync(join(bad, 'haxjobs.json'), '{}\n')
+    if (name === 'people') mkdirSync(join(bad, 'sam'), { recursive: true })
+    if (name === 'campaign') writeFileSync(join(bad, 'hax.person.json'), '{}\n')
+    assert.throws(() => restoreSnapshot(snap.dir, bad), /looks like a campaign, app home or people folder/, name)
+  }
   // Tamper with the snapshot: verify and restore refuse.
   appendFileSync(join(snap.dir, 'campaign', 'timeline.jsonl'), 'x\n')
   assert.equal(verifySnapshot(snap.dir).ok, false)

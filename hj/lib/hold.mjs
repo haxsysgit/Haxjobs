@@ -6,6 +6,7 @@
 //   liftHold(root, { ids | company, reason, by, model, dryRun })
 //   listHolds(root, { now })
 import { paths, modelRevision } from './root.mjs'
+import { contactIdsOf } from './contact.mjs'
 import { readTimeline, append, heldIds, roleStates, effective } from './timeline.mjs'
 
 const stamp = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z')
@@ -18,13 +19,13 @@ function pick(root, events, { ids = [], company = null }, now) {
   const known = new Set(events.map((e) => e.app_id))
   if (company) {
     const want = slug(company)
-    const rows = roleStates(events, now).filter((r) => slug(r.company) === want || r.app_id.slice(11).startsWith(`${want}-`))
+    const rows = roleStates(events, now, { contactIds: contactIdsOf(root) }).filter((r) => slug(r.company) === want || r.app_id.slice(11).startsWith(`${want}-`))
     if (!rows.length) throw new Error(`hj hold: no role of "${company}" in the timeline`)
     return rows.map((r) => ({ id: r.app_id, state: r.state }))
   }
   if (!ids.length) throw new Error('hj hold: name the ids, or --company')
   for (const id of ids) if (!known.has(id)) throw new Error(`hj hold: ${id} is not in the timeline`)
-  const state = new Map(roleStates(events, now).map((r) => [r.app_id, r.state]))
+  const state = new Map(roleStates(events, now, { contactIds: contactIdsOf(root) }).map((r) => [r.app_id, r.state]))
   return ids.map((id) => ({ id, state: state.get(id) ?? 'contact' }))
 }
 
@@ -81,7 +82,7 @@ export const OVERDUE_REASON = 'Past its 72 hours; overdue roles go in the bin an
 export function overdueRoles(root, { now = new Date() } = {}) {
   const { events } = readTimeline(paths(root).timeline)
   const pastDue = (r) => r.due && Date.parse(r.due) < now.getTime()
-  return roleStates(events, now)
+  return roleStates(events, now, { contactIds: contactIdsOf(root) })
     .filter((r) => r.overdue || (r.state === 'skipped' && r.staged && pastDue(r)))
     .map((r) => r.app_id)
 }

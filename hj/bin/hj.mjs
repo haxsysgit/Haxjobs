@@ -83,7 +83,7 @@
 //   hj data schema [--write] [--json]   print/write the canonical state JSON Schema and event vocabulary (Plan 035)
 //   hj data lease status|acquire --holder <name>|release --holder <name> [--ttl <minutes>] [--json]   the one campaign writer (Plan 035)
 //   hj data snapshot [--to <folder>] [--json]   copy the person folder with hashes and a tree digest (Plan 035)
-//   hj data restore --from <snapshot folder> --to <empty folder> [--force] [--json]   restore into an empty folder and verify (Plan 035)
+//   hj data restore --from <snapshot folder> --to <empty folder> [--json]   restore into a new empty folder and verify; never overwrites (Plan 035)
 //   hj data verify-snapshot --from <snapshot folder> [--json]   verify a snapshot's tree digest (Plan 035)
 //   hj import campaign --from <old checkout> --to <person folder> [--replace] [--dry-run] [--json]
 //                 copy an old-layout campaign into a person folder by the manifest's path keys; never secrets (Plan 022)
@@ -162,14 +162,14 @@ import { mailNotify, NOTIFY_KINDS } from '../lib/mail/notify.mjs'
 import { mailToolPolicy, setMailToolPermission, switchesFromPermissions, MAIL_TOOL_IDS, TOOL_PERMISSION_VALUES } from '../lib/mail/tool-permissions.mjs'
 import { siteSet, bankAdd, bankSet, logEntry, recordWrite } from '../lib/write.mjs'
 import { listOps, planOp, runOp } from '../lib/ops.mjs'
-import { readJobs } from '../lib/jobs.mjs'
+import { readJobs, readRoleUniverse } from '../lib/jobs.mjs'
 import { watchInboxForRead } from '../lib/watchinbox.mjs'
 import { readHub, asHubText } from '../lib/hub.mjs'
 import { modelCheck, modelStatus, modelNames } from '../lib/modelmanage.mjs'
 import { modelAudit, asAuditText } from '../lib/modelaudit.mjs'
 import { viewModel } from '../lib/modelview.mjs'
 import { leaseAcquire, leaseRelease, leaseShow, asLeaseText } from '../lib/modellease.mjs'
-import { addContact, stageContact, showContacts, dueContacts, importContacts, hiringManagerRoute, researchContact, reachContact } from '../lib/contact.mjs'
+import { addContact, stageContact, showContacts, contactIdsOf, dueContacts, importContacts, hiringManagerRoute, researchContact, reachContact } from '../lib/contact.mjs'
 import { readWayIns, showWayIn, binWayIn, restoreWayIn, planWayIn, wayInFile, advanceContact } from '../lib/wayin.mjs'
 import { rightToWorkDates, postingGates, asGatesText } from '../lib/gates.mjs'
 import { seniorityCheck, asSeniorityText, postingTitle } from '../lib/seniority.mjs'
@@ -348,7 +348,7 @@ const USAGE = `usage:
   hj data schema [--write] [--json]                      print/write the canonical state JSON Schema and event vocabulary
   hj data lease status|acquire --holder <name>|release --holder <name> [--ttl <minutes>] [--json]   the one campaign writer
   hj data snapshot [--to <folder>] [--json]              copy the person folder with hashes and a tree digest
-  hj data restore --from <snapshot folder> --to <empty folder> [--force] [--json]   restore into an empty folder and verify
+  hj data restore --from <snapshot folder> --to <empty folder> [--json]   restore into a new empty folder and verify; never overwrites
   hj data verify-snapshot --from <snapshot folder> [--json]
   hj import campaign --from <old checkout> --to <person folder> [--replace] [--dry-run] [--json]
   hj init <full name> [--dry-run] [--home <dir>]
@@ -483,12 +483,17 @@ function timeline(sub, { pos, opt }) {
   if (sub === 'status') {
     // Tidy (2026-12-01): the state of the roles named; with none, counts by state.
     const { events, bad } = readTimeline(file)
-    const r = refused(() => roleStatus(events, { app_id: opt.app ?? pos[0] ?? null, url: opt.url ?? null, company: opt.company ?? null, state: opt.state === 'bin' ? 'held' : (opt.state ?? null) }))
+    const r = refused(() => roleStatus(events, { app_id: opt.app ?? pos[0] ?? null, url: opt.url ?? null, company: opt.company ?? null, state: opt.state === 'bin' ? 'held' : (opt.state ?? null), contactIds: contactIdsOf(root) }))
     if (bad.length) r.unreadable_lines = bad.map((b) => b.line)
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     const c = r.counts
     console.log(`${Object.entries(c).filter(([k, n]) => n && k !== 'overdue').map(([k, n]) => `${n} ${k === 'held' ? 'in the bin' : k.replace('_', ' ')}`).join(', ')}${c.overdue ? ` (${c.overdue} to send past the 72-hour deadline)` : ''}.`)
-    if (!r.roles) { console.log(`Name an app_id, --url, --company or --state (${STATES.join(', ')}) to see those roles.`); return }
+    if (!r.roles) {
+      // Plan 035: timeline status counts timeline job roles only (offers heard-back; known contacts excluded). The 22
+      // watch-inbox roles are in brief and Jobs; name the scope so 404 here and 426 there are not read as a mismatch.
+      try { const u = readRoleUniverse(root, { now: new Date() }); if (u.inbox_roles) console.log(`Timeline roles only: ${u.timeline_roles}. Watch-inbox roles (${u.inbox_roles}) are included in brief and Jobs (${u.counts.total} roles there).`) } catch { /* no watches */ }
+      console.log(`Name an app_id, --url, --company or --state (${STATES.join(', ')}) to see those roles.`); return
+    }
     if (!r.roles.length) { console.log('No role matches.'); return }
     for (const x of r.roles) console.log(`  ${x.app_id}  ${x.state === 'held' ? 'in the bin' : x.state}${x.verdict ? ` ${x.verdict} ${x.score ?? ''}` : ''}${x.profile ? ` [${x.profile}]` : ''}${x.due ? `  due ${x.due.slice(0, 16).replace('T', ' ')} UTC` : ''}  latest ${x.latest.event} ${x.latest.ts.slice(0, 10)}`)
     for (const e of r.roles[0].events ?? []) console.log(`    ${e.ts}  ${e.event}${e.kind ? ` ${e.kind}` : ''}`)
@@ -1887,7 +1892,7 @@ async function dataCmd(sub, { pos, opt }) {
   }
   if (sub === 'restore') {
     if (!opt.from || !opt.to) usage('data restore needs --from <snapshot folder> and --to <empty folder>')
-    const r = restoreSnapshot(opt.from, opt.to, { now: new Date(), force: Boolean(opt.force) })
+    const r = restoreSnapshot(opt.from, opt.to, { now: new Date() })
     console.log(opt.json ? JSON.stringify(r, null, 2) : `restored ${r.files} files to ${r.to}; tree ${r.tree_digest.slice(0, 12)} matches the snapshot.`)
     return
   }
@@ -2233,7 +2238,9 @@ async function mailCmd(sub, { pos, opt }) {
     return
   }
   if (sub === 'review') {
-    const r = mailReview(root, { all: opt.all === true, ownerApproved: opt['owner-approved'] === true })
+    // --list lists every record for review and --dry-run rehearses; neither writes. Only a plain review persists new
+    // recognitions and matches (Plan 035 review: --list used to write nine records silently).
+    const r = mailReview(root, { all: opt.all === true, ownerApproved: opt['owner-approved'] === true, dryRun: dry(opt) || opt.list === true })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     const fmt = (o) => Object.entries(o).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'
     console.log(`${r.counts.records} records. Kinds: ${fmt(r.counts.kind)}. Matches: ${fmt(r.counts.match)}.`)
