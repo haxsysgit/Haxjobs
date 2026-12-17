@@ -131,7 +131,7 @@
 //  hj path list|show <app_id>|create <app_id> --strategy <id> [--track <id>] [--owner <agent>]|step <app_id> --id <step> --status <s> [--note <text>]|outcome <app_id> --outcome <s> [--note <text>] [--json]
 //   hj job list [--json]
 //   hj job show <app_id> [--json]              the job ledger: owner track agent, strategy, state, next, blockers, scopes
-//   hj job route <app_id>|--all [--dry-run] [--json] route the job(s) to the fitting active track and strategy path (idempotent)
+//   hj job route <app_id>|--all [--strategy <id>] [--dry-run] [--json] route the job(s) to the fitting active track and strategy path (idempotent)
 //   hj job update <app_id> --state <state> [--next <text>] [--note <text>] [--json]
 //   hj job brief <app_id> [--phase prepare|apply] [--json]   the track agent's brief for this job
 //   hj path migrate [--dry-run] [--json]   move the old generic way-ins to researched strategy paths (one-time; idempotent)
@@ -1879,9 +1879,9 @@ function jobCmd(sub, { pos, opt }) {
       return
     }
     if (!pos[0]) usage('job route needs <app_id> or --all')
-    const r = routeJob(root, pos[0], { now, dryRun: dry(opt), by: opt.by ?? 'hax', model: opt.model ?? null, title: opt.title ?? null, company: opt.company ?? null, url: opt.url ?? null, profile: opt.profile ?? null, cls: opt.class ?? null })
+    const r = routeJob(root, pos[0], { now, dryRun: dry(opt), by: opt.by ?? 'hax', model: opt.model ?? null, title: opt.title ?? null, company: opt.company ?? null, url: opt.url ?? null, profile: opt.profile ?? null, cls: opt.class ?? null, strategyOverride: opt.strategy ?? null })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
-    console.log(`${r.created ? 'Routed' : 'Rerouted'} ${r.job.app_id}: ${r.track ? `${r.track.name} (${r.agent})` : 'Hax (no active track fits)'} · ${r.strategy ? `${r.strategy.id} v${r.strategy.version}` : 'no strategy'}${r.path ? ` · path ${r.path.steps.length} steps` : ''}${r.job.state ? ` · state ${r.job.state}` : ''}${r.dry_run === false && dry(opt) ? ' (dry run, nothing written)' : ''}`)
+    console.log(`${r.created ? 'Routed' : 'Rerouted'} ${r.job.app_id}: ${r.track ? `${r.track.name} (${r.job.agent})` : 'Hax (no active track fits)'} · ${r.strategy ? `${r.strategy.id} v${r.strategy.version}` : 'no strategy'}${r.path ? ` · path ${r.path.steps.length} steps` : ''}${r.job.state ? ` · state ${r.job.state}` : ''}${dry(opt) ? ' (dry run, nothing written)' : ''}`)
     return
   }
   if (sub === 'update') {
