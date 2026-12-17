@@ -76,7 +76,7 @@ test('UI-1: the frame carries the top bar, the theme switch and the Notification
 
 test('033 S1: You reads model, rules, bank and documents from the server; every tab is there', () => {
   const you = src('v3/You.jsx')
-  for (const label of ['Applicant model', 'Person rules', 'Answer bank', 'Documents', 'Connectors', 'Permissions', 'Settings']) assert.ok(you.includes(`'${label}'`), label)
+  for (const label of ['Applicant model', 'Person rules', 'Answer bank', 'Documents', 'Credentials', 'Connectors', 'Permissions', 'Settings']) assert.ok(you.includes(`'${label}'`), label)
   assert.match(you, /const model = data\.model/)
   assert.match(you, /const rules = data\.rules/)
   assert.match(you, /const bank = data\.bank/)
@@ -85,8 +85,52 @@ test('033 S1: You reads model, rules, bank and documents from the server; every 
   assert.match(you, /answer_from/, 'the bank points at the model paths it reads')
   assert.match(you, /import \{ DocumentsTab \} from '\.\/Documents\.jsx'/)
   assert.match(you, /<DocumentsTab \/>/, 'the Documents tab renders the real library')
+  assert.match(you, /import \{ CredentialsTab \} from '\.\/Credentials\.jsx'/)
+  assert.match(you, /<CredentialsTab \/>/, 'the Credentials tab renders the real manager')
   assert.ok(!you.includes('\u2014'), 'no em dashes in the You copy')
   assert.ok(!/infinity|sandbox|lorem/i.test(you), 'no prototype or invented data in You')
+})
+
+test('UI-4 Credentials: list and detail, reveal and copy only from the owner screen, add/edit/delete and the password maker', () => {
+  const cred = src('v3/Credentials.jsx')
+  const css = src('v3/credentials.css')
+  const util = src('v3/cred.js')
+  const live = src('live.js')
+  const you = src('v3/You.jsx')
+  for (const needle of ["read('credentials')", 'credentialOwner', "action: 'reveal'", "action: 'remove'", 'generatePassword(', 'suggestCredentialName(',
+    'No passwords saved yet', 'Make one for me', 'Delete password', 'aria-modal="true"', '20 seconds', 'prefers-reduced-motion']) {
+    assert.ok(cred.includes(needle) || css.includes(needle) || util.includes(needle), `Credentials carries ${needle}`)
+  }
+  assert.match(live, /export async function credentialOwner\(body\)/)
+  assert.match(live, /fetch\('\/haxjobs\/credential'/)
+  assert.match(cred, /const out = await credentialOwner\(\{ action: 'reveal', name: current\.name \}\)/)
+  assert.match(cred, /setTimeout\(\(\) => \{ revealTimer\.current = null; setReveal\(\{ name: null, value: null \}\) \}, 20000\)/)
+  assert.match(cred, /action: form\.mode === 'add' \? 'create' : 'update'/)
+  assert.match(cred, /action: 'remove', name: current\.name/)
+  assert.match(cred, /navigator\.clipboard\?\.writeText/)
+  assert.match(css, /@container \(max-width: 720px\)/)
+  assert.ok(!cred.includes('\u2014') && !css.includes('\u2014') && !util.includes('\u2014'), 'no em dashes in Credentials')
+  assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(css), 'credentials.css uses tokens, not literal colours')
+  assert.match(you, /<CredentialsTab \/>/)
+})
+
+test('UI-4 credential helpers: passwords, site marks and mask-name suggestions from real hosts', () => {
+  const { generatePassword, suggestCredentialName, siteMark, primaryHost, credDay } = loadClient().shape
+  const pw = generatePassword({ length: 20, symbols: true })
+  assert.equal(pw.length, 20)
+  assert.match(pw, /[a-z]/); assert.match(pw, /[A-Z]/); assert.match(pw, /[0-9]/); assert.match(pw, /[!@#$%^&*\-_=+?]/)
+  const plain = generatePassword({ length: 20, symbols: false })
+  assert.equal(plain.length, 20)
+  assert.doesNotMatch(plain, /[!@#$%^&*\-_=+?]/)
+  assert.equal(generatePassword({ rng: () => 0 }).length, 20)
+  assert.equal(suggestCredentialName('careers.mitie.com'), 'mitie')
+  assert.equal(suggestCredentialName('https://www.careers.ocs.co.uk/apply'), 'ocs')
+  assert.equal(suggestCredentialName('jobs.ashbyhq.com'), 'ashbyhq')
+  assert.equal(suggestCredentialName('careers.mitie.com', ['mitie']), 'mitie-2')
+  assert.equal(siteMark({ name: 'mitie', hosts: ['careers.mitie.com'] }), 'MI')
+  assert.equal(siteMark({ name: 'ocs-group', hosts: ['careers.ocs.co.uk'] }), 'OG')
+  assert.equal(primaryHost({ hosts: ['careers.mitie.com', 'jobs.mitie.com'] }), 'careers.mitie.com')
+  assert.equal(credDay('2026-12-17T09:00:00Z'), '17 Dec 2026')
 })
 
 test('UI-3 Documents: the library, the CV editor with lint and Undo, the file upload and role readers', () => {

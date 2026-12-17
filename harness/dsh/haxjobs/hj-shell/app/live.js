@@ -17,7 +17,12 @@ export async function op(body) {
   return json(r)
 }
 
-/** Plan 033 UI-3: check a base CV's markdown with the same linter a save enforces, without writing anything. */
+/** Plan 033 UI-4: the owner's credential manager route (reveal, create, update, remove). Only the app screen calls it. */
+export async function credentialOwner(body) {
+  const r = await globalThis.fetch('/haxjobs/credential', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body) })
+  return json(r)
+}
+
 export async function cvLint(name, text) {
   const r = await globalThis.fetch('/haxjobs/cv/lint', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ name, text }) })
   const body = await r.json().catch(() => null)

@@ -11,7 +11,7 @@ import { readFileSync, existsSync, realpathSync, mkdirSync, appendFileSync, watc
 import { resolve, isAbsolute, sep, join, dirname, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defaultPipe, browserOf, METHODS } from '../lib/pipe-backend.mjs'
-import { bankPathForHelper, readBank, resolveMask, scrubDeep, parseMask, looksLikeMask, markCredentialUsed } from '../../../hj/lib/cred.mjs'
+import { bankPathForHelper, readBank, updateBank, setCredential, credentialList, resolveMask, scrubDeep, parseMask, looksLikeMask, markCredentialUsed, isValidName, normalizeHost, isDeniedHost, maskOf } from '../../../hj/lib/cred.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const configFile = process.env.HJ_BROWSER_HOST_CONFIG || join(HERE, 'local', 'host.config.json')
@@ -33,6 +33,8 @@ const WAITING_MS = config.waitingMs ?? 5000
 // Slice 8, reload without the owner: a change in the extension's folder reloads it once no agent drives.
 const EXT_DIR = config.extensionDir === undefined ? join(HERE, '..', 'extension') : config.extensionDir
 const RELOAD_DEBOUNCE_MS = config.reloadDebounceMs ?? 1500
+// Plan 033 UI-4: how long a credential prompt waits for the owner before it is cancelled (5 minutes by default).
+const PROMPT_TIMEOUT_MS = config.promptTimeoutMs ?? 300000
 
 const norm = (p) => (process.platform === 'win32' ? resolve(p).toLowerCase() : resolve(p))
 const under = (p, root) => { const a = norm(p), b = norm(root); return a === b || a.startsWith(b.endsWith(sep) ? b : b + sep) }
@@ -70,6 +72,8 @@ process.stdin.on('end', () => { log('extension_gone'); process.exit(0) })
 let holder = null // { sock, label }
 let nextId = 1
 const inflight = new Map() // our id -> { sock, id, cmd, t0, tabId }
+const prompts = new Map() // requestId -> { sock, reqId, inflightId, name, host, login, timer }
+let promptSeq = 0
 let lastActivity = Date.now() // the holder's last command or answer
 const waiting = new Map() // label -> when it last asked
 let shownWaiting = ''
@@ -87,8 +91,19 @@ function release(reason) {
   const { sock, label } = holder
   log('released', { driver: label, reason, idle_ms: Date.now() - lastActivity })
   holder = null
+  closePromptsFor(sock)
   toExtension({ cmd: 'driver_left' })
   try { sock.write(JSON.stringify({ event: 'released', reason }) + '\n'); sock.end() } catch { /* already gone */ }
+}
+/** Close prompt windows for a driver that has let go; the helper no longer waits for them. */
+function closePromptsFor(sock) {
+  for (const [requestId, p] of [...prompts]) {
+    if (p.sock !== sock) continue
+    clearTimeout(p.timer)
+    prompts.delete(requestId)
+    inflight.delete(p.inflightId)
+    try { toExtension({ cmd: 'credential_prompt_close', requestId }) } catch { /* the extension may be gone */ }
+  }
 }
 function tick() {
   const now = Date.now()
@@ -109,9 +124,14 @@ if (EXT_DIR && existsSync(EXT_DIR)) {
 }
 
 function fromExtension(msg) {
+  // Plan 033 UI-4: the owner's answer from the prompt window. A value is used once and stored; it is never logged.
+  if (msg.event === 'credential_prompt_result') {
+    finishPrompt(String(msg.requestId ?? ''), msg)
+    return
+  }
   if (msg.event === 'stopped') {
     log('stopped', { by: msg.by, driver: holder?.label })
-    if (holder) { holder.sock.write(JSON.stringify(msg) + '\n'); holder.sock.end(); holder = null }
+    if (holder) { closePromptsFor(holder.sock); holder.sock.write(JSON.stringify(msg) + '\n'); holder.sock.end(); holder = null }
     return
   }
   const f = inflight.get(msg.id)
@@ -142,6 +162,56 @@ function scrubWithBank(value) {
   return scrubDeep(value, { schema: 'hax.credentials/1', entries })
 }
 
+/** Finishes one credential prompt: stores a set or generated password, or reports a cancellation. Never logs the value. */
+function finishPrompt(requestId, msg) {
+  const p = prompts.get(requestId)
+  if (!p) return
+  prompts.delete(requestId)
+  clearTimeout(p.timer)
+  inflight.delete(p.inflightId)
+  const reply = (body) => { if (!p.sock.destroyed) p.sock.write(JSON.stringify({ id: p.reqId, ...body }) + '\n') }
+  try {
+    if (msg.action === 'cancel' || msg.action === 'closed') {
+      const reason = msg.reason === 'timed out' ? 'timed out' : msg.reason === 'window_closed' ? 'window closed' : 'cancelled'
+      log('credential_prompt_result', { name: p.name, host: p.host, action: 'cancelled', reason })
+      reply({ result: { status: 'cancelled', reason, name: p.name, mask: maskOf(p.name), host: p.host } })
+      return
+    }
+    if (msg.action !== 'set' && msg.action !== 'generated') throw new Error('the prompt gave an unknown action')
+    const value = typeof msg.value === 'string' ? msg.value : ''
+    if (!value) throw new Error('the prompt gave an empty password')
+    if (value.length > 1024) throw new Error('the password is over 1024 characters')
+    if (isDeniedHost(p.host)) throw new Error(`HaxJobs never signs in or signs up on ${p.host}; that account is the owner's own`)
+    const login = typeof msg.login === 'string' ? msg.login.trim().slice(0, 200) || null : null
+    const storedLogin = login || p.login || null
+    const existed = (() => { try { return Boolean(readBank(BANK_FILE).entries[p.name]) } catch { return false } })()
+    updateBank(BANK_FILE, (bank, now) => {
+      setCredential(bank, { name: p.name, hosts: [p.host], login: storedLogin, value, made: msg.action === 'generated' ? 'generated' : 'owner_set', now })
+      return { changed: true }
+    })
+    knownSecrets.set(value, maskOf(p.name))
+    log('credential_prompt_result', { name: p.name, host: p.host, action: msg.action, replaced: existed })
+    const status = msg.action === 'generated' ? 'generated' : 'set'
+    reply({ result: { status, name: p.name, mask: maskOf(p.name), host: p.host, login: storedLogin, replaced: existed } })
+  } catch (e) {
+    log('credential_prompt_result', { name: p.name, host: p.host, action: 'error', error: String(e?.message ?? e) })
+    reply({ error: `credential prompt failed: ${e?.message ?? e}` })
+  }
+}
+
+function startPrompt(sock, reqId, name, host, login, exists) {
+  const requestId = `cred_${++promptSeq}_${Date.now().toString(36)}`
+  const inflightId = nextId++
+  inflight.set(inflightId, { sock, id: reqId, cmd: 'credentialRequest', t0: Date.now(), prompt: true })
+  const timer = setTimeout(() => {
+    try { toExtension({ cmd: 'credential_prompt_close', requestId }) } catch { /* the extension may be gone */ }
+    finishPrompt(requestId, { action: 'cancel', reason: 'timed out' })
+  }, PROMPT_TIMEOUT_MS)
+  prompts.set(requestId, { sock, reqId, inflightId, name, host, login, timer })
+  log('credential_prompt', { name, host, exists: Boolean(exists) })
+  toExtension({ cmd: 'credential_prompt', requestId, name, host, login: login ?? '', exists: Boolean(exists) })
+}
+
 function checkUploads(paths) {
   if (!uploadRoots.length) return 'no upload folder is configured for the helper; run the registration again'
   for (const p of paths ?? []) {
@@ -160,6 +230,7 @@ const server = net.createServer((sock) => {
     if (holder && holder.sock === sock) {
       log('driver_left', { driver: holder.label })
       holder = null
+      closePromptsFor(sock)
       for (const [k, f] of inflight) if (f.sock === sock) inflight.delete(k)
       toExtension({ cmd: 'driver_left' })
     }
@@ -192,6 +263,35 @@ const server = net.createServer((sock) => {
       lastActivity = Date.now()
       if (!allowed.has(m.cmd)) { reply({ error: `unknown command ${m.cmd}` }); continue }
       const args = Array.isArray(m.args) ? m.args : []
+      // Plan 033 UI-4: metadata only for the agent, and the owner's prompt for a new password.
+      if (m.cmd === 'credentialList') {
+        try {
+          const entries = credentialList(readBank(BANK_FILE))
+          log('credential_list', { driver: me, count: entries.length })
+          reply({ result: { entries } })
+        } catch (e) {
+          log('credential_list', { driver: me, ok: false, error: String(e?.message ?? e) })
+          reply({ error: `credential list failed: ${e?.message ?? e}` })
+        }
+        continue
+      }
+      if (m.cmd === 'credentialRequest') {
+        try {
+          const name = args[0]
+          const host = normalizeHost(args[1])
+          const login = typeof args[2] === 'string' && args[2].trim() ? args[2].trim().slice(0, 200) : null
+          if (!isValidName(name)) throw new Error('name must be lower-case letters, digits and hyphens (at most 64 characters)')
+          if (!host) throw new Error('host must be a site host name or web address')
+          if (isDeniedHost(host)) throw new Error(`HaxJobs never signs in or signs up on ${host}; that account is the owner's own`)
+          let exists = false
+          try { exists = Boolean(readBank(BANK_FILE).entries[name]) } catch { exists = false }
+          startPrompt(sock, m.id, name, host, login, exists)
+        } catch (e) {
+          log('credential_request', { driver: me, ok: false, error: String(e?.message ?? e) })
+          reply({ error: `credential request refused: ${e?.message ?? e}` })
+        }
+        continue
+      }
       let forwardArgs = args
       let credential = null
       if (m.cmd === 'fill') {

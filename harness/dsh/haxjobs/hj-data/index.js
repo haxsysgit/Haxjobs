@@ -43,6 +43,7 @@ import { inboxKeys, planChecksForLook, readChecksSummary } from '../../../../hj/
 import { planOp } from '../../../../hj/lib/ops.mjs'
 import { lintCv } from '../../../../hj/lib/cv.mjs'
 import { list as listKeptDocuments } from '../../../../hj/lib/document.mjs'
+import { defaultBankPath, readBank as readCredBank, updateBank, setCredential, removeCredential, credentialOwnerList, isValidName, normalizeHost, MADE } from '../../../../hj/lib/cred.mjs'
 import { createCheckRunner } from './check-runner.mjs'
 import {
   haxInstructionsStamp, londonDayOf, rolloverSourceOf, eventsTurnIsOpen, rolloverDecision,
@@ -71,6 +72,9 @@ export const MORNING_RETRY_MS = 60000
 export const CV_ROUTE = '/haxjobs/cv'
 // Plan 021: the owner adds a document from the first-session screen, without typing a path into the chat.
 export const DOCUMENT_ROUTE = '/haxjobs/document'
+// Plan 033 UI-4: the owner's credential manager. The list read never carries a value; the route carries reveal and the
+// owner's own add, edit and delete. No Hax tool calls this route; the agent gets only metadata from credential_list.
+export const CREDENTIAL_ROUTE = '/haxjobs/credential'
 export const DOCUMENT_MAX = 25 * 1024 * 1024
 // Plan 029: the same browser Hax drives, as a picture for the app's browser pane.
 export const BROWSER_ROUTE = '/haxjobs/browser'
@@ -2018,6 +2022,140 @@ export function makeDocument({ port, hj }) {
   }
 }
 
+/** Plan 033 UI-4: one credential metadata view for the owner's screen; never a password value. */
+function credentialView(entry) {
+  return {
+    name: entry.name,
+    mask: `{{cred:${entry.name}}}`,
+    hosts: [...entry.hosts],
+    login: entry.login ?? null,
+    made: entry.made,
+    note: entry.note ?? null,
+    created_at: entry.created_at,
+    last_used_at: entry.last_used_at ?? null,
+  }
+}
+
+const credBad = (msg, status = 400) => Object.assign(new Error(msg), { status })
+const CRED_NOTE_MAX = 300
+const CRED_VALUE_MAX = 1024
+
+function credHosts(value) {
+  if (!Array.isArray(value) || value.length < 1 || value.length > 8) throw credBad('hosts must list one to eight sites')
+  const out = []
+  for (const raw of value) {
+    const h = normalizeHost(raw)
+    if (!h) throw credBad(`${String(raw).slice(0, 80)} is not a host name or web address`)
+    if (!out.includes(h)) out.push(h)
+  }
+  return out
+}
+function credLogin(value) {
+  if (value === null || value === undefined || value === '') return null
+  if (typeof value !== 'string' || value.length > 200) throw credBad('login must be text of at most 200 characters')
+  return value.trim() || null
+}
+function credNote(value) {
+  if (value === null || value === undefined || value === '') return null
+  if (typeof value !== 'string' || value.length > CRED_NOTE_MAX) throw credBad(`note must be at most ${CRED_NOTE_MAX} characters`)
+  return value.trim() || null
+}
+function credValue(value, { required = false } = {}) {
+  if (value === undefined || value === null || value === '') {
+    if (required) throw credBad('a password is required')
+    return undefined
+  }
+  if (typeof value !== 'string') throw credBad('the password must be text')
+  if (value.length > CRED_VALUE_MAX) throw credBad(`the password is over ${CRED_VALUE_MAX} characters`)
+  return value
+}
+function credMade(value, fallback = 'owner_set') {
+  if (value === undefined || value === null) return fallback
+  if (!MADE.includes(value)) throw credBad(`made must be one of ${MADE.join(', ')}`)
+  return value
+}
+function credName(value) {
+  if (!isValidName(value)) throw credBad('name must be lower-case letters, digits and hyphens, at most 64 characters')
+  return value
+}
+
+/**
+ * Plan 033 UI-4: POST /haxjobs/credential. The owner's screen is the only caller: reveal returns a password to that
+ * screen; create, update and remove change the owner's bank under its lock. The bank path is fixed by the host (outside
+ * the repo) and no value is ever logged or echoed in an error.
+ */
+export function makeCredential({ port, bankPath = defaultBankPath, now = () => new Date() } = {}) {
+  const file = typeof bankPath === 'function' ? bankPath : () => bankPath
+  return async (req, res) => {
+    const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
+    if (why) return sendNode(res, 403, { ok: false, error: why })
+    if (req.method !== 'POST') return sendNode(res, 405, { ok: false, error: 'POST only' })
+    let body
+    try { body = JSON.parse(await readBody(req, 32 * 1024)) } catch (error) {
+      return sendNode(res, error?.status === 413 ? 413 : 400, { ok: false, error: error instanceof SyntaxError ? 'the body must be JSON' : String(error?.message ?? error) })
+    }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return sendNode(res, 400, { ok: false, error: 'the body must be a JSON object' })
+    const action = body.action
+    try {
+      if (action === 'reveal') {
+        const name = credName(body.name)
+        const bank = readCredBank(file())
+        const entry = bank.entries[name]
+        if (!entry) throw credBad(`no credential is saved as ${name}`, 404)
+        return sendNode(res, 200, { ok: true, action, name, value: entry.value })
+      }
+      if (action === 'create') {
+        const name = credName(body.name)
+        const hosts = credHosts(body.hosts)
+        const login = credLogin(body.login)
+        const value = credValue(body.value, { required: true })
+        const made = credMade(body.made)
+        const note = credNote(body.note)
+        const out = updateBank(file(), (bank, at) => {
+          if (bank.entries[name]) throw credBad(`a credential named ${name} already exists; open it to edit it`, 409)
+          const entry = setCredential(bank, { name, hosts, login, value, made, note, now: at })
+          return { changed: true, entry: credentialView(entry) }
+        }, { now: now() })
+        return sendNode(res, 200, { ok: true, action, entry: out.entry })
+      }
+      if (action === 'update') {
+        const name = credName(body.name)
+        const hosts = body.hosts === undefined ? undefined : credHosts(body.hosts)
+        const login = body.login === undefined ? undefined : credLogin(body.login)
+        const note = body.note === undefined ? undefined : credNote(body.note)
+        const value = credValue(body.value)
+        const made = body.made === undefined ? undefined : credMade(body.made)
+        const out = updateBank(file(), (bank, at) => {
+          const before = bank.entries[name]
+          if (!before) throw credBad(`no credential is saved as ${name}`, 404)
+          const entry = setCredential(bank, {
+            name,
+            hosts: hosts ?? before.hosts,
+            login: login === undefined ? before.login : login,
+            value: value === undefined ? before.value : value,
+            made: value === undefined ? before.made : (made ?? 'owner_set'),
+            note: note === undefined ? before.note ?? null : note,
+            now: at,
+          })
+          return { changed: true, entry: credentialView(entry) }
+        }, { now: now() })
+        return sendNode(res, 200, { ok: true, action, entry: out.entry })
+      }
+      if (action === 'remove') {
+        const name = credName(body.name)
+        const out = updateBank(file(), (bank) => {
+          if (!removeCredential(bank, name)) throw credBad(`no credential is saved as ${name}`, 404)
+          return { changed: true, removed: name }
+        }, { now: now() })
+        return sendNode(res, 200, { ok: true, action, removed: out.removed })
+      }
+      throw credBad('action must be reveal, create, update or remove')
+    } catch (error) {
+      return sendNode(res, error?.status ?? 500, { ok: false, error: String(error?.message ?? error).slice(0, 400) })
+    }
+  }
+}
+
 /** The route's resource: GET /haxjobs/read?q=<name>. */
 /**
  * What Hax's browser is doing, for the thread's browser view. It reads the hax-activity log (the same record the owner
@@ -2243,7 +2381,7 @@ export async function probeCheckSession({ sessionId, agent = null, agents = null
   return { done: false }
 }
 
-export function makeResource({ port, read, role, model, roles, documents, cv, library = null, bank, rules, accounts, foryou = null, morning = null, tracks = null, permissions = null, watch = null }) {
+export function makeResource({ port, read, role, model, roles, documents, cv, library = null, credentials = null, bank, rules, accounts, foryou = null, morning = null, tracks = null, permissions = null, watch = null }) {
   return async (request) => {
     const why = guard(request, { port: typeof port === 'function' ? port() : port })
     if (why) return json(403, { ok: false, error: why })
@@ -2261,6 +2399,14 @@ export function makeResource({ port, read, role, model, roles, documents, cv, li
         return json(200, { ok: true, q, data: await cv(params.get('name') ?? '') })
       } catch (error) {
         return json(error?.status === 400 ? 400 : 500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
+      }
+    }
+    if (q === 'credentials') {
+      if (!credentials) return json(500, { ok: false, q, error: 'the credential manager is not available' })
+      try {
+        return json(200, { ok: true, q, data: await credentials() })
+      } catch (error) {
+        return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) })
       }
     }
     if (q === 'library') {
@@ -2407,6 +2553,7 @@ export function apply(ctx, config = {}) {
       documents: () => readDocuments({ root }),
       cv: (name) => readCv({ root, name }),
       library: () => readLibrary({ root }),
+      credentials: () => ({ entries: credentialOwnerList(readCredBank(defaultBankPath())) }),
       bank: () => readBank({ root }),
       rules: () => readRules({ root }),
       accounts: () => readAccounts({ root }),
@@ -2456,6 +2603,9 @@ export function apply(ctx, config = {}) {
     // Plan 021: the owner's own document, added from the first-session screen through the checked tool.
     const document = makeDocument({ port: () => ctx.webServer.port, hj: (args) => runHj(args, { root, code }) })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: DOCUMENT_ROUTE, handler: document }))
+    // Plan 033 UI-4: the owner's credential manager (metadata read, and reveal/add/edit/delete from the app screen).
+    const credential = makeCredential({ port: () => ctx.webServer.port })
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: CREDENTIAL_ROUTE, handler: credential }))
     // Plan 017k: the operations, which live in hj. Plan 033 S5: a track answer also starts its hax-track-<id> agent.
     const trackPreset = (track) => ensureTrackPreset(ctx.agentPresets, track)
     // Plan 033 S5/S6: the first track assignment names the person's permissions so a row set to Ask first or Never reaches

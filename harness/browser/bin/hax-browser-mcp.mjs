@@ -20,7 +20,7 @@ const roots = [...flag('filesystemRoot'), ...flag('workspace')]
 
 const browser = browserOf(process.env, flag('browser')[0])
 const backend = pipeBackend({ browser, driver, label })
-const server = createBrowserServer({ backend, roots })
+const server = createBrowserServer({ backend, roots, driver })
 
 serveStdio({
   server,

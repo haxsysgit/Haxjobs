@@ -37,6 +37,70 @@ const browser = {
 let port = null
 let driver = null // the label the helper names, for the Stop pill in slice 4
 
+// Plan 033 UI-4: the owner's credential prompt window. A request from the helper opens a small extension page for one
+// site; the page sends back set, generated or cancel. Values are passed only from the page to the helper and are never
+// logged, stored in chrome.storage or written anywhere else. Pending prompts sit in session storage so a restarted
+// service worker can still match a result or a closed window.
+const PROMPTS_KEY = 'credentialPrompts'
+const prompts = async () => (await chrome.storage.session.get(PROMPTS_KEY))[PROMPTS_KEY] ?? {}
+const savePrompts = async (map) => { await chrome.storage.session.set({ [PROMPTS_KEY]: map }) }
+
+async function openCredentialPrompt(m) {
+  const { requestId, name, host, login, exists } = m
+  if (!requestId) return
+  const query = new URLSearchParams({ requestId, name: name ?? '', host: host ?? '', login: login ?? '', exists: exists ? '1' : '0' })
+  try {
+    const win = await chrome.windows.create({ url: chrome.runtime.getURL(`prompt.html?${query}`), type: 'popup', width: 470, height: 640, focused: true })
+    const all = await prompts()
+    all[requestId] = { windowId: win.id, name: name ?? '', host: host ?? '', at: Date.now() }
+    await savePrompts(all)
+    log('credential_prompt_open', { name: name ?? '', host: host ?? '', exists: Boolean(exists) })
+  } catch (e) {
+    log('credential_prompt_failed', { error: String(e?.message ?? e) })
+    try { port?.postMessage({ event: 'credential_prompt_result', requestId, action: 'cancel', reason: 'window_failed' }) } catch { /* ignore */ }
+  }
+}
+
+async function closeCredentialPrompt(requestId) {
+  const all = await prompts()
+  const p = all[requestId]
+  if (!p) return
+  delete all[requestId]
+  await savePrompts(all)
+  if (p.windowId != null) { try { await chrome.windows.remove(p.windowId) } catch { /* already closed */ } }
+  log('credential_prompt_close', { name: p.name })
+}
+
+async function onPromptRemoved(windowId) {
+  const all = await prompts()
+  const hit = Object.entries(all).find(([, p]) => p.windowId === windowId)
+  if (!hit) return
+  const [requestId, p] = hit
+  delete all[requestId]
+  await savePrompts(all)
+  log('credential_prompt_closed', { name: p.name })
+  try { port?.postMessage({ event: 'credential_prompt_result', requestId, action: 'cancel', reason: 'window_closed' }) } catch { /* ignore */ }
+}
+
+chrome.windows?.onRemoved?.addListener((windowId) => { onPromptRemoved(windowId).catch(() => {}) })
+chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  if (!msg || msg.type !== 'credential_prompt_result') return undefined
+  ;(async () => {
+    const all = await prompts()
+    const p = all[msg.requestId]
+    if (!p) { sendResponse({ ok: false, error: 'This password prompt is no longer waiting.' }); return }
+    delete all[msg.requestId]
+    await savePrompts(all)
+    const action = msg.action === 'set' || msg.action === 'generated' || msg.action === 'cancel' ? msg.action : 'cancel'
+    const payload = { event: 'credential_prompt_result', requestId: msg.requestId, action, ...(action === 'cancel' ? {} : { value: String(msg.value ?? ''), login: String(msg.login ?? '') }) }
+    try { port?.postMessage(payload) } catch { /* the helper may be gone; the timeout cancels it */ }
+    log('credential_prompt_result', { name: p.name, action })
+    if (p.windowId != null) { try { await chrome.windows.remove(p.windowId) } catch { /* the page closed it */ } }
+    sendResponse({ ok: true })
+  })().catch((e) => sendResponse({ ok: false, error: String(e?.message ?? e) }))
+  return true
+})
+
 const core = createCore({
   browser,
   // Stop on the pill, or Cancel on Chrome's debugging bar: the core lets go of every tab, and the
@@ -57,6 +121,9 @@ function connect() {
   log('connected')
   port.onMessage.addListener(async (m) => {
     if (m.cmd === 'driver_joined') { driver = m.label ?? null; core.startSession(driver); log('driver', { label: driver }); return }
+    // Plan 033 UI-4: the owner's credential prompt, and closing it when the helper gives up waiting.
+    if (m.cmd === 'credential_prompt') { openCredentialPrompt(m).catch((e) => log('credential_prompt_failed', { error: String(e?.message ?? e) })); return }
+    if (m.cmd === 'credential_prompt_close') { closeCredentialPrompt(m.requestId).catch(() => {}); return }
     if (m.cmd === 'driver_left') { log('driver_left', { label: driver }); driver = null; await core.endSession(); return }
     // Slice 8: who is waiting for the browser, for the pill's second line.
     if (m.cmd === 'waiting') { await core.setWaiting(m.labels ?? []); return }

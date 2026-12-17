@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import net from 'node:net'
 import { spawn } from 'node:child_process'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -14,6 +14,7 @@ import { pipeBackend } from '../lib/pipe-backend.mjs'
 import { createBrowserServer } from '../lib/server.mjs'
 import { fakeBrowser } from './fake-page.mjs'
 import { writeBank, readBank, BANK_SCHEMA } from '../../../hj/lib/cred.mjs'
+import { makePassword, markOf, promptWords } from '../extension/prompt-core.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const HOST = join(HERE, '..', 'host', 'host.mjs')
@@ -35,11 +36,19 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 let pipeNo = 0
 const pipeName = () => (process.platform === 'win32' ? `\\\\.\\pipe\\hax-cred-test-${process.pid}-${++pipeNo}` : join(tmpdir(), `hax-cred-${process.pid}-${++pipeNo}.sock`))
 
-async function startHost() {
+let configNo = 0
+async function startHost({ onPrompt = null, promptTimeoutMs } = {}) {
   const pipe = pipeName()
   const browser = fakeBrowser()
   const seen = []
-  const p = spawn(process.execPath, [HOST], { env: { ...process.env, HJ_BROWSER_PIPE: pipe, HJ_BROWSER_HOST_CONFIG: configFile }, stdio: ['pipe', 'pipe', 'inherit'] })
+  const prompts = []
+  const closes = []
+  let config = configFile
+  if (promptTimeoutMs !== undefined) {
+    config = join(work, `host.config.prompt.${++configNo}.json`)
+    writeFileSync(config, JSON.stringify({ uploadRoots: [], logDir, extensionDir: extDir, credentialsFile: bankFile, promptTimeoutMs }))
+  }
+  const p = spawn(process.execPath, [HOST], { env: { ...process.env, HJ_BROWSER_PIPE: pipe, HJ_BROWSER_HOST_CONFIG: config }, stdio: ['pipe', 'pipe', 'inherit'] })
   const send = (msg) => { const b = Buffer.from(JSON.stringify(msg)); const h = Buffer.alloc(4); h.writeUInt32LE(b.length); p.stdin.write(Buffer.concat([h, b])) }
   let buf = Buffer.alloc(0)
   p.stdout.on('data', async (c) => {
@@ -48,6 +57,12 @@ async function startHost() {
       const len = buf.readUInt32LE(0); if (buf.length < 4 + len) break
       const m = JSON.parse(buf.subarray(4, 4 + len)); buf = buf.subarray(4 + len)
       seen.push(m)
+      if (m.cmd === 'credential_prompt') {
+        prompts.push(m)
+        if (onPrompt) { try { const answer = await onPrompt(m); if (answer) send({ event: 'credential_prompt_result', requestId: m.requestId, ...answer }) } catch { /* leave unanswered */ } }
+        continue
+      }
+      if (m.cmd === 'credential_prompt_close') { closes.push(m); continue }
       if (m.id === undefined) continue
       try { send({ id: m.id, result: (await browser[m.cmd](...m.args)) ?? null }) } catch (e) { send({ id: m.id, error: e.message }) }
     }
@@ -62,7 +77,7 @@ async function startHost() {
   const server = createBrowserServer({ backend, roots: [] })
   const call = async (name, args = {}) => { const r = await server.call(name, args); return { ...r, text: text(r) } }
   const exit = async () => { backend.close(); await sleep(100); await new Promise((r) => { p.on('exit', r); p.stdin.end() }) }
-  return { p, pipe, browser, seen, call, exit }
+  return { p, pipe, browser, seen, prompts, closes, call, exit }
 }
 
 function plainServer() {
@@ -225,5 +240,130 @@ test('the helper scrubs a bank value from a page text and an error as well', asy
     assert.equal(r.isError, true)
     assert.equal(r.text.includes(PASSWORD), false)
     assert.match(r.text, /\{\{cred:mitie\}\}/)
+  } finally { await h.exit() }
+})
+
+
+// Plan 033 UI-4: the prompt window's pure helpers, the server's two credential tools, and the helper's prompt loop.
+
+test('UI-4 prompt helpers: passwords are 20 characters with each class, symbols optional, and the site mark is readable', () => {
+  const pw = makePassword()
+  assert.equal(pw.length, 20)
+  assert.match(pw, /[a-z]/); assert.match(pw, /[A-Z]/); assert.match(pw, /[0-9]/); assert.match(pw, /[!@#$%^&*\-_=+?]/)
+  const plain = makePassword({ symbols: false })
+  assert.equal(plain.length, 20)
+  assert.doesNotMatch(plain, /[!@#$%^&*\-_=+?]/)
+  assert.match(plain, /[a-z]/); assert.match(plain, /[A-Z]/); assert.match(plain, /[0-9]/)
+  assert.equal(makePassword({ rng: () => 0 }).length, 20)
+  assert.equal(markOf('mitie', 'careers.mitie.com'), 'MI')
+  assert.equal(markOf('ocs-group', 'careers.ocs.co.uk'), 'OG')
+  assert.equal(markOf('', 'careers.ocs.co.uk'), 'CA')
+  assert.equal(promptWords({ exists: false, host: 'careers.mitie.com', name: 'mitie' }).button, 'Save password')
+  assert.equal(promptWords({ exists: true, host: 'careers.mitie.com', name: 'mitie' }).title, 'Replace the saved password?')
+})
+
+test('UI-4 server: credential_list is metadata only and credential_request asks the owner, refuses deny-listed sites and Claude Code', async () => {
+  const calls = []
+  const fake = fakeBrowser()
+  const backend = {
+    ...fake,
+    credentialList: async () => ({ entries: [{ name: 'mitie', hosts: ['careers.mitie.com'], login: 'owner@example.com', made: 'owner_set', created_at: '2026-12-17T09:00:00Z', last_used_at: null }] }),
+    credentialRequest: async (...args) => { calls.push(args); return { status: 'set', name: args[0], host: args[1], login: 'owner@example.com', replaced: false } },
+  }
+  const server = createBrowserServer({ backend, roots: [], driver: 'hax' })
+  const call = async (name, args = {}) => { const r = await server.call(name, args); return { ...r, text: text(r) } }
+  let r = await call('credential_list')
+  assert.equal(r.isError, false, r.text)
+  assert.match(r.text, /\{\{cred:mitie\}\}: careers\.mitie\.com \(login owner@example\.com\)/)
+  assert.equal(/s3cret|password is/.test(r.text), false)
+  r = await call('credential_request', { name: 'mitie', host: 'https://www.careers.mitie.com/apply', login: 'owner@example.com' })
+  assert.equal(r.isError, false, r.text)
+  assert.deepEqual(calls[0], ['mitie', 'careers.mitie.com', 'owner@example.com'])
+  assert.match(r.text, /saved a password for careers\.mitie\.com as \{\{cred:mitie\}\}/)
+  assert.match(r.text, /never reaches this chat/)
+  r = await call('credential_request', { name: 'mitie', host: 'www.linkedin.com' })
+  assert.equal(r.isError, true)
+  assert.match(r.text, /never signs in or signs up/)
+  assert.equal(calls.length, 1, 'a denied site never opens a prompt')
+  r = await call('credential_request', { name: 'Bad Name', host: 'careers.mitie.com' })
+  assert.equal(r.isError, true)
+  assert.match(r.text, /lower-case letters, digits and hyphens/)
+  const claude = createBrowserServer({ backend, roots: [], driver: 'claude-code' })
+  r = await claude.call('credential_request', { name: 'mitie', host: 'careers.mitie.com' })
+  assert.equal(r.isError, true)
+  assert.match(text(r), /for Hax only/)
+  const noTools = createBrowserServer({ backend: fakeBrowser(), roots: [] })
+  r = await noTools.call('credential_list')
+  assert.equal(r.isError, true)
+  assert.match(text(r), /not available/)
+})
+
+test('UI-4 helper: the prompt saves a typed password, replaces it with a generated one, cancels, and never logs the value', async () => {
+  writeBank({ schema: BANK_SCHEMA, entries: {} }, bankFile)
+  const PROMPT_PW = 'Prompt-pass-7731!'
+  const GENERATED_PW = 'Generated-pass-8842#'
+  let answer = { action: 'set', value: PROMPT_PW, login: 'owner+new@example.com' }
+  const h = await startHost({ onPrompt: async () => answer })
+  try {
+    let r = await h.call('credential_list')
+    assert.equal(r.isError, false, r.text)
+    assert.match(r.text, /No credentials are saved yet/)
+    r = await h.call('credential_request', { name: 'mitie', host: 'https://www.careers.mitie.com/apply', login: 'owner@example.com' })
+    assert.equal(r.isError, false, r.text)
+    assert.match(r.text, /saved a password for careers\.mitie\.com as \{\{cred:mitie\}\}/)
+    assert.match(r.text, /owner\+new@example\.com/)
+    assert.equal(r.text.includes(PROMPT_PW), false, 'the tool result never carries the password')
+    const first = h.prompts[0]
+    assert.equal(first.cmd, 'credential_prompt')
+    assert.equal(first.requestId.startsWith('cred_'), true)
+    assert.equal(first.name, 'mitie')
+    assert.equal(first.host, 'careers.mitie.com')
+    assert.equal(first.exists, false)
+    assert.equal(h.seen.some((m) => JSON.stringify(m).includes(PROMPT_PW)), false, 'the extension never receives the value back')
+    let bank = readBank(bankFile)
+    assert.equal(bank.entries.mitie.value, PROMPT_PW)
+    assert.deepEqual(bank.entries.mitie.hosts, ['careers.mitie.com'])
+    assert.equal(bank.entries.mitie.login, 'owner+new@example.com')
+    assert.equal(bank.entries.mitie.made, 'owner_set')
+    assert.equal(statSync(bankFile).mode & 0o777, 0o600)
+    r = await h.call('credential_list')
+    assert.match(r.text, /\{\{cred:mitie\}\}: careers\.mitie\.com \(login owner\+new@example\.com\)/)
+    assert.equal(r.text.includes(PROMPT_PW), false)
+    // A second request replaces the saved password with a generated one and knows the entry already exists.
+    answer = { action: 'generated', value: GENERATED_PW, login: 'owner+new@example.com' }
+    r = await h.call('credential_request', { name: 'mitie', host: 'careers.mitie.com', login: 'owner@example.com' })
+    assert.equal(r.isError, false, r.text)
+    assert.match(r.text, /made and saved/)
+    assert.equal(h.prompts[1].exists, true)
+    bank = readBank(bankFile)
+    assert.equal(bank.entries.mitie.value, GENERATED_PW)
+    assert.equal(bank.entries.mitie.made, 'generated')
+    // Cancel keeps the saved password.
+    answer = { action: 'cancel' }
+    r = await h.call('credential_request', { name: 'mitie', host: 'careers.mitie.com' })
+    assert.equal(r.isError, false, r.text)
+    assert.match(r.text, /did not save a password for careers\.mitie\.com/)
+    assert.equal(readBank(bankFile).entries.mitie.value, GENERATED_PW)
+    const logs = readdirSync(logDir).map((f) => readFileSync(join(logDir, f), 'utf8')).join('\n')
+    assert.equal(logs.includes(PROMPT_PW), false, 'no host log line holds the typed password')
+    assert.equal(logs.includes(GENERATED_PW), false, 'no host log line holds the generated password')
+    assert.match(logs, /"kind":"credential_prompt_result"/)
+    assert.match(logs, /"kind":"credential_prompt"/)
+  } finally { await h.exit() }
+})
+
+test('UI-4 helper: a prompt that is never answered times out as cancelled and tells the extension to close it', async () => {
+  writeBank({ schema: BANK_SCHEMA, entries: {} }, bankFile)
+  const h = await startHost({ promptTimeoutMs: 150, onPrompt: async () => null })
+  try {
+    const r = await h.call('credential_request', { name: 'ocs', host: 'careers.ocs.co.uk' })
+    assert.equal(r.isError, false, r.text)
+    assert.match(r.text, /prompt timed out/)
+    assert.match(r.text, /Nothing was saved/)
+    assert.equal(readBank(bankFile).entries.ocs, undefined)
+    assert.equal(h.prompts.length, 1)
+    assert.equal(h.closes.length, 1)
+    assert.equal(h.closes[0].cmd, 'credential_prompt_close')
+    assert.equal(h.closes[0].requestId, h.prompts[0].requestId)
   } finally { await h.exit() }
 })

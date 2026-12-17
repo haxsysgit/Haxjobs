@@ -163,6 +163,7 @@ export function checkEntry(entry, name = entry?.name) {
   if (entry.login !== null && entry.login !== undefined && typeof entry.login !== 'string') errors.push('login must be a string or null')
   if (typeof entry.value !== 'string' || entry.value.length === 0) errors.push('value must be a password')
   if (!MADE.includes(entry.made)) errors.push(`made must be one of ${MADE.join(', ')}`)
+  if (entry.note !== null && entry.note !== undefined && (typeof entry.note !== 'string' || entry.note.length > 300)) errors.push('note must be at most 300 characters')
   if (typeof entry.created_at !== 'string' || Number.isNaN(Date.parse(entry.created_at))) errors.push('created_at must be an ISO time')
   if (entry.last_used_at !== null && entry.last_used_at !== undefined && (typeof entry.last_used_at !== 'string' || Number.isNaN(Date.parse(entry.last_used_at)))) errors.push('last_used_at must be an ISO time or null')
   return errors
@@ -229,7 +230,7 @@ export function updateBank(file, fn, { now = new Date() } = {}) {
 }
 
 /** Adds or replaces one entry. Returns the stored entry (with its value; only the caller decides whether to show it). */
-export function setCredential(bank, { name, hosts, login = null, value, made = 'owner_set', now = new Date() } = {}) {
+export function setCredential(bank, { name, hosts, login = null, value, made = 'owner_set', note = undefined, now = new Date() } = {}) {
   if (!isValidName(name)) throw new Error(`credential name must be lower-case letters, digits and hyphens (at most 64 characters), got "${String(name)}"`)
   const clean = cleanHosts(hosts)
   if (!clean.length) throw new Error(`credential ${name} needs at least one host`)
@@ -237,6 +238,8 @@ export function setCredential(bank, { name, hosts, login = null, value, made = '
   if (!MADE.includes(made)) throw new Error(`credential ${name}: made must be one of ${MADE.join(', ')}`)
   const cleanLogin = typeof login === 'string' && login.trim() ? login.trim() : null
   const before = bank.entries[name] ?? null
+  const cleanNote = note === undefined ? (before?.note ?? null) : (typeof note === 'string' && note.trim() ? note.trim() : null)
+  if (cleanNote !== null && cleanNote.length > 300) throw new Error(`credential ${name}: note must be at most 300 characters`)
   const at = iso(now)
   const entry = {
     name,
@@ -244,6 +247,7 @@ export function setCredential(bank, { name, hosts, login = null, value, made = '
     login: cleanLogin,
     value,
     made,
+    note: cleanNote,
     created_at: before?.created_at ?? at,
     last_used_at: before && before.value === value ? (before.last_used_at ?? null) : null,
   }
@@ -266,6 +270,11 @@ export function credentialList(bank) {
   return Object.values(bank.entries ?? {})
     .map((e) => ({ name: e.name, hosts: [...e.hosts], login: e.login ?? null, made: e.made, created_at: e.created_at, last_used_at: e.last_used_at ?? null }))
     .sort((a, b) => a.name.localeCompare(b.name))
+}
+
+/** What the owner's manager screen sees: the list plus its note and mask, still never a password value. */
+export function credentialOwnerList(bank) {
+  return credentialList(bank).map((e) => ({ ...e, mask: maskOf(e.name), note: bank.entries[e.name]?.note ?? null }))
 }
 
 /** Marks an entry as used now. Returns whether the entry existed. */

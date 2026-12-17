@@ -96,7 +96,7 @@ export function setJobTab(tab) {
 }
 /** Open You on a named tab: the profile row starts on the model and Under the desk's Settings link goes to Settings. */
 export function setYouTab(tab) {
-  if (['model', 'rules', 'bank', 'docs', 'connectors', 'permissions', 'settings'].includes(tab)) { v3.youTab = tab; v3.youConnector = null; emit() }
+  if (['model', 'rules', 'bank', 'docs', 'credentials', 'connectors', 'permissions', 'settings'].includes(tab)) { v3.youTab = tab; v3.youConnector = null; emit() }
 }
 /** Open one connector inside You (from the hub's Mail line or the connector list). */
 export function setYouConnector(id = null) {

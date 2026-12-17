@@ -12,6 +12,7 @@ import { bankRef, cleanLabel, modelRef, permissionRef, refAttrs, ruleRef, trackR
 import { bankReaders } from './bank.js'
 import { YouConnectors } from './Connectors.jsx'
 import { DocumentsTab } from './Documents.jsx'
+import { CredentialsTab } from './Credentials.jsx'
 
 const STATUS_LABEL = { user_reported: 'You told Hax', document_reported: 'From a document', derived: 'Hax worked it out', unresolved: 'Unresolved', unknown: 'Unknown' }
 const USAGE_LABEL = { usable: 'Can go out', qualify_if_used: 'Qualify first', form_only: 'Form only', confirm_first: 'Confirm first', history_only: 'History only', unknown: 'Unknown' }
@@ -33,7 +34,7 @@ const BANK_GROUPS = [
 ]
 const BANK_AUTO_SHORT = { agent_fills: 'Agent fills', agent_drafts: 'Agent drafts', owner_confirms: 'You confirm', owner_only: 'Only you' }
 const TABS = [
-  ['model', 'Applicant model'], ['rules', 'Person rules'], ['bank', 'Answer bank'], ['docs', 'Documents'],
+  ['model', 'Applicant model'], ['rules', 'Person rules'], ['bank', 'Answer bank'], ['docs', 'Documents'], ['credentials', 'Credentials'],
   ['connectors', 'Connectors'], ['permissions', 'Permissions'], ['settings', 'Settings'],
 ]
 const MODEL_GROUP_OF = { person: 0, preference: 1, experience: 2, education: 2, project: 2, achievement: 2, skill: 3, gap: 4, view: 5 }
@@ -134,6 +135,7 @@ export function YouPage() {
           )
         ) : null}
         {tab === 'docs' ? <DocumentsTab /> : null}
+        {tab === 'credentials' ? <CredentialsTab /> : null}
         {tab === 'connectors' ? <YouConnectors /> : null}
         {tab === 'permissions' ? <YouPermissions /> : null}
         {tab === 'settings' ? <YouSettings theme={state.theme} /> : null}

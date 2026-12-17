@@ -1,12 +1,12 @@
 // Plan 017a S3: hj-data, the host half that answers the page's reads by running four read-only hj commands.
 // Written before the code. Floor 1: every write command is refused by name, and the four reads run with --json.
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { Readable } from 'node:stream'
 import { test } from 'node:test'
-import { READS, ROUTE, PAPERS, JOB_TABS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, readLibrary, makeCvRoute, makeCvLint, parseCvLint, CV_LINT_ROUTE, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, ensureTrackPreset, trackPresetId, trackPersona, trackAgentBrief, registerTrackPresets, runWatchSweep, runMailForWatch, makeWatchRoute, startWatchScheduler, WATCH_ROUTE, agentOptionsFrom, parseDocument, makeDocument, DOCUMENT_ROUTE, browserStatusFrom, BROWSER_ROUTE, MAIL_CONNECT_TIMEOUT_MS, opTimeoutMs, foryouStateFromLines, pendingQuestionNeeds, joinForyou, readForyou, activeQuestionOf, buildQuestionAnswers, FORYOU_OPS, questionOptions, serviceOf, MORNING_EVENT, HOME_ROUTE, validMorningId, morningIdFor, readMorning, morningFileExists, sessionHasMorning, sessionTurnIsOpen, homeCandidates, homeSessionOf, appendMorning, createMorningKeeper, attachMorningHost, makeHomeNote, scrubForUi } from '../hj-data/index.js'
+import { READS, ROUTE, PAPERS, JOB_TABS, planRead, runRead, readRole, readStory, guard, makeResource, parseAnswer, makeAnswer, readDocuments, readCv, readCvPdf, readLibrary, makeCvRoute, makeCvLint, parseCvLint, CV_LINT_ROUTE, parseOp, opArgs, makeOp, runHj, OP_CALLER, makeCreator, ensureTrackPreset, trackPresetId, trackPersona, trackAgentBrief, registerTrackPresets, runWatchSweep, runMailForWatch, makeWatchRoute, startWatchScheduler, WATCH_ROUTE, agentOptionsFrom, parseDocument, makeDocument, DOCUMENT_ROUTE, makeCredential, CREDENTIAL_ROUTE, browserStatusFrom, BROWSER_ROUTE, MAIL_CONNECT_TIMEOUT_MS, opTimeoutMs, foryouStateFromLines, pendingQuestionNeeds, joinForyou, readForyou, activeQuestionOf, buildQuestionAnswers, FORYOU_OPS, questionOptions, serviceOf, MORNING_EVENT, HOME_ROUTE, validMorningId, morningIdFor, readMorning, morningFileExists, sessionHasMorning, sessionTurnIsOpen, homeCandidates, homeSessionOf, appendMorning, createMorningKeeper, attachMorningHost, makeHomeNote, scrubForUi } from '../hj-data/index.js'
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..')
 import { writePerson } from '../../../../hj/test/helpers.mjs'
@@ -2137,4 +2137,79 @@ test('UI-3: the lint route checks a base CV without writing, and refuses bad inp
   assert.throws(() => parseCvLint({ name: '../x', text: 'x' }), /base CV name/)
   assert.throws(() => parseCvLint({ name: 'hands-on', text: ' ' }), /text is required/)
   assert.match((await call({ name: 'hands-on', text: cv }, { origin: 'http://evil.test' })).body.error, /origin/)
+})
+
+
+// ---- Plan 033 UI-4: the owner's credential manager route and metadata read ----
+
+test('UI-4: the credential route creates, reveals, updates and removes, never echoing the password into the list or a 409', async () => {
+  const work = mkdtempSync(join(tmpdir(), 'hj-cred-route-'))
+  try {
+    const bankFile = join(work, 'credentials.json')
+    const handler = makeCredential({ port: 3199, bankPath: bankFile })
+    const call = async (body, headers = {}) => {
+      const req = Readable.from([Buffer.from(JSON.stringify(body))])
+      req.method = 'POST'
+      req.headers = { host: '127.0.0.1:3199', origin: 'http://127.0.0.1:3199', 'content-type': 'application/json', 'sec-fetch-site': 'same-origin', ...headers }
+      let resolve
+      const done = new Promise((r) => { resolve = r })
+      const res = { statusCode: 0, headers: {}, setHeader(k, v) { this.headers[k] = v }, end(text) { this.body = text; resolve() } }
+      await handler(req, res)
+      await done
+      return { status: res.statusCode, body: JSON.parse(res.body) }
+    }
+    const SECRET = 'Route-secret-111!'
+    assert.equal(CREDENTIAL_ROUTE, '/haxjobs/credential')
+    assert.match((await call({ action: 'create', name: 'mitie', hosts: ['careers.mitie.com'], login: 'owner@example.com', value: SECRET, made: 'generated', note: 'hint' }, { origin: 'http://evil.test' })).body.error, /origin/)
+    const created = await call({ action: 'create', name: 'mitie', hosts: ['https://www.careers.mitie.com/apply'], login: ' owner@example.com ', value: SECRET, made: 'generated', note: ' hint ' })
+    assert.equal(created.status, 200)
+    assert.equal(created.body.entry.name, 'mitie')
+    assert.equal(created.body.entry.mask, '{{cred:mitie}}')
+    assert.deepEqual(created.body.entry.hosts, ['careers.mitie.com'])
+    assert.equal(created.body.entry.login, 'owner@example.com')
+    assert.equal(created.body.entry.note, 'hint')
+    assert.equal(created.body.entry.made, 'generated')
+    assert.equal(JSON.stringify(created.body).includes(SECRET), false, 'create never returns the password')
+    assert.equal(statSync(bankFile).mode & 0o777, 0o600)
+    const dup = await call({ action: 'create', name: 'mitie', hosts: ['careers.mitie.com'], value: 'other-pass-22' })
+    assert.equal(dup.status, 409)
+    assert.equal(dup.body.error.includes(SECRET), false, 'an error never echoes a password')
+    assert.match(dup.body.error, /already exists/)
+    const revealed = await call({ action: 'reveal', name: 'mitie' })
+    assert.equal(revealed.status, 200)
+    assert.equal(revealed.body.value, SECRET)
+    // Edit without a password keeps the saved value and the generated flag; change login, sites and note.
+    const edited = await call({ action: 'update', name: 'mitie', hosts: ['careers.mitie.com', 'jobs.mitie.com'], login: 'owner+mitie@example.com', note: 'updated' })
+    assert.equal(edited.status, 200)
+    assert.equal(edited.body.entry.made, 'generated')
+    assert.deepEqual(edited.body.entry.hosts, ['careers.mitie.com', 'jobs.mitie.com'])
+    assert.equal(edited.body.entry.login, 'owner+mitie@example.com')
+    assert.equal(edited.body.entry.note, 'updated')
+    assert.equal((await call({ action: 'reveal', name: 'mitie' })).body.value, SECRET)
+    // A new password changes the value and the made flag.
+    const NEW_SECRET = 'Route-secret-222!'
+    const changed = await call({ action: 'update', name: 'mitie', value: NEW_SECRET, made: 'owner_set' })
+    assert.equal(changed.status, 200)
+    assert.equal(changed.body.entry.made, 'owner_set')
+    assert.equal((await call({ action: 'reveal', name: 'mitie' })).body.value, NEW_SECRET)
+    const badHost = await call({ action: 'update', name: 'mitie', hosts: ['not a host'] })
+    assert.equal(badHost.status, 400)
+    assert.match(badHost.body.error, /host name/)
+    assert.equal((await call({ action: 'update', name: 'nope', login: 'x' })).status, 404)
+    assert.equal((await call({ action: 'reveal', name: 'nope' })).status, 404)
+    assert.equal((await call({ action: 'remove', name: 'mitie' })).status, 200)
+    assert.equal((await call({ action: 'remove', name: 'mitie' })).status, 404)
+    assert.equal(JSON.stringify(created.body).includes(SECRET), false)
+  } finally { rmSync(work, { recursive: true, force: true }) }
+})
+
+test('UI-4: the credentials read carries metadata and notes but never a value, and needs the host to pass it in', async () => {
+  const resource = makeResource({ port: 3181, read: async () => ({}), credentials: async () => ({ entries: [{ name: 'mitie', mask: '{{cred:mitie}}', hosts: ['careers.mitie.com'], login: 'owner@example.com', made: 'owner_set', note: 'hint', created_at: '2026-12-17T09:00:00Z', last_used_at: null }] }) })
+  const res = await resource(new Request(`http://placeholder${ROUTE}?q=credentials`, { headers: { host: '127.0.0.1:3181' } }))
+  assert.equal(res.status, 200)
+  const out = await res.json()
+  assert.equal(out.data.entries[0].mask, '{{cred:mitie}}')
+  assert.equal('value' in out.data.entries[0], false)
+  const missing = makeResource({ port: 3181, read: async () => ({}) })
+  assert.equal((await missing(new Request(`http://placeholder${ROUTE}?q=credentials`, { headers: { host: '127.0.0.1:3181' } }))).status, 500)
 })

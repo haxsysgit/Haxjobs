@@ -6,7 +6,7 @@ hands. No dependencies.
 
 ```
 agent (Hax or Claude Code)
-  -> bin/hax-browser-mcp.mjs      MCP server, chrome-devtools-mcp's 24 tool names plus find, page_text, batch (Plan 012.6) and compose (Plan 013.5; lib/tools.mjs)
+  -> bin/hax-browser-mcp.mjs      MCP server, chrome-devtools-mcp's 24 tool names plus find, page_text, batch (Plan 012.6), compose (Plan 013.5) and credential_list / credential_request (Plan 033 UI-4; lib/tools.mjs)
        lib/server.mjs             uid map and the rules every harness gets
        lib/pipe-backend.mjs       one connection per session to the helper
   -> named pipe \\.\pipe\haxjobs-browser (Windows) or socket $TMPDIR/haxjobs-browser.sock (Linux)
@@ -18,7 +18,7 @@ agent (Hax or Claude Code)
 ```
 
 For tests and scenarios there is a second bin over recorded pages, `bin/hax-browser-recorded-mcp.mjs
---pages=lab/fixtures/pages`: the same 28 tools and JSON-RPC (both bins share `lib/stdio.mjs`), reading a page index and
+--pages=lab/fixtures/pages`: the same 30 tools and JSON-RPC (both bins share `lib/stdio.mjs`), reading a page index and
 its accessibility trees from files instead of Chrome, with a URL that has no recording answered by a page titled "Not
 recorded". `lab/fixtures/pages/from-fill.mjs` makes a page from a fill record, taking the labels and kinds only and
 never a value.

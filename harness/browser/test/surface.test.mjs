@@ -29,9 +29,9 @@ const setup = () => {
 }
 const uidOf = (text, label) => text.match(new RegExp(`uid=(\\S+) \\S+ "${label.replace(/[*?]/g, '\\$&')}"`))?.[1]
 
-test('the server lists 28 tools (chrome-devtools-mcp\'s 24 and HaxJobs\' find, page_text, batch, compose)', () => {
+test('the server lists 30 tools (chrome-devtools-mcp\'s 24 and HaxJobs\' find, page_text, batch, compose, credential_list, credential_request)', () => {
   const { server } = setup()
-  assert.equal(server.tools.length, 28)
+  assert.equal(server.tools.length, 30)
 })
 
 test('list_pages shows the pages in the HaxJobs group', async () => {

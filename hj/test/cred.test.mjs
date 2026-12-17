@@ -11,7 +11,7 @@ import { CODE_ROOT } from '../lib/code.mjs'
 import {
   BANK_SCHEMA, MASK_RE, maskOf, parseMask, looksLikeMask, isValidName, normalizeHost, hostMatches,
   isDeniedHost, defaultBankPath, readBank, writeBank, setCredential, removeCredential,
-  credentialList, markCredentialUsed, checkEntry, scrubText, scrubDeep, resolveMask, assertBankPath,
+  credentialList, credentialOwnerList, markCredentialUsed, checkEntry, scrubText, scrubDeep, resolveMask, assertBankPath,
 } from '../lib/cred.mjs'
 
 const HJ = join(import.meta.dirname, '..', 'bin', 'hj.mjs')
@@ -109,6 +109,18 @@ test('set, update, remove and list: never a value in the list, and a new value c
   assert.equal(list[0].value, undefined)
   assert.equal(list[0].name, 'mitie')
   assert.equal(JSON.stringify(list).includes('another-pass-2'), false)
+  // UI-4: the owner's manager gets the note and mask too, still never the value; the agent list stays without notes.
+  setCredential(bank, { name: 'mitie', hosts: ['careers.mitie.com'], login: 'owner@example.com', value: 'another-pass-2', made: 'generated', note: 'Use the careers login', now: later })
+  assert.equal(credentialList(bank)[0].note, undefined)
+  const owner = credentialOwnerList(bank)
+  assert.equal(owner[0].note, 'Use the careers login')
+  assert.equal(owner[0].mask, '{{cred:mitie}}')
+  assert.equal(JSON.stringify(owner).includes('another-pass-2'), false)
+  setCredential(bank, { name: 'mitie', hosts: ['careers.mitie.com'], login: 'owner@example.com', value: 'another-pass-2', made: 'generated', now: later })
+  assert.equal(bank.entries.mitie.note, 'Use the careers login', 'an update with no note keeps it')
+  setCredential(bank, { name: 'mitie', hosts: ['careers.mitie.com'], login: null, value: 'another-pass-2', made: 'generated', note: '', now: later })
+  assert.equal(bank.entries.mitie.note, null, 'an empty note clears it')
+  assert.throws(() => setCredential(bank, { name: 'mitie', hosts: ['careers.mitie.com'], value: 'x', note: 'n'.repeat(301) }), /at most 300/)
   assert.equal(removeCredential(bank, 'mitie'), true)
   assert.equal(removeCredential(bank, 'mitie'), false)
   assert.throws(() => setCredential(bank, { name: 'Bad', hosts: ['x.com'], value: 'x' }), /lower-case/)

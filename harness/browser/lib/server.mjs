@@ -15,7 +15,7 @@ import { RECORDING_PLAYER } from './player.mjs'
 import { TOOLS } from './tools.mjs'
 import { render } from './snapshot.mjs'
 import { createHuman, HumanRefusal, searchOf, SCRIPT_WRITES } from './human.mjs'
-import { parseMask, looksLikeMask, maskOf, normalizeHost } from '../../../hj/lib/cred.mjs'
+import { parseMask, looksLikeMask, maskOf, normalizeHost, isValidName, isDeniedHost } from '../../../hj/lib/cred.mjs'
 
 export class ToolRefusal extends Error {}
 // Errors the link raises (not running, busy, went away, stopped by the owner) are already one plain line.
@@ -38,7 +38,7 @@ const refuse = (msg) => { throw new ToolRefusal(msg) }
 export const DEFAULT_RECORD_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'logs', 'recordings')
 const hasFfmpeg = () => { try { return spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0 } catch { return false } }
 
-export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), human, recordDir = DEFAULT_RECORD_DIR, sessionId = process.env.HJ_SESSION_ID || process.env.DSH_SESSION_ID || 'session', pullMs = 5000, minFrameMs = 250, ffmpeg = hasFfmpeg, now = () => new Date() } = {}) {
+export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), human, recordDir = DEFAULT_RECORD_DIR, sessionId = process.env.HJ_SESSION_ID || process.env.DSH_SESSION_ID || 'session', pullMs = 5000, minFrameMs = 250, ffmpeg = hasFfmpeg, now = () => new Date(), driver = 'agent' } = {}) {
   // Plan 012.5: human mode on the high sites of the registry; `human: null` turns it off (tests of other things).
   const H = human === undefined ? createHuman() : human
   const byName = new Map(TOOLS.map((t) => [t.name, t]))
@@ -316,6 +316,31 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
     },
     async find(a) { return (await read(a.pageId, { query: a.query, limit: a.limit })).shown },
     async page_text(a) { return (await pageText(a.pageId, a)).out },
+    async credential_list() {
+      if (typeof backend.credentialList !== 'function') refuse('credential_list is not available in this browser backend')
+      const out = await backend.credentialList()
+      const entries = Array.isArray(out?.entries) ? out.entries : []
+      if (!entries.length) return 'No credentials are saved yet. The owner can add one in HaxJobs > You > Credentials, or ask with credential_request when a sign-up needs a password.'
+      return ['## Saved credentials (names, sites and logins only; never a password)', ...entries.map((e) => `- ${maskOf(e.name)}: ${(e.hosts ?? []).join(', ')}${e.login ? ` (login ${e.login})` : ''}${e.last_used_at ? ` · last used ${String(e.last_used_at).slice(0, 10)}` : ' · never used'}`)].join('\n')
+    },
+    async credential_request(a) {
+      if (driver === 'claude-code' || driver === 'claude') refuse('credential_request is for Hax only: Claude Code does not ask for or use passwords')
+      if (typeof backend.credentialRequest !== 'function') refuse('the credential prompt is not available in this browser backend')
+      const name = String(a.name ?? '').trim()
+      if (!isValidName(name)) refuse('name must be lower-case letters, digits and hyphens (at most 64 characters), for example mitie')
+      const host = normalizeHost(a.host)
+      if (!host) refuse('host must be a site host name or web address, for example careers.mitie.com')
+      if (isDeniedHost(host)) refuse(`HaxJobs never signs in or signs up on ${host}; that account is the owner's own. Ask the owner to sign in there.`)
+      const login = typeof a.login === 'string' && a.login.trim() ? a.login.trim().slice(0, 200) : null
+      const out = await backend.credentialRequest(name, host, login)
+      if (out?.status === 'set' || out?.status === 'generated') {
+        return `The owner ${out.status === 'generated' ? 'made and saved' : 'saved'} a password for ${host} as ${maskOf(name)}${out.login ? ` (login ${out.login})` : ''}. The password is not shown here and never reaches this chat. Fill the password field with ${maskOf(name)}.`
+      }
+      if (out?.status === 'cancelled') {
+        return `The owner did not save a password for ${host} (${out.reason === 'timed out' ? 'the prompt timed out' : 'the prompt was cancelled or closed'}). Nothing was saved. Stop and ask the owner how to sign in there.`
+      }
+      refuse('the credential prompt gave no answer')
+    },
     async batch(a, pages) {
       const steps = Array.isArray(a.actions) ? a.actions : []
       if (!steps.length) refuse('batch needs at least one action')

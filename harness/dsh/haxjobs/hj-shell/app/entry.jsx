@@ -21,6 +21,7 @@ import { openingLine, foldItems, rowView, inboxBlocks, splitByLastSeen, rowDesti
 import { connectorStatus, overviewTools, permissionGroups, lastReadLabel } from './v3/connectors.js'
 import { mailKindLabel, kindsWords, mailJobRows, mailPeopleRows, mailActivityView } from './v3/mailPlaces.js'
 import { greetingLine, pipeline, mailCard, watchCard, signalTiles, radarTokens, trailVisual, londonMoment, shortDay } from './v3/dashboard.js'
+import { generatePassword, suggestCredentialName, siteMark, primaryHost, credDay } from './v3/cred.js'
 import { COLUMN, MOBILE_PLACES, PLACES, placeById, ownerOf, forYouCount, runningCount, columnSectionOf, placeSubnav } from './places.js'
 import { atWorkGroups, atWorkRows, shownWorkRows, workStatus, workLabel, workTaskOf, createLeadTalk, AT_WORK_LIMIT, AT_WORK_GROUPS } from './atwork.js'
 import { go } from './store.js'
@@ -350,6 +351,7 @@ export const shape = {
   connectorStatus, overviewTools, permissionGroups, lastReadLabel,
   mailKindLabel, kindsWords, mailJobRows, mailPeopleRows, mailActivityView,
   greetingLine, pipeline, mailCard, watchCard, signalTiles, radarTokens, trailVisual, londonMoment, shortDay,
+  generatePassword, suggestCredentialName, siteMark, primaryHost, credDay,
   atWorkGroups, atWorkRows, shownWorkRows, workStatus, workLabel, workTaskOf, createLeadTalk, AT_WORK_LIMIT, AT_WORK_GROUPS,
   shapeForyou, shapeNotifications, compareNeeds, compareUpdates, parseQuestionId, unseenIds, isPrefixReply, goPath, loadFolds, saveFolds, loadPopped, savePopped, markPopped, urgentPopup, popupOnce,
   shapeReport, planSteps, planTurnOf, planForTurn, planDone, currentPlanStep, closeKeyOf,

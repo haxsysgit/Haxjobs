@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HaxJobs password prompt</title>
+  <link rel="stylesheet" href="prompt.css">
+</head>
+<body>
+  <main class="prompt" id="prompt">
+    <header class="head">
+      <span class="brand" aria-hidden="true">HaxJobs</span>
+      <h1 id="title">Save a password for this site?</h1>
+      <p id="lead">Hax needs a password for this site. It never sees the password you type here.</p>
+    </header>
+    <section class="site" aria-label="Site">
+      <span class="mark" id="mark" aria-hidden="true">MI</span>
+      <div class="site-copy"><b id="host">careers.mitie.com</b><code id="mask">{{cred:mitie}}</code></div>
+    </section>
+    <form id="form" novalidate autocomplete="off">
+      <label class="field" for="login"><span>Username or email <em>optional</em></span><input id="login" type="text" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="you@example.com"></label>
+      <label class="field" for="value"><span>Password</span>
+        <span class="pw-row"><input id="value" type="password" autocomplete="new-password" maxlength="1024" placeholder="Type a password"><button type="button" class="ghost small" id="show" aria-pressed="false">Show</button></span>
+      </label>
+      <div class="gen-row">
+        <button type="button" class="ghost small" id="make">Make one for me</button>
+        <label class="check"><input type="checkbox" id="symbols" checked> Include symbols</label>
+        <span class="made" id="made" hidden>Made in this browser. You can view it later in You &gt; Credentials.</span>
+      </div>
+      <p class="hint" id="hint">The value goes straight from this window to your credentials bank. It is never shown in the chat, a log or a page script.</p>
+      <p class="error" id="error" role="alert" hidden></p>
+      <div class="acts">
+        <button type="button" class="ghost" id="cancel">Cancel</button>
+        <button type="submit" class="primary" id="save">Save password</button>
+      </div>
+    </form>
+    <footer><span>HaxJobs extension window</span><span>This is not the site. Nothing has been sent anywhere yet.</span></footer>
+  </main>
+  <script type="module" src="prompt.js"></script>
+</body>
+</html>
