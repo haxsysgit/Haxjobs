@@ -59,6 +59,15 @@ export function loadPerson(root = process.cwd()) {
       if (!isText(raw[block][key])) bad(`${block}.${key} must be a non-empty string, got ${JSON.stringify(raw[block][key])}`)
     }
   }
+  // Plan 035: a campaign that was forked or imported keeps its old id in the timeline it inherited. Aliases are the
+  // only other campaign ids validation accepts; new lines always carry the canonical id.
+  const aliases = raw.campaign.aliases ?? []
+  if (!Array.isArray(aliases)) bad('campaign.aliases must be a list of campaign ids')
+  for (const a of aliases) {
+    if (!isText(a)) bad(`campaign.aliases holds a value that is not campaign id text: ${JSON.stringify(a)}`)
+    if (a === raw.campaign.id) bad(`campaign.aliases repeats the canonical campaign id ${JSON.stringify(a)}`)
+  }
+  if (new Set(aliases).size !== aliases.length) bad('campaign.aliases repeats an id')
 
   if (!raw.paths || typeof raw.paths !== 'object' || Array.isArray(raw.paths)) bad('has no "paths" object')
   // Plan 011: the ledger became the timeline (owner, 2026-11-15). The old key was read until the plan closed
@@ -83,7 +92,7 @@ export function loadPerson(root = process.cwd()) {
     file,
     schema: SCHEMA,
     person: { id: raw.person.id, full_name: raw.person.full_name, file_stem: raw.person.file_stem },
-    campaign: { id: raw.campaign.id },
+    campaign: { id: raw.campaign.id, ...(aliases.length ? { aliases } : {}) },
     paths,
   }
 }

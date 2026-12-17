@@ -90,14 +90,15 @@ const APP_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/
  * Returns a list of problems; empty means the event may go in the timeline. `campaignId` comes from the manifest;
  * `profiles`, when given, is the person's profile ids, and a line's profile must be one of them.
  */
-export function validate(e, campaignId, { profiles = null, assessFrom = ASSESS_FROM, packFrom = PACK_FROM } = {}) {
+export function validate(e, campaignId, { profiles = null, assessFrom = ASSESS_FROM, packFrom = PACK_FROM, aliases = [] } = {}) {
   const errs = []
   if (!e || typeof e !== 'object' || Array.isArray(e)) return ['not a JSON object']
   if (typeof campaignId !== 'string' || campaignId.trim() === '') errs.push('the campaign id is missing (it comes from hax.person.json)')
   if (!TS.test(e.ts ?? '')) errs.push('ts must be a UTC time like 2026-11-04T09:00:00Z')
   if (!EVENTS[e.event]) errs.push(`unknown event "${e.event}" (allowed: ${Object.keys(EVENTS).join(', ')})`)
   if (!APP_ID.test(e.app_id ?? '')) errs.push('app_id must look like YYYY-MM-DD-company-role (lower case, hyphens)')
-  if (e.campaign_id !== campaignId) errs.push(`campaign_id must be "${campaignId}"`)
+  const allowedIds = [campaignId, ...(Array.isArray(aliases) ? aliases : [])]
+  if (!allowedIds.includes(e.campaign_id)) errs.push(`campaign_id must be "${campaignId}"${aliases?.length ? ` (or its alias ${aliases.map((x) => `"${x}"`).join(', ')})` : ''}`)
   if (!Number.isInteger(e.model_revision)) errs.push('model_revision must be a whole number')
   const legacy = TS.test(e.ts ?? '') && e.ts < LEGACY_BEFORE
   if (legacy) {
@@ -183,7 +184,7 @@ export function readTimeline(path) {
 }
 
 /** Checks the whole timeline without changing it. */
-export function check(path, campaignId, { assessFrom = ASSESS_FROM, packFrom = PACK_FROM } = {}) {
+export function check(path, campaignId, { assessFrom = ASSESS_FROM, packFrom = PACK_FROM, aliases = [] } = {}) {
   const raw = existsSync(path) ? readFileSync(path, 'utf8') : ''
   const errors = [], legacy = { lines: 0 }
   let lines = 0
@@ -193,7 +194,7 @@ export function check(path, campaignId, { assessFrom = ASSESS_FROM, packFrom = P
     lines++
     let e
     try { e = JSON.parse(l.replace(/^﻿/, '')) } catch (err) { errors.push({ line: i + 1, error: `not valid JSON: ${err.message}` }); return }
-    const errs = validate(e, campaignId, { assessFrom, packFrom })
+    const errs = validate(e, campaignId, { assessFrom, packFrom, aliases })
     if (errs.length) errors.push({ line: i + 1, app_id: e.app_id, event: e.event, error: errs.join('; ') })
     else if (e.ts < LEGACY_BEFORE) legacy.lines++
   })
@@ -222,12 +223,12 @@ function endsWithNewline(path) {
  * Returns the line written (without its newline). With { dryRun: true } it runs every check
  * and returns the line it would write, but writes nothing (Plan 005.5).
  */
-export function append(path, e, { dryRun = false, campaignId, profiles = null, assessFrom = ASSESS_FROM, packFrom = PACK_FROM, verifyAssess = null, verifyPack = null } = {}) {
+export function append(path, e, { dryRun = false, campaignId, profiles = null, assessFrom = ASSESS_FROM, packFrom = PACK_FROM, verifyAssess = null, verifyPack = null, aliases = [] } = {}) {
   if (e && e.event === 'application/submitted' && e.submitted_time === 'now') e = { ...e, submitted_time: e.ts }
   // What the owner reports is the owner's line whichever agent typed it (2026-12-01 eval: hold_set and save_role with
   // by owner were refused for the agent's model name in every run). The rule still holds for lines already written.
   if (e && e.by === 'owner' && e.model !== 'owner') e = { ...e, model: 'owner' }
-  const errs = validate(e, campaignId, { profiles, assessFrom, packFrom })
+  const errs = validate(e, campaignId, { profiles, assessFrom, packFrom, aliases })
   if (errs.length) throw new Error(`timeline: event refused, nothing written: ${errs.join('; ')}`)
   // A verifier belongs to the cutover: a line written before it is legacy, not a failure of the new chain.
   const after = (from) => !from || (typeof e?.ts === 'string' && e.ts >= from)

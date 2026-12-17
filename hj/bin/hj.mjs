@@ -77,6 +77,7 @@
 //                                  record one question before asking it; the seventh closes the budget
 //   hj onboard note --kind thin|unmeasured|unclear|conflict|passing|reach|transferable --about <path>
 //                 --line "<the person's line>" --note "<what Hax noticed>" [--dry-run]
+//   hj data reconcile --from <old checkout> --to <person folder> [--apply] [--json]   plan, dry-run or merge the two campaign forks into the canonical person folder (Plan 035)
 //   hj import campaign --from <old checkout> --to <person folder> [--replace] [--dry-run] [--json]
 //                 copy an old-layout campaign into a person folder by the manifest's path keys; never secrets (Plan 022)
 //   hj init <full name> [--dry-run] [--home <dir>]   one person's folder under HAXJOBS_HOME (Plan 021): manifest,
@@ -181,6 +182,8 @@ import { checkLive, liveChecksDue, asCheckText } from '../lib/surface.mjs'
 import { writeMap, checkMap, where, asWhereText } from '../lib/repomap.mjs'
 import { initPackAt, initPerson } from '../lib/init.mjs'
 import { importCampaign, asImportText } from '../lib/importer.mjs'
+import { reconcileCampaign, planReconcile, asReconcileText } from '../lib/data/reconcile.mjs'
+
 import { status as repoStatus, commitSince } from '../lib/git.mjs'
 import { profileList, showProfile, loadProfiles, route, asRouteText, gate, asGateText, profileOf, withProfiles, profileIds, asListText as asProfileList, asShowText as asProfileShow, addProfile, cutProfile, setGates, setAssess, setCovers } from '../lib/profile.mjs'
 import { readChain, asChainText } from '../lib/assess/records.mjs'
@@ -327,6 +330,7 @@ const USAGE = `usage:
   hj profile gates --min-hours <n> --min-rate <n> --zero-hour refuse|allow --licence name_missing|skip --why "<words>" [--dry-run]
   hj onboard ask --about <path> --line "<their line>" [--question "<wording>"] [--dry-run]
   hj onboard note --kind <kind> --about <path> --line "<their line>" --note "<what Hax noticed>" [--dry-run]
+  hj data reconcile --from <old checkout> --to <person folder> [--apply] [--json]
   hj import campaign --from <old checkout> --to <person folder> [--replace] [--dry-run] [--json]
   hj init <full name> [--dry-run] [--home <dir>]
   hj brief [--json]
@@ -431,6 +435,7 @@ function timeline(sub, { pos, opt }) {
   const person = paths(root)
   const file = person.timeline
   const campaignId = person.campaign.id
+  const campaignAliases = person.campaign.aliases ?? []
   if (sub === 'add') {
     const event = pos[0]
     if (!event || !opt.app || !opt.by || !opt.model) usage('timeline add needs <event>, --app, --by and --model')
@@ -508,7 +513,7 @@ function timeline(sub, { pos, opt }) {
     return
   }
   if (sub === 'check') {
-    const r = check(file, campaignId)
+    const r = check(file, campaignId, { aliases: campaignAliases })
     if (opt.json) console.log(JSON.stringify(r, null, 2))
     else {
       console.log(`${r.lines} lines checked: ${r.lines - r.errors.length} fine (${r.legacy} written before ${'2026-11-03'} under the older rules), ${r.errors.length} with problems.`)
@@ -1788,6 +1793,23 @@ function modellingCmd(sub, { opt }) {
   usage(`unknown modelling command "${sub ?? ''}": show, set, agree or check`)
 }
 
+async function dataCmd(sub, { pos, opt }) {
+  if (sub === 'reconcile') {
+    if (!opt.from || !opt.to) usage('data reconcile needs --from <old checkout> and --to <person folder> [--apply]')
+    const r = await reconcileCampaign({ from: opt.from, to: opt.to, apply: Boolean(opt.apply), force: Boolean(opt.force), now: new Date() })
+    if (opt.json) console.log(JSON.stringify(r, null, 2)); else console.log(r.text)
+    if (!r.dry_run && r.plan.problems.length) process.exit(1)
+    return
+  }
+  if (sub === 'plan-reconcile') {
+    if (!opt.from || !opt.to) usage('data plan-reconcile needs --from and --to')
+    const p = planReconcile({ from: opt.from, to: opt.to })
+    console.log(opt.json ? JSON.stringify(p, null, 2) : asReconcileText(p, true))
+    return
+  }
+  usage(`unknown data command "${sub ?? ''}"`)
+}
+
 function logCmd({ opt }) {
   const r = refused(() => logEntry(findRoot(), { title: opt.title, agent: opt.agent, asked: opt.asked, done: opt.done, files: opt.file, check: opt.check, undo: opt.undo, notDone: opt['not-done'], replication: opt.replication, date: opt.date, dryRun: dry(opt) }))
   if (r.dry_run) { console.log(`dry run: would append to ${r.files.join(', ')}; nothing written.\n${r.entry}`); return }
@@ -2410,6 +2432,7 @@ else if (cmd === 'events') {
   eventsCmd(sub, parse(all))
 }
 else if (cmd === 'cred') credCmd(sub, parse(rest, [], ['host'])).catch((err) => { console.error(`hj cred: ${err.message}`); process.exit(1) })
+else if (cmd === 'data') dataCmd(sub, parse(rest, ['apply', 'force'])).catch((err) => { console.error(err.message); process.exit(1) })
 else if (cmd === 'log') logCmd(parse(all, [], ['done', 'file']))
 else if (cmd === 'refill') refillCmd(parse(all))
 else if (cmd === 'brief') briefCmd(parse(all))
