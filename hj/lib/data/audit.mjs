@@ -126,6 +126,34 @@ export async function auditCampaign(root, { at = new Date(), includeModelAudit =
   else if (checks.bank.model_revision !== null && checks.bank.model_revision !== (mStatus?.revision ?? null)) warnings.push(add(warnings, 'bank-model-revision', `answer bank model_revision is ${checks.bank.model_revision}, model is revision ${mStatus?.revision}`))
 
   // Applications and cross-store references.
+  // Plan 036: legacy submissions without a score or a pack stay as written, but must be listed in
+  // campaign/data-exceptions.json. Any unlisted occurrence is an audit error, and the timeline append guard refuses
+  // new ones; this closes the holes the 17 Dec review found without inventing historical scores or packs.
+  const EXCEPTION_KINDS = new Set(['submission-without-score', 'submission-without-folder', 'staging-without-folder'])
+  let exceptions = []
+  const exceptionProblems = []
+  try {
+    const file = join(root, 'campaign', 'data-exceptions.json')
+    if (existsSync(file)) {
+      const raw = JSON.parse(readFileSync(file, 'utf8'))
+      if (raw?.schema !== 'hax.data-exceptions/1' || !Array.isArray(raw.exceptions)) exceptionProblems.push('schema must be hax.data-exceptions/1 with an exceptions list')
+      else exceptions = raw.exceptions
+    }
+  } catch (err) { exceptionProblems.push(`data-exceptions.json is unreadable: ${err.message}`) }
+  for (const [i, x] of exceptions.entries()) {
+    if (!x || typeof x.id !== 'string' || !APP_ID.test(x.id)) exceptionProblems.push(`exception ${i + 1}: id must be an app_id`)
+    else if (!EXCEPTION_KINDS.has(x.kind)) exceptionProblems.push(`exception ${i + 1} (${x.id}): kind must be one of ${[...EXCEPTION_KINDS].join(', ')}`)
+    else if (typeof x.reason !== 'string' || !x.reason.trim()) exceptionProblems.push(`exception ${i + 1} (${x.id}): a reason is required`)
+  }
+  const exceptionMap = new Map()
+  for (const x of exceptions) if (x?.id && EXCEPTION_KINDS.has(x?.kind)) {
+    const key = `${x.kind}:${x.id}`
+    if (exceptionMap.has(key)) exceptionProblems.push(`duplicate exception ${key}`)
+    else exceptionMap.set(key, x)
+  }
+  if (exceptionProblems.length) errors.push(add(errors, 'data-exceptions', `${exceptionProblems.length} data exception problem(s)`, sample(exceptionProblems, 6)))
+  const usedExceptions = new Set()
+  const legacy = (kind, id) => { const key = `${kind}:${id}`; if (!exceptionMap.has(key)) return false; usedExceptions.add(key); return true }
   let appDirs = []
   try { appDirs = readdirSync(p.applications, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith('.')).map((e) => e.name) } catch { appDirs = [] }
   const dirSet = new Set(appDirs)
@@ -135,9 +163,29 @@ export async function auditCampaign(root, { at = new Date(), includeModelAudit =
   const submittedNoDir = [...submitted].filter((id) => !dirSet.has(id))
   const scoredNoDir = [...scored].filter((id) => !dirSet.has(id))
   const dirNoScore = appDirs.filter((id) => !scored.has(id))
-  checks.applications = { dirs: appDirs.length, scored: scored.size, staged: staged.size, submitted: submitted.size, staged_without_dir: stagedNoDir.length, submitted_without_dir: submittedNoDir.length, scored_without_dir: scoredNoDir.length, dirs_without_score: dirNoScore.length }
-  if (stagedNoDir.length) warnings.push(add(warnings, 'staged-without-dir', `${stagedNoDir.length} staged role(s) have no application folder`, sample(stagedNoDir)))
-  if (submittedNoDir.length) warnings.push(add(warnings, 'submitted-without-dir', `${submittedNoDir.length} submitted role(s) have no application folder (legacy records; reported for review)`, sample(submittedNoDir)))
+  const stagedNoScore = [...staged].filter((id) => !scored.has(id))
+  const submittedNoScore = [...submitted].filter((id) => !scored.has(id))
+  const noScore = [...new Set([...stagedNoScore, ...submittedNoScore])]
+  const stagedNoDirLegacy = stagedNoDir.filter((id) => legacy('staging-without-folder', id))
+  const stagedNoDirNew = stagedNoDir.filter((id) => !stagedNoDirLegacy.includes(id))
+  const submittedNoDirLegacy = submittedNoDir.filter((id) => legacy('submission-without-folder', id))
+  const submittedNoDirNew = submittedNoDir.filter((id) => !submittedNoDirLegacy.includes(id))
+  const noScoreLegacy = noScore.filter((id) => legacy('submission-without-score', id))
+  const noScoreNew = noScore.filter((id) => !noScoreLegacy.includes(id))
+  const unusedExceptions = [...exceptionMap.keys()].filter((key) => !usedExceptions.has(key))
+  checks.applications = {
+    dirs: appDirs.length, scored: scored.size, staged: staged.size, submitted: submitted.size,
+    staged_without_dir: stagedNoDir.length, submitted_without_dir: submittedNoDir.length, scored_without_dir: scoredNoDir.length, dirs_without_score: dirNoScore.length,
+    staged_without_score: stagedNoScore.length, submitted_without_score: submittedNoScore.length, submissions_without_score: noScore.length,
+    legacy_exceptions: { total: exceptionMap.size, used: usedExceptions.size, unused: unusedExceptions.length },
+  }
+  if (stagedNoDirNew.length) errors.push(add(errors, 'staged-without-dir', `${stagedNoDirNew.length} staged role(s) have no application folder; pack the role before staging`, sample(stagedNoDirNew)))
+  if (stagedNoDirLegacy.length) warnings.push(add(warnings, 'staged-without-dir', `${stagedNoDirLegacy.length} staged role(s) have no application folder (legacy exception)`, sample(stagedNoDirLegacy)))
+  if (submittedNoDirNew.length) errors.push(add(errors, 'submitted-without-dir', `${submittedNoDirNew.length} submitted role(s) have no application folder; the submission guard refuses this for new writes`, sample(submittedNoDirNew)))
+  if (submittedNoDirLegacy.length) warnings.push(add(warnings, 'submitted-without-dir', `${submittedNoDirLegacy.length} submitted role(s) have no application folder (legacy exception; packs unrecoverable)`, sample(submittedNoDirLegacy)))
+  if (noScoreNew.length) errors.push(add(errors, 'submission-without-score', `${noScoreNew.length} staged/submitted role(s) have no role/scored line; score the role before staging or submitting`, sample(noScoreNew)))
+  if (noScoreLegacy.length) warnings.push(add(warnings, 'submission-without-score', `${noScoreLegacy.length} staged/submitted role(s) have no role/scored line (legacy exception; no score invented)`, sample(noScoreLegacy)))
+  if (unusedExceptions.length) warnings.push(add(warnings, 'unused-exception', `${unusedExceptions.length} data exception(s) no longer match a finding`, sample(unusedExceptions, 6)))
   if (scoredNoDir.length) warnings.push(add(warnings, 'scored-without-dir', `${scoredNoDir.length} scored role(s) were never staged, so have no application folder`, sample(scoredNoDir, 5)))
   if (dirNoScore.length) warnings.push(add(warnings, 'dirs-without-score', `${dirNoScore.length} application folder(s) have no role/scored event`, sample(dirNoScore)))
   const badDirs = appDirs.filter((id) => !APP_ID.test(id))

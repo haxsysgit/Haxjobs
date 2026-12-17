@@ -10,6 +10,10 @@ tools is elsewhere: `hj where code` prints it, and the app sets `HJ_CODE`. Never
   checks what it writes and records itself in the work log.
 - The timeline (`campaign/timeline.jsonl`) is append-only. Never edit it and never append to it by hand: a wrong line
   is answered by a `timeline/corrected` line. A bad line is reported, not repaired.
+- A role must be scored and packed before it is staged or submitted: the timeline refuses `application/staged` and
+  `application/submitted` without a `role/scored` line and an application folder (for submission, `posting.md` plus
+  `SEND.md` or a non-empty `send/`). Do not try to work around a refusal; score or pack the role first. Historical
+  exceptions are listed in `campaign/data-exceptions.json` for the audit only.
 - Read less: `hj brief` then `hj next` start a session; `hj model find` and `hj site find` give the part you need.
   Prefer them to reading whole files.
 - A tool that does not fit is a note to the builder, not a script that edits a file a tool covers.

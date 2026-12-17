@@ -29,6 +29,8 @@ function campaign() {
   const root = mkdtempSync(join(tmpdir(), 'hj-pack-commit-'))
   made.push(root)
   writePerson(root)
+  // Plan 036: staging now requires the role's score; this fixture isolates the pack flow.
+  writeFileSync(join(root, 'campaign', 'timeline.jsonl'), JSON.stringify({ ts: '2026-12-11T18:00:50Z', event: 'role/scored', app_id: APP, campaign_id: 'c1', model_revision: 18, by: 'agent', model: 'deepseek-flash', company: 'Acme', role: 'AI Engineer', url: 'https://example.com/job', first_seen_at: '2026-12-11', verdict: 'APPLY', score: 70, profile: 'analysis', found_via: 'owner' }) + '\n')
   writeFileSync(join(root, TEST_MODEL), JSON.stringify({ schema: 'hax.model/3', revision: 18, themes: [], objects: { 'achievement/acme': { id: 'achievement/acme', values: { of: 'experience/acme', details: [{ key: 'built', text: 'Built it', themes: [], skills: [] }, { key: 'sql', text: 'SQL', themes: [], skills: [] }] }, meta: { default: { source: 'source/x', status: 'user_reported', usage: 'usable' } }, history: [] } }, changes: [] }))
   writeFileSync(join(root, 'Test_Person_Answer_Bank.json'), JSON.stringify({ entries: [] }))
   const dir = join(root, 'campaign', 'applications', APP)

@@ -3,7 +3,8 @@
 // Event vocabulary: campaign/targeting.md §7, plus role/scored (the assess skill).
 // The campaign id is not a constant: it comes from hax.person.json (campaign.id, Plan 007
 // slice 3), so the same code serves a second person with a different campaign.
-import { readFileSync, appendFileSync, existsSync, statSync, openSync, readSync, closeSync } from 'node:fs'
+import { readFileSync, appendFileSync, existsSync, statSync, openSync, readSync, closeSync, readdirSync } from 'node:fs'
+import { join, dirname } from 'node:path'
 import { withLock } from './lock.mjs'
 import { traceGate } from './trace.mjs'
 
@@ -21,6 +22,10 @@ export const ASSESS_FROM = '2026-12-11T23:45:00Z'
 // Plan 015 Part C: from this moment application/staged and application/submitted carry the pack hash. The owner set the
 // cutover on 2026-12-11; slice 19 remains the skills and names. Tests can pass assessFrom/packFrom instead.
 export const PACK_FROM = '2026-12-11T23:45:00Z'
+// Plan 036: from this moment a submission must have its role/scored line and an application pack (folder with posting and
+// send evidence). Earlier lines stand as written and are listed in campaign/data-exceptions.json; the audit makes any
+// unlisted violation an error. Tests can pass submissionFrom to exercise the guard without the cutover.
+export const SUBMISSION_FROM = '2026-12-17T16:00:00Z'
 const PROFILED = new Set(['role/scored', 'application/staged'])
 
 const oneOf = (...xs) => (v) => xs.includes(v) || `must be one of ${xs.join(', ')}`
@@ -228,7 +233,7 @@ function endsWithNewline(path) {
  * Returns the line written (without its newline). With { dryRun: true } it runs every check
  * and returns the line it would write, but writes nothing (Plan 005.5).
  */
-export function append(path, e, { dryRun = false, campaignId, profiles = null, assessFrom = ASSESS_FROM, packFrom = PACK_FROM, verifyAssess = null, verifyPack = null, aliases = [] } = {}) {
+export function append(path, e, { dryRun = false, campaignId, profiles = null, assessFrom = ASSESS_FROM, packFrom = PACK_FROM, submissionFrom = SUBMISSION_FROM, verifyAssess = null, verifyPack = null, aliases = [] } = {}) {
   if (e && e.event === 'application/submitted' && e.submitted_time === 'now') e = { ...e, submitted_time: e.ts }
   // What the owner reports is the owner's line whichever agent typed it (2026-12-01 eval: hold_set and save_role with
   // by owner were refused for the agent's model name in every run). The rule still holds for lines already written.
@@ -241,6 +246,28 @@ export function append(path, e, { dryRun = false, campaignId, profiles = null, a
   if (verifyPack && e && (e.event === 'application/staged' || e.event === 'application/submitted') && after(packFrom)) verifyPack(e)
   const write = () => {
     const { events } = readTimeline(path)
+    // Plan 036: a submission can never outrun its score or its pack. This applies from the cutover; earlier lines stand
+    // as written and are listed in campaign/data-exceptions.json for the audit (no invented scores or packs).
+    const guardSubmission = !submissionFrom || (typeof e?.ts === 'string' && e.ts >= submissionFrom)
+    if (guardSubmission && e && (e.event === 'application/staged' || e.event === 'application/submitted')) {
+      const eff = effective(events)
+      if (!eff.some((x) => x.app_id === e.app_id && x.event === 'role/scored')) {
+        throw new Error(`timeline: ${e.event} refused for ${e.app_id}: no role/scored line exists for this role; score the role first; nothing written`)
+      }
+      const appDir = join(dirname(path), 'applications', e.app_id)
+      let entries = []
+      try { entries = existsSync(appDir) && statSync(appDir).isDirectory() ? readdirSync(appDir) : [] } catch { entries = [] }
+      if (!entries.length) {
+        throw new Error(`timeline: ${e.event} refused for ${e.app_id}: no application folder with a pack at campaign/applications/${e.app_id}; pack the role first; nothing written`)
+      }
+      if (e.event === 'application/submitted') {
+        const hasPosting = existsSync(join(appDir, 'posting.md'))
+        const hasSend = existsSync(join(appDir, 'SEND.md')) || (existsSync(join(appDir, 'send')) && statSync(join(appDir, 'send')).isDirectory() && readdirSync(join(appDir, 'send')).length > 0)
+        if (!hasPosting || !hasSend) {
+          throw new Error(`timeline: application/submitted refused for ${e.app_id}: the application folder lacks pack evidence (posting.md and send/ or SEND.md); pack the role before submitting; nothing written`)
+        }
+      }
+    }
     // Plan 014 S5: a plausible role may be staged only once a trace written after its score says it is open there.
     if (e.event === 'application/staged') {
       const gate = traceGate(events, e.app_id)
