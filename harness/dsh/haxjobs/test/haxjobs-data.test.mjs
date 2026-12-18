@@ -1888,6 +1888,7 @@ test('037: job_sent routes the job and marks it awaiting acknowledgement; it no 
   assert.deepEqual(routeCall, ['job', 'route', app, '--json'])
   const updateCall = calls.find((a) => a[0] === 'job' && a[1] === 'update')
   assert.deepEqual(updateCall.slice(0, 7), ['job', 'update', app, '--state', 'awaiting_ack', '--next', 'Read the acknowledgement and track the reply'])
+  assert.ok(updateCall.includes('--json'), 'the host must ask for JSON when it updates the ledger')
 })
 
 test('034 S2: way_start is a task that starts the job track agent on the way-in brief; wayin read scrubs details', async () => {
@@ -2243,6 +2244,7 @@ test('037 Block 3: job_get_ready and job_apply route the job, start its track ag
   assert.deepEqual(routeCall, ['job', 'route', '2026-12-16-anabas-cleaning-operative-va136', '--json', '--title', 'Cleaning Operative VA136', '--company', 'Anabas', '--profile', 'cleaning'])
   const updateCall = calls.find((a) => a[0] === 'job' && a[1] === 'update')
   assert.deepEqual(updateCall.slice(0, 6), ['job', 'update', '2026-12-16-anabas-cleaning-operative-va136', '--state', 'preparing', '--next'])
+  assert.ok(updateCall.includes('--json'), 'the host must ask for JSON when it updates the ledger')
 
   const apply = await call({ op: 'job_apply', app_id: '2026-12-16-anabas-cleaning-operative-va136' })
   assert.equal(apply.status, 200)

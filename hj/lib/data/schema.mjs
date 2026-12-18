@@ -131,10 +131,13 @@ export function validateState(state) {
   const overdueWays = ways.filter((w) => w.state === 'open' && w.overdue).length
   if (e.followups?.counts?.open !== openWays || e.followups?.counts?.overdue !== overdueWays) p.push('followup counts differ from the way rows')
 
-  // Mail: to_decide is exactly the union of the three needs; the brief, activity and For you use the same summary.
+  // Mail: to_decide is the union of the three needs; a message can need a decision for two reasons at once (e.g. a
+  // rule-flagged suspicious reply with no settled match), so the union lies between the largest need and their sum.
   const m = e.mail ?? {}
   for (const k of ['records', 'noise', 'tied', 'unsorted', 'ambiguous', 'unmatched_replies', 'suspicious', 'to_decide']) if (!int(m[k])) p.push(`entities.mail.${k} must be a whole number`)
-  if (m.to_decide !== (m.unsorted ?? 0) + (m.unmatched_replies ?? 0) + (m.suspicious ?? 0)) p.push(`mail to_decide (${m.to_decide}) must equal unsorted + unmatched replies + suspicious`)
+  const mailSum = (m.unsorted ?? 0) + (m.unmatched_replies ?? 0) + (m.suspicious ?? 0)
+  const mailMax = Math.max(m.unsorted ?? 0, m.unmatched_replies ?? 0, m.suspicious ?? 0)
+  if (m.to_decide < mailMax || m.to_decide > mailSum) p.push(`mail to_decide (${m.to_decide}) must be the union of unsorted, unmatched replies and suspicious (between ${mailMax} and ${mailSum})`)
   const mp = pr.mail ?? {}
   for (const k of ['to_decide', 'unsorted', 'ambiguous', 'unmatched_replies', 'suspicious', 'records']) if (mp[k] !== m[k]) p.push(`projections.mail.${k} differs from entities.mail.${k}`)
   const bm = pr.brief?.mail ?? {}
@@ -235,7 +238,7 @@ export function schemaDocument() {
       'brief.roles = jobs tabs + to_send/overdue + aside partition (held+skipped+closed+other)',
       'foryou.pipeline.decide = new + worth; ready/sent/back = jobs tabs',
       'foryou.people = network summary; network overdue = stale + late waiting (due < today)',
-      'mail.to_decide = unsorted + unmatched_replies + suspicious; ambiguous is a placement flag, not an addend',
+      'mail.to_decide is the union of unsorted, unmatched_replies and suspicious (categories may overlap); ambiguous is a placement flag, not an addend',
       'rules counts from the manifest person_rules file; bank entries/revision from answer_bank; model revision from applicant_model',
     ],
   }

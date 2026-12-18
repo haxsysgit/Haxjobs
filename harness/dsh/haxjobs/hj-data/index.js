@@ -1832,7 +1832,7 @@ export function makeOp({ port, hj, create, agents, started = new Map(), trackPre
         if (parsed.op === 'job_sent' && done.app_id) {
           try {
             const route = await hj(['job', 'route', done.app_id, '--json'])
-            try { await hj(['job', 'update', done.app_id, '--state', 'awaiting_ack', '--next', 'Read the acknowledgement and track the reply']) } catch (error) { console.warn('hj-data: could not update the manually sent job', error?.message ?? error) }
+            try { await hj(['job', 'update', done.app_id, '--state', 'awaiting_ack', '--next', 'Read the acknowledgement and track the reply', '--json']) } catch (error) { console.warn('hj-data: could not update the manually sent job', error?.message ?? error) }
             extra.jobRoute = { track: route?.track ?? null, agent: route?.job?.agent ?? 'hax', strategy_id: route?.job?.strategy_id ?? null, path: Boolean(route?.job?.path_id) }
           } catch (error) { console.warn('hj-data: could not route the manually sent job', error?.message ?? error) }
         }
@@ -1908,7 +1908,7 @@ export function makeOp({ port, hj, create, agents, started = new Map(), trackPre
     } catch (error) { return sendNode(res, 500, { ok: false, error: String(error?.message ?? error).slice(0, 500) }) }
     if (jobRoute && parsed.app_id) {
       try {
-        await hj(['job', 'update', parsed.app_id, '--state', parsed.op === 'job_apply' ? 'applying' : 'preparing', '--next', parsed.op === 'job_apply' ? 'Fill, read back and submit the application in the owner\'s Chrome' : 'Check, follow the playbook, draft and pack; then report ready'])
+        await hj(['job', 'update', parsed.app_id, '--state', parsed.op === 'job_apply' ? 'applying' : 'preparing', '--next', parsed.op === 'job_apply' ? 'Fill, read back and submit the application in the owner\'s Chrome' : 'Check, follow the playbook, draft and pack; then report ready', '--json'])
       } catch (error) { console.warn('hj-data: could not update the job ledger after starting its agent', error?.message ?? error) }
     }
     started.set(made.sessionId, { op: parsed.op, app_id: parsed.app_id, ...(planTrack ? { track: planTrack.id ?? null } : {}), ...(planWay ? { way_in: planWay.app_id } : {}), ...(jobRoute ? { job: parsed.app_id } : {}), at: Date.now() })
@@ -2706,7 +2706,7 @@ export function apply(ctx, config = {}) {
         const made = await create({ title: plan.title || `${route.track.name} agent`, ...(presetId ? { agentPreset: presetId } : {}) })
         made.agent.followup({ role: 'user', id: randomUUID(), content: [{ type: 'text', text: plan.prompt }], source: { kind: 'user' } })
         started.set(made.sessionId, { op: 'job_get_ready', app_id: appId, track: route.track.id, job: appId, auto: 'after_check', at: Date.now() })
-        try { await runHj(['job', 'update', appId, '--state', 'preparing', '--next', 'Track agent preparing the job after the check'], { root, code }) } catch (error) { console.warn('hj-data: could not mark the job preparing', appId, error?.message ?? error) }
+        try { await runHj(['job', 'update', appId, '--state', 'preparing', '--next', 'Track agent preparing the job after the check', '--json'], { root, code }) } catch (error) { console.warn('hj-data: could not mark the job preparing', appId, error?.message ?? error) }
       } catch (error) { console.warn('hj-data: could not start the track agent after check', appId, error?.message ?? error) }
     }
     const checkRunner = createCheckRunner({

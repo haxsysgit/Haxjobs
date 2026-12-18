@@ -230,3 +230,21 @@ test('snapshot and restore: verified tree, refuses non-empty target, catches tam
   assert.equal(verifySnapshot(snap.dir).ok, false)
   assert.throws(() => restoreSnapshot(snap.dir, join(out, 'restore2')), /tree digest/)
 })
+
+test('mail to_decide is the union of the three needs, so an overlapping suspicious reply counts once', async () => {
+  const root = pack()
+  const s = await buildCanonicalState(root, { at: NOW, modelAudit: false })
+  const withCounts = (toDecide) => {
+    const x = structuredClone(s)
+    Object.assign(x.entities.mail, { unsorted: 88, unmatched_replies: 43, suspicious: 1, to_decide: toDecide })
+    Object.assign(x.projections.mail, { unsorted: 88, unmatched_replies: 43, suspicious: 1, to_decide: toDecide })
+    x.projections.brief.mail.to_decide = toDecide
+    return x
+  }
+  const overlap = withCounts(131)
+  assert.equal(validateState(overlap).some((p) => /to_decide/.test(p)), false, '88 + 43 + 1 = 132 with one suspicious unmatched reply overlapping gives 131')
+  const disjoint = withCounts(132)
+  assert.equal(validateState(disjoint).some((p) => /to_decide/.test(p)), false, 'a disjoint union of 132 is valid')
+  assert.ok(validateState(withCounts(133)).some((p) => /to_decide/.test(p)), 'more than the sum is refused')
+  assert.ok(validateState(withCounts(10)).some((p) => /to_decide/.test(p)), 'less than the largest need is refused')
+})

@@ -212,3 +212,21 @@ test('037 S0: a stale clear mismatch is flagged at score, refused at commit, and
   assert.equal(committed.line.profile, 'cleaning')
   assert.equal(committed.line.class, 'uncertain')
 })
+
+test('037: a clear title route wins a competitive profile over a slightly higher evidence coverage', () => {
+  const ANALYSIS = { id: 'analysis', name: 'Analysis', kind: 'office', covers: ['Business Analyst'], themes: [], lead_with: ['experience/analysis'], cv: ['office.md'], signals: ['analysis', 'stakeholder'], strong_signals: [] }
+  const OFFICE2 = { ...OFFICE, lead_with: ['experience/officework'] }
+  const root = campaign([OFFICE2, ANALYSIS])
+  const modelPath = join(root, TEST_MODEL)
+  const model = JSON.parse(readFileSync(modelPath, 'utf8'))
+  model.objects['experience/analysis'] = { id: 'experience/analysis', values: { title: 'Business Analyst', employer: 'Acme' }, meta: { default: { source: 'source/x', status: 'user_reported', usage: 'usable' } }, history: [] }
+  model.objects['achievement/analysis'] = { id: 'achievement/analysis', values: { of: 'experience/analysis', details: [{ key: 'work', text: 'Analysed stakeholder requirements for an AI prototype.', themes: ['analysis'], skills: [] }] }, meta: { default: { source: 'source/x', status: 'user_reported', usage: 'usable' } }, history: [] }
+  writeFileSync(modelPath, JSON.stringify(model))
+  const reqs = Array.from({ length: 9 }, (_, i) => ({ text: `Requirement ${i + 1}: deliver the AI solution work` }))
+  const id = role(root, { posting: OFFICE_POSTING, cls: 'career', facts: { title: 'AI Solution Engineer', requirements: reqs } })
+  const input = { requirements: reqs.map((r, i) => ({ text: r.text, cites: i < 8 ? ['achievement/officework#agent', 'achievement/analysis#work'] : ['achievement/analysis#work'], state: 'met' })) }
+  const r = checkEvidence(root, id, input)
+  assert.deepEqual(r.problems, [])
+  assert.equal(r.data.profile, 'software', 'the title route picks the AI/software family; analysis coverage 1.0 vs 0.889 must not steal it')
+  assert.ok(r.data.coverage.analysis > r.data.coverage.software, 'the test really has higher analysis coverage')
+})

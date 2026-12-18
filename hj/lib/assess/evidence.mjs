@@ -196,7 +196,13 @@ export function checkEvidence(root, appId, input) {
   const close = pool.filter((p) => best - coverage[p.id] <= 0.05)
   const rank = (id) => { const i = routed.ranked.findIndex((x) => x.id === id); return i < 0 ? 999 : i }
   const officeFirst = (p) => (p.kind === 'office' ? 0 : 1)
-  const pick = [...close].sort((a, b) => rank(a.id) - rank(b.id) || (poolKind ? 0 : officeFirst(a) - officeFirst(b)) || a.id.localeCompare(b.id))[0]
+  // Plan 037: a clear route pick wins the profile when its evidence coverage is competitive (within one or two
+  // requirements of the best). Coverage alone picked analysis for an AI Solution Engineer role whose title route was
+  // clearly ai-agents (15 vs 7), leaving the title and seniority part at zero for the wrong family.
+  const ROUTE_COVERAGE_SLACK = 0.15
+  const routedPick = routed.pick ? pool.find((p) => p.id === routed.pick) : null
+  const preferRoute = routedPick && !routed.close && best - coverage[routedPick.id] <= ROUTE_COVERAGE_SLACK ? routedPick : null
+  const pick = preferRoute ?? [...close].sort((a, b) => rank(a.id) - rank(b.id) || (poolKind ? 0 : officeFirst(a) - officeFirst(b)) || a.id.localeCompare(b.id))[0]
   const mismatch = kindMismatch(routed, { profile: pick.id, kind: pick.kind }, profiles)
   if (mismatch) {
     return {
