@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
-import { NEVER_AT, NEVER_NAMED } from '../../harness/dsh/haxjobs/sandbox.mjs'
+import { NEVER_AT, neverNamed } from '../../harness/dsh/haxjobs/sandbox.mjs'
 import { CODE_ROOT } from './code.mjs'
 import { commitAll } from './git.mjs'
 import { homeDir } from './home.mjs'
@@ -70,7 +70,7 @@ function manifestOf(dir, what) {
 /** The sandbox's own never-copy rules, against a path relative to the source root. */
 export function importable(rel) {
   const path = rel.split(sep).join('/')
-  if (path.split('/').some((part) => NEVER_NAMED.has(part))) return false
+  if (path.split('/').some(neverNamed)) return false
   return !NEVER_AT.some((n) => path === n || path.startsWith(`${n}/`))
 }
 

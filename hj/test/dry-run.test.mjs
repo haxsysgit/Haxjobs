@@ -62,9 +62,11 @@ test('append dry run: returns the line, writes nothing, still refuses bad or dup
 
 test('hj timeline add --dry-run on the real timeline: byte-identical, same output twice', () => {
   const before = hash(LEDGER)
-  const args = [HJ, 'timeline', 'add', 'role/scored', '--app', '2026-11-04-dryrun-test-role', '--by', 'agent', '--model', 'deepseek-flash', '--field', 'ts=2026-11-04T00:00:00Z',
-    '--field', 'company=Dryrun', '--field', 'role=Test role', '--field', 'url=https://jobs.example.com/dryrun/1',
-    '--field', 'first_seen_at=2026-11-04', '--field', 'verdict=APPLY', '--field', 'score=80', '--field', 'profile=ai-agents', '--field', 'found_via=feed:ashby', '--dry-run']
+  // The test used to supply ts with --field to fix the line's time, which callers may no longer override; the run
+  // normalises the stamped ts instead. A response line checks the same dry-run and refusal paths without the assess
+  // verifier.
+  const args = [HJ, 'timeline', 'add', 'response/received', '--app', '2026-11-04-dryrun-test-role', '--by', 'agent', '--model', 'deepseek-flash',
+    '--field', 'kind=acknowledged', '--field', 'received_at=2026-11-04', '--dry-run']
   const run = () => execFileSync(process.execPath, args, { cwd: ROOT, encoding: 'utf8' }).replace(/"ts":"[^"]+"/, '"ts":"<now>"')
   const a = run(), b = run()
   assert.equal(a, b)
@@ -73,8 +75,8 @@ test('hj timeline add --dry-run on the real timeline: byte-identical, same outpu
   assert.match(a, /"app_id":"2026-11-04-dryrun-test-role"/)
   assert.equal(hash(LEDGER), before)
   // a refused event still fails, and still writes nothing
-  const bad = args.map((x) => (x === 'verdict=APPLY' ? 'verdict=YES' : x))
-  assert.throws(() => execFileSync(process.execPath, bad, { cwd: ROOT, stdio: 'pipe' }), (err) => err.status === 1 && /verdict/.test(err.stderr))
+  const bad = args.map((x) => (x === 'kind=acknowledged' ? 'kind=maybe' : x))
+  assert.throws(() => execFileSync(process.execPath, bad, { cwd: ROOT, stdio: 'pipe' }), (err) => err.status === 1 && /kind/.test(err.stderr))
   assert.equal(hash(LEDGER), before)
 })
 
@@ -123,9 +125,9 @@ test('MCP: HJ_DRY_RUN=1 makes timeline_add a dry run; dry_run:true does too', as
   const s = mcp({ HJ_ROOT: root, HJ_DRY_RUN: '1' })
   try {
     await s.send('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } })
-    const e = event()
-    const args = { event: e.event, app_id: e.app_id, by: e.by, model: e.model,
-      fields: { ts: e.ts, company: e.company, role: e.role, url: e.url, first_seen_at: e.first_seen_at, verdict: e.verdict, score: e.score, profile: 'ai-agents', found_via: 'feed:ashby' } }
+    // ts is the timeline's, not a caller field; a strategy note exercises the MCP dry-run without the assess verifier.
+    const e = { event: 'strategy/observed', app_id: '2026-11-04-dryrun-test-role', by: 'agent', model: 'deepseek-flash' }
+    const args = { event: e.event, app_id: e.app_id, by: e.by, model: e.model, fields: { observation: 'dry run observation' } }
     const r = await s.send('tools/call', { name: 'timeline_add', arguments: args })
     assert.equal(r.result.isError, false, r.result.content[0].text)
     const out = JSON.parse(r.result.content[0].text)
@@ -139,9 +141,9 @@ test('MCP: HJ_DRY_RUN=1 makes timeline_add a dry run; dry_run:true does too', as
   const s2 = mcp({ HJ_ROOT: root, HJ_DRY_RUN: '' })
   try {
     await s2.send('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } })
-    const e = event()
+    const e = { event: 'strategy/observed', app_id: '2026-11-04-dryrun-test-role', by: 'agent', model: 'deepseek-flash' }
     const r = await s2.send('tools/call', { name: 'timeline_add', arguments: { event: e.event, app_id: e.app_id, by: e.by, model: e.model, dry_run: true,
-      fields: { ts: e.ts, company: e.company, role: e.role, url: e.url, first_seen_at: e.first_seen_at, verdict: e.verdict, score: e.score, profile: 'ai-agents', found_via: 'feed:ashby' } } })
+      fields: { observation: 'dry run observation' } } })
     assert.equal(JSON.parse(r.result.content[0].text).dry_run, true)
     assert.equal(readFileSync(timeline, 'utf8'), '')
   } finally { s2.stop() }

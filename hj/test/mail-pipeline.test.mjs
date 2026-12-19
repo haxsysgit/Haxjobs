@@ -106,6 +106,9 @@ test('the live read writes only matched lines it is sure of, and nothing at all 
   const { mailLive } = await import('../lib/mail/index.mjs')
   const { writeFileSync, mkdirSync } = await import('node:fs')
   const root = mkdtempSync(join(tmpdir(), 'hj-mail-'))
+  const home = mkdtempSync(join(tmpdir(), 'hj-mail-home-'))
+  const previousHome = process.env.HAXJOBS_HOME
+  process.env.HAXJOBS_HOME = home
   try {
     writePerson(root)
     const tl = join(root, 'campaign', 'timeline.jsonl')
@@ -114,7 +117,9 @@ test('the live read writes only matched lines it is sure of, and nothing at all 
     const mailDir = join(root, 'campaign', 'mail')
     mkdirSync(mailDir, { recursive: true })
     writeFileSync(join(mailDir, 'accounts.json'), JSON.stringify([{ label: 'apply', user: 'applicant@example.com', host: 'imap.example.com' }]))
-    writeFileSync(join(mailDir, '.secrets.env'), 'MAIL_PASSWORD_APPLY=abcd efgh ijkl mnop\n')
+    const secrets = join(home, 'secrets', 'test')
+    mkdirSync(secrets, { recursive: true, mode: 0o700 })
+    writeFileSync(join(secrets, '.secrets.env'), 'MAIL_PASSWORD_APPLY=abcd efgh ijkl mnop\n')
     const msgs = [
       { uid: 1, internalDate: new Date('2026-11-10T09:00:00Z'), source: raw({ id: 'ack', subject: 'Thanks for applying to Acme', body: 'Thank you for applying for the AI Engineer role at Acme. We will review your application.' }) },
       { uid: 2, internalDate: new Date('2026-11-11T09:00:00Z'), source: raw({ id: 'news', from: 'News <hello@shop.example>', subject: '30% off this week', body: 'Big savings. T&Cs apply.' }) },
@@ -136,5 +141,10 @@ test('the live read writes only matched lines it is sure of, and nothing at all 
     const again = await mailLive(root, { model: 'claude-opus-5-5', makeClient: async () => new FakeImap(msgs) })
     assert.deepEqual(again.written, [])
     assert.equal(readTimeline(tl).events.filter((e) => e.source === 'mail').length, 1)
-  } finally { rmSync(root, { recursive: true, force: true }) }
+  } finally {
+    if (previousHome === undefined) delete process.env.HAXJOBS_HOME
+    else process.env.HAXJOBS_HOME = previousHome
+    rmSync(root, { recursive: true, force: true })
+    rmSync(home, { recursive: true, force: true })
+  }
 })

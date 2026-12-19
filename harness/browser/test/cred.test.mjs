@@ -10,7 +10,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSyn
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { pipeBackend } from '../lib/pipe-backend.mjs'
+import { pipeBackend, tokenPathFor } from '../lib/pipe-backend.mjs'
 import { createBrowserServer } from '../lib/server.mjs'
 import { fakeBrowser } from './fake-page.mjs'
 import { writeBank, readBank, BANK_SCHEMA } from '../../../hj/lib/cred.mjs'
@@ -155,6 +155,34 @@ test('after a password fill a script, style read and batch are refused until the
   assert.equal(r.isError, false, r.text)
 })
 
+test('S0 P0-8: the post-password guard follows document identity, so a hash or SPA URL change does not clear it', async () => {
+  const { backend, call } = plainServer()
+  const snap = (await call('take_snapshot', { pageId: 101 })).text
+  let r = await call('fill', { pageId: 101, uid: uidOf(snap, 'Password'), value: '{{cred:mitie}}' })
+  assert.equal(r.isError, false, r.text)
+  // A hash navigation changes the URL but not the document.
+  backend.tabs.get(101).url = 'https://jobs.example.com/fde/application#step-2'
+  r = await call('evaluate_script', { pageId: 101, function: '() => document.title' })
+  assert.equal(r.isError, true)
+  assert.match(r.text, /navigate or reload/)
+  // An SPA history change changes the URL but not the document.
+  backend.tabs.get(101).url = 'https://jobs.example.com/fde/application/step-2'
+  r = await call('evaluate_script', { pageId: 101, function: '() => document.title' })
+  assert.equal(r.isError, true)
+  assert.match(r.text, /navigate or reload/)
+  // Navigating to the same document through a hash-only address also keeps the guard.
+  r = await call('navigate_page', { pageId: 101, type: 'url', url: 'https://jobs.example.com/fde/application#step-3' })
+  assert.equal(r.isError, false, r.text)
+  r = await call('evaluate_script', { pageId: 101, function: '() => document.title' })
+  assert.equal(r.isError, true)
+  assert.match(r.text, /navigate or reload/)
+  // A real document navigation clears it.
+  r = await call('navigate_page', { pageId: 101, type: 'url', url: 'https://jobs.example.com/fde/next' })
+  assert.equal(r.isError, false, r.text)
+  r = await call('evaluate_script', { pageId: 101, function: '() => document.title' })
+  assert.equal(r.isError, false, r.text)
+})
+
 test('a mask fill: the helper resolves it for the page host, the extension types it, and the result, snapshot and log hold only the mask', async () => {
   writeBank(bankWith(entry()), bankFile)
   const h = await startHost()
@@ -166,7 +194,7 @@ test('a mask fill: the helper resolves it for the page host, the extension types
     assert.equal(r.text.includes(PASSWORD), false, 'the fill result does not carry the value')
     const fill = h.seen.find((m) => m.cmd === 'fill')
     assert.equal(fill.args[2], PASSWORD, 'the helper hands the resolved value to the extension')
-    assert.deepEqual(fill.args[3], { credential: true })
+    assert.deepEqual(fill.args[3], { credential: true, host: 'jobs.example.com', hosts: ['jobs.example.com'] })
     const pw = h.browser.tabs.get(101).tree.children.find((n) => n.ref === 'pw')
     assert.equal(pw.props.value, PASSWORD)
     // The snapshot after the fill is scrubbed before it leaves the helper.
@@ -216,7 +244,8 @@ test('the helper refuses a mask for another host, a denied site, a missing entry
     const lines = []
     s.on('data', (d) => lines.push(...String(d).split('\n').filter(Boolean).map((l) => JSON.parse(l))))
     await new Promise((res) => s.on('connect', res))
-    s.write(JSON.stringify({ hello: 'raw' }) + '\n'); await sleep(100)
+    const token = readFileSync(tokenPathFor(raw.pipe), 'utf8').trim()
+    s.write(JSON.stringify({ hello: 'raw', token }) + '\n'); await sleep(100)
     s.write(JSON.stringify({ id: 1, cmd: 'fill', args: [101, 'pw', '{{cred:mitie}}'] }) + '\n')
     await sleep(250)
     const reply = lines.find((l) => l.id === 1)

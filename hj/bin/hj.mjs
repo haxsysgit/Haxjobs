@@ -2,6 +2,7 @@
 // hj: the campaign's mechanical steps, the same for every agent (Plan 005).
 //   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...]
 //                 [--fields '<json>'] [--fields-file <path>] [--dry-run]
+//                 fields may not set ts, event, app_id, campaign_id, by, model or model_revision (Plan 041 S0)
 //   hj timeline status [<app_id>] [--url <u>] [--company <c>] [--state <s>] [--json]     roles in flight, and APPLY/MAYBE roles not yet sent with their deadline
 //   hj timeline check  [--json]     checks every timeline line; changes nothing
 //   hj pack <app_id> [--out <dir>] [--no-pdf] [--json] [--dry-run [--keep <dir>]]
@@ -153,7 +154,7 @@ import { readStrategies, showStrategy, proposeStrategy, updateStrategy, activate
 import { readJobs as readJobLedger, readJob as readJobRecord, routeJob, updateJob, trackJobBrief } from '../lib/jobteam.mjs'
 import { migrateWayIns } from '../lib/migrate.mjs'
 import { homeDir } from '../lib/home.mjs'
-import { append, readTimeline, check, roleStatus, STATES, ASSESS_FROM, PACK_FROM } from '../lib/timeline.mjs'
+import { append, readTimeline, check, roleStatus, STATES, ASSESS_FROM, PACK_FROM, boundaryEvent } from '../lib/timeline.mjs'
 import { pack, packCv } from '../lib/pack.mjs'
 import { loadBank, answer } from '../lib/answer.mjs'
 import { lint, CODE_ROOT } from '../lib/lint.mjs'
@@ -250,6 +251,7 @@ import { replayDraft } from '../lib/draft/replay.mjs'
 
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
+                 fields may not set ts, event, app_id, campaign_id, by, model or model_revision; caller-supplied legacy timestamps are refused
   hj timeline status [<app_id>] [--url <u>] [--company <c>] [--state <s>] [--json]
   hj timeline check [--json]
   hj timeline report [--json]
@@ -482,13 +484,13 @@ function timeline(sub, { pos, opt }) {
   if (sub === 'add') {
     const event = pos[0]
     if (!event || !opt.app || !opt.by || !opt.model) usage('timeline add needs <event>, --app, --by and --model')
-    const e = {
-      ts: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
-      event, app_id: opt.app, campaign_id: campaignId, model_revision: modelRevision(root),
-      by: opt.by, model: opt.model, ...fieldsFrom(opt),
-    }
     let line
     try {
+      const e = boundaryEvent({
+        ts: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+        event, app_id: opt.app, campaign_id: campaignId, model_revision: modelRevision(root),
+        by: opt.by, model: opt.model,
+      }, fieldsFrom(opt), 'hj timeline add')
       line = append(file, e, { dryRun: dry(opt), campaignId, profiles: profileIds(root), verifyAssess: ASSESS_FROM ? (x) => verifyAssess(root, x) : null, verifyPack: PACK_FROM ? (x) => verifyPack(root, x) : null })
     } catch (err) {
       console.error(err.message)
@@ -2399,7 +2401,7 @@ async function mailCmd(sub, { pos, opt }) {
   if (sub === 'sync') {
     const r = await mailSync(root, { account: opt.account ?? null, since: opt.since ?? null, dryRun: dry(opt) })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); process.exit(r.results.some((x) => x.error) ? 1 : 0) }
-    if (!r.results.length) console.log('No accounts yet: connect your email (hj mail connect) or write accounts.json and .secrets.env in the mail folder.')
+    if (!r.results.length) console.log('No accounts yet: connect your email (hj mail connect) or write accounts.json in the mail folder and .secrets.env in the app secrets folder.')
     for (const x of r.results) {
       if (x.error) { console.log(`${x.account}: stopped, ${x.error}`); continue }
       const boxes = (x.mailboxes ?? []).map((m) => m.unread_unchanged === null ? `${m.mailbox} ${m.messages} (read-only: Gmail state unchanged)` : `${m.mailbox} ${m.messages}${m.from_scratch ? ' (from the start)' : ''}, unread ${m.unseen_before ?? '?'} before and ${m.unseen_after ?? '?'} after${m.unread_unchanged === false ? ' (CHANGED: stop and tell the owner)' : ''}`).join(', ')

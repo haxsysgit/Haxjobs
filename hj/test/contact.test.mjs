@@ -126,9 +126,11 @@ test('contact due: first messages, follow-ups after five working days, then clos
   const a = addContact(c.root, { ...kiran, name: 'Ann Connected', profileUrl: 'https://www.linkedin.com/in/a/', foundVia: 'my_connection', connected: true, now: at('2026-11-17T09:00:00Z') }).id
   const b = addContact(c.root, { ...kiran, name: 'Ben Quiet', profileUrl: 'https://www.linkedin.com/in/b/', foundVia: 'my_connection', connected: true, now: at('2026-11-10T09:00:00Z') }).id
   stageContact(c.root, b, 'messaged', { by: 'owner', model: 'owner', now: at('2026-11-14T09:00:00Z') }) // a Friday
-  const d = addContact(c.root, { ...kiran, name: 'Dee Twice', profileUrl: 'https://www.linkedin.com/in/d/', foundVia: 'my_connection', connected: true, now: at('2026-11-01T09:00:00Z') }).id
-  stageContact(c.root, d, 'messaged', { by: 'owner', model: 'owner', now: at('2026-11-03T09:00:00Z') })
-  stageContact(c.root, d, 'messaged', { by: 'owner', model: 'owner', now: at('2026-11-10T09:00:00Z') })
+  // Plan 041 S0: a new line may no longer carry a pre-2026-11-03 timestamp, so this fixture's old clock starts after
+  // the cutoff; it is still two messages and a follow-up due before 2026-11-22.
+  const d = addContact(c.root, { ...kiran, name: 'Dee Twice', profileUrl: 'https://www.linkedin.com/in/d/', foundVia: 'my_connection', connected: true, now: at('2026-11-04T09:00:00Z') }).id
+  stageContact(c.root, d, 'messaged', { by: 'owner', model: 'owner', now: at('2026-11-06T09:00:00Z') })
+  stageContact(c.root, d, 'messaged', { by: 'owner', model: 'owner', now: at('2026-11-13T09:00:00Z') })
   const e = addContact(c.root, { ...kiran, name: 'Eve Recent', profileUrl: 'https://www.linkedin.com/in/e/', foundVia: 'my_connection', connected: true, now: at('2026-11-19T09:00:00Z') }).id
   stageContact(c.root, e, 'messaged', { by: 'owner', model: 'owner', now: at('2026-11-20T09:00:00Z') })
   const due = dueContacts(c.root, { now: at('2026-11-22T12:00:00Z') })

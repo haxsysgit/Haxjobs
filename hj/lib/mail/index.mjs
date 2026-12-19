@@ -38,7 +38,7 @@ export function mailAccounts(root) {
         records: listRecords(dir, a.label).length,
       }
     }),
-    note: accounts.length ? undefined : 'No accounts yet: connect your email (hj mail connect or the app), or write accounts.json and .secrets.env in the mail folder (Plan 011).',
+    note: accounts.length ? undefined : 'No accounts yet: connect your email (hj mail connect or the app), or write accounts.json in the mail folder and .secrets.env in the app secrets folder (Plan 011; Plan 041 moved secrets out of the person folder).',
   }
 }
 

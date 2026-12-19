@@ -8,7 +8,7 @@
     "hj": "bin/hj.mjs"
   },
   "scripts": {
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs model/test/*.test.mjs"
   },
   "dependencies": {
     "google-auth-library": "11.4.0",

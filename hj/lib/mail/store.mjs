@@ -1,16 +1,65 @@
-// Plan 011 slice 3: where mail lives on this machine. Everything here is under the pack's mail folder
+// Plan 011 slice 3: where mail lives on this machine. Records are under the pack's mail folder
 // (paths.mail, default campaign/mail/), which git ignores: it holds other people's names and addresses.
 //
 //   accounts.json            the inboxes: label, provider, host/port, user (written by the owner or by OAuth connect)
-//   .secrets.env             MAIL_PASSWORD_<LABEL>=<app password> (the owner writes it; agents never open it)
 //   <label>/cursor.json      where the last read stopped: uidValidity, lastUid, synced_at
 //   <label>/<yyyy-mm>/<id>.json   one record per message
+//
+// Plan 041 P0-9: the IMAP app passwords live outside the person folder, in the app's per-person secrets folder
+// (<app home>/secrets/<person>/.secrets.env, the same folder as the Gmail tokens). A legacy campaign/mail/.secrets.env
+// or campaign/mail/secrets.env is still read as a fallback with a warning; this code never writes a secret file.
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
+import { secretsDir as personSecretsDir } from '../home.mjs'
+import { loadPerson } from '../person.mjs'
 
 const LABEL = /^[a-z][a-z0-9-]{0,23}$/
 const PROVIDERS = new Set(['imap', 'gmail', 'stub'])
+export const MAIL_SECRETS_FILE = '.secrets.env'
+const LEGACY_SECRET_FILES = ['.secrets.env', 'secrets.env']
+const warnedLegacy = new Set()
+
+/** Where the app keeps the mail app passwords for one person: <app home>/secrets/<id>/.secrets.env. */
+export function mailSecretsPath(secretsDir) {
+  return join(secretsDir, MAIL_SECRETS_FILE)
+}
+
+/** The app secrets folder for the person whose mail folder this is, or null when no home can be found safely. */
+export function secretsDirForMail(mailDir) {
+  if (!mailDir) return null
+  let dir = resolve(String(mailDir))
+  for (;;) {
+    if (existsSync(join(dir, 'hax.person.json'))) {
+      try {
+        const person = loadPerson(dir)
+        const parent = dirname(dir)
+        let home = null
+        if (process.env.HAXJOBS_HOME && process.env.HAXJOBS_HOME.trim()) home = resolve(process.env.HAXJOBS_HOME)
+        else if (basename(parent) === 'people') {
+          const candidate = dirname(parent)
+          if (existsSync(join(candidate, 'haxjobs.json'))) home = candidate
+        }
+        return home ? personSecretsDir(person.person.id, home) : null
+      } catch {
+        return null
+      }
+    }
+    const up = dirname(dir)
+    if (up === dir) break
+    dir = up
+  }
+  return null
+}
+
+function warnLegacy(file, primary, how, warn) {
+  const target = primary ? `the app secrets folder at ${primary}` : 'the app secrets folder (<home>/secrets/<person>/.secrets.env)'
+  const message = `mail: warning: legacy secrets file ${file} is inside the person folder and ${how}; move it to ${target} and delete the old file`
+  if (typeof warn === 'function') { warn(message); return }
+  if (warnedLegacy.has(message)) return
+  warnedLegacy.add(message)
+  console.error(message)
+}
 
 /** Reads accounts.json. Returns [] when there is none yet. Throws naming the problem, never a value. */
 export function loadAccounts(mailDir) {
@@ -30,7 +79,7 @@ export function loadAccounts(mailDir) {
     const provider = a.provider ?? 'imap'
     if (!PROVIDERS.has(provider)) throw new Error(`mail: ${where} ("${a.label}") has provider ${JSON.stringify(a.provider)}; it must be imap, gmail or stub`)
     if (typeof a.user !== 'string' || !a.user.includes('@')) throw new Error(`mail: ${where} ("${a.label}") needs user, the address to sign in as`)
-    if ('password' in a) throw new Error(`mail: ${where} ("${a.label}") holds a password; app passwords go in .secrets.env only`)
+    if ('password' in a) throw new Error(`mail: ${where} ("${a.label}") holds a password; app passwords go in the app secrets folder's .secrets.env only`)
     const host = a.host ?? (provider === 'imap' ? (/@(gmail|googlemail)\.com$/i.test(a.user) ? 'imap.gmail.com' : null) : null)
     if (provider === 'imap' && !host) throw new Error(`mail: ${where} ("${a.label}") needs host, the IMAP server`)
     return { label: a.label, user: a.user, provider, host, port: a.port ?? 993, secure: a.secure ?? true, mailboxes: a.mailboxes ?? ['INBOX'] }
@@ -68,7 +117,7 @@ function loadAccountsFor(mailDir, file) {
     const provider = a.provider ?? 'imap'
     if (!PROVIDERS.has(provider)) throw new Error(`mail: ${where} ("${a.label}") has provider ${JSON.stringify(a.provider)}; it must be imap, gmail or stub`)
     if (typeof a.user !== 'string' || !a.user.includes('@')) throw new Error(`mail: ${where} ("${a.label}") needs user, the address to sign in as`)
-    if ('password' in a) throw new Error(`mail: ${where} ("${a.label}") holds a password; app passwords go in .secrets.env only`)
+    if ('password' in a) throw new Error(`mail: ${where} ("${a.label}") holds a password; app passwords go in the app secrets folder's .secrets.env only`)
     if (provider === 'imap' && !a.host && !/@(gmail|googlemail)\.com$/i.test(a.user)) throw new Error(`mail: ${where} ("${a.label}") needs host, the IMAP server`)
   }
 }
@@ -97,12 +146,28 @@ export function removeAccount(mailDir, label) {
   return writeAccounts(mailDir, list)
 }
 
-/** The app password for one label, read from .secrets.env. Only the fetch step calls this. */
-export function secretFor(mailDir, label) {
-  // .secrets.env as the setup guide names it; secrets.env as the owner first wrote it (2026-11-16). Either works.
-  const file = [join(mailDir, '.secrets.env'), join(mailDir, 'secrets.env')].find((f) => existsSync(f)) ?? join(mailDir, '.secrets.env')
+/**
+ * The app password for one label. Plan 041 P0-9: read from the app secrets folder (`secretsDir` when given, else the
+ * person's app secrets folder found from `mailDir`). A legacy `.secrets.env` or `secrets.env` in the mail folder is
+ * used only as a warned fallback. `options.warn` lets tests capture the warning. Only the fetch step calls this.
+ */
+export function secretFor(mailDir, label, { secretsDir = null, warn = null } = {}) {
   const key = `MAIL_PASSWORD_${label.toUpperCase().replace(/-/g, '_')}`
-  if (!existsSync(file)) throw new Error(`mail: no .secrets.env (or secrets.env) in the mail folder; the owner adds ${key}=<app password> there`)
+  const appDir = secretsDir ?? secretsDirForMail(mailDir)
+  const primary = appDir ? mailSecretsPath(appDir) : null
+  const existingPrimary = appDir ? [MAIL_SECRETS_FILE, 'secrets.env'].map((name) => join(appDir, name)).find((f) => existsSync(f)) ?? null : null
+  const legacy = LEGACY_SECRET_FILES.map((name) => join(mailDir, name))
+  const existingLegacy = legacy.find((f) => existsSync(f)) ?? null
+  let file
+  if (existingPrimary) {
+    file = existingPrimary
+    if (existingLegacy) warnLegacy(existingLegacy, existingPrimary, 'is ignored because the app secrets file exists', warn)
+  } else if (existingLegacy) {
+    file = existingLegacy
+    warnLegacy(existingLegacy, primary, 'is used as a legacy fallback', warn)
+  } else {
+    throw new Error(`mail: no mail secrets file at ${primary ?? '<home>/secrets/<person>/.secrets.env'} (or legacy ${legacy[0]}); the owner adds ${key}=<app password> there`)
+  }
   for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
     const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/)
     if (m && m[1] === key) {
@@ -110,12 +175,12 @@ export function secretFor(mailDir, label) {
       if (v) return v
     }
   }
-  throw new Error(`mail: .secrets.env has no ${key}; the owner adds it`)
+  throw new Error(`mail: ${file} has no ${key}; the owner adds it`)
 }
 
 /** Whether a password is set for the label, without reading it into the caller. */
-export function hasSecret(mailDir, label) {
-  try { secretFor(mailDir, label); return true } catch { return false }
+export function hasSecret(mailDir, label, options = {}) {
+  try { secretFor(mailDir, label, options); return true } catch { return false }
 }
 
 export function readCursor(mailDir, label) {

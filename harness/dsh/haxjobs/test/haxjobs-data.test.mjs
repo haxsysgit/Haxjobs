@@ -1,7 +1,7 @@
 // Plan 017a S3: hj-data, the host half that answers the page's reads by running four read-only hj commands.
 // Written before the code. Floor 1: every write command is refused by name, and the four reads run with --json.
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { Readable } from 'node:stream'
@@ -10,6 +10,25 @@ import { READS, ROUTE, PAPERS, JOB_TABS, planRead, runRead, readRole, readStory,
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..')
 import { writePerson } from '../../../../hj/test/helpers.mjs'
+
+/** A throwaway app home with a valid person workspace under people/test (Plan 041 P0-4). */
+function sessionWorkspace() {
+  const home = mkdtempSync(join(tmpdir(), 'hj-session-ws-'))
+  const dir = join(home, 'people', 'test')
+  mkdirSync(dir, { recursive: true })
+  writePerson(dir)
+  const previous = process.env.HAXJOBS_HOME
+  process.env.HAXJOBS_HOME = home
+  return {
+    home,
+    dir,
+    done() {
+      if (previous === undefined) delete process.env.HAXJOBS_HOME
+      else process.env.HAXJOBS_HOME = previous
+      rmSync(home, { recursive: true, force: true })
+    },
+  }
+}
 
 test('exactly twenty-four reads (today 2026-12-01, onboarding Plan 021, profile Plan 029, profiles saves holds C2, modelling C4, needs Plan 016, mail Plan 011.5, foryou Plan 032 S2, morning Plan 032 S3, jobs watch_inbox Plan 032 S4, agencies events Network, wayin Plan 034, hub Plan 033 stream B, mail_permissions Gmail connector and mail_people mail_activity M3 places 16 Dec), each an hj command ending in --json', () => {
   assert.deepEqual(Object.keys(READS).sort(), ['agencies', 'brief', 'events', 'foryou', 'holds', 'hub', 'jobs', 'mail', 'mail_activity', 'mail_people', 'mail_permissions', 'modelling', 'morning', 'needs', 'next', 'onboarding', 'people', 'profile', 'profiles', 'saves', 'status', 'today', 'watch_inbox', 'wayin'])
@@ -544,6 +563,7 @@ test('017k: a chat the app starts gets the model DSH gives its own chats, the ti
   assert.equal(agentOptionsFrom(undefined), null)
   const seen = {}
   const session = { id: 's' }
+  const ws = sessionWorkspace()
   const ctx = {
     agents: { create: async (o) => { seen.create = o; return { agent: { session } } } },
     agentPresets: { resolve: async () => ({ id: 'hax' }), acquireScope: async () => ({ [Symbol.dispose]: () => { seen.disposed = true } }), mount: async () => {} },
@@ -552,18 +572,20 @@ test('017k: a chat the app starts gets the model DSH gives its own chats, the ti
     sessionTitle: { rename: (s, t) => { seen.title = t } },
     agentDefaultModel: { currentSelection: () => ({ provider: 'deepseek-api-key', model: 'deepseek-flash' }) },
   }
-  const create = makeCreator(ctx, { workspace: '/sb/ws', permissionPreset: 'campaign', title: 'Today' })
-  const made = await create({ title: 'Prep: Kroo, Analyst' })
-  assert.match(made.sessionId, /^haxjobs-/)
-  assert.equal(seen.create.agentOptions.provider, 'deepseek-api-key')
-  assert.equal(seen.create.agentOptions.model, 'deepseek-flash')
-  assert.equal(seen.create.meta.cwd, '/sb/ws')
-  assert.equal(seen.title, 'Prep: Kroo, Analyst')
-  assert.equal(seen.permission, 'campaign')
-  assert.equal(seen.attached, made.sessionId)
-  assert.ok(seen.disposed)
-  await create()
-  assert.equal(seen.title, 'Today', 'an answer with no title starts the home chat')
+  try {
+    const create = makeCreator(ctx, { workspace: ws.dir, permissionPreset: 'campaign', title: 'Today' })
+    const made = await create({ title: 'Prep: Kroo, Analyst' })
+    assert.match(made.sessionId, /^haxjobs-/)
+    assert.equal(seen.create.agentOptions.provider, 'deepseek-api-key')
+    assert.equal(seen.create.agentOptions.model, 'deepseek-flash')
+    assert.equal(seen.create.meta.cwd, ws.dir)
+    assert.equal(seen.title, 'Prep: Kroo, Analyst')
+    assert.equal(seen.permission, 'campaign')
+    assert.equal(seen.attached, made.sessionId)
+    assert.ok(seen.disposed)
+    await create()
+    assert.equal(seen.title, 'Today', 'an answer with no title starts the home chat')
+  } finally { ws.done() }
 })
 
 
@@ -1482,6 +1504,7 @@ test('032 S3: POST /haxjobs/home notes the lead talk and is guarded like the oth
 
 test('032 S3: an answer-started chat and an answer sent to an open chat note the home talk', async () => {
   const made = []
+  const ws = sessionWorkspace()
   const ctx = {
     agents: { create: async () => ({ agent: { session: { id: 's' } } }) },
     agentPresets: { resolve: async () => ({ id: 'hax' }), acquireScope: async () => ({ [Symbol.dispose]: () => {} }), mount: async () => {} },
@@ -1490,12 +1513,14 @@ test('032 S3: an answer-started chat and an answer sent to an open chat note the
     sessionTitle: { rename: () => {} },
     agentDefaultModel: { currentSelection: () => ({ provider: 'deepseek-api-key', model: 'deepseek-flash' }) },
   }
-  const create = makeCreator(ctx, { workspace: '/sb/ws', permissionPreset: 'campaign', title: 'Today' }, { onHome: (id) => made.push(id) })
-  await create()
-  assert.equal(made.length, 1)
-  assert.match(made[0], /^haxjobs-/)
-  await create({ title: 'Prep: Kroo, Analyst' })
-  assert.equal(made.length, 1, 'a task chat with its own title is not the home talk')
+  try {
+    const create = makeCreator(ctx, { workspace: ws.dir, permissionPreset: 'campaign', title: 'Today' }, { onHome: (id) => made.push(id) })
+    await create()
+    assert.equal(made.length, 1)
+    assert.match(made[0], /^haxjobs-/)
+    await create({ title: 'Prep: Kroo, Analyst' })
+    assert.equal(made.length, 1, 'a task chat with its own title is not the home talk')
+  } finally { ws.done() }
 
   const homeSeen = []
   const agents = { get: (id) => (id === 'open' ? { followup: () => {} } : undefined) }
@@ -1509,6 +1534,61 @@ test('032 S3: an answer-started chat and an answer sent to an open chat note the
   })
   assert.equal(replied.status, 200)
   assert.deepEqual(homeSeen, ['open'])
+})
+
+test('P0-4: makeCreator allows the empty setup workspace and a valid person, and refuses HOME, escapes and secrets', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'hj-session-refuse-'))
+  const outside = mkdtempSync(join(tmpdir(), 'hj-session-outside-'))
+  const previous = process.env.HAXJOBS_HOME
+  process.env.HAXJOBS_HOME = home
+  try {
+    writePerson(outside)
+    mkdirSync(join(home, 'setup'), { recursive: true })
+    mkdirSync(join(home, 'people'), { recursive: true })
+    symlinkSync(outside, join(home, 'people', 'linked'))
+    let workspacesCreated = 0
+    let agentsCreated = 0
+    const ctx = {
+      agents: { create: async () => { agentsCreated++; return { agent: { session: { id: 's' } } } } },
+      agentPresets: { resolve: async () => ({ id: 'hax' }), acquireScope: async () => ({ [Symbol.dispose]: () => {} }), mount: async () => {} },
+      workspaceRegistry: { create: async (p) => { workspacesCreated++; return { path: p, attachSession: async () => {} } } },
+      permissionPresets: { set: () => {} },
+      sessionTitle: { rename: () => {} },
+    }
+    for (const workspace of [home, join(home, 'people'), join(home, 'people', 'missing'), join(home, 'people', 'linked'), outside]) {
+      const create = makeCreator(ctx, { workspace, permissionPreset: 'campaign', title: 'Today' })
+      await assert.rejects(() => create(), /P0-4/, workspace)
+    }
+    assert.equal(workspacesCreated, 0, 'no workspace was created')
+    assert.equal(agentsCreated, 0, 'no agent started')
+    // A first-run session may run in the empty setup workspace...
+    const setup = join(home, 'setup')
+    const createSetup = makeCreator(ctx, { workspace: setup, permissionPreset: 'campaign', title: 'Today' })
+    assert.match((await createSetup()).sessionId, /^haxjobs-/)
+    assert.equal(workspacesCreated, 1)
+    assert.equal(agentsCreated, 1)
+    // ...but a setup workspace holding a secret path is refused.
+    writeFileSync(join(setup, '.env'), 'X=1\n')
+    await assert.rejects(() => makeCreator(ctx, { workspace: setup, permissionPreset: 'campaign', title: 'Today' })(), /P0-4/)
+    assert.equal(agentsCreated, 1)
+    // A real person workspace works, and its manifest id must match the folder.
+    const person = join(home, 'people', 'test')
+    mkdirSync(person, { recursive: true })
+    writePerson(person)
+    const create = makeCreator(ctx, { workspace: person, permissionPreset: 'campaign', title: 'Today' })
+    assert.match((await create()).sessionId, /^haxjobs-/)
+    assert.equal(workspacesCreated, 2)
+    assert.equal(agentsCreated, 2)
+    // Without HAXJOBS_HOME there is no home to trust, so sessions fail closed too.
+    delete process.env.HAXJOBS_HOME
+    const noHome = makeCreator(ctx, { workspace: person, permissionPreset: 'campaign', title: 'Today' })
+    await assert.rejects(() => noHome(), /HAXJOBS_HOME/)
+  } finally {
+    if (previous === undefined) delete process.env.HAXJOBS_HOME
+    else process.env.HAXJOBS_HOME = previous
+    rmSync(home, { recursive: true, force: true })
+    rmSync(outside, { recursive: true, force: true })
+  }
 })
 
 // ---- Plan 032 S4: Jobs reads, A job detail and contest_gate ----

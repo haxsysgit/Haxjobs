@@ -4,10 +4,10 @@
 // introductory"; "log once").
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, appendFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { validate, append, readTimeline, inFlight, status, effective, FOUND_VIA_FROM } from '../lib/timeline.mjs'
+import { validate, append, readTimeline, inFlight, status, effective, check, FOUND_VIA_FROM } from '../lib/timeline.mjs'
 import { writePerson } from './helpers.mjs'
 
 const C = 'c1'
@@ -109,4 +109,63 @@ test('Plan 014 S1: from FOUND_VIA_FROM a role/scored line must say how the role 
   assert.deepEqual(validate({ ...base, found_via: 'feed:ashby' }, 'c1'), [])
   assert.deepEqual(validate({ ...base, ts: '2026-11-30T20:00:00Z' }, 'c1'), [], 'an earlier line is read as written')
   assert.deepEqual(validate({ ...base, event: 'application/staged', company: 'Acme', role: 'AI Engineer', url: 'https://x', cv_variant: 'ai-agents', claim_states_used: [] }, 'c1').filter((x) => /found_via/.test(x)), [], 'only role/scored needs it')
+})
+
+test('Plan 041 S0: a correction may set only fields of the corrected event and never the envelope', () => {
+  const line = base('response/received', { kind: 'rejection', received_at: '2026-11-15', ...mail }, '2026-11-15T09:00:00Z')
+  const fix = (set, extra = {}) => base('timeline/corrected', { corrects_ts: line.ts, corrects_event: 'response/received', reason: 'fix it', ...(set ? { set } : {}), ...extra }, '2026-11-16T09:00:00Z')
+  assert.match(validate(fix({ verdict: 'APPLY' }), C).join('; '), /set may not change verdict for response\/received: not a field of that event/)
+  assert.match(validate(fix({ bogus: 'x' }), C).join('; '), /set may not change bogus/)
+  for (const [k, v] of [['ts', '2026-11-15T09:00:00Z'], ['event', 'role/scored'], ['app_id', '2026-11-14-evil-role'], ['by', 'owner'], ['model', 'owner'], ['campaign_id', 'c2'], ['model_revision', 99]]) {
+    assert.match(validate(fix({ [k]: v }), C).join('; '), new RegExp(`set may not change protected envelope field\\(s\\): ${k}`), k)
+  }
+  assert.match(validate(fix({ kind: 'maybe' }), C).join('; '), /set\.kind must be one of/)
+  assert.deepEqual(validate(fix({ kind: 'acknowledged', deadline: '2026-11-20' }), C), [])
+})
+
+test('Plan 041 S0: a correction that leaves the corrected event invalid is refused, and check() validates merged lines', () => {
+  const root = mkdtempSync(join(tmpdir(), 'hj-timeline-'))
+  try {
+    writePerson(root)
+    const file = join(root, 'campaign', 'timeline.jsonl')
+    const line = base('response/received', { kind: 'rejection', received_at: '2026-11-15', ...mail }, '2026-11-15T09:00:00Z')
+    append(file, line, { campaignId: C })
+    const badValue = base('timeline/corrected', { corrects_ts: line.ts, corrects_event: 'response/received', reason: 'wrong kind', set: { kind: 'maybe' } }, '2026-11-16T09:00:00Z')
+    assert.match(validate(badValue, C, { corrected: line }).join('; '), /set\.kind must be one of/)
+    assert.throws(() => append(file, badValue, { campaignId: C }), /set\.kind must be one of/)
+    const emptyKind = base('timeline/corrected', { corrects_ts: line.ts, corrects_event: 'response/received', reason: 'empty', set: { kind: '' } }, '2026-11-16T09:00:00Z')
+    assert.throws(() => append(file, emptyKind, { campaignId: C }), /set\.kind must be one of/)
+    assert.equal(readTimeline(file).events.length, 1)
+    // A set whose key and value pass the event's own schema can still leave the merged line invalid (a cross-field
+    // check): role/traced gone needs changes, so merged validation refuses it.
+    const tracedFile = join(root, 'traced.jsonl')
+    const traced = { ts: '2026-11-14T08:00:00Z', event: 'role/traced', app_id: '2026-11-14-acme-ai-engineer', campaign_id: C, model_revision: 34, by: 'agent', model: 'deepseek-flash',
+      url: 'https://x.test/1', status: 'open', checked_at: '2026-11-14T08:00:00Z' }
+    append(tracedFile, traced, { campaignId: C })
+    const tracedFix = base('timeline/corrected', { corrects_ts: traced.ts, corrects_event: 'role/traced', reason: 'gone', set: { status: 'gone' } }, '2026-11-16T09:00:00Z')
+    assert.deepEqual(validate(tracedFix, C), [])
+    assert.match(validate(tracedFix, C, { corrected: traced }).join('; '), /corrected event: changes is required when role\/traced is gone/)
+    assert.throws(() => append(tracedFile, tracedFix, { campaignId: C }), /corrected event: changes is required when role\/traced is gone/)
+    assert.equal(readTimeline(tracedFile).events.length, 1)
+    // A correction that empties a required field on a post-profile role/scored line is caught too.
+    const roleId = '2026-11-27-acme-role'
+    const role = { ts: '2026-11-27T09:00:00Z', event: 'role/scored', app_id: roleId, campaign_id: C, model_revision: 18, by: 'agent', model: 'deepseek-flash',
+      company: 'Acme', role: 'AI Engineer', url: 'https://x.test/1', first_seen_at: '2026-11-27', verdict: 'APPLY', score: 80, profile: 'ai-agents' }
+    const roleFix = base('timeline/corrected', { corrects_ts: role.ts, corrects_event: 'role/scored', reason: 'empty company', set: { company: '' } }, '2026-11-28T09:00:00Z')
+    roleFix.app_id = roleId
+    assert.match(validate(roleFix, C, { corrected: role }).join('; '), /set\.company must be non-empty text/)
+    // A valid correction appends, checks clean, and effective() applies its set.
+    const good = base('timeline/corrected', { corrects_ts: line.ts, corrects_event: 'response/received', reason: 'it was an acknowledgement', set: { kind: 'acknowledged' } }, '2026-11-16T09:30:00Z')
+    append(file, good, { campaignId: C })
+    assert.deepEqual(check(file, C).errors, [])
+    const eff = effective(readTimeline(file).events)
+    assert.equal(eff.length, 1)
+    assert.equal(eff[0].kind, 'acknowledged')
+    assert.equal(eff[0].corrected, true)
+    // A raw bad correction line already on disk is reported by check() without changing the file.
+    appendFileSync(file, JSON.stringify({ ...base('timeline/corrected', { corrects_ts: line.ts, corrects_event: 'response/received', reason: 'raw', set: { bogus: true } }, '2026-11-16T10:00:00Z') }) + '\n')
+    const r = check(file, C)
+    assert.equal(r.errors.length, 1)
+    assert.match(r.errors[0].error, /set may not change bogus/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
 })

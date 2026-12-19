@@ -4,7 +4,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -112,6 +112,28 @@ test('initPerson: the folder is its own repository, with one first commit and no
     assert.match(log, /hj: init Ada Example/)
     assert.equal(execFileSync('git', ['-C', r.dir, 'status', '--porcelain'], { encoding: 'utf8' }).trim(), '')
     assert.equal(execFileSync('git', ['-C', r.dir, 'remote'], { encoding: 'utf8' }).trim(), '')
+  } finally {
+    rmSync(h, { recursive: true, force: true })
+  }
+})
+
+test('P0-9: the generated .gitignore keeps mail, secrets and env files out of commits', () => {
+  const h = home()
+  try {
+    const r = initPerson('Ada Example', { home: h })
+    const ignore = readFileSync(join(r.dir, '.gitignore'), 'utf8').split('\n')
+    for (const line of ['campaign/mail/', 'campaign/secrets/', 'secrets/', '.env']) assert.ok(ignore.includes(line), line)
+    for (const rel of ['campaign/mail/apply/2026-12/m.json', 'campaign/mail/attachments/msg/a.pdf', 'campaign/mail/.secrets.env',
+      'campaign/mail/secrets.env', 'campaign/mail/accounts.json', 'campaign/secrets/key.env', 'secrets/id.txt', '.env', '.env.local']) {
+      mkdirSync(dirname(join(r.dir, rel)), { recursive: true })
+      writeFileSync(join(r.dir, rel), 'x\n')
+    }
+    assert.equal(execFileSync('git', ['-C', r.dir, 'status', '--porcelain'], { encoding: 'utf8' }).trim(), '', 'mail, secrets and env files stay uncommitted')
+    for (const rel of ['campaign/mail/apply/2026-12/m.json', 'campaign/mail/.secrets.env', 'campaign/mail/accounts.json', '.env']) {
+      assert.match(execFileSync('git', ['-C', r.dir, 'check-ignore', rel], { encoding: 'utf8' }), new RegExp(rel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), rel)
+    }
+    writeFileSync(join(r.dir, 'campaign', 'targeting.md'), '# changed\n')
+    assert.match(execFileSync('git', ['-C', r.dir, 'status', '--porcelain'], { encoding: 'utf8' }), /campaign\/targeting\.md/, 'ordinary campaign files still show')
   } finally {
     rmSync(h, { recursive: true, force: true })
   }

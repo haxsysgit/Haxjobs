@@ -118,8 +118,11 @@ test('A4: status rows and the report are read by kind and by profile, so hands-o
 test('A4: hj timeline add refuses an unknown profile, and status shows the kind', () => {
   const root = campaign()
   const env = { ...process.env, HJ_ROOT: root }
-  const add = (profile) => execFileSync('node', [HJ, 'timeline', 'add', 'role/scored', '--app', '2026-11-26-acme-cleaner', '--by', 'agent', '--model', 'claude-opus-5-5',
-    '--field', 'ts=2026-11-26T00:00:00Z', '--field', 'company=Acme', '--field', 'role=Cleaner', '--field', 'url=https://x.test/2', '--field', 'first_seen_at=2026-11-26', '--field', 'verdict=APPLY', '--field', 'score=70', '--field', `profile=${profile}`, '--field', 'found_via=feed:ashby'], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  // The line used to be backdated with --field ts to skip the assess cutover, which is now refused. An owner override
+  // is a valid post-cutover line without an assess chain and still exercises the profile gate.
+  const add = (profile) => execFileSync('node', [HJ, 'timeline', 'add', 'role/scored', '--app', '2026-11-26-acme-cleaner', '--by', 'owner', '--model', 'owner',
+    '--field', 'company=Acme', '--field', 'role=Cleaner', '--field', 'url=https://x.test/2', '--field', 'first_seen_at=2026-11-26', '--field', 'verdict=APPLY', '--field', 'score=70', '--field', `profile=${profile}`, '--field', 'found_via=feed:ashby',
+    '--field', 'assess_sha=test', '--field', 'owner_words=owner asked', '--fields', '{"override":true}'], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
   assert.throws(() => add('nursing'), /not one of builder, cleaning, kitchen/)
   assert.match(add('cleaning'), /added role\/scored/)
   const out = execFileSync('node', [HJ, 'timeline', 'status', '--state', 'to_send'], { env, encoding: 'utf8' })

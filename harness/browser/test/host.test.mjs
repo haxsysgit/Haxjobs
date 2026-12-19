@@ -5,11 +5,11 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import net from 'node:net'
 import { spawn, execFileSync } from 'node:child_process'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync, existsSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync, existsSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { pipeBackend } from '../lib/pipe-backend.mjs'
+import { pipeBackend, tokenPathFor } from '../lib/pipe-backend.mjs'
 import { createBrowserServer } from '../lib/server.mjs'
 import { fakeBrowser } from './fake-page.mjs'
 import { extensionId, plan, REG_KEY } from '../host/register.mjs'
@@ -154,7 +154,8 @@ test('the helper refuses an upload outside the upload folder even when the serve
   const lines = []
   s.on('data', (d) => lines.push(...String(d).split('\n').filter(Boolean).map((l) => JSON.parse(l))))
   await new Promise((r) => s.on('connect', r))
-  s.write(JSON.stringify({ hello: 'raw' }) + '\n'); await sleep(100)
+  const token = readFileSync(tokenPathFor(h.pipe), 'utf8').trim()
+  s.write(JSON.stringify({ hello: 'raw', token }) + '\n'); await sleep(100)
   s.write(JSON.stringify({ id: 1, cmd: 'upload', args: [101, 'cv', [secret]] }) + '\n')
   s.write(JSON.stringify({ id: 2, cmd: 'upload', args: [101, 'cv', [join(apps, '..', '..', 'secret.txt')]] }) + '\n')
   s.write(JSON.stringify({ id: 3, cmd: 'upload', args: [101, 'cv', [cv]] }) + '\n')
@@ -169,6 +170,44 @@ test('the helper refuses an upload outside the upload folder even when the serve
   assert.match(by(5).error, /unknown command constructor/)
   assert.equal(h.seen.filter((m) => m.cmd === 'upload').length, 1, 'only the allowed upload reached the extension')
   s.destroy(); await h.exit()
+})
+
+test('S0 P0-8: the helper needs its local token, and the pipe and token are owner-only', async () => {
+  const h = await startHost()
+  const raw = async (hello) => {
+    const s = net.connect(h.pipe)
+    const lines = []
+    s.on('data', (d) => lines.push(...String(d).split('\n').filter(Boolean).map((l) => JSON.parse(l))))
+    await new Promise((r) => s.on('connect', r))
+    s.write(JSON.stringify(hello) + '\n')
+    await sleep(150)
+    return { s, lines }
+  }
+  const none = await raw({ hello: 'intruder', label: 'intruder' })
+  assert.match(none.lines[0]?.error ?? '', /unauthorized/)
+  none.s.destroy()
+  const wrong = await raw({ hello: 'intruder', label: 'intruder', token: 'not-the-token' })
+  assert.match(wrong.lines[0]?.error ?? '', /unauthorized/)
+  wrong.s.destroy()
+  assert.equal(h.seen.some((m) => m.cmd === 'driver_joined'), false, 'no unknown caller joined the browser')
+  const d = driver(h.pipe, 'hax', 'Hax')
+  assert.equal((await d.server.call('list_pages', {})).isError, false)
+  assert.equal(h.seen.filter((m) => m.cmd === 'driver_joined').length, 1)
+  // An unknown caller while Hax holds the browser is refused as unknown, not told who holds it.
+  const during = await raw({ hello: 'intruder2', label: 'intruder2' })
+  assert.match(during.lines[0]?.error ?? '', /unauthorized/)
+  assert.doesNotMatch(JSON.stringify(during.lines), /Hax|busy/)
+  during.s.destroy()
+  const tokenFile = tokenPathFor(h.pipe)
+  assert.equal(existsSync(tokenFile), true)
+  if (process.platform !== 'win32') {
+    assert.equal(statSync(tokenFile).mode & 0o777, 0o600, 'token file is owner-only')
+    assert.equal(statSync(h.pipe).mode & 0o777, 0o600, 'socket is owner-only')
+    assert.equal(statSync(tokenFile).uid, process.getuid(), 'token file belongs to the owner')
+    assert.equal(statSync(h.pipe).uid, process.getuid(), 'socket belongs to the owner')
+  }
+  d.backend.close(); await h.exit()
+  if (process.platform !== 'win32') assert.equal(existsSync(tokenFile), false, 'the helper removes its token on exit')
 })
 
 test('Stop from the extension reaches the driver, ends its session and frees the browser', async () => {

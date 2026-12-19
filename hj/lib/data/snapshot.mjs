@@ -12,6 +12,23 @@ export const SNAPSHOT_SCHEMA = 'hax.snapshot/1'
 const toPosix = (p) => p.split(sep).join('/')
 const sha = (text) => crypto.createHash('sha256').update(text).digest('hex')
 
+// Plan 041 P0-9: mail, secrets and env files never go into a snapshot (the same classes the sandbox leaves out).
+const NEVER_NAMES = new Set(['.env', '.secrets.env', 'secrets.env'])
+const NEVER_AT = ['campaign/mail', 'campaign/secrets', 'secrets']
+const neverNamed = (part) => NEVER_NAMES.has(part) || part.startsWith('.env.')
+
+/** Whether a person-relative path is left out of a data snapshot. Exported for the guard tests. */
+export function shouldSnapshotCopy(rel) {
+  const path = toPosix(String(rel)).replace(/^\.?\//, '')
+  if (!path) return true
+  const parts = path.split('/').filter(Boolean)
+  if (parts.some(neverNamed)) return false
+  if (parts.includes('node_modules')) return false
+  if (path === 'tmp' || path.startsWith('tmp/')) return false
+  if (path === 'state/data.lease.json' || path.startsWith('state/data.lease.json.')) return false
+  return !NEVER_AT.some((n) => path === n || path.startsWith(`${n}/`))
+}
+
 function walk(dir, base = dir, out = []) {
   for (const ent of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
     if (ent.name === 'tmp' || ent.name === 'node_modules') continue
@@ -39,7 +56,7 @@ export function snapshotCampaign(root, { to = null, now = new Date(), label = nu
   cpSync(root, target, { recursive: true, filter: (src) => {
     const rel = toPosix(relative(root, src))
     if (!rel) return true
-    return !(rel === 'tmp' || rel.startsWith('tmp/') || rel.split('/').includes('node_modules') || rel === 'state/data.lease.json' || rel.startsWith('state/data.lease.json.'))
+    return shouldSnapshotCopy(rel)
   } })
   const files = walk(target)
   const key = {

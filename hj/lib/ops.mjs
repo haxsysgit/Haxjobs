@@ -37,6 +37,7 @@ import { peekRoute, trackJobBrief, readJob } from './jobteam.mjs'
 import { readPath, readWayMigration } from './strategies.mjs'
 import { showContacts } from './contact.mjs'
 import { assertAgentBin, caseReady, leadReadyBrief } from './case.mjs'
+import { submitFrozen } from './freeze.mjs'
 
 const ROLE_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -882,6 +883,8 @@ export const OPS = Object.freeze({
     label: 'Apply for me', kind: 'task', needs: ['app_id'], result: 'application/submitted',
     does: 'The role\'s track agent applies through the owner\'s Chrome with the HaxJobs browser extension: the owner clicking Apply for me on this exact job names this one role for sending. The agent fills the form, reads it back, asks the owner if a fact or binding declaration is missing, submits, records the submission, reads the acknowledgement mail and updates the job path. It never submits another role.',
     plan: (root, r) => {
+      const frozen = submitFrozen(root)
+      if (frozen) throw new Error(`job_apply: ${frozen.error}`)
       if (r.lead || existsSync(join(folder(root, r.app_id), 'hiring-case.json'))) {
         const readiness = caseReady(root, r.app_id)
         if (!readiness.ready) throw new Error(`job_apply: ${r.app_id} is not ready: ${readiness.reasons.slice(0, 3).join('; ')}`)

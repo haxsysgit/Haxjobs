@@ -19,6 +19,11 @@ export const DEFAULT_DIR = join(HERE, '..', '..', '..', 'logs', 'browser')
 export class HumanRefusal extends Error {}
 const refuse = (m) => { throw new HumanRefusal(m) }
 
+// Plan 041 S0 P0-8: Enter (and its aliases, alone or with modifiers) submits forms and chat messages. Human mode
+// never presses it; clicking the control or leaving it for the owner is the whole point of the owner-press rule.
+export const ENTER_KEY = /^(?:enter|return|numpad ?enter|kp_enter|numpadenter)$/i
+export const isSubmitCombo = (combo) => String(combo ?? '').split('+').map((k) => k.trim()).filter(Boolean).some((k) => ENTER_KEY.test(k))
+
 // The tools a person has no equivalent of, refused outright on a high site.
 export const NO_HUMAN_EQUIVALENT = {
   list_console_messages: 'reading the console is not something a person browsing does',
@@ -30,7 +35,10 @@ export const NO_HUMAN_EQUIVALENT = {
 }
 
 // On a high site a script may read the page, quietly, and nothing more: no events, no input, no changes, no requests.
-export const SCRIPT_WRITES = /dispatchEvent|\.click\s*\(|\.focus\s*\(|\.blur\s*\(|\.submit\s*\(|\.(value|checked|innerHTML|outerHTML|textContent|innerText|src|href)\s*=(?!=)|\.(append|prepend|remove|replaceWith|insertAdjacent\w*|setAttribute|removeAttribute|scroll\w*)\s*\(|\bfetch\s*\(|XMLHttpRequest|sendBeacon|\bwindow\.open\s*\(|location\s*(\.href)?\s*=(?!=)|\bpostMessage\s*\(|\bconsole\./
+// Plan 041 S0 P0-8: also refuse requestSubmit and the computed/bracket forms of the same writes.
+export const SCRIPT_WRITES = /dispatchEvent|requestSubmit|\.click\s*\(|\.focus\s*\(|\.blur\s*\(|\.submit\s*\(|\.(value|checked|innerHTML|outerHTML|textContent|innerText|src|href)\s*=(?!=)|\.(append|prepend|remove|replaceWith|insertAdjacent\w*|setAttribute|removeAttribute|scroll\w*)\s*\(|\[\s*['"`](?:click|focus|blur|submit|requestSubmit|dispatchEvent|append|prepend|remove|replaceWith|insertAdjacent\w*|setAttribute|removeAttribute|scroll\w*|value|checked|innerHTML|outerHTML|textContent|innerText|src|href)['"`]\s*\]|\bfetch\s*\(|XMLHttpRequest|sendBeacon|\bwindow\.open\s*\(|location\s*(\.href)?\s*=(?!=)|\bpostMessage\s*\(|\bconsole\./
+// Dynamic code would get round the source checks; human mode reads with a plain function only.
+export const SCRIPT_DYNAMIC = /\beval\s*\(|\b(?:new\s+)?Function\s*\(/
 
 // A check, warning or sign-in page, from its URL or its words (title, and the start of a short page).
 export const CHECK_URL = /\/checkpoint\/|\/authwall|\/uas\/login|\/login(\b|\/|\?)|\/signin|\/sign-in|captcha|\/challenge|\/sorry\/|secure\.indeed\.com\/(auth|account\/login)|\/cdn-cgi\/challenge/i
@@ -217,6 +225,14 @@ export function createHuman({ registry, registryPath = DEFAULT_REGISTRY, dir = D
     refuse(`"${n}" is the owner's to press on ${site.platform} (owner, 2026-11-16: the owner presses Send in the first week); leave the dialog open and tell the owner`)
   }
 
+  /** Refuses Enter and any combo that includes it: a keyboard submit is still a submit, and the owner presses Submit. */
+  function submitKey(site, combo) {
+    if (!isSubmitCombo(combo)) return
+    const c = String(combo ?? '').trim()
+    const s = load(); note(s, site, 'refused', { reason: `submit key "${c}"` }); save(s)
+    refuse(`"${c}" is a submit key; on ${site.platform} the owner presses Submit, so human mode never presses Enter. Click the control at the site's pace, or leave it for the owner`)
+  }
+
   function refuseTool(site, tool) {
     const why = NO_HUMAN_EQUIVALENT[tool]
     if (!why) return
@@ -251,7 +267,7 @@ export function createHuman({ registry, registryPath = DEFAULT_REGISTRY, dir = D
     return true
   }
 
-  return { get sites() { return fresh() }, siteOf, gate, capsNow, count, pause, read, inspect, navigable, ownerPresses, refuseTool, clear, openHours, status: load, kindsOf, input: (site) => ({ typing: site.pace.typing, ...(site.pace.pointer ? { pointer: site.pace.pointer } : {}) }) }
+  return { get sites() { return fresh() }, siteOf, gate, capsNow, count, pause, read, inspect, navigable, ownerPresses, submitKey, refuseTool, clear, openHours, status: load, kindsOf, input: (site) => ({ typing: site.pace.typing, ...(site.pace.pointer ? { pointer: site.pace.pointer } : {}) }) }
 }
 
 export { kindsOf }

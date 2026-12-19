@@ -3,6 +3,7 @@
 // with the code (not before it). Skipped when Chrome is not installed.
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
+import http from 'node:http'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -134,16 +135,17 @@ test('a password field is never typed into, by fill or by type_text', async (t) 
   await assert.rejects(core.fill(page, find(pwRef).ref, 'x'), /password field/)
 })
 
-test('Plan 013.6: the helper path types a resolved credential into a password field, and only there', async (t) => {
+test('Plan 013.6 + S0 P0-8: a credential fill needs a verified web origin, and only into a password field', async (t) => {
   if (needsChrome(t)) return
   const root = (await core.snapshot(page)).root
   const find = (n, pred) => (pred(n) ? n : n.children.map((c) => find(c, pred)).find(Boolean))
   const pwRef = find(root, (n) => n.props?.password)?.ref
   const nameRef = find(root, (n) => n.role === 'textbox' && n.name === 'Name*')?.ref
-  await core.fill(page, pwRef, 's3cret-pass!', { credential: true })
-  assert.equal(await value(page, 'document.getElementById("pw").value'), 's3cret-pass!')
-  await assert.rejects(core.fill(page, nameRef, 'x', { credential: true }), /only be typed into a password field/)
-  await core.evaluate(page, { fn: '() => { document.getElementById("pw").value = "" }' })
+  await assert.rejects(core.fill(page, pwRef, 's3cret-pass!', { credential: true }), /needs the credential's site host/)
+  await assert.rejects(core.fill(page, pwRef, 's3cret-pass!', { credential: true, host: 'jobs.example.com' }), /origin could not be checked/)
+  await assert.rejects(core.fill(page, nameRef, 'x', { credential: true, host: 'jobs.example.com' }), /only be typed into a password field/)
+  assert.equal(await value(page, 'document.getElementById("pw").value'), '', 'nothing was typed')
+  // The successful same-origin fill and the cross-origin refusal are in frames.chrome.test.mjs over http.
 })
 
 test('upload_file puts a campaign file in the file input; a file outside is refused', async (t) => {
@@ -296,6 +298,18 @@ test('human mode: typing has uneven gaps from 150 ms, and the pointer travels a 
   assert.ok(new Set(gaps.map((g) => Math.round(g / 10))).size > 2, 'the gaps are uneven')
   assert.ok(h.some((e) => e.ty === 'keydown' && e.k === 'Shift'), 'a capital is typed with Shift')
   await core.evaluate(page, { fn: '() => { document.getElementById("hum").remove(); return true }' })
+})
+
+test('S0 P0-8: the extension core itself refuses Enter and type_text submit keys in human mode', async (t) => {
+  if (needsChrome(t)) return
+  await core.evaluate(page, { fn: `() => { window.__enter = 0; window.__enterHandler = (e) => { if (e.key === 'Enter') window.__enter += 1 }; document.addEventListener('keydown', window.__enterHandler, true); return true }` })
+  const fast = { typing: { gap_ms: [10, 20], pause_ms: [10, 20], hold_ms: [1, 2] }, pointer: { move_ms: [10, 20] } }
+  await assert.rejects(core.pressKey(page, 'Enter', { human: fast }), /submit key|never presses Enter/)
+  await assert.rejects(core.pressKey(page, 'Control+Enter', { human: fast }), /submit key|never presses Enter/)
+  await assert.rejects(core.typeText(page, 'Hi', 'Enter', { human: fast }), /does not press a key/)
+  await assert.rejects(core.typeText(page, 'Hi', 'Tab', { human: fast }), /does not press a key/)
+  assert.equal(await value(page, 'window.__enter'), 0, 'no Enter key reached the page')
+  await core.evaluate(page, { fn: '() => { document.removeEventListener("keydown", window.__enterHandler, true); return true }' })
 })
 
 // Plan 012.5, live Indeed run (2026-11-17): with smooth scrolling the page kept moving after the wheel step and the
@@ -484,4 +498,28 @@ test('a filled form whose page says it was submitted closes on a new day and can
   await second.navigate(draft, { type: 'url', url: NEXT })
   assert.match((await second.evaluate(draft, { fn: '() => location.href' })).value, /next\.html/, 'a sent form is left without leaveForm')
   await second.detachAll()
+})
+
+test('S0 P0-8: document identity survives hash and SPA URL changes and changes on reload', async (t) => {
+  if (needsChrome(t)) return
+  const srv = http.createServer((req, res) => { res.setHeader('content-type', 'text/html'); res.end('<!doctype html><title>Doc</title><h1>Doc</h1>') })
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r))
+  const own = createCore({ browser: chrome.browser, onStopped: () => {} })
+  const route = (tabId, method, params, sessionId) => own.onEvent(tabId, method, params, sessionId)
+  chrome.setOnEvent(route)
+  try {
+    const { pageId } = await own.newPage({ url: `http://127.0.0.1:${srv.address().port}/doc` })
+    const first = await own.documentId(pageId)
+    assert.ok(first, 'the document has an identity')
+    await own.evaluate(pageId, { fn: '() => { location.hash = "two"; return location.href }' })
+    assert.equal(await own.documentId(pageId), first, 'a hash change keeps the document identity')
+    await own.evaluate(pageId, { fn: '() => { history.pushState({}, "", "/spa"); return location.href }' })
+    assert.equal(await own.documentId(pageId), first, 'an SPA URL change keeps the document identity')
+    await own.navigate(pageId, { type: 'reload' })
+    assert.notEqual(await own.documentId(pageId), first, 'a reload is a new document')
+  } finally {
+    await own.detachAll()
+    chrome.setOnEvent((tabId, method, params, sessionId) => core.onEvent(tabId, method, params, sessionId))
+    srv.close()
+  }
 })

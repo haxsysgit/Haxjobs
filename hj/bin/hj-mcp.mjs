@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { resolve, relative, isAbsolute, join, dirname } from 'node:path'
 import { realpathSync, readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { findRoot, paths, modelRevision, display, archiveInfo } from '../lib/root.mjs'
-import { append, readTimeline, check, roleStatus, STATES, ASSESS_FROM, PACK_FROM } from '../lib/timeline.mjs'
+import { append, readTimeline, check, roleStatus, STATES, ASSESS_FROM, PACK_FROM, boundaryEvent } from '../lib/timeline.mjs'
 import { checkSource, checkSavedPosting, traceSavedPosting } from '../lib/source.mjs'
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
 import { mailSearch, mailThread, mailMessage, mailAttachment, mailLabels, mailLabelCreate, mailFile, mailDraft } from '../lib/mail/tools.mjs'
@@ -194,7 +194,7 @@ const TOOLS = [
   },
   {
     name: 'timeline_add',
-    description: 'Append one event to the timeline after checking it (targeting §7 events plus role/scored). Fills ts, campaign_id (from hax.person.json) and model_revision. Refuses, and writes nothing, if a field is missing or wrong, or if it repeats the role\'s latest event. Never edits old lines.',
+    description: 'Append one event to the timeline after checking it (targeting §7 events plus role/scored). Fills ts, campaign_id (from hax.person.json) and model_revision. Refuses, and writes nothing, if a field is missing or wrong, or if it repeats the role\'s latest event. Fields may not set or override ts, event, app_id, campaign_id, by, model or model_revision; caller-supplied legacy timestamps are refused. Never edits old lines.',
     inputSchema: { type: 'object', required: ['event', 'app_id', 'by', 'model'], properties: {
       event: { type: 'string', enum: ['role/scored', 'role/traced', 'application/staged', 'application/submitted', 'outreach/sent', 'response/received', 'interview/scheduled', 'outcome/recorded', 'strategy/observed', 'lead/received', 'timeline/corrected'] },
       app_id: appId,
@@ -1003,10 +1003,12 @@ async function run(name, a = {}) {
     switch (name) {
     case 'timeline_add': {
       checkApp(a.app_id)
-      const e = { ts: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), event: a.event, app_id: a.app_id, campaign_id: person.campaign.id,
-        model_revision: modelRevision(root), by: a.by, model: a.model, ...(a.fields ?? {}) }
       const dry = ENV_DRY || a.dry_run === true
       try {
+        const e = boundaryEvent({
+          ts: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), event: a.event, app_id: a.app_id, campaign_id: person.campaign.id,
+          model_revision: modelRevision(root), by: a.by, model: a.model,
+        }, a.fields ?? {}, 'timeline_add')
         const line = JSON.parse(append(person.timeline, e, { dryRun: dry, campaignId: person.campaign.id, profiles: profileIds(root), verifyAssess: ASSESS_FROM ? (x) => verifyAssess(root, x) : null, verifyPack: PACK_FROM ? (x) => verifyPack(root, x) : null }))
         const warning = a.event === 'application/submitted' && !existsSync(join(person.applications, a.app_id, 'fill.json')) ? `${a.app_id} has no fill record (fill.json); if the agent filled the form, record it with bank_seen and its fields` : undefined
         return dry ? { dry_run: true, would_add: line, note: 'passes every check; nothing written', ...(warning ? { warning } : {}) } : { added: line, ...(warning ? { warning } : {}) }

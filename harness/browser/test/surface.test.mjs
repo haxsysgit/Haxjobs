@@ -179,7 +179,7 @@ test('a page script may read the page, but not cookies, storage or local files',
   let r = await call('evaluate_script', { pageId: page, function: '() => document.title' })
   assert.equal(r.isError, false, r.text)
   assert.match(r.text, /Forward Deployed Engineer @ Example/)
-  for (const fn of ['() => document.cookie', '() => localStorage.getItem("t")', '() => indexedDB.open("x")', '() => sessionStorage.length']) {
+  for (const fn of ['() => document.cookie', '() => document?.cookie', '() => document["cookie"]', '() => window["localStorage"].getItem("t")', '() => localStorage.getItem("t")', '() => indexedDB.open("x")', '() => sessionStorage.length']) {
     r = await call('evaluate_script', { pageId: page, function: fn })
     assert.equal(r.isError, true, fn)
     assert.match(r.text, /cookies, storage or credentials/)

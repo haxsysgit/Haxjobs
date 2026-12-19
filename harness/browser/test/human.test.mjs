@@ -25,6 +25,7 @@ function linkedIn(url = LI) {
     { ref: 'jane', role: 'link', name: 'Jane Doe, Talent Partner', props: {}, children: [] },
     { ref: 'connect', role: 'button', name: 'Connect', props: {}, children: [] },
     { ref: 'send', role: 'button', name: 'Send', props: {}, children: [] },
+    { ref: 'submitapp', role: 'button', name: 'Submit application', props: {}, children: [] },
     { ref: 'note', role: 'textbox', name: 'Add a note', props: { value: 'old text' }, children: [] },
     { ref: 'empty', role: 'textbox', name: 'Search', props: {}, children: [] },
     { ref: 'box', role: 'checkbox', name: 'Remember me', props: { checked: false }, children: [] },
@@ -85,10 +86,15 @@ test('S3: tools a person has no equivalent of are refused on a high site, with t
   const read = await s.call('evaluate_script', { function: '() => document.querySelectorAll("li").length' })
   assert.equal(read.isError, false, read.text)
   assert.equal(s.log.at(-1)[1].isolated, true)
-  for (const fn of ['() => document.querySelector("button").click()', '(el) => { el.value = "x" }', '() => fetch("/voyager/api")', '() => el.dispatchEvent(new Event("input"))']) {
+  for (const fn of ['() => document.querySelector("button").click()', '(el) => { el.value = "x" }', '() => fetch("/voyager/api")', '() => el.dispatchEvent(new Event("input"))', '() => document.querySelector("form").requestSubmit()', '() => document.querySelector("button")["click"]()', '() => { const f = document.querySelector("form"); f["submit"]() }']) {
     const r = await s.call('evaluate_script', { function: fn })
     assert.equal(r.isError, true, fn)
     assert.match(r.text, /may only read the page/)
+  }
+  for (const fn of ['() => eval("1 + 1")', '() => new Function("return 1")()']) {
+    const r = await s.call('evaluate_script', { function: fn })
+    assert.equal(r.isError, true, fn)
+    assert.match(r.text, /dynamic code/)
   }
 })
 
@@ -134,6 +140,83 @@ test('S3: a button the site lists as the owner\'s is refused; Connect and a prof
   assert.equal(counts.page_views, 2, 'the search page and the profile')
   assert.equal(counts.searches, 1)
   assert.equal(counts.actions, 2)
+})
+
+test('S0 P0-8: human mode refuses Enter and submit keys through press_key and type_text, and guards Submit clicks', async () => {
+  const s = setup()
+  const before = s.log.length
+  for (const key of ['Enter', 'Return', 'NumpadEnter', 'Shift+Enter', 'Control+Enter', 'Meta+Enter', 'enter']) {
+    const r = await s.call('press_key', { key })
+    assert.equal(r.isError, true, key)
+    assert.match(r.text, /submit key|never presses Enter/)
+  }
+  for (const submitKey of ['Enter', 'Control+Enter', 'Tab']) {
+    const r = await s.call('type_text', { text: 'hello', submitKey })
+    assert.equal(r.isError, true, submitKey)
+    assert.match(r.text, /does not press a key|submit key/)
+  }
+  assert.equal(s.log.length, before, 'no key or type reached the page')
+  assert.ok(s.state().events.some((e) => e.kind === 'refused' && /submit key/.test(e.reason ?? '')))
+  // A non-submit key still goes through key by key at the site's pace.
+  const tab = await s.call('press_key', { key: 'Tab' })
+  assert.equal(tab.isError, false, tab.text)
+  assert.equal(s.log.at(-1)[0], 'key')
+  assert.equal(s.log.at(-1)[1], 'Tab')
+  // The same owner-press guard covers a click on the Submit control.
+  const click = await s.call('click', { uid: await s.uid('Submit application') })
+  assert.equal(click.isError, true)
+  assert.match(click.text, /owner's to press/)
+  assert.equal(s.log.filter((l) => l[0] === 'click').length, 0, 'the owner\'s button is never clicked')
+})
+
+test('S0 P0-8: human mode refuses computed and reflected cookie/storage reads', async () => {
+  const s = setup()
+  for (const fn of [
+    '() => document["cookie"]',
+    '() => document?.[\'cookie\']',
+    '() => window["localStorage"]',
+    '() => globalThis[`sessionStorage`]',
+    '() => document["coo" + "kie"]',
+    '() => Reflect.get(document, "cookie")',
+    '() => Object.getOwnPropertyDescriptor(document, "cookie")',
+  ]) {
+    const r = await s.call('evaluate_script', { function: fn })
+    assert.equal(r.isError, true, fn)
+    assert.match(r.text, /cookies, storage or credentials/, fn)
+  }
+  s.backend.evaluate = async () => ({ value: 'Search | LinkedIn' })
+  const ok = await s.call('evaluate_script', { function: '() => document.title' })
+  assert.equal(ok.isError, false, ok.text)
+})
+
+test('S0 P0-8: page-touching tools without their own handler are gated on high sites, not passed through', async () => {
+  const backend = fakeBrowser()
+  const dir = join(work, 'gating')
+  const clock = { t: Date.parse('2026-11-17T12:00:00Z') }
+  const human = createHuman({ registry: REGISTRY, dir, now: () => new Date(clock.t), sleep: async (ms) => { clock.t += ms }, random: () => 0.5 })
+  const server = createBrowserServer({ backend, human })
+  const call = async (name, args = {}) => {
+    const r = await server.call(name, args)
+    return { ...r, text: r.content.filter((c) => c.type === 'text').map((c) => c.text).join('\n') }
+  }
+  const opened = await call('new_page', { url: 'https://www.linkedin.com/search/results/people/?keywords=test' })
+  assert.equal(opened.isError, false, opened.text)
+  const pageId = Number(opened.text.match(/^(\d+): .*\[selected\]$/m)?.[1])
+  // wait_for now runs through its human handler and reports the page check.
+  const wait = await call('wait_for', { pageId, text: ['Name*'] })
+  assert.equal(wait.isError, false, wait.text)
+  // A screenshot is a read, but it still goes through the human page check and stops on a check page.
+  backend.tabs.get(pageId).title = 'Security Verification | LinkedIn'
+  const shot = await server.call('take_screenshot', { pageId })
+  assert.equal(shot.isError, false)
+  assert.match(shot.content.filter((c) => c.type === 'text').map((c) => c.text).join('\n'), /STOP: human mode stopped linkedin for today/)
+  const state = JSON.parse(readFileSync(join(dir, readdirSync(dir).find((f) => f.startsWith('human-'))), 'utf8'))
+  assert.ok(state.stops.linkedin, 'the check page stopped the site')
+  // handle_dialog is routed through the gate, not the generic handler: after a stop it refuses.
+  backend.tabs.get(pageId).dialog = 'Are you sure?'
+  const dialog = await call('handle_dialog', { pageId, action: 'dismiss' })
+  assert.equal(dialog.isError, true)
+  assert.match(dialog.text, /stopped linkedin for today/)
 })
 
 test('S3: only listed URLs are opened directly; a search page is, and counts as a search', async () => {

@@ -8,10 +8,11 @@
 // one plain line for the agent, never a hang.
 import net from 'node:net'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, basename } from 'node:path'
+import { readFileSync, statSync } from 'node:fs'
 import { LinkError } from './server.mjs'
 
-export const METHODS = ['pages', 'newPage', 'selectPage', 'closePage', 'navigate', 'snapshot', 'click', 'hover', 'drag', 'fill', 'selectOption', 'upload', 'typeText', 'pressKey', 'waitFor', 'waitForElement', 'waitForChange', 'digest', 'networkRequests', 'screenshot', 'dialog', 'evaluate', 'consoleMessages', 'consoleMessage', 'cssStyles', 'screencastStart', 'screencastFrames', 'screencastStop', 'credentialList', 'credentialRequest']
+export const METHODS = ['pages', 'newPage', 'selectPage', 'closePage', 'navigate', 'snapshot', 'click', 'hover', 'drag', 'fill', 'selectOption', 'upload', 'typeText', 'pressKey', 'waitFor', 'waitForElement', 'waitForChange', 'digest', 'documentId', 'networkRequests', 'screenshot', 'dialog', 'evaluate', 'consoleMessages', 'consoleMessage', 'cssStyles', 'screencastStart', 'screencastFrames', 'screencastStop', 'credentialList', 'credentialRequest']
 
 // The browsers the extension runs in (Plan 009 slice 6). Each starts its own helper, so each has its
 // own pipe; Chrome keeps the name it had. `reg` is the browser's own folder under HKCU\Software.
@@ -32,6 +33,27 @@ export function defaultPipe(env = process.env, browser) {
   const base = BROWSERS[b].pipe + (env.HJ_BROWSER_PIPE_SUFFIX || '')
   return process.platform === 'win32' ? `\\\\.\\pipe\\${base}` : join(tmpdir(), `${base}.sock`)
 }
+/**
+ * Plan 041 S0 P0-8: the owner-only token file beside the helper's pipe. On Unix it sits beside the socket; on
+ * Windows (where a pipe is not a file) it sits in the temp folder under the pipe's own name. HJ_BROWSER_TOKEN_FILE
+ * overrides both for a test or a managed install. The helper writes it 0600; the driver reads it at each connect.
+ */
+export function tokenPathFor(pipePath, env = process.env) {
+  if (env.HJ_BROWSER_TOKEN_FILE) return env.HJ_BROWSER_TOKEN_FILE
+  if (process.platform !== 'win32') return `${pipePath}.token`
+  return join(tmpdir(), `${basename(String(pipePath).replace(/[\\/]+$/, ''))}.token`)
+}
+export function readPipeToken(pipePath, env = process.env) {
+  try {
+    const file = tokenPathFor(pipePath, env)
+    if (process.platform !== 'win32') {
+      const st = statSync(file)
+      if (!st.isFile() || (typeof process.getuid === 'function' && st.uid !== process.getuid()) || (st.mode & 0o077) !== 0) return null
+    }
+    const token = readFileSync(file, 'utf8').trim()
+    return token || null
+  } catch { return null }
+}
 
 const notRunning = (b) => `The HaxJobs browser extension is not running: open ${BROWSERS[b].name} and check the extension is on in ${BROWSERS[b].page}.`
 const RELEASED = 'The browser was let go after a quiet spell just as this call was sent; nothing was done. Try the call again.'
@@ -48,8 +70,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 // minute of work first and stays under Hax's 120 s tool-call limit (drill, 2026-11-14: 60 s ran out 6 s early).
 // stopHoldMs: how long after a Stop every call is refused (60 s: longer than an agent's retry, shorter than the owner
 // reading the report and typing the next instruction).
-export function pipeBackend({ browser = 'chrome', path = defaultPipe(process.env, browser), driver = 'agent', label = driver, returnWaitMs = 65000, retryMs = 1000, busyWaitMs = 90000, stopHoldMs = 60000, now = Date.now } = {}) {
+export function pipeBackend({ browser = 'chrome', path = defaultPipe(process.env, browser), driver = 'agent', label = driver, returnWaitMs = 65000, retryMs = 1000, busyWaitMs = 90000, stopHoldMs = 60000, now = Date.now, token = null, tokenPath = null } = {}) {
   const NOT_RUNNING = notRunning(browser)
+  const tokenFile = tokenPath ?? tokenPathFor(path)
   let sock = null
   let connecting = null
   let everConnected = false
@@ -68,7 +91,10 @@ export function pipeBackend({ browser = 'chrome', path = defaultPipe(process.env
       s.on('error', (e) => {
         if (!greeted) reject(Object.assign(new LinkError(NOT_RUNNING), { absent: true, code: e.code }))
       })
-      s.on('connect', () => s.write(JSON.stringify({ hello: driver, label }) + '\n'))
+      s.on('connect', () => {
+        const auth = token ?? readPipeToken(path, { ...process.env, ...(tokenPath ? { HJ_BROWSER_TOKEN_FILE: tokenFile } : {}) })
+        s.write(JSON.stringify({ hello: driver, label, ...(auth ? { token: auth } : {}) }) + '\n')
+      })
       s.on('close', () => {
         if (!greeted) { reject(Object.assign(new LinkError(NOT_RUNNING), { absent: true })); return }
         if (sock === s) sock = null

@@ -7,8 +7,9 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { loadObjects, checkObjects, checkChanges, buildModel, resolve, find } from '../lib/objects.mjs'
 
-const MODEL = join(import.meta.dirname, '..')
-const themes = JSON.parse(readFileSync(join(MODEL, 'schema', 'themes.json'), 'utf8')).themes.map((t) => t.id)
+const MODEL = join(import.meta.dirname, '..', '..', '..', 'model')
+const SCHEMA = join(import.meta.dirname, '..', 'schema')
+const themes = JSON.parse(readFileSync(join(SCHEMA, 'themes.json'), 'utf8')).themes.map((t) => t.id)
 const header = JSON.parse(readFileSync(join(MODEL, 'model.json'), 'utf8'))
 const changes = readFileSync(join(MODEL, 'CHANGES.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l))
 const list = loadObjects(MODEL)

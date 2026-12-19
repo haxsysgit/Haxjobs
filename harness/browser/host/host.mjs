@@ -7,13 +7,17 @@
 //   - it logs every command, without the values typed, to the campaign's logs/browser/ folder.
 // Chrome's native messaging on stdio: a 4-byte little-endian length, then JSON. The pipe: lines of JSON.
 import net from 'node:net'
-import { readFileSync, existsSync, realpathSync, mkdirSync, appendFileSync, watch, statSync, unlinkSync } from 'node:fs'
+import { readFileSync, existsSync, realpathSync, mkdirSync, appendFileSync, watch, statSync, unlinkSync, writeFileSync, renameSync, chmodSync } from 'node:fs'
 import { resolve, isAbsolute, sep, join, dirname, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { defaultPipe, browserOf, METHODS } from '../lib/pipe-backend.mjs'
+import { randomBytes, timingSafeEqual } from 'node:crypto'
+import { defaultPipe, browserOf, METHODS, tokenPathFor } from '../lib/pipe-backend.mjs'
 import { bankPathForHelper, readBank, updateBank, setCredential, credentialList, resolveMask, scrubDeep, parseMask, looksLikeMask, markCredentialUsed, isValidName, normalizeHost, isDeniedHost, maskOf } from '../../../hj/lib/cred.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
+// Unix: create this helper's socket, token, folders and logs owner-only from the start (chmod on listening closes the
+// usual umask window as well). The helper writes nothing another user needs to read.
+if (process.platform !== 'win32') { try { process.umask(0o077) } catch { /* keep the default */ } }
 const configFile = process.env.HJ_BROWSER_HOST_CONFIG || join(HERE, 'local', 'host.config.json')
 const config = existsSync(configFile) ? JSON.parse(readFileSync(configFile, 'utf8')) : {}
 const BANK_FILE = bankPathForHelper(config)
@@ -23,6 +27,32 @@ const knownSecrets = new Map()
 // there is none. Chrome adds its own arguments (the caller's origin, a window handle); they are ignored.
 const BROWSER = browserOf({}, process.argv.find((a) => a.startsWith('--browser='))?.slice(10))
 const PIPE = defaultPipe({ HJ_BROWSER_PIPE: process.env.HJ_BROWSER_PIPE, HJ_BROWSER_PIPE_SUFFIX: process.env.HJ_BROWSER_PIPE_SUFFIX }, BROWSER)
+// Plan 041 S0 P0-8: only a driver holding this owner-only token may join the pipe. The helper writes it 0600 beside
+// the socket when it starts listening; a second helper never overwrites a live helper's token.
+const TOKEN_FILE = tokenPathFor(PIPE)
+let TOKEN = null
+const sameToken = (a, b) => {
+  const x = Buffer.from(String(a ?? ''))
+  const y = Buffer.from(String(b ?? ''))
+  return x.length === y.length && x.length > 0 && timingSafeEqual(x, y)
+}
+function writeToken() {
+  const token = randomBytes(32).toString('hex')
+  const tmp = `${TOKEN_FILE}.${process.pid}.tmp`
+  try {
+    mkdirSync(dirname(TOKEN_FILE), { recursive: true })
+    writeFileSync(tmp, token + '\n', { mode: 0o600 })
+    try { chmodSync(tmp, 0o600) } catch { /* Windows has no mode bits */ }
+    renameSync(tmp, TOKEN_FILE)
+    try { chmodSync(TOKEN_FILE, 0o600) } catch { /* Windows has no mode bits */ }
+    TOKEN = token
+    return true
+  } catch (e) {
+    try { unlinkSync(tmp) } catch { /* never written */ }
+    log('token_failed', { error: String(e?.message ?? e) })
+    return false
+  }
+}
 const uploadRoots = (config.uploadRoots ?? []).filter(existsSync).map((r) => realpathSync(r))
 const allowed = new Set(METHODS)
 // Slice 8, two agents (owner, 2026-11-14): a session that has made no call for IDLE_MS is let go, sooner
@@ -245,6 +275,12 @@ const server = net.createServer((sock) => {
       if (!m) continue
       if (!me) {
         const label = String(m.label ?? m.hello ?? 'a session')
+        // Plan 041 S0 P0-8: an unknown caller is refused before it can take the browser, probe the holder or wait.
+        if (!TOKEN || !sameToken(m.token, TOKEN)) {
+          log('refused', { why: 'unauthorized driver', asked: label.slice(0, 80) })
+          sock.end(JSON.stringify({ error: 'unauthorized: the browser helper needs its local token' }) + '\n')
+          return
+        }
         if (holder) {
           if (!waiting.has(label)) log('busy', { asked: label, holder: holder.label })
           waiting.set(label, Date.now()); publishWaiting()
@@ -297,20 +333,25 @@ const server = net.createServer((sock) => {
       if (m.cmd === 'fill') {
         const value = args[2]
         if (looksLikeMask(value)) {
-          const host = args[3]?.host
+          const host = normalizeHost(args[3]?.host)
           try {
             if (parseMask(value) === null) throw new Error('a credential mask must be exactly {{cred:name}}')
             if (!host) throw new Error('no host was given for the credential fill, so the site cannot be checked')
             const resolved = resolveMask(readBank(BANK_FILE), value, host)
             knownSecrets.set(resolved.value, resolved.mask)
-            forwardArgs = [args[0], args[1], resolved.value, { credential: true }]
+            // Plan 041 S0 P0-8: the extension checks the destination frame's actual origin against the credential's
+            // own hosts (and the resolved site host), not just the URL the driver named.
+            forwardArgs = [args[0], args[1], resolved.value, { credential: true, host, hosts: resolved.hosts }]
             credential = { name: resolved.name, mask: resolved.mask, length: resolved.length }
-            log('credential_fill', { driver: me, mask: resolved.mask, host: String(host), chars: resolved.length })
+            log('credential_fill', { driver: me, mask: resolved.mask, host, chars: resolved.length })
           } catch (e) {
             log('credential_fill', { driver: me, ok: false, error: String(e?.message ?? e) })
             reply({ error: `credential fill refused: ${e?.message ?? e}` })
             continue
           }
+        } else {
+          // A raw driver cannot mark a plain value as a credential or name its own host for the extension check.
+          forwardArgs = [args[0], args[1], value]
         }
       } else if (m.cmd === 'typeText' && looksLikeMask(args[1])) {
         log('credential_fill', { driver: me, ok: false, error: 'type_text' })
@@ -346,8 +387,22 @@ const answers = (path) => new Promise((r) => {
 // One 'listening' handler for the helper's life: a callback given to listen() stays attached after a
 // failed try, so the retry logged `started` twice (seen live, 2026-11-18 12:09:41).
 server.once('listening', () => {
-  if (UNIX) { try { ownInode = statSync(PIPE).ino } catch { /* gone already */ } }
-  log('started', { pipe: PIPE, uploadRoots: uploadRoots.length })
+  if (UNIX) {
+    try { ownInode = statSync(PIPE).ino } catch { /* gone already */ }
+    // Owner-only socket: the OS refuses other users before they reach the token check. Peer checks where the platform
+    // exposes them are noted in deliverables/041-trust-boundary-and-integrity/s0-browser.md.
+    try { chmodSync(PIPE, 0o600) } catch { /* platform */ }
+    try {
+      const st = statSync(PIPE)
+      if (typeof process.getuid === 'function' && st.uid !== process.getuid()) throw new Error('the pipe is not owned by this user')
+    } catch (e) {
+      log('pipe_owner_refused', { error: String(e?.message ?? e) })
+      try { server.close() } catch { /* already closed */ }
+      process.exit(1)
+    }
+  }
+  if (!writeToken()) { try { server.close() } catch { /* already closed */ } process.exit(1) }
+  log('started', { pipe: PIPE, tokenFile: TOKEN_FILE, uploadRoots: uploadRoots.length })
 })
 function listen() { server.listen(PIPE) }
 server.on('error', async (e) => {
@@ -365,8 +420,10 @@ server.on('error', async (e) => {
 })
 // Only the file this helper made: a newer helper may already have its own at the same path.
 process.on('exit', () => {
-  if (!UNIX || ownInode === null) return
-  try { if (statSync(PIPE).ino === ownInode) unlinkSync(PIPE) } catch { /* already gone */ }
+  if (UNIX && ownInode !== null) {
+    try { if (statSync(PIPE).ino === ownInode) unlinkSync(PIPE) } catch { /* already gone */ }
+  }
+  try { if (TOKEN && readFileSync(TOKEN_FILE, 'utf8').trim() === TOKEN) unlinkSync(TOKEN_FILE) } catch { /* already gone */ }
 })
 for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(signal, () => process.exit(0))
 listen()

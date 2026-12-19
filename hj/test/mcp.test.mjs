@@ -88,8 +88,11 @@ test('timeline tools on a scratch campaign: add, refuse, status, check', async (
     // The role must be inside its 72-hour window to count as open, so the date is today's, not a fixed one
     // (fixed 2026-11-04 made this test fail on 2026-11-07, when the role became overdue).
     const today = new Date().toISOString().slice(0, 10)
-    const good = await call(s, 'timeline_add', { event: 'role/scored', app_id: `${today}-acme-ai-engineer`, by: 'agent', model: 'deepseek-flash',
-      fields: { ts: '2026-11-04T00:00:00Z', company: 'Acme', role: 'AI Engineer', url: 'https://jobs.example.com/1', first_seen_at: today, verdict: 'APPLY', score: 80, profile: 'ai-agents', found_via: 'feed:ashby' } })
+    // ts is stamped by the timeline and may not be passed in fields; this owner override is a valid post-cutover line
+    // without an assess chain.
+    const good = await call(s, 'timeline_add', { event: 'role/scored', app_id: `${today}-acme-ai-engineer`, by: 'owner', model: 'owner',
+      fields: { company: 'Acme', role: 'AI Engineer', url: 'https://jobs.example.com/1', first_seen_at: today, verdict: 'APPLY', score: 80, profile: 'ai-agents', found_via: 'feed:ashby',
+        override: true, owner_words: 'test owner override', assess_sha: 'test' } })
     assert.equal(good.result.isError, false, good.result.content[0].text)
     const bad = await call(s, 'timeline_add', { event: 'role/scored', app_id: '2026-11-04-x-role', by: 'agent', model: 'deepseek-flash', fields: {} })
     assert.equal(bad.result.isError, true)
@@ -104,6 +107,39 @@ test('timeline tools on a scratch campaign: add, refuse, status, check', async (
   } finally { s.stop() }
 })
 
+test('Plan 041 S0: timeline_add refuses envelope overrides and legacy timestamps, and normal fields still write', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'hj-mcp-'))
+  writePerson(root)
+  const s = start({ HJ_ROOT: root })
+  try {
+    await init(s)
+    const base = { event: 'strategy/observed', app_id: '2026-12-01-acme-ai', by: 'agent', model: 'deepseek-flash' }
+    for (const [k, v] of [['ts', '2026-11-04T00:00:00Z'], ['event', 'role/scored'], ['app_id', '2026-12-01-other-role'], ['by', 'owner'], ['model', 'other-model'], ['campaign_id', 'c2'], ['model_revision', 99]]) {
+      const r = await call(s, 'timeline_add', { ...base, fields: { observation: 'x', [k]: v } })
+      assert.equal(r.result.isError, true, k)
+      assert.match(r.result.content[0].text, /protected envelope field/i, k)
+      assert.ok(r.result.content[0].text.includes(k), k)
+    }
+    // A pre-cutover timestamp is a protected caller timestamp and cannot skip the later checks.
+    const old = await call(s, 'timeline_add', { ...base, fields: { ts: '2026-11-01T00:00:00Z', observation: 'x' } })
+    assert.equal(old.result.isError, true)
+    assert.match(old.result.content[0].text, /protected envelope field/i)
+    assert.equal(readFileSync(join(root, 'campaign', 'timeline.jsonl'), 'utf8'), '')
+    // A normal add still works: the envelope is filled by the call and the timeline, not by fields.
+    const good = await call(s, 'timeline_add', { ...base, fields: { observation: 'a clean note' } })
+    assert.equal(good.result.isError, false, good.result.content[0].text)
+    const line = JSON.parse(readFileSync(join(root, 'campaign', 'timeline.jsonl'), 'utf8').trim())
+    assert.equal(line.event, 'strategy/observed')
+    assert.equal(line.app_id, '2026-12-01-acme-ai')
+    assert.equal(line.by, 'agent')
+    assert.equal(line.model, 'deepseek-flash')
+    assert.equal(line.campaign_id, 'c1')
+    assert.equal(line.model_revision, 18)
+    assert.match(line.ts, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/)
+    assert.equal(body(await call(s, 'timeline_check')).errors.length, 0)
+  } finally { s.stop(); rmSync(root, { recursive: true, force: true }) }
+})
+
 test("a write tool records itself in the day's work log; a dry run, a refusal and a read do not (2026-12-01)", async () => {
   const root = mkdtempSync(join(tmpdir(), 'hj-mcp-'))
   writePerson(root)
@@ -112,16 +148,16 @@ test("a write tool records itself in the day's work log; a dry run, a refusal an
     await init(s)
     const today = new Date().toISOString().slice(0, 10)
     const day = join(root, 'worklog', `${today}.md`)
-    const fields = { ts: '2026-11-04T00:00:00Z', company: 'Acme', role: 'AI Engineer', url: 'https://jobs.example.com/1', first_seen_at: today, verdict: 'APPLY', score: 80, profile: 'ai-agents', found_via: 'feed:ashby' }
-    await call(s, 'timeline_add', { event: 'role/scored', app_id: `${today}-acme-ai-engineer`, by: 'agent', model: 'deepseek-flash', fields, dry_run: true })
+    const fields = { observation: 'logged from a test' }
+    await call(s, 'timeline_add', { event: 'strategy/observed', app_id: `${today}-acme-ai-engineer`, by: 'agent', model: 'deepseek-flash', fields, dry_run: true })
     await call(s, 'timeline_add', { event: 'role/scored', app_id: '2026-11-04-x-role', by: 'agent', model: 'deepseek-flash', fields: {} })
     await call(s, 'timeline_status')
     assert.equal(existsSync(day), false, 'a dry run, a refusal and a read leave no record')
-    const good = await call(s, 'timeline_add', { event: 'role/scored', app_id: `${today}-acme-ai-engineer`, by: 'agent', model: 'deepseek-flash', fields })
+    const good = await call(s, 'timeline_add', { event: 'strategy/observed', app_id: `${today}-acme-ai-engineer`, by: 'agent', model: 'deepseek-flash', fields })
     assert.equal(good.result.isError, false, good.result.content[0].text)
     const text = readFileSync(day, 'utf8')
     assert.match(text, /tool write: timeline_add \(agent, deepseek-flash, via test\)/)
-    assert.match(text, new RegExp(`role/scored for ${today}-acme-ai-engineer`))
+    assert.match(text, new RegExp(`strategy/observed for ${today}-acme-ai-engineer`))
     assert.match(text, /File: campaign\/timeline\.jsonl/)
     assert.match(text, /Undo: .*timeline\/corrected/)
     await call(s, 'timeline_add', { event: 'strategy/observed', app_id: `${today}-acme-ai-engineer`, by: 'agent', model: 'deepseek-flash', fields: { observation: 'x' } })

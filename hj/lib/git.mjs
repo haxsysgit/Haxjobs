@@ -10,6 +10,18 @@ import { MANIFEST } from './person.mjs'
 
 const GIT = 'git'
 
+// Plan 041 P0-9: secrets, mail and env files must never be committed into a person's own history. Files may still live
+// on disk (for the tools that read them); the commit path stages them with `add -A`, then unstages any matching path.
+const SENSITIVE = [
+  /^campaign\/mail(?:\/|$)/,
+  /^campaign\/secrets(?:\/|$)/,
+  /^secrets(?:\/|$)/,
+  /(?:^|\/)\.secrets\.env$/,
+  /(?:^|\/)secrets\.env$/,
+  /(?:^|\/)\.env(?:\.|$)/,
+]
+const sensitive = (path) => SENSITIVE.some((rx) => rx.test(String(path)))
+
 /** Runs git in `dir`; returns { ok, out, err }. Never throws for a missing git. */
 function git(dir, args) {
   const r = spawnSync(GIT, ['-C', dir, ...args], { encoding: 'utf8' })
@@ -44,6 +56,10 @@ export function commitAll(root, tool, what = '', home = homeDir()) {
   if (!before.ok || !before.out) return null
   const add = git(root, ['add', '-A'])
   if (!add.ok) return null
+  // Unstage any sensitive paths: `add -A` would otherwise stage new or already-tracked mail records and env files.
+  const staged = git(root, ['diff', '--cached', '--name-only', '-z'])
+  const bad = staged.out.split('\0').filter((p) => p && sensitive(p))
+  if (bad.length) git(root, ['reset', '-q', '--', ...bad])
   const subject = message(tool, what)
   const commit = git(root, ['commit', '-q', '-m', subject])
   if (!commit.ok) return null

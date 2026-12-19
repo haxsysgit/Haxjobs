@@ -55,6 +55,23 @@ const KEYS = {
   Shift: [16, 'ShiftLeft'], Control: [17, 'ControlLeft'], Alt: [18, 'AltLeft'], Meta: [91, 'MetaLeft'],
 }
 const MODS = { Alt: 1, Control: 2, Ctrl: 2, Meta: 4, Shift: 8 }
+// Plan 041 S0 P0-8: Enter and its aliases submit forms and chat messages. Human mode never presses one; the owner does.
+const ENTER_KEY = /^(?:enter|return|numpad ?enter|kp_enter|numpadenter)$/i
+const isSubmitCombo = (combo) => String(combo ?? '').split('+').map((k) => k.trim()).filter(Boolean).some((k) => ENTER_KEY.test(k))
+// Plan 041 S0 P0-8: normalise a host or origin the same way the credential store does, so the destination frame's
+// actual origin can be checked against the credential's host. Opaque origins ("null") and non-web schemes never match.
+const frameHost = (input) => {
+  let s = String(input ?? '').trim()
+  if (!s || s === 'null') return null
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) s = `https://${s}`
+  let u
+  try { u = new URL(s) } catch { return null }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return null
+  let h = u.hostname.toLowerCase().replace(/\.$/, '')
+  if (h.startsWith('www.')) h = h.slice(4)
+  if (!h || h.length > 253 || !/^[a-z0-9.-]+$/.test(h) || h.includes('..') || h.startsWith('.') || h.endsWith('.')) return null
+  return h
+}
 
 export const STOPPED = 'Stopped by the owner. The agent has let go and waits for your next instruction.'
 
@@ -123,6 +140,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
   const dialogWaiters = new Map() // tabId -> [resolve] for a click waiting to see whether a dialog opens
   const consoles = new Map() // tabId -> [{ msgid, type, text }]
   const urls = new Map() // tabId -> top frame URL, so a high site gets no overlay
+  const documents = new Map() // tabId -> top frame loaderId: changes on a new document, not on a hash or SPA URL change
   const pointers = new Map() // tabId -> where human mode left the pointer
   const casts = new Map() // tabId -> { frames: [{ data, t }], dropped } while a recording runs (Plan 013.5 L)
   const childFrames = new Map() // tabId -> Map<sessionId, { parentSessionId, url, targetId }> (Plan 038 S3: OOPIFs)
@@ -277,6 +295,10 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
     await browser.attach(tabId)
     attached.add(tabId)
     for (const d of ['Page.enable', 'Runtime.enable', 'Accessibility.enable']) await browser.send(tabId, d, {})
+    try {
+      const ft = await browser.send(tabId, 'Page.getFrameTree', {})
+      if (ft?.frameTree?.frame?.loaderId) documents.set(tabId, ft.frameTree.frame.loaderId)
+    } catch { /* a document id is refreshed on the next navigation */ }
     await browser.send(tabId, 'Network.enable', { maxTotalBufferSize: 0, maxResourceBufferSize: 0, maxPostDataSize: 0 }).catch(() => {})
     // Stop's line back: a function that exists only in the overlay's world, never in the page's.
     await browser.send(tabId, 'Runtime.addBinding', { name: STOP_BINDING, executionContextName: WORLD })
@@ -594,6 +616,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
     }
   }
   async function humanKey(tabId, combo, h) {
+    if (isSubmitCombo(combo)) say(`"${combo}" is a submit key; human mode never presses Enter, because the owner presses Submit. Click the control at the site's pace, or leave it for the owner`)
     await visibleOrWait(tabId, h)
     const parts = String(combo).split('+').filter(Boolean)
     const held = parts.slice(0, -1)
@@ -707,7 +730,10 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       // A new page in a driven tab gets the glow back as soon as it has loaded. The old page's world was
       // dropped when its contexts were cleared; the same page keeps its world, so no second overlay.
       else if (method === 'Page.loadEventFired' && attached.has(tabId) && !session.stopped) showOverlay(tabId)
-      if (method === 'Page.frameNavigated' && !params.frame?.parentId && params.frame?.url) { urls.set(tabId, params.frame.url); pointers.delete(tabId) }
+      if (method === 'Page.frameNavigated' && !params.frame?.parentId && params.frame?.url) {
+        urls.set(tabId, params.frame.url); pointers.delete(tabId)
+        if (params.frame.loaderId) documents.set(tabId, params.frame.loaderId)
+      }
       if (method === 'Page.frameNavigated' && eventSession && params.frame?.url) { const info = childFrames.get(tabId)?.get(eventSession); if (info && !params.frame.parentId) { info.frameId = params.frame.id; info.url = params.frame.url } }
       // Plan 013.5 L: a frame of a recording. Kept until the server takes it, and acknowledged so Chrome sends the next.
       if (method === 'Page.screencastFrame') {
@@ -745,11 +771,22 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       // The owner pressed Cancel on Chrome's own "started debugging this browser" bar: that is a Stop.
       if (reason === 'canceled_by_user') stop('owner')
     },
-    onTabClosed(tabId) { casts.delete(tabId); attached.delete(tabId); worlds.delete(tabId); childFrames.delete(tabId); framesAuto.delete(tabId); dialogs.delete(tabId); consoles.delete(tabId); consoleLoads.delete(tabId); networks.delete(tabId); urls.delete(tabId); pointers.delete(tabId) },
+    onTabClosed(tabId) { casts.delete(tabId); attached.delete(tabId); worlds.delete(tabId); documents.delete(tabId); childFrames.delete(tabId); framesAuto.delete(tabId); dialogs.delete(tabId); consoles.delete(tabId); consoleLoads.delete(tabId); networks.delete(tabId); urls.delete(tabId); pointers.delete(tabId) },
     async detachAll() { await Promise.all([...attached].map(letGo)) },
 
     async pages() {
       return (await groupTabs()).map((t) => ({ pageId: t.tabId, url: t.url, title: t.title, selected: !!t.active }))
+    },
+    // Plan 041 S0 P0-8: the document's identity for the post-password guard. A hash or SPA history URL change keeps
+    // the same loaderId; a real navigation or reload gets a new one (and a new extension instance reads it back from
+    // the frame tree, so the identity is stable across a helper restart).
+    async documentId(tabId) {
+      await ensure(tabId)
+      if (!documents.has(tabId)) {
+        const ft = await send(tabId, 'Page.getFrameTree', {})
+        if (ft?.frameTree?.frame?.loaderId) documents.set(tabId, ft.frameTree.frame.loaderId)
+      }
+      return documents.get(tabId) ?? null
     },
     async newPage({ url, background = false, timeout } = {}) {
       const title = dayTitle(now())
@@ -896,7 +933,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       const b = await point(tabId, to)
       await send(tabId, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x: b.x, y: b.y, button: 'left', clickCount: 1 }, sid)
     },
-    async fill(tabId, ref, value, { credential = false } = {}) {
+    async fill(tabId, ref, value, { credential = false, host = null, hosts = null } = {}) {
       const { sessionId } = refInfo(ref)
       const obj = await objectOf(tabId, ref)
       const info = await callOn(tabId, obj, 'function () { return { tag: this.tagName, type: (this.type || "").toLowerCase(), role: this.getAttribute ? this.getAttribute("role") : null, checked: this.checked === true || (this.getAttribute && this.getAttribute("aria-checked") === "true") } }')
@@ -904,6 +941,16 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       // value is still refused in a password field, and a credential may go only into one.
       if (info.type === 'password' && !credential) say('this is a password field; HaxJobs never types into one')
       if (credential && info.type !== 'password') say('a saved credential may only be typed into a password field')
+      // Plan 041 S0 P0-8: the credential's host is checked against the frame that actually holds the field, not just
+      // the top-level tab URL the driver named. A cross-origin frame cannot receive another host's credential.
+      if (credential) {
+        const allowed = (Array.isArray(hosts) && hosts.length ? hosts : [host]).map(frameHost).filter(Boolean)
+        if (!allowed.length) say('a credential fill needs the credential\'s site host so the destination frame can be checked; nothing was typed')
+        const at = await callOn(tabId, obj, 'function () { try { const w = this.ownerDocument && this.ownerDocument.defaultView; return w ? { origin: w.location.origin, href: w.location.href } : null } catch (e) { return null } }')
+        const actual = frameHost(at?.origin)
+        if (!actual) say(`the destination frame's origin could not be checked (${at?.origin ?? at?.href ?? 'unknown'}); the credential was not typed`)
+        if (!allowed.some((h) => actual === h || actual.endsWith(`.${h}`))) say(`the destination frame is on ${actual}, not ${allowed.join(', ')}; the credential for ${allowed.join(', ')} was not typed into another origin`)
+      }
       if (info.tag === 'SELECT') {
         const ok = await callOn(tabId, obj, 'function (v) { const o = [...this.options].find((o) => o.value === v || o.textContent.trim() === v); if (!o) return false; this.value = o.value; this.dispatchEvent(new Event("input", { bubbles: true })); this.dispatchEvent(new Event("change", { bubbles: true })); return true }', [value])
         if (!ok) say(`there is no option "${value}" in this list`)
@@ -1008,7 +1055,11 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       const focused = await evaluate(tabId, '(() => { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; while (a && a.tagName === "IFRAME") { try { a = a.contentDocument.activeElement } catch { break } } return a ? { tag: a.tagName, type: (a.type || "").toLowerCase() } : null })()')
       if (focused?.type === 'password') say('the focused field is a password field; HaxJobs never types into one')
       const h = humanOf(human)
-      if (h) { await humanType(tabId, text, h); if (submitKey) { await sleep(pick(h.typing.pause_ms)); await humanKey(tabId, submitKey, h) } return }
+      if (h) {
+        if (submitKey) say(`type_text does not press a key after typing in human mode; type the text, then use press_key for a non-submit key${isSubmitCombo(submitKey) ? ` ("${submitKey}" is a submit key and is never pressed)` : ''}`)
+        await humanType(tabId, text, h)
+        return
+      }
       // Key by key, as a person types, so pages that listen for key-up see the typing (Lever's location
       // suggestions, slice 8). A newline is inserted, never pressed as Enter, which could submit a form.
       for (const ch of String(text)) {

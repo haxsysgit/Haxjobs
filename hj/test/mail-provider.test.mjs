@@ -62,7 +62,11 @@ function setup({ accounts = [STUB_ACCOUNT], switches = null, permissions = null,
   const mailDir = join(root, 'campaign', 'mail')
   mkdirSync(mailDir, { recursive: true })
   writeFileSync(join(mailDir, 'accounts.json'), JSON.stringify(accounts, null, 2) + '\n')
-  if (secret) writeFileSync(join(mailDir, '.secrets.env'), secret)
+  const secrets = join(home, 'secrets', 'test')
+  if (secret) {
+    mkdirSync(secrets, { recursive: true, mode: 0o700 })
+    writeFileSync(join(secrets, '.secrets.env'), secret)
+  }
   if (switches) writeFileSync(join(mailDir, 'switches.json'), SWITCHES(switches))
   // Older tests name the switches; the same write calls are allowed through the tool permissions those switches
   // stood for. A test that names permissions writes them directly.
@@ -76,7 +80,7 @@ function setup({ accounts = [STUB_ACCOUNT], switches = null, permissions = null,
     root,
     home,
     mailDir,
-    secrets: join(home, 'secrets', 'test'),
+    secrets,
     done() {
       if (previous === undefined) delete process.env.HAXJOBS_HOME
       else process.env.HAXJOBS_HOME = previous

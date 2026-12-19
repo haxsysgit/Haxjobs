@@ -49,6 +49,8 @@ import { list as listKeptDocuments } from '../../../../hj/lib/document.mjs'
 import { defaultBankPath, readBank as readCredBank, updateBank, setCredential, removeCredential, credentialOwnerList, isValidName, normalizeHost, MADE } from '../../../../hj/lib/cred.mjs'
 import { createCheckRunner, checkOutcomeOf } from './check-runner.mjs'
 import { readControlActions } from '../../../../harness/browser/lib/control.mjs'
+import { sessionWorkspaceRefusal as serveSessionWorkspaceRefusal } from '../../bin/serve.mjs'
+import { effective } from '../../../../hj/lib/timeline.mjs'
 import {
   haxInstructionsStamp, londonDayOf, rolloverSourceOf, eventsTurnIsOpen, rolloverDecision,
   createRolloverNotes, rolloverNotesFile, listLeadSessions,
@@ -1275,12 +1277,15 @@ export function buildQuestionAnswers(question, { text = '', selected = [] } = {}
     : { id: item.id, selected: [] }))
 }
 
-// Plan 017i slice 7: the base CVs, and the real PDFs that exist for three of them.
-export const CV_PDFS = Object.freeze({
-  'hands-on': 'send/Sam_Okafor_Cleaning_CV.pdf',
-  analysis: 'send/analysis/Sam_Okafor_CV.pdf',
-  'front-of-house': 'send/front-of-house/Sam_Okafor_CV.pdf',
-})
+// Plan 017i slice 7: the base CVs, and the real PDFs that exist for three of them. Plan 041: the PDF names come from
+// the person's manifest (`person.file_stem`), never from the founder's name or a hard-coded CV file.
+export function cvPdfPath(root, name) {
+  let stem = null
+  try { stem = JSON.parse(readFileSync(join(root, 'hax.person.json'), 'utf8').replace(/^\uFEFF/, ''))?.person?.file_stem ?? null } catch { stem = null }
+  if (typeof stem !== 'string' || !/^[A-Za-z0-9_-]+$/.test(stem)) return null
+  const rel = { 'hands-on': `send/${stem}_Cleaning_CV.pdf`, analysis: `send/analysis/${stem}_CV.pdf`, 'front-of-house': `send/front-of-house/${stem}_CV.pdf` }[name]
+  return rel ?? null
+}
 const CV_NAME = /^[a-z0-9-]+$/
 const CV_LABEL = {
   'ai-agents': 'AI engineering', analysis: 'Data analysis', 'data-analysis': 'Data analysis',
@@ -1295,7 +1300,7 @@ export async function readDocuments({ root, readdir = fsReaddir, access = fsAcce
   const items = []
   for (const f of files) {
     const name = f.replace(/\.md$/, '')
-    const pdf = CV_PDFS[name] ?? null
+    const pdf = cvPdfPath(root, name)
     let hasPdf = false
     if (pdf) { try { await access(join(dir, pdf)); hasPdf = true } catch {} }
     items.push({ name, label: labelOf(name), pdf: hasPdf })
@@ -1309,7 +1314,7 @@ export async function readCv({ root, name, readFile = (p) => fsReadFile(p, 'utf8
   const dir = join(root, 'campaign', 'cv')
   let markdown
   try { markdown = await readFile(join(dir, `${name}.md`)) } catch { throw Object.assign(new Error('no such CV'), { status: 404 }) }
-  const pdf = CV_PDFS[name] ?? null
+  const pdf = cvPdfPath(root, name)
   let hasPdf = false
   if (pdf) { try { await access(join(dir, pdf)); hasPdf = true } catch {} }
   const sha256 = createHash('sha256').update(markdown, 'utf8').digest('hex')
@@ -1382,7 +1387,7 @@ export async function readLibrary({ root, readFile = (p) => fsReadFile(p, 'utf8'
 /** One base CV's PDF bytes, for the iframe beside the markdown. */
 export async function readCvPdf({ root, name, readFile = fsReadFile } = {}) {
   if (typeof name !== 'string' || !CV_NAME.test(name)) throw Object.assign(new Error('not a CV name'), { status: 400 })
-  const rel = CV_PDFS[name]
+  const rel = cvPdfPath(root, name)
   if (!rel) throw Object.assign(new Error('no PDF for this CV'), { status: 404 })
   const body = await readFile(join(root, 'campaign', 'cv', rel))
   return { body, file: rel.split('/').pop() }
@@ -1422,11 +1427,16 @@ async function postingSummary(root, app_id, readFile) {
 export async function readRoles({ root, readFile = (p) => fsReadFile(p, 'utf8') } = {}) {
   if (!root) throw new Error('hj-data: config.root (the HaxJobs repo folder) is not set')
   const text = await readFile(join(root, 'campaign', 'timeline.jsonl'))
-  const roles = {}
+  // Plan 041 S0/P1-5: read the timeline through the same correction-aware effective view as the other surfaces, so
+  // "Undo sent" and corrected scores do not leave the role index stale.
+  const parsed = []
   for (const line of String(text).split('\n')) {
     if (!line.trim()) continue
-    let e
-    try { e = JSON.parse(line) } catch { continue }
+    try { parsed.push(JSON.parse(line.replace(/^\uFEFF/, ''))) } catch { /* a bad line is skipped by the audit, not here */ }
+  }
+  const events = effective(parsed)
+  const roles = {}
+  for (const e of events) {
     if (!e?.app_id) continue
     if (e.event === 'role/scored') {
       roles[e.app_id] = { app_id: e.app_id, company: e.company, role: e.role, url: e.url, verdict: e.verdict, score: e.score, first_seen_at: e.first_seen_at, track: e.track ?? null, profile: e.profile ?? null }
@@ -1547,6 +1557,17 @@ export async function registerTrackPresets(agentPresets, root, { now = new Date(
   return out
 }
 
+/**
+ * Plan 041 P0-4: a session may start only in a valid person workspace under $HAXJOBS_HOME/people/<id> or in the
+ * empty setup workspace; the shared check lives in serve.mjs so both agree. Returns null when allowed, or the reason.
+ */
+export function sessionWorkspaceRefusal(workspace, env = process.env) {
+  const rawHome = typeof env?.HAXJOBS_HOME === 'string' ? env.HAXJOBS_HOME.trim() : ''
+  if (!rawHome) return 'P0-4: HAXJOBS_HOME is not set, so no workspace can be trusted for a session'
+  const reason = serveSessionWorkspaceRefusal(workspace, resolve(rawHome))
+  return reason ? `P0-4: refusing a session: ${reason}` : null
+}
+
 export function makeCreator(ctx, config = {}, hooks = {}) {
   const agentPresets = ctx.agentPresets ?? ctx.get?.('agentPresets')
   const workspaceRegistry = ctx.workspaceRegistry ?? ctx.get?.('workspaceRegistry')
@@ -1555,6 +1576,10 @@ export function makeCreator(ctx, config = {}, hooks = {}) {
   const defaults = ctx.agentDefaultModel ?? ctx.get?.('agentDefaultModel')
   if (!config.workspace || !agentPresets || !workspaceRegistry || !permissionPresets || !sessionTitle) return null
   return async ({ title, agentPreset, lead } = {}) => {
+    // Plan 041 P0-4: a session starts only in a valid person folder or the empty setup workspace under HAXJOBS_HOME.
+    // The app home itself, path escapes and symlinked folders fail closed here.
+    const refusal = sessionWorkspaceRefusal(config.workspace)
+    if (refusal) throw Object.assign(new Error(refusal), { status: 403 })
     const preset = await agentPresets.resolve(agentPreset ?? config.agentPreset ?? 'hax')
     const scope = await agentPresets.acquireScope(preset.id)
     try {

@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url'
 import { RECORDING_PLAYER } from './player.mjs'
 import { TOOLS } from './tools.mjs'
 import { render } from './snapshot.mjs'
-import { createHuman, HumanRefusal, searchOf, SCRIPT_WRITES } from './human.mjs'
+import { createHuman, HumanRefusal, searchOf, SCRIPT_WRITES, SCRIPT_DYNAMIC } from './human.mjs'
 import { parseMask, looksLikeMask, maskOf, normalizeHost, isValidName, isDeniedHost } from '../../../hj/lib/cred.mjs'
 import { loadRegistry, matchUrl } from '../../../hj/lib/sites.mjs'
 
@@ -22,7 +22,24 @@ export class ToolRefusal extends Error {}
 // Errors the link raises (not running, busy, went away, stopped by the owner) are already one plain line.
 export class LinkError extends Error {}
 
-const SECRET_READS = /\bdocument\s*\.\s*cookie\b|\bcookieStore\b|\b(?:local|session)Storage\b|\bindexedDB\b|\bcaches\s*\.|\bnavigator\s*\.\s*credentials\b/
+// Plan 041 S0 P0-8: direct, optional-chaining and computed reads of cookies/storage/credentials are refused, as
+// are reflective reads that name one of them. A script that aliases document or computes a key some other way is
+// still a remaining S2 gap (a narrow read-only API replaces the regex check).
+const SECRET_READS = new RegExp([
+  '\\bdocument\\s*\\??\\.\\s*cookie\\b',
+  '\\bcookieStore\\b',
+  '\\b(?:local|session)Storage\\b',
+  '\\bindexedDB\\b',
+  '\\bcaches\\s*\\.',
+  '\\bnavigator\\s*\\??\\.\\s*credentials\\b',
+  '\\b(?:document|window|globalThis|self|top|parent|navigator|this)\\s*\\??\\.?\\s*\\[',
+  '\\bReflect\\s*\\.\\s*get\\s*\\([^)]*(?:cookie|localStorage|sessionStorage|indexedDB|cookieStore|caches|credentials)',
+  '\\bObject\\s*\\.\\s*getOwnPropertyDescriptor[s]?\\s*\\([^)]*(?:cookie|localStorage|sessionStorage|indexedDB|cookieStore|caches|credentials)',
+].join('|'), 'i')
+// Tools that do not act on the page itself (tab listing/management, recording control, credential metadata and the
+// retired lighthouse tool) may run on a high site without a human handler. Any other tool without one is refused,
+// never silently passed to the generic handler.
+const HUMAN_PASSTHROUGH = new Set(['list_pages', 'select_page', 'close_page', 'screencast_start', 'screencast_stop', 'credential_list', 'credential_request', 'lighthouse_audit'])
 // Plan 012.6: what an interactive snapshot keeps, and what a batch may hold.
 const INTERACTIVE = new Set(['button', 'link', 'textbox', 'searchbox', 'combobox', 'listbox', 'option', 'checkbox', 'radio', 'switch', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'tab', 'spinbutton', 'slider'])
 const BATCHABLE = new Set(['click', 'fill', 'hover', 'press_key', 'type_text', 'wait_for', 'upload_file'])
@@ -50,7 +67,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
   const byName = new Map(TOOLS.map((t) => [t.name, t]))
   const snaps = new Map() // pageId -> uid map of the latest snapshot
   const digests = new Map() // pageId -> last snapshot digest, for wait_for_change (Plan 038 S5)
-  const credentialTabs = new Map() // pageId -> page url when a password was filled (only a navigation clears it)
+  const credentialTabs = new Map() // pageId -> document key when a password was filled (only a new document clears it)
   let snapNo = 0
 
   async function inGroup(pageId) {
@@ -138,6 +155,26 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
   // on that page until it navigates (Plan 013.6).
   function credentialGuard(pageId, what) {
     if (credentialTabs.has(pageId)) refuse(`a password was just filled on page ${pageId}; navigate or reload before ${what}, so the password cannot be read out. Nothing was done`)
+  }
+  // Plan 041 S0 P0-8: the guard follows document identity, not the URL. A hash or SPA URL change keeps the same
+  // document (and the same guard); only a new document clears it. Backends that cannot report a document id fall
+  // back to the URL without its fragment.
+  async function documentKey(pageId, pages) {
+    if (typeof backend.documentId === 'function') {
+      try {
+        const id = await backend.documentId(pageId)
+        if (id !== undefined && id !== null && String(id) !== '') return `doc:${id}`
+      } catch { /* fall back to the URL without its fragment */ }
+    }
+    const p = pages?.find((x) => x.pageId === pageId) ?? (await backend.pages()).find((x) => x.pageId === pageId)
+    let u = String(p?.url ?? '')
+    try { const x = new URL(u); x.hash = ''; u = x.toString() } catch { u = u.replace(/#.*$/, '') }
+    return `url:${u}`
+  }
+  async function refreshCredentialGuard(pageId, pages) {
+    if (!credentialTabs.has(pageId)) return
+    const key = await documentKey(pageId, pages)
+    if (credentialTabs.get(pageId) !== key) credentialTabs.delete(pageId)
   }
   async function pageHost(pageId, pages) {
     let page = pages?.find((p) => p.pageId === pageId)
@@ -323,7 +360,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
       if (type === 'url' && !a.url) refuse('navigate_page needs url when type is url')
       const r = await backend.navigate(a.pageId, { type, url: a.url, ignoreCache: a.ignoreCache, handleBeforeUnload: a.handleBeforeUnload, timeout: a.timeout, leaveForm: !!a.leaveForm })
       snaps.delete(a.pageId)
-      credentialTabs.delete(a.pageId)
+      await refreshCredentialGuard(a.pageId)
       return `Page ${a.pageId} is now at ${r?.url ?? a.url}.\n${pagesText(await backend.pages())}${siteSuffix(siteMeta('navigate_page', { url: r?.url ?? a.url }))}`
     },
     async find(a) { return (await read(a.pageId, { query: a.query, limit: a.limit })).shown },
@@ -422,7 +459,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
       }
       const res = mask ? await backend.fill(a.pageId, hit.ref, raw, { host }) : await backend.fill(a.pageId, hit.ref, raw)
       if (mask) {
-        credentialTabs.set(a.pageId, (await pageHost(a.pageId, pages)).page?.url ?? '')
+        credentialTabs.set(a.pageId, await documentKey(a.pageId, pages))
         const chars = res?.credential?.length ? ` (${res.credential.length} characters)` : ''
         return withSnapshot(a.pageId, a, `Filled password field "${hit.node.name}" (uid=${a.uid}) with ${maskOf(mask)}${chars}.`)
       }
@@ -441,7 +478,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
         if (p.mask) await backend.fill(a.pageId, p.hit.ref, p.value, { host })
         else await backend.fill(a.pageId, p.hit.ref, p.value)
       }
-      if (anyMask) credentialTabs.set(a.pageId, (await pageHost(a.pageId, pages)).page?.url ?? '')
+      if (anyMask) credentialTabs.set(a.pageId, await documentKey(a.pageId, pages))
       const names = plan.map((p) => (p.mask ? `"${p.hit.node.name}" with ${maskOf(p.mask)}` : `"${p.hit.node.name}"`)).join(', ')
       return withSnapshot(a.pageId, a, `Filled ${plan.length} element(s): ${names}.`)
     },
@@ -581,6 +618,14 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
     viewed(site, pageId, page.url)
     return stopLine(site, H.inspect(site, { url: page.url ?? '', title: page.title ?? '', text: full }))
   }
+  // Page tools that read rather than act (a screenshot, a wait, network metadata): a person looking at the page
+  // would still be reading it, and a check page must still stop the site.
+  async function humanPageCheck(site, pageId) {
+    H.read(site, 100)
+    const page = await pageOf(pageId)
+    viewed(site, pageId, page.url)
+    return stopLine(site, H.inspect(site, { url: page.url ?? '', title: page.title ?? '' }))
+  }
   async function afterAction(site, pageId, before, kinds = ['actions']) {
     void before
     const now = await pageOf(pageId)
@@ -608,6 +653,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
       const fn = String(a.function ?? '')
       if (!fn.trim()) refuse('evaluate_script needs function')
       if (SECRET_READS.test(fn)) refuse('the script reads cookies, storage or credentials, which HaxJobs never reads')
+      if (SCRIPT_DYNAMIC.test(fn)) refuse(`on ${site.platform} a script may only read the page; dynamic code (${fn.match(SCRIPT_DYNAMIC)[0].trim()}) is not evaluated in human mode`)
       const w = fn.match(SCRIPT_WRITES)
       if (w) refuse(`on ${site.platform} a script may only read the page; "${w[0]}" acts on it. Click and type with the tools instead`)
       const refs = (a.args ?? []).map((u) => element(a.pageId, u).ref)
@@ -642,6 +688,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
       const before = pages?.find((p) => p.pageId === a.pageId)?.url ?? (await pageOf(a.pageId)).url
       const r = await backend.navigate(a.pageId, { type, url: a.url, ignoreCache: a.ignoreCache, handleBeforeUnload: a.handleBeforeUnload, timeout: a.timeout, leaveForm: !!a.leaveForm })
       snaps.delete(a.pageId)
+      await refreshCredentialGuard(a.pageId)
       const stop = await afterAction(site, a.pageId, before)
       viewed(site, a.pageId, (await pageOf(a.pageId)).url)
       return `Page ${a.pageId} is now at ${r?.url ?? a.url}.\n${pagesText(await backend.pages())}${siteSuffix(siteMeta('navigate_page', { url: r?.url ?? a.url }))}${stop}`
@@ -696,8 +743,45 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
       }
       return withSnapshot(a.pageId, a, `Typed into ${plan.length} element(s) key by key, in human mode: ${plan.map((p) => `"${p.hit.node.name}"`).join(', ')}.`)
     },
+    async take_screenshot(site, a) {
+      const out = await handlers.take_screenshot(a)
+      const stop = await humanPageCheck(site, a.pageId)
+      if (!stop) return out
+      if (typeof out === 'string') return out + stop
+      if (out?.content?.[0]?.type === 'text') out.content[0].text += stop
+      return out
+    },
+    async network_requests(site, a) {
+      const out = await handlers.network_requests(a)
+      return out + await humanPageCheck(site, a.pageId)
+    },
+    async wait_for(site, a) {
+      const out = await handlers.wait_for(a)
+      return out + await humanPageCheck(site, a.pageId)
+    },
+    async wait_for_element(site, a) {
+      const out = await handlers.wait_for_element(a)
+      return out + await humanPageCheck(site, a.pageId)
+    },
+    async wait_for_change(site, a) {
+      const out = await handlers.wait_for_change(a)
+      return out + await humanPageCheck(site, a.pageId)
+    },
+    async handle_dialog(site, a) {
+      if (String(a.action).toLowerCase() !== 'dismiss') refuse('only dismissing a dialog is allowed, because accepting one can confirm a submit, a payment or an account change; ask the owner')
+      H.gate(site)
+      await H.pause(site)
+      const out = await handlers.handle_dialog(a)
+      H.count(site)
+      return out
+    },
     async type_text(site, a, pages) {
       if (looksLikeMask(a.text)) refuse('type_text raises a credential mask into plain text; use fill on the password field in normal mode')
+      if (a.submitKey) {
+        H.ownerPresses(site, a.submitKey) // a site that names the key as the owner's refuses it first
+        H.submitKey(site, a.submitKey)
+        refuse(`type_text does not press a key after typing in human mode on ${site.platform}; type the text, then use press_key for a non-submit key, or leave the control to the owner`)
+      }
       H.gate(site)
       await H.pause(site)
       const before = pages?.find((p) => p.pageId === a.pageId)?.url ?? (await pageOf(a.pageId)).url
@@ -706,6 +790,8 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
       return `Typed ${String(a.text).length} character(s) into the focused element key by key${a.submitKey ? ` and pressed ${a.submitKey}` : ''}, in human mode.${stop}`
     },
     async press_key(site, a, pages) {
+      H.ownerPresses(site, a.key)
+      H.submitKey(site, a.key)
       H.gate(site)
       await H.pause(site, 0.5)
       const before = pages?.find((p) => p.pageId === a.pageId)?.url ?? (await pageOf(a.pageId)).url
@@ -722,14 +808,15 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
     for (const r of t.inputSchema.required) if (args[r] === undefined || args[r] === null) return fail(`${name} needs ${r}`)
     try {
       const pages = 'pageId' in args && name !== 'new_page' ? await inGroup(args.pageId) : null
-      if (pages) for (const p of pages) {
-        if (credentialTabs.has(p.pageId) && credentialTabs.get(p.pageId) !== p.url) credentialTabs.delete(p.pageId)
-      }
+      if (pages) for (const p of pages) await refreshCredentialGuard(p.pageId, pages)
       const site = humanSite(name, args, pages)
       if (site) H.refuseTool(site, name)
       const meta = siteMeta(name, args, pages)
       if (!site && meta?.mode === 'medium' && MEDIUM_PACED.has(name)) await sleep(450 + Math.round(Math.random() * 900))
-      const out = site && humanHandlers[name] ? await humanHandlers[name](site, args, pages) : await handlers[name](args, pages)
+      let out
+      if (site && humanHandlers[name]) out = await humanHandlers[name](site, args, pages)
+      else if (site && !HUMAN_PASSTHROUGH.has(name)) refuse(`${name} has no human-mode handler on ${site.platform}, so it is refused rather than run without the human gate`)
+      else out = await handlers[name](args, pages)
       return typeof out === 'string' ? { content: [{ type: 'text', text: out }], isError: false } : { isError: false, ...out }
     } catch (err) {
       if (err instanceof ToolRefusal || err instanceof HumanRefusal) return fail(`${name} refused: ${err.message}`)

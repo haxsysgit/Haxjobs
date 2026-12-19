@@ -60,6 +60,9 @@ function oldCampaign() {
   write('campaign/companies.md', '# Companies\nnot copied\n')
   write('campaign/secrets/key.txt', 'SECRET\n')
   write('campaign/mail/.secrets.env', 'MAIL_SECRET=1\n')
+  write('campaign/mail/accounts.json', '[]\n')
+  write('campaign/mail/apply/2026-11/message.json', '{"subject":"private"}\n')
+  write('.env', 'SECRET=1\n')
   cpSync(join(sourcePerson.dir, 'model'), join(from, 'model'), { recursive: true })
   copyFileSync(join(from, 'model', 'build.json'), join(from, 'Sam_Applicant_Model.json'))
   return { home, from }
@@ -108,14 +111,18 @@ test('022: import copies every manifest path to its new place', () => {
   }
 })
 
-test('022: import never copies secrets, and copies the campaign folders no key names', () => {
+test('022: import never copies the mail store, secrets or env files, and copies the campaign folders no key names', () => {
   const { home, from } = oldCampaign()
   const { home: targetHome, person } = newTarget()
   try {
     importCampaign({ from, to: person.dir })
     assert.equal(existsSync(join(person.dir, 'campaign', 'secrets')), false)
     assert.equal(existsSync(join(person.dir, 'campaign', 'mail', '.secrets.env')), false)
+    assert.equal(existsSync(join(person.dir, 'campaign', 'mail', 'accounts.json')), false)
+    assert.equal(existsSync(join(person.dir, 'campaign', 'mail', 'apply')), false, 'no mail messages are imported')
+    assert.equal(existsSync(join(person.dir, '.env')), false)
     assert.equal(existsSync(join(person.dir, 'campaign', 'companies.md')), false)
+    assert.ok(existsSync(join(person.dir, 'campaign', 'cv', 'base.md')), 'CVs are campaign data and still copied')
     assert.ok(existsSync(join(person.dir, 'campaign', 'network', 'agencies.json')))
     assert.ok(existsSync(join(person.dir, 'campaign', 'sites', 'employers.json')))
     assert.ok(existsSync(join(person.dir, 'campaign', 'watch', 'inbox', '2026-11-01.json')))

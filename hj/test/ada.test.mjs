@@ -102,17 +102,20 @@ test('timeline add: campaign t1 from the manifest, dry run first, and the fixtur
   const timeline = join(dir, 'campaign', 'timeline.jsonl')
   const before = readFileSync(timeline, 'utf8')
   try {
-    const fields = ['--field', 'ts=2026-11-01T00:00:00Z', '--field', 'company=Example', '--field', 'role=AI Engineer', '--field', 'url=https://jobs.example.com/ada/1',
-      '--field', 'first_seen_at=2027-01-05', '--field', 'verdict=APPLY', '--field', 'score=70', '--field', 'profile=ai', '--field', 'found_via=feed:ashby']
-    const dry = run(dir, ['timeline', 'add', 'role/scored', '--app', APP, '--by', 'agent', '--model', 'deepseek-flash', ...fields, '--dry-run'])
+    // The old test backdated a role/scored line to 2026-11-01 with --field ts to skip the later checks; callers can no
+    // longer set ts. A strategy note still exercises the manifest campaign id and model revision.
+    const fields = ['--field', 'observation=Ada saw this role']
+    const dry = run(dir, ['timeline', 'add', 'strategy/observed', '--app', APP, '--by', 'agent', '--model', 'deepseek-flash', ...fields, '--dry-run'])
     assert.match(dry, /nothing written/)
     assert.match(dry, /"campaign_id":"t1"/)
     assert.match(dry, /"model_revision":3/)
     assert.equal(readFileSync(timeline, 'utf8'), before)
-    run(dir, ['timeline', 'add', 'role/scored', '--app', APP, '--by', 'agent', '--model', 'deepseek-flash', ...fields])
+    run(dir, ['timeline', 'add', 'strategy/observed', '--app', APP, '--by', 'agent', '--model', 'deepseek-flash', ...fields])
     const [line] = readTimeline(timeline).events
     assert.equal(line.campaign_id, 't1')
     assert.equal(line.model_revision, 3)
+    assert.equal(line.event, 'strategy/observed')
+    assert.equal(line.observation, 'Ada saw this role')
     assert.equal(line.app_id, APP)
     assert.deepEqual(checkTimeline(timeline, 't1').errors, [])
     assert.equal(readFileSync(join(ADA, 'campaign', 'timeline.jsonl'), 'utf8'), '')

@@ -33,6 +33,10 @@ before(async () => {
     const port = httpServer.address().port
     if (req.url === '/top') {
       res.end(`<!doctype html><title>Frame fixture</title><h1>Top page</h1><input id=top-name aria-label="Top field"><iframe title="Child" src="http://localhost:${port}/frame"></iframe>`)
+    } else if (req.url === '/cred-top') {
+      res.end(`<!doctype html><title>Credential top</title><h1>Credential top</h1><input id=top-pw type=password aria-label="Top password"><iframe title="Cred frame" src="http://localhost:${port}/cred-frame"></iframe>`)
+    } else if (req.url === '/cred-frame') {
+      res.end(`<!doctype html><title>Cred frame</title><h1>Cred frame</h1><label for=frame-pw>Frame password</label><input id=frame-pw type=password>`)
     } else {
       res.end(`<!doctype html><title>Child frame</title><h1>Child frame</h1><label for=f>Frame field</label><input id=f><button type="button" id=b onclick="this.textContent='Frame clicked'">Frame button</button><label for=up>Frame CV</label><input id=up type=file>`)
     }
@@ -82,4 +86,35 @@ test('038 S3: a cross-origin iframe is in the snapshot, and its fields, buttons 
   assert.match(after.text, /Frame clicked/)
   assert.match(after.text, /Hello cross-origin frame/)
   assert.match(after.text, /cv\.pdf/)
+})
+
+test('S0 P0-8: a credential fill checks the destination frame origin, not just the top-level host', async (t) => {
+  if (needsChrome(t)) return
+  const url = `http://127.0.0.1:${httpServer.address().port}/cred-top`
+  const opened = await call('new_page', { url })
+  assert.equal(opened.isError, false, opened.text)
+  const credPage = Number(opened.text.match(/^(\d+): .*\[selected\]$/m)?.[1])
+  await new Promise((r) => setTimeout(r, 500))
+  const snap = await call('take_snapshot', { pageId: credPage })
+  assert.equal(snap.isError, false, snap.text)
+  const frameId = snap.text.match(/RootWebArea "Cred frame"[^\n]*frameId="([^"]+)"/)?.[1]
+  assert.ok(frameId, 'the cross-origin frame is in the snapshot')
+  const topPw = uidOf(snap.text, 'Top password', 'textbox')
+  const framePw = uidOf(snap.text, 'Frame password', 'textbox')
+  assert.ok(topPw && framePw, snap.text)
+  const root = (await core.snapshot(credPage)).root
+  const find = (n, pred) => (pred(n) ? n : n.children.map((c) => find(c, pred)).find(Boolean))
+  const pwOf = (name) => find(root, (n) => n.props?.password && n.name === name)?.ref
+  const topRef = pwOf('Top password')
+  const frameRef = pwOf('Frame password')
+  assert.ok(topRef && frameRef, 'both password fields are marked')
+  // Same-origin top field: the credential for 127.0.0.1 may be typed there.
+  await core.fill(credPage, topRef, 'top-secret-1', { credential: true, host: '127.0.0.1' })
+  assert.equal(await core.evaluate(credPage, { fn: '() => document.getElementById("top-pw").value' }).then((r) => r.value), 'top-secret-1')
+  // The cross-origin frame is on localhost, not 127.0.0.1: the credential is refused and nothing is typed.
+  await assert.rejects(core.fill(credPage, frameRef, 'wrong-origin-secret', { credential: true, host: '127.0.0.1' }), /destination frame is on localhost, not 127\.0\.0\.1/)
+  assert.equal(await core.evaluate(credPage, { fn: '() => document.getElementById("frame-pw").value', frameId }).then((r) => r.value), '')
+  // The same field accepts a credential whose host does match the frame's actual origin.
+  await core.fill(credPage, frameRef, 'right-origin-secret', { credential: true, host: 'localhost' })
+  assert.equal(await core.evaluate(credPage, { fn: '() => document.getElementById("frame-pw").value', frameId }).then((r) => r.value), 'right-origin-secret')
 })

@@ -3,13 +3,13 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { writePerson } from './helpers.mjs'
 import { buildCanonicalState, rebuildCanonicalState, readCanonicalState, stateFile } from '../lib/data/state.mjs'
 import { auditCampaign } from '../lib/data/audit.mjs'
 import { validateState, schemaDocument, STATE_SCHEMA, stateChecksum, stateDigest } from '../lib/data/schema.mjs'
 import { leaseAcquire, leaseRelease, leaseShow, leaseExpired } from '../lib/data/lease.mjs'
-import { snapshotCampaign, verifySnapshot, restoreSnapshot } from '../lib/data/snapshot.mjs'
+import { snapshotCampaign, verifySnapshot, restoreSnapshot, shouldSnapshotCopy } from '../lib/data/snapshot.mjs'
 import { readTimeline, roleStates, roleStatus } from '../lib/timeline.mjs'
 import { spawnSync } from 'node:child_process'
 import { CODE_ROOT } from '../lib/code.mjs'
@@ -229,6 +229,36 @@ test('snapshot and restore: verified tree, refuses non-empty target, catches tam
   appendFileSync(join(snap.dir, 'campaign', 'timeline.jsonl'), 'x\n')
   assert.equal(verifySnapshot(snap.dir).ok, false)
   assert.throws(() => restoreSnapshot(snap.dir, join(out, 'restore2')), /tree digest/)
+})
+
+test('P0-9: a snapshot excludes the whole mail store, secrets and env files, and keeps CVs and documents', () => {
+  const root = pack()
+  for (const rel of ['campaign/mail/accounts.json', 'campaign/mail/.secrets.env', 'campaign/mail/secrets.env',
+    'campaign/mail/apply/2026-11/message.json', 'campaign/mail/attachments/msg/assessment.pdf',
+    'campaign/secrets/key.env', 'secrets/id.txt', '.env', '.env.local']) {
+    mkdirSync(join(root, dirname(rel)), { recursive: true })
+    writeFileSync(join(root, rel), 'x\n')
+  }
+  mkdirSync(join(root, 'campaign', 'cv'), { recursive: true })
+  writeFileSync(join(root, 'campaign', 'cv', 'base.md'), '# CV\n')
+  mkdirSync(join(root, 'documents'), { recursive: true })
+  writeFileSync(join(root, 'documents', 'cv.pdf'), 'pdf\n')
+  const out = mkdtempSync(join(tmpdir(), 'hj-snap-mail-')); made.push(out)
+  const snap = snapshotCampaign(root, { to: join(out, 'snap'), now: NOW })
+  assert.equal(snap.ok, true)
+  assert.equal(existsSync(join(snap.dir, 'campaign', 'mail')), false, 'no mail records or attachments')
+  assert.equal(existsSync(join(snap.dir, 'campaign', 'secrets')), false)
+  assert.equal(existsSync(join(snap.dir, 'secrets')), false)
+  assert.equal(existsSync(join(snap.dir, '.env')), false)
+  assert.equal(existsSync(join(snap.dir, '.env.local')), false)
+  assert.ok(existsSync(join(snap.dir, 'campaign', 'cv', 'base.md')), 'CVs stay in the snapshot')
+  assert.ok(existsSync(join(snap.dir, 'documents', 'cv.pdf')), 'documents stay in the snapshot')
+  assert.equal(verifySnapshot(snap.dir).ok, true)
+  for (const rel of ['campaign/mail', 'campaign/mail/apply/2026-11/message.json', 'campaign/mail/attachments/msg/assessment.pdf',
+    'campaign/mail/.secrets.env', 'campaign/secrets/key.env', 'secrets/id.txt', '.env', '.env.local']) {
+    assert.equal(shouldSnapshotCopy(rel), false, rel)
+  }
+  for (const rel of ['campaign/timeline.jsonl', 'campaign/cv/base.md', 'documents/cv.pdf', 'model/build.json']) assert.equal(shouldSnapshotCopy(rel), true, rel)
 })
 
 test('mail to_decide is the union of the three needs, so an overlapping suspicious reply counts once', async () => {

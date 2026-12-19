@@ -26,11 +26,15 @@ const find = (node, ref) => {
 export function fakeBrowser() {
   const log = []
   const pages = new Map()
+  const docs = new Map() // pageId -> document id: a hash or SPA URL change keeps it, a new document changes it
   let next = 101
+  let nextDoc = 1
   let selected = null
+  const fragmentless = (u) => { try { const x = new URL(u); x.hash = ''; return x.toString() } catch { return String(u ?? '').replace(/#.*$/, '') } }
   const open = (url) => {
     const pageId = next++
-    pages.set(pageId, { url, title: 'Forward Deployed Engineer @ Example', tree: form(url), dialog: null, focused: null, console: [{ msgid: 1, type: 'log', text: 'ready' }] })
+    pages.set(pageId, { url, docUrl: url, title: 'Forward Deployed Engineer @ Example', tree: form(url), dialog: null, focused: null, console: [{ msgid: 1, type: 'log', text: 'ready' }] })
+    docs.set(pageId, `doc-${nextDoc++}`)
     selected = pageId
     return pageId
   }
@@ -51,13 +55,20 @@ export function fakeBrowser() {
     async pages() { return [...pages].map(([pageId, p]) => ({ pageId, url: p.url, title: p.title, selected: pageId === selected })) },
     async newPage({ url }) { const pageId = open(url); log.push(['newPage', url]); return { pageId } },
     async selectPage(pageId) { page(pageId); selected = pageId; log.push(['selectPage', pageId]) },
-    async closePage(pageId) { page(pageId); pages.delete(pageId); log.push(['closePage', pageId]) },
+    async closePage(pageId) { page(pageId); pages.delete(pageId); docs.delete(pageId); log.push(['closePage', pageId]) },
     async navigate(pageId, { type = 'url', url } = {}) {
       const p = page(pageId)
-      if (type === 'url') { p.url = url; p.tree = form(url) }
+      if (type === 'url') {
+        const sameDoc = fragmentless(p.docUrl) === fragmentless(url)
+        p.url = url
+        if (!sameDoc) { p.docUrl = url; p.tree = form(url); docs.set(pageId, `doc-${nextDoc++}`) }
+      } else if (type === 'reload') {
+        p.tree = form(p.url); docs.set(pageId, `doc-${nextDoc++}`)
+      }
       log.push(['navigate', pageId, type, url])
       return { url: p.url, title: p.title }
     },
+    async documentId(pageId) { page(pageId); return docs.get(pageId) },
     async snapshot(pageId) { const p = page(pageId); return { url: p.url, title: p.title, root: structuredClone(p.tree) } },
     async digest() { return 'fake-digest' },
     async click(pageId, ref, { dblClick } = {}) {

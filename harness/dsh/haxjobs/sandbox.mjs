@@ -9,10 +9,11 @@
 // Hax's tools here (`mcp-hj` and `hax-activity`, cordis.patch.yml) and switches its browser rows off, so a task run
 // from HaxJobs changes this copy and nothing else, and cannot send or submit.
 //
-// The copy is the repo without `.git`, `node_modules`, `logs` and the secrets files, then `git init` with a baseline
-// commit, so `git -C ~/.dsh/haxjobs-sandbox/ws status` shows exactly what Hax changed. `AGENTS.local.md` in the copy
-// (read by the Hax preset as its local instruction file) tells Hax where it is. `SANDBOX.json` beside the copy says
-// when it was made and from which commit. The only target is `~/.dsh/haxjobs-sandbox/ws`; any other is refused.
+// The copy is the repo without `.git`, `node_modules`, `logs`, the whole mail store, secrets folders/files and `.env`
+// files, then `git init` with a baseline commit, so `git -C ~/.dsh/haxjobs-sandbox/ws status` shows exactly what Hax
+// changed. `AGENTS.local.md` in the copy (read by the Hax preset as its local instruction file) tells Hax where it is.
+// `SANDBOX.json` beside the copy says when it was made and from which commit. The only target is
+// `~/.dsh/haxjobs-sandbox/ws`; any other is refused.
 //
 // Dev and live (Plan 020): the copy is the live checkout's campaign with the dev worktree's code laid over it. Data
 // comes from `dataRoot` (the repo's main worktree, the live checkout, where the real search is); the code paths in
@@ -31,14 +32,18 @@ export const SANDBOX_DIR = join(homedir(), '.dsh', 'haxjobs-sandbox')
 export const WS = join(SANDBOX_DIR, 'ws')
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 
-// Left out by name anywhere in the tree.
-export const NEVER_NAMED = new Set(['.git', 'node_modules'])
+// Left out by name anywhere in the tree: tooling and secret env files (Plan 041 P0-9).
+export const NEVER_NAMED = new Set(['.git', 'node_modules', '.env', '.secrets.env', 'secrets.env'])
+/** Whether one path segment is a never-copied name: an env file or a secret file. */
+export function neverNamed(part) {
+  return NEVER_NAMED.has(part) || String(part).startsWith('.env.')
+}
 // Left out by path from the repo root (a folder takes everything under it).
 export const NEVER_AT = [
   'logs',
+  'campaign/mail',
   'campaign/secrets',
-  'campaign/mail/.secrets.env',
-  'campaign/mail/accounts.json',
+  'secrets',
   '.claude/settings.local.json',
   '.claude/hooks/redact.local.txt',
   'AGENTS.local.md',
@@ -58,7 +63,7 @@ export function liveRoot(root = REPO) {
 /** Whether a repo-relative path goes into the copy. */
 export function shouldCopy(rel) {
   const parts = String(rel).split(/[\\/]/).filter(Boolean)
-  if (parts.some((p) => NEVER_NAMED.has(p))) return false
+  if (parts.some(neverNamed)) return false
   const path = parts.join('/')
   return !NEVER_AT.some((n) => path === n || path.startsWith(`${n}/`))
 }

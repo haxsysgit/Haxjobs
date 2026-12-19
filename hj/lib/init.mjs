@@ -140,7 +140,20 @@ function starterFiles({ id, name, stem, today }) {
       profiles: [],
     }, null, 2) + '\n',
     'WORKLOG.md': '# Work log\n',
-    '.gitignore': '.DS_Store\n*.tmp\n*.swp\n',
+    // Plan 041 P0-9: the mail store, secrets and env files stay on this machine and are never committed.
+    '.gitignore': [
+      '.DS_Store',
+      '*.tmp',
+      '*.swp',
+      '# mail, secrets and env files never go in a commit (Plan 041 P0-9)',
+      'campaign/mail/',
+      'campaign/secrets/',
+      'secrets/',
+      '.env',
+      '.env.*',
+      '*.env',
+      '',
+    ].join('\n'),
   }
 }
 

@@ -16,6 +16,7 @@ import { build } from '../model/build.mjs'
 import { mayGoOut, resolve } from '../model/lib/objects.mjs'
 import { CODE_ROOT } from './code.mjs'
 import { modelAdd, modelSet } from './modelset.mjs'
+import { PERMISSIONS_FILE, PERMISSIONS_SCHEMA, readPermissions, writePermissions as writePermissionsFile } from './permissions.mjs'
 
 export const FILE = 'onboarding.json'
 export const SCHEMA = 'haxjobs.onboarding/1'
@@ -853,40 +854,35 @@ export function firstThree(root, { limit = 3, now = new Date() } = {}) {
   }
 }
 
-// ---- Plan 016 S4: what Hax may do ----
+// ---- Plan 016 S4 / Plan 041 S0 P1-7: what Hax may do ----
 
-export const PERMISSIONS = 'campaign/permissions.json'
-export const PERMISSIONS_SCHEMA = 'haxjobs.permissions/1'
-/** The ways Hax can act for a person, and the setting setup starts them all at. */
-export const WAYS = Object.freeze(['apply', 'message', 'chase', 'smaller_boards', 'calendar'])
-export const MODES = Object.freeze(['ask_first', 'tell_me_after'])
+// One schema lives in hj/lib/permissions.mjs (hax.permissions/1, eight rows). Onboarding reads and writes through it;
+// the old Plan 016 five-way file is read only to migrate safely and the locked submit row stays named.
+export const PERMISSIONS = PERMISSIONS_FILE
+export { PERMISSIONS_SCHEMA }
 
 /**
- * Writes the permission set the "What Hax may do" card shows: every way at ask_first, so nothing is applied for, sent
- * or booked without the person's yes. Plan 029 C4 reads this file from the pack; a later You page may loosen one.
+ * Writes the permission set the "What Hax may do" card stands for through the one writer: documented defaults when
+ * there is no file, the saved choices when there are any, and a safe migration of an old Plan 016 five-way file.
+ * A corrupt or foreign file is refused rather than overwritten.
  */
-export function writePermissions(root, w) {
-  const out = {
-    schema: PERMISSIONS_SCHEMA,
-    about: 'What Hax may do without asking. Setup starts every way at ask_first; the person can loosen one on You.',
-    set_at: w.now.toISOString().replace(/\.\d{3}Z$/, 'Z'),
-    mode: 'ask_first',
-    ways: Object.fromEntries(WAYS.map((k) => [k, 'ask_first'])),
-    note: 'At ask_first, Hax asks before it applies, sends a message, chases an employer, uses a smaller board or books anything.',
-  }
-  if (!w.dryRun) {
-    const file = join(paths(root).root, PERMISSIONS)
-    mkdirSync(dirname(file), { recursive: true })
-    withLock(file, () => writeFileSync(file, JSON.stringify(out, null, 2) + '\n'))
-  }
+export function writePermissions(root, w = {}) {
+  writePermissionsFile(root, { now: w.now ?? new Date(), dryRun: w.dryRun === true })
   return PERMISSIONS
 }
 
-/** The permission set in the pack, or the ask_first default a new pack has before the card is answered. */
-export function permissions(root) {
-  const file = join(paths(root).root, PERMISSIONS)
-  if (!existsSync(file)) return { schema: PERMISSIONS_SCHEMA, mode: 'ask_first', ways: Object.fromEntries(WAYS.map((k) => [k, 'ask_first'])) }
-  try { return JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')) } catch { return { schema: PERMISSIONS_SCHEMA, mode: 'ask_first', ways: Object.fromEntries(WAYS.map((k) => [k, 'ask_first'])) } }
+/**
+ * The permission rows in the pack for the setup view. New code reads the unified rows/values; `mode` and `ways` are a
+ * deprecated read-only shape for the old You page until it reads the rows.
+ */
+export function permissions(root, { now = new Date() } = {}) {
+  const read = readPermissions(root, { now })
+  const message = read.values.messages === 'always' ? 'tell_me_after' : 'ask_first'
+  return {
+    ...read,
+    mode: message,
+    ways: { apply: 'ask_first', message, chase: message, smaller_boards: 'ask_first', calendar: 'ask_first' },
+  }
 }
 
 // ---- Plan 016 S6: one "Hax still needs" card a day ----

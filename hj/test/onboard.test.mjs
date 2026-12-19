@@ -381,21 +381,89 @@ test('the first three: the best roles still to send, and finish accepts them for
   } finally { p.done() }
 })
 
-test('the permission set: What Hax may do writes ask me first for every way, and the view carries it', () => {
+const UNIFIED_DEFAULTS = { find: 'always', prepare: 'always', submit: 'named', messages: 'ask', notes: 'always', browser: 'ask', away: 'always', docs: 'always' }
+
+test('the permission set: What Hax may do writes the unified hax.permissions/1 rows, and the view carries them', () => {
   const p = pack()
   try {
     setPath(p.root, { ...W016, path: 'grad' })
     assert.equal(read(p.root).answers.may, undefined)
-    assert.equal(view(p.root).permissions.mode, 'ask_first', 'a new pack starts at ask me first')
+    const before = view(p.root).permissions
+    assert.equal(before.schema, 'hax.permissions/1')
+    assert.equal(before.state, 'defaults', 'a new pack starts from the documented defaults')
+    assert.deepEqual(before.values, UNIFIED_DEFAULTS)
+    assert.equal(before.values.submit, 'named')
+    assert.equal(before.rows.length, 8)
     const said = answer(p.root, { ...W016, key: 'may', value: true })
     assert.equal(said.key, 'may')
     assert.deepEqual(said.wrote, ['campaign/permissions.json'])
     const file = JSON.parse(readFileSync(join(p.root, 'campaign', 'permissions.json'), 'utf8'))
-    assert.equal(file.schema, 'haxjobs.permissions/1')
-    assert.equal(file.mode, 'ask_first')
-    for (const way of ['apply', 'message', 'chase', 'smaller_boards', 'calendar']) assert.equal(file.ways[way], 'ask_first', way)
-    assert.match(file.note, /Hax asks before it applies/)
-    assert.equal(view(p.root).permissions.mode, 'ask_first')
+    assert.equal(file.schema, 'hax.permissions/1')
+    assert.equal(file.values.submit, 'named')
+    assert.deepEqual(file.values, UNIFIED_DEFAULTS)
+    assert.equal(file.schema === 'haxjobs.permissions/1', false)
+    const after = view(p.root).permissions
+    assert.equal(after.schema, 'hax.permissions/1')
+    assert.equal(after.state, 'saved')
+    assert.deepEqual(after.values, UNIFIED_DEFAULTS)
+    assert.equal(after.rows.length, 8)
+    assert.equal(after.rows.find((r) => r.id === 'submit').locked, true)
+    assert.equal(after.values.submit, 'named')
+  } finally { p.done() }
+})
+
+test('the permission set: an old haxjobs.permissions/1 file is read safely and migrated on the may answer', () => {
+  const p = pack()
+  try {
+    writeFileSync(join(p.root, 'campaign', 'permissions.json'), JSON.stringify({
+      schema: 'haxjobs.permissions/1',
+      mode: 'ask_first',
+      ways: { apply: 'tell_me_after', message: 'tell_me_after', chase: 'tell_me_after', smaller_boards: 'ask_first', calendar: 'ask_first' },
+    }))
+    const before = view(p.root).permissions
+    assert.equal(before.schema, 'hax.permissions/1')
+    assert.equal(before.state, 'migrated')
+    assert.equal(before.closed, false)
+    assert.equal(before.values.messages, 'always', 'the old message/chase choice is kept')
+    assert.equal(before.values.submit, 'named', 'the old apply choice never moves submit')
+    assert.equal(before.migrated.from, 'haxjobs.permissions/1')
+    assert.ok(before.migrated.notices.some((n) => /apply and smaller_boards/.test(n)))
+    assert.equal(before.ways.message, 'tell_me_after', 'the deprecated read-only view for the old You page still carries it')
+    setPath(p.root, { ...W016, path: 'grad' })
+    const said = answer(p.root, { ...W016, key: 'may', value: true })
+    assert.deepEqual(said.wrote, ['campaign/permissions.json'])
+    const file = JSON.parse(readFileSync(join(p.root, 'campaign', 'permissions.json'), 'utf8'))
+    assert.equal(file.schema, 'hax.permissions/1')
+    assert.equal(file.values.messages, 'always', 'migration keeps the choice')
+    assert.equal(file.values.submit, 'named')
+    assert.equal(file.values.notes, 'always')
+    const after = view(p.root).permissions
+    assert.equal(after.state, 'saved')
+    assert.equal(after.values.messages, 'always')
+    assert.equal(after.values.submit, 'named')
+  } finally { p.done() }
+})
+
+test('the permission set: a corrupt or foreign permissions file fails closed in onboarding', () => {
+  const p = pack()
+  try {
+    writeFileSync(join(p.root, 'campaign', 'permissions.json'), '{ not json')
+    const bad = view(p.root).permissions
+    assert.equal(bad.valid, false)
+    assert.equal(bad.closed, true)
+    assert.equal(bad.state, 'invalid')
+    assert.equal(bad.values.submit, 'named')
+    assert.equal(bad.values.messages, 'never')
+    assert.equal(bad.values.notes, 'never')
+    assert.equal(bad.values.browser, 'never')
+    setPath(p.root, { ...W016, path: 'grad' })
+    assert.throws(() => answer(p.root, { ...W016, key: 'may', value: true }), /cannot be trusted/)
+    assert.equal(readFileSync(join(p.root, 'campaign', 'permissions.json'), 'utf8'), '{ not json', 'the corrupt file is not overwritten')
+    writeFileSync(join(p.root, 'campaign', 'permissions.json'), JSON.stringify({ schema: 'someone.else/1', ways: { message: 'tell_me_after' } }))
+    const foreign = view(p.root).permissions
+    assert.equal(foreign.closed, true)
+    assert.equal(foreign.values.messages, 'never')
+    assert.equal(foreign.values.submit, 'named')
   } finally { p.done() }
 })
 

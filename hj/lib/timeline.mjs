@@ -96,11 +96,90 @@ const FOUND_VIA_HELP = 'must be feed:<ats>, sweep:<ats>, traverse:<employer>, xr
 const TS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/
 const APP_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/
 
+// The envelope is written by the timeline boundary (CLI or MCP), never by a caller's fields; a correction may not
+// change it either (Plan 041 S0, P0-10).
+export const ENVELOPE_FIELDS = Object.freeze(['ts', 'event', 'app_id', 'campaign_id', 'by', 'model', 'model_revision'])
+
+// Optional fields each event may carry in addition to its required fields in EVENTS. A correction's "set" may change
+// only fields its corrected event allows, so an arbitrary key cannot be merged into a line (Plan 041 S0, P0-10).
+const EVENT_OPTIONAL_FIELDS = Object.freeze({
+  'role/scored': ['profile', 'track', 'found_via', 'class', 'parts', 'weights_version', 'assess_sha', 'override', 'owner_words', 'source', 'source_verdict', 'source_rules', 'city', 'deadline', 'note', 'reason', 'skip_reason', 'open_questions', 'treatment'],
+  'role/traced': ['changes', 'note', 'reason'],
+  'application/staged': ['profile', 'track', 'cv_note', 'draft_sha', 'pack_sha', 'found_via', 'note', 'reason', 'treatment'],
+  'application/submitted': ['submitted_time', 'pack_sha', 'schemes', 'note', 'reason', 'owner_words'],
+  'outreach/sent': ['contact_id', 'kind', 'with_note', 'treatment', 'note', 'reason', 'source', 'subject', 'account', 'from_domain', 'decided_by', 'confidence'],
+  'response/received': ['contact_id', 'deadline', 'note', 'reason', 'source', 'subject', 'message_id', 'account', 'from_domain', 'decided_by', 'confidence'],
+  'interview/scheduled': ['contact_id', 'duration_minutes', 'location', 'note', 'reason', 'source', 'subject', 'message_id', 'account', 'from_domain', 'decided_by', 'confidence'],
+  'outcome/recorded': ['note', 'source', 'subject', 'message_id', 'account', 'from_domain', 'decided_by', 'confidence'],
+  'strategy/observed': ['note', 'reason', 'source'],
+  'hold/set': ['until', 'note'],
+  'hold/lifted': ['note'],
+  'role/saved': ['by_date', 'filled_at', 'company', 'role', 'url', 'first_seen_at', 'note'],
+  'role/unsaved': ['note'],
+  'lead/received': ['contact_id', 'note', 'source', 'subject', 'message_id', 'account', 'from_domain', 'decided_by', 'confidence'],
+  'timeline/corrected': [],
+  'contact/found': ['connected', 'note', 'reason', 'source', 'subject', 'message_id', 'account', 'from_domain', 'decided_by', 'confidence'],
+  'contact/connected': ['note', 'reason'],
+  'contact/closed': ['note'],
+  'referral/received': ['note', 'reason', 'source', 'subject', 'message_id', 'account', 'from_domain', 'decided_by', 'confidence'],
+})
+const CORRECTION_FIELDS = new Map(Object.keys(EVENTS).map((event) => [event, new Set([
+  ...Object.keys(EVENTS[event]), ...(EVENT_OPTIONAL_FIELDS[event] ?? []), 'note', 'reason', 'source', 'deadline',
+])]))
+
+// Value checks for optional fields a correction may set, matching the checks validate() runs on a new line.
+const SET_FIELD_CHECKS = {
+  deadline: (v) => /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?Z?)?$/.test(String(v)) || 'must be a date like 2026-11-20 or 2026-11-20T17:00Z',
+  source_verdict: (v) => ['verified', 'plausible', 'suspect'].includes(v) || 'must be verified, plausible or suspect',
+  submitted_time: (v) => TS.test(String(v)) || 'must be a UTC time like 2026-11-20T13:50:10Z (or "now" when the line is written right after Submit)',
+  until: (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v)) || 'must be a date like 2026-12-01',
+  contact_id: cid,
+  found_via: (v) => FOUND_VIA.test(String(v)) || FOUND_VIA_HELP,
+}
+
+/** Problems with a correction's "set" for the corrected event's schema; empty means the keys and values are valid. */
+function setProblems(correctsEvent, set) {
+  const errs = []
+  const known = CORRECTION_FIELDS.get(correctsEvent)
+  if (!known) return [`corrects_event "${correctsEvent}" is not a known event (allowed: ${Object.keys(EVENTS).join(', ')})`]
+  if (!set || typeof set !== 'object' || Array.isArray(set)) return ['set must be an object of fields to change']
+  const protectedSet = ENVELOPE_FIELDS.filter((k) => Object.prototype.hasOwnProperty.call(set, k))
+  if (protectedSet.length) errs.push(`set may not change protected envelope field(s): ${protectedSet.join(', ')}`)
+  const arbitrary = Object.keys(set).filter((k) => !known.has(k) && !ENVELOPE_FIELDS.includes(k))
+  if (arbitrary.length) errs.push(`set may not change ${arbitrary.join(', ')} for ${correctsEvent}: not a field of that event`)
+  for (const [field, ok] of Object.entries(EVENTS[correctsEvent] ?? {})) {
+    if (!Object.prototype.hasOwnProperty.call(set, field)) continue
+    const r = ok(set[field])
+    if (r !== true) errs.push(`set.${field} ${r}`)
+  }
+  for (const [field, ok] of Object.entries(SET_FIELD_CHECKS)) {
+    if (!Object.prototype.hasOwnProperty.call(set, field)) continue
+    if (Object.prototype.hasOwnProperty.call(EVENTS[correctsEvent] ?? {}, field)) continue
+    const r = ok(set[field])
+    if (r !== true) errs.push(`set.${field} ${r}`)
+  }
+  return errs
+}
+
+/**
+ * Builds a new event at the CLI or MCP `timeline_add` boundary. The process sets the envelope; a caller's own fields
+ * may not set or override any envelope field (Plan 041 S0, P0-10).
+ */
+export function boundaryEvent(envelope, fields = {}, where = 'timeline add') {
+  if (fields === undefined || fields === null) fields = {}
+  if (typeof fields !== 'object' || Array.isArray(fields)) throw new Error(`${where}: fields must be an object of the event's own fields`)
+  const protectedSet = Object.keys(fields).filter((k) => ENVELOPE_FIELDS.includes(k))
+  if (protectedSet.length) {
+    throw new Error(`${where}: fields may not override protected envelope field(s): ${protectedSet.join(', ')}; the timeline sets ${ENVELOPE_FIELDS.join(', ')}, and refuses caller-supplied legacy timestamps before ${LEGACY_BEFORE}`)
+  }
+  return { ...envelope, ...fields }
+}
+
 /**
  * Returns a list of problems; empty means the event may go in the timeline. `campaignId` comes from the manifest;
  * `profiles`, when given, is the person's profile ids, and a line's profile must be one of them.
  */
-export function validate(e, campaignId, { profiles = null, assessFrom = ASSESS_FROM, packFrom = PACK_FROM, aliases = [] } = {}) {
+export function validate(e, campaignId, { profiles = null, assessFrom = ASSESS_FROM, packFrom = PACK_FROM, aliases = [], corrected = null } = {}) {
   const errs = []
   if (!e || typeof e !== 'object' || Array.isArray(e)) return ['not a JSON object']
   if (typeof campaignId !== 'string' || campaignId.trim() === '') errs.push('the campaign id is missing (it comes from hax.person.json)')
@@ -176,7 +255,18 @@ export function validate(e, campaignId, { profiles = null, assessFrom = ASSESS_F
   if (e.event === 'timeline/corrected') {
     const hasSet = e.set && typeof e.set === 'object' && !Array.isArray(e.set) && Object.keys(e.set).length > 0
     if (!hasSet && e.void !== true) errs.push('timeline/corrected needs the right fields in "set" or "void": true')
-    if (hasSet && ['ts', 'event', 'app_id', 'campaign_id'].some((k) => k in e.set)) errs.push('set may not change ts, event, app_id or campaign_id')
+    if (e.set !== undefined && e.set !== null && !hasSet && (typeof e.set !== 'object' || Array.isArray(e.set))) errs.push('set must be an object of fields to change')
+    if (!EVENTS[e.corrects_event]) errs.push(`corrects_event must be a known event (allowed: ${Object.keys(EVENTS).join(', ')})`)
+    else if (e.corrects_event === 'timeline/corrected') errs.push('a correction cannot correct another correction')
+    else {
+      const sErrs = hasSet ? setProblems(e.corrects_event, e.set) : []
+      errs.push(...sErrs)
+      // The merged corrected event must pass the same checks as a new line, including required fields and cutovers.
+      if (corrected && hasSet && e.void !== true && !sErrs.length) {
+        const merged = { ...corrected, ...e.set }
+        for (const m of validate(merged, campaignId, { profiles, assessFrom, packFrom, aliases })) errs.push(`corrected event: ${m}`)
+      }
+    }
   }
   return errs
 }
@@ -198,16 +288,27 @@ export function check(path, campaignId, { assessFrom = ASSESS_FROM, packFrom = P
   const raw = existsSync(path) ? readFileSync(path, 'utf8') : ''
   const errors = [], legacy = { lines: 0 }
   let lines = 0
+  const items = []
   raw.split('\n').forEach((line, i) => {
     const l = line.replace(/\r$/, '')
     if (!l.trim()) return
     lines++
-    let e
-    try { e = JSON.parse(l.replace(/^﻿/, '')) } catch (err) { errors.push({ line: i + 1, error: `not valid JSON: ${err.message}` }); return }
-    const errs = validate(e, campaignId, { assessFrom, packFrom, aliases })
-    if (errs.length) errors.push({ line: i + 1, app_id: e.app_id, event: e.event, error: errs.join('; ') })
-    else if (e.ts < LEGACY_BEFORE) legacy.lines++
+    try { items.push({ line: i + 1, event: JSON.parse(l.replace(/^﻿/, '')) }) }
+    catch (err) { items.push({ line: i + 1, error: `not valid JSON: ${err.message}` }) }
   })
+  const parsed = items.filter((it) => it.event !== undefined).map((it) => it.event)
+  for (const it of items) {
+    if (it.error) { errors.push({ line: it.line, error: it.error }); continue }
+    const e = it.event
+    // Plan 041 S0, P0-10: check a correction together with the line it corrects, so its merged fields are validated
+    // like a new line (keys, required fields and cutover checks).
+    const corrected = e && e.event === 'timeline/corrected'
+      ? parsed.find((x) => x && x.app_id === e.app_id && x.ts === e.corrects_ts && x.event === e.corrects_event) ?? null
+      : null
+    const errs = validate(e, campaignId, { assessFrom, packFrom, aliases, corrected })
+    if (errs.length) errors.push({ line: it.line, app_id: e.app_id, event: e.event, error: errs.join('; ') })
+    else if (e.ts < LEGACY_BEFORE) legacy.lines++
+  }
   return { path, lines, legacy: legacy.lines, errors }
 }
 
@@ -238,12 +339,33 @@ export function append(path, e, { dryRun = false, campaignId, profiles = null, a
   // What the owner reports is the owner's line whichever agent typed it (2026-12-01 eval: hold_set and save_role with
   // by owner were refused for the agent's model name in every run). The rule still holds for lines already written.
   if (e && e.by === 'owner' && e.model !== 'owner') e = { ...e, model: 'owner' }
-  const errs = validate(e, campaignId, { profiles, assessFrom, packFrom, aliases })
+  // Plan 041 S0, P0-10: new lines must pass the current checks. Historical legacy rows stay read-only and are still
+  // read and audited as before; a caller cannot backdate a new line into the legacy branch to skip them.
+  if (e && typeof e.ts === 'string' && e.ts < LEGACY_BEFORE) {
+    throw new Error(`timeline: event refused, nothing written: ts ${e.ts} is before ${LEGACY_BEFORE}; new lines must pass the current checks (historical legacy lines stay read-only)`)
+  }
+  const target = e && e.event === 'timeline/corrected'
+    ? readTimeline(path).events.find((x) => x.app_id === e.app_id && x.ts === e.corrects_ts && x.event === e.corrects_event) ?? null
+    : null
+  const errs = validate(e, campaignId, { profiles, assessFrom, packFrom, aliases, corrected: target })
   if (errs.length) throw new Error(`timeline: event refused, nothing written: ${errs.join('; ')}`)
   // A verifier belongs to the cutover: a line written before it is legacy, not a failure of the new chain.
   const after = (from) => !from || (typeof e?.ts === 'string' && e.ts >= from)
   if (verifyAssess && e && e.event === 'role/scored' && after(assessFrom)) verifyAssess(e)
   if (verifyPack && e && (e.event === 'application/staged' || e.event === 'application/submitted') && after(packFrom)) verifyPack(e)
+  // Plan 041 S0, P0-10: a correction that merges cleanly into a post-cutover line reruns the same verifiers as a new
+  // line. The owner's own correction is accepted as an override, as an owner override line is.
+  if (target && e.set && typeof e.set === 'object' && !Array.isArray(e.set) && e.void !== true) {
+    const merged = { ...target, ...e.set }
+    const mergedAfter = (from) => !from || (typeof merged.ts === 'string' && merged.ts >= from)
+    if (verifyAssess && merged.event === 'role/scored' && mergedAfter(assessFrom)) {
+      const verifyEvent = e.by === 'owner'
+        ? { ...merged, override: true, by: 'owner', model: 'owner', owner_words: merged.owner_words ?? (typeof e.reason === 'string' ? e.reason : '') }
+        : merged
+      verifyAssess(verifyEvent)
+    }
+    if (verifyPack && (merged.event === 'application/staged' || merged.event === 'application/submitted') && mergedAfter(packFrom)) verifyPack(merged)
+  }
   const write = () => {
     const { events } = readTimeline(path)
     // Plan 036: a submission can never outrun its score or its pack. This applies from the cutover; earlier lines stand
@@ -299,16 +421,24 @@ export function append(path, e, { dryRun = false, campaignId, profiles = null, a
 export function effective(events) {
   const fixes = new Map()
   for (const c of events) {
-    if (c.event !== 'timeline/corrected') continue
+    if (!c || c.event !== 'timeline/corrected') continue
     const key = `${c.app_id}|${c.corrects_ts}|${c.corrects_event}`
-    fixes.set(key, { ...(fixes.get(key) ?? {}), ...(c.set ?? {}), ...(c.void === true ? { __void: true } : {}) })
+    const fix = fixes.get(key) ?? { set: {}, void: false }
+    // Plan 041 S0, P0-10: never merge an arbitrary or protected field. Only a set whose keys and values are valid for
+    // the corrected event's schema is applied, so a raw or hand-edited correction cannot reach a reader unchecked.
+    if (c.set !== undefined && c.corrects_event !== 'timeline/corrected' && !setProblems(c.corrects_event, c.set).length) {
+      Object.assign(fix.set, c.set)
+    }
+    if (c.void === true) fix.void = true
+    fixes.set(key, fix)
   }
   const out = []
   for (const e of events) {
     if (e.event === 'timeline/corrected') continue
     const fix = fixes.get(`${e.app_id}|${e.ts}|${e.event}`)
-    if (fix?.__void) continue
-    out.push(fix ? { ...e, ...fix, corrected: true } : e)
+    if (fix?.void) continue
+    if (fix && Object.keys(fix.set).length) out.push({ ...e, ...fix.set, corrected: true })
+    else out.push(e)
   }
   return out
 }
