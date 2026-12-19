@@ -88,7 +88,7 @@ function asField(f, i) {
  * when given and null when not, so the shape is the same for every role. With dryRun it
  * returns the record and writes nothing.
  */
-export function recordFill(root, { appId, url, pageTitle = null, site = null, skill = null, skillVersion = null, fields = [], now = new Date(), dryRun = false } = {}) {
+export function recordFill(root, { appId, url, pageTitle = null, site = null, skill = null, skillVersion = null, fields = [], declarations = null, now = new Date(), dryRun = false } = {}) {
   if (!isText(appId)) throw new Error('fill record: app_id is required: which role is this form for?')
   const app = appId.trim()
   if (!APP_ID.test(app)) throw new Error(`fill record: app_id must look like YYYY-MM-DD-company-role (lower case, hyphens), got "${app}"`)
@@ -124,6 +124,7 @@ export function recordFill(root, { appId, url, pageTitle = null, site = null, sk
     filled_at: now.toISOString().replace(/\.\d{3}Z$/, 'Z'),
     timeline_event: latest,
     fields: cleanFields,
+    ...(declarations ? { declarations } : {}),
   }
 
   const file = fillPath(root, app)

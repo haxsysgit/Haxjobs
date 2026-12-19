@@ -274,19 +274,27 @@ export function isSubmitLike(node) {
   return /submit|send application|apply now|finish/i.test(String(node?.name ?? ''))
 }
 
-/** The boxes an adapter may tick by itself, and the declarations that go to the person. */
+/**
+ * The boxes an adapter may tick by itself, the declarations staged for the owner's review (Plan 038 S6), and the
+ * declarations that always go to the person. `tick` is auto + review for the existing auto path; `auto` are factual
+ * confirmations the pack holds (right to work, eligible to work, minimum age); `review` are terms/privacy/consent/
+ * truth declarations that `review_declarations: true` stages for the owner; `person` bind the person (credit/fraud,
+ * licence/scheme eligibility, contract, fee, guarantee) and always stop.
+ */
 export function boxes(fields) {
-  const tick = []
+  const auto = []
+  const review = []
   const person = []
   for (const field of fields) {
     if (field.kind !== 'checkbox') continue
     const label = clean(field.label)
-    // A right-to-work confirmation is a fact the pack holds; a scheme or licence eligibility, a credit check,
-    // a contract or a fee is the person's (Plan 024 Global constraints, from rules 6, 7 and 19).
     if (/credit|fraud|licen[cs]e|scheme|contract|fee|guarantee/i.test(label)) person.push(field.label)
-    else if (/privacy|terms|conditions|consent|true and accurate|minimum age|declaration|right to work|eligible to work/i.test(label) && !/marketing|third.party|newsletter|job alerts|partner|future opportunit|contact me about|talent pool/i.test(label)) tick.push(field.ref)
+    else if (/privacy|terms|conditions|consent|true and accurate|minimum age|declaration|right to work|eligible to work/i.test(label) && !/marketing|third.party|newsletter|job alerts|partner|future opportunit|contact me about|talent pool/i.test(label)) {
+      if (/privacy|terms|conditions|consent|true and accurate|declaration/i.test(label)) review.push(field.ref)
+      else auto.push(field.ref)
+    }
   }
-  return { tick, person }
+  return { auto, review, person, tick: [...auto, ...review] }
 }
 
 const unquote = (s) => {

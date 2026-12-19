@@ -1,5 +1,6 @@
 // Plan 022 slice 3: the JSON-RPC over stdio both browser bins speak, so the real and recorded servers cannot drift.
 import { createInterface } from 'node:readline'
+import { fenceResult } from './fence.mjs'
 
 export const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 
@@ -30,7 +31,7 @@ export function serveStdio({ server, backend, instructions, name = 'haxjobs-brow
       case 'tools/call': {
         const tool = m.params?.name
         if (!server.tools.some((t) => t.name === tool)) return error(m.id, -32602, `unknown tool: ${tool}`)
-        return reply(m.id, await (call ? call(tool, m.params?.arguments ?? {}) : server.call(tool, m.params?.arguments ?? {})))
+        return reply(m.id, fenceResult(await (call ? call(tool, m.params?.arguments ?? {}) : server.call(tool, m.params?.arguments ?? {}))))
       }
       default:
         if (m.method.startsWith('notifications/')) return

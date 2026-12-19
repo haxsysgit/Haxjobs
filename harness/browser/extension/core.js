@@ -755,10 +755,23 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       const title = dayTitle(now())
       // One group per day, reused; a closed group is made again with the same title (plan, "The look").
       const group = (await browser.listGroups()).find((g) => g.title === title)
-      const tabId = await browser.createTab({ url, active: !background })
+      // Plan 038 S5: open about:blank, attach and enable Network/Page/Runtime first, then navigate, so the page's
+      // first requests and console lines (the ones that usually explain a failure) are captured.
+      const tabId = await browser.createTab({ url: 'about:blank', active: !background })
       await browser.addToGroup(tabId, group?.groupId ?? null, { title, color: GROUP_COLOR })
       await ensure(tabId)
-      await waitLoad(tabId, timeout)
+      if (url && url !== 'about:blank') {
+        const r = await send(tabId, 'Page.navigate', { url })
+        if (r.errorText) say(`could not open ${url}: ${r.errorText}`)
+        const end = Date.now() + (timeout ?? 15000)
+        await sleep(60)
+        while (Date.now() < end) {
+          const st = await evaluate(tabId, '({ href: location.href, ready: document.readyState })').catch(() => null)
+          if (st && st.href !== 'about:blank' && st.ready === 'complete') break
+          if (Date.now() >= end) break
+          await sleep(100)
+        }
+      } else await waitLoad(tabId, timeout)
       return { pageId: tabId }
     },
     async selectPage(tabId) { await ensure(tabId); await browser.activate(tabId) },

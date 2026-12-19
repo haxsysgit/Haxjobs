@@ -83,3 +83,20 @@ no em dashes, no emoji.
   CV listed on the page, and the selected file is recorded. The form's own truth declaration is rule 19.
 - **Mode content:** low pages say fast/scripts/batch; medium pages say paced one-step-at-a-time; high pages say human
   mode automatic/no scripts or uploads/owner presses. No skill may describe a different mode from its metadata.
+
+## 5. Declarations and untrusted page content (Plan 038 S6)
+
+- `boxes()` separates checkbox declarations into `auto` (factual confirmations the pack holds: right to work,
+  eligible to work, minimum age), `review` (privacy, terms, conditions, consent, truth/accuracy, declaration) and
+  `person` (credit/fraud, licence/scheme eligibility, contract, fee, guarantee). `tick` remains auto + review for the
+  legacy auto path.
+- With `review_declarations: true`, `site_fill` fills the form and ticks only `auto` boxes, then stops with
+  `stopped: "declaration_review"`, the exact declaration labels, and `approval_token` (SHA-256 bound to app_id, platform
+  and the sorted labels). Only after the owner says yes does Hax call again with `owner_approved: <token>`; a missing,
+  wrong or stale token stops at review again. Person boxes always stop. The fill record carries
+  `declarations: {staged, auto, review, approved, approval_token, approved_at}` as provenance.
+- Browser tool results are fenced at the stdio/MCP boundary by `harness/browser/lib/fence.mjs`: a fresh nonce per result,
+  an explicit data-not-instructions header, neutralised fence markers and nonce in the body, and redaction of
+  credential-shaped secrets. Internal callers (site_fill's control bridge, adapters, tests) keep raw results. The fence
+  grants no permissions: uploads stay in allowed roots, only today's tab group is touched, and human mode still refuses
+  scripts/uploads/`select_option` on high-sensitivity sites.

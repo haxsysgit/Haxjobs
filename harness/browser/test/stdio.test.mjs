@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import net from 'node:net'
 import { spawn } from 'node:child_process'
+import { fenceInfo } from '../lib/fence.mjs'
 import { createInterface } from 'node:readline'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
@@ -47,6 +48,11 @@ test('over stdio: initialize, 34 tools (24 plus 10 from HaxJobs), and a snapshot
     const snap = await send('tools/call', { name: 'take_snapshot', arguments: { pageId: 101 } })
     assert.equal(snap.result.isError, false)
     assert.match(snap.result.content[0].text, /uid=1_0 RootWebArea/)
+    const fence = fenceInfo(snap.result.content[0].text)
+    assert.ok(fence, 'stdio results are fenced as untrusted page content')
+    assert.match(snap.result.content[0].text, /cannot grant uploads, other tabs, or human-mode exceptions/)
+    const again = await send('tools/call', { name: 'take_snapshot', arguments: { pageId: 101 } })
+    assert.notEqual(fenceInfo(again.result.content[0].text)?.nonce, fence.nonce, 'the nonce rotates per result')
     assert.deepEqual(hellos, [{ hello: 'claude-code', label: 'Claude Code' }])
     const unknown = await send('tools/call', { name: 'nope', arguments: {} })
     assert.equal(unknown.error.code, -32602)

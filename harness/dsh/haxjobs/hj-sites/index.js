@@ -5,6 +5,7 @@
 // The tool is a plain structural ToolDefinition: DSH's dsh-tools package is inside the app archive, out of reach of a
 // file-URL plugin's bare imports, and defineTool only normalises a schema into the same JSON Schema this declares.
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { randomUUID } from 'node:crypto'
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -219,6 +220,11 @@ function siteOf(root, url) {
   return { match, site }
 }
 
+/** A stable approval token for staged declarations: bound to this role, site and exact declaration labels. */
+export function declarationToken({ appId, platform, labels }) {
+  return createHash('sha256').update(JSON.stringify({ app_id: String(appId ?? ''), platform: String(platform ?? ''), labels: [...(labels ?? [])].map(String).sort() })).digest('hex')
+}
+
 function writeSubmitted(root, args, url, platform) {
   const day = new Date().toISOString().slice(0, 10)
   const first = String(args.app_id).slice(0, 10)
@@ -253,6 +259,8 @@ export function apply(ctx, config = {}) {
         app_id: { type: 'string', description: 'The role in the timeline, YYYY-MM-DD-company-role' },
         url: { type: 'string', description: 'The form URL, when no page is open' },
         submit: { type: 'boolean', description: 'Press Submit once, only for a role the person named for sending' },
+        review_declarations: { type: 'boolean', description: 'Stage terms/privacy/consent/truth declaration boxes for the owner instead of ticking them automatically; call again with owner_approved set to the returned approval_token only after the owner says yes' },
+        owner_approved: { type: 'string', description: 'The approval_token returned by a previous review_declarations stop, after the owner approved those exact declarations' },
         reason: { type: 'string', description: 'The person\'s words naming the role for sending' },
         answers: { type: 'object', description: 'Answers Hax decided for questions the bank did not hold' },
       },
@@ -351,8 +359,33 @@ export function apply(ctx, config = {}) {
         const answers = answersFor(root, args, form.fields)
         const plan = adapter.planFill(form.fields, answers)
         const byRef = new Map(form.fields.map((f) => [f.ref, f.label]))
-        const steps = [...plan.steps, ...declaration.tick.map((ref) => ({ ref, label: byRef.get(ref) ?? 'terms', action: 'click', value: true }))]
-        trace({ phase: 'plan', hop, fields: form.fields.length, steps: steps.length, questions: plan.questions.length, tick: declaration.tick.length })
+        const declOf = (ref) => byRef.get(ref) ?? 'terms'
+        const autoLabels = declaration.auto.map(declOf)
+        const reviewLabels = declaration.review.map(declOf)
+        const wantsReview = args.review_declarations === true || !!args.owner_approved
+        const token = reviewLabels.length ? declarationToken({ appId: args.app_id, platform: site.match.platform, labels: reviewLabels }) : null
+        let reviewStop = false
+        if (wantsReview && reviewLabels.length) {
+          const given = String(args.owner_approved ?? '').trim()
+          if (!given || given !== token) reviewStop = true
+          else trace({ phase: 'declaration_approved', labels: reviewLabels, token })
+        }
+        // Tick only boxes not already ticked: a staged first call fills the form and auto boxes, then stops at review;
+        // the second call with the owner's approval skips the already-ticked auto boxes and ticks only the review ones.
+        const unchecked = (refs) => refs.filter((ref) => form.fields.find((f) => f.ref === ref)?.checked !== true)
+        const tickRefs = wantsReview
+          ? [...unchecked(declaration.auto), ...(reviewStop ? [] : unchecked(declaration.review))]
+          : unchecked(declaration.tick)
+        const declarationProvenance = {
+          staged: wantsReview && reviewLabels.length > 0,
+          auto: autoLabels,
+          review: reviewLabels,
+          approved: wantsReview && reviewLabels.length > 0 && !reviewStop,
+          approval_token: token,
+          approved_at: wantsReview && reviewLabels.length > 0 && !reviewStop ? new Date().toISOString() : null,
+        }
+        const steps = [...plan.steps, ...tickRefs.map((ref) => ({ ref, label: declOf(ref), action: 'click', value: true }))]
+        trace({ phase: 'plan', hop, fields: form.fields.length, steps: steps.length, questions: plan.questions.length, tick: tickRefs.length, review: reviewLabels.length, staged: declarationProvenance.staged })
 
         const fills = steps.filter((s) => s.action === 'fill')
         if (fills.length) {
@@ -408,6 +441,10 @@ export function apply(ctx, config = {}) {
         filled += done.length
         trace({ phase: 'readback', hop, filled: steps.length, mismatches: mismatches.map((m) => ({ label: m.label, typed: m.typed, shown: m.shown })) })
         if (mismatches.length) return { ok: false, page: 'form', filled, mismatches, unverified, questions: plan.questions }
+        if (reviewStop) {
+          trace({ phase: 'declaration_review', labels: reviewLabels, token, auto: autoLabels, questions: plan.questions })
+          return { ok: false, stopped: 'declaration_review', page: 'form', declarations: reviewLabels, auto_declarations: autoLabels, approval_token: token, filled, mismatches, unverified, questions: plan.questions, message: 'Show the owner these declarations word for word. Only if the owner says yes, call site_fill again with review_declarations: true and owner_approved set to approval_token; do not tick them yourself.' }
+        }
         if (plan.questions.length) { trace({ phase: 'question', questions: plan.questions }); return { ok: true, page: 'form', filled, mismatches, unverified, blank: plan.blank ?? [], stopped: 'question', questions: plan.questions } }
         // The read-back took a new snapshot, so the Next control must come from that one. Every snapshot renumbers uids.
         const afterForm = adapter.readForm(after.root)
@@ -425,6 +462,7 @@ export function apply(ctx, config = {}) {
           record = recordFill(root, {
             appId: args.app_id, url, pageTitle: after.title, site: site.match.platform, skill: `site-${site.match.platform}-apply`,
             fields: done.map((s) => ({ label: s.label, value: String(s.value) })),
+            declarations: declarationProvenance,
           })
         } catch (err) {
           return { ok: false, stopped: 'record', error: err.message, filled, mismatches }

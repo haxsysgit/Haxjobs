@@ -28,11 +28,11 @@ Mode **fast** (bot sensitivity low): fill quickly with `fill_form`, batch and sc
 
 ## What this site never allows
 
-- No password, CAPTCHA/security check worked around; no Indeed/LinkedIn Easy Apply.
+- No password, CAPTCHA/security check worked around; no Indeed/LinkedIn Easy Apply (AGENTS.md, Sending: signed-in sites).
 - No unnamed role; no marketing or third-party box.
 - Monitoring: "prefer not to say" first, then pack truth (rules 9); required cannot be blank (`preference/equality-answers`).
 - Salary: text gets `preference/pay.on_forms`; required number without band: ask; never state a number.
-- Sponsorship now/future: Yes if time-limited leave needs it; "full right to work in the UK and do not need sponsorship now"; no dates.
+- Sponsorship now/future: Yes if time-limited leave needs it; "full right to work in the UK and do not need sponsorship now"; no dates (campaign/person-rules.md, Right to work).
 
 ## What a strange page means
 

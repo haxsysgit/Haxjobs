@@ -29,7 +29,7 @@ Mode **fast** (bot sensitivity low): fill quickly with `fill_form`, batch and sc
 
 ## What this site never allows
 
-- No password, CAPTCHA/security check worked around, or marketing/third-party box.
+- No password, CAPTCHA/security check worked around, or marketing/third-party box (AGENTS.md, Sending: signed-in sites).
 - An unnamed role; a declaration that binds them (beyond rule 19).
 - Monitoring: "prefer not to say" first, then pack truth (rules 9); required fields (Anabas marked all) can't be blank; use `preference/equality-answers`. Qualifications: N/A if none apply.
 
