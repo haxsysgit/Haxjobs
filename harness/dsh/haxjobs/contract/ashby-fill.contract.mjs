@@ -6,7 +6,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
-import { makeOwner } from '../../../../lab/fixtures/make.mjs'
+import { makeOwner, runHj } from '../../../../lab/fixtures/make.mjs'
+import { sendSha } from '../../../../hj/lib/pack/commit.mjs'
 import { runHeadless, OVERLAY } from './run.mjs'
 
 const REPO = resolve(import.meta.dirname, '..', '..', '..', '..')
@@ -15,6 +16,8 @@ const PAGES = join(REPO, 'lab', 'fixtures', 'pages')
 const SITES = join(REPO, 'harness', 'dsh', 'haxjobs', 'hj-sites', 'index.js')
 const URL = 'https://jobs.ashbyhq.com/juro/572a6fb9-7a31-455f-a701-ab6dd8598f66/application'
 const APP = '2026-11-02-juro-ai-engineer'
+// The two long answers are the packed answers in the archived Juro role's answers.md (the fixture stages that send/
+// folder for the pack cutover), so submit's pack verification checks what was actually packed, as a real run must.
 const ANSWERS = {
   'Name': 'Sam Okafor',
   'Preferred first name': 'Sam',
@@ -24,8 +27,8 @@ const ANSWERS = {
   'What is your base salary expectation for this role?': '45000',
   'Do you have the right to work long-term without visa sponsorship in the UK?': true,
   'Are you based in the UK?': true,
-  'Tell us about an AI or agent system you built and shipped at a company.': 'A booking app for a community hall, built in a team of three.',
-  'Link we can look at:': 'https://example.test/booking',
+  'Tell us about an AI or agent system you built and shipped at a company.': 'At Vigilis Pharmacy I was the only developer of the system the pharmacy runs its invoicing, stock and expiry checks on, with an agent built into it that the staff use day to day. I built the whole thing, from the OCR that reads supplier invoices to the FastAPI backend and the React screens, and it is still in use.',
+  'Link we can look at:': 'https://github.com/haxsysgit/Weaver',
   'Anything else you want us to know?': 'Happy to work shifts.',
 }
 
@@ -33,6 +36,14 @@ function setup() {
   const base = mkdtempSync(join(tmpdir(), 'hj-ashby-contract-'))
   const made = makeOwner({ home: join(base, 'home') })
   const work = made.folder
+  // The recorded Juro fixture is a rehearsal role whose send/ folder was never staged. Stage it the way a real
+  // submission now requires (hj pack commit writes application/staged with the send/ hash); runHj keeps it a clean
+  // timeline write, and pack verification can then check the fill against the packed answers.md.
+  const packSha = sendSha(work, APP)
+  if (!packSha) throw new Error('ashby fixture: the archived Juro role has no send/ folder to stage')
+  runHj(['timeline', 'add', 'application/staged', '--app', APP, '--by', 'agent', '--model', 'deepseek-flash',
+    '--fields', JSON.stringify({ company: 'Juro', role: 'AI Engineer', url: URL, track: 't_ai', cv_variant: 'ai-agents', claim_states_used: ['user_reported'], pack_sha: packSha, profile: 'ai-agents' })],
+  made.home, { cwd: work })
   const trace = join(base, 'sites-trace.jsonl')
   const patch = join(base, 'sites.yml')
   writeFileSync(patch, `- insert:
