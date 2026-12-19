@@ -27,7 +27,7 @@ const forbiddenContent = [
   [/\bsk-[A-Za-z0-9]{20,}\b/, 'an API key'],
   [/\bxox[baprs]-[A-Za-z0-9-]{10,}\b/, 'a Slack token'],
 ]
-const allowContent = new Set(['LICENSE'])
+const allowContent = new Set(['LICENSE', 'scripts/boundary-scan.mjs'])
 // Synthetic test fixtures may contain fake campaign folders and fake secrets to test the guards; they are not real data.
 const syntheticFixture = (file) => /^(hj\/test\/fixtures\/|hj\/model\/test\/fixtures\/|lab\/fixtures\/)/.test(file)
 const testFile = (file) => /(^|\/)(test|tests)\//.test(file) || /\.test\.mjs$/.test(file)
