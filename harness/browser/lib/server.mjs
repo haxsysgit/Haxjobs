@@ -49,6 +49,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
   try { if (REGISTRY === null) REGISTRY = loadRegistry() } catch { REGISTRY = null }
   const byName = new Map(TOOLS.map((t) => [t.name, t]))
   const snaps = new Map() // pageId -> uid map of the latest snapshot
+  const digests = new Map() // pageId -> last snapshot digest, for wait_for_change (Plan 038 S5)
   const credentialTabs = new Map() // pageId -> page url when a password was filled (only a navigation clears it)
   let snapNo = 0
 
@@ -66,6 +67,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
     const s = await backend.snapshot(pageId)
     const { text, uids, rows } = render(++snapNo, s.root)
     snaps.set(pageId, uids)
+    if (typeof backend.digest === 'function') { try { digests.set(pageId, await backend.digest(pageId)) } catch { /* a fake backend may not support digests */ } }
     if (o.query !== undefined) return { full: text, shown: found(pageId, rows, o.query, o.limit) }
     if (rootRef === undefined && !o.interactive && !o.max_lines) return { full: text, shown: text }
     let view = rows
@@ -326,6 +328,14 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
     },
     async find(a) { return (await read(a.pageId, { query: a.query, limit: a.limit })).shown },
     async page_text(a) { return (await pageText(a.pageId, a)).out },
+    async select_option(a) {
+      const hit = element(a.pageId, a.uid)
+      if (hit.node.props?.password) refuse('a password field is never chosen with select_option')
+      if (typeof backend.selectOption !== 'function') refuse('select_option is not available in this browser backend')
+      const r = await backend.selectOption(a.pageId, hit.ref, String(a.value ?? ''), { timeout: Number(a.timeout ?? 5000) })
+      if (!r || (!r.selected && !r.plain)) refuse(`no option matches "${a.value}"`)
+      return JSON.stringify({ kind: r.kind ?? 'combobox', selected: r.selected, label: r.label ?? r.selected, verified: r.verified === true, plain: r.plain === true, optionsSeen: (r.optionsSeen ?? []).slice(0, 12) })
+    },
     async credential_list() {
       if (typeof backend.credentialList !== 'function') refuse('credential_list is not available in this browser backend')
       const out = await backend.credentialList()
@@ -453,8 +463,30 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
     async press_key(a) { await backend.pressKey(a.pageId, String(a.key)); return withSnapshot(a.pageId, a, `Pressed ${a.key}.`) },
     async wait_for(a) {
       const texts = Array.isArray(a.text) ? a.text.map(String) : [String(a.text)]
-      const r = await backend.waitFor(a.pageId, texts, { timeout: a.timeout, visible: a.visible })
-      return `Found "${r.found}" on page ${a.pageId}.`
+      if (typeof backend.waitFor !== 'function') refuse('wait_for is not available in this browser backend')
+      const r = await backend.waitFor(a.pageId, texts, { timeout: a.timeout, visible: a.visible, frameId: a.frameId ?? null })
+      return `Found "${r.found}" on page ${a.pageId}${r.frameId ? ` in frame ${r.frameId}` : ''}.`
+    },
+    async wait_for_element(a) {
+      if (typeof backend.waitForElement !== 'function') refuse('wait_for_element is not available in this browser backend')
+      const r = await backend.waitForElement(a.pageId, { selector: a.selector ?? '', text: a.text ?? '', timeout: Number(a.timeout ?? 8000), frameId: a.frameId ?? null, visible: a.visible !== false })
+      return `Appeared: ${r.tag ? `<${String(r.tag).toLowerCase()}> ` : ''}"${r.text}"${r.frameId ? ` in frame ${r.frameId}` : ''}. Take a snapshot to act on it.`
+    },
+    async wait_for_change(a) {
+      if (typeof backend.waitForChange !== 'function') refuse('wait_for_change is not available in this browser backend')
+      const before = a.before ?? digests.get(a.pageId) ?? null
+      const r = await backend.waitForChange(a.pageId, { before, timeout: Number(a.timeout ?? 8000), frameId: a.frameId ?? null })
+      if (r?.after) digests.set(a.pageId, r.after)
+      return `The page changed${a.frameId ? ` in frame ${a.frameId}` : ''}. Take a snapshot to see the new state.`
+    },
+    async network_requests(a) {
+      if (typeof backend.networkRequests !== 'function') refuse('network_requests is not available in this browser backend')
+      const r = await backend.networkRequests(a.pageId, { limit: a.limit, type: a.type, failedOnly: !!a.failedOnly })
+      const lines = ['## Network requests (redacted metadata; no headers, cookies or bodies)']
+      for (const e of r.requests ?? []) lines.push(`- ${e.failed ? 'FAILED' : e.status ?? 'pending'} ${e.method} ${e.url} (${e.type || 'other'}${e.durationMs != null ? `, ${e.durationMs} ms` : ''}${e.failed ? `, ${e.failed}` : ''})`)
+      if (!r.requests?.length) lines.push('(none recorded since the page opened)')
+      if (r.omitted) lines.push(`(${r.omitted} older request(s) omitted; ${r.total} match, showing the newest ${r.requests.length})`)
+      return lines.join('\n')
     },
     async take_screenshot(a) {
       const ref = a.uid !== undefined ? element(a.pageId, a.uid).ref : undefined
@@ -589,6 +621,9 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
     async page_text(site, a) {
       const { text, out } = await pageText(a.pageId, a, { isolated: true })
       return out + await humanRead(site, a.pageId, text, text)
+    },
+    async select_option(site, a) {
+      refuse(`select_option is not used in human mode on ${site.platform}; choose the option by clicking it and typing at the site's pace`)
     },
     async take_snapshot(site, a) {
       const { full, shown: text } = await read(a.pageId, a)

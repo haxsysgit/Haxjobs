@@ -83,8 +83,8 @@ const humanOf = (h) => (h ? { ...HUMAN_INPUT, ...(h === true ? {} : h), typing: 
 // base for the work itself, plus the waits the command was asked for: its own load or wait timeout, and in human
 // mode the wait for the window to be seen and a person's pace for every character typed. It catches a command
 // that will never finish; it is not a target.
-const LIMITED = ['newPage', 'selectPage', 'closePage', 'navigate', 'snapshot', 'click', 'hover', 'drag', 'fill', 'upload', 'typeText', 'pressKey', 'waitFor', 'screenshot', 'dialog', 'consoleMessages', 'consoleMessage', 'cssStyles']
-const OWN_TIMEOUT = { newPage: (a) => a[0]?.timeout ?? 15000, navigate: (a) => a[1]?.timeout ?? 15000, waitFor: (a) => a[2]?.timeout ?? 10000 }
+const LIMITED = ['newPage', 'selectPage', 'closePage', 'navigate', 'snapshot', 'click', 'hover', 'drag', 'fill', 'selectOption', 'upload', 'typeText', 'pressKey', 'waitFor', 'waitForElement', 'waitForChange', 'screenshot', 'dialog', 'consoleMessages', 'consoleMessage', 'networkRequests', 'cssStyles']
+const OWN_TIMEOUT = { newPage: (a) => a[0]?.timeout ?? 15000, navigate: (a) => a[1]?.timeout ?? 15000, waitFor: (a) => a[2]?.timeout ?? 10000, waitForElement: (a) => a[1]?.timeout ?? 10000, waitForChange: (a) => a[1]?.timeout ?? 10000, selectOption: (a) => a[2]?.timeout ?? 5000 }
 const HUMAN_ARG = { click: 2, hover: 2, typeText: 3, pressKey: 2 }
 export function commandLimit(name, args = [], { baseMs = 60000 } = {}) {
   let ms = baseMs + (OWN_TIMEOUT[name]?.(args) ?? 0)
@@ -128,6 +128,55 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
   const childFrames = new Map() // tabId -> Map<sessionId, { parentSessionId, url, targetId }> (Plan 038 S3: OOPIFs)
   const framesAuto = new Set() // tabs where Target.setAutoAttach has been sent
   const objectSessions = new Map() // CDP objectId -> child session id, so callFunctionOn returns to the right target
+  // Plan 038 S5: console messages survive navigation (tagged with the load number); network capture keeps only
+  // redacted request metadata, bounded per tab. No headers, cookies, post bodies or response bodies are stored.
+  const consoleLoads = new Map() // tabId -> current load number
+  const networks = new Map() // tabId -> { reqs: Map<requestId, entry>, order: [] }
+  const NET_MAX = 200
+  const redactNetUrl = (raw) => {
+    let out = ''
+    try { const u = new URL(String(raw)); u.username = ''; u.password = ''; u.search = ''; u.hash = ''; out = u.toString() } catch { out = String(raw ?? '').replace(/[?#].*$/, '') }
+    out = out.replace(/[A-Za-z0-9_-]{32,}/g, '[redacted]').replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '[email]')
+    return out.length > 240 ? out.slice(0, 237) + '...' : out
+  }
+  function netOf(tabId) {
+    let n = networks.get(tabId)
+    if (!n) { n = { reqs: new Map(), order: [] }; networks.set(tabId, n) }
+    return n
+  }
+  function noteNetwork(tabId, method, params) {
+    if (method === 'Network.clear') { networks.delete(tabId); return }
+    const n = netOf(tabId)
+    const id = params?.requestId
+    if (!id) return
+    if (method === 'Network.requestWillBeSent') {
+      const raw = params.request?.url ?? ''
+      if (!/^https?:/i.test(raw)) return
+      const type = String(params.type ?? '').toLowerCase()
+      if (['websocket', 'eventsource'].includes(type)) return
+      const entry = { id, method: params.request?.method ?? 'GET', url: redactNetUrl(raw), type, startedAt: Date.now(), status: null, failed: null, durationMs: null }
+      if (n.reqs.has(id)) Object.assign(n.reqs.get(id), { method: entry.method, url: entry.url, type: entry.type ?? n.reqs.get(id).type })
+      else { n.reqs.set(id, entry); n.order.push(id) }
+      while (n.order.length > NET_MAX) { const old = n.order.shift(); n.reqs.delete(old) }
+      return
+    }
+    const e = n.reqs.get(id)
+    if (!e) return
+    if (method === 'Network.responseReceived') { e.status = params.response?.status ?? null; if (params.type) e.type = String(params.type).toLowerCase() }
+    else if (method === 'Network.loadingFailed') e.failed = String(params.errorText ?? 'failed').slice(0, 120)
+    else if (method === 'Network.loadingFinished') { if (e.startedAt) e.durationMs = Date.now() - e.startedAt }
+  }
+  const FRAME_DOCS = `const docs = [document]; try { for (const f of document.querySelectorAll('iframe')) { try { if (f.contentDocument) docs.push(f.contentDocument) } catch {} } } catch {}`
+  const digestProbe = `(() => { ${FRAME_DOCS} const txt = docs.map((d) => d.body ? d.body.innerText : '').join('\\n'); let h = 0; for (let i = 0; i < txt.length; i++) h = ((h * 31) + txt.charCodeAt(i)) | 0; return [location.href, document.title, txt.length, h].join('|') })()`
+  async function frameTargets(tabId, frameId = null) {
+    const kids = [...(childFrames.get(tabId)?.entries() ?? [])].filter(([, info]) => info.frameId).map(([sid, info]) => ({ sid, frameId: info.frameId, url: info.url ?? '' }))
+    if (frameId) {
+      const hit = kids.find((k) => k.frameId === frameId)
+      if (hit) return [{ sid: hit.sid, frameId, url: hit.url }]
+      return [{ sid: null, frameId, url: '' }]
+    }
+    return [{ sid: null, frameId: null, url: '' }, ...kids]
+  }
   let msgid = 0
   const say = (m) => { throw new Error(m) }
   // Plan 038 S3: refs from a cross-origin frame carry the flat CDP session id: s|<sessionId>|<backendNodeId>.
@@ -137,6 +186,57 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
     return m ? { sessionId: m[1], backendNodeId: Number(m[2]) } : { sessionId: null, backendNodeId: ref }
   }
   const makeRef = (sessionId, id) => (sessionId ? `s|${sessionId}|${id}` : id)
+  // Plan 038 S4: option matching for native selects and ARIA comboboxes (same words, option holding the answer, or
+  // the longest option the answer holds), kept in step with adapter.mjs pickOption.
+  const plainText = (x) => String(x ?? '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim()
+  const pickLabel = (options, wanted) => {
+    const w = plainText(wanted)
+    if (!w) return null
+    const list = (options ?? []).filter((o) => plainText(o))
+    const exact = list.find((o) => plainText(o) === w)
+    if (exact) return exact
+    const holds = list.find((o) => new RegExp(`\\b${w}\\b`).test(plainText(o)))
+    if (holds) return holds
+    const ws = w.split(' ').filter((x) => x.length >= 3)
+    const scored = list.map((o) => ({ o, n: ws.filter((x) => plainText(o).includes(x)).length })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n || b.o.length - a.o.length)
+    return scored[0]?.o ?? null
+  }
+  const collectOptions = `function () {
+    const out = []; const seen = new Set()
+    const add = (el) => {
+      if (!el || seen.has(el)) return; seen.add(el)
+      if (el.disabled || el.getAttribute('aria-disabled') === 'true') return
+      const r = el.getBoundingClientRect()
+      if (!(r.width > 0 && r.height > 0)) return
+      const label = String(el.getAttribute('aria-label') || el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim()
+      if (label) out.push({ label, selected: el.getAttribute('aria-selected') === 'true' || el.getAttribute('aria-checked') === 'true' })
+    }
+    const walk = (root) => {
+      for (const el of root.querySelectorAll('[role="option"], [role="menuitem"], [role="menuitemradio"]')) add(el)
+      for (const el of root.querySelectorAll('*')) if (el.shadowRoot) walk(el.shadowRoot)
+    }
+    walk(this.ownerDocument)
+    return out
+  }`
+  const clickOption = `function (label) {
+    const want = String(label || '').replace(/\s+/g, ' ').trim()
+    const all = []; const seen = new Set()
+    const add = (el) => { if (!el || seen.has(el)) return; seen.add(el); if (el.disabled || el.getAttribute('aria-disabled') === 'true') return; const r = el.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0)) return; const t = String(el.getAttribute('aria-label') || el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim(); if (t === want) all.push(el) }
+    const walk = (root) => { for (const el of root.querySelectorAll('[role="option"], [role="menuitem"], [role="menuitemradio"]')) add(el); for (const el of root.querySelectorAll('*')) if (el.shadowRoot) walk(el.shadowRoot) }
+    walk(this.ownerDocument)
+    const el = all[0]; if (!el) return null
+    el.scrollIntoView({ block: 'center', inline: 'center' })
+    const r = el.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0)) return null
+    return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }
+  }`
+  const optionState = `function () {
+    const val = typeof this.value === 'string' ? this.value : ''
+    const txt = String(this.innerText || this.textContent || '').replace(/\s+/g, ' ').trim()
+    let active = ''
+    const id = this.getAttribute && this.getAttribute('aria-activedescendant')
+    if (id) { const el = this.ownerDocument.getElementById(id); active = el ? String(el.getAttribute('aria-label') || el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim() : '' }
+    return { value: val, text: txt, active, expanded: this.getAttribute && this.getAttribute('aria-expanded') }
+  }`
   const sessionForFrame = (tabId, frameId) => {
     for (const [sid, info] of childFrames.get(tabId)?.entries() ?? []) if (info.frameId === frameId) return sid
     return null
@@ -177,6 +277,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
     await browser.attach(tabId)
     attached.add(tabId)
     for (const d of ['Page.enable', 'Runtime.enable', 'Accessibility.enable']) await browser.send(tabId, d, {})
+    await browser.send(tabId, 'Network.enable', { maxTotalBufferSize: 0, maxResourceBufferSize: 0, maxPostDataSize: 0 }).catch(() => {})
     // Stop's line back: a function that exists only in the overlay's world, never in the page's.
     await browser.send(tabId, 'Runtime.addBinding', { name: STOP_BINDING, executionContextName: WORLD })
     if (!framesAuto.has(tabId)) {
@@ -591,6 +692,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
         map.set(sid, info)
         ;(async () => {
           for (const d of ['Page.enable', 'Runtime.enable', 'Accessibility.enable']) await send(tabId, d, {}, sid).catch(() => {})
+          await send(tabId, 'Network.enable', { maxTotalBufferSize: 0, maxResourceBufferSize: 0, maxPostDataSize: 0 }, sid).catch(() => {})
           await send(tabId, 'Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true, filter: [{ type: 'iframe', exclude: false }] }, sid).catch(() => {})
           const ft = (await send(tabId, 'Page.getFrameTree', {}, sid).catch(() => null))?.frameTree
           if (ft?.frame) { info.frameId = ft.frame.id; info.url = ft.frame.url || info.url }
@@ -598,6 +700,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
         return
       }
       if (method === 'Target.detachedFromTarget' && params?.sessionId) { childFrames.get(tabId)?.delete(params.sessionId); return }
+      if (method.startsWith('Network.')) { noteNetwork(tabId, method, params); return }
       if (method === 'Runtime.bindingCalled' && params.name === STOP_BINDING) { stop('owner'); return }
       if (method === 'Runtime.executionContextDestroyed' && worlds.get(tabId) === params.executionContextId) worlds.delete(tabId)
       else if (method === 'Runtime.executionContextsCleared') worlds.delete(tabId)
@@ -627,13 +730,13 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       else if (method === 'Page.javascriptDialogClosed') dialogs.delete(tabId)
       else if (method === 'Runtime.consoleAPICalled') {
         const list = consoles.get(tabId) ?? []
-        list.push({ msgid: ++msgid, type: params.type, text: (params.args ?? []).map((a) => a.value ?? a.description ?? '').join(' ') })
+        list.push({ msgid: ++msgid, type: params.type, text: (params.args ?? []).map((a) => a.value ?? a.description ?? '').join(' '), load: consoleLoads.get(tabId) ?? 1 })
         consoles.set(tabId, list.slice(-500))
       } else if (method === 'Runtime.exceptionThrown') {
         const list = consoles.get(tabId) ?? []
-        list.push({ msgid: ++msgid, type: 'error', text: params.exceptionDetails?.exception?.description ?? params.exceptionDetails?.text ?? 'exception' })
+        list.push({ msgid: ++msgid, type: 'error', text: params.exceptionDetails?.exception?.description ?? params.exceptionDetails?.text ?? 'exception', load: consoleLoads.get(tabId) ?? 1 })
         consoles.set(tabId, list.slice(-500))
-      } else if (method === 'Page.frameNavigated' && !params.frame?.parentId) consoles.delete(tabId)
+      } else if (method === 'Page.frameNavigated' && !params.frame?.parentId) consoleLoads.set(tabId, (consoleLoads.get(tabId) ?? 1) + 1)
     },
     onDetach(tabId, reason) {
       attached.delete(tabId)
@@ -642,7 +745,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       // The owner pressed Cancel on Chrome's own "started debugging this browser" bar: that is a Stop.
       if (reason === 'canceled_by_user') stop('owner')
     },
-    onTabClosed(tabId) { casts.delete(tabId); attached.delete(tabId); worlds.delete(tabId); childFrames.delete(tabId); framesAuto.delete(tabId); dialogs.delete(tabId); consoles.delete(tabId); urls.delete(tabId); pointers.delete(tabId) },
+    onTabClosed(tabId) { casts.delete(tabId); attached.delete(tabId); worlds.delete(tabId); childFrames.delete(tabId); framesAuto.delete(tabId); dialogs.delete(tabId); consoles.delete(tabId); consoleLoads.delete(tabId); networks.delete(tabId); urls.delete(tabId); pointers.delete(tabId) },
     async detachAll() { await Promise.all([...attached].map(letGo)) },
 
     async pages() {
@@ -803,6 +906,68 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       if (value === '') await key(tabId, 'Delete', sessionId)
       else await send(tabId, 'Input.insertText', { text: value }, sessionId)
     },
+    // Plan 038 S4: choose an option reliably: native select, ARIA combobox with lazy/portaled/shadow options, or a
+    // plain type-in field. Returns { kind, selected, label, verified, plain?, optionsSeen }. No Enter and no submit.
+    async selectOption(tabId, ref, value, { timeout = 5000 } = {}) {
+      const wanted = String(value ?? '')
+      const { sessionId } = refInfo(ref)
+      const obj = await objectOf(tabId, ref)
+      const info = await callOn(tabId, obj, 'function () { return { tag: this.tagName, role: this.getAttribute("role"), editable: this.isContentEditable || this.tagName === "INPUT" || this.tagName === "TEXTAREA", disabled: this.disabled === true || this.getAttribute("aria-disabled") === "true", value: typeof this.value === "string" ? this.value : "", text: String(this.innerText || "").replace(/\\s+/g, " ").trim() } }')
+      if (info.disabled) say('this control is disabled')
+      if (info.tag === 'SELECT') {
+        const r = await callOn(tabId, obj, 'function (wanted) { const plain = (x) => String(x ?? "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\\s+/g, " ").trim(); const w = plain(wanted); if (!w) return null; const list = [...this.options].map((o) => ({ label: String(o.textContent || o.label || "").replace(/\\s+/g, " ").trim(), value: o.value })).filter((o) => o.label); const exact = list.find((o) => plain(o.label) === w); const holds = list.find((o) => new RegExp("\\\\b" + w + "\\\\b").test(plain(o.label))); const ws = w.split(" ").filter((x) => x.length >= 3); const pick = exact || holds || list.map((o) => ({ o, n: ws.filter((x) => plain(o.label).includes(x)).length })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n || b.o.label.length - a.o.label.length)[0]?.o; if (!pick) return { selected: null, optionsSeen: list.map((o) => o.label).slice(0, 12) }; const o = [...this.options].find((x) => x.value === pick.value); this.value = pick.value; this.dispatchEvent(new Event("input", { bubbles: true })); this.dispatchEvent(new Event("change", { bubbles: true })); return { kind: "select", selected: pick.label, label: pick.label, verified: this.value === pick.value, optionsSeen: list.map((o) => o.label).slice(0, 12), value: this.value } }', [wanted])
+        if (!r?.selected) say(`no option matches "${wanted}" in this list${r?.optionsSeen?.length ? ` (options: ${r.optionsSeen.join(', ')})` : ''}`)
+        await point(tabId, ref).catch(() => {})
+        return { kind: 'select', selected: r.selected, label: r.selected, verified: r.verified === true, optionsSeen: r.optionsSeen ?? [] }
+      }
+      const readOptions = async () => {
+        try { return await callOn(tabId, obj, collectOptions) } catch { return [] }
+      }
+      await clickAt(tabId, ref).catch(() => {})
+      await sleep(80)
+      let options = (await readOptions()).map((o) => o.label)
+      if (!options.length && info.editable) {
+        await callOn(tabId, obj, 'function () { this.focus(); if (typeof this.select === "function") this.select() }').catch(() => {})
+        const words = wanted.split(/[^A-Za-z0-9]+/).filter((x) => x.length >= 4).sort((a, b) => b.length - a.length)
+        const tries = [...new Set([wanted, ...words, ...words.filter((w) => w.length > 5).map((w) => w.slice(0, 5))])].filter((x) => x.trim()).slice(0, 8)
+        for (const query of tries) {
+          if (query !== wanted && options.length) break
+          await callOn(tabId, obj, 'function (v) { this.focus(); const proto = this instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype; const set = Object.getOwnPropertyDescriptor(proto, "value")?.set; if (set) set.call(this, v); else this.value = v; this.dispatchEvent(new Event("input", { bubbles: true })); }', [query]).catch(() => {})
+          const deadline = Date.now() + Math.min(Math.max(300, timeout), 1600)
+          do { await sleep(80); options = (await readOptions()).map((o) => o.label) } while (!options.length && Date.now() < deadline)
+          if (options.length) break
+        }
+      } else {
+        const deadline = Date.now() + timeout
+        while (!options.length && Date.now() < deadline) { await sleep(100); options = (await readOptions()).map((o) => o.label) }
+      }
+      if (!options.length) {
+        // No list appeared. An editable box is a plain type-in field; any other control has no options to choose.
+        if (info.editable) return { kind: 'text', selected: wanted, label: wanted, verified: true, plain: true, optionsSeen: [] }
+        await key(tabId, 'Escape', sessionId).catch(() => {})
+        say(`no list of options appeared for "${wanted}"`)
+      }
+      const pick = pickLabel(options, wanted)
+      if (!pick) {
+        await key(tabId, 'Escape', sessionId).catch(() => {})
+        say(`no option matches "${wanted}" (saw: ${options.slice(0, 8).join(', ')})`)
+      }
+      const at = await callOn(tabId, obj, clickOption, [pick]).catch(() => null)
+      if (!at) { await key(tabId, 'Escape', sessionId).catch(() => {}); say(`the option "${pick}" could not be brought into view`) }
+      await send(tabId, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y }, sessionId)
+      await send(tabId, 'Input.dispatchMouseEvent', { type: 'mousePressed', x: at.x, y: at.y, button: 'left', clickCount: 1 }, sessionId)
+      await send(tabId, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x: at.x, y: at.y, button: 'left', clickCount: 1 }, sessionId)
+      let st = null
+      let verified = false
+      const deadline = Date.now() + Math.min(timeout, 2500)
+      do {
+        await sleep(80)
+        st = await callOn(tabId, obj, optionState).catch(() => null)
+        if (st && (plainText(st.value) === plainText(pick) || plainText(st.text) === plainText(pick) || plainText(st.active) === plainText(pick) || (plainText(st.value) && plainText(st.value).includes(plainText(pick))) || (plainText(st.text) && plainText(st.text).includes(plainText(pick))))) { verified = true; break }
+      } while (Date.now() < deadline)
+      if (!verified) await sleep(120)
+      return { kind: 'combobox', selected: pick, label: pick, verified, optionsSeen: options.slice(0, 20), value: st?.value ?? '', text: st?.text ?? '' }
+    },
     async upload(tabId, ref, paths, { drop = false } = {}) {
       // The helper has already checked every path is inside the upload folders (it can read the disk). A file input
       // inside a cross-origin iframe is resolved and set in that frame's own session (Plan 038 S3).
@@ -844,15 +1009,59 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       if (submitKey) await key(tabId, submitKey)
     },
     async pressKey(tabId, combo, { human } = {}) { const h = humanOf(human); if (h) await humanKey(tabId, combo, h); else await key(tabId, combo) },
-    async waitFor(tabId, texts, { timeout = 10000, visible = false } = {}) {
+    // Plan 038 S5: wait_for searches the main document, same-origin frames and OOPIF child sessions; a frameId
+    // restricts it to that frame. wait_for_element waits for a visible element by selector and/or text;
+    // wait_for_change waits until the page digest differs from `before` (the server passes the last snapshot digest).
+    async waitFor(tabId, texts, { timeout = 10000, visible = false, frameId = null } = {}) {
       const end = Date.now() + timeout
-      const probe = `(() => { const t = ${visible ? 'document.body ? document.body.innerText : ""' : 'document.documentElement ? document.documentElement.textContent : ""'}; return ${JSON.stringify(texts)}.find((x) => t.includes(x)) ?? null })()`
+      const probe = `(() => { ${FRAME_DOCS} const t = docs.map((d) => ${visible ? 'd.body ? d.body.innerText : ""' : 'd.documentElement ? d.documentElement.textContent : ""'}).join("\\n"); return ${JSON.stringify(texts)}.find((x) => t.includes(x)) ?? null })()`
       for (;;) {
-        const found = await evaluate(tabId, probe).catch(() => null)
-        if (found) return { found }
-        if (Date.now() > end) say(`none of ${texts.map((t) => `"${t}"`).join(', ')} appeared within ${Math.round(timeout / 1000)} seconds`)
+        for (const f of await frameTargets(tabId, frameId)) {
+          const found = f.sid ? await evaluateIn(tabId, f.sid, probe).catch(() => null) : await evaluate(tabId, probe).catch(() => null)
+          if (found) return { found, frameId: f.frameId }
+        }
+        if (Date.now() > end) say(`none of ${texts.map((t) => `"${t}"`).join(', ')} appeared within ${Math.round(timeout / 1000)} seconds${frameId ? ` in frame ${frameId}` : ''}`)
         await sleep(200)
       }
+    },
+    async waitForElement(tabId, { selector = '', text = '', timeout = 8000, frameId = null, visible = true } = {}) {
+      if (!selector && !text) say('wait_for_element needs a selector, a text, or both')
+      const probe = `(() => { ${FRAME_DOCS} const sel = ${JSON.stringify(String(selector || '*'))}; const needle = ${JSON.stringify(String(text || '').toLowerCase())}; for (const d of docs) { let els = []; try { els = [...d.querySelectorAll(sel)] } catch { continue } for (const el of els) { if (${visible ? 'true' : 'false'}) { const r = el.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0)) continue } const label = String(el.getAttribute && (el.getAttribute('aria-label') || el.value) || el.innerText || el.textContent || '').replace(/\\s+/g, ' ').trim(); if (needle && !label.toLowerCase().includes(needle)) continue; return { tag: String(el.tagName || ''), text: label.slice(0, 160) } } } return null })()`
+      const end = Date.now() + timeout
+      for (;;) {
+        for (const f of await frameTargets(tabId, frameId)) {
+          const hit = f.sid ? await evaluateIn(tabId, f.sid, probe).catch(() => null) : await evaluate(tabId, probe).catch(() => null)
+          if (hit) return { ...hit, frameId: f.frameId }
+        }
+        if (Date.now() > end) say(`no visible element${selector ? ` matching "${selector}"` : ''}${text ? ` with text "${text}"` : ''} appeared within ${Math.round(timeout / 1000)} seconds${frameId ? ` in frame ${frameId}` : ''}`)
+        await sleep(150)
+      }
+    },
+    async digest(tabId, { frameId = null } = {}) {
+      await ensure(tabId)
+      const f = (await frameTargets(tabId, frameId))[0]
+      return f.sid ? evaluateIn(tabId, f.sid, digestProbe) : evaluate(tabId, digestProbe)
+    },
+    async waitForChange(tabId, { before = null, timeout = 8000, frameId = null } = {}) {
+      await ensure(tabId)
+      const f = (await frameTargets(tabId, frameId))[0]
+      const read = () => (f.sid ? evaluateIn(tabId, f.sid, digestProbe) : evaluate(tabId, digestProbe)).catch(() => null)
+      const baseline = before ?? await read()
+      const end = Date.now() + timeout
+      for (;;) {
+        await sleep(150)
+        const now = await read()
+        if (now && now !== baseline) return { changed: true, before: baseline, after: now }
+        if (Date.now() > end) say(`the page did not change within ${Math.round(timeout / 1000)} seconds`)
+      }
+    },
+    async networkRequests(tabId, { limit = 50, type = null, failedOnly = false } = {}) {
+      await ensure(tabId)
+      const n = netOf(tabId)
+      const all = n.order.map((id) => n.reqs.get(id)).filter(Boolean).filter((e) => (!type || e.type === String(type).toLowerCase()) && (!failedOnly || e.failed))
+      const max = Math.min(Math.max(Number(limit) || 50, 1), 100)
+      const shown = all.slice(-max)
+      return { requests: shown, total: all.length, omitted: Math.max(0, all.length - shown.length), bounded: NET_MAX }
     },
     async screenshot(tabId, { format = 'png', quality, ref, fullPage = false } = {}) {
       const params = { format, ...(quality !== undefined && format !== 'png' ? { quality } : {}) }
@@ -915,7 +1124,11 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       casts.delete(tabId)
       return { frames: c.frames, dropped: c.dropped }
     },
-    async consoleMessages(tabId) { await ensure(tabId); return consoles.get(tabId) ?? [] },
+    async consoleMessages(tabId, { types = null, includePreservedMessages = false } = {}) {
+      await ensure(tabId)
+      const load = consoleLoads.get(tabId) ?? 1
+      return (consoles.get(tabId) ?? []).filter((m) => (includePreservedMessages || (m.load ?? load) === load) && (!types?.length || types.includes(m.type)))
+    },
     async consoleMessage(tabId, id) {
       await ensure(tabId)
       return (consoles.get(tabId) ?? []).find((m) => m.msgid === id) ?? say(`no console message ${id}`)

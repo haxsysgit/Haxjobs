@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { LinkError } from './server.mjs'
 
-export const METHODS = ['pages', 'newPage', 'selectPage', 'closePage', 'navigate', 'snapshot', 'click', 'hover', 'drag', 'fill', 'upload', 'typeText', 'pressKey', 'waitFor', 'screenshot', 'dialog', 'evaluate', 'consoleMessages', 'consoleMessage', 'cssStyles', 'screencastStart', 'screencastFrames', 'screencastStop', 'credentialList', 'credentialRequest']
+export const METHODS = ['pages', 'newPage', 'selectPage', 'closePage', 'navigate', 'snapshot', 'click', 'hover', 'drag', 'fill', 'selectOption', 'upload', 'typeText', 'pressKey', 'waitFor', 'waitForElement', 'waitForChange', 'digest', 'networkRequests', 'screenshot', 'dialog', 'evaluate', 'consoleMessages', 'consoleMessage', 'cssStyles', 'screencastStart', 'screencastFrames', 'screencastStop', 'credentialList', 'credentialRequest']
 
 // The browsers the extension runs in (Plan 009 slice 6). Each starts its own helper, so each has its
 // own pipe; Chrome keeps the name it had. `reg` is the browser's own folder under HKCU\Software.

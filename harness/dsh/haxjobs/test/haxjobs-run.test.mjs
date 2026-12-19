@@ -202,7 +202,7 @@ test('H2 words: roles resolve from an array or a map, and roleTitle is the fallb
 })
 
 test('H2 words: every browser tool has words and a toolview key, and toolTools covers every hj tool', () => {
-  assert.equal(offeredBrowser.length, 30, 'the HaxJobs browser tool count')
+  assert.equal(offeredBrowser.length, 34, 'the HaxJobs browser tool count')
   assert.equal(toolTools().length, new Set(toolTools()).size, 'toolTools is deduped')
   const wires = new Set(toolTools())
   for (const name of offeredHj) assert.ok(wires.has(`mcp__hj__${name}`), `${name} has a toolview wire name`)

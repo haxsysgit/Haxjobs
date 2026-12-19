@@ -2232,7 +2232,7 @@ export function makeCredential({ port, bankPath = defaultBankPath, now = () => n
 const BROWSER_WORDS = {
   new_page: 'Opened a page', navigate_page: 'Went to a page', list_pages: 'Listed the pages', select_page: 'Chose a page',
   take_snapshot: 'Read the page', take_screenshot: 'Looked at the page', click: 'Clicked', fill: 'Filled a field',
-  fill_form: 'Filled the form', upload_file: 'Uploaded a file', type_text: 'Typed', press_key: 'Pressed a key',
+  fill_form: 'Filled the form', select_option: 'Chose an option', upload_file: 'Uploaded a file', type_text: 'Typed', press_key: 'Pressed a key',
   wait_for: 'Waited for the page', evaluate_script: 'Read the page', compose: 'Typed a message',
   handle_dialog: 'Dismissed a dialog', close_page: 'Closed a page', get_console_message: 'Read the console',
   list_console_messages: 'Read the console', drag: 'Dragged', hover: 'Hovered', get_css_styles: 'Read the styles',

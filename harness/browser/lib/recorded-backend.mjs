@@ -156,6 +156,36 @@ export function recordedBackend({ pagesDir } = {}) {
       page(pageId).focused = ref
       log.push(['fill', pageId, ref, value])
     },
+    // Plan 038 S4: recorded pages replay select_option from their option nodes, or as a plain type-in when the
+    // recording has no list (Ashby's recorded form). The chosen label is stored the way fill() stores it so read-back
+    // checks the same value the live extension verifies.
+    async selectOption(pageId, ref, value) {
+      const p = page(pageId)
+      const node = el(pageId, ref)
+      const plain = (x) => String(x ?? '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim()
+      const all = []
+      const walk = (n) => { if (!n || typeof n !== 'object') return; if (n.role === 'option' && n.name) all.push(String(n.name).replace(/\s+/g, ' ').trim()); for (const c of n.children ?? []) walk(c) }
+      walk(p.root)
+      const options = [...new Set(all)]
+      const wanted = String(value ?? '')
+      let pick = null
+      if (options.length) {
+        const w = plain(wanted)
+        pick = options.find((o) => plain(o) === w) ?? options.find((o) => new RegExp(`\\b${w}\\b`).test(plain(o))) ?? null
+        if (!pick) {
+          const ws = w.split(' ').filter((x) => x.length >= 3)
+          pick = options.map((o) => ({ o, n: ws.filter((x) => plain(o).includes(x)).length })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n || b.o.length - a.o.length)[0]?.o ?? null
+        }
+        if (!pick) throw new Error(`no option matches "${wanted}" (saw: ${options.slice(0, 8).join(', ')})`)
+      }
+      if (node.role === 'checkbox') node.props = { ...node.props, checked: wanted === 'true' }
+      else node.props = { ...node.props, value: pick ?? wanted }
+      p.focused = ref
+      log.push(['selectOption', pageId, ref, pick ?? wanted])
+      return pick
+        ? { kind: 'combobox', selected: pick, label: pick, verified: true, optionsSeen: options.slice(0, 20) }
+        : { kind: 'text', selected: wanted, label: wanted, verified: true, plain: true, optionsSeen: [] }
+    },
     async upload(pageId, ref, paths) {
       const node = el(pageId, ref)
       node.props = { ...node.props, value: (paths ?? []).map((p) => String(p).split(/[\\/]/).pop()).join(', ') }

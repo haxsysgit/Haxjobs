@@ -34,6 +34,7 @@ under that site's `skills`. A new site is classified with `site-classify`, recor
 - Opening, navigating or selecting a page returns a `Site:` line with `platform`, `bot sensitivity`, `mode`, `sign-in`
   and the action's `skill` name (`new_page`, `navigate_page`, `select_page`). `hj site find` prints the same fields.
   The agent loads that skill from the page load onward, not from memory.
+- `site_fill` fills selectable fields through `select_option` (native selects, searchable/ARIA comboboxes, lazy or portaled option lists, with label verification and read-back); a plain type-in box still takes the typed answer. High-sensitivity sites leave option choice to click/type at the site's pace (`select_option` is refused in human mode).
 - `site_fill` reads the same registry record. On a registration/sign-in page: `google` clicks the Google control
   (rule 18) or stops for the owner; `account` stops with `stopped: "sign_in"` for the owner; `none` means a form should
   open directly. A sign-in-looking page with a non-`none` sign-in stops with `sign_in`; an unknown page with `none` is

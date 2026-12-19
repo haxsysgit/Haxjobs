@@ -59,6 +59,7 @@ export function fakeBrowser() {
       return { url: p.url, title: p.title }
     },
     async snapshot(pageId) { const p = page(pageId); return { url: p.url, title: p.title, root: structuredClone(p.tree) } },
+    async digest() { return 'fake-digest' },
     async click(pageId, ref, { dblClick } = {}) {
       const n = el(pageId, ref)
       if (n.role === 'checkbox') n.props.checked = !n.props.checked

@@ -44,6 +44,9 @@ export const TOOLS = [
     pageId, action: { type: 'string', enum: ['accept', 'dismiss'], description: 'Use "dismiss"' }, promptText: { type: 'string', description: 'Not used when dismissing' },
   }),
   tool('hover', 'Move the cursor over an element.', ['pageId', 'uid'], { pageId, uid, includeSnapshot }),
+  tool('select_option', 'Choose an option in a native select or an ARIA/searchable combobox: opens the list, types a filter if needed, waits for lazy options, clicks the matching option and verifies the selected label. Refuses on high-sensitivity human-mode sites (click/type at the site pace there).', ['pageId', 'uid', 'value'], {
+    pageId, uid, value: { type: 'string', description: 'The answer or option label to choose' }, timeout: { type: 'integer', description: 'Milliseconds to wait for a lazy option list (default 5000)' },
+  }),
   tool('lighthouse_audit', 'Not available in the HaxJobs browser extension; kept so the tool list matches.', ['pageId'], {
     pageId, mode: { type: 'string', enum: ['navigation', 'snapshot'] }, device: { type: 'string', enum: ['desktop', 'mobile'] }, outputDirPath: { type: 'string' },
   }),
@@ -57,6 +60,9 @@ export const TOOLS = [
     serviceWorkerId: { type: 'string', description: 'Not used here' },
   }),
   tool('list_pages', 'List the pages in today\'s HaxJobs tab group. Tabs outside the group are never listed or touched.', [], {}),
+  tool('network_requests', 'List bounded, redacted request metadata seen by the page since it was opened: method, URL without query or fragment, type, status, failure and duration. No headers, cookies, post bodies or response bodies are kept, and URLs are stripped of tokens, emails and long opaque ids. Newest last; up to 200 kept per tab.', ['pageId'], {
+    pageId, limit: { type: 'integer', description: 'Requests to show, newest last (default 50, max 100)' }, type: { type: 'string', description: 'Only this request type (document, xhr, fetch, script, ...)' }, failedOnly: { type: 'boolean', description: 'Only failed or blocked requests' },
+  }),
   tool('navigate_page', 'Go to a URL, back, forward or reload, in a page of the HaxJobs group.', ['pageId'], {
     pageId,
     type: { type: 'string', enum: ['url', 'back', 'forward', 'reload'], description: 'What to do (default url)' },
@@ -128,6 +134,13 @@ export const TOOLS = [
     text: { type: 'array', items: { type: 'string' }, description: 'Texts to wait for; the first to appear wins' },
     timeout: { type: 'integer', description: 'Milliseconds to wait' },
     visible: { type: 'boolean', description: 'Only count visible text' },
+    frameId: { type: 'string', description: 'Only search this frame id (from the snapshot); default searches the page and its iframes' },
+  }),
+  tool('wait_for_element', 'Wait until a visible element appears, by CSS selector and/or text in the page or any iframe. Returns its tag, short text and frame id; take a snapshot to act on it.', ['pageId'], {
+    pageId, selector: { type: 'string', description: 'CSS selector, for example button[type=submit]' }, text: { type: 'string', description: 'Text the element must contain (case-insensitive)' }, timeout: { type: 'integer', description: 'Milliseconds to wait (default 8000)' }, frameId: { type: 'string', description: 'Only this frame id; default the page and its iframes' }, visible: { type: 'boolean', description: 'Require a visible box (default true)' },
+  }),
+  tool('wait_for_change', 'Wait until the page content or URL changes from the last snapshot (or from `before`). Use after a click, search or navigation that updates the page asynchronously; then take a snapshot.', ['pageId'], {
+    pageId, timeout: { type: 'integer', description: 'Milliseconds to wait (default 8000)' }, frameId: { type: 'string', description: 'Watch only this frame id; default the page and its iframes' }, before: { type: 'string', description: 'Optional digest from an earlier wait_for_change; defaults to the digest of the last snapshot' },
   }),
   // Plan 033 UI-4: the owner's credential prompt and the metadata list. Passwords never come back through these.
   tool('credential_list', 'List the passwords saved for Hax: the mask name, sites, login and dates, never a password. Check here first so an existing {{cred:name}} can be used.', [], {}),
@@ -139,5 +152,5 @@ export const TOOLS = [
 ]
 
 /** The tools HaxJobs adds to chrome-devtools-mcp's list (Plan 012.6); the parity test allows exactly these. */
-export const HAXJOBS_TOOLS = ['find', 'page_text', 'batch', 'compose', 'credential_list', 'credential_request']
+export const HAXJOBS_TOOLS = ['find', 'page_text', 'batch', 'compose', 'select_option', 'network_requests', 'wait_for_element', 'wait_for_change', 'credential_list', 'credential_request']
 

@@ -1,5 +1,5 @@
 // Plan 022 slice 3: a browser of recorded pages, test first. The recorded bin speaks the same JSON-RPC as the real one,
-// over the same 30 tools, and serves accessibility trees from files instead of Chrome.
+// over the same 34 tools, and serves accessibility trees from files instead of Chrome.
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'

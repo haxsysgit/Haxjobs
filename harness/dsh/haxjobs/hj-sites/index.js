@@ -369,72 +369,34 @@ export function apply(ctx, config = {}) {
           if (bad) return { ok: false, stopped: 'upload', error: bad.error, filled, mismatches, questions: plan.questions }
         }
 
-        // Dropdowns last: each is opened and its option picked from the list it shows, never typed (9 December, Ashby
-        // "Start typing..."). Opening one takes a new snapshot, so each finds its control again by its question.
+        // Dropdowns last (Plan 038 S4): select_option handles native selects, lazy/portaled ARIA comboboxes, searchable
+        // boxes and plain type-in fields, and verifies the chosen label. A fresh snapshot before each select keeps refs
+        // valid after a previous choice re-rendered the page.
         for (const step of steps.filter((s) => s.action === 'select')) {
-          const native = form.fields.find((f) => f.ref === step.ref)?.options ?? []
-          if (native.length) {
-            let pick = null
-            for (const want of [].concat(step.value)) { pick = pickOption(native, want); if (pick) break }
-            if (!pick) { plan.questions.push(step.label); step.skip = true; continue }
-            const bad = await run('mcp__browser__fill', { pageId, uid: step.ref, value: pick.label }, 'select')
-            if (bad) return { ok: false, stopped: 'select', error: bad.error, filled, mismatches, questions: plan.questions }
-            step.value = pick.label
-            continue
-          }
           const now = await snapshotOf(ctx, exec, pageId, ws)
           const field = now.form?.fields?.find((f) => labelOf(f.label) === labelOf(step.label))
-          if (now.error || !field) { plan.questions.push(step.label); step.skip = true; continue }
-          const opened = await run('mcp__browser__click', { pageId, uid: field.ref }, 'open')
-          // One dropdown that will not open is a question for the person; the rest of the form still fills.
-          if (opened) { plan.questions.push(step.label); step.skip = true; continue }
+          const ref = field?.ref ?? step.ref
           const wants = [].concat(step.value).map(String).filter((x) => x.trim())
-          let list = await snapshotOf(ctx, exec, pageId, ws)
-          let options = (list.nodes ?? []).filter((n) => n.role === 'option').map((n) => ({ ref: n.ref, label: n.name }))
-          let listShown = options.length > 0
-          let pick = null
-          for (const want of wants) { pick = pickOption(options, want); if (pick) break }
-          if (!pick && !options.length) {
-            // A search box with no list until something is typed (Ashby): type each answer, then its longest words, and
-            // read the list each time. Typed text that no list follows is a plain type-in box.
-            const tries = []
-            // The list searches for the typed text inside each option, so a long word can hide a shorter option
-            // ("Christianity" finds nothing, "Chris" finds "Christian"): try each word, then its first five letters.
-            for (const want of wants) {
-              tries.push(want)
-              const words = want.split(/[^A-Za-z0-9]+/).filter((x) => x.length >= 4).sort((a, b) => b.length - a.length)
-              for (const w of words) tries.push(w)
-              for (const w of words) if (w.length > 5) tries.push(w.slice(0, 5))
+          let result = null
+          for (const want of wants.slice(0, 4)) {
+            const r = await call('mcp__browser__select_option', { pageId, uid: ref, value: want, timeout: 5000 })
+            if (r.isError) {
+              trace({ phase: 'select_try', label: step.label, wanted: want, error: r.text.slice(0, 180) })
+              // Recording/older extension fallback: no select_option backend, fill the control (a native select or a
+              // plain type-in). The read-back still checks the field.
+              if (/not available in this browser backend|unknown tool/i.test(r.text)) {
+                const filled = await run('mcp__browser__fill', { pageId, uid: ref, value: want }, 'select-fallback')
+                if (!filled) { result = { selected: want, label: want, plain: true }; break }
+              }
+              continue
             }
-            for (const query of [...new Set(tries)].slice(0, 8)) {
-              // An open Ashby list shows only the focused box and its list, so the box is the focused or expanded one.
-              const box = (list.nodes ?? []).find((n) => n.role === 'combobox' && (n.props?.focused || n.props?.expanded))?.ref ?? list.form?.fields?.find((f) => labelOf(f.label) === labelOf(step.label))?.ref
-              const typed = box ? await run('mcp__browser__fill', { pageId, uid: box, value: query }, 'search') : { error: 'the box is not on the page' }
-              if (typed) { trace({ phase: 'search_failed', label: step.label, error: String(typed.error).slice(0, 200) }); break }
-              list = await snapshotOf(ctx, exec, pageId, ws)
-              options = (list.nodes ?? []).filter((n) => n.role === 'option').map((n) => ({ ref: n.ref, label: n.name }))
-              listShown = listShown || options.length > 0 || (list.nodes ?? []).some((n) => n.role === 'listbox' || /^no results/i.test(String(n.name ?? '')))
-              for (const want of wants) { pick = pickOption(options, want); if (pick) break }
-              if (pick) break
-              // No list at all after the full answer: a plain type-in box, which keeps the full answer as typed.
-              if (!listShown) break
-            }
+            try { result = JSON.parse(r.text) } catch { result = null }
+            if (result?.selected || result?.plain) break
           }
-          // A box that shows no list at all, even after typing, is a plain type-in field: what was typed is the answer,
-          // and the read-back checks it. A list that shows no matching option (or "No results") is a question.
-          if (!pick && !listShown) { step.value = wants[0]; trace({ phase: 'typed', label: step.label, value: step.value }); continue }
-          if (!pick) {
-            // Leave nothing typed behind: a half-typed box looks answered to the person.
-            const open = (list.nodes ?? []).find((n) => n.role === 'combobox' && (n.props?.focused || n.props?.expanded))?.ref
-            if (open) await call('mcp__browser__fill', { pageId, uid: open, value: '' })
-            await call('mcp__browser__press_key', { pageId, key: 'Escape' })
-            trace({ phase: 'no_option', label: step.label, wanted: wants, options: options.map((o) => o.label).slice(0, 12) })
-            plan.questions.push(step.label); step.skip = true; continue
-          }
-          const chose = await run('mcp__browser__click', { pageId, uid: pick.ref }, 'option')
-          if (chose) { plan.questions.push(step.label); step.skip = true; continue }
-          trace({ phase: 'option', label: step.label, picked: pick.label })
-          step.value = pick.label
+          if (!result?.selected && !result?.plain) { trace({ phase: 'no_option', label: step.label, wanted: wants }); plan.questions.push(step.label); step.skip = true; continue }
+          if (result.plain) { step.value = result.label ?? wants[0]; trace({ phase: 'typed', label: step.label, value: step.value }); continue }
+          step.value = result.label ?? result.selected
+          trace({ phase: 'option', label: step.label, picked: step.value, verified: result.verified === true })
         }
 
         const after = await snapshotOf(ctx, exec, pageId, ws)
