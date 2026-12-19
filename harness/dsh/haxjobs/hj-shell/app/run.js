@@ -158,6 +158,7 @@ const OP_WORDS = {
   job_aside: 'Put the job aside',
   job_restore: 'Brought the job back',
   job_get_ready: 'Got the job ready',
+  lead_ready: 'Started getting the lead ready',
   check_dispute: 'Challenged a check',
 }
 
@@ -275,6 +276,13 @@ export const HJ_WORDS = {
   foryou_tell: { say: (a) => joinBits('Added a note to Needs you', clip(a?.text ?? '')) },
   op_list: { read: true, say: () => 'Looked up what you can ask for' },
   op_run: { say: (a, roles) => joinBits(OP_WORDS[a?.name] ?? (a?.name ? String(a.name).replace(/_/g, ' ') : 'Ran an operation'), role$(a, roles)) },
+  lead_add: { say: (a, roles) => joinBits('Recorded the lead', role$(a, roles) || clip(a?.company ?? '')) },
+  case_build: { say: (a, roles) => joinBits('Built the hiring case', role$(a, roles)) },
+  case_show: { read: true, say: (a, roles) => joinBits('Read the hiring case', role$(a, roles)) },
+  case_check: { read: true, say: (a, roles) => joinBits('Checked the hiring case', role$(a, roles)) },
+  case_ready: { read: true, say: (a, roles) => joinBits('Checked whether the case is ready', role$(a, roles)) },
+  case_audit: { say: (a, roles) => joinBits(a?.verdict ? `Recorded the evidence audit: ${a.verdict}` : 'Read the evidence audit brief', role$(a, roles)) },
+  case_critic: { say: (a, roles) => joinBits(typeof a?.advance === 'boolean' ? `Recorded the blind critic: ${a.advance ? 'advance' : 'reject'}` : 'Read the blind critic brief', role$(a, roles)) },
   handoff: { say: () => 'Wrote the handoff for next time' },
   log_entry: { say: (a) => joinBits('Wrote the work log', a?.title ?? '') },
   document_add: { say: (a) => joinBits('Kept the document', a?.what ?? a?.file ?? '') },
