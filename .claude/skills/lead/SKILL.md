@@ -138,6 +138,7 @@ hard rule failure may be a fast, named skip; the owner can override. A score alo
   records go stale when the case changes. An auditor fail blocks readiness until fixed. If the audit cannot pass honestly, turn
   the problem into a gap, an owner question or a reasoned hold; do not tune the claims to pass.
 - The critic advises: `advance` or reject, a probability and the top three improvements. It never decides a send and never bins.
+- Keep each fresh subagent prompt to its brief only. If a subagent fails or times out, retry once with the same brief; if it still fails, record the failure and report the blocker to the owner. Never wait indefinitely and never call a case ready without current records.
 
 ## 8. Ready and the owner's decision
 
