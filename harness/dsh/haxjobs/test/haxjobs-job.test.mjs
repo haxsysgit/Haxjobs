@@ -382,3 +382,15 @@ test('033 owner day: fit notes read as a page: no header, no gates, no model pat
   assert.equal(fitForReading(''), '')
   assert.equal(postingForReading('# Posting\n\nSource: https://x.test\nFetched: today\n\n---\n\nTitle: Data Engineer\n'), 'Title: Data Engineer')
 })
+
+test('037: a packed or sent role does not keep an old failed-score alert after the owner overrode it', () => {
+  const failedScore = { step: 'score', label: 'Score', result: 'fail', detail: 'not for you; 1 question left open', gates: [], at: null, by: 'agent', model: 'deepseek-flash', record: null }
+  const checked = base({ stage: 'found', assess: { verdict: 'SKIP', stopped_at: 'score', steps: [passStep('facts', 'The advert'), failedScore] } })
+  assert.equal(checksOf(checked).alert.step, 'score')
+  const packed = base({ stage: 'packed', assess: { verdict: 'SKIP', stopped_at: 'score', steps: [passStep('facts', 'The advert'), failedScore] } })
+  assert.equal(checksOf(packed).alert, null, 'a packed role has moved past the score alert')
+  const sent = base({ stage: 'sent', assess: { verdict: 'SKIP', stopped_at: 'score', steps: [passStep('facts', 'The advert'), failedScore] } })
+  assert.equal(checksOf(sent).alert, null, 'a sent role has moved past the score alert')
+  const view = jobView(packed)
+  assert.equal(view.checks.alert, null)
+})

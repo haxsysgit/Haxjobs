@@ -295,9 +295,12 @@ export function checksOf(role) {
       showDispute: result.key === 'fail' && !contested,
     }
   })
-  const failedStep = steps.find((s) => s.result.key === 'fail' && !s.contested) ?? null
+  // Plan 037: once a role is packed or sent the score check is history. An owner override (AECOM: SKIP 33 -> MAYBE,
+  // packed and submitted) must not leave the old "not worth applying" alert under a submitted application.
+  const pastScore = ['packed', 'drafted', 'sent', 'heard_back', 'closed'].includes(clean(role?.stage).toLowerCase())
+  const failedStep = !pastScore ? (steps.find((s) => s.result.key === 'fail' && !s.contested) ?? null) : null
   const failedGate = failedStep ? (failedStep.gates.find((g) => g.result.key === 'fail' && !g.contested) ?? null) : null
-  const contestedStep = steps.find((s) => s.result.key === 'fail' && s.contested) ?? null
+  const contestedStep = pastScore ? null : (steps.find((s) => s.result.key === 'fail' && s.contested) ?? null)
   const contestedGate = contestedStep ? (contestedStep.gates.find((g) => g.contested) ?? null) : null
   const alert = failedStep ? {
     stepLabel: failedStep.label, step: failedStep.step,
