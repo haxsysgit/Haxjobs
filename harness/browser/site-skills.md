@@ -29,7 +29,7 @@ under that site's `skills`. A new site is classified with `site-classify`, recor
 |---|---|---|---|
 | `low` | `fast` | No artificial pacing; full speed | `fill_form`, `batch`, scripts, fast typing, uploads, submit once for a role the owner named after clean read-back |
 | `medium` | `medium` | Browser paces page-changing actions (plain sleep 450-1350 ms) | Same scripts, fills, batch and uploads as fast; one step at a time; stop on checks; submit once for a named role after read-back |
-| `high` | `human` | Human mode activates automatically: pace block, caps, breaks, owner presses, no upload/script/batch/fast typing, checks stop the site for the day | Read at the site's pace; the owner signs in and presses Send/Submit; no workaround for checks |
+| `high` | `human` | Human mode activates automatically: pace block, caps, breaks, owner presses, no upload/script/batch/fast typing, checks stop the site for the day | Read at the site's pace; the owner signs in and presses Send/Submit, except LinkedIn connection notes and messages allowed by person rule 20 within the network caps (owner-watched or paused while Plan 041's browser safety fixes are in progress); no workaround for checks |
 
 - Opening, navigating or selecting a page returns a `Site:` line with `platform`, `bot sensitivity`, `mode`, `sign-in`
   and the action's `skill` name (`new_page`, `navigate_page`, `select_page`). `hj site find` prints the same fields.
@@ -66,14 +66,17 @@ no em dashes, no emoji.
 ## 4. Resolved contradictions (the rules the content must keep)
 
 - **Submit:** high/human mode with `pace.owner_presses` is the owner's press. On low/medium sites the owner names the
-  role for sending; after a clean read-back and any owner-approved declaration the agent clicks Submit once. Never
-  submit an unnamed role. The old blanket "Submit is the person's press; never click it" line was wrong for
-  owner-named AECOM/Anabas runs and is removed from low/medium skills.
+  role for sending; after a host-issued submit grant, a clean read-back and any host-approved declaration the agent
+  clicks Submit once. Never submit an unnamed role or self-approve. The old blanket "Submit is the person's press;
+  never click it" line was wrong for owner-named AECOM/Anabas runs and is removed from low/medium skills. LinkedIn
+  connection notes and messages are the standing person rule 20 exception within their caps; public posts, comments and
+  applications are never covered by it.
 - **Pay:** an optional free-text salary field uses `preference/pay.on_forms` (for example `Open to discussion`); a
   required number with no band asks the owner. Never invent a number. (The old "a salary with no band is the person's"
   rule applied to mandatory numbers, not optional text boxes.)
-- **Declarations:** a named low/medium application may tick the site's own truth/accuracy/privacy declaration after
-  clean read-back (person rule 19). Credit/fraud, eligibility/licence, contract/fee and binding consent (for example
+- **Declarations:** a named low/medium application may tick the site's own truth/accuracy/privacy declaration after a
+  host-issued declaration approval and clean read-back (person rules 19 and the Plan 041 approval boundary). Credit/fraud,
+  eligibility/licence, contract/fee and binding consent (for example
   AECOM's unlisted-references consent) stop for the owner; never reuse a prior yes on another employer. Human mode
   keeps the owner in control of every press.
 - **Easy Apply:** LinkedIn and Indeed Easy Apply are human-mode flows. A SmartRecruiters one-click page whose heading
