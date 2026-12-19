@@ -82,6 +82,10 @@ edited. The person's wording rules, public-text decisions and voice live in the 
 
 ## A role, step by step
 
+- **Place is a hard gate too.** Read the location from the posting or message and apply the person's places and remote
+  rules (their model and person rules). An on-site or hybrid role outside those places, or a remote role they cannot
+  take from where they live, is an automatic SKIP, even from a real recruiter and whatever the employer's name. Record
+  the gate and stop. Never build a case, ask the owner or draft for it.
 - **Save, gate and check.** Save the posting before scoring it (`posting_save`). Right to work, clearance and residence are
   read by `posting_gates`: a fail is a SKIP. A hands-on role's hours, pay, contract and licence are decided by
   `profile_gate` from the facts in the advert, never by reading its prose. An agency is checked (`source_check`) before a
