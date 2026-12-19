@@ -81,7 +81,7 @@ HaxJobs supplies its own domain engine, interface, browser helper, skills, data 
   native helper.
 - **`campaign/bin/`** — product tooling that operates on a person's campaign folder (watch, lint, sources, discovery,
   skills sync). It is code, not campaign data.
-- **`lab/fixtures/`** — synthetic fixtures and recorded pages for tests. No real user's search lives here.
+- **`lab/fixtures/`** — synthetic fixtures, a small demo person (`lab/fixtures/demo`) and recorded pages for tests. No real user's search lives here.
 - **`.agents/skills/`** — the playbooks Hax and track agents load for assessment, drafting, packing, applying and site
   work.
 - **`docs/`** — the public product story, architecture and roadmap.

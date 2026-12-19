@@ -1,0 +1,26 @@
+{
+  "schema": "hax.person/1",
+  "person": {
+    "id": "demo",
+    "full_name": "Demo Person",
+    "file_stem": "Demo_Person"
+  },
+  "campaign": {
+    "id": "demo-1"
+  },
+  "paths": {
+    "applicant_model": "model/build.json",
+    "model_sources": "model",
+    "answer_bank": "bank.json",
+    "targeting": "campaign/targeting.md",
+    "decisions": "campaign/decisions.md",
+    "person_rules": "rules.md",
+    "owner_actions": "campaign/owner-actions.md",
+    "policy": "campaign/surfaces/policy.json",
+    "cv_dir": "campaign/cv",
+    "cv_style": "campaign/cv/cv-style.html",
+    "applications": "campaign/applications",
+    "timeline": "campaign/timeline.jsonl",
+    "watch_inbox": "campaign/watch/inbox"
+  }
+}

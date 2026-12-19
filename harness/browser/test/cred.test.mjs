@@ -12,6 +12,7 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { pipeBackend, tokenPathFor } from '../lib/pipe-backend.mjs'
 import { createBrowserServer } from '../lib/server.mjs'
+import { createHuman } from '../lib/human.mjs'
 import { fakeBrowser } from './fake-page.mjs'
 import { writeBank, readBank, BANK_SCHEMA } from '../../../hj/lib/cred.mjs'
 import { makePassword, markOf, promptWords } from '../extension/prompt-core.js'
@@ -74,7 +75,8 @@ async function startHost({ onPrompt = null, promptTimeoutMs } = {}) {
   }
   await sleep(50)
   const backend = pipeBackend({ path: pipe, driver: 'hax', label: 'Hax', returnWaitMs: 300, retryMs: 50, busyWaitMs: 0 })
-  const server = createBrowserServer({ backend, roots: [] })
+  // A fixed midday test clock: the refusal must be human mode, not the site's night-time closed hours.
+  const server = createBrowserServer({ backend, roots: [], human: createHuman({ now: () => new Date('2026-12-16T12:00:00Z'), dir: join(work, 'human') }) })
   const call = async (name, args = {}) => { const r = await server.call(name, args); return { ...r, text: text(r) } }
   const exit = async () => { backend.close(); await sleep(100); await new Promise((r) => { p.on('exit', r); p.stdin.end() }) }
   return { p, pipe, browser, seen, prompts, closes, call, exit }
@@ -82,7 +84,7 @@ async function startHost({ onPrompt = null, promptTimeoutMs } = {}) {
 
 function plainServer() {
   const backend = fakeBrowser()
-  const server = createBrowserServer({ backend, roots: [] })
+  const server = createBrowserServer({ backend, roots: [], human: createHuman({ now: () => new Date('2026-12-16T12:00:00Z'), dir: join(work, 'human') }) })
   const call = async (name, args = {}) => { const r = await server.call(name, args); return { ...r, text: text(r) } }
   return { backend, server, call }
 }

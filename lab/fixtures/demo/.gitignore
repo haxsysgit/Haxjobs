@@ -1,0 +1,10 @@
+.DS_Store
+*.tmp
+*.swp
+# mail, secrets and env files never go in a commit (Plan 041 P0-9)
+campaign/mail/
+campaign/secrets/
+secrets/
+.env
+.env.*
+*.env

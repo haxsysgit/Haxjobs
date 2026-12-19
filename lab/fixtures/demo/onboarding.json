@@ -1,0 +1,12 @@
+{
+  "schema": "haxjobs.onboarding/1",
+  "person": "demo",
+  "state": "material",
+  "started": "2026-12-19",
+  "updated": "2026-12-19",
+  "questions_asked": 0,
+  "path": null,
+  "depth": "quick",
+  "answers": {},
+  "questions": []
+}

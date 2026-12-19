@@ -43,7 +43,9 @@ default for a fresh developer install.
 
 ## Create a person folder
 
-The repository contains no real person's data. Create your own person folder under `~/.haxjobs`:
+The repository contains no real person's data. A small synthetic demo person lives at `lab/fixtures/demo` for tests and
+local walkthroughs (`cd lab/fixtures/demo && node ../../../hj/bin/hj.mjs brief`). Create your own person folder under
+`~/.haxjobs` for real work:
 
 ```bash
 node hj/bin/hj.mjs init "Your Name"

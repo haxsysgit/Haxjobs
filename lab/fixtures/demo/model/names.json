@@ -1,0 +1,5 @@
+{
+  "schema": "haxjobs.names/1",
+  "about": "One canonical name, key and id per model object. Written by hj model names --write; checked by hj model check. Never edit it by hand.",
+  "names": {}
+}

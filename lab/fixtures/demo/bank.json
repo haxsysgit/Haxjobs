@@ -1,0 +1,12 @@
+{
+  "bank_id": "demo-answer-bank",
+  "revision": 0,
+  "as_of": "2026-12-19",
+  "model_file": "model/build.json",
+  "model_revision": 0,
+  "purpose": "Every application question met so far, with the answer given and how much an agent may answer on its own. It grows with each application.",
+  "how_to_use": [
+    "One entry per question: the wordings forms use, where the answer lives in the model, and the autonomy."
+  ],
+  "entries": []
+}

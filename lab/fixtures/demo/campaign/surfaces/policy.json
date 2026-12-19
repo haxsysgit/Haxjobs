@@ -1,0 +1,6 @@
+{
+  "person": "Demo Person",
+  "about": "What public text may say for this person (Plan 021). Empty at setup; onboarding and the person fill it.",
+  "retired_emails": [],
+  "never_reintroduce": []
+}
