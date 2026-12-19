@@ -618,7 +618,7 @@ export function leadAdd(root, appId, input = {}, { by = 'agent', model = null, d
     try { updateJob(root, appId, { lead: merged }, { now, by: by === 'owner' ? 'owner' : 'agent', model: String(model).trim() }) } catch { writeJson(join(paths(root).root, 'campaign', 'jobs', `${appId}.json`), { ...rec, lead: merged, updated_at: now.toISOString().replace(/\.\d{3}Z$/, 'Z') }) }
     if (text) { mkdirSync(appDir(root, appId), { recursive: true }); writeFileSync(fileOf(root, appId, 'lead.md'), `# Lead: ${role} at ${company}\n\n${lead.channel} from ${lead.sender ?? 'unknown'}, ${lead.received_at}${lead.message_ref ? ` (${lead.message_ref})` : ''}\n\n${text}\n`) }
   }
-  return { app_id: appId, company, role, lead: merged, file: `campaign/jobs/${appId}.json`, ...(text ? { message_file: `campaign/applications/${appId}/lead.md` } : {}), dry_run: dryRun, wrote: !dryRun }
+  return { app_id: appId, company, role, lead: merged, file: `campaign/jobs/${appId}.json`, ...(text ? { message_file: `campaign/applications/${appId}/lead.md` } : {}), dry_run: dryRun, wrote: !dryRun, next_op: 'lead_ready', next: `Run op_run lead_ready for ${appId} (or hj op run lead_ready --app ${appId}) and carry out its brief: research, case, owner questions, draft, evidence auditor and blind critic. Do not stop at recording or advice.` }
 }
 
 /** The default workflow for a recruiter lead, for the `lead_ready` task operation and the lead skill. */
@@ -642,6 +642,7 @@ export function leadReadyBrief(root, appId) {
     '6. Run `hj case ready`. Report the case, the auditor issues, the critic doubts, the owner questions and the next step. Do not send, submit or set aside.',
     'If a hard gate or source failure makes this a fast skip, name the gate and the evidence; do not bin anything else without a completed case, a named negative reason and an auditor record.',
     'Before your final message: if any owner-owned question remains, call ask_user_question now (at most two); a question written only in your reply never reaches Needs you.',
+    'A generic recruiter message with no job description is still a lead: build the case (quick or full) from what is known and the research, name the role ambiguity, ask the owner the questions that would change the answer and draft a reply that asks for the job ID and job description. Do not stop at advice or at asking for the JD alone.',
     ready.ready ? 'The case is currently ready for the owner to name a send.' : `The case is not ready yet: ${ready.reasons.slice(0, 3).join('; ')}.`,
   ].join('\n')
 }

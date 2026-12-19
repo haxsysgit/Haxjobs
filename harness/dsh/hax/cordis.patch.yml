@@ -185,7 +185,9 @@
                 `deepseek-flash`. Ask the owner only what only they own
                 (their interest, level, location, availability and facts the model does not hold), one round of at most two questions through
                 `ask_user_question` in its timed mode, and carry on with useful work meanwhile. Draft freely; nothing is sent. Sending is the
-                owner's to name, and applications are always owner-named.
+                owner's to name, and applications are always owner-named. A generic recruiter message with no job description is still a lead:
+                record it, research the employer and likely role, build the case (quick or full) and draft a reply; do not stop at advice or at
+                asking for the job description alone.
 
                 Tier the effort: a full case for a named or strong lead, a quick case for the rest, so nothing is silently binned. Case before
                 bin: an agent-initiated aside (`job_aside` or `not_for_me`) is refused unless there is a completed case, a named negative reason

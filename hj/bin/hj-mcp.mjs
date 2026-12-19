@@ -891,7 +891,7 @@ const TOOLS = [
   },
   {
     name: 'lead_add',
-    description: "Record an inbound recruiter lead or opportunity (like a recruiter message) in the job ledger, without touching the timeline and without sending anything. Stores the sender, organisation, channel, received time and message excerpt so Hax can research the company and build a hiring case. The default next step is lead_ready. dry_run writes nothing.",
+    description: "Record an inbound recruiter lead or opportunity (like a recruiter message) in the job ledger, without touching the timeline and without sending anything. Stores the sender, organisation, channel, received time and message excerpt so Hax can research the company and build a hiring case. After recording, run op_run lead_ready for this app_id and carry out its brief (research, case, owner questions, draft, auditor, blind critic); do not stop at recording or advice. dry_run writes nothing.",
     inputSchema: { type: 'object', required: ['app_id', 'company', 'role', 'model'], properties: {
       app_id: appId, company: { type: 'string' }, role: { type: 'string' }, url: { type: 'string' },
       lead: { type: 'object', properties: { channel: { type: 'string' }, sender: { type: 'string' }, organisation: { type: 'string' }, received_at: { type: 'string' }, message_ref: { type: 'string' } } },

@@ -28,6 +28,11 @@ Tier the effort: a full case (all steps, auditor and critic) for a named or stro
 research, evidence map, positioning and a draft or a named reason) for the rest. Nothing is silently binned. If the evidence
 is too thin for a full case, name what is missing and ask the one question that would change the answer.
 
+A generic recruiter message with no job description is still a lead: call `lead_add`, then run/read the `lead_ready` brief and
+build the case from what is known and the research, with the ambiguity named, the owner questions, and a draft reply that
+asks for the job ID and job description. Do not stop at advice or at asking for the JD alone. Call `lead_add`, then immediately
+run `op_run` `lead_ready` (or `hj op run lead_ready --app <app_id>`) for the full brief.
+
 Nothing is sent from this workflow. Draft freely; sending is owner-named, and applications are always owner-named.
 An agent-initiated aside needs a completed case, a named negative reason and a current passing auditor record; a hard gate or
 hard rule failure may be a fast, named skip; the owner can override. A score alone never bins a lead.
