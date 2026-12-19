@@ -125,5 +125,6 @@ MIT. See [LICENSE](LICENSE).
 - [Architecture](docs/ARCHITECTURE.md)
 - [Developer install](docs/INSTALL.md)
 - [Roadmap and status](docs/ROADMAP.md)
+- [Third-party notices](THIRD-PARTY.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security](SECURITY.md)

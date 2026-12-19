@@ -23,8 +23,8 @@ story.
    truthful Needs you queue, Hax-controlled watch, a scheduled proactive run and a plain-language report.
 5. **Clean-slate onboarding and a growing model (Plan 043).** A new person can start in the app, answer Hax's questions
    with their documents, and see their model grow through small cards in the places where they work.
-6. **Packaging and distribution (Plan 044, later slices).** Third-party notices, a supported DSH version matrix, a
-   packaged installer and a pilot. A branded desktop shell versus a thin launcher is an owner decision; hosted
+6. **Packaging and distribution (Plan 044, later slices).** Third-party notices are in [../THIRD-PARTY.md](../THIRD-PARTY.md);
+   a supported DSH version matrix, a packaged installer and a pilot follow. A branded desktop shell versus a thin launcher is an owner decision; hosted
    multi-user comes later.
 
 ## What is deliberately not being built yet
