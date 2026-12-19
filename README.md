@@ -92,9 +92,11 @@ and documents, and an explicit boundary for what may leave it. The architecture 
 
 ## Current status
 
-HaxJobs is in early product development. The application is running the founder's own search in a private environment;
-the public repository is being brought up to date and made safe to build in public. It is **not yet packaged for
-general installation**; the DSH profile, desktop shell and installer work is tracked on the roadmap.
+HaxJobs is in early product development. The public repository is now the canonical product home: the current
+product tree, the public story, a public test baseline and CI are live. The application is still running the founder's
+own search in a private environment while the public, source-linked developer install is made relocatable and
+installable. A signed desktop app and one-click installer are not ready yet; see [docs/INSTALL.md](docs/INSTALL.md)
+for the current developer install and [docs/ROADMAP.md](docs/ROADMAP.md) for what comes next.
 
 The current focus is making the product safe and honest to grow: host-enforced owner approvals, submit preflight,
 fail-closed workspace and secrets, one timeline and evidence chain, browser hardening and a clean public repository
@@ -121,6 +123,7 @@ MIT. See [LICENSE](LICENSE).
 - [Vision](docs/VISION.md)
 - [Product](docs/PRODUCT.md)
 - [Architecture](docs/ARCHITECTURE.md)
+- [Developer install](docs/INSTALL.md)
 - [Roadmap and status](docs/ROADMAP.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security](SECURITY.md)

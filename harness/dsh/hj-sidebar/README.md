@@ -17,5 +17,5 @@ the person can reach. Task runs and Track team sessions are not the person's cha
 
 ## Mount
 
-`harness/dsh/bin/web-bundle.mjs` replaces the generated `ui-sidebar` row with row id `hj-sidebar` and the file URL
-`file://$HOME/Haxjobs/harness/dsh/hj-sidebar/lib/index.js`.
+`harness/dsh/bin/web-bundle.mjs` replaces the generated `ui-sidebar` row with row id `hj-sidebar` and the package
+row `../dsh-hj-sidebar/lib/index.js`.

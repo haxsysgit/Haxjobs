@@ -118,7 +118,7 @@ the online guides are older.
    the Register sheet wins a tie. Match DSH's row metrics (13px, 24px lines) when sitting beside its rows.
 5. **Words.** Every hj tool has a line in `HJ_WORDS` (the test checks it against `hj-mcp.mjs`). A new hj tool needs its
    words in the same change. Unknown tools keep their own name; never invent words for them.
-6. **One working copy** (owner, 2026-12-09). Code is written and committed in `$HAXJOBS_ROOT` (branch
+6. **One working copy** (owner, 2026-12-09). Code is written and committed in the checkout root (branch
    `main`), tried in HaxjobsDev on its sandbox, and the owner restarts `haxjobs` after a change to the app. Never
    prove on the owner's real search what HaxjobsDev can prove.
 7. **The DSH NEXT desktop app** opens only profiles whose bundles name `@deepseek-ai/dsh-base` and

@@ -69,10 +69,10 @@ the handoff and design docs are in `plans/discussion/haxjobs-v3/`. The plan is `
 
 | | Code | Data | Browser | Mail |
 |---|---|---|---|---|
-| Haxjobs (live) | `$HAXJOBS_ROOT`, branch `main` | the real search | the owner's Chrome | his inbox |
-| HaxjobsDev | `$HAXJOBS_ROOT` (one working copy since 2026-12-09) | a person folder under `~/.haxjobs-dev`, never the real search | none | none |
+| Haxjobs (live) | the checkout root, branch `main` | the real search | the owner's Chrome | the owner's inbox |
+| HaxjobsDev | the checkout root | a person folder under `~/.haxjobs-dev`, never the real search | none | none |
 
-- One working copy (owner, 2026-12-09): code is built, tested and committed in `$HAXJOBS_ROOT`. Tests use
+- One working copy (owner, 2026-12-09): code is built, tested and committed in the checkout root. Tests use
   fixtures and temporary folders; HaxjobsDev tries the app on the sandbox under `~/.haxjobs-dev`. A change reaches the
   owner's app when the `haxjobs` launch entry is restarted; restart it automatically after a promotion (owner,
   2026-12-09), and start it if it is not running. `promote.mjs` and the dev worktree are retired.

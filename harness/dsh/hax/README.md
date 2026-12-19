@@ -35,16 +35,16 @@ The rows, in order:
 | `agent-instructions` | `@deepseek-ai/dsh-agent-instructions` | `instructionFileCandidates: [AGENTS.md]`, so `CLAUDE.md` is not read. |
 | `preset-hax` | `@deepseek-ai/dsh-agent-preset` | The `Hax` preset (id `hax`, order 0): the Creator preset's tool set with the Hax persona and `AGENTS.md` as its only instruction file. It replaces the restated `standard` preset of slice 2, so it follows the mode the owner uses (reviews R1, R5, R6). It also mounts `tool-executor-ptc`, the one row Creator lacks: with it, `run_code` is the session's only direct tool and every other call happens inside the generated program (proven 6 Nov: 36 roles in two calls, 105 nested calls and no direct ones). Removing that row changes the whole tool surface, not one capability. |
 
-Absolute paths are used for the two plugins, the MCP server and the two log folders, because
-the desktop app's own working folder is not the campaign folder. This bundle is written for
-this machine.
+The bundle's plugin rows are relative to its patch file, so the same bundle works from any
+checkout. The MCP server, skill folder and log folders are resolved from `HJ_CODE`/`HAXJOBS_ROOT`
+and the active workspace at runtime, because the desktop app's own working folder is not the
+campaign folder.
 
 ## Install
 
 From a session in the `HaxJobs` profile, with the owner's yes:
 
-- `plugin_manager`, `action: install_bundle`, `target: <campaign folder>/harness/dsh/hax` (on this
-  machine `$HAXJOBS_ROOT/harness/dsh/hax`; on Windows it was `C:\Users\example\HJharness\...`)
+- `plugin_manager`, `action: install_bundle`, `target: <checkout>/harness/dsh/hax`
 
 It installs the package into the profile and adds it to `dsh.profile.bundles`. No other
 package is installed and no build script runs. Then start a new session: existing sessions

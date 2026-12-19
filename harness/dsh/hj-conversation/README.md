@@ -26,5 +26,5 @@ fork the client plugin pieces we need, fit them to HaxJobs, and mount them").
 ## Mount
 
 `harness/dsh/bin/web-bundle.mjs` replaces the generated `ui-conversation` row with row id `hj-conversation`
-and the file URL `file://$HOME/Haxjobs/harness/dsh/hj-conversation/lib/index.js`. The row id keeps
-the `hj-*` convention; the client module id is the package name `@local/dsh-hj-conversation`.
+and the relative row `../dsh-hj-conversation/lib/index.js`. The row id keeps the `hj-*` convention; the client module id
+is the package name `@local/dsh-hj-conversation`.

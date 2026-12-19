@@ -17,6 +17,9 @@ const forbiddenPaths = [
 ]
 const forbiddenContent = [
   [/\/home\/haxsys/, 'a machine-specific /home/haxsys path'],
+  [/\/opt\/haxjobs/, 'a hard-coded checkout path /opt/haxjobs'],
+  [/\/opt\/hax-tools/, 'a hard-coded tools path /opt/hax-tools'],
+  [/\/home\/user\/HJHarness/, 'a hard-coded checkout path'],
   [/\/Users\/haxsy/, 'a machine-specific /Users/haxsy path'],
   [/elenasuluarinze@gmail\.com/i, 'the private owner email address'],
   [/replay-2026-11/, 'a real-campaign replay fixture'],

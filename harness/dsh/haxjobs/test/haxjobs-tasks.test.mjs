@@ -146,7 +146,7 @@ test('apply registers the task and the receipt with the registry, each with a wi
 
 test('the patch mounts it', () => {
   const patch = readFileSync(join(import.meta.dirname, '..', 'cordis.patch.yml'), 'utf8')
-  assert.match(patch, /- id: hj-tasks\n\s+name: file:\/\/.*\/harness\/dsh\/haxjobs\/hj-tasks\/index\.js/)
+  assert.match(patch, /- id: hj-tasks\n\s+name: '@local\/dsh-haxjobs\/hj-tasks'/)
 })
 
 // ---- Plan 017j S4: the receipt ----

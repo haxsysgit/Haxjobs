@@ -16,7 +16,7 @@
 import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 export const OUT = join(REPO, 'harness', 'dsh', 'haxjobs-web', 'cordis.patch.yml')
@@ -24,21 +24,21 @@ export const INSTALL = process.env.DSH_APP || '/opt/DSH NEXT'
 export const SHIPPED = 'node_modules/@deepseek-ai/dsh-web-app/cordis.patch.yml'
 
 /**
- * Rows this bundle mounts in place of a shipped plugin (Plan 033): the conversation is HaxJobs' own fork of
- * `@deepseek-ai/dsh-client-ui-conversation` 0.3.0-rc.1, mounted by the checkout's file URL so no profile dependency
- * or link is needed. The row id keeps the `hj-*` convention; the client module id is the fork's package name.
+ * Rows this bundle mounts in place of a shipped plugin (Plan 033): the conversation and sidebar are HaxJobs' own
+ * forks of the shipped DSH packages, mounted by a path relative to this bundle in the installed profile (`@local`).
+ * The row id keeps the `hj-*` convention; the client module id is the fork's package name.
  */
 export const FORK_ROWS = [
   {
     replaces: 'ui-conversation',
     id: 'hj-conversation',
-    url: pathToFileURL(join(REPO, 'harness', 'dsh', 'hj-conversation', 'lib', 'index.js')).href,
+    name: '../dsh-hj-conversation/lib/index.js',
     why: 'DSH 0.3.0-rc.1 conversation fork with the HaxJobs compact composer (harness/dsh/hj-conversation)',
   },
   {
     replaces: 'ui-sidebar',
     id: 'hj-sidebar',
-    url: pathToFileURL(join(REPO, 'harness', 'dsh', 'hj-sidebar', 'lib', 'index.js')).href,
+    name: '../dsh-hj-sidebar/lib/index.js',
     why: 'DSH 0.3.0-rc.1 sidebar fork with every New session control removed: the person has one Hax (harness/dsh/hj-sidebar)',
   },
 ]
@@ -158,7 +158,7 @@ export function build(installed, { version = 'unknown', forkRows = FORK_ROWS } =
       out.push(`    # Forked by HaxJobs (Plan 033): ${part.id} -> ${fork.id}. ${fork.why}.`)
       for (const line of part.lines) {
         if (/^\s*- id:\s*/.test(line)) out.push(line.replace(`- id: ${part.id}`, `- id: ${fork.id}`))
-        else if (/^\s+name:\s*/.test(line)) out.push(`      name: '${fork.url}'`)
+        else if (/^\s+name:\s*/.test(line)) out.push(`      name: '${fork.name}'`)
         else out.push(line)
       }
       continue

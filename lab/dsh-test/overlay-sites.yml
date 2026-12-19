@@ -2,6 +2,6 @@
 # them (harness/dsh/haxjobs/cordis.patch.yml). Added 2026-12-09 after a live run had no site_fill.
 - insert:
     - id: hj-sites
-      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/hj-sites/index.js
+      name: '../../harness/dsh/haxjobs/hj-sites/index.js'
     - id: hj-context
-      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/hj-context/index.js
+      name: '../../harness/dsh/haxjobs/hj-context/index.js'

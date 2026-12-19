@@ -335,7 +335,7 @@
 
     # Forked by HaxJobs (Plan 033): ui-sidebar -> hj-sidebar. DSH 0.3.0-rc.1 sidebar fork with every New session control removed: the person has one Hax (harness/dsh/hj-sidebar).
     - id: hj-sidebar
-      name: 'file://$HAXJOBS_ROOT/harness/dsh/hj-sidebar/lib/index.js'
+      name: '../dsh-hj-sidebar/lib/index.js'
 
     # The right Sidebar: one docking surface per session over ui-dockkit.
     - id: ui-sidebar-right
@@ -390,7 +390,7 @@
     # Cut by HaxJobs (Plan 018.5 S1): ui-plugin-manager, ui-connector-account. the Plugins page; the app does not manage plugins from inside itself; connector accounts on that page.
     # Forked by HaxJobs (Plan 033): ui-conversation -> hj-conversation. DSH 0.3.0-rc.1 conversation fork with the HaxJobs compact composer (harness/dsh/hj-conversation).
     - id: hj-conversation
-      name: 'file://$HAXJOBS_ROOT/harness/dsh/hj-conversation/lib/index.js'
+      name: '../dsh-hj-conversation/lib/index.js'
 
     - id: ui-approval
       name: '@deepseek-ai/dsh-client-ui-approval'

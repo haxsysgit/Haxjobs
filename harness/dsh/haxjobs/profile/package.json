@@ -3,8 +3,8 @@
   "private": true,
   "dependencies": {
     "@changfenhuang/dsh-annotation": "1.4.11",
-    "@local/dsh-hax": "link:$HAXJOBS_ROOT/harness/dsh/hax",
-    "@local/dsh-haxjobs": "link:$HAXJOBS_ROOT/harness/dsh/haxjobs",
+    "@local/dsh-hax": "link:{{HAXJOBS_ROOT}}/harness/dsh/hax",
+    "@local/dsh-haxjobs": "link:{{HAXJOBS_ROOT}}/harness/dsh/haxjobs",
     "dsh-mask": "0.2.29"
   },
   "dsh": {

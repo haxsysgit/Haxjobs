@@ -16,7 +16,7 @@ const fwd = (p) => p.replace(/\\/g, '/')
 const ROOT = fwd(resolve(HERE, '..', '..', '..', '..'))
 const TOOLS = fwd(join(homedir(), 'hax-tools'))
 const PATCH = readFileSync(join(HERE, '..', 'cordis.patch.yml'), 'utf8')
-  .replaceAll(pathToFileURL(ROOT).href, 'file://<ROOT>').replaceAll(ROOT, '<ROOT>').replaceAll('$HAXJOBS_ROOT', '<ROOT>').replaceAll(TOOLS, '<TOOLS>').replaceAll('$HOME/hax-tools', '<TOOLS>')
+  .replaceAll(pathToFileURL(ROOT).href, 'file://<ROOT>').replaceAll(ROOT, '<ROOT>').replaceAll(TOOLS, '<TOOLS>')
 const PERSONA = readFileSync(join(HERE, '..', 'persona.md'), 'utf8')
 
 test('the restated standard preset is gone', () => {
@@ -52,7 +52,7 @@ test('the campaign skills folder is on the skill loader, so Hax sees assess, dra
   assert.ok(from >= 0 && to > from, 'the skill loader row is present')
   const block = PATCH.slice(from, to)
   assert.match(block, /customSkillDirs:/)
-  assert.match(block, /<ROOT>\/\.agents\/skills/, 'the campaign folder is listed')
+  assert.match(block, /process\.env\.HJ_CODE \|\| process\.env\.HAXJOBS_ROOT \|\| process\.cwd\(\)\) \+ '\/\.agents\/skills'/, 'the checkout skills folder is listed')
   assert.equal((PATCH.match(/\.agents\/skills/g) ?? []).length, 1, 'one entry, no duplicates')
 })
 
@@ -101,8 +101,8 @@ test('the activity and campaign rows are kept, hax-activity first', () => {
     last = at
   }
   // Plan 021: the rows follow the open person's folder, with this checkout as the fallback.
-  assert.match(PATCH, /logDir: !!js "\(process\.env\.HAXJOBS_WORKSPACE \|\| '<ROOT>'\) \+ '\/logs\/hax'"/)
-  assert.match(PATCH, /cwd: !!js "process\.env\.HAXJOBS_WORKSPACE \|\| '<ROOT>'"/)
+  assert.match(PATCH, /logDir: !!js "\(process\.env\.HAXJOBS_WORKSPACE \|\| process\.env\.HJ_WORKSPACE \|\| process\.cwd\(\)\) \+ '\/logs\/hax'"/)
+  assert.match(PATCH, /cwd: !!js "process\.env\.HAXJOBS_WORKSPACE \|\| process\.env\.HJ_WORKSPACE \|\| process\.cwd\(\)"/)
 })
 
 test('hj-policy is not mounted, in the bundle or the headless overlay (owner, 2026-11-14)', () => {
@@ -128,7 +128,7 @@ test('the browser row allows uploads from campaign/applications only (R34)', () 
   const row = PATCH.slice(PATCH.indexOf('- id: mcp-browser\n'), PATCH.indexOf('- id: mcp-browser-owner\n'))
   assert.equal((row.match(/--filesystemRoot=/g) ?? []).length, 1, 'exactly one filesystem root')
   // Pinned like the policy's workspace, so a throwaway try reads its own copy's applications.
-  assert.match(row, /- !!js "'--filesystemRoot=' \+ \(process\.env\.HJ_WORKSPACE \|\| '<ROOT>'\) \+ '\/campaign\/applications'"\n/)
+  assert.match(row, /- !!js "'--filesystemRoot=' \+ \(process\.env\.HJ_WORKSPACE \|\| process\.env\.HAXJOBS_WORKSPACE \|\| process\.cwd\(\)\) \+ '\/campaign\/applications'"\n/)
   // Not the wider escape hatch, and not a drive root.
   assert.doesNotMatch(row, /--allowUnrestrictedPaths/)
   assert.doesNotMatch(row, /--filesystemRoot=(?:'?[A-Za-z]:[\\/]?'?|'?\/'?)$/m)
@@ -159,13 +159,13 @@ test('the installed chrome-devtools-mcp still takes --filesystemRoot (R34)', (t)
 test('the browser row points at the lasting tools folder, visible and isolated', () => {
   assert.match(PATCH, /- id: mcp-browser\n\s+name: '@deepseek-ai\/dsh-mcp-client'\n/)
   assert.match(PATCH, /serverName: browser\n/)
-  assert.match(PATCH, /- <TOOLS>\/node_modules\/chrome-devtools-mcp\/build\/src\/bin\/chrome-devtools-mcp\.js\n/)
+  assert.match(PATCH, /- !!js "\(process\.env\.HAXJOBS_TOOLS \|\| \(process\.env\.HOME \|\| ''\) \+ '\/hax-tools'\) \+ '\/node_modules\/chrome-devtools-mcp\/build\/src\/bin\/chrome-devtools-mcp\.js'"\n/)
   assert.doesNotMatch(PATCH, /AppData\/Local\/Temp/i)
   assert.match(PATCH, /- --headless=false\n/)
   assert.match(PATCH, /- --isolated\n/)
   assert.match(PATCH, /- --blockedUrlPattern=https:\/\/jobs\.ashbyhq\.com\/api\/\*\?op=\*ubmit\*\n/)
   assert.match(PATCH, /- --blockedUrlPattern=https:\/\/jobs\.ashbyhq\.com\/api\/\*\?op=\*pply\*\n/)
-  assert.match(PATCH, /- id: mcp-browser\n[\s\S]*?cwd: !!js "process\.env\.HAXJOBS_WORKSPACE \|\| '<ROOT>'"\n[\s\S]*?failOnStartupError: true\n/)
+  assert.match(PATCH, /- id: mcp-browser\n[\s\S]*?cwd: !!js "process\.env\.HAXJOBS_WORKSPACE \|\| process\.env\.HJ_WORKSPACE \|\| process\.cwd\(\)"\n[\s\S]*?failOnStartupError: true\n/)
 })
 
 // Plan 009 slice 5: the owner's own Chrome through the HaxJobs extension, behind a flag. Written
@@ -183,10 +183,10 @@ test('the owner-browser row runs the HaxJobs browser server as `browser`, off un
   assert.match(row, /name: '@deepseek-ai\/dsh-mcp-client'\n/)
   assert.match(row, /disabled: !!js "process\.env\.HJ_BROWSER !== 'owner'"\n/)
   assert.match(row, /serverName: browser\n/)
-  assert.match(row, /- <ROOT>\/harness\/browser\/bin\/hax-browser-mcp\.mjs\n/)
+  assert.match(row, /- !!js "\(process\.env\.HJ_CODE \|\| process\.env\.HAXJOBS_ROOT \|\| process\.cwd\(\)\) \+ '\/harness\/browser\/bin\/hax-browser-mcp\.mjs'"\n/)
   assert.match(row, /- --driver=hax\n/)
   assert.match(row, /- '--label=Hax, HaxJobs profile'\n/)
-  assert.match(row, /cwd: !!js "process\.env\.HAXJOBS_WORKSPACE \|\| '<ROOT>'"\n/)
+  assert.match(row, /cwd: !!js "process\.env\.HAXJOBS_WORKSPACE \|\| process\.env\.HJ_WORKSPACE \|\| process\.cwd\(\)"\n/)
   assert.match(row, /failOnStartupError: true\n/)
   assert.doesNotMatch(row, /chrome-devtools-mcp|--autoConnect/)
 })
@@ -207,7 +207,7 @@ test('the harness browser row steps aside only when HJ_BROWSER=owner, so it stay
 test('the owner-browser row allows uploads from campaign/applications only, as the harness row does', () => {
   const row = ownerRow()
   assert.equal((row.match(/--filesystemRoot=/g) ?? []).length, 1)
-  assert.match(row, /- !!js "'--filesystemRoot=' \+ \(process\.env\.HJ_WORKSPACE \|\| '<ROOT>'\) \+ '\/campaign\/applications'"\n/)
+  assert.match(row, /- !!js "'--filesystemRoot=' \+ \(process\.env\.HJ_WORKSPACE \|\| process\.env\.HAXJOBS_WORKSPACE \|\| process\.cwd\(\)\) \+ '\/campaign\/applications'"\n/)
 })
 
 test('the owner-browser row passes the browser to drive, Chrome unless HJ_BROWSER_APP says otherwise (slice 6)', () => {

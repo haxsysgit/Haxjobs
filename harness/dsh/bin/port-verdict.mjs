@@ -49,9 +49,12 @@ export function unquote(value) {
   return m ? m[2] : text
 }
 
-/** A name as it should be compared: package names literally, `file:` paths through realpath. */
-export function normalizeName(value) {
+/** A name as it should be compared: package names literally, repo-relative paths and `file:` paths through realpath. */
+export function normalizeName(value, repo = REPO) {
   const name = unquote(value)
+  if (!name.startsWith('file://') && !name.startsWith('@') && name.includes('/')) {
+    try { return pathToFileURL(realpathSync(resolve(repo, name))).href } catch { return pathToFileURL(resolve(repo, name)).href }
+  }
   if (!name.startsWith('file://')) return name
   let path
   try {

@@ -2,7 +2,7 @@
   "name": "dsh-profile-HaxJobs",
   "private": true,
   "dependencies": {
-    "@local/dsh-hax": "link:$HAXJOBS_ROOT/harness/dsh/hax"
+    "@local/dsh-hax": "link:{{HAXJOBS_ROOT}}/harness/dsh/hax"
   },
   "dsh": {
     "profile": {

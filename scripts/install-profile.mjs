@@ -1,0 +1,100 @@
+#!/usr/bin/env node
+// Install a source-linked HaxJobs DSH profile into a DSH home.
+//
+//   node scripts/install-profile.mjs [--profile HaxJobs] [--home ~/.dsh] [--dry-run] [--no-install]
+//
+// It writes <home>/profiles/<profile>/package.json linking the local bundles from this checkout, copies the profile's
+// own patch layer, and (unless --no-install) runs pnpm install in the profile folder. It never overwrites an existing
+// profile unless --force is passed, never installs globally and never touches a person's campaign data.
+import { spawnSync } from 'node:child_process'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const args = process.argv.slice(2)
+const flag = (name, fallback = null) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] ?? fallback : fallback }
+const has = (name) => args.includes(name)
+const profile = flag('--profile', 'HaxJobs')
+const home = resolve(flag('--home', process.env.DSH_HOME || join(homedir(), '.dsh')))
+const dryRun = has('--dry-run')
+const force = has('--force')
+const install = !has('--no-install')
+
+if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(profile)) {
+  console.error('install: --profile must be a plain name, for example HaxJobs')
+  process.exit(2)
+}
+const dir = join(home, 'profiles', profile)
+const local = {
+  '@local/dsh-hax': join(REPO, 'harness', 'dsh', 'hax'),
+  '@local/dsh-haxjobs': join(REPO, 'harness', 'dsh', 'haxjobs'),
+  '@local/dsh-haxjobs-web': join(REPO, 'harness', 'dsh', 'haxjobs-web'),
+  '@local/dsh-hj-conversation': join(REPO, 'harness', 'dsh', 'hj-conversation'),
+  '@local/dsh-hj-sidebar': join(REPO, 'harness', 'dsh', 'hj-sidebar'),
+}
+for (const [name, path] of Object.entries(local)) {
+  if (!existsSync(join(path, 'package.json'))) {
+    console.error(`install: ${name} is missing at ${path}; run this from a full HaxJobs checkout`)
+    process.exit(1)
+  }
+}
+
+const manifest = {
+  name: `dsh-profile-${profile}`,
+  private: true,
+  dependencies: {
+    '@changfenhuang/dsh-annotation': '1.4.11',
+    'dsh-mask': '0.2.31',
+    ...Object.fromEntries(Object.entries(local).map(([name, path]) => [name, `link:${path}`])),
+  },
+  dsh: {
+    profile: {
+      bundles: [
+        '@deepseek-ai/dsh-base',
+        'dsh-mask',
+        '@local/dsh-haxjobs-web',
+        '@local/dsh-hax',
+        '@local/dsh-haxjobs',
+        '@changfenhuang/dsh-annotation',
+      ],
+    },
+    desktopNextScheduleBundle: 2,
+    desktopNextPlugins: 1,
+  },
+}
+
+const manifestText = JSON.stringify(manifest, null, 2) + '\n'
+const existing = existsSync(join(dir, 'package.json')) ? readFileSync(join(dir, 'package.json'), 'utf8') : null
+if (existing !== null && existing !== manifestText && !force && !dryRun) {
+  console.error(`install: ${dir} already has a different profile package.json; nothing written. Use --force to replace it.`)
+  process.exit(1)
+}
+console.log(`install: profile ${profile}`)
+console.log(`  home: ${home}`)
+console.log(`  dir:  ${dir}`)
+console.log(`  repo: ${REPO}`)
+if (dryRun) {
+  console.log('  dry run: would write package.json, copy profile/cordis.patch.yml and run pnpm install')
+  process.exit(0)
+}
+
+mkdirSync(dir, { recursive: true })
+writeFileSync(join(dir, 'package.json'), manifestText)
+const patch = join(REPO, 'harness', 'dsh', 'haxjobs', 'profile', 'cordis.patch.yml')
+if (existsSync(patch) && !existsSync(join(dir, 'cordis.patch.yml'))) copyFileSync(patch, join(dir, 'cordis.patch.yml'))
+console.log('  wrote package.json and profile patch')
+
+if (install) {
+  const pnpm = process.env.PNPM || 'pnpm'
+  const run = spawnSync(pnpm, ['install', '--dir', dir], { stdio: 'inherit', env: process.env })
+  if (run.error) {
+    console.error(`install: could not run pnpm (${run.error.message}). Install dependencies yourself: pnpm install --dir ${dir}`)
+    process.exit(1)
+  }
+  if (run.status !== 0) process.exit(run.status ?? 1)
+} else {
+  console.log(`  skipped install; run: pnpm install --dir ${dir}`)
+}
+console.log(`install: done. Start it with: node harness/dsh/bin/serve.mjs --profile ${profile} --host 127.0.0.1 --port 3181`)

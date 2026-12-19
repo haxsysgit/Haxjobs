@@ -11,7 +11,7 @@
         transport: stdio
         command: node
         args:
-          - C:/Users/example/HJharness/hj/bin/hj-mcp.mjs
+          - !!js "(process.env.HJ_CODE || process.env.HAXJOBS_ROOT || process.cwd()) + '/hj/bin/hj-mcp.mjs'"
         env: {}
         cwd: !!js process.cwd()
         toolCallTimeoutMs: 180000
@@ -19,4 +19,4 @@
         failOnStartupError: true
     # Plan 024: the context engine, so a test run gets the site guidance as the app does.
     - id: hj-context
-      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/hj-context/index.js
+      name: '../../harness/dsh/haxjobs/hj-context/index.js'

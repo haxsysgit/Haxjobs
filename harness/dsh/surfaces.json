@@ -4,43 +4,43 @@
     {
       "surface": "app",
       "id": "hj-shell",
-      "name": "file://$HOME/Haxjobs/harness/dsh/haxjobs/hj-shell/index.js",
+      "name": "@local/dsh-haxjobs/hj-shell",
       "why": "the window: places, pages, thread, views"
     },
     {
       "surface": "app",
       "id": "hj-data",
-      "name": "file://$HOME/Haxjobs/harness/dsh/haxjobs/hj-data/index.js",
+      "name": "@local/dsh-haxjobs/hj-data",
       "why": "reads (including the morning), ops, answer route, home-session note and gated morning event append, agent creation"
     },
     {
       "surface": "app",
       "id": "hj-tasks",
-      "name": "file://$HOME/Haxjobs/harness/dsh/haxjobs/hj-tasks/index.js",
+      "name": "@local/dsh-haxjobs/hj-tasks",
       "why": "the task and receipt projections (the receipt also covers For you updates and staged applications, Plan 032 H2)"
     },
     {
       "surface": "app",
       "id": "hj-sites",
-      "name": "file://$HOME/Haxjobs/harness/dsh/haxjobs/hj-sites/index.js",
+      "name": "@local/dsh-haxjobs/hj-sites",
       "why": "site_fill"
     },
     {
       "surface": "app",
       "id": "hj-context",
-      "name": "file://$HOME/Haxjobs/harness/dsh/haxjobs/hj-context/index.js",
+      "name": "@local/dsh-haxjobs/hj-context",
       "why": "site guidance by action"
     },
     {
       "surface": "hax",
       "id": "hax-activity",
-      "name": "file://$HOME/Haxjobs/harness/dsh/hax/hax-activity/index.js",
+      "name": "harness/dsh/hax/hax-activity/index.js",
       "why": "the work log of every tool call"
     },
     {
       "surface": "hax",
       "id": "hax-label",
-      "name": "file://$HOME/Haxjobs/harness/dsh/hax/hax-label/index.js",
+      "name": "harness/dsh/hax/hax-label/index.js",
       "why": "the profile label"
     },
     {
@@ -100,7 +100,7 @@
     {
       "surface": "foundation",
       "id": "hj-conversation",
-      "name": "file://$HOME/Haxjobs/harness/dsh/hj-conversation/lib/index.js",
+      "name": "harness/dsh/hj-conversation/lib/index.js",
       "why": "HaxJobs' fork of dsh-client-ui-conversation 0.3.0-rc.1 (Plan 033): the conversation assembly, compact composer, hero, event registry the morning registers its log-only event with, and the header actions seat the run header layer uses"
     },
     {
@@ -166,7 +166,7 @@
     {
       "surface": "foundation",
       "id": "hj-sidebar",
-      "name": "file://$HOME/Haxjobs/harness/dsh/hj-sidebar/lib/index.js",
+      "name": "harness/dsh/hj-sidebar/lib/index.js",
       "why": "the left column shell, HaxJobs' fork of ui-sidebar without New session; the rail fills sidebar.workspaces with Hax, Track team, Jobs and Network (Plan 033)"
     },
     {

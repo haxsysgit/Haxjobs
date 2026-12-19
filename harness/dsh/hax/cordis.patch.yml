@@ -14,11 +14,11 @@
 # The code lives in this repo on purpose: what runs is exactly what `git diff` shows.
 - insert:
     - id: hax-activity
-      name: file://$HAXJOBS_ROOT/harness/dsh/hax/hax-activity/index.js
+      name: './hax-activity/index.js'
       # Pinned because the desktop app's own working folder is not the campaign folder.
       config:
         # Plan 021: the trace belongs to the person, under their own folder.
-        logDir: !!js "(process.env.HAXJOBS_WORKSPACE || '$HAXJOBS_ROOT') + '/logs/hax'"
+        logDir: !!js "(process.env.HAXJOBS_WORKSPACE || process.env.HJ_WORKSPACE || process.cwd()) + '/logs/hax'"
 
     # The hj campaign tools as MCP server `hj` (Plan 005), as in lab/dsh-test/overlay-hj.yml.
     # cwd is the campaign folder, where hj reads the timeline, the model and the applications.
@@ -29,10 +29,10 @@
         transport: stdio
         command: node
         args:
-          - $HAXJOBS_ROOT/hj/bin/hj-mcp.mjs
+          - !!js "(process.env.HJ_CODE || process.env.HAXJOBS_ROOT || process.cwd()) + '/hj/bin/hj-mcp.mjs'"
         env: {}
         # Plan 021: the open person's folder, where hj finds their manifest.
-        cwd: !!js "process.env.HAXJOBS_WORKSPACE || '$HAXJOBS_ROOT'"
+        cwd: !!js "process.env.HAXJOBS_WORKSPACE || process.env.HJ_WORKSPACE || process.cwd()"
         toolCallTimeoutMs: 180000
         # A broken row must stop the run, not let the model improvise without the tools.
         failOnStartupError: true
@@ -53,7 +53,7 @@
         transport: stdio
         command: node
         args:
-          - $HOME/hax-tools/node_modules/chrome-devtools-mcp/build/src/bin/chrome-devtools-mcp.js
+          - !!js "(process.env.HAXJOBS_TOOLS || (process.env.HOME || '') + '/hax-tools') + '/node_modules/chrome-devtools-mcp/build/src/bin/chrome-devtools-mcp.js'"
           - --headless=false
           - --isolated
           - --usageStatistics=false
@@ -68,10 +68,10 @@
           # Where the tool may read and write local files (review R34): its own default is the
           # OS temp folder, so an upload of a CV in the campaign folder was refused by the tool. The narrowest folder that works is the applications
           # folder; a throwaway try points it at its copy, as the policy's workspace does.
-          - !!js "'--filesystemRoot=' + (process.env.HJ_WORKSPACE || '$HAXJOBS_ROOT') + '/campaign/applications'"
+          - !!js "'--filesystemRoot=' + (process.env.HJ_WORKSPACE || process.env.HAXJOBS_WORKSPACE || process.cwd()) + '/campaign/applications'"
         env: {}
         # The person's folder, where the pages and the PDFs are opened from (Plan 021).
-        cwd: !!js "process.env.HAXJOBS_WORKSPACE || '$HAXJOBS_ROOT'"
+        cwd: !!js "process.env.HAXJOBS_WORKSPACE || process.env.HJ_WORKSPACE || process.cwd()"
         toolCallTimeoutMs: 120000
         # A browser without a window or a working row stops the run rather than passing silently.
         failOnStartupError: true
@@ -90,14 +90,14 @@
         transport: stdio
         command: node
         args:
-          - $HAXJOBS_ROOT/harness/browser/bin/hax-browser-mcp.mjs
+          - !!js "(process.env.HJ_CODE || process.env.HAXJOBS_ROOT || process.cwd()) + '/harness/browser/bin/hax-browser-mcp.mjs'"
           - --driver=hax
           - '--label=Hax, HaxJobs profile'
-          - !!js "'--filesystemRoot=' + (process.env.HJ_WORKSPACE || '$HAXJOBS_ROOT') + '/campaign/applications'"
+          - !!js "'--filesystemRoot=' + (process.env.HJ_WORKSPACE || process.env.HAXJOBS_WORKSPACE || process.cwd()) + '/campaign/applications'"
           # Which browser (slice 6): HJ_BROWSER_APP=edge or brave, Chrome when unset.
           - !!js "'--browser=' + (process.env.HJ_BROWSER_APP || 'chrome')"
         env: {}
-        cwd: !!js "process.env.HAXJOBS_WORKSPACE || '$HAXJOBS_ROOT'"
+        cwd: !!js "process.env.HAXJOBS_WORKSPACE || process.env.HJ_WORKSPACE || process.cwd()"
         toolCallTimeoutMs: 120000
         # Without the extension the server still starts; a tool call then says in one line that the
         # extension is not running, rather than the row failing the session.
@@ -110,7 +110,7 @@
     # the plugin works the profile name out at runtime. Loaded by absolute path, like the two
     # plugins above, so a new session reads the checkout.
     - id: hax-label
-      name: file://$HAXJOBS_ROOT/harness/dsh/hax/hax-label/index.js
+      name: './hax-label/index.js'
       config:
         label: HaxJobs
 
@@ -476,7 +476,7 @@
                 - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
                 # The campaign's own skills, so Hax sees assess, draft, pack and the site skills as
                 # skills and not just as files. Absolute on purpose: this is the person's profile.
-                - '$HAXJOBS_ROOT/.agents/skills'
+                - !!js "(process.env.HJ_CODE || process.env.HAXJOBS_ROOT || process.cwd()) + '/.agents/skills'"
           - id: tool-skill
             name: '@deepseek-ai/dsh-tool-skill'
           - id: present

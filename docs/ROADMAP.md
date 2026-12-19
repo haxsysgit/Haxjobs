@@ -6,9 +6,10 @@ story.
 
 ## Now: a public product repository and a safe base
 
-1. **Public product repository (Plan 044, in progress).** Bring `haxsysgit/Haxjobs` up to date as the canonical product
-   home through a history-preserving extraction, with public docs, synthetic fixtures, a boundary scan, CI and a PR
-   workflow. `main` is protected; changes land through pull requests.
+1. **Public product repository (Plan 044, in progress).** `haxsysgit/Haxjobs` is now the canonical public product home:
+   the current product tree, public story, synthetic fixtures, a public test baseline, boundary scan and CI are live, and
+   `main` is protected with PRs. Relocatable DSH bundle rows and a source-linked developer install (`scripts/install-profile.mjs`
+   and `scripts/doctor.mjs`) are the current packaging step.
 2. **Trust boundary and domain integrity (Plan 041).** Make owner-only actions host-enforced, make submit ordering and
    preflight safe, isolate mail and secrets, harden the browser helper and human mode, unify the permissions schema and
    strengthen the timeline and evidence chain. The first safety slice is in; the host approval boundary and the rest of
@@ -22,9 +23,9 @@ story.
    truthful Needs you queue, Hax-controlled watch, a scheduled proactive run and a plain-language report.
 5. **Clean-slate onboarding and a growing model (Plan 043).** A new person can start in the app, answer Hax's questions
    with their documents, and see their model grow through small cards in the places where they work.
-6. **Packaging and distribution (Plan 044, later slices).** Relocatable DSH profile bundles, an installer/doctor,
-   third-party notices, a supported DSH version matrix and a pilot. A branded desktop shell versus a thin launcher is an
-   owner decision; hosted multi-user comes later.
+6. **Packaging and distribution (Plan 044, later slices).** Third-party notices, a supported DSH version matrix, a
+   packaged installer and a pilot. A branded desktop shell versus a thin launcher is an owner decision; hosted
+   multi-user comes later.
 
 ## What is deliberately not being built yet
 

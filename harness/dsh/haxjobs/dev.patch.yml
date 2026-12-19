@@ -19,9 +19,9 @@
     transport: stdio
     command: node
     args:
-      - $HAXJOBS_ROOT/hj/bin/hj-mcp.mjs
+      - !!js "(process.env.HJ_CODE || process.env.HAXJOBS_ROOT || process.cwd()) + '/hj/bin/hj-mcp.mjs'"
     env: {}
-    cwd: !!js "process.env.HAXJOBS_WORKSPACE || '/tmp/haxjobs-dev'"
+    cwd: !!js "process.env.HAXJOBS_WORKSPACE || process.env.HJ_WORKSPACE || process.cwd()"
     toolCallTimeoutMs: 180000
     failOnStartupError: true
 
@@ -37,24 +37,22 @@
   disabled: true
 
 - id: hax-activity
-  name: file://$HAXJOBS_ROOT/harness/dsh/hax/hax-activity/index.js
   config:
-    logDir: !!js "(process.env.HAXJOBS_WORKSPACE || '/tmp/haxjobs-dev') + '/logs/hax'"
+    logDir: !!js "(process.env.HAXJOBS_WORKSPACE || process.env.HJ_WORKSPACE || process.cwd()) + '/logs/hax'"
 
 - id: hax-label
-  name: file://$HAXJOBS_ROOT/harness/dsh/hax/hax-label/index.js
   config:
     label: Dev, a person folder
 
 - id: hj-tasks
-  name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/hj-tasks/index.js
+  name: '@local/dsh-haxjobs/hj-tasks'
 
 - id: hj-data
-  name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/hj-data/index.js
+  name: '@local/dsh-haxjobs/hj-data'
   config:
-    root: !!js "process.env.HAXJOBS_WORKSPACE || '/tmp/haxjobs-dev'"
-    code: $HAXJOBS_ROOT
-    workspace: !!js "process.env.HAXJOBS_WORKSPACE || '/tmp/haxjobs-dev'"
+    root: !!js "process.env.HAXJOBS_WORKSPACE || process.env.HJ_WORKSPACE || process.cwd()"
+    code: !!js "process.env.HJ_CODE || process.env.HAXJOBS_ROOT || process.cwd()"
+    workspace: !!js "process.env.HAXJOBS_WORKSPACE || process.env.HJ_WORKSPACE || process.cwd()"
     agentPreset: hax
     permissionPreset: campaign
     title: Today
@@ -62,11 +60,11 @@
     watchSchedule: true
 
 - id: hj-shell
-  name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/hj-shell/index.js
+  name: '@local/dsh-haxjobs/hj-shell'
   config:
     callKey: null
     appName: HaxJobs
-    workspace: !!js "process.env.HAXJOBS_WORKSPACE || '/tmp/haxjobs-dev'"
+    workspace: !!js "process.env.HAXJOBS_WORKSPACE || process.env.HJ_WORKSPACE || process.cwd()"
     held:
       - match: 2026-11-23-mitie-
         why: the Mitie batch (owner, 2026-11-23, "i already told you to keep these on hold")
@@ -77,9 +75,9 @@
 # stops with no_page; the recorded-browser contract test is where it drives a page.
 - insert:
     - id: hj-sites
-      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/hj-sites/index.js
+      name: '@local/dsh-haxjobs/hj-sites'
 
 # Plan 024: the context engine, which gives Hax the site guidance for the action in hand.
 - insert:
     - id: hj-context
-      name: file://$HAXJOBS_ROOT/harness/dsh/haxjobs/hj-context/index.js
+      name: '@local/dsh-haxjobs/hj-context'

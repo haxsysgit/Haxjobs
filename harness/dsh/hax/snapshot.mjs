@@ -22,6 +22,9 @@ export const PROFILE = 'HaxJobs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const DEFAULT_OUT = join(here, 'profile')
+// Local package links in a snapshotted profile are written as a placeholder so the public repository
+// carries no machine-specific checkout path.
+const REPO = resolve(here, '..', '..', '..')
 
 // One finding per line at most: the first check that matches is the one reported.
 const LINE_CHECKS = [
@@ -68,7 +71,8 @@ export function snapshot({ profileDir, outDir = DEFAULT_OUT } = {}) {
       findings.push({ file: source, line: 0, why: 'this settings file is missing from the profile' })
       continue
     }
-    const text = readFileSync(source, 'utf8')
+    let text = readFileSync(source, 'utf8')
+    if (name === 'package.json') text = text.replaceAll(REPO, '{{HAXJOBS_ROOT}}')
     contents.set(name, text)
     findings.push(...scan(text, source))
   }

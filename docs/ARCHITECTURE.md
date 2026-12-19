@@ -62,7 +62,9 @@ Safety is enforced in code, not only in prompts:
 
 ## Packaging status
 
-HaxJobs is currently a source-linked DSH profile, not a packaged installer. The public repository is the first step:
-product code and history are being brought together, machine-specific paths removed and a public test baseline added.
-Relocatable profile bundles, an installer, notices and supported DSH versions are the packaging part of Plan 044.
-See [ROADMAP.md](ROADMAP.md).
+HaxJobs is currently a source-linked DSH profile, not a packaged installer. The public repository carries no
+hard-coded checkout paths: bundle patch rows resolve local packages, plugins by relative path, and the MCP server,
+browser helper, skill folder and workspaces from environment variables. `scripts/install-profile.mjs` writes a
+profile that links this checkout, and `scripts/doctor.mjs` checks a developer install. A signed installer, third-party
+notices, supported DSH versions and a desktop shell are the remaining packaging work in Plan 044. See
+[INSTALL.md](INSTALL.md) and [ROADMAP.md](ROADMAP.md).

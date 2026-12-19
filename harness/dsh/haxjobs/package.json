@@ -8,7 +8,13 @@
     "cordis.patch.yml",
     "README.md",
     "snapshot.mjs",
-    "profile"
+    "profile",
+    "hj-tasks",
+    "hj-turn",
+    "hj-data",
+    "hj-shell",
+    "hj-sites",
+    "hj-context"
   ],
   "scripts": {
     "test": "node --test \"test/*.test.mjs\""
@@ -17,5 +23,14 @@
     "bundle": {
       "patch": "./cordis.patch.yml"
     }
+  },
+  "exports": {
+    "./hj-tasks": "./hj-tasks/index.js",
+    "./hj-turn": "./hj-turn/index.js",
+    "./hj-data": "./hj-data/index.js",
+    "./hj-shell": "./hj-shell/index.js",
+    "./hj-sites": "./hj-sites/index.js",
+    "./hj-context": "./hj-context/index.js",
+    "./package.json": "./package.json"
   }
 }
