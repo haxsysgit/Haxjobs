@@ -98,9 +98,10 @@ hard rule failure may be a fast, named skip; the owner can override. A score alo
   any personal fact the model does not hold, anything binding, and consent for anything their permissions reserve. They also
   own the send.
 - Ask at most one or two targeted questions in one round, with the role context and why it matters, through `ask_user_question`
-  in its timed mode (`header` starting `Urgent` when a deadline is close). Call the tool for each real question before you
-  finish; do not only list questions in your final reply, because a question written in prose never reaches Needs you. Say what
-  you will do meanwhile and carry on with useful work without blocking.
+  in its timed mode (`header` starting `Urgent` when a deadline is close). If `ask_user_question` is not a direct tool, it is a
+  program tool inside `run_code`: `await tools.ask_user_question({ questions: [{ id, question }] })`. Call it for each real
+  question before you finish; do not only list questions in your final reply, because a question written in prose never reaches
+  Needs you. Say what you will do meanwhile and carry on with useful work without blocking.
 - Never ask permission to do preparation the owner has already asked for, and never ask what the model, the person rules or an
   earlier answer already decides.
 - Put answers back into the model (`model_set` or `model_add`, with the source) or the case and re-check. If the case changes,
