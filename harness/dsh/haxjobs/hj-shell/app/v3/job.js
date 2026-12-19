@@ -368,6 +368,10 @@ export function jobView(role, row = null, lines = [], way = null, { people = tru
   const checks = checksOf(role)
   const papers = outPapers(role)
   const story = storyLines(role)
+  // Plan 039: a recruiter lead is not an unchecked advert. Its case and readiness carry the top line, and Check it is
+  // not the primary act; Get it ready lives on the case card.
+  const isLead = Boolean(role.lead) || Boolean(role.hiring_case?.case)
+  const actions = isLead ? actionsOf(role).filter((a) => a.id !== 'check') : actionsOf(role)
   const rawFlags = asList(role.flags).length ? asList(role.flags) : asList(row?.flags)
   const flags = rawFlags
     .map((f) => (typeof f === 'string' ? { label: clean(f) } : (f && typeof f === 'object' ? f : null)))
@@ -404,8 +408,10 @@ export function jobView(role, row = null, lines = [], way = null, { people = tru
     mail: mailJobRows(role.mail),
     // 033 owner day: a reply already told in the story is not told again underneath it.
     after: afterEvents(role).filter((a) => !story.some((st) => st.text === (a.text || a.kind))),
-    actions: actionsOf(role),
-    notChecked: !ended && clean(role.stage).toLowerCase() === 'found' && steps.length === 0,
+    actions,
+    lead: isLead,
+    caseReady: role.hiring_case?.ready ?? null,
+    notChecked: !isLead && !ended && clean(role.stage).toLowerCase() === 'found' && steps.length === 0,
     foundText: foundLine,
     peopleWords: jobPeopleStatus(way),
   }
@@ -419,6 +425,7 @@ export function jobView(role, row = null, lines = [], way = null, { people = tru
 export function statusLine(view, { running = false, stoppedPartway = false, passed = 0, totalSteps = 0 } = {}) {
   if (!view) return ''
   if (view.ended) return `Ended: ${view.ended.words}${view.ended.when ? ` · ${view.ended.when}` : ''}`
+  if (view.lead) return view.caseReady?.state === 'ready' ? 'Recruiter lead · ready for you to name' : 'Recruiter lead'
   if (running && view.actions.some((x) => x.id === 'check')) return 'Hax is checking it now.'
   if (stoppedPartway) return `Hax stopped before a verdict (${passed} of ${totalSteps} checks done).`
   if (view.checks.alert && view.tabLabel === 'To decide') return ''
