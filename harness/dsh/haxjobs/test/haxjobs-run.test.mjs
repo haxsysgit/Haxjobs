@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import * as runApi from '../hj-shell/app/run.js'
 import {
   HJ_WORDS, hjTools, hjSay, BROWSER_WORDS, browserTools, browserSay, toolSay, toolTools,
-  toolArgs, toolArgsRaw, toolResultText, toolState, receiptLines, waitingQuestions, runHeaderModel, roleTitle,
+  toolArgs, toolArgsRaw, toolResultText, toolState, receiptLines, receiptTurnWrites, waitingQuestions, runHeaderModel, roleTitle,
 } from '../hj-shell/app/run.js'
 
 const ROOT = join(import.meta.dirname, '..', '..', '..', '..')
@@ -45,7 +45,7 @@ function fakeArgs(entries) {
 test('H2 words: run.js is pure ESM with the H2 API and no em dashes', () => {
   for (const name of [
     'HJ_WORDS', 'hjTools', 'hjSay', 'BROWSER_WORDS', 'browserTools', 'browserSay', 'toolSay', 'toolTools',
-    'toolArgs', 'toolArgsRaw', 'toolResultText', 'toolState', 'receiptLines', 'waitingQuestions', 'runHeaderModel', 'roleTitle',
+    'toolArgs', 'toolArgsRaw', 'toolResultText', 'toolState', 'receiptLines', 'receiptTurnWrites', 'waitingQuestions', 'runHeaderModel', 'roleTitle',
   ]) {
     assert.ok(name in runApi, `${name} is exported`)
   }
@@ -491,4 +491,17 @@ test('H2 words: no generated say string carries an em dash', () => {
     const out = browserSay(`mcp__browser__${name}`, { url: 'https://www.ocs.com/jobs', query: 'apply', key: 'Enter', text: ['Ready'] })
     assert.ok(!out.say.includes('\u2014'), `${name} keeps clear of em dashes`)
   }
+})
+
+
+test('037 receipt: each turn shows only its own writes; an earlier application turn is not replayed under a later chat turn', () => {
+  const turns = {
+    1: [{ tool: 'fill_record', args: { app_id: '2026-12-18-aecom-ai-solution-engineer', title: 'Form' } }, { tool: 'timeline_add', args: { app_id: '2026-12-18-aecom-ai-solution-engineer', event: 'application/submitted' } }],
+    2: [],
+  }
+  assert.deepEqual(receiptTurnWrites(turns, { turn: 2 }), [], 'a new chat turn with no writes shows no earlier changes')
+  assert.deepEqual(receiptTurnWrites(turns, { turn: 1 }).map((w) => w.tool), ['fill_record', 'timeline_add'], 'the earlier turn keeps its own writes')
+  assert.deepEqual(receiptTurnWrites(turns, 2), [], 'a bare turn number works too')
+  assert.deepEqual(receiptTurnWrites(null, { turn: 1 }), [])
+  assert.deepEqual(receiptTurnWrites({ 1: 'not-a-list' }, { turn: 1 }), [])
 })

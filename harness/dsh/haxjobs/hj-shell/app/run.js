@@ -652,6 +652,18 @@ export function receiptLines(writes, opts = {}) {
   return out
 }
 
+/**
+ * One turn's receipt writes, and only that turn's: a turn's changes sit under that turn and are never replayed under a
+ * later reply. The task and receipt projections are session-wide, so without this a new chat turn in the same session
+ * (e.g. a new question after an earlier application) showed the earlier turn's changes as if the new reply made them.
+ */
+export function receiptTurnWrites(turns, turn) {
+  const n = Number(turn?.turn ?? turn ?? 0)
+  if (!isObject(turns) || !Number.isFinite(n)) return []
+  const writes = turns[String(n)]
+  return Array.isArray(writes) ? writes : []
+}
+
 /** Active waiting questions from DSH's userQuestions projection view, ready for the run and For you. */
 export function waitingQuestions(view) {
   try {

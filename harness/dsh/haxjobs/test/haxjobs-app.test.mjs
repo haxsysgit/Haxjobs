@@ -947,7 +947,7 @@ test('032 H2: a tool row is in the person\'s words, with the raw call and result
   assert.match(entrySrc, /name: 'tool\.call\.toolview', key: tool, locale: NS/)
 })
 
-test('032 H2: the receipt fires only under the run\'s last turn, lists what changed and what waits, and links For you', () => {
+test('037: the receipt shows only this turn\'s writes, never replays an earlier turn under a later reply, and keeps waiting questions on the latest turn', () => {
   const source = (f) => readFileSync(join(DIR, 'app', f), 'utf8')
   const run = source('Run.jsx')
   const entrySrc = source('entry.jsx')
@@ -957,9 +957,12 @@ test('032 H2: the receipt fires only under the run\'s last turn, lists what chan
   assert.match(run, /useProjection\('userQuestions'\)/)
   assert.match(run, /const last = Number\(task\?\.turn \?\? 0\)/)
   assert.match(run, /const n = Number\(turn\?\.turn \?\? turn \?\? 0\)/)
-  assert.match(run, /if \(last && n !== last\) return null/)
+  assert.match(run, /const latest = !last \|\| n === last/)
+  assert.match(run, /receiptTurnWrites\(turns, \{ turn: n \}\)/)
+  assert.match(run, /const waiting = latest \? waitingQuestions\(questions\) : \[\]/)
   assert.match(run, /receiptLines\(writes, \{ roles: appRoles \}\)/)
   assert.match(run, /waitingQuestions\(questions\)/)
+  assert.ok(!/orderedWrites|orderedKeys|if \(last && n !== last\) return null/.test(run), 'earlier turns are never aggregated under a later reply')
   assert.match(run, /role="note"/)
   assert.match(run, /aria-label="What changed and what is waiting"/)
   assert.match(run, /Changed in your search/)

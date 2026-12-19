@@ -35,7 +35,7 @@ import { shapeForyou, shapeNotifications, compareNeeds, compareUpdates, parseQue
 import { morningDefinition, shapeMorning, MORNING_KIND, MORNING_EVENT } from './morning.js'
 import { consumesNewSession } from './shortcut.js'
 import { loadRollover, rollOverLead } from './live.js'
-import { toolSay, toolTools, toolState, toolArgs, toolArgsRaw, toolResultText, receiptLines, waitingQuestions, runHeaderModel, hjSay, hjTools, browserSay, browserTools } from './run.js'
+import { toolSay, toolTools, toolState, toolArgs, toolArgsRaw, toolResultText, receiptLines, receiptTurnWrites, waitingQuestions, runHeaderModel, hjSay, hjTools, browserSay, browserTools } from './run.js'
 import {
   JOB_TAB_IDS, JOB_TAB_LABELS, JOB_TAB_ABOUT, JOB_TAB_EMPTY, JOB_TRACK, OUT_PAPERS, TASK_NOTE,
   shapeJobs, activeJobTab, tabEmpty, watchSummary, foundText, rowQuiet, flagHot, rowFlags, rowActions, opIsTask,
@@ -356,7 +356,7 @@ export const shape = {
   shapeForyou, shapeNotifications, compareNeeds, compareUpdates, parseQuestionId, unseenIds, isPrefixReply, goPath, loadFolds, saveFolds, loadPopped, savePopped, markPopped, urgentPopup, popupOnce,
   shapeReport, planSteps, planTurnOf, planForTurn, planDone, currentPlanStep, closeKeyOf,
   morningDefinition, shapeMorning, MORNING_KIND, MORNING_EVENT,
-  toolSay, toolTools, toolState, toolArgs, toolArgsRaw, toolResultText, receiptLines, waitingQuestions, runHeaderModel, hjSay, hjTools, browserSay, browserTools,
+  toolSay, toolTools, toolState, toolArgs, toolArgsRaw, toolResultText, receiptLines, receiptTurnWrites, waitingQuestions, runHeaderModel, hjSay, hjTools, browserSay, browserTools,
   JOB_TAB_IDS, JOB_TAB_LABELS, JOB_TAB_ABOUT, JOB_TAB_EMPTY, JOB_TRACK, OUT_PAPERS, TASK_NOTE,
   shapeJobs, activeJobTab, tabEmpty, watchSummary, foundText, rowQuiet, flagHot, rowFlags, rowActions, opIsTask,
   stageN, trackSteps, endedLabel, whenText, shapeFacts, paperOf, outPapers, rolePathName, stepResult, stepLabel,

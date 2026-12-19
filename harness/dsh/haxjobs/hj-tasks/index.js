@@ -184,11 +184,12 @@ export const view = (state) => state
 // Per turn, the hj writes that succeeded, in order. A write is one of WRITES, called directly (`tool/call`, settled by
 // `tool/result`) or from run_code (`tool/ptc-dispatch-start`, settled by `tool/ptc-dispatch`). A rehearsal
 // (`dry_run: true`) changes nothing and is not a write. The client words each line; the projection keeps the tool's bare
-// name and the few arguments that name what changed.
+// name and the few arguments that name what changed. Bookkeeping (`handoff`, `log_entry`) is not a search change and is
+// left out of "Changed in your search"; it still shows in Under the desk.
 export const RECEIPT_KEY = 'haxjobs.receipt'
 export const WRITES = new Set(['timeline_add', 'posting_save', 'bank_add', 'bank_set', 'bank_seen', 'model_set', 'model_add', 'cv_edit',
   'pack', 'fill_record', 'hold_set', 'hold_lift', 'save_role', 'unsave_role', 'contact_add', 'contact_stage', 'mail_decide',
-  'mail_apply', 'mail_label_create', 'mail_file', 'mail_draft', 'mail_notify', 'handoff', 'log_entry', 'site_set', 'review_record', 'op_run',
+  'mail_apply', 'mail_label_create', 'mail_file', 'mail_draft', 'mail_notify', 'site_set', 'review_record', 'op_run',
   'foryou_tell', 'pack_commit'])
 // 017k: an op_run for a task writes nothing itself (Hax does the work after it), so it is not a write.
 export const TASK_OPS = new Set(['prepare_interview', 'prepare_role', 'check_role', 'change_fact', 'onboard_read', 'onboard_first', 'onboard_linkedin', 'onboard_pack', 'walk_application', 'job_get_ready', 'job_apply', 'way_start', 'way_change', 'way_ask', 'person_ask'])

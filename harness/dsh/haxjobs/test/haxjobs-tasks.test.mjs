@@ -181,6 +181,8 @@ test('017j: a receipt keeps each turn\'s successful hj writes, direct or from ru
   assert.equal(receiptFold(s, ev('assistant/message', {})), s, 'an unrelated event changes nothing')
   assert.equal(RECEIPT_KEY, 'haxjobs.receipt')
   assert.equal(writeOf('mcp__other__timeline_add', {}), null, 'only the hj server')
+  assert.equal(writeOf('mcp__hj__handoff', { doing: 'x' }), null, 'bookkeeping handoff is not a search change')
+  assert.equal(writeOf('mcp__hj__log_entry', { title: 'x' }), null, 'the work log is not a search change')
 })
 
 // 017k: Hax's op_run is a write in the receipt when the op is instant; a task op writes nothing itself.

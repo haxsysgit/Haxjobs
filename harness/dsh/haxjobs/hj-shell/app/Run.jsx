@@ -9,6 +9,7 @@ import {
   toolResultText,
   toolState,
   receiptLines,
+  receiptTurnWrites,
   waitingQuestions,
   runHeaderModel,
   roleTitle,
@@ -225,9 +226,10 @@ export function ToolRowView({ phase, block, toolName, callId, inspect, useDisclo
 }
 
 /**
- * The run receipt (`conversation.chat.turnTail`, list, id 'hj-receipt', order 50): what changed and what is waiting
- * under the run's last turn. Writes from every settled turn are aggregated in numeric order so one receipt closes the
- * run; waiting questions come from DSH's own `userQuestions` projection.
+ * The turn receipt (`conversation.chat.turnTail`, list, id 'hj-receipt', order 50): what changed in this turn, and
+ * what is waiting at the end of the conversation. Each turn's writes stay under that turn; they are never replayed
+ * under a later reply. Waiting questions come from DSH's own `userQuestions` projection and belong to the latest turn
+ * only, so an old question never appears under an earlier or later reply.
  */
 export function Receipt({ turn, useProjection, useTheme }) {
   const theme = schemeOf(useTheme)
@@ -238,25 +240,11 @@ export function Receipt({ turn, useProjection, useTheme }) {
 
   const last = Number(task?.turn ?? 0)
   const n = Number(turn?.turn ?? turn ?? 0)
-  if (last && n !== last) return null
-
+  const latest = !last || n === last
   const turns = receipt?.turns && typeof receipt.turns === 'object' && !Array.isArray(receipt.turns) ? receipt.turns : {}
-  const orderedKeys = Object.keys(turns)
-    .map((key) => Number(key))
-    .filter((key) => Number.isFinite(key))
-    .sort((a, b) => a - b)
-  const orderedWrites = []
-  for (const key of orderedKeys) {
-    const writes = turns[String(key)]
-    if (Array.isArray(writes)) orderedWrites.push(...writes)
-  }
-  const currentWrites = Array.isArray(turns[String(n)]) ? turns[String(n)] : []
-  // Without a task projection, the receipt can only speak for a turn that has its own writes.
-  if (!last && currentWrites.length === 0) return null
-  const writes = last ? orderedWrites : currentWrites
-
+  const writes = receiptTurnWrites(turns, { turn: n })
   const lines = receiptLines(writes, { roles: appRoles })
-  const waiting = waitingQuestions(questions)
+  const waiting = latest ? waitingQuestions(questions) : []
   if (lines.length === 0 && waiting.length === 0) return null
 
   const openForYou = () => {
