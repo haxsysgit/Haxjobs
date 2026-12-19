@@ -1869,3 +1869,74 @@
 .hj3 .jps-main b { font-weight: 600; color: var(--ink); }
 .hj3 .jps-actor, .hj3 .jps-approval, .hj3 .jps-note { color: var(--ink-3); }
 .hj3 .job-path-blockers { color: var(--red); }
+
+/* Plan 039: the hiring case on A job. One card: readiness in words, positioning, needs and evidence, sources, owner
+   questions, gaps, the evidence auditor, the blind recruiter critic and the draft. Tones support the words, never
+   replace them. */
+.hj3 .job-case .sec-head { align-items: center; }
+.hj3 .case-ready { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; border: 1px solid transparent; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.hj3 .case-ready.tone-ok { background: var(--green-wash); color: var(--green); }
+.hj3 .case-ready.tone-warn { background: var(--amber-wash); color: var(--amber); }
+.hj3 .case-ready.tone-muted { background: var(--paper-2); color: var(--ink-3); }
+.hj3 .case-card { display: flex; flex-direction: column; gap: 11px; border: 1px solid var(--rule); border-radius: 14px; background: var(--card); padding: 13px 15px 14px; }
+.hj3 .case-card > :first-child { border-top: 0; padding-top: 0; }
+.hj3 .case-block { display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--rule); padding-top: 10px; min-width: 0; }
+.hj3 .case-h { font-size: 12px; font-weight: 600; color: var(--ink-2); letter-spacing: .005em; }
+.hj3 .case-text { font-size: 12.5px; line-height: 1.55; color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.hj3 .case-label { flex: none; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--amber); }
+.hj3 .case-reasons { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 9px; border-radius: 10px; background: var(--amber-wash); padding: 8px 10px; }
+.hj3 .case-reasons ul { list-style: none; display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 11.5px; line-height: 1.45; color: var(--amber); }
+.hj3 .case-reasons li + li::before { content: '· '; }
+.hj3 .case-negative { font-size: 12px; line-height: 1.45; color: var(--red); }
+.hj3 .case-lead { font-size: 12px; line-height: 1.45; color: var(--ink-3); overflow-wrap: anywhere; }
+.hj3 .case-lead b { color: var(--ink-2); font-weight: 600; }
+.hj3 .case-list { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }
+.hj3 .case-list li { min-width: 0; }
+.hj3 .case-list li b { display: block; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.hj3 .case-why { display: block; font-size: 11.5px; line-height: 1.45; color: var(--ink-3); overflow-wrap: anywhere; margin-top: 1px; }
+.hj3 .case-ask { border-top: 0; border-radius: 10px; background: var(--blue-wash); padding: 9px 11px; }
+.hj3 .case-ask .case-h { color: var(--blue-ink); }
+.hj3 .case-needs { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.hj3 .case-need { border-left: 2px solid var(--rule-2); padding-left: 9px; min-width: 0; }
+.hj3 .case-need-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 7px; font-size: 12.5px; line-height: 1.45; color: var(--ink); }
+.hj3 .case-need-head b { font-weight: 600; overflow-wrap: anywhere; }
+.hj3 .case-need-src { font-size: 11px; color: var(--ink-3); }
+.hj3 .case-ev { list-style: none; display: flex; flex-direction: column; gap: 5px; margin-top: 5px; font-size: 12px; line-height: 1.5; color: var(--ink-2); }
+.hj3 .case-ev > li { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hj3 .case-claim { color: var(--ink); overflow-wrap: anywhere; }
+.hj3 .case-qual { font-size: 11.5px; color: var(--amber); overflow-wrap: anywhere; }
+.hj3 .case-gap { font-size: 11.5px; color: var(--amber); overflow-wrap: anywhere; }
+.hj3 .case-cites { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 1px; }
+.hj3 .case-cites code { font-family: var(--font-mono); font-size: 10.5px; line-height: 1.4; color: var(--ink-2); background: var(--paper-2); border-radius: 5px; padding: 1px 5px; overflow-wrap: anywhere; }
+.hj3 .case-loose { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+.hj3 .case-brain { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px 14px; border-top: 1px solid var(--rule); padding-top: 10px; }
+.hj3 .case-brain-col { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.hj3 .case-brain-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; border: 1px solid transparent; font-size: 10.5px; font-weight: 600; white-space: nowrap; vertical-align: 1px; }
+.hj3 .case-brain-chip.tone-ok { background: var(--green-wash); color: var(--green); }
+.hj3 .case-brain-chip.tone-warn { background: var(--amber-wash); color: var(--amber); }
+.hj3 .case-brain-chip.tone-muted { background: var(--paper-2); color: var(--ink-3); }
+.hj3 .case-when { font-size: 11px; color: var(--ink-3); }
+.hj3 .case-reasons-line { margin: 0; }
+.hj3 .case-reasons-line b { font-weight: 600; color: var(--ink); }
+.hj3 .case-more { font-size: 11.5px; color: var(--ink-2); }
+.hj3 .case-more summary { cursor: pointer; color: var(--ink-3); font-weight: 500; min-height: 24px; display: inline-flex; align-items: center; gap: 5px; }
+.hj3 .case-more ul { margin-top: 5px; }
+.hj3 .case-sources { list-style: none; display: flex; flex-direction: column; gap: 7px; font-size: 12px; line-height: 1.45; }
+.hj3 .case-sources li { min-width: 0; }
+.hj3 .case-src-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 8px; }
+.hj3 .case-src-line .link { font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+.hj3 .case-src-line b { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.hj3 .case-src-line time { font-size: 11px; color: var(--ink-3); white-space: nowrap; }
+.hj3 .case-quote { display: block; margin-top: 3px; padding-left: 8px; border-left: 2px solid var(--rule); font-style: normal; font-size: 11.5px; line-height: 1.45; color: var(--ink-3); overflow-wrap: anywhere; }
+.hj3 .case-draft { border: 1px solid var(--rule); border-radius: 9px; background: var(--paper); padding: 9px 11px; color: var(--ink); }
+.hj3 .case-cv-notes { font-size: 11.5px; color: var(--ink-3); }
+.hj3 .case-cv-notes b { color: var(--ink-2); font-weight: 600; }
+.hj3 .case-none { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.hj3 .case-none .job-small { margin: 0; }
+.hj3 .case-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; border-top: 1px solid var(--rule); padding-top: 10px; }
+.hj3 .case-acts .job-small { margin: 0; }
+.hj3 .case-none .case-acts { border-top: 0; padding-top: 0; }
+@media (max-width: 640px) {
+  .hj3 .case-brain { grid-template-columns: 1fr; }
+  .hj3 .case-card { padding: 12px 12px 13px; }
+}

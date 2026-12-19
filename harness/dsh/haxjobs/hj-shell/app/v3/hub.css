@@ -239,3 +239,36 @@
 @media (prefers-reduced-motion: reduce) {
   .hj3 .hub-page *, .hj3 .hub-page *::before, .hj3 .hub-page *::after { animation: none !important; transition: none !important; }
 }
+
+/* Plan 039: recruiter leads on For you. One card per recorded lead: who wrote, what it is, the case readiness in
+   words, and the three actions. Tones support the words; they never replace them. */
+.hub-leads { margin-top: 26px; }
+.hub-lead-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 10px; align-items: start; }
+.hub-lead { display: flex; flex-direction: column; gap: 7px; border: 1px solid var(--rule); border-radius: 16px; background: var(--card); padding: 13px 15px 12px; min-width: 0; animation: hub-rise .42s cubic-bezier(.22, 1, .36, 1) both; transition: border-color .16s ease, box-shadow .16s ease; }
+.hub-lead:hover { border-color: var(--rule-2); box-shadow: 0 8px 22px rgba(8, 16, 20, .08); }
+.hub-lead-head { display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.hub-lead-ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--blue-wash); color: var(--blue-ink); flex: none; }
+.hub-lead-main { flex: 1; min-width: 0; }
+.hub-lead-company { font-family: var(--font-display); font-size: 15px; font-weight: 600; letter-spacing: -.012em; line-height: 1.25; color: var(--ink); overflow-wrap: anywhere; }
+.hub-lead-role { font-size: 12.5px; line-height: 1.4; color: var(--ink-2); margin-top: 2px; overflow-wrap: anywhere; }
+.hub-lead-chips { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-left: auto; }
+.hub-ready { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; border: 1px solid transparent; font-size: 10.5px; font-weight: 600; white-space: nowrap; }
+.hub-ready.tone-ok { background: var(--green-wash); color: var(--green); }
+.hub-ready.tone-warn { background: var(--amber-wash); color: var(--amber); }
+.hub-ready.tone-muted { background: var(--paper-2); color: var(--ink-3); }
+.hub-lead-from { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 9px; font-size: 11.5px; line-height: 1.45; color: var(--ink-3); }
+.hub-lead-from time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hub-lead-ref { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-3); overflow-wrap: anywhere; }
+.hub-lead-state { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; line-height: 1.4; color: var(--ink-2); }
+.hub-lead-note { font-size: 12px; line-height: 1.45; color: var(--ink-2); }
+.hub-lead-note .link { font-size: inherit; }
+.hub-lead .hub-read-error { padding-top: 0; }
+.hub-lead-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: auto; padding-top: 9px; border-top: 1px solid var(--rule); }
+.hub-lead-acts .btn.quiet { margin-left: auto; }
+@container (max-width: 620px) {
+  .hub-lead-acts .btn.quiet { margin-left: 0; }
+}
+@media (max-width: 520px) {
+  .hub-lead { padding: 12px 12px 11px; }
+  .hub-lead-chips { margin-left: 0; }
+}

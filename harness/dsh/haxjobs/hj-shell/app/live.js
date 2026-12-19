@@ -100,6 +100,11 @@ export async function loadRole(appId) {
   return read('role', `&app=${encodeURIComponent(appId)}`)
 }
 
+/** Plan 039: the recorded recruiter leads and their case readiness, for the recruiter-lead card on For you. */
+export async function loadLeads() {
+  return read('leads')
+}
+
 /** Plan 032 S4: one tab of Jobs (its watch strip, tab counts and rows); with no tab, the watch strip and counts. */
 export async function loadJobs(tab) {
   const suffix = typeof tab === 'string' && tab ? `&tab=${encodeURIComponent(tab)}` : ''
