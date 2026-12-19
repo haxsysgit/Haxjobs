@@ -1,12 +1,20 @@
 ---
 name: site-smartrecruiters-apply
 description: Apply on SmartRecruiters where site_fill fills the one-click form; the judgement.
+platform: smartrecruiters
+bot_sensitivity: low
+mode: fast
+sign_in: none
 adapter: hj/sites/smartrecruiters.mjs
 ---
 
 # SmartRecruiters: what the adapter leaves to you
 
 Call `site_fill` with `app_id` and answers. `Easy apply` then `Preliminary questions` (`/screening`); `aecom.jobs` went to `jobs.smartrecruiters.com/oneclick-ui/company/AECOM2/publication/<id>` (33 fields). Adapter follows Next, fills, ticks privacy, reads back.
+
+## How this site is worked
+
+Mode **fast** (bot sensitivity low): fill quickly with `fill_form`, batch and scripts; no human pacing. Sign-in: none; the form opens directly. Read every field back; a role the owner named may be submitted once; never send an unnamed role. Pay: optional free text takes `preference/pay.on_forms`; a required number without a band asks the owner; never invent a number.
 
 ## When the adapter stops
 

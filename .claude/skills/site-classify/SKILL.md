@@ -30,7 +30,7 @@ host is there, load the skills it names and stop.
    page (often JavaScript: read it in the browser); `agency` for recruitment (industry staffing & recruiting);
    `job_list` for lists like GitHub READMEs; `job_board` for Indeed-like sites; `unknown` when a plain request is
    refused and nothing else is known.
-6. **Record it.** `hj site set --platform` with hosts, access, bot sensitivity, watch, apply, skills, evidence, and the
+6. **Record it.** `hj site set --platform` with hosts, access, bot sensitivity, sign_in, watch, apply, skills, evidence, and the
    fields code reads (Plan 023): `match` (`{host, path?}` globs, a star one label or one segment), `default_action`, and
    `actions` (browse, apply, watch, connect, people, message, profile), each with its `skills` and URL path prefixes.
    Every listed skill must be in an action. `node campaign/bin/sources.mjs` refuses a bad registry (`no match`,
@@ -61,3 +61,11 @@ never the owner's email; a dozen requests at a time at most, each with a timeout
 
 The feed returns jobs for the recorded board id, and `node campaign/bin/watch.mjs` shows no "unreachable" for the new
 sources.
+
+## Site skill metadata (Plan 038)
+
+Every platform-specific skill carries `platform`, `bot_sensitivity` (`low`/`medium`/`high`), `mode` (`fast`/`medium`/
+`human`; derived low/medium/high) and `sign_in` (`none`/`google`/`account`), matching the registry. Low activates fast
+scripts, medium paces actions, high activates human mode; `sign_in` makes the next run smooth (Google sign-in clicked,
+account stops for the owner, none opens the form). Full specification and contradiction rules:
+`harness/browser/site-skills.md`. Run `node --test hj/sites/test/guidance.test.mjs` after editing a skill.

@@ -447,7 +447,8 @@ function actionsFromEvents(events = []) {
   const out = []
   for (const e of events) {
     if (!e || typeof e !== 'object') continue
-    if (e.type !== 'tool/call' && e.type !== 'tool/ptc-dispatch') continue
+    const bridge = e.type === 'haxjobs/browser-action'
+    if (!bridge && e.type !== 'tool/call' && e.type !== 'tool/ptc-dispatch') continue
     const d = e.data ?? {}
     const name = String(d.name ?? '')
     if (!name || name === 'run_code' || name === 'todo_write') continue
@@ -455,14 +456,15 @@ function actionsFromEvents(events = []) {
     let say = ''
     try { say = clean(toolSay(name, args)?.say) } catch { say = '' }
     if (!say) say = clean(String(name).replace(/^mcp__[a-z]+__/, '').replace(/[_-]+/g, ' ')) || 'Tool call'
-    const failed = d.isError === true || e.type === 'tool/ptc-dispatch' && d.isError === true
-    out.push({ say: clip(say, 120), failed })
+    const failed = d.isError === true
+    out.push({ say: clip(say, 120), failed, key: bridge ? `bridge:${d.id}:${say}:${failed}` : null })
   }
-  // `tool/ptc-dispatch-start` and `tool/ptc-dispatch` share a subCallId; count each call once.
+  // `tool/ptc-dispatch-start` and `tool/ptc-dispatch` share a subCallId; count each call once. Bridge events are
+  // already one per call and keep their own ids, so two identical reads remain two visible steps.
   const uniq = []
   const seen = new Set()
   for (const a of out) {
-    const key = `${a.say}|${a.failed}`
+    const key = a.key ?? `${a.say}|${a.failed}`
     if (seen.has(key)) continue
     seen.add(key)
     uniq.push(a)

@@ -1,12 +1,20 @@
 ---
 name: site-linkedin-browse
 description: Read LinkedIn jobs at a human pace, read-only; this is the judgement around the human-mode tools. Use when searching LinkedIn Jobs or reading a posting.
+platform: linkedin
+bot_sensitivity: high
+mode: human
+sign_in: account
 ---
 
 # LinkedIn browse: read, never touch
 
 Read job searches, postings and company pages in human mode. Fit and save through the normal tools; never apply, save,
 message, connect or follow from here.
+
+## How this site is worked
+
+Mode **human** (bot sensitivity high): human mode turns on automatically; no scripts, batch, fast typing or automated uploads; work at the site's pace within its caps and stop on any check. Sign-in: account. The owner is already signed in in their Chrome; a sign-in wall stops the run.
 
 ## When the run stops
 

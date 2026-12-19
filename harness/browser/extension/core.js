@@ -108,9 +108,9 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
   // helper log names the call that held a command up (slice 8: "fill 5071 ms" said nothing more).
   let slowCalls = []
   const browser = Object.create(raw)
-  browser.send = async (tabId, method, params) => {
+  browser.send = async (tabId, method, params, sessionId) => {
     const t0 = Date.now()
-    try { return await raw.send(tabId, method, params) } finally {
+    try { return await raw.send(tabId, method, params, sessionId) } finally {
       const ms = Date.now() - t0
       if (ms >= slowMs) slowCalls.push({ method: params?.type ? `${method} ${params.type}` : method, ms })
     }
@@ -125,8 +125,22 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
   const urls = new Map() // tabId -> top frame URL, so a high site gets no overlay
   const pointers = new Map() // tabId -> where human mode left the pointer
   const casts = new Map() // tabId -> { frames: [{ data, t }], dropped } while a recording runs (Plan 013.5 L)
+  const childFrames = new Map() // tabId -> Map<sessionId, { parentSessionId, url, targetId }> (Plan 038 S3: OOPIFs)
+  const framesAuto = new Set() // tabs where Target.setAutoAttach has been sent
+  const objectSessions = new Map() // CDP objectId -> child session id, so callFunctionOn returns to the right target
   let msgid = 0
   const say = (m) => { throw new Error(m) }
+  // Plan 038 S3: refs from a cross-origin frame carry the flat CDP session id: s|<sessionId>|<backendNodeId>.
+  // Top-document and same-process frame refs stay plain backendNodeIds.
+  const refInfo = (ref) => {
+    const m = typeof ref === 'string' ? ref.match(/^s\|([^|]+)\|(\d+)$/) : null
+    return m ? { sessionId: m[1], backendNodeId: Number(m[2]) } : { sessionId: null, backendNodeId: ref }
+  }
+  const makeRef = (sessionId, id) => (sessionId ? `s|${sessionId}|${id}` : id)
+  const sessionForFrame = (tabId, frameId) => {
+    for (const [sid, info] of childFrames.get(tabId)?.entries() ?? []) if (info.frameId === frameId) return sid
+    return null
+  }
 
   // Only the day's own group is the agent's (owner, 2026-11-29: the rule lived in prose, and an agent kept using
   // yesterday's group). A group of an earlier day is closed the first time the agent acts on a new day.
@@ -165,6 +179,10 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
     for (const d of ['Page.enable', 'Runtime.enable', 'Accessibility.enable']) await browser.send(tabId, d, {})
     // Stop's line back: a function that exists only in the overlay's world, never in the page's.
     await browser.send(tabId, 'Runtime.addBinding', { name: STOP_BINDING, executionContextName: WORLD })
+    if (!framesAuto.has(tabId)) {
+      framesAuto.add(tabId)
+      try { await browser.send(tabId, 'Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true, filter: [{ type: 'iframe', exclude: false }] }) } catch { /* a browser without flat iframe sessions falls back to same-process frames */ }
+    }
     await showOverlay(tabId)
   }
 
@@ -205,6 +223,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
     await hideOverlay(tabId)
     try { await browser.detach(tabId) } catch { /* already gone */ }
     attached.delete(tabId)
+    childFrames.delete(tabId); framesAuto.delete(tabId); worlds.delete(tabId)
   }
   async function stop(by) {
     if (session.stopped) return
@@ -212,33 +231,52 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
     onStopped(by)
     await Promise.all([...attached].map(letGo))
   }
-  const send = async (tabId, method, params = {}) => { await ensure(tabId); return browser.send(tabId, method, params) }
-  const evaluate = async (tabId, expression) => {
-    const r = await send(tabId, 'Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })
+  const send = async (tabId, method, params = {}, sessionId = null) => { await ensure(tabId); return browser.send(tabId, method, params, sessionId ?? undefined) }
+  const evaluateIn = async (tabId, sessionId, expression) => {
+    const r = await send(tabId, 'Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId)
     if (r.exceptionDetails) say(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
     return r.result?.value
   }
-  const objectOf = async (tabId, ref) => (await send(tabId, 'DOM.resolveNode', { backendNodeId: ref })).object.objectId
+  const evaluate = (tabId, expression) => evaluateIn(tabId, null, expression)
+  const objectOf = async (tabId, ref) => {
+    const { sessionId, backendNodeId } = refInfo(ref)
+    const objectId = (await send(tabId, 'DOM.resolveNode', { backendNodeId }, sessionId)).object.objectId
+    if (sessionId) objectSessions.set(objectId, sessionId)
+    return objectId
+  }
   const callOn = async (tabId, objectId, fn, args = []) => {
-    const r = await send(tabId, 'Runtime.callFunctionOn', { objectId, functionDeclaration: fn, arguments: args.map((value) => ({ value })), returnByValue: true, awaitPromise: true })
+    const r = await send(tabId, 'Runtime.callFunctionOn', { objectId, functionDeclaration: fn, arguments: args.map((value) => ({ value })), returnByValue: true, awaitPromise: true }, objectSessions.get(objectId) ?? null)
     if (r.exceptionDetails) say(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
     return r.result?.value
   }
   // The evaluate_script tool's script, run in the page or, in human mode, in a world of its own.
-  async function runScript(tabId, { fn, format = 'function', args = [], isolated = false } = {}) {
+  async function runScript(tabId, { fn, format = 'function', args = [], isolated = false, frameId = null } = {}) {
+    // Plan 038 S3: an evaluate_script may name a frame; an out-of-process frame runs in its own flat session.
+    const frameSession = frameId ? sessionForFrame(tabId, frameId) : null
+    if (frameSession && !isolated) {
+      if (format === 'script' || !args.length) return { value: await evaluateIn(tabId, frameSession, format === 'script' ? fn : `(${fn})()`) }
+      const objs = []
+      for (const ref of args) objs.push(await objectOf(tabId, ref))
+      const sid = objectSessions.get(objs[0]) ?? frameSession
+      const r = await send(tabId, 'Runtime.callFunctionOn', { objectId: objs[0], functionDeclaration: `function (...a) { return (${fn})(...a) }`, arguments: objs.map((objectId) => ({ objectId })), returnByValue: true, awaitPromise: true }, sid)
+      if (r.exceptionDetails) say(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
+      return { value: r.result?.value }
+    }
     // Human mode (owner, 2026-11-17: "less scripts, i didnt say no scripts"): a read runs in a world of its own, so
     // the page's scripts share no globals with it and see nothing of it.
     if (isolated) {
-      const { frameTree } = await send(tabId, 'Page.getFrameTree', {})
-      const ctx = (await send(tabId, 'Page.createIsolatedWorld', { frameId: frameTree.frame.id, worldName: 'haxjobs-read' })).executionContextId
+      const sessionId = frameSession ?? null
+      const ft = (await send(tabId, 'Page.getFrameTree', {}, sessionId)).frameTree
+      const targetFrame = frameId ?? ft.frame.id
+      const ctx = (await send(tabId, 'Page.createIsolatedWorld', { frameId: targetFrame, worldName: 'haxjobs-read' }, sessionId)).executionContextId
       if (format === 'script' || !args.length) {
-        const r = await send(tabId, 'Runtime.evaluate', { expression: format === 'script' ? fn : `(${fn})()`, contextId: ctx, returnByValue: true, awaitPromise: true })
+        const r = await send(tabId, 'Runtime.evaluate', { expression: format === 'script' ? fn : `(${fn})()`, contextId: ctx, returnByValue: true, awaitPromise: true }, sessionId)
         if (r.exceptionDetails) say(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
         return { value: r.result?.value }
       }
       const objs = []
-      for (const ref of args) objs.push((await send(tabId, 'DOM.resolveNode', { backendNodeId: ref, executionContextId: ctx })).object.objectId)
-      const r = await send(tabId, 'Runtime.callFunctionOn', { objectId: objs[0], functionDeclaration: `function (...a) { return (${fn})(...a) }`, arguments: objs.map((objectId) => ({ objectId })), returnByValue: true, awaitPromise: true })
+      for (const ref of args) objs.push((await send(tabId, 'DOM.resolveNode', { backendNodeId: refInfo(ref).backendNodeId, executionContextId: ctx }, refInfo(ref).sessionId ?? sessionId)).object.objectId)
+      const r = await send(tabId, 'Runtime.callFunctionOn', { objectId: objs[0], functionDeclaration: `function (...a) { return (${fn})(...a) }`, arguments: objs.map((objectId) => ({ objectId })), returnByValue: true, awaitPromise: true }, sessionId)
       if (r.exceptionDetails) say(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
       return { value: r.result?.value }
     }
@@ -246,7 +284,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
     if (!args.length) return { value: await evaluate(tabId, `(${fn})()`) }
     const objs = []
     for (const ref of args) objs.push(await objectOf(tabId, ref))
-    const r = await send(tabId, 'Runtime.callFunctionOn', { objectId: objs[0], functionDeclaration: `function (...a) { return (${fn})(...a) }`, arguments: objs.map((objectId) => ({ objectId })), returnByValue: true, awaitPromise: true })
+    const r = await send(tabId, 'Runtime.callFunctionOn', { objectId: objs[0], functionDeclaration: `function (...a) { return (${fn})(...a) }`, arguments: objs.map((objectId) => ({ objectId })), returnByValue: true, awaitPromise: true }, objectSessions.get(objs[0]) ?? null)
     if (r.exceptionDetails) say(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
     return { value: r.result?.value }
   }
@@ -260,21 +298,23 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
   }
   async function point(tabId, ref) {
     await ensure(tabId) // first, so a tab outside the group is refused for that reason, not as "no box"
-    await browser.send(tabId, 'DOM.scrollIntoViewIfNeeded', { backendNodeId: ref }).catch(() => {})
+    const { sessionId, backendNodeId } = refInfo(ref)
+    await browser.send(tabId, 'DOM.scrollIntoViewIfNeeded', { backendNodeId }, sessionId ?? undefined).catch(() => {})
     let model
-    try { ({ model } = await send(tabId, 'DOM.getBoxModel', { backendNodeId: ref })) } catch { say('the element has no box on the page (it may be hidden); take a new snapshot') }
+    try { ({ model } = await send(tabId, 'DOM.getBoxModel', { backendNodeId }, sessionId)) } catch { say('the element has no box on the page (it may be hidden); take a new snapshot') }
     const { x, y } = centre(model.border)
     // The cursor glides to the element's centre and arrives before anything is pressed (proof 7). The
     // glide runs on a page timer, which Chrome slows when the window is behind another one (about five
-    // seconds a step in the slice 7 drill), so it gets 300 ms at most and never holds up the work.
-    await Promise.race([overlay(tabId, `cursorTo(${x}, ${y})`).catch(() => {}), sleep(300)])
+    // seconds a step in the slice 7 drill), so it gets 300 ms at most and never holds up the work. A child
+    // frame has no overlay of ours; the click/move on its own session is enough.
+    if (!sessionId) await Promise.race([overlay(tabId, `cursorTo(${x}, ${y})`).catch(() => {}), sleep(300)])
     // The move is sent but waited on for 150 ms at most (slice 8, 2026-11-14): Chrome holds a mouse move for
     // the next frame, and a window behind another one paints none, so the wait was about five seconds. The
     // press or key that follows is a discrete event, which Chrome delivers at once and the move with it.
-    const moved = send(tabId, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+    const moved = send(tabId, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x, y }, sessionId)
     moved.catch(() => {})
     await Promise.race([moved, sleep(150)])
-    return { x, y }
+    return { x, y, sessionId }
   }
   // A click that opens a dialog does not return until the dialog closes, and the agent can only close
   // it with its next call, so the click is answered as soon as the dialog opens.
@@ -282,7 +322,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
   // Chrome delivers no debugger mouse input to a page it counts as hidden: a background tab, or a window
   // covered by another (slice 8 drill, 2026-11-14: clicks returned and nothing was pressed). There the click
   // is sent to the element as page events, in the order a mouse sends them, ending in a real click().
-  const hiddenPage = async (tabId) => (await evaluate(tabId, 'document.visibilityState').catch(() => 'visible')) === 'hidden'
+  const hiddenPage = async (tabId, sessionId = null) => (await evaluateIn(tabId, sessionId, 'document.visibilityState').catch(() => 'visible')) === 'hidden'
   const PAGE_CLICK = `function (x, y) {
     const o = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, button: 0, view: window }
     const p = { ...o, pointerId: 1, pointerType: 'mouse', isPrimary: true }
@@ -295,26 +335,27 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
   // Plan 013.5 K: a control whose file input exists only while it is clicked (Mitie's "Upload CV" makes one, clicks it
   // and removes it). Clicking it with the chooser intercepted gives the input without showing the owner a dialog.
   async function catchChooser(tabId, ref, ms = 4000) {
-    await send(tabId, 'Page.setInterceptFileChooserDialog', { enabled: true })
+    const { sessionId } = refInfo(ref)
+    await send(tabId, 'Page.setInterceptFileChooserDialog', { enabled: true }, sessionId)
     try {
       const caught = new Promise((res) => { choosers.set(tabId, res); setTimeout(() => res(null), ms) })
       await clickAt(tabId, ref)
       return await caught
     } finally {
       choosers.delete(tabId)
-      await send(tabId, 'Page.setInterceptFileChooserDialog', { enabled: false }).catch(() => {})
+      await send(tabId, 'Page.setInterceptFileChooserDialog', { enabled: false }, sessionId).catch(() => {})
     }
   }
   async function clickAt(tabId, ref, clickCount = 1) {
-    const { x, y } = await point(tabId, ref)
-    overlay(tabId, 'press()').catch(() => {})
-    const hidden = await hiddenPage(tabId)
+    const { x, y, sessionId } = await point(tabId, ref)
+    if (!sessionId) overlay(tabId, 'press()').catch(() => {})
+    const hidden = await hiddenPage(tabId, sessionId)
     const obj = hidden ? await objectOf(tabId, ref) : null
     for (let c = 1; c <= clickCount; c++) {
       const opened = dialogOpened(tabId)
       const done = hidden ? callOn(tabId, obj, PAGE_CLICK, [x, y]) : (async () => {
-        await send(tabId, 'Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: c })
-        await send(tabId, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: c })
+        await send(tabId, 'Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: c }, sessionId)
+        await send(tabId, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: c }, sessionId)
       })()
       done.catch(() => {})
       const first = await Promise.race([done.then(() => null), opened])
@@ -323,7 +364,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
     }
     return {}
   }
-  async function key(tabId, combo) {
+  async function key(tabId, combo, sessionId = null) {
     const parts = String(combo).split('+').filter(Boolean)
     const main = parts.pop() ?? ''
     let modifiers = 0
@@ -334,8 +375,8 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       : main.length === 1 ? [main.toUpperCase().charCodeAt(0), /[a-z]/i.test(main) ? `Key${main.toUpperCase()}` : /\d/.test(main) ? `Digit${main}` : '', main] : say(`unknown key ${main}`)
     const keyName = known ? (main === ' ' || main === 'Space' ? ' ' : main) : main
     const withText = text && !(modifiers & (MODS.Control | MODS.Alt | MODS.Meta))
-    await send(tabId, 'Input.dispatchKeyEvent', { type: withText ? 'keyDown' : 'rawKeyDown', key: keyName, code: name, windowsVirtualKeyCode: code, modifiers, ...(withText ? { text } : {}) })
-    await send(tabId, 'Input.dispatchKeyEvent', { type: 'keyUp', key: keyName, code: name, windowsVirtualKeyCode: code, modifiers })
+    await send(tabId, 'Input.dispatchKeyEvent', { type: withText ? 'keyDown' : 'rawKeyDown', key: keyName, code: name, windowsVirtualKeyCode: code, modifiers, ...(withText ? { text } : {}) }, sessionId)
+    await send(tabId, 'Input.dispatchKeyEvent', { type: 'keyUp', key: keyName, code: name, windowsVirtualKeyCode: code, modifiers }, sessionId)
   }
   // Human mode (Plan 012.5 S3). Input waits until the page can be seen, the page is scrolled to the element in
   // wheel steps, the pointer travels a curved path to a varied point inside it, and keys go one at a time with
@@ -474,7 +515,8 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
 
   async function describe(tabId, ref) {
     try {
-      const { node } = await send(tabId, 'DOM.describeNode', { backendNodeId: ref })
+      const { sessionId, backendNodeId } = refInfo(ref)
+      const { node } = await send(tabId, 'DOM.describeNode', { backendNodeId }, sessionId)
       const a = node.attributes ?? []
       const attr = (k) => { for (let i = 0; i < a.length; i += 2) if (a[i].toLowerCase() === k) return a[i + 1]; return null }
       return { tag: node.nodeName, type: (attr('type') ?? '').toLowerCase() }
@@ -492,9 +534,9 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
     } catch { return new Set() }
   }
 
-  async function axTree(tabId, frameId) {
-    const { nodes } = await send(tabId, 'Accessibility.getFullAXTree', frameId ? { frameId } : {})
-    const hidden = frameId ? new Set() : await overlayHosts(tabId)
+  async function axTree(tabId, frameId, sessionId = null) {
+    const { nodes } = await send(tabId, 'Accessibility.getFullAXTree', frameId ? { frameId } : {}, sessionId)
+    const hidden = frameId || sessionId ? new Set() : await overlayHosts(tabId)
     const byId = new Map(nodes.map((n) => [n.nodeId, n]))
     const root = nodes.find((n) => !n.parentId) ?? nodes[0]
     const convert = (ax, parentName) => {
@@ -513,7 +555,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
         props[p.name] = v === 'true' ? true : v
       }
       const value = ax.value?.value
-      const node = { ref: ax.backendDOMNodeId, role, name, props: value !== undefined && value !== '' ? { value: String(value), ...props } : props, children: kids }
+      const node = { ref: makeRef(sessionId, ax.backendDOMNodeId), role, name, props: value !== undefined && value !== '' ? { value: String(value), ...props } : props, children: kids }
       return [node]
     }
     return convert(root, '')[0] ?? { ref: null, role: 'RootWebArea', name: '', props: {}, children: [] }
@@ -538,7 +580,24 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       await Promise.all([...attached].map((t) => overlay(t, `wait(${JSON.stringify(session.waiting)})`).catch(() => {})))
     },
     stop,
-    onEvent(tabId, method, params) {
+    onEvent(tabId, method, params, eventSession = null) {
+      // Plan 038 S3: flat child sessions for cross-origin iframes. Attach recursively, enable the domains the
+      // snapshot and actions use, and keep the frame id/url so snapshots can hang the child tree under its owner.
+      if (method === 'Target.attachedToTarget' && params?.sessionId) {
+        const sid = params.sessionId
+        const map = childFrames.get(tabId) ?? new Map()
+        childFrames.set(tabId, map)
+        const info = { parentSessionId: eventSession ?? null, url: params.targetInfo?.url ?? '', targetId: params.targetInfo?.targetId ?? null, frameId: null }
+        map.set(sid, info)
+        ;(async () => {
+          for (const d of ['Page.enable', 'Runtime.enable', 'Accessibility.enable']) await send(tabId, d, {}, sid).catch(() => {})
+          await send(tabId, 'Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true, filter: [{ type: 'iframe', exclude: false }] }, sid).catch(() => {})
+          const ft = (await send(tabId, 'Page.getFrameTree', {}, sid).catch(() => null))?.frameTree
+          if (ft?.frame) { info.frameId = ft.frame.id; info.url = ft.frame.url || info.url }
+        })().catch(() => {})
+        return
+      }
+      if (method === 'Target.detachedFromTarget' && params?.sessionId) { childFrames.get(tabId)?.delete(params.sessionId); return }
       if (method === 'Runtime.bindingCalled' && params.name === STOP_BINDING) { stop('owner'); return }
       if (method === 'Runtime.executionContextDestroyed' && worlds.get(tabId) === params.executionContextId) worlds.delete(tabId)
       else if (method === 'Runtime.executionContextsCleared') worlds.delete(tabId)
@@ -546,6 +605,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       // dropped when its contexts were cleared; the same page keeps its world, so no second overlay.
       else if (method === 'Page.loadEventFired' && attached.has(tabId) && !session.stopped) showOverlay(tabId)
       if (method === 'Page.frameNavigated' && !params.frame?.parentId && params.frame?.url) { urls.set(tabId, params.frame.url); pointers.delete(tabId) }
+      if (method === 'Page.frameNavigated' && eventSession && params.frame?.url) { const info = childFrames.get(tabId)?.get(eventSession); if (info && !params.frame.parentId) { info.frameId = params.frame.id; info.url = params.frame.url } }
       // Plan 013.5 L: a frame of a recording. Kept until the server takes it, and acknowledged so Chrome sends the next.
       if (method === 'Page.screencastFrame') {
         const c = casts.get(tabId)
@@ -578,10 +638,11 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
     onDetach(tabId, reason) {
       attached.delete(tabId)
       worlds.delete(tabId)
+      childFrames.delete(tabId); framesAuto.delete(tabId)
       // The owner pressed Cancel on Chrome's own "started debugging this browser" bar: that is a Stop.
       if (reason === 'canceled_by_user') stop('owner')
     },
-    onTabClosed(tabId) { casts.delete(tabId); attached.delete(tabId); worlds.delete(tabId); dialogs.delete(tabId); consoles.delete(tabId); urls.delete(tabId); pointers.delete(tabId) },
+    onTabClosed(tabId) { casts.delete(tabId); attached.delete(tabId); worlds.delete(tabId); childFrames.delete(tabId); framesAuto.delete(tabId); dialogs.delete(tabId); consoles.delete(tabId); urls.delete(tabId); pointers.delete(tabId) },
     async detachAll() { await Promise.all([...attached].map(letGo)) },
 
     async pages() {
@@ -630,25 +691,63 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
     },
 
     async snapshot(tabId) {
+      await ensure(tabId)
+      // Flat auto-attach events for an existing cross-origin frame arrive just after attach; give them a moment.
+      await sleep(60)
       const { frameTree } = await send(tabId, 'Page.getFrameTree')
-      const root = await axTree(tabId)
+      const root = await axTree(tabId, null, null)
       root.props = { ...root.props, url: frameTree.frame.url }
-      // Child frames hang under the element that owns them, as one tree.
-      const owners = new Map()
-      const walk = (n, acc) => { owners.set(n.ref, n); for (const c of n.children) walk(c, acc) }
-      walk(root)
-      const frames = []
-      const collect = (ft) => { for (const c of ft.childFrames ?? []) { frames.push(c.frame); collect(c) } }
-      collect(frameTree)
-      for (const f of frames) {
+      // Plan 038 S3: child frames hang under their owner; cross-origin (out-of-process) frames are read through
+      // their own flat CDP session and their refs carry that session id (`s|<session>|<backendNodeId>`).
+      const nodes = new Map()
+      const index = (sessionId, node) => {
+        const { backendNodeId } = refInfo(node.ref)
+        nodes.set(`${sessionId ?? ''}:${backendNodeId}`, node)
+        for (const c of node.children ?? []) index(sessionId, c)
+      }
+      const processed = new Set([frameTree.frame.id])
+      index(null, root)
+      const attachSub = async (sessionId, parentSessionId, frame, sub) => {
+        sub.props = { ...sub.props, url: frame.url, frameId: frame.id }
+        let host = root
         try {
-          const sub = await axTree(tabId, f.id)
-          const { backendNodeId } = await send(tabId, 'DOM.getFrameOwner', { frameId: f.id })
-          const host = owners.get(backendNodeId) ?? root
-          sub.props = { ...sub.props, url: f.url }
-          host.children.push(sub)
-          walk(sub)
-        } catch { /* a frame in another process is read when it is a tab of its own */ }
+          const { backendNodeId } = await send(tabId, 'DOM.getFrameOwner', { frameId: frame.id }, parentSessionId ?? undefined)
+          host = nodes.get(`${parentSessionId ?? ''}:${backendNodeId}`) ?? root
+        } catch { /* the owner node is not in the tree; keep the frame's content at the root */ }
+        host.children.push(sub)
+        index(sessionId, sub)
+        processed.add(frame.id)
+        return sub
+      }
+      const addSame = async (sessionId, parentSessionId, ft) => {
+        for (const c of ft.childFrames ?? []) {
+          if (processed.has(c.frame.id)) continue
+          try {
+            const child = await axTree(tabId, c.frame.id, sessionId)
+            await attachSub(sessionId, parentSessionId, c.frame, child)
+            await addSame(sessionId, parentSessionId, c)
+          } catch { /* frame went away */ }
+        }
+      }
+      await addSame(null, null, frameTree)
+      // Out-of-process frames: process parents before their child sessions, whenever auto-attach announced them.
+      const pending = new Map(childFrames.get(tabId) ?? [])
+      for (let guard = 0; guard < 20 && pending.size; guard++) {
+        let progressed = false
+        for (const [sid, info] of [...pending]) {
+          if (info.parentSessionId && pending.has(info.parentSessionId)) continue
+          pending.delete(sid); progressed = true
+          try {
+            const ft = (await send(tabId, 'Page.getFrameTree', {}, sid)).frameTree
+            if (!ft?.frame) continue
+            if (processed.has(ft.frame.id)) continue
+            const parent = info.parentSessionId && childFrames.get(tabId)?.has(info.parentSessionId) ? info.parentSessionId : null
+            const sub = await axTree(tabId, null, sid)
+            await attachSub(sid, parent, ft.frame, sub)
+            await addSame(sid, sid, ft)
+          } catch { /* frame went away */ }
+        }
+        if (!progressed) break
       }
       // Mark password and file inputs, so the server refuses the first and finds the second.
       const marks = []
@@ -665,16 +764,24 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
 
     async click(tabId, ref, { dblClick = false, human } = {}) {
       const h = humanOf(human)
+      if (h && refInfo(ref).sessionId) say('human mode on a cross-origin frame is not supported; let the owner handle this step')
       return h ? humanClick(tabId, ref, dblClick ? 2 : 1, h) : clickAt(tabId, ref, dblClick ? 2 : 1)
     },
-    async hover(tabId, ref, { human } = {}) { const h = humanOf(human); if (h) await humanPoint(tabId, ref, h); else await point(tabId, ref) },
+    async hover(tabId, ref, { human } = {}) {
+      const h = humanOf(human)
+      if (h && refInfo(ref).sessionId) say('human mode on a cross-origin frame is not supported; let the owner handle this step')
+      if (h) await humanPoint(tabId, ref, h); else await point(tabId, ref)
+    },
     async drag(tabId, from, to) {
       const a = await point(tabId, from)
-      await send(tabId, 'Input.dispatchMouseEvent', { type: 'mousePressed', x: a.x, y: a.y, button: 'left', clickCount: 1 })
+      const sid = a.sessionId ?? null
+      if (refInfo(to).sessionId && refInfo(to).sessionId !== sid) say('dragging between different frames is not supported')
+      await send(tabId, 'Input.dispatchMouseEvent', { type: 'mousePressed', x: a.x, y: a.y, button: 'left', clickCount: 1 }, sid)
       const b = await point(tabId, to)
-      await send(tabId, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x: b.x, y: b.y, button: 'left', clickCount: 1 })
+      await send(tabId, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x: b.x, y: b.y, button: 'left', clickCount: 1 }, sid)
     },
     async fill(tabId, ref, value, { credential = false } = {}) {
+      const { sessionId } = refInfo(ref)
       const obj = await objectOf(tabId, ref)
       const info = await callOn(tabId, obj, 'function () { return { tag: this.tagName, type: (this.type || "").toLowerCase(), role: this.getAttribute ? this.getAttribute("role") : null, checked: this.checked === true || (this.getAttribute && this.getAttribute("aria-checked") === "true") } }')
       // Plan 013.6: the helper resolves a {{cred:name}} mask just before this call and marks it credential; a plain
@@ -693,29 +800,31 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       }
       await point(tabId, ref)
       await callOn(tabId, obj, 'function () { this.focus(); if (typeof this.select === "function") this.select(); else { const r = document.createRange(); r.selectNodeContents(this); const s = getSelection(); s.removeAllRanges(); s.addRange(r) } }')
-      if (value === '') await key(tabId, 'Delete')
-      else await send(tabId, 'Input.insertText', { text: value })
+      if (value === '') await key(tabId, 'Delete', sessionId)
+      else await send(tabId, 'Input.insertText', { text: value }, sessionId)
     },
     async upload(tabId, ref, paths, { drop = false } = {}) {
-      // The helper has already checked every path is inside the upload folders (it can read the disk).
+      // The helper has already checked every path is inside the upload folders (it can read the disk). A file input
+      // inside a cross-origin iframe is resolved and set in that frame's own session (Plan 038 S3).
+      const { sessionId } = refInfo(ref)
       if (drop) {
         // A drop box (Mitie's "Drop files here to upload", 2026-11-27) takes the files from the drop itself, as when a
         // person drags a CV from their file manager: enter, over, drop at the element, with the files in the drag data.
         const { x, y } = await point(tabId, ref)
         const data = { items: [], files: paths, dragOperationsMask: 1 }
-        for (const type of ['dragEnter', 'dragOver', 'drop']) await send(tabId, 'Input.dispatchDragEvent', { type, x, y, data })
+        for (const type of ['dragEnter', 'dragOver', 'drop']) await send(tabId, 'Input.dispatchDragEvent', { type, x, y, data }, sessionId)
         return
       }
       const obj = await objectOf(tabId, ref)
       // The input at or near the element; failing that, the page's only file input (Plan 013.5 K: Mitie's "Upload CV"
       // link and its hidden input sit far apart). Two or more far away is ambiguous, and refused.
-      const r = await send(tabId, 'Runtime.callFunctionOn', { objectId: obj, functionDeclaration: 'function () { if (this.matches && this.matches("input[type=file]")) return this; let el = this; for (let i = 0; i < 6 && el; i++, el = el.parentElement) { const f = el.querySelector && el.querySelector("input[type=file]"); if (f) return f } const all = this.ownerDocument.querySelectorAll("input[type=file]"); return all.length === 1 ? all[0] : all.length }' })
-      let backendNodeId = r.result?.objectId ? (await send(tabId, 'DOM.describeNode', { objectId: r.result.objectId })).node.backendNodeId : null
+      const r = await send(tabId, 'Runtime.callFunctionOn', { objectId: obj, functionDeclaration: 'function () { if (this.matches && this.matches("input[type=file]")) return this; let el = this; for (let i = 0; i < 6 && el; i++, el = el.parentElement) { const f = el.querySelector && el.querySelector("input[type=file]"); if (f) return f } const all = this.ownerDocument.querySelectorAll("input[type=file]"); return all.length === 1 ? all[0] : all.length }' }, sessionId)
+      let backendNodeId = r.result?.objectId ? (await send(tabId, 'DOM.describeNode', { objectId: r.result.objectId }, sessionId)).node.backendNodeId : null
       if (!backendNodeId) backendNodeId = await catchChooser(tabId, ref)
       if (!backendNodeId && typeof r.result?.value === 'number' && r.result.value > 1) say(`there is no file input near this element, and ${r.result.value} file inputs on the page; name the one to use`)
       if (!backendNodeId) say('there is no file input at or near this element, and clicking it opened no file chooser')
       if (r.result?.objectId) await point(tabId, ref).catch(() => {})
-      await send(tabId, 'DOM.setFileInputFiles', { files: paths, backendNodeId })
+      await send(tabId, 'DOM.setFileInputFiles', { files: paths, backendNodeId }, sessionId)
     },
     async typeText(tabId, text, submitKey, { human } = {}) {
       const focused = await evaluate(tabId, '(() => { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; while (a && a.tagName === "IFRAME") { try { a = a.contentDocument.activeElement } catch { break } } return a ? { tag: a.tagName, type: (a.type || "").toLowerCase() } : null })()')
@@ -748,8 +857,9 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
     async screenshot(tabId, { format = 'png', quality, ref, fullPage = false } = {}) {
       const params = { format, ...(quality !== undefined && format !== 'png' ? { quality } : {}) }
       if (ref !== undefined) {
-        await send(tabId, 'DOM.scrollIntoViewIfNeeded', { backendNodeId: ref }).catch(() => {})
-        const { model } = await send(tabId, 'DOM.getBoxModel', { backendNodeId: ref })
+        const { sessionId, backendNodeId } = refInfo(ref)
+        await send(tabId, 'DOM.scrollIntoViewIfNeeded', { backendNodeId }, sessionId).catch(() => {})
+        const { model } = await send(tabId, 'DOM.getBoxModel', { backendNodeId }, sessionId)
         const xs = [0, 2, 4, 6].map((i) => model.border[i]), ys = [1, 3, 5, 7].map((i) => model.border[i])
         params.clip = { x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys), scale: 1 }
       } else if (fullPage) {
@@ -811,10 +921,11 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       return (consoles.get(tabId) ?? []).find((m) => m.msgid === id) ?? say(`no console message ${id}`)
     },
     async cssStyles(tabId, ref, { pageSize = 60, pageIdx = 0 } = {}) {
-      await send(tabId, 'DOM.getDocument', { depth: 0 })
-      const { nodeIds } = await send(tabId, 'DOM.pushNodesByBackendIdsToFrontend', { backendNodeIds: [ref] })
-      await send(tabId, 'CSS.enable')
-      const { computedStyle } = await send(tabId, 'CSS.getComputedStyleForNode', { nodeId: nodeIds[0] })
+      const { sessionId, backendNodeId } = refInfo(ref)
+      await send(tabId, 'DOM.getDocument', { depth: 0 }, sessionId)
+      const { nodeIds } = await send(tabId, 'DOM.pushNodesByBackendIdsToFrontend', { backendNodeIds: [backendNodeId] }, sessionId)
+      await send(tabId, 'CSS.enable', {}, sessionId)
+      const { computedStyle } = await send(tabId, 'CSS.getComputedStyleForNode', { nodeId: nodeIds[0] }, sessionId)
       const from = pageIdx * pageSize
       return { styles: Object.fromEntries(computedStyle.slice(from, from + pageSize).map((s) => [s.name, s.value])) }
     },

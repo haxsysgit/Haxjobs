@@ -1,6 +1,10 @@
 ---
 name: site-workable-apply
 description: Apply on Workable where site_fill fills the form; this is the judgement around the adapter. Use when a role's apply URL is on Workable.
+platform: workable
+bot_sensitivity: low
+mode: fast
+sign_in: none
 adapter: hj/sites/workable.mjs
 ---
 
@@ -9,6 +13,10 @@ adapter: hj/sites/workable.mjs
 Call `site_fill` with the role's `app_id` and your answers. One form per role, no candidate account; it fills the fields,
 the CV and the questions and reads them back. This is for when it stops.
 
+## How this site is worked
+
+Mode **fast** (bot sensitivity low): fill quickly with `fill_form`, batch and scripts; no human pacing. Sign-in: none; the form opens directly. Read every field back; a role the owner named may be submitted once; never send an unnamed role. Pay: optional free text takes `preference/pay.on_forms`; a required number without a band asks the owner; never invent a number.
+
 ## When the adapter stops
 
 - `question`: answer from the model, the pack and the bank; only a fact only the person holds, or a binding declaration,
@@ -16,8 +24,8 @@ the CV and the questions and reads them back. This is for when it stops.
 - `unknown_page`: the form or board changed; read it, use the rules, and tell the owner.
 - `mismatch`: a styled yes/no button shows one value while its radio is another; read both, fix or ask. Never submit
   through it.
-- `declaration`: a credit or fraud check, an eligibility or licence declaration, a contract or a fee. Stop and ask.
-- `owner_presses`: Submit is the person's press. Never click it.
+- `declaration`: credit/fraud, eligibility/licence, contract/fee or a binding consent: stop, ask. Tick only the form's own truth/privacy declaration after clean read-back (rule 19).
+- `submit`: only for a role the owner named; after a clean read-back and any owner-approved declaration, click Submit once. Never send an unnamed role.
 - `upload`: the CV path was refused; fix it or ask; never send without the CV.
 
 ## What this site never allows

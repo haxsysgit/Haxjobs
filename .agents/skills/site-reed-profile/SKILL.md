@@ -1,12 +1,20 @@
 ---
 name: site-reed-profile
 description: Keep the Reed candidate profile up to date in the owner's signed-in browser; this is the judgement around the edits. Use when the CV, target titles or status change, or the owner asks.
+platform: reed
+bot_sensitivity: medium
+mode: medium
+sign_in: account
 ---
 
 # Reed profile: keep it findable
 
 The owner signs in to Reed; the agent edits `reed.co.uk/candidate-profile`. Recruiters searching Reed's CV database find
 the profile, so it follows the CV and the target titles. Read-only outside the profile; never apply, save or message here.
+
+## How this site is worked
+
+Mode **medium** (bot sensitivity medium): the browser paces actions; normal edit tools are allowed. Sign-in: account. The owner must be signed in on this site; never type a password; if a sign-in page appears, stop and ask.
 
 ## When the run stops
 

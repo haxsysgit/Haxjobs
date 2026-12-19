@@ -1,12 +1,20 @@
 ---
 name: site-indeed-browse
 description: Read Indeed UK at a human pace, read-only; this is the judgement around the human-mode tools. Use when searching Indeed or reading a posting.
+platform: indeed
+bot_sensitivity: high
+mode: human
+sign_in: account
 ---
 
 # Indeed browse: read, never touch
 
 Read search results and postings in human mode. Assess a role through the normal assess and save tools; never apply,
 save or message on Indeed itself.
+
+## How this site is worked
+
+Mode **human** (bot sensitivity high): human mode turns on automatically; no scripts, batch, fast typing or automated uploads; work at the site's pace within its caps and stop on any check. Sign-in: account. The owner is already signed in in their Chrome; a sign-in wall stops the run.
 
 ## When the run stops
 

@@ -21,6 +21,7 @@ export const TOOLS = [
     sourcePath: { type: 'string', description: 'Not supported here: scripts are given inline' },
     format: { type: 'string', enum: ['function', 'script'], description: 'Whether `function` is a function declaration (default) or a script' },
     args: { type: 'array', items: { type: 'string' }, description: 'uids of elements to pass to the function' },
+    frameId: { type: 'string', description: 'Run the function in this frame id (from the snapshot URL line); cross-origin frames run in their own session. Default: the main frame' },
     filePath: { type: 'string', description: 'Save the result to this file (inside the allowed folders only)' },
     dialogAction: { type: 'string', description: 'If the script opens a dialog: only "dismiss" is allowed' },
     waitForStableDom: { type: 'boolean', description: 'Wait for the page to stop changing before returning' },

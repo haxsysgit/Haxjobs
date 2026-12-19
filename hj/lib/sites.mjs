@@ -12,6 +12,12 @@ export const DEFAULT_REGISTRY = join(CODE_ROOT, 'hj', 'data', 'sites', 'registry
 /** Where the registry is. HJ_REGISTRY overrides it for a test or another install; the app never sets it. */
 export const registryPath = () => (process.env.HJ_REGISTRY ? resolve(process.env.HJ_REGISTRY) : DEFAULT_REGISTRY)
 
+/** Plan 038: bot sensitivity activates one of three working modes, mechanically, on every site. */
+export const SITE_MODES = { low: 'fast', medium: 'medium', high: 'human' }
+export const SIGN_INS = ['none', 'google', 'account']
+export const modeFor = (sensitivity) => SITE_MODES[sensitivity] ?? 'fast'
+export const signInOf = (site) => (SIGN_INS.includes(site?.sign_in) ? site.sign_in : 'none')
+
 export function loadRegistry() {
   return JSON.parse(readFileSync(registryPath(), 'utf8'))
 }
@@ -119,6 +125,8 @@ export function matchUrl(url, { root = null, registry = loadRegistry() } = {}) {
     platform: site.platform,
     kind: site.kind,
     bot_sensitivity: site.bot_sensitivity ?? null,
+    mode: modeFor(site.bot_sensitivity),
+    sign_in: signInOf(site),
     action,
     skills,
     via: employer ? 'employer' : 'registry',
@@ -177,6 +185,8 @@ export function asSiteText(r) {
   const lines = []
   for (const s of r.sites) {
     lines.push(`${s.platform}: ${s.kind}, hosts ${s.hosts.join(', ')}${s.bot_sensitivity ? `, bot sensitivity ${s.bot_sensitivity}` : ''}${s.access ? `, access ${s.access}` : ''}`)
+    if (s.bot_sensitivity) lines.push(`  mode: ${modeFor(s.bot_sensitivity)}${s.bot_sensitivity === 'high' ? ' (human mode activates automatically)' : s.bot_sensitivity === 'medium' ? ' (paced actions)' : ' (fast: scripts and batch fills)'}`)
+    lines.push(`  sign-in: ${signInOf(s)}`)
     if (s.watch) lines.push(`  watch: ${s.watch}`)
     if (s.apply) lines.push(`  apply: ${s.apply}`)
     if (s.owner_presses?.length) lines.push(`  the owner presses: ${s.owner_presses.join(', ')}`)

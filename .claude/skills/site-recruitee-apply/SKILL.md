@@ -1,6 +1,10 @@
 ---
 name: site-recruitee-apply
 description: Apply on a Recruitee form where you fill it at the site's pace; this is the judgement around the form. Use when a role's apply page is Recruitee.
+platform: recruitee
+bot_sensitivity: low
+mode: fast
+sign_in: none
 ---
 
 # Recruitee: apply
@@ -8,6 +12,10 @@ description: Apply on a Recruitee form where you fill it at the site's pace; thi
 Recruitee is a careers system (no account) on `<board>.recruitee.com` or an employer's careers host under `/o/<slug>/c/new`.
 Fill the form with the browser tools at the site's pace, read every field back, and stop at Send. This is for the moments
 it stops.
+
+## How this site is worked
+
+Mode **fast** (bot sensitivity low): fill quickly with `fill_form`, batch and scripts; no human pacing. Sign-in: none; the form opens directly. Read every field back; a role the owner named may be submitted once; never send an unnamed role. Pay: optional free text takes `preference/pay.on_forms`; a required number without a band asks the owner; never invent a number.
 
 ## When the run stops
 

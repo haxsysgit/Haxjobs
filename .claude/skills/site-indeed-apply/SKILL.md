@@ -1,6 +1,10 @@
 ---
 name: site-indeed-apply
 description: Apply through Indeed Apply where site_fill fills at a human pace; this is the judgement around the adapter. Use when a role's apply is on Indeed.
+platform: indeed
+bot_sensitivity: high
+mode: human
+sign_in: account
 adapter: hj/sites/indeed.mjs
 ---
 
@@ -8,6 +12,10 @@ adapter: hj/sites/indeed.mjs
 
 Call `site_fill` with the role's `app_id` and your answers. It fills the form and the screeners at the site's pace, never
 uploads the CV, follows Next to Review and stops there. This is for when it stops.
+
+## How this site is worked
+
+Mode **human** (bot sensitivity high): human mode turns on automatically; no scripts, batch, fast typing or automated uploads; work at the site's pace within its caps and stop on any check. Sign-in: account. The owner is already signed in in their Chrome; a sign-in wall stops the run. The owner presses Send/Submit.
 
 ## When the adapter stops
 

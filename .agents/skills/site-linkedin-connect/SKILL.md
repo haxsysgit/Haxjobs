@@ -1,6 +1,10 @@
 ---
 name: site-linkedin-connect
 description: Prepare a LinkedIn connection request to a recruiter or hiring lead at a human pace; this is the judgement around the human-mode tools. Use when the owner asks to reach a recruiter or lead.
+platform: linkedin
+bot_sensitivity: high
+mode: human
+sign_in: account
 ---
 
 # LinkedIn connect: prepare and send within the caps
@@ -9,6 +13,10 @@ Find the person, write the note and send it in human mode within the caps in `ca
 (person rules 20; Plan 034). The first line carries the reason this person would answer, never how they were found.
 Record who was reached with `hj contact stage` after the request is sent. Posts and comments still wait for the
 owner's yes.
+
+## How this site is worked
+
+Mode **human** (bot sensitivity high): human mode turns on automatically; no scripts, batch, fast typing or automated uploads; work at the site's pace within its caps and stop on any check. Sign-in: account. The owner is already signed in in their Chrome; a sign-in wall stops the run.
 
 ## When the run stops
 

@@ -1,12 +1,20 @@
 ---
 name: site-glassdoor-browse
 description: Read Glassdoor UK at a human pace, read-only; this is the judgement around the human-mode tools. Use when searching Glassdoor for roles or reading a posting.
+platform: glassdoor
+bot_sensitivity: high
+mode: human
+sign_in: account
 ---
 
 # Glassdoor browse: read, never touch
 
 Read job searches and postings in human mode. Assess through the normal assess and save tools; never apply, save, sign in
 or write a review.
+
+## How this site is worked
+
+Mode **human** (bot sensitivity high): human mode turns on automatically; no scripts, batch, fast typing or automated uploads; work at the site's pace within its caps and stop on any check. Sign-in: account. The owner is already signed in in their Chrome; a sign-in wall stops the run.
 
 ## When the run stops
 

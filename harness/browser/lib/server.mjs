@@ -16,6 +16,7 @@ import { TOOLS } from './tools.mjs'
 import { render } from './snapshot.mjs'
 import { createHuman, HumanRefusal, searchOf, SCRIPT_WRITES } from './human.mjs'
 import { parseMask, looksLikeMask, maskOf, normalizeHost, isValidName, isDeniedHost } from '../../../hj/lib/cred.mjs'
+import { loadRegistry, matchUrl } from '../../../hj/lib/sites.mjs'
 
 export class ToolRefusal extends Error {}
 // Errors the link raises (not running, busy, went away, stopped by the owner) are already one plain line.
@@ -27,6 +28,7 @@ const INTERACTIVE = new Set(['button', 'link', 'textbox', 'searchbox', 'combobox
 const BATCHABLE = new Set(['click', 'fill', 'hover', 'press_key', 'type_text', 'wait_for', 'upload_file'])
 const NOT_HERE = 'is not available in the HaxJobs browser extension; use take_snapshot to read a page and take_screenshot to see it'
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const norm = (p) => {
   const n = resolve(p)
   return process.platform === 'win32' ? n.toLowerCase() : n
@@ -38,9 +40,13 @@ const refuse = (msg) => { throw new ToolRefusal(msg) }
 export const DEFAULT_RECORD_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'logs', 'recordings')
 const hasFfmpeg = () => { try { return spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0 } catch { return false } }
 
-export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), human, recordDir = DEFAULT_RECORD_DIR, sessionId = process.env.HJ_SESSION_ID || process.env.DSH_SESSION_ID || 'session', pullMs = 5000, minFrameMs = 250, ffmpeg = hasFfmpeg, now = () => new Date(), driver = 'agent' } = {}) {
+export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), human, recordDir = DEFAULT_RECORD_DIR, sessionId = process.env.HJ_SESSION_ID || process.env.DSH_SESSION_ID || 'session', pullMs = 5000, minFrameMs = 250, ffmpeg = hasFfmpeg, now = () => new Date(), driver = 'agent', registry = null } = {}) {
   // Plan 012.5: human mode on the high sites of the registry; `human: null` turns it off (tests of other things).
   const H = human === undefined ? createHuman() : human
+  // Plan 038: the registry also activates fast/medium/human mode and carries the sign-in metadata for site_fill and
+  // Hax. A null registry keeps the recorded/unit tests that inject no registry fast without loading a real one.
+  let REGISTRY = registry
+  try { if (REGISTRY === null) REGISTRY = loadRegistry() } catch { REGISTRY = null }
   const byName = new Map(TOOLS.map((t) => [t.name, t]))
   const snaps = new Map() // pageId -> uid map of the latest snapshot
   const credentialTabs = new Map() // pageId -> page url when a password was filled (only a navigation clears it)
@@ -295,9 +301,13 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
     async list_pages() { return pagesText(await backend.pages()) },
     async new_page(a) {
       await backend.newPage({ url: a.url, background: a.background, timeout: a.timeout })
-      return pagesText(await backend.pages())
+      return pagesText(await backend.pages()) + siteSuffix(siteMeta('new_page', a))
     },
-    async select_page(a) { await backend.selectPage(a.pageId, { bringToFront: a.bringToFront }); return pagesText(await backend.pages()) },
+    async select_page(a) {
+      await backend.selectPage(a.pageId, { bringToFront: a.bringToFront })
+      const list = await backend.pages()
+      return pagesText(list) + siteSuffix(siteMeta('select_page', { pageId: a.pageId }, list))
+    },
     async close_page(a, pages) {
       if (pages.length <= 1) refuse('this is the last page in the HaxJobs group; the group stays open, so the last page is not closed')
       await backend.closePage(a.pageId)
@@ -312,7 +322,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
       const r = await backend.navigate(a.pageId, { type, url: a.url, ignoreCache: a.ignoreCache, handleBeforeUnload: a.handleBeforeUnload, timeout: a.timeout, leaveForm: !!a.leaveForm })
       snaps.delete(a.pageId)
       credentialTabs.delete(a.pageId)
-      return `Page ${a.pageId} is now at ${r?.url ?? a.url}.\n${pagesText(await backend.pages())}`
+      return `Page ${a.pageId} is now at ${r?.url ?? a.url}.\n${pagesText(await backend.pages())}${siteSuffix(siteMeta('navigate_page', { url: r?.url ?? a.url }))}`
     },
     async find(a) { return (await read(a.pageId, { query: a.query, limit: a.limit })).shown },
     async page_text(a) { return (await pageText(a.pageId, a)).out },
@@ -467,7 +477,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
       if (SECRET_READS.test(fn)) refuse('the script reads cookies, storage or credentials, which HaxJobs never reads')
       const refs = (a.args ?? []).map((u) => element(a.pageId, u).ref)
       const file = a.filePath ? allowedFile(a.filePath, 'the result file') : null
-      const r = await backend.evaluate(a.pageId, { fn, format: a.format ?? 'function', args: refs, waitForStableDom: a.waitForStableDom })
+      const r = await backend.evaluate(a.pageId, { fn, format: a.format ?? 'function', args: refs, frameId: a.frameId ?? null, waitForStableDom: a.waitForStableDom })
       const json = JSON.stringify(r?.value ?? null, null, 1)
       if (file) { writeFileSync(file, json); return `Saved the script result to ${file}.` }
       return `Script ran on page ${a.pageId}. Returned:\n${json}`
@@ -501,6 +511,24 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
     const page = pages?.find((p) => p.pageId === a.pageId)
     return page ? H.siteOf(page.url) : null
   }
+  // Plan 038: the three modes come from the site registry's bot_sensitivity. High is already H's human mode; medium
+  // gets gentle pacing below; low runs at full speed. The sign-in metadata and action skill are shown to Hax when it
+  // opens or selects a page, so the right skill is loaded from the page itself.
+  function siteMeta(name, a, pages) {
+    if (!REGISTRY) return null
+    let url = null
+    if (name === 'new_page' || (name === 'navigate_page' && (a.type ?? 'url') === 'url')) url = a.url ?? null
+    else { const page = pages?.find((p) => p.pageId === a.pageId); url = page?.url ?? null }
+    if (!url) return null
+    try { return matchUrl(url, { registry: REGISTRY }) } catch { return null }
+  }
+  function siteLine(meta) {
+    if (!meta) return ''
+    const mode = meta.mode === 'human' ? 'human (automatic)' : meta.mode === 'medium' ? 'medium (paced)' : 'fast'
+    return `Site: ${meta.platform} · bot sensitivity ${meta.bot_sensitivity ?? 'unknown'} · mode ${mode} · sign-in ${meta.sign_in}${meta.skills?.length ? ` · skill ${meta.skills.join(', ')}` : ''}`
+  }
+  const siteSuffix = (meta) => (meta ? `\n${siteLine(meta)}` : '')
+  const MEDIUM_PACED = new Set(['new_page', 'navigate_page', 'click', 'fill', 'fill_form', 'upload_file', 'type_text', 'press_key', 'compose', 'drag', 'select_option', 'batch'])
   const pageOf = async (pageId) => (await backend.pages()).find((p) => (pageId === undefined ? p.selected : p.pageId === pageId)) ?? {}
   const stopLine = (site, reason) => reason ? `\nSTOP: human mode stopped ${site.platform} for today (${reason}). Hand it to the owner; nothing more is done on ${site.platform} today unless the owner clears it and says carry on.` : ''
   // A page is counted as viewed when it is read (LinkedIn changes the page after a click has returned, so a URL
@@ -581,7 +609,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
       snaps.delete(a.pageId)
       const stop = await afterAction(site, a.pageId, before)
       viewed(site, a.pageId, (await pageOf(a.pageId)).url)
-      return `Page ${a.pageId} is now at ${r?.url ?? a.url}.\n${pagesText(await backend.pages())}${stop}`
+      return `Page ${a.pageId} is now at ${r?.url ?? a.url}.\n${pagesText(await backend.pages())}${siteSuffix(siteMeta('navigate_page', { url: r?.url ?? a.url }))}${stop}`
     },
     async new_page(site, a) {
       H.navigable(site, a.url)
@@ -590,7 +618,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
       const r = await backend.newPage({ url: a.url, background: a.background, timeout: a.timeout })
       const stop = await afterAction(site, r?.pageId, '')
       viewed(site, r?.pageId, (await pageOf(r?.pageId)).url || a.url)
-      return pagesText(await backend.pages()) + stop
+      return pagesText(await backend.pages()) + siteSuffix(siteMeta('new_page', a)) + stop
     },
     async click(site, a, pages) {
       const { ref, node } = element(a.pageId, a.uid)
@@ -664,6 +692,8 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
       }
       const site = humanSite(name, args, pages)
       if (site) H.refuseTool(site, name)
+      const meta = siteMeta(name, args, pages)
+      if (!site && meta?.mode === 'medium' && MEDIUM_PACED.has(name)) await sleep(450 + Math.round(Math.random() * 900))
       const out = site && humanHandlers[name] ? await humanHandlers[name](site, args, pages) : await handlers[name](args, pages)
       return typeof out === 'string' ? { content: [{ type: 'text', text: out }], isError: false } : { isError: false, ...out }
     } catch (err) {

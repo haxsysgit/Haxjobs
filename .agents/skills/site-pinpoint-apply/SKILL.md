@@ -1,12 +1,20 @@
 ---
 name: site-pinpoint-apply
 description: Apply on a Pinpoint form where you fill it at the site's pace; this is the judgement around the form. Use when a role's apply page is Pinpoint.
+platform: pinpoint
+bot_sensitivity: low
+mode: fast
+sign_in: none
 ---
 
 # Pinpoint: apply
 
 Pinpoint is a careers system (no account) with one form per role at `<board>.pinpointhq.com`. Fill it with the browser
 tools at the site's pace, read every field back, and stop at the Submit button. This is for the moments it stops.
+
+## How this site is worked
+
+Mode **fast** (bot sensitivity low): fill quickly with `fill_form`, batch and scripts; no human pacing. Sign-in: none; the form opens directly. Read every field back; a role the owner named may be submitted once; never send an unnamed role. Pay: optional free text takes `preference/pay.on_forms`; a required number without a band asks the owner; never invent a number.
 
 ## When the run stops
 

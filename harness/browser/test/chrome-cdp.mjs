@@ -32,13 +32,19 @@ export async function launch(chromePath) {
   })
 
   // tabId (a number, as in chrome.tabs) <-> CDP target and session
-  const tabs = new Map() // tabId -> { targetId, sessionId, groupId }
+  const tabs = new Map() // tabId -> { targetId, sessionId, groupId, children: Map<sessionId,{parent}> }
   const groups = new Map() // groupId -> { title, color }
   let nextTab = 1, nextGroup = 1, active = null
   let onEvent = () => {}
   listeners.push((m) => {
     if (!m.sessionId) return
-    for (const [tabId, t] of tabs) if (t.sessionId === m.sessionId) onEvent(tabId, m.method, m.params)
+    let tabId = null
+    for (const [id, t] of tabs) if (t.sessionId === m.sessionId || t.children?.has(m.sessionId)) { tabId = id; break }
+    if (tabId === null) return
+    const t = tabs.get(tabId)
+    if (m.method === 'Target.attachedToTarget' && m.params?.sessionId) t.children.set(m.params.sessionId, { parent: m.sessionId })
+    if (m.method === 'Target.detachedFromTarget' && m.params?.sessionId) t.children.delete(m.params.sessionId)
+    onEvent(tabId, m.method, m.params, m.sessionId)
   })
 
   const browser = {
@@ -53,7 +59,7 @@ export async function launch(chromePath) {
     async createTab({ url, active: makeActive = true }) {
       const { targetId } = await cdp('Target.createTarget', { url })
       const tabId = nextTab++
-      tabs.set(tabId, { targetId, sessionId: null, groupId: -1 })
+      tabs.set(tabId, { targetId, sessionId: null, groupId: -1, children: new Map() })
       if (makeActive) active = tabId
       return tabId
     },
@@ -71,12 +77,12 @@ export async function launch(chromePath) {
     },
     async detach(tabId) {
       const t = tabs.get(tabId)
-      if (t?.sessionId) { await cdp('Target.detachFromTarget', { sessionId: t.sessionId }); t.sessionId = null }
+      if (t?.sessionId) { await cdp('Target.detachFromTarget', { sessionId: t.sessionId }); t.sessionId = null; t.children = new Map() }
     },
-    async send(tabId, method, params) {
+    async send(tabId, method, params, sessionId) {
       const t = tabs.get(tabId)
       if (!t?.sessionId) throw new Error(`tab ${tabId} is not attached`)
-      return cdp(method, params, t.sessionId)
+      return cdp(method, params, sessionId || t.sessionId)
     },
   }
 
@@ -84,7 +90,7 @@ export async function launch(chromePath) {
   async function ownTab(url) {
     const { targetId } = await cdp('Target.createTarget', { url })
     const tabId = nextTab++
-    tabs.set(tabId, { targetId, sessionId: null, groupId: -1 })
+    tabs.set(tabId, { targetId, sessionId: null, groupId: -1, children: new Map() })
     return tabId
   }
   // Sets up a group by hand, as Chrome would show one left from another day or made by the owner.

@@ -1,6 +1,10 @@
 ---
 name: site-teamtailor-apply
 description: Apply on a Teamtailor form where you fill it at the site's pace; this is the judgement around the form. Use when a role's apply page is Teamtailor.
+platform: teamtailor
+bot_sensitivity: low
+mode: fast
+sign_in: none
 ---
 
 # Teamtailor: apply
@@ -8,6 +12,10 @@ description: Apply on a Teamtailor form where you fill it at the site's pace; th
 Teamtailor is a careers system (no password) at `<board>.teamtailor.com/jobs/<id>-<slug>/applications/new`, or an
 employer's careers host serving it. Fill the form with the browser tools at the site's pace, read every field back, and
 stop at Submit. The application makes a Teamtailor Connect profile. This is for the moments it stops.
+
+## How this site is worked
+
+Mode **fast** (bot sensitivity low): fill quickly with `fill_form`, batch and scripts; no human pacing. Sign-in: none; the form opens directly. Read every field back; a role the owner named may be submitted once; never send an unnamed role. Pay: optional free text takes `preference/pay.on_forms`; a required number without a band asks the owner; never invent a number.
 
 ## When the run stops
 

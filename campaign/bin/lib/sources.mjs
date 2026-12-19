@@ -19,6 +19,7 @@ export const LEVELS = ['by_construction', 'check_first', 'never_alone']
 // What an entry in employers.json is: an employer hiring for itself, an agency, or a job site kept there to warn.
 export const EMPLOYER_KINDS = ['employer', 'agency', 'job_board']
 export const SENSITIVITY = ['low', 'medium', 'high']
+const SIGN_INS = ['none', 'google', 'account']
 export const VERDICTS = ['pass', 'warn', 'fail']
 export const COMPANY_STATUS = ['active', 'dissolved', 'liquidation', 'administration', 'receivership', 'converted-closed', 'insolvency-proceedings', 'open', 'closed', 'not_found']
 // Platforms an employer may have that are not careers systems in the registry.
@@ -59,6 +60,7 @@ export function checkRegistry(registry, skills = []) {
     seen.add(s.platform)
     if (!kinds.includes(s.kind)) errs.push(`${id}: kind "${s.kind}" is not one of ${kinds.join(', ')}`)
     if (!SENSITIVITY.includes(s.bot_sensitivity)) errs.push(`${id}: bot_sensitivity "${s.bot_sensitivity}" is not low, medium or high`)
+    if (!SIGN_INS.includes(s.sign_in)) errs.push(`${id}: sign_in "${s.sign_in}" is not none, google or account`)
     if (!Array.isArray(s.hosts) || s.hosts.length === 0) errs.push(`${id}: hosts must list at least one host`)
     for (const sk of s.skills ?? []) if (skills.length && !skills.includes(sk)) errs.push(`${id}: skill "${sk}" has no folder in .agents/skills`)
     // Plan 023: the machine-readable fields, for every site, once the registry declares version 2.

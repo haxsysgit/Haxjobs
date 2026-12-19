@@ -14,7 +14,7 @@ import { loadModel } from '../../../../hj/lib/model.mjs'
 import { resolve as resolvePath } from '../../../../hj/model/lib/objects.mjs'
 import { recordFill } from '../../../../hj/lib/fill.mjs'
 import { findRoot, paths } from '../../../../hj/lib/root.mjs'
-import { loadRegistry, matchUrl } from '../../../../hj/lib/sites.mjs'
+import { loadRegistry, matchUrl, modeFor, signInOf } from '../../../../hj/lib/sites.mjs'
 import { boxes, entryOf, isSubmitLike, labelOf, parseSnapshot, pickOption, planFill, readBack, readForm } from '../../../../hj/sites/adapter.mjs'
 import * as ashby from '../../../../hj/sites/ashby.mjs'
 import * as eploy from '../../../../hj/sites/eploy.mjs'
@@ -222,10 +222,18 @@ function siteOf(root, url) {
 function writeSubmitted(root, args, url, platform) {
   const day = new Date().toISOString().slice(0, 10)
   const first = String(args.app_id).slice(0, 10)
+  // Plan 038: application/submitted after the pack cutover must carry the staged pack_sha (hj pack commit).
+  let staged = null
+  try {
+    staged = readFileSync(join(root, 'campaign', 'timeline.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l))
+      .filter((e) => e.app_id === args.app_id && e.event === 'application/staged').at(-1) ?? null
+  } catch { /* no timeline means no staged pack */ }
+  if (!staged?.pack_sha) throw new Error('site_fill submit needs a staged pack for ' + args.app_id + ': run hj pack commit first')
   const out = execFileSync(process.execPath, [
     join(REPO, 'hj', 'bin', 'hj.mjs'), 'timeline', 'add', 'application/submitted',
     '--app', args.app_id, '--by', 'agent', '--model', 'deepseek-flash',
     '--field', `submitted_at=${day}`, '--field', 'treatment=T1', '--field', `source=${platform}`, '--field', `first_seen_at=${first}`,
+    '--field', `pack_sha=${staged.pack_sha}`,
   ], { cwd: root, env: { ...process.env }, encoding: 'utf8' })
   return out.trim()
 }
@@ -238,7 +246,7 @@ export function apply(ctx, config = {}) {
 
   const siteFill = {
     name: 'site_fill',
-    description: 'Fill one job application on a known site (Ashby today) from the person\'s answer bank, then read every field back and stop at the review page (Plan 024). It reads the page through the browser itself. Hax gives the role\'s app_id, may pass answers for questions the bank does not hold, and with submit: true and the person\'s reason presses Submit once. When it stops, tell the person what it returned (the questions, mismatches or the stop) and carry on from there; never debug the tool or its code in the middle of an application.',
+    description: 'Fill one job application on a known site from the person\'s answer bank, then read every field back and stop at the review page (Plan 024). The shared site registry selects the site skill and its mode (low=faster scripts/batch, medium=paced, high=human) and sign-in metadata (none, google, account). It reads the page through the browser itself. Hax gives the role\'s app_id, may pass answers for questions the bank does not hold, and with submit: true and the person\'s reason presses Submit once. When it stops, tell the person what it returned (the questions, mismatches, sign-in need or the stop) and carry on from there; never debug the tool or its code in the middle of an application.',
     parameters: {
       type: 'object',
       properties: {
@@ -288,9 +296,11 @@ export function apply(ctx, config = {}) {
         const site = siteOf(root, url)
         const adapter = site ? ADAPTERS[site.match.platform] : null
         if (!adapter) return { ok: false, stopped: 'unknown_page', page: 'unknown', filled, mismatches, error: `no adapter for ${site?.match.platform ?? 'this site'}`, step: 'read' }
+        const siteMeta = { platform: site.match.platform, bot_sensitivity: site.match.bot_sensitivity ?? null, mode: site.match.mode ?? modeFor(site.match.bot_sensitivity), sign_in: site.match.sign_in ?? signInOf(site.site) }
         // On a site where Submit is the person's press, a submit request fills to review and is then refused.
         if (args.submit && site.site?.owner_presses?.some((p) => /submit/i.test(String(p)))) submitRefused = true
         const form = adapter.readForm(snap.root)
+        trace({ phase: 'site', hop, url, ...siteMeta })
         if (form.page === 'unknown') {
           // A posting page: open its form once (Ashby's Application tab, an Apply link), then read again.
           const entry = hop === 0 ? entryOf(snap.root) : null
@@ -298,7 +308,12 @@ export function apply(ctx, config = {}) {
             const bad = await run('mcp__browser__click', { pageId, uid: entry }, 'entry')
             if (!bad) { trace({ phase: 'entry', ref: entry }); await pages(); continue }
           }
-          trace({ phase: 'unknown_page', url }); return { ok: false, stopped: 'unknown_page', page: 'unknown', filled, mismatches, step: 'read' }
+          const title = String(snap.root?.name ?? '')
+          if (siteMeta.sign_in !== 'none' && (/sign in|log in|login|register|create (an )?account|forgot password/i.test(title) || /(^|\/)(login|signin|sign-in|register|registration|auth)(\/|\.|\?|$)/i.test(url))) {
+            trace({ phase: 'sign_in_page', url, title, ...siteMeta })
+            return { ok: false, stopped: 'sign_in', sign_in: siteMeta.sign_in, mode: siteMeta.mode, page: 'sign_in', filled, mismatches, error: `This site needs sign-in (${siteMeta.sign_in}). ${siteMeta.sign_in === 'google' ? 'Use Google sign-in in the owner\'s Chrome; never type a password.' : 'The owner signs in in their Chrome.'} Then call site_fill again.` }
+          }
+          trace({ phase: 'unknown_page', url }); return { ok: false, stopped: 'unknown_page', page: 'unknown', filled, mismatches, step: 'read', ...siteMeta }
         }
         if (form.page === 'success') {
           if (submitRefused) {
@@ -315,12 +330,20 @@ export function apply(ctx, config = {}) {
           return { ok: true, page: 'review', filled, mismatches }
         }
         if (form.page === 'register') {
-          if (!form.google) { trace({ phase: 'sign_in', url }); return { ok: false, stopped: 'sign_in', error: 'a password-only sign-in is the person\'s; sign in, then call site_fill again', filled, mismatches } }
-          const clicked = await run('mcp__browser__click', { pageId, uid: form.google }, 'google')
-          if (clicked) return { ok: false, stopped: 'google', error: clicked.error, filled, mismatches }
-          trace({ phase: 'google', url })
-          await pages()
-          continue
+          const signIn = siteMeta.sign_in
+          if (signIn === 'google' && form.google) {
+            const clicked = await run('mcp__browser__click', { pageId, uid: form.google }, 'google')
+            if (clicked) return { ok: false, stopped: 'google', error: clicked.error, filled, mismatches, ...siteMeta }
+            trace({ phase: 'google', url, ...siteMeta })
+            await pages()
+            continue
+          }
+          if (signIn === 'google' || signIn === 'account') {
+            trace({ phase: 'sign_in', url, ...siteMeta })
+            return { ok: false, stopped: 'sign_in', sign_in: signIn, mode: siteMeta.mode, error: signIn === 'google' ? 'Google sign-in/registration is needed, but no Google control is on this page; the owner signs in, then call site_fill again' : 'This site needs the owner\'s account; the owner signs in in their Chrome, then call site_fill again', filled, mismatches }
+          }
+          trace({ phase: 'sign_in_unknown', url, ...siteMeta })
+          return { ok: false, stopped: 'unknown_page', sign_in: signIn, error: 'this looks like a registration/sign-in page, but the site registry says sign-in is none; read the page and tell the owner', filled, mismatches, step: 'read' }
         }
 
         const declaration = boxes(form.fields)

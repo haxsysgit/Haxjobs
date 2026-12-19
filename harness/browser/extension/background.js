@@ -6,7 +6,7 @@ import { createCore } from './core.js'
 
 const HOST = 'com.haxjobs.browser'
 // The commands the helper may ask for; nothing else on the core is reachable from outside.
-const COMMANDS = new Set(['pages', 'newPage', 'selectPage', 'closePage', 'navigate', 'snapshot', 'click', 'hover', 'drag', 'fill', 'upload', 'typeText', 'pressKey', 'waitFor', 'screenshot', 'dialog', 'evaluate', 'consoleMessages', 'consoleMessage', 'cssStyles', 'screencastStart', 'screencastFrames', 'screencastStop'])
+const COMMANDS = new Set(['pages', 'newPage', 'selectPage', 'closePage', 'navigate', 'snapshot', 'click', 'hover', 'drag', 'fill', 'selectOption', 'upload', 'typeText', 'pressKey', 'waitFor', 'waitForElement', 'screenshot', 'dialog', 'evaluate', 'consoleMessages', 'consoleMessage', 'networkRequests', 'cssStyles', 'screencastStart', 'screencastFrames', 'screencastStop'])
 
 // One queue for the log, so two writes at start-up cannot race and lose a line (slice 1 probe bug).
 let logQueue = Promise.resolve()
@@ -31,7 +31,7 @@ const browser = {
   async closeTab(tabId) { await chrome.tabs.remove(tabId) },
   attach: (tabId) => chrome.debugger.attach({ tabId }, '1.3'),
   detach: (tabId) => chrome.debugger.detach({ tabId }),
-  send: (tabId, method, params) => chrome.debugger.sendCommand({ tabId }, method, params),
+  send: (tabId, method, params, sessionId) => chrome.debugger.sendCommand(sessionId ? { tabId, sessionId } : { tabId }, method, params),
 }
 
 let port = null
@@ -111,7 +111,7 @@ const core = createCore({
   },
 })
 
-chrome.debugger.onEvent.addListener((source, method, params) => { if (source.tabId) core.onEvent(source.tabId, method, params) })
+chrome.debugger.onEvent.addListener((source, method, params) => { if (source.tabId) core.onEvent(source.tabId, method, params, source.sessionId ?? null) })
 chrome.debugger.onDetach.addListener((source, reason) => { if (source.tabId) core.onDetach(source.tabId, reason) })
 chrome.tabs.onRemoved.addListener((tabId) => core.onTabClosed(tabId))
 

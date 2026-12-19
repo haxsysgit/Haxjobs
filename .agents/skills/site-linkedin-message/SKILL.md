@@ -1,12 +1,20 @@
 ---
 name: site-linkedin-message
 description: Write and send a first message to one 1st-degree LinkedIn connection at a human pace; this is the judgement around the human-mode tools. Use when the owner asks to message a connection.
+platform: linkedin
+bot_sensitivity: high
+mode: human
+sign_in: account
 ---
 
 # LinkedIn message: one person, one message
 
 Write the message from the model and send it in human mode. Person rules 20 let the agent press Send for a first
 message and one follow-up at most, then close (Plan 034). Record it with `hj contact stage`.
+
+## How this site is worked
+
+Mode **human** (bot sensitivity high): human mode turns on automatically; no scripts, batch, fast typing or automated uploads; work at the site's pace within its caps and stop on any check. Sign-in: account. The owner is already signed in in their Chrome; a sign-in wall stops the run.
 
 ## When the run stops
 

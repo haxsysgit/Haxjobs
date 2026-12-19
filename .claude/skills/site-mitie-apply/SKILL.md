@@ -1,6 +1,10 @@
 ---
 name: site-mitie-apply
 description: Apply on Mitie's own careers site where site_fill fills the form; this is the judgement around the adapter. Use when a role is on Mitie's site.
+platform: mitie_careers
+bot_sensitivity: medium
+mode: medium
+sign_in: google
 adapter: hj/sites/mitie.mjs
 ---
 
@@ -9,14 +13,18 @@ adapter: hj/sites/mitie.mjs
 Call `site_fill` with the role's `app_id` and your answers. It signs in with Google where offered, fills the quick-apply or corporate form (following Next), ticks the terms,
 privacy and right-to-work boxes and reads back. This is for when it stops.
 
+## How this site is worked
+
+Mode **medium** (bot sensitivity medium): the browser paces actions; scripts, `fill_form` and uploads are allowed, one step at a time, letting the page settle. Sign-in: Google. Click the Google sign-in/registration control in the owner's Chrome (rule 18); never type a password; if no Google control is shown, the owner signs in. Read every field back; a role the owner named may be submitted once; never send an unnamed role. Pay: optional free text takes `preference/pay.on_forms`; a required number without a band asks the owner; never invent a number.
+
 ## When the adapter stops
 
-- `sign_in`: a password-only page; the person signs in, then call `site_fill` again. Never type a password.
+- `sign_in`: use Google where offered (rule 18); a password-only page is the owner's; never type a password; call again after.
 - `question`: answer from the model, the pack and the bank; only a fact only the person holds, or a binding declaration,
   goes to them. Record it with `bank_add`, then call again.
-- `declaration`: a scheme or licence eligibility, a credit or fraud check, a contract or a fee. Stop and ask.
+- `declaration`: credit/fraud, eligibility/licence, contract/fee or a binding consent: stop, ask. Tick only the form's own truth/privacy declaration after clean read-back (rule 19).
 - `unknown_page`: read it, use the person's rules, keep going, and tell the owner.
-- `owner_presses`: Submit is the person's press. Never click it.
+- `submit`: only for a role the owner named; after a clean read-back and any owner-approved declaration, click Submit once. Never send an unnamed role.
 - `mismatch`: the page shows something other than what was typed; read both, fix or ask; never submit through it.
 - `upload`: the CV path was refused; fix it or ask; never send without the CV.
 

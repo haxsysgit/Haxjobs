@@ -1,6 +1,10 @@
 ---
 name: site-eploy-apply
 description: Apply on an Eploy employer careers site where site_fill fills the form; the judgement around the adapter. Use when a role's apply page is an Eploy site.
+platform: eploy
+bot_sensitivity: low
+mode: fast
+sign_in: google
 adapter: hj/sites/eploy.mjs
 ---
 
@@ -8,10 +12,14 @@ adapter: hj/sites/eploy.mjs
 
 Call `site_fill` with the role's `app_id` and answers: it handles registration (Google, rule 18), pages and read-back. For when it stops.
 
+## How this site is worked
+
+Mode **fast** (bot sensitivity low): fill quickly with `fill_form`, batch and scripts; no human pacing. Sign-in: Google. Click the Google sign-in/registration control in the owner's Chrome (rule 18); never type a password; if no Google control is shown, the owner signs in. Read every field back; a role the owner named may be submitted once; never send an unnamed role. Pay: optional free text takes `preference/pay.on_forms`; a required number without a band asks the owner; never invent a number.
+
 ## When the adapter stops
 
 - `no_page` (`unknown tool "mcp__browser__list_pages"`): bridge broken; browser tools, read back, stop at Submit, record fill, tell owner.
-- `sign_in`: password-only; the person signs in, call again. Google is a click (rule 18); never type a password.
+- `sign_in`: Google first (rule 18), otherwise the owner signs in; never type a password; call again after.
 - `question`: model, pack, bank; `bank_add`. Facts only the person holds or binding declarations go to them.
 - `unknown_page`: read it, use rules, keep going, tell owner.
 - `declaration`: credit/fraud, eligibility/licence, contract, fee, or a binding consent: stop, ask. Tick the form's own truth declaration after read-back (rule 19).

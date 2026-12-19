@@ -1,6 +1,10 @@
 ---
 name: site-linkedin-apply
 description: Fill a LinkedIn Easy Apply form at a human pace where site_fill fills it; this is the judgement around the adapter. Use when a role's apply button is Easy Apply.
+platform: linkedin
+bot_sensitivity: high
+mode: human
+sign_in: account
 adapter: hj/sites/linkedin.mjs
 ---
 
@@ -8,6 +12,10 @@ adapter: hj/sites/linkedin.mjs
 
 Call `site_fill` with the role's `app_id` and your answers. It fills the contact fields and screeners at the site's pace,
 never touches the saved CV, follows Next to Review and stops there. This is for when it stops.
+
+## How this site is worked
+
+Mode **human** (bot sensitivity high): human mode turns on automatically; no scripts, batch, fast typing or automated uploads; work at the site's pace within its caps and stop on any check. Sign-in: account. The owner is already signed in in their Chrome; a sign-in wall stops the run. The owner presses Send/Submit.
 
 ## When the adapter stops
 

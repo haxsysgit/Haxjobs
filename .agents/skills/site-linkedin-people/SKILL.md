@@ -1,6 +1,10 @@
 ---
 name: site-linkedin-people
 description: Find, read people worth reaching on LinkedIn at a human pace, read-only; judgement around human-mode tools. Use when the owner asks who to reach at a company.
+platform: linkedin
+bot_sensitivity: high
+mode: human
+sign_in: account
 ---
 
 # LinkedIn people: find, read, record
@@ -12,6 +16,10 @@ with `hj contact add` (why, how found, `--app <app_id>`), then what they posted 
 with `hj contact research <contact_id> --what "..." --url <where read>` so the opener can be about their work. Record
 a public work email where a source gives one, socials and how to reach them with
 `hj contact reach <contact_id>`; mark a pattern-derived address as a guess, never as found.
+
+## How this site is worked
+
+Mode **human** (bot sensitivity high): human mode turns on automatically; no scripts, batch, fast typing or automated uploads; work at the site's pace within its caps and stop on any check. Sign-in: account. The owner is already signed in in their Chrome; a sign-in wall stops the run.
 
 ## When the run stops
 
