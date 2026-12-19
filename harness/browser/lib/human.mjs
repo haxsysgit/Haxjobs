@@ -91,9 +91,13 @@ export const searchOf = (url) => {
   if (q === null && !/\/search\b/i.test(u.pathname)) return null
   return [u.hostname, u.pathname, q ?? '', u.searchParams.get('l') ?? u.searchParams.get('location') ?? ''].join('|').toLowerCase()
 }
+const ownLinkedInProfile = () => String(process.env.HAXJOBS_LINKEDIN_PROFILE ?? '').trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const kindsOf = (url, lastSearch = null) => {
   const k = ['page_views']
-  if (/linkedin\.com\/in\/(?!sam-okafor)/i.test(url)) k.push('profiles')
+  const self = ownLinkedInProfile()
+  // A person's own LinkedIn profile is not a "profile view"; others are. Set HAXJOBS_LINKEDIN_PROFILE if you want
+  // your own profile page exempt; the product carries no username.
+  if (new RegExp(`linkedin\\.com/in/${self ? `(?!${self})` : ''}`, 'i').test(url)) k.push('profiles')
   const search = searchOf(url)
   if (search && search !== lastSearch) k.push('searches')
   return k

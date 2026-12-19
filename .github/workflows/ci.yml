@@ -1,0 +1,28 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  public:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: hj/package-lock.json
+      - name: Install hj dependencies
+        run: npm ci --prefix hj --no-audit --no-fund
+      - name: Boundary scan
+        run: node scripts/boundary-scan.mjs --history
+      - name: Public tests
+        run: node scripts/run-public-tests.mjs

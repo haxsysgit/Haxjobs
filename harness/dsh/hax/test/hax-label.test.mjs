@@ -15,7 +15,7 @@ const DIR = join(HERE, '..')
 const PLUGIN_DIR = join(DIR, 'hax-label')
 // This checkout's root as a file URL, so the row is checked on any OS (2026-11-18).
 const ROOT_URL = pathToFileURL(resolve(DIR, '..', '..', '..')).href
-const PATCH = readFileSync(join(DIR, 'cordis.patch.yml'), 'utf8').replaceAll(ROOT_URL, 'file://<ROOT>')
+const PATCH = readFileSync(join(DIR, 'cordis.patch.yml'), 'utf8').replaceAll(ROOT_URL, 'file://<ROOT>').replaceAll('file://$HAXJOBS_ROOT', 'file://<ROOT>')
 const BUNDLE = JSON.parse(readFileSync(join(DIR, 'package.json'), 'utf8'))
 const PACKAGE = JSON.parse(readFileSync(join(PLUGIN_DIR, 'package.json'), 'utf8'))
 const HOST = readFileSync(join(PLUGIN_DIR, 'index.js'), 'utf8')

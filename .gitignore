@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+
+# Secrets and local configuration
+.env
+.env.*
+*.env
+.secrets.env
+
+# Private campaign material: never commit one person's search
+campaign/mail/
+campaign/secrets/
+campaign/applications/
+campaign/watch/seen.json
+campaign/watch/inbox/
+people/
+.haxjobs/
+.haxjobs-dev/
+
+# Logs and temporary files
+logs/
+*.log
+*.tmp
+*.swp
+.DS_Store
+
+# Test and tool output
+lab/playwright/*
+!lab/playwright/README.md
+!lab/playwright/playwright-mcp.sh
+!lab/playwright/package.json
+!lab/playwright/package-lock.json
+lab/dsh-test/local.json
+lab/evals/results/*.json

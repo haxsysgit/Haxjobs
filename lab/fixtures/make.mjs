@@ -54,7 +54,8 @@ export function makeNewPerson({ home } = {}) {
 }
 
 /** The owner's campaign as a fixture person: a copy made at run time, never committed. */
-export function makeOwner({ home, from = '$HAXJOBS_ROOT' } = {}) {
+export function makeOwner({ home, from = process.env.HAXJOBS_CAMPAIGN_SOURCE } = {}) {
+  if (!from) throw new Error('fixture: makeOwner needs a campaign folder; pass { from } or set HAXJOBS_CAMPAIGN_SOURCE')
   const target = assertFixtureHome(home)
   const made = initPerson('Sam Okafor', { home: target, id: 'sam-campaign' })
   const imported = importCampaign({ from, to: made.dir })

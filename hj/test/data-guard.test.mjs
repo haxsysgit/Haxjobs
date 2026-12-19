@@ -30,7 +30,7 @@ function archivedPack() {
 test('assertWritableRoot and archiveInfo: an archived root refuses writes and names the canonical campaign', () => {
   const root = archivedPack()
   assert.equal(archiveInfo(root).canonical, '/home/user/.haxjobs/people/sam')
-  assert.throws(() => assertWritableRoot(root, 'test write'), /archived read-only.*test write.*canonical campaign is at \/home\/haxsys\/.haxjobs\/people\/sam/)
+  assert.throws(() => assertWritableRoot(root, 'test write'), /archived read-only.*test write.*canonical campaign is at \/home\/user\/.haxjobs\/people\/sam/)
   const free = mkdtempSync(join(tmpdir(), 'hj-free-')); made.push(free)
   assert.doesNotThrow(() => assertWritableRoot(free, 'test write'))
   assert.equal(archiveInfo(free), null)

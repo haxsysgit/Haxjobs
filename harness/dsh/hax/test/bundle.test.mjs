@@ -16,7 +16,7 @@ const fwd = (p) => p.replace(/\\/g, '/')
 const ROOT = fwd(resolve(HERE, '..', '..', '..', '..'))
 const TOOLS = fwd(join(homedir(), 'hax-tools'))
 const PATCH = readFileSync(join(HERE, '..', 'cordis.patch.yml'), 'utf8')
-  .replaceAll(pathToFileURL(ROOT).href, 'file://<ROOT>').replaceAll(ROOT, '<ROOT>').replaceAll(TOOLS, '<TOOLS>')
+  .replaceAll(pathToFileURL(ROOT).href, 'file://<ROOT>').replaceAll(ROOT, '<ROOT>').replaceAll('$HAXJOBS_ROOT', '<ROOT>').replaceAll(TOOLS, '<TOOLS>').replaceAll('$HOME/hax-tools', '<TOOLS>')
 const PERSONA = readFileSync(join(HERE, '..', 'persona.md'), 'utf8')
 
 test('the restated standard preset is gone', () => {
