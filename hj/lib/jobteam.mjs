@@ -143,6 +143,7 @@ export function routeJob(root, appId, { now = new Date(), dryRun = false, by = '
     schema: JOB_SCHEMA, app_id: appId, company: peek.company, role: peek.title, url: peek.url, profile: peek.profile,
     track: trackBlock, agent: peek.track?.agent ?? 'hax', strategy_id: strategy?.id ?? null, strategy_version: strategy?.version ?? null,
     path_id: path ? appId : null, state, next, blockers: existing?.blockers ?? [], depends_on: existing?.depends_on ?? [],
+    ...(existing?.lead ? { lead: existing.lead } : {}),
     write_scopes: [`campaign/applications/${appId}/`, ...(path ? [`campaign/paths/${appId}.json`] : [])],
     assigned_by: existing?.assigned_by ?? by, assigned_at: existing?.assigned_at ?? nowTs, assigned_model: existing?.assigned_model ?? model,
     created_at: existing?.created_at ?? nowTs, updated_at: nowTs,
@@ -164,6 +165,7 @@ export function updateJob(root, appId, patch = {}, { now = new Date(), dryRun = 
     ...(patch.next !== undefined ? { next: clean(patch.next) || null } : {}),
     ...(patch.blockers !== undefined ? { blockers: Array.isArray(patch.blockers) ? patch.blockers : [] } : {}),
     ...(patch.depends_on !== undefined ? { depends_on: Array.isArray(patch.depends_on) ? patch.depends_on : [] } : {}),
+    ...(patch.lead !== undefined ? { lead: patch.lead } : {}),
     ...(patch.note !== undefined ? { note: clean(patch.note) || null } : {}),
     updated_at: ts,
   }

@@ -195,3 +195,27 @@ test('032 S4: a remote role in the UK passes on the newer location and workplace
   role(root, '2026-12-12-remote-dublin', '# Posting\n\nSource: https://example.com/12\n\n---\n\nBuild software.\n', newer({ workplace: { quote: null, kind: 'remote' }, location: { city: 'Dublin' } }))
   assert.equal(gatesOf(root, '2026-12-12-remote-dublin', { today: '2026-12-12' }).stopped_at, 'place')
 })
+
+// Plan 039 hard-gate control: a licence the model records as missing is a SKIP at assess gates, not a pass the score
+// can carry past (person rule 16).
+test('039: a missing driving licence in the model fails the licence gate and stops the assessment at SKIP', () => {
+  const root = campaign()
+  const model = JSON.parse(readFileSync(join(root, TEST_MODEL), 'utf8'))
+  model.objects['gap/driving-licence'] = { id: 'gap/driving-licence', values: { what: 'No driving licence, so no driving or mobile roles that need one' }, meta: { default: { source: 'source/x', status: 'user_reported', usage: 'usable' } }, history: [] }
+  writeFileSync(join(root, TEST_MODEL), JSON.stringify(model))
+  const id = '2026-12-19-northgate-mobile-cleaner'
+  const facts = {
+    ...base(), title: 'Mobile Cleaner',
+    duties: [{ text: 'Carry out cleaning duties.', type: 'physical', lexicon: ['clean'] }, { text: 'Drive a company van between sites.', type: 'operate', lexicon: ['drive'] }],
+    requirements: [{ text: 'Full UK driving licence, as you will drive a company van between sites' }],
+    pay: { quote: '£13.80 an hour', min: 13.8, max: 13.8, unit: 'hour' }, hours: { quote: '35 per week', per_week: 35 },
+    contract: { quote: 'Contract: Permanent', value: 'permanent' }, workplace: { quote: null, value: 'on-site', site: 'public' }, place: { quote: null, city: 'London' },
+  }
+  role(root, id, '# Posting\n\nSource: https://example.com/mobile\n\n---\n\nMobile Cleaning Operative. Full UK driving licence required.\n', facts, 'hands-on')
+  const r = gatesOf(root, id, { today: '2026-12-19' })
+  assert.equal(r.verdict, 'fail')
+  assert.equal(r.stopped_at, 'licence')
+  const licence = r.gates.find((g) => g.gate === 'licence')
+  assert.equal(licence.result, 'missing')
+  assert.match(licence.detail, /No driving licence/)
+})

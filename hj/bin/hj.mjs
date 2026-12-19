@@ -126,6 +126,11 @@
 //  hj strategy update <id> --file <patch.json> [--why <text>] [--dry-run] [--json]   bumps version, keeps history
 //  hj strategy activate <id> [--by owner|agent] [--model <id>] [--words <owner words>] [--json]
 //  hj strategy retire <id> [--why <text>] [--json]
+//  hj case build <app_id> --file <case.json> --model <id> [--by agent|owner] [--dry-run] [--json]
+//  hj case show|check|ready <app_id> [--json]
+//  hj case audit <app_id> [--record --verdict pass|fail --issues <text> ... --model <id>] [--json]
+//  hj case critic <app_id> [--record --advance yes|no --probability <0..1> --for <text> --against <text> --improvement <text> --model <id>] [--json]
+//  hj lead add <app_id> --company <c> --role <r> [--url <u>] [--channel <c>] [--sender <s>] [--org <o>] [--received-at <iso>] [--message-ref <ref>] [--message-file <path>] [--model <id>] [--dry-run] [--json]
 //  hj research list [--track <id>] [--json]
 //  hj research add --file <note.json> [--dry-run] [--json]   append-only research note with sources
 //  hj path list|show <app_id>|create <app_id> --strategy <id> [--track <id>] [--owner <agent>]|step <app_id> --id <step> --status <s> [--note <text>]|outcome <app_id> --outcome <s> [--note <text>] [--json]
@@ -216,6 +221,7 @@ import { snapshotCampaign, restoreSnapshot, verifySnapshot } from '../lib/data/s
 
 import { status as repoStatus, commitSince } from '../lib/git.mjs'
 import { profileList, showProfile, loadProfiles, route, asRouteText, gate, asGateText, profileOf, withProfiles, profileIds, asListText as asProfileList, asShowText as asProfileShow, addProfile, cutProfile, setGates, setAssess, setCovers } from '../lib/profile.mjs'
+import { buildCase, checkCase, readCase, caseMarkdown, caseReady, auditBrief, saveAudit, criticBrief, saveCritic, leadAdd, readAudit, readCritic } from '../lib/case.mjs'
 import { readChain, asChainText } from '../lib/assess/records.mjs'
 import { saveForm, saveSource } from '../lib/assess/form.mjs'
 import { saveFacts } from '../lib/assess/facts.mjs'
@@ -890,6 +896,7 @@ function holdCmd(sub, { pos, opt }) {
   const args = { ids: pos, company: opt.company ?? null, reason: opt.reason, by: opt.by, model: opt.model, dryRun: dry(opt) }
   try {
     if (sub === 'set') {
+      if (opt.by === 'agent' && opt['owner-directed'] !== true) usage('hold set by an agent needs --owner-directed (the owner\'s words) or job_aside with a case, reason and auditor record')
       const r = setHold(root, { ...args, until: opt.until })
       console.log(`${r.dry_run ? 'dry run: would bin' : 'binned'} ${r.held.length}${r.held.length ? `: ${r.held.join(', ')}` : ''}`)
       for (const x of r.skipped) console.log(`  left as it is: ${x.id} (${x.why})`)
@@ -1774,6 +1781,86 @@ function strategyCmd(sub, { pos, opt }) {
     return
   }
   usage(`strategy: unknown command "${sub ?? ''}" (list, show, propose, update, activate, retire)`)
+}
+
+function caseCmd(sub, { pos, opt }) {
+  const root = findRoot()
+  const now = opt.now ? new Date(opt.now) : new Date()
+  const appId = pos[0]
+  const say = (value, text) => { console.log(opt.json ? JSON.stringify(value, null, 2) : text) }
+  if (sub === 'build') {
+    if (!appId) usage('case build needs <app_id>')
+    const input = jsonFileArg(opt, 'case build')
+    const r = buildCase(root, appId, input, { by: opt.by ?? 'agent', model: opt.model ?? null, dryRun: dry(opt), now })
+    say({ app_id: r.app_id, wrote: r.wrote, case_sha: r.case_sha, files: r.files, warnings: r.warnings, dry_run: r.dry_run }, `${r.dry_run ? 'dry run: would write' : 'wrote'} ${r.files[0]} and ${r.files[1]}\ncase sha ${r.case_sha}${r.warnings.length ? `\nwarnings: ${r.warnings.join('; ')}` : ''}`)
+    return
+  }
+  if (sub === 'show') {
+    if (!appId) usage('case show needs <app_id>')
+    const held = readCase(root, appId)
+    if (!held) { say({ app_id: appId, case: null }, `No hiring case for ${appId} yet.`); return }
+    const out = { app_id: appId, case: held.case, case_sha: held.sha, audit: readAudit(root, appId), critic: readCritic(root, appId), ready: caseReady(root, appId) }
+    say(out, caseMarkdown(held.case) + `\n---\ncase sha ${held.sha}\n${out.ready.ready ? 'Ready for the owner to name a send.' : `Not ready: ${out.ready.reasons.join('; ')}`}`)
+    return
+  }
+  if (sub === 'check') {
+    if (!appId) usage('case check needs <app_id>')
+    const r = checkCase(root, appId)
+    say(r, r.ok ? `${appId}: case checks pass${r.warnings.length ? ` (${r.warnings.length} warning${r.warnings.length === 1 ? '' : 's'})` : ''}` : `${appId}: case checks failed:\n- ${r.errors.join('\n- ')}`)
+    return
+  }
+  if (sub === 'ready') {
+    if (!appId) usage('case ready needs <app_id>')
+    const r = caseReady(root, appId)
+    say(r, r.ready ? `${appId}: ready for the owner to name a send (case ${r.case_sha.slice(0, 12)}).` : `${appId}: not ready (${r.state}):\n- ${r.reasons.join('\n- ')}`)
+    return
+  }
+  if (sub === 'audit') {
+    if (!appId) usage('case audit needs <app_id>')
+    if (!opt.record) {
+      const b = auditBrief(root, appId)
+      say(b, b.brief)
+      return
+    }
+    const r = saveAudit(root, appId, { verdict: opt.verdict, issues: opt.issues ?? [], model: opt.model ?? null, by: opt.by ?? 'agent', now }, { dryRun: dry(opt) })
+    say(r, `${r.dry_run ? 'dry run: would record' : 'recorded'} auditor ${r.audit.verdict} for ${appId} (case ${r.case_sha.slice(0, 12)})${r.audit.issues.length ? `\n- ${r.audit.issues.join('\n- ')}` : ''}`)
+    return
+  }
+  if (sub === 'critic') {
+    if (!appId) usage('case critic needs <app_id>')
+    if (!opt.record) {
+      const b = criticBrief(root, appId)
+      say(b, b.brief)
+      return
+    }
+    const advanceRaw = String(opt.advance ?? '').toLowerCase()
+    const advance = ['yes', 'true', 'advance', '1'].includes(advanceRaw) ? true : ['no', 'false', 'reject', '0'].includes(advanceRaw) ? false : undefined
+    const r = saveCritic(root, appId, { advance, probability: opt.probability, reasons_for: opt.for ?? [], reasons_against: opt.against ?? [], improvements: opt.improvement ?? [], model: opt.model ?? null, by: opt.by ?? 'agent', now }, { dryRun: dry(opt) })
+    say(r, `${r.dry_run ? 'dry run: would record' : 'recorded'} critic ${r.critic.advance ? 'advance' : 'reject'} (${r.critic.probability}) for ${appId} (case ${r.case_sha.slice(0, 12)})`)
+    return
+  }
+  usage(`case: unknown command "${sub ?? ''}" (build, show, check, ready, audit, critic)`)
+}
+
+function leadCmd(sub, { pos, opt }) {
+  const root = findRoot()
+  const now = opt.now ? new Date(opt.now) : new Date()
+  const say = (value, text) => { console.log(opt.json ? JSON.stringify(value, null, 2) : text) }
+  if (sub === 'add') {
+    const appId = pos[0]
+    if (!appId) usage('lead add needs <app_id>')
+    let message = opt.message ?? undefined
+    if (opt['message-file']) {
+      try { message = readFileSync(resolve(opt['message-file']), 'utf8') } catch (err) { throw new Error(`lead add: cannot read ${opt['message-file']}: ${err.message}`) }
+    }
+    const r = leadAdd(root, appId, {
+      company: opt.company, role: opt.role, url: opt.url, source_text: message,
+      lead: { channel: opt.channel, sender: opt.sender, organisation: opt.org, received_at: opt['received-at'], message_ref: opt['message-ref'] },
+    }, { by: opt.by ?? 'agent', model: opt.model ?? null, dryRun: dry(opt), now })
+    say(r, `${r.dry_run ? 'dry run: would record' : 'recorded'} lead ${r.app_id}: ${r.role} at ${r.company} (${r.lead.channel}${r.lead.sender ? `, ${r.lead.sender}` : ''})`)
+    return
+  }
+  usage(`lead: unknown command "${sub ?? ''}" (add)`)
 }
 
 function researchCmd(sub, { pos, opt }) {
@@ -2714,6 +2801,7 @@ function cliReadOnly(c = cmd, s = sub, args = all) {
     case 'way': return s === 'show'
     case 'strategy': return ['list', 'show'].includes(s)
     case 'research': return s === 'list'
+    case 'case': return ['show', 'check', 'ready'].includes(s) || (['audit', 'critic'].includes(s) && !has('--record'))
     case 'path': return ['list', 'show'].includes(s)
     case 'job': return ['list', 'show', 'brief'].includes(s)
     case 'document': return ['list', 'text'].includes(s)
@@ -2803,7 +2891,7 @@ else if (cmd === 'profile') profileCmd(sub, parse(rest, [], ['remove']))
 else if (cmd === 'assess') assessCmd(sub, parse(rest)).catch((err) => { console.error(err.message); process.exit(1) })
 else if (cmd === 'draft') draftCmd(sub, parse(rest, ['cover', 'outreach']))
 else if (cmd === 'posting') postingCmd(sub, parse(rest, ['force'])).catch((err) => { console.error(err.message); process.exit(1) })
-else if (cmd === 'hold' || cmd === 'bin') holdCmd(sub, parse(rest, [], ['id']))
+else if (cmd === 'hold' || cmd === 'bin') holdCmd(sub, parse(rest, ['owner-directed'], ['id']))
 else if (cmd === 'agency') agencyCmd(sub, parse(rest))
 else if (cmd === 'save' || cmd === 'unsave') saveCmd(cmd, parse(all))
 else if (cmd === 'op') opCmd(sub, parse(rest)).catch((err) => { console.error(err.message); process.exit(1) })
@@ -2816,6 +2904,8 @@ else if (cmd === 'way') wayCmd(sub, parse(rest))
 else if (cmd === 'job') jobCmd(sub, parse(rest, ['all']))
 else if (cmd === 'strategy') strategyCmd(sub, parse(rest))
 else if (cmd === 'research') researchCmd(sub, parse(rest))
+else if (cmd === 'case') { try { caseCmd(sub, parse(rest, ['record'], ['issues', 'for', 'against', 'improvement'])) } catch (err) { console.error(err.message); process.exit(1) } }
+else if (cmd === 'lead') { try { leadCmd(sub, parse(rest)) } catch (err) { console.error(err.message); process.exit(1) } }
 else if (cmd === 'path') pathCmd(sub, parse(rest))
 else if (cmd === 'mail') mailCmd(sub, parse(rest, ['list', 'all', 'archive', 'owner-approved'], ['add', 'remove'])).catch((err) => { console.error(err.message); process.exit(1) })
 else if (cmd === 'help' || cmd === '--help' || cmd === '-h') { console.log(USAGE); process.exit(0) }

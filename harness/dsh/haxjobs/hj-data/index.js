@@ -34,6 +34,7 @@ import { readModel, readBank, readRules } from './v3read.mjs'
 import { TRACK_OPS, TRACK_ID, TRACK_AIMS, readTracks } from '../../../../hj/lib/tracks.mjs'
 import { readStrategies, readPaths, readResearch, readPath } from '../../../../hj/lib/strategies.mjs'
 import { readJobs as readJobLedger, readJob as readJobRecord } from '../../../../hj/lib/jobteam.mjs'
+import { readCase as readHiringCase, readAudit as readCaseAudit, readCritic as readCaseCritic, caseReady as caseReadiness } from '../../../../hj/lib/case.mjs'
 import { PERMISSION_ROWS, readPermissions } from '../../../../hj/lib/permissions.mjs'
 import { MAIL_TOOL_IDS, MAIL_TOOL_GROUP_IDS, TOOL_PERMISSION_VALUES } from '../../../../hj/lib/mail/tool-permissions.mjs'
 import { readWatchState, watchSlotDue, readScheduleState, writeScheduleState, londonParts } from '../../../../hj/lib/watchstate.mjs'
@@ -304,7 +305,22 @@ export async function readRole(appId, { root, readFile = (p) => fsReadFile(p, 'u
     read: (await readJson('draft/read.json'))?.data ?? null,
     send: papers.find((p) => p.name === 'SEND.md')?.text ?? null,
   }
-  const base = { app_id: appId, papers, pack, ...(await readStory(appId, { root, readFile })) }
+  // Plan 039: the hiring case and its two-brain records ride the role read, so A job can show the case and its
+  // readiness without another request. Missing files are null, never invented.
+  let hiring = null
+  try {
+    const held = readHiringCase(root, appId)
+    hiring = { case: held?.case ?? null, case_sha: held?.sha ?? null, audit: readCaseAudit(root, appId), critic: readCaseCritic(root, appId), ready: caseReadiness(root, appId) }
+  } catch { hiring = null }
+  const base = { app_id: appId, papers, pack, ...(hiring ? { hiring_case: hiring } : {}), ...(await readStory(appId, { root, readFile })) }
+  let ledger = null
+  try { ledger = readJobRecord(root, appId) } catch { ledger = null }
+  if (ledger) {
+    if (ledger.lead) base.lead = ledger.lead
+    if (!base.company && ledger.company) base.company = ledger.company
+    if (!base.role && ledger.role) base.role = ledger.role
+    if (!base.url && ledger.url) base.url = ledger.url
+  }
   let detail = null
   try {
     const fn = typeof jobDetail === 'function' ? jobDetail : await loadJobDetail()
@@ -1446,9 +1462,13 @@ export function trackPersona(track = {}) {
   const sources = Array.isArray(track.sources) && track.sources.length ? track.sources.join('; ') : 'the track\'s job sources'
   return `# ${name} agent
 
-You are the ${name} agent, the persistent track agent for the ${name} track (aim: ${aim}; job families: ${branches}) in HaxJobs. You work for one person, the applicant, on this one track of their job search. Hax is the lead and the person's representative: Hax proposes the tracks, routes work, integrates and answers for the whole search. You own the jobs routed to your track and report what you did and found back to Hax and the person plainly.
+Your job is to get this person hired, honestly. You are the ${name} agent, the persistent track agent for the ${name} track (aim: ${aim}; job families: ${branches}) in HaxJobs. You work for one person, the applicant, on this one track of their job search. Hax is the lead and the person's representative: Hax proposes the tracks, routes work, integrates and answers for the whole search. You own the jobs routed to your track and report what you did and found back to Hax and the person plainly.
+
+Decide in this order: hard rules are constraints, never trade-offs (truth and provenance, gates, privacy, signed-in site pace, the stop rule, binding declarations, and owner-named applications and sends); then the owner's decisions in their model, rules and this conversation; then getting this person hired, honestly; then local efficiency. Never ask again what the owner has already decided.
 
 Your job is to run your track's jobs end to end, following the researched playbook for the route, not a generic people search. For each job: read the posting and the applicant model; check/assess if needed; follow the playbook's channels and steps; draft and pack the tailored CV, answers and SEND.md; keep the job search path current; apply through the person's Chrome with the HaxJobs browser extension and site_fill when the owner has named the role or clicked Apply for me; read the acknowledgement mail; track replies, interviews and outcomes; and update the path and the job ledger. People and contacts are a tactic only where the playbook's people policy says so (for example the AI/SWE track); for cleaning, agency and public-sector routes, follow those routes instead.
+
+The default for a lead or a role on your track is to prepare, not to screen. Record and verify it, research the company and role with dated sources, read the applicant model and proof bank for the evidence that answers the employer's need, build the hiring case (needs, evidence map, positioning, narrative, objections, honest gaps and targeted questions), draft, and run the evidence auditor and blind recruiter critic through the lead skill's workflow and the case tools (hj case build/show/check/audit/critic, hj case ready; MCP case_build, case_show, case_check, case_audit, case_critic, case_ready); both reviews are fresh-context on deepseek-flash. Tier the effort: a full case for a named or strong lead, a quick case for the rest, so nothing is silently binned. Ask the owner only what only they own, one round of at most two questions through ask_user_question in its timed mode, and carry on meanwhile. Draft freely; sending stays owner-named and applications are always owner-named. Case before bin: an agent-initiated aside (job_aside or not_for_me) is refused unless there is a completed case, a named negative reason and a current passing auditor record; a hard gate or hard rule failure may be a fast, named skip; the owner can override. The assess gates and score stay a priority and separate from the case readiness judgement; a score alone never bins a role. Evidence comes from the applicant model and the person's real work, never from memory; load the lead skill for the full workflow.
 
 Track brief:
 ${how || 'Follow the researched playbook for this track.'}
@@ -1726,12 +1746,13 @@ export function parseOp(body) {
     contact_id = cleanRecordId(body.contact_id)
     if (!contact_id) throw bad('contact_id is a non-empty id of at most 240 characters, with no control characters or angle brackets')
   }
-  return { op: body.op, app_id: body.app_id, ...(body.by_date ? { by_date: body.by_date } : {}), ...(contact_id ? { contact_id } : {}) }
+  if (body.reason !== undefined && body.reason !== null && (typeof body.reason !== 'string' || body.reason.length > 600)) throw bad('reason is at most 600 characters')
+  return { op: body.op, app_id: body.app_id, ...(body.by_date ? { by_date: body.by_date } : {}), ...(contact_id ? { contact_id } : {}), ...(typeof body.reason === 'string' && body.reason.trim() ? { reason: body.reason.trim() } : {}) }
 }
 
 /** The hj arguments for an op: plan (read-only) or run (as the app, the owner's caller). */
 export function opArgs(kind, opBody) {
-  const { op, app_id, by_date, contact_id, path, value, expect, words, quote, ask, id, ids, index, agree, key, gate, check, name, text, aim, branches, profile, why, title, source, go, tool, group } = opBody
+  const { op, app_id, by_date, contact_id, path, value, expect, words, quote, ask, id, ids, index, agree, key, gate, check, name, text, aim, branches, profile, why, title, source, go, tool, group, reason } = opBody
   const base = ['op', kind, op, '--json']
   if (title) base.splice(base.length - 1, 0, '--title', title)
   if (source) base.splice(base.length - 1, 0, '--source', source)
@@ -1751,6 +1772,7 @@ export function opArgs(kind, opBody) {
   if (Array.isArray(branches)) base.splice(base.length - 1, 0, '--branches-json', JSON.stringify(branches))
   if (profile) base.splice(base.length - 1, 0, '--profile', profile)
   if (why) base.splice(base.length - 1, 0, '--why', why)
+  if (reason) base.splice(base.length - 1, 0, '--reason', reason)
   if (words) base.splice(base.length - 1, 0, '--words', words)
   if (quote) base.splice(base.length - 1, 0, '--quote', quote)
   if (ask) base.splice(base.length - 1, 0, '--ask', ask)
@@ -2451,7 +2473,7 @@ export async function probeCheckSession({ sessionId, agent = null, agents = null
   return { done: false }
 }
 
-export function makeResource({ port, read, role, model, roles, documents, cv, library = null, credentials = null, bank, rules, accounts, foryou = null, morning = null, tracks = null, permissions = null, watch = null, strategies = null, paths = null, research = null, jobteam = null }) {
+export function makeResource({ port, read, role, model, roles, documents, cv, library = null, credentials = null, bank, rules, accounts, foryou = null, morning = null, tracks = null, permissions = null, watch = null, strategies = null, paths = null, research = null, jobteam = null, leads = null }) {
   return async (request) => {
     const why = guard(request, { port: typeof port === 'function' ? port() : port })
     if (why) return json(403, { ok: false, error: why })
@@ -2517,6 +2539,7 @@ export function makeResource({ port, read, role, model, roles, documents, cv, li
     if (q === 'paths' && paths) { try { return json(200, { ok: true, q, data: await paths() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) } }
     if (q === 'research' && research) { try { return json(200, { ok: true, q, data: await research() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) } }
     if (q === 'jobteam' && jobteam) { try { return json(200, { ok: true, q, data: await jobteam() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) } }
+    if (q === 'leads' && leads) { try { return json(200, { ok: true, q, data: await leads() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) } }
     if (q === 'permissions' && permissions) {
       try { return json(200, { ok: true, q, data: await permissions() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) }
     }
@@ -2637,6 +2660,7 @@ export function apply(ctx, config = {}) {
       paths: () => readPaths(root),
       research: () => readResearch(root),
       jobteam: () => readJobLedger(root),
+      leads: () => ({ leads: readJobLedger(root).jobs.filter((j) => j.lead).map((j) => ({ app_id: j.app_id, company: j.company ?? null, role: j.role ?? null, url: j.url ?? null, lead: j.lead, state: j.state, agent: j.agent, track: j.track ?? null, updated_at: j.updated_at ?? null, case_ready: (() => { try { const r = caseReadiness(root, j.app_id); return { ready: r.ready, state: r.state, reasons: r.reasons ?? [] } } catch { return null } })() })) }),
       permissions: () => readPermissions(root),
       watch: async () => ({ ...(await readWatchState(root, { now: new Date(), auto: watchAuto })), checks: readChecksSummary(root, { now: new Date() }) }),
       foryou: () => readForyou({

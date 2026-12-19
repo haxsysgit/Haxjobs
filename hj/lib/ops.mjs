@@ -33,9 +33,10 @@ import { buildMorning } from './morning.mjs'
 import { startPendingChecks, CHECK_PER_LOOK } from './checks.mjs'
 import { cvSave } from './cv.mjs'
 import { openWayIn, showWayIn, wayInBrief, advanceContact, binWayIn, restoreWayIn, changeWayFirst } from './wayin.mjs'
-import { peekRoute, trackJobBrief } from './jobteam.mjs'
+import { peekRoute, trackJobBrief, readJob } from './jobteam.mjs'
 import { readPath, readWayMigration } from './strategies.mjs'
 import { showContacts } from './contact.mjs'
+import { assertAgentBin, caseReady, leadReadyBrief } from './case.mjs'
 
 const ROLE_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -153,6 +154,10 @@ function roleOf(root, appId, now) {
   const { events } = readTimeline(paths(root).timeline)
   const r = roleStates(events, now).find((x) => x.app_id === appId)
   if (r) return r
+  // Plan 039: an inbound recruiter lead lives in the job ledger before any timeline line exists. It can be prepared
+  // and put aside under the same case guard as any other role, without pretending it has been scored.
+  const job = readJob(root, appId)
+  if (job) return { app_id: appId, company: job.company ?? null, role: job.role ?? null, url: job.url ?? null, state: job.state, lead: job.lead ?? null, synthetic: true, first_seen_at: job.created_at?.slice(0, 10) ?? appId.slice(0, 10) }
   // Plan 032 S4: an inbox role (or a stopped role whose chain is only in its folder) is resolved for check_role and
   // contest_gate; an id neither in the timeline nor in a folder or inbox is still refused.
   const s = syntheticRole(root, appId, { now })
@@ -366,6 +371,7 @@ export const OPS = Object.freeze({
     does: 'Puts a role aside at the person\'s word: a hold/set line, so it leaves the brief, next and Today.',
     plan: (root, r, a) => ({ says: `Put ${nameOf(r)} aside`, reason: a.reason || 'Not this one (the owner, from Today)' }),
     run: (root, r, a, w) => {
+      assertAgentBin(root, r.app_id, a, { by: w.by })
       const reason = a.reason || 'Not this one (the owner, from Today)'
       // Plan 032 S4: a found inbox role is not in the timeline yet; its hold line is written with the inbox's own
       // company, role, url and day so the role can still be listed (in Put aside) and brought back.
@@ -805,6 +811,7 @@ export const OPS = Object.freeze({
     does: 'Puts a role aside at the person\'s word: a hold/set line, so it leaves the brief, next and Today. job_restore brings it back.',
     plan: (root, r, a) => ({ says: `Put ${nameOf(r)} aside`, reason: a.reason || 'Not this one (the owner, from the app)' }),
     run: (root, r, a, w) => {
+      assertAgentBin(root, r.app_id, a, { by: w.by })
       const reason = a.reason || 'Not this one (the owner, from the app)'
       if (r.synthetic) {
         const p = paths(root)
@@ -837,10 +844,29 @@ export const OPS = Object.freeze({
       return { said: `Brought ${nameOf(r)} back`, lifted: out.lifted }
     },
   },
+  lead_ready: {
+    label: 'Get the lead ready', kind: 'task', needs: ['app_id'], result: 'hiring-case.md',
+    does: 'Hax gets a recruiter lead ready for the owner: verify and research the company and role, read the applicant model, build the hiring case, ask the owner only what only the owner can answer, draft the reply, run a fresh evidence auditor and blind recruiter critic, and report. Nothing is sent or binned.',
+    plan: (root, r) => {
+      if (!r.lead) throw new Error('lead_ready: ' + r.app_id + ' has no lead block; record it with hj lead add first')
+      return {
+        says: `Get ${nameOf(r)} ready as a lead`,
+        title: `Hax: getting the lead ${nameOf(r)} ready`,
+        prompt: leadReadyBrief(root, r.app_id),
+        app_id: r.app_id,
+      }
+    },
+  },
   job_get_ready: {
     label: 'Get it ready', kind: 'task', needs: ['app_id'], result: 'SEND.md',
     does: 'The role\'s track agent (or Hax when no active track fits) gets it ready: checks it if needed, follows the track playbook, drafts and packs the tailored CV, answers and SEND.md, and sets up the job search path. Nothing is submitted or sent in this phase.',
     plan: (root, r) => {
+      // Plan 039: a lead or a role with a hiring case cannot be called ready while the case is incomplete, stale or
+      // missing an auditor pass and a blind critic advance. Roles without a case keep the legacy prepare path.
+      if (r.lead || existsSync(join(folder(root, r.app_id), 'hiring-case.json'))) {
+        const readiness = caseReady(root, r.app_id)
+        if (!readiness.ready) throw new Error(`job_get_ready: ${r.app_id} is not ready: ${readiness.reasons.slice(0, 3).join('; ')}`)
+      }
       const hint = routeHintOf(r)
       let route = null
       try { route = peekRoute(root, r.app_id, hint) } catch { route = null }
@@ -856,6 +882,10 @@ export const OPS = Object.freeze({
     label: 'Apply for me', kind: 'task', needs: ['app_id'], result: 'application/submitted',
     does: 'The role\'s track agent applies through the owner\'s Chrome with the HaxJobs browser extension: the owner clicking Apply for me on this exact job names this one role for sending. The agent fills the form, reads it back, asks the owner if a fact or binding declaration is missing, submits, records the submission, reads the acknowledgement mail and updates the job path. It never submits another role.',
     plan: (root, r) => {
+      if (r.lead || existsSync(join(folder(root, r.app_id), 'hiring-case.json'))) {
+        const readiness = caseReady(root, r.app_id)
+        if (!readiness.ready) throw new Error(`job_apply: ${r.app_id} is not ready: ${readiness.reasons.slice(0, 3).join('; ')}`)
+      }
       const events = effective(readTimeline(paths(root).timeline).events)
       if (events.some((e) => e.app_id === r.app_id && e.event === 'application/submitted')) throw new Error('job_apply: ' + r.app_id + ' is already marked sent')
       const staged = events.filter((e) => e.app_id === r.app_id && e.event === 'application/staged').at(-1)

@@ -198,9 +198,9 @@ export const RECEIPT_KEY = 'haxjobs.receipt'
 export const WRITES = new Set(['timeline_add', 'posting_save', 'bank_add', 'bank_set', 'bank_seen', 'model_set', 'model_add', 'cv_edit',
   'pack', 'fill_record', 'hold_set', 'hold_lift', 'save_role', 'unsave_role', 'contact_add', 'contact_stage', 'mail_decide',
   'mail_apply', 'mail_label_create', 'mail_file', 'mail_draft', 'mail_notify', 'site_set', 'review_record', 'op_run',
-  'foryou_tell', 'pack_commit'])
+  'foryou_tell', 'pack_commit', 'lead_add', 'case_build', 'case_audit', 'case_critic'])
 // 017k: an op_run for a task writes nothing itself (Hax does the work after it), so it is not a write.
-export const TASK_OPS = new Set(['prepare_interview', 'prepare_role', 'check_role', 'change_fact', 'onboard_read', 'onboard_first', 'onboard_linkedin', 'onboard_pack', 'walk_application', 'job_get_ready', 'job_apply', 'way_start', 'way_change', 'way_ask', 'person_ask'])
+export const TASK_OPS = new Set(['prepare_interview', 'prepare_role', 'check_role', 'change_fact', 'onboard_read', 'onboard_first', 'onboard_linkedin', 'onboard_pack', 'walk_application', 'lead_ready', 'job_get_ready', 'job_apply', 'way_start', 'way_change', 'way_ask', 'person_ask'])
 const RECEIPT_ARGS = ['app_id', 'place', 'text', 'event', 'kind', 'path', 'key', 'id', 'contact_id', 'name', 'host', 'title', 'reason', 'until', 'site', 'question', 'surface', 'channel']
 const RECEIPT_TURNS = 60
 const ARG_LEN = 120
@@ -223,6 +223,8 @@ export function writeOf(toolName, args) {
   const a = parseArgs(args)
   if (a.dry_run === true || a.dryRun === true) return null
   if (bare === 'op_run' && TASK_OPS.has(a.name)) return null
+  if (bare === 'case_audit' && !a.verdict) return null
+  if (bare === 'case_critic' && a.advance === undefined) return null
   const kept = {}
   for (const k of RECEIPT_ARGS) {
     const v = a[k]

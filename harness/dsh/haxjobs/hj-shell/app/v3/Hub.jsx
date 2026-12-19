@@ -1,11 +1,14 @@
 // Plan 033 UI-2, 16 December 2026: For you is the dashboard and front page. A hero with the search radar, a pipeline
 // bento, the team at work, mail and watch cards, a visual trail of what changed and five signal tiles. Every number
 // comes from a real read; every card opens its place; the long prose of the old hub is gone.
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { V3Frame } from './Frame.jsx'
 import { Icon, Mark } from './icons.jsx'
-import { useV3, loadV3, reloadV3, goPlace, openJob, setJobTab, openWatch, openDeskWork, openDeskRun, setDeskTarget, openNetwork, setCameFrom, openConnector, setYouTab } from './store.js'
+import { useV3, loadV3, reloadV3, goPlace, openJob, setJobTab, openWatch, openDeskWork, openDeskRun, setDeskTarget, openNetwork, setCameFrom, openConnector, setYouTab, markJobTask } from './store.js'
 import { homeSession } from '../store.js'
+import { loadLeads, op } from '../live.js'
+import { showUndo } from './undo.js'
+import { leadRows } from './caseView.js'
 import { shapeForyou, shapeNotifications } from '../foryou.js'
 import { sessionRows, leadSessionId, teamRoster, waysFrom } from './team.js'
 import { tracksFrom } from './tracks.js'
@@ -90,12 +93,19 @@ function Donut({ segments = [], total = 0 }) {
   )
 }
 
-export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, openSession }) {
+export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, openSession, runStop }) {
   const state = useV3()
   const data = state.data
   const errors = state.errors || {}
   const [seen, setSeen] = useState({ ready: false, at: 0 })
   const [limit, setLimit] = useState(TRAIL_PAGE)
+  // Plan 039: the recorded recruiter leads and their case readiness, read on their own so For you carries the card.
+  const [leads, setLeads] = useState(null)
+  const [leadsError, setLeadsError] = useState(null)
+  const [leadBusyId, setLeadBusyId] = useState(null)
+  const [leadNote, setLeadNote] = useState(null)
+  const [leadError, setLeadError] = useState(null)
+  const [leadTasks, setLeadTasks] = useState({})
   // A folded row ("3 employers said no" or "8 employers said no") opens in place: each thing opens on its own.
   const [openRows, setOpenRows] = useState(() => new Set())
   const toggleRow = (id) => setOpenRows((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next })
@@ -103,15 +113,27 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
 
   useEffect(() => { loadV3().catch(() => {}) }, [])
 
+  const refreshLeads = useCallback(async () => {
+    try {
+      const read = await loadLeads()
+      setLeads(leadRows(read))
+      setLeadsError(null)
+    } catch (e) {
+      setLeadsError(String(e?.message ?? e) || 'Could not read the recruiter leads.')
+    }
+  }, [])
+  useEffect(() => { refreshLeads() }, [refreshLeads])
+
   useEffect(() => {
     const refresh = () => {
       if (typeof document !== 'undefined' && document.hidden) return
-      reloadV3(['hub', 'foryou', 'watch', 'jobs', 'wayin', 'events', 'mail', 'mailActivity', 'tracks']).catch(() => {})
+      refreshLeads()
+      reloadV3(['hub', 'foryou', 'watch', 'jobs', 'wayin', 'events', 'mail', 'mailActivity', 'tracks', 'holds']).catch(() => {})
     }
     globalThis.addEventListener?.('focus', refresh)
     const timer = setInterval(refresh, 30000)
     return () => { clearInterval(timer); globalThis.removeEventListener?.('focus', refresh) }
-  }, [])
+  }, [refreshLeads])
 
   // Read the last visit on arrival; write the new time only when leaving the page or hiding the tab, so a reload
   // keeps the dots for what was new when the person arrived.
@@ -146,6 +168,133 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
     .filter((r) => r.worker?.kind === 'hax' && r.id !== leadId && (r.state === 'running' || r.state === 'waiting'))
     .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0)), [sessionList, leadId])
   const leadBusy = sessionList.some((r) => r.id === leadId && (r.state === 'running' || r.state === 'waiting'))
+
+  // Plan 039: recruiter leads sit in the job ledger; a held lead leaves the card and comes back with Undo.
+  const heldLeadIds = useMemo(() => {
+    const list = Array.isArray(data.holds) ? data.holds : Array.isArray(data.holds?.holds) ? data.holds.holds : []
+    return new Set(list.map((h) => h && h.id).filter(Boolean))
+  }, [data.holds])
+  const visibleLeads = useMemo(() => (leads ?? []).filter((l) => !heldLeadIds.has(l.appId)), [leads, heldLeadIds])
+  const LEAD_RELOAD = ['hub', 'foryou', 'today', 'jobs', 'jobsNew', 'wayin', 'holds', 'tracks']
+
+  const leadTaskOf = (appId) => {
+    const task = leadTasks[appId]
+    if (!task) return null
+    const row = task.sessionId ? sessionList.find((r) => r.id === task.sessionId) : null
+    const live = !row || row.state === 'running' || row.state === 'waiting'
+    return live ? { ...task, state: row?.state || 'running' } : null
+  }
+
+  const openLead = (lead) => {
+    setCameFrom('hj-hub', 'For you', lead.appId)
+    openJob(lead.appId)
+  }
+
+  const getLeadReady = async (lead) => {
+    if (leadBusyId) return
+    setLeadBusyId(`${lead.appId}:ready`); setLeadError(null)
+    try {
+      const out = await op({ op: 'lead_ready', app_id: lead.appId })
+      const sid = out?.sessionId || null
+      if (sid) {
+        markJobTask(lead.appId, { sessionId: sid, label: 'Getting the lead ready', at: Date.now() })
+        setLeadTasks((prev) => ({ ...prev, [lead.appId]: { sessionId: sid, at: Date.now() } }))
+      }
+      setLeadNote(sid
+        ? { appId: lead.appId, sessionId: sid, text: `Hax is getting ${lead.company} ready. Watch it in Under the desk.` }
+        : { appId: lead.appId, sessionId: null, text: `Hax is getting ${lead.company} ready.` })
+      showUndo({
+        text: 'Getting the lead ready.',
+        undo: async () => {
+          if (sid && typeof runStop === 'function') { try { await runStop(sid) } catch (e) { console.warn('haxjobs: could not stop the lead task', e) } }
+          markJobTask(lead.appId, null)
+          setLeadTasks((prev) => { const next = { ...prev }; delete next[lead.appId]; return next })
+          setLeadNote(null)
+          await Promise.all([refreshLeads(), reloadV3(LEAD_RELOAD)])
+        },
+      })
+      await Promise.all([refreshLeads(), reloadV3(LEAD_RELOAD)])
+    } catch (e) {
+      setLeadError({ appId: lead.appId, text: 'That did not finish. Try again when you can.' })
+      console.warn('haxjobs: could not start the lead workflow', e)
+    } finally { setLeadBusyId(null) }
+  }
+
+  const putLeadAside = async (lead) => {
+    if (leadBusyId) return
+    setLeadBusyId(`${lead.appId}:aside`); setLeadError(null)
+    try {
+      await op({ op: 'job_aside', app_id: lead.appId, reason: 'Not this one (the owner, from For you)' })
+      setLeadNote(null)
+      showUndo({
+        text: 'Put aside.',
+        undo: async () => {
+          await op({ op: 'job_restore', app_id: lead.appId })
+          await Promise.all([refreshLeads(), reloadV3(LEAD_RELOAD)])
+        },
+      })
+      await Promise.all([refreshLeads(), reloadV3(LEAD_RELOAD)])
+    } catch (e) {
+      setLeadError({ appId: lead.appId, text: 'That did not finish. Try again when you can.' })
+      console.warn('haxjobs: could not put the lead aside', e)
+    } finally { setLeadBusyId(null) }
+  }
+
+  const leadCard = (lead) => {
+    const busy = Boolean(leadBusyId && String(leadBusyId).startsWith(`${lead.appId}:`))
+    const starting = leadBusyId === `${lead.appId}:ready`
+    const asideBusy = leadBusyId === `${lead.appId}:aside`
+    const task = leadTaskOf(lead.appId)
+    const note = leadNote && leadNote.appId === lead.appId ? leadNote : null
+    const err = leadError && leadError.appId === lead.appId ? leadError.text : ''
+    const disabled = busy || Boolean(task)
+    const title = lead.role ? `${lead.role} at ${lead.company}` : lead.company
+    const fromLine = [lead.sender ? `From ${lead.sender}` : '', lead.organisation && lead.organisation !== lead.company ? lead.organisation : ''].filter(Boolean).join(' · ')
+    const readinessLabel = lead.readinessWord
+      ? `Case readiness: ${lead.readinessWord}${lead.reasons.length ? `. ${lead.reasons.slice(0, 2).join('; ')}` : ''}`
+      : 'Case readiness not recorded'
+    return (
+      <article key={lead.appId} className="hub-lead" aria-label={`Recruiter lead: ${title}`}>
+        <div className="hub-lead-head">
+          <span className="hub-lead-ic" aria-hidden="true"><Icon name={lead.channelIcon} size={16} /></span>
+          <div className="hub-lead-main">
+            <h3 className="hub-lead-company">{lead.company}</h3>
+            {lead.role ? <p className="hub-lead-role">{lead.role}</p> : null}
+          </div>
+          <div className="hub-lead-chips">
+            {lead.channelWord ? <span className="hub-chip tone-muted">{lead.channelWord}</span> : null}
+            {lead.readinessWord ? <span className={`hub-ready tone-${lead.readinessTone}`} aria-label={readinessLabel} title={lead.reasons.length ? lead.reasons.slice(0, 2).join('; ') : undefined}>{lead.readinessWord}</span> : null}
+          </div>
+        </div>
+        {(fromLine || lead.receivedWhen || lead.messageRef) ? (
+          <p className="hub-lead-from">
+            {fromLine ? <span>{fromLine}</span> : null}
+            {lead.receivedWhen ? <time dateTime={lead.receivedAt}>{lead.receivedWhen}</time> : null}
+            {lead.messageRef ? <span className="hub-lead-ref">{lead.messageRef}</span> : null}
+          </p>
+        ) : null}
+        {lead.jobStateWord && !['routed', 'unassigned'].includes(lead.jobState) ? <p className="hub-lead-state">Job: {lead.jobStateWord}</p> : null}
+        {task ? <p className="hub-lead-state"><span className="hub-spin" aria-hidden="true" /> Hax is getting the lead ready.</p> : null}
+        {note ? (
+          <p className="hub-lead-note" role="status">
+            {note.sessionId
+              ? <>{note.text.split('Watch it in Under the desk')[0]}<button type="button" className="link" onClick={() => openDeskRun(note.sessionId)}>Watch it in Under the desk</button>.</>
+              : note.text}
+          </p>
+        ) : null}
+        {err ? <p className="hub-read-error" role="alert">{err}</p> : null}
+        <div className="hub-lead-acts">
+          <button type="button" className="btn primary small" disabled={disabled} onClick={() => getLeadReady(lead)} aria-label={`Get ${title} ready`}>
+            {starting ? 'Starting…' : task ? 'Hax is on it' : 'Get it ready'}
+          </button>
+          <button type="button" className="btn small ghost" onClick={() => openLead(lead)} aria-label={`Open ${title}`}>Open</button>
+          <button type="button" className="btn small quiet" disabled={disabled} onClick={() => putLeadAside(lead)} aria-label={`Put ${title} aside`}>
+            {asideBusy ? 'Putting aside…' : 'Put aside'}
+          </button>
+        </div>
+      </article>
+    )
+  }
 
   const openTeamRow = (row) => {
     const dest = teamDestination(row, { leadId, haxRuns, leadBusy })
@@ -323,6 +472,20 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
         </div>
         <RadarArt tokens={tokens} needsCount={needsCount} urgent={urgent} onOpen={openLink} onNeeds={openNeeds} onNotifications={openNotifications} />
       </section>
+
+      {(visibleLeads.length || leadsError) ? (
+        <section className="hub-sec hub-leads" aria-label="Recruiter leads">
+          <div className="hub-sec-head">
+            <div>
+              <div className="hub-eyebrow">Recruiter leads</div>
+              <h2>Leads to get ready</h2>
+            </div>
+            {visibleLeads.length ? <span className="hub-sec-note">{visibleLeads.length} {visibleLeads.length === 1 ? 'lead' : 'leads'}</span> : null}
+          </div>
+          {leadsError ? <p className="hub-read-error" role="alert">Could not read the recruiter leads.</p> : null}
+          {visibleLeads.length ? <div className="hub-lead-list">{visibleLeads.map(leadCard)}</div> : null}
+        </section>
+      ) : null}
 
       <section className="hub-sec hub-pipe" aria-label="Your search">
         <div className="hub-sec-head">

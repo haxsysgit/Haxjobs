@@ -143,6 +143,9 @@ export function gatesOf(root, appId, { resolutions = [], today = new Date().toIS
         stopgap = { profile: profile.id, hourly: r.hourly ?? null, line: r.line ?? null }
         for (const g of r.gates) {
           add(g.gate, g.result, g.detail, { rule: g.rule, why: g.why })
+          // Plan 039 control: a licence the model lacks is a named 'missing' fail at the profile gate (person rule 16);
+          // the assess chain must stop at it, not read it as a pass and let the score carry on.
+          if (g.result === 'missing' && !stopped_at) stopped_at = g.gate
           if (g.result === 'unknown') open.push(g.gate === 'hours' ? 'how many paid hours a week?' : g.gate === 'rate' ? 'what is the hourly rate?' : g.gate === 'contract' ? 'what contract is it?' : g.gate === 'licence' ? 'what licence or ticket does it ask for?' : 'what does the ' + g.gate + ' gate need?')
         }
         seniority = null
@@ -157,7 +160,7 @@ export function gatesOf(root, appId, { resolutions = [], today = new Date().toIS
     }
   }
 
-  const failed = gates.some((g) => g.result === 'fail')
+  const failed = gates.some((g) => g.result === 'fail' || g.result === 'missing')
   const unknown = gates.some((g) => g.result === 'unknown')
   return {
     verdict: failed ? 'fail' : unknown ? 'unknown' : 'pass',

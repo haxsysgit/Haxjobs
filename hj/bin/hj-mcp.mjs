@@ -37,6 +37,7 @@ import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds } from '../lib/hold.mjs'
 import { loadAgencies, addBranch, recordCall, setRegistration, dueCalls, branchScript } from '../lib/agency.mjs'
 import { saveRoles, unsaveRoles, listSaved } from '../lib/save.mjs'
+import { buildCase, checkCase, readCase, caseReady, auditBrief, saveAudit, criticBrief, saveCritic, leadAdd, readAudit, readCritic } from '../lib/case.mjs'
 import { listOps, runOp } from '../lib/ops.mjs'
 import { foryouTell } from '../lib/foryou.mjs'
 import { profileList, showProfile, loadProfiles, route, gate, withProfiles, profileIds } from '../lib/profile.mjs'
@@ -474,6 +475,7 @@ const TOOLS = [
       reason: { type: 'string', description: "The owner's words" },
       until: { type: 'string', description: 'YYYY-MM-DD: the role comes out of the bin by itself on this day' },
       by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: { type: 'boolean' },
+      owner_directed: { type: 'boolean', description: 'For an agent caller: true only when the owner directly told you to bin these (include the owner\'s words in reason). Otherwise use the job_aside case guard.' },
     } },
   },
   {
@@ -888,6 +890,57 @@ const TOOLS = [
     inputSchema: { type: 'object', required: ['app_id', 'model'], properties: { app_id: appId, treatment: { type: 'string', enum: ['T1', 'T2', 'T3', 'T4'] }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
   },
   {
+    name: 'lead_add',
+    description: "Record an inbound recruiter lead or opportunity (like a recruiter message) in the job ledger, without touching the timeline and without sending anything. Stores the sender, organisation, channel, received time and message excerpt so Hax can research the company and build a hiring case. After recording, run op_run lead_ready for this app_id and carry out its brief (research, case, owner questions, draft, auditor, blind critic); do not stop at recording or advice. dry_run writes nothing.",
+    inputSchema: { type: 'object', required: ['app_id', 'company', 'role', 'model'], properties: {
+      app_id: appId, company: { type: 'string' }, role: { type: 'string' }, url: { type: 'string' },
+      lead: { type: 'object', properties: { channel: { type: 'string' }, sender: { type: 'string' }, organisation: { type: 'string' }, received_at: { type: 'string' }, message_ref: { type: 'string' } } },
+      source_text: { type: 'string', description: 'The message or advert text the lead came from, stored under the application folder' },
+      by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun,
+    } },
+  },
+  {
+    name: 'case_build',
+    description: "Build the hiring case for a recruiter lead or role: the employer's needs, evidence map from usable applicant model paths, honest gaps, questions only the owner can answer, positioning, first-person narrative, objections, dated research sources, draft reply and next step. Deterministic checks refuse invented or non-usable claims, missing needs and unsourced full cases. Writes campaign/applications/<app_id>/hiring-case.json and hiring-case.md. Nothing is sent. dry_run writes nothing.",
+    inputSchema: { type: 'object', required: ['app_id', 'case', 'model'], properties: {
+      app_id: appId,
+      case: { type: 'object', description: 'The case: employer, role, tier full|quick, decision pursue|hold|set_aside, negative_reason, lead, needs[], evidence[{need_id, claim, cites[], qualifier?, gap?}], gaps[{need_id?, gap, handling?, question?, owner_question?}], questions[{question, why?}], sources[{url, title, read_at, quote?}], objections[{objection, response, cites?}], positioning, narrative, draft{reply,message?,cover?,cv_notes?}, next_step' },
+      by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun,
+    } },
+  },
+  {
+    name: 'case_show',
+    description: 'Read one hiring case with its current case sha, evidence auditor record, blind critic record and readiness. Read-only.',
+    inputSchema: { type: 'object', required: ['app_id'], properties: { app_id: appId } },
+  },
+  {
+    name: 'case_check',
+    description: 'Run the deterministic hiring-case checks: schema, employer needs, usable applicant model cites, qualifiers, gaps, questions, dated sources, draft and tier requirements. Read-only.',
+    inputSchema: { type: 'object', required: ['app_id'], properties: { app_id: appId } },
+  },
+  {
+    name: 'case_audit',
+    description: "Without verdict: return the fresh-context evidence auditor's brief for a case (case JSON, cites, sources, gaps) to hand to a read-only fresh subagent. With verdict pass|fail: record that auditor's verdict, issues and model against the current case sha; a fail needs at least one issue. The auditor checks provenance and honesty, never edits, sends or bins. dry_run writes nothing.",
+    inputSchema: { type: 'object', required: ['app_id'], properties: {
+      app_id: appId, verdict: { type: 'string', enum: ['pass', 'fail'] }, issues: { type: 'array', items: { type: 'string' } },
+      by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun,
+    } },
+  },
+  {
+    name: 'case_critic',
+    description: "Without advance: return the blind recruiter critic's brief: only the role, company research and outgoing materials, never the fit score, audit or Hax reasoning, to hand to a fresh subagent. With advance yes|no: record the critic's advance/reject, probability, reasons for and against and top improvements against the current case sha. The critic advises only, never edits, sends or bins. dry_run writes nothing.",
+    inputSchema: { type: 'object', required: ['app_id'], properties: {
+      app_id: appId, advance: { type: 'boolean' }, probability: { type: 'number', minimum: 0, maximum: 1 },
+      reasons_for: { type: 'array', items: { type: 'string' } }, reasons_against: { type: 'array', items: { type: 'string' } }, improvements: { type: 'array', items: { type: 'string' } },
+      by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun,
+    } },
+  },
+  {
+    name: 'case_ready',
+    description: 'Whether a hiring case is ready for the owner to name a send: a full case that passes every check, a current evidence auditor pass and a current blind critic advance. Read-only; returns the reasons when not ready.',
+    inputSchema: { type: 'object', required: ['app_id'], properties: { app_id: appId } },
+  },
+  {
     name: 'pack_tailor',
     description: "Write the tailored CV for this role. The wording and structure may change completely; code checks only the hard facts: a number, technology or proper noun must already be in the model, the base CVs or the posting. A CV identical to the base is refused. A dry run writes nothing.",
     inputSchema: { type: 'object', required: ['app_id', 'text', 'model'], properties: { app_id: appId, text: { type: 'string' }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
@@ -906,7 +959,7 @@ const ARCHIVE_READ_TOOLS = new Set([
   'posting_gates', 'model_get', 'model_find', 'model_history', 'review_check', 'surface_due', 'map_where', 'map_check',
   'model_audit', 'modelling_plan', 'modelling_due', 'modelling_show', 'modelling_check', 'model_check', 'model_status',
   'assess_status', 'model_names', 'model_lease', 'mail_search', 'mail_thread', 'mail_message', 'mail_attachment',
-  'mail_labels', 'mail_accounts',
+  'mail_labels', 'mail_accounts', 'case_show', 'case_check', 'case_ready',
 ])
 function mcpToolWrites(name, args = {}) {
   if (args?.dry_run === true) return false
@@ -914,6 +967,8 @@ function mcpToolWrites(name, args = {}) {
   if (name === 'source_check') return Boolean(args.write || args.add)
   if (name === 'model_names') return Boolean(args.write)
   if (name === 'model_lease') return !['status', 'check'].includes(args.action ?? 'status')
+  if (name === 'case_audit') return Boolean(args.verdict)
+  if (name === 'case_critic') return args.advance !== undefined
   return !ARCHIVE_READ_TOOLS.has(name)
 }
 const checkApp = (a) => (typeof a === 'string' && new RegExp(APP_ID).test(a)) || fail(`app_id must look like YYYY-MM-DD-company-role, got ${JSON.stringify(a)}`)
@@ -1141,7 +1196,11 @@ async function run(name, a = {}) {
       try { return route(loadProfiles(root), { title: a.title, text }) } catch (err) { fail(err.message) } break
     }
     case 'profile_gate': try { return gate(root, a.profile, { hours: a.hours, rate: a.rate, salary: a.salary, contract: a.contract, licence: a.licence, site: a.site }) } catch (err) { fail(err.message) } break
-    case 'hold_set': try { return setHold(root, { ids: a.ids ?? [], company: a.company ?? null, reason: a.reason, until: a.until, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'hold_set': {
+      if (a.by === 'agent' && a.owner_directed !== true) fail('hold_set by an agent is a case-guarded bin: use job_aside (or not_for_me) after a completed case, named negative reason and auditor pass, or pass owner_directed: true with the owner\'s own words when the owner told you to bin these')
+      try { return setHold(root, { ids: a.ids ?? [], company: a.company ?? null, reason: a.reason, until: a.until, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) }
+      break
+    }
     case 'hold_lift': try { return liftHold(root, { ids: a.ids ?? [], company: a.company ?? null, reason: a.reason, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'hold_list': return { holds: listHolds(root) }
     case 'agency': {
@@ -1253,6 +1312,32 @@ async function run(name, a = {}) {
     case 'model_merge': try { return modelMerge(root, { from: a.from, into: a.into, why: a.why, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'model_names': try { return modelNames(root) } catch (err) { fail(err.message) } break
     case 'model_names_write': try { return modelNames(root, { write: true, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'lead_add': try { return leadAdd(root, a.app_id, { company: a.company, role: a.role, url: a.url ?? null, lead: a.lead ?? {}, source_text: a.source_text ?? a.message ?? undefined }, { by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'case_build': try { return buildCase(root, a.app_id, a.case, { by: a.by ?? 'agent', model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'case_show': {
+      try {
+        const held = readCase(root, a.app_id)
+        if (!held) return { app_id: a.app_id, case: null, ready: caseReady(root, a.app_id) }
+        return { app_id: a.app_id, case: held.case, case_sha: held.sha, audit: readAudit(root, a.app_id), critic: readCritic(root, a.app_id), ready: caseReady(root, a.app_id) }
+      } catch (err) { fail(err.message) }
+      break
+    }
+    case 'case_check': try { return checkCase(root, a.app_id) } catch (err) { fail(err.message) } break
+    case 'case_ready': try { return caseReady(root, a.app_id) } catch (err) { fail(err.message) } break
+    case 'case_audit': {
+      try {
+        if (!a.verdict) return auditBrief(root, a.app_id)
+        return saveAudit(root, a.app_id, { verdict: a.verdict, issues: a.issues ?? [], model: a.model, by: a.by ?? 'agent' }, { dryRun: ENV_DRY || a.dry_run === true })
+      } catch (err) { fail(err.message) }
+      break
+    }
+    case 'case_critic': {
+      try {
+        if (a.advance === undefined) return criticBrief(root, a.app_id)
+        return saveCritic(root, a.app_id, { advance: a.advance, probability: a.probability, reasons_for: a.reasons_for ?? [], reasons_against: a.reasons_against ?? [], improvements: a.improvements ?? [], model: a.model, by: a.by ?? 'agent' }, { dryRun: ENV_DRY || a.dry_run === true })
+      } catch (err) { fail(err.message) }
+      break
+    }
     }
     return undefined
   } finally {

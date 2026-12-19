@@ -105,7 +105,7 @@ test('E: hj hold set, list and lift on the command line', () => {
   const root = campaign(LINES)
   const env = { ...process.env, HJ_ROOT: root }
   const run = (...a) => execFileSync('node', [HJ, 'hold', ...a], { env, encoding: 'utf8' })
-  assert.match(run('set', '--company', 'Mitie', '--reason', 'owner: keep these on hold', '--by', 'agent', '--model', 'claude-opus-5-5'), /binned 2/)
+  assert.match(run('set', '--company', 'Mitie', '--reason', 'owner: keep these on hold', '--by', 'agent', '--model', 'claude-opus-5-5', '--owner-directed'), /binned 2/)
   assert.match(run('list'), /2026-11-23-mitie-cleaner-1 .*keep these on hold/)
   assert.match(run('lift', '2026-11-23-mitie-cleaner-1', '--reason', 'owner: go', '--by', 'owner', '--model', 'owner'), /lifted 1/)
   assert.equal(JSON.parse(run('list', '--json')).length, 1)

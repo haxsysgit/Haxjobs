@@ -1752,6 +1752,26 @@ test('033 S5: hax-track-<id> composes the hax preset plugins with a track person
   assert.match(persona, /hj strategy list --track/)
   assert.match(persona, /never submit a role other than the one named by the owner/)
   assert.match(persona, /never send an email or message without the owner's yes/)
+  // Plan 039: track agents share the get-hired objective, research and evidence mindset, case workflow and bin guard.
+  const flatPersona = persona.replace(/\s+/g, ' ')
+  for (const needed of [
+    'Your job is to get this person hired, honestly.',
+    'Decide in this order: hard rules are constraints, never trade-offs',
+    'then getting this person hired, honestly; then local efficiency',
+    'The default for a lead or a role on your track is to prepare, not to screen.',
+    'research the company and role with dated sources',
+    'read the applicant model and proof bank for the evidence that answers the employer\'s need',
+    'build the hiring case (needs, evidence map, positioning, narrative, objections, honest gaps and targeted questions)',
+    'run the evidence auditor and blind recruiter critic',
+    'both reviews are fresh-context on deepseek-flash',
+    'Tier the effort: a full case for a named or strong lead, a quick case for the rest, so nothing is silently binned.',
+    'Ask the owner only what only they own, one round of at most two questions through ask_user_question in its timed mode',
+    'Draft freely; sending stays owner-named and applications are always owner-named.',
+    'Case before bin: an agent-initiated aside (job_aside or not_for_me) is refused unless there is a completed case, a named negative reason and a current passing auditor record; a hard gate or hard rule failure may be a fast, named skip; the owner can override.',
+    'The assess gates and score stay a priority and separate from the case readiness judgement; a score alone never bins a role.',
+    'Evidence comes from the applicant model and the person\'s real work, never from memory; load the lead skill for the full workflow.',
+    'hj case build/show/check/audit/critic, hj case ready',
+  ]) assert.ok(flatPersona.includes(needed), `track persona carries: ${needed}`)
   assert.ok(!persona.includes('\u2014'), 'no em dash in the track persona')
   const haxPlugins = [
     { id: 'persona', name: '@deepseek-ai/dsh-persona', config: { prefix: '# Hax\n\nYou are Hax.' } },
