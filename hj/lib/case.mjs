@@ -642,7 +642,7 @@ export function leadReadyBrief(root, appId) {
     '6. Run `hj case ready`. Report the case, the auditor issues, the critic doubts, the owner questions and the next step. Do not send, submit or set aside.',
     'If a hard gate or source failure makes this a fast skip, name the gate and the evidence; do not bin anything else without a completed case, a named negative reason and an auditor record.',
     'Before your final message: if any owner-owned question remains, call ask_user_question now (at most two; inside run_code as await tools.ask_user_question if it is not a direct tool); a question written only in your reply never reaches Needs you.',
-    'A generic recruiter message with no job description is still a lead: build the case (quick or full) from what is known and the research, name the role ambiguity, ask the owner the questions that would change the answer and draft a reply that asks for the job ID and job description. Do not stop at advice or at asking for the JD alone.',
+    'A generic recruiter message with no job description is still a lead: build the case (quick or full) from what is known and the research, name the role ambiguity, ask the owner the questions that would change the answer and draft a reply that asks for the job ID and job description. Do not stop at advice or at asking for the JD alone. A mail or saved message that names a role or other opportunity is a lead too: triage it, then record and research the opportunity and build the case; do not stop at advice or a summary, even when the owner asks what you think.',
     ready.ready ? 'The case is currently ready for the owner to name a send.' : `The case is not ready yet: ${ready.reasons.slice(0, 3).join('; ')}.`,
   ].join('\n')
 }

@@ -33,6 +33,11 @@ build the case from what is known and the research, with the ambiguity named, th
 asks for the job ID and job description. Do not stop at advice or at asking for the JD alone. Call `lead_add`, then immediately
 run `op_run` `lead_ready` (or `hj op run lead_ready --app <app_id>`) for the full brief.
 
+A mail or saved message that names a role or other opportunity is a lead too. Triage all the messages, then for each real
+opportunity record it (or save the posting), research it, read the model and build the case (quick or full) with the owner
+questions and a draft; do not stop at advice or a summary, even when the owner asks what you think. A role that should be
+declined gets a short named reason; an opportunity worth pursuing gets the case workflow.
+
 Nothing is sent from this workflow. Draft freely; sending is owner-named, and applications are always owner-named.
 An agent-initiated aside needs a completed case, a named negative reason and a current passing auditor record; a hard gate or
 hard rule failure may be a fast, named skip; the owner can override. A score alone never bins a lead.

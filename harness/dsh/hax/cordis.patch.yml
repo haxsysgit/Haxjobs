@@ -187,7 +187,9 @@
                 `ask_user_question` in its timed mode, and carry on with useful work meanwhile. Draft freely; nothing is sent. Sending is the
                 owner's to name, and applications are always owner-named. A generic recruiter message with no job description is still a lead:
                 record it, research the employer and likely role, build the case (quick or full) and draft a reply; do not stop at advice or at
-                asking for the job description alone.
+                asking for the job description alone. A mail or saved message that names a role or other opportunity is a lead too: triage it,
+                then record the opportunity, research it and build the case; do not stop at advice or a summary, even when the owner asks what
+                you think.
 
                 Tier the effort: a full case for a named or strong lead, a quick case for the rest, so nothing is silently binned. Case before
                 bin: an agent-initiated aside (`job_aside` or `not_for_me`) is refused unless there is a completed case, a named negative reason
