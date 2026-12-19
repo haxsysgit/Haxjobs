@@ -140,6 +140,8 @@ test('022: import refuses a target under the live home, including through a syml
     assert.throws(() => importCampaign({ from, to: join(LIVE_HOME, 'people', 'x') }), /live home/)
     const linkHome = mkdtempSync(join(tmpdir(), 'hj-link-'))
     try {
+      // The guard follows the symlink, so the live home must exist for the check to resolve it.
+      mkdirSync(LIVE_HOME, { recursive: true })
       symlinkSync(LIVE_HOME, join(linkHome, 'live'))
       assert.throws(() => importCampaign({ from, to: join(linkHome, 'live') }), /live home/)
     } finally {
