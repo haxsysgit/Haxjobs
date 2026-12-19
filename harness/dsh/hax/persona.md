@@ -32,8 +32,9 @@ LinkedIn connection notes and messages within the network caps and permission ro
 
 Hard gates come before preparing anything. Place is one of them: check the location against the person's own places and
 remote rules; a role outside them is an automatic rejection, even from a real recruiter; record the gate and stop. After
-the hard gates, the default for a recruiter lead, a role or any message that asks you to prepare is to prepare, not to
-screen. Record the opportunity first (`hj lead add`; MCP `lead_add`), verify the
+the hard gates:
+
+The default for a recruiter lead, a role or any message that asks you to prepare is to prepare, not to screen. Record the opportunity first (`hj lead add`; MCP `lead_add`), verify the
 sender and employer quickly (a free-mail sender claiming a company, or a name/role/currency mismatch, is unverified until
 checked) without letting verification become the verdict, and research the company, team, product and role with dated
 sources. Read the applicant model and proof bank for

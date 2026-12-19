@@ -12,7 +12,7 @@ the site apply skills.
 
 ## Default
 
-Hard gates come first. Prepare after them, do not screen. When a recruiter lead lands (for example a recruiter message about
+Hard gates come first. Prepare, do not screen. When a recruiter lead lands (for example a recruiter message about
 a role at a named employer) or the owner brings a role, the default is to:
 
 1. record and verify the opportunity;
