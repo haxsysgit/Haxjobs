@@ -83,13 +83,13 @@ export function normaliseCase(appId, input = {}) {
   validApp(appId)
   const src = input && typeof input === 'object' ? input : {}
   const needs = (Array.isArray(src.needs) ? src.needs : [])
-    .map((n, i) => ({ id: clean(n?.id) || `n${i + 1}`, need: clean(n?.need), ...(clean(n?.source) ? { source: clean(n.source) } : {}) }))
+    .map((n, i) => ({ id: clean(n?.id ?? n?.need_id) || `n${i + 1}`, need: clean(n?.need ?? n?.text ?? n?.requirement), ...(clean(n?.source ?? n?.from) ? { source: clean(n?.source ?? n?.from) } : {}) }))
     .filter((n) => n.need)
   const evidence = (Array.isArray(src.evidence) ? src.evidence : [])
     .map((e) => ({
-      ...(clean(e?.need_id) ? { need_id: clean(e.need_id) } : {}),
-      claim: cleanMultiline(e?.claim),
-      ...(Array.isArray(e?.cites) ? { cites: e.cites.map((c) => clean(c)).filter(Boolean) } : {}),
+      ...(clean(e?.need_id ?? e?.need) ? { need_id: clean(e?.need_id ?? e?.need) } : {}),
+      claim: cleanMultiline(e?.claim ?? e?.text ?? e?.evidence),
+      ...(Array.isArray(e?.cites ?? e?.cite ?? e?.paths) ? { cites: (e.cites ?? e.cite ?? e.paths).map((c) => clean(c)).filter(Boolean) } : {}),
       ...(clean(e?.qualifier) ? { qualifier: clean(e.qualifier) } : {}),
       ...(clean(e?.gap) ? { gap: clean(e.gap) } : {}),
     }))
@@ -98,8 +98,8 @@ export function normaliseCase(appId, input = {}) {
     .map((g) => ({
       ...(clean(g?.id) ? { id: clean(g.id) } : {}),
       ...(clean(g?.need_id) ? { need_id: clean(g.need_id) } : {}),
-      gap: cleanMultiline(typeof g === 'string' ? g : g?.gap),
-      ...(clean(g?.handling) ? { handling: clean(g.handling) } : {}),
+      gap: cleanMultiline(typeof g === 'string' ? g : (g?.gap ?? g?.text)),
+      ...(clean(g?.handling ?? g?.response) ? { handling: clean(g?.handling ?? g?.response) } : {}),
       ...(clean(g?.question) ? { question: clean(g.question) } : {}),
       ...(g?.owner_question === true ? { owner_question: true } : {}),
     }))
@@ -107,13 +107,13 @@ export function normaliseCase(appId, input = {}) {
   const questions = (Array.isArray(src.questions) ? src.questions : [])
     .map((q, i) => (typeof q === 'string'
       ? { id: `q${i + 1}`, question: clean(q) }
-      : { id: clean(q?.id) || `q${i + 1}`, question: clean(q?.question), ...(clean(q?.why) ? { why: clean(q.why) } : {}) }))
+      : { id: clean(q?.id) || `q${i + 1}`, question: clean(q?.question ?? q?.text), ...(clean(q?.why) ? { why: clean(q.why) } : {}) }))
     .filter((q) => q.question)
   const sources = (Array.isArray(src.sources) ? src.sources : [])
     .map((s) => ({
-      url: clean(s?.url),
-      title: clean(s?.title),
-      ...(clean(s?.read_at) ? { read_at: clean(s.read_at) } : {}),
+      url: clean(s?.url ?? s?.link),
+      title: clean(s?.title ?? s?.name),
+      ...(clean(s?.read_at ?? s?.readAt ?? s?.read) ? { read_at: clean(s?.read_at ?? s?.readAt ?? s?.read) } : {}),
       ...(cleanMultiline(s?.quote) ? { quote: cleanMultiline(s.quote) } : {}),
     }))
     .filter((s) => s.url || s.title)
@@ -148,8 +148,8 @@ export function normaliseCase(appId, input = {}) {
     role: clean(src.role),
     source: clean(src.source),
     tier: src.tier === 'quick' ? 'quick' : 'full',
-    decision: ['pursue', 'hold', 'set_aside'].includes(src.decision) ? src.decision : 'pursue',
-    ...(clean(src.negative_reason) ? { negative_reason: clean(src.negative_reason) } : {}),
+    decision: ['pursue', 'hold', 'set_aside'].includes(src.decision ?? src.recommendation) ? (src.decision ?? src.recommendation) : 'pursue',
+    ...(clean(src.negative_reason ?? src.negativeReason ?? src.reason) ? { negative_reason: clean(src.negative_reason ?? src.negativeReason ?? src.reason) } : {}),
     ...(lead ? { lead } : {}),
     needs,
     evidence,
@@ -177,7 +177,7 @@ export function validateCase(root, appId, input) {
   const c = normaliseCase(appId, input)
   if (!c.employer) errors.push('employer is required')
   if (!c.role) errors.push('role is required')
-  if (!c.needs.length) errors.push('at least one employer need is required')
+  if (!c.needs.length) errors.push('at least one employer need is required (needs: [{id, need, source}])')
   const needIds = new Set()
   for (const n of c.needs) {
     if (!n.id) errors.push('every need needs an id')
@@ -636,11 +636,12 @@ export function leadReadyBrief(root, appId) {
     'Do this in order:',
     '1. Verify the sender and organisation and research the company and role with dated sources; save what matters in the case sources and needs. Use the browser or mail tools read-only where needed; do not send.',
     '2. Read the applicant model and the proof bank; map the strongest usable evidence to each employer need. Missing evidence is a named gap or a question, never an invented claim.',
-    '3. Build the hiring case with `hj case build` (needs, evidence with model cites, gaps, questions for the owner, positioning, narrative, objections, draft reply, next step).',
-    '4. Ask the owner only the questions only the owner can answer, through ask_user_question in timed mode; carry on with independent work without blocking.',
+    '3. Build the hiring case with `hj case build` (or MCP case_build). Its JSON fields are: employer, role, source, tier full|quick, decision pursue|hold|set_aside, negative_reason (if set_aside), lead, needs[{id, need, source}], evidence[{need_id, claim, cites[model path], qualifier?, gap?}], gaps[{need_id?, gap, handling?, question?, owner_question?}], questions[{question, why?}], sources[{url, title, read_at YYYY-MM-DD, quote?}], objections[{objection, response, cites?}], positioning, narrative, draft{reply, message?, cover?, cv_notes?}, next_step.',
+    '4. Ask the owner only the questions only the owner can answer, through ask_user_question in its timed mode; call the tool for each real question (at most two) before you finish, and do not only list questions in your final reply. Carry on with independent work without blocking.',
     '5. Get a fresh evidence auditor pass and a fresh blind recruiter critic advance with `hj case audit` and `hj case critic`; revise until both are current and honest.',
     '6. Run `hj case ready`. Report the case, the auditor issues, the critic doubts, the owner questions and the next step. Do not send, submit or set aside.',
     'If a hard gate or source failure makes this a fast skip, name the gate and the evidence; do not bin anything else without a completed case, a named negative reason and an auditor record.',
+    'Before your final message: if any owner-owned question remains, call ask_user_question now (at most two); a question written only in your reply never reaches Needs you.',
     ready.ready ? 'The case is currently ready for the owner to name a send.' : `The case is not ready yet: ${ready.reasons.slice(0, 3).join('; ')}.`,
   ].join('\n')
 }

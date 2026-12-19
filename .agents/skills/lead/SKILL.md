@@ -93,8 +93,9 @@ hard rule failure may be a fast, named skip; the owner can override. A score alo
   any personal fact the model does not hold, anything binding, and consent for anything their permissions reserve. They also
   own the send.
 - Ask at most one or two targeted questions in one round, with the role context and why it matters, through `ask_user_question`
-  in its timed mode (`header` starting `Urgent` when a deadline is close). Say what you will do meanwhile and carry on with
-  useful work without blocking.
+  in its timed mode (`header` starting `Urgent` when a deadline is close). Call the tool for each real question before you
+  finish; do not only list questions in your final reply, because a question written in prose never reaches Needs you. Say what
+  you will do meanwhile and carry on with useful work without blocking.
 - Never ask permission to do preparation the owner has already asked for, and never ask what the model, the person rules or an
   earlier answer already decides.
 - Put answers back into the model (`model_set` or `model_add`, with the source) or the case and re-check. If the case changes,
@@ -136,7 +137,8 @@ hard rule failure may be a fast, named skip; the owner can override. A score alo
 
 - `hj case ready <app_id>` (MCP `case_ready`) reports readiness. It is ready only for a full case with `decision: "pursue"` that
   passes every check, with a current passing auditor record and a current advancing critic record. If it is not ready, fix the
-  named reasons; never claim readiness without it.
+  named reasons; never claim readiness without it. Before your final message, ask any remaining owner-owned questions with
+  `ask_user_question`, not only in prose.
 - Show the owner the case, the targeted questions, the draft, the auditor result, the critic's reasons and probability, and the
   next step, in plain words and the app's own blocks where they fit.
 - Sending remains the owner's to name. `job_get_ready` and `job_apply` refuse a lead or a case-backed role until the case is
