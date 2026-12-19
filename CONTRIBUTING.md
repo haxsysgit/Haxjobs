@@ -31,6 +31,7 @@ Requires Node 24 or later.
 
 ```bash
 npm ci --prefix hj
+npm ci --prefix harness/dsh/haxjobs/hj-shell
 node scripts/boundary-scan.mjs
 node scripts/run-public-tests.mjs
 ```

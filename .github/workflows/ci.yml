@@ -22,6 +22,8 @@ jobs:
           cache-dependency-path: hj/package-lock.json
       - name: Install hj dependencies
         run: npm ci --prefix hj --no-audit --no-fund
+      - name: Install UI shell dependencies
+        run: npm ci --prefix harness/dsh/haxjobs/hj-shell --no-audit --no-fund
       - name: Boundary scan
         run: node scripts/boundary-scan.mjs --history
       - name: Install PDF text helper

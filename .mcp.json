@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "hj": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["hj/bin/hj-mcp.mjs"]
+    },
+    "hax-browser": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["harness/browser/bin/hax-browser-mcp.mjs", "--driver=claude-code", "--label=Claude Code", "--filesystemRoot=campaign/applications"]
+    },
+    "playwright": {
+      "type": "stdio",
+      "command": "/bin/sh",
+      "args": ["lab/playwright/playwright-mcp.sh"]
+    }
+  }
+}
