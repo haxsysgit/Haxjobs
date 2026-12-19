@@ -1,62 +1,13 @@
-# HaxJobs
+# HaxJobs Python package (retired)
 
-Your personal job-search agent. Runs in the terminal. Remembers your career. Helps you find and evaluate jobs.
+**This Python package is retired and is no longer developed.**
 
-Hax is a conversational agent that knows your skills, experience, and constraints. You talk to Hax about jobs, and Hax evaluates them against your profile, records your decisions, and keeps track of everything.
+The current HaxJobs product, built in public, lives at **https://github.com/haxsysgit/Haxjobs**.
 
-## Install
-
-```bash
-pip install haxjobs
-# or
-uv tool install haxjobs
-```
-
-## First run
-
-```bash
-# 1. Configure your provider (API key, model)
-haxjobs setup
-
-# 2. Create your career profile
-#    You'll need a career fixture JSON. Start from the example:
-#    https://github.com/haxsysgit/Haxjobs/blob/main/tests/fixtures/job_review/career.json
-haxjobs migrate --fixture your-career.json
-
-# 3. Start talking to Hax
-haxjobs
-```
-
-## What HaxJobs can do
-
-- **Terminal chat** — talk to Hax about jobs, get assessments, record decisions
-- **Career graph** — your skills, experience, evidence, constraints, all in one place
-- **Job assessments** — Hax evaluates jobs against your profile and tells you why
-- **Job decisions** — save your Apply/Maybe/Skip/Reject verdicts
-- **Session resume** — pick up conversations where you left off
-
-## Requirements
-
-- Python 3.12 or 3.13
-- An OpenAI-compatible API key (DeepSeek, OpenAI, Anthropic via proxy, or custom endpoint)
-
-## Development
-
-```bash
-git clone https://github.com/haxsysgit/Haxjobs.git
-cd Haxjobs
-uv sync --dev
-
-# Dev mode: keeps dev data separate from your real ~/.haxjobs
-source scripts/dev.sh
-
-# Fake mode (no network, no API key)
-haxjobs chat --new --fake --person-id test-person --track-id test-track
-
-# Run tests
-uv run -- python3 -m pytest -q tests/
-```
+The old terminal prototype was released as `0.1.0` in July 2026. Its code is kept in this repository's legacy history
+(tag `v0.1.0`) for reference. The current product is a different stack and has not yet shipped a packaged release; do
+not install this Python package to use the current HaxJobs. Watch the repository for releases and the public roadmap.
 
 ## License
 
-MIT — see [LICENSE](LICENSE)
+MIT
