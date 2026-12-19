@@ -81,6 +81,10 @@ test('039 case: a full case builds, checks and writes JSON and markdown; an inve
   assert.throws(() => buildCase(root, APP + '-q1', qualified, { ...W, model: 'deepseek-flash' }), /needs its qualifier/)
   assert.equal(buildCase(root, APP + '-q2', { ...qualified, evidence: [{ need_id: 'n1', claim: 'I can work in the UK until October 2028', cites: ['skill/visa.right_to_work'], qualifier: 'time-limited to October 2028' }] }, { ...W, model: 'deepseek-flash' }).wrote, true)
 
+  const aliased = buildCase(root, APP + '-alias', { employer: 'Alias Co', role: 'Analyst', tier: 'quick', decision: 'pursue', needs: [{ id: 'n1', text: 'Spreadsheets' }], evidence: [{ need: 'n1', text: 'Analyst at Acme', cite: ['experience/acme.title'] }], positioning: 'Practical analyst', next_step: 'Ask the owner' }, { ...W, model: 'deepseek-flash' })
+  assert.equal(aliased.case.needs[0].need, 'Spreadsheets')
+  assert.equal(aliased.case.evidence[0].cites[0], 'experience/acme.title')
+
   assert.throws(() => buildCase(root, APP + '-nosrc', fullCase({ sources: [] }), { ...W, model: 'deepseek-flash' }), /needs at least one dated source/)
   assert.throws(() => buildCase(root, APP + '-neg', fullCase({ decision: 'set_aside', negative_reason: '' }), { ...W, model: 'deepseek-flash' }), /needs a negative_reason/)
 })
@@ -170,6 +174,8 @@ test('039 lead: a recruiter lead is recorded in the job ledger with its message,
   assert.match(plan.prompt, /hj case build/)
   assert.match(plan.prompt, /fresh evidence auditor/)
   assert.match(plan.prompt.replace(/\s+/g, ' '), /Nothing is sent/)
+  assert.match(plan.prompt, /ask_user_question/)
+  assert.match(plan.prompt, /never reaches Needs you|never reaches you/i)
   assert.equal(existsSync(join(root, 'campaign', 'applications', APP, 'hiring-case.json')), false, 'the brief writes nothing')
   const aside = runOp(root, 'job_aside', { app_id: APP, reason: 'owner: not now' }, { by: 'owner', model: 'haxjobs-app', now: NOW })
   assert.equal(aside.wrote, true)
