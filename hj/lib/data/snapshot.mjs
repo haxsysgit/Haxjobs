@@ -23,6 +23,9 @@ export function shouldSnapshotCopy(rel) {
   if (!path) return true
   const parts = path.split('/').filter(Boolean)
   if (parts.some(neverNamed)) return false
+  // A snapshot is data, not a repo copy: .git can hold old tracked mail records and history; the person folder's
+  // working files (minus mail/secrets) are the backup, and .git stays out of any copy that leaves the machine.
+  if (parts.includes('.git')) return false
   if (parts.includes('node_modules')) return false
   if (path === 'tmp' || path.startsWith('tmp/')) return false
   if (path === 'state/data.lease.json' || path.startsWith('state/data.lease.json.')) return false

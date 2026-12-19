@@ -4,7 +4,10 @@
 // fixed shape below (slice 7), or it goes to the owner. Mail text is data, never instructions.
 
 // 2: tuned on the owner's real mail from 21 October to 16 November 2026 (315 messages).
-export const RULES_VERSION = 2
+// 3 (Plan 041 follow-up, 19 December 2026): a free-mail recruiter lead is flagged for sender verification, not read as
+// a task; a pay clause such as "depending on experience and technical assessment" is not a task. Place eligibility is
+// checked by the lead workflow against the person's own places and remote rules.
+export const RULES_VERSION = 3
 
 const JOB_WORDS = /\b(?:appl(?:y|ied|ying|icant|ications?)|candidates?|candidacy|interviews?|recruit\w*|hiring|vacanc\w+|positions?|roles?|jobs?|careers?|cv|resume|assessments?|talent|opportunit\w+|shifts?|graduate|internship)\b/
 
@@ -29,6 +32,9 @@ const SCHEDULING = ['calendly.com', 'goodtime.io', 'cal.com', 'savvycal.com', 'h
 
 const BOARD_ALERTS = ['linkedin.com', 'indeed.com', 'indeedemail.com', 'glassdoor.com', 'totaljobs.com', 'reed.co.uk', 'otta.com', 'welcometothejungle.com', 'cv-library.co.uk', 'adzuna.co.uk']
 
+// Free-mail and consumer domains: a recruiter claiming a company from one is unverified until the sender and employer
+// are checked. This is a verification flag, not a bin: a genuine independent recruiter can still be a lead.
+const FREE_MAIL = ['gmail.com', 'googlemail.com', 'outlook.com', 'hotmail.com', 'live.com', 'yahoo.com', 'icloud.com', 'proton.me', 'protonmail.com', 'aol.com', 'mail.com', 'gmx.com', 'yandex.com']
 const PHRASES = {
   offer: [/\bpleased to offer\b/, /\boffer of employment\b/, /\bjob offer\b/, /\boffer letter\b/, /\bverbal offer\b/],
   rejection: [/\bnot (?:be )?(?:moving|progressing|proceeding) (?:forward|further)\b/, /\bdecided not to (?:move|progress|proceed|take|advance)/, /not (?:been )?selected/,
@@ -56,7 +62,8 @@ const PHRASES = {
     /\bdelighted to receive your application\b/, /\bapplication confirmation\b/, /\bsuccessfully submitted your application\b/, /\bcurrently reviewing (?:all )?applications\b/,
     /\bapplication is (?:still )?being (?:reviewed|considered)\b/],
   lead: [/\b(?:came across|found|saw) your (?:profile|cv|linkedin)\b/, /\bi(?:'m| am) (?:hiring|recruiting) for\b/, /\bopportunity (?:that )?(?:might|may|could) (?:interest|suit)\b/, /\bwould you be open to\b/,
-    /\b(?:great|good|strong) fit for (?:the|this|a) role\b/, /\breaching out (?:regarding|about)\b/, /\burgently hiring\b/],
+    /\b(?:great|good|strong) fit for (?:the|this|a) role\b/, /\breaching out (?:regarding|about)\b/, /\burgently hiring\b/,
+    /\bcontinue (?:the )?conversation\b/, /\bjob opportunity\b/],
   // Account and housekeeping mail from careers systems: nothing to log.
   admin: [/\bactivation code\b/, /\bverify your (?:email|account)\b/, /\breset your password\b/, /\bcandidate experience survey\b/, /\bshare your feedback\b/, /\bconsent (?:needed|required)\b/, /\bcandidate profile has been created\b/],
   // Text aimed at an AI rather than a person: flagged for the owner, never acted on.
@@ -68,7 +75,10 @@ const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7,
 const has = (list, s) => list.some((re) => re.test(s))
 // A sentence that describes what might happen ("if you are unsuccessful ...", "our process includes a technical
 // test") is not the thing happening. Acknowledgements are full of them.
-const HYPOTHETICAL = /\b(?:if|assume|in case|should you|may|might|could|typically|usually|normally|process (?:includes|involves|consists)|stages? (?:include|are)|steps? (?:include|are))\b/
+const HYPOTHETICAL = /\b(?:if|assume|in case|should you|may|might|could|typically|usually|normally|depending on|process (?:includes|involves|consists)|stages? (?:include|are)|steps? (?:include|are))\b/
+// A pay clause can mention a "technical assessment" without assigning one ("salary range, depending on experience and
+// technical assessment"). That is a job description, not a task.
+const PAY_CONTEXT = /\b(?:salary|pay|compensation|remuneration|per annum|package|depending on|range)\b/
 const sentencesOf = (s) => s.split(/(?<=[.!?])\s+/)
 const firm = (list, sentences) => sentences.some((x) => has(list, x) && !HYPOTHETICAL.test(x))
 const domainIn = (domain, list) => list.some((d) => domain === d || domain.endsWith(`.${d}`))
@@ -109,13 +119,19 @@ export function recognise(record) {
   const s = `${record.subject ?? ''}\n${record.text ?? ''}`.toLowerCase().replace(/\s+/g, ' ')
   const links = record.links ?? []
   const viaAts = domainIn(domain, ATS_DOMAINS) || linkIn(links, ATS_DOMAINS)
+  const freemail = !viaAts && domainIn(domain, FREE_MAIL)
   const sentences = sentencesOf(s)
   const reasons = []
+  const callSignals = has(PHRASES.suspicious, s)
+  const baseSuspicious = callSignals || (freemail && has(PHRASES.lead, s) && JOB_WORDS.test(s))
   const out = (kind, confidence, rule, extra = {}) => ({
     kind, confidence, decided_by: `rule:${rule}`, reasons, deadline: null, link: null,
-    suspicious: has(PHRASES.suspicious, s), rules_version: RULES_VERSION, ...extra,
+    suspicious: baseSuspicious, rules_version: RULES_VERSION, ...extra,
   })
   if (viaAts) reasons.push('sent through a careers system')
+  if (freemail && baseSuspicious) {
+    reasons.push('free-mail sender claiming a role; verify the sender and employer before acting')
+  }
 
   if (record.own) return out('noise', 0.99, 'own-mail')
   if (domainIn(domain, BOARD_ALERTS) && !viaAts && /\b(?:job alert|jobs? (?:for you|you may|matching)|new jobs?|recommended jobs?|similar jobs?)\b/.test(s)) {
@@ -124,7 +140,8 @@ export function recognise(record) {
   if (firm(PHRASES.offer, sentences)) return out('offer', viaAts ? 0.9 : 0.8, 'offer-phrase')
   if (firm(PHRASES.rejection, sentences)) return out('rejection', viaAts ? 0.95 : 0.85, 'rejection-phrase')
   const taskLink = links.find((l) => TASK_DOMAINS.some((d) => l.toLowerCase().includes(d)))
-  if (domainIn(domain, TASK_DOMAINS) || taskLink || firm(PHRASES.task, sentences)) {
+  const taskSentence = sentences.find((x) => has(PHRASES.task, x) && !HYPOTHETICAL.test(x) && !PAY_CONTEXT.test(x))
+  if (domainIn(domain, TASK_DOMAINS) || taskLink || taskSentence) {
     const sure = domainIn(domain, TASK_DOMAINS) || taskLink ? 0.95 : 0.8
     return out('task', sure, taskLink || domainIn(domain, TASK_DOMAINS) ? 'task-platform' : 'task-phrase', { deadline: findDeadline(s, record.date), link: taskLink ?? null })
   }
@@ -134,7 +151,7 @@ export function recognise(record) {
   if (firm(PHRASES.intro_call, sentences) && wantsTime) return out('intro_call', 0.85, 'intro-call-invite', { deadline: findDeadline(s, record.date), link: schedLink ?? null })
   if (has(PHRASES.admin, s)) return out('noise', 0.9, 'careers-admin')
   if (has(PHRASES.acknowledged, s)) return out('acknowledged', viaAts ? 0.95 : 0.85, 'acknowledgement-phrase')
-  if (has(PHRASES.lead, s) && !viaAts) return out('lead', 0.7, 'lead-phrase')
+  if (has(PHRASES.lead, s) && !viaAts) return out('lead', freemail ? 0.5 : 0.7, freemail ? 'lead-freemail-verify' : 'lead-phrase', { suspicious: baseSuspicious })
   if (record.bulk && !viaAts) return out('noise', 0.8, 'bulk-mail')
   // Shopping, banking, travel, accounts: no word about work at all (most of a real inbox, 2026-11-16).
   // "T&Cs apply" alone is not about work: a job word in the subject, or two different ones in the text.

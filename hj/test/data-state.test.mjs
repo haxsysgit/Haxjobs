@@ -235,7 +235,7 @@ test('P0-9: a snapshot excludes the whole mail store, secrets and env files, and
   const root = pack()
   for (const rel of ['campaign/mail/accounts.json', 'campaign/mail/.secrets.env', 'campaign/mail/secrets.env',
     'campaign/mail/apply/2026-11/message.json', 'campaign/mail/attachments/msg/assessment.pdf',
-    'campaign/secrets/key.env', 'secrets/id.txt', '.env', '.env.local']) {
+    'campaign/secrets/key.env', 'secrets/id.txt', '.env', '.env.local', '.git/config', '.git/objects/ab/cdef']) {
     mkdirSync(join(root, dirname(rel)), { recursive: true })
     writeFileSync(join(root, rel), 'x\n')
   }
@@ -251,11 +251,12 @@ test('P0-9: a snapshot excludes the whole mail store, secrets and env files, and
   assert.equal(existsSync(join(snap.dir, 'secrets')), false)
   assert.equal(existsSync(join(snap.dir, '.env')), false)
   assert.equal(existsSync(join(snap.dir, '.env.local')), false)
+  assert.equal(existsSync(join(snap.dir, '.git')), false, 'no git objects or old tracked mail in a snapshot')
   assert.ok(existsSync(join(snap.dir, 'campaign', 'cv', 'base.md')), 'CVs stay in the snapshot')
   assert.ok(existsSync(join(snap.dir, 'documents', 'cv.pdf')), 'documents stay in the snapshot')
   assert.equal(verifySnapshot(snap.dir).ok, true)
   for (const rel of ['campaign/mail', 'campaign/mail/apply/2026-11/message.json', 'campaign/mail/attachments/msg/assessment.pdf',
-    'campaign/mail/.secrets.env', 'campaign/secrets/key.env', 'secrets/id.txt', '.env', '.env.local']) {
+    'campaign/mail/.secrets.env', 'campaign/secrets/key.env', 'secrets/id.txt', '.env', '.env.local', '.git/config', '.git/objects/ab/cdef']) {
     assert.equal(shouldSnapshotCopy(rel), false, rel)
   }
   for (const rel of ['campaign/timeline.jsonl', 'campaign/cv/base.md', 'documents/cv.pdf', 'model/build.json']) assert.equal(shouldSnapshotCopy(rel), true, rel)
